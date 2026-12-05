@@ -96,7 +96,14 @@ def parse_fixup_records(data: bytes, abs_frt: int,
                         start: int, end: int) -> List[FixupRecord]:
     """Parse all fixup records in [start, end) byte range."""
     records: List[FixupRecord] = []
-    pos = start
+    if not (0 <= abs_frt <= len(data) and
+            0 <= start <= end <= len(data) - abs_frt):
+        raise ValueError("Fixup record range is outside input")
+    # Confine every field read and raw-tail slice to this page.
+    data = data[abs_frt + start:abs_frt + end]
+    abs_frt = 0
+    end -= start
+    pos = 0
     while pos < end:
         src_type_byte = data[abs_frt + pos]
         tgt_flags_byte = data[abs_frt + pos + 1]
@@ -175,7 +182,10 @@ def parse_fixup_records(data: bytes, abs_frt: int,
 
         else:
             raise ValueError(f"Unsupported fixup target type {tgt_type} "
-                             f"at record offset 0x{pos:X}")
+                             f"at record offset 0x{start + pos:X}")
+
+        if pos > end:
+            raise ValueError("Fixup record exceeds page range")
 
         records.append(FixupRecord(
             src_type_byte=src_type_byte,
