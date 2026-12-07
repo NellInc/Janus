@@ -54,6 +54,9 @@ unsigned long  _port_ind(unsigned short port);
 #pragma aux _port_ind = "in eax, dx" parm [dx] value [eax];
 void _port_outd(unsigned short port, unsigned long val);
 #pragma aux _port_outd = "out dx, eax" parm [dx] [eax];
+#else
+static unsigned long _port_ind(unsigned short port) { (void)port; return 0; }
+static void _port_outd(unsigned short port, unsigned long val) { (void)port; (void)val; }
 #endif
 
 /* ================================================================

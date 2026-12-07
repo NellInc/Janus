@@ -14,6 +14,7 @@ Then provides QEMU launch command with:
   -serial file:/tmp/serial.log       (captures COM1 output)
 """
 
+import shlex
 import struct
 import sys
 import os
@@ -232,7 +233,7 @@ def write_qemu_script():
 #   QEMU_DISPLAY  Display backend, e.g. cocoa or none
 #   QEMU_EXTRA_ARGS Additional QEMU arguments
 
-WIN98_IMG="${{WIN98_IMG:-{DISK}}}"
+WIN98_IMG=${{WIN98_IMG:-{shlex.quote(DISK)}}}
 TEST_CD_ISO="${{TEST_CD_ISO:-/tmp/win98vm/test_cd.iso}}"
 QEMU_DISPLAY="${{QEMU_DISPLAY:-cocoa}}"
 QEMU_EXTRA_ARGS="${{QEMU_EXTRA_ARGS:-}}"
@@ -279,7 +280,7 @@ else
 fi
 """
 
-    script_path = os.path.join(os.path.dirname(__file__), "launch_debug.sh")
+    script_path = os.environ.get("LAUNCH_SCRIPT_OUT") or os.path.join(os.path.dirname(__file__), "launch_debug.sh")
     with open(script_path, 'w') as f:
         f.write(script)
     os.chmod(script_path, 0o755)

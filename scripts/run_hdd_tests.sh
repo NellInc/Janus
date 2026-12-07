@@ -13,7 +13,7 @@ FAIL=0
 RESULTS=""
 
 cleanup() {
-    pkill -f "qemu-system-i386" 2>/dev/null || true
+    pkill -f "qemu-system-i386.*nt5_hdd_test" 2>/dev/null || true
     sleep 1
 }
 
@@ -41,7 +41,8 @@ run_test() {
         -rtc base=localtime -display none \
         -debugcon file:/tmp/nt5dbg_test.log \
         -drive "file=/tmp/win98vm/test_hd.img,if=ide,index=3,format=raw" \
-        -monitor unix:/tmp/qemu-test.sock,server,nowait &
+        -monitor unix:/tmp/qemu-test.sock,server,nowait \
+        -name "nt5_hdd_test" &
     local QPID=$!
 
     sleep 130
@@ -63,7 +64,7 @@ s.close()
     sleep "$((TIMEOUT - 130))"
 
     # Retrieve result
-    kill $QPID 2>/dev/null
+    kill "$QPID" 2>/dev/null || true
     sleep 2
 
     local RESULT_FILE="/tmp/${TEST_NAME}_result.txt"

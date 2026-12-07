@@ -15,7 +15,7 @@ import os
 DISK = os.environ.get("WIN98_IMG", "/tmp/win98vm/win98.img")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
-sys.path.insert(0, SCRIPT_DIR)
+sys.path.insert(0, os.path.abspath(os.path.join(SCRIPT_DIR, '..', 'src')))
 import deploy_to_iosubsys as fat
 
 def extract_file_from_dir(f, dir_cluster, name_83):

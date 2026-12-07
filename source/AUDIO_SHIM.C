@@ -129,7 +129,7 @@ static struct {
 static ULONG g_fake_driver_ext[4];  /* 16 bytes */
 
 /* Fake DRIVER_OBJECT: 0x168 bytes on XP i386.
- * DriverExtension is at offset +0x28. */
+ * DriverExtension is at offset +0x18 (ULONG index 6). */
 static ULONG g_fake_driver_object[0x60]; /* 0x180 bytes, zero-filled */
 
 static ULONG __stdcall safe_irp_dispatch(PVOID DevObj, PVOID Irp)
@@ -459,9 +459,10 @@ static NTSTATUS __stdcall pc_InitializeAdapterDriver(
     /* In real PortCls, this stores AddDevice into
      * DriverObject->DriverExtension->AddDevice and sets up IRP dispatch.
      * We store it for potential later invocation. */
+    (void)RegistryPath;
     if (DriverObject) {
         PULONG drvObj = (PULONG)DriverObject;
-        PULONG drvExt = (PULONG)drvObj[10]; /* DriverExtension at +0x28 */
+        PULONG drvExt = (PULONG)drvObj[6]; /* DriverExtension at +0x18 (index 6) */
         if (drvExt) {
             drvExt[1] = (ULONG)AddDeviceCallback; /* AddDevice at DriverExtension+0x04 */
             VxD_Debug_Printf("PC: Stored AddDevice into DriverExtension\r\n");
@@ -791,8 +792,8 @@ int audio_test(void)
 
     /* Step 2: PcInitializeAdapterDriver */
     status = pc_InitializeAdapterDriver(
-        (PVOID)0xDEAD0001, (PVOID)0xDEAD0002,
-        (PVOID)test_AddDevice, NULL);
+        audio_get_fake_driver_object(), NULL,
+        (PVOID)test_AddDevice);
     if (status != STATUS_SUCCESS) {
         VxD_Debug_Printf("PC: FAIL PcInitializeAdapterDriver\r\n");
         return -1;
