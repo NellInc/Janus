@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JANUS: Universal Driver Recompilation Matrix (1973 to 2026+)</title>
-  <meta name="description" content="JANUS is a clean-room universal ahead-of-time driver recompilation and ABI transposition matrix spanning 32 CPU ISAs, 56 binary formats, 144 targets, and 94 cross-era drivers from 1973 DEC PDP-11 to Apple Silicon and Android 16.">
+  <title>JANUS: Universal Binary Recompilation Matrix (1973 to 2026+)</title>
+  <meta name="description" content="JANUS is a clean-room universal ahead-of-time binary recompilation and ABI transposition matrix spanning 32 CPU ISAs, 56 binary formats, 144 targets, and 94 cross-era binaries from 1973 DEC PDP-11 to Apple Silicon and Android 16, proved first on hardware drivers, firmware, and DSP plugins.">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="canonical" href="https://janusrecomp.org/">
-  <meta property="og:title" content="JANUS: Universal Driver Recompilation Matrix">
-  <meta property="og:description" content="Clean-room ahead-of-time driver recompilation spanning 32 CPU ISAs, 56 binary formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon.">
+  <meta property="og:title" content="JANUS: Universal Binary Recompilation Matrix">
+  <meta property="og:description" content="Clean-room ahead-of-time binary recompilation spanning 32 CPU ISAs, 56 binary formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon, proved first on hardware drivers, firmware, and DSP plugins.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://janusrecomp.org/">
   <meta property="og:image" content="https://janusrecomp.org/assets/janus-hero-die.jpg">
@@ -48,8 +48,8 @@
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <a href="#matrix">Matrix</a>
-        <a href="#architectures">32 ISAs</a>
-        <a href="#catalogue">144 Targets</a>
+        <a href="#architectures">Architectures</a>
+        <a href="#catalogue">Targets</a>
         <a href="#hardening">Hardening</a>
         <a href="#containment">Proof &amp; Safety</a>
         <a href="#tooling">CLI &amp; UI</a>
@@ -65,8 +65,8 @@
         <div class="hero-scrim"></div>
       </div>
       <div class="hero-inner">
-        <h1 id="hero-title">Any driver.<br>Any silicon.<br>Universally.</h1>
-        <p class="hero-lede">A clean-room recompilation matrix bridging 32 CPU ISAs, 56 binary formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon.</p>
+        <h1 id="hero-title">Any binary.<br>Any silicon.<br>Universally.</h1>
+        <p class="hero-lede">A clean-room binary recompilation matrix spanning 32 CPU ISAs, 56 formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon, proved first on the hardest layer: hardware drivers, firmware, and DSP plugins.</p>
         <a class="cta-primary" href="#matrix">Explore the recomp matrix</a>
       </div>
     </section>
@@ -74,8 +74,8 @@
     <section class="band band-paper" id="matrix" aria-labelledby="matrix-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="matrix-heading">Fifty-three years of hardware drivers in one recompilation matrix</h2>
-          <p class="prose">JANUS pairs clean-room ahead-of-time binary lifting (JANUS-AOT) with in-place Windows ring-0 ABI transposition. Lift unmodified drivers, firmware, and audio DSP plugins from 1973 DEC RT-11, 1974 CP/M-80 Z80, 1975 Unix V7 PDP-11, 1977 DEC VAX and Apple II 6502, IBM mainframes, medical pumps, and avionics into modern W^X-clean kernels, native retro binaries, or zero-import WebAssembly with complete Rosetta 2 independence.</p>
+          <h2 id="matrix-heading">Fifty-three years of binaries in one recompilation matrix</h2>
+          <p class="prose">JANUS pairs clean-room ahead-of-time binary lifting (JANUS-AOT) with in-place Windows ring-0 ABI transposition. Proved first on unmodified hardware drivers, bare-metal firmware, ROMs, and audio DSP plugins from 1973 DEC RT-11, 1974 CP/M-80 Z80, 1975 Unix V7 PDP-11, 1977 DEC VAX and Apple II 6502, IBM mainframes, medical pumps, and avionics into modern W^X-clean kernels, native retro binaries, or zero-import WebAssembly with complete Rosetta 2 independence, laying the foundation for general cross-architecture binary recompilation.</p>
         </div>
 
         <div class="matrix-controls" role="tablist" aria-label="Matrix views">
@@ -93,7 +93,7 @@
           <div class="composer-shell">
             <div class="composer-controls">
               <div class="field-group">
-                <label for="src-driver">Source driver or firmware (94 built-ins across 32 ISAs + PLC IL)</label>
+                <label for="src-driver">Source binary, driver, or firmware (94 built-ins across 32 ISAs + PLC IL)</label>
                 <select id="src-driver"></select>
               </div>
               <div class="field-group">
@@ -152,7 +152,7 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="arch-heading">Thirty-two CPU architectures lifted to readable, auditable C</h2>
-          <p class="prose">Every lifter translates raw machine code deterministically into human-readable C with the original guest address, raw instruction bytes, and disassembly beside every statement. Filter by computing era and select any architecture below to inspect its formats, built-in showcase drivers, native recompiler, and differential certifier.</p>
+          <p class="prose">Every lifter translates raw machine code deterministically into human-readable C with the original guest address, raw instruction bytes, and disassembly beside every statement. Filter by computing era and select any architecture below to inspect its formats, built-in showcase binaries, native recompiler, and differential certifier.</p>
         </div>
 
         <div class="era-filter-bar" role="radiogroup" aria-label="Filter architectures by era">
@@ -175,7 +175,7 @@
           </div>
 
           <div class="pipeline-svg-wrap">
-            <svg class="pipeline-svg" viewBox="0 0 1120 176" role="img" aria-label="Five-stage clean-room ahead-of-time driver recompilation pipeline">
+            <svg class="pipeline-svg" viewBox="0 0 1120 176" role="img" aria-label="Five-stage clean-room ahead-of-time binary recompilation pipeline">
               <line x1="88" y1="82" x2="1032" y2="82" stroke="#253C57" stroke-width="3"/>
               <line id="pipeline-active-trace" x1="88" y1="82" x2="88" y2="82" stroke="#C94A1E" stroke-width="3"/>
 
@@ -224,14 +224,14 @@
     <section class="band band-paper" id="catalogue" aria-labelledby="catalogue-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="catalogue-heading">Every output target, showcase driver, and binary format</h2>
-          <p class="prose">Browse the live registry exported directly from JANUS-AOT: 144 output targets across seven domains, 94 built-in cross-era showcase drivers, all 56 fuzzed binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
+          <h2 id="catalogue-heading">Every output target, showcase binary, and binary format</h2>
+          <p class="prose">Browse the live registry exported directly from JANUS-AOT: 144 output targets across seven domains, 94 built-in cross-era showcase binaries, all 56 fuzzed binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
         </div>
 
         <div class="catalogue-toolbar">
           <div class="underline-tabs" role="tablist" aria-label="Universal matrix catalogues">
             <button type="button" class="u-tab" role="tab" aria-selected="true" data-cat="targets">Output targets (144)</button>
-            <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="builtins" tabindex="-1">Showcase drivers (94)</button>
+            <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="builtins" tabindex="-1">Showcase binaries (94)</button>
             <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="formats" tabindex="-1">Binary formats (56)</button>
             <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="android" tabindex="-1">Android 1.0 to 16+ (21)</button>
           </div>
@@ -394,7 +394,7 @@
               <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert unix_v7_pdp11_aout --to android_gki_arm64 --harden --out-dir /tmp/out">Copy</button>
             </div>
             <pre><code>JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert unix_v7_pdp11_aout --to android_gki_arm64 --harden --out-dir /tmp/out</code></pre>
-            <p class="prose-sm">Lifts a 1975 PDP-11 driver strictly, injects all 5 universal hardening guards, and emits a W^X-clean Android GKI module.</p>
+            <p class="prose-sm">Lifts a 1975 PDP-11 binary strictly, injects all 5 universal hardening guards, and emits a W^X-clean Android GKI module.</p>
           </div>
 
           <div class="command-block">
@@ -419,7 +419,7 @@
         <div class="resource-links">
           <a class="resource-link" href="explainer.html">
             <span class="resource-title">How JANUS works (Explainer &amp; Film)</span>
-            <span class="resource-desc">87-second overview film plus step-by-step 1975 PDP-11 to lifted C walkthrough</span>
+            <span class="resource-desc">97-second overview film plus step-by-step 1975 PDP-11 to lifted C walkthrough</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
             <span class="resource-title">Public GitHub repository</span>
@@ -442,7 +442,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal driver recompilation and ABI-transposition research programme by Nell Watson. Covers JANUS-AOT v0.28.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase drivers) and the JANUS Windows in-place crossing ledger.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Proved first on hardware drivers, firmware, and DSP plugins across JANUS-AOT v0.28.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase binaries) and the JANUS Windows in-place crossing ledger.</p>
       </div>
       <div class="footer-meta">
         <p class="prose-sm">Verification status: <code>68/68 pytest</code>, <code>JANUS_NO_ROSETTA=1</code></p>

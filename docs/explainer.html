@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How JANUS Works: The Universal Driver Recompilation Matrix Explainer</title>
-  <meta name="description" content="A clear technical explainer of JANUS: how clean-room ahead-of-time binary lifting, universal hardening, and host interposers bridge 53 years of device drivers from 1973 DEC PDP-11 to Apple Silicon and Android 16.">
+  <title>How JANUS Works: The Universal Binary Recompilation Matrix Explainer</title>
+  <meta name="description" content="A clear technical explainer of JANUS: how clean-room ahead-of-time binary lifting, universal hardening, and host interposers bridge 53 years of binaries, proved first on hardware drivers, firmware, and DSP plugins from 1973 DEC PDP-11 to Apple Silicon and Android 16.">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="canonical" href="https://janusrecomp.org/explainer.html">
-  <meta property="og:title" content="How JANUS Works: Universal Driver Recompilation Matrix Explainer">
-  <meta property="og:description" content="87-second explainer film and verbatim 1975 DEC PDP-11 to lifted C walkthrough across 32 CPU ISAs, 56 formats, and 144 targets.">
+  <meta property="og:title" content="How JANUS Works: Universal Binary Recompilation Matrix Explainer">
+  <meta property="og:description" content="97-second explainer film and verbatim 1975 DEC PDP-11 to lifted C walkthrough across 32 CPU ISAs, 56 formats, and 144 targets.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://janusrecomp.org/explainer.html">
   <meta property="og:image" content="https://janusrecomp.org/assets/janus-hero-die.jpg">
@@ -47,8 +47,8 @@
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <a href="index.html#matrix">Matrix</a>
-        <a href="index.html#architectures">32 ISAs</a>
-        <a href="index.html#catalogue">144 Targets</a>
+        <a href="index.html#architectures">Architectures</a>
+        <a href="index.html#catalogue">Targets</a>
         <a href="index.html#hardening">Hardening</a>
         <a href="explainer.html" aria-current="page">Explainer</a>
       </nav>
@@ -58,8 +58,8 @@
   <main id="explainer-main" class="explainer-main">
     <section class="explainer-masthead" aria-labelledby="explainer-title">
       <div class="container">
-        <h1 id="explainer-title">How JANUS recompiles fifty-three years of device drivers</h1>
-        <p class="explainer-lede">A plain-English technical guide to the orphan-driver crisis, why ordinary emulators and wrappers hit structural walls, how clean-room binary lifting turns a 1975 DEC PDP-11 driver into readable, hardened C for modern kernels, and why every claim requires an unfakeable hardware effect.</p>
+        <h1 id="explainer-title">How JANUS recompiles fifty-three years of binaries across any silicon</h1>
+        <p class="explainer-lede">A plain-English technical guide to stranded binaries and orphan hardware, why ordinary emulators and wrappers hit structural walls, how clean-room binary lifting turns a 1975 DEC PDP-11 binary into readable, hardened C for modern kernels, and why JANUS proves its architecture on hardware drivers first.</p>
         <nav class="toc-strip" aria-label="Explainer sections">
           <a href="#film">Watch the film</a>
           <a href="#problem">1. The problem</a>
@@ -76,7 +76,7 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="film-heading">Watch the JANUS overview film</h2>
-          <p class="prose">An eighty-seven-second walkthrough of the universal recompilation matrix: hardware macro footage, the fifty-three-year 32-ISA timeline, live 1975 PDP-11 lifting to readable C, universal hardening, and IOMMU containment.</p>
+          <p class="prose">A ninety-seven-second walkthrough of the universal binary recompilation matrix: hardware macro footage, the fifty-three-year 32-ISA timeline, live 1975 PDP-11 lifting to readable C, universal hardening, and IOMMU containment.</p>
         </div>
         <figure class="video-stage">
           <video controls preload="auto" playsinline poster="assets/janus-hero-die.jpg" width="1920" height="1080">
@@ -91,10 +91,10 @@
     <section class="band band-paper explainer-band" id="problem" aria-labelledby="problem-heading">
       <div class="container reading-grid">
         <div class="reading-body">
-          <h2 id="problem-heading">Hardware outlives operating systems; drivers rarely do</h2>
+          <h2 id="problem-heading">Hardware and software outlive operating systems; binaries rarely do</h2>
           <p class="prose">Walk into a hospital imaging wing, a university chemistry lab, a broadcast mastering room, a factory floor, or a search-and-rescue base and you will still find air-gapped machines running Windows 98, Windows NT 4.0, SGI IRIX, Solaris, or Classic Mac OS. The physical instrument works fine. The operating system is decades past its last security patch, yet nobody can upgrade because the company that wrote the kernel driver folded twenty years ago and never published the source code.</p>
-          <p class="prose">The same cliff hits modern machines from another angle. Moving from 32-bit Intel to 64-bit ARM64 on Apple Silicon, Windows ARM64, or Android 16 strands audio VST2 plugins, laboratory PCIe/FireWire cards, wireless Bluetooth controllers with unpatched ROM vulnerabilities, and historical minicomputer and microcomputer software from the 1970s and 1980s.</p>
-          <p class="prose">JANUS was built to break that lock-in from both directions. Named for the Roman god of doorways and two-way transitions, it lets functioning hardware migrate off unpatchable operating systems, lets stranded plugins and firmware run safely on modern silicon without Rosetta 2, and even reverse-compiles modern drivers back onto vintage hardware.</p>
+          <p class="prose">The same cliff hits modern machines from another angle. Moving from 32-bit Intel to 64-bit ARM64 on Apple Silicon, Windows ARM64, or Android 16 strands audio VST2 plugins, laboratory PCIe/FireWire cards, wireless Bluetooth controllers with unpatched ROM vulnerabilities, and historical minicomputer and microcomputer binaries from the 1970s and 1980s.</p>
+          <p class="prose">JANUS was built to break binary lock-in from both directions. Named for the Roman god of doorways and two-way transitions, it proves clean-room lifting on the hardest privilege and timing boundary first: hardware drivers, bare-metal firmware, and DSP plugins, letting functioning hardware migrate off unpatchable operating systems, letting stranded plugins and ROMs run safely on modern silicon without Rosetta 2, and laying the foundation for general cross-architecture binary recompilation.</p>
         </div>
 
         <aside class="reading-margin" aria-label="Scope at a glance">
@@ -183,7 +183,7 @@
                 <td>2. JANUS-AOT Lifter</td>
                 <td>Statically lifts machine code across 32 CPU ISAs (+ PLC IL) into readable, auditable C with optional <code>--harden</code> guards, then compiles natively.</td>
                 <td>Cross-ISA, cross-OS, 8/16/32-to-64-bit, W^X/HVCI kernels, Audio DSP plugins, bare-metal EPROMs, WebAssembly, and native retro targets.</td>
-                <td>32 ISAs, 56 formats, 144 targets, 94 showcase drivers, 13-ISA LLVM-23 wild corpus, live EDK2 UEFI &amp; Ring-0 QEMU boots.</td>
+                <td>32 ISAs, 56 formats, 144 targets, 94 showcase binaries, 13-ISA LLVM-23 wild corpus, live EDK2 UEFI &amp; Ring-0 QEMU boots.</td>
               </tr>
               <tr>
                 <td>3. PatchRAM &amp; Host Interposers</td>
@@ -200,7 +200,7 @@
     <section class="band band-plate explainer-band" id="bidirectional" aria-labelledby="bidir-heading">
       <div class="container reading-grid">
         <div class="reading-body">
-          <h2 id="bidir-heading">Why JANUS also compiles modern drivers backward onto 1970s silicon</h2>
+          <h2 id="bidir-heading">Why JANUS also compiles modern binaries backward onto 1970s silicon</h2>
           <p class="prose">Most compatibility tools only look forward: running old software on new computers. JANUS deliberately builds the matrix in both directions, compiling modern 64-bit ARM64 drivers backward into native machine code for 1973 DEC RT-11, 1974 CP/M-80 Z80, 1975 Unix V7 PDP-11, 1977 Apple II 6502, 1977 DEC VAX, 1981 IBM 5150 8088, 1985 Amiga and Classic Mac Motorola 68000, and DEC Alpha AXP.</p>
           <p class="prose">That symmetry serves two real engineering goals. First, it preserves classic machines by letting modern networking, storage, and diagnostic drivers target vintage hardware directly. Second, round-tripping a driver from ARM64 to Z80 or PDP-11 and lifting it back to ARM64 is a ruthless correctness test: if a single flag bit, addressing mode, or endianness rule drifts, the round-tripped Ethernet frame checksum fails immediately.</p>
         </div>
@@ -246,7 +246,7 @@
         <div class="explainer-cta-strip">
           <div>
             <h3>Ready to inspect the live matrix?</h3>
-            <p class="prose-sm">Try all 94 built-in drivers against all 144 targets in the interactive recomp composer, or browse all 32 CPU ISAs and 56 binary formats.</p>
+            <p class="prose-sm">Try all 94 built-in binaries against all 144 targets in the interactive recomp composer, or browse all 32 CPU ISAs and 56 binary formats.</p>
           </div>
           <a class="cta-primary" href="index.html#matrix">Open the universal matrix</a>
         </div>
@@ -258,7 +258,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal driver recompilation and ABI-transposition research programme by Nell Watson.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson.</p>
       </div>
       <div class="footer-meta">
         <p class="prose-sm">Return to <a class="footer-link" href="index.html">Universal Matrix Home</a></p>

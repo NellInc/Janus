@@ -637,14 +637,14 @@
     const sampleNames = matchingBuiltins.map((b) => b.key).join(", ") || "Supported via universal lifter";
     archDetailEl.innerHTML = `
       <h3>${isa.name}</h3>
-      <p class="prose-sm">ISA identifier <code>${isa.id}</code> (${isa.era}). ${matchingBuiltins.length} built-in showcase driver${matchingBuiltins.length === 1 ? "" : "s"} in the live registry.</p>
+      <p class="prose-sm">ISA identifier <code>${isa.id}</code> (${isa.era}). ${matchingBuiltins.length} built-in showcase binar${matchingBuiltins.length === 1 ? "y" : "ies"} in the live registry.</p>
       <dl class="arch-detail-dl">
         <div><dt>Architecture width</dt><dd>${isa.bits}</dd></div>
         <div><dt>Binary format families</dt><dd><code>${isa.formats}</code></dd></div>
         <div class="arch-detail-full"><dt>Differential certifier</dt><dd>${isa.certifier}</dd></div>
         <div class="arch-detail-full"><dt>Native recompiler &amp; targets</dt><dd>${isa.nativeRecomp}</dd></div>
         <div class="arch-detail-full"><dt>Verified live proof</dt><dd>${isa.proof}</dd></div>
-        <div class="arch-detail-full"><dt>Built-in driver keys</dt><dd><code>${sampleNames}</code></dd></div>
+        <div class="arch-detail-full"><dt>Built-in binary keys</dt><dd><code>${sampleNames}</code></dd></div>
       </dl>
     `;
   }
