@@ -31,6 +31,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from typing import Any, Dict, Optional, Tuple
 import urllib.request
@@ -131,6 +132,10 @@ def _build_win32_tcc_harness_c(
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 static const char *IMP_NAMES[] = {{
 {imp_table_c}
@@ -153,7 +158,11 @@ static const uint64_t DATA_BASE = 0x0000000050000000ull;
 static const uint64_t TEB_BASE  = 0x0000000070000000ull;
 
 static const char *VSRC_NAME = "hello.c";
-static const char *VSRC_BODY = "int add_nums(int a, int b) {{ return a + b; }}\\nint main(void) {{ return add_nums(20, 22); }}\\n";
+static const char *VSRC_BODY = "int add_nums(int a, int b) {{ return a + b; }}\\nint main(void) {{
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
+#endif return add_nums(20, 22); }}\\n";
 static uint8_t VOBJ_BUF[65536];
 static size_t VOBJ_LEN = 0;
 typedef struct {{ int used; int is_write; size_t pos; const uint8_t *rdata; size_t rlen; }} vfile_t;
@@ -565,6 +574,10 @@ static void on_win32_import(janus_x64_cpu_t *c, uint32_t idx) {{
 }}
 
 int main(void) {{
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
+#endif
     static uint8_t img_ram[TCC_WIN64_IMAGE_SIZE];
     memcpy(img_ram, tcc_win64_image_bytes, TCC_WIN64_IMAGE_SIZE);
     static uint8_t stack_ram[262144];
@@ -621,7 +634,7 @@ def _compile_and_run_win32(
     stem: str,
 ) -> Tuple[Dict[str, Any], bytes, bytes]:
     c_path = td / f"{stem}.c"
-    b_path = td / stem
+    b_path = td / (f"{stem}.exe" if sys.platform == "win32" else stem)
     c_path.write_text(c_src, encoding="utf-8")
     cc = subprocess.run(
         [host_clang, "-O0", "-w", str(c_path), "-o", str(b_path)],

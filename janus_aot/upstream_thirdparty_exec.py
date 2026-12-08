@@ -43,6 +43,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 from typing import Any, Dict, Optional, Tuple
@@ -214,6 +215,10 @@ def _build_arm64_linux_harness_c(
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 typedef struct {{
     int in_use;
@@ -390,6 +395,10 @@ static uint64_t push_str(janus_arm64_bus_t *bus, uint64_t sp, const char *s) {{
 }}
 
 int main(void) {{
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
+#endif
     static uint8_t img_ram[{upfx}_IMAGE_SIZE];
     memcpy(img_ram, {pfx}_image_bytes, {upfx}_IMAGE_SIZE);
     static uint8_t stack_ram[131072];
@@ -463,6 +472,10 @@ def _build_x64_linux_harness_c(
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 static uint8_t g_stdout[65536];
 static size_t g_stdout_len = 0;
@@ -544,6 +557,10 @@ static uint64_t push_str(janus_x64_bus_t *bus, uint64_t sp, const char *s) {{
 }}
 
 int main(void) {{
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
+#endif
     static uint8_t img_ram[{upfx}_IMAGE_SIZE];
     memcpy(img_ram, {pfx}_image_bytes, {upfx}_IMAGE_SIZE);
     static uint8_t stack_ram[131072];
@@ -600,7 +617,7 @@ int main(void) {{
 
 def _compile_and_exec(host_clang: str, c_src: str, td: Path, stem: str, opt: str = "-O1") -> Tuple[Dict[str, Any], bytes, bytes]:
     c_path = td / f"{stem}.c"
-    b_path = td / stem
+    b_path = td / (f"{stem}.exe" if sys.platform == "win32" else stem)
     c_path.write_text(c_src, encoding="utf-8")
     cc = subprocess.run(
         [host_clang, opt, "-w", str(c_path), "-o", str(b_path)],

@@ -2250,10 +2250,22 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
         ptr_sz = 8 if is64 else 4
         ptr_fmt = f"{endian}{'Q' if is64 else 'I'}"
         if is64 and dynsym_info:
-            dyn_imp_types = {6, 7} if arch == "x86_64" else ({1025, 1026} if arch == "arm64" else set())
-            dyn_copy_types = {5} if arch == "x86_64" else ({1024} if arch == "arm64" else set())
-            dyn_rel_types = {8} if arch == "x86_64" else ({1027} if arch == "arm64" else set())
-            dyn_abs64_types = {1} if arch == "x86_64" else ({257} if arch == "arm64" else set())
+            dyn_imp_types = (
+                {6, 7} if arch == "x86_64"
+                else ({1025, 1026} if arch == "arm64" else ({2, 5} if arch == "riscv64" else set()))
+            )
+            dyn_copy_types = (
+                {5} if arch == "x86_64"
+                else ({1024} if arch == "arm64" else ({4} if arch == "riscv64" else set()))
+            )
+            dyn_rel_types = (
+                {8} if arch == "x86_64"
+                else ({1027} if arch == "arm64" else ({3} if arch == "riscv64" else set()))
+            )
+            dyn_abs64_types = (
+                {1} if arch == "x86_64"
+                else ({257} if arch == "arm64" else ({2} if arch == "riscv64" else set()))
+            )
             if dyn_imp_types:
                 imp_idx = len(imports)
                 for sh in shdrs:

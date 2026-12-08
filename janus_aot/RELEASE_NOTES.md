@@ -1,6 +1,17 @@
-# JANUS-AOT Release Notes (v0.39.0)
+# JANUS-AOT Release Notes (v0.40.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v0.40.0 Highlights (3-OS Public CI Trifecta: Linux + macOS + Windows & Unmodified Upstream RISC-V 64 `libz.so.1.4` Shared Library Proof)
+
+- **Unmodified Upstream Alpine Linux v3.25 RISC-V 64 (`riscv64`) Shared Library (`libz.so.1.4`, zlib 1.4, 16,021 RV64IMAC + RVC insns, 0 unsup):**
+  - Extends JANUS's unmodified third-party distro binary proofs across **three distinct 64-bit CPU ISAs (`x86_64`, `arm64`, and `riscv64`)**.
+  - Upgraded `formats.py` `_load_elf` with RISC-V 64 dynamic relocation support (`R_RISCV_64`, `R_RISCV_RELATIVE`, `R_RISCV_COPY`, `R_RISCV_JUMP_SLOT`) and `lift_riscv64.py` with automatic GCC/Clang RISC-V 64 PIC switch jump-table recovery (including cross-block loop-hoisted table bases) and `jalr` bit-0 preservation for odd-indexed synthetic import sentinels (`JANUS_RV64_IMPORT_BASE | idx`).
+  - Downloads pinned official Alpine Linux v3.25 `zlib-1.4-r0.apk` (`riscv64`, `52,331 B`, zlib license), verifies exact SHA-256 of both the `.apk` and extracted `usr/lib/libz.so.1.4` (`79,744 B`, `95` exported zlib C API functions, `24` external `libc.musl-riscv64.so.1` imports), lifts all **`16,021` RV64IMAC + RVC instructions (`3,786` basic blocks, `0` unsupported)**, hardens idempotently with `--harden`, and executes real RFC 1950 DEFLATE compression (`compress2`: `1,326 B -> 208 B`, inflated byte-for-byte by Python's `zlib.decompress`), decompression (`uncompress` of Python-compressed bytes), `crc32("123456789") == 0xCBF43926`, `adler32("Wikipedia") == 0x11E60398`, 1-bit stream corruption rejection (`Z_DATA_ERROR = -3`), and executable `"1.4"` -> `"9.9"` image RAM mutation control (`test_upstream_riscv64_so_exec.py`).
+- **3-OS Public GitHub Actions CI Trifecta (`ubuntu-latest` x86-64 + `macos-latest` Apple Silicon ARM64 + `windows-latest` x86-64):**
+  - Added full Windows host portability (`.exe` output suffixes and `_setmode(_O_BINARY)` binary stdio framing) across all upstream verifier harnesses and expanded `.github/workflows/janus-aot-ci.yml` to run all **`18/18` fast suites + all `10/10` zero-import WebAssembly Node.js checks** natively across Linux, macOS Apple Silicon, and Windows.
+- **Refreshed `v0.40.0` Paper PDF, arXiv Source Bundle, Browser Lifter Zip, and Launch Kit:**
+  - Recompiled `janus_paper_v0.40.0.pdf` + `janus_arxiv_v0.40.0.tar.gz` and rebuilt `janus_browser_lifter.zip` (with the upgraded `formats.py` and `lift_riscv64.py` PIC jump-table & `jalr` fixes).
 
 ## v0.39.0 Highlights (Live Browser SQLite 3.54.1 ARM64 `.so` SQL Playground WASM + Dual-OS Linux x86-64 & macOS Apple Silicon Public CI Matrix)
 

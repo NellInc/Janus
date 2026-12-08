@@ -23,6 +23,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from typing import Any, Dict, List, Sequence, Tuple
 import zlib
@@ -362,7 +363,7 @@ int main(void) {{
 
 def _compile_and_run(host_clang: str, c_src: str, td: Path, stem: str) -> str:
     c_path = td / f"{stem}.c"
-    b_path = td / stem
+    b_path = td / (f"{stem}.exe" if sys.platform == "win32" else stem)
     c_path.write_text(c_src, encoding="utf-8")
     proc = subprocess.run(
         [

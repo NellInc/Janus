@@ -28,6 +28,7 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import tarfile
 import tempfile
 from typing import Any, Dict, Optional, Tuple
@@ -207,7 +208,7 @@ def _compile_and_run_meta(
     run_args: Tuple[str, ...] = (),
 ) -> Tuple[Dict[str, Any], bytes, bytes]:
     c_path = td / f"{stem}.c"
-    b_path = td / stem
+    b_path = td / (f"{stem}.exe" if sys.platform == "win32" else stem)
     if not b_path.is_file():
         c_path.write_text(c_src, encoding="utf-8")
         cc = subprocess.run(
@@ -244,6 +245,10 @@ def _build_tini_x64_harness_c(drv: Any, argv: Tuple[str, ...]) -> str:
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 static const char *IMP_NAMES[] = {{
 {imp_table_c}
@@ -450,6 +455,10 @@ static void on_libc_x64(janus_x64_cpu_t *c, uint32_t idx) {{
 }}
 
 int main(void) {{
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
+#endif
     static uint8_t img_ram[TINI_X64_IMAGE_SIZE];
     memcpy(img_ram, tini_x64_image_bytes, TINI_X64_IMAGE_SIZE);
     static uint8_t stack_ram[65536];
@@ -511,6 +520,10 @@ def _build_tini_arm64_harness_c(drv: Any, argv: Tuple[str, ...]) -> str:
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 static uint8_t g_heap[512 * 1024];
 static size_t g_heap_off = 16;
@@ -712,6 +725,10 @@ static void on_libc_arm64(janus_arm64_cpu_t *c, uint32_t idx, const char *fn) {{
 }}
 
 int main(void) {{
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
+#endif
     static uint8_t img_ram[TINI_ARM64_IMAGE_SIZE];
     memcpy(img_ram, tini_arm64_image_bytes, TINI_ARM64_IMAGE_SIZE);
     static uint8_t stack_ram[65536];
@@ -776,6 +793,10 @@ def _build_macos_minisign_harness_c(
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 static const char *IMP_NAMES[] = {{
 {imp_table_c}
@@ -1104,6 +1125,10 @@ static void on_libsystem_x64(janus_x64_cpu_t *c, uint32_t idx) {{
 }}
 
 int main(int host_argc, char **host_argv) {{
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
+#endif
     static uint8_t img_ram[MINISIGN_X64_IMAGE_SIZE];
     memcpy(img_ram, minisign_x64_image_bytes, MINISIGN_X64_IMAGE_SIZE);
     static uint8_t stack_ram[512 * 1024];
@@ -1386,6 +1411,10 @@ def _build_macos_minisign_arm64_harness_c(drv: Any, msg_bytes: bytes, sig_bytes:
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
 
 static const char *IMP_NAMES[] = {{
 {imp_table_c}
@@ -1734,6 +1763,10 @@ static void on_libsystem_arm64(janus_arm64_cpu_t *c, uint32_t idx, const char *s
 }}
 
 int main(int host_argc, char **host_argv) {{
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
+#endif
     static uint8_t img_ram[MINISIGN_ARM64_IMAGE_SIZE];
     memcpy(img_ram, minisign_arm64_image_bytes, MINISIGN_ARM64_IMAGE_SIZE);
     static uint8_t stack_ram[512 * 1024];

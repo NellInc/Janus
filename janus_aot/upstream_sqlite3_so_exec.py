@@ -34,6 +34,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 from typing import Any, Dict, Optional, Tuple
@@ -436,7 +437,7 @@ def _compile_and_run_sqlite(
     run_args: Tuple[str, ...],
 ) -> Tuple[Dict[str, Any], str]:
     c_path = td / f"{stem}.c"
-    b_path = td / stem
+    b_path = td / (f"{stem}.exe" if sys.platform == "win32" else stem)
     if not b_path.is_file():
         c_path.write_text(c_src, encoding="utf-8")
         cc = subprocess.run(

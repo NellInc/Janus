@@ -31,6 +31,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from typing import Any, Dict, List, Sequence, Tuple
 
@@ -373,7 +374,7 @@ def _build_portable_runner_harness(arch: str, pfx: str, *, hardened: bool, test_
 
 def _compile_and_run_c(host_clang: str, c_source: str, work_dir: Path, stem: str) -> str:
     c_path = work_dir / f"{stem}.c"
-    bin_path = work_dir / stem
+    bin_path = work_dir / (f"{stem}.exe" if sys.platform == "win32" else stem)
     c_path.write_text(c_source, encoding="utf-8")
     proc = subprocess.run(
         [

@@ -778,6 +778,8 @@ def _discover_cfg(
     queue: List[int] = []
     used_as_mem_base: Set[int] = set()
     pending_code_ptrs: List[int] = []
+    global_reg_consts: Dict[int, List[Tuple[int, int]]] = {}
+    unresolved_jt_sites: List[Tuple[int, int]] = []  # (jr_va, base_reg)
 
     def is_valid_code(va: int) -> bool:
         return (va & 1) == 0 and drv.is_code_va(va) and drv.va_in_image(va + 1)
@@ -789,6 +791,23 @@ def _discover_cfg(
             if va not in queued_or_visited:
                 queued_or_visited.add(va)
                 queue.append(va)
+
+    def _enqueue_rv64_jt(jr_va: int, tbl_va: int) -> bool:
+        added = False
+        if not drv.va_in_image(tbl_va + 3):
+            return False
+        for idx_j in range(256):
+            e_va = tbl_va + idx_j * 4
+            if not drv.va_in_image(e_va + 3):
+                break
+            delta = struct.unpack_from("<i", drv.read_bytes(e_va, 4), 0)[0]
+            tgt_j = (tbl_va + delta) & 0xFFFFFFFFFFFFFFFF
+            if not is_valid_code(tgt_j) or abs(tgt_j - jr_va) > 0x20000:
+                break
+            if tgt_j not in queued_or_visited:
+                added = True
+            enqueue(tgt_j)
+        return added
 
     enqueue(drv.entry_va)
     for exp_va in drv.exports.values():
@@ -806,6 +825,8 @@ def _discover_cfg(
             va = queue.pop()
             reg_consts: Dict[int, int] = {}
             auipc_regs: Set[int] = set()
+            lw_regs: Set[int] = set()
+            jt_targets: Dict[int, Tuple[int, Optional[int]]] = {}
 
             while is_valid_code(va):
                 half = drv.read_u16(va)
@@ -817,6 +838,22 @@ def _discover_cfg(
                     if d is None:
                         break
                     insns[va] = d
+
+                # Track PIC jump-table computation: lw r_off, 0(r_addr); add rd, r_off, r_base; jr rd
+                if d.op == "add" and d.rd != 0 and d.rs1 != 0 and d.rs2 != 0:
+                    if d.rs1 in lw_regs and d.rs2 not in lw_regs:
+                        jt_targets[d.rd] = (d.rs2, reg_consts.get(d.rs2))
+                    elif d.rs2 in lw_regs and d.rs1 not in lw_regs:
+                        jt_targets[d.rd] = (d.rs1, reg_consts.get(d.rs1))
+                    else:
+                        jt_targets.pop(d.rd, None)
+                elif d.rd != 0 and d.op not in ("", "sb", "sh", "sw", "sd", "beq", "bne", "blt", "bge", "bltu", "bgeu", "jalr"):
+                    jt_targets.pop(d.rd, None)
+
+                if d.op == "lw" and d.rd != 0:
+                    lw_regs.add(d.rd)
+                elif d.rd != 0 and d.op not in ("", "sb", "sh", "sw", "sd", "beq", "bne", "blt", "bge", "bltu", "bgeu", "jalr"):
+                    lw_regs.discard(d.rd)
 
                 # Track PC-relative AUIPC + ADDI / JALR constant propagation
                 if d.op == "auipc" and d.rd != 0:
@@ -836,6 +873,8 @@ def _discover_cfg(
                         reg_consts[d.rd] = cand
                         if was_auipc:
                             auipc_regs.add(d.rd)
+                            if drv.va_in_image(cand):
+                                global_reg_consts.setdefault(d.rd, []).append((va, cand))
                             if is_valid_code(cand):
                                 pending_code_ptrs.append(cand)
                     else:
@@ -863,6 +902,12 @@ def _discover_cfg(
                     tgt = (reg_consts[d.rs1] + d.imm) & ~1 & 0xFFFFFFFFFFFFFFFF
                     if is_valid_code(tgt):
                         enqueue(tgt)
+                elif d.op == "jalr" and d.rd == 0 and d.rs1 in jt_targets:
+                    base_reg, known_tbl = jt_targets[d.rs1]
+                    if known_tbl is not None:
+                        _enqueue_rv64_jt(va, known_tbl)
+                    else:
+                        unresolved_jt_sites.append((va, base_reg))
 
                 if d.branch_target is not None:
                     enqueue(d.branch_target)
@@ -875,6 +920,16 @@ def _discover_cfg(
                 va = (va + d.size) & 0xFFFFFFFFFFFFFFFF
 
         added_new = False
+        for jr_va, base_reg in list(unresolved_jt_sites):
+            cands = global_reg_consts.get(base_reg, [])
+            best_tbl = None
+            best_dist = 0x4000
+            for def_va, tva in cands:
+                if def_va < jr_va and (jr_va - def_va) < best_dist and drv.va_in_image(tva):
+                    best_dist = jr_va - def_va
+                    best_tbl = tva
+            if best_tbl is not None and _enqueue_rv64_jt(jr_va, best_tbl):
+                added_new = True
         while pending_code_ptrs:
             cand = pending_code_ptrs.pop()
             if cand in used_as_mem_base:
@@ -930,14 +985,15 @@ def _emit_rv64_insn(
         return lines, True
 
     if op == "jalr":
-        tgt_expr = f"({_ea(rs1, imm)} & ~1ull)"
+        raw_t = _ea(rs1, imm)
+        mask_s = "if ((_t & JANUS_RV64_IMPORT_MASK) != JANUS_RV64_IMPORT_BASE) { _t &= ~1ull; }"
         if rd != 0:
             return ok(
-                f"{{ uint64_t _t = {tgt_expr}; {_w(rd, _u64(fall))} c->pc = _t; JANUS_MUSTTAIL return {dispatch_pc_fn}(c); }}",
+                f"{{ uint64_t _t = {raw_t}; {mask_s} {_w(rd, _u64(fall))} c->pc = _t; JANUS_MUSTTAIL return {dispatch_pc_fn}(c); }}",
                 term=True,
             )
         return ok(
-            f"c->pc = {tgt_expr}; JANUS_MUSTTAIL return {dispatch_pc_fn}(c);",
+            f"{{ uint64_t _t = {raw_t}; {mask_s} c->pc = _t; JANUS_MUSTTAIL return {dispatch_pc_fn}(c); }}",
             term=True,
         )
 
