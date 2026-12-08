@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JANUS: Universal Driver Recompilation Matrix (1973 to 2026+)</title>
+  <meta name="description" content="JANUS is a clean-room universal ahead-of-time driver recompilation and ABI transposition matrix spanning 32 CPU ISAs, 56 binary formats, 144 targets, and 94 cross-era drivers from 1973 DEC PDP-11 to Apple Silicon and Android 16.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="canonical" href="https://janusrecomp.org/">
+  <meta property="og:title" content="JANUS: Universal Driver Recompilation Matrix">
+  <meta property="og:description" content="Clean-room ahead-of-time driver recompilation spanning 32 CPU ISAs, 56 binary formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://janusrecomp.org/">
+  <meta property="og:image" content="https://janusrecomp.org/assets/janus-hero-die.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="data/janus-data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#matrix">Skip to the universal matrix</a>
+
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top" aria-label="JANUS home">
+        <svg class="brand-mark" width="38" height="25" viewBox="16 28 68 44" fill="none" aria-hidden="true">
+          <defs>
+            <clipPath id="jseam-nav"><path d="M 50 32 C 55 40 55 60 50 68 C 45 60 45 40 50 32 Z"/></clipPath>
+          </defs>
+          <path d="M 43 34 L 35 50 L 43 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 30 37 L 22 50 L 30 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 57 34 L 65 50 L 57 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 70 37 L 78 50 L 70 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <g clip-path="url(#jseam-nav)">
+            <g stroke="#C94A1E" stroke-width="2.8" stroke-linecap="round">
+              <line x1="42" y1="38" x2="58" y2="38"/>
+              <line x1="42" y1="44" x2="58" y2="44"/>
+              <line x1="42" y1="50" x2="58" y2="50"/>
+              <line x1="42" y1="56" x2="58" y2="56"/>
+              <line x1="42" y1="62" x2="58" y2="62"/>
+            </g>
+          </g>
+        </svg>
+        <span class="brand-wordmark">JANUS</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="#matrix">Matrix</a>
+        <a href="#architectures">32 ISAs</a>
+        <a href="#catalogue">144 Targets</a>
+        <a href="#hardening">Hardening</a>
+        <a href="#containment">Proof &amp; Safety</a>
+        <a href="#tooling">CLI &amp; UI</a>
+        <a href="explainer.html">Explainer</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-media" aria-hidden="true">
+        <img src="assets/janus-hero-die.jpg" alt="" width="1376" height="768" fetchpriority="high">
+        <div class="hero-scrim"></div>
+      </div>
+      <div class="hero-inner">
+        <h1 id="hero-title">Any driver.<br>Any silicon.<br>Proven live.</h1>
+        <p class="hero-lede">A clean-room recompilation matrix bridging 32 CPU ISAs, 56 binary formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon.</p>
+        <a class="cta-primary" href="#matrix">Explore the recomp matrix</a>
+      </div>
+    </section>
+
+    <section class="band band-paper" id="matrix" aria-labelledby="matrix-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="matrix-heading">Fifty-three years of hardware drivers in one recompilation matrix</h2>
+          <p class="prose">JANUS pairs clean-room ahead-of-time binary lifting (JANUS-AOT) with in-place Windows ring-0 ABI transposition. Lift unmodified drivers, firmware, and audio DSP plugins from 1973 DEC RT-11, 1974 CP/M-80 Z80, 1975 Unix V7 PDP-11, 1977 DEC VAX and Apple II 6502, IBM mainframes, medical pumps, and avionics into modern W^X-clean kernels, native retro binaries, or zero-import WebAssembly with complete Rosetta 2 independence.</p>
+        </div>
+
+        <div class="matrix-controls" role="tablist" aria-label="Matrix views">
+          <button type="button" class="seg-tab" id="tab-composer" role="tab" aria-selected="true" aria-controls="panel-composer">Recomp composer (94 x 144)</button>
+          <button type="button" class="seg-tab" id="tab-proofs" role="tab" aria-selected="false" aria-controls="panel-proofs" tabindex="-1">Live proofs &amp; wild firmware</button>
+          <button type="button" class="seg-tab" id="tab-inplace" role="tab" aria-selected="false" aria-controls="panel-inplace" tabindex="-1">Windows in-place (146 crossings)</button>
+        </div>
+
+        <div id="panel-composer" role="tabpanel" aria-labelledby="tab-composer">
+          <div class="preset-bar" aria-label="Featured cross-era recompilation routes">
+            <span class="preset-label">Cross-era presets:</span>
+            <div class="preset-links" id="preset-links"></div>
+          </div>
+
+          <div class="composer-shell">
+            <div class="composer-controls">
+              <div class="field-group">
+                <label for="src-driver">Source driver or firmware (94 built-ins across 32 ISAs + PLC IL)</label>
+                <select id="src-driver"></select>
+              </div>
+              <div class="field-group">
+                <label for="tgt-platform">Output target (144 targets across 7 ecosystems)</label>
+                <select id="tgt-platform"></select>
+              </div>
+              <div class="composer-options">
+                <label class="toggle-check">
+                  <input type="checkbox" id="opt-harden" checked>
+                  <span>Enable universal <code>--harden</code> (canaries, bounds, CFI, MMIO/DMA, loop tripwire)</span>
+                </label>
+                <label class="toggle-check">
+                  <input type="checkbox" id="opt-strict" checked>
+                  <span>Strict fail-closed lifting (0 unsupported opcodes)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="composer-readout" id="composer-readout" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div id="panel-proofs" role="tabpanel" aria-labelledby="tab-proofs" hidden>
+          <div class="proof-subtabs" role="radiogroup" aria-label="Verification suites">
+            <button type="button" class="axis-btn" role="radio" aria-checked="true" data-suite="uefi">Live EDK2 UEFI &amp; Ring-0 QEMU</button>
+            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="wild">13-ISA LLVM-23 &amp; Wild QEMU Firmware</button>
+            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="retro">Bidirectional Retro Native Recompilers</button>
+            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="domain">Audio DSP, Android 1.0 to 16 &amp; Lab/SAR</button>
+          </div>
+          <div id="proof-suite-container" aria-live="polite"></div>
+        </div>
+
+        <div id="panel-inplace" role="tabpanel" aria-labelledby="tab-inplace" hidden>
+          <div class="axis-bar">
+            <div class="axis-switch" role="radiogroup" aria-label="Windows in-place crossing direction">
+              <button type="button" class="axis-btn inplace-axis" role="radio" aria-checked="true" data-axis="fwd">Forward (15 OS tiers, 106 crossings)</button>
+              <button type="button" class="axis-btn inplace-axis" role="radio" aria-checked="false" data-axis="bwd">Backward (7 of 8 classes, 38 crossings)</button>
+              <button type="button" class="axis-btn inplace-axis" role="radio" aria-checked="false" data-axis="rev">Reverse VxD (2 crossed, 16 walled)</button>
+            </div>
+            <div class="matrix-legend" aria-label="Cell status key">
+              <span class="legend-item"><i class="swatch swatch-crossed" aria-hidden="true"></i>Proven crossing</span>
+              <span class="legend-item"><i class="swatch swatch-gated" aria-hidden="true"></i>Open or gated</span>
+              <span class="legend-item"><i class="swatch swatch-wall" aria-hidden="true"></i>Named wall</span>
+            </div>
+          </div>
+
+          <div class="matrix-layout">
+            <div class="matrix-stage" id="matrix-grid-container" aria-live="polite"></div>
+            <aside class="dossier" id="cell-dossier" aria-live="polite" aria-label="Selected cell dossier"></aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-cobalt" id="architectures" aria-labelledby="arch-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="arch-heading">Thirty-two CPU architectures lifted to readable, auditable C</h2>
+          <p class="prose">Every lifter translates raw machine code deterministically into human-readable C with the original guest address, raw instruction bytes, and disassembly beside every statement. Filter by computing era and select any architecture below to inspect its formats, built-in showcase drivers, native recompiler, and differential certifier.</p>
+        </div>
+
+        <div class="era-filter-bar" role="radiogroup" aria-label="Filter architectures by era">
+          <button type="button" class="era-btn" role="radio" aria-checked="true" data-era="all">All 33 architectures</button>
+          <button type="button" class="era-btn" role="radio" aria-checked="false" data-era="retro">8/16-bit &amp; Minicomputer (10)</button>
+          <button type="button" class="era-btn" role="radio" aria-checked="false" data-era="workstation">Workstation &amp; Big Iron (10)</button>
+          <button type="button" class="era-btn" role="radio" aria-checked="false" data-era="modern">Modern 32/64-bit (5)</button>
+          <button type="button" class="era-btn" role="radio" aria-checked="false" data-era="embedded">DSP, Avionics, MCU &amp; PLC (8)</button>
+        </div>
+
+        <div class="arch-workspace">
+          <div class="arch-list" id="arch-list" role="listbox" aria-label="Supported CPU architectures"></div>
+          <div class="arch-detail" id="arch-detail" aria-live="polite"></div>
+        </div>
+
+        <div class="pipeline-stage" aria-labelledby="pipeline-heading">
+          <div class="pipeline-header">
+            <h3 id="pipeline-heading">How clean-room AOT binary rewriting works</h3>
+            <p class="prose-sm">Select any stage along the recompilation bus to inspect the guarantees enforced without opaque binary translation or Rosetta 2.</p>
+          </div>
+
+          <div class="pipeline-svg-wrap">
+            <svg class="pipeline-svg" viewBox="0 0 1120 176" role="img" aria-label="Five-stage clean-room ahead-of-time driver recompilation pipeline">
+              <line x1="88" y1="82" x2="1032" y2="82" stroke="#253C57" stroke-width="3"/>
+              <line id="pipeline-active-trace" x1="88" y1="82" x2="88" y2="82" stroke="#C94A1E" stroke-width="3"/>
+
+              <g class="pipe-node is-active" data-stage="0" tabindex="0" role="button" aria-pressed="true" transform="translate(88, 82)">
+                <rect x="-74" y="-34" width="148" height="68" rx="4" class="pipe-box"/>
+                <circle cx="0" cy="-34" r="4" class="pipe-pin"/>
+                <text x="0" y="-5" text-anchor="middle" class="pipe-title">Parse &amp; discover</text>
+                <text x="0" y="16" text-anchor="middle" class="pipe-sub">56 formats / flash</text>
+              </g>
+
+              <g class="pipe-node" data-stage="1" tabindex="0" role="button" aria-pressed="false" transform="translate(324, 82)">
+                <rect x="-74" y="-34" width="148" height="68" rx="4" class="pipe-box"/>
+                <circle cx="0" cy="-34" r="4" class="pipe-pin"/>
+                <text x="0" y="-5" text-anchor="middle" class="pipe-title">Strict ISA lift</text>
+                <text x="0" y="16" text-anchor="middle" class="pipe-sub">32 ISAs + PLC IL</text>
+              </g>
+
+              <g class="pipe-node" data-stage="2" tabindex="0" role="button" aria-pressed="false" transform="translate(560, 82)">
+                <rect x="-74" y="-34" width="148" height="68" rx="4" class="pipe-box"/>
+                <circle cx="0" cy="-34" r="4" class="pipe-pin"/>
+                <text x="0" y="-5" text-anchor="middle" class="pipe-title">Universal harden</text>
+                <text x="0" y="16" text-anchor="middle" class="pipe-sub">Canary / CFI / DMA</text>
+              </g>
+
+              <g class="pipe-node" data-stage="3" tabindex="0" role="button" aria-pressed="false" transform="translate(796, 82)">
+                <rect x="-74" y="-34" width="148" height="68" rx="4" class="pipe-box"/>
+                <circle cx="0" cy="-34" r="4" class="pipe-pin"/>
+                <text x="0" y="-5" text-anchor="middle" class="pipe-title">Target emission</text>
+                <text x="0" y="16" text-anchor="middle" class="pipe-sub">144 targets / W^X</text>
+              </g>
+
+              <g class="pipe-node" data-stage="4" tabindex="0" role="button" aria-pressed="false" transform="translate(1032, 82)">
+                <rect x="-74" y="-34" width="148" height="68" rx="4" class="pipe-box"/>
+                <circle cx="0" cy="-34" r="4" class="pipe-pin"/>
+                <text x="0" y="-5" text-anchor="middle" class="pipe-title">Live verification</text>
+                <text x="0" y="16" text-anchor="middle" class="pipe-sub">UEFI / QEMU / WASM</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="pipeline-detail" id="pipeline-detail" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper" id="catalogue" aria-labelledby="catalogue-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="catalogue-heading">Every output target, showcase driver, and binary format</h2>
+          <p class="prose">Browse the live registry exported directly from JANUS-AOT: 144 output targets across seven domains, 94 built-in cross-era showcase drivers, all 56 fuzzed binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
+        </div>
+
+        <div class="catalogue-toolbar">
+          <div class="underline-tabs" role="tablist" aria-label="Universal matrix catalogues">
+            <button type="button" class="u-tab" role="tab" aria-selected="true" data-cat="targets">Output targets (144)</button>
+            <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="builtins" tabindex="-1">Showcase drivers (94)</button>
+            <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="formats" tabindex="-1">Binary formats (56)</button>
+            <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="android" tabindex="-1">Android 1.0 to 16+ (21)</button>
+          </div>
+          <div class="cat-filters-right">
+            <label for="cat-family" class="sr-only">Filter by ecosystem family</label>
+            <select id="cat-family" class="cat-select">
+              <option value="all">All ecosystems</option>
+              <option value="embedded">Embedded, RTOS, Medical &amp; Defense</option>
+              <option value="unix">Unix, Big Iron, Retro &amp; WASM</option>
+              <option value="macos">Apple, iOS, iPadOS &amp; NeXTSTEP</option>
+              <option value="android">Android 1.0 to 16+</option>
+              <option value="windows">Windows, PC, OS/2 &amp; WinCE</option>
+              <option value="linux">Linux &amp; BlueZ</option>
+              <option value="audio">Audio DSP (VST2, VST3, AU, CLAP)</option>
+            </select>
+            <label for="cat-filter" class="sr-only">Search catalogue</label>
+            <input type="search" id="cat-filter" class="cat-filter" placeholder="Search PDP-11, VAX, Game Boy, VST, UEFI">
+          </div>
+        </div>
+
+        <div class="catalogue-meta" id="catalogue-meta" aria-live="polite"></div>
+        <div class="catalogue-grid" id="catalogue-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="band band-plate" id="hardening" aria-labelledby="hardening-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="hardening-heading">Harden stranded firmware, hook vulnerable ROMs, and firewall buses</h2>
+          <p class="prose">Legacy drivers and unmaintained wireless chips rarely fail politely. JANUS-AOT pairs automatic lifter hardening across all 32 CPU ISAs with bare-metal EPROM discovery, live Broadcom PatchRAM OTA ROM hooking, 56-parser fuzz resilience, and deployable host-side protocol interposer proxies.</p>
+        </div>
+
+        <div class="hardening-grid">
+          <div class="hardening-panel">
+            <h3>Universal <code>--harden</code> lifter pass (all 32 ISAs)</h3>
+            <p class="prose-sm">Idempotently instruments lifted C code with five deterministic fail-closed traps, verified live on Apple Silicon ARM64 with 100% catch rate on injected fault mutations.</p>
+            <div class="guard-rail" id="guard-rail" role="listbox" aria-label="Universal harden fault guards"></div>
+            <div class="guard-detail" id="guard-detail" aria-live="polite"></div>
+          </div>
+
+          <div class="hardening-panel">
+            <h3>Five deployable host interposer proxies</h3>
+            <p class="prose-sm">When OEM silicon locks flash behind Secure Boot or eFuses, <code>janus-aot proxy</code> enforces protocol safety on the host side over TCP or stdio NDJSON with JSONL audit logs (10/10 benign forwarded, 17/17 exploits blocked, 0 leaked bytes).</p>
+            <dl class="proxy-list">
+              <div class="proxy-row">
+                <dt><code>bt_hci</code> (Bluetooth HCI &amp; PatchRAM)</dt>
+                <dd>Blocks KNOB low-entropy negotiation, BlueFrag L2CAP overflows, SweynTooth LL zero-length frames, BIAS role-switch bypass, invalid NIST P-256 curves, and post-boot InternalBlue vendor commands.</dd>
+              </div>
+              <div class="proxy-row">
+                <dt><code>dicom_hl7_medical</code> (Medical &amp; Infusion)</dt>
+                <dd>Enforces allowed DICOM AE titles, HL7 segment bounds, and hard infusion-pump dosage ceilings before packets reach legacy clinical hardware.</dd>
+              </div>
+              <div class="proxy-row">
+                <dt><code>scada_modbus</code> (Modbus / DNP3 / PLC)</dt>
+                <dd>Separates read-only and write function codes, clamps register bounds, and enforces safety interlocks ahead of legacy industrial controllers.</dd>
+              </div>
+              <div class="proxy-row">
+                <dt><code>usb_hid</code> (BadUSB &amp; HID Firewall)</dt>
+                <dd>Inspects USB device descriptors and blocks spoofed keyboard injection from non-keyboard sensors or storage peripherals.</dd>
+              </div>
+              <div class="proxy-row">
+                <dt><code>printer_ps_pcl</code> (PostScript / PCL Rasterizer)</dt>
+                <dd>Filters dangerous PostScript operators, bounds PCL escape sequences, and sandboxes rendering inside zero-import WebAssembly.</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="sub-ledger">
+          <h3>Bare-metal flash discovery, PatchRAM OTA hooks, and 56-parser fuzzing</h3>
+          <div class="ledger-table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th scope="col">Subsystem</th>
+                  <th scope="col">Capability</th>
+                  <th scope="col">Verified evidence</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>--raw-flash</code> loader</td>
+                  <td>Parses Intel HEX (types 00 to 05), Motorola S-Record (S0 to S9 with S5/S6 count checks), and discovers ISA, endianness, load base, and entry point for headerless EPROM dumps.</td>
+                  <td>10/10 bare-metal ISAs auto-detected (ARM32, 68k, AVR, 6502, Z80, 8051, PIC18, MSP430, RISC-V 64, x86-32); hardened AVR HEX and 68k SREC run live on ARM64; 4/4 checksum and blank-EPROM mutations rejected.</td>
+                </tr>
+                <tr>
+                  <td>Broadcom <code>.hcd</code> PatchRAM</td>
+                  <td>Lifts both vulnerable ARM Thumb-2 controller ROM (<code>0x00010010</code>) and hardened <code>0xFC4C</code> PatchRAM slot hook (<code>0x00200010</code>) to patch OTA wireless bugs in RAM.</td>
+                  <td>Unpatched ROM crashes (<code>rc=-99</code>) on SweynTooth and BrakTooth overflows; hooked ROM intercepts both fail-closed (<code>rc=-22</code>, <code>rom_corrupted=0</code>, <code>hook_hits=2</code>).</td>
+                </tr>
+                <tr>
+                  <td>56-format fuzzer</td>
+                  <td>Deterministic adversarial fuzzer hitting all 56 binary parsers with truncation, integer overflow, bit flips, oversized counts, and corrupted flash streams.</td>
+                  <td>806 adversarial inputs completed with 0 raw crashes and 0 out-of-memory failures after sealing 9 parser bounds defects; hardened <code>safe_load_driver_bytes</code> wrapper enforced.</td>
+                </tr>
+                <tr>
+                  <td>6 bus interposers</td>
+                  <td>Host-side defenses for Wi-Fi <code>brcmfmac</code> (KRACK/Broadpwn/DMA), USB BadUSB, PCIe/FireWire Thunderspy bounce buffers, NVMe/SCSI firmware lock, BMC/IPMI KCS lockout, and WASM PostScript rasterizer.</td>
+                  <td>All 6 live harnesses pass on Apple Silicon ARM64 and Node v24 WASM alongside 5 iOS/iPadOS/WASM rescue targets including Apple <code>iig</code> DriverKit <code>.dext</code> and bit-exact AUv3 DSP.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper" id="containment" aria-labelledby="containment-heading">
+      <div class="container">
+        <div class="containment-grid">
+          <div class="containment-copy">
+            <h2 id="containment-heading">Retire unpatchable hardware without inheriting its trust model</h2>
+            <p class="prose">From hospital ultrasound beamformers and Cospas-Sarsat beacons to 1990s PCI capture cards and factory PLCs, useful physical equipment routinely outlives the operating systems and CPUs its drivers targeted. Running legacy ring-0 code unprotected imports a world without W^X, DEP, ASLR, CFI, or DMA bounds.</p>
+            <p class="prose">JANUS keeps every evidence boundary explicit. Lifting to W^X-clean C, running inside a zero-import WebAssembly sandbox, or isolating busmastering DMA behind a hardware IOMMU (VT-d, AMD-Vi, VFIO, or Hyper-V DDA) contains legacy code while keeping hardware alive.</p>
+
+            <dl class="risk-tiers">
+              <div class="risk-row">
+                <dt>Strict separation of evidence classes</dt>
+                <dd><code>AOT-LIFTED</code> execution, <code>IN-PLACE</code> unmodified crossings, live EDK2/QEMU boots, physical silicon proof, vendor code signing, and redistribution rights stay independent and never inherit credit from one another.</dd>
+              </div>
+              <div class="risk-row">
+                <dt>DMA and W^X containment invariant</dt>
+                <dd>Modern targets ship strictly W^X-clean (zero RWX sections). Busmastering devices require hardware IOMMU scoping where permitted DMA equals isolated guest memory.</dd>
+              </div>
+              <div class="risk-row">
+                <dt>Hardware locks and regulatory bounds</dt>
+                <dd>OEM silicon locked with Secure Boot, eFuses, or HSMs requires OEM keys for flash updates (where host interposers still defend the boundary). Software harnesses do not replace FDA, IEC 62304, ISO 26262, DO-178C, or FCC/CE certification.</dd>
+              </div>
+            </dl>
+          </div>
+
+          <figure class="containment-figure">
+            <img src="assets/janus-iommu-plate.jpg" alt="Machined cobalt anodized hardware isolation bay enclosing a legacy controller module behind a physical boundary" width="1376" height="768">
+            <figcaption>Hardware containment boundary: legacy controller silicon isolated behind W^X lifting, protocol interposers, and IOMMU DMA domains.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-cobalt" id="tooling" aria-labelledby="tooling-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="tooling-heading">Convert, harden, and test-run locally without Rosetta 2</h2>
+          <p class="prose">JANUS-AOT ships as a clean-room Apache-2.0 Python package with a zero-dependency local Web UI (live WebAssembly sandbox, side-by-side disassembly vs lifted C, Raw-Flash inspector, and <code>--harden</code> guard diff) plus standalone CLI commands runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
+        </div>
+
+        <div class="command-grid">
+          <div class="command-block">
+            <div class="command-head">
+              <h3>Launch the local JANUS-AOT Web UI</h3>
+              <button type="button" class="copy-btn" data-copy="PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini python3.14 -B -m janus_aot.cli ui --host 127.0.0.1 --port 8765 --open">Copy</button>
+            </div>
+            <pre><code>PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini python3.14 -B -m janus_aot.cli ui --host 127.0.0.1 --port 8765 --open</code></pre>
+            <p class="prose-sm">Opens the one-click converter, live WASM runner, Raw-Flash auto-discovery inspector, and batch OS packager.</p>
+          </div>
+
+          <div class="command-block">
+            <div class="command-head">
+              <h3>Convert 1975 Unix V7 PDP-11 to Android GKI ARM64</h3>
+              <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert unix_v7_pdp11_aout --to android_gki_arm64 --harden --out-dir /tmp/out">Copy</button>
+            </div>
+            <pre><code>JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert unix_v7_pdp11_aout --to android_gki_arm64 --harden --out-dir /tmp/out</code></pre>
+            <p class="prose-sm">Lifts a 1975 PDP-11 driver strictly, injects all 5 universal hardening guards, and emits a W^X-clean Android GKI module.</p>
+          </div>
+
+          <div class="command-block">
+            <div class="command-head">
+              <h3>Reverse-compile ARM64 to 1974 CP/M-80 Z80</h3>
+              <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert modern_arm64_cpm_ne2000 --to cpm80_z80 --out-dir /tmp/out">Copy</button>
+            </div>
+            <pre><code>JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert modern_arm64_cpm_ne2000 --to cpm80_z80 --out-dir /tmp/out</code></pre>
+            <p class="prose-sm">Recompiles modern 64-bit ARM64 code natively back to a 3,176-byte 1974 Z80 .COM binary fitting inside 60 KB TPA.</p>
+          </div>
+
+          <div class="command-block">
+            <div class="command-head">
+              <h3>Live WebAssembly test-run &amp; full catalog</h3>
+              <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli test-run unix_v7_pdp11_aout">Copy</button>
+            </div>
+            <pre><code>JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli test-run unix_v7_pdp11_aout</code></pre>
+            <p class="prose-sm">Compiles a 1975 PDP-11 binary to zero-import wasm32 and executes it live inside Node v24 with 0 faults and 0 traps.</p>
+          </div>
+        </div>
+
+        <div class="resource-links">
+          <a class="resource-link" href="explainer.html">
+            <span class="resource-title">How JANUS works (Explainer &amp; Film)</span>
+            <span class="resource-desc">87-second overview film plus step-by-step 1975 PDP-11 to lifted C walkthrough</span>
+          </a>
+          <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
+            <span class="resource-title">Public GitHub repository</span>
+            <span class="resource-desc">Clean-room Apache-2.0 source, lifters, and release artifacts on NellInc/Janus</span>
+          </a>
+          <a class="resource-link" href="https://github.com/NellInc/Janus/blob/main/ARCHITECTURE.md" rel="noopener">
+            <span class="resource-title">Architecture &amp; proof contract</span>
+            <span class="resource-desc">In-place shims, AOT lifting boundaries, old-contract rules, and proof ladder</span>
+          </a>
+          <a class="resource-link" href="https://github.com/NellInc/Janus/blob/main/SECURITY.md" rel="noopener">
+            <span class="resource-title">Security &amp; responsible use</span>
+            <span class="resource-desc">Hardware IOMMU containment, reporting route, and dual-use boundaries</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-wordmark">JANUS</span>
+        <p class="prose-sm">Clean-room Apache-2.0 universal driver recompilation and ABI-transposition research programme by Nell Watson. Covers JANUS-AOT v0.28.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase drivers) and the JANUS Windows in-place crossing ledger.</p>
+      </div>
+      <div class="footer-meta">
+        <p class="prose-sm">Verification status: <code>68/68 pytest</code>, <code>JANUS_NO_ROSETTA=1</code></p>
+        <p class="prose-sm">Windows authority: <code>JANUS_ENDSTATE_MATRIX.md</code></p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

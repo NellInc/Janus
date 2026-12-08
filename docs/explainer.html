@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How JANUS Works: The Universal Driver Recompilation Matrix Explainer</title>
+  <meta name="description" content="A clear technical explainer of JANUS: how clean-room ahead-of-time binary lifting, universal hardening, and host interposers bridge 53 years of device drivers from 1973 DEC PDP-11 to Apple Silicon and Android 16.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="canonical" href="https://janusrecomp.org/explainer.html">
+  <meta property="og:title" content="How JANUS Works: Universal Driver Recompilation Matrix Explainer">
+  <meta property="og:description" content="87-second explainer film and verbatim 1975 DEC PDP-11 to lifted C walkthrough across 32 CPU ISAs, 56 formats, and 144 targets.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://janusrecomp.org/explainer.html">
+  <meta property="og:image" content="https://janusrecomp.org/assets/janus-hero-die.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="explainer.js" defer></script>
+</head>
+<body class="page-explainer">
+  <a class="skip-link" href="#explainer-main">Skip to the explainer</a>
+
+  <header class="site-header is-scrolled" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="JANUS home">
+        <svg class="brand-mark" width="38" height="25" viewBox="16 28 68 44" fill="none" aria-hidden="true">
+          <defs>
+            <clipPath id="jseam-nav"><path d="M 50 32 C 55 40 55 60 50 68 C 45 60 45 40 50 32 Z"/></clipPath>
+          </defs>
+          <path d="M 43 34 L 35 50 L 43 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 30 37 L 22 50 L 30 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 57 34 L 65 50 L 57 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 70 37 L 78 50 L 70 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <g clip-path="url(#jseam-nav)">
+            <g stroke="#C94A1E" stroke-width="2.8" stroke-linecap="round">
+              <line x1="42" y1="38" x2="58" y2="38"/>
+              <line x1="42" y1="44" x2="58" y2="44"/>
+              <line x1="42" y1="50" x2="58" y2="50"/>
+              <line x1="42" y1="56" x2="58" y2="56"/>
+              <line x1="42" y1="62" x2="58" y2="62"/>
+            </g>
+          </g>
+        </svg>
+        <span class="brand-wordmark">JANUS</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="index.html#matrix">Matrix</a>
+        <a href="index.html#architectures">32 ISAs</a>
+        <a href="index.html#catalogue">144 Targets</a>
+        <a href="index.html#hardening">Hardening</a>
+        <a href="explainer.html" aria-current="page">Explainer</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="explainer-main" class="explainer-main">
+    <section class="explainer-masthead" aria-labelledby="explainer-title">
+      <div class="container">
+        <h1 id="explainer-title">How JANUS recompiles fifty-three years of device drivers</h1>
+        <p class="explainer-lede">A plain-English technical guide to the orphan-driver crisis, why ordinary emulators and wrappers hit structural walls, how clean-room binary lifting turns a 1975 DEC PDP-11 driver into readable, hardened C for modern kernels, and why every claim requires an unfakeable hardware effect.</p>
+        <nav class="toc-strip" aria-label="Explainer sections">
+          <a href="#film">Watch the film</a>
+          <a href="#problem">1. The problem</a>
+          <a href="#three-walls">2. Three walls</a>
+          <a href="#walkthrough">3. Live PDP-11 walkthrough</a>
+          <a href="#two-engines">4. Three layers</a>
+          <a href="#bidirectional">5. Both directions</a>
+          <a href="#proof-bar">6. Proof &amp; limits</a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="band band-plate explainer-band" id="film" aria-labelledby="film-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="film-heading">Watch the JANUS overview film</h2>
+          <p class="prose">An eighty-seven-second walkthrough of the universal recompilation matrix: hardware macro footage, the fifty-three-year 32-ISA timeline, live 1975 PDP-11 lifting to readable C, universal hardening, and IOMMU containment.</p>
+        </div>
+        <figure class="video-stage">
+          <video controls preload="auto" playsinline poster="assets/janus-hero-die.jpg" width="1920" height="1080">
+            <source src="assets/janus-explainer.mp4" type="video/mp4">
+            Your browser does not support HTML5 video playback.
+          </video>
+          <figcaption>1080p24 H.264 explainer film with British documentary narration and ambient score. Every code excerpt and target proof shown comes from verified JANUS-AOT v0.28.0 runs.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band band-paper explainer-band" id="problem" aria-labelledby="problem-heading">
+      <div class="container reading-grid">
+        <div class="reading-body">
+          <h2 id="problem-heading">Hardware outlives operating systems; drivers rarely do</h2>
+          <p class="prose">Walk into a hospital imaging wing, a university chemistry lab, a broadcast mastering room, a factory floor, or a search-and-rescue base and you will still find air-gapped machines running Windows 98, Windows NT 4.0, SGI IRIX, Solaris, or Classic Mac OS. The physical instrument works fine. The operating system is decades past its last security patch, yet nobody can upgrade because the company that wrote the kernel driver folded twenty years ago and never published the source code.</p>
+          <p class="prose">The same cliff hits modern machines from another angle. Moving from 32-bit Intel to 64-bit ARM64 on Apple Silicon, Windows ARM64, or Android 16 strands audio VST2 plugins, laboratory PCIe/FireWire cards, wireless Bluetooth controllers with unpatched ROM vulnerabilities, and historical minicomputer and microcomputer software from the 1970s and 1980s.</p>
+          <p class="prose">JANUS was built to break that lock-in from both directions. Named for the Roman god of doorways and two-way transitions, it lets functioning hardware migrate off unpatchable operating systems, lets stranded plugins and firmware run safely on modern silicon without Rosetta 2, and even reverse-compiles modern drivers back onto vintage hardware.</p>
+        </div>
+
+        <aside class="reading-margin" aria-label="Scope at a glance">
+          <h3>Current scope (v0.28.0)</h3>
+          <dl class="margin-dl">
+            <div><dt>Time span</dt><dd>1973 DEC RT-11 to 2026+ Android 16 &amp; Apple Silicon</dd></div>
+            <div><dt>CPU lifters</dt><dd>32 CPU ISAs plus IEC 61131-3 PLC Instruction List</dd></div>
+            <div><dt>Input formats</dt><dd>56 binary format families plus Intel HEX, S-Record, and headerless EPROMs</dd></div>
+            <div><dt>Output targets</dt><dd>144 targets across Windows, macOS/iOS, Linux, Android, Unix/Big Iron, Audio DSP, RTOS, UEFI, and WASM</dd></div>
+            <div><dt>Dependencies</dt><dd>Apache-2.0 clean-room; 100% independent of Apple Rosetta 2</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band band-plate explainer-band" id="three-walls" aria-labelledby="walls-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="walls-heading">Why ordinary wrappers and emulators hit three walls</h2>
+          <p class="prose">JANUS originally proved that an unmodified Windows kernel binary can be loaded in-place inside another Windows generation by intercepting its import table (<code>PELOAD.C</code> and <code>vxdshim le_load</code>). That works across 15 same-architecture Windows tiers, totaling 146 proven ring-0 crossings. Moving beyond same-ISA Windows, however, runs straight into three hard structural barriers.</p>
+        </div>
+
+        <div class="walls-grid">
+          <article class="wall-column">
+            <h3>Wall 1: Bitness and privilege mode</h3>
+            <p class="prose-sm">A 64-bit long-mode kernel (Windows 10/11 x64, macOS ARM64, Linux x86-64) has no 8-bit, 16-bit, or 32-bit ring-0 execution context. You cannot jump from a 64-bit kernel into a 16-bit DEC PDP-11 routine, an 8-bit Z80 CP/M binary, or a 32-bit x86 Windows driver without changing the instruction stream itself.</p>
+          </article>
+          <article class="wall-column">
+            <h3>Wall 2: Code integrity (HVCI and W^X)</h3>
+            <p class="prose-sm">Modern operating systems forbid writable-and-executable (RWX) kernel memory and block runtime binary patching. Any approach that allocates RWX pages, patches imports on the fly, or relies on a JIT compiler is rejected by Windows HVCI, macOS DriverKit, Linux strict module checks, and Android GKI.</p>
+          </article>
+          <article class="wall-column">
+            <h3>Wall 3: Cross-ISA and cross-OS contracts</h3>
+            <p class="prose-sm">User-space translators like Apple Rosetta 2 cannot run kernel drivers, cannot translate MIPS, VAX, s390x, PDP-11, TriCore, or MSP430 binaries, and cannot map a 1975 Unix UNIBUS register loop onto an Android 16 GKI module or a zero-import WebAssembly sandbox.</p>
+          </article>
+        </div>
+
+        <p class="prose walls-conclusion"><strong>JANUS-AOT crosses all three walls ahead of time.</strong> Instead of emulating at runtime or emitting opaque machine-code blobs, it lifts the source binary deterministically into ordinary, human-readable C code, optionally injects five fail-closed security guards, and compiles the result with a standard compiler into a W^X-clean native artifact for the target system.</p>
+      </div>
+    </section>
+
+    <section class="band band-cobalt explainer-band" id="walkthrough" aria-labelledby="walkthrough-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="walkthrough-heading">Trace a real 1975 PDP-11 driver through JANUS, step by step</h2>
+          <p class="prose">Every code snippet below comes verbatim from running <code>janus_aot</code> on the built-in 1975 Bell Labs Research Unix V7 DEC PDP-11 driver (<code>unix_v7_pdp11_aout</code>, SHA-256 <code>de778ea6...</code>, 7 basic blocks, 30 instructions, 0 unsupported). Step through all five stages to see what enters the pipeline and what comes out.</p>
+        </div>
+
+        <div class="walkthrough-nav" role="tablist" aria-label="Recompilation walkthrough stages">
+          <button type="button" class="walk-tab" role="tab" aria-selected="true" data-step="0">Step 1: Raw binary</button>
+          <button type="button" class="walk-tab" role="tab" aria-selected="false" data-step="1" tabindex="-1">Step 2: Format parse</button>
+          <button type="button" class="walk-tab" role="tab" aria-selected="false" data-step="2" tabindex="-1">Step 3: Readable C lift</button>
+          <button type="button" class="walk-tab" role="tab" aria-selected="false" data-step="3" tabindex="-1">Step 4: Universal --harden</button>
+          <button type="button" class="walk-tab" role="tab" aria-selected="false" data-step="4" tabindex="-1">Step 5: Live outputs</button>
+        </div>
+
+        <div class="walkthrough-stage" id="walkthrough-stage" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="band band-paper explainer-band" id="two-engines" aria-labelledby="engines-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="engines-heading">Three complementary layers, chosen by what the hardware allows</h2>
+          <p class="prose">JANUS never forces one mechanism where another is cleaner or safer. Depending on whether the target allows unsigned loading, requires strict W^X signing, or locks its firmware behind OEM hardware fuses, JANUS operates at one of three distinct layers.</p>
+        </div>
+
+        <div class="ledger-table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Layer</th>
+                <th scope="col">Mechanism</th>
+                <th scope="col">Best fit</th>
+                <th scope="col">Proven scope</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1. JANUS In-Place</td>
+                <td>Loads an unmodified Windows PE or Win9x LE binary via <code>PELOAD</code> or <code>le_load</code> and binds its imports to per-image kernel shims.</td>
+                <td>Same-ISA Windows preservation inside isolated guests (Windows 95 through Windows 10 x86, XP/2003 x64).</td>
+                <td>15 FWD tiers (106 crossings, Win98 at 8/8), 7 of 8 BWD classes (38 crossings), 2 REV VxD crossings.</td>
+              </tr>
+              <tr>
+                <td>2. JANUS-AOT Lifter</td>
+                <td>Statically lifts machine code across 32 CPU ISAs (+ PLC IL) into readable, auditable C with optional <code>--harden</code> guards, then compiles natively.</td>
+                <td>Cross-ISA, cross-OS, 8/16/32-to-64-bit, W^X/HVCI kernels, Audio DSP plugins, bare-metal EPROMs, WebAssembly, and native retro targets.</td>
+                <td>32 ISAs, 56 formats, 144 targets, 94 showcase drivers, 13-ISA LLVM-23 wild corpus, live EDK2 UEFI &amp; Ring-0 QEMU boots.</td>
+              </tr>
+              <tr>
+                <td>3. PatchRAM &amp; Host Interposers</td>
+                <td>Hooks vulnerable controller ROMs in RAM (Broadcom <code>.hcd</code>) or sits in front of locked OEM silicon as a host-side TCP/bus firewall proxy.</td>
+                <td>Wireless chips, medical devices, industrial Modbus/PLCs, BadUSB ports, and printers locked by OEM Secure Boot or eFuses.</td>
+                <td>Live PatchRAM SweynTooth/BrakTooth hook, 7 Bluetooth CVE harnesses, 6 bus interposers, 5 TCP proxies (17/17 exploits blocked).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-plate explainer-band" id="bidirectional" aria-labelledby="bidir-heading">
+      <div class="container reading-grid">
+        <div class="reading-body">
+          <h2 id="bidir-heading">Why JANUS also compiles modern drivers backward onto 1970s silicon</h2>
+          <p class="prose">Most compatibility tools only look forward: running old software on new computers. JANUS deliberately builds the matrix in both directions, compiling modern 64-bit ARM64 drivers backward into native machine code for 1973 DEC RT-11, 1974 CP/M-80 Z80, 1975 Unix V7 PDP-11, 1977 Apple II 6502, 1977 DEC VAX, 1981 IBM 5150 8088, 1985 Amiga and Classic Mac Motorola 68000, and DEC Alpha AXP.</p>
+          <p class="prose">That symmetry serves two real engineering goals. First, it preserves classic machines by letting modern networking, storage, and diagnostic drivers target vintage hardware directly. Second, round-tripping a driver from ARM64 to Z80 or PDP-11 and lifting it back to ARM64 is a ruthless correctness test: if a single flag bit, addressing mode, or endianness rule drifts, the round-tripped Ethernet frame checksum fails immediately.</p>
+        </div>
+
+        <aside class="reading-margin" aria-label="Verified roundtrip examples">
+          <h3>Verified reverse-recomp proofs</h3>
+          <dl class="margin-dl">
+            <div><dt>ARM64 to 1974 CP/M-80 Z80</dt><dd>1,360 B ARM64 ELF compiles to a 3,176 B Z80 .COM fitting in 60 KB TPA, runs 12,823 Z80 instructions, and round-trips bit-exact.</dd></div>
+            <div><dt>ARM64 to 1977 DEC VAX</dt><dd>Direct VAX emitter produces 4.3BSD a.out and OpenVMS VAX .EXE (50 blocks, 216 insns, 0 unsupported) with exact 60 B frames.</dd></div>
+            <div><dt>ARM64 to 68k &amp; DEC Alpha</dt><dd>Closes host cross-compiler gaps with direct big-endian 68000 (Mac, Amiga, Atari, Palm) and 64-bit Alpha ECOFF emitters.</dd></div>
+            <div><dt>Android 1.0 to Android 16+</dt><dd>Bidirectional conversion across 18 years of Android kernels and HALs (2008 ARMv5TE through 2026+ GKI 6.12 RISC-V 64).</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band band-paper explainer-band" id="proof-bar" aria-labelledby="proof-bar-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="proof-bar-heading">How JANUS guards against false greens and overclaiming</h2>
+          <p class="prose">Driver tooling fails silently when teams celebrate a clean compile or a loaded module that never moved a byte of hardware data. JANUS enforces four epistemic rules across both the AOT lifter and the Windows in-place engine.</p>
+        </div>
+
+        <div class="walls-grid rules-four">
+          <article class="wall-column">
+            <h3>Conjunctive proof bar</h3>
+            <p class="prose-sm">A crossing requires two facts together: the foreign or lifted code itself executed, AND an unfakeable external effect occurred (a seeded DMA disk sector, a captured PCAP sentinel frame, a serial UEFI sentinel, or bit-exact stereo DSP samples).</p>
+          </article>
+          <article class="wall-column">
+            <h3>Negative controls</h3>
+            <p class="prose-sm">Every hardware test also runs with the emulated device removed (absent-NIC or absent-card control) or pre-zeroed disk sectors. If the shim or test harness could fabricate success without hardware, the negative control catches it.</p>
+          </article>
+          <article class="wall-column">
+            <h3>Demonstrated mutation sensitivity</h3>
+            <p class="prose-sm">Every differential certifier, W^X auditor, <code>--harden</code> guard, and proxy suite injects deliberate bugs (corrupted canaries, RWX ELF segments, bad checksums, fail-open proxies) and proves the verifier goes red.</p>
+          </article>
+          <article class="wall-column">
+            <h3>Zero credit escalation</h3>
+            <p class="prose-sm">Lifted execution never claims unmodified in-place credit; emulated QEMU or UEFI boots never claim physical silicon proof; software harnesses never substitute for OEM signing keys, FDA/DO-178C/ISO 26262 certification, or redistribution rights.</p>
+          </article>
+        </div>
+
+        <div class="explainer-cta-strip">
+          <div>
+            <h3>Ready to inspect the live matrix?</h3>
+            <p class="prose-sm">Try all 94 built-in drivers against all 144 targets in the interactive recomp composer, or browse all 32 CPU ISAs and 56 binary formats.</p>
+          </div>
+          <a class="cta-primary" href="index.html#matrix">Open the universal matrix</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-wordmark">JANUS</span>
+        <p class="prose-sm">Clean-room Apache-2.0 universal driver recompilation and ABI-transposition research programme by Nell Watson.</p>
+      </div>
+      <div class="footer-meta">
+        <p class="prose-sm">Return to <a class="footer-link" href="index.html">Universal Matrix Home</a></p>
+        <p class="prose-sm">Engine version: <code>JANUS-AOT v0.28.0</code> (<code>68/68 pytest</code>)</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

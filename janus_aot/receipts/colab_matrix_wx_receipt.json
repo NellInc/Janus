@@ -1,0 +1,1136 @@
+{
+  "ne2000_x64": {
+    "sys_sha256": "aefb1795a84919bfd6c72a8219234473f5b1c082585f97ba4043f296ea1e6c93",
+    "ovmf": "/usr/share/OVMF/OVMF_CODE_4M.fd",
+    "boot1": {
+      "tag": "ne2000_x64_b1",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:12:34:56",
+      "first_eth": "0x0806",
+      "com1_has_janus": true,
+      "sentinel_frame_count": 1,
+      "debugcon_lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000002A ronx=0x000000000000000B rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC95000 entry=0x000000000DC96200",
+        "[JANUS-AOT-X64] NE2000 (x86-32 -> x64) DriverEntry start",
+        "[JANUS-AOT-X64] NE2000 de=0x00000000 init=0x00000000 send=0x00000103 traps=0x00000000 sentinel=JANUS-AOT-NE2000-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "ne2000_x64_b2",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:12:34:56",
+      "first_eth": "0x0806",
+      "com1_has_janus": true,
+      "sentinel_frame_count": 1,
+      "debugcon_lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000002A ronx=0x000000000000000B rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC93000 entry=0x000000000DC94200",
+        "[JANUS-AOT-X64] NE2000 (x86-32 -> x64) DriverEntry start",
+        "[JANUS-AOT-X64] NE2000 de=0x00000000 init=0x00000000 send=0x00000103 traps=0x00000000 sentinel=JANUS-AOT-NE2000-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg_no_nic": {
+      "tag": "ne2000_x64_neg",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 0,
+      "frame_count": 0,
+      "sentinel_count": 0,
+      "first_len": 0,
+      "first_mac": null,
+      "first_eth": null,
+      "com1_has_janus": true,
+      "sentinel_frame_count": 0,
+      "debugcon_lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000002A ronx=0x000000000000000B rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC93000 entry=0x000000000DC94200",
+        "[JANUS-AOT-X64] NE2000 (x86-32 -> x64) DriverEntry start",
+        "[JANUS-AOT-X64] NE2000 de=0x00000000 init=0xC0000001 send=0xFFFFFFFF traps=0x00000000 sentinel=JANUS-AOT-NE2000-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "all_passed": true
+  },
+  "ne2000_x64_passed": true,
+  "ne2000_ia64_x64": {
+    "sys_sha256": "15209bc4c95c99532ddd2c482c679f31ff801b8544405b7368fc35d56bd35d3d",
+    "boot1": {
+      "tag": "ne2000_ia64_x64_b1",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:12:34:56",
+      "first_eth": "0x0806",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000003F ronx=0x0000000000000010 rwnx=0x000000000000001E w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC6F000 entry=0x000000000DC70200",
+        "[JANUS-AOT-NE2000-IA64-X64] DriverEntry start (ia64 -> x86-64 NDIS5 ISA)",
+        "[JANUS-AOT-NE2000-IA64-X64] de=0x00000000 init=0x00000000 send_ran=0x00000001 send_rc=0x00000103 blks=0x00074CEA faults=0x00000000 traps=0x00000000 sentinel=JANUS-AOT-NE2000-IA64-X64-OK!!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "ne2000_ia64_x64_b2",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:12:34:56",
+      "first_eth": "0x0806",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000003F ronx=0x0000000000000010 rwnx=0x000000000000001E w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC6F000 entry=0x000000000DC70200",
+        "[JANUS-AOT-NE2000-IA64-X64] DriverEntry start (ia64 -> x86-64 NDIS5 ISA)",
+        "[JANUS-AOT-NE2000-IA64-X64] de=0x00000000 init=0x00000000 send_ran=0x00000001 send_rc=0x00000103 blks=0x00074CEA faults=0x00000000 traps=0x00000000 sentinel=JANUS-AOT-NE2000-IA64-X64-OK!!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "ne2000_ia64_x64_neg",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 0,
+      "frame_count": 0,
+      "sentinel_count": 0,
+      "first_len": 0,
+      "first_mac": null,
+      "first_eth": null,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000003F ronx=0x0000000000000010 rwnx=0x000000000000001E w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC6F000 entry=0x000000000DC70200",
+        "[JANUS-AOT-NE2000-IA64-X64] DriverEntry start (ia64 -> x86-64 NDIS5 ISA)",
+        "[JANUS-AOT-NE2000-IA64-X64] de=0x00000000 init=0xC0000001 send_ran=0x00000000 send_rc=0xFFFFFFFF blks=0x0000003A faults=0x00000000 traps=0x00000000 sentinel=JANUS-AOT-NE2000-IA64-X64-OK!!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "ne2000_ia64_x64_passed": true,
+  "ne2000_arm64_x64": {
+    "sys_sha256": "2d58b5ad1b002958da4bd9d0c815ed709b6f44fafcfa2b5d4f2a86723e7ac106",
+    "boot1": {
+      "tag": "ne2000_arm64_x64_b1",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 196,
+      "frame_count": 2,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:a6:40:86",
+      "first_eth": "0x0806",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000004 ronx=0x0000000000000006 rwnx=0x000000000000000C w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DCC6000 entry=0x000000000DCC7200",
+        "JANUS_NE2000_ARM64_X64: enter",
+        "JANUS_NE2000_ARM64_X64: rc=0x00000000 blocks=0x00000050 traps=0x00000000 faults=0x00000000",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "ne2000_arm64_x64_b2",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 196,
+      "frame_count": 2,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:a6:40:86",
+      "first_eth": "0x0806",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000004 ronx=0x0000000000000006 rwnx=0x000000000000000C w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DCC6000 entry=0x000000000DCC7200",
+        "JANUS_NE2000_ARM64_X64: enter",
+        "JANUS_NE2000_ARM64_X64: rc=0x00000000 blocks=0x00000050 traps=0x00000000 faults=0x00000000",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "ne2000_arm64_x64_neg",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 0,
+      "frame_count": 0,
+      "sentinel_count": 0,
+      "first_len": 0,
+      "first_mac": null,
+      "first_eth": null,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000004 ronx=0x0000000000000006 rwnx=0x000000000000000C w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DCC6000 entry=0x000000000DCC7200",
+        "JANUS_NE2000_ARM64_X64: enter",
+        "JANUS_NE2000_ARM64_X64: rc=0xC000000E blocks=0x00000008 traps=0x00000000 faults=0x00000000",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x00000000C000000E"
+      ]
+    }
+  },
+  "ne2000_arm64_x64_passed": true,
+  "rtl8139_x64": {
+    "sys_sha256": "1f52b959fead43459256b6bf75be1023a1f3b544719a5d4e893b5f1c4d52f866",
+    "boot1": {
+      "tag": "rtl8139_x64_b1",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:aa:bb:cc",
+      "first_eth": "0x0806",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000034 ronx=0x000000000000000E rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DA4A000 entry=0x000000000DA4B200",
+        "[JANUS-AOT-X64] RTL8139 (x86-32 -> x64 PCI DMA) DriverEntry start",
+        "[JANUS-AOT-RTL8139] pci_found=0x00000001 bar0=0x0000C000 bar1=0x81080000",
+        "[JANUS-AOT-RTL8139] de=0x00000000 init=0x00000000 send=0x00000001 tsad0=0x0D84BE80 tsd0=0x0038A04C shared=0x00000001 traps=0x00000000 sentinel=JANUS-AOT-RTL8139-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "rtl8139_x64_b2",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:aa:bb:cc",
+      "first_eth": "0x0806",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000034 ronx=0x000000000000000E rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DA4A000 entry=0x000000000DA4B200",
+        "[JANUS-AOT-X64] RTL8139 (x86-32 -> x64 PCI DMA) DriverEntry start",
+        "[JANUS-AOT-RTL8139] pci_found=0x00000001 bar0=0x0000C000 bar1=0x81080000",
+        "[JANUS-AOT-RTL8139] de=0x00000000 init=0x00000000 send=0x00000001 tsad0=0x0D84BE80 tsd0=0x0038A04C shared=0x00000001 traps=0x00000000 sentinel=JANUS-AOT-RTL8139-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "rtl8139_x64_neg",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 0,
+      "frame_count": 0,
+      "sentinel_count": 0,
+      "first_len": 0,
+      "first_mac": null,
+      "first_eth": null,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000034 ronx=0x000000000000000E rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC84000 entry=0x000000000DC85200",
+        "[JANUS-AOT-X64] RTL8139 (x86-32 -> x64 PCI DMA) DriverEntry start",
+        "[JANUS-AOT-RTL8139] pci_found=0x00000000 bar0=0x00000000 bar1=0x00000000",
+        "[JANUS-AOT-RTL8139] de=0x00000000 init=0xC0001388 send=0x00000000 tsad0=0x00000000 tsd0=0x00000000 shared=0x00000000 traps=0x00000000 sentinel=JANUS-AOT-RTL8139-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "rtl_x64_passed": true,
+  "rtl8139_arm64": {
+    "sys_sha256": "fe1ef3a00040e9dc7359c68479578d4735b2692217ae5fb3233dfabce63ab1ea",
+    "boot1": {
+      "tag": "rtl8139_arm64_b1",
+      "qemu_rc": 0,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:de:ad:be",
+      "first_eth": "0x0806",
+      "timed_out": false,
+      "stderr": "",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000035 ronx=0x000000000000000E rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF87000 entry=0x000000005BF880E0",
+        "[JANUS-AOT-ARM64] RTL8139 (x86-32 -> ARM64 PCI DMA) DriverEntry start",
+        "[JANUS-AOT-RTL8139] pci_found=0x00000001 bar0=0x00000000 bar1=0x10080000",
+        "[JANUS-AOT-RTL8139] de=0x00000000 init=0x00000000 send=0x00000001 tsad0=0x5BD88E80 tsd0=0x0038A04C shared=0x00000001 traps=0x00000000 sentinel=JANUS-AOT-RTL8139-ARM64-CROSSING!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "rtl8139_arm64_b2",
+      "qemu_rc": 0,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:de:ad:be",
+      "first_eth": "0x0806",
+      "timed_out": false,
+      "stderr": "",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000035 ronx=0x000000000000000E rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF87000 entry=0x000000005BF880E0",
+        "[JANUS-AOT-ARM64] RTL8139 (x86-32 -> ARM64 PCI DMA) DriverEntry start",
+        "[JANUS-AOT-RTL8139] pci_found=0x00000001 bar0=0x00000000 bar1=0x10080000",
+        "[JANUS-AOT-RTL8139] de=0x00000000 init=0x00000000 send=0x00000001 tsad0=0x5BD88E80 tsd0=0x0038A04C shared=0x00000001 traps=0x00000000 sentinel=JANUS-AOT-RTL8139-ARM64-CROSSING!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "rtl8139_arm64_neg",
+      "qemu_rc": 0,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 0,
+      "frame_count": 0,
+      "sentinel_count": 0,
+      "first_len": 0,
+      "first_mac": null,
+      "first_eth": null,
+      "timed_out": false,
+      "stderr": "",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000035 ronx=0x000000000000000E rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF87000 entry=0x000000005BF880E0",
+        "[JANUS-AOT-ARM64] RTL8139 (x86-32 -> ARM64 PCI DMA) DriverEntry start",
+        "[JANUS-AOT-RTL8139] pci_found=0x00000000 bar0=0x00000000 bar1=0x00000000",
+        "[JANUS-AOT-RTL8139] de=0x00000000 init=0xC0001388 send=0x00000000 tsad0=0x00000000 tsd0=0x00000000 shared=0x00000000 traps=0x00000000 sentinel=JANUS-AOT-RTL8139-ARM64-CROSSING!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "rtl_arm64_passed": true,
+  "rtl8029_x64": {
+    "sys_sha256": "1135cb4608b6eeb9cf4bb92c41cade743576ddc781661eb28eb8d842281ac6e9",
+    "boot1": {
+      "tag": "rtl8029_x64_b1",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:29:00:64",
+      "first_eth": "0x0806",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000033 ronx=0x000000000000000C rwnx=0x0000000000000015 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC86000 entry=0x000000000DC87200",
+        "[JANUS-AOT-RTL8029-X64] DriverEntry start (x86-32 -> x86-64 PCI NE2000)",
+        "[JANUS-AOT-RTL8029] pci_found=0x00000001 bar0=0x0000C000 irq=0x0000000B",
+        "[JANUS-AOT-RTL8029] de=0x00000000 init=0x00000000 send=0x00000001 send_rc=0x00000103 traps=0x00000000 sentinel=JANUS-AOT-RTL8029-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "rtl8029_x64_b2",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:29:00:64",
+      "first_eth": "0x0806",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000033 ronx=0x000000000000000C rwnx=0x0000000000000015 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC86000 entry=0x000000000DC87200",
+        "[JANUS-AOT-RTL8029-X64] DriverEntry start (x86-32 -> x86-64 PCI NE2000)",
+        "[JANUS-AOT-RTL8029] pci_found=0x00000001 bar0=0x0000C000 irq=0x0000000B",
+        "[JANUS-AOT-RTL8029] de=0x00000000 init=0x00000000 send=0x00000001 send_rc=0x00000103 traps=0x00000000 sentinel=JANUS-AOT-RTL8029-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "rtl8029_x64_neg",
+      "qemu_rc": 33,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 0,
+      "frame_count": 0,
+      "sentinel_count": 0,
+      "first_len": 0,
+      "first_mac": null,
+      "first_eth": null,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000033 ronx=0x000000000000000C rwnx=0x0000000000000015 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC88000 entry=0x000000000DC89200",
+        "[JANUS-AOT-RTL8029-X64] DriverEntry start (x86-32 -> x86-64 PCI NE2000)",
+        "[JANUS-AOT-RTL8029] pci_found=0x00000000 bar0=0x00000000 irq=0x0000000B",
+        "[JANUS-AOT-RTL8029] de=0x00000000 init=0xC0000001 send=0x00000000 send_rc=0xFFFFFFFF traps=0x00000000 sentinel=JANUS-AOT-RTL8029-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "rtl8029_x64_passed": true,
+  "rtl8029_arm64": {
+    "sys_sha256": "54e5b15c03b4853efb9425e63d950b9293f22c9bb1ce84ca5028cf8a49bfea1e",
+    "boot1": {
+      "tag": "rtl8029_arm64_b1",
+      "qemu_rc": 0,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:29:a6:40",
+      "first_eth": "0x0806",
+      "timed_out": false,
+      "stderr": "",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000035 ronx=0x000000000000000C rwnx=0x0000000000000015 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF8A000 entry=0x000000005BF8B0E0",
+        "[JANUS-AOT-RTL8029-ARM64] DriverEntry start (x86-32 -> ARM64 PCI NE2000)",
+        "[JANUS-AOT-RTL8029] pci_found=0x00000001 bar0=0x00001000 irq=0x0000000B",
+        "[JANUS-AOT-RTL8029] de=0x00000000 init=0x00000000 send=0x00000001 send_rc=0x00000103 traps=0x00000000 sentinel=JANUS-AOT-RTL8029-ARM64-OK!!!!!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "rtl8029_arm64_b2",
+      "qemu_rc": 0,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 116,
+      "frame_count": 1,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:29:a6:40",
+      "first_eth": "0x0806",
+      "timed_out": false,
+      "stderr": "",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000035 ronx=0x000000000000000C rwnx=0x0000000000000015 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF8A000 entry=0x000000005BF8B0E0",
+        "[JANUS-AOT-RTL8029-ARM64] DriverEntry start (x86-32 -> ARM64 PCI NE2000)",
+        "[JANUS-AOT-RTL8029] pci_found=0x00000001 bar0=0x00001000 irq=0x0000000B",
+        "[JANUS-AOT-RTL8029] de=0x00000000 init=0x00000000 send=0x00000001 send_rc=0x00000103 traps=0x00000000 sentinel=JANUS-AOT-RTL8029-ARM64-OK!!!!!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "rtl8029_arm64_neg",
+      "qemu_rc": 0,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 0,
+      "frame_count": 0,
+      "sentinel_count": 0,
+      "first_len": 0,
+      "first_mac": null,
+      "first_eth": null,
+      "timed_out": false,
+      "stderr": "",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000035 ronx=0x000000000000000C rwnx=0x0000000000000015 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF8A000 entry=0x000000005BF8B0E0",
+        "[JANUS-AOT-RTL8029-ARM64] DriverEntry start (x86-32 -> ARM64 PCI NE2000)",
+        "[JANUS-AOT-RTL8029] pci_found=0x00000000 bar0=0x00000000 irq=0x0000000B",
+        "[JANUS-AOT-RTL8029] de=0x00000000 init=0xC0000001 send=0x00000000 send_rc=0xFFFFFFFF traps=0x00000000 sentinel=JANUS-AOT-RTL8029-ARM64-OK!!!!!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "rtl8029_arm64_passed": true,
+  "rtl8029_arm32_arm64": {
+    "sys_sha256": "d2f4be66734c87f36f1200fd3bab34a1a1fb78188c3c7f86ee9cbc1d726fde15",
+    "boot1": {
+      "tag": "rtl8029_arm32_arm64_b1",
+      "qemu_rc": 0,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 196,
+      "frame_count": 2,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:a3:20:64",
+      "first_eth": "0x0806",
+      "timed_out": false,
+      "stderr": "",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000004 ronx=0x0000000000000007 rwnx=0x000000000000000D w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BFC8000 entry=0x000000005BFC90E0",
+        "JANUS_RTL8029_ARM32_ARM64: enter",
+        "JANUS_RTL8029_ARM32_ARM64: pci_found=0x00000001 bar0=0x00001000",
+        "JANUS_RTL8029_ARM32_ARM64: rc=0x00000000 blocks=0x0000004E traps=0x00000000 faults=0x00000000",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "rtl8029_arm32_arm64_b2",
+      "qemu_rc": 0,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 196,
+      "frame_count": 2,
+      "sentinel_count": 1,
+      "first_len": 76,
+      "first_mac": "52:54:00:a3:20:64",
+      "first_eth": "0x0806",
+      "timed_out": false,
+      "stderr": "",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000004 ronx=0x0000000000000007 rwnx=0x000000000000000D w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BFC8000 entry=0x000000005BFC90E0",
+        "JANUS_RTL8029_ARM32_ARM64: enter",
+        "JANUS_RTL8029_ARM32_ARM64: pci_found=0x00000001 bar0=0x00001000",
+        "JANUS_RTL8029_ARM32_ARM64: rc=0x00000000 blocks=0x0000004E traps=0x00000000 faults=0x00000000",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "rtl8029_arm32_arm64_neg",
+      "qemu_rc": 0,
+      "hw_wx_mmu_verified": true,
+      "pcap_bytes": 0,
+      "frame_count": 0,
+      "sentinel_count": 0,
+      "first_len": 0,
+      "first_mac": null,
+      "first_eth": null,
+      "timed_out": false,
+      "stderr": "",
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000004 ronx=0x0000000000000007 rwnx=0x000000000000000D w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BFC8000 entry=0x000000005BFC90E0",
+        "JANUS_RTL8029_ARM32_ARM64: enter",
+        "JANUS_RTL8029_ARM32_ARM64: pci_found=0x00000000 bar0=0x00000000",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x00000000C000000E"
+      ]
+    }
+  },
+  "rtl8029_arm32_arm64_passed": true,
+  "atapi_x64": {
+    "sys_sha256": "697677fd26272db90edfd8cb1242b9ec03ada8fd6ea5239ec743c243fe617d19",
+    "boot1": {
+      "tag": "atapi_x64_b1",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": true,
+      "write_lba7_matched": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000046 ronx=0x0000000000000011 rwnx=0x0000000000000017 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DCAA000 entry=0x000000000DCAB200",
+        "[JANUS-AOT-X64] ATAPI (x86-32 -> x64 IDE R+W) DriverEntry start",
+        "[JANUS-AOT-X64] ATAPI HwFindAdapter rc=0x00000001 blks=0x0013CF75",
+        "[JANUS-AOT-X64] ATAPI HwInitialize rc=0x00000001",
+        "[JANUS-AOT-X64] ATAPI devext b1=0x000001F0 b2=0x000003F6 f0=0x00000001 f1=0x00000000 rcmd=0x000000C4 wcmd=0x000000C5",
+        "[JANUS-AOT-X64] ATAPI de=0x00000000 find=0x00000001 init=0x00000001 inq_st=0x00000001 rd_st=0x00000001 wr_st=0x00000001 traps=0x00000000 lba1=JANUS-AOT-ATAPI-READ-X64-CROSS!! wsig=JANUS-AOT-ATAPI-WRITE-X64-CROSS!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "atapi_x64_b2",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": true,
+      "write_lba7_matched": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000046 ronx=0x0000000000000011 rwnx=0x0000000000000017 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DCAA000 entry=0x000000000DCAB200",
+        "[JANUS-AOT-X64] ATAPI (x86-32 -> x64 IDE R+W) DriverEntry start",
+        "[JANUS-AOT-X64] ATAPI HwFindAdapter rc=0x00000001 blks=0x0013CF75",
+        "[JANUS-AOT-X64] ATAPI HwInitialize rc=0x00000001",
+        "[JANUS-AOT-X64] ATAPI devext b1=0x000001F0 b2=0x000003F6 f0=0x00000001 f1=0x00000000 rcmd=0x000000C4 wcmd=0x000000C5",
+        "[JANUS-AOT-X64] ATAPI de=0x00000000 find=0x00000001 init=0x00000001 inq_st=0x00000001 rd_st=0x00000001 wr_st=0x00000001 traps=0x00000000 lba1=JANUS-AOT-ATAPI-READ-X64-CROSS!! wsig=JANUS-AOT-ATAPI-WRITE-X64-CROSS!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "atapi_x64_neg",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": false,
+      "write_lba7_matched": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000046 ronx=0x0000000000000011 rwnx=0x0000000000000017 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DCAA000 entry=0x000000000DCAB200",
+        "[JANUS-AOT-X64] ATAPI (x86-32 -> x64 IDE R+W) DriverEntry start",
+        "[JANUS-AOT-X64] ATAPI HwFindAdapter rc=0x00000000 blks=0x0013A6A0",
+        "[JANUS-AOT-X64] ATAPI devext b1=0x00000000 b2=0x00000000 f0=0x00000000 f1=0x00000000 rcmd=0x00000000 wcmd=0x00000000",
+        "[JANUS-AOT-X64] ATAPI de=0xC000000E find=0x00000000 init=0xFFFFFFFF inq_st=0x000000FF rd_st=0x000000FF wr_st=0x000000FF traps=0x00000000 lba1= wsig=JANUS-AOT-ATAPI-WRITE-X64-CROSS!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "atapi_x64_passed": true,
+  "amsint_x64": {
+    "sys_sha256": "98f85fd38ac05ec81ccc2b99d10d4c9fdd7d8360b403911cc9e046fbb944a6ff",
+    "boot1": {
+      "tag": "amsint_x64_b1",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": true,
+      "write_lba7_matched": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000001F ronx=0x000000000000000A rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DCDB000 entry=0x000000000DCDC200",
+        "[JANUS-AOT-AMSINT-X64] DriverEntry start (x86-32 -> x86-64 PCI SCSI DMA)",
+        "[JANUS-AOT-AMSINT] pci_found=0x00000001 bar0=0x0000C000 irq=0x0000000B",
+        "[JANUS-AOT-AMSINT] HwFindAdapter rc=0x00000001 blks=0x0000017A",
+        "[JANUS-AOT-AMSINT] HwInitialize rc=0x00000001",
+        "[JANUS-AOT-AMSINT] de=0x00000000 find=0x00000001 init=0x00000001 inq_st=0x00000001 rd_st=0x00000001 wr_st=0x00000001 irqs=0x0000000F traps=0x00000000 lba1=JANUS-AOT-AMSINT-READ-X64-XING!! wsig=JANUS-AOT-AMSINT-WRITE-X64-XING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "amsint_x64_b2",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": true,
+      "write_lba7_matched": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000001F ronx=0x000000000000000A rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DCDB000 entry=0x000000000DCDC200",
+        "[JANUS-AOT-AMSINT-X64] DriverEntry start (x86-32 -> x86-64 PCI SCSI DMA)",
+        "[JANUS-AOT-AMSINT] pci_found=0x00000001 bar0=0x0000C000 irq=0x0000000B",
+        "[JANUS-AOT-AMSINT] HwFindAdapter rc=0x00000001 blks=0x0000017A",
+        "[JANUS-AOT-AMSINT] HwInitialize rc=0x00000001",
+        "[JANUS-AOT-AMSINT] de=0x00000000 find=0x00000001 init=0x00000001 inq_st=0x00000001 rd_st=0x00000001 wr_st=0x00000001 irqs=0x0000000F traps=0x00000000 lba1=JANUS-AOT-AMSINT-READ-X64-XING!! wsig=JANUS-AOT-AMSINT-WRITE-X64-XING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "amsint_x64_neg",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": false,
+      "write_lba7_matched": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000001F ronx=0x000000000000000A rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DCDB000 entry=0x000000000DCDC200",
+        "[JANUS-AOT-AMSINT-X64] DriverEntry start (x86-32 -> x86-64 PCI SCSI DMA)",
+        "[JANUS-AOT-AMSINT] pci_found=0x00000000 bar0=0x00000000 irq=0x0000000B",
+        "[JANUS-AOT-AMSINT] de=0xC000000E find=0xFFFFFFFF init=0xFFFFFFFF inq_st=0x000000FF rd_st=0x000000FF wr_st=0x000000FF irqs=0x00000000 traps=0x00000000 lba1= wsig=JANUS-AOT-AMSINT-WRITE-X64-XING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "amsint_x64_passed": true,
+  "amsint_arm64": {
+    "sys_sha256": "6c9825a069caa24baaa04750c5ebd07e3e4dcb29001fadb8b836875f6b48dfbe",
+    "boot1": {
+      "tag": "amsint_arm64_b1",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": true,
+      "write_lba7_matched": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000021 ronx=0x000000000000000A rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BFA1000 entry=0x000000005BFA20E0",
+        "[JANUS-AOT-AMSINT-ARM64] DriverEntry start (x86-32 -> ARM64 PCI SCSI DMA)",
+        "[JANUS-AOT-AMSINT] pci_found=0x00000001 bar0=0x00001000 irq=0x0000000B",
+        "[JANUS-AOT-AMSINT] HwFindAdapter rc=0x00000001 blks=0x0000017A",
+        "[JANUS-AOT-AMSINT] HwInitialize rc=0x00000001",
+        "[JANUS-AOT-AMSINT] de=0x00000000 find=0x00000001 init=0x00000001 inq_st=0x00000001 rd_st=0x00000001 wr_st=0x00000001 irqs=0x0000000F traps=0x00000000 lba1=JANUS-AOT-AMSINT-READ-ARM64-OK!! wsig=JANUS-AOT-AMSINT-WRITE-ARM64-OK!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "amsint_arm64_b2",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": true,
+      "write_lba7_matched": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000021 ronx=0x000000000000000A rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BFA1000 entry=0x000000005BFA20E0",
+        "[JANUS-AOT-AMSINT-ARM64] DriverEntry start (x86-32 -> ARM64 PCI SCSI DMA)",
+        "[JANUS-AOT-AMSINT] pci_found=0x00000001 bar0=0x00001000 irq=0x0000000B",
+        "[JANUS-AOT-AMSINT] HwFindAdapter rc=0x00000001 blks=0x0000017A",
+        "[JANUS-AOT-AMSINT] HwInitialize rc=0x00000001",
+        "[JANUS-AOT-AMSINT] de=0x00000000 find=0x00000001 init=0x00000001 inq_st=0x00000001 rd_st=0x00000001 wr_st=0x00000001 irqs=0x0000000F traps=0x00000000 lba1=JANUS-AOT-AMSINT-READ-ARM64-OK!! wsig=JANUS-AOT-AMSINT-WRITE-ARM64-OK!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "amsint_arm64_neg",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": false,
+      "write_lba7_matched": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000021 ronx=0x000000000000000A rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BFA1000 entry=0x000000005BFA20E0",
+        "[JANUS-AOT-AMSINT-ARM64] DriverEntry start (x86-32 -> ARM64 PCI SCSI DMA)",
+        "[JANUS-AOT-AMSINT] pci_found=0x00000000 bar0=0x00000000 irq=0x0000000B",
+        "[JANUS-AOT-AMSINT] de=0xC000000E find=0xFFFFFFFF init=0xFFFFFFFF inq_st=0x000000FF rd_st=0x000000FF wr_st=0x000000FF irqs=0x00000000 traps=0x00000000 lba1= wsig=JANUS-AOT-AMSINT-WRITE-ARM64-OK!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "amsint_arm64_passed": true,
+  "vioscsi_x64": {
+    "sys_sha256": "f864904f85c0922f200b22a5e41bc021fc52ea14c31a0a5222c43ec6241b1457",
+    "boot1": {
+      "tag": "vioscsi_x64_b1",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": true,
+      "write_lba7_matched": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000003A ronx=0x0000000000000014 rwnx=0x000000000000001C w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DA3B000 entry=0x000000000DA3C200",
+        "[JANUS-AOT-VIOSCSI] DriverEntry x64 StorPort VirtIO-SCSI bridge",
+        "[JANUS-AOT-VIOSCSI] pci_found=0x00000001 ranges=0x00000003 de=0x00000000 find=0x00000001 init=0x00000001 inq=0x00000001 tur=0x00000084 rd_st=0x00000001 wr_st=0x00000001 irqs=0x00000004 traps=0x00000000 lba1=JANUS-AOT-VIOSCSI-READ-X64-OK!!! wsig=JANUS-AOT-VIOSCSI-WRITE-X64-OK!!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "vioscsi_x64_b2",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": true,
+      "write_lba7_matched": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000003A ronx=0x0000000000000014 rwnx=0x000000000000001C w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DA3E000 entry=0x000000000DA3F200",
+        "[JANUS-AOT-VIOSCSI] DriverEntry x64 StorPort VirtIO-SCSI bridge",
+        "[JANUS-AOT-VIOSCSI] pci_found=0x00000001 ranges=0x00000003 de=0x00000000 find=0x00000001 init=0x00000001 inq=0x00000001 tur=0x00000084 rd_st=0x00000001 wr_st=0x00000001 irqs=0x00000004 traps=0x00000000 lba1=JANUS-AOT-VIOSCSI-READ-X64-OK!!! wsig=JANUS-AOT-VIOSCSI-WRITE-X64-OK!!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "vioscsi_x64_neg",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": false,
+      "write_lba7_matched": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x000000000000003A ronx=0x0000000000000014 rwnx=0x000000000000001C w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DA38000 entry=0x000000000DA39200",
+        "[JANUS-AOT-VIOSCSI] DriverEntry x64 StorPort VirtIO-SCSI bridge",
+        "[JANUS-AOT-VIOSCSI] pci_found=0x00000000 ranges=0x00000000 de=0xC000000E find=0x00000000 init=0xFFFFFFFF inq=0x000000FF tur=0x000000FF rd_st=0x000000FF wr_st=0x000000FF irqs=0x00000000 traps=0x00000000 lba1= wsig=JANUS-AOT-VIOSCSI-WRITE-X64-OK!!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "vioscsi_x64_passed": true,
+  "vioscsi_arm64": {
+    "sys_sha256": "2be711d59b26304c38ad745dcd1f4b940d8dee7cfa6ec2d80bbde50f01514e23",
+    "boot1": {
+      "tag": "vioscsi_arm64_b1",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": true,
+      "write_lba7_matched": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x000000000000003B ronx=0x0000000000000014 rwnx=0x000000000000001C w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF75000 entry=0x000000005BF760E0",
+        "[JANUS-AOT-VIOSCSI] DriverEntry ARM64 StorPort VirtIO-SCSI bridge",
+        "[JANUS-AOT-VIOSCSI] pci_found=0x00000001 ranges=0x00000003 de=0x00000000 find=0x00000001 init=0x00000001 inq=0x00000001 tur=0x00000084 rd_st=0x00000001 wr_st=0x00000001 irqs=0x00000004 traps=0x00000000 lba1=JANUS-AOT-VIOSCSI-READ-ARM64-OK! wsig=JANUS-AOT-VIOSCSI-WRITE-ARM64-OK",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "vioscsi_arm64_b2",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": true,
+      "write_lba7_matched": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x000000000000003B ronx=0x0000000000000014 rwnx=0x000000000000001C w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF75000 entry=0x000000005BF760E0",
+        "[JANUS-AOT-VIOSCSI] DriverEntry ARM64 StorPort VirtIO-SCSI bridge",
+        "[JANUS-AOT-VIOSCSI] pci_found=0x00000001 ranges=0x00000003 de=0x00000000 find=0x00000001 init=0x00000001 inq=0x00000001 tur=0x00000084 rd_st=0x00000001 wr_st=0x00000001 irqs=0x00000004 traps=0x00000000 lba1=JANUS-AOT-VIOSCSI-READ-ARM64-OK! wsig=JANUS-AOT-VIOSCSI-WRITE-ARM64-OK",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "vioscsi_arm64_neg",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "lba7_pre_zero": true,
+      "read_lba1_matched": false,
+      "write_lba7_matched": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x000000000000003B ronx=0x0000000000000014 rwnx=0x000000000000001C w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF75000 entry=0x000000005BF760E0",
+        "[JANUS-AOT-VIOSCSI] DriverEntry ARM64 StorPort VirtIO-SCSI bridge",
+        "[JANUS-AOT-VIOSCSI] pci_found=0x00000000 ranges=0x00000000 de=0xC000000E find=0x00000000 init=0xFFFFFFFF inq=0x000000FF tur=0x000000FF rd_st=0x000000FF wr_st=0x000000FF irqs=0x00000000 traps=0x00000000 lba1= wsig=JANUS-AOT-VIOSCSI-WRITE-ARM64-OK",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "vioscsi_arm64_passed": true,
+  "vga_x64": {
+    "sys_sha256": "ece44777bbcda6028bf50b0c6095ed0981ae948ffabe7a6713ce1111bdffb2d5",
+    "boot1": {
+      "tag": "vga_x64_b1",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": true,
+      "vram_matched": true,
+      "find_ok": true,
+      "find_dev_not_exist": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000034 ronx=0x000000000000000D rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DA3B000 entry=0x000000000DA3C200",
+        "[JANUS-AOT-VGA] DriverEntry x64 VideoPort bridge",
+        "[JANUS-AOT-VGA] de=0x00000000 find=0x00000000 init=0x00000001 qm=0x00000000 modes=0x00000008 mlen=0x00000050 sm=0x00000000 clut=0x00000000 dac_ok=0x00000001 vram_ok=0x00000001 traps=0x00000000 dac=152A330A3F1C31122D240937 vram=JANUS-AOT-VGA-VRAM-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "vga_x64_b2",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": true,
+      "vram_matched": true,
+      "find_ok": true,
+      "find_dev_not_exist": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000034 ronx=0x000000000000000D rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DA3B000 entry=0x000000000DA3C200",
+        "[JANUS-AOT-VGA] DriverEntry x64 VideoPort bridge",
+        "[JANUS-AOT-VGA] de=0x00000000 find=0x00000000 init=0x00000001 qm=0x00000000 modes=0x00000008 mlen=0x00000050 sm=0x00000000 clut=0x00000000 dac_ok=0x00000001 vram_ok=0x00000001 traps=0x00000000 dac=152A330A3F1C31122D240937 vram=JANUS-AOT-VGA-VRAM-X64-CROSSING!",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "vga_x64_neg",
+      "qemu_rc": 33,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": false,
+      "vram_matched": false,
+      "find_ok": false,
+      "find_dev_not_exist": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU] rx=0x0000000000000034 ronx=0x000000000000000D rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DA65000 entry=0x000000000DA66200",
+        "[JANUS-AOT-VGA] DriverEntry x64 VideoPort bridge",
+        "[JANUS-AOT-VGA] de=0xC000000E find=0x00000037 init=0xFFFFFFFF qm=0xFFFFFFFF modes=0x00000000 mlen=0x00000000 sm=0xFFFFFFFF clut=0xFFFFFFFF dac_ok=0x00000000 vram_ok=0x00000000 traps=0x00000000 dac= vram=",
+        "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "vga_x64_passed": true,
+  "vga_arm64": {
+    "sys_sha256": "caf4c70affe7a967cf6dd8bd72f8f186da652ccae314ed5de7381f6755a956ba",
+    "boot1": {
+      "tag": "vga_arm64_b1",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": true,
+      "vram_matched": true,
+      "find_ok": true,
+      "find_dev_not_exist": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000036 ronx=0x000000000000000D rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF87000 entry=0x000000005BF880E0",
+        "[JANUS-AOT-VGA] DriverEntry ARM64 VideoPort PCIe bridge",
+        "[JANUS-AOT-VGA] de=0x00000000 find=0x00000000 init=0x00000001 qm=0x00000000 modes=0x00000008 mlen=0x00000050 sm=0x00000000 clut=0x00000000 dac_ok=0x00000001 vram_ok=0x00000001 traps=0x00000000 dac=152A330A3F1C31122D240937 vram=JANUS-AOT-VGA-VRAM-ARM64-OK!!!!!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "vga_arm64_b2",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": true,
+      "vram_matched": true,
+      "find_ok": true,
+      "find_dev_not_exist": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000036 ronx=0x000000000000000D rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF87000 entry=0x000000005BF880E0",
+        "[JANUS-AOT-VGA] DriverEntry ARM64 VideoPort PCIe bridge",
+        "[JANUS-AOT-VGA] de=0x00000000 find=0x00000000 init=0x00000001 qm=0x00000000 modes=0x00000008 mlen=0x00000050 sm=0x00000000 clut=0x00000000 dac_ok=0x00000001 vram_ok=0x00000001 traps=0x00000000 dac=152A330A3F1C31122D240937 vram=JANUS-AOT-VGA-VRAM-ARM64-OK!!!!!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "vga_arm64_neg",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": false,
+      "vram_matched": false,
+      "find_ok": false,
+      "find_dev_not_exist": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000036 ronx=0x000000000000000D rwnx=0x0000000000000016 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF87000 entry=0x000000005BF880E0",
+        "[JANUS-AOT-VGA] DriverEntry ARM64 VideoPort PCIe bridge",
+        "[JANUS-AOT-VGA] de=0xC000000E find=0x00000037 init=0xFFFFFFFF qm=0xFFFFFFFF modes=0x00000000 mlen=0x00000000 sm=0xFFFFFFFF clut=0xFFFFFFFF dac_ok=0x00000000 vram_ok=0x00000000 traps=0x00000000 dac= vram=",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "vga_arm64_passed": true,
+  "vgapnp64_arm64": {
+    "sys_sha256": "c5201537b47d418c149b03806452e3fec00c2e868c91fcc2bb92137ab7c5197f",
+    "boot1": {
+      "tag": "vgapnp64_arm64_b1",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": true,
+      "vram_matched": true,
+      "find_ok": true,
+      "find_dev_not_exist": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x000000000000002F ronx=0x0000000000000014 rwnx=0x0000000000000020 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF7D000 entry=0x000000005BF7E0E0",
+        "[JANUS-AOT-VGAPNP64] DriverEntry x86_64->ARM64 VideoPort PCIe bridge",
+        "[JANUS-AOT-VGAPNP64] de=0x00000000 find=0x00000000 init=0x00000001 qm=0x00000000 modes=0x00000008 mlen=0x00000050 sm=0x00000000 clut=0x00000000 dac_ok=0x00000001 vram_ok=0x00000001 traps=0x00000000 dac=152A330A3F1C31122D240937 vram=JANUS-AOT-VGAPNP64-ARM64-OK!!!!!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "vgapnp64_arm64_b2",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": true,
+      "vram_matched": true,
+      "find_ok": true,
+      "find_dev_not_exist": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x000000000000002F ronx=0x0000000000000014 rwnx=0x0000000000000020 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF7D000 entry=0x000000005BF7E0E0",
+        "[JANUS-AOT-VGAPNP64] DriverEntry x86_64->ARM64 VideoPort PCIe bridge",
+        "[JANUS-AOT-VGAPNP64] de=0x00000000 find=0x00000000 init=0x00000001 qm=0x00000000 modes=0x00000008 mlen=0x00000050 sm=0x00000000 clut=0x00000000 dac_ok=0x00000001 vram_ok=0x00000001 traps=0x00000000 dac=152A330A3F1C31122D240937 vram=JANUS-AOT-VGAPNP64-ARM64-OK!!!!!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "vgapnp64_arm64_neg",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": false,
+      "vram_matched": false,
+      "find_ok": false,
+      "find_dev_not_exist": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x000000000000002F ronx=0x0000000000000014 rwnx=0x0000000000000020 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF7D000 entry=0x000000005BF7E0E0",
+        "[JANUS-AOT-VGAPNP64] DriverEntry x86_64->ARM64 VideoPort PCIe bridge",
+        "[JANUS-AOT-VGAPNP64] de=0xC000000E find=0x00000037 init=0xFFFFFFFF qm=0xFFFFFFFF modes=0x00000000 mlen=0x00000000 sm=0xFFFFFFFF clut=0xFFFFFFFF dac_ok=0x00000000 vram_ok=0x00000000 traps=0x00000000 dac= vram=",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "vgapnp64_arm64_passed": true,
+  "vgaia64_arm64": {
+    "sys_sha256": "22952f5c163abcb75ca8f6c210424cc77a9a4f424310a3987b3b73796e90f969",
+    "boot1": {
+      "tag": "vgaia64_arm64_b1",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": true,
+      "vram_matched": true,
+      "find_ok": true,
+      "find_dev_not_exist": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000047 ronx=0x0000000000000014 rwnx=0x0000000000000021 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF64000 entry=0x000000005BF650E0",
+        "[JANUS-AOT-VGAIA64] DriverEntry IA-64->ARM64 VideoPort PCIe bridge",
+        "[JANUS-AOT-VGAIA64] de=0x00000000 find=0x00000000 init=0x00000001 qm=0x00000000 modes=0x00000008 mlen=0x00000050 sm=0x00000000 clut=0x00000000 dac_ok=0x00000001 vram_ok=0x00000001 traps=0x00000000 dac=152A330A3F1C31122D240937 vram=JANUS-AOT-VGAIA64-ARM64-OK!!!!!!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "boot2": {
+      "tag": "vgaia64_arm64_b2",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": true,
+      "vram_matched": true,
+      "find_ok": true,
+      "find_dev_not_exist": false,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000047 ronx=0x0000000000000014 rwnx=0x0000000000000021 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF64000 entry=0x000000005BF650E0",
+        "[JANUS-AOT-VGAIA64] DriverEntry IA-64->ARM64 VideoPort PCIe bridge",
+        "[JANUS-AOT-VGAIA64] de=0x00000000 find=0x00000000 init=0x00000001 qm=0x00000000 modes=0x00000008 mlen=0x00000050 sm=0x00000000 clut=0x00000000 dac_ok=0x00000001 vram_ok=0x00000001 traps=0x00000000 dac=152A330A3F1C31122D240937 vram=JANUS-AOT-VGAIA64-ARM64-OK!!!!!!",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    },
+    "neg": {
+      "tag": "vgaia64_arm64_neg",
+      "qemu_rc": 0,
+      "timed_out": false,
+      "hw_wx_mmu_verified": true,
+      "dac_matched": false,
+      "vram_matched": false,
+      "find_ok": false,
+      "find_dev_not_exist": true,
+      "lines": [
+        "[UEFI-CARRIER] Loading \\JANUS.SYS",
+        "[UEFI-WX-MMU-ARM64] ttbr0=0x0000000047FFF000 tcr=0x0000000480803514 lvl=0x0000000000000000",
+        "[UEFI-WX-MMU-ARM64] rx=0x0000000000000047 ronx=0x0000000000000014 rwnx=0x0000000000000021 w_pf=0x0000000000000001 w_ec=0x0000000000000025 x_pf=0x0000000000000001 x_ec=0x0000000000000021",
+        "[UEFI-CARRIER] PE32+ mapped at base=0x000000005BF64000 entry=0x000000005BF650E0",
+        "[JANUS-AOT-VGAIA64] DriverEntry IA-64->ARM64 VideoPort PCIe bridge",
+        "[JANUS-AOT-VGAIA64] de=0xC000000E find=0x00000037 init=0xFFFFFFFF qm=0xFFFFFFFF modes=0x00000000 mlen=0x00000000 sm=0xFFFFFFFF clut=0xFFFFFFFF dac_ok=0x00000000 vram_ok=0x00000000 traps=0x00000000 dac= vram=",
+        "[UEFI-WX-MMU-ARM64] driver_pf=0x0000000000000000",
+        "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+      ]
+    }
+  },
+  "vgaia64_arm64_passed": true,
+  "all_passed": true,
+  "colab_rc": 0
+}

@@ -1,0 +1,3279 @@
+"""Clean-room WebAssembly (wasm32) Target, Live Driver Test-Run Sandbox Engine,
+and Installable Target-Ready Packaging Suite for JANUS-AOT.
+
+Implements:
+  1. WebAssembly 32-bit Target (`wasm32_sandbox`):
+     - `WasmAudit` dataclass and `audit_wasm_module` pure-Python WebAssembly MVP binary
+       parser validating the `\\x00asm` magic, version 1, LEB128 section headers,
+       zero host imports, and exported symbol table (`janus_wasm_run_test`,
+       `janus_wasm_get_tx_len`, `janus_wasm_get_tx_ptr`, `memory`).
+     - `build_wasm32_target` compiling ANY of the 32 JANUS-AOT source ISAs
+       (`x86_16`, `x86_32`, `x86_64`, `mips_le`, `mips_be`, `alpha_le`, `ppc_le`,
+       `ppc_be`, `parisc`, `sh4`, `ia64`, `arm32`, `arm64`, `m68k`, `m6809`,
+       `riscv64`, `mos6502`, `mcs51`, `tms320`, `mil1750a`, `xtensa`, `avr`, `pic18`,
+       `tricore`, `msp430`, `sparc`, `sparc64`, `pdp11`, `z80`, `s390x`, `vax`, `sm83`) into a freestanding `wasm32` `.wasm`
+       module with a built-in DP8390/MMIO/port-IO loopback shim inside linear memory
+       and zero host imports.
+     - `run_wasm32_live_node` executing compiled `.wasm` modules live inside local
+       Node.js (`WebAssembly.instantiate`) and reading captured transmitted frames
+       directly out of WASM linear memory.
+  2. Live Driver Test-Run Sandbox Engine (`run_live_driver_sandbox`):
+     - `extract_side_by_side_disasm` extracting deterministic `{addr, disasm, c_code}`
+       rows from any JANUS-AOT lifted C translation unit.
+     - `run_live_driver_sandbox` compiling to `wasm32_sandbox`, executing live in
+       Node.js v24 memory-safe linear memory, and returning full telemetry plus
+       side-by-side original disassembly vs lifted C.
+  3. Installable Target-Ready Packaging (`generate_install_package`, `InstallPackageAudit`):
+     - Linux `.ko` (`linux_*`, `ibm_s390x_ko`): complete DKMS package (`dkms.conf`,
+       `Makefile`, `<drv>_dkms.c`, `install_dkms.sh`).
+     - Windows `.sys` (`win_*`): complete Windows `.inf` + `pnputil` install bundle
+       (`<drv>.inf`, `<drv>.sys`, `install_windows.ps1`).
+     - FreeBSD `.ko` (`freebsd_*`): complete FreeBSD `bsd.kmod.mk` package
+       (`Makefile`, `<drv>_freebsd.c`, `install_freebsd.sh`).
+     - Solaris / illumos (`solaris_*`): complete Solaris DDI/DKI `add_drv` package
+       (`Makefile`, `<drv>_solaris.c`, `install_solaris.sh`).
+     - Android Legacy (1.0-7.1, `android_legacy_*`) & Project Treble (8-11, `android_treble_*`) `.ko`:
+       Kbuild / Makefile packages (`Makefile` or `Kbuild`, `<drv>_android_*.c`, `push_and_insmod_adb.sh`).
+     - Android GKI 2.0 (12-16+, `android_gki_*`) `.ko`: complete Kleaf/Bazel package
+       (`Kbuild`, `BUILD.bazel`, `<drv>_android_gki.c`, `push_and_insmod_adb.sh`).
+     - Android Legacy Pre-Treble HAL (1.0-7.1, `android_hal_legacy_*`), Treble HIDL HAL (8-11,
+       `android_hal_treble_hidl_*`), and Modern Vendor HAL (12-16+, `android_hal_*`) `.so`:
+       `Android.mk` (`/system/lib/hw/`) or Soong `Android.bp` + VINTF manifest (`hidl`/`aidl`) packages.
+     - WebAssembly (`wasm32_sandbox`), macOS (`macos_*`), and Retro targets: ready-to-run
+       interactive HTML/Node runner or launcher + manifest `.zip` bundle.
+  4. Unified Verifier (`verify_wasm_and_packaging`).
+
+Clean-room Apache-2.0 implementation.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import tempfile
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+import zipfile
+
+from .lift_x86 import LiftResult
+
+
+# ---------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------
+WASM_MAGIC = b"\x00asm"
+WASM_VERSION = 1
+
+REQUIRED_WASM_EXPORTS: Tuple[str, ...] = (
+    "janus_wasm_run_test",
+    "janus_wasm_get_tx_len",
+    "janus_wasm_get_tx_ptr",
+    "memory",
+)
+
+SUPPORTED_SOURCE_ISAS: Tuple[str, ...] = (
+    "x86_16",
+    "x86_32",
+    "x86_64",
+    "mips_le",
+    "mips_be",
+    "alpha_le",
+    "ppc_le",
+    "ppc_be",
+    "ia64",
+    "arm32",
+    "arm64",
+    "m68k",
+    "riscv64",
+    "mos6502",
+    "sparc",
+    "sparc64",
+    "pdp11",
+    "z80",
+    "s390x",
+    "vax",
+    "sm83",
+    "parisc",
+    "sh4",
+    "m6809",
+    "mcs51",
+    "tms320",
+    "mil1750a",
+    "xtensa",
+    "avr",
+    "pic18",
+    "tricore",
+    "msp430",
+)
+
+WASM_ACTIVATION_NOTE = (
+    "Compiled freestanding to WebAssembly MVP (wasm32-unknown-unknown) via LLVM clang "
+    "and wasm-ld with zero host imports and an isolated DP8390/MMIO/port-IO loopback "
+    "device inside WASM linear memory. Runs memory-safely in browsers or Node.js via "
+    "WebAssembly.instantiate without native kernel privileges."
+)
+
+_FIXED_ZIP_TIME = (2026, 1, 1, 0, 0, 0)
+
+_WIN_INF_ARCH_MAP: Dict[str, str] = {
+    "win_x86_64": "NTamd64",
+    "win_arm64": "NTarm64",
+    "win_x86_32": "NTx86",
+    "win_arm32": "NTarm",
+}
+
+_WIN_INF_CLASS_MAP: Dict[str, Tuple[str, str, str]] = {
+    "network": ("Net", "{4d36e972-e325-11ce-bfc1-08002be10318}", "PCI\\VEN_10EC&DEV_8029"),
+    "ndis": ("Net", "{4d36e972-e325-11ce-bfc1-08002be10318}", "PCI\\VEN_10EC&DEV_8029"),
+    "netdev": ("Net", "{4d36e972-e325-11ce-bfc1-08002be10318}", "PCI\\VEN_10EC&DEV_8029"),
+    "scsi": ("SCSIAdapter", "{4d36e97b-e325-11ce-bfc1-08002be10318}", "PCI\\VEN_9004&DEV_1540"),
+    "scsiport": ("SCSIAdapter", "{4d36e97b-e325-11ce-bfc1-08002be10318}", "PCI\\VEN_9004&DEV_1540"),
+    "storport": ("SCSIAdapter", "{4d36e97b-e325-11ce-bfc1-08002be10318}", "PCI\\VEN_1AF4&DEV_1004"),
+    "video": ("Display", "{4d36e968-e325-11ce-bfc1-08002be10318}", "PCI\\VEN_1234&DEV_1111"),
+    "videoprt": ("Display", "{4d36e968-e325-11ce-bfc1-08002be10318}", "PCI\\VEN_1234&DEV_1111"),
+    "drm": ("Display", "{4d36e968-e325-11ce-bfc1-08002be10318}", "PCI\\VEN_1234&DEV_1111"),
+    "pci": ("System", "{4d36e97d-e325-11ce-bfc1-08002be10318}", "PCI\\VEN_10EC&DEV_8029"),
+    "generic": ("System", "{4d36e97d-e325-11ce-bfc1-08002be10318}", "ROOT\\JANUS_AOT_DRV"),
+    "freestanding": ("System", "{4d36e97d-e325-11ce-bfc1-08002be10318}", "ROOT\\JANUS_AOT_DRV"),
+}
+
+
+# ---------------------------------------------------------------------------
+# Toolchain Discovery Helpers
+# ---------------------------------------------------------------------------
+def _find_clang() -> str:
+    hb = Path("/opt/homebrew/opt/llvm/bin/clang")
+    if hb.is_file():
+        return str(hb)
+    found = shutil.which("clang")
+    if found:
+        return found
+    raise RuntimeError("No clang found at /opt/homebrew/opt/llvm/bin/clang or on PATH")
+
+
+def _find_wasm_ld() -> str:
+    for cand in (
+        Path("/opt/homebrew/bin/wasm-ld"),
+        Path("/opt/homebrew/opt/lld/bin/wasm-ld"),
+        Path("/opt/homebrew/opt/llvm/bin/wasm-ld"),
+    ):
+        if cand.is_file():
+            return str(cand)
+    found = shutil.which("wasm-ld")
+    if found:
+        return found
+    raise RuntimeError("No wasm-ld linker found at /opt/homebrew/bin/wasm-ld or on PATH")
+
+
+def _find_node() -> str:
+    found = shutil.which("node")
+    if found:
+        return found
+    for cand in (Path("/opt/homebrew/bin/node"), Path("/usr/local/bin/node")):
+        if cand.is_file():
+            return str(cand)
+    raise RuntimeError("No node runtime found on PATH")
+
+
+def _sanitize_ident(raw: str, default: str = "janus_drv") -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_]+", "_", (raw or "").strip()).strip("_")
+    if not cleaned:
+        return default
+    if cleaned[0].isdigit():
+        cleaned = f"drv_{cleaned}"
+    return cleaned[:48]
+
+
+def _sanitize_pkg_slug(raw: str, default: str = "janus-drv") -> str:
+    cleaned = re.sub(r"[^a-z0-9-]+", "-", (raw or "").strip().lower()).strip("-")
+    if not cleaned:
+        return default
+    if cleaned[0].isdigit():
+        cleaned = f"drv-{cleaned}"
+    return cleaned[:48]
+
+
+# ---------------------------------------------------------------------------
+# 1. Pure-Python WebAssembly Binary Auditor (`WasmAudit`, `audit_wasm_module`)
+# ---------------------------------------------------------------------------
+@dataclass
+class WasmAudit:
+    path: str
+    target: str
+    source_arch: str
+    size_bytes: int
+    sha256: str
+    wasm_magic_valid: bool
+    wasm_version: int
+    exports: List[str]
+    section_count: int
+    c_source_path: str
+    activation_note: str
+    valid: bool
+    errors: List[str] = field(default_factory=list)
+
+
+def _read_uleb128(data: bytes, pos: int, end: int) -> Tuple[int, int]:
+    """Decode an unsigned LEB128 integer (up to 32-bit WASM varuint32)."""
+    result = 0
+    shift = 0
+    for _ in range(5):
+        if pos >= end:
+            raise ValueError(f"Truncated ULEB128 at offset 0x{pos:x}")
+        byte = data[pos]
+        pos += 1
+        result |= (byte & 0x7F) << shift
+        if (byte & 0x80) == 0:
+            return result, pos
+        shift += 7
+    raise ValueError(f"Overlong ULEB128 at offset 0x{pos:x}")
+
+
+def audit_wasm_module(
+    wasm_path: str | Path,
+    source_arch: str = "",
+    c_source_path: str = "",
+    required_exports: Sequence[str] = REQUIRED_WASM_EXPORTS,
+    allow_imports: bool = False,
+) -> WasmAudit:
+    """Pure-Python WebAssembly binary parser & structural auditor."""
+    p = Path(wasm_path)
+    raw = p.read_bytes()
+    sha = hashlib.sha256(raw).hexdigest()
+    errors: List[str] = []
+
+    if len(raw) < 8:
+        errors.append(f"WASM binary too small ({len(raw)} < 8 bytes)")
+        return WasmAudit(
+            path=str(p),
+            target="wasm32_sandbox",
+            source_arch=source_arch,
+            size_bytes=len(raw),
+            sha256=sha,
+            wasm_magic_valid=False,
+            wasm_version=0,
+            exports=[],
+            section_count=0,
+            c_source_path=str(c_source_path),
+            activation_note=WASM_ACTIVATION_NOTE,
+            valid=False,
+            errors=errors,
+        )
+
+    magic_ok = raw[:4] == WASM_MAGIC
+    version = struct.unpack_from("<I", raw, 4)[0]
+    if not magic_ok:
+        errors.append(f"Invalid WASM magic {raw[:4]!r} != {WASM_MAGIC!r}")
+    if version != WASM_VERSION:
+        errors.append(f"Unsupported WASM version {version} != {WASM_VERSION}")
+
+    exports: List[str] = []
+    imports_found: List[str] = []
+    section_count = 0
+
+    if magic_ok and version == WASM_VERSION:
+        pos = 8
+        total = len(raw)
+        last_non_custom_id = 0
+        try:
+            while pos < total:
+                sec_id = raw[pos]
+                pos += 1
+                if sec_id > 12:
+                    errors.append(f"Invalid WASM section id {sec_id} at offset 0x{pos - 1:x}")
+                    break
+                if sec_id != 0:
+                    if sec_id <= last_non_custom_id:
+                        errors.append(
+                            f"Out-of-order/duplicate WASM section id {sec_id} after {last_non_custom_id}"
+                        )
+                    last_non_custom_id = sec_id
+                sec_size, pos = _read_uleb128(raw, pos, total)
+                sec_end = pos + sec_size
+                if sec_end > total:
+                    errors.append(
+                        f"WASM section id={sec_id} extends past EOF ({sec_end} > {total})"
+                    )
+                    break
+                section_count += 1
+
+                if sec_id == 2:
+                    # Import section
+                    spos = pos
+                    imp_cnt, spos = _read_uleb128(raw, spos, sec_end)
+                    for _ in range(imp_cnt):
+                        mod_len, spos = _read_uleb128(raw, spos, sec_end)
+                        if spos + mod_len > sec_end:
+                            raise ValueError("Truncated import module name")
+                        mod_name = raw[spos : spos + mod_len].decode("utf-8", errors="replace")
+                        spos += mod_len
+                        field_len, spos = _read_uleb128(raw, spos, sec_end)
+                        if spos + field_len > sec_end:
+                            raise ValueError("Truncated import field name")
+                        field_name = raw[spos : spos + field_len].decode("utf-8", errors="replace")
+                        spos += field_len
+                        if spos >= sec_end:
+                            raise ValueError("Truncated import kind")
+                        kind = raw[spos]
+                        spos += 1
+                        imports_found.append(f"{mod_name}.{field_name}")
+                        if kind == 0:  # func typeidx
+                            _, spos = _read_uleb128(raw, spos, sec_end)
+                        elif kind == 1:  # table: elemtype + limits
+                            spos += 1
+                            lim_flags, spos = _read_uleb128(raw, spos, sec_end)
+                            _, spos = _read_uleb128(raw, spos, sec_end)
+                            if lim_flags & 1:
+                                _, spos = _read_uleb128(raw, spos, sec_end)
+                        elif kind == 2:  # memory: limits
+                            lim_flags, spos = _read_uleb128(raw, spos, sec_end)
+                            _, spos = _read_uleb128(raw, spos, sec_end)
+                            if lim_flags & 1:
+                                _, spos = _read_uleb128(raw, spos, sec_end)
+                        elif kind == 3:  # global: valtype + mut
+                            spos += 2
+                        else:
+                            raise ValueError(f"Unknown WASM import kind {kind}")
+                elif sec_id == 7:
+                    # Export section
+                    spos = pos
+                    exp_cnt, spos = _read_uleb128(raw, spos, sec_end)
+                    for _ in range(exp_cnt):
+                        name_len, spos = _read_uleb128(raw, spos, sec_end)
+                        if spos + name_len > sec_end:
+                            raise ValueError("Truncated export symbol name")
+                        sym = raw[spos : spos + name_len].decode("utf-8", errors="replace")
+                        spos += name_len
+                        if spos >= sec_end:
+                            raise ValueError("Truncated export kind")
+                        kind = raw[spos]
+                        spos += 1
+                        if kind > 3:
+                            raise ValueError(f"Invalid WASM export kind {kind} for '{sym}'")
+                        _, spos = _read_uleb128(raw, spos, sec_end)
+                        exports.append(sym)
+                    if spos != sec_end:
+                        errors.append(
+                            f"Export section trailing bytes ({sec_end - spos} unconsumed)"
+                        )
+
+                pos = sec_end
+        except ValueError as exc:
+            errors.append(f"WASM binary parse error: {exc}")
+
+    if section_count == 0:
+        errors.append("WASM module contains zero sections")
+
+    if not allow_imports and imports_found:
+        errors.append(f"Freestanding WASM module has unexpected host imports: {imports_found}")
+
+    export_set = set(exports)
+    for req in required_exports:
+        if req not in export_set:
+            errors.append(f"Missing required WASM export '{req}'")
+
+    return WasmAudit(
+        path=str(p),
+        target="wasm32_sandbox",
+        source_arch=source_arch,
+        size_bytes=len(raw),
+        sha256=sha,
+        wasm_magic_valid=magic_ok,
+        wasm_version=version,
+        exports=exports,
+        section_count=section_count,
+        c_source_path=str(c_source_path),
+        activation_note=WASM_ACTIVATION_NOTE,
+        valid=(len(errors) == 0),
+        errors=errors,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 2. All 32 Source ISAs -> Freestanding WebAssembly 32-bit Sandbox Wrapper
+# ---------------------------------------------------------------------------
+def _wasm_isa_spec(lift: LiftResult) -> Dict[str, Any]:
+    """Return memory layout, bus callbacks, and CPU init glue for all 32 JANUS-AOT source ISAs."""
+    arch = lift.arch
+    if arch not in SUPPORTED_SOURCE_ISAS:
+        raise ValueError(
+            f"Unsupported source ISA {arch!r}; expected one of {SUPPORTED_SOURCE_ISAS}"
+        )
+    pfx = lift.prefix
+    upfx = pfx.upper()
+
+    if arch == "x86_16":
+        init_segs = f"    {pfx}_init_segs(&cpu);\n" if f"{pfx}_init_segs" in lift.c_source else ""
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_x86_16_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": True,
+            "stack_base": "0x00090000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0x000A0000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0x000E0000u", "0x00001000u")],
+            "extra_init": (
+                f"{init_segs}"
+                "    cpu.seg_base[63u] = 0x00090000u;\n"
+                "    cpu.seg[X16_SS] = 63u;\n"
+                "    cpu.r[X16_SP] = 0xFF00u;\n"
+            ),
+            "ret_expr": "(int32_t)(int16_t)cpu.r[X16_AX]",
+            "import_sig": "janus_x86_16_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->r[X16_AX] = 0u;",
+        }
+    if arch == "x86_32":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_x86_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": True,
+            "stack_base": "0x00800000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0x00900000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xE0000000u", "0x00001000u")],
+            "extra_init": (
+                "    cpu.r[X86_ESP] = 0x0080F000u;\n"
+                "    x86_push32(&cpu, 0x00901000u);\n"
+                "    x86_push32(&cpu, 0x00900000u);\n"
+            ),
+            "ret_expr": "(int32_t)cpu.r[X86_EAX]",
+            "import_sig": "janus_x86_cpu_t *c, uint32_t import_id",
+            "import_body": (
+                "(void)import_id; "
+                "uint32_t _ra = x86_pop32(c); "
+                "c->r[X86_EAX] = 0u; "
+                "c->eip = (++g_wasm_import_traps >= 128u) ? JANUS_RET_SENTINEL : _ra;"
+            ),
+        }
+    if arch == "x86_64":
+        return {
+            "bus_type": "janus_x64_bus_t",
+            "bus_map": "janus_x64_bus_map",
+            "cpu_type": "janus_x64_cpu_t",
+            "addr_type": "uint64_t",
+            "val_type": "uint64_t",
+            "has_port_io": True,
+            "stack_base": "0x0000000010000000ull",
+            "stack_size": "0x0000000000010000ull",
+            "scratch_base": "0x0000000020000000ull",
+            "scratch_size": "0x0000000000004000ull",
+            "mmio_regions": [
+                ("0x00000000E0000000ull", "0x00001000ull"),
+                ("0x0000000060000000ull", "0x00001000ull"),
+            ],
+            "extra_init": (
+                "    cpu.r[X64_RSP] = 0x000000001000F000ull;\n"
+                "    cpu.r[X64_RCX] = 0x00000000E0000000ull;\n"
+                "    cpu.r[X64_RDI] = 0x00000000E0000000ull;\n"
+                "    cpu.r[X64_RDX] = 0x0000000020000000ull;\n"
+                "    cpu.r[X64_RSI] = 0x0000000020000000ull;\n"
+            ),
+            "ret_expr": "(int32_t)(uint32_t)cpu.r[X64_RAX]",
+            "import_sig": "janus_x64_cpu_t *c, uint32_t import_id",
+            "import_body": (
+                "(void)import_id; "
+                "uint64_t _ra = x64_pop64(c); "
+                "c->r[X64_RAX] = 0ull; "
+                "c->rip = (++g_wasm_import_traps >= 128u) ? JANUS_X64_RET_SENTINEL : _ra;"
+            ),
+        }
+    if arch == "mips_le":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_mips_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x00800000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0x00900000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xE0000000u", "0x00001000u")],
+            "extra_init": (
+                "    cpu.gpr[29] = 0x0080F000ull;\n"
+                "    cpu.gpr[4]  = 0xE0000000ull;\n"
+                "    cpu.gpr[5]  = 0x00900000ull;\n"
+            ),
+            "ret_expr": "(int32_t)(uint32_t)cpu.gpr[2]",
+            "import_sig": "janus_mips_cpu_t *c, uint32_t import_id",
+            "import_body": "(void)import_id; c->gpr[2] = 0ull;",
+        }
+    if arch == "mips_be":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_mips_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x7F000000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0x60000000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xF0000000u", "0x00001000u")],
+            "extra_init": (
+                "    cpu.gpr[29] = 0x7F00F000ull;\n"
+                "    cpu.gpr[4]  = 0xF0000000ull;\n"
+                "    cpu.gpr[5]  = 0x60000000ull;\n"
+            ),
+            "ret_expr": "(int32_t)(uint32_t)cpu.gpr[2]",
+            "import_sig": "janus_mips_cpu_t *c, uint32_t import_id",
+            "import_body": "(void)import_id; c->gpr[2] = 0ull;",
+        }
+    if arch == "alpha_le":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_alpha_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x00800000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0x00900000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xE0000000u", "0x00001000u")],
+            "extra_init": (
+                "    cpu.r[30] = 0x0080F000ull;\n"
+                "    cpu.r[16] = 0xE0000000ull;\n"
+                "    cpu.r[17] = 0x00900000ull;\n"
+            ),
+            "ret_expr": "(int32_t)(uint32_t)cpu.r[0]",
+            "import_sig": "janus_alpha_cpu_t *c, uint32_t import_id",
+            "import_body": "(void)import_id; c->r[0] = 0ull;",
+        }
+    if arch == "ppc_le":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_ppc_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x00800000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0x00900000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xE0000000u", "0x00001000u")],
+            "extra_init": (
+                "    cpu.gpr[1] = 0x0080F000u;\n"
+                "    cpu.gpr[3] = 0xE0000000u;\n"
+                "    cpu.gpr[4] = 0x00900000u;\n"
+            ),
+            "ret_expr": "(int32_t)cpu.gpr[3]",
+            "import_sig": "janus_ppc_cpu_t *c, uint32_t import_id",
+            "import_body": "(void)import_id; c->gpr[3] = 0u;",
+        }
+    if arch == "ppc_be":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_ppc_be_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x00800000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0x00900000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xE0000000u", "0x00001000u")],
+            "extra_init": (
+                "    cpu.gpr[1] = 0x0080F000u;\n"
+                "    cpu.gpr[3] = 0xE0000000u;\n"
+                "    cpu.gpr[4] = 0x00900000u;\n"
+            ),
+            "ret_expr": "(int32_t)cpu.gpr[3]",
+            "import_sig": "janus_ppc_be_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->gpr[3] = 0u;",
+        }
+    if arch == "ia64":
+        gp_init = f"    cpu.r[1] = {upfx}_GP_VA;\n" if f"{upfx}_GP_VA" in lift.c_source else ""
+        return {
+            "bus_type": "janus_ia64_bus_t",
+            "bus_map": "janus_ia64_bus_map",
+            "cpu_type": "janus_ia64_cpu_t",
+            "addr_type": "uint64_t",
+            "val_type": "uint64_t",
+            "has_port_io": False,
+            "stack_base": "0x0000000010000000ull",
+            "stack_size": "0x0000000000010000ull",
+            "scratch_base": "0x0000000020000000ull",
+            "scratch_size": "0x0000000000004000ull",
+            "mmio_regions": [("0x00000000E0000000ull", "0x00001000ull")],
+            "extra_init": (
+                f"{gp_init}"
+                "    cpu.r[12] = 0x000000001000F000ull;\n"
+                "    cpu.rse[0] = 0x0000000020000000ull;\n"
+                "    cpu.rse[1] = 0x0000000020001000ull;\n"
+            ),
+            "ret_expr": "(int32_t)(uint32_t)cpu.r[8]",
+            "import_sig": "janus_ia64_cpu_t *c, uint32_t import_id",
+            "import_body": "(void)import_id; c->r[8] = 0ull; c->ip = c->b[0];",
+        }
+    if arch == "arm32":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_arm32_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x00800000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0x00900000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xE0000000u", "0x00001000u")],
+            "extra_init": (
+                "    cpu.r[13] = 0x0080F000u;\n"
+                "    cpu.r[0]  = 0xE0000000u;\n"
+                "    cpu.r[1]  = 0x00900000u;\n"
+            ),
+            "ret_expr": "(int32_t)cpu.r[0]",
+            "import_sig": "janus_arm32_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->r[0] = 0u;",
+        }
+    if arch == "arm64":
+        return {
+            "bus_type": "janus_arm64_bus_t",
+            "bus_map": "janus_arm64_bus_map",
+            "cpu_type": "janus_arm64_cpu_t",
+            "addr_type": "uint64_t",
+            "val_type": "uint64_t",
+            "has_port_io": True,
+            "stack_base": "0x0000000010000000ull",
+            "stack_size": "0x0000000000010000ull",
+            "scratch_base": "0x0000000020000000ull",
+            "scratch_size": "0x0000000000004000ull",
+            "mmio_regions": [("0x00000000E0000000ull", "0x00001000ull")],
+            "extra_init": (
+                "    cpu.sp   = 0x000000001000F000ull;\n"
+                "    cpu.x[0] = 0x00000000E0000000ull;\n"
+                "    cpu.x[1] = 0x0000000020000000ull;\n"
+            ),
+            "ret_expr": "(int32_t)(uint32_t)cpu.x[0]",
+            "import_sig": "janus_arm64_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->x[0] = 0ull;",
+        }
+    if arch == "m68k":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_m68k_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x00800000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0x00900000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xE0000000u", "0x00001000u")],
+            "extra_init": (
+                "    cpu.a[7] = 0x0080F000u;\n"
+                "    cpu.a[0] = 0xE0000000u;\n"
+                "    cpu.a[1] = 0x00900000u;\n"
+            ),
+            "ret_expr": "(int32_t)cpu.d[0]",
+            "import_sig": "janus_m68k_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->d[0] = 0u;",
+        }
+    if arch == "riscv64":
+        return {
+            "bus_type": "janus_rv64_bus_t",
+            "bus_map": "janus_rv64_bus_map",
+            "cpu_type": "janus_rv64_cpu_t",
+            "addr_type": "uint64_t",
+            "val_type": "uint64_t",
+            "has_port_io": False,
+            "stack_base": "0x0000000010000000ull",
+            "stack_size": "0x0000000000010000ull",
+            "scratch_base": "0x0000000020000000ull",
+            "scratch_size": "0x0000000000004000ull",
+            "mmio_regions": [("0x00000000E0000000ull", "0x00001000ull")],
+            "extra_init": (
+                "    cpu.x[2]  = 0x000000001000F000ull;\n"
+                "    cpu.x[10] = 0x00000000E0000000ull;\n"
+                "    cpu.x[11] = 0x0000000020000000ull;\n"
+            ),
+            "ret_expr": "(int32_t)(uint32_t)cpu.x[10]",
+            "import_sig": "janus_rv64_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->x[10] = 0ull;",
+        }
+    if arch == "mos6502":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_6502_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x00000000u",
+            "stack_size": "0x00000300u",
+            "scratch_base": "0x00004000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0x0000C000u", "0x00000300u")],
+            "extra_init": "    cpu.sp = 0xFDu;\n",
+            "ret_expr": "(int32_t)(uint32_t)cpu.a",
+            "import_sig": "janus_6502_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->a = 0u;",
+        }
+    if arch == "pdp11":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_pdp11_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x0000C000u",
+            "stack_size": "0x00001800u",
+            "scratch_base": "0x00008000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0x0000E000u", "0x00002000u")],
+            "extra_init": "    cpu.r[6] = 0xD000u;\n",
+            "ret_expr": "(int32_t)(int16_t)cpu.r[0]",
+            "import_sig": "janus_pdp11_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->r[0] = 0u;",
+        }
+    if arch == "z80":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_z80_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": True,
+            "stack_base": "0x0000E000u",
+            "stack_size": "0x00001800u",
+            "scratch_base": "0x00008000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0x0000D000u", "0x00001000u")],
+            "extra_init": "    cpu.sp = 0xF000u;\n",
+            "ret_expr": "(int32_t)(uint32_t)cpu.a",
+            "import_sig": "janus_z80_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->a = 0u;",
+        }
+    if arch == "s390x":
+        return {
+            "bus_type": "janus_s390x_bus_t",
+            "bus_map": "janus_s390x_bus_map",
+            "cpu_type": "janus_s390x_cpu_t",
+            "addr_type": "uint64_t",
+            "val_type": "uint64_t",
+            "has_port_io": False,
+            "stack_base": "0x000000007F000000ull",
+            "stack_size": "0x0000000000010000ull",
+            "scratch_base": "0x0000000060000000ull",
+            "scratch_size": "0x0000000000004000ull",
+            "mmio_regions": [("0x00000000F0000000ull", "0x00001000ull")],
+            "extra_init": (
+                "    cpu.r[15] = 0x000000007F00F000ull;\n"
+                "    cpu.r[2]  = 0x00000000F0000000ull;\n"
+                "    cpu.r[3]  = 0x0000000060000000ull;\n"
+            ),
+            "ret_expr": "(int32_t)(uint32_t)cpu.r[2]",
+            "import_sig": "janus_s390x_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->r[2] = 0ull;",
+        }
+    if arch == "vax":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_vax_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x0000C000u",
+            "stack_size": "0x00004000u",
+            "scratch_base": "0x00008000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0x20000300u", "0x00000100u")],
+            "extra_init": "    cpu.r[14] = 0x0000F000u;\n",
+            "ret_expr": "(int32_t)cpu.r[0]",
+            "import_sig": "janus_vax_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->r[0] = 0u;",
+        }
+    if arch == "sm83":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_sm83_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x0000C000u",
+            "stack_size": "0x00002000u",
+            "scratch_base": "0x0000D000u",
+            "scratch_size": "0x00001000u",
+            "mmio_regions": [("0x0000FF00u", "0x00000100u")],
+            "extra_init": "    cpu.sp = 0xDFFEu;\n",
+            "ret_expr": "(int32_t)(uint32_t)cpu.a",
+            "import_sig": "janus_sm83_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->a = 0u;",
+        }
+    if arch == "parisc":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_parisc_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x0000C000u",
+            "stack_size": "0x00004000u",
+            "scratch_base": "0x00008000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xF0000000u", "0x00001000u")],
+            "extra_init": "    cpu.r[30] = 0x0000F000u;\n",
+            "ret_expr": "(int32_t)cpu.r[28]",
+            "import_sig": "janus_parisc_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->r[28] = 0u;",
+        }
+    if arch == "sh4":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_sh4_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x0000C000u",
+            "stack_size": "0x00004000u",
+            "scratch_base": "0x00008000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xF0000000u", "0x00001000u")],
+            "extra_init": "    cpu.r[15] = 0x0000F000u;\n",
+            "ret_expr": "(int32_t)cpu.r[0]",
+            "import_sig": "janus_sh4_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->r[0] = 0u;",
+        }
+    if arch == "m6809":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_m6809_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x0000C000u",
+            "stack_size": "0x00002000u",
+            "scratch_base": "0x0000B000u",
+            "scratch_size": "0x00001000u",
+            "mmio_regions": [("0x0000E000u", "0x00001000u")],
+            "extra_init": "    cpu.s = 0xDFF0u;\n",
+            "ret_expr": "(int32_t)(int16_t)(((uint16_t)cpu.a << 8) | cpu.b)",
+            "import_sig": "janus_m6809_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->a = 0u; c->b = 0u;",
+        }
+    if arch == "mcs51":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_mcs51_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x0000C000u",
+            "stack_size": "0x00001000u",
+            "scratch_base": "0x0000B000u",
+            "scratch_size": "0x00001000u",
+            "mmio_regions": [("0x0000E000u", "0x00001000u")],
+            "extra_init": "    cpu.sp = 0x07u;\n",
+            "ret_expr": "(int32_t)(uint32_t)cpu.a",
+            "import_sig": "janus_mcs51_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->a = 0u;",
+        }
+    if arch == "tms320":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_tms320_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x0000C000u",
+            "stack_size": "0x00001000u",
+            "scratch_base": "0x0000B000u",
+            "scratch_size": "0x00001000u",
+            "mmio_regions": [("0x0000E000u", "0x00001000u")],
+            "extra_init": "    cpu.sp = 0u;\n",
+            "ret_expr": "(int32_t)cpu.acc",
+            "import_sig": "janus_tms320_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->acc = 0;",
+        }
+    if arch == "mil1750a":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_mil1750a_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x0000C000u",
+            "stack_size": "0x00003000u",
+            "scratch_base": "0x0000B000u",
+            "scratch_size": "0x00001000u",
+            "mmio_regions": [("0x0000E000u", "0x00001000u")],
+            "extra_init": "    cpu.r[15] = 0xEFF0u;\n",
+            "ret_expr": "(int32_t)(int16_t)cpu.r[0]",
+            "import_sig": "janus_mil1750a_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->r[0] = 0u;",
+        }
+    if arch == "xtensa":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_xtensa_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x3FFE0000u",
+            "stack_size": "0x00018000u",
+            "scratch_base": "0x3FFD8000u",
+            "scratch_size": "0x00001000u",
+            "mmio_regions": [("0x3FF40000u", "0x00001000u"), ("0x3FF00000u", "0x00001000u")],
+            "extra_init": "    cpu.a[1] = 0x3FFF0000u;\n",
+            "ret_expr": "(int32_t)cpu.a[2]",
+            "import_sig": "janus_xtensa_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->a[2] = 0u;",
+        }
+    if arch == "avr":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_avr_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x00000000u",
+            "stack_size": "0x00001000u",
+            "scratch_base": "0x00002000u",
+            "scratch_size": "0x00000400u",
+            "mmio_regions": [("0x0000E000u", "0x00001000u")],
+            "extra_init": "    cpu.sp = 0x08FFu;\n",
+            "ret_expr": "(int32_t)(uint32_t)cpu.r[24]",
+            "import_sig": "janus_avr_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->r[24] = 0u;",
+        }
+    if arch == "pic18":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_pic18_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x00000000u",
+            "stack_size": "0x00000800u",
+            "scratch_base": "0x00000800u",
+            "scratch_size": "0x00000400u",
+            "mmio_regions": [("0x00000E00u", "0x00000100u")],
+            "extra_init": "    cpu.stkp = 0u;\n",
+            "ret_expr": "(int32_t)(uint32_t)cpu.wreg",
+            "import_sig": "janus_pic18_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->wreg = 0u;",
+        }
+    if arch == "tricore":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_tricore_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0xD0000000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0xD0010000u",
+            "scratch_size": "0x00001000u",
+            "mmio_regions": [("0x20000300u", "0x00001000u"), ("0xF0000000u", "0x00001000u")],
+            "extra_init": "    cpu.a[10] = 0xD000F000u;\n",
+            "ret_expr": "(int32_t)cpu.d[2]",
+            "import_sig": "janus_tricore_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->d[2] = 0u;",
+        }
+    if arch == "msp430":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_msp430_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "stack_base": "0x00000200u",
+            "stack_size": "0x00000800u",
+            "scratch_base": "0x00000A00u",
+            "scratch_size": "0x00000400u",
+            "mmio_regions": [("0x00000100u", "0x00000100u")],
+            "extra_init": "    cpu.r[1] = 0x09FEu;\n",
+            "ret_expr": "(int32_t)(int16_t)cpu.r[12]",
+            "import_sig": "janus_msp430_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)import_id; (void)name; c->r[12] = 0u;",
+        }
+    # sparc / sparc64
+    is64 = arch == "sparc64"
+    sp_init = "0x000000004000E000ull - 2047ull" if is64 else "0x000000004000E000ull"
+    return {
+        "bus_type": "janus_sparc_bus_t",
+        "bus_map": "janus_sparc_bus_map",
+        "cpu_type": "janus_sparc_cpu_t",
+        "addr_type": "uint64_t",
+        "val_type": "uint64_t",
+        "has_port_io": False,
+        "stack_base": "0x0000000040000000ull",
+        "stack_size": "0x0000000000010000ull",
+        "scratch_base": "0x0000000020000000ull",
+        "scratch_size": "0x0000000000004000ull",
+        "mmio_regions": [
+            ("0x0000000060000000ull", "0x00001000ull"),
+            ("0x00000000E0000000ull", "0x00001000ull"),
+        ],
+        "extra_init": (
+            f"    cpu.is64 = {1 if is64 else 0};\n"
+            f"    sparc_w(&cpu, 14, {sp_init});\n"
+            "    sparc_w(&cpu, 8,  0x0000000060000000ull);\n"
+        ),
+        "ret_expr": "(int32_t)(uint32_t)sparc_r(&cpu, 8)",
+        "import_sig": "janus_sparc_cpu_t *c, uint32_t import_id, const char *name",
+        "import_body": "(void)import_id; (void)name; sparc_w(c, 8, 0ull);",
+    }
+
+
+def _wasm_sandbox_c_source(lift: LiftResult) -> str:
+    """Emit freestanding WebAssembly C translation unit with built-in DP8390 loopback NIC."""
+    spec = _wasm_isa_spec(lift)
+    pfx = lift.prefix
+    upfx = pfx.upper()
+
+    mmio_map_lines = "\n".join(
+        f"    {spec['bus_map']}(&bus, {base}, {size}, (uint8_t *)0, JANUS_MEM_MMIO);"
+        for base, size in spec["mmio_regions"]
+    )
+
+    port_funcs = ""
+    port_assign = ""
+    if spec["has_port_io"]:
+        port_funcs = f'''
+static uint32_t _janus_wasm_port_in({spec["bus_type"]} *bus, uint16_t port, int width) {{
+    (void)bus;
+    g_wasm_port_ops++;
+    uint32_t off = (uint32_t)(port & 0x1Fu);
+    if (port >= 0x0300u && port < 0x0320u) {{
+        off = (uint32_t)(port - 0x0300u);
+    }}
+    return _wasm_dp8390_read(&g_wasm_nic, off, width, 0);
+}}
+
+static void _janus_wasm_port_out({spec["bus_type"]} *bus, uint16_t port, uint32_t val, int width) {{
+    (void)bus;
+    g_wasm_port_ops++;
+    uint32_t off = (uint32_t)(port & 0x1Fu);
+    if (port >= 0x0300u && port < 0x0320u) {{
+        off = (uint32_t)(port - 0x0300u);
+    }}
+    _wasm_dp8390_write(&g_wasm_nic, off, val, width, 0);
+}}
+'''
+        port_assign = (
+            "    bus.port_in = _janus_wasm_port_in;\n"
+            "    bus.port_out = _janus_wasm_port_out;\n"
+        )
+
+    return f'''/* JANUS-AOT Freestanding WebAssembly (wasm32) Sandbox Module
+ * Source ISA: {lift.arch} | Driver: {lift.driver_name}
+ * Zero host imports; isolated DP8390/MMIO/port-IO loopback in linear memory.
+ */
+{lift.c_source}
+
+/* Freestanding memory primitives so wasm-ld needs zero libc or host imports */
+void *memcpy(void *dst, const void *src, size_t n) {{
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    for (size_t i = 0; i < n; ++i) d[i] = s[i];
+    return dst;
+}}
+
+void *memset(void *dst, int c, size_t n) {{
+    uint8_t *d = (uint8_t *)dst;
+    uint8_t v = (uint8_t)c;
+    for (size_t i = 0; i < n; ++i) d[i] = v;
+    return dst;
+}}
+
+void *memmove(void *dst, const void *src, size_t n) {{
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    if (d < s) {{
+        for (size_t i = 0; i < n; ++i) d[i] = s[i];
+    }} else if (d > s) {{
+        for (size_t i = n; i > 0; --i) d[i - 1] = s[i - 1];
+    }}
+    return dst;
+}}
+
+/* Built-in DP8390 / NE2000 Loopback Device Model inside WASM Linear Memory */
+typedef struct janus_wasm_dp8390 {{
+    uint8_t  cr;
+    uint8_t  pstart, pstop, bnry, tpsr;
+    uint16_t tbcr;
+    uint8_t  isr, imr, rcr, tcr, dcr;
+    uint16_t rsar, rbcr;
+    uint8_t  curr;
+    uint8_t  par[6];
+    uint8_t  mar[8];
+    uint8_t  mac[6];
+    uint8_t  sram[65536];
+    uint8_t  tx_frame[2048];
+    uint32_t tx_len;
+    uint32_t tx_count;
+}} janus_wasm_dp8390_t;
+
+static janus_wasm_dp8390_t g_wasm_nic;
+static uint8_t g_wasm_img_ram[{upfx}_IMAGE_SIZE];
+static uint8_t g_wasm_stack_ram[0x10000];
+static uint8_t g_wasm_scratch_ram[0x4000];
+static uint32_t g_wasm_fault_count = 0u;
+static uint32_t g_wasm_trap_count = 0u;
+static uint32_t g_wasm_mmio_ops = 0u;
+static uint32_t g_wasm_port_ops = 0u;
+static uint32_t g_wasm_block_count = 0u;
+static uint32_t g_wasm_import_traps = 0u;
+
+static void _wasm_dp8390_init(janus_wasm_dp8390_t *hw) {{
+    uint8_t *p = (uint8_t *)hw;
+    for (size_t i = 0; i < sizeof(*hw); ++i) p[i] = 0u;
+    hw->cr = 0x21u;
+    hw->isr = 0x00u;
+    hw->mac[0] = 0x52u; hw->mac[1] = 0x54u; hw->mac[2] = 0x00u;
+    hw->mac[3] = 0x12u; hw->mac[4] = 0x34u; hw->mac[5] = 0x56u;
+    for (int i = 0; i < 6; ++i) {{
+        hw->sram[i * 2]     = hw->mac[i];
+        hw->sram[i * 2 + 1] = hw->mac[i];
+    }}
+    hw->sram[28] = 0x57u; hw->sram[29] = 0x57u;
+    hw->sram[30] = 0x57u; hw->sram[31] = 0x57u;
+}}
+
+static uint32_t _wasm_dp8390_read(janus_wasm_dp8390_t *hw, uint32_t off, int width, int compact_mmio) {{
+    int page = (hw->cr >> 6) & 3;
+    if (off == 0x1Fu) {{
+        hw->isr |= 0x80u;
+        return 0xFFu;
+    }}
+    if ((off >= 0x10u && off < 0x18u) || (compact_mmio && off == 0x0Fu && hw->rbcr > 0u)) {{
+        uint32_t step = (width == 2 || (hw->dcr & 1u)) ? 2u : 1u;
+        uint8_t b0 = hw->sram[hw->rsar & 0xFFFFu];
+        uint8_t b1 = hw->sram[(hw->rsar + 1u) & 0xFFFFu];
+        uint32_t val = (width == 2) ? ((uint32_t)b0 | ((uint32_t)b1 << 8)) : (uint32_t)b0;
+        hw->rsar = (uint16_t)(hw->rsar + step);
+        hw->rbcr = (hw->rbcr > (uint16_t)step) ? (uint16_t)(hw->rbcr - step) : 0u;
+        if (hw->rbcr == 0u) hw->isr |= 0x40u;
+        return val;
+    }}
+    if (off == 0x00u) return hw->cr;
+    if (page == 0) {{
+        switch (off) {{
+            case 0x03u: return hw->bnry;
+            case 0x04u: return 0x01u;
+            case 0x07u: return hw->isr;
+            case 0x08u: return (uint32_t)(hw->rsar & 0xFFu);
+            case 0x09u: return (uint32_t)(hw->rsar >> 8);
+            case 0x0Cu: return 0x01u;
+            default: return 0u;
+        }}
+    }} else if (page == 1) {{
+        if (off >= 0x01u && off <= 0x06u) return hw->par[off - 1u];
+        if (off == 0x07u) return hw->curr;
+        if (off >= 0x08u && off <= 0x0Fu) return hw->mar[off - 8u];
+    }} else if (page == 2) {{
+        switch (off) {{
+            case 0x01u: return hw->pstart;
+            case 0x02u: return hw->pstop;
+            case 0x0Cu: return hw->rcr;
+            case 0x0Du: return hw->tcr;
+            case 0x0Eu: return hw->dcr;
+            case 0x0Fu: return hw->imr;
+            default: return 0u;
+        }}
+    }}
+    return 0u;
+}}
+
+static void _wasm_dp8390_write(janus_wasm_dp8390_t *hw, uint32_t off, uint32_t val, int width, int compact_mmio) {{
+    int page = (hw->cr >> 6) & 3;
+    if (off == 0x1Fu) {{
+        hw->isr |= 0x80u;
+        return;
+    }}
+    if ((off >= 0x10u && off < 0x18u) || (compact_mmio && off == 0x0Fu && hw->rbcr > 0u)) {{
+        if (width == 2) {{
+            hw->sram[hw->rsar & 0xFFFFu] = (uint8_t)(val & 0xFFu);
+            hw->sram[(hw->rsar + 1u) & 0xFFFFu] = (uint8_t)((val >> 8) & 0xFFu);
+            hw->rsar = (uint16_t)(hw->rsar + 2u);
+            hw->rbcr = (hw->rbcr > 2u) ? (uint16_t)(hw->rbcr - 2u) : 0u;
+        }} else {{
+            hw->sram[hw->rsar & 0xFFFFu] = (uint8_t)(val & 0xFFu);
+            hw->rsar = (uint16_t)(hw->rsar + 1u);
+            hw->rbcr = (hw->rbcr > 0u) ? (uint16_t)(hw->rbcr - 1u) : 0u;
+        }}
+        if (hw->rbcr == 0u) hw->isr |= 0x40u;
+        return;
+    }}
+    if (off == 0x00u) {{
+        uint8_t v = (uint8_t)val;
+        hw->cr = v;
+        if (v & 0x01u) hw->isr |= 0x80u;
+        if (v & 0x02u) hw->isr &= (uint8_t)~0x80u;
+        if (v & 0x04u) {{
+            uint32_t start_addr = ((uint32_t)hw->tpsr) << 8;
+            uint32_t len = (uint32_t)hw->tbcr;
+            if (len > sizeof(hw->tx_frame)) len = (uint32_t)sizeof(hw->tx_frame);
+            if (len > 0u && start_addr + len <= sizeof(hw->sram)) {{
+                for (uint32_t i = 0; i < len; ++i) {{
+                    hw->tx_frame[i] = hw->sram[start_addr + i];
+                }}
+                hw->tx_len = len;
+                hw->tx_count++;
+            }}
+            hw->cr &= (uint8_t)~0x04u;
+            hw->isr |= 0x02u;
+        }}
+        return;
+    }}
+    if (page == 0) {{
+        switch (off) {{
+            case 0x01u: hw->pstart = (uint8_t)val; break;
+            case 0x02u: hw->pstop  = (uint8_t)val; break;
+            case 0x03u: hw->bnry   = (uint8_t)val; break;
+            case 0x04u: hw->tpsr   = (uint8_t)val; break;
+            case 0x05u: hw->tbcr   = (uint16_t)((hw->tbcr & 0xFF00u) | (val & 0xFFu)); break;
+            case 0x06u: hw->tbcr   = (uint16_t)((hw->tbcr & 0x00FFu) | ((val & 0xFFu) << 8)); break;
+            case 0x07u: hw->isr   &= (uint8_t)~val; break;
+            case 0x08u: hw->rsar   = (uint16_t)((hw->rsar & 0xFF00u) | (val & 0xFFu)); break;
+            case 0x09u: hw->rsar   = (uint16_t)((hw->rsar & 0x00FFu) | ((val & 0xFFu) << 8)); break;
+            case 0x0Au: hw->rbcr   = (uint16_t)((hw->rbcr & 0xFF00u) | (val & 0xFFu)); break;
+            case 0x0Bu: hw->rbcr   = (uint16_t)((hw->rbcr & 0x00FFu) | ((val & 0xFFu) << 8)); break;
+            case 0x0Cu: hw->rcr    = (uint8_t)val; break;
+            case 0x0Du: hw->tcr    = (uint8_t)val; break;
+            case 0x0Eu: hw->dcr    = (uint8_t)val; break;
+            case 0x0Fu: hw->imr    = (uint8_t)val; break;
+            default: break;
+        }}
+    }} else if (page == 1) {{
+        if (off >= 0x01u && off <= 0x06u) hw->par[off - 1u] = (uint8_t)val;
+        else if (off == 0x07u) hw->curr = (uint8_t)val;
+        else if (off >= 0x08u && off <= 0x0Fu) hw->mar[off - 8u] = (uint8_t)val;
+    }}
+}}
+
+static uint32_t _wasm_mmio_reg_off(uint64_t addr) {{
+    /* Apple II Slot 3 ($C0B0..$C0BF) compact 16-byte register window */
+    if (addr >= 0xC0B0ull && addr <= 0xC0BFull) {{
+        return (uint32_t)(addr - 0xC0B0ull);
+    }}
+    /* PDP-11 UNIBUS DP8390 (0xE300..0xE30F) compact 16-byte window */
+    if (addr >= 0xE300ull && addr <= 0xE30Full) {{
+        return (uint32_t)(addr - 0xE300ull);
+    }}
+    return (uint32_t)(addr & 0x1Full);
+}}
+
+static {spec["val_type"]} _janus_wasm_mmio_read({spec["bus_type"]} *bus, {spec["addr_type"]} addr, int width) {{
+    (void)bus;
+    g_wasm_mmio_ops++;
+    uint32_t off = _wasm_mmio_reg_off((uint64_t)addr);
+    return ({spec["val_type"]})_wasm_dp8390_read(&g_wasm_nic, off, width, 1);
+}}
+
+static void _janus_wasm_mmio_write({spec["bus_type"]} *bus, {spec["addr_type"]} addr, {spec["val_type"]} val, int width) {{
+    (void)bus;
+    g_wasm_mmio_ops++;
+    uint32_t off = _wasm_mmio_reg_off((uint64_t)addr);
+    _wasm_dp8390_write(&g_wasm_nic, off, (uint32_t)val, width, 1);
+}}
+{port_funcs}
+static void _janus_wasm_on_import({spec["import_sig"]}) {{
+    {spec["import_body"]}
+}}
+
+__attribute__((visibility("default")))
+int32_t janus_wasm_run_test(void) {{
+    _wasm_dp8390_init(&g_wasm_nic);
+    for (size_t i = 0; i < {upfx}_IMAGE_SIZE; ++i) g_wasm_img_ram[i] = {pfx}_image_bytes[i];
+    for (size_t i = 0; i < sizeof(g_wasm_stack_ram); ++i) g_wasm_stack_ram[i] = 0u;
+    for (size_t i = 0; i < sizeof(g_wasm_scratch_ram); ++i) g_wasm_scratch_ram[i] = 0u;
+    g_wasm_fault_count = 0u;
+    g_wasm_trap_count = 0u;
+    g_wasm_mmio_ops = 0u;
+    g_wasm_port_ops = 0u;
+    g_wasm_block_count = 0u;
+    g_wasm_import_traps = 0u;
+
+    {spec["bus_type"]} bus;
+    uint8_t *bp = (uint8_t *)&bus;
+    for (size_t i = 0; i < sizeof(bus); ++i) bp[i] = 0u;
+    bus.user_ctx = &g_wasm_nic;
+    bus.mmio_read = _janus_wasm_mmio_read;
+    bus.mmio_write = _janus_wasm_mmio_write;
+{port_assign}    {spec["bus_map"]}(&bus, {upfx}_IMAGE_BASE, {upfx}_IMAGE_SIZE, g_wasm_img_ram, JANUS_MEM_RAM);
+    {spec["bus_map"]}(&bus, {spec["stack_base"]}, {spec["stack_size"]}, g_wasm_stack_ram, JANUS_MEM_RAM);
+    {spec["bus_map"]}(&bus, {spec["scratch_base"]}, {spec["scratch_size"]}, g_wasm_scratch_ram, JANUS_MEM_RAM);
+{mmio_map_lines}
+
+    {spec["cpu_type"]} cpu;
+    uint8_t *cp = (uint8_t *)&cpu;
+    for (size_t i = 0; i < sizeof(cpu); ++i) cp[i] = 0u;
+    cpu.bus = &bus;
+    cpu.on_import = _janus_wasm_on_import;
+{spec["extra_init"]}    {pfx}_call(&cpu, {upfx}_ENTRY_VA);
+
+    g_wasm_fault_count = bus.fault_count;
+    g_wasm_trap_count = bus.trap_count;
+    g_wasm_block_count = (uint32_t)cpu.block_count;
+    return {spec["ret_expr"]};
+}}
+
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_tx_len(void) {{
+    return g_wasm_nic.tx_len;
+}}
+
+__attribute__((visibility("default")))
+const uint8_t *janus_wasm_get_tx_ptr(void) {{
+    return &g_wasm_nic.tx_frame[0];
+}}
+
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_fault_count(void) {{
+    return g_wasm_fault_count;
+}}
+
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_trap_count(void) {{
+    return g_wasm_trap_count;
+}}
+
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_mmio_ops(void) {{
+    return g_wasm_mmio_ops;
+}}
+
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_port_ops(void) {{
+    return g_wasm_port_ops;
+}}
+
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_block_count(void) {{
+    return g_wasm_block_count;
+}}
+'''
+
+
+def build_wasm32_target(
+    lift: LiftResult,
+    out_dir: str | Path = ".",
+    opt_level: str = "-O2",
+) -> WasmAudit:
+    """Compile ANY of the 32 JANUS-AOT source ISAs into a freestanding wasm32 MVP `.wasm` module."""
+    if lift.arch not in SUPPORTED_SOURCE_ISAS:
+        raise ValueError(
+            f"Unsupported source ISA {lift.arch!r}; expected one of {SUPPORTED_SOURCE_ISAS}"
+        )
+
+    clang_bin = _find_clang()
+    wasm_ld = _find_wasm_ld()
+
+    od = Path(out_dir)
+    od.mkdir(parents=True, exist_ok=True)
+    stem = f"{lift.prefix}_wasm32"
+    c_path = od / f"{stem}.c"
+    obj_path = od / f"{stem}.o"
+    wasm_path = od / f"{stem}.wasm"
+
+    c_path.write_text(_wasm_sandbox_c_source(lift), encoding="utf-8")
+
+    cc_cmd: List[str] = [
+        clang_bin,
+        "-x",
+        "c",
+        "-target",
+        "wasm32-unknown-unknown",
+        opt_level,
+        "-DJANUS_NO_MUSTTAIL",
+        "-ffreestanding",
+        "-fno-builtin",
+        "-fno-stack-protector",
+        "-fno-ident",
+        "-g0",
+        "-D__int128=_BitInt(128)",
+        "-D__uint128_t=unsigned _BitInt(128)",
+        "-D__int128_t=signed _BitInt(128)",
+        "-Wno-unused-function",
+        "-Wno-unused-const-variable",
+        "-Wno-parentheses-equality",
+        "-c",
+        str(c_path),
+        "-o",
+        str(obj_path),
+    ]
+    cc_proc = subprocess.run(cc_cmd, capture_output=True, text=True)
+    if cc_proc.returncode != 0:
+        raise RuntimeError(f"clang (wasm32-unknown-unknown) failed for {stem}:\n{cc_proc.stderr}")
+
+    ld_cmd: List[str] = [
+        wasm_ld,
+        "--no-entry",
+        "--export-dynamic",
+        str(obj_path),
+        "-o",
+        str(wasm_path),
+    ]
+    ld_proc = subprocess.run(ld_cmd, capture_output=True, text=True)
+    obj_path.unlink(missing_ok=True)
+    if ld_proc.returncode != 0:
+        raise RuntimeError(f"wasm-ld failed for {stem}:\n{ld_proc.stderr}")
+
+    return audit_wasm_module(
+        wasm_path,
+        source_arch=lift.arch,
+        c_source_path=str(c_path),
+    )
+
+
+def _bytes_to_ascii_preview(raw: bytes) -> str:
+    return "".join(chr(b) if 32 <= b <= 126 else "." for b in raw)
+
+
+def _detect_sentinel(tx_bytes: bytes) -> str:
+    m = re.search(rb"JANUS-[A-Za-z0-9_!-]+", tx_bytes)
+    if m:
+        return m.group(0).decode("ascii", errors="ignore")
+    runs = re.findall(rb"[A-Za-z0-9_!-]{8,}", tx_bytes)
+    return max(runs, key=len).decode("ascii", errors="ignore") if runs else ""
+
+
+def run_wasm32_live_node(wasm_path: str | Path, timeout: float = 10.0) -> Dict[str, Any]:
+    """Execute a compiled `.wasm` module live in local Node.js via WebAssembly.instantiate."""
+    node_bin = _find_node()
+    wp = Path(wasm_path).resolve()
+    if not wp.is_file():
+        raise FileNotFoundError(f"WASM module not found: {wp}")
+
+    runner_js = r'''
+const fs = require("fs");
+(async () => {
+  const wasmBytes = fs.readFileSync(process.argv[1]);
+  const { instance } = await WebAssembly.instantiate(wasmBytes, {});
+  const ex = instance.exports;
+  if (typeof ex.janus_wasm_run_test !== "function") {
+    throw new Error("Missing export janus_wasm_run_test");
+  }
+  const guestRet = ex.janus_wasm_run_test() | 0;
+  const txLen = (typeof ex.janus_wasm_get_tx_len === "function") ? (ex.janus_wasm_get_tx_len() >>> 0) : 0;
+  const txPtr = (typeof ex.janus_wasm_get_tx_ptr === "function") ? (ex.janus_wasm_get_tx_ptr() >>> 0) : 0;
+  const faultCount = (typeof ex.janus_wasm_get_fault_count === "function") ? (ex.janus_wasm_get_fault_count() >>> 0) : 0;
+  const trapCount = (typeof ex.janus_wasm_get_trap_count === "function") ? (ex.janus_wasm_get_trap_count() >>> 0) : 0;
+  const mmioOps = (typeof ex.janus_wasm_get_mmio_ops === "function") ? (ex.janus_wasm_get_mmio_ops() >>> 0) : 0;
+  const portOps = (typeof ex.janus_wasm_get_port_ops === "function") ? (ex.janus_wasm_get_port_ops() >>> 0) : 0;
+  const blockCount = (typeof ex.janus_wasm_get_block_count === "function") ? (ex.janus_wasm_get_block_count() >>> 0) : 0;
+  let txHex = "";
+  if (ex.memory && txLen > 0) {
+    const view = new Uint8Array(ex.memory.buffer, txPtr, txLen);
+    txHex = Buffer.from(view).toString("hex");
+  }
+  const payload = {
+    guest_ret: guestRet,
+    tx_len: txLen,
+    tx_hex: txHex,
+    fault_count: faultCount,
+    trap_count: trapCount,
+    mmio_ops: mmioOps,
+    port_ops: portOps,
+    block_count: blockCount,
+    node_version: process.version
+  };
+  process.stdout.write(JSON.stringify(payload) + "\n");
+})().catch((err) => {
+  process.stderr.write(String(err && err.stack ? err.stack : err) + "\n");
+  process.exit(1);
+});
+'''
+    proc = subprocess.run(
+        [node_bin, "-e", runner_js, str(wp)],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"Node.js WebAssembly execution failed (rc={proc.returncode}):\n{proc.stderr}"
+        )
+
+    data = json.loads(proc.stdout.strip().splitlines()[-1])
+    tx_hex = str(data.get("tx_hex", ""))
+    tx_bytes = bytes.fromhex(tx_hex) if tx_hex else b""
+    tx_ascii = _bytes_to_ascii_preview(tx_bytes)
+    fault_count = int(data.get("fault_count", 0))
+    trap_count = int(data.get("trap_count", 0))
+    block_count = int(data.get("block_count", 0))
+    passed = (fault_count == 0) and (trap_count == 0) and (block_count > 0)
+
+    return {
+        "passed": passed,
+        "guest_ret": int(data.get("guest_ret", 0)),
+        "tx_len": int(data.get("tx_len", 0)),
+        "tx_hex": tx_hex,
+        "tx_ascii": tx_ascii,
+        "fault_count": fault_count,
+        "trap_count": trap_count,
+        "mmio_ops": int(data.get("mmio_ops", 0)),
+        "port_ops": int(data.get("port_ops", 0)),
+        "block_count": block_count,
+        "node_version": str(data.get("node_version", "")),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 3. Live Driver Test-Run Sandbox Engine (`extract_side_by_side_disasm`, `run_live_driver_sandbox`)
+# ---------------------------------------------------------------------------
+_DISASM_COMMENT_RE = re.compile(
+    r"^\s*/\*\s*(\$?[0-9A-Fa-f]+(?:\s*\([0-7]+\)|\[\d+\])?)\s*:\s*([^|]*?)\|\s*(.*?)\s*\*/\s*$"
+)
+_BUNDLE_COMMENT_RE = re.compile(r"^\s*/\*\s*bundle\b")
+
+
+def _normalize_disasm_addr(raw_addr: str) -> str:
+    tok = raw_addr.strip()
+    # Strip optional octal annotation like "$0000 (0000000)"
+    if "(" in tok:
+        tok = tok.split("(", 1)[0].strip()
+    if tok.startswith("$"):
+        return f"0x{tok[1:]}"
+    if not tok.lower().startswith("0x"):
+        return f"0x{tok}"
+    return tok
+
+
+def extract_side_by_side_disasm(c_source: str, max_rows: int = 80) -> List[Dict[str, str]]:
+    """Extract deterministic `{addr, disasm, c_code}` pairs from any JANUS-AOT lifted C file."""
+    if max_rows <= 0 or not c_source:
+        return []
+
+    lines = c_source.splitlines()
+    start_idx = 0
+    for idx, ln in enumerate(lines):
+        if "#endif /* JANUS_AOT_RUNTIME_H */" in ln:
+            start_idx = idx + 1
+
+    rows: List[Dict[str, str]] = []
+    current_addr: Optional[str] = None
+    current_disasm: Optional[str] = None
+    current_c_lines: List[str] = []
+
+    def _flush() -> None:
+        nonlocal current_addr, current_disasm, current_c_lines
+        if current_addr is not None and current_disasm is not None:
+            c_code = " ".join(part.strip() for part in current_c_lines if part.strip())
+            rows.append(
+                {
+                    "addr": current_addr,
+                    "disasm": current_disasm,
+                    "c_code": c_code,
+                }
+            )
+        current_addr = None
+        current_disasm = None
+        current_c_lines = []
+
+    for ln in lines[start_idx:]:
+        m = _DISASM_COMMENT_RE.match(ln)
+        if m:
+            _flush()
+            if len(rows) >= max_rows:
+                break
+            current_addr = _normalize_disasm_addr(m.group(1))
+            current_disasm = m.group(3).strip()
+            current_c_lines = []
+            continue
+
+        stripped = ln.strip()
+        if current_addr is not None:
+            if not stripped or stripped == "}" or _BUNDLE_COMMENT_RE.match(ln):
+                _flush()
+                if len(rows) >= max_rows:
+                    break
+                continue
+            if stripped.startswith("static ") and stripped.endswith("{"):
+                _flush()
+                if len(rows) >= max_rows:
+                    break
+                continue
+            current_c_lines.append(stripped)
+
+    if len(rows) < max_rows:
+        _flush()
+
+    return rows[:max_rows]
+
+
+def run_live_driver_sandbox(
+    lift: LiftResult,
+    out_dir: str | Path,
+    opt_level: str = "-O2",
+) -> Dict[str, Any]:
+    """Compile a lifted driver to wasm32_sandbox, run it live in Node v24, and return sandbox results."""
+    wasm_audit = build_wasm32_target(lift, out_dir=out_dir, opt_level=opt_level)
+    node_res = run_wasm32_live_node(wasm_audit.path)
+    tx_bytes = bytes.fromhex(node_res["tx_hex"]) if node_res["tx_hex"] else b""
+    detected_sentinel = _detect_sentinel(tx_bytes)
+    side_by_side = extract_side_by_side_disasm(lift.c_source, max_rows=60)
+
+    return {
+        "passed": bool(wasm_audit.valid and node_res["passed"]),
+        "sandbox_engine": "wasm32_node_v24",
+        "node_version": node_res["node_version"],
+        "source_arch": lift.arch,
+        "driver_name": lift.driver_name,
+        "guest_ret": node_res["guest_ret"],
+        "tx_len": node_res["tx_len"],
+        "tx_hex": node_res["tx_hex"],
+        "tx_ascii": node_res["tx_ascii"],
+        "detected_sentinel": detected_sentinel,
+        "mmio_ops": node_res["mmio_ops"],
+        "port_ops": node_res["port_ops"],
+        "block_count": node_res["block_count"],
+        "fault_count": node_res["fault_count"],
+        "trap_count": node_res["trap_count"],
+        "wasm_path": wasm_audit.path,
+        "wasm_size_bytes": wasm_audit.size_bytes,
+        "wasm_sha256": wasm_audit.sha256,
+        "wasm_exports": wasm_audit.exports,
+        "side_by_side": side_by_side,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 4. Installable Target-Ready Packaging (`InstallPackageAudit`, `generate_install_package`)
+# ---------------------------------------------------------------------------
+@dataclass
+class InstallPackageAudit:
+    package_kind: str
+    zip_path: str
+    files: List[str]
+    size_bytes: int
+    sha256: str
+    valid: bool
+    notes: str
+    errors: List[str] = field(default_factory=list)
+
+
+def _strip_user_headers_for_kernel(c_source: str) -> str:
+    """Guard <stdint.h>/<stddef.h> so Linux/FreeBSD/Solaris kernel builds use kernel headers."""
+    return c_source.replace(
+        "#include <stdint.h>\n#include <stddef.h>",
+        "#ifndef __KERNEL__\n#include <stdint.h>\n#include <stddef.h>\n#endif",
+    )
+
+
+def _kernel_guest_runner_snippet(lift: LiftResult) -> str:
+    spec = _wasm_isa_spec(lift)
+    pfx = lift.prefix
+    upfx = pfx.upper()
+    return f'''
+static uint8_t g_janus_pkg_ram[{upfx}_IMAGE_SIZE];
+static uint8_t g_janus_pkg_stack[0x10000];
+
+static int32_t janus_pkg_run_guest(void) {{
+    size_t i;
+    for (i = 0; i < {upfx}_IMAGE_SIZE; ++i) g_janus_pkg_ram[i] = {pfx}_image_bytes[i];
+    for (i = 0; i < sizeof(g_janus_pkg_stack); ++i) g_janus_pkg_stack[i] = 0u;
+
+    {spec["bus_type"]} bus;
+    uint8_t *bp = (uint8_t *)&bus;
+    for (i = 0; i < sizeof(bus); ++i) bp[i] = 0u;
+    {spec["bus_map"]}(&bus, {upfx}_IMAGE_BASE, {upfx}_IMAGE_SIZE, g_janus_pkg_ram, JANUS_MEM_RAM);
+    {spec["bus_map"]}(&bus, {spec["stack_base"]}, {spec["stack_size"]}, g_janus_pkg_stack, JANUS_MEM_RAM);
+
+    {spec["cpu_type"]} cpu;
+    uint8_t *cp = (uint8_t *)&cpu;
+    for (i = 0; i < sizeof(cpu); ++i) cp[i] = 0u;
+    cpu.bus = &bus;
+{spec["extra_init"]}    {pfx}_call(&cpu, {upfx}_ENTRY_VA);
+    return {spec["ret_expr"]};
+}}
+'''
+
+
+def _build_linux_dkms_files(
+    lift: LiftResult,
+    drv_ident: str,
+    target: str,
+    framework: str,
+) -> Dict[str, Tuple[bytes, int]]:
+    pkg_slug = _sanitize_pkg_slug(f"janus-{drv_ident}")
+    mod_name = f"{drv_ident}_dkms"
+    kernel_c = _strip_user_headers_for_kernel(lift.c_source)
+    runner = _kernel_guest_runner_snippet(lift)
+
+    dkms_c = f'''/* JANUS-AOT Linux DKMS Kernel Module Source
+ * Source Driver: {lift.driver_name} ({lift.arch})
+ * Target: {target} | Framework: {framework}
+ */
+#include <linux/module.h>
+#include <linux/kernel.h>
+#include <linux/init.h>
+#include <linux/types.h>
+#include <linux/io.h>
+
+#define JANUS_NO_MUSTTAIL 1
+
+{kernel_c}
+{runner}
+
+static int __init janus_dkms_init(void) {{
+    int32_t rc = janus_pkg_run_guest();
+    pr_info("{mod_name}: loaded JANUS-AOT lifted {lift.arch} driver ({framework}), guest_rc=%d\\n", (int)rc);
+    return 0;
+}}
+
+static void __exit janus_dkms_exit(void) {{
+    pr_info("{mod_name}: unloaded\\n");
+}}
+
+module_init(janus_dkms_init);
+module_exit(janus_dkms_exit);
+
+MODULE_LICENSE("Dual BSD/GPL");
+MODULE_AUTHOR("JANUS-AOT Clean-Room Translator");
+MODULE_DESCRIPTION("JANUS-AOT DKMS lifted {lift.arch} {framework} driver ({drv_ident})");
+MODULE_VERSION("1.0.0");
+'''
+
+    dkms_conf = f'''PACKAGE_NAME="{pkg_slug}"
+PACKAGE_VERSION="1.0.0"
+BUILT_MODULE_NAME[0]="{mod_name}"
+DEST_MODULE_LOCATION[0]="/updates/dkms"
+AUTOINSTALL="yes"
+MAKE[0]="make -C ${{kernel_source_dir}} M=${{dkms_tree}}/${{PACKAGE_NAME}}/${{PACKAGE_VERSION}}/build modules"
+CLEAN="make -C ${{kernel_source_dir}} M=${{dkms_tree}}/${{PACKAGE_NAME}}/${{PACKAGE_VERSION}}/build clean"
+'''
+
+    makefile = f'''obj-m += {mod_name}.o
+ccflags-y += -DJANUS_NO_MUSTTAIL -Wno-unused-function -Wno-unused-const-variable
+KDIR ?= /lib/modules/$(shell uname -r)/build
+PWD := $(shell pwd)
+
+all:
+\t$(MAKE) -C $(KDIR) M=$(PWD) modules
+
+clean:
+\t$(MAKE) -C $(KDIR) M=$(PWD) clean
+'''
+
+    install_sh = f'''#!/usr/bin/env bash
+set -euo pipefail
+
+PKG_NAME="{pkg_slug}"
+PKG_VER="1.0.0"
+MOD_NAME="{mod_name}"
+SRC_DIR="/usr/src/${{PKG_NAME}}-${{PKG_VER}}"
+
+if [[ "${{EUID}}" -ne 0 ]]; then
+  echo "Run as root (e.g., sudo ./install_dkms.sh)" >&2
+  exit 1
+fi
+
+echo "[JANUS-AOT] Installing DKMS source tree to ${{SRC_DIR}} for kernel $(uname -r)..."
+rm -rf "${{SRC_DIR}}"
+mkdir -p "${{SRC_DIR}}"
+cp -f dkms.conf Makefile "{mod_name}.c" "${{SRC_DIR}}/"
+
+dkms remove "${{PKG_NAME}}/${{PKG_VER}}" --all >/dev/null 2>&1 || true
+dkms add -m "${{PKG_NAME}}" -v "${{PKG_VER}}"
+dkms build -m "${{PKG_NAME}}" -v "${{PKG_VER}}" -k "$(uname -r)"
+dkms install -m "${{PKG_NAME}}" -v "${{PKG_VER}}" -k "$(uname -r)"
+modprobe "${{MOD_NAME}}"
+echo "[JANUS-AOT] Installed and loaded ${{MOD_NAME}} against vermagic $(uname -r)."
+'''
+
+    readme = f'''JANUS-AOT Linux DKMS Install Bundle
+===================================
+Source driver : {lift.driver_name} ({lift.arch})
+Target        : {target}
+Framework     : {framework}
+Module name   : {mod_name}
+
+Why DKMS?
+  Linux rejects kernel modules whose vermagic string does not match the exact
+  running kernel (`uname -r`). This bundle compiles `{mod_name}.c` directly
+  against your host kernel headers via DKMS so vermagic and symbol CRCs match.
+
+Install steps (Ubuntu/Debian/Fedora/RHEL/s390x Linux):
+  1. Ensure `dkms` and `linux-headers-$(uname -r)` (or `kernel-devel`) are installed.
+  2. Run: sudo ./install_dkms.sh
+  3. Verify with: lsmod | grep {mod_name} && dmesg | tail -n 10
+'''
+
+    return {
+        "dkms.conf": (dkms_conf.encode("utf-8"), 0o644),
+        "Makefile": (makefile.encode("utf-8"), 0o644),
+        f"{mod_name}.c": (dkms_c.encode("utf-8"), 0o644),
+        "install_dkms.sh": (install_sh.encode("utf-8"), 0o755),
+        "README_INSTALL.txt": (readme.encode("utf-8"), 0o644),
+    }
+
+
+def _build_windows_inf_files(
+    lift: LiftResult,
+    drv_ident: str,
+    target: str,
+    framework: str,
+    sys_bytes: Optional[bytes],
+) -> Dict[str, Tuple[bytes, int]]:
+    nt_arch = _WIN_INF_ARCH_MAP.get(target, "NTamd64")
+    cls_name, cls_guid, hw_id = _WIN_INF_CLASS_MAP.get(
+        framework.lower(),
+        ("System", "{4d36e97d-e325-11ce-bfc1-08002be10318}", "ROOT\\JANUS_AOT_DRV"),
+    )
+    sys_name = f"{drv_ident}.sys"
+    inf_name = f"{drv_ident}.inf"
+    sec_pfx = drv_ident.upper()
+
+    inf_text = f'''; JANUS-AOT Clean-Room Windows Driver Installation File
+; Source Driver: {lift.driver_name} ({lift.arch}) -> {target} ({framework})
+
+[Version]
+Signature="$WINDOWS NT$"
+Class={cls_name}
+ClassGuid={cls_guid}
+Provider=%ManufacturerName%
+CatalogFile={drv_ident}.cat
+DriverVer=12/07/2026,1.0.0.0
+PnpLockdown=1
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[SourceDisksNames]
+1 = %DiskName%,,,""
+
+[SourceDisksFiles]
+{sys_name} = 1,,
+
+[Manufacturer]
+%ManufacturerName%=Models,{nt_arch}
+
+[Models.{nt_arch}]
+%DeviceDesc%={sec_pfx}_DDInstall, {hw_id}
+
+[{sec_pfx}_DDInstall]
+CopyFiles=Drivers_Dir
+
+[Drivers_Dir]
+{sys_name}
+
+[{sec_pfx}_DDInstall.Services]
+AddService = {drv_ident},%SPSVCINST_ASSOCSERVICE%, {sec_pfx}_Service_Inst
+
+[{sec_pfx}_Service_Inst]
+DisplayName    = %ServiceDesc%
+ServiceType    = 1               ; SERVICE_KERNEL_DRIVER
+StartType      = 3               ; SERVICE_DEMAND_START
+ErrorControl   = 1               ; SERVICE_ERROR_NORMAL
+ServiceBinary  = %12%\\{sys_name}
+
+[Strings]
+SPSVCINST_ASSOCSERVICE = 0x00000002
+ManufacturerName       = "JANUS-AOT Clean-Room Translator"
+DiskName               = "JANUS-AOT Driver Install Disk"
+DeviceDesc             = "JANUS-AOT Lifted {lift.arch} {framework} Device ({drv_ident})"
+ServiceDesc            = "JANUS-AOT Lifted {lift.arch} Kernel Service ({drv_ident})"
+'''
+
+    ps1_text = f'''# JANUS-AOT Windows Driver Test-Signing & pnputil Installer
+# Run from an elevated PowerShell prompt (Administrator).
+$ErrorActionPreference = "Stop"
+
+$InfFile = Join-Path $PSScriptRoot "{inf_name}"
+$SysFile = Join-Path $PSScriptRoot "{sys_name}"
+
+Write-Host "[JANUS-AOT] Checking test-signing status..."
+bcdedit /enum "{{current}}" | Select-String -Pattern "testsigning"
+
+Write-Host ""
+Write-Host "If testsigning is not enabled, run (then reboot):"
+Write-Host "  bcdedit /set testsigning on"
+Write-Host ""
+Write-Host "To self-sign {sys_name} for local test-mode loading (requires Windows SDK signtool):"
+Write-Host '  $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=JANUS-AOT Test" -CertStoreLocation Cert:\\LocalMachine\\My'
+Write-Host '  signtool sign /v /fd SHA256 /s My /n "JANUS-AOT Test" "{sys_name}"'
+Write-Host ""
+Write-Host "[JANUS-AOT] Staging and installing driver package via pnputil..."
+pnputil /add-driver "$InfFile" /install
+Write-Host "[JANUS-AOT] Done. Verify service with: sc.exe query {drv_ident}"
+'''
+
+    readme = f'''JANUS-AOT Windows INF + pnputil Install Bundle
+==============================================
+Source driver : {lift.driver_name} ({lift.arch})
+Target        : {target} ({nt_arch})
+Framework     : {framework} (Class={cls_name})
+Files         : {inf_name}, {sys_name}, install_windows.ps1
+
+Important (KMCS / HVCI):
+  The compiled `{sys_name}` binary is HVCI W^X compliant (zero RWX sections).
+  Windows Kernel-Mode Code Signing requires either WHQL attestation signing or
+  enabling test-signing (`bcdedit /set testsigning on` + reboot) with a local
+  test certificate before running `pnputil /add-driver {inf_name} /install`.
+'''
+
+    files: Dict[str, Tuple[bytes, int]] = {
+        inf_name: (inf_text.replace("\n", "\r\n").encode("utf-8"), 0o644),
+        "install_windows.ps1": (ps1_text.replace("\n", "\r\n").encode("utf-8"), 0o644),
+        "README_INSTALL.txt": (readme.encode("utf-8"), 0o644),
+    }
+    if sys_bytes is not None:
+        files[sys_name] = (sys_bytes, 0o644)
+    return files
+
+
+def _build_freebsd_kmod_files(
+    lift: LiftResult,
+    drv_ident: str,
+    target: str,
+    framework: str,
+) -> Dict[str, Tuple[bytes, int]]:
+    kmod_name = f"{drv_ident}_freebsd"
+    kernel_c = _strip_user_headers_for_kernel(lift.c_source)
+    runner = _kernel_guest_runner_snippet(lift)
+
+    freebsd_c = f'''/* JANUS-AOT FreeBSD Kernel Module Source (bsd.kmod.mk)
+ * Source Driver: {lift.driver_name} ({lift.arch})
+ * Target: {target} | Framework: {framework}
+ */
+#include <sys/param.h>
+#include <sys/module.h>
+#include <sys/kernel.h>
+#include <sys/systm.h>
+#include <sys/types.h>
+
+#ifndef __KERNEL__
+#define __KERNEL__ 1
+#endif
+#define JANUS_NO_MUSTTAIL 1
+
+{kernel_c}
+{runner}
+
+static int
+janus_freebsd_modevent(module_t mod __unused, int what, void *arg __unused)
+{{
+    int32_t rc;
+    switch (what) {{
+    case MOD_LOAD:
+        rc = janus_pkg_run_guest();
+        uprintf("{kmod_name}: loaded JANUS-AOT lifted {lift.arch} driver ({framework}), guest_rc=%d\\n", (int)rc);
+        return 0;
+    case MOD_UNLOAD:
+        uprintf("{kmod_name}: unloaded\\n");
+        return 0;
+    default:
+        return EOPNOTSUPP;
+    }}
+}}
+
+static moduledata_t janus_freebsd_mod = {{
+    "{kmod_name}",
+    janus_freebsd_modevent,
+    NULL
+}};
+
+DECLARE_MODULE({kmod_name}, janus_freebsd_mod, SI_SUB_DRIVERS, SI_ORDER_MIDDLE);
+MODULE_VERSION({kmod_name}, 1);
+'''
+
+    makefile = f'''KMOD=\t{kmod_name}
+SRCS=\t{kmod_name}.c device_if.h bus_if.h pci_if.h
+CFLAGS+=\t-DJANUS_NO_MUSTTAIL -Wno-unused-function -Wno-unused-const-variable
+
+.include <bsd.kmod.mk>
+'''
+
+    install_sh = f'''#!/bin/sh
+set -eu
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "Run as root (e.g., sudo ./install_freebsd.sh)" >&2
+  exit 1
+fi
+
+echo "[JANUS-AOT] Building FreeBSD kernel module {kmod_name}.ko via bsd.kmod.mk..."
+make clean || true
+make
+make install
+kldload /boot/modules/{kmod_name}.ko
+kldstat -n {kmod_name}.ko
+'''
+
+    readme = f'''JANUS-AOT FreeBSD bsd.kmod.mk Install Bundle
+============================================
+Source driver : {lift.driver_name} ({lift.arch})
+Target        : {target}
+Framework     : {framework}
+Module        : {kmod_name}.ko
+
+Build & Load on FreeBSD:
+  1. Ensure FreeBSD kernel sources exist at /usr/src/sys.
+  2. Run: sudo ./install_freebsd.sh
+  3. Unload with: sudo kldunload {kmod_name}
+'''
+
+    return {
+        "Makefile": (makefile.encode("utf-8"), 0o644),
+        f"{kmod_name}.c": (freebsd_c.encode("utf-8"), 0o644),
+        "install_freebsd.sh": (install_sh.encode("utf-8"), 0o755),
+        "README_INSTALL.txt": (readme.encode("utf-8"), 0o644),
+    }
+
+
+def _build_solaris_ddi_files(
+    lift: LiftResult,
+    drv_ident: str,
+    target: str,
+    framework: str,
+) -> Dict[str, Tuple[bytes, int]]:
+    sol_name = f"{drv_ident}_solaris"
+    kernel_c = _strip_user_headers_for_kernel(lift.c_source)
+    runner = _kernel_guest_runner_snippet(lift)
+
+    solaris_c = f'''/* JANUS-AOT Solaris / illumos DDI/DKI Kernel Driver Source
+ * Source Driver: {lift.driver_name} ({lift.arch})
+ * Target: {target} | Framework: {framework}
+ */
+#include <sys/types.h>
+#include <sys/cmn_err.h>
+#include <sys/modctl.h>
+#include <sys/ddi.h>
+#include <sys/sunddi.h>
+
+#ifndef __KERNEL__
+#define __KERNEL__ 1
+#endif
+#define JANUS_NO_MUSTTAIL 1
+
+{kernel_c}
+{runner}
+
+static int janus_sol_attach(dev_info_t *dip, ddi_attach_cmd_t cmd) {{
+    int32_t rc;
+    (void)dip;
+    if (cmd != DDI_ATTACH) return DDI_FAILURE;
+    rc = janus_pkg_run_guest();
+    cmn_err(CE_NOTE, "{sol_name}: attached lifted {lift.arch} ({framework}) guest_rc=%d", (int)rc);
+    return DDI_SUCCESS;
+}}
+
+static int janus_sol_detach(dev_info_t *dip, ddi_detach_cmd_t cmd) {{
+    (void)dip;
+    if (cmd != DDI_DETACH) return DDI_FAILURE;
+    cmn_err(CE_NOTE, "{sol_name}: detached");
+    return DDI_SUCCESS;
+}}
+
+static struct dev_ops janus_sol_ops = {{
+    DEVO_REV, 0, nodev, nulldev, nulldev,
+    janus_sol_attach, janus_sol_detach, nodev,
+    NULL, NULL, NULL, ddi_quiesce_not_needed
+}};
+
+static struct modldrv janus_sol_modldrv = {{
+    &mod_driverops,
+    "JANUS-AOT lifted {lift.arch} {framework} driver",
+    &janus_sol_ops
+}};
+
+static struct modlinkage janus_sol_modlinkage = {{
+    MODREV_1,
+    {{ &janus_sol_modldrv, NULL }}
+}};
+
+int _init(void) {{ return mod_install(&janus_sol_modlinkage); }}
+int _fini(void) {{ return mod_remove(&janus_sol_modlinkage); }}
+int _info(struct modinfo *modinfop) {{ return mod_info(&janus_sol_modlinkage, modinfop); }}
+'''
+
+    is_64 = target in ("solaris_x86_64", "solaris_sparc64")
+    arch_flags = "-m64 -mcmodel=kernel" if target == "solaris_x86_64" else ("-m64" if is_64 else "-m32")
+    drv_subdir = "amd64" if target == "solaris_x86_64" else ("sparcv9" if target == "solaris_sparc64" else "")
+    dest_dir = f"/kernel/drv/{drv_subdir}" if drv_subdir else "/kernel/drv"
+
+    makefile = f'''CC ?= gcc
+CFLAGS = -D_KERNEL -DJANUS_NO_MUSTTAIL {arch_flags} -O2 -fno-builtin -Wno-unused-function -Wno-unused-const-variable
+
+all: {sol_name}
+
+{sol_name}.o: {sol_name}.c
+\t$(CC) $(CFLAGS) -c {sol_name}.c -o {sol_name}.o
+
+{sol_name}: {sol_name}.o
+\tld -r -o {sol_name} {sol_name}.o
+
+clean:
+\trm -f {sol_name}.o {sol_name}
+'''
+
+    install_sh = f'''#!/bin/sh
+set -eu
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "Run as root (e.g., pfexec ./install_solaris.sh)" >&2
+  exit 1
+fi
+
+make
+cp -f "{sol_name}" "{dest_dir}/{sol_name}"
+add_drv "{sol_name}" || update_drv "{sol_name}"
+modinfo | grep "{sol_name}" || true
+'''
+
+    readme = f'''JANUS-AOT Solaris / illumos DDI/DKI Install Bundle
+==================================================
+Source driver : {lift.driver_name} ({lift.arch})
+Target        : {target}
+Framework     : {framework}
+Destination   : {dest_dir}/{sol_name}
+
+Install steps:
+  1. Run: pfexec ./install_solaris.sh
+  2. Remove with: pfexec rem_drv {sol_name}
+'''
+
+    return {
+        "Makefile": (makefile.encode("utf-8"), 0o644),
+        f"{sol_name}.c": (solaris_c.encode("utf-8"), 0o644),
+        "install_solaris.sh": (install_sh.encode("utf-8"), 0o755),
+        "README_INSTALL.txt": (readme.encode("utf-8"), 0o644),
+    }
+
+
+def _build_wasm_runner_files(
+    lift: LiftResult,
+    drv_ident: str,
+    wasm_filename: str,
+) -> Dict[str, Tuple[bytes, int]]:
+    html = f'''<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>JANUS-AOT WebAssembly Sandbox: {lift.driver_name}</title>
+  <style>
+    body {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #0f172a; color: #e2e8f0; padding: 24px; }}
+    button {{ background: #38bdf8; color: #0f172a; border: 0; padding: 10px 18px; font-weight: 700; cursor: pointer; border-radius: 6px; }}
+    pre {{ background: #1e293b; padding: 16px; border-radius: 8px; overflow-x: auto; }}
+  </style>
+</head>
+<body>
+  <h1>JANUS-AOT WebAssembly Driver Sandbox</h1>
+  <p>Source ISA: <strong>{lift.arch}</strong> | Driver: <strong>{lift.driver_name}</strong> | Module: <code>{wasm_filename}</code></p>
+  <button id="run">Run Lifted Driver in WASM Sandbox</button>
+  <pre id="out">Click "Run Lifted Driver in WASM Sandbox" to instantiate {wasm_filename}.</pre>
+  <script>
+    document.getElementById("run").addEventListener("click", async () => {{
+      const out = document.getElementById("out");
+      try {{
+        const resp = await fetch("{wasm_filename}");
+        const bytes = await resp.arrayBuffer();
+        const {{ instance }} = await WebAssembly.instantiate(bytes, {{}});
+        const ex = instance.exports;
+        const guestRet = ex.janus_wasm_run_test() | 0;
+        const txLen = ex.janus_wasm_get_tx_len() >>> 0;
+        const txPtr = ex.janus_wasm_get_tx_ptr() >>> 0;
+        const view = new Uint8Array(ex.memory.buffer, txPtr, txLen);
+        const hex = Array.from(view).map(b => b.toString(16).padStart(2, "0")).join("");
+        const ascii = Array.from(view).map(b => (b >= 32 && b <= 126) ? String.fromCharCode(b) : ".").join("");
+        out.textContent = JSON.stringify({{
+          guest_ret: guestRet,
+          tx_len: txLen,
+          fault_count: ex.janus_wasm_get_fault_count ? ex.janus_wasm_get_fault_count() >>> 0 : 0,
+          trap_count: ex.janus_wasm_get_trap_count ? ex.janus_wasm_get_trap_count() >>> 0 : 0,
+          tx_hex: hex,
+          tx_ascii: ascii
+        }}, null, 2);
+      }} catch (err) {{
+        out.textContent = "Error: " + String(err);
+      }}
+    }});
+  </script>
+</body>
+</html>
+'''
+
+    run_mjs = f'''import fs from "node:fs";
+const bytes = fs.readFileSync(new URL("./{wasm_filename}", import.meta.url));
+const {{ instance }} = await WebAssembly.instantiate(bytes, {{}});
+const ex = instance.exports;
+const guest_ret = ex.janus_wasm_run_test() | 0;
+const tx_len = ex.janus_wasm_get_tx_len() >>> 0;
+const tx_ptr = ex.janus_wasm_get_tx_ptr() >>> 0;
+const view = new Uint8Array(ex.memory.buffer, tx_ptr, tx_len);
+const tx_hex = Buffer.from(view).toString("hex");
+const tx_ascii = Array.from(view).map((b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ".")).join("");
+console.log(JSON.stringify({{ guest_ret, tx_len, tx_hex, tx_ascii }}, null, 2));
+'''
+
+    readme = f'''JANUS-AOT WebAssembly (wasm32_sandbox) Runner Bundle
+====================================================
+Source driver : {lift.driver_name} ({lift.arch})
+WASM module   : {wasm_filename}
+
+Run locally with Node.js (v18+ / v24):
+  node run_node.mjs
+
+Run in any modern browser:
+  python3 -m http.server 8080
+  Open http://127.0.0.1:8080/index.html
+'''
+
+    return {
+        "index.html": (html.encode("utf-8"), 0o644),
+        "run_node.mjs": (run_mjs.encode("utf-8"), 0o755),
+        "README_INSTALL.txt": (readme.encode("utf-8"), 0o644),
+    }
+
+
+def _build_generic_runner_files(
+    lift: LiftResult,
+    drv_ident: str,
+    target: str,
+    framework: str,
+    artifact_name: str,
+) -> Dict[str, Tuple[bytes, int]]:
+    is_macos = target.startswith("macos_")
+    if is_macos:
+        readme = f'''JANUS-AOT macOS Driver Bundle
+=============================
+Source driver : {lift.driver_name} ({lift.arch})
+Target        : {target}
+Framework     : {framework}
+Artifact      : {artifact_name}
+
+Notes:
+  - DriverKit (.dext) activation requires Apple Developer DriverKit signing
+    and approved com.apple.developer.driverkit entitlements.
+  - Native Mach-O .dylib artifacts export janus_macos_driver_entry and
+    janus_macos_driver_info for direct dlopen/ctypes execution.
+'''
+        helper = f'''#!/usr/bin/env bash
+set -euo pipefail
+echo "[JANUS-AOT] Inspecting macOS artifact: {artifact_name}"
+file "{artifact_name}" || true
+lipo -info "{artifact_name}" 2>/dev/null || true
+'''
+    else:
+        readme = f'''JANUS-AOT Target-Ready Driver Bundle
+====================================
+Source driver : {lift.driver_name} ({lift.arch})
+Target        : {target}
+Framework     : {framework}
+Artifact      : {artifact_name}
+
+Usage:
+  Deploy `{artifact_name}` to the corresponding hardware, VM, or emulator for
+  target `{target}` and inspect `receipt.json` (if bundled) for full SHA-256
+  provenance and audit details.
+'''
+        helper = f'''#!/usr/bin/env bash
+set -euo pipefail
+echo "[JANUS-AOT] Bundle artifact: {artifact_name} (target={target})"
+ls -la "{artifact_name}"
+'''
+
+    return {
+        "README_INSTALL.txt": (readme.encode("utf-8"), 0o644),
+        "run_helper.sh": (helper.encode("utf-8"), 0o755),
+    }
+
+
+def _write_deterministic_zip(
+    zip_path: Path,
+    entries: Dict[str, Tuple[bytes, int]],
+) -> List[str]:
+    """Write a deterministic `.zip` archive with fixed timestamps and sorted paths."""
+    written: List[str] = []
+    with zipfile.ZipFile(zip_path, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for arcname in sorted(entries.keys()):
+            payload, mode = entries[arcname]
+            info = zipfile.ZipInfo(filename=arcname, date_time=_FIXED_ZIP_TIME)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3  # Unix permissions
+            info.external_attr = ((0o100000 | (mode & 0o777)) << 16)
+            zf.writestr(info, payload)
+            written.append(arcname)
+    return written
+
+
+def _collect_artifact_entries(
+    artifact_path: Path,
+    override_filename: Optional[str] = None,
+) -> Dict[str, Tuple[bytes, int]]:
+    out: Dict[str, Tuple[bytes, int]] = {}
+    resolved = artifact_path.resolve()
+    if resolved.is_file():
+        name = override_filename or resolved.name
+        mode = resolved.stat().st_mode & 0o777
+        out[name] = (resolved.read_bytes(), mode or 0o644)
+    elif resolved.is_dir():
+        root_name = override_filename or resolved.name
+        for child in sorted(resolved.rglob("*"), key=lambda p: p.relative_to(resolved).as_posix()):
+            if child.is_symlink() or not child.is_file():
+                continue
+            rel = child.relative_to(resolved).as_posix()
+            mode = child.stat().st_mode & 0o777
+            out[f"{root_name}/{rel}"] = (child.read_bytes(), mode or 0o644)
+    return out
+
+
+_ANDROID_KLEAF_KERNEL_BUILD_MAP: Dict[str, str] = {
+    "android_gki_arm64": "//common:kernel_aarch64",
+    "android_gki_arm32": "//common:kernel_arm",
+    "android_gki_x86_64": "//common:kernel_x86_64",
+    "android_gki_riscv64": "//common:kernel_riscv64",
+}
+
+
+def _build_android_gki_kleaf_files(
+    lift: LiftResult,
+    drv_ident: str,
+    target: str,
+    framework: str,
+) -> Dict[str, Tuple[bytes, int]]:
+    mod_name = f"{drv_ident}_android_gki"
+    kernel_c = _strip_user_headers_for_kernel(lift.c_source)
+    runner = _kernel_guest_runner_snippet(lift)
+    kernel_build = _ANDROID_KLEAF_KERNEL_BUILD_MAP.get(target, "//common:kernel_aarch64")
+
+    gki_c = f'''/* JANUS-AOT Android GKI 2.0 Kernel Module Source (Kleaf / Kbuild)
+ * Source Driver: {lift.driver_name} ({lift.arch})
+ * Target: {target} | Framework: {framework}
+ */
+#include <linux/module.h>
+#include <linux/kernel.h>
+#include <linux/init.h>
+#include <linux/types.h>
+#include <linux/io.h>
+
+#define JANUS_NO_MUSTTAIL 1
+
+{kernel_c}
+{runner}
+
+static int __init janus_android_gki_init(void) {{
+    int32_t rc = janus_pkg_run_guest();
+    pr_info("{mod_name}: loaded JANUS-AOT lifted {lift.arch} Android GKI driver ({framework}), guest_rc=%d\\n", (int)rc);
+    return 0;
+}}
+
+static void __exit janus_android_gki_exit(void) {{
+    pr_info("{mod_name}: unloaded\\n");
+}}
+
+module_init(janus_android_gki_init);
+module_exit(janus_android_gki_exit);
+
+MODULE_LICENSE("Apache 2.0");
+MODULE_AUTHOR("JANUS-AOT Clean-Room Translator");
+MODULE_DESCRIPTION("JANUS-AOT Android GKI 2.0 lifted {lift.arch} {framework} driver ({drv_ident})");
+MODULE_IMPORT_NS(ANDROID_GKI_VFS_EXPORT_ONLY);
+'''
+
+    kbuild = (
+        f"# JANUS-AOT Android GKI 2.0 Kleaf Kbuild ({target} / {framework})\n"
+        f"obj-m := {mod_name}.o\n"
+        "ccflags-y += -DJANUS_NO_MUSTTAIL -Wno-unused-function -Wno-unused-const-variable\n"
+    )
+    bazel = (
+        'load("//build/kernel/kleaf:kernel.bzl", "ddk_module")\n\n'
+        "ddk_module(\n"
+        f'    name = "{mod_name}",\n'
+        f'    srcs = ["{mod_name}.c"],\n'
+        f'    out = "{mod_name}.ko",\n'
+        f'    kernel_build = "{kernel_build}",\n'
+        '    copts = ["-DJANUS_NO_MUSTTAIL"],\n'
+        ")\n"
+    )
+    adb_sh = (
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        f"# Build via Kleaf (bazel run //:{mod_name}_dist) for your device GKI KMI, then push & insmod:\n"
+        "adb root\n"
+        f"adb push {mod_name}.ko /data/local/tmp/\n"
+        f"adb shell insmod /data/local/tmp/{mod_name}.ko\n"
+        "adb shell dmesg | tail -n 20\n"
+    )
+    readme = (
+        "JANUS-AOT Android GKI 2.0 Kleaf/Bazel Install Bundle\n"
+        "====================================================\n"
+        f"Source driver : {lift.driver_name} ({lift.arch})\n"
+        f"Target        : {target} (kernel_build={kernel_build})\n"
+        f"Framework     : {framework}\n"
+        f"Module        : {mod_name}.ko\n\n"
+        "Device Activation Requirements:\n"
+        "  Android GKI kernels enforce matching KMI/vermagic and module signing.\n"
+        "  Build against your target AOSP kernel tree with Kleaf (`BUILD.bazel`)\n"
+        "  and sign with the device module signing key before running `insmod`.\n"
+    )
+    return {
+        "Kbuild": (kbuild.encode("utf-8"), 0o644),
+        "BUILD.bazel": (bazel.encode("utf-8"), 0o644),
+        f"{mod_name}.c": (gki_c.encode("utf-8"), 0o644),
+        "push_and_insmod_adb.sh": (adb_sh.encode("utf-8"), 0o755),
+        "README_INSTALL.txt": (readme.encode("utf-8"), 0o644),
+    }
+
+
+def _build_android_legacy_ko_files(
+    lift: LiftResult,
+    drv_ident: str,
+    target: str,
+    framework: str,
+) -> Dict[str, Tuple[bytes, int]]:
+    is_treble = target.startswith("android_treble_")
+    suffix = "android_treble" if is_treble else "android_legacy"
+    mod_name = f"{drv_ident}_{suffix}"
+    kernel_c = _strip_user_headers_for_kernel(lift.c_source)
+    runner = _kernel_guest_runner_snippet(lift)
+    era_label = "Android 8.0-11 Project Treble" if is_treble else "Android 1.0-7.1 Legacy"
+    install_dir = "/vendor/lib/modules" if is_treble else "/system/lib/modules"
+
+    ko_c = f'''/* JANUS-AOT {era_label} Kernel Module Source
+ * Source Driver: {lift.driver_name} ({lift.arch})
+ * Target: {target} | Framework: {framework}
+ */
+#include <linux/module.h>
+#include <linux/kernel.h>
+#include <linux/init.h>
+#include <linux/types.h>
+#include <linux/io.h>
+
+#define JANUS_NO_MUSTTAIL 1
+
+{kernel_c}
+{runner}
+
+static int __init janus_android_mod_init(void) {{
+    int32_t rc = janus_pkg_run_guest();
+    printk(KERN_INFO "{mod_name}: loaded JANUS-AOT lifted {lift.arch} {era_label} driver ({framework}), guest_rc=%d\\n", (int)rc);
+    return 0;
+}}
+
+static void __exit janus_android_mod_exit(void) {{
+    printk(KERN_INFO "{mod_name}: unloaded\\n");
+}}
+
+module_init(janus_android_mod_init);
+module_exit(janus_android_mod_exit);
+
+MODULE_LICENSE("Apache 2.0");
+MODULE_AUTHOR("JANUS-AOT Clean-Room Translator");
+MODULE_DESCRIPTION("JANUS-AOT {era_label} lifted {lift.arch} {framework} driver ({drv_ident})");
+'''
+
+    makefile = (
+        f"# JANUS-AOT {era_label} Kernel Module Makefile ({target} / {framework})\n"
+        f"obj-m += {mod_name}.o\n"
+        "ccflags-y += -DJANUS_NO_MUSTTAIL -Wno-unused-function -Wno-unused-const-variable\n"
+        "KDIR ?= /path/to/android-kernel\n"
+        "all:\n"
+        "\t$(MAKE) -C $(KDIR) M=$(PWD) modules\n"
+        "clean:\n"
+        "\t$(MAKE) -C $(KDIR) M=$(PWD) clean\n"
+    )
+    adb_sh = (
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        f"# {era_label} ({target}) module deployment helper\n"
+        "adb root\n"
+        f"adb push {mod_name}.ko /data/local/tmp/\n"
+        f"adb shell insmod /data/local/tmp/{mod_name}.ko\n"
+        "adb shell dmesg | tail -n 20\n"
+    )
+    readme = (
+        f"JANUS-AOT {era_label} Kernel Module Install Bundle\n"
+        "==================================================\n"
+        f"Source driver : {lift.driver_name} ({lift.arch})\n"
+        f"Target        : {target}\n"
+        f"Framework     : {framework}\n"
+        f"Module        : {install_dir}/{mod_name}.ko\n\n"
+        "Device Activation Requirements:\n"
+        "  Compile against the matching device kernel tree (KDIR) so vermagic\n"
+        "  matches the target Android kernel before running `insmod`.\n"
+    )
+    build_file = "Kbuild" if is_treble else "Makefile"
+    return {
+        build_file: (makefile.encode("utf-8"), 0o644),
+        f"{mod_name}.c": (ko_c.encode("utf-8"), 0o644),
+        "push_and_insmod_adb.sh": (adb_sh.encode("utf-8"), 0o755),
+        "README_INSTALL.txt": (readme.encode("utf-8"), 0o644),
+    }
+
+
+def _build_android_legacy_hal_files(
+    lift: LiftResult,
+    drv_ident: str,
+    target: str,
+    framework: str,
+) -> Dict[str, Tuple[bytes, int]]:
+    hal_name = f"{drv_ident}_android_hal"
+    runner = _kernel_guest_runner_snippet(lift)
+    hal_c = f'''/* JANUS-AOT Android 1.0-7.1 Pre-Treble HAL Source (Android.mk /system/lib/hw/)
+ * Source Driver: {lift.driver_name} ({lift.arch})
+ * Target: {target} | Framework: {framework}
+ */
+#include <stdint.h>
+#include <stddef.h>
+
+#define JANUS_NO_MUSTTAIL 1
+
+{lift.c_source}
+{runner}
+
+#define JANUS_HARDWARE_MODULE_TAG 0x48574D54u /* "HWMT" */
+
+typedef struct janus_hw_module_methods_t {{
+    int (*open)(const void *module, const char *id, void **device);
+}} janus_hw_module_methods_t;
+
+typedef struct janus_hw_module_t {{
+    uint32_t tag;
+    uint16_t module_api_version;
+    uint16_t hal_api_version;
+    const char *id;
+    const char *name;
+    const char *author;
+    janus_hw_module_methods_t *methods;
+    void *dso;
+    uint32_t reserved[8];
+}} janus_hw_module_t;
+
+static int janus_hal_open(const void *module, const char *id, void **device) {{
+    (void)module;
+    (void)id;
+    if (device) *device = (void *)0;
+    return (int)janus_pkg_run_guest();
+}}
+
+static janus_hw_module_methods_t janus_hal_methods = {{
+    .open = janus_hal_open,
+}};
+
+__attribute__((visibility("default")))
+janus_hw_module_t HMI = {{
+    .tag = JANUS_HARDWARE_MODULE_TAG,
+    .module_api_version = 0x0100u,
+    .hal_api_version = 0x0000u,
+    .id = "{drv_ident}",
+    .name = "JANUS-AOT Lifted {lift.arch} {framework} Legacy HAL",
+    .author = "JANUS-AOT Clean-Room Translator",
+    .methods = &janus_hal_methods,
+    .dso = (void *)0,
+    .reserved = {{0}},
+}};
+
+__attribute__((visibility("default")))
+int32_t janus_android_hal_entry(void) {{
+    return janus_pkg_run_guest();
+}}
+'''
+    android_mk = (
+        "# JANUS-AOT Android 1.0-7.1 Pre-Treble HAL Android.mk\n"
+        "LOCAL_PATH := $(call my-dir)\n"
+        "include $(CLEAR_VARS)\n"
+        f"LOCAL_MODULE := {drv_ident}.default\n"
+        "LOCAL_MODULE_RELATIVE_PATH := hw\n"
+        f"LOCAL_SRC_FILES := {hal_name}.c\n"
+        "LOCAL_CFLAGS := -O2 -DJANUS_NO_MUSTTAIL -Wno-unused-function -Wno-unused-const-variable\n"
+        "LOCAL_MODULE_TAGS := optional\n"
+        "include $(BUILD_SHARED_LIBRARY)\n"
+    )
+    adb_sh = (
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        f"# Android 1.0-7.1 Pre-Treble HAL ({target}) deployment helper\n"
+        "adb root && adb remount\n"
+        f"adb push {drv_ident}.default.so /system/lib/hw/\n"
+        f"adb shell chmod 0644 /system/lib/hw/{drv_ident}.default.so\n"
+    )
+    readme = (
+        "JANUS-AOT Android 1.0-7.1 Pre-Treble HAL Install Bundle\n"
+        "=======================================================\n"
+        f"Source driver : {lift.driver_name} ({lift.arch})\n"
+        f"Target        : {target}\n"
+        f"Framework     : {framework}\n"
+        f"Library       : /system/lib/hw/{drv_ident}.default.so (exports HMI/HWMT + janus_android_hal_entry)\n"
+    )
+    return {
+        "Android.mk": (android_mk.encode("utf-8"), 0o644),
+        f"{hal_name}.c": (hal_c.encode("utf-8"), 0o644),
+        "push_hal_adb.sh": (adb_sh.encode("utf-8"), 0o755),
+        "README_INSTALL.txt": (readme.encode("utf-8"), 0o644),
+    }
+
+
+def _build_android_hal_soong_files(
+    lift: LiftResult,
+    drv_ident: str,
+    target: str,
+    framework: str,
+) -> Dict[str, Tuple[bytes, int]]:
+    is_hidl = target.startswith("android_hal_treble_hidl_")
+    is_32 = target == "android_hal_arm32"
+    lib_dir = "/vendor/lib/hw" if is_32 else "/vendor/lib64/hw"
+    hal_name = f"{drv_ident}_android_hal"
+    runner = _kernel_guest_runner_snippet(lift)
+    extra_exports = (
+        '''
+__attribute__((visibility("default")))
+void *HIDL_FETCH_IJanusDriver(const char *name) {
+    (void)name;
+    (void)janus_pkg_run_guest();
+    return (void *)&HMI;
+}
+'''
+        if is_hidl
+        else '''
+__attribute__((visibility("default")))
+int32_t janus_android_aidl_service_entry(void) {
+    return janus_pkg_run_guest();
+}
+'''
+    )
+    hal_c = f'''/* JANUS-AOT Android Vendor HAL Source (Soong cc_library_shared)
+ * Source Driver: {lift.driver_name} ({lift.arch})
+ * Target: {target} | Framework: {framework}
+ */
+#include <stdint.h>
+#include <stddef.h>
+
+#define JANUS_NO_MUSTTAIL 1
+
+{lift.c_source}
+{runner}
+
+#define JANUS_HARDWARE_MODULE_TAG 0x48574D54u /* "HWMT" */
+
+typedef struct janus_hw_module_methods_t {{
+    int (*open)(const void *module, const char *id, void **device);
+}} janus_hw_module_methods_t;
+
+typedef struct janus_hw_module_t {{
+    uint32_t tag;
+    uint16_t module_api_version;
+    uint16_t hal_api_version;
+    const char *id;
+    const char *name;
+    const char *author;
+    janus_hw_module_methods_t *methods;
+    void *dso;
+    uint64_t reserved[8];
+}} janus_hw_module_t;
+
+static int janus_hal_open(const void *module, const char *id, void **device) {{
+    (void)module;
+    (void)id;
+    if (device) *device = (void *)0;
+    return (int)janus_pkg_run_guest();
+}}
+
+static janus_hw_module_methods_t janus_hal_methods = {{
+    .open = janus_hal_open,
+}};
+
+__attribute__((visibility("default")))
+janus_hw_module_t HMI = {{
+    .tag = JANUS_HARDWARE_MODULE_TAG,
+    .module_api_version = 0x0100u,
+    .hal_api_version = 0x0100u,
+    .id = "{drv_ident}",
+    .name = "JANUS-AOT Lifted {lift.arch} {framework} Vendor HAL",
+    .author = "JANUS-AOT Clean-Room Translator",
+    .methods = &janus_hal_methods,
+    .dso = (void *)0,
+    .reserved = {{0}},
+}};
+
+__attribute__((visibility("default")))
+int32_t janus_android_hal_entry(void) {{
+    return janus_pkg_run_guest();
+}}
+{extra_exports}'''
+
+    bp = (
+        "// JANUS-AOT Android Soong Vendor HAL module\n"
+        "cc_library_shared {\n"
+        f'    name: "{drv_ident}.default",\n'
+        '    relative_install_path: "hw",\n'
+        "    vendor: true,\n"
+        f'    srcs: ["{hal_name}.c"],\n'
+        '    cflags: ["-O2", "-DJANUS_NO_MUSTTAIL", "-Wno-unused-function", "-Wno-unused-const-variable"],\n'
+        "}\n"
+    )
+    if is_hidl:
+        vintf = (
+            '<manifest version="1.0" type="device">\n'
+            '    <hal format="hidl">\n'
+            f'        <name>vendor.janus.{drv_ident}</name>\n'
+            '        <transport>hwbinder</transport>\n'
+            '        <version>1.0</version>\n'
+            '        <interface>\n'
+            '            <name>IJanusDriver</name>\n'
+            '            <instance>default</instance>\n'
+            '        </interface>\n'
+            '    </hal>\n'
+            '</manifest>\n'
+        )
+    else:
+        vintf = (
+            '<manifest version="1.0" type="device">\n'
+            '    <hal format="aidl">\n'
+            f'        <name>vendor.janus.{drv_ident}</name>\n'
+            '        <version>1</version>\n'
+            '        <interface>\n'
+            '            <name>IJanusDriver</name>\n'
+            '            <instance>default</instance>\n'
+            '        </interface>\n'
+            '    </hal>\n'
+            '</manifest>\n'
+        )
+    adb_sh = (
+        "#!/usr/bin/env bash\n"
+        "set -euo pipefail\n"
+        f"# Android Vendor HAL ({target} / {framework}) deployment helper\n"
+        "adb root && adb remount\n"
+        f"adb push {drv_ident}.default.so {lib_dir}/\n"
+        f"adb shell chmod 0644 {lib_dir}/{drv_ident}.default.so\n"
+    )
+    readme = (
+        "JANUS-AOT Android Soong Vendor HAL Install Bundle\n"
+        "=================================================\n"
+        f"Source driver : {lift.driver_name} ({lift.arch})\n"
+        f"Target        : {target}\n"
+        f"Framework     : {framework}\n"
+        f"Library       : {lib_dir}/{drv_ident}.default.so (exports HMI/HWMT + janus_android_hal_entry)\n\n"
+        "Device Activation Requirements:\n"
+        f"  Deploy to {lib_dir}/ with matching VINTF manifest (`vintf_manifest.xml`)\n"
+        "  and SELinux vendor HAL policy on the target Android build.\n"
+    )
+    return {
+        "Android.bp": (bp.encode("utf-8"), 0o644),
+        "vintf_manifest.xml": (vintf.encode("utf-8"), 0o644),
+        f"{hal_name}.c": (hal_c.encode("utf-8"), 0o644),
+        "push_hal_adb.sh": (adb_sh.encode("utf-8"), 0o755),
+        "README_INSTALL.txt": (readme.encode("utf-8"), 0o644),
+    }
+
+
+def generate_install_package(
+    lift: LiftResult,
+    target: str,
+    framework: str = "network",
+    artifact_path: Optional[str | Path] = None,
+    out_dir: str | Path = ".",
+    receipt_dict: Optional[Dict[str, Any]] = None,
+) -> InstallPackageAudit:
+    """Generate a deterministic, target-ready install `.zip` bundle for any JANUS-AOT target."""
+    od = Path(out_dir)
+    od.mkdir(parents=True, exist_ok=True)
+    drv_ident = _sanitize_ident(lift.prefix or lift.driver_name)
+    tgt = target.strip()
+    art_p = Path(artifact_path) if artifact_path else None
+
+    entries: Dict[str, Tuple[bytes, int]] = {}
+    required_files: List[str] = []
+
+    if tgt.startswith("linux_") or tgt == "ibm_s390x_ko":
+        package_kind = "linux_dkms"
+        entries.update(_build_linux_dkms_files(lift, drv_ident, tgt, framework))
+        required_files = ["dkms.conf", "Makefile", f"{drv_ident}_dkms.c", "install_dkms.sh"]
+        if art_p and art_p.exists():
+            entries.update(_collect_artifact_entries(art_p))
+        notes = (
+            f"Linux DKMS install package for {tgt} ({framework}). Builds {drv_ident}_dkms.ko "
+            "cleanly against any target host kernel uname -r vermagic."
+        )
+    elif tgt.startswith("win_"):
+        package_kind = "windows_inf"
+        sys_bytes = art_p.read_bytes() if (art_p and art_p.is_file()) else None
+        entries.update(_build_windows_inf_files(lift, drv_ident, tgt, framework, sys_bytes))
+        required_files = [f"{drv_ident}.inf", "install_windows.ps1"]
+        if sys_bytes is not None:
+            required_files.append(f"{drv_ident}.sys")
+        notes = (
+            f"Windows INF + pnputil install package for {tgt} ({framework}) with "
+            f"{_WIN_INF_ARCH_MAP.get(tgt, 'NTamd64')} Models section and test-signing instructions."
+        )
+    elif tgt.startswith("freebsd_"):
+        package_kind = "freebsd_kmod"
+        entries.update(_build_freebsd_kmod_files(lift, drv_ident, tgt, framework))
+        required_files = ["Makefile", f"{drv_ident}_freebsd.c", "install_freebsd.sh"]
+        if art_p and art_p.exists():
+            entries.update(_collect_artifact_entries(art_p))
+        notes = (
+            f"FreeBSD bsd.kmod.mk install package for {tgt} ({framework}) building "
+            f"{drv_ident}_freebsd.ko against local /usr/src/sys kernel headers."
+        )
+    elif tgt.startswith("solaris_"):
+        package_kind = "solaris_ddi"
+        entries.update(_build_solaris_ddi_files(lift, drv_ident, tgt, framework))
+        required_files = ["Makefile", f"{drv_ident}_solaris.c", "install_solaris.sh"]
+        if art_p and art_p.exists():
+            entries.update(_collect_artifact_entries(art_p))
+        notes = (
+            f"Solaris / illumos DDI/DKI build & add_drv install package for {tgt} ({framework})."
+        )
+    elif tgt.startswith("android_legacy_") or tgt.startswith("android_treble_"):
+        is_treble = tgt.startswith("android_treble_")
+        package_kind = "android_treble_kbuild" if is_treble else "android_legacy_kbuild"
+        entries.update(_build_android_legacy_ko_files(lift, drv_ident, tgt, framework))
+        build_file = "Kbuild" if is_treble else "Makefile"
+        suffix = "android_treble" if is_treble else "android_legacy"
+        required_files = [build_file, f"{drv_ident}_{suffix}.c", "push_and_insmod_adb.sh"]
+        if art_p and art_p.exists():
+            entries.update(_collect_artifact_entries(art_p))
+        notes = (
+            f"Android {'8-11 Project Treble' if is_treble else '1.0-7.1 Legacy'} kernel module package "
+            f"for {tgt} ({framework}) with {build_file} and ADB insmod helper."
+        )
+    elif tgt.startswith("android_gki_"):
+        package_kind = "android_gki_kleaf"
+        entries.update(_build_android_gki_kleaf_files(lift, drv_ident, tgt, framework))
+        required_files = ["Kbuild", "BUILD.bazel", f"{drv_ident}_android_gki.c", "push_and_insmod_adb.sh"]
+        if art_p and art_p.exists():
+            entries.update(_collect_artifact_entries(art_p))
+        notes = (
+            f"Android GKI 2.0 Kleaf/Bazel install package for {tgt} ({framework}) with "
+            "Kbuild, BUILD.bazel (ddk_module), and ADB insmod helper."
+        )
+    elif tgt.startswith("android_hal_legacy_"):
+        package_kind = "android_hal_legacy_mk"
+        entries.update(_build_android_legacy_hal_files(lift, drv_ident, tgt, framework))
+        required_files = ["Android.mk", f"{drv_ident}_android_hal.c", "push_hal_adb.sh"]
+        if art_p and art_p.exists():
+            entries.update(_collect_artifact_entries(art_p))
+        notes = (
+            f"Android 1.0-7.1 Pre-Treble HAL Android.mk install package for {tgt} ({framework}) "
+            "targeting /system/lib/hw/."
+        )
+    elif tgt.startswith("android_hal_"):
+        package_kind = "android_hal_soong"
+        entries.update(_build_android_hal_soong_files(lift, drv_ident, tgt, framework))
+        required_files = ["Android.bp", "vintf_manifest.xml", f"{drv_ident}_android_hal.c", "push_hal_adb.sh"]
+        if art_p and art_p.exists():
+            entries.update(_collect_artifact_entries(art_p))
+        notes = (
+            f"Android Soong Vendor HAL install package for {tgt} ({framework}) with "
+            "Android.bp (vendor: true, hw), VINTF manifest XML, and ADB deploy script."
+        )
+    elif tgt == "wasm32_sandbox":
+        package_kind = "wasm32_runner"
+        wasm_name = f"{drv_ident}.wasm"
+        entries.update(_build_wasm_runner_files(lift, drv_ident, wasm_name))
+        required_files = ["index.html", "run_node.mjs", "README_INSTALL.txt"]
+        if art_p and art_p.is_file():
+            entries[wasm_name] = (art_p.read_bytes(), 0o644)
+            required_files.append(wasm_name)
+        notes = (
+            f"WebAssembly (wasm32_sandbox) ready-to-run browser HTML + Node.js ESM bundle for {drv_ident}."
+        )
+    else:
+        package_kind = "macos_bundle" if tgt.startswith("macos_") else "retro_bundle"
+        art_name = art_p.name if art_p else f"{drv_ident}_{tgt}.bin"
+        entries.update(_build_generic_runner_files(lift, drv_ident, tgt, framework, art_name))
+        required_files = ["README_INSTALL.txt", "run_helper.sh"]
+        if art_p and art_p.exists():
+            entries.update(_collect_artifact_entries(art_p))
+        notes = f"Target-ready {package_kind} launcher and manifest bundle for {tgt} ({framework})."
+
+    if receipt_dict is not None:
+        entries["receipt.json"] = (
+            (json.dumps(receipt_dict, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+            0o644,
+        )
+
+    zip_path = od / f"{drv_ident}_{tgt}_{package_kind}.zip"
+    written_files = _write_deterministic_zip(zip_path, entries)
+
+    # Audit generated zip archive
+    errors: List[str] = []
+    raw_zip = zip_path.read_bytes()
+    sha = hashlib.sha256(raw_zip).hexdigest()
+    try:
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            bad = zf.testzip()
+            if bad is not None:
+                errors.append(f"Corrupt ZIP entry: {bad}")
+            present = set(zf.namelist())
+            for req in required_files:
+                if req not in present:
+                    errors.append(f"Missing required bundle file '{req}'")
+    except zipfile.BadZipFile as exc:
+        errors.append(f"Invalid ZIP archive: {exc}")
+
+    return InstallPackageAudit(
+        package_kind=package_kind,
+        zip_path=str(zip_path.resolve()),
+        files=written_files,
+        size_bytes=len(raw_zip),
+        sha256=sha,
+        valid=(len(errors) == 0),
+        notes=notes,
+        errors=errors,
+    )
+
+
+# ---------------------------------------------------------------------------
+# 5. Unified End-to-End Verifier (`verify_wasm_and_packaging`)
+# ---------------------------------------------------------------------------
+def verify_wasm_and_packaging() -> Dict[str, Any]:
+    """Verify wasm32 compilation, live Node v24 execution, mutation control,
+    side-by-side disasm sandbox, and DKMS / Windows INF / FreeBSD / Solaris / WASM packaging.
+    """
+    from .builder import build_native_sys
+    from .formats import load_driver_bytes
+    from .lift_6502 import (
+        APPLE2_ARP_SENTINEL,
+        build_apple2_6502_ne2000_rom,
+        lift_6502_driver,
+    )
+    from .lift_pdp11 import (
+        UNIX_V7_ARP_SENTINEL,
+        build_unix_v7_pdp11_ne2000_aout,
+        lift_pdp11_driver,
+    )
+    from .lift_sparc import lift_sparc_driver
+    from .lift_x86_16 import build_win31_ne_ne2000_drv, lift_x86_16_driver
+    from .linux_shims import build_linux_ko_shim
+    from .solaris_shims import (
+        SOLARIS_SPARC_SENTINEL,
+        build_sample_solaris_ne2000_drv,
+        expected_solaris_arp_frame,
+    )
+    from .unix_bsd_oglinux import build_freebsd_ko_shim
+
+    win31_sentinel = b"JANUS-WIN31-NE16!"
+
+    # Build and lift 4 diverse historical source ISAs
+    cases = [
+        (
+            "unix_v7_pdp11_aout",
+            lift_pdp11_driver(
+                load_driver_bytes(build_unix_v7_pdp11_ne2000_aout(), name="unix_v7_pdp11_aout"),
+                prefix="pdp11_v7",
+                strict=True,
+            ),
+            UNIX_V7_ARP_SENTINEL.decode("ascii"),
+            60,
+        ),
+        (
+            "apple2_6502_ne2000",
+            lift_6502_driver(
+                load_driver_bytes(build_apple2_6502_ne2000_rom(), name="apple2_6502_ne2000"),
+                prefix="apple2_6502",
+                strict=True,
+            ),
+            APPLE2_ARP_SENTINEL.decode("ascii"),
+            60,
+        ),
+        (
+            "win31_ne_ne2000",
+            lift_x86_16_driver(
+                load_driver_bytes(build_win31_ne_ne2000_drv(), name="win31_ne_ne2000"),
+                prefix="win31_ne",
+                strict=True,
+            ),
+            win31_sentinel.decode("ascii"),
+            60,
+        ),
+        (
+            "solaris_sparc64_ne2000",
+            lift_sparc_driver(
+                load_driver_bytes(
+                    build_sample_solaris_ne2000_drv("sparc64"), name="solaris_sparc64_ne2000"
+                ),
+                prefix="sol_sparc64",
+                strict=True,
+            ),
+            SOLARIS_SPARC_SENTINEL.decode("ascii"),
+            60,
+        ),
+    ]
+
+    wasm_results: Dict[str, Dict[str, Any]] = {}
+    sandbox_results: Dict[str, Dict[str, Any]] = {}
+    package_results: Dict[str, Dict[str, Any]] = {}
+    mutation_caught = False
+
+    expected_sparc_hex = expected_solaris_arp_frame("sparc64").hex()
+
+    with tempfile.TemporaryDirectory(prefix="janus_wasm_pkg_verify_") as td:
+        root = Path(td)
+
+        # 1. Compile, audit, and live-execute all 4 diverse ISAs in Node v24 WebAssembly
+        for label, lift_obj, expected_sentinel, expected_tx_len in cases:
+            case_dir = root / label
+            audit = build_wasm32_target(lift_obj, out_dir=case_dir, opt_level="-O2")
+            live = run_wasm32_live_node(audit.path)
+            tx_bytes = bytes.fromhex(live["tx_hex"]) if live["tx_hex"] else b""
+            arp_ethertype_ok = len(tx_bytes) >= 14 and tx_bytes[12:14] == b"\x08\x06"
+            sentinel_ok = expected_sentinel in live["tx_ascii"]
+            exact_frame_ok = (
+                live["tx_hex"] == expected_sparc_hex
+                if label == "solaris_sparc64_ne2000"
+                else (live["tx_len"] == expected_tx_len and arp_ethertype_ok)
+            )
+            case_passed = bool(
+                audit.valid
+                and live["passed"]
+                and live["guest_ret"] == expected_tx_len
+                and sentinel_ok
+                and exact_frame_ok
+            )
+            wasm_results[label] = {
+                "arch": lift_obj.arch,
+                "wasm_valid": audit.valid,
+                "wasm_size_bytes": audit.size_bytes,
+                "wasm_sha256": audit.sha256,
+                "wasm_sections": audit.section_count,
+                "wasm_exports": audit.exports,
+                "guest_ret": live["guest_ret"],
+                "tx_len": live["tx_len"],
+                "sentinel_matched": sentinel_ok,
+                "arp_ethertype_ok": arp_ethertype_ok,
+                "exact_frame_ok": exact_frame_ok,
+                "fault_count": live["fault_count"],
+                "trap_count": live["trap_count"],
+                "node_version": live["node_version"],
+                "passed": case_passed,
+            }
+
+            # 2. Verify live driver sandbox engine + side-by-side disasm
+            sb = run_live_driver_sandbox(lift_obj, out_dir=case_dir / "sandbox", opt_level="-O2")
+            sbs_rows = sb["side_by_side"]
+            sbs_ok = (
+                len(sbs_rows) >= 5
+                and all(
+                    isinstance(r, dict) and r.get("addr") and r.get("disasm")
+                    for r in sbs_rows
+                )
+            )
+            sandbox_results[label] = {
+                "passed": bool(
+                    sb["passed"]
+                    and sb["sandbox_engine"] == "wasm32_node_v24"
+                    and sb["detected_sentinel"] == expected_sentinel
+                    and sbs_ok
+                ),
+                "sandbox_engine": sb["sandbox_engine"],
+                "detected_sentinel": sb["detected_sentinel"],
+                "side_by_side_rows": len(sbs_rows),
+                "mmio_ops": sb["mmio_ops"],
+                "port_ops": sb["port_ops"],
+            }
+
+        # 3. WASM magic corruption mutation control (must fail closed)
+        pdp_wasm = Path(root / "unix_v7_pdp11_aout" / "pdp11_v7_wasm32.wasm")
+        mut_bytes = bytearray(pdp_wasm.read_bytes())
+        mut_bytes[0] ^= 0xFF
+        mut_path = root / "corrupted_magic.wasm"
+        mut_path.write_bytes(bytes(mut_bytes))
+        mut_audit = audit_wasm_module(mut_path, source_arch="pdp11")
+        mutation_caught = (
+            (not mut_audit.valid)
+            and (not mut_audit.wasm_magic_valid)
+            and any("Invalid WASM magic" in e for e in mut_audit.errors)
+        )
+
+        # 4. Installable target-ready packaging verification (DKMS, Windows INF, FreeBSD, Solaris, WASM)
+        pdp_lift = cases[0][1]
+        win31_lift = cases[2][1]
+        sparc_lift = cases[3][1]
+
+        # 4a. Linux DKMS
+        ko_audit = build_linux_ko_shim(
+            pdp_lift, framework="network", out_dir=root / "pkg_linux", target_arch="linux_x86_64"
+        )
+        dkms_pkg = generate_install_package(
+            pdp_lift,
+            target="linux_x86_64",
+            framework="network",
+            artifact_path=ko_audit.path,
+            out_dir=root / "pkg_out",
+            receipt_dict={"target": "linux_x86_64", "sha256": ko_audit.sha256},
+        )
+        with zipfile.ZipFile(dkms_pkg.zip_path, "r") as zf:
+            dkms_conf_txt = zf.read("dkms.conf").decode("utf-8")
+            dkms_mk_txt = zf.read("Makefile").decode("utf-8")
+            dkms_sh_txt = zf.read("install_dkms.sh").decode("utf-8")
+        dkms_ok = (
+            dkms_pkg.valid
+            and dkms_pkg.package_kind == "linux_dkms"
+            and "BUILT_MODULE_NAME[0]=" in dkms_conf_txt
+            and "obj-m +=" in dkms_mk_txt
+            and "uname -r" in dkms_sh_txt
+            and "pdp11_v7_dkms.c" in dkms_pkg.files
+        )
+        package_results["linux_dkms"] = {
+            "passed": dkms_ok,
+            "files": dkms_pkg.files,
+            "size_bytes": dkms_pkg.size_bytes,
+            "sha256": dkms_pkg.sha256,
+        }
+
+        # 4b. Windows INF + pnputil
+        sys_audit = build_native_sys(
+            win31_lift, out_dir=root / "pkg_win", target_arch="x86_64", opt_level="-O2"
+        )
+        win_pkg = generate_install_package(
+            win31_lift,
+            target="win_x86_64",
+            framework="network",
+            artifact_path=sys_audit.path,
+            out_dir=root / "pkg_out",
+            receipt_dict={"target": "win_x86_64", "sha256": sys_audit.sha256},
+        )
+        with zipfile.ZipFile(win_pkg.zip_path, "r") as zf:
+            inf_txt = zf.read("win31_ne.inf").decode("utf-8")
+            ps1_txt = zf.read("install_windows.ps1").decode("utf-8")
+        win_ok = (
+            win_pkg.valid
+            and win_pkg.package_kind == "windows_inf"
+            and "[Version]" in inf_txt
+            and "[Manufacturer]" in inf_txt
+            and "[Models.NTamd64]" in inf_txt
+            and ".Services]" in inf_txt
+            and "win31_ne.sys" in win_pkg.files
+            and "pnputil /add-driver" in ps1_txt
+            and "testsigning" in ps1_txt
+        )
+        package_results["windows_inf"] = {
+            "passed": win_ok,
+            "files": win_pkg.files,
+            "size_bytes": win_pkg.size_bytes,
+            "sha256": win_pkg.sha256,
+        }
+
+        # 4c. FreeBSD bsd.kmod.mk
+        fbsd_audit = build_freebsd_ko_shim(
+            sparc_lift, framework="network", out_dir=root / "pkg_fbsd", target_arch="freebsd_x86_64"
+        )
+        fbsd_pkg = generate_install_package(
+            sparc_lift,
+            target="freebsd_x86_64",
+            framework="network",
+            artifact_path=fbsd_audit.path,
+            out_dir=root / "pkg_out",
+        )
+        with zipfile.ZipFile(fbsd_pkg.zip_path, "r") as zf:
+            fbsd_mk_txt = zf.read("Makefile").decode("utf-8")
+        fbsd_ok = (
+            fbsd_pkg.valid
+            and fbsd_pkg.package_kind == "freebsd_kmod"
+            and "KMOD=" in fbsd_mk_txt
+            and "SRCS=" in fbsd_mk_txt
+            and ".include <bsd.kmod.mk>" in fbsd_mk_txt
+            and "sol_sparc64_freebsd.c" in fbsd_pkg.files
+            and "install_freebsd.sh" in fbsd_pkg.files
+        )
+        package_results["freebsd_kmod"] = {
+            "passed": fbsd_ok,
+            "files": fbsd_pkg.files,
+            "size_bytes": fbsd_pkg.size_bytes,
+            "sha256": fbsd_pkg.sha256,
+        }
+
+        # 4d. Solaris DDI/DKI & WASM runner bundle
+        sol_pkg = generate_install_package(
+            sparc_lift,
+            target="solaris_sparc64",
+            framework="network",
+            out_dir=root / "pkg_out",
+        )
+        wasm_pkg = generate_install_package(
+            pdp_lift,
+            target="wasm32_sandbox",
+            framework="network",
+            artifact_path=pdp_wasm,
+            out_dir=root / "pkg_out",
+        )
+        package_results["solaris_ddi"] = {
+            "passed": bool(
+                sol_pkg.valid
+                and sol_pkg.package_kind == "solaris_ddi"
+                and "install_solaris.sh" in sol_pkg.files
+            ),
+            "files": sol_pkg.files,
+            "size_bytes": sol_pkg.size_bytes,
+            "sha256": sol_pkg.sha256,
+        }
+        package_results["wasm32_runner"] = {
+            "passed": bool(
+                wasm_pkg.valid
+                and wasm_pkg.package_kind == "wasm32_runner"
+                and "index.html" in wasm_pkg.files
+                and "pdp11_v7.wasm" in wasm_pkg.files
+            ),
+            "files": wasm_pkg.files,
+            "size_bytes": wasm_pkg.size_bytes,
+            "sha256": wasm_pkg.sha256,
+        }
+
+    all_passed = (
+        all(r["passed"] for r in wasm_results.values())
+        and all(r["passed"] for r in sandbox_results.values())
+        and mutation_caught
+        and all(r["passed"] for r in package_results.values())
+    )
+
+    return {
+        "all_passed": all_passed,
+        "wasm_live_results": wasm_results,
+        "sandbox_results": sandbox_results,
+        "wasm_magic_mutation_caught": mutation_caught,
+        "package_results": package_results,
+    }
+
+
+__all__ = [
+    "WASM_MAGIC",
+    "WASM_VERSION",
+    "REQUIRED_WASM_EXPORTS",
+    "SUPPORTED_SOURCE_ISAS",
+    "WASM_ACTIVATION_NOTE",
+    "WasmAudit",
+    "InstallPackageAudit",
+    "audit_wasm_module",
+    "build_wasm32_target",
+    "run_wasm32_live_node",
+    "extract_side_by_side_disasm",
+    "run_live_driver_sandbox",
+    "generate_install_package",
+    "verify_wasm_and_packaging",
+]
+
+
+if __name__ == "__main__":
+    result = verify_wasm_and_packaging()
+    print(json.dumps(result, indent=2))
+    if not result["all_passed"]:
+        raise SystemExit(1)

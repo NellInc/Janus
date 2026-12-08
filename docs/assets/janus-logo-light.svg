@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 28 68 44" fill="none">
+  <defs>
+    <clipPath id="jseam-light"><path d="M 50 32 C 55 40 55 60 50 68 C 45 60 45 40 50 32 Z"/></clipPath>
+  </defs>
+  <path d="M 43 34 L 35 50 L 43 66" stroke="#0B1726" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 30 37 L 22 50 L 30 63" stroke="#0B1726" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 57 34 L 65 50 L 57 66" stroke="#0B1726" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 70 37 L 78 50 L 70 63" stroke="#0B1726" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g clip-path="url(#jseam-light)">
+    <g stroke="#C94A1E" stroke-width="2.8" stroke-linecap="round">
+      <line x1="42" y1="38" x2="58" y2="38"/>
+      <line x1="42" y1="44" x2="58" y2="44"/>
+      <line x1="42" y1="50" x2="58" y2="50"/>
+      <line x1="42" y1="56" x2="58" y2="56"/>
+      <line x1="42" y1="62" x2="58" y2="62"/>
+    </g>
+  </g>
+</svg>

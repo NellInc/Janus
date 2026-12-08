@@ -1,0 +1,29 @@
+# JANUS-AOT Release Notes (v0.28.0)
+
+Clean-room Apache-2.0 universal ahead-of-time (AOT) kernel driver, plugin, and firmware binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## Headline Capabilities
+
+- **32 CPU ISAs (+ IEC 61131-3 PLC Instruction List):** x86-16, x86-32, x86-64, ARM32 (Thumb-2), ARM64 (AArch64), MIPS32 LE/BE, PowerPC LE/BE, DEC Alpha AXP, Intel Itanium IA-64, Motorola 68k, Motorola 6809, RISC-V 64, MOS 6502, SPARC V8, UltraSPARC V9, DEC PDP-11, Zilog Z80, IBM z/Architecture (`s390x`), DEC VAX-11/780, Sharp SM83 (Game Boy), HP PA-RISC 1.1, Hitachi/Renesas SuperH SH-4, Intel 8051/MCS-51, TI TMS320 DSP, MIL-STD-1750A, Tensilica Xtensa LX6/LX7, Atmel AVR, Microchip PIC18, Infineon TriCore, and TI MSP430.
+- **56 Binary Format Families:** Spanning 1973 DEC RT-11/RSX-11M and 1974 CP/M-80 `.COM` through PE32/PE32+/LE/LX/NE, Classic Mac `DRVR`/`PEF`, Mach-O thin/fat, ELF32/ELF64, HP-UX `SOM`, TI `COFF`, IBM `GOFF`/`XCOFF`, Broadcom `.hcd` PatchRAM, Intel `.sfi`, Nordic nRF52 BLE, legacy 32-bit iOS `IOS_ARMV7_MACHO`, Espressif `ESP32_BIN`, `PLC_IEC61131`, Aspeed `OPENBMC_FIT`, `INTEL_HEX`, and `MOTOROLA_SREC`.
+- **144 Output Targets & 94 Built-in Showcase Drivers:** Windows (Win3.1 through Win11 x64/ARM64 + BTHPORT), macOS/iOS/iPadOS/Classic Mac/NeXTSTEP, Linux/BlueZ, Android 1.0 through 16+ (17 targets, 21 release profiles), Audio VST2/VST3/AU/AUv3/CLAP, Industrial RTOS/Medical/Defense/SAR/Wireless MCUs/Pre-Boot UEFI/OpenBMC, Unix/Big Iron/Retro/Micro, and zero-import `wasm32`.
+- **Universal `--harden` Auto-Hardening Pass:** Idempotently injects stack canary framing (`-11`), checked buffer bounds (`-12`), strict basic-block CFI target allowlists (`-13`), MMIO/DMA bounds and wraparound checks (`-14`), and execution-budget loop tripwires (`-15`) across all 32 CPU ISAs.
+- **`--raw-flash` Bare-Metal Auto-Discovery:** Parses Intel HEX and Motorola S-Record streams with strict checksum/record-count validation and heuristically discovers ISA, endianness, load base, and entry point for headerless EPROM `.bin` dumps across 10 bare-metal MCU/microcomputer ISAs.
+
+## Passes 25 to 28 Highlights (Depth, Real-OS Validation, Security & Productization)
+
+- **Pass 25 (Wild-Binary Stress-Testing & Gap Closure):**
+  - 13/13 real LLVM-23.1.7 `-O2` target backends (`x86_32`, `x86_64`, `arm64`, `arm32`, `riscv64`, `mips_le`, `mips_be`, `ppc_be`, `sparc`, `sparc64`, `s390x`, `avr`, `msp430`) compiled unseen multi-function C workloads, lifted strictly with `0` unsupported instructions, hardened with `--harden`, and executed bit-exact against native Apple Silicon ARM64 C ground truth.
+  - Real production firmware from Homebrew QEMU lifted cleanly: `qemu_vga.ndrv` (`100.0%`, `0` unsup), `vgabios-stdvga.bin` (`100.0%`, `1,060/1,060`), `pxe-ne2k_pci.rom` (`99.56%`), `s390-ccw.img` (`99.80%`, `15,731` lifted instructions), `openbios-ppc` (`98.94%`), and `hppa-firmware.img` (`84.37%`, `1,425` lifted instructions).
+- **Pass 26 (Live Upstream TianoCore EDK2 UEFI Boots & 6-OS Package Validation):**
+  - Booted real unmodified upstream TianoCore EDK2 UEFI firmware on both x86-64 (`edk2-x86_64-code.fd`) and ARM64 (`edk2-aarch64-code.fd`) inside headless QEMU TCG, executing `--harden`-hardened 1975 Unix V7 PDP-11 and 1977 Apple II MOS 6502 drivers live with exact serial sentinels, absent-card negative controls, and a live EDK2 mutation control.
+  - Validated target-ready install bundles across Linux DKMS, Windows `.inf`, FreeBSD `bsd.kmod.mk`, Solaris DDI, Android Kleaf/Soong/VINTF, macOS DriverKit `.dext`, and live extracted `node run_node.mjs` WebAssembly bundles.
+- **Pass 27 (56-Parser Security Fuzzer & Deployable Host Interposer Proxies):**
+  - Fuzzed all 56 binary format parsers across truncation, integer-overflow, bit-flip, huge-count, and blank/corrupted flash mutations with fail-closed `safe_load_driver_bytes` protection and a crash-detection mutation control.
+  - Added runnable host-side TCP security proxies (`janus-aot proxy`) across 5 protocols (`bt_hci`, `dicom_hl7_medical`, `scada_modbus`, `usb_hid`, `printer_ps_pcl`) with live loopback end-to-end verification and JSONL security audit logging.
+- **Pass 28 (Standalone Packaging & Web UI Upgrades):**
+  - Added standalone `pyproject.toml` packaging (`janus-aot` console script), Web UI Raw-Flash Auto-Discovery Inspector (`/api/inspect_raw_flash`), and `--harden` Guard Diff & Telemetry panel directly inside `converter_app.py`.
+
+## Evidence Boundaries
+
+- Lifted execution, differential certification, live EDK2/OVMF UEFI boots, and protocol interposer tests verify clean-room software behavior; they do not substitute for target-OS vendor code-signing/entitlements, physical silicon qualification, OEM Secure Boot signing keys on locked flash, or regulatory safety certification (`FDA`, `IEC 62304`, `IEC 61508`, `ISO 26262`, `EN 50128/50129`, `DO-178C`, `FCC/CE/ETSI`).

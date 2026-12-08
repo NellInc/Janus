@@ -1,0 +1,72 @@
+{
+  "sys_sha256": "aefb1795a84919bfd6c72a8219234473f5b1c082585f97ba4043f296ea1e6c93",
+  "ovmf": "/usr/share/OVMF/OVMF_CODE_4M.fd",
+  "boot1": {
+    "tag": "ne2000_x64_b1",
+    "qemu_rc": 33,
+    "hw_wx_mmu_verified": true,
+    "pcap_bytes": 116,
+    "frame_count": 1,
+    "sentinel_count": 1,
+    "first_len": 76,
+    "first_mac": "52:54:00:12:34:56",
+    "first_eth": "0x0806",
+    "com1_has_janus": true,
+    "sentinel_frame_count": 1,
+    "debugcon_lines": [
+      "[UEFI-CARRIER] Loading \\JANUS.SYS",
+      "[UEFI-WX-MMU] rx=0x000000000000002A ronx=0x000000000000000B rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+      "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC95000 entry=0x000000000DC96200",
+      "[JANUS-AOT-X64] NE2000 (x86-32 -> x64) DriverEntry start",
+      "[JANUS-AOT-X64] NE2000 de=0x00000000 init=0x00000000 send=0x00000103 traps=0x00000000 sentinel=JANUS-AOT-NE2000-X64-CROSSING!",
+      "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+      "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+    ]
+  },
+  "boot2": {
+    "tag": "ne2000_x64_b2",
+    "qemu_rc": 33,
+    "hw_wx_mmu_verified": true,
+    "pcap_bytes": 116,
+    "frame_count": 1,
+    "sentinel_count": 1,
+    "first_len": 76,
+    "first_mac": "52:54:00:12:34:56",
+    "first_eth": "0x0806",
+    "com1_has_janus": true,
+    "sentinel_frame_count": 1,
+    "debugcon_lines": [
+      "[UEFI-CARRIER] Loading \\JANUS.SYS",
+      "[UEFI-WX-MMU] rx=0x000000000000002A ronx=0x000000000000000B rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+      "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC93000 entry=0x000000000DC94200",
+      "[JANUS-AOT-X64] NE2000 (x86-32 -> x64) DriverEntry start",
+      "[JANUS-AOT-X64] NE2000 de=0x00000000 init=0x00000000 send=0x00000103 traps=0x00000000 sentinel=JANUS-AOT-NE2000-X64-CROSSING!",
+      "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+      "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+    ]
+  },
+  "neg_no_nic": {
+    "tag": "ne2000_x64_neg",
+    "qemu_rc": 33,
+    "hw_wx_mmu_verified": true,
+    "pcap_bytes": 0,
+    "frame_count": 0,
+    "sentinel_count": 0,
+    "first_len": 0,
+    "first_mac": null,
+    "first_eth": null,
+    "com1_has_janus": true,
+    "sentinel_frame_count": 0,
+    "debugcon_lines": [
+      "[UEFI-CARRIER] Loading \\JANUS.SYS",
+      "[UEFI-WX-MMU] rx=0x000000000000002A ronx=0x000000000000000B rwnx=0x0000000000000014 w_pf=0x0000000000000001 w_err=0x0000000000000003 x_pf=0x0000000000000001 x_err=0x0000000000000011",
+      "[UEFI-CARRIER] PE32+ mapped at base=0x000000000DC93000 entry=0x000000000DC94200",
+      "[JANUS-AOT-X64] NE2000 (x86-32 -> x64) DriverEntry start",
+      "[JANUS-AOT-X64] NE2000 de=0x00000000 init=0xC0000001 send=0xFFFFFFFF traps=0x00000000 sentinel=JANUS-AOT-NE2000-X64-CROSSING!",
+      "[UEFI-WX-MMU] driver_pf=0x0000000000000000",
+      "[UEFI-CARRIER] DriverEntry rc=0x0000000000000000"
+    ]
+  },
+  "all_passed": true,
+  "colab_rc": 0
+}
