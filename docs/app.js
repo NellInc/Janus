@@ -1339,12 +1339,13 @@
   const dropDownloadCBtn = document.getElementById("drop-download-c");
 
   let pyodideReadyPromise = null;
+  let capstoneReadyPromise = null;
   let lastDropResult = null;
   let activeDropView = "c";
 
-  function loadScriptOnce(src) {
+  function loadScriptOnce(src, globalCheck) {
     return new Promise((resolve, reject) => {
-      if (typeof window.loadPyodide === "function") {
+      if (globalCheck && globalCheck()) {
         resolve();
         return;
       }
@@ -1357,6 +1358,61 @@
     });
   }
 
+  async function ensureCapstoneWasm(pyodide) {
+    if (capstoneReadyPromise) return capstoneReadyPromise;
+    capstoneReadyPromise = (async () => {
+      if (dropStatusPill) {
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Loading Capstone WASM (x86/ARM32/MIPS/s390x)...";
+      }
+      const base = "https://cdn.jsdelivr.net/npm/@alexaltea/capstone-js@5.0.9/dist/";
+      await loadScriptOnce(base + "capstone.js", () => typeof window.MCapstone === "function");
+      const cs = await window.MCapstone({ locateFile: (p) => base + p });
+      const handleCache = new Map();
+      window.__janusCapstoneDisasm = (arch, mode, codeProxy, addr, count) => {
+        const key = `${arch}:${mode}`;
+        let d = handleCache.get(key);
+        if (!d) {
+          d = new cs.Capstone(Number(arch), Number(mode) | 0);
+          handleCache.set(key, d);
+        }
+        const u8 = codeProxy instanceof Uint8Array ? codeProxy : new Uint8Array(codeProxy.toJs());
+        const insns = d.disasm(u8, BigInt(addr), Number(count) || 0);
+        const out = new Array(insns.length);
+        for (let i = 0; i < insns.length; i++) {
+          const ins = insns[i];
+          out[i] = {
+            id: Number(ins.id || 0),
+            address: Number(ins.address),
+            size: Number(ins.size),
+            bytes: Array.from(ins.bytes || []),
+            mnemonic: String(ins.mnemonic || ""),
+            op_str: String(ins.op_str || ""),
+          };
+        }
+        return JSON.stringify(out);
+      };
+      await pyodide.runPythonAsync(`
+import json
+import js
+from janus_aot._browser_capstone_shim import install_browser_capstone
+
+def _js_capstone_cb(arch, mode, code_bytes, addr, count):
+    raw_json = js.__janusCapstoneDisasm(int(arch), int(mode), code_bytes, int(addr), int(count))
+    items = json.loads(raw_json)
+    for it in items:
+        it["bytes"] = bytes(it["bytes"])
+    return items
+
+install_browser_capstone(_js_capstone_cb, force=True)
+`);
+    })();
+    capstoneReadyPromise.catch(() => {
+      capstoneReadyPromise = null;
+    });
+    return capstoneReadyPromise;
+  }
+
   async function ensurePyodideLifter() {
     if (pyodideReadyPromise) return pyodideReadyPromise;
     pyodideReadyPromise = (async () => {
@@ -1364,11 +1420,11 @@
         dropStatusPill.className = "wasm-pill";
         dropStatusPill.textContent = "Loading Pyodide runtime...";
       }
-      await loadScriptOnce("https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js");
+      await loadScriptOnce("https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js", () => typeof window.loadPyodide === "function");
       const pyodide = await window.loadPyodide({
         indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/",
       });
-      if (dropStatusPill) dropStatusPill.textContent = "Unpacking JANUS bundle (538 KB)...";
+      if (dropStatusPill) dropStatusPill.textContent = "Unpacking 32-ISA JANUS bundle (624 KB)...";
       const resp = await fetch("assets/janus_browser_lifter.zip");
       if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching janus_browser_lifter.zip`);
       const zipBuf = await resp.arrayBuffer();
@@ -1377,7 +1433,11 @@
 import sys, json
 if "/janus_pkg" not in sys.path:
     sys.path.insert(0, "/janus_pkg")
-from janus_aot.browser_lifter import inspect_and_lift_bytes
+from janus_aot.browser_lifter import detect_needed_capstone, inspect_and_lift_bytes
+
+def _janus_needs_capstone(raw_proxy, filename):
+    data = bytes(raw_proxy.to_py())
+    return json.dumps(detect_needed_capstone(data, filename=str(filename)))
 
 def _janus_browser_lift(raw_proxy, filename, harden, strict):
     data = bytes(raw_proxy.to_py())
@@ -1460,6 +1520,11 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
     const t0 = performance.now();
     try {
       const pyodide = await ensurePyodideLifter();
+      const probeFn = pyodide.globals.get("_janus_needs_capstone");
+      const probe = JSON.parse(probeFn(bytes, filename));
+      if (probe && probe.needs_capstone) {
+        await ensureCapstoneWasm(pyodide);
+      }
       dropStatusPill.className = "wasm-pill";
       dropStatusPill.textContent = `Lifting ${filename}...`;
       const harden = dropOptHarden ? dropOptHarden.checked : true;

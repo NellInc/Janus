@@ -233,7 +233,7 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="drop-heading">Drop your own binary and inspect lifted C live</h2>
-          <p class="prose">Runs the real pure-Python <code>janus_aot</code> engine directly inside Pyodide WebAssembly in your browser. No server is involved and your binary never leaves your machine. Parses all 56 format families (<code>.elf</code>, <code>.o</code>, <code>.sys</code>, <code>.dll</code>, <code>.exe</code>, <code>.hex</code>, <code>.srec</code>, <code>.aout</code>, <code>.com</code>, <code>.gb</code>, and raw flash <code>.bin</code>) and lifts 25 pure-Python ISAs (ARM64, RISC-V 64, PowerPC, SPARC, 68k, VAX, PDP-11, Alpha, IA-64, Z80, 6502, AVR, MSP430, PIC18, Xtensa, TriCore, PLC IL, 8051, TMS320, 1750A, 6809, PA-RISC, SH-4) to readable, <code>--harden</code> instrumented C99.</p>
+          <p class="prose">Runs the real <code>janus_aot</code> engine directly inside Pyodide WebAssembly in your browser. No server is involved and your binary never leaves your machine. Parses all 56 format families (<code>.elf</code>, <code>.o</code>, <code>.sys</code>, <code>.dll</code>, <code>.exe</code>, <code>.hex</code>, <code>.srec</code>, <code>.aout</code>, <code>.com</code>, <code>.gb</code>, and raw flash <code>.bin</code>) and lifts all 32 CPU ISAs live to readable, <code>--harden</code> instrumented C99 (25 pure-Python ISAs instantaneously, plus x86-64, x86-32, x86-16, ARM32, MIPS, and s390x via lazy Capstone WASM).</p>
         </div>
 
         <div class="drop-workbench">
@@ -258,6 +258,8 @@
             <div class="drop-samples">
               <div class="drop-samples-head">Or lift a real sample binary with one click:</div>
               <div class="drop-sample-btns">
+                <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/linux_x86_64_crc32.elf" data-name="linux_x86_64_crc32.elf">Linux x86-64 ELF</button>
+                <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/win64_ne2000_x64.pe" data-name="win64_ne2000_x64.sys">Windows x86-64 .sys</button>
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/crc32_arm64.elf" data-name="crc32_arm64.elf">ARM64 ELF</button>
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/crc32_riscv64.elf" data-name="crc32_riscv64.elf">RISC-V 64 ELF</button>
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/unix_v7_1975_pdp11.aout" data-name="unix_v7_1975_pdp11.aout">1975 PDP-11 a.out</button>
@@ -267,7 +269,7 @@
             </div>
 
             <div class="drop-meta-grid" id="drop-meta-grid" aria-live="polite">
-              <div class="drop-meta-placeholder">Drop a file or pick a sample above. Pyodide loads lazily on first run (538 KB JANUS bundle).</div>
+              <div class="drop-meta-placeholder">Drop a file or pick a sample above. Pyodide loads lazily on first run (624 KB 32-ISA JANUS bundle; Capstone WASM loads only for x86/ARM32/MIPS/s390x).</div>
             </div>
           </div>
 
@@ -567,7 +569,7 @@
             <span class="resource-desc">Full systems paper, evaluation tables, proof bar, and downloadable LaTeX source</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
-            <span class="resource-title">Public GitHub repository (v0.33.0)</span>
+            <span class="resource-title">Public GitHub repository (v0.34.0)</span>
             <span class="resource-desc">Clean-room Apache-2.0 source, green CI, lifters, and checksummed releases</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus/blob/main/SECURITY.md" rel="noopener">
@@ -583,7 +585,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Covers JANUS-AOT v0.33.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase binaries, POSIX syscall bridge) and the JANUS Windows in-place crossing ledger.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Covers JANUS-AOT v0.34.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase binaries, POSIX syscall &amp; Win32 IAT bridges) and the JANUS Windows in-place crossing ledger.</p>
       </div>
       <div class="footer-meta">
         <p class="prose-sm">Verification status: <code>68/68 pytest</code>, <code>JANUS_NO_ROSETTA=1</code></p>

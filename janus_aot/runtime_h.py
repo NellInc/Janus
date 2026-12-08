@@ -780,6 +780,8 @@ struct janus_x64_cpu {
     janus_x64_import_fn on_import;
     int halted;
     uint64_t block_count;
+    uint64_t fs_base;
+    uint64_t gs_base;
 };
 
 JANUS_INLINE uint64_t x64_r64(const janus_x64_cpu_t *c, int idx) { return c->r[idx]; }

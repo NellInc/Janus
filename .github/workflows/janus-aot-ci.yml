@@ -27,7 +27,7 @@ jobs:
           sudo apt-get install -y -qq clang lld
           python -m pip install --upgrade pip setuptools wheel build pytest capstone pefile
 
-      - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall & upstream Alpine ELF suites
+      - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall, upstream Alpine ELF & Win64 PE32+ suites
         env:
           JANUS_NO_ROSETTA: "1"
           PYTHONDONTWRITEBYTECODE: "1"
@@ -38,6 +38,7 @@ jobs:
             janus_aot/tests/test_general_binary_benchmark.py \
             janus_aot/tests/test_syscall_userspace_exec.py \
             janus_aot/tests/test_upstream_thirdparty_exec.py \
+            janus_aot/tests/test_upstream_win32_pe_exec.py \
             janus_aot/tests/test_browser_lifter.py \
             -v
 

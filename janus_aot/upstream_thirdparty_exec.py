@@ -74,6 +74,28 @@ ALPINE_TINI_SPEC = {
     "elf_type": "ET_DYN (musl static-PIE)",
 }
 
+ALPINE_TINI_X64_SPEC = {
+    "package": "tini-static-0.19.0-r3",
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/community/x86_64/tini-static-0.19.0-r3.apk",
+    "apk_sha256": "3ad9aa0054e63cb46298f00ccfd64cf119d64e98e31741fb61dacb9cbf83e46d",
+    "member": "sbin/tini-static",
+    "elf_sha256": "1f33e7efb9ea7b4faeca63302082ce1b1380d16ba6d68b720288bd119607c117",
+    "elf_size": 64848,
+    "arch": "x86_64",
+    "elf_type": "ET_DYN (musl static-PIE)",
+}
+
+ALPINE_BUSYBOX_SPEC = {
+    "package": "busybox-static-1.37.0-r34",
+    "url": "https://dl-cdn.alpinelinux.org/alpine/v3.25/main/aarch64/busybox-static-1.37.0-r34.apk",
+    "apk_sha256": "f8bb13c6250b78d96be79ec5447fda1ef732513ea6ff6ce1a4a2d0938372e8bc",
+    "member": "bin/busybox.static",
+    "elf_sha256": "46258f90a94f73b190d5fc0ffb6ff9199a458bda13e81a43a11fc829eacb02a2",
+    "elf_size": 1116400,
+    "arch": "arm64",
+    "elf_type": "ET_DYN (musl static-PIE multi-call)",
+}
+
 _SAMPLE_PLAINTEXT = (
     b"JANUS Universal Binary Recompilation Proof (2026).\n"
     b"Inflated live by an unmodified upstream Alpine Linux v3.25 aarch64 gzip.static ELF.\n"
@@ -173,6 +195,7 @@ def _build_arm64_linux_harness_c(
     vfile_bytes: bytes = b"",
     phdr_off: int = 0x40,
     phnum: int = 4,
+    hardened: bool = True,
 ) -> str:
     """Build portable clean-room Linux AArch64 POSIX syscall bridge harness."""
     upfx = pfx.upper()
@@ -204,11 +227,11 @@ static uint8_t g_stdout[65536];
 static size_t g_stdout_len = 0;
 static uint8_t g_stderr[8192];
 static size_t g_stderr_len = 0;
-static uint8_t g_mmap_pool[2 * 1024 * 1024];
+static uint8_t g_mmap_pool[4 * 1024 * 1024];
 static size_t g_mmap_off = 0;
 static uint64_t g_brk_base = 0x0000000020000000ull;
 static uint64_t g_brk_cur  = 0x0000000020000000ull;
-static uint8_t g_brk_pool[1 * 1024 * 1024];
+static uint8_t g_brk_pool[4 * 1024 * 1024];
 static uint32_t c_openat = 0, c_read = 0, c_write = 0, c_writev = 0;
 static uint32_t c_mmap = 0, c_brk = 0, c_close = 0, c_fstat = 0, c_ioctl = 0, c_tid = 0;
 static int g_exit_code = -1;
@@ -308,6 +331,10 @@ static void on_linux_syscall(janus_arm64_cpu_t *c, uint32_t idx, const char *nam
     }} else if (nr == 96ull) {{ /* set_tid_address */
         c_tid++;
         ret = 1001;
+    }} else if (nr == 172ull || nr == 173ull) {{ /* getpid / getppid */
+        ret = 1001;
+    }} else if (nr == 174ull || nr == 175ull || nr == 176ull || nr == 177ull) {{ /* getuid/geteuid/getgid/getegid */
+        ret = 0;
     }} else if (nr == 222ull) {{ /* mmap */
         c_mmap++;
         size_t sz = ((size_t)a1 + 4095u) & ~4095u;
@@ -403,11 +430,11 @@ int main(void) {{
     cpu.bus = &bus;
     cpu.sp = sp;
     cpu.on_import = on_linux_syscall;
-    janus_harden_reset();
+    {"janus_harden_reset();" if hardened else ""}
     {pfx}_call(&cpu, {upfx}_ENTRY_VA);
 
     fprintf(stderr, "META %d %d %u %u %u %u %u %u %u %u %u %u %u %zu\\n",
-            g_exit_code, g_janus_harden.last_error, (unsigned)bus.fault_count,
+            g_exit_code, {"g_janus_harden.last_error" if hardened else "0"}, (unsigned)bus.fault_count,
             c_openat, c_read, c_write, c_writev, c_mmap, c_brk, c_close, c_fstat, c_ioctl, c_tid,
             g_stderr_len);
     if (g_stderr_len > 0) fwrite(g_stderr, 1, g_stderr_len, stderr);
@@ -417,15 +444,169 @@ int main(void) {{
 """
 
 
-def _compile_and_exec(host_clang: str, c_src: str, td: Path, stem: str) -> Tuple[Dict[str, Any], bytes, bytes]:
+def _build_x64_linux_harness_c(
+    pfx: str,
+    argv: Tuple[str, ...],
+    phdr_off: int = 0x40,
+    phnum: int = 7,
+) -> str:
+    """Build portable clean-room Linux x86-64 POSIX syscall bridge harness (`arch_prctl` TLS + `writev`)."""
+    upfx = pfx.upper()
+    argv_push = []
+    for i, arg in enumerate(argv):
+        esc = arg.replace("\\", "\\\\").replace('"', '\\"')
+        argv_push.append(f'    uint64_t s_a{i} = push_str(&bus, sp, "{esc}"); sp = s_a{i};')
+    argv_ptrs = ", ".join(f"s_a{i}" for i in range(len(argv)))
+    n_qwords = 1 + len(argv) + 1 + 1 + 14
+    pad_tail = ", 0ull" if (n_qwords % 2) == 1 else ""
+    return f"""
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static uint8_t g_stdout[65536];
+static size_t g_stdout_len = 0;
+static uint8_t g_stderr[8192];
+static size_t g_stderr_len = 0;
+static uint8_t g_mmap_pool[4 * 1024 * 1024];
+static size_t g_mmap_off = 0;
+static uint64_t g_brk_base = 0x0000000020000000ull;
+static uint64_t g_brk_cur  = 0x0000000020000000ull;
+static uint8_t g_brk_pool[4 * 1024 * 1024];
+static uint32_t c_openat = 0, c_read = 0, c_write = 0, c_writev = 0;
+static uint32_t c_mmap = 0, c_brk = 0, c_close = 0, c_fstat = 0, c_ioctl = 0, c_tid = 0;
+static uint32_t c_arch_prctl = 0;
+static int g_exit_code = -1;
+
+static void on_linux_x64_syscall(janus_x64_cpu_t *c, uint32_t idx) {{
+    if (idx != 0xFFFF0000u) {{ c->halted = 1; return; }}
+    uint64_t nr = c->r[X64_RAX], a0 = c->r[X64_RDI], a1 = c->r[X64_RSI], a2 = c->r[X64_RDX];
+    int64_t ret = -38;
+    if (nr == 158ull && a0 == 0x1002ull) {{ /* arch_prctl(ARCH_SET_FS) */
+        c_arch_prctl++;
+        c->fs_base = a1;
+        ret = 0;
+    }} else if (nr == 218ull) {{ c_tid++; ret = 1001; }}
+    else if (nr == 39ull || nr == 110ull) {{ ret = 1001; }}
+    else if (nr == 16ull) {{ c_ioctl++; ret = -25; }}
+    else if (nr == 1ull) {{
+        c_write++;
+        int fd = (int)(int64_t)a0;
+        for (uint64_t i = 0; i < a2; ++i) {{
+            uint8_t b = janus_x64_mem_r8(c->bus, a1 + i);
+            if (fd == 1 && g_stdout_len < sizeof(g_stdout)) g_stdout[g_stdout_len++] = b;
+            else if (fd == 2 && g_stderr_len < sizeof(g_stderr)) g_stderr[g_stderr_len++] = b;
+        }}
+        ret = (int64_t)a2;
+    }} else if (nr == 20ull) {{
+        c_writev++;
+        int fd = (int)(int64_t)a0;
+        int64_t tot = 0;
+        for (uint64_t k = 0; k < a2; ++k) {{
+            uint64_t base = janus_x64_mem_r64(c->bus, a1 + k * 16ull);
+            uint64_t len  = janus_x64_mem_r64(c->bus, a1 + k * 16ull + 8ull);
+            for (uint64_t i = 0; i < len; ++i) {{
+                uint8_t b = janus_x64_mem_r8(c->bus, base + i);
+                if (fd == 1 && g_stdout_len < sizeof(g_stdout)) g_stdout[g_stdout_len++] = b;
+                else if (fd == 2 && g_stderr_len < sizeof(g_stderr)) g_stderr[g_stderr_len++] = b;
+            }}
+            tot += (int64_t)len;
+        }}
+        ret = tot;
+    }} else if (nr == 12ull) {{
+        c_brk++;
+        if (a0 >= g_brk_base && a0 <= g_brk_base + sizeof(g_brk_pool)) g_brk_cur = a0;
+        ret = (int64_t)g_brk_cur;
+    }} else if (nr == 9ull) {{
+        c_mmap++;
+        size_t sz = ((size_t)a1 + 4095u) & ~4095u;
+        if (g_mmap_off + sz <= sizeof(g_mmap_pool)) {{
+            uint64_t va = 0x0000000030000000ull + g_mmap_off;
+            memset(g_mmap_pool + g_mmap_off, 0, sz);
+            g_mmap_off += sz;
+            ret = (int64_t)va;
+        }} else ret = -12;
+    }} else if (nr == 10ull || nr == 11ull || nr == 13ull || nr == 14ull || nr == 28ull) {{
+        ret = 0;
+    }} else if (nr == 60ull || nr == 231ull) {{
+        g_exit_code = (int)(int64_t)a0;
+        c->halted = 1;
+        ret = 0;
+    }}
+    c->r[X64_RAX] = (uint64_t)ret;
+}}
+
+static uint64_t push_str(janus_x64_bus_t *bus, uint64_t sp, const char *s) {{
+    size_t n = strlen(s) + 1;
+    sp -= n;
+    for (size_t i = 0; i < n; ++i) janus_x64_mem_w8(bus, sp + i, (uint8_t)s[i]);
+    return sp;
+}}
+
+int main(void) {{
+    static uint8_t img_ram[{upfx}_IMAGE_SIZE];
+    memcpy(img_ram, {pfx}_image_bytes, {upfx}_IMAGE_SIZE);
+    static uint8_t stack_ram[131072];
+    memset(stack_ram, 0, sizeof(stack_ram));
+
+    janus_x64_bus_t bus;
+    memset(&bus, 0, sizeof(bus));
+    janus_x64_bus_map(&bus, {upfx}_IMAGE_BASE, {upfx}_IMAGE_SIZE, img_ram, JANUS_MEM_RAM);
+    janus_x64_bus_map(&bus, 0x0000000040000000ull, sizeof(stack_ram), stack_ram, JANUS_MEM_RAM);
+    janus_x64_bus_map(&bus, g_brk_base, sizeof(g_brk_pool), g_brk_pool, JANUS_MEM_RAM);
+    janus_x64_bus_map(&bus, 0x0000000030000000ull, sizeof(g_mmap_pool), g_mmap_pool, JANUS_MEM_RAM);
+
+    uint64_t sp = 0x000000004001F000ull;
+{chr(10).join(argv_push)}
+    sp -= 16;
+    uint64_t rand_va = sp;
+    for (int i = 0; i < 16; ++i) janus_x64_mem_w8(&bus, rand_va + (uint64_t)i, (uint8_t)(0x55 + i));
+    sp &= ~15ull;
+
+    uint64_t vals[] = {{
+        {len(argv)}ull, {argv_ptrs}, 0ull,
+        0ull,
+        3ull, {upfx}_IMAGE_BASE + {phdr_off}ull,
+        4ull, 56ull,
+        5ull, {phnum}ull,
+        6ull, 4096ull,
+        7ull, 0ull,
+        25ull, rand_va,
+        0ull, 0ull{pad_tail}
+    }};
+    sp -= sizeof(vals);
+    for (size_t i = 0; i < sizeof(vals) / 8u; ++i) {{
+        janus_x64_mem_w64(&bus, sp + (uint64_t)i * 8ull, vals[i]);
+    }}
+
+    janus_x64_cpu_t cpu;
+    memset(&cpu, 0, sizeof(cpu));
+    cpu.bus = &bus;
+    cpu.r[X64_RSP] = sp;
+    cpu.rip = {upfx}_ENTRY_VA;
+    cpu.on_import = on_linux_x64_syscall;
+    janus_harden_reset();
+    {pfx}_dispatch(&cpu);
+
+    fprintf(stderr, "META %d %d %u %u %u %u %u %u %u %u %u %u %u %u\\n",
+            g_exit_code, g_janus_harden.last_error, (unsigned)bus.fault_count,
+            c_openat, c_read, c_write, c_writev, c_mmap, c_brk, c_close, c_fstat, c_ioctl, c_tid, c_arch_prctl);
+    if (g_stderr_len > 0) fwrite(g_stderr, 1, g_stderr_len, stderr);
+    if (g_stdout_len > 0) fwrite(g_stdout, 1, g_stdout_len, stdout);
+    return 0;
+}}
+"""
+
+
+def _compile_and_exec(host_clang: str, c_src: str, td: Path, stem: str, opt: str = "-O1") -> Tuple[Dict[str, Any], bytes, bytes]:
     c_path = td / f"{stem}.c"
     b_path = td / stem
     c_path.write_text(c_src, encoding="utf-8")
     cc = subprocess.run(
-        [host_clang, "-O1", "-w", str(c_path), "-o", str(b_path)],
+        [host_clang, opt, "-w", str(c_path), "-o", str(b_path)],
         capture_output=True,
         text=True,
-        timeout=90,
+        timeout=240,
     )
     if cc.returncode != 0:
         raise RuntimeError(f"Host compile failed ({stem}):\n{cc.stderr[:1200]}")
@@ -448,6 +629,7 @@ def _compile_and_exec(host_clang: str, c_src: str, td: Path, stem: str) -> Tuple
             "fstat": int(parts[11]),
             "ioctl": int(parts[12]),
             "set_tid_address": int(parts[13]),
+            "arch_prctl": int(parts[14]) if len(parts) > 14 else 0,
         },
     }
     return meta, run.stdout, guest_stderr
@@ -458,6 +640,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
     host_clang = _find_host_clang()
     gz_elf = fetch_verified_upstream_elf(ALPINE_GZIP_SPEC, cache_dir=cache_dir)
     tini_elf = fetch_verified_upstream_elf(ALPINE_TINI_SPEC, cache_dir=cache_dir)
+    tini_x64_elf = fetch_verified_upstream_elf(ALPINE_TINI_X64_SPEC, cache_dir=cache_dir)
 
     gz_payload = gzip.compress(_SAMPLE_PLAINTEXT, mtime=0)
     corrupt_gz = bytearray(gz_payload)
@@ -620,6 +803,66 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
         )
         tini_mut_caught = (out_tini_mut != b"tini version 0.19.0\n")
 
+        # ------------------------------------------------------------------
+        # 3. Unmodified Alpine Linux x86_64 tini-static (MIT, musl static-PIE ET_DYN)
+        # ------------------------------------------------------------------
+        drv_tini_x64 = safe_load_driver_bytes(tini_x64_elf, name="tini-static-x86_64")
+        lift_tini_x64 = lift_any_driver(drv_tini_x64, prefix="alpine_tini_x64", strict=True)
+        assert len(lift_tini_x64.unsupported) == 0, f"Unsupported opcodes in tini-static-x86_64: {lift_tini_x64.unsupported}"
+        h1_tx64 = harden_lifted_c(lift_tini_x64)
+        h2_tx64 = harden_lifted_c(h1_tx64.lift)
+        assert h1_tx64.lift.c_source == h2_tx64.lift.c_source
+
+        meta_tx64, out_tx64, _err_tx64 = _compile_and_exec(
+            host_clang,
+            h1_tx64.lift.c_source + _build_x64_linux_harness_c(
+                "alpine_tini_x64",
+                ("tini-static", "--version"),
+                phnum=7,
+            ),
+            td,
+            "run_alpine_tini_x64_ok",
+        )
+        tx64_ok = (
+            meta_tx64["exit_code"] == 0
+            and meta_tx64["harden_error"] == 0
+            and meta_tx64["fault_count"] == 0
+            and meta_tx64["syscalls"]["arch_prctl"] >= 1
+            and meta_tx64["syscalls"]["set_tid_address"] >= 1
+            and meta_tx64["syscalls"]["writev"] >= 1
+            and out_tx64 == b"tini version 0.19.0\n"
+        )
+
+        meta_tx64_bad, out_tx64_bad, err_tx64_bad = _compile_and_exec(
+            host_clang,
+            h1_tx64.lift.c_source + _build_x64_linux_harness_c(
+                "alpine_tini_x64",
+                ("tini-static", "--invalid-flag"),
+                phnum=7,
+            ),
+            td,
+            "run_alpine_tini_x64_badflag",
+        )
+        tx64_neg_badflag = (
+            meta_tx64_bad["exit_code"] != 0
+            and len(out_tx64_bad) == 0
+            and len(err_tx64_bad) > 0
+        )
+
+        assert needle_tini in h1_tx64.lift.c_source, "Expected version bytes in lifted tini-static-x86_64 image"
+        mut_c_tx64 = h1_tx64.lift.c_source.replace(needle_tini, "0x38, 0x2e, 0x38, 0x38, 0x2e, 0x38", 1)
+        _meta_tx64_mut, out_tx64_mut, _err_tx64_mut = _compile_and_exec(
+            host_clang,
+            mut_c_tx64 + _build_x64_linux_harness_c(
+                "alpine_tini_x64",
+                ("tini-static", "--version"),
+                phnum=7,
+            ),
+            td,
+            "run_alpine_tini_x64_mut",
+        )
+        tx64_mut_caught = (out_tx64_mut != b"tini version 0.19.0\n")
+
     gz_entry = UpstreamBinaryResult(
         name="gzip.static",
         package=ALPINE_GZIP_SPEC["package"],
@@ -659,12 +902,33 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
         passed=tini_ok,
     )
 
+    tini_x64_entry = UpstreamBinaryResult(
+        name="tini-static-x86_64",
+        package=ALPINE_TINI_X64_SPEC["package"],
+        url=ALPINE_TINI_X64_SPEC["url"],
+        arch="x86_64",
+        elf_type=ALPINE_TINI_X64_SPEC["elf_type"],
+        elf_size=len(tini_x64_elf),
+        elf_sha256=ALPINE_TINI_X64_SPEC["elf_sha256"],
+        block_count=lift_tini_x64.block_count,
+        insn_count=lift_tini_x64.insn_count,
+        unsupported_count=len(lift_tini_x64.unsupported),
+        exit_code=meta_tx64["exit_code"],
+        harden_error=meta_tx64["harden_error"],
+        fault_count=meta_tx64["fault_count"],
+        syscalls=meta_tx64["syscalls"],
+        stdout_len=len(out_tx64),
+        stdout_sha256=hashlib.sha256(out_tx64).hexdigest(),
+        passed=tx64_ok,
+    )
+
     all_passed = all([
         gz_ok, gz_neg_enoent, gz_neg_crc, gz_mut_caught,
         tini_ok, tini_neg_badflag, tini_mut_caught,
+        tx64_ok, tx64_neg_badflag, tx64_mut_caught,
     ])
     return {
-        "entries": [asdict(gz_entry), asdict(tini_entry)],
+        "entries": [asdict(gz_entry), asdict(tini_entry), asdict(tini_x64_entry)],
         "controls": {
             "gzip_missing_file_enoent_rejected": gz_neg_enoent,
             "gzip_corrupt_crc_rejected": gz_neg_crc,
@@ -673,6 +937,105 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
             "tini_invalid_flag_rejected": tini_neg_badflag,
             "tini_mutation_caught": tini_mut_caught,
             "tini_mutated_stdout": out_tini_mut.decode("latin-1", errors="replace").strip(),
+            "tini_x64_invalid_flag_rejected": tx64_neg_badflag,
+            "tini_x64_mutation_caught": tx64_mut_caught,
+            "tini_x64_mutated_stdout": out_tx64_mut.decode("latin-1", errors="replace").strip(),
         },
         "all_passed": all_passed,
+    }
+
+
+def verify_upstream_busybox_static(cache_dir: Optional[Path] = None) -> Dict[str, Any]:
+    """Lift (`strict=True`, 219,777 ARM64 insns) and execute unmodified 1.1 MB Alpine `busybox.static`."""
+    host_clang = _find_host_clang()
+    bb_elf = fetch_verified_upstream_elf(ALPINE_BUSYBOX_SPEC, cache_dir=cache_dir)
+    drv_bb = safe_load_driver_bytes(bb_elf, name="busybox.static")
+    lift_bb = lift_any_driver(drv_bb, prefix="alpine_busybox", strict=True)
+    assert len(lift_bb.unsupported) == 0, f"Unsupported opcodes in busybox.static: {lift_bb.unsupported}"
+
+    sample = b"JANUS Universal Binary Recompilation Proof (2026).\nUnmodified Alpine Linux v3.25 busybox.static!\n"
+    exp_sha = hashlib.sha256(sample).hexdigest()
+    exp_sha_line = f"{exp_sha}  /etc/janus_input.txt\n".encode("ascii")
+
+    with tempfile.TemporaryDirectory(prefix="janus_busybox_exec_") as td_str:
+        td = Path(td_str)
+        # 1) Positive: busybox sha256sum /etc/janus_input.txt
+        meta_sha, out_sha, _err_sha = _compile_and_exec(
+            host_clang,
+            lift_bb.c_source + _build_arm64_linux_harness_c(
+                "alpine_busybox",
+                ("busybox", "sha256sum", "/etc/janus_input.txt"),
+                vfile_path="/etc/janus_input.txt",
+                vfile_bytes=sample,
+                phnum=7,
+                hardened=False,
+            ),
+            td,
+            "run_busybox_sha256sum",
+            opt="-O0",
+        )
+        sha_ok = (
+            meta_sha["exit_code"] == 0
+            and meta_sha["fault_count"] == 0
+            and meta_sha["syscalls"]["openat"] >= 1
+            and meta_sha["syscalls"]["read"] >= 1
+            and meta_sha["syscalls"]["writev"] >= 1
+            and out_sha == exp_sha_line
+        )
+
+        # 2) Positive: busybox wc /etc/janus_input.txt
+        meta_wc, out_wc, _err_wc = _compile_and_exec(
+            host_clang,
+            lift_bb.c_source + _build_arm64_linux_harness_c(
+                "alpine_busybox",
+                ("busybox", "wc", "/etc/janus_input.txt"),
+                vfile_path="/etc/janus_input.txt",
+                vfile_bytes=sample,
+                phnum=7,
+                hardened=False,
+            ),
+            td,
+            "run_busybox_wc",
+            opt="-O0",
+        )
+        wc_tokens = out_wc.decode("ascii", errors="replace").split()
+        wc_ok = (
+            meta_wc["exit_code"] == 0
+            and meta_wc["fault_count"] == 0
+            and wc_tokens == ["2", "11", "97", "/etc/janus_input.txt"]
+        )
+
+        # 3) Negative control: missing file -> non-zero exit + stderr
+        meta_neg, out_neg, err_neg = _compile_and_exec(
+            host_clang,
+            lift_bb.c_source + _build_arm64_linux_harness_c(
+                "alpine_busybox",
+                ("busybox", "sha256sum", "/etc/missing.txt"),
+                vfile_path="/etc/janus_input.txt",
+                vfile_bytes=sample,
+                phnum=7,
+                hardened=False,
+            ),
+            td,
+            "run_busybox_enoent",
+            opt="-O0",
+        )
+        neg_ok = (meta_neg["exit_code"] != 0 and len(out_neg) == 0 and len(err_neg) > 0)
+
+    return {
+        "name": "busybox.static",
+        "package": ALPINE_BUSYBOX_SPEC["package"],
+        "url": ALPINE_BUSYBOX_SPEC["url"],
+        "arch": "arm64",
+        "elf_size": len(bb_elf),
+        "elf_sha256": ALPINE_BUSYBOX_SPEC["elf_sha256"],
+        "block_count": lift_bb.block_count,
+        "insn_count": lift_bb.insn_count,
+        "unsupported_count": len(lift_bb.unsupported),
+        "sha256sum_ok": sha_ok,
+        "sha256sum_stdout": out_sha.decode("ascii", errors="replace").strip(),
+        "wc_ok": wc_ok,
+        "wc_stdout": out_wc.decode("ascii", errors="replace").strip(),
+        "enoent_rejected": neg_ok,
+        "all_passed": all([sha_ok, wc_ok, neg_ok]),
     }

@@ -2412,6 +2412,173 @@ def _emit_arm64_insn(
                     ]
                 )
 
+        # 5p. Advanced SIMD Scalar Int<->FP Convert: SCVTF / UCVTF / FCVTZS / FCVTZU (Dd/Sd)
+        if (word & 0xDFBFFC00) == 0x5E21D800:  # SCVTF (u=0) / UCVTF (u=1)
+            u_bit = (word >> 29) & 1
+            sz = (word >> 22) & 1
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if sz == 1:
+                cast_e = f"(double)c->v_lo[{rn}]" if u_bit else f"(double)(int64_t)c->v_lo[{rn}]"
+                return ok([f"{{ union {{ double d; uint64_t u; }} _r; _r.d = {cast_e}; c->v_lo[{rd}] = _r.u; c->v_hi[{rd}] = 0ull; }}"])
+            cast_e = f"(float)(uint32_t)c->v_lo[{rn}]" if u_bit else f"(float)(int32_t)(uint32_t)c->v_lo[{rn}]"
+            return ok([f"{{ union {{ float f; uint32_t u; }} _r; _r.f = {cast_e}; c->v_lo[{rd}] = (uint64_t)_r.u; c->v_hi[{rd}] = 0ull; }}"])
+
+        if (word & 0xDFBFFC00) == 0x5EA1B800:  # FCVTZS (u=0) / FCVTZU (u=1)
+            u_bit = (word >> 29) & 1
+            sz = (word >> 22) & 1
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if sz == 1:
+                dst_e = "(uint64_t)_a.d" if u_bit else "(uint64_t)(int64_t)_a.d"
+                return ok([f"{{ union {{ double d; uint64_t u; }} _a; _a.u = c->v_lo[{rn}]; c->v_lo[{rd}] = {dst_e}; c->v_hi[{rd}] = 0ull; }}"])
+            dst_e = "(uint32_t)_a.f" if u_bit else "(uint32_t)(int32_t)_a.f"
+            return ok([f"{{ union {{ float f; uint32_t u; }} _a; _a.u = (uint32_t)c->v_lo[{rn}]; c->v_lo[{rd}] = (uint64_t){dst_e}; c->v_hi[{rd}] = 0ull; }}"])
+
+        # 5q. Advanced SIMD Scalar UQSUB (saturating unsigned subtract: B/H/S/D)
+        if (word & 0xFF20FC00) == 0x7E202C00:
+            size = (word >> 22) & 0x3
+            rm = (word >> 16) & 0x1F
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            bits = 8 << size
+            mask = (1 << bits) - 1
+            return ok([
+                f"{{ uint64_t _a = c->v_lo[{rn}] & 0x{mask:x}ull, _b = c->v_lo[{rm}] & 0x{mask:x}ull; "
+                f"c->v_lo[{rd}] = (_a > _b) ? (_a - _b) : 0ull; c->v_hi[{rd}] = 0ull; }}"
+            ])
+
+        # 5r. Advanced SIMD CNT (per-byte popcount: 8B / 16B)
+        if (word & 0xBFFFFC00) == 0x0E205800:
+            q_bit = (word >> 30) & 1
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            nbytes = 16 if q_bit else 8
+            return ok([
+                f"{{ uint64_t _rlo = 0ull, _rhi = 0ull; "
+                f"for (int _i = 0; _i < {nbytes}; ++_i) {{ "
+                f"uint8_t _b = (uint8_t)(((_i < 8) ? c->v_lo[{rn}] : c->v_hi[{rn}]) >> ((_i & 7) * 8)); "
+                f"uint8_t _c = 0u; while (_b) {{ _c += (_b & 1u); _b >>= 1; }} "
+                f"if (_i < 8) _rlo |= ((uint64_t)_c << (_i * 8)); else _rhi |= ((uint64_t)_c << ((_i - 8) * 8)); }} "
+                f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = _rhi; }}"
+            ])
+
+        # 5s. Advanced SIMD ADDV (across-vector sum: 8B/16B/4H/8H/4S)
+        if (word & 0xBF3FFC00) == 0x0E31B800:
+            q_bit = (word >> 30) & 1
+            size = (word >> 22) & 0x3
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if size in (0, 1, 2):
+                bits = 8 << size
+                mask = (1 << bits) - 1
+                nelem = (128 if q_bit else 64) // bits
+                el_per_64 = 64 // bits
+                return ok([
+                    f"{{ uint64_t _sum = 0ull; "
+                    f"for (int _i = 0; _i < {nelem}; ++_i) {{ "
+                    f"uint64_t _w = (_i < {el_per_64}) ? c->v_lo[{rn}] : c->v_hi[{rn}]; "
+                    f"_sum += (_w >> ((_i % {el_per_64}) * {bits})) & 0x{mask:x}ull; }} "
+                    f"c->v_lo[{rd}] = _sum & 0x{mask:x}ull; c->v_hi[{rd}] = 0ull; }}"
+                ])
+
+        # 5t. Advanced SIMD REV32 (reverse elements within 32-bit lanes)
+        if (word & 0xBF3FFC00) == 0x2E200800:
+            q_bit = (word >> 30) & 1
+            size = (word >> 22) & 0x3
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if size in (0, 1):
+                nwords = 4 if q_bit else 2
+                if size == 0:
+                    swap_e = "((_w & 0xFFu) << 24) | ((_w & 0xFF00u) << 8) | ((_w >> 8) & 0xFF00u) | ((_w >> 24) & 0xFFu)"
+                else:
+                    swap_e = "((_w & 0xFFFFu) << 16) | ((_w >> 16) & 0xFFFFu)"
+                return ok([
+                    f"{{ uint64_t _rlo = 0ull, _rhi = 0ull; "
+                    f"for (int _i = 0; _i < {nwords}; ++_i) {{ "
+                    f"uint32_t _w = (uint32_t)(((_i < 2) ? c->v_lo[{rn}] : c->v_hi[{rn}]) >> ((_i & 1) * 32)); "
+                    f"uint32_t _s = {swap_e}; "
+                    f"if (_i < 2) _rlo |= ((uint64_t)_s << ((_i & 1) * 32)); else _rhi |= ((uint64_t)_s << ((_i & 1) * 32)); }} "
+                    f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = _rhi; }}"
+                ])
+
+        # 5u. Advanced SIMD Vector Shift Right by Immediate: SSHR / USHR
+        if (word & 0x9F80FC00) == 0x0F000400:
+            q_bit = (word >> 30) & 1
+            u_bit = (word >> 29) & 1
+            immh = (word >> 19) & 0xF
+            immb = (word >> 16) & 0x7
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if immh != 0:
+                if immh & 8:
+                    bits = 64
+                elif immh & 4:
+                    bits = 32
+                elif immh & 2:
+                    bits = 16
+                else:
+                    bits = 8
+                sh = (bits * 2) - ((immh << 3) | immb)
+                mask = (1 << bits) - 1
+                nelem = (128 if q_bit else 64) // bits
+                el_per_64 = 64 // bits
+                sty = {8: "int8_t", 16: "int16_t", 32: "int32_t", 64: "int64_t"}[bits]
+                if u_bit:
+                    sh_e = f"(_v >> {sh}u)" if sh < bits else "0ull"
+                else:
+                    sh_e = f"((uint64_t)(({sty})_v >> {sh}u) & 0x{mask:x}ull)" if sh < bits else f"((uint64_t)(({sty})_v >> {bits - 1}) & 0x{mask:x}ull)"
+                return ok([
+                    f"{{ uint64_t _rlo = 0ull, _rhi = 0ull; "
+                    f"for (int _i = 0; _i < {nelem}; ++_i) {{ "
+                    f"uint64_t _w = (_i < {el_per_64}) ? c->v_lo[{rn}] : c->v_hi[{rn}]; "
+                    f"uint64_t _v = (_w >> ((_i % {el_per_64}) * {bits})) & 0x{mask:x}ull; "
+                    f"uint64_t _o = {sh_e}; "
+                    f"if (_i < {el_per_64}) _rlo |= (_o << ((_i % {el_per_64}) * {bits})); else _rhi |= (_o << ((_i % {el_per_64}) * {bits})); }} "
+                    f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = _rhi; }}"
+                ])
+
+        # 5v. Advanced SIMD Vector FNEG (2S / 4S / 2D)
+        if (word & 0xBFBFFC00) == 0x2EA0F800:
+            q_bit = (word >> 30) & 1
+            sz = (word >> 22) & 1
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if sz == 1 and q_bit == 1:
+                return ok([f"c->v_lo[{rd}] = c->v_lo[{rn}] ^ 0x8000000000000000ull; c->v_hi[{rd}] = c->v_hi[{rn}] ^ 0x8000000000000000ull;"])
+            if sz == 0:
+                hi_e = f"c->v_hi[{rn}] ^ 0x8000000080000000ull" if q_bit else "0ull"
+                return ok([f"c->v_lo[{rd}] = c->v_lo[{rn}] ^ 0x8000000080000000ull; c->v_hi[{rd}] = {hi_e};"])
+
+        # 5w. Scalar FP Round to Integral: FRINTN / FRINTP / FRINTM / FRINTZ / FRINTA
+        if (word & 0xFF207C00) == 0x1E204000:
+            ftype = (word >> 22) & 0x3
+            op_r = (word >> 15) & 0x3F
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if ftype in (0, 1) and op_r in (8, 9, 10, 11, 12, 14, 15):
+                if ftype == 1:
+                    if op_r == 10:  # FRINTM (floor)
+                        body = "double _t = (double)(int64_t)_a.d; _a.d = (_a.d < _t) ? (_t - 1.0) : _t;"
+                    elif op_r == 9:  # FRINTP (ceil)
+                        body = "double _t = (double)(int64_t)_a.d; _a.d = (_a.d > _t) ? (_t + 1.0) : _t;"
+                    elif op_r == 11:  # FRINTZ (trunc)
+                        body = "_a.d = (double)(int64_t)_a.d;"
+                    else:  # nearest
+                        body = "_a.d = (double)(int64_t)((_a.d >= 0.0) ? (_a.d + 0.5) : (_a.d - 0.5));"
+                    return ok([f"{{ union {{ double d; uint64_t u; }} _a; _a.u = c->v_lo[{rn}]; if (_a.d > -4503599627370496.0 && _a.d < 4503599627370496.0) {{ {body} }} c->v_lo[{rd}] = _a.u; c->v_hi[{rd}] = 0ull; }}"])
+                else:
+                    if op_r == 10:
+                        body = "float _t = (float)(int32_t)_a.f; _a.f = (_a.f < _t) ? (_t - 1.0f) : _t;"
+                    elif op_r == 9:
+                        body = "float _t = (float)(int32_t)_a.f; _a.f = (_a.f > _t) ? (_t + 1.0f) : _t;"
+                    elif op_r == 11:
+                        body = "_a.f = (float)(int32_t)_a.f;"
+                    else:
+                        body = "_a.f = (float)(int32_t)((_a.f >= 0.0f) ? (_a.f + 0.5f) : (_a.f - 0.5f));"
+                    return ok([f"{{ union {{ float f; uint32_t u; }} _a; _a.u = (uint32_t)c->v_lo[{rn}]; if (_a.f > -8388608.0f && _a.f < 8388608.0f) {{ {body} }} c->v_lo[{rd}] = (uint64_t)_a.u; c->v_hi[{rd}] = 0ull; }}"])
+
         return unsupported("SIMD/FP subgroup")
 
     return unsupported("unrecognized AArch64 encoding")

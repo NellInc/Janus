@@ -1,6 +1,20 @@
-# JANUS-AOT Release Notes (v0.32.0)
+# JANUS-AOT Release Notes (v0.34.0)
 
-Clean-room Apache-2.0 universal ahead-of-time (AOT) kernel driver, plugin, and firmware binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+Clean-room Apache-2.0 universal ahead-of-time (AOT) binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v0.34.0 Highlights (Unmodified Upstream Linux & Windows PE32+ Binaries + All 32 CPU ISAs Live in Browser)
+
+- **Unmodified Upstream Windows PE32+ `x86_64` Executable (`i386-win32-tcc.exe`, 155 KB, 30,841 insns, 0 unsup):** Downloads pinned GNU Savannah `tcc-0.9.27-win64-bin.zip`, verifies exact archive and PE32+ SHA-256, lifts strictly with `0` unsupported instructions (adding x87 FPU stack, `fs:`/`gs:` TEB/PEB segmentation, `loop`/`loopne`, `movsd` string disambiguation, PE `.data`/`.rdata`/`.CRT`/`.tls` callback seeding, and extended 256-entry switch-table recovery), hardens idempotently with `--harden`, and executes via a clean-room Win32 `KERNEL32.dll` + `msvcrt.dll` IAT bridge with real `_initterm` CRT invocation:
+  - Positive proof 1: `i386-win32-tcc.exe -v` outputs exact `tcc version 0.9.27 (i386 Windows)` (exit 0, harden 0, 0 faults).
+  - Positive proof 2: `i386-win32-tcc.exe -c hello.c -o hello.o` compiles real C source code into a real 576-byte ELF32 i386 object file (`\x7fELF`), which JANUS parses back (`add_nums` + `main` exported) and strictly lifts (`22` insns, `0` unsup).
+  - Negative control (`--bogus-flag-xyz` -> exit 1 + `invalid option` on stderr) and executable `.rdata` mutation control verified in public CI (`test_upstream_win32_pe_exec.py`).
+- **Unmodified Upstream Alpine Linux v3.25 Static ELFs (ARM64 + x86-64 + 1.1 MB `busybox.static`):**
+  - `klibc-static` `aarch64` `gzip.static` (`ET_EXEC`, 68,864 B, 5,240 insns, 0 unsup): real RFC 1952 DEFLATE inflation + `-ENOENT`, CRC-32 corruption, and mutation controls, plus live zero-import browser WebAssembly (`alpine_gzip_upstream.wasm`).
+  - `tini-static` `aarch64` & `x86_64` (MIT, musl static-PIE `ET_DYN`, 12,302 & 9,634 insns, 0 unsup): full `arch_prctl(ARCH_SET_FS)` TLS, `DT_RELR`, `auxv`, `set_tid_address`, `writev`, `exit_group`, invalid-flag negative controls, and executable `.rodata` mutation controls in public CI.
+  - 1.1 MB `aarch64` `busybox.static` (64,312 basic blocks, 219,777 ARM64 instructions, 0 unsupported after adding 9 ARM64 SIMD/FP ops): executes unmodified `busybox sha256sum` (exact SHA-256 match) and `busybox wc` with 0 memory faults.
+- **All 32 CPU ISAs Live in Browser (`janusrecomp.org/#drop-lifter`):**
+  - Pure-Python `janus_aot` runs client-side in Pyodide WebAssembly (624 KB bundle, zero server, binaries never leave the browser) lifting 25 pure-Python ISAs instantaneously, and lazily loads `@alexaltea/capstone-js@5.0.9` WASM bridged via `janus_aot._browser_capstone_shim` to lift all 7 remaining Capstone ISAs (`x86_64`, `x86_32`, `x86_16`, `arm32`, `mips_le`, `mips_be`, `s390x`) live to `--harden` C99.
+  - Includes one-click browser samples for Linux `x86_64` ELF, Windows `x86_64` PE32+ `.sys`, ARM64 ELF, RISC-V 64 ELF, 1975 PDP-11 `a.out`, Intel HEX AVR, and Motorola SREC.
 
 ## Headline Capabilities
 

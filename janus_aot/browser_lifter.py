@@ -1,11 +1,15 @@
-"""Lightweight Pure-Python Browser Lifter Entrypoint for Pyodide (WebAssembly).
+"""Lightweight Browser Lifter Entrypoint for Pyodide (WebAssembly) covering all 32 CPU ISAs.
 
 Runs 100% client-side inside Pyodide on static hosting (zero server, binaries
 never leave the visitor's browser). Parses all 56 JANUS-AOT binary formats
 (including PE32/PE32+ `.sys`/`.dll`/`.exe`, ELF32/ELF64, Mach-O, Intel HEX,
 Motorola S-Record, a.out, ECOFF, XCOFF, PEF, Hunk, Game Boy `.gb`, and raw
-bare-metal flash/EPROM images via `discover_raw_flash`) and lifts 26 pure-Python
-ISAs directly to readable, `--harden` instrumented freestanding C99.
+bare-metal flash/EPROM images via `discover_raw_flash`).
+
+Lifts 25 pure-Python ISAs instantaneously with zero extra download, and lifts
+the remaining 7 Capstone-backed ISAs (`x86_64`, `x86_32`, `x86_16`, `arm32`,
+`mips_le`, `mips_be`, `s390x`) lazily via `@alexaltea/capstone-js@5.0.9` WASM
+bridged through `janus_aot._browser_capstone_shim` -> all 32 CPU ISAs live in-browser!
 
 Clean-room Apache-2.0 implementation.
 """
@@ -93,6 +97,54 @@ try:
     PURE_PYTHON_LIFTERS["sm83"] = lift_sm83_driver
 except Exception:
     pass
+
+CAPSTONE_ARCHS = frozenset({"x86_64", "x86_32", "x86_16", "arm32", "mips_le", "mips_be", "s390x"})
+
+
+def _get_capstone_lifter(arch: str) -> Optional[Callable[..., Any]]:
+    """Dynamically import a Capstone-backed lifter once `capstone` (native or browser WASM shim) is installed."""
+    if arch not in CAPSTONE_ARCHS:
+        return None
+    try:
+        import capstone  # noqa: F401
+    except Exception:
+        return None
+    if arch == "x86_64":
+        from .lift_x64 import lift_x64_driver
+        return lift_x64_driver
+    if arch == "x86_32":
+        from .lift_x86 import lift_x86_driver
+        return lift_x86_driver
+    if arch == "x86_16":
+        from .lift_x86_16 import lift_x86_16_driver
+        return lift_x86_16_driver
+    if arch == "arm32":
+        from .lift_arm32 import lift_arm32_driver
+        return lift_arm32_driver
+    if arch == "mips_le":
+        from .lift_mips import lift_mips_driver
+        return lift_mips_driver
+    if arch == "mips_be":
+        from .lift_mips_be import lift_mips_be_driver
+        return lift_mips_be_driver
+    if arch == "s390x":
+        from .lift_s390x import lift_s390x_driver
+        return lift_s390x_driver
+    return None
+
+
+def detect_needed_capstone(raw: bytes, filename: str = "input.bin") -> Dict[str, Any]:
+    """Quick header check so browser UI can lazily load capstone-js WASM only when needed."""
+    data = bytes(raw)
+    try:
+        drv = load_driver_bytes(data, name=filename)
+        arch = drv.arch
+    except Exception:
+        try:
+            arch = discover_raw_flash(data, name=filename).arch
+        except Exception:
+            arch = ""
+    return {"arch": arch, "needs_capstone": arch in CAPSTONE_ARCHS}
 
 _MAX_BROWSER_BYTES = 16 * 1024 * 1024  # 16 MiB client-side safety bound
 
@@ -209,12 +261,12 @@ def inspect_and_lift_bytes(
         "cli_command": f"janus-aot lift {filename} --out {_safe_prefix(filename)}_lifted.c" + (" --harden" if harden else ""),
     }
 
-    lifter = PURE_PYTHON_LIFTERS.get(drv.arch)
+    lifter = PURE_PYTHON_LIFTERS.get(drv.arch) or _get_capstone_lifter(drv.arch)
     if lifter is None:
         result["note"] = (
             f"Parsed {drv.fmt} ({drv.arch}) headers, sections, imports, and exports completely in-browser. "
-            f"Live C lifting for '{drv.arch}' requires native Capstone C bindings (not packaged in Pyodide); "
-            f"run locally with: pip install janus-aot && {result['cli_command']}"
+            f"Enable Capstone WASM to lift '{drv.arch}' live, or run locally: "
+            f"pip install janus-aot && {result['cli_command']}"
         )
         return result
 
