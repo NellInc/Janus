@@ -52,14 +52,14 @@
   ];
 
   const PRESETS = [
+    { label: "Win32 VST2 -> iOS AUv3 ARM64", src: "vst2_win32_x86_dsp_dll", tgt: "ios_auv3_arm64" },
+    { label: "MSP430 Pump -> Hardened WASM", src: "msp430_infusion_pump_sample", tgt: "wasm32_sandbox" },
+    { label: "IBM s390x -> IBM AIX XCOFF", src: "ibm_s390x_zarch_ne2000", tgt: "ibm_aix_xcoff" },
+    { label: "MIL-STD-1750A -> Linux x64", src: "mil1750a_1553b_avionics", tgt: "linux_x86_64" },
     { label: "1975 PDP-11 -> Android 16 GKI", src: "unix_v7_pdp11_aout", tgt: "android_gki_arm64" },
     { label: "ARM64 -> 1974 CP/M Z80", src: "modern_arm64_cpm_ne2000", tgt: "cpm80_z80" },
     { label: "1977 DEC VAX -> WASM32", src: "vax_bsd43_ne2000_aout", tgt: "wasm32_sandbox" },
     { label: "1989 Game Boy -> macOS DriverKit", src: "gameboy_sm83_izek_rom", tgt: "macos_dext_arm64" },
-    { label: "Win32 VST2 -> iOS AUv3 DSP", src: "vst2_win32_x86_dsp_dll", tgt: "ios_auv3_arm64" },
-    { label: "MSP430 Pump -> Hardened WASM", src: "msp430_infusion_pump_sample", tgt: "wasm32_sandbox" },
-    { label: "IBM s390x -> IBM AIX XCOFF", src: "ibm_s390x_zarch_ne2000", tgt: "ibm_aix_xcoff" },
-    { label: "MIL-STD-1750A -> Linux x64", src: "mil1750a_1553b_avionics", tgt: "linux_x86_64" },
   ];
 
   const PROOF_SUITES = {
@@ -362,8 +362,8 @@
       });
     }
 
-    srcSelect.value = builtinMap.has("unix_v7_pdp11_aout") ? "unix_v7_pdp11_aout" : DATA.builtins[0].key;
-    tgtSelect.value = targetMap.has("android_gki_arm64") ? "android_gki_arm64" : DATA.targets[0].id;
+    srcSelect.value = builtinMap.has("vst2_win32_x86_dsp_dll") ? "vst2_win32_x86_dsp_dll" : DATA.builtins[0].key;
+    tgtSelect.value = targetMap.has("ios_auv3_arm64") ? "ios_auv3_arm64" : DATA.targets[0].id;
 
     function renderComposer() {
       const b = builtinMap.get(srcSelect.value);
@@ -859,39 +859,89 @@
     renderGuard(HARDEN_GUARDS[0]);
   }
 
-  // 10. Live In-Browser WebAssembly Playground (zero host imports)
+  // 10. Live In-Browser WebAssembly Playground (zero host imports, modern-first + live SHA-256 verification)
   const WASM_MODULES = {
-    pdp11: {
-      url: "assets/wasm/pdp11_v7_1975.wasm",
-      title: "1975 Unix V7 DEC PDP-11 (16-bit UNIBUS)",
-      desc: "Real 1975 Bell Labs Research Unix V7 a.out binary (7 basic blocks, 30 instructions, 0 unsupported) lifted to C, hardened with --harden, and compiled to an 11.7 KB zero-import wasm32 module with an isolated DP8390 loopback NIC inside linear memory.",
-      meta: "pdp11_v7_1975.wasm · 11.7 KB · 0 host imports",
-      mode: "nic",
+    linux_x64: {
+      url: "assets/wasm/linux_x64_cli_syscall.wasm",
+      file: "linux_x64_cli_syscall.wasm",
+      sha256: "be54cbcc287ba6e65a870b7de3ad3e67575655fb4b3928f949bfad61bf66c6dd",
+      title: "Linux x86-64 Static ELF CLI (Real SYS_read / SYS_write / SYS_exit)",
+      desc: "Real 64-bit Linux x86-64 ELF binary issuing native syscall (0f 05) instructions to stream stdin via SYS_read(0), count lines/words/bytes/CRC-32, emit stdout via SYS_write(1), and halt via SYS_exit(0) inside zero-import WebAssembly.",
+      meta: "linux_x64_cli_syscall.wasm · 31.4 KB · 0 host imports",
+      inputLabel: "Standard input (stdin) streamed to lifted Linux x86-64 binary via SYS_read(0)",
+      mode: "posix_cli",
     },
-    vax: {
-      url: "assets/wasm/vax_bsd43_1977.wasm",
-      title: "1977 DEC VAX-11/780 (4.3BSD 32-bit CISC)",
-      desc: "Real 32-bit CISC DEC VAX a.out binary (5 basic blocks, 31 instructions, 0 unsupported) lifted strictly by lift_vax.py, hardened with --harden, and compiled to a 9.1 KB zero-import wasm32 module.",
-      meta: "vax_bsd43_1977.wasm · 9.1 KB · 0 host imports",
-      mode: "nic",
+    arm64: {
+      url: "assets/wasm/arm64_chacha20_modern.wasm",
+      file: "arm64_chacha20_modern.wasm",
+      sha256: "c8f909a88ba915989055aa87193e98211bb0cbc575cc36661700ef92e33afd69",
+      title: "ARM64 AArch64 ChaCha20 Stream Cipher (RFC 7539)",
+      desc: "Real 2026 64-bit ARM64 ELF64 binary (18 basic blocks, 256 instructions, 0 unsupported) lifted by lift_arm64.py, hardened with --harden, and compiled to a 16.0 KB zero-import wasm32 module. Encrypts your text and decrypts it back bit-for-bit, verified against an independent JS RFC 7539 implementation.",
+      meta: "arm64_chacha20_modern.wasm · 16.0 KB · 0 host imports",
+      inputLabel: "Arbitrary plaintext encrypted & roundtrip-decrypted by lifted 64-bit ARM64 AArch64 machine code",
+      mode: "chacha20",
     },
     s390x: {
       url: "assets/wasm/s390x_crc32_userspace.wasm",
+      file: "s390x_crc32_userspace.wasm",
+      sha256: "cecdff1aba2be972a7a01843a94faf15443fdc9a2c6660b6538edf953cc8be39",
       title: "IBM z/Architecture s390x Mainframe CRC-32 (User-Space ELF64)",
       desc: "Real 64-bit big-endian IBM mainframe ELF64 user-space binary compiled with LLVM clang -O2 (6 basic blocks, 51 instructions, 0 unsupported), lifted by lift_s390x.py, hardened with --harden, and compiled to a 9.1 KB zero-import wasm32 module.",
       meta: "s390x_crc32_userspace.wasm · 9.1 KB · 0 host imports",
       inputLabel: "Arbitrary input bytes fed to lifted 64-bit big-endian IBM s390x machine code",
       mode: "crc32",
     },
-    linux_x64: {
-      url: "assets/wasm/linux_x64_cli_syscall.wasm",
-      title: "Linux x86-64 Static ELF CLI (Real SYS_read / SYS_write / SYS_exit)",
-      desc: "Real Linux x86-64 ELF binary issuing native syscall (0f 05) instructions to stream stdin via SYS_read(0), count lines/words/bytes/CRC-32, emit stdout via SYS_write(1), and halt via SYS_exit(0), bridged inside zero-import WebAssembly.",
-      meta: "linux_x64_cli_syscall.wasm · zero host imports · POSIX syscall shim",
-      inputLabel: "Standard input (stdin) streamed to lifted Linux x86-64 binary via SYS_read(0)",
-      mode: "posix_cli",
+    pdp11: {
+      url: "assets/wasm/pdp11_v7_1975.wasm",
+      file: "pdp11_v7_1975.wasm",
+      sha256: "5d3dd590a89adcc35ddb6c8502155a21730cdf39b551c79642d8249c3c76c5af",
+      title: "1975 Unix V7 DEC PDP-11 (16-bit UNIBUS)",
+      desc: "Real 1975 Bell Labs Research Unix V7 a.out binary (7 basic blocks, 30 instructions, 0 unsupported) lifted to C, hardened with --harden, and compiled to an 11.7 KB zero-import wasm32 module with an isolated DP8390 loopback NIC inside linear memory.",
+      meta: "pdp11_v7_1975.wasm · 11.7 KB · 0 host imports",
+      mode: "nic",
     },
   };
+
+  function jsRefChaCha20Xor(bytes, counter) {
+    const rotl = (v, n) => ((v << n) | (v >>> (32 - n))) >>> 0;
+    const init = new Uint32Array(16);
+    init[0] = 0x61707865; init[1] = 0x3320646e; init[2] = 0x79622d32; init[3] = 0x6b206574;
+    for (let i = 0; i < 8; i++) init[4 + i] = (0x03020100 + i * 0x04040404) >>> 0;
+    init[13] = 0; init[14] = 0x4a000000; init[15] = 0;
+    const out = new Uint8Array(bytes.length);
+    const st = new Uint32Array(16);
+    const ks = new Uint8Array(64);
+    const qr = (a, b, c, d) => {
+      st[a] = (st[a] + st[b]) >>> 0; st[d] = rotl(st[d] ^ st[a], 16);
+      st[c] = (st[c] + st[d]) >>> 0; st[b] = rotl(st[b] ^ st[c], 12);
+      st[a] = (st[a] + st[b]) >>> 0; st[d] = rotl(st[d] ^ st[a], 8);
+      st[c] = (st[c] + st[d]) >>> 0; st[b] = rotl(st[b] ^ st[c], 7);
+    };
+    let pos = 0, blk = counter >>> 0;
+    while (pos < bytes.length) {
+      init[12] = blk++;
+      st.set(init);
+      for (let r = 0; r < 10; r++) {
+        qr(0, 4, 8, 12); qr(1, 5, 9, 13); qr(2, 6, 10, 14); qr(3, 7, 11, 15);
+        qr(0, 5, 10, 15); qr(1, 6, 11, 12); qr(2, 7, 8, 13); qr(3, 4, 9, 14);
+      }
+      for (let i = 0; i < 16; i++) {
+        const w = (st[i] + init[i]) >>> 0;
+        ks[i * 4] = w & 0xff; ks[i * 4 + 1] = (w >>> 8) & 0xff;
+        ks[i * 4 + 2] = (w >>> 16) & 0xff; ks[i * 4 + 3] = (w >>> 24) & 0xff;
+      }
+      const chunk = Math.min(64, bytes.length - pos);
+      for (let j = 0; j < chunk; j++) out[pos + j] = bytes[pos + j] ^ ks[j];
+      pos += chunk;
+    }
+    return out;
+  }
+
+  async function sha256Hex(arrayBuffer) {
+    if (!window.crypto || !window.crypto.subtle) return "(WebCrypto unavailable on non-secure origin)";
+    const digest = await window.crypto.subtle.digest("SHA-256", arrayBuffer);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
 
   const FAULT_NAMES = {
     1: "Stack canary corruption (JANUS_HARDEN_ERR_CANARY)",
@@ -934,9 +984,12 @@
   const wasmStatusPill = document.getElementById("wasm-status-pill");
   const wasmTimingEl = document.getElementById("wasm-timing");
   const wasmOutputEl = document.getElementById("wasm-output");
+  const wasmVerifyMeta = document.getElementById("wasm-verify-meta");
+  const wasmDownloadLink = document.getElementById("wasm-download-link");
+  const wasmCopyVerifyBtn = document.getElementById("wasm-copy-verify");
   const faultBtns = Array.from(document.querySelectorAll(".fault-btn"));
 
-  let activeWasmKey = "pdp11";
+  let activeWasmKey = "linux_x64";
   const wasmCache = new Map();
 
   async function loadWasmModule(key) {
@@ -945,12 +998,23 @@
     const resp = await fetch(spec.url);
     if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${spec.url}`);
     const bytes = await resp.arrayBuffer();
-    const mod = await WebAssembly.compile(bytes);
+    const [mod, shaHex] = await Promise.all([WebAssembly.compile(bytes), sha256Hex(bytes)]);
     const imports = WebAssembly.Module.imports(mod);
+    const exportsList = WebAssembly.Module.exports(mod).map((e) => `${e.name}(${e.kind})`);
     const instance = await WebAssembly.instantiate(mod, {});
-    const entry = { instance, byteLength: bytes.byteLength, importCount: imports.length };
+    const entry = { instance, byteLength: bytes.byteLength, importCount: imports.length, exportsList, shaHex };
     wasmCache.set(key, entry);
     return entry;
+  }
+
+  function renderVerifyStrip(spec, loaded) {
+    if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
+    if (wasmVerifyMeta && loaded) {
+      const match = loaded.shaHex === spec.sha256;
+      wasmVerifyMeta.textContent =
+        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.32.0 SHA256SUMS.txt]" : ""}\n` +
+        `WebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
+    }
   }
 
   function syncWasmSpec(key) {
@@ -966,6 +1030,7 @@
     if (wasmMetaEl) wasmMetaEl.textContent = spec.meta;
     if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
+    if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
 
   async function executeActiveWasm() {
@@ -976,6 +1041,7 @@
     try {
       const t0 = performance.now();
       const loaded = await loadWasmModule(activeWasmKey);
+      renderVerifyStrip(spec, loaded);
       const ex = loaded.instance.exports;
       const tExec0 = performance.now();
 
@@ -1002,6 +1068,40 @@
           ``,
           `Captured Ethernet frame from WASM linear memory (0x${txPtr.toString(16)}):`,
           formatHexDump(frame),
+        ].join("\n");
+      } else if (spec.mode === "chacha20") {
+        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
+        const encoded = new TextEncoder().encode(text);
+        const cap = ex.janus_wasm_get_buf_cap() >>> 0;
+        const slice = encoded.slice(0, cap);
+        const ptr = ex.janus_wasm_get_buf_ptr() >>> 0;
+        const mem = new Uint8Array(ex.memory.buffer, ptr, slice.length);
+        mem.set(slice);
+        const n1 = ex.janus_wasm_run_chacha20(slice.length, 1) >>> 0;
+        const ctBytes = new Uint8Array(ex.memory.buffer, ptr, n1).slice();
+        const ctHex = Array.from(ctBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+        const blocksEnc = ex.janus_wasm_get_block_count() >>> 0;
+        // Roundtrip decrypt inside lifted ARM64 WASM
+        const n2 = ex.janus_wasm_run_chacha20(n1, 1) >>> 0;
+        const tExec1 = performance.now();
+        const rtText = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr, n2));
+        const refCt = jsRefChaCha20Xor(slice, 1);
+        const refHex = Array.from(refCt).map((b) => b.toString(16).padStart(2, "0")).join("");
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const match = ctHex === refHex && rtText === text;
+
+        wasmStatusPill.className = match ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = match ? "RFC 7539 BIT-EXACT · ARM64 WASM" : "MISMATCH";
+        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms enc+dec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `module:           ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
+          `source_binary:    2026 64-bit ARM64 AArch64 ELF64 (256 instructions lifted, 0 unsupported)`,
+          `plaintext:        ${slice.length} UTF-8 bytes ("${text.slice(0, 64)}${text.length > 64 ? "..." : ""}")`,
+          `lifted_arm64_ct:  ${ctHex.slice(0, 64)}${ctHex.length > 64 ? "..." : ""}`,
+          `js_rfc7539_ref:   ${refHex.slice(0, 64)}${refHex.length > 64 ? "..." : ""}`,
+          `roundtrip_dec:    "${rtText.slice(0, 64)}${rtText.length > 64 ? "..." : ""}"`,
+          `verdict:          ${match ? "EXACT BIT-FOR-BIT CIPHER & DECRYPT MATCH" : "DIVERGED"} (blocks=${blocksEnc}, faults=${faults}, harden_err=${hErr})`,
         ].join("\n");
       } else if (spec.mode === "crc32") {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
@@ -1094,7 +1194,7 @@
   }
 
   if (wasmTabs.length && wasmRunBtn) {
-    syncWasmSpec("pdp11");
+    syncWasmSpec("linux_x64");
     wasmTabs.forEach((tab) => {
       tab.addEventListener("click", () => {
         syncWasmSpec(tab.dataset.wasm);
@@ -1102,9 +1202,16 @@
       });
     });
     wasmRunBtn.addEventListener("click", executeActiveWasm);
+    if (wasmCopyVerifyBtn) {
+      wasmCopyVerifyBtn.addEventListener("click", () => {
+        const spec = WASM_MODULES[activeWasmKey];
+        const cmd = `curl -sLO https://janusrecomp.org/${spec.url} && shasum -a 256 ${spec.file} && node -e 'const fs=require("fs");WebAssembly.compile(fs.readFileSync("${spec.file}")).then(m=>console.log({imports:WebAssembly.Module.imports(m),exports:WebAssembly.Module.exports(m)}))'`;
+        copyText(cmd, wasmCopyVerifyBtn, "Copy offline verify cmd");
+      });
+    }
     if (wasmUserInput) {
       wasmUserInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
+        if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
           executeActiveWasm();
         }

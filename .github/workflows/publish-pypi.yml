@@ -1,8 +1,6 @@
 name: Publish janus-aot to PyPI
 
 on:
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:

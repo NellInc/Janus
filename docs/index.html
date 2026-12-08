@@ -75,7 +75,7 @@
       </div>
       <div class="hero-inner">
         <h1 id="hero-title">Any binary.<br>Any silicon.<br>Universally.</h1>
-        <p class="hero-lede">A clean-room binary recompilation matrix spanning 32 CPU ISAs, 56 formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon, proved first on the hardest layer: hardware drivers, firmware, and DSP plugins.</p>
+        <p class="hero-lede">Clean-room binary recompilation across ARM64, x86-64, RISC-V 64, Apple Silicon, Android 16, WebAssembly, and 53 years of silicon back to 1973 DEC PDP-11 (32 CPU ISAs, 56 formats, 144 targets).</p>
         <div class="hero-actions">
           <a class="cta-primary" href="#live-wasm">Run live in browser WASM</a>
           <a class="cta-secondary" href="#matrix">Explore the matrix</a>
@@ -165,23 +165,23 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute real lifted binaries live in your browser</h2>
-          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is simulated in JavaScript: your browser's own WebAssembly engine runs lifted 1975 DEC PDP-11, 1977 DEC VAX-11/780, and 64-bit big-endian IBM z/Architecture mainframe instructions locally inside linear memory.</p>
+          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: type arbitrary input and your browser's WebAssembly engine executes lifted 2026 Linux x86-64 (<code>syscall</code>), 64-bit ARM64 AArch64 (RFC 7539 ChaCha20), 64-bit big-endian IBM s390x, and 1975 DEC PDP-11 machine instructions locally, with live WebCrypto SHA-256 and downloadable <code>.wasm</code> binaries you can disassemble offline.</p>
         </div>
 
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
-          <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="pdp11">1975 Unix V7 PDP-11 (16-bit)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="vax" tabindex="-1">1977 DEC VAX-11/780 (32-bit CISC)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="linux_x64">Linux x86-64 CLI (POSIX syscalls)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="arm64" tabindex="-1">ARM64 AArch64 ChaCha20 (RFC 7539)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="s390x" tabindex="-1">IBM s390x Mainframe CRC-32</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="linux_x64" tabindex="-1">Linux x86-64 CLI (POSIX syscalls)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="pdp11" tabindex="-1">1975 Unix V7 PDP-11 (16-bit)</button>
         </div>
 
         <div class="wasm-workbench">
           <div class="wasm-controls">
-            <h3 id="wasm-module-title">1975 Unix V7 DEC PDP-11</h3>
+            <h3 id="wasm-module-title">Linux x86-64 Static ELF CLI</h3>
             <p class="prose-sm" id="wasm-module-desc"></p>
 
-            <div class="wasm-input-row" id="wasm-input-row" hidden>
-              <label for="wasm-user-text" id="wasm-input-label">Arbitrary input bytes fed to lifted binary</label>
+            <div class="wasm-input-row" id="wasm-input-row">
+              <label for="wasm-user-text" id="wasm-input-label">Standard input (stdin) streamed to lifted Linux x86-64 binary via SYS_read(0)</label>
               <textarea id="wasm-user-text" class="wasm-text-input" rows="2" maxlength="1024">Any binary. Any silicon. Universally.</textarea>
             </div>
 
@@ -202,12 +202,25 @@
             </div>
           </div>
 
-          <div class="wasm-console" aria-live="polite">
-            <div class="wasm-console-bar">
-              <span id="wasm-status-pill" class="wasm-pill">Ready</span>
-              <span id="wasm-timing" class="wasm-timing">Click Run to instantiate .wasm</span>
+          <div class="wasm-console-col">
+            <div class="wasm-console" aria-live="polite">
+              <div class="wasm-console-bar">
+                <span id="wasm-status-pill" class="wasm-pill">Ready</span>
+                <span id="wasm-timing" class="wasm-timing">Click Run to instantiate .wasm</span>
+              </div>
+              <pre class="wasm-output" id="wasm-output">Waiting for WebAssembly.instantiate() with zero host imports...</pre>
             </div>
-            <pre class="wasm-output" id="wasm-output">Waiting for WebAssembly.instantiate() with zero host imports...</pre>
+
+            <div class="wasm-verify-strip" id="wasm-verify-strip">
+              <div class="wasm-verify-head">
+                <strong>Zero-trust verification (computed live by your browser)</strong>
+                <div class="wasm-verify-actions">
+                  <a class="verify-link" id="wasm-download-link" href="assets/wasm/linux_x64_cli_syscall.wasm" download>Download .wasm</a>
+                  <button type="button" class="verify-btn" id="wasm-copy-verify">Copy offline verify cmd</button>
+                </div>
+              </div>
+              <div class="wasm-verify-meta" id="wasm-verify-meta">Click Run to compute live WebCrypto SHA-256 and inspect WebAssembly.Module imports/exports.</div>
+            </div>
           </div>
         </div>
       </div>

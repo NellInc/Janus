@@ -76,6 +76,16 @@ jobs:
             assert.strictEqual(lEx.janus_wasm_run_cli(lIn.length) | 0, 0);
             const lOut = Buffer.from(lEx.memory.buffer, lEx.janus_wasm_get_stdout_ptr() >>> 0, lEx.janus_wasm_get_stdout_len() >>> 0).toString("utf8");
             assert(lOut.includes("crc32=0xCBF43926") && lOut.includes("bytes=9"), lOut);
-            console.log("ALL_4_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const aMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/arm64_chacha20_modern.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(aMod).length, 0);
+            const { exports: aEx } = await WebAssembly.instantiate(aMod, {});
+            const aPt = Buffer.from("Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.", "utf8");
+            const aPtr = aEx.janus_wasm_get_buf_ptr() >>> 0;
+            new Uint8Array(aEx.memory.buffer, aPtr, aPt.length).set(aPt);
+            const aN = aEx.janus_wasm_run_chacha20(aPt.length, 1) >>> 0;
+            const aHex = Buffer.from(new Uint8Array(aEx.memory.buffer, aPtr, aN)).toString("hex");
+            assert(aHex.startsWith("6e2e359a2568f98041ba0728dd0d6981e97e7aec1d4360c20a27afccfd9fae0b"), aHex);
+            console.log("ALL_5_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS
