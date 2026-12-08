@@ -65,24 +65,24 @@
   const PROOF_SUITES = {
     userspace: [
       {
+        metric: "UNMODIFIED UPSTREAM ALPINE v3.25 ELFs",
+        title: "gzip.static (5,240 insns) & musl static-PIE tini-static (12,302 insns)",
+        body: "Downloaded unmodified pre-compiled aarch64 static ELFs straight from dl-cdn.alpinelinux.org (pinned SHA-256s), lifted strictly with 0 unsupported instructions across full .text/.rodata/.data/.bss, hardened with --harden, and executed real openat/statx/mmap/read/write/writev/exit_group syscalls with -ENOENT, corrupt CRC-32, invalid-flag, and executable mutation controls.",
+      },
+      {
         metric: "18/18 USER-SPACE BINARIES BIT-EXACT",
         title: "3 general-purpose C programs across 6 CPU ISAs (0 unsupported opcodes)",
         body: "Compiled unseen CRC-32/Adler-32 integrity, lossless RLE encoder/decoder roundtrip, and 20-round ChaCha20 block cipher workloads with LLVM clang -O2 across x86_32, x86_64, arm64, riscv64, big-endian mips_be, and 64-bit big-endian IBM s390x. All 18 lift strictly, harden idempotently, and match native ground truth bit-for-bit (0x8029BCD1, 0x10BA1684, 0x4C86A2E0).",
       },
       {
-        metric: "EXECUTABLE MUTATION CONTROL CAUGHT",
-        title: "Single-bit lifted C mutation diverges immediately",
-        body: "Mutating a single executable lifted constant (CRC-32 polynomial 0xEDB88320 -> 0xEDB88321) outside disassembly comments causes live execution to diverge from native ground truth, proving the verifier fails closed.",
-      },
-      {
-        metric: "5/5 --harden FAULT TRAPS VERIFIED",
-        title: "Stack canary (-11), OOB (-12), CFI (-13), MMIO (-14), and loop tripwire (-15)",
-        body: "Every user-space benchmark run verifies zero runtime faults on valid inputs alongside all five deterministic fail-closed --harden fault traps under injected faults.",
-      },
-      {
         metric: "POSIX SYSCALL STATIC ELF (x86-64, ARM64, RV64)",
         title: "Real Linux syscall / svc #0 / ecall CLI executables bridged cleanly",
-        body: "Compiled a standalone janus-wc CLI filter issuing real inline SYS_read, SYS_write, and SYS_exit instructions across x86-64, ARM64, and RISC-V 64. All 3 lift with 0 unsupported opcodes, pass denied-SYS_write negative controls and executable mutation controls, and run live in the 4th browser WASM tab below.",
+        body: "Compiled a standalone janus-wc CLI filter issuing real inline SYS_read, SYS_write, and SYS_exit instructions across x86-64, ARM64, and RISC-V 64. All 3 lift with 0 unsupported opcodes, pass denied-SYS_write negative controls and executable mutation controls, and run live in the browser WASM playground below.",
+      },
+      {
+        metric: "5/5 --harden FAULT TRAPS + MUTATION CAUGHT",
+        title: "Stack canary (-11), OOB (-12), CFI (-13), MMIO (-14), and loop tripwire (-15)",
+        body: "Every user-space and upstream suite verifies zero runtime faults on valid inputs alongside all five deterministic fail-closed --harden fault traps and executable single-bit mutation controls.",
       },
     ],
     uefi: [
@@ -859,8 +859,19 @@
     renderGuard(HARDEN_GUARDS[0]);
   }
 
-  // 10. Live In-Browser WebAssembly Playground (zero host imports, modern-first + live SHA-256 verification)
+  // 10. Live In-Browser WebAssembly Playground (zero host imports, upstream-first + live SHA-256 verification)
   const WASM_MODULES = {
+    alpine_gzip: {
+      url: "assets/wasm/alpine_gzip_upstream.wasm",
+      file: "alpine_gzip_upstream.wasm",
+      sha256: "d1a0d1856b5cad18ac3cdb92b3a70ddc509d19660e6d3568c3ecd2724af4968e",
+      upstreamSha256: "0e17e71040790b2ffc7d205a1f4e6382ffed156b4b45e4fa232bc41d8334e2ac",
+      title: "Unmodified Upstream Alpine Linux v3.25 gzip.static (ARM64 ELF64)",
+      desc: "Pre-compiled upstream aarch64 gzip.static (klibc-static-2.0.14-r1, 68,864 B, sha256: 0e17e710...) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 5,240 ARM64 instructions (1,531 basic blocks, 0 unsupported) lifted strictly with full .text/.rodata/.data/.bss, hardened with --harden, and compiled to zero-import WebAssembly with openat/mmap/statx/read/write/exit syscall bridging.",
+      meta: "alpine_gzip_upstream.wasm · 815.5 KB · 0 host imports",
+      inputLabel: "Arbitrary text compressed by your browser into RFC 1952 .gz and inflated live by unmodified Alpine Linux gzip.static",
+      mode: "alpine_gzip",
+    },
     linux_x64: {
       url: "assets/wasm/linux_x64_cli_syscall.wasm",
       file: "linux_x64_cli_syscall.wasm",
@@ -901,6 +912,32 @@
       mode: "nic",
     },
   };
+
+  async function browserGzipCompress(bytes) {
+    if (typeof CompressionStream === "function") {
+      const cs = new CompressionStream("gzip");
+      const writer = cs.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const resp = new Response(cs.readable);
+      return new Uint8Array(await resp.arrayBuffer());
+    }
+    // Pure-JS RFC 1952 stored-block gzip fallback (for browsers without CompressionStream)
+    const crc = jsRefCrc32(bytes);
+    const len = bytes.length;
+    const out = new Uint8Array(10 + 5 + len + 8);
+    out.set([0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, 0x00, 0x03], 0);
+    out[10] = 0x01; // BFINAL=1, BTYPE=00 (stored)
+    out[11] = len & 0xff; out[12] = (len >>> 8) & 0xff;
+    out[13] = (~len) & 0xff; out[14] = ((~len) >>> 8) & 0xff;
+    out.set(bytes, 15);
+    const off = 15 + len;
+    out[off] = crc & 0xff; out[off + 1] = (crc >>> 8) & 0xff;
+    out[off + 2] = (crc >>> 16) & 0xff; out[off + 3] = (crc >>> 24) & 0xff;
+    out[off + 4] = len & 0xff; out[off + 5] = (len >>> 8) & 0xff;
+    out[off + 6] = (len >>> 16) & 0xff; out[off + 7] = (len >>> 24) & 0xff;
+    return out;
+  }
 
   function jsRefChaCha20Xor(bytes, counter) {
     const rotl = (v, n) => ((v << n) | (v >>> (32 - n))) >>> 0;
@@ -981,15 +1018,16 @@
   const wasmInputLabel = document.getElementById("wasm-input-label");
   const wasmUserInput = document.getElementById("wasm-user-text");
   const wasmRunBtn = document.getElementById("wasm-run-btn");
+  const wasmCrcCorruptBtn = document.getElementById("wasm-crc-corrupt-btn");
   const wasmStatusPill = document.getElementById("wasm-status-pill");
   const wasmTimingEl = document.getElementById("wasm-timing");
   const wasmOutputEl = document.getElementById("wasm-output");
   const wasmVerifyMeta = document.getElementById("wasm-verify-meta");
   const wasmDownloadLink = document.getElementById("wasm-download-link");
   const wasmCopyVerifyBtn = document.getElementById("wasm-copy-verify");
-  const faultBtns = Array.from(document.querySelectorAll(".fault-btn"));
+  const faultBtns = Array.from(document.querySelectorAll(".fault-btn[data-fault]"));
 
-  let activeWasmKey = "linux_x64";
+  let activeWasmKey = "alpine_gzip";
   const wasmCache = new Map();
 
   async function loadWasmModule(key) {
@@ -1011,9 +1049,13 @@
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
     if (wasmVerifyMeta && loaded) {
       const match = loaded.shaHex === spec.sha256;
+      const upstreamLine = spec.upstreamSha256
+        ? `\nUpstream Alpine v3.25 gzip.static ELF SHA-256: ${spec.upstreamSha256}`
+        : "";
       wasmVerifyMeta.textContent =
-        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.32.0 SHA256SUMS.txt]" : ""}\n` +
-        `WebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
+        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.33.0 SHA256SUMS.txt]" : ""}` +
+        upstreamLine +
+        `\nWebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
     }
   }
 
@@ -1030,11 +1072,13 @@
     if (wasmMetaEl) wasmMetaEl.textContent = spec.meta;
     if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
+    if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
 
-  async function executeActiveWasm() {
+  async function executeActiveWasm(corruptCrc) {
     if (!wasmOutputEl || !wasmStatusPill || !wasmTimingEl) return;
+    const isCorrupt = corruptCrc === true;
     const spec = WASM_MODULES[activeWasmKey];
     wasmStatusPill.className = "wasm-pill";
     wasmStatusPill.textContent = "Running...";
@@ -1045,7 +1089,60 @@
       const ex = loaded.instance.exports;
       const tExec0 = performance.now();
 
-      if (spec.mode === "nic") {
+      if (spec.mode === "alpine_gzip") {
+        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
+        const plainBytes = new TextEncoder().encode(text);
+        const gzBytes = await browserGzipCompress(plainBytes);
+        if (isCorrupt && gzBytes.length >= 8) {
+          gzBytes[gzBytes.length - 6] ^= 0xff;
+        }
+        const inPtr = ex.janus_in_buf() >>> 0;
+        new Uint8Array(ex.memory.buffer, inPtr, gzBytes.length).set(gzBytes);
+        const tRun0 = performance.now();
+        const rc = ex.janus_run_alpine_gzip(gzBytes.length, 0) | 0;
+        const tExec1 = performance.now();
+        const outLen = ex.janus_out_len() >>> 0;
+        const errLen = ex.janus_err_len() >>> 0;
+        const outStr = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.janus_out_buf() >>> 0, outLen));
+        const errStr = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.janus_err_buf() >>> 0, errLen)).trim();
+        const hErr = ex.janus_harden_error() | 0;
+        const faults = ex.janus_fault_count() >>> 0;
+        const nOpen = ex.janus_syscall_openat() >>> 0;
+        const nMmap = ex.janus_syscall_mmap() >>> 0;
+        const nRead = ex.janus_syscall_read() >>> 0;
+        const nWrite = ex.janus_syscall_write() >>> 0;
+        const nBlocks = ex.janus_block_count() >>> 0;
+        const nInsns = ex.janus_insn_count() >>> 0;
+        const gzMagic = Array.from(gzBytes.slice(0, 12)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+
+        if (isCorrupt) {
+          const caught = rc !== 0 && errStr.toLowerCase().includes("crc");
+          wasmStatusPill.className = caught ? "wasm-pill is-trap" : "wasm-pill";
+          wasmStatusPill.textContent = caught ? `CRC ERROR CAUGHT (EXIT ${rc})` : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_elf:   Alpine Linux v3.25 klibc-static-2.0.14-r1 gzip.static (aarch64 ET_EXEC)`,
+            `lifted_stats:   ${nBlocks.toLocaleString()} basic blocks, ${nInsns.toLocaleString()} ARM64 instructions, 0 unsupported`,
+            `injected_fault: flipped 1 byte in RFC 1952 CRC-32 trailer (offset ${gzBytes.length - 6})`,
+            `syscalls_seen:  openat=${nOpen}, mmap=${nMmap}, read=${nRead}, write=${nWrite}, exit(${rc})`,
+            `guest_stderr:   ${errStr || "(none)"}`,
+            `verdict:        ${caught ? "UNMODIFIED UPSTREAM ALPINE gzip.static REJECTED CORRUPTED STREAM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+        } else {
+          const match = rc === 0 && outStr === text && hErr === 0 && faults === 0;
+          wasmStatusPill.className = match ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = match ? "EXIT 0 · UPSTREAM ALPINE ARM64 WASM" : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_elf:   Alpine Linux v3.25 klibc-static-2.0.14-r1 gzip.static (aarch64 ET_EXEC)`,
+            `lifted_stats:   ${nBlocks.toLocaleString()} basic blocks, ${nInsns.toLocaleString()} ARM64 instructions, 0 unsupported`,
+            `input_gzip:     ${gzBytes.length} compressed bytes from ${plainBytes.length} B input (${gzMagic} ...)`,
+            `syscalls_seen:  openat=${nOpen}, mmap=${nMmap}, read=${nRead}, write=${nWrite}, exit(${rc})`,
+            `inflated_out:   "${outStr.slice(0, 120)}${outStr.length > 120 ? "..." : ""}"`,
+            `verdict:        ${match ? "EXACT BYTE-FOR-BYTE DEFLATE INFLATION MATCH" : "MISMATCH"} (harden_err=${hErr}, bus_faults=${faults})`,
+          ].join("\n");
+        }
+      } else if (spec.mode === "nic") {
         const ret = ex.janus_wasm_run_test() | 0;
         const tExec1 = performance.now();
         const txLen = ex.janus_wasm_get_tx_len() >>> 0;
@@ -1173,9 +1270,11 @@
       const loaded = await loadWasmModule(activeWasmKey);
       const ex = loaded.instance.exports;
       const t0 = performance.now();
-      const rc = ex.janus_wasm_inject_fault(mode) | 0;
+      const probeFn = ex.janus_wasm_inject_fault || ex.janus_harden_probe;
+      const errFn = ex.janus_wasm_get_last_harden_err || ex.janus_harden_error;
+      const rc = probeFn(mode) | 0;
       const t1 = performance.now();
-      const lastErr = ex.janus_wasm_get_last_harden_err() | 0;
+      const lastErr = errFn() | 0;
       wasmStatusPill.className = "wasm-pill is-trap";
       wasmStatusPill.textContent = `TRAPPED FAIL-CLOSED (${rc})`;
       wasmTimingEl.textContent = `${(t1 - t0).toFixed(2)} ms guard trap`;
@@ -1194,14 +1293,17 @@
   }
 
   if (wasmTabs.length && wasmRunBtn) {
-    syncWasmSpec("linux_x64");
+    syncWasmSpec("alpine_gzip");
     wasmTabs.forEach((tab) => {
       tab.addEventListener("click", () => {
         syncWasmSpec(tab.dataset.wasm);
-        executeActiveWasm();
+        executeActiveWasm(false);
       });
     });
-    wasmRunBtn.addEventListener("click", executeActiveWasm);
+    wasmRunBtn.addEventListener("click", () => executeActiveWasm(false));
+    if (wasmCrcCorruptBtn) {
+      wasmCrcCorruptBtn.addEventListener("click", () => executeActiveWasm(true));
+    }
     if (wasmCopyVerifyBtn) {
       wasmCopyVerifyBtn.addEventListener("click", () => {
         const spec = WASM_MODULES[activeWasmKey];
@@ -1213,13 +1315,253 @@
       wasmUserInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
-          executeActiveWasm();
+          executeActiveWasm(false);
         }
       });
     }
     faultBtns.forEach((btn) => {
       btn.addEventListener("click", () => injectWasmFault(Number(btn.dataset.fault)));
     });
+  }
+
+  // 10b. Drop-Your-Own-Binary Browser Lifter (Pyodide WebAssembly, lazy-loaded 100% client-side)
+  const dropZone = document.getElementById("drop-zone");
+  const dropFileInput = document.getElementById("drop-file-input");
+  const dropOptHarden = document.getElementById("drop-opt-harden");
+  const dropOptStrict = document.getElementById("drop-opt-strict");
+  const dropSampleBtns = Array.from(document.querySelectorAll(".drop-sample-btn"));
+  const dropMetaGrid = document.getElementById("drop-meta-grid");
+  const dropStatusPill = document.getElementById("drop-status-pill");
+  const dropOutput = document.getElementById("drop-output");
+  const dropViewCBtn = document.getElementById("drop-view-c");
+  const dropViewMetaBtn = document.getElementById("drop-view-meta");
+  const dropCopyCBtn = document.getElementById("drop-copy-c");
+  const dropDownloadCBtn = document.getElementById("drop-download-c");
+
+  let pyodideReadyPromise = null;
+  let lastDropResult = null;
+  let activeDropView = "c";
+
+  function loadScriptOnce(src) {
+    return new Promise((resolve, reject) => {
+      if (typeof window.loadPyodide === "function") {
+        resolve();
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensurePyodideLifter() {
+    if (pyodideReadyPromise) return pyodideReadyPromise;
+    pyodideReadyPromise = (async () => {
+      if (dropStatusPill) {
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Loading Pyodide runtime...";
+      }
+      await loadScriptOnce("https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js");
+      const pyodide = await window.loadPyodide({
+        indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/",
+      });
+      if (dropStatusPill) dropStatusPill.textContent = "Unpacking JANUS bundle (538 KB)...";
+      const resp = await fetch("assets/janus_browser_lifter.zip");
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching janus_browser_lifter.zip`);
+      const zipBuf = await resp.arrayBuffer();
+      pyodide.unpackArchive(zipBuf, "zip", { extractDir: "/janus_pkg" });
+      await pyodide.runPythonAsync(`
+import sys, json
+if "/janus_pkg" not in sys.path:
+    sys.path.insert(0, "/janus_pkg")
+from janus_aot.browser_lifter import inspect_and_lift_bytes
+
+def _janus_browser_lift(raw_proxy, filename, harden, strict):
+    data = bytes(raw_proxy.to_py())
+    res = inspect_and_lift_bytes(data, filename=str(filename), harden=bool(harden), strict=bool(strict), embed_image=False)
+    return json.dumps(res)
+`);
+      return pyodide;
+    })();
+    pyodideReadyPromise.catch(() => {
+      pyodideReadyPromise = null;
+    });
+    return pyodideReadyPromise;
+  }
+
+  function renderDropView() {
+    if (!lastDropResult || !dropOutput) return;
+    if (dropViewCBtn) dropViewCBtn.classList.toggle("is-active", activeDropView === "c");
+    if (dropViewMetaBtn) dropViewMetaBtn.classList.toggle("is-active", activeDropView === "meta");
+
+    if (activeDropView === "c") {
+      if (lastDropResult.lifted && lastDropResult.c_source) {
+        const maxPreviewChars = 48000;
+        const src = lastDropResult.c_source;
+        dropOutput.textContent = src.length > maxPreviewChars
+          ? src.slice(0, maxPreviewChars) + `\n\n/* ... truncated preview at 48 KB (full ${lastDropResult.c_lines.toLocaleString()} lines available via Copy C / Download .c) ... */\n`
+          : src;
+      } else {
+        dropOutput.textContent = [
+          `/* ${lastDropResult.filename}: parsed cleanly (${lastDropResult.format} / ${lastDropResult.arch}) */`,
+          lastDropResult.note || lastDropResult.error || "No C output generated.",
+          lastDropResult.cli_command ? `\nLocal CLI command:\n  ${lastDropResult.cli_command}` : "",
+        ].join("\n");
+      }
+    } else {
+      const summary = {
+        filename: lastDropResult.filename,
+        size_bytes: lastDropResult.size_bytes,
+        sha256: lastDropResult.sha256,
+        parse_mode: lastDropResult.parse_mode,
+        format: lastDropResult.format,
+        arch: lastDropResult.arch,
+        image_base: lastDropResult.image_base,
+        entry_va: lastDropResult.entry_va,
+        raw_flash: lastDropResult.raw_flash,
+        sections: lastDropResult.sections,
+        imports: lastDropResult.imports,
+        exports: lastDropResult.exports,
+        unsupported: lastDropResult.unsupported,
+        applied_guards: lastDropResult.applied_guards,
+      };
+      dropOutput.textContent = JSON.stringify(summary, null, 2);
+    }
+  }
+
+  function renderDropMetaGrid(res, elapsedMs) {
+    if (!dropMetaGrid) return;
+    if (!res.ok) {
+      dropMetaGrid.innerHTML = `<div class="drop-meta-placeholder">Parse failed: ${String(res.error || "unknown error").replace(/</g, "&lt;")}</div>`;
+      return;
+    }
+    const items = [
+      ["Format", `${res.format} (${res.parse_mode === "raw_flash_autodiscovery" ? "raw flash" : "container"})`],
+      ["CPU ISA", res.arch],
+      ["Entry VA", res.entry_va],
+      ["Image Base", res.image_base],
+      ["Sections", `${res.section_count} (${res.import_count} imports, ${res.export_count} exports)`],
+      ["Lifted Blocks", res.lifted ? `${res.block_count.toLocaleString()} blocks / ${res.insn_count.toLocaleString()} insns` : "Metadata only (needs Capstone)"],
+      ["Unsupported", res.lifted ? `${res.unsupported_count} opcodes` : "N/A"],
+      ["Hardening", res.hardened ? `${res.applied_guards.length} guards (${res.cfi_target_count} CFI targets)` : "Off"],
+      ["SHA-256", `${res.sha256.slice(0, 24)}...`],
+      ["Client Time", `${elapsedMs.toFixed(0)} ms in-browser`],
+    ];
+    dropMetaGrid.innerHTML = items
+      .map(([k, v]) => `<div class="drop-meta-cell"><span class="drop-meta-k">${k}</span><span class="drop-meta-v">${String(v).replace(/</g, "&lt;")}</span></div>`)
+      .join("");
+  }
+
+  async function runBrowserLift(bytes, filename) {
+    if (!dropStatusPill || !dropOutput) return;
+    const t0 = performance.now();
+    try {
+      const pyodide = await ensurePyodideLifter();
+      dropStatusPill.className = "wasm-pill";
+      dropStatusPill.textContent = `Lifting ${filename}...`;
+      const harden = dropOptHarden ? dropOptHarden.checked : true;
+      const strict = dropOptStrict ? dropOptStrict.checked : false;
+      const liftFn = pyodide.globals.get("_janus_browser_lift");
+      const jsonStr = liftFn(bytes, filename, harden, strict);
+      const res = JSON.parse(jsonStr);
+      const elapsedMs = performance.now() - t0;
+      lastDropResult = res;
+      renderDropMetaGrid(res, elapsedMs);
+      activeDropView = res.lifted ? "c" : "meta";
+      renderDropView();
+
+      if (!res.ok) {
+        dropStatusPill.className = "wasm-pill is-trap";
+        dropStatusPill.textContent = "PARSE FAILED";
+      } else if (res.lifted) {
+        dropStatusPill.className = "wasm-pill is-ok";
+        dropStatusPill.textContent = `LIFTED ${res.arch.toUpperCase()} · ${res.insn_count} INSNS · ${res.c_lines.toLocaleString()} LINES C`;
+      } else {
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = `PARSED ${res.format} (${res.arch})`;
+      }
+      const hasC = Boolean(res.lifted && res.c_source);
+      if (dropCopyCBtn) dropCopyCBtn.disabled = !hasC;
+      if (dropDownloadCBtn) dropDownloadCBtn.disabled = !hasC;
+    } catch (err) {
+      dropStatusPill.className = "wasm-pill is-trap";
+      dropStatusPill.textContent = "LIFTER ERROR";
+      dropOutput.textContent = String(err);
+    }
+  }
+
+  if (dropFileInput && dropZone) {
+    dropFileInput.addEventListener("change", async () => {
+      const file = dropFileInput.files && dropFileInput.files[0];
+      if (!file) return;
+      const buf = new Uint8Array(await file.arrayBuffer());
+      await runBrowserLift(buf, file.name);
+    });
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("is-dragover");
+    });
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("is-dragover");
+    });
+    dropZone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("is-dragover");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      const buf = new Uint8Array(await file.arrayBuffer());
+      await runBrowserLift(buf, file.name);
+    });
+
+    dropSampleBtns.forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const url = btn.dataset.sample;
+        const name = btn.dataset.name || "sample.bin";
+        if (!url) return;
+        const resp = await fetch(url);
+        if (!resp.ok) return;
+        const buf = new Uint8Array(await resp.arrayBuffer());
+        await runBrowserLift(buf, name);
+      });
+    });
+
+    if (dropViewCBtn) {
+      dropViewCBtn.addEventListener("click", () => {
+        activeDropView = "c";
+        renderDropView();
+      });
+    }
+    if (dropViewMetaBtn) {
+      dropViewMetaBtn.addEventListener("click", () => {
+        activeDropView = "meta";
+        renderDropView();
+      });
+    }
+    if (dropCopyCBtn) {
+      dropCopyCBtn.addEventListener("click", () => {
+        if (lastDropResult && lastDropResult.c_source) {
+          copyText(lastDropResult.c_source, dropCopyCBtn, "Copy C");
+        }
+      });
+    }
+    if (dropDownloadCBtn) {
+      dropDownloadCBtn.addEventListener("click", () => {
+        if (!lastDropResult || !lastDropResult.c_source) return;
+        const blob = new Blob([lastDropResult.c_source], { type: "text/x-c;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(lastDropResult.filename || "lifted").replace(/[^a-zA-Z0-9_.-]/g, "_")}_lifted.c`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
   }
 
   // 11. Copy buttons

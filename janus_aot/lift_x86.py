@@ -18,33 +18,45 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 import struct
 
-import capstone
-from capstone import x86_const as X
+try:
+    import capstone
+    from capstone import x86_const as X
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    capstone = None  # type: ignore[assignment]
+    X = None  # type: ignore[assignment]
 
 from .formats import LoadedDriver, VmmCallSite
 from .runtime_h import RUNTIME_HEADER
 
 
-REG32_MAP = {
-    X.X86_REG_EAX: 0, X.X86_REG_ECX: 1, X.X86_REG_EDX: 2, X.X86_REG_EBX: 3,
-    X.X86_REG_ESP: 4, X.X86_REG_EBP: 5, X.X86_REG_ESI: 6, X.X86_REG_EDI: 7,
-}
-REG16_MAP = {
-    X.X86_REG_AX: 0, X.X86_REG_CX: 1, X.X86_REG_DX: 2, X.X86_REG_BX: 3,
-    X.X86_REG_SP: 4, X.X86_REG_BP: 5, X.X86_REG_SI: 6, X.X86_REG_DI: 7,
-}
-REG8L_MAP = {
-    X.X86_REG_AL: 0, X.X86_REG_CL: 1, X.X86_REG_DL: 2, X.X86_REG_BL: 3,
-}
-REG8H_MAP = {
-    X.X86_REG_AH: 0, X.X86_REG_CH: 1, X.X86_REG_DH: 2, X.X86_REG_BH: 3,
-}
-SEG_REGS = {
-    X.X86_REG_CS, X.X86_REG_DS, X.X86_REG_ES, X.X86_REG_FS, X.X86_REG_GS, X.X86_REG_SS,
-}
-XMM32_REG_MAP = {
-    getattr(X, f"X86_REG_XMM{i}"): i for i in range(8) if hasattr(X, f"X86_REG_XMM{i}")
-}
+if X is not None:
+    REG32_MAP = {
+        X.X86_REG_EAX: 0, X.X86_REG_ECX: 1, X.X86_REG_EDX: 2, X.X86_REG_EBX: 3,
+        X.X86_REG_ESP: 4, X.X86_REG_EBP: 5, X.X86_REG_ESI: 6, X.X86_REG_EDI: 7,
+    }
+    REG16_MAP = {
+        X.X86_REG_AX: 0, X.X86_REG_CX: 1, X.X86_REG_DX: 2, X.X86_REG_BX: 3,
+        X.X86_REG_SP: 4, X.X86_REG_BP: 5, X.X86_REG_SI: 6, X.X86_REG_DI: 7,
+    }
+    REG8L_MAP = {
+        X.X86_REG_AL: 0, X.X86_REG_CL: 1, X.X86_REG_DL: 2, X.X86_REG_BL: 3,
+    }
+    REG8H_MAP = {
+        X.X86_REG_AH: 0, X.X86_REG_CH: 1, X.X86_REG_DH: 2, X.X86_REG_BH: 3,
+    }
+    SEG_REGS = {
+        X.X86_REG_CS, X.X86_REG_DS, X.X86_REG_ES, X.X86_REG_FS, X.X86_REG_GS, X.X86_REG_SS,
+    }
+    XMM32_REG_MAP = {
+        getattr(X, f"X86_REG_XMM{i}"): i for i in range(8) if hasattr(X, f"X86_REG_XMM{i}")
+    }
+else:
+    REG32_MAP = {}
+    REG16_MAP = {}
+    REG8L_MAP = {}
+    REG8H_MAP = {}
+    SEG_REGS = set()
+    XMM32_REG_MAP = {}
 
 _X86_SSE_HELPERS = r'''#ifndef JANUS_X86_SSE_HELPERS_DEFINED
 #define JANUS_X86_SSE_HELPERS_DEFINED 1

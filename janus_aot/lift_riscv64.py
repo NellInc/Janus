@@ -21,9 +21,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import struct
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-import capstone
+try:
+    import capstone
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    capstone = None  # type: ignore[assignment]
 
 from .formats import LoadedDriver
 from .lift_x86 import LiftResult, UnsupportedInstructionError
@@ -204,11 +207,12 @@ class DecodedRv64:
         return f"{self.raw_word:04x}" if self.size == 2 else f"{self.raw_word:08x}"
 
 
-def _disasm_bytes(md: capstone.Cs, raw: bytes, va: int) -> str:
-    for ins in md.disasm(raw, va):
-        if ins.op_str:
-            return f"{ins.mnemonic} {ins.op_str}"
-        return ins.mnemonic
+def _disasm_bytes(md: Any, raw: bytes, va: int) -> str:
+    if md is not None:
+        for ins in md.disasm(raw, va):
+            if ins.op_str:
+                return f"{ins.mnemonic} {ins.op_str}"
+            return ins.mnemonic
     return ""
 
 
@@ -746,7 +750,7 @@ def _decode_rv32word(va: int, word: int, cs_disasm: str) -> DecodedRv64:
     return unsup(f"opcode=0x{opcode:02x}")
 
 
-def _decode_at(drv: LoadedDriver, md: capstone.Cs, va: int) -> Optional[DecodedRv64]:
+def _decode_at(drv: LoadedDriver, md: Any, va: int) -> Optional[DecodedRv64]:
     if not (drv.is_code_va(va) and drv.va_in_image(va + 1)):
         return None
     half = drv.read_u16(va)
@@ -764,7 +768,7 @@ def _decode_at(drv: LoadedDriver, md: capstone.Cs, va: int) -> Optional[DecodedR
 
 def _discover_cfg(
     drv: LoadedDriver,
-    md: capstone.Cs,
+    md: Any,
     extra_roots: Optional[Iterable[int]] = None,
 ) -> Tuple[Dict[int, DecodedRv64], Set[int]]:
     """Fixed-point recursive descent CFG discovery for mixed 16/32-bit RV64IMAC."""
@@ -1263,7 +1267,7 @@ def lift_riscv64_driver(
     dispatch_pc_fn = f"{pfx}_dispatch_pc"
     dispatch_fn = f"{pfx}_dispatch"
 
-    md = capstone.Cs(capstone.CS_ARCH_RISCV, capstone.CS_MODE_RISCV64 | capstone.CS_MODE_RISCVC)
+    md = capstone.Cs(capstone.CS_ARCH_RISCV, capstone.CS_MODE_RISCV64 | capstone.CS_MODE_RISCVC) if capstone is not None else None
 
     insns, leaders = _discover_cfg(drv, md, extra_roots)
 

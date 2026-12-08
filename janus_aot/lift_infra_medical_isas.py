@@ -43,11 +43,21 @@ import sys
 import tempfile
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
 
-import capstone
-from capstone import arm64_const as A64
-import pefile
+try:
+    import capstone
+    from capstone import arm64_const as A64
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    capstone = None  # type: ignore[assignment]
+    A64 = None  # type: ignore[assignment]
+try:
+    import pefile
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    pefile = None  # type: ignore[assignment]
 
-from .certifier import RiscCertReport
+try:
+    from .certifier import RiscCertReport
+except ImportError:  # pragma: no cover - slim Pyodide browser bundle
+    RiscCertReport = Any  # type: ignore[misc,assignment]
 from .formats import (
     IMAGE_SCN_MEM_EXECUTE,
     IMAGE_SCN_MEM_READ,
@@ -58,11 +68,16 @@ from .formats import (
 )
 from .lift_arm64 import lift_arm64_driver
 from .lift_x86 import LiftResult, UnsupportedInstructionError
-from .pdp11_unix_reversible import (
-    SENTINEL_MODERN_TO_PDP11V7,
-    build_modern_arm64_unix_ne2000_drv,
-    expected_modern_arm64_arp_frame,
-)
+try:
+    from .pdp11_unix_reversible import (
+        SENTINEL_MODERN_TO_PDP11V7,
+        build_modern_arm64_unix_ne2000_drv,
+        expected_modern_arm64_arp_frame,
+    )
+except ImportError:  # pragma: no cover - slim Pyodide browser bundle
+    SENTINEL_MODERN_TO_PDP11V7 = b""
+    build_modern_arm64_unix_ne2000_drv = None  # type: ignore[assignment]
+    expected_modern_arm64_arp_frame = None  # type: ignore[assignment]
 from .runtime_h import RUNTIME_HEADER
 
 
@@ -410,29 +425,34 @@ _A64_BRANCH_CC: Dict[str, str] = {
     "b.al": "al", "b.nv": "al",
 }
 
-_A64_CC_CONST: Dict[int, str] = {
-    A64.ARM64_CC_EQ: "eq", A64.ARM64_CC_NE: "ne",
-    A64.ARM64_CC_HS: "cs", A64.ARM64_CC_LO: "cc",
-    A64.ARM64_CC_MI: "mi", A64.ARM64_CC_PL: "pl",
-    A64.ARM64_CC_VS: "vs", A64.ARM64_CC_VC: "vc",
-    A64.ARM64_CC_HI: "hi", A64.ARM64_CC_LS: "ls",
-    A64.ARM64_CC_GE: "ge", A64.ARM64_CC_LT: "lt",
-    A64.ARM64_CC_GT: "gt", A64.ARM64_CC_LE: "le",
-    A64.ARM64_CC_AL: "al", A64.ARM64_CC_NV: "al",
-}
+_A64_CC_CONST: Dict[int, str] = (
+    {
+        A64.ARM64_CC_EQ: "eq", A64.ARM64_CC_NE: "ne",
+        A64.ARM64_CC_HS: "cs", A64.ARM64_CC_LO: "cc",
+        A64.ARM64_CC_MI: "mi", A64.ARM64_CC_PL: "pl",
+        A64.ARM64_CC_VS: "vs", A64.ARM64_CC_VC: "vc",
+        A64.ARM64_CC_HI: "hi", A64.ARM64_CC_LS: "ls",
+        A64.ARM64_CC_GE: "ge", A64.ARM64_CC_LT: "lt",
+        A64.ARM64_CC_GT: "gt", A64.ARM64_CC_LE: "le",
+        A64.ARM64_CC_AL: "al", A64.ARM64_CC_NV: "al",
+    }
+    if A64 is not None
+    else {}
+)
 
 _A64_REG_INFO: Dict[int, Tuple[Optional[int], int]] = {}
-for _ri in range(29):
-    _A64_REG_INFO[getattr(A64, f"ARM64_REG_X{_ri}")] = (_ri, 64)
-    _A64_REG_INFO[getattr(A64, f"ARM64_REG_W{_ri}")] = (_ri, 32)
-_A64_REG_INFO[A64.ARM64_REG_FP] = (29, 64)
-_A64_REG_INFO[A64.ARM64_REG_W29] = (29, 32)
-_A64_REG_INFO[A64.ARM64_REG_LR] = (30, 64)
-_A64_REG_INFO[A64.ARM64_REG_W30] = (30, 32)
-_A64_REG_INFO[A64.ARM64_REG_SP] = (31, 64)
-_A64_REG_INFO[A64.ARM64_REG_WSP] = (31, 32)
-_A64_REG_INFO[A64.ARM64_REG_XZR] = (None, 64)
-_A64_REG_INFO[A64.ARM64_REG_WZR] = (None, 32)
+if A64 is not None:
+    for _ri in range(29):
+        _A64_REG_INFO[getattr(A64, f"ARM64_REG_X{_ri}")] = (_ri, 64)
+        _A64_REG_INFO[getattr(A64, f"ARM64_REG_W{_ri}")] = (_ri, 32)
+    _A64_REG_INFO[A64.ARM64_REG_FP] = (29, 64)
+    _A64_REG_INFO[A64.ARM64_REG_W29] = (29, 32)
+    _A64_REG_INFO[A64.ARM64_REG_LR] = (30, 64)
+    _A64_REG_INFO[A64.ARM64_REG_W30] = (30, 32)
+    _A64_REG_INFO[A64.ARM64_REG_SP] = (31, 64)
+    _A64_REG_INFO[A64.ARM64_REG_WSP] = (31, 32)
+    _A64_REG_INFO[A64.ARM64_REG_XZR] = (None, 64)
+    _A64_REG_INFO[A64.ARM64_REG_WZR] = (None, 32)
 
 
 def _a64_reg_info(reg_id: int) -> Tuple[Optional[int], int]:

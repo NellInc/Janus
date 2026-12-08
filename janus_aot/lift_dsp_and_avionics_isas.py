@@ -33,10 +33,17 @@ import sys
 import tempfile
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
 
-import capstone
-from capstone import arm64_const as A64
+try:
+    import capstone
+    from capstone import arm64_const as A64
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    capstone = None  # type: ignore[assignment]
+    A64 = None  # type: ignore[assignment]
 
-from .certifier import RiscCertReport
+try:
+    from .certifier import RiscCertReport
+except ImportError:  # pragma: no cover - slim Pyodide browser bundle
+    RiscCertReport = Any  # type: ignore[misc,assignment]
 from .formats import (
     IMAGE_SCN_MEM_EXECUTE,
     IMAGE_SCN_MEM_READ,

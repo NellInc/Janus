@@ -23,9 +23,12 @@ from pathlib import Path
 import struct
 import subprocess
 import tempfile
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-import capstone
+try:
+    import capstone
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    capstone = None  # type: ignore[assignment]
 
 from .formats import LoadedDriver
 from .lift_x86 import LiftResult, UnsupportedInstructionError
@@ -55,14 +58,17 @@ def _c_escape(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def _make_cs_ppc_be() -> capstone.Cs:
+def _make_cs_ppc_be() -> Any:
+    if capstone is None:
+        return None
     return capstone.Cs(capstone.CS_ARCH_PPC, capstone.CS_MODE_32 | capstone.CS_MODE_BIG_ENDIAN)
 
 
-def _disasm_word(md: capstone.Cs, va: int, word: int, fallback: str) -> str:
-    raw = struct.pack(">I", word)
-    for ins in md.disasm(raw, va, count=1):
-        return f"{ins.mnemonic} {ins.op_str}".strip()
+def _disasm_word(md: Any, va: int, word: int, fallback: str) -> str:
+    if md is not None:
+        raw = struct.pack(">I", word)
+        for ins in md.disasm(raw, va, count=1):
+            return f"{ins.mnemonic} {ins.op_str}".strip()
     return fallback
 
 

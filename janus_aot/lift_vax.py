@@ -42,10 +42,17 @@ import sys
 import tempfile
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
 
-import capstone
-from capstone import arm64_const as A64
+try:
+    import capstone
+    from capstone import arm64_const as A64
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    capstone = None  # type: ignore[assignment]
+    A64 = None  # type: ignore[assignment]
 
-from .certifier import RiscCertReport
+try:
+    from .certifier import RiscCertReport
+except ImportError:  # pragma: no cover - slim Pyodide browser bundle
+    RiscCertReport = Any  # type: ignore[misc,assignment]
 from .formats import (
     IMAGE_SCN_MEM_EXECUTE,
     IMAGE_SCN_MEM_READ,
@@ -3367,17 +3374,18 @@ _A64_BRANCH_CC: Dict[str, str] = {
 }
 
 _A64_REG_INFO: Dict[int, Tuple[Optional[int], int]] = {}
-for _ri in range(29):
-    _A64_REG_INFO[getattr(A64, f"ARM64_REG_X{_ri}")] = (_ri, 64)
-    _A64_REG_INFO[getattr(A64, f"ARM64_REG_W{_ri}")] = (_ri, 32)
-_A64_REG_INFO[A64.ARM64_REG_FP] = (29, 64)
-_A64_REG_INFO[A64.ARM64_REG_W29] = (29, 32)
-_A64_REG_INFO[A64.ARM64_REG_LR] = (30, 64)
-_A64_REG_INFO[A64.ARM64_REG_W30] = (30, 32)
-_A64_REG_INFO[A64.ARM64_REG_SP] = (31, 64)
-_A64_REG_INFO[A64.ARM64_REG_WSP] = (31, 32)
-_A64_REG_INFO[A64.ARM64_REG_XZR] = (None, 64)
-_A64_REG_INFO[A64.ARM64_REG_WZR] = (None, 32)
+if A64 is not None:
+    for _ri in range(29):
+        _A64_REG_INFO[getattr(A64, f"ARM64_REG_X{_ri}")] = (_ri, 64)
+        _A64_REG_INFO[getattr(A64, f"ARM64_REG_W{_ri}")] = (_ri, 32)
+    _A64_REG_INFO[A64.ARM64_REG_FP] = (29, 64)
+    _A64_REG_INFO[A64.ARM64_REG_W29] = (29, 32)
+    _A64_REG_INFO[A64.ARM64_REG_LR] = (30, 64)
+    _A64_REG_INFO[A64.ARM64_REG_W30] = (30, 32)
+    _A64_REG_INFO[A64.ARM64_REG_SP] = (31, 64)
+    _A64_REG_INFO[A64.ARM64_REG_WSP] = (31, 32)
+    _A64_REG_INFO[A64.ARM64_REG_XZR] = (None, 64)
+    _A64_REG_INFO[A64.ARM64_REG_WZR] = (None, 32)
 
 _VAX_EMBED_VA_BASE = 0x10000000
 

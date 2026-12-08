@@ -23,9 +23,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import struct
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-import capstone
+try:
+    import capstone
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    capstone = None  # type: ignore[assignment]
 
 from .formats import LoadedDriver
 from .lift_x86 import LiftResult, UnsupportedInstructionError
@@ -238,14 +241,15 @@ class DecodedArm64:
     add_imm_info: Optional[Tuple[int, int, int]] = None  # (rd, rn, imm)
     cmp_imm_bound: Optional[int] = None  # from CMP Wn/Xn, #imm -> imm + 1
     ldr_tbl_info: Optional[Tuple[int, int, int, bool]] = None  # (rt, base_rn, elem_bytes, is_signed)
-    add_jt_info: Optional[Tuple[int, int, int, int]] = None  # (rd, base_rn, off_rm, shift)
+    add_jt_info: Optional[Tuple[int, int, int, int, bool]] = None  # (rd, base_rn, off_rm, shift, force_signed)
     br_rn: Optional[int] = None
     mem_base_rn: Optional[int] = None
 
 
-def _disasm_word(md: capstone.Cs, raw4: bytes, va: int, word: int) -> str:
-    for ins in md.disasm(raw4, va, count=1):
-        return f"{ins.mnemonic} {ins.op_str}".strip()
+def _disasm_word(md: Any, raw4: bytes, va: int, word: int) -> str:
+    if md is not None:
+        for ins in md.disasm(raw4, va, count=1):
+            return f"{ins.mnemonic} {ins.op_str}".strip()
     return f".inst 0x{word:08x}"
 
 
@@ -377,15 +381,17 @@ def _classify_cfg(va: int, word: int, disasm: str) -> DecodedArm64:
             imm6 = (word >> 10) & 0x3F
             rn = (word >> 5) & 0x1F
             rd = word & 0x1F
-            d.add_jt_info = (rd, rn, rm, imm6)
+            d.add_jt_info = (rd, rn, rm, imm6, False)
         return d
     if (word & 0xFF200000) == 0x8B200000:
         # 64-bit ADD (extended reg): sf=1, op=0, S=0
+        # option[15:13]: 4=SXTB, 5=SXTH, 6=SXTW, 7=SXTX (signed extension of table delta)
         rm = (word >> 16) & 0x1F
+        option = (word >> 13) & 0x7
         imm3 = (word >> 10) & 0x7
         rn = (word >> 5) & 0x1F
         rd = word & 0x1F
-        d.add_jt_info = (rd, rn, rm, imm3)
+        d.add_jt_info = (rd, rn, rm, imm3, option >= 4)
         return d
 
     return d
@@ -2252,6 +2258,160 @@ def _emit_arm64_insn(
                     ]
                 )
 
+        # 5l. Advanced SIMD Scalar Shift by Immediate: SHL / SSHR / USHR (64-bit Dn)
+        if (word & 0xDF800400) == 0x5F000400:
+            u_bit = (word >> 29) & 1
+            immh = (word >> 19) & 0xF
+            immb = (word >> 16) & 0x7
+            opcode = (word >> 11) & 0x1F
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if (immh & 0x8) != 0:
+                if u_bit == 0 and opcode == 0b01010:  # SHL Dd, Dn, #shift
+                    sh = ((immh & 7) << 3) | immb
+                    return ok([f"c->v_lo[{rd}] = (c->v_lo[{rn}] << {sh}u); c->v_hi[{rd}] = 0ull;"])
+                if opcode == 0b00000:  # SSHR (u=0) / USHR (u=1) Dd, Dn, #shift
+                    sh = 128 - ((immh << 3) | immb)
+                    if u_bit == 1:
+                        expr = f"(c->v_lo[{rn}] >> {sh}u)" if sh < 64 else "0ull"
+                    else:
+                        expr = f"(uint64_t)((int64_t)c->v_lo[{rn}] >> {sh}u)" if sh < 64 else f"(uint64_t)((int64_t)c->v_lo[{rn}] >> 63)"
+                    return ok([f"c->v_lo[{rd}] = {expr}; c->v_hi[{rd}] = 0ull;"])
+
+        # 5m. Advanced SIMD Table Lookup: TBL / TBX (8B or 16B, 1..4 table registers)
+        if (word & 0xBFE09C00) == 0x0E000000:
+            q_bit = (word >> 30) & 1
+            rm = (word >> 16) & 0x1F
+            tlen = ((word >> 13) & 0x3) + 1
+            is_tbx = (word >> 12) & 1
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            nbytes = 16 if q_bit else 8
+            tbl_inits = []
+            for k in range(tlen):
+                rk = (rn + k) & 31
+                tbl_inits.append(
+                    f"for (int _j = 0; _j < 8; ++_j) {{ _tbl[{k * 16} + _j] = (uint8_t)(c->v_lo[{rk}] >> (_j * 8)); "
+                    f"_tbl[{k * 16 + 8} + _j] = (uint8_t)(c->v_hi[{rk}] >> (_j * 8)); }}"
+                )
+            fallback_expr = "_dst[_i]" if is_tbx else "0u"
+            return ok(
+                [
+                    f"{{ uint8_t _tbl[{tlen * 16}]; uint8_t _idx[16]; uint8_t _dst[16]; "
+                    + " ".join(tbl_inits)
+                    + f" for (int _j = 0; _j < 8; ++_j) {{ _idx[_j] = (uint8_t)(c->v_lo[{rm}] >> (_j * 8)); "
+                    + f"_idx[8 + _j] = (uint8_t)(c->v_hi[{rm}] >> (_j * 8)); "
+                    + f"_dst[_j] = (uint8_t)(c->v_lo[{rd}] >> (_j * 8)); _dst[8 + _j] = (uint8_t)(c->v_hi[{rd}] >> (_j * 8)); }} "
+                    + f"uint64_t _rlo = 0ull, _rhi = 0ull; "
+                    + f"for (int _i = 0; _i < {nbytes}; ++_i) {{ uint8_t _v = (_idx[_i] < {tlen * 16}u) ? _tbl[_idx[_i]] : {fallback_expr}; "
+                    + f"if (_i < 8) _rlo |= ((uint64_t)_v << (_i * 8)); else _rhi |= ((uint64_t)_v << ((_i - 8) * 8)); }} "
+                    + f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = _rhi; }}"
+                ]
+            )
+
+        # 5n. Advanced SIMD Permute: UZP1/TRN1/ZIP1/UZP2/TRN2/ZIP2
+        if (word & 0xBF208C00) == 0x0E000800:
+            q_bit = (word >> 30) & 1
+            size = (word >> 22) & 0x3
+            rm = (word >> 16) & 0x1F
+            opcode = (word >> 12) & 0x7
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if size <= 3 and not (q_bit == 0 and size == 3) and opcode in (1, 2, 3, 5, 6, 7):
+                eb = 1 << size
+                nbytes = 16 if q_bit else 8
+                nelem = nbytes // eb
+                half = nelem // 2
+                # Build element-index mapping: (src_is_rm, src_elem_idx) for each dst elem i
+                pairs = []
+                for i in range(nelem):
+                    if opcode == 3:  # ZIP1
+                        pairs.append((i & 1, i >> 1))
+                    elif opcode == 7:  # ZIP2
+                        pairs.append((i & 1, half + (i >> 1)))
+                    elif opcode == 1:  # UZP1
+                        pairs.append((0 if i < half else 1, (i if i < half else i - half) * 2))
+                    elif opcode == 5:  # UZP2
+                        pairs.append((0 if i < half else 1, (i if i < half else i - half) * 2 + 1))
+                    elif opcode == 2:  # TRN1
+                        pairs.append((i & 1, i & ~1))
+                    else:  # TRN2 (opcode == 6)
+                        pairs.append((i & 1, (i & ~1) + 1))
+                copies = []
+                for di, (is_m, si) in enumerate(pairs):
+                    src = "_b" if is_m else "_a"
+                    for b in range(eb):
+                        copies.append(f"_r[{di * eb + b}] = {src}[{si * eb + b}];")
+                return ok(
+                    [
+                        f"{{ uint8_t _a[16], _b[16], _r[16]; "
+                        f"for (int _j = 0; _j < 8; ++_j) {{ "
+                        f"_a[_j] = (uint8_t)(c->v_lo[{rn}] >> (_j * 8)); _a[8+_j] = (uint8_t)(c->v_hi[{rn}] >> (_j * 8)); "
+                        f"_b[_j] = (uint8_t)(c->v_lo[{rm}] >> (_j * 8)); _b[8+_j] = (uint8_t)(c->v_hi[{rm}] >> (_j * 8)); "
+                        f"_r[_j] = 0u; _r[8+_j] = 0u; }} "
+                        + " ".join(copies)
+                        + f" uint64_t _rlo = 0ull, _rhi = 0ull; "
+                        f"for (int _j = 0; _j < 8; ++_j) {{ _rlo |= ((uint64_t)_r[_j] << (_j * 8)); _rhi |= ((uint64_t)_r[8+_j] << (_j * 8)); }} "
+                        f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = _rhi; }}"
+                    ]
+                )
+
+        # 5o. Advanced SIMD Pairwise Integer Min/Max: SMAXP / SMINP / UMAXP / UMINP
+        if (word & 0x9F20FC00) == 0x0E20A400:
+            q_bit = (word >> 30) & 1
+            u_bit = (word >> 29) & 1
+            size = (word >> 22) & 0x3
+            rm = (word >> 16) & 0x1F
+            is_min = (word >> 10) & 1
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if size in (0, 1, 2):
+                eb = 1 << size
+                nbytes = 16 if q_bit else 8
+                nelem = nbytes // eb
+                half = nelem // 2
+                uty = {0: "uint8_t", 1: "uint16_t", 2: "uint32_t"}[size]
+                sty = {0: "int8_t", 1: "int16_t", 2: "int32_t"}[size]
+                ty = uty if u_bit else sty
+                cmp_op = "<" if is_min else ">"
+                steps = []
+                for di in range(nelem):
+                    src = "_b" if di >= half else "_a"
+                    si = (di - half) if di >= half else di
+                    i0 = 2 * si
+                    i1 = 2 * si + 1
+                    steps.append(
+                        f"{{ {ty} _e0 = ({ty})({src}[{i0}]); {ty} _e1 = ({ty})({src}[{i1}]); "
+                        f"_r[{di}] = ({uty})((_e0 {cmp_op} _e1) ? _e0 : _e1); }}"
+                    )
+                bits = eb * 8
+                mask = (1 << bits) - 1
+                el_per_64 = 64 // bits
+                unpack_a = " ".join(
+                    f"_a[{k}] = ({uty})((c->v_lo[{rn}] >> {(k * bits)}) & 0x{mask:x}ull);" if k < el_per_64
+                    else f"_a[{k}] = ({uty})((c->v_hi[{rn}] >> {((k - el_per_64) * bits)}) & 0x{mask:x}ull);"
+                    for k in range(nelem)
+                )
+                unpack_b = " ".join(
+                    f"_b[{k}] = ({uty})((c->v_lo[{rm}] >> {(k * bits)}) & 0x{mask:x}ull);" if k < el_per_64
+                    else f"_b[{k}] = ({uty})((c->v_hi[{rm}] >> {((k - el_per_64) * bits)}) & 0x{mask:x}ull);"
+                    for k in range(nelem)
+                )
+                pack_r = " ".join(
+                    f"_rlo |= ((uint64_t)_r[{k}] << {(k * bits)});" if k < el_per_64
+                    else f"_rhi |= ((uint64_t)_r[{k}] << {((k - el_per_64) * bits)});"
+                    for k in range(nelem)
+                )
+                return ok(
+                    [
+                        f"{{ {uty} _a[{nelem}], _b[{nelem}], _r[{nelem}]; "
+                        f"{unpack_a} {unpack_b} "
+                        + " ".join(steps)
+                        + f" uint64_t _rlo = 0ull, _rhi = 0ull; {pack_r} "
+                        f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = _rhi; }}"
+                    ]
+                )
+
         return unsupported("SIMD/FP subgroup")
 
     return unsupported("unrecognized AArch64 encoding")
@@ -2259,7 +2419,7 @@ def _emit_arm64_insn(
 
 def _discover_cfg(
     drv: LoadedDriver,
-    md: capstone.Cs,
+    md: Any,
     extra_roots: Optional[Iterable[int]],
 ) -> Tuple[Dict[int, DecodedArm64], Set[int]]:
     """Fixed-point recursive descent CFG discovery for Windows ARM64 PE32+."""
@@ -2360,15 +2520,15 @@ def _discover_cfg(
                     if base_rn in reg_consts and drv.va_in_image(reg_consts[base_rn]):
                         ldr_tbls[rt] = (reg_consts[base_rn], elem_bytes, is_signed)
 
-                # Track jump-table address computation: add rd, code_base, off_reg, lsl #sh
+                # Track jump-table address computation: add rd, code_base, off_reg, lsl/sxt* #sh
                 if d.add_jt_info is not None:
-                    rd, rn, rm, sh = d.add_jt_info
+                    rd, rn, rm, sh, force_signed = d.add_jt_info
                     if rn in reg_consts and rm in ldr_tbls and is_valid_code(reg_consts[rn]):
                         tbl_va, elem_bytes, is_signed = ldr_tbls[rm]
-                        jt_targets[rd] = (reg_consts[rn], tbl_va, elem_bytes, is_signed, sh)
+                        jt_targets[rd] = (reg_consts[rn], tbl_va, elem_bytes, is_signed or force_signed, sh)
                     elif rm in reg_consts and rn in ldr_tbls and is_valid_code(reg_consts[rm]):
                         tbl_va, elem_bytes, is_signed = ldr_tbls[rn]
-                        jt_targets[rd] = (reg_consts[rm], tbl_va, elem_bytes, is_signed, sh)
+                        jt_targets[rd] = (reg_consts[rm], tbl_va, elem_bytes, is_signed or force_signed, sh)
 
                 # Resolve switch jump table on `BR rn`
                 if d.br_rn is not None and d.br_rn in jt_targets:
@@ -2437,8 +2597,11 @@ def lift_arm64_driver(
     upfx = pfx.upper()
     dispatch_fn = f"{pfx}_dispatch"
 
-    md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
-    md.detail = True
+    if capstone is not None:
+        md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
+        md.detail = True
+    else:
+        md = None
 
     insns, leaders = _discover_cfg(drv, md, extra_roots)
 

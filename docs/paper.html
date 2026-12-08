@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures</title>
-  <meta name="description" content="Technical paper and arXiv preprint source for JANUS v0.32.0: clean-room ahead-of-time binary recompilation, universal --harden containment, POSIX syscall bridging, and empirical evaluation across 32 CPU ISAs (1973 to 2026+).">
+  <meta name="description" content="Technical paper and arXiv preprint source for JANUS v0.33.0: clean-room ahead-of-time binary recompilation, universal --harden containment, POSIX syscall bridging, and empirical evaluation across 32 CPU ISAs (1973 to 2026+).">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
   <link rel="canonical" href="https://janusrecomp.org/paper.html">
   <meta property="og:title" content="JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures">
-  <meta property="og:description" content="Systems paper covering JANUS v0.32.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, POSIX syscall bridging, wild QEMU firmware audits, and conjunctive proof methodology.">
+  <meta property="og:description" content="Systems paper covering JANUS v0.33.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, POSIX syscall bridging, wild QEMU firmware audits, and conjunctive proof methodology.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://janusrecomp.org/paper.html">
   <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="JANUS Technical Paper (v0.32.0)">
+  <meta name="twitter:title" content="JANUS Technical Paper (v0.33.0)">
   <meta name="twitter:description" content="Clean-room ahead-of-time binary recompilation and hardened containment across 32 CPU architectures (1973 to 2026+).">
   <meta name="twitter:image" content="https://janusrecomp.org/assets/og-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -67,7 +67,7 @@
     <section class="explainer-masthead" aria-labelledby="paper-title">
       <div class="container">
         <h1 id="paper-title">JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 32 CPU Architectures (1973 to 2026+)</h1>
-        <p class="explainer-lede">Eleanor 'Nell' Watson (Creed Space, EURAIO, University of Gloucestershire) · Technical Preprint · December 2026 · Engine <code>JANUS-AOT v0.32.0</code> (Apache-2.0)</p>
+        <p class="explainer-lede">Eleanor 'Nell' Watson (Creed Space, EURAIO, University of Gloucestershire) · Technical Preprint · December 2026 · Engine <code>JANUS-AOT v0.33.0</code> (Apache-2.0)</p>
         <nav class="toc-strip" aria-label="Paper sections">
           <a href="#abstract">Abstract</a>
           <a href="#epistemic">2. Proof bar</a>
@@ -85,13 +85,13 @@
         <div class="reading-body">
           <h2 id="abs-heading">Abstract</h2>
           <p class="prose">Physical hardware and specialized software routinely outlive the operating systems and instruction set architectures (ISAs) their binaries were compiled for. Hospital imaging systems, laboratory instruments, factory programmable logic controllers (PLCs), audio DSP plugins, and archival computers stay frozen on unpatchable operating systems because a single closed-source binary was never ported forward.</p>
-          <p class="prose">We present <strong>JANUS (v0.32.0)</strong>, a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three layers: (1) unmodified same-ISA Windows ring-0 ABI transposition across 15 OS tiers (146 verified crossings), (2) <code>JANUS-AOT</code>, a deterministic binary-to-C lifter covering 32 CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard <code>--harden</code> pass, bidirectional native retro emitters, and a clean-room POSIX syscall bridge (<code>SYS_read</code>, <code>SYS_write</code>, <code>SYS_exit</code>), and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash storage.</p>
+          <p class="prose">We present <strong>JANUS (v0.33.0)</strong>, a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three layers: (1) unmodified same-ISA Windows ring-0 ABI transposition across 15 OS tiers (146 verified crossings), (2) <code>JANUS-AOT</code>, a deterministic binary-to-C lifter covering 32 CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard <code>--harden</code> pass, bidirectional native retro emitters, and a clean-room POSIX syscall bridge (<code>SYS_read</code>, <code>SYS_write</code>, <code>SYS_exit</code>), and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash storage.</p>
         </div>
 
         <aside class="reading-margin" aria-label="Preprint metadata">
           <h3>Artifact &amp; citation</h3>
           <dl class="margin-dl">
-            <div><dt>Release tag</dt><dd><code>v0.32.0</code> (Apache-2.0)</dd></div>
+            <div><dt>Release tag</dt><dd><code>v0.33.0</code> (Apache-2.0)</dd></div>
             <div><dt>arXiv LaTeX</dt><dd><a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener"><code>paper/janus_paper.tex</code></a></dd></div>
             <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">4 zero-import browser demos</a></dd></div>
             <div><dt>Public CI</dt><dd><a href="https://github.com/NellInc/Janus/actions" rel="noopener"><code>JANUS-AOT CI</code> (Ubuntu)</a></dd></div>
@@ -202,6 +202,11 @@
                 <td>18/18 bit-exact in public CI + executable mutation control + 5/5 <code>--harden</code> traps</td>
               </tr>
               <tr>
+                <td>Unmodified Upstream Alpine ELFs</td>
+                <td>Alpine v3.25 <code>gzip.static</code> (<code>ET_EXEC</code>) &amp; musl <code>tini-static</code> (<code>ET_DYN</code>)</td>
+                <td>5,240 + 12,302 ARM64 insns (0 unsup), full <code>.rodata</code>/<code>.data</code>/<code>.bss</code> + <code>openat</code>/<code>mmap</code>/<code>writev</code> + <code>-ENOENT</code>, CRC-32 &amp; mutation controls; live zero-import WASM</td>
+              </tr>
+              <tr>
                 <td>POSIX Syscall Static ELF Suite</td>
                 <td><code>janus-wc</code> CLI issuing <code>syscall</code> / <code>svc #0</code> / <code>ecall</code> (x86-64, ARM64, RV64)</td>
                 <td>3/3 bit-exact <code>SYS_read</code> / <code>SYS_write</code> / <code>SYS_exit</code> + denied-write negative control + mutation control</td>
@@ -232,7 +237,7 @@
         <aside class="reading-margin" aria-label="Next links">
           <h3>Explore live</h3>
           <dl class="margin-dl">
-            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 4 lifted binaries in browser WASM</a></dd></div>
+            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 5 lifted binaries in browser WASM</a> &amp; <a href="index.html#drop-lifter">Drop your own binary</a></dd></div>
             <div><dt>Plain-English walkthrough</dt><dd><a href="explainer.html">Explainer &amp; 97-second film</a></dd></div>
             <div><dt>Source &amp; CI</dt><dd><a href="https://github.com/NellInc/Janus" rel="noopener">github.com/NellInc/Janus</a></dd></div>
           </dl>
@@ -249,7 +254,7 @@
       </div>
       <div class="footer-meta">
         <p class="prose-sm">Return to <a class="footer-link" href="index.html">Universal Matrix Home</a></p>
-        <p class="prose-sm">Engine version: <code>JANUS-AOT v0.32.0</code></p>
+        <p class="prose-sm">Engine version: <code>JANUS-AOT v0.33.0</code></p>
       </div>
     </div>
   </footer>

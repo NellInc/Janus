@@ -2010,8 +2010,146 @@ pre {
   word-break: break-all;
 }
 
+/* Drop-Your-Own-Binary Browser Lifter (Pyodide) */
+.drop-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 28px;
+  background-color: var(--surface-white);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 28px;
+  align-items: start;
+}
+
+.drop-zone {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  min-height: 132px;
+  padding: 22px 18px;
+  border: 2px dashed var(--border-light);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-paper);
+  cursor: pointer;
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.drop-zone:hover,
+.drop-zone.is-dragover {
+  border-color: var(--accent-copper);
+  background-color: #FDF3EF;
+}
+
+.drop-file-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.drop-zone-title {
+  font-weight: 700;
+  font-size: var(--text-body);
+  color: var(--ink-primary);
+}
+
+.drop-zone-sub {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.drop-options {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.drop-samples {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+.drop-samples-head {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-bottom: 10px;
+}
+
+.drop-sample-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.drop-meta-grid {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.drop-meta-placeholder {
+  grid-column: 1 / -1;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.drop-meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drop-meta-k {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.drop-meta-v {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-primary);
+  word-break: break-word;
+}
+
+.drop-console-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.drop-tab-btn.is-active {
+  background-color: var(--accent-copper);
+  border-color: var(--accent-copper);
+  color: #FFFFFF;
+}
+
+.drop-code-output {
+  max-height: 460px;
+  min-height: 360px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
+  .drop-workbench,
   .wasm-workbench,
   .composer-shell,
   .matrix-layout,

@@ -25,9 +25,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import struct
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
-import capstone
+try:
+    import capstone
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    capstone = None  # type: ignore[assignment]
 
 from .formats import LoadedDriver
 from .lift_x86 import LiftResult, UnsupportedInstructionError
@@ -235,7 +238,9 @@ def _read_be32(drv: LoadedDriver, va: int) -> Optional[int]:
     return struct.unpack_from(">I", drv.image, off)[0]
 
 
-def _make_cs_m68k() -> Optional[capstone.Cs]:
+def _make_cs_m68k() -> Any:
+    if capstone is None:
+        return None
     try:
         md = capstone.Cs(capstone.CS_ARCH_M68K, capstone.CS_MODE_BIG_ENDIAN | capstone.CS_MODE_M68K_040)
         md.detail = False
@@ -518,7 +523,7 @@ def _ea_rmw_wrap(ea: M68kEA, bits: int, body_fn) -> List[str]:
     return ["{ " + " ".join(lines) + " }"]
 
 
-def _format_disasm(md: Optional[capstone.Cs], raw: bytes, va: int, fallback: str) -> str:
+def _format_disasm(md: Any, raw: bytes, va: int, fallback: str) -> str:
     """Use Capstone M68K disassembly for comments when it agrees on instruction size."""
     if md is not None:
         try:

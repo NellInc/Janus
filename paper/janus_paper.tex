@@ -82,7 +82,7 @@ Where OEM Secure Boot or eFuses lock flash storage, JANUS either patches vulnera
 
 \begin{table}[t]
 \centering
-\caption{Summary of verified JANUS (v0.32.0) proof suites.}
+\caption{Summary of verified JANUS (v0.33.0) proof suites.}
 \label{tab:summary}
 \scriptsize
 \begin{tabular}{@{}lll@{}}
@@ -95,7 +95,8 @@ Ring-0 QEMU PCAP & Linux, FreeBSD, GKI & Live ARP frames + neg ctrl \\
 LLVM-23 Wild C & 13 real CPU backends & 13/13 bit-exact, 0 unsup \\
 User-Space Bench & 3 apps $\times$ 6 ISAs & 18/18 bit-exact + mut ctrl \\
 POSIX Syscall ELF & x86-64, ARM64, RV64 & 3/3 \texttt{read/write/exit} exact \\
-Browser WASM & PDP-11, VAX, s390x, x64 & 4/4 zero-import + 5 traps \\
+Upstream Alpine ELF & \texttt{gzip.static} \& \texttt{tini-static} & 5,240 + 12,302 insns, 0 unsup \\
+Browser WASM & Alpine gzip, x64, ARM64, s390x, PDP-11 & 5/5 zero-import + Pyodide lifter \\
 56-Format Fuzzer & 806 adversarial inputs & 0 crashes, 0 OOMs \\
 Host Proxies & 5 TCP/bus protocols & 10/10 benign, 17/17 blocked \\
 \bottomrule
@@ -129,6 +130,7 @@ Beyond drivers, we evaluated two general-purpose user-space benchmarks verified 
 \begin{enumerate}
   \item \textbf{18-Binary Compute Benchmark:} Three unseen C utilities (IEEE CRC-32/Adler-32, lossless RLE codec roundtrip, and 20-round ChaCha20 block mixer) compiled with LLVM \texttt{-O2} across \texttt{x86\_32}, \texttt{x86\_64}, \texttt{arm64}, \texttt{riscv64}, big-endian \texttt{mips\_be}, and 64-bit big-endian IBM \texttt{s390x}. All 18 lift with 0 unsupported opcodes, harden idempotently, and match native ground truth (\texttt{0x8029BCD1}, \texttt{0x10BA1684}, \texttt{0x4C86A2E0}). Mutating the lifted CRC-32 polynomial (\texttt{0xEDB88320} to \texttt{0xEDB88321}) outside disassembly comments causes immediate divergence.
   \item \textbf{Multi-ISA Static Linux ELF Syscall Executables:} A standalone \texttt{janus-wc} stdin-to-stdout CLI filter issuing real inline \texttt{syscall} (x86-64), \texttt{svc \#0} (ARM64), and \texttt{ecall} (RISC-V 64) instructions across \texttt{SYS\_read}, \texttt{SYS\_write}, and \texttt{SYS\_exit}. All 3 execute bit-exact through the clean-room POSIX syscall bridge, with denied-\texttt{SYS\_write} negative controls (\texttt{exit\_code=2}, 0 stdout bytes) and executable mutation controls verified red.
+  \item \textbf{Unmodified Upstream Alpine Linux v3.25 Static ELFs:} Two pre-compiled \texttt{aarch64} executables downloaded directly from official Alpine repositories with pinned SHA-256 verification: \texttt{klibc-static-2.0.14-r1} \texttt{gzip.static} (\texttt{ET\_EXEC}, 68,864 B, 1,531 basic blocks, 5,240 ARM64 instructions, 0 unsupported) and \texttt{tini-static-0.19.0-r3} (MIT, musl static-PIE \texttt{ET\_DYN}, 68,752 B, 3,449 basic blocks, 12,302 ARM64 instructions, 0 unsupported). Both lift strictly with full \texttt{.text}/\texttt{.rodata}/\texttt{.data}/\texttt{.bss} loading, harden idempotently, and execute real \texttt{openat}, \texttt{statx}, \texttt{mmap}, \texttt{read}, \texttt{write}/\texttt{writev}, \texttt{close}, \texttt{set\_tid\_address}, and \texttt{exit\_group} syscalls with \texttt{-ENOENT}, RFC 1952 CRC-32 corruption, invalid-flag, and executable mutation controls.
 \end{enumerate}
 
 \section{Limitations and Boundaries}
@@ -138,6 +140,6 @@ JANUS does not claim solved universal lifting for arbitrary dynamically linked, 
 Dynamic binary translators (Apple Rosetta 2, QEMU TCG, Box64, FEX-Emu) target user-space runtime emulation across a narrow set of modern ISAs and cannot emit W\^{}X-clean kernel modules or run without runtime translation overhead. Static recompilers such as N64Recomp target single console ISAs, while LLVM-IR lifters (McSema, Remill, RetDec) optimize for reverse-engineering analysis rather than emitting minimal, auditable C across 32 historical and modern architectures with built-in fail-closed hardening and bidirectional retro code generation.
 
 \section{Artifact Availability}
-Clean-room Apache-2.0 source code, public CI workflows, tagged \texttt{v0.32.0} release artifacts with \texttt{SHA256SUMS.txt}, and four live zero-import browser WebAssembly demonstrations (1975 DEC PDP-11, 1977 DEC VAX, 64-bit IBM s390x CRC-32, and static Linux x86-64 \texttt{syscall} CLI) are publicly available at \url{https://janusrecomp.org} and \url{https://github.com/NellInc/Janus}.
+Clean-room Apache-2.0 source code, public CI workflows, tagged \texttt{v0.33.0} release artifacts with \texttt{SHA256SUMS.txt}, five live zero-import browser WebAssembly demonstrations (unmodified upstream Alpine Linux v3.25 \texttt{aarch64} \texttt{gzip.static}, static Linux x86-64 \texttt{syscall} CLI, 64-bit ARM64 RFC 7539 ChaCha20, 64-bit IBM s390x CRC-32, and 1975 DEC PDP-11), and a client-side Pyodide WebAssembly drop-your-own-binary lifter are publicly available at \url{https://janusrecomp.org} and \url{https://github.com/NellInc/Janus}.
 
 \end{document}

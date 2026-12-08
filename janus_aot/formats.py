@@ -69,7 +69,10 @@ import re
 import struct
 from typing import Dict, List, Optional, Set, Tuple
 
-import pefile
+try:
+    import pefile
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    pefile = None  # type: ignore[assignment]
 
 
 IMAGE_FILE_MACHINE_I386 = 0x014C
@@ -515,7 +518,145 @@ def load_driver_bytes(
     raise ValueError(f"Unsupported binary format for {name} (first 8 bytes: {raw[:8]!r})")
 
 
+def _load_pe_pure_python(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver:
+    """Zero-dependency pure-Python PE32/PE32+ parser fallback (used in Pyodide browser mode)."""
+    if len(raw) < 0x40 or raw[:2] != b"MZ":
+        raise ValueError(f"Malformed PE binary {name}: missing MZ header")
+    pe_off = struct.unpack_from("<I", raw, 0x3C)[0]
+    if pe_off + 24 > len(raw) or raw[pe_off : pe_off + 4] != b"PE\x00\x00":
+        raise ValueError(f"Malformed PE binary {name}: missing PE signature")
+    mach, num_sec, _ts, _psym, _nsym, opt_sz, _chars = struct.unpack_from("<HHIIIHH", raw, pe_off + 4)
+    if num_sec > 512:
+        raise ValueError(f"PE section count {num_sec} exceeds safe limit in {name}")
+    opt_off = pe_off + 24
+    if opt_off + opt_sz > len(raw) or opt_sz < 96:
+        raise ValueError(f"Malformed PE optional header in {name}")
+    opt_magic = struct.unpack_from("<H", raw, opt_off)[0]
+    is_pe64 = (opt_magic == 0x20B)
+    entry_rva = struct.unpack_from("<I", raw, opt_off + 16)[0]
+    if is_pe64:
+        base = struct.unpack_from("<Q", raw, opt_off + 24)[0]
+        size_of_image = struct.unpack_from("<I", raw, opt_off + 56)[0]
+        size_of_headers = struct.unpack_from("<I", raw, opt_off + 60)[0]
+        num_rvas = struct.unpack_from("<I", raw, opt_off + 108)[0] if opt_sz >= 112 else 0
+        dd_off = opt_off + 112
+    else:
+        base = struct.unpack_from("<I", raw, opt_off + 28)[0]
+        size_of_image = struct.unpack_from("<I", raw, opt_off + 56)[0]
+        size_of_headers = struct.unpack_from("<I", raw, opt_off + 60)[0]
+        num_rvas = struct.unpack_from("<I", raw, opt_off + 92)[0] if opt_sz >= 96 else 0
+        dd_off = opt_off + 96
+    if size_of_image > _MAX_IMAGE_ALLOC_BYTES:
+        raise ValueError(f"PE SizeOfImage 0x{size_of_image:x} exceeds safe cap ({_MAX_IMAGE_ALLOC_BYTES} B) in {name}")
+    mach_map = {
+        IMAGE_FILE_MACHINE_I386: ("x86_32", "PE32"),
+        IMAGE_FILE_MACHINE_MIPS_R4000: ("mips_le", "PE32"),
+        IMAGE_FILE_MACHINE_ALPHA: ("alpha_le", "PE32"),
+        IMAGE_FILE_MACHINE_POWERPC: ("ppc_le", "PE32"),
+        IMAGE_FILE_MACHINE_ARMNT: ("arm32", "PE32"),
+        IMAGE_FILE_MACHINE_AMD64: ("x86_64", "PE32+"),
+        IMAGE_FILE_MACHINE_ARM64: ("arm64", "PE32+"),
+        IMAGE_FILE_MACHINE_IA64: ("ia64", "PE32+"),
+    }
+    if mach not in mach_map:
+        raise ValueError(f"Unsupported PE machine type 0x{mach:04x} in {name}")
+    arch, fmt = mach_map[mach]
+
+    img = bytearray(max(size_of_image, size_of_headers))
+    hdr_copy = min(size_of_headers, len(raw), len(img))
+    img[:hdr_copy] = raw[:hdr_copy]
+    sections: List[SectionInfo] = []
+    sec_off = opt_off + opt_sz
+    for i in range(num_sec):
+        so = sec_off + i * 40
+        if so + 40 > len(raw):
+            break
+        sname = raw[so : so + 8].decode("latin-1", errors="replace").rstrip("\x00")
+        vsize, va_rva, raw_sz, raw_ptr, _pr, _pl, _nr, _nl, schars = struct.unpack_from("<IIIIIIHHI", raw, so + 8)
+        eff_vsize = max(vsize, raw_sz)
+        if va_rva + eff_vsize > len(img) and va_rva + eff_vsize <= _MAX_IMAGE_ALLOC_BYTES:
+            img.extend(b"\x00" * (va_rva + eff_vsize - len(img)))
+        if raw_sz > 0 and raw_ptr + raw_sz <= len(raw) and va_rva + raw_sz <= len(img):
+            img[va_rva : va_rva + raw_sz] = raw[raw_ptr : raw_ptr + raw_sz]
+        sections.append(SectionInfo(name=sname, vaddr=base + va_rva, vsize=eff_vsize, raw_size=raw_sz, characteristics=schars))
+
+    def _read_cstr_img(rva: int) -> str:
+        if not (0 <= rva < len(img)):
+            return ""
+        end = img.find(b"\x00", rva)
+        return bytes(img[rva : (end if end != -1 else len(img))]).decode("latin-1", errors="replace")
+
+    imports: List[ImportEntry] = []
+    iat_by_va: Dict[int, ImportEntry] = {}
+    if num_rvas >= 2 and dd_off + 16 <= len(raw):
+        imp_rva, _imp_sz = struct.unpack_from("<II", raw, dd_off + 8)
+        if imp_rva and imp_rva + 20 <= len(img):
+            idx = 0
+            pos = imp_rva
+            while pos + 20 <= len(img):
+                orig_ft, _t, _f, dll_rva, ft = struct.unpack_from("<5I", img, pos)
+                if orig_ft == 0 and dll_rva == 0 and ft == 0:
+                    break
+                dll = _read_cstr_img(dll_rva)
+                thunk_rva = orig_ft if orig_ft else ft
+                step = 8 if is_pe64 else 4
+                ord_mask = (1 << 63) if is_pe64 else (1 << 31)
+                slot = 0
+                while thunk_rva + slot * step + step <= len(img) and slot < 4096:
+                    val = struct.unpack_from("<Q" if is_pe64 else "<I", img, thunk_rva + slot * step)[0]
+                    if val == 0:
+                        break
+                    imp_name = f"#{val & 0xFFFF}" if (val & ord_mask) else _read_cstr_img((val & 0x7FFFFFFF) + 2)
+                    iat_va = base + ft + slot * step
+                    ie = ImportEntry(index=idx, iat_va=iat_va, dll=dll, name=imp_name)
+                    imports.append(ie)
+                    iat_by_va[iat_va] = ie
+                    iat_off = ft + slot * step
+                    if not is_pe64 and iat_off + 4 <= len(img):
+                        struct.pack_into("<I", img, iat_off, 0xFF000000 | idx)
+                    elif is_pe64 and iat_off + 8 <= len(img):
+                        struct.pack_into("<Q", img, iat_off, 0xFFFF000000000000 | idx)
+                    idx += 1
+                    slot += 1
+                pos += 20
+
+    exports: Dict[str, int] = {}
+    if num_rvas >= 1 and dd_off + 8 <= len(raw):
+        exp_rva, _exp_sz = struct.unpack_from("<II", raw, dd_off)
+        if exp_rva and exp_rva + 40 <= len(img):
+            _c, _ts, _mj, _mn, _nm, _ob, n_funcs, n_names, a_funcs, a_names, a_ords = struct.unpack_from("<IIHHIIIIIII", img, exp_rva)
+            for i in range(min(n_names, 4096)):
+                if a_names + i * 4 + 4 > len(img) or a_ords + i * 2 + 2 > len(img):
+                    break
+                nrva = struct.unpack_from("<I", img, a_names + i * 4)[0]
+                ordi = struct.unpack_from("<H", img, a_ords + i * 2)[0]
+                if ordi < n_funcs and a_funcs + ordi * 4 + 4 <= len(img):
+                    frva = struct.unpack_from("<I", img, a_funcs + ordi * 4)[0]
+                    en = _read_cstr_img(nrva)
+                    if en:
+                        exports[en] = (base + frva) & (~1 if arch == "arm32" else ~0)
+
+    entry_va = (base + entry_rva) & (~1 if arch == "arm32" else ~0)
+    return LoadedDriver(
+        name=name,
+        source_path=source_path,
+        sha256=sha,
+        arch=arch,
+        fmt=fmt,
+        image_base=base,
+        entry_va=entry_va,
+        raw_size=len(raw),
+        image=bytes(img),
+        sections=sections,
+        imports=imports,
+        iat_by_va=iat_by_va,
+        exports=exports,
+    )
+
+
 def _load_pe(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver:
+    if pefile is None:
+        return _load_pe_pure_python(raw, name, source_path, sha)
     try:
         pe = pefile.PE(data=raw, fast_load=False)
     except Exception as exc:
@@ -1631,6 +1772,27 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
         end_i = shstr.find(b"\x00", ni)
         return shstr[ni : (end_i if end_i != -1 else len(shstr))].decode("latin-1", errors="replace")
 
+    # Parse PT_LOAD program headers for linked ET_EXEC / ET_DYN binaries (supports stripped ELFs & AT_PHDR)
+    pt_loads: List[Dict[str, int]] = []
+    if e_type in (2, 3) and _phnum > 0 and _phnum <= 256:
+        min_phent = 56 if is64 else 32
+        if _phesz >= min_phent and _phoff + _phnum * _phesz <= len(raw):
+            for pi in range(_phnum):
+                poff = _phoff + pi * _phesz
+                if is64:
+                    p_type, p_flags, p_off, p_vaddr, _p_paddr, p_filesz, p_memsz, _p_align = struct.unpack_from(
+                        f"{endian}IIQQQQQQ", raw, poff
+                    )
+                else:
+                    p_type, p_off, p_vaddr, _p_paddr, p_filesz, p_memsz, p_flags, _p_align = struct.unpack_from(
+                        f"{endian}IIIIIIII", raw, poff
+                    )
+                if p_type == 1 and p_memsz > 0:  # PT_LOAD
+                    pt_loads.append({
+                        "flags": p_flags, "offset": p_off, "vaddr": p_vaddr,
+                        "filesz": p_filesz, "memsz": p_memsz,
+                    })
+
     image_base = 0x00001000 if (not is64 and arch in ("avr", "msp430") and e_type == 1) else (0x0000000100000000 if is64 else 0x00100000)
     sec_va: Dict[int, int] = {}
     sections: List[SectionInfo] = []
@@ -1645,7 +1807,17 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
             cursor = va + ((sh["size"] + 0xFFF) & ~0xFFF)
     else:
         alloc = [(i, sh) for i, sh in enumerate(shdrs) if (sh["flags"] & 0x2) and sh["size"] > 0]
-        if alloc:
+        if pt_loads:
+            min_v = min(p["vaddr"] for p in pt_loads)
+            max_v = max(p["vaddr"] + p["memsz"] for p in pt_loads)
+            if alloc:
+                min_v = min(min_v, min(sh["addr"] for _, sh in alloc))
+                max_v = max(max_v, max(sh["addr"] + sh["size"] for _, sh in alloc))
+            image_base = min_v & ~0xFFF
+            for i, sh in alloc:
+                sec_va[i] = sh["addr"]
+            cursor = max_v
+        elif alloc:
             image_base = min(sh["addr"] for _, sh in alloc) & ~0xFFF
             for i, sh in alloc:
                 sec_va[i] = sh["addr"]
@@ -1655,6 +1827,12 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
     if img_len > _MAX_IMAGE_ALLOC_BYTES:
         raise ValueError(f"ELF image span {img_len} exceeds safe cap ({_MAX_IMAGE_ALLOC_BYTES} B) in {name}")
     img = bytearray(img_len)
+    # Map PT_LOAD segments first (preserves ELF headers at p_offset=0 & zero-fills .bss up to p_memsz)
+    for pl in pt_loads:
+        if pl["filesz"] > 0 and pl["offset"] + pl["filesz"] <= len(raw):
+            dst = pl["vaddr"] - image_base
+            if 0 <= dst and dst + pl["filesz"] <= len(img):
+                img[dst : dst + pl["filesz"]] = raw[pl["offset"] : pl["offset"] + pl["filesz"]]
     for i, va in sec_va.items():
         sh = shdrs[i]
         sn = _shname(sh["name_i"])
@@ -1667,6 +1845,17 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
             dst = va - image_base
             img[dst : dst + sh["size"]] = raw[sh["offset"] : sh["offset"] + sh["size"]]
         sections.append(SectionInfo(name=sn, vaddr=va, vsize=sh["size"], raw_size=0 if sh["type"] == 8 else sh["size"], characteristics=ch))
+    if not sections and pt_loads:
+        # Stripped ELF with e_shnum == 0: expose PT_LOAD segments as sections
+        for pi, pl in enumerate(pt_loads):
+            ch = 0
+            if pl["flags"] & 0x4:
+                ch |= IMAGE_SCN_MEM_READ
+            if pl["flags"] & 0x2:
+                ch |= IMAGE_SCN_MEM_WRITE
+            if pl["flags"] & 0x1:
+                ch |= IMAGE_SCN_MEM_EXECUTE
+            sections.append(SectionInfo(name=f"PT_LOAD_{pi}", vaddr=pl["vaddr"], vsize=pl["memsz"], raw_size=pl["filesz"], characteristics=ch))
 
     # Parse SHT_SYMTAB -> exports + synthetic imports for SHN_UNDEF
     exports: Dict[str, int] = {}
@@ -1940,6 +2129,26 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                             imm -= 0x10000
                         disp = ((S + (imm << 2) - (P + 4)) >> 2) & 0xFFFF
                         struct.pack_into(f"{endian}I", img, site_off, (w & 0xFFFF0000) | disp)
+    else:
+        # Linked ET_EXEC / static-PIE ET_DYN: scan pointer tables (.got/.data.rel.ro/.init_array/.data)
+        # for code pointers into executable sections so indirect-called functions (e.g. musl main/_init) are discovered.
+        exec_ranges = [(s.vaddr, s.vaddr + s.vsize) for s in sections if s.executable and s.vsize > 0]
+        ptr_sz = 8 if is64 else 4
+        ptr_fmt = f"{endian}{'Q' if is64 else 'I'}"
+        align_mask = 3 if arch in ("arm64", "ppc_be", "ppc_le", "sparc", "sparc64", "mips_be", "mips_le", "alpha_le") else 0
+        if exec_ranges:
+            for s in sections:
+                if s.name in (".got", ".got.plt", ".data.rel.ro", ".init_array", ".fini_array", ".data") and s.vsize >= ptr_sz:
+                    soff = s.vaddr - image_base
+                    if 0 <= soff and soff + s.vsize <= len(img):
+                        for o in range(0, s.vsize - ptr_sz + 1, ptr_sz):
+                            val = struct.unpack_from(ptr_fmt, img, soff + o)[0]
+                            if (val & align_mask) != 0:
+                                continue
+                            for lo, hi in exec_ranges:
+                                if lo <= val < hi:
+                                    reloc_targets.add(val)
+                                    break
 
     entry_va = None
     for cand in (

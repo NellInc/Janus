@@ -58,6 +58,7 @@
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <a href="#matrix">Matrix</a>
         <a href="#live-wasm">Live WASM</a>
+        <a href="#drop-lifter">Drop Lifter</a>
         <a href="#architectures">Architectures</a>
         <a href="#catalogue">Targets</a>
         <a href="#hardening">Hardening</a>
@@ -78,7 +79,7 @@
         <p class="hero-lede">Clean-room binary recompilation across ARM64, x86-64, RISC-V 64, Apple Silicon, Android 16, WebAssembly, and 53 years of silicon back to 1973 DEC PDP-11 (32 CPU ISAs, 56 formats, 144 targets).</p>
         <div class="hero-actions">
           <a class="cta-primary" href="#live-wasm">Run live in browser WASM</a>
-          <a class="cta-secondary" href="#matrix">Explore the matrix</a>
+          <a class="cta-secondary" href="#drop-lifter">Drop your own binary</a>
         </div>
       </div>
     </section>
@@ -131,7 +132,7 @@
         <div id="panel-proofs" role="tabpanel" aria-labelledby="tab-proofs" hidden>
           <div class="proof-subtabs" role="radiogroup" aria-label="Verification suites">
             <button type="button" class="axis-btn" role="radio" aria-checked="true" data-suite="uefi">Live EDK2 UEFI &amp; Ring-0 QEMU</button>
-            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="userspace">General User-Space Binaries (18/18)</button>
+            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="userspace">Upstream &amp; User-Space ELFs</button>
             <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="wild">13-ISA LLVM-23 &amp; Wild QEMU Firmware</button>
             <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="retro">Bidirectional Retro Native Recompilers</button>
             <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="domain">Audio DSP, Android 1.0 to 16 &amp; Lab/SAR</button>
@@ -165,28 +166,30 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute real lifted binaries live in your browser</h2>
-          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: type arbitrary input and your browser's WebAssembly engine executes lifted 2026 Linux x86-64 (<code>syscall</code>), 64-bit ARM64 AArch64 (RFC 7539 ChaCha20), 64-bit big-endian IBM s390x, and 1975 DEC PDP-11 machine instructions locally, with live WebCrypto SHA-256 and downloadable <code>.wasm</code> binaries you can disassemble offline.</p>
+          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: start with an unmodified upstream Alpine Linux v3.25 <code>aarch64</code> <code>gzip.static</code> binary (5,240 lifted ARM64 instructions, never compiled by us), or test 2026 Linux x86-64 (<code>syscall</code>), 64-bit ARM64 (RFC 7539 ChaCha20), 64-bit big-endian IBM s390x, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
         </div>
 
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
-          <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="linux_x64">Linux x86-64 CLI (POSIX syscalls)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="arm64" tabindex="-1">ARM64 AArch64 ChaCha20 (RFC 7539)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="s390x" tabindex="-1">IBM s390x Mainframe CRC-32</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="pdp11" tabindex="-1">1975 Unix V7 PDP-11 (16-bit)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="alpine_gzip">Upstream Alpine gzip.static (ARM64 ELF)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="linux_x64" tabindex="-1">Linux x86-64 CLI (POSIX syscalls)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="arm64" tabindex="-1">ARM64 ChaCha20 (RFC 7539)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="s390x" tabindex="-1">IBM s390x CRC-32</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="pdp11" tabindex="-1">1975 PDP-11 (16-bit)</button>
         </div>
 
         <div class="wasm-workbench">
           <div class="wasm-controls">
-            <h3 id="wasm-module-title">Linux x86-64 Static ELF CLI</h3>
+            <h3 id="wasm-module-title">Unmodified Upstream Alpine Linux v3.25 gzip.static (ARM64)</h3>
             <p class="prose-sm" id="wasm-module-desc"></p>
 
             <div class="wasm-input-row" id="wasm-input-row">
-              <label for="wasm-user-text" id="wasm-input-label">Standard input (stdin) streamed to lifted Linux x86-64 binary via SYS_read(0)</label>
-              <textarea id="wasm-user-text" class="wasm-text-input" rows="2" maxlength="1024">Any binary. Any silicon. Universally.</textarea>
+              <label for="wasm-user-text" id="wasm-input-label">Arbitrary text compressed by your browser into RFC 1952 .gz and inflated live by unmodified Alpine Linux gzip.static</label>
+              <textarea id="wasm-user-text" class="wasm-text-input" rows="2" maxlength="1024">Any binary. Any silicon. Universally. Inflated live by unmodified Alpine Linux v3.25 aarch64 gzip.static!</textarea>
             </div>
 
             <div class="wasm-run-bar">
               <button type="button" class="cta-primary" id="wasm-run-btn">Run binary in browser WASM</button>
+              <button type="button" class="fault-btn" id="wasm-crc-corrupt-btn">Flip 1 bit (CRC error)</button>
               <span class="wasm-file-meta" id="wasm-file-meta">Zero host imports</span>
             </div>
 
@@ -215,11 +218,71 @@
               <div class="wasm-verify-head">
                 <strong>Zero-trust verification (computed live by your browser)</strong>
                 <div class="wasm-verify-actions">
-                  <a class="verify-link" id="wasm-download-link" href="assets/wasm/linux_x64_cli_syscall.wasm" download>Download .wasm</a>
+                  <a class="verify-link" id="wasm-download-link" href="assets/wasm/alpine_gzip_upstream.wasm" download>Download .wasm</a>
                   <button type="button" class="verify-btn" id="wasm-copy-verify">Copy offline verify cmd</button>
                 </div>
               </div>
               <div class="wasm-verify-meta" id="wasm-verify-meta">Click Run to compute live WebCrypto SHA-256 and inspect WebAssembly.Module imports/exports.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper" id="drop-lifter" aria-labelledby="drop-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="drop-heading">Drop your own binary and inspect lifted C live</h2>
+          <p class="prose">Runs the real pure-Python <code>janus_aot</code> engine directly inside Pyodide WebAssembly in your browser. No server is involved and your binary never leaves your machine. Parses all 56 format families (<code>.elf</code>, <code>.o</code>, <code>.sys</code>, <code>.dll</code>, <code>.exe</code>, <code>.hex</code>, <code>.srec</code>, <code>.aout</code>, <code>.com</code>, <code>.gb</code>, and raw flash <code>.bin</code>) and lifts 25 pure-Python ISAs (ARM64, RISC-V 64, PowerPC, SPARC, 68k, VAX, PDP-11, Alpha, IA-64, Z80, 6502, AVR, MSP430, PIC18, Xtensa, TriCore, PLC IL, 8051, TMS320, 1750A, 6809, PA-RISC, SH-4) to readable, <code>--harden</code> instrumented C99.</p>
+        </div>
+
+        <div class="drop-workbench">
+          <div class="drop-controls">
+            <label class="drop-zone" id="drop-zone" for="drop-file-input">
+              <input type="file" id="drop-file-input" class="drop-file-input" accept=".elf,.o,.ko,.so,.sys,.dll,.exe,.hex,.srec,.s19,.s28,.s37,.bin,.rom,.aout,.com,.gb,.prg,.prc,.nlm,.out">
+              <span class="drop-zone-title">Drop a binary file here or click to browse</span>
+              <span class="drop-zone-sub">100% client-side in Pyodide WebAssembly (up to 16 MiB)</span>
+            </label>
+
+            <div class="drop-options">
+              <label class="toggle-check">
+                <input type="checkbox" id="drop-opt-harden" checked>
+                <span>Apply universal <code>--harden</code> guards</span>
+              </label>
+              <label class="toggle-check">
+                <input type="checkbox" id="drop-opt-strict">
+                <span>Strict fail-closed mode</span>
+              </label>
+            </div>
+
+            <div class="drop-samples">
+              <div class="drop-samples-head">Or lift a real sample binary with one click:</div>
+              <div class="drop-sample-btns">
+                <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/crc32_arm64.elf" data-name="crc32_arm64.elf">ARM64 ELF</button>
+                <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/crc32_riscv64.elf" data-name="crc32_riscv64.elf">RISC-V 64 ELF</button>
+                <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/unix_v7_1975_pdp11.aout" data-name="unix_v7_1975_pdp11.aout">1975 PDP-11 a.out</button>
+                <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/sensor_avr.hex" data-name="sensor_avr.hex">Intel HEX AVR</button>
+                <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/sensor_avr.srec" data-name="sensor_avr.srec">Motorola SREC</button>
+              </div>
+            </div>
+
+            <div class="drop-meta-grid" id="drop-meta-grid" aria-live="polite">
+              <div class="drop-meta-placeholder">Drop a file or pick a sample above. Pyodide loads lazily on first run (538 KB JANUS bundle).</div>
+            </div>
+          </div>
+
+          <div class="drop-output-col">
+            <div class="wasm-console" aria-live="polite">
+              <div class="wasm-console-bar">
+                <span id="drop-status-pill" class="wasm-pill">Idle (Pyodide lazy)</span>
+                <div class="drop-console-actions">
+                  <button type="button" class="verify-btn drop-tab-btn is-active" id="drop-view-c" data-view="c">Lifted C99</button>
+                  <button type="button" class="verify-btn drop-tab-btn" id="drop-view-meta" data-view="meta">Sections &amp; Symbols</button>
+                  <button type="button" class="verify-btn" id="drop-copy-c" disabled>Copy C</button>
+                  <button type="button" class="verify-btn" id="drop-download-c" disabled>Download .c</button>
+                </div>
+              </div>
+              <pre class="wasm-output drop-code-output" id="drop-output">Waiting for a dropped binary or sample click...</pre>
             </div>
           </div>
         </div>
@@ -504,7 +567,7 @@
             <span class="resource-desc">Full systems paper, evaluation tables, proof bar, and downloadable LaTeX source</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
-            <span class="resource-title">Public GitHub repository (v0.32.0)</span>
+            <span class="resource-title">Public GitHub repository (v0.33.0)</span>
             <span class="resource-desc">Clean-room Apache-2.0 source, green CI, lifters, and checksummed releases</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus/blob/main/SECURITY.md" rel="noopener">
@@ -520,7 +583,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Covers JANUS-AOT v0.32.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase binaries, POSIX syscall bridge) and the JANUS Windows in-place crossing ledger.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Covers JANUS-AOT v0.33.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase binaries, POSIX syscall bridge) and the JANUS Windows in-place crossing ledger.</p>
       </div>
       <div class="footer-meta">
         <p class="prose-sm">Verification status: <code>68/68 pytest</code>, <code>JANUS_NO_ROSETTA=1</code></p>

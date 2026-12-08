@@ -34,9 +34,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import struct
-from typing import Dict, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-import capstone
+try:
+    import capstone
+except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
+    capstone = None  # type: ignore[assignment]
 
 from .formats import LoadedDriver
 from .lift_x86 import LiftResult, UnsupportedInstructionError
@@ -196,11 +199,12 @@ def _ea_expr(word: int, is64: bool) -> str:
     return raw if is64 else f"(uint64_t)(uint32_t)({raw})"
 
 
-def _disasm_word(md: capstone.Cs, word: int, va: int) -> str:
-    raw = struct.pack(">I", word & 0xFFFFFFFF)
-    for ins in md.disasm(raw, va):
-        text = f"{ins.mnemonic} {ins.op_str}".strip() if ins.op_str else ins.mnemonic
-        return text.replace("*/", "* /")
+def _disasm_word(md: Any, word: int, va: int) -> str:
+    if md is not None:
+        raw = struct.pack(">I", word & 0xFFFFFFFF)
+        for ins in md.disasm(raw, va):
+            text = f"{ins.mnemonic} {ins.op_str}".strip() if ins.op_str else ins.mnemonic
+            return text.replace("*/", "* /")
     return f".word 0x{word:08x}"
 
 
@@ -222,7 +226,7 @@ class DecodedSparc:
     unsupported_reason: Optional[str] = None
 
 
-def _decode_sparc_word(va: int, word: int, is64: bool, md: capstone.Cs) -> DecodedSparc:
+def _decode_sparc_word(va: int, word: int, is64: bool, md: Any) -> DecodedSparc:
     """Classify and validate a single 32-bit big-endian SPARC V8/V9 instruction word."""
     addr_mask = 0xFFFFFFFFFFFFFFFF if is64 else 0xFFFFFFFF
     disasm = _disasm_word(md, word, va)
@@ -764,8 +768,11 @@ def lift_sparc_driver(
     dispatch_pc_fn = f"{pfx}_dispatch_pc"
     dispatch_fn = f"{pfx}_dispatch"
 
-    cs_mode = capstone.CS_MODE_BIG_ENDIAN | (capstone.CS_MODE_V9 if is64 else 0)
-    md = capstone.Cs(capstone.CS_ARCH_SPARC, cs_mode)
+    if capstone is not None:
+        cs_mode = capstone.CS_MODE_BIG_ENDIAN | (capstone.CS_MODE_V9 if is64 else 0)
+        md = capstone.Cs(capstone.CS_ARCH_SPARC, cs_mode)
+    else:
+        md = None
 
     insns, leaders = _discover_sparc_cfg(drv, md, is64, extra_roots=extra_roots)
     sorted_leaders = sorted(va for va in leaders if va in insns)
