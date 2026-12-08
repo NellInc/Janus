@@ -1734,8 +1734,218 @@ pre {
   }
 }
 
+/* Live Browser WebAssembly Playground */
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 22px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(243, 246, 250, 0.34);
+  background-color: rgba(11, 23, 38, 0.55);
+  color: var(--ink-on-dark);
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.cta-secondary:hover {
+  background-color: rgba(243, 246, 250, 0.12);
+  border-color: rgba(243, 246, 250, 0.6);
+}
+
+.wasm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.wasm-tab {
+  appearance: none;
+  background-color: var(--surface-white);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.wasm-tab:hover {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.wasm-tab[aria-selected="true"] {
+  background-color: var(--surface-cobalt);
+  border-color: var(--surface-cobalt);
+  color: var(--ink-on-dark);
+}
+
+.wasm-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 28px;
+  background-color: var(--surface-white);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 28px;
+  align-items: start;
+}
+
+.wasm-controls h3 {
+  margin-bottom: 10px;
+}
+
+.wasm-input-row {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wasm-input-row label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.wasm-text-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-primary);
+  background-color: var(--surface-paper);
+}
+
+.wasm-run-bar {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.wasm-file-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-secondary);
+}
+
+.wasm-fault-box {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-light);
+}
+
+.wasm-fault-head {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-bottom: 10px;
+}
+
+.wasm-fault-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fault-btn {
+  appearance: none;
+  background-color: var(--surface-paper);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 7px 11px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.fault-btn:hover {
+  border-color: var(--accent-copper);
+  background-color: #FDF3EF;
+  color: #8F2F0E;
+}
+
+.wasm-console {
+  background-color: #07101B;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  color: var(--ink-on-dark);
+}
+
+.wasm-console-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background-color: var(--surface-cobalt);
+  border-bottom: 1px solid var(--border-dark);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.wasm-pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 3px;
+  font-weight: 600;
+  background-color: var(--surface-cobalt-elev);
+  color: var(--ink-on-dark);
+}
+
+.wasm-pill.is-ok {
+  background-color: #0E4D3B;
+  color: #B8F5DF;
+}
+
+.wasm-pill.is-trap {
+  background-color: #6B240E;
+  color: #FFD5C7;
+}
+
+.wasm-timing {
+  color: var(--ink-on-dark-muted);
+}
+
+.wasm-output {
+  margin: 0;
+  padding: 18px 18px 20px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.62;
+  color: #E2ECF7;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-height: 230px;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
+  .wasm-workbench,
   .composer-shell,
   .matrix-layout,
   .arch-workspace,

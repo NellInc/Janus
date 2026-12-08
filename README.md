@@ -4,9 +4,11 @@
 
 # JANUS: Universal Binary Recompilation & ABI Transposition Matrix
 
+[![JANUS-AOT CI](https://github.com/NellInc/Janus/actions/workflows/janus-aot-ci.yml/badge.svg)](https://github.com/NellInc/Janus/actions/workflows/janus-aot-ci.yml)
+
 **Any binary. Any silicon. Universally.**
 
-**Website & Interactive Matrix:** [https://janusrecomp.org](https://janusrecomp.org) | **Technical Explainer & Film:** [https://janusrecomp.org/explainer.html](https://janusrecomp.org/explainer.html)
+**Website & Live Browser WASM Playground:** [https://janusrecomp.org](https://janusrecomp.org) | **Technical Explainer & Film:** [https://janusrecomp.org/explainer.html](https://janusrecomp.org/explainer.html)
 
 JANUS bridges **53+ years of computing (1973 to 2026+)** through two clean-room Apache-2.0 engines, proved first on the hardest layer (hardware drivers, bare-metal firmware, ROMs, and DSP plugins) on the road to general cross-architecture binary recompilation:
 

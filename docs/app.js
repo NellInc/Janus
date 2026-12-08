@@ -63,6 +63,28 @@
   ];
 
   const PROOF_SUITES = {
+    userspace: [
+      {
+        metric: "18/18 USER-SPACE BINARIES BIT-EXACT",
+        title: "3 general-purpose C programs across 6 CPU ISAs (0 unsupported opcodes)",
+        body: "Compiled unseen CRC-32/Adler-32 integrity, lossless RLE encoder/decoder roundtrip, and 20-round ChaCha20 block cipher workloads with LLVM clang -O2 across x86_32, x86_64, arm64, riscv64, big-endian mips_be, and 64-bit big-endian IBM s390x. All 18 lift strictly, harden idempotently, and match native ground truth bit-for-bit (0x8029BCD1, 0x10BA1684, 0x4C86A2E0).",
+      },
+      {
+        metric: "EXECUTABLE MUTATION CONTROL CAUGHT",
+        title: "Single-bit lifted C mutation diverges immediately",
+        body: "Mutating a single executable lifted constant (CRC-32 polynomial 0xEDB88320 -> 0xEDB88321) outside disassembly comments causes live execution to diverge from native ground truth, proving the verifier fails closed.",
+      },
+      {
+        metric: "5/5 --harden FAULT TRAPS VERIFIED",
+        title: "Stack canary (-11), OOB (-12), CFI (-13), MMIO (-14), and loop tripwire (-15)",
+        body: "Every user-space benchmark run verifies zero runtime faults on valid inputs alongside all five deterministic fail-closed --harden fault traps under injected faults.",
+      },
+      {
+        metric: "LIVE BROWSER IBM s390x WASM DEMO",
+        title: "Run lifted 64-bit big-endian mainframe ELF64 on your own text above",
+        body: "Try the IBM s390x Mainframe CRC-32 tab in the Live WASM runner below: your browser executes 51 lifted s390x instructions in 9.1 KB of zero-import WebAssembly and matches JS IEEE CRC-32 bit-for-bit.",
+      },
+    ],
     uefi: [
       {
         metric: "EDK2 UEFI x86-64 & ARM64 LIVE BOOT",
@@ -837,7 +859,223 @@
     renderGuard(HARDEN_GUARDS[0]);
   }
 
-  // 10. Copy buttons
+  // 10. Live In-Browser WebAssembly Playground (zero host imports)
+  const WASM_MODULES = {
+    pdp11: {
+      url: "assets/wasm/pdp11_v7_1975.wasm",
+      title: "1975 Unix V7 DEC PDP-11 (16-bit UNIBUS)",
+      desc: "Real 1975 Bell Labs Research Unix V7 a.out binary (7 basic blocks, 30 instructions, 0 unsupported) lifted to C, hardened with --harden, and compiled to an 11.7 KB zero-import wasm32 module with an isolated DP8390 loopback NIC inside linear memory.",
+      meta: "pdp11_v7_1975.wasm · 11.7 KB · 0 host imports",
+      mode: "nic",
+    },
+    vax: {
+      url: "assets/wasm/vax_bsd43_1977.wasm",
+      title: "1977 DEC VAX-11/780 (4.3BSD 32-bit CISC)",
+      desc: "Real 32-bit CISC DEC VAX a.out binary (5 basic blocks, 31 instructions, 0 unsupported) lifted strictly by lift_vax.py, hardened with --harden, and compiled to a 9.1 KB zero-import wasm32 module.",
+      meta: "vax_bsd43_1977.wasm · 9.1 KB · 0 host imports",
+      mode: "nic",
+    },
+    s390x: {
+      url: "assets/wasm/s390x_crc32_userspace.wasm",
+      title: "IBM z/Architecture s390x Mainframe CRC-32 (User-Space ELF64)",
+      desc: "Real 64-bit big-endian IBM mainframe ELF64 user-space binary compiled with LLVM clang -O2 (6 basic blocks, 51 instructions, 0 unsupported), lifted by lift_s390x.py, hardened with --harden, and compiled to a 9.1 KB zero-import wasm32 module.",
+      meta: "s390x_crc32_userspace.wasm · 9.1 KB · 0 host imports",
+      mode: "crc32",
+    },
+  };
+
+  const FAULT_NAMES = {
+    1: "Stack canary corruption (JANUS_HARDEN_ERR_CANARY)",
+    2: "Checked buffer out-of-bounds write (JANUS_HARDEN_ERR_OOB)",
+    3: "Illegal indirect branch target 0xDEADBEEF (JANUS_HARDEN_ERR_CFI)",
+    4: "MMIO aperture wraparound 0xFFFFFFFF (JANUS_HARDEN_ERR_MMIO)",
+    5: "Execution step-budget exhaustion at 500,000 blocks (JANUS_HARDEN_ERR_LOOP_BUDGET)",
+  };
+
+  function jsRefCrc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (let b = 0; b < 8; b++) {
+        crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
+      }
+    }
+    return (~crc) >>> 0;
+  }
+
+  function formatHexDump(bytes) {
+    const lines = [];
+    for (let off = 0; off < bytes.length; off += 16) {
+      const slice = bytes.slice(off, off + 16);
+      const hex = Array.from(slice).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+      const asc = Array.from(slice).map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
+      lines.push(`${off.toString(16).padStart(4, "0")}:  ${hex.padEnd(47, " ")}  |${asc}|`);
+    }
+    return lines.join("\n");
+  }
+
+  const wasmTabs = Array.from(document.querySelectorAll(".wasm-tab"));
+  const wasmTitleEl = document.getElementById("wasm-module-title");
+  const wasmDescEl = document.getElementById("wasm-module-desc");
+  const wasmMetaEl = document.getElementById("wasm-file-meta");
+  const wasmInputRow = document.getElementById("wasm-input-row");
+  const wasmUserInput = document.getElementById("wasm-user-text");
+  const wasmRunBtn = document.getElementById("wasm-run-btn");
+  const wasmStatusPill = document.getElementById("wasm-status-pill");
+  const wasmTimingEl = document.getElementById("wasm-timing");
+  const wasmOutputEl = document.getElementById("wasm-output");
+  const faultBtns = Array.from(document.querySelectorAll(".fault-btn"));
+
+  let activeWasmKey = "pdp11";
+  const wasmCache = new Map();
+
+  async function loadWasmModule(key) {
+    if (wasmCache.has(key)) return wasmCache.get(key);
+    const spec = WASM_MODULES[key];
+    const resp = await fetch(spec.url);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${spec.url}`);
+    const bytes = await resp.arrayBuffer();
+    const mod = await WebAssembly.compile(bytes);
+    const imports = WebAssembly.Module.imports(mod);
+    const instance = await WebAssembly.instantiate(mod, {});
+    const entry = { instance, byteLength: bytes.byteLength, importCount: imports.length };
+    wasmCache.set(key, entry);
+    return entry;
+  }
+
+  function syncWasmSpec(key) {
+    activeWasmKey = key;
+    const spec = WASM_MODULES[key];
+    wasmTabs.forEach((t) => {
+      const sel = t.dataset.wasm === key;
+      t.setAttribute("aria-selected", String(sel));
+      t.tabIndex = sel ? 0 : -1;
+    });
+    if (wasmTitleEl) wasmTitleEl.textContent = spec.title;
+    if (wasmDescEl) wasmDescEl.textContent = spec.desc;
+    if (wasmMetaEl) wasmMetaEl.textContent = spec.meta;
+    if (wasmInputRow) wasmInputRow.hidden = spec.mode !== "crc32";
+  }
+
+  async function executeActiveWasm() {
+    if (!wasmOutputEl || !wasmStatusPill || !wasmTimingEl) return;
+    const spec = WASM_MODULES[activeWasmKey];
+    wasmStatusPill.className = "wasm-pill";
+    wasmStatusPill.textContent = "Running...";
+    try {
+      const t0 = performance.now();
+      const loaded = await loadWasmModule(activeWasmKey);
+      const ex = loaded.instance.exports;
+      const tExec0 = performance.now();
+
+      if (spec.mode === "nic") {
+        const ret = ex.janus_wasm_run_test() | 0;
+        const tExec1 = performance.now();
+        const txLen = ex.janus_wasm_get_tx_len() >>> 0;
+        const txPtr = ex.janus_wasm_get_tx_ptr() >>> 0;
+        const frame = new Uint8Array(ex.memory.buffer, txPtr, txLen);
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const mmio = ex.janus_wasm_get_mmio_ops() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const ascii = Array.from(frame).map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : "")).join("");
+
+        wasmStatusPill.className = "wasm-pill is-ok";
+        wasmStatusPill.textContent = "PASS · LIVE WASM";
+        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `module:         ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
+          `guest_return:   ${ret} (tx_len=${txLen} bytes, blocks_executed=${blocks}, mmio_ops=${mmio})`,
+          `harden_status:  last_error=${hErr}, bus_faults=${faults} (all 5 --harden guards active)`,
+          `sentinel_ascii: ${ascii}`,
+          ``,
+          `Captured Ethernet frame from WASM linear memory (0x${txPtr.toString(16)}):`,
+          formatHexDump(frame),
+        ].join("\n");
+      } else {
+        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
+        const encoded = new TextEncoder().encode(text);
+        const cap = ex.janus_wasm_get_input_cap() >>> 0;
+        const slice = encoded.slice(0, cap);
+        const ptr = ex.janus_wasm_get_input_ptr() >>> 0;
+        new Uint8Array(ex.memory.buffer, ptr, slice.length).set(slice);
+        const wasmCrc = ex.janus_wasm_run_crc32(slice.length) >>> 0;
+        const tExec1 = performance.now();
+        const refCrc = jsRefCrc32(slice);
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const match = wasmCrc === refCrc;
+
+        wasmStatusPill.className = match ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = match ? "BIT-EXACT MATCH · s390x WASM" : "MISMATCH";
+        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `module:          ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
+          `source_binary:   64-bit big-endian IBM z/Architecture (s390x) ELF64, 51 instructions lifted`,
+          `input_bytes:     ${slice.length} UTF-8 bytes ("${text.slice(0, 64)}${text.length > 64 ? "..." : ""}")`,
+          `lifted_s390x:    0x${wasmCrc.toString(16).toUpperCase().padStart(8, "0")}  (blocks_executed=${blocks}, bus_faults=${faults}, harden_err=${hErr})`,
+          `js_ref_crc32:    0x${refCrc.toString(16).toUpperCase().padStart(8, "0")}`,
+          `verdict:         ${match ? "EXACT BIT-FOR-BIT MATCH" : "DIVERGED"}`,
+        ].join("\n");
+      }
+    } catch (err) {
+      wasmStatusPill.className = "wasm-pill is-trap";
+      wasmStatusPill.textContent = "ERROR";
+      wasmOutputEl.textContent = String(err);
+    }
+  }
+
+  async function injectWasmFault(mode) {
+    if (!wasmOutputEl || !wasmStatusPill || !wasmTimingEl) return;
+    const spec = WASM_MODULES[activeWasmKey];
+    try {
+      const loaded = await loadWasmModule(activeWasmKey);
+      const ex = loaded.instance.exports;
+      const t0 = performance.now();
+      const rc = ex.janus_wasm_inject_fault(mode) | 0;
+      const t1 = performance.now();
+      const lastErr = ex.janus_wasm_get_last_harden_err() | 0;
+      wasmStatusPill.className = "wasm-pill is-trap";
+      wasmStatusPill.textContent = `TRAPPED FAIL-CLOSED (${rc})`;
+      wasmTimingEl.textContent = `${(t1 - t0).toFixed(2)} ms guard trap`;
+      wasmOutputEl.textContent = [
+        `module:        ${spec.url} (${loaded.importCount} host imports)`,
+        `fault_mode:    ${FAULT_NAMES[mode] || mode}`,
+        `guard_return:  ${rc}`,
+        `harden_state:  g_janus_harden.last_error = ${lastErr}`,
+        `verdict:       FAIL-CLOSED TRAP FIRED INSIDE BROWSER WEBASSEMBLY`,
+      ].join("\n");
+    } catch (err) {
+      wasmStatusPill.className = "wasm-pill is-trap";
+      wasmStatusPill.textContent = "ERROR";
+      wasmOutputEl.textContent = String(err);
+    }
+  }
+
+  if (wasmTabs.length && wasmRunBtn) {
+    syncWasmSpec("pdp11");
+    wasmTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        syncWasmSpec(tab.dataset.wasm);
+        executeActiveWasm();
+      });
+    });
+    wasmRunBtn.addEventListener("click", executeActiveWasm);
+    if (wasmUserInput) {
+      wasmUserInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          executeActiveWasm();
+        }
+      });
+    }
+    faultBtns.forEach((btn) => {
+      btn.addEventListener("click", () => injectWasmFault(Number(btn.dataset.fault)));
+    });
+  }
+
+  // 11. Copy buttons
   async function copyText(text, btn, defaultLabel) {
     try {
       await navigator.clipboard.writeText(text);

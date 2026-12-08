@@ -1,0 +1,70 @@
+name: JANUS-AOT CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install LLVM clang, lld, and Python test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld
+          python -m pip install --upgrade pip setuptools wheel build pytest capstone pefile
+
+      - name: Run JANUS-AOT fast smoke & 18-binary general user-space benchmark
+        env:
+          JANUS_NO_ROSETTA: "1"
+          PYTHONDONTWRITEBYTECODE: "1"
+          PYTHONPATH: "."
+        run: |
+          pytest -m fast \
+            janus_aot/tests/test_fast_smoke.py \
+            janus_aot/tests/test_general_binary_benchmark.py \
+            -v
+
+      - name: Verify live zero-import WebAssembly modules in Node.js
+        run: |
+          node - <<'JS'
+          const fs = require("fs");
+          const assert = require("assert");
+          (async () => {
+            for (const [file, sentinel] of [
+              ["docs/assets/wasm/pdp11_v7_1975.wasm", "JANUS-UNIX-V7-PDP11-1975!"],
+              ["docs/assets/wasm/vax_bsd43_1977.wasm", "JANUS-VAX-43BSD-1986!!!!"],
+            ]) {
+              const mod = await WebAssembly.compile(fs.readFileSync(file));
+              assert.strictEqual(WebAssembly.Module.imports(mod).length, 0);
+              const { exports: ex } = await WebAssembly.instantiate(mod, {});
+              assert.strictEqual(ex.janus_wasm_run_test() | 0, 60);
+              const len = ex.janus_wasm_get_tx_len() >>> 0;
+              const ptr = ex.janus_wasm_get_tx_ptr() >>> 0;
+              const asc = Buffer.from(ex.memory.buffer, ptr, len).toString("latin1");
+              assert(asc.includes(sentinel), `Missing ${sentinel} in ${file}`);
+              assert.deepStrictEqual([1,2,3,4,5].map(m => ex.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            }
+            const sMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/s390x_crc32_userspace.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(sMod).length, 0);
+            const { exports: sEx } = await WebAssembly.instantiate(sMod, {});
+            const ptr = sEx.janus_wasm_get_input_ptr() >>> 0;
+            const input = Buffer.from("123456789", "utf8");
+            new Uint8Array(sEx.memory.buffer, ptr, input.length).set(input);
+            assert.strictEqual(sEx.janus_wasm_run_crc32(input.length) >>> 0, 0xCBF43926);
+            console.log("ALL_3_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+          })();
+          JS

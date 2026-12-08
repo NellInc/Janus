@@ -14,7 +14,13 @@
   <meta property="og:description" content="Clean-room ahead-of-time binary recompilation spanning 32 CPU ISAs, 56 binary formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon, proved first on hardware drivers, firmware, and DSP plugins.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://janusrecomp.org/">
-  <meta property="og:image" content="https://janusrecomp.org/assets/janus-hero-die.jpg">
+  <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="JANUS: Universal Binary Recompilation Matrix">
+  <meta name="twitter:description" content="Any binary. Any silicon. Universally. Clean-room AOT binary recompilation across 32 CPU ISAs, 56 formats, and 144 targets.">
+  <meta name="twitter:image" content="https://janusrecomp.org/assets/og-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -51,11 +57,11 @@
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
         <a href="#matrix">Matrix</a>
+        <a href="#live-wasm">Live WASM</a>
         <a href="#architectures">Architectures</a>
         <a href="#catalogue">Targets</a>
         <a href="#hardening">Hardening</a>
         <a href="#containment">Proof &amp; Safety</a>
-        <a href="#tooling">CLI &amp; UI</a>
         <a href="explainer.html">Explainer</a>
       </nav>
     </div>
@@ -70,7 +76,10 @@
       <div class="hero-inner">
         <h1 id="hero-title">Any binary.<br>Any silicon.<br>Universally.</h1>
         <p class="hero-lede">A clean-room binary recompilation matrix spanning 32 CPU ISAs, 56 formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon, proved first on the hardest layer: hardware drivers, firmware, and DSP plugins.</p>
-        <a class="cta-primary" href="#matrix">Explore the recomp matrix</a>
+        <div class="hero-actions">
+          <a class="cta-primary" href="#live-wasm">Run live in browser WASM</a>
+          <a class="cta-secondary" href="#matrix">Explore the matrix</a>
+        </div>
       </div>
     </section>
 
@@ -122,6 +131,7 @@
         <div id="panel-proofs" role="tabpanel" aria-labelledby="tab-proofs" hidden>
           <div class="proof-subtabs" role="radiogroup" aria-label="Verification suites">
             <button type="button" class="axis-btn" role="radio" aria-checked="true" data-suite="uefi">Live EDK2 UEFI &amp; Ring-0 QEMU</button>
+            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="userspace">General User-Space Binaries (18/18)</button>
             <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="wild">13-ISA LLVM-23 &amp; Wild QEMU Firmware</button>
             <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="retro">Bidirectional Retro Native Recompilers</button>
             <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="domain">Audio DSP, Android 1.0 to 16 &amp; Lab/SAR</button>
@@ -146,6 +156,57 @@
           <div class="matrix-layout">
             <div class="matrix-stage" id="matrix-grid-container" aria-live="polite"></div>
             <aside class="dossier" id="cell-dossier" aria-live="polite" aria-label="Selected cell dossier"></aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-plate" id="live-wasm" aria-labelledby="wasm-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="wasm-heading">Execute real lifted binaries live in your browser</h2>
+          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is simulated in JavaScript: your browser's own WebAssembly engine runs lifted 1975 DEC PDP-11, 1977 DEC VAX-11/780, and 64-bit big-endian IBM z/Architecture mainframe instructions locally inside linear memory.</p>
+        </div>
+
+        <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
+          <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="pdp11">1975 Unix V7 PDP-11 (16-bit)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="vax" tabindex="-1">1977 DEC VAX-11/780 (32-bit CISC)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="s390x" tabindex="-1">IBM s390x Mainframe CRC-32 (User-Space)</button>
+        </div>
+
+        <div class="wasm-workbench">
+          <div class="wasm-controls">
+            <h3 id="wasm-module-title">1975 Unix V7 DEC PDP-11</h3>
+            <p class="prose-sm" id="wasm-module-desc"></p>
+
+            <div class="wasm-input-row" id="wasm-input-row" hidden>
+              <label for="wasm-user-text">Arbitrary input bytes fed to lifted 64-bit big-endian IBM s390x machine code</label>
+              <input type="text" id="wasm-user-text" class="wasm-text-input" value="Any binary. Any silicon. Universally." maxlength="512">
+            </div>
+
+            <div class="wasm-run-bar">
+              <button type="button" class="cta-primary" id="wasm-run-btn">Run binary in browser WASM</button>
+              <span class="wasm-file-meta" id="wasm-file-meta">Zero host imports</span>
+            </div>
+
+            <div class="wasm-fault-box">
+              <div class="wasm-fault-head">Live <code>--harden</code> fault injection (runs compiled C guards inside WASM)</div>
+              <div class="wasm-fault-btns">
+                <button type="button" class="fault-btn" data-fault="1">Canary smash (-11)</button>
+                <button type="button" class="fault-btn" data-fault="2">Buffer OOB (-12)</button>
+                <button type="button" class="fault-btn" data-fault="3">Illegal CFI jump (-13)</button>
+                <button type="button" class="fault-btn" data-fault="4">MMIO wrap (-14)</button>
+                <button type="button" class="fault-btn" data-fault="5">Loop tripwire (-15)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="wasm-console" aria-live="polite">
+            <div class="wasm-console-bar">
+              <span id="wasm-status-pill" class="wasm-pill">Ready</span>
+              <span id="wasm-timing" class="wasm-timing">Click Run to instantiate .wasm</span>
+            </div>
+            <pre class="wasm-output" id="wasm-output">Waiting for WebAssembly.instantiate() with zero host imports...</pre>
           </div>
         </div>
       </div>
