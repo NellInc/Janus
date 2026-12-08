@@ -861,14 +861,31 @@
 
   // 10. Live In-Browser WebAssembly Playground (zero host imports, upstream-first + live SHA-256 verification)
   const WASM_MODULES = {
+    win64_tcc: {
+      url: "assets/wasm/win64_tcc_upstream.wasm",
+      file: "win64_tcc_upstream.wasm",
+      sha256: "5800e31e9c4b9147565f8277bed8d91bbfcad98c51df7cf3ab84fec53189442f",
+      upstreamLabel: "Upstream GNU Savannah Win64 PE32+ i386-win32-tcc.exe SHA-256",
+      upstreamSha256: "fec8d9e6ff9430f6a58b8dbf3dd5c320501275cd999ebd47cb92021653565bed",
+      title: "Unmodified Upstream Windows PE32+ Tiny C Compiler (i386-win32-tcc.exe)",
+      desc: "Pre-compiled upstream Windows 64-bit PE32+ binary (tcc-0.9.27-win64-bin.zip, 155,136 B, sha256: fec8d9e6...) downloaded straight from download.savannah.gnu.org, never compiled by us. All 30,841 x86-64 instructions (9,781 basic blocks, 0 unsupported) lifted strictly with gs: TEB/PEB, _initterm CRT, and a clean-room KERNEL32.dll + msvcrt.dll IAT bridge, hardened with --harden, and compiled to zero-import WebAssembly. Zero Wine, zero Rosetta.",
+      meta: "win64_tcc_upstream.wasm · 2.63 MB · 0 host imports",
+      runLabel: "Compile C with lifted Windows .exe",
+      defaultInput: "int add_nums(int a, int b) { return a + b; }\nint fib(int n) { return n <= 1 ? n : fib(n - 1) + fib(n - 2); }\nint main(void) { return add_nums(20, 22); }",
+      inputLabel: "Edit C source compiled live by unmodified Windows PE32+ i386-win32-tcc.exe inside zero-import WebAssembly",
+      mode: "win64_tcc",
+    },
     alpine_gzip: {
       url: "assets/wasm/alpine_gzip_upstream.wasm",
       file: "alpine_gzip_upstream.wasm",
       sha256: "d1a0d1856b5cad18ac3cdb92b3a70ddc509d19660e6d3568c3ecd2724af4968e",
+      upstreamLabel: "Upstream Alpine v3.25 gzip.static ELF SHA-256",
       upstreamSha256: "0e17e71040790b2ffc7d205a1f4e6382ffed156b4b45e4fa232bc41d8334e2ac",
       title: "Unmodified Upstream Alpine Linux v3.25 gzip.static (ARM64 ELF64)",
       desc: "Pre-compiled upstream aarch64 gzip.static (klibc-static-2.0.14-r1, 68,864 B, sha256: 0e17e710...) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 5,240 ARM64 instructions (1,531 basic blocks, 0 unsupported) lifted strictly with full .text/.rodata/.data/.bss, hardened with --harden, and compiled to zero-import WebAssembly with openat/mmap/statx/read/write/exit syscall bridging.",
       meta: "alpine_gzip_upstream.wasm · 815.5 KB · 0 host imports",
+      runLabel: "Inflate live with Alpine gzip.static",
+      defaultInput: "Any binary. Any silicon. Universally. Inflated live by unmodified Alpine Linux v3.25 aarch64 gzip.static!",
       inputLabel: "Arbitrary text compressed by your browser into RFC 1952 .gz and inflated live by unmodified Alpine Linux gzip.static",
       mode: "alpine_gzip",
     },
@@ -1010,6 +1027,44 @@
     return lines.join("\n");
   }
 
+  function parseElf32Symbols(bytes) {
+    if (!bytes || bytes.length < 52 || bytes[0] !== 0x7f || bytes[1] !== 0x45 || bytes[2] !== 0x4c || bytes[3] !== 0x46) return [];
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const shoff = dv.getUint32(32, true);
+    const shentsize = dv.getUint16(46, true);
+    const shnum = dv.getUint16(48, true);
+    if (!shoff || !shentsize || !shnum || shoff + shentsize * shnum > bytes.length) return [];
+    const syms = [];
+    const dec = new TextDecoder("latin1");
+    for (let i = 0; i < shnum; i++) {
+      const base = shoff + i * shentsize;
+      const shType = dv.getUint32(base + 4, true);
+      if (shType !== 2) continue; // SHT_SYMTAB
+      const symOff = dv.getUint32(base + 16, true);
+      const symSize = dv.getUint32(base + 20, true);
+      const strIdx = dv.getUint32(base + 24, true);
+      const entSize = dv.getUint32(base + 36, true) || 16;
+      if (strIdx >= shnum) continue;
+      const strBase = shoff + strIdx * shentsize;
+      const strOff = dv.getUint32(strBase + 16, true);
+      const strSize = dv.getUint32(strBase + 20, true);
+      for (let p = symOff; p + entSize <= symOff + symSize && p + entSize <= bytes.length; p += entSize) {
+        const stName = dv.getUint32(p, true);
+        const stInfo = bytes[p + 12];
+        const stShndx = dv.getUint16(p + 14, true);
+        const bind = stInfo >> 4;
+        const type = stInfo & 0xf;
+        if (stName && stShndx !== 0 && (bind === 1 || bind === 2) && (type === 2 || type === 1 || type === 0)) {
+          let end = strOff + stName;
+          while (end < strOff + strSize && end < bytes.length && bytes[end] !== 0) end++;
+          const name = dec.decode(bytes.subarray(strOff + stName, end));
+          if (name) syms.push(name);
+        }
+      }
+    }
+    return syms;
+  }
+
   const wasmTabs = Array.from(document.querySelectorAll(".wasm-tab"));
   const wasmTitleEl = document.getElementById("wasm-module-title");
   const wasmDescEl = document.getElementById("wasm-module-desc");
@@ -1018,6 +1073,9 @@
   const wasmInputLabel = document.getElementById("wasm-input-label");
   const wasmUserInput = document.getElementById("wasm-user-text");
   const wasmRunBtn = document.getElementById("wasm-run-btn");
+  const wasmTccVerBtn = document.getElementById("wasm-tcc-ver-btn");
+  const wasmTccSynBtn = document.getElementById("wasm-tcc-syn-btn");
+  const wasmTccLiftBtn = document.getElementById("wasm-tcc-lift-btn");
   const wasmCrcCorruptBtn = document.getElementById("wasm-crc-corrupt-btn");
   const wasmStatusPill = document.getElementById("wasm-status-pill");
   const wasmTimingEl = document.getElementById("wasm-timing");
@@ -1027,7 +1085,8 @@
   const wasmCopyVerifyBtn = document.getElementById("wasm-copy-verify");
   const faultBtns = Array.from(document.querySelectorAll(".fault-btn[data-fault]"));
 
-  let activeWasmKey = "alpine_gzip";
+  let activeWasmKey = "win64_tcc";
+  let lastCompiledObjBytes = null;
   const wasmCache = new Map();
 
   async function loadWasmModule(key) {
@@ -1050,16 +1109,19 @@
     if (wasmVerifyMeta && loaded) {
       const match = loaded.shaHex === spec.sha256;
       const upstreamLine = spec.upstreamSha256
-        ? `\nUpstream Alpine v3.25 gzip.static ELF SHA-256: ${spec.upstreamSha256}`
+        ? `\n${spec.upstreamLabel || "Upstream binary SHA-256"}: ${spec.upstreamSha256}`
         : "";
       wasmVerifyMeta.textContent =
-        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.33.0 SHA256SUMS.txt]" : ""}` +
+        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.35.0 SHA256SUMS.txt]" : ""}` +
         upstreamLine +
         `\nWebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
     }
   }
 
+  const DEFAULT_TEXT_INPUT = "Any binary. Any silicon. Universally.";
+
   function syncWasmSpec(key) {
+    const prevMode = WASM_MODULES[activeWasmKey] ? WASM_MODULES[activeWasmKey].mode : "";
     activeWasmKey = key;
     const spec = WASM_MODULES[key];
     wasmTabs.forEach((t) => {
@@ -1070,15 +1132,29 @@
     if (wasmTitleEl) wasmTitleEl.textContent = spec.title;
     if (wasmDescEl) wasmDescEl.textContent = spec.desc;
     if (wasmMetaEl) wasmMetaEl.textContent = spec.meta;
+    if (wasmRunBtn) wasmRunBtn.textContent = spec.runLabel || "Run binary in browser WASM";
     if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
+    if (wasmUserInput && prevMode !== spec.mode) {
+      if (spec.mode === "win64_tcc") {
+        wasmUserInput.rows = 4;
+        wasmUserInput.value = spec.defaultInput;
+      } else if (prevMode === "win64_tcc") {
+        wasmUserInput.rows = 2;
+        wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
+      }
+    }
+    const isTcc = spec.mode === "win64_tcc";
+    if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
+    if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
+    if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
 
-  async function executeActiveWasm(corruptCrc) {
+  async function executeActiveWasm(actionMode) {
     if (!wasmOutputEl || !wasmStatusPill || !wasmTimingEl) return;
-    const isCorrupt = corruptCrc === true;
+    const isCorrupt = actionMode === true || actionMode === "corrupt";
     const spec = WASM_MODULES[activeWasmKey];
     wasmStatusPill.className = "wasm-pill";
     wasmStatusPill.textContent = "Running...";
@@ -1089,7 +1165,82 @@
       const ex = loaded.instance.exports;
       const tExec0 = performance.now();
 
-      if (spec.mode === "alpine_gzip") {
+      if (spec.mode === "win64_tcc") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        if (actionMode === "tcc_version") {
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_run_version() | 0;
+          const tExec1 = performance.now();
+          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const calls = ex.janus_wasm_get_win32_calls() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+          const ok = rc === 0 && outStr === "tcc version 0.9.27 (i386 Windows)" && faults === 0 && hErr === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? "EXIT 0 · UPSTREAM WIN64 .EXE IN WASM" : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
+            `command:        i386-win32-tcc.exe -v`,
+            `lifted_stats:   9,781 basic blocks, 30,841 x86-64 instructions, 0 unsupported`,
+            `win32_bridge:   ${calls} KERNEL32.dll + msvcrt.dll IAT calls, ${blocks.toLocaleString()} executed blocks`,
+            `guest_stdout:   ${outStr}`,
+            `verdict:        ${ok ? "EXACT UPSTREAM WINDOWS PE32+ OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+        } else {
+          const srcText = actionMode === "tcc_syntax_err"
+            ? "int broken(void) { return 1 + ; }\n"
+            : (wasmUserInput ? wasmUserInput.value : spec.defaultInput);
+          const srcBytes = new TextEncoder().encode(srcText);
+          const cap = ex.janus_wasm_get_src_cap() >>> 0;
+          const slice = srcBytes.slice(0, Math.max(0, cap - 1));
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_src_ptr() >>> 0, slice.length).set(slice);
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_compile_c(slice.length) | 0;
+          const tExec1 = performance.now();
+          const objLen = ex.janus_wasm_get_obj_len() >>> 0;
+          const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const calls = ex.janus_wasm_get_win32_calls() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+
+          if (rc === 0 && objLen >= 52) {
+            const objCopy = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_obj_ptr() >>> 0, objLen).slice();
+            lastCompiledObjBytes = objCopy;
+            if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = false;
+            const syms = parseElf32Symbols(objCopy);
+            const isElf = objCopy[0] === 0x7f && objCopy[1] === 0x45 && objCopy[2] === 0x4c && objCopy[3] === 0x46;
+            wasmStatusPill.className = isElf ? "wasm-pill is-ok" : "wasm-pill is-trap";
+            wasmStatusPill.textContent = isElf ? `COMPILED ${objLen} B ELF32 .o · WIN64 .EXE WASM` : `EXIT ${rc}`;
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms compile (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
+              `command:        i386-win32-tcc.exe -c hello.c -o hello.o  (${slice.length} B C input)`,
+              `win32_bridge:   ${calls} KERNEL32.dll + msvcrt.dll IAT calls, ${blocks.toLocaleString()} executed blocks`,
+              `compiled_obj:   ${objLen} bytes (${isElf ? "\\x7fELF i386 relocatable object" : "binary"})`,
+              `exported_syms:  ${syms.length ? syms.join(", ") : "(none)"}`,
+              `verdict:        COMPILED LIVE BY LIFTED WINDOWS PE32+ .EXE (harden_err=${hErr}, faults=${faults})`,
+              ``,
+              `Compiled hello.o header bytes (click "Lift compiled .o in #drop-lifter" to lift it back to C99):`,
+              formatHexDump(objCopy.slice(0, 48)),
+            ].join("\n");
+          } else {
+            const caught = rc !== 0 && errStr.length > 0;
+            wasmStatusPill.className = "wasm-pill is-trap";
+            wasmStatusPill.textContent = caught ? "C COMPILE ERROR CAUGHT" : `EXIT ${rc}`;
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms compile (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
+              `command:        i386-win32-tcc.exe -c hello.c -o hello.o`,
+              `win32_bridge:   ${calls} Win32 IAT calls, ${blocks.toLocaleString()} executed blocks (guest _setjmp/longjmp unwind)`,
+              `guest_stderr:   ${errStr || "(no diagnostic)"}`,
+              `verdict:        UNMODIFIED WINDOWS PE32+ COMPILER REJECTED INVALID C (harden_err=${hErr}, faults=${faults})`,
+            ].join("\n");
+          }
+        }
+      } else if (spec.mode === "alpine_gzip") {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
         const plainBytes = new TextEncoder().encode(text);
         const gzBytes = await browserGzipCompress(plainBytes);
@@ -1293,7 +1444,7 @@
   }
 
   if (wasmTabs.length && wasmRunBtn) {
-    syncWasmSpec("alpine_gzip");
+    syncWasmSpec("win64_tcc");
     wasmTabs.forEach((tab) => {
       tab.addEventListener("click", () => {
         syncWasmSpec(tab.dataset.wasm);
@@ -1301,6 +1452,20 @@
       });
     });
     wasmRunBtn.addEventListener("click", () => executeActiveWasm(false));
+    if (wasmTccVerBtn) {
+      wasmTccVerBtn.addEventListener("click", () => executeActiveWasm("tcc_version"));
+    }
+    if (wasmTccSynBtn) {
+      wasmTccSynBtn.addEventListener("click", () => executeActiveWasm("tcc_syntax_err"));
+    }
+    if (wasmTccLiftBtn) {
+      wasmTccLiftBtn.addEventListener("click", () => {
+        if (!lastCompiledObjBytes) return;
+        const dropEl = document.getElementById("drop-lifter");
+        if (dropEl) dropEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        runBrowserLift(new Uint8Array(lastCompiledObjBytes), "hello_from_win64_tcc.o");
+      });
+    }
     if (wasmCrcCorruptBtn) {
       wasmCrcCorruptBtn.addEventListener("click", () => executeActiveWasm(true));
     }
@@ -1424,7 +1589,7 @@ install_browser_capstone(_js_capstone_cb, force=True)
       const pyodide = await window.loadPyodide({
         indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/",
       });
-      if (dropStatusPill) dropStatusPill.textContent = "Unpacking 32-ISA JANUS bundle (624 KB)...";
+      if (dropStatusPill) dropStatusPill.textContent = "Unpacking 32-ISA JANUS bundle (645 KB)...";
       const resp = await fetch("assets/janus_browser_lifter.zip");
       if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching janus_browser_lifter.zip`);
       const zipBuf = await resp.arrayBuffer();

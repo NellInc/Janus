@@ -1573,8 +1573,12 @@ def _load_macho(
         raise ValueError(f"Unsupported Mach-O cputype 0x{cputype:x} in {name}")
     arch = arch_map[cputype]
 
-    raw_secs: List[Tuple[str, int, int, int, int, int]] = []  # (name, addr, size, fileoff, flags, prot)
+    raw_secs: List[Tuple[str, int, int, int, int, int, int]] = []  # (name, addr, size, fileoff, flags, prot, reserved1)
     symoff = nsyms = stroff = strsize = 0
+    indirectsymoff = nindirectsyms = 0
+    lc_main_entryoff: Optional[int] = None
+    text_seg_vmaddr: Optional[int] = None
+    loaded_dylibs: List[str] = []
     off = hdr_sz
     for _ in range(ncmds):
         if off + 8 > len(slice_raw):
@@ -1586,35 +1590,52 @@ def _load_macho(
             if off + 72 > len(slice_raw):
                 raise ValueError(f"Truncated LC_SEGMENT_64 in {name}")
             segname = slice_raw[off + 8 : off + 24].split(b"\x00", 1)[0].decode("latin-1", errors="replace")
-            _vmaddr, _vmsize, _foff, _fsz, _maxp, initp, nsects = struct.unpack_from(f"{endian}QQQQIII", slice_raw, off + 24)
+            vmaddr, _vmsize, _foff, _fsz, _maxp, initp, nsects = struct.unpack_from(f"{endian}QQQQIII", slice_raw, off + 24)
+            if segname == "__TEXT" and text_seg_vmaddr is None:
+                text_seg_vmaddr = vmaddr
             if nsects > 1024 or off + 72 + nsects * 80 > len(slice_raw):
                 raise ValueError(f"Truncated LC_SEGMENT_64 sections (nsects={nsects}) in {name}")
             soff = off + 72
             for _s in range(nsects):
                 sname = slice_raw[soff : soff + 16].split(b"\x00", 1)[0].decode("latin-1", errors="replace")
                 saddr, ssize = struct.unpack_from(f"{endian}QQ", slice_raw, soff + 32)
-                sfoff, _salign, _sreloff, _snreloc, sflags = struct.unpack_from(f"{endian}5I", slice_raw, soff + 48)
+                sfoff, _salign, _sreloff, _snreloc, sflags, sres1 = struct.unpack_from(f"{endian}6I", slice_raw, soff + 48)
                 if segname != "__PAGEZERO" and ssize > 0:
-                    raw_secs.append((sname, saddr, ssize, sfoff, sflags, initp))
+                    raw_secs.append((sname, saddr, ssize, sfoff, sflags, initp, sres1))
                 soff += 80
         elif cmd == 0x01:  # LC_SEGMENT (32-bit)
             if off + 56 > len(slice_raw):
                 raise ValueError(f"Truncated LC_SEGMENT in {name}")
             segname = slice_raw[off + 8 : off + 24].split(b"\x00", 1)[0].decode("latin-1", errors="replace")
-            _vmaddr, _vmsize, _foff, _fsz, _maxp, initp, nsects = struct.unpack_from(f"{endian}7I", slice_raw, off + 24)
+            vmaddr, _vmsize, _foff, _fsz, _maxp, initp, nsects = struct.unpack_from(f"{endian}7I", slice_raw, off + 24)
+            if segname == "__TEXT" and text_seg_vmaddr is None:
+                text_seg_vmaddr = vmaddr
             if nsects > 1024 or off + 56 + nsects * 68 > len(slice_raw):
                 raise ValueError(f"Truncated LC_SEGMENT sections (nsects={nsects}) in {name}")
             soff = off + 56
             for _s in range(nsects):
                 sname = slice_raw[soff : soff + 16].split(b"\x00", 1)[0].decode("latin-1", errors="replace")
-                saddr, ssize, sfoff, _salign, _sreloff, _snreloc, sflags = struct.unpack_from(f"{endian}7I", slice_raw, soff + 32)
+                saddr, ssize, sfoff, _salign, _sreloff, _snreloc, sflags, sres1 = struct.unpack_from(f"{endian}8I", slice_raw, soff + 32)
                 if segname != "__PAGEZERO" and ssize > 0:
-                    raw_secs.append((sname, saddr, ssize, sfoff, sflags, initp))
+                    raw_secs.append((sname, saddr, ssize, sfoff, sflags, initp, sres1))
                 soff += 68
         elif cmd == 0x02:  # LC_SYMTAB
             if off + 24 > len(slice_raw):
                 raise ValueError(f"Truncated LC_SYMTAB in {name}")
             symoff, nsyms, stroff, strsize = struct.unpack_from(f"{endian}4I", slice_raw, off + 8)
+        elif cmd == 0x0B:  # LC_DYSYMTAB
+            if off + 80 <= len(slice_raw):
+                indirectsymoff, nindirectsyms = struct.unpack_from(f"{endian}II", slice_raw, off + 56)
+        elif cmd == 0x80000028:  # LC_MAIN
+            if off + 24 <= len(slice_raw):
+                lc_main_entryoff = struct.unpack_from(f"{endian}Q", slice_raw, off + 8)[0]
+        elif cmd in (0x0C, 0x80000018):  # LC_LOAD_DYLIB / LC_LOAD_WEAK_DYLIB
+            if off + 24 <= len(slice_raw):
+                name_off = struct.unpack_from(f"{endian}I", slice_raw, off + 8)[0]
+                if off + name_off < off + cmdsize:
+                    dname = slice_raw[off + name_off : off + cmdsize].split(b"\x00", 1)[0].decode("latin-1", errors="replace")
+                    if dname:
+                        loaded_dylibs.append(dname.rsplit("/", 1)[-1])
         off += cmdsize
 
     if not raw_secs:
@@ -1627,7 +1648,7 @@ def _load_macho(
     img_len = max(0x1000, ((max_end - image_base) + 0xFFF) & ~0xFFF)
     img = bytearray(img_len)
     sections: List[SectionInfo] = []
-    for sname, saddr, ssize, sfoff, sflags, initp in raw_secs:
+    for sname, saddr, ssize, sfoff, sflags, initp, _sres1 in raw_secs:
         va = saddr + rebase
         is_exec = bool((initp & 4) or (sflags & 0x80000000) or sname == "__text")
         is_write = bool((initp & 2) or sname in ("__data", "__bss", "__common"))
@@ -1640,10 +1661,11 @@ def _load_macho(
     exports: Dict[str, int] = {}
     imports: List[ImportEntry] = []
     iat_by_va: Dict[int, ImportEntry] = {}
+    sym_names_by_idx: Dict[int, str] = {}
+    default_dylib = loaded_dylibs[0] if loaded_dylibs else "mach_kernel"
     if symoff and nsyms and stroff:
         nl_fmt = f"{endian}IBBHQ" if is64 else f"{endian}IBBHI"
         nl_sz = 16 if is64 else 12
-        imp_idx = 0
         for i in range(nsyms):
             p_off = symoff + i * nl_sz
             if p_off + nl_sz > len(slice_raw):
@@ -1659,23 +1681,72 @@ def _load_macho(
             sname = slice_raw[stroff + n_strx : end_i].decode("latin-1", errors="replace").lstrip("_")
             if not sname:
                 continue
+            sym_names_by_idx[i] = sname
             sym_t = n_type & 0x0E
             if sym_t == 0x0E and n_sect > 0:  # N_SECT defined
                 va = n_value + rebase
                 if image_base <= va < image_base + len(img):
                     exports[sname] = va
-            elif sym_t == 0x00 and (n_type & 0x01):  # N_UNDF external
-                synth_va = (0xFFFF000000000000 | imp_idx) if is64 else (0xFF000000 | imp_idx)
-                ie = ImportEntry(index=imp_idx, iat_va=synth_va, dll="mach_kernel", name=sname)
+
+    # Map real Mach-O __la_symbol_ptr / __got / __nl_symbol_ptr / __auth_got slots via LC_DYSYMTAB indirect table!
+    imp_base = 0xFFFF000000000000 if is64 else 0xFF000000
+    ptr_sz = 8 if is64 else 4
+    ptr_fmt = f"{endian}{'Q' if is64 else 'I'}"
+    imp_idx = 0
+    mapped_sym_names: set = set()
+    if indirectsymoff and nindirectsyms and sym_names_by_idx:
+        for sname, saddr, ssize, _sfoff, sflags, _initp, sres1 in raw_secs:
+            sec_type = sflags & 0xFF
+            if sec_type in (0x06, 0x07) or sname in ("__la_symbol_ptr", "__got", "__nl_symbol_ptr", "__auth_got"):
+                n_ptrs = ssize // ptr_sz
+                for j in range(n_ptrs):
+                    ind_i = sres1 + j
+                    if ind_i >= nindirectsyms or indirectsymoff + (ind_i + 1) * 4 > len(slice_raw):
+                        break
+                    sym_i = struct.unpack_from(f"{endian}I", slice_raw, indirectsymoff + ind_i * 4)[0]
+                    if sym_i in (0x80000000, 0x40000000) or sym_i not in sym_names_by_idx:
+                        continue
+                    iname = sym_names_by_idx[sym_i]
+                    slot_va = saddr + rebase + j * ptr_sz
+                    slot_off = slot_va - image_base
+                    ie = ImportEntry(index=imp_idx, iat_va=slot_va, dll=default_dylib, name=iname)
+                    imports.append(ie)
+                    iat_by_va[slot_va] = ie
+                    mapped_sym_names.add(iname)
+                    if 0 <= slot_off <= len(img) - ptr_sz:
+                        struct.pack_into(ptr_fmt, img, slot_off, imp_base | imp_idx)
+                    imp_idx += 1
+
+    # Preserve fallback synthetic import entries for kexts/object files without indirect pointer tables
+    if not imports and symoff and nsyms and stroff:
+        nl_fmt = f"{endian}IBBHQ" if is64 else f"{endian}IBBHI"
+        nl_sz = 16 if is64 else 12
+        for i in range(nsyms):
+            p_off = symoff + i * nl_sz
+            if p_off + nl_sz > len(slice_raw):
+                break
+            n_strx, n_type, n_sect, _n_desc, _n_value = struct.unpack_from(nl_fmt, slice_raw, p_off)
+            if (n_type & 0xE0) != 0:
+                continue
+            sym_t = n_type & 0x0E
+            if sym_t == 0x00 and (n_type & 0x01) and i in sym_names_by_idx:
+                sname = sym_names_by_idx[i]
+                synth_va = imp_base | imp_idx
+                ie = ImportEntry(index=imp_idx, iat_va=synth_va, dll=default_dylib, name=sname)
                 imports.append(ie)
                 iat_by_va[synth_va] = ie
                 imp_idx += 1
 
     entry_va = None
-    for cand in ("DriverEntry", "janus_macos_driver_entry", "kmod_start", "start", "main"):
-        if cand in exports:
-            entry_va = exports[cand]
-            break
+    if lc_main_entryoff is not None and text_seg_vmaddr is not None:
+        cand_va = text_seg_vmaddr + rebase + lc_main_entryoff
+        if image_base <= cand_va < image_base + len(img):
+            entry_va = cand_va
+    if entry_va is None:
+        for cand in ("DriverEntry", "janus_macos_driver_entry", "kmod_start", "start", "main"):
+            if cand in exports:
+                entry_va = exports[cand]
+                break
     if entry_va is None:
         text_secs = [s for s in sections if s.executable]
         entry_va = text_secs[0].vaddr if text_secs else image_base
@@ -2130,7 +2201,71 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                         disp = ((S + (imm << 2) - (P + 4)) >> 2) & 0xFFFF
                         struct.pack_into(f"{endian}I", img, site_off, (w & 0xFFFF0000) | disp)
     else:
-        # Linked ET_EXEC / static-PIE ET_DYN: scan pointer tables (.got/.data.rel.ro/.init_array/.data)
+        # Linked ET_EXEC / dynamic & static-PIE ET_DYN:
+        # 1) Resolve dynamic ELF imports (.rela.dyn / .rela.plt JUMP_SLOT & GLOB_DAT) into GOT/IAT slots
+        dyn_needed: List[str] = []
+        dynsym_names: Dict[int, str] = {}
+        for sh in shdrs:
+            if sh["type"] == 11 and sh["size"] > 0 and 0 <= sh["link"] < len(shdrs):  # SHT_DYNSYM
+                dstr_sh = shdrs[sh["link"]]
+                dstr = raw[dstr_sh["offset"] : dstr_sh["offset"] + dstr_sh["size"]]
+                ent_sz = sh["entsize"] or (24 if is64 else 16)
+                for si in range(sh["size"] // ent_sz):
+                    soff = sh["offset"] + si * ent_sz
+                    st_name = struct.unpack_from(f"{endian}I", raw, soff)[0]
+                    if 0 < st_name < len(dstr):
+                        end_i = dstr.find(b"\x00", st_name)
+                        if end_i != -1:
+                            dynsym_names[si] = dstr[st_name:end_i].decode("latin-1", errors="replace")
+            elif sh["type"] == 6 and sh["size"] > 0 and 0 <= sh["link"] < len(shdrs):  # SHT_DYNAMIC
+                dstr_sh = shdrs[sh["link"]]
+                dstr = raw[dstr_sh["offset"] : dstr_sh["offset"] + dstr_sh["size"]]
+                ent_sz = 16 if is64 else 8
+                dfmt = f"{endian}{'qQ' if is64 else 'iI'}"
+                for di in range(sh["size"] // ent_sz):
+                    d_tag, d_val = struct.unpack_from(dfmt, raw, sh["offset"] + di * ent_sz)
+                    if d_tag == 1 and d_val < len(dstr):  # DT_NEEDED
+                        end_i = dstr.find(b"\x00", d_val)
+                        if end_i != -1:
+                            dyn_needed.append(dstr[d_val:end_i].decode("latin-1", errors="replace"))
+        dyn_lib = dyn_needed[0] if dyn_needed else "libc.so.6"
+        imp_base_elf = 0xFFFF000000000000 if is64 else 0xFF000000
+        ptr_sz = 8 if is64 else 4
+        ptr_fmt = f"{endian}{'Q' if is64 else 'I'}"
+        if is64 and dynsym_names:
+            dyn_imp_types = {6, 7} if arch == "x86_64" else ({1025, 1026} if arch == "arm64" else set())
+            dyn_copy_types = {5} if arch == "x86_64" else ({1024} if arch == "arm64" else set())
+            if dyn_imp_types:
+                imp_idx = len(imports)
+                for sh in shdrs:
+                    if sh["type"] != 4 or sh["size"] <= 0:  # SHT_RELA
+                        continue
+                    entsz = sh["entsize"] or 24
+                    for ri in range(sh["size"] // entsz):
+                        roff = sh["offset"] + ri * entsz
+                        if roff + 24 > len(raw):
+                            break
+                        r_offset, r_info, _r_addend = struct.unpack_from(f"{endian}QQq", raw, roff)
+                        r_sym, r_type = r_info >> 32, r_info & 0xFFFFFFFF
+                        if r_sym not in dynsym_names:
+                            continue
+                        sname = dynsym_names[r_sym]
+                        if r_type in dyn_copy_types:
+                            exports[f"__copy_reloc_{sname}"] = r_offset
+                            continue
+                        if r_type not in dyn_imp_types:
+                            continue
+                        slot_va = r_offset
+                        slot_off = slot_va - image_base
+                        if slot_va not in iat_by_va:
+                            ie = ImportEntry(index=imp_idx, iat_va=slot_va, dll=dyn_lib, name=sname)
+                            imports.append(ie)
+                            iat_by_va[slot_va] = ie
+                            if 0 <= slot_off <= len(img) - ptr_sz:
+                                struct.pack_into(ptr_fmt, img, slot_off, imp_base_elf | imp_idx)
+                            imp_idx += 1
+
+        # 2) Linked ET_EXEC / static-PIE ET_DYN: scan pointer tables (.got/.data.rel.ro/.init_array/.data)
         # for code pointers into executable sections so indirect-called functions (e.g. musl main/_init) are discovered.
         exec_ranges = [(s.vaddr, s.vaddr + s.vsize) for s in sections if s.executable and s.vsize > 0]
         ptr_sz = 8 if is64 else 4

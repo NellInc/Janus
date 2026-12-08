@@ -4,4 +4,4 @@ Apache-2.0 clean-room implementation for JANUS.
 """
 from __future__ import annotations
 
-__version__ = "0.34.0"
+__version__ = "0.35.0"

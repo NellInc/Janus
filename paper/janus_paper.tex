@@ -34,7 +34,7 @@
 \maketitle
 
 \begin{abstract}
-Physical hardware and specialized software routinely outlive the operating systems and instruction set architectures (ISAs) their binaries were compiled for. Hospital imaging systems, laboratory instruments, factory programmable logic controllers (PLCs), audio DSP plugins, and archival computers remain frozen on unpatchable operating systems because a single vendor binary was never ported forward. We present \textbf{JANUS} (v0.34.0), a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three complementary layers: (1) unmodified same-ISA Windows ring-0 ABI transposition across 15 OS tiers (146 verified crossings), (2) \texttt{JANUS-AOT}, a deterministic binary-to-C lifter covering 32 CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard \texttt{--harden} pass, bidirectional native retro emitters, a clean-room POSIX syscall bridge (\texttt{openat}, \texttt{statx}, \texttt{mmap}, \texttt{brk}, \texttt{read}, \texttt{write}, \texttt{writev}, \texttt{arch\_prctl}, \texttt{exit\_group}), and a clean-room Win32 \texttt{KERNEL32.dll}/\texttt{msvcrt.dll} IAT bridge, and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash memory. Every empirical claim is governed by a conjunctive proof bar pairing positive execution with absent-hardware negative controls and demonstrated mutation sensitivity.
+Physical hardware and specialized software routinely outlive the operating systems and instruction set architectures (ISAs) their binaries were compiled for. Hospital imaging systems, laboratory instruments, factory programmable logic controllers (PLCs), audio DSP plugins, and archival computers remain frozen on unpatchable operating systems because a single vendor binary was never ported forward. We present \textbf{JANUS} (v0.35.0), a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three complementary layers: (1) unmodified same-ISA Windows ring-0 ABI transposition across 15 OS tiers (146 verified crossings), (2) \texttt{JANUS-AOT}, a deterministic binary-to-C lifter covering 32 CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard \texttt{--harden} pass, bidirectional native retro emitters, a clean-room POSIX syscall bridge (\texttt{openat}, \texttt{statx}, \texttt{mmap}, \texttt{brk}, \texttt{read}, \texttt{write}, \texttt{writev}, \texttt{arch\_prctl}, \texttt{exit\_group}), and clean-room dynamic bridges for Windows \texttt{KERNEL32.dll}/\texttt{msvcrt.dll} IATs, Linux ELF \texttt{.got}/\texttt{.plt} \texttt{libc}, and macOS Mach-O \texttt{libSystem.B.dylib}, and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash memory. Every empirical claim is governed by a conjunctive proof bar pairing positive execution with absent-hardware negative controls and demonstrated mutation sensitivity.
 \end{abstract}
 
 \section{Introduction}
@@ -80,11 +80,11 @@ Where OEM Secure Boot or eFuses lock flash storage, JANUS either patches vulnera
 
 \section{Empirical Evaluation}
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\caption{Summary of verified JANUS (v0.34.0) proof suites.}
+\caption{Summary of verified JANUS (v0.35.0) proof suites.}
 \label{tab:summary}
-\scriptsize
+\footnotesize
 \begin{tabular}{@{}lll@{}}
 \toprule
 \textbf{Suite} & \textbf{Scope} & \textbf{Verified Outcome} \\
@@ -95,14 +95,16 @@ Ring-0 QEMU PCAP & Linux, FreeBSD, GKI & Live ARP frames + neg ctrl \\
 LLVM-23 Wild C & 13 real CPU backends & 13/13 bit-exact, 0 unsup \\
 User-Space Bench & 3 apps $\times$ 6 ISAs & 18/18 bit-exact + mut ctrl \\
 POSIX Syscall ELF & x86-64, ARM64, RV64 & 3/3 \texttt{read/write/exit} exact \\
-Upstream Alpine ELF & \texttt{gzip}, \texttt{tini} (ARM64/x64), \texttt{busybox} & 5k / 12k / 9.6k / 219.8k insns, 0 unsup \\
-Upstream Win64 PE32+ & \texttt{i386-win32-tcc.exe} (155 KB) & 30,841 insns, compiles C $\rightarrow$ \texttt{.o}, 0 unsup \\
-Browser WASM & 5 live WASM + 32-ISA drop lifter & Zero-import WASM + Pyodide/Capstone \\
+Upstream Static ELF & Alpine \texttt{gzip}, \texttt{tini}, \texttt{busybox} & 5k / 12k / 9.6k / 219.8k insns, 0 unsup \\
+Upstream Dyn ELF & Alpine \texttt{tini} (x64 \& ARM64 \texttt{musl}) & 1.4k / 1.8k insns, \texttt{.got}/\texttt{.plt}, 0 unsup \\
+Upstream Win64 PE32+ & \texttt{i386-win32-tcc.exe} (155 KB) & 30,841 insns, compiles C $\rightarrow$ \texttt{.o}, live WASM \\
+Upstream macOS Mach-O & Universal \texttt{minisign} 2.0.0 & 32,818 insns, Ed25519+BLAKE2b, 0 unsup \\
+Browser WASM & 6 live WASM + 32-ISA drop lifter & Zero-import WASM + Pyodide/Capstone \\
 56-Format Fuzzer & 806 adversarial inputs & 0 crashes, 0 OOMs \\
 Host Proxies & 5 TCP/bus protocols & 10/10 benign, 17/17 blocked \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \subsection{Real Third-Party QEMU Firmware Coverage}
 To measure coverage on unseen production binaries rather than synthetic tests alone, JANUS-AOT audited unmodified third-party firmware images shipped with Homebrew QEMU (Table~\ref{tab:qemu}).
@@ -112,6 +114,7 @@ To measure coverage on unseen production binaries rather than synthetic tests al
 \caption{Unseen production QEMU firmware lift audit.}
 \label{tab:qemu}
 \scriptsize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llrr@{}}
 \toprule
 \textbf{Firmware Binary} & \textbf{ISA / Format} & \textbf{Lifted} & \textbf{Coverage} \\
@@ -119,8 +122,8 @@ To measure coverage on unseen production binaries rather than synthetic tests al
 \texttt{qemu\_vga.ndrv} & PowerPC BE PEF & 100\% & 100.00\% \\
 \texttt{vgabios-stdvga.bin} & x86-16 BIOS ROM & 1,060 & 100.00\% \\
 \texttt{s390-ccw.img} & IBM s390x BE & 15,731 & 99.80\% \\
-\texttt{pxe-ne2k\_pci.rom} & x86-16 Option ROM & --- & 99.56\% \\
-\texttt{openbios-ppc} & PowerPC BE ELF & --- & 98.94\% \\
+\texttt{pxe-ne2k\_pci.rom} & x86-16 Option ROM & n/a & 99.56\% \\
+\texttt{openbios-ppc} & PowerPC BE ELF & n/a & 98.94\% \\
 \texttt{hppa-firmware.img} & HP PA-RISC 1.1 & 1,425 & 84.37\% \\
 \bottomrule
 \end{tabular}
@@ -132,16 +135,18 @@ Beyond drivers, we evaluated two general-purpose user-space benchmarks verified 
   \item \textbf{18-Binary Compute Benchmark:} Three unseen C utilities (IEEE CRC-32/Adler-32, lossless RLE codec roundtrip, and 20-round ChaCha20 block mixer) compiled with LLVM \texttt{-O2} across \texttt{x86\_32}, \texttt{x86\_64}, \texttt{arm64}, \texttt{riscv64}, big-endian \texttt{mips\_be}, and 64-bit big-endian IBM \texttt{s390x}. All 18 lift with 0 unsupported opcodes, harden idempotently, and match native ground truth (\texttt{0x8029BCD1}, \texttt{0x10BA1684}, \texttt{0x4C86A2E0}). Mutating the lifted CRC-32 polynomial (\texttt{0xEDB88320} to \texttt{0xEDB88321}) outside disassembly comments causes immediate divergence.
   \item \textbf{Multi-ISA Static Linux ELF Syscall Executables:} A standalone \texttt{janus-wc} stdin-to-stdout CLI filter issuing real inline \texttt{syscall} (x86-64), \texttt{svc \#0} (ARM64), and \texttt{ecall} (RISC-V 64) instructions across \texttt{SYS\_read}, \texttt{SYS\_write}, and \texttt{SYS\_exit}. All 3 execute bit-exact through the clean-room POSIX syscall bridge, with denied-\texttt{SYS\_write} negative controls (\texttt{exit\_code=2}, 0 stdout bytes) and executable mutation controls verified red.
   \item \textbf{Unmodified Upstream Alpine Linux v3.25 Static ELFs (ARM64 \& x86-64):} Four pre-compiled executables downloaded directly from official Alpine repositories with pinned SHA-256 verification: \texttt{klibc-static-2.0.14-r1} \texttt{gzip.static} (\texttt{aarch64} \texttt{ET\_EXEC}, 68,864 B, 1,531 blocks, 5,240 insns, 0 unsup), \texttt{tini-static-0.19.0-r3} (MIT, musl static-PIE \texttt{ET\_DYN} on both \texttt{aarch64}, 12,302 insns, and \texttt{x86\_64}, 9,634 insns with \texttt{arch\_prctl(ARCH\_SET\_FS)} TLS, 0 unsup), and 1.1 MB \texttt{busybox-static-1.37.0-r34} (\texttt{aarch64}, 64,312 blocks, 219,777 insns, 0 unsup, executing \texttt{sha256sum} and \texttt{wc} with 0 memory faults). All lift strictly with full \texttt{.text}/\texttt{.rodata}/\texttt{.data}/\texttt{.bss} loading and verify negative (\texttt{-ENOENT}, RFC 1952 CRC-32 corruption, invalid flag) and executable mutation controls.
-  \item \textbf{Unmodified Upstream Windows PE32+ Executable (\texttt{i386-win32-tcc.exe}):} The official GNU Savannah Windows 64-bit Tiny C Compiler binary (\texttt{tcc-0.9.27-win64-bin.zip}, 155,136 B, PE32+ \texttt{x86\_64}, 9,781 blocks, 30,841 insns, 0 unsup, 108 Win32 imports across \texttt{KERNEL32.dll} and \texttt{msvcrt.dll}) lifts strictly, hardens idempotently, and executes on macOS ARM64 and Linux CI via a clean-room Win32 IAT bridge with \texttt{gs:} TEB/PEB and real \texttt{\_initterm} CRT invocation (zero Wine, zero Rosetta). It prints \texttt{tcc version 0.9.27 (i386 Windows)} on \texttt{-v}, compiles real C source code into a real 576-byte ELF32 i386 object file (\texttt{hello.o}, parsed back and strictly re-lifted by JANUS with 0 unsupported opcodes), rejects invalid flags on \texttt{stderr}, and fails closed under an executable \texttt{.rdata} mutation control.
+  \item \textbf{Unmodified Upstream Windows PE32+ Executable (\texttt{i386-win32-tcc.exe}) + Live Browser WASM:} The official GNU Savannah Windows 64-bit Tiny C Compiler binary (\texttt{tcc-0.9.27-win64-bin.zip}, 155,136 B, PE32+ \texttt{x86\_64}, 9,781 blocks, 30,841 insns, 0 unsup, 108 Win32 imports across \texttt{KERNEL32.dll} and \texttt{msvcrt.dll}) lifts strictly, hardens idempotently, and executes natively on macOS ARM64, Linux CI, and directly inside zero-import browser WebAssembly (\texttt{win64\_tcc\_upstream.wasm}, 2.63 MB, 0 host imports) via a clean-room Win32 IAT bridge with \texttt{gs:} TEB/PEB, real \texttt{\_initterm} CRT invocation, and guest \texttt{\_setjmp}/\texttt{longjmp} error unwinding (zero Wine, zero Rosetta). It prints \texttt{tcc version 0.9.27 (i386 Windows)} on \texttt{-v}, compiles visitor-edited C source code live into a real ELF32 i386 object file (\texttt{hello.o}, parsed back and strictly re-lifted by JANUS with 0 unsupported opcodes), rejects syntax errors and invalid flags on \texttt{stderr}, and fails closed under an executable \texttt{.rdata} mutation control.
+  \item \textbf{Unmodified Dynamically Linked Linux ELFs (\texttt{x86\_64} \& \texttt{aarch64}):} Official Alpine Linux v3.25 dynamically linked \texttt{tini-0.19.0-r3} binaries linking \texttt{libc.musl-x86\_64.so.1} (23,576 B, 37 GOT/PLT imports, 1,399 insns, 0 unsup) and \texttt{libc.musl-aarch64.so.1} (68,536 B, 45 GOT/PLT imports, 1,784 insns, 0 unsup) lift strictly with automatic \texttt{SHT\_DYNSYM}/\texttt{SHT\_RELA} GOT binding and \texttt{R\_X86\_64\_COPY} resolution, execute \texttt{tini --version} to exact \texttt{tini version 0.19.0}, and verify invalid-flag negative controls and executable \texttt{.rodata} mutation controls.
+  \item \textbf{Unmodified macOS Universal Mach-O (\texttt{minisign} 2.0.0 Ed25519 + BLAKE2b Verification):} The official \texttt{jedisct1/minisign} 2.0.0 macOS Universal Fat Mach-O release (402,592 B, \texttt{LC\_MAIN} + \texttt{LC\_DYSYMTAB} + 54 \texttt{/usr/lib/libSystem.B.dylib} imports) lifts strictly across 32,818 x86-64 instructions (1,812 basic blocks including automatic PIC jump-table recovery and SSE4.1/SSSE3 vector math, 0 unsupported) and executes portably on both Apple Silicon macOS and Linux CI with zero Rosetta. It outputs \texttt{minisign 2.0.0} on \texttt{-v}, executes full Ed25519 + BLAKE2b cryptographic verification (\texttt{Signature and comment signature verified} across 18,161 executed basic blocks and 317 \texttt{libSystem} calls), rejects a 1-bit tampered message with \texttt{Signature verification failed}, and fails closed under an executable image mutation control.
 \end{enumerate}
 
 \section{Limitations and Boundaries}
-JANUS does not claim solved universal lifting for arbitrary dynamically linked, multi-threaded desktop GUI applications or self-modifying/obfuscated binaries; expanding the POSIX/Win32 syscall surface and dynamic-loader support is active ongoing work. Hardware with locked eFuses or HSMs still requires OEM signing keys for flash replacement (making Layer 3 host interposers the appropriate defense). Emulated and lifted proofs never replace physical silicon qualification or regulated safety certification.
+JANUS now proves dynamically linked Linux ELF (\texttt{.got}/\texttt{.plt}) and macOS Universal Mach-O (\texttt{libSystem.B.dylib}) CLI and cryptographic executables alongside static Linux ELFs and Windows PE32+ binaries, but does not claim solved universal lifting for arbitrary multi-threaded desktop GUI applications or self-modifying/obfuscated binaries; expanding the POSIX, Win32, and Darwin runtime bridge surface is active ongoing work. Hardware with locked eFuses or HSMs still requires OEM signing keys for flash replacement (making Layer 3 host interposers the appropriate defense). Emulated and lifted proofs never replace physical silicon qualification or regulated safety certification.
 
 \section{Related Work}
 Dynamic binary translators (Apple Rosetta 2, QEMU TCG, Box64, FEX-Emu) target user-space runtime emulation across a narrow set of modern ISAs and cannot emit W\^{}X-clean kernel modules or run without runtime translation overhead. Static recompilers such as N64Recomp target single console ISAs, while LLVM-IR lifters (McSema, Remill, RetDec) optimize for reverse-engineering analysis rather than emitting minimal, auditable C across 32 historical and modern architectures with built-in fail-closed hardening and bidirectional retro code generation.
 
 \section{Artifact Availability}
-Clean-room Apache-2.0 source code, public CI workflows, tagged \texttt{v0.34.0} release artifacts with \texttt{SHA256SUMS.txt}, five live zero-import browser WebAssembly demonstrations (unmodified upstream Alpine Linux v3.25 \texttt{aarch64} \texttt{gzip.static}, static Linux x86-64 \texttt{syscall} CLI, 64-bit ARM64 RFC 7539 ChaCha20, 64-bit IBM s390x CRC-32, and 1975 DEC PDP-11), and a client-side Pyodide + lazy Capstone WebAssembly drop-your-own-binary lifter supporting all 32 CPU ISAs are publicly available at \url{https://janusrecomp.org} and \url{https://github.com/NellInc/Janus}.
+Clean-room Apache-2.0 source code, public CI workflows, compiled publication PDF (\texttt{janus\_paper\_v0.35.0.pdf}), tagged \texttt{v0.35.0} release artifacts with \texttt{SHA256SUMS.txt}, six live zero-import browser WebAssembly demonstrations (unmodified Windows PE32+ \texttt{i386-win32-tcc.exe} compiling C live in-browser, unmodified Alpine Linux v3.25 \texttt{aarch64} \texttt{gzip.static}, static Linux x86-64 \texttt{syscall} CLI, 64-bit ARM64 RFC 7539 ChaCha20, 64-bit IBM s390x CRC-32, and 1975 DEC PDP-11), and a client-side Pyodide + lazy Capstone WebAssembly drop-your-own-binary lifter supporting all 32 CPU ISAs are publicly available at \url{https://janusrecomp.org} and \url{https://github.com/NellInc/Janus}.
 
 \end{document}

@@ -27,7 +27,7 @@ jobs:
           sudo apt-get install -y -qq clang lld
           python -m pip install --upgrade pip setuptools wheel build pytest capstone pefile
 
-      - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall, upstream Alpine ELF & Win64 PE32+ suites
+      - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall, upstream static/dynamic ELF, Win64 PE32+ & macOS Mach-O suites
         env:
           JANUS_NO_ROSETTA: "1"
           PYTHONDONTWRITEBYTECODE: "1"
@@ -39,6 +39,7 @@ jobs:
             janus_aot/tests/test_syscall_userspace_exec.py \
             janus_aot/tests/test_upstream_thirdparty_exec.py \
             janus_aot/tests/test_upstream_win32_pe_exec.py \
+            janus_aot/tests/test_upstream_dynamic_elf_and_macho_exec.py \
             janus_aot/tests/test_browser_lifter.py \
             -v
 
@@ -106,6 +107,24 @@ jobs:
             gMem.set(gBad, gEx.janus_in_buf() >>> 0);
             assert.notStrictEqual(gEx.janus_run_alpine_gzip(gBad.length, 0) | 0, 0);
             assert.deepStrictEqual([1,2,3,4,5].map(m => gEx.janus_harden_probe(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_6_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const tMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/win64_tcc_upstream.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(tMod).length, 0);
+            const { exports: tEx } = await WebAssembly.instantiate(tMod, {});
+            assert.strictEqual(tEx.janus_wasm_run_version() | 0, 0);
+            const tVer = Buffer.from(tEx.memory.buffer, tEx.janus_wasm_get_stdout_ptr() >>> 0, tEx.janus_wasm_get_stdout_len() >>> 0).toString("utf8");
+            assert.strictEqual(tVer, "tcc version 0.9.27 (i386 Windows)\n");
+            const cSrc = Buffer.from("int add_nums(int a, int b) { return a + b; }\nint main(void) { return add_nums(20, 22); }\n", "utf8");
+            new Uint8Array(tEx.memory.buffer, tEx.janus_wasm_get_src_ptr() >>> 0, cSrc.length).set(cSrc);
+            assert.strictEqual(tEx.janus_wasm_compile_c(cSrc.length) | 0, 0);
+            const objLen = tEx.janus_wasm_get_obj_len() >>> 0;
+            assert(objLen >= 400, `Expected ELF32 obj >= 400 B, got ${objLen}`);
+            const objMagic = Buffer.from(tEx.memory.buffer, tEx.janus_wasm_get_obj_ptr() >>> 0, 4).toString("hex");
+            assert.strictEqual(objMagic, "7f454c46");
+            const badSrc = Buffer.from("int broken(void) { return 1 + ; }\n", "utf8");
+            new Uint8Array(tEx.memory.buffer, tEx.janus_wasm_get_src_ptr() >>> 0, badSrc.length).set(badSrc);
+            assert.notStrictEqual(tEx.janus_wasm_compile_c(badSrc.length) | 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => tEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_7_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

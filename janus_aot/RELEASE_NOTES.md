@@ -1,6 +1,20 @@
-# JANUS-AOT Release Notes (v0.34.0)
+# JANUS-AOT Release Notes (v0.35.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v0.35.0 Highlights (Live Browser Win64 `.exe` C Compiler WASM + Dynamic Linux ELF & macOS Universal Mach-O Crypto Proofs + Compiled Paper PDF)
+
+- **Unmodified Windows PE32+ C Compiler Live in Zero-Import Browser WebAssembly (`win64_tcc_upstream.wasm`, 2.63 MB, 0 host imports):**
+  - Lifts all 30,841 x86-64 instructions (`9,781` basic blocks, `0` unsup) of unmodified GNU Savannah `i386-win32-tcc.exe` (`155,136 B`), hardens with `--harden`, adds freestanding 128-bit compiler-rt helpers and real guest `_setjmp`/`longjmp` error unwinding, and compiles via LLVM 23 (`--target=wasm32-unknown-unknown -Os -mtail-call -ffreestanding -nostdlib`) to a zero-import WebAssembly module.
+  - Featured as Tab 1 on `https://janusrecomp.org/#live-wasm`: visitors edit C source in the browser, compile it live with the lifted Windows `.exe` into a real `\x7fELF` i386 `.o` object, inspect exported ELF32 symbols, test syntax errors and all 5 `--harden` traps (`-11..-15`), and click one button to lift the freshly compiled `.o` back to C99 inside `#drop-lifter`.
+- **Unmodified Dynamically Linked Linux ELFs (`x86_64` & `aarch64` `libc.musl` `.got`/`.plt`):**
+  - Upgraded `formats.py` `_load_elf` to parse `SHT_DYNSYM`, `DT_NEEDED`, `SHT_RELA` (`GLOB_DAT`/`JUMP_SLOT`), and `R_X86_64_COPY` relocations into automatic GOT import slots.
+  - Verified on pinned official Alpine Linux v3.25 dynamic `tini-0.19.0-r3.apk` on BOTH `x86_64` (`23,576 B`, `37` imports, `1,399` insns, `0` unsup) and `aarch64` (`68,536 B`, `45` imports, `1,784` insns, `0` unsup): exact `tini version 0.19.0` output, invalid-flag negative controls, and executable `.rodata` mutation controls in public CI (`test_upstream_dynamic_elf_and_macho_exec.py`).
+- **Unmodified macOS Universal Fat Mach-O Cryptographic Verification (`jedisct1/minisign` 2.0.0):**
+  - Upgraded `formats.py` `_load_macho` (`LC_MAIN`, `LC_DYSYMTAB` indirect symbol table, `__got`/`__la_symbol_ptr`, `LC_LOAD_DYLIB`) and `lift_x64.py` (PIC RIP-relative 32-bit switch jump-table recovery, straight-line 128-insn block splitting for fast unrolled crypto compilation, plus 20+ SSE4.1/SSSE3/shift ops including `shld`/`shrd`/`pshufb`/`palignr`/`pblendw`/`pblendvb`/`pmuldq`/`pmullw`/`packuswb`/`pcmpgtq`/`ptest`/`movmskpd`).
+  - Lifts all `32,818` x86-64 instructions (`1,812` blocks, `0` unsup, `54` `/usr/lib/libSystem.B.dylib` imports) of unmodified macOS `minisign` 2.0.0 (`402,592 B`) and executes portably on BOTH Apple Silicon macOS and Linux `ubuntu-latest` CI with zero Rosetta: exact `minisign 2.0.0` on `-v`, full Ed25519 + BLAKE2b signature verification (`Signature and comment signature verified`, `317` `libSystem` calls, `18,161` executed blocks, `0` faults), 1-bit tampered-message rejection (`Signature verification failed`), and executable image mutation control.
+- **Compiled Technical Paper PDF & arXiv Source Bundle:**
+  - Compiled `paper/janus_paper.tex` (`v0.35.0`) via Tectonic into `docs/assets/janus_paper_v0.35.0.pdf` (linked directly on `janusrecomp.org/paper.html` and attached to GitHub Release `v0.35.0`) plus clean arXiv source tarball.
 
 ## v0.34.0 Highlights (Unmodified Upstream Linux & Windows PE32+ Binaries + All 32 CPU ISAs Live in Browser)
 
