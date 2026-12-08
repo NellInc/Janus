@@ -728,7 +728,7 @@ def _decode_rv32word(va: int, word: int, cs_disasm: str) -> DecodedRv64:
     if opcode == 0x73:  # SYSTEM (ecall, ebreak, wfi, *ret, sfence.vma, csr*)
         if funct3 == 0:
             if imm_u12 == 0x000 and rs1 == 0 and rd == 0:
-                return mk("ecall", is_term=True, has_fallthrough=True)
+                return mk("ecall")
             if imm_u12 == 0x001 and rs1 == 0 and rd == 0:
                 return mk("ebreak", is_term=True, has_fallthrough=True)
             if imm_u12 == 0x105 and rs1 == 0 and rd == 0:
@@ -1217,7 +1217,14 @@ def _emit_rv64_insn(
         return ok(_w(rd, f"(({_r(rs2)} != 0ull) ? 0ull : {_r(rs1)})"))
 
     # --- SYSTEM / CSR ---
-    if op in ("ecall", "ebreak", "sret"):
+    if op == "ecall":
+        return ok(
+            f"c->pc = {_u64(d.va + 4)}; "
+            f"if (c->on_import) {{ c->on_import(c, 0xFFFF0000u, \"__janus_syscall\"); if (c->halted) return; }} "
+            f"else {{ if (c->bus) {{ c->bus->trap_count++; c->bus->last_trap_target = {_u64(d.va)}; }} "
+            f"c->pc = {_u64(d.va)}; c->halted = 1; return; }}"
+        )
+    if op in ("ebreak", "sret"):
         return ok(
             f"if (c->bus) {{ c->bus->trap_count++; c->bus->last_trap_target = {_u64(d.va)}; }} "
             f"c->pc = {_u64(d.va)}; c->halted = 1; return;",

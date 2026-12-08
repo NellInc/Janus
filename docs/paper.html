@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures</title>
+  <meta name="description" content="Technical paper and arXiv preprint source for JANUS v0.32.0: clean-room ahead-of-time binary recompilation, universal --harden containment, POSIX syscall bridging, and empirical evaluation across 32 CPU ISAs (1973 to 2026+).">
+  <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
+  <link rel="canonical" href="https://janusrecomp.org/paper.html">
+  <meta property="og:title" content="JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures">
+  <meta property="og:description" content="Systems paper covering JANUS v0.32.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, POSIX syscall bridging, wild QEMU firmware audits, and conjunctive proof methodology.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://janusrecomp.org/paper.html">
+  <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="JANUS Technical Paper (v0.32.0)">
+  <meta name="twitter:description" content="Clean-room ahead-of-time binary recompilation and hardened containment across 32 CPU architectures (1973 to 2026+).">
+  <meta name="twitter:image" content="https://janusrecomp.org/assets/og-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="page-explainer">
+  <a class="skip-link" href="#paper-main">Skip to paper</a>
+
+  <header class="site-header is-scrolled" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="JANUS home">
+        <svg class="brand-mark" width="38" height="25" viewBox="16 28 68 44" fill="none" aria-hidden="true">
+          <defs>
+            <clipPath id="jseam-nav"><path d="M 50 32 C 55 40 55 60 50 68 C 45 60 45 40 50 32 Z"/></clipPath>
+          </defs>
+          <path d="M 43 34 L 35 50 L 43 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 30 37 L 22 50 L 30 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 57 34 L 65 50 L 57 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 70 37 L 78 50 L 70 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <g clip-path="url(#jseam-nav)">
+            <g stroke="#C94A1E" stroke-width="2.8" stroke-linecap="round">
+              <line x1="42" y1="38" x2="58" y2="38"/>
+              <line x1="42" y1="44" x2="58" y2="44"/>
+              <line x1="42" y1="50" x2="58" y2="50"/>
+              <line x1="42" y1="56" x2="58" y2="56"/>
+              <line x1="42" y1="62" x2="58" y2="62"/>
+            </g>
+          </g>
+        </svg>
+        <span class="brand-wordmark">JANUS</span>
+      </a>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="index.html#matrix">Matrix</a>
+        <a href="index.html#live-wasm">Live WASM</a>
+        <a href="index.html#architectures">Architectures</a>
+        <a href="index.html#catalogue">Targets</a>
+        <a href="explainer.html">Explainer</a>
+        <a href="paper.html" aria-current="page">Paper</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="paper-main" class="explainer-main">
+    <section class="explainer-masthead" aria-labelledby="paper-title">
+      <div class="container">
+        <h1 id="paper-title">JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 32 CPU Architectures (1973 to 2026+)</h1>
+        <p class="explainer-lede">Eleanor 'Nell' Watson (Creed Space, EURAIO, University of Gloucestershire) · Technical Preprint · December 2026 · Engine <code>JANUS-AOT v0.32.0</code> (Apache-2.0)</p>
+        <nav class="toc-strip" aria-label="Paper sections">
+          <a href="#abstract">Abstract</a>
+          <a href="#epistemic">2. Proof bar</a>
+          <a href="#architecture">3. Architecture</a>
+          <a href="#evaluation">4. Evaluation</a>
+          <a href="#limits">5. Limitations</a>
+          <a href="#related">6. Related work</a>
+          <a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener">LaTeX source (.tex)</a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="band band-paper explainer-band" id="abstract" aria-labelledby="abs-heading">
+      <div class="container reading-grid">
+        <div class="reading-body">
+          <h2 id="abs-heading">Abstract</h2>
+          <p class="prose">Physical hardware and specialized software routinely outlive the operating systems and instruction set architectures (ISAs) their binaries were compiled for. Hospital imaging systems, laboratory instruments, factory programmable logic controllers (PLCs), audio DSP plugins, and archival computers stay frozen on unpatchable operating systems because a single closed-source binary was never ported forward.</p>
+          <p class="prose">We present <strong>JANUS (v0.32.0)</strong>, a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three layers: (1) unmodified same-ISA Windows ring-0 ABI transposition across 15 OS tiers (146 verified crossings), (2) <code>JANUS-AOT</code>, a deterministic binary-to-C lifter covering 32 CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard <code>--harden</code> pass, bidirectional native retro emitters, and a clean-room POSIX syscall bridge (<code>SYS_read</code>, <code>SYS_write</code>, <code>SYS_exit</code>), and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash storage.</p>
+        </div>
+
+        <aside class="reading-margin" aria-label="Preprint metadata">
+          <h3>Artifact &amp; citation</h3>
+          <dl class="margin-dl">
+            <div><dt>Release tag</dt><dd><code>v0.32.0</code> (Apache-2.0)</dd></div>
+            <div><dt>arXiv LaTeX</dt><dd><a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener"><code>paper/janus_paper.tex</code></a></dd></div>
+            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">4 zero-import browser demos</a></dd></div>
+            <div><dt>Public CI</dt><dd><a href="https://github.com/NellInc/Janus/actions" rel="noopener"><code>JANUS-AOT CI</code> (Ubuntu)</a></dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band band-plate explainer-band" id="epistemic" aria-labelledby="ep-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="ep-heading">2. Epistemic proof bar and containment threat model</h2>
+          <p class="prose">Binary translation tooling fails silently when teams equate a clean compile or a loaded module with verified runtime behavior. JANUS enforces four invariants across every subsystem:</p>
+        </div>
+        <div class="walls-grid rules-four">
+          <article class="wall-column">
+            <h3>Conjunctive proof bar</h3>
+            <p class="prose-sm">Every crossing requires two simultaneous facts: the lifted or hosted foreign code executed, AND an unfakeable external effect occurred (host-seeded DMA disk sector, captured PCAP sentinel, upstream UEFI serial sentinel, bit-exact stereo DSP samples, or captured POSIX <code>stdout</code>).</p>
+          </article>
+          <article class="wall-column">
+            <h3>Negative controls</h3>
+            <p class="prose-sm">Hardware harnesses run with the emulated device removed (absent-NIC/absent-card) or pre-zeroed buffers; POSIX syscall suites verify denied <code>SYS_write</code> (<code>-EPERM</code>) produces 0 output bytes and non-zero exit.</p>
+          </article>
+          <article class="wall-column">
+            <h3>Mutation sensitivity</h3>
+            <p class="prose-sm">Every differential certifier, W^X auditor, <code>--harden</code> suite, and user-space benchmark injects a deliberate executable defect (e.g., CRC-32 polynomial bit flip outside comments) and demonstrates the verifier goes red.</p>
+          </article>
+          <article class="wall-column">
+            <h3>Zero credit escalation</h3>
+            <p class="prose-sm"><code>AOT-LIFTED</code> execution never claims unmodified <code>IN-PLACE</code> credit; QEMU/UEFI boots never claim physical silicon proof; software harnesses never substitute for OEM signing keys or FDA/DO-178C/ISO 26262 certification.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper explainer-band" id="architecture" aria-labelledby="arch-p-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="arch-p-heading">3. Three-layer architecture</h2>
+          <p class="prose">JANUS selects the safest mechanism the target OS and silicon permit rather than forcing one abstraction everywhere.</p>
+        </div>
+        <div class="ledger-table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Layer</th>
+                <th scope="col">Mechanism</th>
+                <th scope="col">Containment invariant</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1. In-Place Transposition</td>
+                <td><code>PELOAD.C</code> and <code>vxdshim le_load</code> bind unmodified Windows PE (<code>.sys</code>) and Win9x LE (<code>.vxd</code>) imports to per-image kernel shims; Win9x DMA uses recursive PDE <code>0x3FE</code>.</td>
+                <td>Isolated guest + IOMMU / VBS scoping for busmastering hardware.</td>
+              </tr>
+              <tr>
+                <td>2. JANUS-AOT Lifter &amp; Syscall Bridge</td>
+                <td>56 fuzzed parsers, 32 CPU lifters (+ PLC IL) emitting readable C with original addresses &amp; disassembly, universal <code>--harden</code> (<code>-11</code>..<code>-15</code>), 144 targets, native retro emitters, and clean-room POSIX <code>syscall</code>/<code>svc #0</code>/<code>ecall</code> bridge.</td>
+                <td>Strictly W^X-clean outputs (zero RWX sections), zero-import WebAssembly linear memory, and <code>-ENOSYS</code> fail-closed syscall dispatch.</td>
+              </tr>
+              <tr>
+                <td>3. PatchRAM &amp; Host Interposers</td>
+                <td>Broadcom <code>.hcd</code> <code>0xFC4C</code> RAM ROM hooks plus 5 host-side TCP/stdio protocol firewalls (<code>bt_hci</code>, <code>dicom_hl7_medical</code>, <code>scada_modbus</code>, <code>usb_hid</code>, <code>printer_ps_pcl</code>).</td>
+                <td>Defends OEM silicon locked behind Secure Boot or eFuses with JSONL audit logging.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-plate explainer-band" id="evaluation" aria-labelledby="eval-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="eval-heading">4. Empirical evaluation</h2>
+          <p class="prose">All figures below trace directly to reproducible test suites in <code>NellInc/Janus</code> and live verified artifacts on <code>janusrecomp.org</code>.</p>
+        </div>
+
+        <div class="ledger-table-wrap" style="margin-bottom:28px;">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Evaluation suite</th>
+                <th scope="col">Scope</th>
+                <th scope="col">Verified result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Windows In-Place Ledger</td>
+                <td>15 FWD tiers, 8 BWD classes, REV VxD</td>
+                <td>106 FWD, 38 BWD, 2 REV crossings under conjunctive N&gt;=2 ceremony</td>
+              </tr>
+              <tr>
+                <td>Live EDK2 UEFI &amp; Ring-0 QEMU</td>
+                <td>x86-64 &amp; ARM64 EDK2, Linux, FreeBSD, Android GKI 6.6</td>
+                <td>1975 PDP-11 &amp; 1977 Apple II 6502 booted live with serial/PCAP sentinels + negative controls</td>
+              </tr>
+              <tr>
+                <td>13-ISA LLVM-23 Wild C Corpus</td>
+                <td>13 real LLVM-23.1.7 <code>-O2</code> backends (incl. AVR, MSP430, s390x)</td>
+                <td>13/13 lifted with 0 unsupported opcodes, hardened, bit-exact against native C</td>
+              </tr>
+              <tr>
+                <td>General User-Space Benchmark</td>
+                <td>3 programs (CRC-32/Adler-32, RLE codec, ChaCha20) x 6 ISAs</td>
+                <td>18/18 bit-exact in public CI + executable mutation control + 5/5 <code>--harden</code> traps</td>
+              </tr>
+              <tr>
+                <td>POSIX Syscall Static ELF Suite</td>
+                <td><code>janus-wc</code> CLI issuing <code>syscall</code> / <code>svc #0</code> / <code>ecall</code> (x86-64, ARM64, RV64)</td>
+                <td>3/3 bit-exact <code>SYS_read</code> / <code>SYS_write</code> / <code>SYS_exit</code> + denied-write negative control + mutation control</td>
+              </tr>
+              <tr>
+                <td>Unseen QEMU Production Firmware</td>
+                <td>6 real unmodified Homebrew QEMU blobs</td>
+                <td><code>qemu_vga.ndrv</code> 100.0%, <code>vgabios-stdvga.bin</code> 100.0% (1,060/1,060), <code>s390-ccw.img</code> 99.80% (15,731 insns), <code>pxe-ne2k_pci.rom</code> 99.56%, <code>openbios-ppc</code> 98.94%, <code>hppa-firmware.img</code> 84.37%</td>
+              </tr>
+              <tr>
+                <td>Security Fuzzer &amp; Host Proxies</td>
+                <td>56 binary parsers + 5 protocol proxies + PatchRAM</td>
+                <td>806 fuzz inputs (0 crashes, 0 OOMs); 10/10 benign forwarded, 17/17 exploits blocked; PatchRAM <code>rc=-22</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper explainer-band" id="limits" aria-labelledby="lim-heading">
+      <div class="container reading-grid">
+        <div class="reading-body">
+          <h2 id="lim-heading">5. Limitations and 6. Related work</h2>
+          <p class="prose"><strong>Limitations:</strong> JANUS does not claim solved universal lifting for arbitrary dynamically linked, multi-threaded desktop GUI applications or obfuscated/self-modifying code; expanding the POSIX and Win32 syscall surface and dynamic-loader coverage is active ongoing work. OEM silicon locked behind Secure Boot, eFuses, or HSMs still requires OEM signing keys for flash updates, making Layer 3 host interposers the appropriate containment defense. Software harnesses and emulated boots never substitute for physical silicon qualification or regulated safety certification (FDA, IEC 62304, ISO 26262, DO-178C, FCC/CE).</p>
+          <p class="prose" id="related"><strong>Related work:</strong> Dynamic translators (Apple Rosetta 2, QEMU TCG, Box64, FEX-Emu) execute user-space code at runtime across narrow modern ISA sets and cannot emit W^X-clean kernel modules or run without runtime translation overhead. Static recompilers such as N64Recomp target single console ISAs, while LLVM-IR lifters (McSema, Remill, RetDec) focus on reverse-engineering analysis rather than emitting auditable C across 32 historical and modern ISAs with built-in fail-closed hardening, host protocol interposers, and bidirectional retro native emitters.</p>
+        </div>
+        <aside class="reading-margin" aria-label="Next links">
+          <h3>Explore live</h3>
+          <dl class="margin-dl">
+            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 4 lifted binaries in browser WASM</a></dd></div>
+            <div><dt>Plain-English walkthrough</dt><dd><a href="explainer.html">Explainer &amp; 97-second film</a></dd></div>
+            <div><dt>Source &amp; CI</dt><dd><a href="https://github.com/NellInc/Janus" rel="noopener">github.com/NellInc/Janus</a></dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-wordmark">JANUS</span>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson.</p>
+      </div>
+      <div class="footer-meta">
+        <p class="prose-sm">Return to <a class="footer-link" href="index.html">Universal Matrix Home</a></p>
+        <p class="prose-sm">Engine version: <code>JANUS-AOT v0.32.0</code></p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

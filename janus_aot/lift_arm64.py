@@ -524,6 +524,16 @@ def _emit_arm64_insn(
     if (word & 0xFF000000) == 0xD4000000:  # Exception generation: BRK / HLT / SVC
         opc = (word >> 21) & 0x7
         ll = word & 0x3
+        if opc == 0 and ll == 1:  # SVC #imm16 (Linux/POSIX syscall)
+            next_va = (va + 4) & 0xFFFFFFFFFFFFFFFF
+            return ok(
+                [
+                    f"c->pc = {_u64(next_va)};",
+                    'if (c->on_import) { c->on_import(c, 0xFFFF0000u, "__janus_syscall"); if (c->halted) return; }',
+                    f"else {{ if (c->bus) {{ c->bus->trap_count++; c->bus->last_trap_target = {_u64(va)}; }} c->pc = {_u64(va)}; c->halted = 1; return; }}",
+                ],
+                term=False,
+            )
         if opc in (1, 2) and ll == 0:  # BRK / HLT
             return ok(
                 [

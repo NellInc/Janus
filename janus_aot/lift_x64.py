@@ -557,6 +557,11 @@ def _emit_insn_x64(
     if mn in ("int3", "ud2", "hlt"):
         lines.append(f"    c->rip = 0x{ins.address:x}ull; c->halted = 1; return;")
         return lines, True
+    if mn == "syscall":
+        lines.append(f"    c->rip = 0x{next_va:x}ull;")
+        lines.append("    if (c->on_import) { c->on_import(c, 0xFFFF0000u); if (c->halted) return; }")
+        lines.append("    else { c->halted = 1; return; }")
+        return lines, False
     if mn == "cld":
         lines.append("    c->rflags &= ~(uint64_t)X86_DF;")
         return lines, False

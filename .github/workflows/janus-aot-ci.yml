@@ -27,7 +27,7 @@ jobs:
           sudo apt-get install -y -qq clang lld
           python -m pip install --upgrade pip setuptools wheel build pytest capstone pefile
 
-      - name: Run JANUS-AOT fast smoke & 18-binary general user-space benchmark
+      - name: Run JANUS-AOT fast smoke, 18-binary user-space benchmark & POSIX syscall ELF suite
         env:
           JANUS_NO_ROSETTA: "1"
           PYTHONDONTWRITEBYTECODE: "1"
@@ -36,6 +36,7 @@ jobs:
           pytest -m fast \
             janus_aot/tests/test_fast_smoke.py \
             janus_aot/tests/test_general_binary_benchmark.py \
+            janus_aot/tests/test_syscall_userspace_exec.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js
@@ -65,6 +66,16 @@ jobs:
             const input = Buffer.from("123456789", "utf8");
             new Uint8Array(sEx.memory.buffer, ptr, input.length).set(input);
             assert.strictEqual(sEx.janus_wasm_run_crc32(input.length) >>> 0, 0xCBF43926);
-            console.log("ALL_3_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const lMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/linux_x64_cli_syscall.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(lMod).length, 0);
+            const { exports: lEx } = await WebAssembly.instantiate(lMod, {});
+            const lPtr = lEx.janus_wasm_get_stdin_ptr() >>> 0;
+            const lIn = Buffer.from("123456789", "utf8");
+            new Uint8Array(lEx.memory.buffer, lPtr, lIn.length).set(lIn);
+            assert.strictEqual(lEx.janus_wasm_run_cli(lIn.length) | 0, 0);
+            const lOut = Buffer.from(lEx.memory.buffer, lEx.janus_wasm_get_stdout_ptr() >>> 0, lEx.janus_wasm_get_stdout_len() >>> 0).toString("utf8");
+            assert(lOut.includes("crc32=0xCBF43926") && lOut.includes("bytes=9"), lOut);
+            console.log("ALL_4_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

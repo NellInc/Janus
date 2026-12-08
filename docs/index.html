@@ -61,8 +61,8 @@
         <a href="#architectures">Architectures</a>
         <a href="#catalogue">Targets</a>
         <a href="#hardening">Hardening</a>
-        <a href="#containment">Proof &amp; Safety</a>
         <a href="explainer.html">Explainer</a>
+        <a href="paper.html">Paper</a>
       </nav>
     </div>
   </header>
@@ -171,7 +171,8 @@
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
           <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="pdp11">1975 Unix V7 PDP-11 (16-bit)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="vax" tabindex="-1">1977 DEC VAX-11/780 (32-bit CISC)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="s390x" tabindex="-1">IBM s390x Mainframe CRC-32 (User-Space)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="s390x" tabindex="-1">IBM s390x Mainframe CRC-32</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="linux_x64" tabindex="-1">Linux x86-64 CLI (POSIX syscalls)</button>
         </div>
 
         <div class="wasm-workbench">
@@ -180,8 +181,8 @@
             <p class="prose-sm" id="wasm-module-desc"></p>
 
             <div class="wasm-input-row" id="wasm-input-row" hidden>
-              <label for="wasm-user-text">Arbitrary input bytes fed to lifted 64-bit big-endian IBM s390x machine code</label>
-              <input type="text" id="wasm-user-text" class="wasm-text-input" value="Any binary. Any silicon. Universally." maxlength="512">
+              <label for="wasm-user-text" id="wasm-input-label">Arbitrary input bytes fed to lifted binary</label>
+              <textarea id="wasm-user-text" class="wasm-text-input" rows="2" maxlength="1024">Any binary. Any silicon. Universally.</textarea>
             </div>
 
             <div class="wasm-run-bar">
@@ -485,13 +486,13 @@
             <span class="resource-title">How JANUS works (Explainer &amp; Film)</span>
             <span class="resource-desc">97-second overview film plus step-by-step 1975 PDP-11 to lifted C walkthrough</span>
           </a>
-          <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
-            <span class="resource-title">Public GitHub repository</span>
-            <span class="resource-desc">Clean-room Apache-2.0 source, lifters, and release artifacts on NellInc/Janus</span>
+          <a class="resource-link" href="paper.html">
+            <span class="resource-title">Technical Paper (arXiv Preprint)</span>
+            <span class="resource-desc">Full systems paper, evaluation tables, proof bar, and downloadable LaTeX source</span>
           </a>
-          <a class="resource-link" href="https://github.com/NellInc/Janus/blob/main/ARCHITECTURE.md" rel="noopener">
-            <span class="resource-title">Architecture &amp; proof contract</span>
-            <span class="resource-desc">In-place shims, AOT lifting boundaries, old-contract rules, and proof ladder</span>
+          <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
+            <span class="resource-title">Public GitHub repository (v0.32.0)</span>
+            <span class="resource-desc">Clean-room Apache-2.0 source, green CI, lifters, and checksummed releases</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus/blob/main/SECURITY.md" rel="noopener">
             <span class="resource-title">Security &amp; responsible use</span>
@@ -506,7 +507,7 @@
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Proved first on hardware drivers, firmware, and DSP plugins across JANUS-AOT v0.28.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase binaries) and the JANUS Windows in-place crossing ledger.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Covers JANUS-AOT v0.32.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase binaries, POSIX syscall bridge) and the JANUS Windows in-place crossing ledger.</p>
       </div>
       <div class="footer-meta">
         <p class="prose-sm">Verification status: <code>68/68 pytest</code>, <code>JANUS_NO_ROSETTA=1</code></p>

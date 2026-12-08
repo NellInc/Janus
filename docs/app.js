@@ -80,9 +80,9 @@
         body: "Every user-space benchmark run verifies zero runtime faults on valid inputs alongside all five deterministic fail-closed --harden fault traps under injected faults.",
       },
       {
-        metric: "LIVE BROWSER IBM s390x WASM DEMO",
-        title: "Run lifted 64-bit big-endian mainframe ELF64 on your own text above",
-        body: "Try the IBM s390x Mainframe CRC-32 tab in the Live WASM runner below: your browser executes 51 lifted s390x instructions in 9.1 KB of zero-import WebAssembly and matches JS IEEE CRC-32 bit-for-bit.",
+        metric: "POSIX SYSCALL STATIC ELF (x86-64, ARM64, RV64)",
+        title: "Real Linux syscall / svc #0 / ecall CLI executables bridged cleanly",
+        body: "Compiled a standalone janus-wc CLI filter issuing real inline SYS_read, SYS_write, and SYS_exit instructions across x86-64, ARM64, and RISC-V 64. All 3 lift with 0 unsupported opcodes, pass denied-SYS_write negative controls and executable mutation controls, and run live in the 4th browser WASM tab below.",
       },
     ],
     uefi: [
@@ -880,7 +880,16 @@
       title: "IBM z/Architecture s390x Mainframe CRC-32 (User-Space ELF64)",
       desc: "Real 64-bit big-endian IBM mainframe ELF64 user-space binary compiled with LLVM clang -O2 (6 basic blocks, 51 instructions, 0 unsupported), lifted by lift_s390x.py, hardened with --harden, and compiled to a 9.1 KB zero-import wasm32 module.",
       meta: "s390x_crc32_userspace.wasm · 9.1 KB · 0 host imports",
+      inputLabel: "Arbitrary input bytes fed to lifted 64-bit big-endian IBM s390x machine code",
       mode: "crc32",
+    },
+    linux_x64: {
+      url: "assets/wasm/linux_x64_cli_syscall.wasm",
+      title: "Linux x86-64 Static ELF CLI (Real SYS_read / SYS_write / SYS_exit)",
+      desc: "Real Linux x86-64 ELF binary issuing native syscall (0f 05) instructions to stream stdin via SYS_read(0), count lines/words/bytes/CRC-32, emit stdout via SYS_write(1), and halt via SYS_exit(0), bridged inside zero-import WebAssembly.",
+      meta: "linux_x64_cli_syscall.wasm · zero host imports · POSIX syscall shim",
+      inputLabel: "Standard input (stdin) streamed to lifted Linux x86-64 binary via SYS_read(0)",
+      mode: "posix_cli",
     },
   };
 
@@ -919,6 +928,7 @@
   const wasmDescEl = document.getElementById("wasm-module-desc");
   const wasmMetaEl = document.getElementById("wasm-file-meta");
   const wasmInputRow = document.getElementById("wasm-input-row");
+  const wasmInputLabel = document.getElementById("wasm-input-label");
   const wasmUserInput = document.getElementById("wasm-user-text");
   const wasmRunBtn = document.getElementById("wasm-run-btn");
   const wasmStatusPill = document.getElementById("wasm-status-pill");
@@ -954,7 +964,8 @@
     if (wasmTitleEl) wasmTitleEl.textContent = spec.title;
     if (wasmDescEl) wasmDescEl.textContent = spec.desc;
     if (wasmMetaEl) wasmMetaEl.textContent = spec.meta;
-    if (wasmInputRow) wasmInputRow.hidden = spec.mode !== "crc32";
+    if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
+    if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
   }
 
   async function executeActiveWasm() {
@@ -992,7 +1003,7 @@
           `Captured Ethernet frame from WASM linear memory (0x${txPtr.toString(16)}):`,
           formatHexDump(frame),
         ].join("\n");
-      } else {
+      } else if (spec.mode === "crc32") {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
         const encoded = new TextEncoder().encode(text);
         const cap = ex.janus_wasm_get_input_cap() >>> 0;
@@ -1017,6 +1028,35 @@
           `lifted_s390x:    0x${wasmCrc.toString(16).toUpperCase().padStart(8, "0")}  (blocks_executed=${blocks}, bus_faults=${faults}, harden_err=${hErr})`,
           `js_ref_crc32:    0x${refCrc.toString(16).toUpperCase().padStart(8, "0")}`,
           `verdict:         ${match ? "EXACT BIT-FOR-BIT MATCH" : "DIVERGED"}`,
+        ].join("\n");
+      } else {
+        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.\n";
+        const encoded = new TextEncoder().encode(text);
+        const cap = ex.janus_wasm_get_stdin_cap() >>> 0;
+        const slice = encoded.slice(0, cap);
+        const inPtr = ex.janus_wasm_get_stdin_ptr() >>> 0;
+        new Uint8Array(ex.memory.buffer, inPtr, slice.length).set(slice);
+        const exitCode = ex.janus_wasm_run_cli(slice.length) | 0;
+        const tExec1 = performance.now();
+        const outLen = ex.janus_wasm_get_stdout_len() >>> 0;
+        const outPtr = ex.janus_wasm_get_stdout_ptr() >>> 0;
+        const outStr = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, outPtr, outLen)).trim();
+        const rCalls = ex.janus_wasm_get_read_syscalls() >>> 0;
+        const wCalls = ex.janus_wasm_get_write_syscalls() >>> 0;
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const refCrc = `0x${jsRefCrc32(slice).toString(16).toUpperCase().padStart(8, "0")}`;
+        const ok = exitCode === 0 && outStr.includes(`crc32=${refCrc}`) && outStr.includes(`bytes=${slice.length}`);
+
+        wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = ok ? "EXIT 0 · LINUX x86-64 SYSCALL WASM" : `EXIT ${exitCode}`;
+        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `module:         ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
+          `syscalls_seen:  SYS_read=${rCalls}, SYS_write=${wCalls}, SYS_exit(code=${exitCode})`,
+          `execution:      blocks_executed=${blocks}, harden_err=${hErr}`,
+          `captured_stdout: ${outStr}`,
+          `js_ref_crc32:   ${refCrc}  (${ok ? "EXACT MATCH" : "MISMATCH"})`,
         ].join("\n");
       }
     } catch (err) {

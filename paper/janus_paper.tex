@@ -1,0 +1,143 @@
+\documentclass[11pt,twocolumn]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  urlcolor=blue!55!black,
+  citecolor=blue!55!black
+}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{black!20},
+  backgroundcolor=\color{black!3}
+}
+
+\title{\textbf{JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 32 CPU Architectures (1973 to 2026+)}}
+\author{Eleanor `Nell' Watson\\
+\small Creed Space / EURAIO / University of Gloucestershire\\
+\small \texttt{https://janusrecomp.org} \quad|\quad \texttt{https://github.com/NellInc/Janus}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Physical hardware and specialized software routinely outlive the operating systems and instruction set architectures (ISAs) their binaries were compiled for. Hospital imaging systems, laboratory instruments, factory programmable logic controllers (PLCs), audio DSP plugins, and archival computers remain frozen on unpatchable operating systems because a single vendor binary was never ported forward. We present \textbf{JANUS} (v0.32.0), a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three complementary layers: (1) unmodified same-ISA Windows ring-0 ABI transposition across 15 OS tiers (146 verified crossings), (2) \texttt{JANUS-AOT}, a deterministic binary-to-C lifter covering 32 CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard \texttt{--harden} pass, bidirectional native retro emitters, and a clean-room POSIX syscall bridge (\texttt{SYS\_read}, \texttt{SYS\_write}, \texttt{SYS\_exit}), and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash memory. Every empirical claim is governed by a conjunctive proof bar pairing positive execution with absent-hardware negative controls and demonstrated mutation sensitivity.
+\end{abstract}
+
+\section{Introduction}
+Across clinical imaging wings, analytical laboratories, industrial plants, broadcast mastering rooms, and computing archives, functioning hardware stays tethered to decades-old operating systems such as Windows 98, Windows NT 4.0, SGI IRIX, Solaris, and Classic Mac OS. The root cause is binary lock-in: the vendor that shipped the kernel driver, firmware blob, or DSP plugin is defunct or no longer maintains it, and source code is unavailable. A symmetric cliff affects modern architectures: moving from 32-bit x86 to 64-bit ARM64 or RISC-V strands marooned Win32 audio plugins, laboratory PCIe/FireWire controllers, wireless chips with unpatched ROM bugs, and historical minicomputer software.
+
+Conventional compatibility layers hit three structural walls when crossing architectures and eras:
+\begin{enumerate}
+  \item \textbf{Bitness and privilege boundaries:} A 64-bit long-mode kernel has no 8-bit, 16-bit, or 32-bit ring-0 execution context for unmodified legacy drivers.
+  \item \textbf{Code integrity (HVCI and W\^{}X):} Modern kernels forbid writable-and-executable (RWX) pages and reject runtime binary patching or JIT translation.
+  \item \textbf{Cross-ISA and cross-OS contracts:} User-space dynamic translators such as Apple Rosetta 2 cannot run kernel drivers, cannot translate PDP-11, VAX, Z80, MIPS, s390x, or MSP430 binaries, and cannot map legacy register loops onto modern W\^{}X kernels or WebAssembly sandboxes.
+\end{enumerate}
+
+JANUS resolves these barriers ahead of time by lifting unmodified machine code deterministically into human-readable, auditable C, optionally injecting five fail-closed security guards (\texttt{--harden}), and compiling via standard toolchains into W\^{}X-clean native modules, zero-import WebAssembly sandboxes, or native vintage machine code, with complete independence from Rosetta 2 (\texttt{JANUS\_NO\_ROSETTA=1}).
+
+\section{Epistemic Proof Bar and Threat Model}
+Binary translation tooling fails silently when teams equate a clean compile or a loaded module with verified runtime behavior. JANUS enforces four epistemic invariants across all subsystems:
+\begin{itemize}
+  \item \textbf{Conjunctive proof bar:} A crossing requires two simultaneous facts: the lifted or hosted foreign code executed, and an unfakeable external effect occurred (a host-seeded DMA disk sector, a captured PCAP sentinel frame, an upstream UEFI serial sentinel, bit-exact stereo DSP samples, or captured POSIX \texttt{stdout}).
+  \item \textbf{Negative controls:} Every hardware harness runs with the emulated device removed (absent-NIC/absent-card) or pre-zeroed buffers; POSIX syscall suites test denied \texttt{SYS\_write} (\texttt{-EPERM}).
+  \item \textbf{Demonstrated mutation sensitivity:} Every differential certifier, W\^{}X auditor, \texttt{--harden} suite, and benchmark injects a deliberate executable bug and confirms the verifier goes red.
+  \item \textbf{Zero credit escalation:} \texttt{AOT-LIFTED} execution never claims unmodified \texttt{IN-PLACE} credit; QEMU/UEFI boots never claim physical silicon qualification; software harnesses never replace OEM code-signing keys or regulatory certification (FDA, IEC 62304, ISO 26262, DO-178C, FCC/CE).
+\end{itemize}
+
+Importing legacy code without containment inherits a world without DEP, ASLR, CFI, W\^{}X, or DMA scoping. JANUS therefore treats isolation as a first-class invariant: modern outputs ship strictly W\^{}X-clean (zero RWX sections), user-space sandboxes execute inside zero-import WebAssembly linear memory, and busmastering hardware requires IOMMU scoping (VT-d, AMD-Vi, VFIO, or Hyper-V DDA).
+
+\section{System Architecture}
+JANUS is organized into three layers selected according to what the target platform and silicon allow.
+
+\subsection{Layer 1: JANUS In-Place Windows Transposition}
+For same-ISA Windows preservation inside isolated guests, \texttt{PELOAD.C} and \texttt{vxdshim le\_load} load unmodified Windows PE (\texttt{.sys}) and Win9x LE (\texttt{.vxd}) binaries and bind their imports to per-image kernel shims (\texttt{NTOS\_SHIM}, \texttt{NDIS\_SHIM}, \texttt{SCSIPORT/STORPORT}, \texttt{USB\_SHIM}, \texttt{VIDEO\_SHIM}, \texttt{AUDIO\_SHIM}). On Windows 9x, DMA VA-to-PA translation uses the Win9x recursive page-table self-map at PDE index \texttt{0x3FE} (\texttt{0xFFBFE000}).
+
+\subsection{Layer 2: JANUS-AOT Five-Stage Recompilation Bus}
+\begin{enumerate}
+  \item \textbf{Fail-Closed Parsing and Raw-Flash Discovery:} 56 binary format parsers hardened by an 806-input adversarial fuzzer (0 raw crashes, 0 OOMs via \texttt{safe\_load\_driver\_bytes}), plus Intel HEX, Motorola S-Record, and headerless EPROM auto-discovery across 10 bare-metal ISAs.
+  \item \textbf{Strict Clean-Room ISA Lifting:} Deterministic translation across 32 CPU ISAs (+ IEC 61131-3 PLC IL) emitting portable C with original guest addresses, raw opcode bytes, and disassembly beside every statement. Strict mode fails closed on any unsupported instruction.
+  \item \textbf{Universal \texttt{--harden} Pass:} Idempotently instruments every lifted basic block and indirect dispatch across all 32 ISAs with five deterministic traps: stack canary framing (\texttt{-11}), checked buffer bounds (\texttt{-12}), static basic-block CFI allowlists (\texttt{-13}), MMIO/DMA aperture wraparound guards (\texttt{-14}), and a 500,000-block loop tripwire (\texttt{-15}).
+  \item \textbf{Target Emission and Syscall Bridge:} Emits 144 targets across Windows, macOS/iOS, Linux, Android (1.0 through 16+, 21 profiles), Unix/Big Iron, Audio DSP (VST2/VST3/AU/AUv3/CLAP), RTOS/UEFI, zero-import \texttt{wasm32}, and direct native retro emitters (Z80, PDP-11, 6502, 8088, 68000, Alpha, VAX). For OS-calling user-space executables, \texttt{syscall} (x86-64), \texttt{svc \#0} (ARM64), and \texttt{ecall} (RISC-V 64) trap cleanly into a clean-room POSIX syscall bridge (\texttt{SYS\_read}, \texttt{SYS\_write}, \texttt{SYS\_exit}, \texttt{-ENOSYS} fail-closed).
+  \item \textbf{Live Runtime Verification:} Differential reference CPUs, QEMU TCG, upstream TianoCore EDK2 UEFI, Ring-0 Linux/FreeBSD/Android QEMU PCAPs, and Node.js/browser WebAssembly.
+\end{enumerate}
+
+\subsection{Layer 3: PatchRAM ROM Hooks and Host Interposers}
+Where OEM Secure Boot or eFuses lock flash storage, JANUS either patches vulnerable wireless controller ROMs in RAM (demonstrated on Broadcom \texttt{.hcd} \texttt{0xFC4C} PatchRAM hooks intercepting SweynTooth and BrakTooth overflows with \texttt{rc=-22}, \texttt{rom\_corrupted=0}) or deploys host-side TCP/stdio protocol firewall proxies (\texttt{bt\_hci}, \texttt{dicom\_hl7\_medical}, \texttt{scada\_modbus}, \texttt{usb\_hid}, \texttt{printer\_ps\_pcl}) achieving 10/10 benign forwarding and 17/17 exploit blocking with zero leaked bytes.
+
+\section{Empirical Evaluation}
+
+\begin{table}[t]
+\centering
+\caption{Summary of verified JANUS (v0.32.0) proof suites.}
+\label{tab:summary}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Suite} & \textbf{Scope} & \textbf{Verified Outcome} \\
+\midrule
+Windows In-Place & 15 FWD / 8 BWD / REV & 106 FWD, 38 BWD, 2 REV \\
+EDK2 UEFI Live & x86-64 \& ARM64 TCG & PDP-11 \& 6502 booted live \\
+Ring-0 QEMU PCAP & Linux, FreeBSD, GKI & Live ARP frames + neg ctrl \\
+LLVM-23 Wild C & 13 real CPU backends & 13/13 bit-exact, 0 unsup \\
+User-Space Bench & 3 apps $\times$ 6 ISAs & 18/18 bit-exact + mut ctrl \\
+POSIX Syscall ELF & x86-64, ARM64, RV64 & 3/3 \texttt{read/write/exit} exact \\
+Browser WASM & PDP-11, VAX, s390x, x64 & 4/4 zero-import + 5 traps \\
+56-Format Fuzzer & 806 adversarial inputs & 0 crashes, 0 OOMs \\
+Host Proxies & 5 TCP/bus protocols & 10/10 benign, 17/17 blocked \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Real Third-Party QEMU Firmware Coverage}
+To measure coverage on unseen production binaries rather than synthetic tests alone, JANUS-AOT audited unmodified third-party firmware images shipped with Homebrew QEMU (Table~\ref{tab:qemu}).
+
+\begin{table}[t]
+\centering
+\caption{Unseen production QEMU firmware lift audit.}
+\label{tab:qemu}
+\scriptsize
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{Firmware Binary} & \textbf{ISA / Format} & \textbf{Lifted} & \textbf{Coverage} \\
+\midrule
+\texttt{qemu\_vga.ndrv} & PowerPC BE PEF & 100\% & 100.00\% \\
+\texttt{vgabios-stdvga.bin} & x86-16 BIOS ROM & 1,060 & 100.00\% \\
+\texttt{s390-ccw.img} & IBM s390x BE & 15,731 & 99.80\% \\
+\texttt{pxe-ne2k\_pci.rom} & x86-16 Option ROM & --- & 99.56\% \\
+\texttt{openbios-ppc} & PowerPC BE ELF & --- & 98.94\% \\
+\texttt{hppa-firmware.img} & HP PA-RISC 1.1 & 1,425 & 84.37\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{General User-Space Binaries and POSIX Syscalls}
+Beyond drivers, we evaluated two general-purpose user-space benchmarks verified automatically in public GitHub Actions CI (\texttt{ubuntu-latest}):
+\begin{enumerate}
+  \item \textbf{18-Binary Compute Benchmark:} Three unseen C utilities (IEEE CRC-32/Adler-32, lossless RLE codec roundtrip, and 20-round ChaCha20 block mixer) compiled with LLVM \texttt{-O2} across \texttt{x86\_32}, \texttt{x86\_64}, \texttt{arm64}, \texttt{riscv64}, big-endian \texttt{mips\_be}, and 64-bit big-endian IBM \texttt{s390x}. All 18 lift with 0 unsupported opcodes, harden idempotently, and match native ground truth (\texttt{0x8029BCD1}, \texttt{0x10BA1684}, \texttt{0x4C86A2E0}). Mutating the lifted CRC-32 polynomial (\texttt{0xEDB88320} to \texttt{0xEDB88321}) outside disassembly comments causes immediate divergence.
+  \item \textbf{Multi-ISA Static Linux ELF Syscall Executables:} A standalone \texttt{janus-wc} stdin-to-stdout CLI filter issuing real inline \texttt{syscall} (x86-64), \texttt{svc \#0} (ARM64), and \texttt{ecall} (RISC-V 64) instructions across \texttt{SYS\_read}, \texttt{SYS\_write}, and \texttt{SYS\_exit}. All 3 execute bit-exact through the clean-room POSIX syscall bridge, with denied-\texttt{SYS\_write} negative controls (\texttt{exit\_code=2}, 0 stdout bytes) and executable mutation controls verified red.
+\end{enumerate}
+
+\section{Limitations and Boundaries}
+JANUS does not claim solved universal lifting for arbitrary dynamically linked, multi-threaded desktop GUI applications or self-modifying/obfuscated binaries; expanding the POSIX/Win32 syscall surface and dynamic-loader support is active ongoing work. Hardware with locked eFuses or HSMs still requires OEM signing keys for flash replacement (making Layer 3 host interposers the appropriate defense). Emulated and lifted proofs never replace physical silicon qualification or regulated safety certification.
+
+\section{Related Work}
+Dynamic binary translators (Apple Rosetta 2, QEMU TCG, Box64, FEX-Emu) target user-space runtime emulation across a narrow set of modern ISAs and cannot emit W\^{}X-clean kernel modules or run without runtime translation overhead. Static recompilers such as N64Recomp target single console ISAs, while LLVM-IR lifters (McSema, Remill, RetDec) optimize for reverse-engineering analysis rather than emitting minimal, auditable C across 32 historical and modern architectures with built-in fail-closed hardening and bidirectional retro code generation.
+
+\section{Artifact Availability}
+Clean-room Apache-2.0 source code, public CI workflows, tagged \texttt{v0.32.0} release artifacts with \texttt{SHA256SUMS.txt}, and four live zero-import browser WebAssembly demonstrations (1975 DEC PDP-11, 1977 DEC VAX, 64-bit IBM s390x CRC-32, and static Linux x86-64 \texttt{syscall} CLI) are publicly available at \url{https://janusrecomp.org} and \url{https://github.com/NellInc/Janus}.
+
+\end{document}
