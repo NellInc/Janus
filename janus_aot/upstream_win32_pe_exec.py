@@ -158,11 +158,7 @@ static const uint64_t DATA_BASE = 0x0000000050000000ull;
 static const uint64_t TEB_BASE  = 0x0000000070000000ull;
 
 static const char *VSRC_NAME = "hello.c";
-static const char *VSRC_BODY = "int add_nums(int a, int b) {{ return a + b; }}\\nint main(void) {{
-#ifdef _WIN32
-    _setmode(_fileno(stdout), _O_BINARY);
-    _setmode(_fileno(stderr), _O_BINARY);
-#endif return add_nums(20, 22); }}\\n";
+static const char *VSRC_BODY = "int add_nums(int a, int b) {{ return a + b; }}\\nint main(void) {{ return add_nums(20, 22); }}\\n";
 static uint8_t VOBJ_BUF[65536];
 static size_t VOBJ_LEN = 0;
 typedef struct {{ int used; int is_write; size_t pos; const uint8_t *rdata; size_t rlen; }} vfile_t;

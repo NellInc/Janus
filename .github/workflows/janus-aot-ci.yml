@@ -37,22 +37,22 @@ jobs:
         run: |
           brew install llvm
 
-      - name: Set up MSYS2 MinGW64 LLVM clang (Windows x86-64)
+      - name: Set up MSYS2 CLANG64 LLVM clang (Windows x86-64)
         id: msys2
         if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: CLANG64
           update: false
-          install: mingw-w64-x86_64-clang mingw-w64-x86_64-lld
+          install: mingw-w64-clang-x86_64-clang mingw-w64-clang-x86_64-lld
 
-      - name: Prepend MSYS2 MinGW64 clang to PATH (Windows)
+      - name: Prepend MSYS2 CLANG64 clang to PATH (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $mingwBin = Join-Path "${{ steps.msys2.outputs.msys2-location }}" "mingw64\bin"
-          Add-Content -Path $env:GITHUB_PATH -Value $mingwBin
-          & (Join-Path $mingwBin "clang.exe") --version
+          $clangBin = Join-Path "${{ steps.msys2.outputs.msys2-location }}" "clang64\bin"
+          Add-Content -Path $env:GITHUB_PATH -Value $clangBin
+          & (Join-Path $clangBin "clang.exe") --version
 
       - name: Install Python test dependencies
         shell: bash

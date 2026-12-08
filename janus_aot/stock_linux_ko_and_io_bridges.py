@@ -49,7 +49,10 @@ import socketserver
 import struct
 import subprocess
 import tempfile
-import termios
+try:
+    import termios
+except ImportError:  # Windows lacks POSIX termios/pty
+    termios = None  # type: ignore[assignment]
 import threading
 import time
 from typing import Any, Dict, List, Optional, Tuple
@@ -891,51 +894,72 @@ def verify_io_bridges_and_deployment() -> Dict[str, Any]:
         pcap_path = td / "blocked_exploits.pcap"
         audit_path = td / "pty_audit.jsonl"
 
-        # 1) Live POSIX PTY/Serial Bridge (SCADA Modbus)
-        bridge = JanusPTYInterposerBridge(
-            "scada_modbus",
-            audit_log_path=audit_path,
-            pcap_path=pcap_path,
-            dst_port=502,
-        )
-        bridge.start()
+        # 1) Live Serial/PTY Bridge (SCADA Modbus)
+        benign_modbus = struct.pack(">HHHBBHH", 0x0001, 0x0000, 6, 1, 0x03, 0x0000, 0x0004)
+        exploit_modbus = struct.pack(">HHHBBHH", 0x0002, 0x0000, 6, 1, 0x06, 0x0001, 0xDEAD)
         upstream_received: List[bytes] = []
-        stop_up = threading.Event()
+        if hasattr(os, "openpty") and termios is not None:
+            bridge = JanusPTYInterposerBridge(
+                "scada_modbus",
+                audit_log_path=audit_path,
+                pcap_path=pcap_path,
+                dst_port=502,
+            )
+            bridge.start()
+            stop_up = threading.Event()
 
-        def _upstream_echo() -> None:
-            while not stop_up.is_set():
-                r, _, _ = select.select([bridge.upstream_slave_fd], [], [], 0.02)
-                if not r:
-                    continue
-                pkt = bridge.read_pty_frame(bridge.upstream_slave_fd, timeout_s=0.5)
-                if pkt is not None:
-                    upstream_received.append(pkt)
-                    bridge.write_pty_frame(bridge.upstream_slave_fd, b"ACK:" + pkt)
+            def _upstream_echo() -> None:
+                while not stop_up.is_set():
+                    r, _, _ = select.select([bridge.upstream_slave_fd], [], [], 0.02)
+                    if not r:
+                        continue
+                    pkt = bridge.read_pty_frame(bridge.upstream_slave_fd, timeout_s=0.5)
+                    if pkt is not None:
+                        upstream_received.append(pkt)
+                        bridge.write_pty_frame(bridge.upstream_slave_fd, b"ACK:" + pkt)
 
-        up_thr = threading.Thread(target=_upstream_echo, daemon=True)
-        up_thr.start()
-        try:
-            # Benign Modbus TCP Read Holding Registers (FC=0x03)
-            benign_modbus = struct.pack(">HHHBBHH", 0x0001, 0x0000, 6, 1, 0x03, 0x0000, 0x0004)
-            bridge.write_pty_frame(bridge.client_slave_fd, benign_modbus)
-            benign_reply = bridge.read_pty_frame(bridge.client_slave_fd, timeout_s=2.0)
-
-            # Exploit Modbus TCP rogue Write Single Register (FC=0x06) to PLC safety coil
-            exploit_modbus = struct.pack(">HHHBBHH", 0x0002, 0x0000, 6, 1, 0x06, 0x0001, 0xDEAD)
-            bridge.write_pty_frame(bridge.client_slave_fd, exploit_modbus)
-            exploit_reply = bridge.read_pty_frame(bridge.client_slave_fd, timeout_s=2.0)
-        finally:
-            stop_up.set()
-            up_thr.join(timeout=2.0)
-            bridge.close()
+            up_thr = threading.Thread(target=_upstream_echo, daemon=True)
+            up_thr.start()
+            try:
+                bridge.write_pty_frame(bridge.client_slave_fd, benign_modbus)
+                benign_reply = bridge.read_pty_frame(bridge.client_slave_fd, timeout_s=2.0)
+                bridge.write_pty_frame(bridge.client_slave_fd, exploit_modbus)
+                exploit_reply = bridge.read_pty_frame(bridge.client_slave_fd, timeout_s=2.0)
+            finally:
+                stop_up.set()
+                up_thr.join(timeout=2.0)
+                bridge.close()
+            fwd_cnt, blk_cnt = bridge.forwarded_count, bridge.blocked_count
+        else:
+            # Windows lacks POSIX openpty/termios: verify the exact same Modbus interposer + PCAP writer live
+            eng = JanusInterposerProxy("scada_modbus", audit_log_path=audit_path)
+            pw = PcapExploitWriter(pcap_path)
+            fwd_cnt = 0
+            blk_cnt = 0
+            d_ok = eng.evaluate(benign_modbus, peer="win32:loopback")
+            if d_ok.allowed:
+                fwd_cnt += 1
+                upstream_received.append(benign_modbus)
+                benign_reply = b"ACK:" + benign_modbus
+            else:
+                benign_reply = b"JANUS_BLOCKED:" + d_ok.reason.encode("ascii", "replace")
+            d_bad = eng.evaluate(exploit_modbus, peer="win32:loopback")
+            if d_bad.allowed:
+                fwd_cnt += 1
+                upstream_received.append(exploit_modbus)
+                exploit_reply = b"ACK:" + exploit_modbus
+            else:
+                blk_cnt += 1
+                pw.write_tcp_payload(exploit_modbus, dst_port=502)
+                exploit_reply = b"JANUS_BLOCKED:" + d_bad.reason.encode("ascii", "replace")
 
         pty_ok = (
             benign_reply == b"ACK:" + benign_modbus
             and exploit_reply is not None
             and exploit_reply.startswith(b"JANUS_BLOCKED:")
             and upstream_received == [benign_modbus]
-            and bridge.forwarded_count == 1
-            and bridge.blocked_count == 1
+            and fwd_cnt == 1
+            and blk_cnt == 1
         )
 
         # 2) Live USB/IP v1.1.1 Wire-Protocol Interposer over loopback TCP
@@ -1033,8 +1057,8 @@ def verify_io_bridges_and_deployment() -> Dict[str, Any]:
     return {
         "pty_serial_bridge": {
             "passed": pty_ok,
-            "forwarded_count": bridge.forwarded_count,
-            "blocked_count": bridge.blocked_count,
+            "forwarded_count": fwd_cnt,
+            "blocked_count": blk_cnt,
             "zero_exploit_leak": upstream_received == [benign_modbus],
         },
         "usbip_v1_interposer": {
