@@ -27,7 +27,7 @@ jobs:
           sudo apt-get install -y -qq clang lld
           python -m pip install --upgrade pip setuptools wheel build pytest capstone pefile
 
-      - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall, upstream static/dynamic ELF, Win64 PE32+, macOS Mach-O & Lua 5.4 .so suites
+      - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall, upstream static/dynamic ELF, Win64 PE32+, macOS Mach-O, Lua 5.4 .so & SQLite 3.54.1 .so suites
         env:
           JANUS_NO_ROSETTA: "1"
           PYTHONDONTWRITEBYTECODE: "1"
@@ -41,6 +41,7 @@ jobs:
             janus_aot/tests/test_upstream_win32_pe_exec.py \
             janus_aot/tests/test_upstream_dynamic_elf_and_macho_exec.py \
             janus_aot/tests/test_upstream_lua54_so_exec.py \
+            janus_aot/tests/test_upstream_sqlite3_so_exec.py \
             janus_aot/tests/test_browser_lifter.py \
             -v
 

@@ -248,8 +248,8 @@ class DecodedArm64:
 
 def _disasm_word(md: Any, raw4: bytes, va: int, word: int) -> str:
     if md is not None:
-        for ins in md.disasm(raw4, va, count=1):
-            return f"{ins.mnemonic} {ins.op_str}".strip()
+        for _addr, _size, mnem, op_str in md.disasm_lite(raw4, va, count=1):
+            return f"{mnem} {op_str}".strip()
     return f".inst 0x{word:08x}"
 
 
@@ -1249,6 +1249,84 @@ def _emit_arm64_insn(
                     stmts.append(_w64(rn, f"(_ea + {inc})", sp_ok=True))
                 return ok(["{ " + " ".join(stmts) + " }"])
 
+            # LD4/ST4 interleaved 4-register structure: opcode == 0
+            if opcode == 0:
+                size = (word >> 10) & 3
+                ebytes = 1 << size
+                ebits = ebytes * 8
+                reg_bytes = 16 if q_bit else 8
+                nelem = reg_bytes // ebytes
+                el_per_64 = 64 // ebits
+                mask = (1 << ebits) - 1
+                rd_fn = ("janus_arm64_mem_r8", "janus_arm64_mem_r16", "janus_arm64_mem_r32", "janus_arm64_mem_r64")[size]
+                wr_fn = ("janus_arm64_mem_w8", "janus_arm64_mem_w16", "janus_arm64_mem_w32", "janus_arm64_mem_w64")[size]
+                ct = ("uint8_t", "uint16_t", "uint32_t", "uint64_t")[size]
+                regs = [(rt + k) & 31 for k in range(4)]
+                base = _r64(rn, sp_ok=True)
+                stmts = [f"uint64_t _ea = {base};"]
+                if l_bit:
+                    stmts.append("uint64_t _lo[4]={0,0,0,0}, _hi[4]={0,0,0,0};")
+                    for i in range(nelem):
+                        sh = (i % el_per_64) * ebits
+                        for k in range(4):
+                            vk = f"(uint64_t){rd_fn}(c->bus, _ea + {(4 * i + k) * ebytes}ull)"
+                            arr = "_lo" if i < el_per_64 else "_hi"
+                            stmts.append(f"{arr}[{k}] |= ({vk} << {sh});")
+                    for k in range(4):
+                        stmts.append(f"c->v_lo[{regs[k]}] = _lo[{k}]; c->v_hi[{regs[k]}] = _hi[{k}];")
+                else:
+                    for i in range(nelem):
+                        sh = (i % el_per_64) * ebits
+                        for k in range(4):
+                            src = f"c->v_lo[{regs[k]}]" if i < el_per_64 else f"c->v_hi[{regs[k]}]"
+                            stmts.append(f"{wr_fn}(c->bus, _ea + {(4 * i + k) * ebytes}ull, ({ct})(({src} >> {sh}) & 0x{mask:x}ull));")
+                if is_post:
+                    inc = f"{4 * reg_bytes}ull" if rm == 31 else _r64(rm)
+                    stmts.append(_w64(rn, f"(_ea + {inc})", sp_ok=True))
+                return ok(["{ " + " ".join(stmts) + " }"])
+
+        # 3f. Advanced SIMD Load/Store single structure to one lane: LD1/ST1 {vt.<T>}[idx], [xn]
+        if ((word & 0xBF9F0000) in (0x0D000000, 0x0D400000)) or ((word & 0xBF800000) in (0x0D800000, 0x0DC00000)):
+            q_bit = (word >> 30) & 1
+            is_post = (word >> 23) & 1
+            l_bit = (word >> 22) & 1
+            rm = (word >> 16) & 0x1F
+            opc = (word >> 13) & 0x7
+            s_bit = (word >> 12) & 1
+            size = (word >> 10) & 0x3
+            rn = (word >> 5) & 0x1F
+            rt = word & 0x1F
+            ebits, idx = 0, 0
+            if opc == 0:
+                ebits, idx = 8, (q_bit << 3) | (s_bit << 2) | size
+            elif opc == 2 and (size & 1) == 0:
+                ebits, idx = 16, (q_bit << 2) | (s_bit << 1) | (size >> 1)
+            elif opc == 4 and size == 0:
+                ebits, idx = 32, (q_bit << 1) | s_bit
+            elif opc == 4 and size == 1 and s_bit == 0:
+                ebits, idx = 64, q_bit
+            if ebits:
+                ebytes = ebits // 8
+                el_per_64 = 64 // ebits
+                sh = (idx % el_per_64) * ebits
+                mask = (1 << ebits) - 1
+                sz_i = {8: 0, 16: 1, 32: 2, 64: 3}[ebits]
+                rd_fn = ("janus_arm64_mem_r8", "janus_arm64_mem_r16", "janus_arm64_mem_r32", "janus_arm64_mem_r64")[sz_i]
+                wr_fn = ("janus_arm64_mem_w8", "janus_arm64_mem_w16", "janus_arm64_mem_w32", "janus_arm64_mem_w64")[sz_i]
+                ct = ("uint8_t", "uint16_t", "uint32_t", "uint64_t")[sz_i]
+                half = f"c->v_lo[{rt}]" if idx < el_per_64 else f"c->v_hi[{rt}]"
+                base = _r64(rn, sp_ok=True)
+                stmts = [f"uint64_t _ea = {base};"]
+                if l_bit:
+                    stmts.append(f"uint64_t _ev = (uint64_t){rd_fn}(c->bus, _ea);")
+                    stmts.append(f"{half} = ({half} & ~(0x{mask:x}ull << {sh})) | ((_ev & 0x{mask:x}ull) << {sh});")
+                else:
+                    stmts.append(f"{wr_fn}(c->bus, _ea, ({ct})(({half} >> {sh}) & 0x{mask:x}ull));")
+                if is_post:
+                    inc = f"{ebytes}ull" if rm == 31 else _r64(rm)
+                    stmts.append(_w64(rn, f"(_ea + {inc})", sp_ok=True))
+                return ok(["{ " + " ".join(stmts) + " }"])
+
         return unsupported("load/store subgroup")
 
     # =========================================================================
@@ -1704,11 +1782,12 @@ def _emit_arm64_insn(
                         f"{{ uint64_t _lo = {lo_e}; uint64_t _hi = {hi_e}; c->v_lo[{rd}] = _lo; c->v_hi[{rd}] = _hi; }}"
                     ]
                 )
-            # Vector integer USHL/SSHL (op=0x08) / ADD (u=0, op=0x10) / SUB (u=1, op=0x10) / CMEQ (u=1, op=0x11) / MUL (u=0, op=0x13)
-            if opcode in (0x08, 0x10, 0x11, 0x13):
+            # Vector integer CMGT/CMHI/CMGE/CMHS (op=0x06,0x07), USHL/SSHL (op=0x08), ADD/SUB (op=0x10), CMTST/CMEQ (op=0x11), MUL (op=0x13)
+            if opcode in (0x06, 0x07, 0x08, 0x10, 0x11, 0x13):
                 ebits = 8 << size
                 emask = (1 << ebits) - 1
                 nlanes_half = 64 // ebits
+                sty = {8: "int8_t", 16: "int16_t", 32: "int32_t", 64: "int64_t"}[ebits]
                 lanes_c = []
                 for half_idx, hname in ((0, "v_lo"), (1, "v_hi")):
                     if half_idx == 1 and not q_bit:
@@ -1724,8 +1803,18 @@ def _emit_arm64_insn(
                             lv = f"(({la} + {lb}) & {_u64(emask)})"
                         elif opcode == 0x10 and u_bit == 1:
                             lv = f"(({la} - {lb}) & {_u64(emask)})"
-                        elif opcode == 0x11 and u_bit == 1:
+                        elif opcode == 0x11 and u_bit == 1:  # CMEQ
                             lv = f"(({la} == {lb}) ? {_u64(emask)} : 0ull)"
+                        elif opcode == 0x11 and u_bit == 0:  # CMTST
+                            lv = f"((({la} & {lb}) != 0ull) ? {_u64(emask)} : 0ull)"
+                        elif opcode == 0x06 and u_bit == 1:  # CMHI (unsigned >)
+                            lv = f"(({la} > {lb}) ? {_u64(emask)} : 0ull)"
+                        elif opcode == 0x07 and u_bit == 1:  # CMHS (unsigned >=)
+                            lv = f"(({la} >= {lb}) ? {_u64(emask)} : 0ull)"
+                        elif opcode == 0x06 and u_bit == 0:  # CMGT (signed >)
+                            lv = f"((({sty})({la}) > ({sty})({lb})) ? {_u64(emask)} : 0ull)"
+                        elif opcode == 0x07 and u_bit == 0:  # CMGE (signed >=)
+                            lv = f"((({sty})({la}) >= ({sty})({lb})) ? {_u64(emask)} : 0ull)"
                         elif opcode == 0x13 and u_bit == 0 and size < 3:
                             lv = f"(({la} * {lb}) & {_u64(emask)})"
                         elif opcode == 0x08:  # SSHL (u=0) / USHL (u=1)
@@ -1736,7 +1825,6 @@ def _emit_arm64_insn(
                                     f": (((uint32_t)(-(int32_t)(int8_t)(uint8_t)({lb})) >= {ebits}u) ? 0ull : ({la} >> (uint32_t)(-(int32_t)(int8_t)(uint8_t)({lb})))))"
                                 )
                             else:
-                                sty = {8: "int8_t", 16: "int16_t", 32: "int32_t", 64: "int64_t"}[ebits]
                                 lv = (
                                     f"(((int8_t)(uint8_t)({lb}) >= 0) "
                                     f"? (((uint32_t)(int8_t)(uint8_t)({lb}) >= {ebits}u) ? 0ull : (({la} << (uint32_t)(int8_t)(uint8_t)({lb})) & {_u64(emask)})) "
@@ -2770,6 +2858,154 @@ def _emit_arm64_insn(
                 f"c->v_hi[{rd}] = (uint64_t)_d[2] | ((uint64_t)_d[3] << 32); }}"
             ])
 
+        # 5ac. Advanced SIMD REV16 (reverse bytes in each 16-bit halfword)
+        if (word & 0xBF3FFC00) == 0x0E201800:
+            q_bit = (word >> 30) & 1
+            size = (word >> 22) & 3
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if size == 0:
+                hi_e = f"a64_rev16_64(c->v_hi[{rn}])" if q_bit else "0ull"
+                return ok([f"c->v_lo[{rd}] = a64_rev16_64(c->v_lo[{rn}]); c->v_hi[{rd}] = {hi_e};"])
+
+        # 5ad. Scalar ADDP Dd, Vn.2D (pairwise add of 2x64-bit lanes)
+        if (word & 0xFFFFFC00) == 0x5EF1B800:
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            return ok([f"c->v_lo[{rd}] = c->v_lo[{rn}] + c->v_hi[{rn}]; c->v_hi[{rd}] = 0ull;"])
+
+        # 5ae. Scalar 64-bit integer ADD/SUB on D registers: ADD/SUB Dd, Dn, Dm
+        if (word & 0xDFF0FC00) == 0x5EE08400:
+            u_bit = (word >> 29) & 1
+            rm = (word >> 16) & 0x1F
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            op_s = "-" if u_bit else "+"
+            return ok([f"c->v_lo[{rd}] = c->v_lo[{rn}] {op_s} c->v_lo[{rm}]; c->v_hi[{rd}] = 0ull;"])
+
+        # 5af. Advanced SIMD FCVTL / FCVTL2 (2S -> 2D widen) & FCVTN / FCVTN2 (2D -> 2S narrow)
+        if (word & 0xBFFFFC00) == 0x0E617800:
+            q_bit = (word >> 30) & 1
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            src_w = f"c->v_hi[{rn}]" if q_bit else f"c->v_lo[{rn}]"
+            return ok([
+                f"{{ uint64_t _sw = {src_w}; "
+                f"union {{ float f; uint32_t u; }} _f0, _f1; union {{ double d; uint64_t u; }} _d0, _d1; "
+                f"_f0.u = (uint32_t)_sw; _f1.u = (uint32_t)(_sw >> 32); "
+                f"_d0.d = (double)_f0.f; _d1.d = (double)_f1.f; "
+                f"c->v_lo[{rd}] = _d0.u; c->v_hi[{rd}] = _d1.u; }}"
+            ])
+        if (word & 0xBFFFFC00) == 0x0E616800:
+            q_bit = (word >> 30) & 1
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            out_s = f"c->v_hi[{rd}] = _pk;" if q_bit else f"c->v_lo[{rd}] = _pk; c->v_hi[{rd}] = 0ull;"
+            return ok([
+                f"{{ union {{ double d; uint64_t u; }} _d0, _d1; union {{ float f; uint32_t u; }} _f0, _f1; "
+                f"_d0.u = c->v_lo[{rn}]; _d1.u = c->v_hi[{rn}]; "
+                f"_f0.f = (float)_d0.d; _f1.f = (float)_d1.d; "
+                f"uint64_t _pk = (uint64_t)_f0.u | ((uint64_t)_f1.u << 32); {out_s} }}"
+            ])
+
+        # 5ag. Scalar FP Conditional Compare: FCCMP / FCCMPE Sn/Dn, Sm/Dm, #nzcv, cond
+        if (word & 0xFF200C00) == 0x1E200400:
+            ftype = (word >> 22) & 0x3
+            rm = (word >> 16) & 0x1F
+            cond = (word >> 12) & 0xF
+            rn = (word >> 5) & 0x1F
+            nzcv = word & 0xF
+            if ftype in (0, 1):
+                if ftype == 1:
+                    cmp_body = (
+                        f"union {{ double d; uint64_t u; }} _a, _b; _a.u = c->v_lo[{rn}]; _b.u = c->v_lo[{rm}]; "
+                        f"if (_a.d != _a.d || _b.d != _b.d) c->nzcv = 0x30000000u; "
+                        f"else if (_a.d == _b.d) c->nzcv = 0x60000000u; "
+                        f"else if (_a.d < _b.d) c->nzcv = 0x80000000u; "
+                        f"else c->nzcv = 0x20000000u;"
+                    )
+                else:
+                    cmp_body = (
+                        f"union {{ float f; uint32_t u; }} _a, _b; _a.u = (uint32_t)c->v_lo[{rn}]; _b.u = (uint32_t)c->v_lo[{rm}]; "
+                        f"if (_a.f != _a.f || _b.f != _b.f) c->nzcv = 0x30000000u; "
+                        f"else if (_a.f == _b.f) c->nzcv = 0x60000000u; "
+                        f"else if (_a.f < _b.f) c->nzcv = 0x80000000u; "
+                        f"else c->nzcv = 0x20000000u;"
+                    )
+                return ok([f"{{ if (a64_cond(c, {cond})) {{ {cmp_body} }} else {{ c->nzcv = {_u32(nzcv << 28)}; }} }}"])
+
+        # 5ah. Advanced SIMD Widening Add/Sub: SADDW/SADDW2/SSUBW/SSUBW2/UADDW/UADDW2/USUBW/USUBW2
+        if (word & 0x9F20DC00) == 0x0E201000:
+            q_bit = (word >> 30) & 1
+            u_bit = (word >> 29) & 1
+            size = (word >> 22) & 0x3
+            rm = (word >> 16) & 0x1F
+            op_w = (word >> 12) & 0xF
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if size in (0, 1, 2) and op_w in (1, 3):
+                sbits = 8 << size
+                dbits = sbits * 2
+                nelem = 64 // sbits
+                smask = (1 << sbits) - 1
+                dmask = (1 << dbits) - 1
+                d_per_64 = 64 // dbits
+                src_m = f"c->v_hi[{rm}]" if q_bit else f"c->v_lo[{rm}]"
+                sty = {8: "int8_t", 16: "int16_t", 32: "int32_t"}[sbits]
+                ext_e = f"(uint64_t)_m" if u_bit else f"(uint64_t)(int64_t)({sty})_m"
+                op_c = "-" if op_w == 3 else "+"
+                return ok([
+                    f"{{ uint64_t _sm = {src_m}, _rlo = 0ull, _rhi = 0ull; "
+                    f"for (int _i = 0; _i < {nelem}; ++_i) {{ "
+                    f"uint64_t _m = (_sm >> (_i * {sbits})) & 0x{smask:x}ull; "
+                    f"uint64_t _nw = (_i < {d_per_64}) ? c->v_lo[{rn}] : c->v_hi[{rn}]; "
+                    f"uint64_t _n = (_nw >> ((_i % {d_per_64}) * {dbits})) & 0x{dmask:x}ull; "
+                    f"uint64_t _o = (_n {op_c} ({ext_e})) & 0x{dmask:x}ull; "
+                    f"if (_i < {d_per_64}) _rlo |= (_o << ((_i % {d_per_64}) * {dbits})); else _rhi |= (_o << ((_i % {d_per_64}) * {dbits})); }} "
+                    f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = _rhi; }}"
+                ])
+
+        # 5ai. Advanced SIMD Vector FMUL/FMLA/FMLS (by element): Vd.<2S/4S/2D>, Vn.<T>, Vm.<Ts>[idx]
+        if (word & 0xBF807400) == 0x0F801000:
+            op_e = (word >> 12) & 0xF
+            if op_e in (1, 5, 9):  # 1=FMLA, 5=FMLS, 9=FMUL
+                q_bit = (word >> 30) & 1
+                sz = (word >> 22) & 1
+                l_bit = (word >> 21) & 1
+                h_bit = (word >> 11) & 1
+                rm = (word >> 16) & 0xF
+                rn = (word >> 5) & 0x1F
+                rd = word & 0x1F
+                if sz == 1 and q_bit == 1:
+                    src_m = f"c->v_hi[{rm}]" if h_bit else f"c->v_lo[{rm}]"
+                    if op_e == 9:
+                        op_s = "_d0.d = _a0.d * _b.d; _d1.d = _a1.d * _b.d;"
+                    elif op_e == 1:
+                        op_s = "_d0.d += _a0.d * _b.d; _d1.d += _a1.d * _b.d;"
+                    else:
+                        op_s = "_d0.d -= _a0.d * _b.d; _d1.d -= _a1.d * _b.d;"
+                    return ok([
+                        f"{{ union {{ double d; uint64_t u; }} _a0, _a1, _b, _d0, _d1; "
+                        f"_a0.u = c->v_lo[{rn}]; _a1.u = c->v_hi[{rn}]; _b.u = {src_m}; "
+                        f"_d0.u = c->v_lo[{rd}]; _d1.u = c->v_hi[{rd}]; {op_s} "
+                        f"c->v_lo[{rd}] = _d0.u; c->v_hi[{rd}] = _d1.u; }}"
+                    ])
+                if sz == 0:
+                    idx = (h_bit << 1) | l_bit
+                    src_m = f"c->v_lo[{rm}]" if idx < 2 else f"c->v_hi[{rm}]"
+                    msh = (idx & 1) * 32
+                    nlanes = 4 if q_bit else 2
+                    op_f = "_d.f = _t.f * _b.f;" if op_e == 9 else ("_d.f += _t.f * _b.f;" if op_e == 1 else "_d.f -= _t.f * _b.f;")
+                    return ok([
+                        f"{{ union {{ float f; uint32_t u; }} _b, _t, _d; _b.u = (uint32_t)({src_m} >> {msh}); "
+                        f"uint64_t _rlo = 0ull, _rhi = 0ull; "
+                        f"for (int _i = 0; _i < {nlanes}; ++_i) {{ "
+                        f"_t.u = (uint32_t)(((_i < 2) ? c->v_lo[{rn}] : c->v_hi[{rn}]) >> ((_i & 1) * 32)); "
+                        f"_d.u = (uint32_t)(((_i < 2) ? c->v_lo[{rd}] : c->v_hi[{rd}]) >> ((_i & 1) * 32)); {op_f} "
+                        f"if (_i < 2) _rlo |= ((uint64_t)_d.u << ((_i & 1) * 32)); else _rhi |= ((uint64_t)_d.u << ((_i & 1) * 32)); }} "
+                        f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = _rhi; }}"
+                    ])
+
         return unsupported("SIMD/FP subgroup")
 
     return unsupported("unrecognized AArch64 encoding")
@@ -2902,6 +3138,48 @@ def _discover_cfg(
                         base_rn, elem_bytes, is_signed = ldr_tbl_regs[rn]
                         jt_pending_regs[rd] = (reg_consts[rm], base_rn, elem_bytes, is_signed or force_signed, sh)
 
+                # Invalidate overwritten GPRs in reg_consts / adrp_pages so subsequent
+                # memory accesses through a reused register do not misclassify earlier
+                # ADRP+ADD code pointers as data-table memory bases.
+                if d.adrp_rd is None and d.adr_rd is None and d.add_imm_info is None:
+                    op0 = (word >> 25) & 0xF
+                    kill_regs: Tuple[int, ...] = ()
+                    if (op0 & 0xE) == 0x8 or (op0 & 0x7) == 0x5:
+                        rd_k = word & 0x1F
+                        if rd_k != 31:
+                            kill_regs = (rd_k,)
+                    elif (op0 & 0x5) == 0x4:
+                        v_k = (word >> 26) & 1
+                        if v_k == 0:
+                            rt_k = word & 0x1F
+                            rn_k = (word >> 5) & 0x1F
+                            if (word & 0x3A000000) == 0x28000000:
+                                wb_k = ((word >> 23) & 0x3) in (1, 3)
+                                if ((word >> 22) & 1) == 1:
+                                    rt2_k = (word >> 10) & 0x1F
+                                    kill_regs = (rt_k, rt2_k, rn_k) if wb_k else (rt_k, rt2_k)
+                                elif wb_k:
+                                    kill_regs = (rn_k,)
+                            elif (word & 0x3A000000) == 0x38000000:
+                                is_ld = ((word >> 22) & 0x3) != 0
+                                wb_k = ((word >> 24) & 1) == 0 and ((word >> 21) & 1) == 0 and ((word >> 10) & 0x3) in (1, 3)
+                                if is_ld:
+                                    kill_regs = (rt_k, rn_k) if wb_k else (rt_k,)
+                                elif wb_k:
+                                    kill_regs = (rn_k,)
+                            elif (word & 0x3B000000) == 0x18000000:
+                                kill_regs = (rt_k,)
+                            elif (word & 0x3F000000) == 0x08000000:
+                                kill_regs = (rt_k, (word >> 16) & 0x1F)
+                    elif (op0 & 0x7) == 0x7:
+                        if (word & 0x5F200000) == 0x1E200000 or (word & 0x9FE08400) == 0x0E000400:
+                            rd_k = word & 0x1F
+                            if rd_k != 31:
+                                kill_regs = (rd_k,)
+                    for kr in kill_regs:
+                        reg_consts.pop(kr, None)
+                        adrp_pages.pop(kr, None)
+
                 # Resolve switch jump table on `BR rn`
                 if d.br_rn is not None and d.br_rn in jt_targets:
                     code_base, tbl_va, elem_bytes, is_signed, sh = jt_targets[d.br_rn]
@@ -3006,7 +3284,7 @@ def lift_arm64_driver(
 
     if capstone is not None:
         md = capstone.Cs(capstone.CS_ARCH_ARM64, capstone.CS_MODE_ARM)
-        md.detail = True
+        md.detail = False
     else:
         md = None
 

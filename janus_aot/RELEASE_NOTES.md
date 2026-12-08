@@ -1,6 +1,20 @@
-# JANUS-AOT Release Notes (v0.37.0)
+# JANUS-AOT Release Notes (v0.38.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v0.38.0 Highlights (Unmodified 1.59 MB Upstream SQLite 3.54.1 ARM64 `.so` SQL Database VM Proof + 10x Faster ARM64 Lifting)
+
+- **Unmodified Upstream Alpine Linux v3.25 SQLite 3.54.1 Shared Library (`libsqlite3.so.3.54.1`, 1.59 MB, 312,627 ARM64 insns, 0 unsup):**
+  - Downloads pinned official Alpine Linux v3.25 `sqlite-libs-3.54.1-r0.apk` (`aarch64`, Public Domain `blessing`, `866,489 B`), verifies exact SHA-256 of both the `.apk` and extracted `usr/lib/libsqlite3.so.3.54.1` (`1,591,920 B`, `355` exported SQLite C API functions, `94` external `libc.musl-aarch64.so.1` imports).
+  - Upgraded `lift_arm64.py` with 12 ARM64 SIMD/FP encodings (`LD4`/`ST4`, single-lane `LD1`/`ST1`, `CMTST`/`CMHS`/`CMHI`/`CMGT`/`CMGE`, `REV16`, scalar `ADDP`, scalar 64-bit `ADD`/`SUB` on D regs, `FCVTL`/`FCVTL2`, `FCVTN`/`FCVTN2`, `FCCMP`/`FCCMPE`, `SADDW`/`SSUBW`/`UADDW`/`USUBW`, and `FMUL`/`FMLA`/`FMLS` by element), fixed CFG `reg_consts`/`adrp_pages` destination-register invalidation so reused GPRs never misclassify earlier `ADRP+ADD` function pointers as data-table bases, and switched Capstone ARM64 disassembly to `disasm_lite` (`md.detail = False`) for a ~10x lift speedup.
+  - Strictly lifts all **`312,627` ARM64 instructions (`82,802` basic blocks, `0` unsupported)**, hardens idempotently with `--harden`, compiles cleanly, and drives SQLite's unmodified SQL parser, query planner, B-tree storage engine, and VDBE bytecode VM directly through its exported C API (`sqlite3_libversion`, `sqlite3_open`, `sqlite3_exec`, `sqlite3_prepare_v2`, `sqlite3_step`, `sqlite3_column_text`, `sqlite3_finalize`, `sqlite3_errmsg`, `sqlite3_close`) across `75,033` executed basic blocks and `2,843` `libc.musl` calls with `0` memory faults and `0` harden traps:
+    - Positive SQL proof: executes `CREATE TABLE eras(year INT, isa TEXT, bits INT); INSERT INTO eras ...; SELECT count(*), sum(bits), group_concat(isa, ',') FROM eras WHERE year >= 1973;` returning exact `v=3.54.1 rows=3|112|PDP-11,VAX,ARM64`.
+    - Negative SQL syntax control: rejects `SELECT * FROMM nowhere;` cleanly with `SQLITE_ERROR` (`1`) and `near "FROMM": syntax error`.
+    - Executable mutation control: mutates `"3.54.1"` -> `"9.99.9"` in lifted `.so` image RAM and verifies `sqlite3_libversion()` fails closed (`9.99.9`).
+  - Wired into public `JANUS-AOT CI` (`test_upstream_sqlite3_so_exec.py`, now **`17/17` fast suites + `9` zero-import WASM modules**).
+- **Live Browser End-to-End Click-Through QA + Refreshed `v0.38.0` Paper PDF & Browser Lifter Zip:**
+  - Verified live `https://janusrecomp.org/` end-to-end across all upstream WASM tabs, mobile `390x844` layout, `paper.html`, and `explainer.html` with `0` console errors and `0` uncaught page errors.
+  - Recompiled `janus_paper_v0.38.0.pdf` + `janus_arxiv_v0.38.0.tar.gz` and rebuilt `janus_browser_lifter.zip` with the upgraded `lift_arm64.py` (`0.38.0`).
 
 ## v0.37.0 Highlights (Dual-Slice macOS Universal Mach-O x86-64 + ARM64 Crypto Proof + Live Browser Lua 5.4 `.so` WASM REPL)
 
