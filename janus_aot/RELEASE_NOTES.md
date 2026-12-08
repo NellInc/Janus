@@ -1,6 +1,16 @@
-# JANUS-AOT Release Notes (v0.38.0)
+# JANUS-AOT Release Notes (v0.39.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v0.39.0 Highlights (Live Browser SQLite 3.54.1 ARM64 `.so` SQL Playground WASM + Dual-OS Linux x86-64 & macOS Apple Silicon Public CI Matrix)
+
+- **Unmodified 1.59 MB Alpine Linux ARM64 SQLite 3.54.1 Shared Library Live in Zero-Import Browser WebAssembly (`alpine_sqlite3_upstream.wasm`, 31.2 MB / 3.7 MB gzipped, 0 host imports):**
+  - Compiled all **`312,627` ARM64 instructions (`82,802` hardened basic blocks, `0` unsupported, `355` exported SQLite C API functions, `94` `libc.musl` imports)** of unmodified official Alpine Linux v3.25 `libsqlite3.so.3.54.1` via sharded LLVM 23 `clang --target=wasm32-unknown-unknown -Os -mtail-call` + sorted `O(log N)` binary-search dispatch + `wasm-ld --gc-sections --strip-all` into a zero-import WebAssembly module verified in Node.js CI (`ALL_10_WASM_MODULES_VERIFIED_ZERO_IMPORT`).
+  - Featured as **Tab 4** on `https://janusrecomp.org/#live-wasm` alongside Win64 TCC, macOS Mach-O `minisign`, Alpine Lua 5.4 `.so` REPL, and Alpine ARM64 `gzip.static` (now **5 live unmodified upstream third-party binaries** across Windows, macOS, and Linux, and **10 zero-import WASM modules**): visitors edit and execute arbitrary multi-statement SQL (`CREATE TABLE`, `INSERT`, aggregate `SELECT`, `WITH RECURSIVE` Fibonacci CTEs), trigger real `SQLITE_ERROR` syntax errors, verify WebCrypto SHA-256 live, and trigger all 5 `--harden` traps (`-11..-15`).
+- **Dual-OS Public GitHub Actions CI Matrix (`ubuntu-latest` x86-64 + `macos-latest` Apple Silicon ARM64):**
+  - Expanded `.github/workflows/janus-aot-ci.yml` to run all **`17/17` fast verification suites + all `10/10` zero-import WebAssembly Node.js checks** natively on **both** `ubuntu-latest` (`x86_64`) and `macos-latest` (`arm64` Apple Silicon with Homebrew LLVM and `JANUS_NO_ROSETTA=1`).
+- **Refreshed `v0.39.0` Paper PDF, arXiv Source Bundle, Browser Lifter Zip, and Launch Kit:**
+  - Recompiled `janus_paper_v0.39.0.pdf` + `janus_arxiv_v0.39.0.tar.gz` and rebuilt `janus_browser_lifter.zip` (`0.39.0`).
 
 ## v0.38.0 Highlights (Unmodified 1.59 MB Upstream SQLite 3.54.1 ARM64 `.so` SQL Database VM Proof + 10x Faster ARM64 Lifting)
 

@@ -166,13 +166,14 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute real lifted binaries live in your browser</h2>
-          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run four unmodified upstream third-party binaries across Windows (GNU Savannah PE32+ <code>i386-win32-tcc.exe</code> compiling your C code live), macOS (Universal Mach-O <code>minisign</code> 2.0.0 verifying Ed25519 + BLAKE2b signatures), Linux shared library (Alpine v3.25 <code>liblua-5.4.so.0</code> executing arbitrary Lua 5.4 code), and Linux ARM64 (Alpine v3.25 <code>gzip.static</code>), plus static Linux x86-64 (<code>syscall</code>), ARM64 ChaCha20, IBM s390x, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
+          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run five unmodified upstream third-party binaries across Windows (GNU Savannah PE32+ <code>i386-win32-tcc.exe</code> compiling your C code live), macOS (Universal Mach-O <code>minisign</code> 2.0.0 verifying Ed25519 + BLAKE2b signatures), Linux shared libraries (Alpine v3.25 <code>liblua-5.4.so.0</code> executing arbitrary Lua 5.4 code and 1.59 MB ARM64 <code>libsqlite3.so.3.54.1</code> executing arbitrary SQL queries), and Linux ARM64 (Alpine v3.25 <code>gzip.static</code>), plus static Linux x86-64 (<code>syscall</code>), ARM64 ChaCha20, IBM s390x, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
         </div>
 
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
           <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="win64_tcc">Upstream Win64 TCC (.exe compiler)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="macos_minisign" tabindex="-1">Upstream macOS minisign (Mach-O Ed25519)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="alpine_lua54" tabindex="-1">Upstream Alpine Lua 5.4 (.so REPL)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="alpine_sqlite3" tabindex="-1">Upstream Alpine SQLite 3.54.1 (.so SQL)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="alpine_gzip" tabindex="-1">Upstream Alpine gzip.static (ARM64 ELF)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="linux_x64" tabindex="-1">Linux x86-64 CLI (POSIX syscalls)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="arm64" tabindex="-1">ARM64 ChaCha20 (RFC 7539)</button>
@@ -201,6 +202,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <button type="button" class="fault-btn" id="wasm-ms-ver-btn" hidden>Run -v</button>
               <button type="button" class="fault-btn" id="wasm-lua-syn-btn" hidden>Test syntax error</button>
               <button type="button" class="fault-btn" id="wasm-lua-err-btn" hidden>Test _longjmp error()</button>
+              <button type="button" class="fault-btn" id="wasm-sq3-cte-btn" hidden>Run WITH RECURSIVE Fibonacci</button>
+              <button type="button" class="fault-btn" id="wasm-sq3-syn-btn" hidden>Test SQL syntax error</button>
               <button type="button" class="fault-btn" id="wasm-crc-corrupt-btn" hidden>Flip 1 bit (CRC error)</button>
               <span class="wasm-file-meta" id="wasm-file-meta">Zero host imports</span>
             </div>
@@ -577,11 +580,11 @@ int main(void) { return add_nums(20, 22); }</textarea>
             <span class="resource-desc">97-second overview film plus step-by-step 1975 PDP-11 to lifted C walkthrough</span>
           </a>
           <a class="resource-link" href="paper.html">
-            <span class="resource-title">Technical Paper &amp; Compiled PDF (v0.38.0)</span>
+            <span class="resource-title">Technical Paper &amp; Compiled PDF (v0.39.0)</span>
             <span class="resource-desc">Full systems paper, evaluation tables, downloadable PDF, and arXiv LaTeX source</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
-            <span class="resource-title">Public GitHub repository (v0.38.0)</span>
+            <span class="resource-title">Public GitHub repository (v0.39.0)</span>
             <span class="resource-desc">Clean-room Apache-2.0 source, green CI, lifters, and checksummed releases</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus/blob/main/SECURITY.md" rel="noopener">
@@ -597,10 +600,10 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Covers JANUS-AOT v0.38.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase binaries, POSIX syscall, Win32 IAT, dynamic Linux ELF/shared-library Lua 5.4 &amp; SQLite 3.54.1, and dual-slice macOS Mach-O x86-64/ARM64 bridges) and the JANUS Windows in-place crossing ledger.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Covers JANUS-AOT v0.39.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase binaries, POSIX syscall, Win32 IAT, dynamic Linux ELF/shared-library Lua 5.4 &amp; SQLite 3.54.1, and dual-slice macOS Mach-O x86-64/ARM64 bridges) and the JANUS Windows in-place crossing ledger.</p>
       </div>
       <div class="footer-meta">
-        <p class="prose-sm">Verification status: <code>17/17 public CI suites</code> · <code>9 zero-import WASM</code> · <code>JANUS_NO_ROSETTA=1</code></p>
+        <p class="prose-sm">Verification status: <code>17/17 public CI suites (Linux + macOS)</code> · <code>10 zero-import WASM</code> · <code>JANUS_NO_ROSETTA=1</code></p>
         <p class="prose-sm">Windows authority: <code>JANUS_ENDSTATE_MATRIX.md</code></p>
       </div>
     </div>

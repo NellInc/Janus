@@ -11,7 +11,12 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    name: Verify (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,10 +26,19 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install LLVM clang, lld, and Python test dependencies
+      - name: Install LLVM clang and lld (Linux)
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang lld
+
+      - name: Install Homebrew LLVM for multi-ISA cross-compilation (macOS ARM64)
+        if: runner.os == 'macOS'
+        run: |
+          brew install llvm
+
+      - name: Install Python test dependencies
+        run: |
           python -m pip install --upgrade pip setuptools wheel build pytest capstone pefile
 
       - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall, upstream static/dynamic ELF, Win64 PE32+, macOS Mach-O, Lua 5.4 .so & SQLite 3.54.1 .so suites
@@ -166,6 +180,32 @@ jobs:
             assert.strictEqual(luaRt.rc, 2);
             assert(luaRt.err.includes("janus_lua_boom"), luaRt.err);
             assert.deepStrictEqual([1,2,3,4,5].map(m => luaEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_9_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const sqMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/alpine_sqlite3_upstream.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(sqMod).length, 0);
+            const { exports: sqEx } = await WebAssembly.instantiate(sqMod, {});
+            const runSql = (sql) => {
+              const b = Buffer.from(sql, "utf8");
+              new Uint8Array(sqEx.memory.buffer, sqEx.janus_wasm_get_sql_ptr() >>> 0, b.length).set(b);
+              const rc = sqEx.janus_wasm_run_sql(b.length) | 0;
+              return {
+                rc,
+                ver: Buffer.from(sqEx.memory.buffer, sqEx.janus_wasm_get_version_ptr() >>> 0, sqEx.janus_wasm_get_version_len() >>> 0).toString("utf8"),
+                out: Buffer.from(sqEx.memory.buffer, sqEx.janus_wasm_get_stdout_ptr() >>> 0, sqEx.janus_wasm_get_stdout_len() >>> 0).toString("utf8"),
+                err: Buffer.from(sqEx.memory.buffer, sqEx.janus_wasm_get_stderr_ptr() >>> 0, sqEx.janus_wasm_get_stderr_len() >>> 0).toString("utf8"),
+              };
+            };
+            const sqOk = runSql("CREATE TABLE eras(year INT, isa TEXT, bits INT); INSERT INTO eras VALUES (1973,'PDP-11',16),(1977,'VAX',32),(2026,'ARM64',64); SELECT count(*) AS eras, sum(bits) AS total_bits, group_concat(isa, ',') AS isas FROM eras WHERE year >= 1973;");
+            assert.strictEqual(sqOk.rc, 0);
+            assert.strictEqual(sqOk.ver, "3.54.1");
+            assert(sqOk.out.includes("3 | 112 | PDP-11,VAX,ARM64"), sqOk.out);
+            const sqCte = runSql("WITH RECURSIVE fib(n,a,b) AS (VALUES(0,0,1) UNION ALL SELECT n+1,b,a+b FROM fib WHERE n<10) SELECT group_concat(a, ',') AS fib_seq FROM fib;");
+            assert.strictEqual(sqCte.rc, 0);
+            assert(sqCte.out.includes("0,1,1,2,3,5,8,13,21,34,55"), sqCte.out);
+            const sqBad = runSql("SELECT * FROMM nowhere;");
+            assert.strictEqual(sqBad.rc, 1);
+            assert(sqBad.err.toLowerCase().includes("syntax error"), sqBad.err);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => sqEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_10_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

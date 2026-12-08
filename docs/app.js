@@ -903,6 +903,20 @@
       inputLabel: "Edit Lua 5.4 script compiled & executed live by unmodified Alpine Linux liblua-5.4.so.0.0.0 inside zero-import WebAssembly",
       mode: "alpine_lua54",
     },
+    alpine_sqlite3: {
+      url: "assets/wasm/alpine_sqlite3_upstream.wasm",
+      file: "alpine_sqlite3_upstream.wasm",
+      sha256: "89c46f0ca7c036cad4ec91fd184d34e5d1880c95dddbbe9058b38955da6533ce",
+      upstreamLabel: "Upstream Alpine v3.25 libsqlite3.so.3.54.1 SHA-256",
+      upstreamSha256: "a7229e8dffcdc7a1c3768dec0eb3452376e056dc0ffe6c3cc2d7c491a54ae9cf",
+      title: "Unmodified Upstream Alpine Linux libsqlite3.so.3.54.1 (1.59 MB ARM64 SQL Engine)",
+      desc: "Pre-compiled upstream Alpine Linux v3.25 aarch64 ELF64 shared library (sqlite-libs-3.54.1-r0.apk, 1,591,920 B, Public Domain, 355 exported SQLite C API functions, 94 libc.musl imports) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 312,627 ARM64 instructions (82,802 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly (3.7 MB gzipped over CDN).",
+      meta: "alpine_sqlite3_upstream.wasm · 31.2 MB (3.7 MB gzip) · 0 host imports",
+      runLabel: "Execute SQL in lifted ARM64 .so",
+      defaultInput: "CREATE TABLE eras(year INT, isa TEXT, bits INT);\nINSERT INTO eras VALUES (1973,'PDP-11',16),(1977,'VAX',32),(2026,'ARM64',64);\nSELECT count(*) AS eras, sum(bits) AS total_bits, group_concat(isa, ',') AS isas FROM eras WHERE year >= 1973;",
+      inputLabel: "Edit multi-statement SQL parsed, planned & executed live by unmodified Alpine ARM64 libsqlite3.so.3.54.1 inside zero-import WebAssembly",
+      mode: "alpine_sqlite3",
+    },
     alpine_gzip: {
       url: "assets/wasm/alpine_gzip_upstream.wasm",
       file: "alpine_gzip_upstream.wasm",
@@ -1108,6 +1122,8 @@
   const wasmMsVerBtn = document.getElementById("wasm-ms-ver-btn");
   const wasmLuaSynBtn = document.getElementById("wasm-lua-syn-btn");
   const wasmLuaErrBtn = document.getElementById("wasm-lua-err-btn");
+  const wasmSq3CteBtn = document.getElementById("wasm-sq3-cte-btn");
+  const wasmSq3SynBtn = document.getElementById("wasm-sq3-syn-btn");
   const wasmCrcCorruptBtn = document.getElementById("wasm-crc-corrupt-btn");
   const wasmStatusPill = document.getElementById("wasm-status-pill");
   const wasmTimingEl = document.getElementById("wasm-timing");
@@ -1144,7 +1160,7 @@
         ? `\n${spec.upstreamLabel || "Upstream binary SHA-256"}: ${spec.upstreamSha256}`
         : "";
       wasmVerifyMeta.textContent =
-        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.38.0 SHA256SUMS.txt]" : ""}` +
+        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.39.0 SHA256SUMS.txt]" : ""}` +
         upstreamLine +
         `\nWebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
     }
@@ -1168,13 +1184,13 @@
     if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
     if (wasmUserInput && prevMode !== spec.mode) {
-      if (spec.mode === "win64_tcc" || spec.mode === "alpine_lua54") {
+      if (spec.mode === "win64_tcc" || spec.mode === "alpine_lua54" || spec.mode === "alpine_sqlite3") {
         wasmUserInput.rows = 4;
         wasmUserInput.value = spec.defaultInput;
       } else if (spec.mode === "macos_minisign") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_sqlite3") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
@@ -1182,6 +1198,7 @@
     const isTcc = spec.mode === "win64_tcc";
     const isMs = spec.mode === "macos_minisign";
     const isLua = spec.mode === "alpine_lua54";
+    const isSq3 = spec.mode === "alpine_sqlite3";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
     if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
     if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
@@ -1189,6 +1206,8 @@
     if (wasmMsVerBtn) wasmMsVerBtn.hidden = !isMs;
     if (wasmLuaSynBtn) wasmLuaSynBtn.hidden = !isLua;
     if (wasmLuaErrBtn) wasmLuaErrBtn.hidden = !isLua;
+    if (wasmSq3CteBtn) wasmSq3CteBtn.hidden = !isSq3;
+    if (wasmSq3SynBtn) wasmSq3SynBtn.hidden = !isSq3;
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
@@ -1388,6 +1407,55 @@
             `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
             `lua_error:     ${errStr || outStr || "(no message)"}`,
             `verdict:       UNMODIFIED LINUX .SO CAUGHT ${kind} CLEANLY (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+        }
+      } else if (spec.mode === "alpine_sqlite3") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        let sqlText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+        if (actionMode === "sq3_cte") {
+          sqlText = "WITH RECURSIVE fib(n,a,b) AS (VALUES(0,0,1) UNION ALL SELECT n+1,b,a+b FROM fib WHERE n<10)\nSELECT group_concat(a, ',') AS fib_seq, sqlite_version() AS engine FROM fib;";
+          if (wasmUserInput) wasmUserInput.value = sqlText;
+        } else if (actionMode === "sq3_syntax_err") {
+          sqlText = "SELECT * FROMM nowhere;";
+        }
+        const sqlBytes = new TextEncoder().encode(sqlText);
+        const cap = ex.janus_wasm_get_sql_cap() >>> 0;
+        const slice = sqlBytes.slice(0, Math.max(0, cap - 1));
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_sql_ptr() >>> 0, slice.length).set(slice);
+        const tRun0 = performance.now();
+        const rc = ex.janus_wasm_run_sql(slice.length) | 0;
+        const tExec1 = performance.now();
+        const verStr = dec(ex.janus_wasm_get_version_ptr(), ex.janus_wasm_get_version_len()).trim();
+        const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+        const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+        const rows = ex.janus_wasm_get_row_count() >>> 0;
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+
+        if (rc === 0 && faults === 0 && hErr === 0) {
+          wasmStatusPill.className = "wasm-pill is-ok";
+          wasmStatusPill.textContent = `SQLITE ${verStr} OK · ARM64 .SO IN WASM`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.25 sqlite-libs-3.54.1-r0 libsqlite3.so.3.54.1 (1,591,920 B, aarch64 .so)`,
+            `lifted_stats:  82,802 basic blocks, 312,627 ARM64 instructions, 355 C API exports, 0 unsup`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks, ${rows} row(s)`,
+            `sql_output:`,
+            outStr || "(statement executed; 0 rows returned)",
+            `verdict:       REAL SQLITE ${verStr} VDBE EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+        } else {
+          const kind = rc === 1 ? "SQLITE_ERROR (1)" : `SQLITE_RC (${rc})`;
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = kind;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.25 sqlite-libs-3.54.1-r0 libsqlite3.so.3.54.1 (1,591,920 B, aarch64 .so)`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `sqlite_errmsg: ${errStr || "(no message)"}`,
+            `verdict:       UNMODIFIED ARM64 .SO REJECTED SQL CLEANLY WITH ${kind} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
         }
       } else if (spec.mode === "alpine_gzip") {
@@ -1627,6 +1695,12 @@
     }
     if (wasmLuaErrBtn) {
       wasmLuaErrBtn.addEventListener("click", () => executeActiveWasm("lua_runtime_err"));
+    }
+    if (wasmSq3CteBtn) {
+      wasmSq3CteBtn.addEventListener("click", () => executeActiveWasm("sq3_cte"));
+    }
+    if (wasmSq3SynBtn) {
+      wasmSq3SynBtn.addEventListener("click", () => executeActiveWasm("sq3_syntax_err"));
     }
     if (wasmCrcCorruptBtn) {
       wasmCrcCorruptBtn.addEventListener("click", () => executeActiveWasm(true));
