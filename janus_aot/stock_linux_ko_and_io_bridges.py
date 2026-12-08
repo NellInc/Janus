@@ -950,7 +950,7 @@ def verify_io_bridges_and_deployment() -> Dict[str, Any]:
                 exploit_reply = b"ACK:" + exploit_modbus
             else:
                 blk_cnt += 1
-                pw.write_tcp_payload(exploit_modbus, dst_port=502)
+                pw.write_blocked_payload(exploit_modbus, dst_port=502)
                 exploit_reply = b"JANUS_BLOCKED:" + d_bad.reason.encode("ascii", "replace")
 
         pty_ok = (

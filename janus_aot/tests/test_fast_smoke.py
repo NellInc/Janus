@@ -148,8 +148,9 @@ def test_fast_pep517_wheel_build_and_clean_venv_install(tmp_path: Path) -> None:
 
     venv_dir = tmp_path / "venv"
     subprocess.run([sys.executable, "-B", "-m", "venv", "--system-site-packages", str(venv_dir)], check=True, timeout=30)
-    pip_bin = venv_dir / "bin" / "pip"
-    cli_bin = venv_dir / "bin" / "janus-aot"
+    scripts_dir = venv_dir / ("Scripts" if sys.platform == "win32" else "bin")
+    pip_bin = scripts_dir / ("pip.exe" if sys.platform == "win32" else "pip")
+    cli_bin = scripts_dir / ("janus-aot.exe" if sys.platform == "win32" else "janus-aot")
     subprocess.run(
         [str(pip_bin), "install", "--no-deps", "--no-build-isolation", str(wheels[0])],
         check=True,
