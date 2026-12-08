@@ -1650,7 +1650,17 @@ def _load_macho(
     sections: List[SectionInfo] = []
     for sname, saddr, ssize, sfoff, sflags, initp, _sres1 in raw_secs:
         va = saddr + rebase
-        is_exec = bool((initp & 4) or (sflags & 0x80000000) or sname == "__text")
+        is_non_code_text = sname in (
+            "__const",
+            "__cstring",
+            "__ustring",
+            "__unwind_info",
+            "__eh_frame",
+            "__gcc_except_tab",
+            "__oslogstring",
+            "__info_plist",
+        )
+        is_exec = bool((not is_non_code_text) and ((sflags & 0x80000400) or sname in ("__text", "__stubs", "__stub_helper") or (initp & 4)))
         is_write = bool((initp & 2) or sname in ("__data", "__bss", "__common"))
         ch = IMAGE_SCN_MEM_READ | (IMAGE_SCN_MEM_EXECUTE if is_exec else 0) | (IMAGE_SCN_MEM_WRITE if is_write else 0)
         if sfoff > 0 and sfoff + ssize <= len(slice_raw) and (sflags & 0xFF) != 1:  # not S_ZEROFILL

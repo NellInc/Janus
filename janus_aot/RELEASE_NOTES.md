@@ -1,6 +1,17 @@
-# JANUS-AOT Release Notes (v0.36.0)
+# JANUS-AOT Release Notes (v0.37.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v0.37.0 Highlights (Dual-Slice macOS Universal Mach-O x86-64 + ARM64 Crypto Proof + Live Browser Lua 5.4 `.so` WASM REPL)
+
+- **Unmodified Apple Silicon `arm64` Slice of macOS Universal Fat Mach-O (`jedisct1/minisign` 2.0.0, `24,765` ARM64 insns, `0` unsup):**
+  - Upgraded `formats.py` (`_load_macho` section-level executable classification excluding `__const`/`__cstring`/`__unwind_info`/`__eh_frame`) and `lift_arm64.py` (ARMv8 Crypto `SHA256H`/`SHA256H2`/`SHA256SU0`/`SHA256SU1`, ARMv8.3 `XPACI`/`XPACD`, interleaved NEON `ST2`/`LD2` post-index, scalar `DUP` element, `USHLL`/`SSHLL`, `REV64`, `XTN`/`XTN2`, and cross-block loop-hoisted Clang ARM64 switch jump-table recovery).
+  - Lifts and executes **both** slices (`x86_64` `32,818` insns + native Apple Silicon `arm64` `24,765` insns, `1,611` blocks, `0` unsupported) of the exact same unmodified Universal Fat Mach-O binary (`402,592 B`) portably on Apple Silicon macOS and Linux `x86_64` CI with zero Rosetta: exact `minisign 2.0.0`, real Ed25519 + BLAKE2b verification (`4,743` blocks, `52` `libSystem` calls, `0` faults), 1-bit tamper rejection, and executable mutation control (`16/16` public CI suites).
+- **Unmodified Alpine Linux Shared Library Lua 5.4 VM Live in Zero-Import Browser WebAssembly (`alpine_lua54_upstream.wasm`, 2.69 MB, 0 host imports):**
+  - Compiled lifted & hardened Alpine v3.25 `liblua-5.4.so.0.0.0` (`38,343` x86-64 insns, `10,176` blocks, `157` exported Lua C API functions, `99` `libc.musl` imports, freestanding IEEE 754 math + 64-byte musl `_setjmp`/`_longjmp`) to a zero-import WebAssembly module verified in Node.js CI (`ALL_9_WASM_MODULES_VERIFIED_ZERO_IMPORT`).
+  - Featured as **Tab 3** on `https://janusrecomp.org/#live-wasm` alongside Win64 TCC, macOS Mach-O `minisign`, and Alpine ARM64 `gzip.static`: visitors type and execute arbitrary Lua 5.4 scripts live in WebAssembly, trigger `LUA_ERRSYNTAX` (3) and `_longjmp`-unwound `LUA_ERRRUN` (2), verify WebCrypto SHA-256, and trigger all 5 `--harden` traps (`-11..-15`).
+- **Refreshed `v0.37.0` Paper PDF, arXiv Source Bundle, Browser Lifter Zip, OG Card & Square Teaser:**
+  - Recompiled `janus_paper_v0.37.0.pdf` + `janus_arxiv_v0.37.0.tar.gz`, rebuilt `janus_browser_lifter.zip` (with the upgraded Mach-O and ARM64 Crypto/NEON lifters), and refreshed the `1200x630` OG card and `1080x1080` square launch teaser.
 
 ## v0.36.0 Highlights (Live Windows + macOS + Linux Browser WASM Trifecta + Unmodified Alpine `liblua-5.4.so.0` Shared-Library Lua 5.4 VM)
 

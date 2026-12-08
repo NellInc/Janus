@@ -1377,13 +1377,533 @@ def verify_upstream_macos_macho_minisign(cache_dir: Optional[Path] = None) -> Di
     }
 
 
+def _build_macos_minisign_arm64_harness_c(drv: Any, msg_bytes: bytes, sig_bytes: bytes) -> str:
+    imp_table_c = "\n".join(f'    "{imp.name}",' for imp in drv.imports)
+    got_vas = {imp.name: imp.iat_va for imp in drv.imports}
+    msg_arr = ", ".join(str(b) for b in msg_bytes)
+    sig_arr = ", ".join(str(b) for b in sig_bytes)
+    return f'''
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static const char *IMP_NAMES[] = {{
+{imp_table_c}
+}};
+static const uint32_t IMP_COUNT = {len(drv.imports)}u;
+
+static uint8_t VFILE_MSG[] = {{ {msg_arr} }};
+static const size_t VFILE_MSG_LEN = {len(msg_bytes)}u;
+static const uint8_t VFILE_SIG[] = {{ {sig_arr} }};
+static const size_t VFILE_SIG_LEN = {len(sig_bytes)}u;
+
+typedef struct {{ int used; int eof; size_t pos; const uint8_t *data; size_t len; }} vfile_t;
+static vfile_t g_vf[16];
+static uint8_t g_heap[4 * 1024 * 1024];
+static size_t g_heap_off = 32;
+static uint8_t g_data[65536];
+static uint8_t g_out[16384];
+static size_t g_out_len = 0;
+static uint8_t g_err[16384];
+static size_t g_err_len = 0;
+static int g_exit = -1;
+static uint32_t g_imp_calls = 0;
+static int g_optpos = 0;
+
+static const uint64_t HEAP_BASE   = 0x0000000060000000ull;
+static const uint64_t DATA_BASE   = 0x0000000050000000ull;
+static const uint64_t STDIN_FP    = 0x0000000050000180ull;
+static const uint64_t STDOUT_FP   = 0x0000000050000200ull;
+static const uint64_t STDERR_FP   = 0x0000000050000280ull;
+static const uint64_t OPTIND_VA   = 0x0000000050000300ull;
+static const uint64_t OPTARG_VA   = 0x0000000050000308ull;
+static const uint64_t STDIN_SLOT  = 0x0000000050000310ull;
+static const uint64_t STDOUT_SLOT = 0x0000000050000318ull;
+static const uint64_t STDERR_SLOT = 0x0000000050000320ull;
+static const uint64_t ERRNO_VA    = 0x0000000050000328ull;
+
+static uint64_t g_alloc(size_t sz, size_t align) {{
+    if (align < 16) align = 16;
+    size_t off = (g_heap_off + 16u + (align - 1u)) & ~(align - 1u);
+    if (!sz) sz = 16;
+    if (off + sz > sizeof(g_heap)) return 0;
+    *(uint64_t *)(g_heap + off - 16u) = (uint64_t)sz;
+    memset(g_heap + off, 0, sz);
+    g_heap_off = off + sz;
+    return HEAP_BASE + off;
+}}
+
+static void r_cstr(janus_arm64_bus_t *b, uint64_t va, char *d, size_t m) {{
+    size_t i = 0;
+    if (!va) {{ d[0] = 0; return; }}
+    for (; i + 1 < m; ++i) {{
+        uint8_t ch = janus_arm64_mem_r8(b, va + i);
+        d[i] = (char)ch;
+        if (!ch) return;
+    }}
+    d[i] = 0;
+}}
+
+static void w_cstr(janus_arm64_bus_t *b, uint64_t va, const char *s) {{
+    size_t n = strlen(s) + 1;
+    for (size_t i = 0; i < n; ++i) janus_arm64_mem_w8(b, va + i, (uint8_t)s[i]);
+}}
+
+static void emit_out(int is_err, const char *s, size_t n) {{
+    for (size_t i = 0; i < n; ++i) {{
+        if (!is_err && g_out_len < sizeof(g_out)) g_out[g_out_len++] = (uint8_t)s[i];
+        else if (is_err && g_err_len < sizeof(g_err)) g_err[g_err_len++] = (uint8_t)s[i];
+    }}
+}}
+
+static size_t format_guest_a64(janus_arm64_bus_t *bus, uint64_t fmt_va, const uint64_t *args, int nargs, char *out, size_t cap) {{
+    char fmt[1024];
+    r_cstr(bus, fmt_va, fmt, sizeof(fmt));
+    size_t pos = 0;
+    int ai = 0;
+    for (size_t i = 0; fmt[i] && pos + 1 < cap; ++i) {{
+        if (fmt[i] != '%') {{ out[pos++] = fmt[i]; continue; }}
+        ++i;
+        if (fmt[i] == '%') {{ out[pos++] = '%'; continue; }}
+        while (fmt[i] == '-' || fmt[i] == '+' || fmt[i] == ' ' || fmt[i] == '0' || fmt[i] == '#' || (fmt[i] >= '0' && fmt[i] <= '9') || fmt[i] == '.') ++i;
+        while (fmt[i] == 'l' || fmt[i] == 'h' || fmt[i] == 'z') ++i;
+        uint64_t v = (ai < nargs) ? args[ai++] : 0;
+        char tmp[512]; tmp[0] = 0;
+        if (fmt[i] == 's') r_cstr(bus, v, tmp, sizeof(tmp));
+        else if (fmt[i] == 'c') {{ tmp[0] = (char)v; tmp[1] = 0; }}
+        else if (fmt[i] == 'd' || fmt[i] == 'i') snprintf(tmp, sizeof(tmp), "%lld", (long long)(int64_t)v);
+        else if (fmt[i] == 'u') snprintf(tmp, sizeof(tmp), "%llu", (unsigned long long)v);
+        else if (fmt[i] == 'x' || fmt[i] == 'X' || fmt[i] == 'p') snprintf(tmp, sizeof(tmp), "%llx", (unsigned long long)v);
+        size_t tl = strlen(tmp);
+        if (pos + tl >= cap) tl = cap - 1 - pos;
+        memcpy(out + pos, tmp, tl);
+        pos += tl;
+    }}
+    out[pos] = 0;
+    return pos;
+}}
+
+static int guest_getopt_a64(janus_arm64_bus_t *bus, int argc, uint64_t argv_va, const char *optstr) {{
+    int ind = (int)janus_arm64_mem_r32(bus, OPTIND_VA);
+    if (ind < 1) {{ ind = 1; janus_arm64_mem_w32(bus, OPTIND_VA, 1u); g_optpos = 0; }}
+    if (ind >= argc) return -1;
+    uint64_t arg_va = janus_arm64_mem_r64(bus, argv_va + (uint64_t)ind * 8ull);
+    char arg[512];
+    r_cstr(bus, arg_va, arg, sizeof(arg));
+    if (arg[0] != '-' || arg[1] == 0) return -1;
+    if (arg[1] == '-' && arg[2] == 0) {{ janus_arm64_mem_w32(bus, OPTIND_VA, (uint32_t)(ind + 1)); g_optpos = 0; return -1; }}
+    if (g_optpos == 0) g_optpos = 1;
+    char ch = arg[g_optpos++];
+    if (!arg[g_optpos]) {{ janus_arm64_mem_w32(bus, OPTIND_VA, (uint32_t)(ind + 1)); g_optpos = 0; }}
+    const char *f = strchr(optstr, ch);
+    if (!f || ch == ':') return '?';
+    if (f[1] == ':') {{
+        if (g_optpos != 0 && arg[g_optpos]) {{
+            janus_arm64_mem_w64(bus, OPTARG_VA, arg_va + (uint64_t)g_optpos);
+            janus_arm64_mem_w32(bus, OPTIND_VA, (uint32_t)(ind + 1));
+            g_optpos = 0;
+        }} else {{
+            int ni = (int)janus_arm64_mem_r32(bus, OPTIND_VA);
+            if (ni < argc) {{
+                janus_arm64_mem_w64(bus, OPTARG_VA, janus_arm64_mem_r64(bus, argv_va + (uint64_t)ni * 8ull));
+                janus_arm64_mem_w32(bus, OPTIND_VA, (uint32_t)(ni + 1));
+            }} else return '?';
+        }}
+    }}
+    return (unsigned char)ch;
+}}
+
+static int fp_to_slot(uint64_t fp) {{
+    if (fp >= DATA_BASE + 0x1000ull && fp < DATA_BASE + 0x1000ull + 16ull * 64ull) {{
+        return (int)((fp - (DATA_BASE + 0x1000ull)) / 64ull);
+    }}
+    return -1;
+}}
+
+static void on_libsystem_arm64(janus_arm64_cpu_t *c, uint32_t idx, const char *sym_name) {{
+    (void)sym_name;
+    g_imp_calls++;
+    const char *fn = (idx < IMP_COUNT) ? IMP_NAMES[idx] : "UNKNOWN";
+    uint64_t a0 = c->x[0], a1 = c->x[1], a2 = c->x[2], a3 = c->x[3];
+    uint64_t ret = 0;
+
+    if (strcmp(fn, "getopt") == 0) {{
+        char optstr[128];
+        r_cstr(c->bus, a2, optstr, sizeof(optstr));
+        ret = (uint64_t)(int64_t)guest_getopt_a64(c->bus, (int)a0, a1, optstr);
+    }} else if (strcmp(fn, "puts") == 0) {{
+        char buf[1024]; r_cstr(c->bus, a0, buf, sizeof(buf));
+        emit_out(0, buf, strlen(buf)); emit_out(0, "\\n", 1); ret = 0;
+    }} else if (strcmp(fn, "putchar") == 0) {{
+        char ch = (char)a0; emit_out(0, &ch, 1); ret = (uint8_t)ch;
+    }} else if (strcmp(fn, "printf") == 0) {{
+        /* macOS ARM64 passes variadic args on the stack starting at SP+0 */
+        uint64_t args[5] = {{
+            janus_arm64_mem_r64(c->bus, c->sp + 0ull),
+            janus_arm64_mem_r64(c->bus, c->sp + 8ull),
+            janus_arm64_mem_r64(c->bus, c->sp + 16ull),
+            janus_arm64_mem_r64(c->bus, c->sp + 24ull),
+            janus_arm64_mem_r64(c->bus, c->sp + 32ull),
+        }};
+        char buf[2048]; size_t n = format_guest_a64(c->bus, a0, args, 5, buf, sizeof(buf));
+        emit_out(0, buf, n); ret = n;
+    }} else if (strcmp(fn, "fprintf") == 0) {{
+        int is_err = (a0 == STDERR_FP);
+        uint64_t args[4] = {{
+            janus_arm64_mem_r64(c->bus, c->sp + 0ull),
+            janus_arm64_mem_r64(c->bus, c->sp + 8ull),
+            janus_arm64_mem_r64(c->bus, c->sp + 16ull),
+            janus_arm64_mem_r64(c->bus, c->sp + 24ull),
+        }};
+        char buf[2048]; size_t n = format_guest_a64(c->bus, a1, args, 4, buf, sizeof(buf));
+        emit_out(is_err, buf, n); ret = n;
+    }} else if (strcmp(fn, "fwrite") == 0) {{
+        int is_err = (a3 == STDERR_FP);
+        size_t tot = (size_t)(a1 * a2);
+        for (size_t i = 0; i < tot; ++i) {{
+            char ch = (char)janus_arm64_mem_r8(c->bus, a0 + i);
+            emit_out(is_err, &ch, 1);
+        }}
+        ret = a2;
+    }} else if (strcmp(fn, "fputc") == 0) {{
+        int is_err = (a1 == STDERR_FP);
+        char ch = (char)a0; emit_out(is_err, &ch, 1); ret = (uint8_t)ch;
+    }} else if (strcmp(fn, "fopen") == 0) {{
+        char path[256]; r_cstr(c->bus, a0, path, sizeof(path));
+        const uint8_t *src = NULL; size_t slen = 0;
+        if (strcmp(path, "msg.txt") == 0) {{ src = VFILE_MSG; slen = VFILE_MSG_LEN; }}
+        else if (strcmp(path, "msg.minisig") == 0) {{ src = VFILE_SIG; slen = VFILE_SIG_LEN; }}
+        if (src) {{
+            int slot = 3;
+            while (slot < 16 && g_vf[slot].used) slot++;
+            if (slot < 16) {{
+                g_vf[slot].used = 1; g_vf[slot].eof = 0; g_vf[slot].pos = 0;
+                g_vf[slot].data = src; g_vf[slot].len = slen;
+                ret = DATA_BASE + 0x1000ull + (uint64_t)slot * 64ull;
+            }}
+        }}
+    }} else if (strcmp(fn, "open") == 0) {{
+        char path[256]; r_cstr(c->bus, a0, path, sizeof(path));
+        const uint8_t *src = NULL; size_t slen = 0;
+        if (strcmp(path, "msg.txt") == 0) {{ src = VFILE_MSG; slen = VFILE_MSG_LEN; }}
+        else if (strcmp(path, "msg.minisig") == 0) {{ src = VFILE_SIG; slen = VFILE_SIG_LEN; }}
+        if (src) {{
+            int slot = 3;
+            while (slot < 16 && g_vf[slot].used) slot++;
+            if (slot < 16) {{
+                g_vf[slot].used = 1; g_vf[slot].eof = 0; g_vf[slot].pos = 0;
+                g_vf[slot].data = src; g_vf[slot].len = slen;
+                ret = (uint64_t)slot;
+            }} else ret = ~0ull;
+        }} else ret = ~0ull;
+    }} else if (strcmp(fn, "fdopen") == 0) {{
+        int slot = (int)a0;
+        ret = (slot >= 3 && slot < 16 && g_vf[slot].used) ? (DATA_BASE + 0x1000ull + (uint64_t)slot * 64ull) : 0;
+    }} else if (strcmp(fn, "fclose") == 0) {{
+        int s = fp_to_slot(a0);
+        if (s >= 0) g_vf[s].used = 0;
+        ret = 0;
+    }} else if (strcmp(fn, "feof") == 0) {{
+        int s = fp_to_slot(a0);
+        ret = (s >= 0 && g_vf[s].eof) ? 1 : 0;
+    }} else if (strcmp(fn, "rewind") == 0) {{
+        int s = fp_to_slot(a0);
+        if (s >= 0) {{ g_vf[s].pos = 0; g_vf[s].eof = 0; }}
+    }} else if (strcmp(fn, "fseeko") == 0) {{
+        int s = fp_to_slot(a0);
+        if (s >= 0) {{
+            int64_t np = (a2 == 0) ? (int64_t)a1 : (a2 == 1 ? (int64_t)g_vf[s].pos + (int64_t)a1 : (int64_t)g_vf[s].len + (int64_t)a1);
+            if (np < 0) np = 0;
+            g_vf[s].pos = (size_t)np; g_vf[s].eof = 0; ret = 0;
+        }} else ret = ~0ull;
+    }} else if (strcmp(fn, "ftello") == 0) {{
+        int s = fp_to_slot(a0);
+        ret = (s >= 0) ? (uint64_t)g_vf[s].pos : ~0ull;
+    }} else if (strcmp(fn, "fread") == 0) {{
+        int s = fp_to_slot(a3);
+        if (s >= 0 && a1 > 0) {{
+            size_t want = (size_t)(a1 * a2);
+            size_t av = g_vf[s].pos < g_vf[s].len ? g_vf[s].len - g_vf[s].pos : 0;
+            size_t tk = want < av ? want : av;
+            for (size_t i = 0; i < tk; ++i) janus_arm64_mem_w8(c->bus, a0 + i, g_vf[s].data[g_vf[s].pos + i]);
+            g_vf[s].pos += tk;
+            if (tk < want) g_vf[s].eof = 1;
+            ret = tk / (size_t)a1;
+        }} else ret = 0;
+    }} else if (strcmp(fn, "fgets") == 0) {{
+        int s = fp_to_slot(a2);
+        int lim = (int)a1;
+        if (s >= 0 && lim > 1 && g_vf[s].pos < g_vf[s].len) {{
+            int i = 0;
+            while (i + 1 < lim && g_vf[s].pos < g_vf[s].len) {{
+                uint8_t ch = g_vf[s].data[g_vf[s].pos++];
+                janus_arm64_mem_w8(c->bus, a0 + (uint64_t)i, ch);
+                i++;
+                if (ch == '\\n') break;
+            }}
+            janus_arm64_mem_w8(c->bus, a0 + (uint64_t)i, 0);
+            ret = a0;
+        }} else {{
+            if (s >= 0) g_vf[s].eof = 1;
+            ret = 0;
+        }}
+    }} else if (strcmp(fn, "malloc") == 0) {{
+        ret = g_alloc((size_t)a0, 16);
+    }} else if (strcmp(fn, "posix_memalign") == 0) {{
+        uint64_t p = g_alloc((size_t)a2, (size_t)a1);
+        if (a0) janus_arm64_mem_w64(c->bus, a0, p);
+        ret = p ? 0 : 12;
+    }} else if (strcmp(fn, "realloc") == 0) {{
+        uint64_t np = g_alloc((size_t)a1, 16);
+        if (a0 >= HEAP_BASE && a0 < HEAP_BASE + sizeof(g_heap) && np) {{
+            size_t osz = (size_t)*(uint64_t *)(g_heap + (a0 - HEAP_BASE) - 16u);
+            size_t cp = osz < (size_t)a1 ? osz : (size_t)a1;
+            memcpy(g_heap + (np - HEAP_BASE), g_heap + (a0 - HEAP_BASE), cp);
+        }}
+        ret = np;
+    }} else if (strcmp(fn, "malloc_size") == 0) {{
+        if (a0 >= HEAP_BASE && a0 < HEAP_BASE + sizeof(g_heap)) ret = *(uint64_t *)(g_heap + (a0 - HEAP_BASE) - 16u);
+    }} else if (strcmp(fn, "strdup") == 0) {{
+        char s[1024]; r_cstr(c->bus, a0, s, sizeof(s));
+        uint64_t p = g_alloc(strlen(s) + 1, 16);
+        if (p) w_cstr(c->bus, p, s);
+        ret = p;
+    }} else if (strcmp(fn, "strlen") == 0) {{
+        size_t n = 0; while (janus_arm64_mem_r8(c->bus, a0 + n)) n++; ret = n;
+    }} else if (strcmp(fn, "strcmp") == 0) {{
+        char s1[1024], s2[1024]; r_cstr(c->bus, a0, s1, sizeof(s1)); r_cstr(c->bus, a1, s2, sizeof(s2));
+        ret = (uint64_t)(int64_t)strcmp(s1, s2);
+    }} else if (strcmp(fn, "strchr") == 0) {{
+        uint8_t ch = (uint8_t)a1; uint64_t p = a0;
+        for (;;) {{ uint8_t b = janus_arm64_mem_r8(c->bus, p); if (b == ch) {{ ret = p; break; }} if (!b) {{ ret = 0; break; }} p++; }}
+    }} else if (strcmp(fn, "strrchr") == 0) {{
+        uint8_t ch = (uint8_t)a1; uint64_t p = a0, last = 0;
+        for (;;) {{ uint8_t b = janus_arm64_mem_r8(c->bus, p); if (b == ch) last = p; if (!b) break; p++; }}
+        ret = last;
+    }} else if (strcmp(fn, "strpbrk") == 0) {{
+        char acc[128]; r_cstr(c->bus, a1, acc, sizeof(acc));
+        uint64_t p = a0; ret = 0;
+        for (;;) {{ uint8_t b = janus_arm64_mem_r8(c->bus, p); if (!b) break; if (strchr(acc, (char)b)) {{ ret = p; break; }} p++; }}
+    }} else if (strcmp(fn, "memchr") == 0) {{
+        uint8_t ch = (uint8_t)a1; ret = 0;
+        for (size_t i = 0; i < (size_t)a2; ++i) {{ if (janus_arm64_mem_r8(c->bus, a0 + i) == ch) {{ ret = a0 + i; break; }} }}
+    }} else if (strcmp(fn, "memcpy") == 0 || strcmp(fn, "memmove") == 0 || strcmp(fn, "memmove_chk") == 0) {{
+        uint8_t *tmp = (uint8_t *)malloc((size_t)a2 + 1);
+        for (size_t i = 0; i < (size_t)a2; ++i) tmp[i] = janus_arm64_mem_r8(c->bus, a1 + i);
+        for (size_t i = 0; i < (size_t)a2; ++i) janus_arm64_mem_w8(c->bus, a0 + i, tmp[i]);
+        free(tmp); ret = a0;
+    }} else if (strcmp(fn, "bzero") == 0) {{
+        for (size_t i = 0; i < (size_t)a1; ++i) janus_arm64_mem_w8(c->bus, a0 + i, 0);
+    }} else if (strcmp(fn, "memset") == 0) {{
+        for (size_t i = 0; i < (size_t)a2; ++i) janus_arm64_mem_w8(c->bus, a0 + i, (uint8_t)a1);
+        ret = a0;
+    }} else if (strcmp(fn, "asprintf") == 0) {{
+        uint64_t args[4] = {{
+            janus_arm64_mem_r64(c->bus, c->sp + 0ull),
+            janus_arm64_mem_r64(c->bus, c->sp + 8ull),
+            janus_arm64_mem_r64(c->bus, c->sp + 16ull),
+            janus_arm64_mem_r64(c->bus, c->sp + 24ull),
+        }};
+        char buf[1024]; size_t n = format_guest_a64(c->bus, a1, args, 4, buf, sizeof(buf));
+        uint64_t p = g_alloc(n + 1, 16);
+        if (p) w_cstr(c->bus, p, buf);
+        if (a0) janus_arm64_mem_w64(c->bus, a0, p);
+        ret = n;
+    }} else if (strcmp(fn, "vsnprintf") == 0) {{
+        char buf[1024]; r_cstr(c->bus, a2, buf, sizeof(buf));
+        if ((size_t)a1 > 0 && strlen(buf) >= (size_t)a1) buf[a1 - 1] = 0;
+        w_cstr(c->bus, a0, buf); ret = strlen(buf);
+    }} else if (strcmp(fn, "error") == 0) {{
+        ret = ERRNO_VA;
+    }} else if (strcmp(fn, "perror") == 0) {{
+        char buf[256]; r_cstr(c->bus, a0, buf, sizeof(buf));
+        emit_out(1, buf, strlen(buf)); emit_out(1, "\\n", 1);
+    }} else if (strcmp(fn, "free") == 0 || strcmp(fn, "fflush") == 0 || strcmp(fn, "getenv") == 0 ||
+               strcmp(fn, "isatty") == 0 || strcmp(fn, "access") == 0) {{
+        ret = 0;
+    }} else if (strcmp(fn, "time") == 0) {{
+        ret = 1765000000ull;
+    }} else if (strcmp(fn, "exit") == 0 || strcmp(fn, "abort") == 0) {{
+        g_exit = (strcmp(fn, "abort") == 0) ? 134 : (int)a0;
+        c->halted = 1;
+        return;
+    }}
+
+    c->x[0] = ret;
+    c->pc = c->x[30];
+}}
+
+int main(int host_argc, char **host_argv) {{
+    static uint8_t img_ram[MINISIGN_ARM64_IMAGE_SIZE];
+    memcpy(img_ram, minisign_arm64_image_bytes, MINISIGN_ARM64_IMAGE_SIZE);
+    static uint8_t stack_ram[512 * 1024];
+    memset(stack_ram, 0, sizeof(stack_ram));
+
+    int arg_start = 1;
+    if (host_argc > 1 && strcmp(host_argv[1], "--tamper") == 0) {{
+        if (VFILE_MSG_LEN > 0) VFILE_MSG[0] ^= 0x01u;
+        arg_start = 2;
+    }} else if (host_argc > 1 && strcmp(host_argv[1], "--mutate-version") == 0) {{
+        for (size_t i = 0; i + 5 <= MINISIGN_ARM64_IMAGE_SIZE; ++i) {{
+            if (memcmp(img_ram + i, "2.0.0", 5) == 0) memcpy(img_ram + i, "9.9.9", 5);
+        }}
+        arg_start = 2;
+    }}
+    int g_argc = host_argc - arg_start;
+
+    janus_arm64_bus_t bus;
+    memset(&bus, 0, sizeof(bus));
+    janus_arm64_bus_map(&bus, MINISIGN_ARM64_IMAGE_BASE, MINISIGN_ARM64_IMAGE_SIZE, img_ram, JANUS_MEM_RAM);
+    janus_arm64_bus_map(&bus, 0x0000000040000000ull, sizeof(stack_ram), stack_ram, JANUS_MEM_RAM);
+    janus_arm64_bus_map(&bus, DATA_BASE, sizeof(g_data), g_data, JANUS_MEM_RAM);
+    janus_arm64_bus_map(&bus, HEAP_BASE, sizeof(g_heap), g_heap, JANUS_MEM_RAM);
+
+    janus_arm64_mem_w64(&bus, STDIN_SLOT, STDIN_FP);
+    janus_arm64_mem_w64(&bus, STDOUT_SLOT, STDOUT_FP);
+    janus_arm64_mem_w64(&bus, STDERR_SLOT, STDERR_FP);
+    janus_arm64_mem_w32(&bus, OPTIND_VA, 1u);
+    janus_arm64_mem_w64(&bus, OPTARG_VA, 0ull);
+    janus_arm64_mem_w64(&bus, {hex(got_vas["stdinp"])}ull, STDIN_SLOT);
+    janus_arm64_mem_w64(&bus, {hex(got_vas["stdoutp"])}ull, STDOUT_SLOT);
+    janus_arm64_mem_w64(&bus, {hex(got_vas["stderrp"])}ull, STDERR_SLOT);
+    janus_arm64_mem_w64(&bus, {hex(got_vas["optind"])}ull, OPTIND_VA);
+    janus_arm64_mem_w64(&bus, {hex(got_vas["optarg"])}ull, OPTARG_VA);
+
+    uint64_t argv_va = g_alloc((size_t)(g_argc + 2) * 8u, 16);
+    for (int i = 0; i < g_argc; ++i) {{
+        const char *a = host_argv[arg_start + i];
+        uint64_t s = g_alloc(strlen(a) + 8, 16);
+        w_cstr(&bus, s, a);
+        janus_arm64_mem_w64(&bus, argv_va + (uint64_t)i * 8ull, s);
+    }}
+    janus_arm64_mem_w64(&bus, argv_va + (uint64_t)g_argc * 8ull, 0ull);
+
+    janus_arm64_cpu_t cpu;
+    memset(&cpu, 0, sizeof(cpu));
+    cpu.bus = &bus;
+    cpu.sp = 0x000000004007E000ull;
+    cpu.x[0] = (uint64_t)g_argc;
+    cpu.x[1] = argv_va;
+    cpu.on_import = on_libsystem_arm64;
+    janus_harden_reset();
+    minisign_arm64_call(&cpu, MINISIGN_ARM64_ENTRY_VA);
+    if (g_exit == -1) g_exit = (int)(int32_t)cpu.x[0];
+
+    fprintf(stderr, "META %d %d %u %u %llu\\n",
+            g_exit, g_janus_harden.last_error, (unsigned)bus.fault_count,
+            g_imp_calls, (unsigned long long)cpu.block_count);
+    if (g_err_len > 0) fwrite(g_err, 1, g_err_len, stderr);
+    if (g_out_len > 0) fwrite(g_out, 1, g_out_len, stdout);
+    return 0;
+}}
+'''
+
+
+def verify_upstream_macos_macho_minisign_arm64(cache_dir: Optional[Path] = None) -> Dict[str, Any]:
+    host_clang = _find_host_clang()
+    fat_raw, _x64_slice = fetch_verified_macos_minisign(cache_dir=cache_dir)
+    drv = safe_load_driver_bytes(fat_raw, name="minisign_arm64", slice_arch="arm64")
+    lift = lift_any_driver(drv, prefix="minisign_arm64", strict=True)
+    assert len(lift.unsupported) == 0, lift.unsupported
+    h1 = harden_lifted_c(lift)
+    h2 = harden_lifted_c(h1.lift)
+    assert h1.lift.c_source == h2.lift.c_source
+
+    msg_bytes = MINISIGN_ED25519_MSG.encode("utf-8")
+    sig_bytes = MINISIGN_ED25519_SIG.encode("utf-8")
+
+    with tempfile.TemporaryDirectory(prefix="janus_macho_minisign_arm64_") as td_str:
+        td = Path(td_str)
+        runner_src = h1.lift.c_source + _build_macos_minisign_arm64_harness_c(
+            drv, msg_bytes=msg_bytes, sig_bytes=sig_bytes
+        )
+
+        # 1) minisign -v (compiled ONCE and reused for all 4 controls!)
+        meta_v, out_v, _err_v = _compile_and_run_meta(
+            host_clang, runner_src, td, "minisign_arm64_runner", run_args=("minisign", "-v")
+        )
+        ver_ok = (
+            meta_v["exit_code"] == 0
+            and meta_v["harden_error"] == 0
+            and meta_v["fault_count"] == 0
+            and out_v == b"minisign 2.0.0\n"
+        )
+
+        # 2) Real Ed25519 + BLAKE2b signature verification on lifted Apple Silicon arm64 Mach-O slice
+        meta_ed, out_ed, _err_ed = _compile_and_run_meta(
+            host_clang,
+            runner_src,
+            td,
+            "minisign_arm64_runner",
+            run_args=("minisign", "-V", "-P", MINISIGN_ED25519_PUBKEY, "-m", "msg.txt", "-x", "msg.minisig"),
+        )
+        ed25519_ok = (
+            meta_ed["exit_code"] == 0
+            and meta_ed["harden_error"] == 0
+            and meta_ed["fault_count"] == 0
+            and b"Signature and comment signature verified" in out_ed
+            and b"janus-ed25519-verified" in out_ed
+        )
+
+        # 3) Negative control: 1-bit flip in message -> cryptographic rejection
+        meta_bad, out_bad, err_bad = _compile_and_run_meta(
+            host_clang,
+            runner_src,
+            td,
+            "minisign_arm64_runner",
+            run_args=("--tamper", "minisign", "-V", "-P", MINISIGN_ED25519_PUBKEY, "-m", "msg.txt", "-x", "msg.minisig"),
+        )
+        tamper_rejected = (
+            meta_bad["exit_code"] != 0
+            and b"Signature and comment signature verified" not in out_bad
+            and (b"verification failed" in err_bad.lower() or b"verification failed" in out_bad.lower())
+        )
+
+        # 4) Executable mutation control: mutate "2.0.0" bytes in lifted Mach-O image
+        _m_mut, out_mut, _e_mut = _compile_and_run_meta(
+            host_clang,
+            runner_src,
+            td,
+            "minisign_arm64_runner",
+            run_args=("--mutate-version", "minisign", "-v"),
+        )
+        mut_caught = out_mut != b"minisign 2.0.0\n" and b"9.9.9" in out_mut
+
+    return {
+        "name": "minisign 2.0.0 (macOS Universal Mach-O arm64 slice)",
+        "arch": "arm64",
+        "format": "Mach-O-Universal",
+        "lib": "/usr/lib/libSystem.B.dylib",
+        "universal_size": len(fat_raw),
+        "universal_sha256": UPSTREAM_DYN_SPECS["macos_minisign_2_0_0"]["bin_sha256"],
+        "import_count": len(drv.imports),
+        "block_count": lift.block_count,
+        "insn_count": lift.insn_count,
+        "unsupported_count": len(lift.unsupported),
+        "version_ok": ver_ok,
+        "version_stdout": out_v.decode("latin-1", errors="replace").strip(),
+        "ed25519_verify_ok": ed25519_ok,
+        "ed25519_stdout": out_ed.decode("latin-1", errors="replace").strip(),
+        "ed25519_import_calls": meta_ed["import_calls"],
+        "ed25519_executed_blocks": meta_ed["executed_blocks"],
+        "controls": {
+            "tampered_msg_rejected": tamper_rejected,
+            "tampered_stderr": (err_bad or out_bad).decode("latin-1", errors="replace").strip(),
+            "mutation_caught": mut_caught,
+        },
+        "all_passed": all([ver_ok, ed25519_ok, tamper_rejected, mut_caught]),
+    }
+
+
 def verify_all_upstream_dynamic_elf_and_macho(cache_dir: Optional[Path] = None) -> Dict[str, Any]:
     r_x64 = verify_upstream_dynamic_elf_x86_64(cache_dir=cache_dir)
     r_arm64 = verify_upstream_dynamic_elf_aarch64(cache_dir=cache_dir)
     r_macos = verify_upstream_macos_macho_minisign(cache_dir=cache_dir)
+    r_macos_arm64 = verify_upstream_macos_macho_minisign_arm64(cache_dir=cache_dir)
     return {
         "linux_dynamic_elf_x86_64": r_x64,
         "linux_dynamic_elf_aarch64": r_arm64,
         "macos_universal_macho_minisign": r_macos,
-        "all_passed": all([r_x64["all_passed"], r_arm64["all_passed"], r_macos["all_passed"]]),
+        "macos_universal_macho_minisign_arm64": r_macos_arm64,
+        "all_passed": all([r_x64["all_passed"], r_arm64["all_passed"], r_macos["all_passed"], r_macos_arm64["all_passed"]]),
     }

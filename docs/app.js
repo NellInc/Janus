@@ -889,6 +889,20 @@
       inputLabel: "Signed message verified live by unmodified macOS Mach-O minisign 2.0.0 (edit any character or flip 1 bit to test cryptographic rejection)",
       mode: "macos_minisign",
     },
+    alpine_lua54: {
+      url: "assets/wasm/alpine_lua54_upstream.wasm",
+      file: "alpine_lua54_upstream.wasm",
+      sha256: "c226c16ebbfd929ab2df535f8567a57b93cce92f3015155b6d398a410184817f",
+      upstreamLabel: "Upstream Alpine v3.25 liblua-5.4.so.0.0.0 SHA-256",
+      upstreamSha256: "c4a676209aeba70fd3b3fb1abe728c30d72161a70756f7359f16649d369189fd",
+      title: "Unmodified Upstream Alpine Linux liblua-5.4.so.0 (Lua 5.4.9 Shared Library VM)",
+      desc: "Pre-compiled upstream Alpine Linux v3.25 ELF64 shared library (lua5.4-libs-5.4.9-r0.apk, 218,824 B, MIT, 157 Lua C API exports, 99 libc.musl imports) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 38,343 x86-64 instructions (10,176 basic blocks, 0 unsupported) lifted strictly with SHT_DYNSYM + SHT_RELR relocation seeding and guest 64-byte musl _setjmp/_longjmp error unwinding, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "alpine_lua54_upstream.wasm · 2.69 MB · 0 host imports",
+      runLabel: "Execute Lua 5.4 in lifted Linux .so",
+      defaultInput: "local function fib(n) if n <= 1 then return n end return fib(n - 1) + fib(n - 2) end\nlocal acc = {} for i = 1, 5 do acc[i] = tostring(fib(i * 3)) end\nreturn string.format('lua=%s fib15=%d seq=%s sqrt=%.4f', _VERSION, fib(15), table.concat(acc, ','), math.sqrt(2))",
+      inputLabel: "Edit Lua 5.4 script compiled & executed live by unmodified Alpine Linux liblua-5.4.so.0.0.0 inside zero-import WebAssembly",
+      mode: "alpine_lua54",
+    },
     alpine_gzip: {
       url: "assets/wasm/alpine_gzip_upstream.wasm",
       file: "alpine_gzip_upstream.wasm",
@@ -1092,6 +1106,8 @@
   const wasmTccLiftBtn = document.getElementById("wasm-tcc-lift-btn");
   const wasmMsTamperBtn = document.getElementById("wasm-ms-tamper-btn");
   const wasmMsVerBtn = document.getElementById("wasm-ms-ver-btn");
+  const wasmLuaSynBtn = document.getElementById("wasm-lua-syn-btn");
+  const wasmLuaErrBtn = document.getElementById("wasm-lua-err-btn");
   const wasmCrcCorruptBtn = document.getElementById("wasm-crc-corrupt-btn");
   const wasmStatusPill = document.getElementById("wasm-status-pill");
   const wasmTimingEl = document.getElementById("wasm-timing");
@@ -1128,7 +1144,7 @@
         ? `\n${spec.upstreamLabel || "Upstream binary SHA-256"}: ${spec.upstreamSha256}`
         : "";
       wasmVerifyMeta.textContent =
-        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.36.0 SHA256SUMS.txt]" : ""}` +
+        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.37.0 SHA256SUMS.txt]" : ""}` +
         upstreamLine +
         `\nWebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
     }
@@ -1152,24 +1168,27 @@
     if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
     if (wasmUserInput && prevMode !== spec.mode) {
-      if (spec.mode === "win64_tcc") {
+      if (spec.mode === "win64_tcc" || spec.mode === "alpine_lua54") {
         wasmUserInput.rows = 4;
         wasmUserInput.value = spec.defaultInput;
       } else if (spec.mode === "macos_minisign") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
     }
     const isTcc = spec.mode === "win64_tcc";
     const isMs = spec.mode === "macos_minisign";
+    const isLua = spec.mode === "alpine_lua54";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
     if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
     if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
     if (wasmMsTamperBtn) wasmMsTamperBtn.hidden = !isMs;
     if (wasmMsVerBtn) wasmMsVerBtn.hidden = !isMs;
+    if (wasmLuaSynBtn) wasmLuaSynBtn.hidden = !isLua;
+    if (wasmLuaErrBtn) wasmLuaErrBtn.hidden = !isLua;
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
@@ -1328,6 +1347,48 @@
               `verdict:        ${rejected ? "UNMODIFIED MACOS MACH-O REJECTED TAMPERED MESSAGE" : "NON-ZERO EXIT"} (harden_err=${hErr}, faults=${faults})`,
             ].join("\n");
           }
+        }
+      } else if (spec.mode === "alpine_lua54") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        let scriptText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+        if (actionMode === "lua_syntax_err") scriptText = "local x = 1 + * 2";
+        else if (actionMode === "lua_runtime_err") scriptText = "error('janus_lua_boom')";
+        const scriptBytes = new TextEncoder().encode(scriptText);
+        const cap = ex.janus_wasm_get_script_cap() >>> 0;
+        const slice = scriptBytes.slice(0, Math.max(0, cap - 1));
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_script_ptr() >>> 0, slice.length).set(slice);
+        const tRun0 = performance.now();
+        const rc = ex.janus_wasm_run_lua(slice.length) | 0;
+        const tExec1 = performance.now();
+        const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+        const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+
+        if (rc === 0 && faults === 0 && hErr === 0) {
+          wasmStatusPill.className = "wasm-pill is-ok";
+          wasmStatusPill.textContent = "LUA 5.4 OK · LINUX .SO IN WASM";
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.25 lua5.4-libs-5.4.9-r0 liblua-5.4.so.0.0.0 (218,824 B, ELF64 .so)`,
+            `lifted_stats:  10,176 basic blocks, 38,343 x86-64 instructions, 157 C API exports, 0 unsup`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `lua_result:    ${outStr || "(nil)"}`,
+            `verdict:       REAL LUA 5.4 BYTECODE COMPILED & EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+        } else {
+          const kind = rc === 3 ? "LUA_ERRSYNTAX (3)" : rc === 2 ? "LUA_ERRRUN (2 · _longjmp)" : `RC ${rc}`;
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = kind;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.25 lua5.4-libs-5.4.9-r0 liblua-5.4.so.0.0.0 (218,824 B, ELF64 .so)`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `lua_error:     ${errStr || outStr || "(no message)"}`,
+            `verdict:       UNMODIFIED LINUX .SO CAUGHT ${kind} CLEANLY (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
         }
       } else if (spec.mode === "alpine_gzip") {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
@@ -1560,6 +1621,12 @@
     }
     if (wasmMsVerBtn) {
       wasmMsVerBtn.addEventListener("click", () => executeActiveWasm("ms_version"));
+    }
+    if (wasmLuaSynBtn) {
+      wasmLuaSynBtn.addEventListener("click", () => executeActiveWasm("lua_syntax_err"));
+    }
+    if (wasmLuaErrBtn) {
+      wasmLuaErrBtn.addEventListener("click", () => executeActiveWasm("lua_runtime_err"));
     }
     if (wasmCrcCorruptBtn) {
       wasmCrcCorruptBtn.addEventListener("click", () => executeActiveWasm(true));

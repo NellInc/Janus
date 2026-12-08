@@ -143,6 +143,28 @@ jobs:
             new Uint8Array(mEx.memory.buffer, mEx.janus_wasm_get_msg_ptr() >>> 0, mBad.length).set(mBad);
             assert.notStrictEqual(mEx.janus_wasm_verify_ed25519(mBad.length) | 0, 0);
             assert.deepStrictEqual([1,2,3,4,5].map(m => mEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_8_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const luaMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/alpine_lua54_upstream.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(luaMod).length, 0);
+            const { exports: luaEx } = await WebAssembly.instantiate(luaMod, {});
+            const runLua = (src) => {
+              const b = Buffer.from(src, "utf8");
+              new Uint8Array(luaEx.memory.buffer, luaEx.janus_wasm_get_script_ptr() >>> 0, b.length).set(b);
+              const rc = luaEx.janus_wasm_run_lua(b.length) | 0;
+              return {
+                rc,
+                out: Buffer.from(luaEx.memory.buffer, luaEx.janus_wasm_get_stdout_ptr() >>> 0, luaEx.janus_wasm_get_stdout_len() >>> 0).toString("utf8"),
+                err: Buffer.from(luaEx.memory.buffer, luaEx.janus_wasm_get_stderr_ptr() >>> 0, luaEx.janus_wasm_get_stderr_len() >>> 0).toString("utf8"),
+              };
+            };
+            const luaOk = runLua("local function fib(n) if n <= 1 then return n end return fib(n - 1) + fib(n - 2) end local acc = {} for i = 1, 5 do acc[i] = tostring(fib(i * 3)) end return string.format('lua=%s fib15=%d seq=%s sqrt=%.4f', _VERSION, fib(15), table.concat(acc, ','), math.sqrt(2))");
+            assert.strictEqual(luaOk.rc, 0);
+            assert.strictEqual(luaOk.out, "lua=Lua 5.4 fib15=610 seq=2,8,34,144,610 sqrt=1.4142");
+            assert.strictEqual(runLua("local x = 1 + * 2").rc, 3);
+            const luaRt = runLua("error('janus_lua_boom')");
+            assert.strictEqual(luaRt.rc, 2);
+            assert(luaRt.err.includes("janus_lua_boom"), luaRt.err);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => luaEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_9_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS
