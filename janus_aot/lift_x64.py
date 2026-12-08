@@ -317,7 +317,13 @@ def discover_x64_blocks(
     #   movsxd rtmp, dword ptr [rbase + ridx*4]
     #   add rtmp, rbase
     #   jmp rtmp
-    for _jt_pass in range(4):
+    # Recover GCC/Clang x86-64 PIC 32-bit relative switch jump tables:
+    #   lea reg_tbl, [rip + disp]
+    #   ...
+    #   movsxd reg_off, dword ptr [reg_tbl + idx*4]
+    #   add reg_off, reg_tbl
+    #   jmp reg_off
+    def _recover_pic_jump_tables() -> int:
         lea_by_reg: Dict[int, List[Tuple[int, int]]] = {}
         for va, ins in sorted(insns.items()):
             cs = ins.cs_insn
@@ -327,6 +333,12 @@ def discover_x64_blocks(
                     lea_by_reg.setdefault(op0.reg, []).append((va, va + ins.size + op1.mem.disp))
         added_jt = 0
         sorted_vas = sorted(insns)
+        mid_bytes: Set[int] = set()
+        for kva, kins in insns.items():
+            for off_b in range(1, kins.size):
+                mid_bytes.add(kva + off_b)
+        # Collect all PIC jump-table bases first so adjacent tables in .rodata never bleed into each other
+        jt_sites: List[Tuple[int, int, int, bool]] = []  # (va, best_tbl, max_cnt, has_bound)
         for idx_i, va in enumerate(sorted_vas):
             ins = insns[va]
             cs = ins.cs_insn
@@ -335,14 +347,12 @@ def discover_x64_blocks(
             op0, op1 = cs.operands
             if not (op0.type == X.X86_OP_REG and op1.type == X.X86_OP_MEM and op1.mem.scale == 4 and op1.mem.base != 0):
                 continue
-            # Check next 1..2 instructions for `add op0, base` and `jmp op0`
             if idx_i + 2 >= len(sorted_vas):
                 continue
             i1 = insns[sorted_vas[idx_i + 1]]
             i2 = insns[sorted_vas[idx_i + 2]]
             if not (i1.mnemonic == "add" and i2.mnemonic == "jmp"):
                 continue
-            # Find closest preceding `lea op1.mem.base, [rip + disp]`
             cands = lea_by_reg.get(op1.mem.base, [])
             best_tbl = None
             for lva, tva in cands:
@@ -350,29 +360,42 @@ def discover_x64_blocks(
                     best_tbl = tva
             if best_tbl is None or not driver.va_in_image(best_tbl):
                 continue
-            # Optional bound from preceding `cmp ..., IMM`
-            max_cnt = 256
-            for back in range(1, 5):
+            max_cnt = 128
+            has_bound = False
+            for back in range(1, 24):
                 if idx_i - back >= 0:
                     prev = insns[sorted_vas[idx_i - back]]
-                    if prev.mnemonic == "cmp" and len(prev.cs_insn.operands) == 2 and prev.cs_insn.operands[1].type == X.X86_OP_IMM:
+                    if prev.address < va - 0x60:
+                        break
+                    if prev.mnemonic in ("cmp", "and") and len(prev.cs_insn.operands) == 2 and prev.cs_insn.operands[1].type == X.X86_OP_IMM:
                         bnd = prev.cs_insn.operands[1].imm
                         if 0 < bnd <= 512:
                             max_cnt = bnd + 1
+                            has_bound = True
                             break
+            jt_sites.append((va, best_tbl, max_cnt, has_bound))
+
+        all_tbl_starts = {t for _, t, _, _ in jt_sites}
+        for va, best_tbl, max_cnt, has_bound in jt_sites:
+            max_dist = 0x40000 if has_bound else 0x4000
             for ti in range(max_cnt):
                 ent_va = best_tbl + ti * 4
+                if ti > 0 and ent_va in all_tbl_starts:
+                    break
                 if not driver.va_in_image(ent_va + 3):
                     break
                 raw_u32 = driver.read_u32(ent_va)
                 s_off = raw_u32 - 0x100000000 if (raw_u32 & 0x80000000) else raw_u32
                 tgt = (best_tbl + s_off) & 0xFFFFFFFFFFFFFFFF
-                if not driver.is_code_va(tgt) or abs(tgt - va) > 0x40000:
+                if not driver.is_code_va(tgt) or abs(tgt - va) > max_dist or tgt in mid_bytes:
                     break
                 if tgt not in leaders:
                     add_seed(tgt)
                     added_jt += 1
-        if not added_jt:
+        return added_jt
+
+    for _jt_pass in range(4):
+        if not _recover_pic_jump_tables():
             break
         drain_queue()
 
@@ -413,8 +436,12 @@ def discover_x64_blocks(
             if ci is None:
                 return False
             _p, bm = _strip_prefix_mn(ci.mnemonic)
-            if bm in ("int3", "ud2", "hlt") or bm.startswith("f"):
+            if bm in ("int3", "ud2", "hlt", "cli", "sti", "sldt", "retf") or bm.startswith("f"):
                 return False
+            if bm == "call" and ci.cs_insn.operands and ci.cs_insn.operands[0].type == X.X86_OP_IMM:
+                ctgt = ci.cs_insn.operands[0].imm & 0xFFFFFFFFFFFFFFFF
+                if driver.is_code_va(ctgt):
+                    return True
             if bm in ("ret", "jmp"):
                 return True
             cur += ci.size
@@ -429,8 +456,8 @@ def discover_x64_blocks(
                     add_seed(tgt)
                     changed = True
         for va, ins in list(insns.items()):
-            # Recover ELF64 / Clang RIP-relative 32-bit signed jump tables (`lea reg, [rip + tbl]` + `movsxd`/`jmp`)
-            if ins.mnemonic == "lea" and len(ins.cs_insn.operands) == 2:
+            # Recover PE32+ (MinGW/GCC) RIP-relative 32-bit signed jump tables (`lea reg, [rip + tbl]`)
+            if driver.fmt.startswith("PE") and ins.mnemonic == "lea" and len(ins.cs_insn.operands) == 2:
                 op1 = ins.cs_insn.operands[1]
                 if op1.type == X.X86_OP_MEM and op1.mem.base == X.X86_REG_RIP and op1.mem.index == 0:
                     tbl_va = (ins.address + ins.size + op1.mem.disp) & 0xFFFFFFFFFFFFFFFF
@@ -479,6 +506,8 @@ def discover_x64_blocks(
                     if tgt not in insns and tgt not in leaders and _looks_like_leaf_code(tgt):
                         add_seed(tgt)
                         changed = True
+        if _recover_pic_jump_tables():
+            changed = True
         if changed:
             drain_queue()
 
@@ -2022,6 +2051,10 @@ def _emit_insn_x64(
         lines.append(f"    if ({cond}) {{ {_jump_to64(tgt, leaders, dispatch_fn)} }}")
         lines.append(f"    {_jump_to64(fall, leaders, dispatch_fn)}")
         return lines, True
+
+    if mn == "leave":
+        lines.append("    c->r[X64_RSP] = c->r[X64_RBP]; c->r[X64_RBP] = x64_pop64(c);")
+        return lines, False
 
     if mn == "ret":
         if ops:

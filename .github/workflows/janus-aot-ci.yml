@@ -27,7 +27,7 @@ jobs:
           sudo apt-get install -y -qq clang lld
           python -m pip install --upgrade pip setuptools wheel build pytest capstone pefile
 
-      - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall, upstream static/dynamic ELF, Win64 PE32+ & macOS Mach-O suites
+      - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall, upstream static/dynamic ELF, Win64 PE32+, macOS Mach-O & Lua 5.4 .so suites
         env:
           JANUS_NO_ROSETTA: "1"
           PYTHONDONTWRITEBYTECODE: "1"
@@ -40,6 +40,7 @@ jobs:
             janus_aot/tests/test_upstream_thirdparty_exec.py \
             janus_aot/tests/test_upstream_win32_pe_exec.py \
             janus_aot/tests/test_upstream_dynamic_elf_and_macho_exec.py \
+            janus_aot/tests/test_upstream_lua54_so_exec.py \
             janus_aot/tests/test_browser_lifter.py \
             -v
 
@@ -125,6 +126,23 @@ jobs:
             new Uint8Array(tEx.memory.buffer, tEx.janus_wasm_get_src_ptr() >>> 0, badSrc.length).set(badSrc);
             assert.notStrictEqual(tEx.janus_wasm_compile_c(badSrc.length) | 0, 0);
             assert.deepStrictEqual([1,2,3,4,5].map(m => tEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_7_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const mMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/macos_minisign_upstream.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(mMod).length, 0);
+            const { exports: mEx } = await WebAssembly.instantiate(mMod, {});
+            assert.strictEqual(mEx.janus_wasm_run_version() | 0, 0);
+            const mVer = Buffer.from(mEx.memory.buffer, mEx.janus_wasm_get_stdout_ptr() >>> 0, mEx.janus_wasm_get_stdout_len() >>> 0).toString("utf8");
+            assert.strictEqual(mVer, "minisign 2.0.0\n");
+            const mMsg = Buffer.from("JANUS-AOT lifts unmodified macOS Mach-O binaries with Ed25519 verification.\n", "utf8");
+            new Uint8Array(mEx.memory.buffer, mEx.janus_wasm_get_msg_ptr() >>> 0, mMsg.length).set(mMsg);
+            assert.strictEqual(mEx.janus_wasm_verify_ed25519(mMsg.length) | 0, 0);
+            const mOut = Buffer.from(mEx.memory.buffer, mEx.janus_wasm_get_stdout_ptr() >>> 0, mEx.janus_wasm_get_stdout_len() >>> 0).toString("utf8");
+            assert(mOut.includes("Signature and comment signature verified"), mOut);
+            const mBad = Buffer.from(mMsg);
+            mBad[0] ^= 0x01;
+            new Uint8Array(mEx.memory.buffer, mEx.janus_wasm_get_msg_ptr() >>> 0, mBad.length).set(mBad);
+            assert.notStrictEqual(mEx.janus_wasm_verify_ed25519(mBad.length) | 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => mEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_8_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

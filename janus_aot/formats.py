@@ -2201,10 +2201,10 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                         disp = ((S + (imm << 2) - (P + 4)) >> 2) & 0xFFFF
                         struct.pack_into(f"{endian}I", img, site_off, (w & 0xFFFF0000) | disp)
     else:
-        # Linked ET_EXEC / dynamic & static-PIE ET_DYN:
-        # 1) Resolve dynamic ELF imports (.rela.dyn / .rela.plt JUMP_SLOT & GLOB_DAT) into GOT/IAT slots
+        # Linked ET_EXEC / dynamic & static-PIE ET_DYN / shared library (.so):
+        # 1) Parse SHT_DYNSYM (both external imports and defined .so exports) & DT_NEEDED
         dyn_needed: List[str] = []
-        dynsym_names: Dict[int, str] = {}
+        dynsym_info: Dict[int, Tuple[str, int, int, int]] = {}  # idx -> (name, st_value, st_shndx, st_type)
         for sh in shdrs:
             if sh["type"] == 11 and sh["size"] > 0 and 0 <= sh["link"] < len(shdrs):  # SHT_DYNSYM
                 dstr_sh = shdrs[sh["link"]]
@@ -2212,11 +2212,18 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                 ent_sz = sh["entsize"] or (24 if is64 else 16)
                 for si in range(sh["size"] // ent_sz):
                     soff = sh["offset"] + si * ent_sz
-                    st_name = struct.unpack_from(f"{endian}I", raw, soff)[0]
+                    if is64:
+                        st_name, st_info, _st_other, st_shndx, st_value, _st_size = struct.unpack_from(f"{endian}IBBHQQ", raw, soff)
+                    else:
+                        st_name, st_value, _st_size, st_info, _st_other, st_shndx = struct.unpack_from(f"{endian}IIIBBH", raw, soff)
                     if 0 < st_name < len(dstr):
                         end_i = dstr.find(b"\x00", st_name)
                         if end_i != -1:
-                            dynsym_names[si] = dstr[st_name:end_i].decode("latin-1", errors="replace")
+                            sname = dstr[st_name:end_i].decode("latin-1", errors="replace")
+                            st_type = st_info & 0xF
+                            dynsym_info[si] = (sname, st_value, st_shndx, st_type)
+                            if st_shndx != 0 and st_value != 0 and st_type in (1, 2) and sname not in exports:
+                                exports[sname] = st_value
             elif sh["type"] == 6 and sh["size"] > 0 and 0 <= sh["link"] < len(shdrs):  # SHT_DYNAMIC
                 dstr_sh = shdrs[sh["link"]]
                 dstr = raw[dstr_sh["offset"] : dstr_sh["offset"] + dstr_sh["size"]]
@@ -2232,9 +2239,11 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
         imp_base_elf = 0xFFFF000000000000 if is64 else 0xFF000000
         ptr_sz = 8 if is64 else 4
         ptr_fmt = f"{endian}{'Q' if is64 else 'I'}"
-        if is64 and dynsym_names:
+        if is64 and dynsym_info:
             dyn_imp_types = {6, 7} if arch == "x86_64" else ({1025, 1026} if arch == "arm64" else set())
             dyn_copy_types = {5} if arch == "x86_64" else ({1024} if arch == "arm64" else set())
+            dyn_rel_types = {8} if arch == "x86_64" else ({1027} if arch == "arm64" else set())
+            dyn_abs64_types = {1} if arch == "x86_64" else ({257} if arch == "arm64" else set())
             if dyn_imp_types:
                 imp_idx = len(imports)
                 for sh in shdrs:
@@ -2245,18 +2254,35 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                         roff = sh["offset"] + ri * entsz
                         if roff + 24 > len(raw):
                             break
-                        r_offset, r_info, _r_addend = struct.unpack_from(f"{endian}QQq", raw, roff)
+                        r_offset, r_info, r_addend = struct.unpack_from(f"{endian}QQq", raw, roff)
                         r_sym, r_type = r_info >> 32, r_info & 0xFFFFFFFF
-                        if r_sym not in dynsym_names:
+                        slot_va = r_offset
+                        slot_off = slot_va - image_base
+                        if r_type in dyn_rel_types:
+                            val = (image_base + r_addend) & 0xFFFFFFFFFFFFFFFF
+                            if 0 <= slot_off <= len(img) - ptr_sz:
+                                struct.pack_into(ptr_fmt, img, slot_off, val)
+                            reloc_targets.add(val)
                             continue
-                        sname = dynsym_names[r_sym]
+                        if r_sym not in dynsym_info:
+                            continue
+                        sname, st_value, st_shndx, _st_type = dynsym_info[r_sym]
                         if r_type in dyn_copy_types:
                             exports[f"__copy_reloc_{sname}"] = r_offset
                             continue
+                        if r_type in dyn_abs64_types and st_shndx != 0 and st_value != 0:
+                            val = (st_value + r_addend) & 0xFFFFFFFFFFFFFFFF
+                            if 0 <= slot_off <= len(img) - ptr_sz:
+                                struct.pack_into(ptr_fmt, img, slot_off, val)
+                            continue
                         if r_type not in dyn_imp_types:
                             continue
-                        slot_va = r_offset
-                        slot_off = slot_va - image_base
+                        if st_shndx != 0 and st_value != 0:
+                            # Self-defined symbol in a shared library (.so): bind GOT/PLT slot to internal VA
+                            if 0 <= slot_off <= len(img) - ptr_sz:
+                                struct.pack_into(ptr_fmt, img, slot_off, st_value)
+                            reloc_targets.add(st_value)
+                            continue
                         if slot_va not in iat_by_va:
                             ie = ImportEntry(index=imp_idx, iat_va=slot_va, dll=dyn_lib, name=sname)
                             imports.append(ie)
@@ -2265,15 +2291,44 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                                 struct.pack_into(ptr_fmt, img, slot_off, imp_base_elf | imp_idx)
                             imp_idx += 1
 
-        # 2) Linked ET_EXEC / static-PIE ET_DYN: scan pointer tables (.got/.data.rel.ro/.init_array/.data)
-        # for code pointers into executable sections so indirect-called functions (e.g. musl main/_init) are discovered.
+        # 2) Linked ET_EXEC / static-PIE ET_DYN / shared library (.so):
+        #    Parse SHT_RELR (type 19) relative relocations to seed real relocated function pointers
+        #    (e.g. Lua luaL_Reg tables, vtables, .init_array) without mistaking small integers in .data for code.
         exec_ranges = [(s.vaddr, s.vaddr + s.vsize) for s in sections if s.executable and s.vsize > 0]
         ptr_sz = 8 if is64 else 4
         ptr_fmt = f"{endian}{'Q' if is64 else 'I'}"
         align_mask = 3 if arch in ("arm64", "ppc_be", "ppc_le", "sparc", "sparc64", "mips_be", "mips_le", "alpha_le") else 0
-        if exec_ranges:
+        has_relr = False
+        if is64 and exec_ranges:
+            for sh in shdrs:
+                if sh["type"] == 19 and sh["size"] >= 8:  # SHT_RELR
+                    has_relr = True
+                    where = 0
+                    for ri in range(sh["size"] // 8):
+                        entry = struct.unpack_from(f"{endian}Q", raw, sh["offset"] + ri * 8)[0]
+                        if (entry & 1) == 0:
+                            where = entry
+                            soff = where - image_base
+                            if 0 <= soff <= len(img) - 8:
+                                val = struct.unpack_from(ptr_fmt, img, soff)[0]
+                                if (val & align_mask) == 0 and any(lo <= val < hi for lo, hi in exec_ranges):
+                                    reloc_targets.add(val)
+                            where += 8
+                        else:
+                            bm = entry >> 1
+                            for bit in range(63):
+                                if (bm >> bit) & 1:
+                                    addr = where + bit * 8
+                                    soff = addr - image_base
+                                    if 0 <= soff <= len(img) - 8:
+                                        val = struct.unpack_from(ptr_fmt, img, soff)[0]
+                                        if (val & align_mask) == 0 and any(lo <= val < hi for lo, hi in exec_ranges):
+                                            reloc_targets.add(val)
+                            where += 63 * 8
+        if exec_ranges and not has_relr:
+            scan_secs = (".got", ".got.plt", ".init_array", ".fini_array") if image_base == 0 else (".got", ".got.plt", ".data.rel.ro", ".init_array", ".fini_array", ".data")
             for s in sections:
-                if s.name in (".got", ".got.plt", ".data.rel.ro", ".init_array", ".fini_array", ".data") and s.vsize >= ptr_sz:
+                if s.name in scan_secs and s.vsize >= ptr_sz:
                     soff = s.vaddr - image_base
                     if 0 <= soff and soff + s.vsize <= len(img):
                         for o in range(0, s.vsize - ptr_sz + 1, ptr_sz):
@@ -2316,6 +2371,9 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
         "_start",
     ):
         if cand in exports:
+            # In linked ELF executables with a real e_entry (_start), .dynsym `_init` is the CRT stub, not program entry.
+            if cand == "_init" and e_entry and image_base <= e_entry < image_base + len(img):
+                continue
             entry_va = exports[cand]
             break
     if entry_va is None:

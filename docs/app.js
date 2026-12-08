@@ -875,6 +875,20 @@
       inputLabel: "Edit C source compiled live by unmodified Windows PE32+ i386-win32-tcc.exe inside zero-import WebAssembly",
       mode: "win64_tcc",
     },
+    macos_minisign: {
+      url: "assets/wasm/macos_minisign_upstream.wasm",
+      file: "macos_minisign_upstream.wasm",
+      sha256: "5051bd2c51772716043f19de36d471db5e94729655900aec8629b00d819e0f68",
+      upstreamLabel: "Upstream macOS Universal Mach-O minisign 2.0.0 SHA-256",
+      upstreamSha256: "2151e9710e937a52f16360d7a127e05c882bb4ff69944303d7853f1f0e725fd0",
+      title: "Unmodified Upstream macOS Universal Mach-O minisign 2.0.0 (Ed25519 + BLAKE2b)",
+      desc: "Pre-compiled upstream macOS Universal Fat Mach-O binary (jedisct1/minisign 2.0.0, 402,592 B, sha256: 2151e971...) downloaded straight from GitHub Releases, never compiled by us. All 32,818 x86-64 instructions (1,812 basic blocks with PIC jump-table recovery and SSE4.1/SSSE3 vector math, 0 unsupported) lifted strictly with LC_MAIN, LC_DYSYMTAB, and a clean-room /usr/lib/libSystem.B.dylib bridge, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "macos_minisign_upstream.wasm · 1.38 MB · 0 host imports",
+      runLabel: "Verify Ed25519 with lifted macOS Mach-O",
+      defaultInput: "JANUS-AOT lifts unmodified macOS Mach-O binaries with Ed25519 verification.\n",
+      inputLabel: "Signed message verified live by unmodified macOS Mach-O minisign 2.0.0 (edit any character or flip 1 bit to test cryptographic rejection)",
+      mode: "macos_minisign",
+    },
     alpine_gzip: {
       url: "assets/wasm/alpine_gzip_upstream.wasm",
       file: "alpine_gzip_upstream.wasm",
@@ -1076,6 +1090,8 @@
   const wasmTccVerBtn = document.getElementById("wasm-tcc-ver-btn");
   const wasmTccSynBtn = document.getElementById("wasm-tcc-syn-btn");
   const wasmTccLiftBtn = document.getElementById("wasm-tcc-lift-btn");
+  const wasmMsTamperBtn = document.getElementById("wasm-ms-tamper-btn");
+  const wasmMsVerBtn = document.getElementById("wasm-ms-ver-btn");
   const wasmCrcCorruptBtn = document.getElementById("wasm-crc-corrupt-btn");
   const wasmStatusPill = document.getElementById("wasm-status-pill");
   const wasmTimingEl = document.getElementById("wasm-timing");
@@ -1112,7 +1128,7 @@
         ? `\n${spec.upstreamLabel || "Upstream binary SHA-256"}: ${spec.upstreamSha256}`
         : "";
       wasmVerifyMeta.textContent =
-        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.35.0 SHA256SUMS.txt]" : ""}` +
+        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.36.0 SHA256SUMS.txt]" : ""}` +
         upstreamLine +
         `\nWebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
     }
@@ -1139,15 +1155,21 @@
       if (spec.mode === "win64_tcc") {
         wasmUserInput.rows = 4;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc") {
+      } else if (spec.mode === "macos_minisign") {
+        wasmUserInput.rows = 2;
+        wasmUserInput.value = spec.defaultInput;
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
     }
     const isTcc = spec.mode === "win64_tcc";
+    const isMs = spec.mode === "macos_minisign";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
     if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
     if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
+    if (wasmMsTamperBtn) wasmMsTamperBtn.hidden = !isMs;
+    if (wasmMsVerBtn) wasmMsVerBtn.hidden = !isMs;
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
@@ -1237,6 +1259,73 @@
               `win32_bridge:   ${calls} Win32 IAT calls, ${blocks.toLocaleString()} executed blocks (guest _setjmp/longjmp unwind)`,
               `guest_stderr:   ${errStr || "(no diagnostic)"}`,
               `verdict:        UNMODIFIED WINDOWS PE32+ COMPILER REJECTED INVALID C (harden_err=${hErr}, faults=${faults})`,
+            ].join("\n");
+          }
+        }
+      } else if (spec.mode === "macos_minisign") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        if (actionMode === "ms_version") {
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_run_version() | 0;
+          const tExec1 = performance.now();
+          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const calls = ex.janus_wasm_get_libsystem_calls() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+          const ok = rc === 0 && outStr === "minisign 2.0.0" && faults === 0 && hErr === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? "EXIT 0 · UPSTREAM MACOS MACH-O WASM" : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_macho: jedisct1/minisign 2.0.0 macOS Universal Fat Mach-O (402,592 B, x86-64 slice)`,
+            `command:        minisign -v`,
+            `lifted_stats:   1,812 basic blocks, 32,818 x86-64 instructions, 0 unsupported`,
+            `darwin_bridge:  ${calls} /usr/lib/libSystem.B.dylib calls, ${blocks.toLocaleString()} executed blocks`,
+            `guest_stdout:   ${outStr}`,
+            `verdict:        ${ok ? "EXACT UPSTREAM MACOS MACH-O OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+        } else {
+          let msgText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+          const msgBytes = new TextEncoder().encode(msgText);
+          const payload = msgBytes.slice(0, ex.janus_wasm_get_msg_cap() >>> 0);
+          const isTamper = actionMode === "ms_tamper";
+          if (isTamper && payload.length > 0) {
+            payload[0] ^= 0x01;
+          }
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_msg_ptr() >>> 0, payload.length).set(payload);
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_verify_ed25519(payload.length) | 0;
+          const tExec1 = performance.now();
+          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+          const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const calls = ex.janus_wasm_get_libsystem_calls() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+
+          if (rc === 0 && outStr.includes("Signature and comment signature verified")) {
+            wasmStatusPill.className = "wasm-pill is-ok";
+            wasmStatusPill.textContent = "ED25519 VERIFIED · MACOS MACH-O WASM";
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms verify (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_macho: jedisct1/minisign 2.0.0 macOS Universal Fat Mach-O (402,592 B, x86-64 slice)`,
+              `command:        minisign -V -P RWRL83Sy...ZKu -m msg.txt -x msg.minisig (${payload.length} B msg)`,
+              `darwin_bridge:  ${calls} /usr/lib/libSystem.B.dylib calls, ${blocks.toLocaleString()} executed blocks`,
+              `guest_stdout:   ${outStr.replace(/\n/g, "  |  ")}`,
+              `verdict:        REAL ED25519 + BLAKE2B SIGNATURE VERIFIED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
+            ].join("\n");
+          } else {
+            const rejected = rc !== 0 && (errStr.toLowerCase().includes("verification failed") || outStr.toLowerCase().includes("verification failed"));
+            wasmStatusPill.className = "wasm-pill is-trap";
+            wasmStatusPill.textContent = rejected ? "TAMPER REJECTED · ED25519 FAIL" : `EXIT ${rc}`;
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms verify (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_macho: jedisct1/minisign 2.0.0 macOS Universal Fat Mach-O (402,592 B, x86-64 slice)`,
+              `test_mode:      ${isTamper ? "flipped 1 bit in message byte 0" : "custom edited message text"} (${payload.length} B)`,
+              `darwin_bridge:  ${calls} /usr/lib/libSystem.B.dylib calls, ${blocks.toLocaleString()} executed blocks`,
+              `guest_stderr:   ${errStr || outStr || "(no output)"}`,
+              `verdict:        ${rejected ? "UNMODIFIED MACOS MACH-O REJECTED TAMPERED MESSAGE" : "NON-ZERO EXIT"} (harden_err=${hErr}, faults=${faults})`,
             ].join("\n");
           }
         }
@@ -1465,6 +1554,12 @@
         if (dropEl) dropEl.scrollIntoView({ behavior: "smooth", block: "start" });
         runBrowserLift(new Uint8Array(lastCompiledObjBytes), "hello_from_win64_tcc.o");
       });
+    }
+    if (wasmMsTamperBtn) {
+      wasmMsTamperBtn.addEventListener("click", () => executeActiveWasm("ms_tamper"));
+    }
+    if (wasmMsVerBtn) {
+      wasmMsVerBtn.addEventListener("click", () => executeActiveWasm("ms_version"));
     }
     if (wasmCrcCorruptBtn) {
       wasmCrcCorruptBtn.addEventListener("click", () => executeActiveWasm(true));

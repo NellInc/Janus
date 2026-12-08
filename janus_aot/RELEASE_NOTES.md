@@ -1,6 +1,19 @@
-# JANUS-AOT Release Notes (v0.35.0)
+# JANUS-AOT Release Notes (v0.36.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v0.36.0 Highlights (Live Windows + macOS + Linux Browser WASM Trifecta + Unmodified Alpine `liblua-5.4.so.0` Shared-Library Lua 5.4 VM)
+
+- **Unmodified macOS Universal Mach-O Ed25519 Verifier Live in Zero-Import Browser WebAssembly (`macos_minisign_upstream.wasm`, 1.38 MB, 0 host imports):**
+  - Lifts all `32,818` x86-64 instructions (`1,812` basic blocks, `0` unsupported) of unmodified `jedisct1/minisign` 2.0.0 (`402,592 B` Universal Fat Mach-O), hardens with `--harden`, and compiles via LLVM 23 (`--target=wasm32-unknown-unknown -Os -mtail-call -ffreestanding -nostdlib`) to a zero-import WebAssembly module with a clean-room `libSystem.B.dylib` bridge.
+  - Featured as Tab 2 on `https://janusrecomp.org/#live-wasm` beside Tab 1 (Windows PE32+ `i386-win32-tcc.exe`) and Tab 3 (Alpine Linux `aarch64` `gzip.static`), delivering a live **Windows + macOS + Linux** unmodified upstream browser WASM trifecta. Visitors verify a real Ed25519 + BLAKE2b signature live (`Signature and comment signature verified`, `18,161` basic blocks, `317` `libSystem` calls), flip 1 bit to trigger cryptographic rejection (`Signature verification failed`), run `minisign -v`, verify WebCrypto SHA-256 live, and trigger all 5 `--harden` traps (`-11..-15`).
+  - Added automated Node.js verification of all 8 zero-import WASM modules to public `JANUS-AOT CI`.
+- **Unmodified Upstream Shared Library (`.so`) Language VM (`liblua-5.4.so.0.0.0`, Alpine Linux v3.25 Lua 5.4.9, MIT):**
+  - Upgraded `formats.py` (`_load_elf`) for stripped ELF64 shared objects: parses `SHT_DYNSYM` defined exports, self-binds internal `.so` GOT/PLT `GLOB_DAT`/`JUMP_SLOT` entries directly to `st_value`, applies `R_X86_64_RELATIVE`/`R_AARCH64_RELATIVE` + `ABS64` relocations, and decodes `SHT_RELR` packed relative relocations to seed relocated function-pointer tables (`luaL_Reg`) cleanly.
+  - Upgraded `lift_x64.py` to support `leave` and run bounded PIC jump-table recovery inside the fixed-point callback discovery loop so switch tables inside indirectly referenced functions (`f_parser`, `lcode`, `lparser`) are recovered automatically.
+  - Lifts all `38,343` x86-64 instructions (`10,176` basic blocks, `0` unsupported, `157` exported Lua C API functions, `99` external `libc.musl-x86_64.so.1` imports) of pinned official Alpine `lua5.4-libs-5.4.9-r0.apk`, hardens idempotently, and drives the lifted Lua 5.4 compiler, bytecode VM, and GC via `luaL_newstate` -> `luaL_openlibs` -> `luaL_loadstring` -> `lua_pcallk` -> `lua_tolstring` -> `lua_close`: executes recursive Fibonacci, tables, `string.format`, `table.concat`, IEEE 754 `math.sqrt(2)`, and `_VERSION`; rejects invalid syntax (`LUA_ERRSYNTAX=3`); unwinds runtime `error()` via real guest 64-byte musl `_setjmp`/`_longjmp` (`LUA_ERRRUN=2`); and fails closed under an executable `"Lua 5.4"` -> `"Lua 9.9"` image mutation control (`test_upstream_lua54_so_exec.py` in public CI).
+- **Pre-Launch Audit, Compiled `v0.36.0` Paper PDF & Clean Venv Verification:**
+  - Updated all site pages (`index.html`, `explainer.html`, `paper.html`), LaTeX paper (`paper/janus_paper.tex` -> `janus_paper_v0.36.0.pdf` + `janus_arxiv_v0.36.0.tar.gz`), and `janus_browser_lifter.zip` (now lifting stripped ELF64 `.so` shared libraries client-side too) to `v0.36.0` (`15/15` public CI suites + `8` zero-import WASM modules), verified clean-room `pip install` of `janus_aot-0.36.0-py3-none-any.whl` in a fresh isolated virtual environment.
 
 ## v0.35.0 Highlights (Live Browser Win64 `.exe` C Compiler WASM + Dynamic Linux ELF & macOS Universal Mach-O Crypto Proofs + Compiled Paper PDF)
 
