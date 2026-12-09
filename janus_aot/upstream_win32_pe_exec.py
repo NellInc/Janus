@@ -77,17 +77,34 @@ def fetch_verified_upstream_win64_tcc(cache_dir: Optional[Path] = None) -> bytes
     if zip_path.is_file() and hashlib.sha256(zip_path.read_bytes()).hexdigest() == UPSTREAM_WIN64_TCC_SPEC["zip_sha256"]:
         zip_raw = zip_path.read_bytes()
     else:
-        req = urllib.request.Request(
+        import time
+        urls = [
             UPSTREAM_WIN64_TCC_SPEC["url"],
-            headers={"User-Agent": "janus-aot-verifier/0.34"},
-        )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            zip_raw = resp.read()
-        got_zip_sha = hashlib.sha256(zip_raw).hexdigest()
-        if got_zip_sha != UPSTREAM_WIN64_TCC_SPEC["zip_sha256"]:
-            raise ValueError(
-                f"Upstream TCC ZIP SHA-256 mismatch: got {got_zip_sha}, expected {UPSTREAM_WIN64_TCC_SPEC['zip_sha256']}"
-            )
+            "https://download-mirror.savannah.gnu.org/releases/tinycc/tcc-0.9.27-win64-bin.zip",
+            "https://download.savannah.nongnu.org/releases/tinycc/tcc-0.9.27-win64-bin.zip",
+        ]
+        zip_raw = b""
+        last_err: Optional[Exception] = None
+        for attempt in range(3):
+            for u in urls:
+                try:
+                    req = urllib.request.Request(
+                        u,
+                        headers={"User-Agent": "janus-aot-verifier/0.34"},
+                    )
+                    with urllib.request.urlopen(req, timeout=45) as resp:
+                        cand = resp.read()
+                    if hashlib.sha256(cand).hexdigest() == UPSTREAM_WIN64_TCC_SPEC["zip_sha256"]:
+                        zip_raw = cand
+                        break
+                    last_err = ValueError(f"Upstream TCC ZIP SHA-256 mismatch from {u}")
+                except Exception as exc:
+                    last_err = exc
+            if zip_raw:
+                break
+            time.sleep(2 * (attempt + 1))
+        if not zip_raw:
+            raise RuntimeError(f"Failed to download verified TCC Win64 ZIP after retries: {last_err}") from last_err
         zip_path.write_bytes(zip_raw)
 
     with zipfile.ZipFile(io.BytesIO(zip_raw)) as zf:

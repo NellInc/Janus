@@ -167,3 +167,22 @@ def test_fast_pep517_wheel_build_and_clean_venv_install(tmp_path: Path) -> None:
     cat = json.loads(cproc.stdout)
     assert len(cat["targets"]) >= 144
     assert len(cat["builtins"]) >= 94
+
+
+@pytest.mark.fast
+def test_fast_cli_build_pathb_win11(tmp_path: Path) -> None:
+    from janus_aot.cli import main as cli_main
+    sample_pe = Path(__file__).resolve().parents[2] / "docs" / "assets" / "samples" / "win64_ne2000_x64.pe"
+    assert sample_pe.is_file()
+    out_dir = tmp_path / "pathb_out"
+    rc = cli_main(["build-pathb", "--source", str(sample_pe), "--target", "win11-arm64", "--out-dir", str(out_dir)])
+    assert rc == 0
+    manifests = list(out_dir.glob("*_pathb_manifest.json"))
+    assert len(manifests) == 1
+    m = json.loads(manifests[0].read_text(encoding="utf-8"))
+    assert m["target"] == "win11-arm64"
+    assert m["target_arch"] == "arm64"
+    assert m["foreign_driver_ran_in_ring0"] is False
+    assert m["unsupported_insns"] == 0
+    assert all(v is False for v in m["credits"].values())
+    assert (out_dir / m["c_file"]).is_file()

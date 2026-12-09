@@ -960,7 +960,8 @@ def _emit_insn_x86(
     if (mn in ("movsb", "movsw", "stosb", "stosw", "stosd",
                "lodsb", "lodsw", "lodsd", "cmpsb", "cmpsw", "cmpsd",
                "scasb", "scasw", "scasd", "insb", "insw", "insd",
-               "outsb", "outsw", "outsd")) or (mn == "movsd" and len(ops) == 0):
+               "outsb", "outsw", "outsd")) or (mn == "movsd" and (
+               len(ops) == 0 or (len(ops) == 2 and ops[0].type == X.X86_OP_MEM and ops[1].type == X.X86_OP_MEM))):
         sz_char = mn[-1]
         step = {"b": 1, "w": 2, "d": 4}[sz_char]
         bits = step * 8
