@@ -142,12 +142,14 @@ def detect_fat32_geometry(f):
     print(f"  Data start: sector {DATA_START_SEC} (byte 0x{DATA_START:X})")
 
 
-def allocate_clusters(f, count):
+def allocate_clusters(f, count, track_vxd=True):
     """Find 'count' free clusters in the FAT and chain them together.
 
     Returns list of allocated cluster numbers. Updates FAT entries to form a chain.
     """
     global VXD_CLUSTERS
+    if count <= 0:
+        return []
     free = []
     # Start searching from cluster 2 (first data cluster)
     max_cluster = FAT32SZ * BPS // 4  # max entries in one FAT
@@ -169,9 +171,29 @@ def allocate_clusters(f, count):
             next_val = 0x0FFFFFF8  # end of chain
         write_fat_entry(f, cluster, next_val)
 
-    VXD_CLUSTERS = free
+    if track_vxd:
+        VXD_CLUSTERS = free
     print(f"  Allocated {count} clusters: {free[0]}..{free[-1]}")
     return free
+
+
+def free_cluster_chain(f, start_cluster):
+    """Free a FAT32 cluster chain with cycle detection."""
+    if start_cluster < 2:
+        return 0
+    max_cluster = max(FAT32SZ * BPS // 4, 2)
+    visited = set()
+    c = start_cluster
+    freed = 0
+    while 2 <= c < 0x0FFFFFF8:
+        if c in visited or c >= max_cluster:
+            raise RuntimeError(f"Corrupt or cyclic FAT32 cluster chain at cluster {c}")
+        visited.add(c)
+        next_c = read_fat_entry(f, c)
+        write_fat_entry(f, c, 0)
+        freed += 1
+        c = next_c
+    return freed
 
 
 def read_fat_entry_raw(f, cluster):
@@ -331,11 +353,30 @@ def traverse_to_iosubsys(f):
     return current_cluster
 
 
-def find_free_entry(f, dir_cluster):
-    """Find a free directory entry slot (first byte 0x00 or 0xE5).
+def advance_dir_end_marker(f, entry_offset):
+    """Safely write a trailing 0x00 directory marker ONLY if within the same cluster.
 
-    Returns (disk_offset, is_end_marker) where is_end_marker indicates
-    whether we need to write a new end-of-directory marker after.
+    Writing to entry_offset + 32 when entry_offset is the final 32-byte slot of a
+    cluster would corrupt the first 32 bytes of the adjacent physical cluster.
+    When a directory cluster fills completely, FAT32 terminates the directory via
+    the FAT EOC marker (or an allocated extension cluster).
+    """
+    slot_in_cluster = (entry_offset - DATA_START) % CLUSTER_SIZE
+    if slot_in_cluster + 32 < CLUSTER_SIZE:
+        next_offset = entry_offset + 32
+        f.seek(next_offset)
+        existing_byte = f.read(1)
+        if existing_byte and existing_byte[0] != 0x00:
+            f.seek(next_offset)
+            f.write(b'\x00' * 32)
+            print(f"  Wrote end-of-directory marker at 0x{next_offset:X}")
+
+
+def find_free_entry(f, dir_cluster):
+    """Find a free directory entry slot (first byte 0x00 or 0xE5), growing the
+    directory by one zeroed cluster if all existing clusters are full.
+
+    Returns (disk_offset, is_end_marker).
     """
     entries = read_directory(f, dir_cluster)
     for entry, offset in entries:
@@ -343,7 +384,18 @@ def find_free_entry(f, dir_cluster):
             return offset, True
         if is_deleted(entry):
             return offset, False
-    raise RuntimeError("No free directory entry found (directory full)")
+
+    # Directory clusters are completely full: allocate and link a new zeroed cluster
+    chain = get_cluster_chain(f, dir_cluster)
+    if not chain:
+        raise RuntimeError(f"Empty directory cluster chain starting at {dir_cluster}")
+    new_cluster = allocate_clusters(f, 1, track_vxd=False)[0]
+    write_fat_entry(f, chain[-1], new_cluster)
+    new_offset = cluster_to_offset(new_cluster)
+    f.seek(new_offset)
+    f.write(b'\x00' * CLUSTER_SIZE)
+    print(f"  Extended directory (cluster {chain[-1]} -> {new_cluster})")
+    return new_offset, False
 
 
 def build_dir_entry(name_83, first_cluster, file_size, attr=0x20):
@@ -442,29 +494,16 @@ def deploy_vxd(vxd_path):
             # Free old cluster chain
             if old_cluster >= 2:
                 print("  Freeing old cluster chain...")
-                c = old_cluster
-                freed = 0
-                while c >= 2 and c < 0x0FFFFFF8:
-                    next_c = read_fat_entry(f, c)
-                    write_fat_entry(f, c, 0)  # mark free
-                    freed += 1
-                    c = next_c
+                freed = free_cluster_chain(f, old_cluster)
                 print(f"  Freed {freed} clusters")
         else:
             print("  No existing entry found, creating new one")
             entry_offset, is_end = find_free_entry(f, iosubsys_cluster)
             print(f"  Using free slot at 0x{entry_offset:X}")
 
-            # If we consumed the end-of-directory marker, write a new one after
+            # Safely advance end-of-directory marker without crossing cluster boundary
             if is_end:
-                next_offset = entry_offset + 32
-                f.seek(next_offset)
-                existing_byte = f.read(1)
-                # Only write end marker if next slot isn't already 0x00
-                if existing_byte and existing_byte[0] != 0x00:
-                    f.seek(next_offset)
-                    f.write(b'\x00' * 32)
-                    print(f"  Wrote end-of-directory marker at 0x{next_offset:X}")
+                advance_dir_end_marker(f, entry_offset)
 
         # ── Step 3: Allocate clusters and write VxD data ──
         print("\n--- Allocating clusters ---")

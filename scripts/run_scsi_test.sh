@@ -54,24 +54,22 @@ fi
 
 # Create SCSI HDD test image (16MB FAT16)
 SCSI_HDD="/tmp/win98vm/scsi_hd.img"
-python3 -c "
-import struct, os
+python3 -c '
+import struct, sys
+out_path = sys.argv[1]
 SIZE = 16 * 1024 * 1024  # 16MB
-with open('$SCSI_HDD', 'wb') as f:
-    # MBR with single partition
+with open(out_path, "wb") as f:
     mbr = bytearray(512)
     mbr[0x1FE] = 0x55; mbr[0x1FF] = 0xAA
-    # Partition entry at 0x1BE: type=0x06 (FAT16), start CHS, end CHS, LBA start=1, size
-    pe = mbr[0x1BE:0x1CE]
+    pe = bytearray(mbr[0x1BE:0x1CE])
     pe[0] = 0x80  # active
     pe[4] = 0x06  # FAT16
-    struct.pack_into('<I', pe, 8, 1)  # LBA start
-    struct.pack_into('<I', pe, 12, SIZE // 512 - 1)  # sectors
+    struct.pack_into("<I", pe, 8, 1)  # LBA start
+    struct.pack_into("<I", pe, 12, SIZE // 512 - 1)  # sectors
     mbr[0x1BE:0x1CE] = pe
     f.write(mbr)
-    f.write(b'\x00' * (SIZE - 512))
-print('Created SCSI HDD image: $SCSI_HDD')
-" 2>/dev/null && echo "SCSI HDD image: $SCSI_HDD"
+    f.write(b"\x00" * (SIZE - 512))
+' "$SCSI_HDD" 2>/dev/null && echo "SCSI HDD image: $SCSI_HDD"
 
 # Boot with SCSI controller
 rm -f "$LOGFILE" /tmp/qemu-scsi-test.sock
@@ -94,8 +92,8 @@ QPID=$!
 echo "Waiting ${TIMEOUT}s for boot + VxD init..."
 sleep "$TIMEOUT"
 
-# Kill QEMU
-kill $QPID 2>/dev/null
+# Kill QEMU (safe under set -e if QEMU already exited)
+kill "$QPID" 2>/dev/null || true
 sleep 2
 
 # Analyze debug log

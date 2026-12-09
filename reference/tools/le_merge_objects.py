@@ -96,7 +96,14 @@ def parse_fixup_records(data: bytes, abs_frt: int,
                         start: int, end: int) -> List[FixupRecord]:
     """Parse all fixup records in [start, end) byte range."""
     records: List[FixupRecord] = []
-    pos = start
+    if not (0 <= abs_frt <= len(data) and
+            0 <= start <= end <= len(data) - abs_frt):
+        raise ValueError("Fixup record range is outside input")
+    # Confine every field read and raw-tail slice to this page.
+    data = data[abs_frt + start:abs_frt + end]
+    abs_frt = 0
+    end -= start
+    pos = 0
     while pos < end:
         src_type_byte = data[abs_frt + pos]
         tgt_flags_byte = data[abs_frt + pos + 1]
@@ -175,7 +182,10 @@ def parse_fixup_records(data: bytes, abs_frt: int,
 
         else:
             raise ValueError(f"Unsupported fixup target type {tgt_type} "
-                             f"at record offset 0x{pos:X}")
+                             f"at record offset 0x{start + pos:X}")
+
+        if pos > end:
+            raise ValueError("Fixup record exceeds page range")
 
         records.append(FixupRecord(
             src_type_byte=src_type_byte,
@@ -241,7 +251,11 @@ def merge_le_objects(input_path: str, output_path: str) -> None:
         data = bytearray(f.read())
 
     # ---- read LE header ----
+    if len(data) < 0x40 or data[:2] != b"MZ":
+        raise ValueError("Input is too small or missing MZ header")
     le_off_field = struct.unpack_from("<I", data, 0x3C)[0]
+    if le_off_field + 0x9C > len(data):
+        raise ValueError(f"LE header offset 0x{le_off_field:X} exceeds file size {len(data)}")
     hdr = read_le_header(data, le_off_field)
     le_off = hdr["le_off"]
 
@@ -289,8 +303,10 @@ def merge_le_objects(input_path: str, output_path: str) -> None:
 
         # rewrite internal fixups targeting objects > 1
         for rec in recs:
-            if rec.tgt_type == 0 and rec.tgt_obj > 1:
+            if rec.tgt_type == 0 and rec.tgt_obj != 1:
                 old_obj = rec.tgt_obj
+                if not (1 <= old_obj <= len(objs)):
+                    raise ValueError(f"Invalid fixup target object {old_obj} (num_objects={len(objs)})")
                 old_off = rec.tgt_offset
                 rec.tgt_offset += cum_offset[old_obj - 1]
                 rec.tgt_obj = 1
@@ -394,21 +410,32 @@ def merge_le_objects(input_path: str, output_path: str) -> None:
     # and data pages. These are offsets from LE start.
     # Also: imp_proc_tbl_off (LE+0x74), fixup_checksum etc.
 
-    # List of LE header fields (offset from LE start) that are "from LE start"
-    # and point past the fixup record table:
+    # LE-relative header offsets pointing at or past the end of fixup records:
+    # Note: LE+0x74 is import_module_entries (a count, NOT an offset);
+    # LE+0x78 is import_proc_table_off.
+    old_frt_end_le_rel = hdr["fixup_record_tbl_off"] + old_frt_size
     le_offsets_to_adjust = [
         0x70,  # import module table offset
-        0x74,  # import procedure table offset
+        0x78,  # import procedure table offset
+        0x7C,  # per-page checksum table offset
     ]
     for field_off in le_offsets_to_adjust:
         old_val = struct.unpack_from("<I", out_spliced, le_off + field_off)[0]
-        if old_val > 0:
+        if old_val >= old_frt_end_le_rel and old_val > 0:
             struct.pack_into("<I", out_spliced, le_off + field_off,
                              old_val + delta)
 
-    # data_pages_off (LE+0x80) is from FILE start
+    # File-absolute offsets at or past old_frt_end:
+    # data_pages_off (LE+0x80), nonresident_names_off (LE+0x88),
+    # debug_info_off (LE+0x98), and extended end-of-module-data (LE+0xB8).
     old_dp = hdr["data_pages_off"]
     struct.pack_into("<I", out_spliced, le_off + 0x80, old_dp + delta)
+    for abs_field_off in (0x88, 0x98, 0xB8):
+        if le_off + abs_field_off + 4 <= len(out_spliced):
+            old_abs = struct.unpack_from("<I", out_spliced, le_off + abs_field_off)[0]
+            if old_abs >= old_frt_end and old_abs > 0:
+                struct.pack_into("<I", out_spliced, le_off + abs_field_off,
+                                 old_abs + delta)
 
     print(f"Data pages offset: 0x{old_dp:X} -> 0x{old_dp + delta:X}")
     print(f"Output file size: {len(out_spliced)} (was {len(data)})")
@@ -428,31 +455,30 @@ def merge_le_objects(input_path: str, output_path: str) -> None:
     assert check_pgcnt == total_pages, "FAIL: page count mismatch"
     assert check_vsize == merged_vsize, "FAIL: vsize mismatch"
 
-    # spot-check rewritten fixups: re-parse a few from the output
+    # verify all rewritten fixups across every page in the output
     check_fpt_off = struct.unpack_from("<I", out_spliced, check_le_off + 0x68)[0]
     check_frt_off = struct.unpack_from("<I", out_spliced, check_le_off + 0x6C)[0]
     check_abs_fpt = check_le_off + check_fpt_off
     check_abs_frt = check_le_off + check_frt_off
-    # Read FPT for a page that had obj2 fixups (page 10, index 9)
-    pg9_start = struct.unpack_from("<I", out_spliced, check_abs_fpt + 9 * 4)[0]
-    pg9_end = struct.unpack_from("<I", out_spliced, check_abs_fpt + 10 * 4)[0]
-    pg9_recs = parse_fixup_records(out_spliced, check_abs_frt, pg9_start, pg9_end)
-    print(f"  page 10: {len(pg9_recs)} fixup records (spot-check)")
     obj2_in_output = 0
     samples_shown = 0
-    for rec in pg9_recs:
-        if rec.tgt_type == 0:
-            if rec.tgt_obj != 1:
-                obj2_in_output += 1
-            # show a few that were originally obj2 (offset >= 0x13000)
-            if rec.tgt_offset >= cum_offset[1] and samples_shown < 3:
-                print(f"    fixup -> obj{rec.tgt_obj} offset=0x{rec.tgt_offset:X} "
-                      f"32bit={rec.tgt_32bit}")
-                samples_shown += 1
-    if obj2_in_output > 0:
-        print(f"  WARNING: {obj2_in_output} fixups still target obj>1!")
-    else:
-        print(f"  OK: all internal fixups target obj1")
+    total_verified_recs = 0
+    for pg_idx in range(num_pages):
+        pg_start = struct.unpack_from("<I", out_spliced, check_abs_fpt + pg_idx * 4)[0]
+        pg_end = struct.unpack_from("<I", out_spliced, check_abs_fpt + (pg_idx + 1) * 4)[0]
+        pg_recs = parse_fixup_records(out_spliced, check_abs_frt, pg_start, pg_end)
+        total_verified_recs += len(pg_recs)
+        for rec in pg_recs:
+            if rec.tgt_type == 0:
+                if rec.tgt_obj != 1:
+                    obj2_in_output += 1
+                if len(cum_offset) > 1 and rec.tgt_offset >= cum_offset[1] and samples_shown < 3:
+                    print(f"    page {pg_idx + 1}: fixup -> obj{rec.tgt_obj} "
+                          f"offset=0x{rec.tgt_offset:X} 32bit={rec.tgt_32bit}")
+                    samples_shown += 1
+    print(f"  verified {total_verified_recs} fixup records across {num_pages} page(s)")
+    assert obj2_in_output == 0, f"FAIL: {obj2_in_output} fixups still target obj!=1"
+    print("  OK: all internal fixups target obj1")
 
     # ---- write output ----
     with open(output_path, "wb") as f:

@@ -76,14 +76,20 @@ def read_file_content(f, start_cluster):
         content.extend(f.read(fat.CLUSTER_SIZE))
     return content
 
-def write_file_content(f, start_cluster, data, max_clusters=None):
-    """Write data to existing cluster chain. Returns True if it fit."""
+def write_file_content(f, start_cluster, data, max_clusters=None, allow_grow=False):
+    """Write data to an existing cluster chain, optionally allocating extra clusters."""
     chain = fat.get_cluster_chain(f, start_cluster)
     if max_clusters:
         chain = chain[:max_clusters]
     total_space = len(chain) * fat.CLUSTER_SIZE
     if len(data) > total_space:
-        return False
+        if not allow_grow or not chain:
+            return False
+        extra_bytes = len(data) - total_space
+        extra_clusters = (extra_bytes + fat.CLUSTER_SIZE - 1) // fat.CLUSTER_SIZE
+        new_clusters = fat.allocate_clusters(f, extra_clusters, track_vxd=False)
+        fat.write_fat_entry(f, chain[-1], new_clusters[0])
+        chain.extend(new_clusters)
     pos = 0
     for c in chain:
         offset = fat.cluster_to_offset(c)
@@ -132,24 +138,13 @@ def deploy_to_system_dir(f, vxd_data, vxd_name_83=b'NTMINI  VXD'):
         entry_offset = existing_offset
         # Free old clusters
         if old_cluster >= 2:
-            c = old_cluster
-            freed = 0
-            while c >= 2 and c < 0x0FFFFFF8:
-                next_c = fat.read_fat_entry(f, c)
-                fat.write_fat_entry(f, c, 0)
-                freed += 1
-                c = next_c
+            freed = fat.free_cluster_chain(f, old_cluster)
             print(f"  Freed {freed} old clusters")
     else:
         print(f"  No existing entry, creating new")
         entry_offset, is_end = fat.find_free_entry(f, sys_cluster)
         if is_end:
-            next_off = entry_offset + 32
-            f.seek(next_off)
-            b = f.read(1)
-            if b and b[0] != 0x00:
-                f.seek(next_off)
-                f.write(b'\x00' * 32)
+            fat.advance_dir_end_marker(f, entry_offset)
 
     # Allocate clusters and write data
     clusters = fat.allocate_clusters(f, clusters_needed)
@@ -200,24 +195,13 @@ def deploy_to_iosubsys(f, vxd_data):
         entry_offset = existing_offset
         # Free old clusters
         if old_cluster >= 2:
-            c = old_cluster
-            freed = 0
-            while c >= 2 and c < 0x0FFFFFF8:
-                next_c = fat.read_fat_entry(f, c)
-                fat.write_fat_entry(f, c, 0)
-                freed += 1
-                c = next_c
+            freed = fat.free_cluster_chain(f, old_cluster)
             print(f"  Freed {freed} old clusters")
     else:
         print(f"  No existing NTMINI.PDR, creating new entry")
         entry_offset, is_end = fat.find_free_entry(f, iosubsys_cluster)
         if is_end:
-            next_off = entry_offset + 32
-            f.seek(next_off)
-            b = f.read(1)
-            if b and b[0] != 0x00:
-                f.seek(next_off)
-                f.write(b'\x00' * 32)
+            fat.advance_dir_end_marker(f, entry_offset)
 
     # Allocate clusters and write data
     clusters = fat.allocate_clusters(f, clusters_needed)
@@ -289,17 +273,9 @@ def edit_system_ini(f):
 
     print(f"  Original size: {sysini_size}, new size: {new_size}")
 
-    # Check if it fits in existing clusters
-    chain = fat.get_cluster_chain(f, sysini_cluster)
-    total_space = len(chain) * fat.CLUSTER_SIZE
-    if new_size > total_space:
-        print(f"  ERROR: New content ({new_size}) exceeds cluster space ({total_space})")
-        print("  Need to allocate more clusters (not implemented)")
-        return False
-
-    # Write back
-    if not write_file_content(f, sysini_cluster, new_bytes):
-        print("  ERROR: Failed to write")
+    # Write back (growing FAT cluster chain automatically if SYSTEM.INI crosses cluster boundary)
+    if not write_file_content(f, sysini_cluster, new_bytes, allow_grow=True):
+        print("  ERROR: Failed to write SYSTEM.INI")
         return False
 
     # Update file size in directory entry
@@ -389,8 +365,8 @@ def edit_msdos_sys(f):
     new_bytes = new_content.encode('ascii', errors='replace')
     print(f"  MSDOS.SYS at cluster {start_cluster}, size {file_size}")
 
-    if not write_file_content(f, start_cluster, new_bytes):
-        print("  ERROR: Updated MSDOS.SYS does not fit existing cluster chain")
+    if not write_file_content(f, start_cluster, new_bytes, allow_grow=True):
+        print("  ERROR: Failed to write updated MSDOS.SYS")
         return False
 
     f.seek(offset + 28)
@@ -414,14 +390,7 @@ def remove_from_iosubsys(f):
         return True
 
     old_cluster = fat.parse_entry_cluster(entry)
-    # Free cluster chain
-    c = old_cluster
-    freed = 0
-    while c >= 2 and c < 0x0FFFFFF8:
-        next_c = fat.read_fat_entry(f, c)
-        fat.write_fat_entry(f, c, 0)
-        freed += 1
-        c = next_c
+    freed = fat.free_cluster_chain(f, old_cluster)
 
     # Mark directory entry as deleted
     f.seek(offset)
@@ -452,13 +421,7 @@ def suppress_esdi_506(f):
         return True
 
     old_cluster = fat.parse_entry_cluster(entry)
-    c = old_cluster
-    freed = 0
-    while c >= 2 and c < 0x0FFFFFF8:
-        next_c = fat.read_fat_entry(f, c)
-        fat.write_fat_entry(f, c, 0)
-        freed += 1
-        c = next_c
+    freed = fat.free_cluster_chain(f, old_cluster)
 
     f.seek(offset)
     f.write(b'\xE5')
@@ -467,13 +430,23 @@ def suppress_esdi_506(f):
 
 
 def main():
-    if len(sys.argv) < 2:
-        print("Usage: python3 deploy_sysini.py <VXD_FILE> [--pdr] [--suppress-esdi]")
-        sys.exit(1)
+    global DISK
+    argv = sys.argv[1:]
+    if '--disk' in argv:
+        idx = argv.index('--disk')
+        if idx + 1 >= len(argv):
+            print("ERROR: --disk requires a path argument")
+            sys.exit(1)
+        DISK = argv[idx + 1]
+        fat.DISK = DISK
+        argv = argv[:idx] + argv[idx + 2:]
 
-    pdr_mode = '--pdr' in sys.argv
-    suppress_esdi = '--suppress-esdi' in sys.argv
-    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    pdr_mode = '--pdr' in argv
+    suppress_esdi = '--suppress-esdi' in argv
+    args = [a for a in argv if not a.startswith('--')]
+    if not args:
+        print("Usage: python3 deploy_sysini.py <VXD_FILE> [--disk /path/to/img] [--pdr] [--suppress-esdi]")
+        sys.exit(1)
     vxd_path = args[0]
     vxd_path = resolve_vxd_input_path(vxd_path)
 

@@ -64,6 +64,13 @@ void _port_outw(unsigned short port, unsigned short val);
 #pragma aux _port_outw = "out dx, ax" parm [dx] [ax];
 void _port_outd(unsigned short port, unsigned long val);
 #pragma aux _port_outd = "out dx, eax" parm [dx] [eax];
+#else
+static unsigned char  _port_inb(unsigned short p) { (void)p; return 0; }
+static unsigned short _port_inw(unsigned short p) { (void)p; return 0; }
+static unsigned long  _port_ind(unsigned short p) { (void)p; return 0; }
+static void _port_outb(unsigned short p, unsigned char v) { (void)p; (void)v; }
+static void _port_outw(unsigned short p, unsigned short v) { (void)p; (void)v; }
+static void _port_outd(unsigned short p, unsigned long v) { (void)p; (void)v; }
 #endif
 
 /* ================================================================
@@ -364,15 +371,25 @@ static ULONG __stdcall vp_GetBusData(
     ULONG addr, i;
     PUCHAR buf = (PUCHAR)Buffer;
 
+    (void)HwDeviceExtension;
+    (void)BusDataType;
     vp_log_hex("VP: GetBusData slot=", SlotNumber, "");
     vp_log_hex(" off=", Offset, "");
     vp_log_hex(" len=", Length, "\r\n");
 
-    for (i = 0; i < Length; i += 4) {
-        addr = 0x80000000UL | (bus << 16) | (dev << 11) | (func << 8) |
-               ((Offset + i) & 0xFC);
+    if (!buf || Length == 0) return 0;
+
+    for (i = 0; i < Length; i++) {
+        ULONG cur = Offset + i;
+        ULONG val;
+        if (cur >= 0x100) {
+            buf[i] = 0xFF;
+            continue;
+        }
+        addr = 0x80000000UL | (bus << 16) | (dev << 11) | (func << 8) | (cur & 0xFC);
         _port_outd(0xCF8, addr);
-        *(ULONG *)(buf + i) = _port_ind(0xCFC);
+        val = _port_ind(0xCFC);
+        buf[i] = (UCHAR)(val >> ((cur & 3) * 8));
     }
 
     return Length;
@@ -390,15 +407,26 @@ static ULONG __stdcall vp_SetBusData(
     ULONG addr, i;
     PUCHAR buf = (PUCHAR)Buffer;
 
+    (void)HwDeviceExtension;
+    (void)BusDataType;
     vp_log_hex("VP: SetBusData slot=", SlotNumber, "");
     vp_log_hex(" off=", Offset, "");
     vp_log_hex(" len=", Length, "\r\n");
 
-    for (i = 0; i < Length; i += 4) {
-        addr = 0x80000000UL | (bus << 16) | (dev << 11) | (func << 8) |
-               ((Offset + i) & 0xFC);
+    if (!buf || Length == 0) return 0;
+
+    for (i = 0; i < Length; i++) {
+        ULONG cur = Offset + i;
+        ULONG byte_shift = (cur & 3) * 8;
+        ULONG val;
+        if (cur >= 0x100) break;
+        addr = 0x80000000UL | (bus << 16) | (dev << 11) | (func << 8) | (cur & 0xFC);
         _port_outd(0xCF8, addr);
-        _port_outd(0xCFC, *(ULONG *)(buf + i));
+        val = _port_ind(0xCFC);
+        val &= ~(0xFFUL << byte_shift);
+        val |= ((ULONG)buf[i]) << byte_shift;
+        _port_outd(0xCF8, addr);
+        _port_outd(0xCFC, val);
     }
 
     return Length;
@@ -463,18 +491,31 @@ static void __stdcall vp_ZeroMemory(PVOID Destination, ULONG Length)
 }
 static void __stdcall vp_MoveMemory(PVOID Destination, PVOID Source, ULONG Length)
 {
-    vp_memcpy(Destination, Source, Length);
+    PUCHAR d = (PUCHAR)Destination;
+    const UCHAR *s = (const UCHAR *)Source;
+    if (!d || !s || Length == 0) return;
+    if (d < s || d >= s + Length) {
+        while (Length--) *d++ = *s++;
+    } else {
+        d += Length;
+        s += Length;
+        while (Length--) *--d = *--s;
+    }
 }
 static void __stdcall vp_ZeroDeviceMemory(PVOID Destination, ULONG Length)
 {
-    vp_memset(Destination, 0, Length);
+    if (Destination) vp_memset(Destination, 0, Length);
 }
 
 /* Memory allocation */
 static PVOID __stdcall vp_AllocatePool(PVOID HwDeviceExtension, ULONG PoolType, ULONG Size, ULONG Tag)
 {
     PVOID mem;
-    ULONG nPages = (Size + PAGESIZE - 1) / PAGESIZE;
+    ULONG nPages;
+    (void)HwDeviceExtension; (void)PoolType; (void)Tag;
+    if (Size == 0) Size = 1;
+    if (Size > 0x20000000UL) return NULL;
+    nPages = (Size + PAGESIZE - 1) / PAGESIZE;
     vp_log_hex("VP: AllocatePool size=", Size, "\r\n");
     mem = VxD_PageAllocate(nPages, PAGEFIXED);
     if (mem) vp_memset(mem, 0, nPages * PAGESIZE);
@@ -708,10 +749,12 @@ static VP_STATUS __stdcall vp_MapMemory(
     PVOID HwDev, ULONG PhysLow, ULONG PhysHigh, PULONG Length,
     PULONG InIoSpace, PVOID *VirtualAddress)
 {
+    (void)HwDev; (void)PhysHigh; (void)InIoSpace;
+    if (!Length || !VirtualAddress) return ERROR_INVALID_PARAMETER;
     vp_log_hex("VP: MapMemory phys=", PhysLow, "");
     vp_log_hex(" len=", *Length, "\r\n");
     *VirtualAddress = VxD_MapPhysToLinear(PhysLow, *Length);
-    return NO_ERROR;
+    return *VirtualAddress ? NO_ERROR : ERROR_NOT_ENOUGH_MEMORY;
 }
 
 /* VideoPortUnmapMemory: 3 params = ret 12 */
@@ -835,10 +878,13 @@ static void __stdcall vp_StopTimer(PVOID HwDev)
     VxD_Debug_Printf("VP: StopTimer (stub)\r\n");
 }
 
-/* VideoPortQuerySystemTime: 1 param = ret 4 */
+/* VideoPortQuerySystemTime: 1 param (PLARGE_INTEGER) = ret 4 */
 static void __stdcall vp_QuerySystemTime(PVOID CurrentTime)
 {
-    if (CurrentTime) *(ULONG *)CurrentTime = 0;
+    if (CurrentTime) {
+        ((PULONG)CurrentTime)[0] = 0;
+        ((PULONG)CurrentTime)[1] = 0;
+    }
 }
 
 /* VideoPortGetVersion: 2 params = ret 8 */

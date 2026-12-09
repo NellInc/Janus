@@ -93,6 +93,23 @@ void _wbinvd(void);
 #pragma aux _wbinvd = 0x0F 0x09;
 unsigned long _get_cr3(void);
 #pragma aux _get_cr3 = 0x0F 0x20 0xD8 value [eax]; /* mov eax, cr3 */
+#else
+static unsigned char  _port_inb(unsigned short p) { (void)p; return 0; }
+static unsigned short _port_inw(unsigned short p) { (void)p; return 0; }
+static unsigned long  _port_ind(unsigned short p) { (void)p; return 0; }
+static void _port_outb(unsigned short p, unsigned char v) { (void)p; (void)v; }
+static void _port_outw(unsigned short p, unsigned short v) { (void)p; (void)v; }
+static void _port_outd(unsigned short p, unsigned long v) { (void)p; (void)v; }
+static void _port_rep_insb(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_rep_insw(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_rep_outsb(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_rep_outsw(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_rep_insd(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_rep_outsd(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_stall(void) {}
+static void _flush_tlb_page(void *a) { (void)a; }
+static void _wbinvd(void) {}
+static unsigned long _get_cr3(void) { return 0; }
 #endif
 
 /* ================================================================
@@ -1440,21 +1457,20 @@ static ULONG __stdcall ndis_ReadPciSlotInformation(
         funcNum = (SlotNumber >> 5) & 0x07;
     }
 
-    for (i = 0; i < Length; i += 4) {
+    for (i = 0; i < Length; i++) {
         ULONG busNum = g_ndis_miniport.PciFound ? g_ndis_miniport.PciBus : 0;
-        regOff = (Offset + i) & 0xFC;
+        ULONG cur = Offset + i;
+        ULONG val;
+        if (cur >= 0x100) {
+            buf[i] = 0xFF;
+            continue;
+        }
+        regOff = cur & 0xFC;
         cfgAddr = 0x80000000UL | (busNum << 16) |
                   (devNum << 11) | (funcNum << 8) | regOff;
         _port_outd(0xCF8, cfgAddr);
-        {
-            ULONG val = _port_ind(0xCFC);
-            ULONG byte_off = (Offset + i) & 3;
-            ULONG j;
-            /* Handle unaligned reads correctly */
-            for (j = 0; j < 4 && (i + j) < Length; j++) {
-                buf[i + j] = (UCHAR)(val >> ((byte_off + j) * 8));
-            }
-        }
+        val = _port_ind(0xCFC);
+        buf[i] = (UCHAR)(val >> ((cur & 3) * 8));
     }
     return Length;
 }
@@ -1487,16 +1503,19 @@ static ULONG __stdcall ndis_WritePciSlotInformation(
         funcNum = (SlotNumber >> 5) & 0x07;
     }
 
-    for (i = 0; i < Length; i += 4) {
+    for (i = 0; i < Length; i++) {
         ULONG busNum = g_ndis_miniport.PciFound ? g_ndis_miniport.PciBus : 0;
-        ULONG val = 0;
-        ULONG j;
-        regOff = (Offset + i) & 0xFC;
-        for (j = 0; j < 4 && (i + j) < Length; j++) {
-            val |= ((ULONG)buf[i + j]) << (j * 8);
-        }
+        ULONG cur = Offset + i;
+        ULONG byte_shift = (cur & 3) * 8;
+        ULONG val;
+        if (cur >= 0x100) break;
+        regOff = cur & 0xFC;
         cfgAddr = 0x80000000UL | (busNum << 16) |
                   (devNum << 11) | (funcNum << 8) | regOff;
+        _port_outd(0xCF8, cfgAddr);
+        val = _port_ind(0xCFC);
+        val &= ~(0xFFUL << byte_shift);
+        val |= ((ULONG)buf[i]) << byte_shift;
         _port_outd(0xCF8, cfgAddr);
         _port_outd(0xCFC, val);
     }

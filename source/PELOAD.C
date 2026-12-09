@@ -399,6 +399,19 @@ static ULONG pe_strlen(const char *s)
     return n;
 }
 
+/* Verify that 's' has a NUL terminator within 'max_len' bytes. */
+static int pe_str_bounded(const char *s, ULONG max_len)
+{
+    ULONG i;
+    if (!s || max_len == 0) return 0;
+    for (i = 0; i < max_len; i++) {
+        if (s[i] == '\0') return 1;
+    }
+    return 0;
+}
+
+#define PE_MAX_IMAGE_SIZE 0x20000000UL /* 512 MB sanity ceiling for ring-0 alloc */
+
 /* ================================================================
  * Helper: resolve an imported function name against a func table
  *
@@ -573,20 +586,34 @@ int pe_parse_exports(void *image_base, ULONG image_size, LOADED_IMAGE *img)
     base = (PUCHAR)image_base;
     dos = (const IMAGE_DOS_HEADER *)base;
 
-    /* Validate DOS header */
+    /* Validate DOS header (overflow-safe) */
+    if (image_size < sizeof(IMAGE_DOS_HEADER)) return 0;
     if (dos->e_magic != IMAGE_DOS_SIGNATURE) return 0;
-    if ((ULONG)dos->e_lfanew + sizeof(IMAGE_NT_HEADERS) > image_size) return 0;
+    if (dos->e_lfanew < 0 ||
+        (ULONG)dos->e_lfanew > image_size - sizeof(IMAGE_NT_HEADERS)) return 0;
 
     nt = (const IMAGE_NT_HEADERS *)(base + dos->e_lfanew);
     if (nt->Signature != IMAGE_NT_SIGNATURE) return 0;
 
-    /* Check for export directory */
-    if (nt->OptionalHeader.NumberOfRvaAndSizes <= IMAGE_DIRECTORY_ENTRY_EXPORT) {
-        DBGPRINT("PELOAD: pe_parse_exports: no export directory entries\n");
+    /* Support both PE32 (0x010B) and PE32+ (0x020B) export directories */
+    if (nt->OptionalHeader.Magic == 0x020B) {
+        const IMAGE_NT_HEADERS64 *nt64;
+        if ((ULONG)dos->e_lfanew > image_size - sizeof(IMAGE_NT_HEADERS64)) return 0;
+        nt64 = (const IMAGE_NT_HEADERS64 *)(base + dos->e_lfanew);
+        if (nt64->OptionalHeader.NumberOfRvaAndSizes <= IMAGE_DIRECTORY_ENTRY_EXPORT) {
+            DBGPRINT("PELOAD: pe_parse_exports: no PE32+ export directory entries\n");
+            return 0;
+        }
+        exp_dd = nt64->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+    } else if (nt->OptionalHeader.Magic == 0x010B) {
+        if (nt->OptionalHeader.NumberOfRvaAndSizes <= IMAGE_DIRECTORY_ENTRY_EXPORT) {
+            DBGPRINT("PELOAD: pe_parse_exports: no export directory entries\n");
+            return 0;
+        }
+        exp_dd = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+    } else {
         return 0;
     }
-
-    exp_dd = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
     exp_rva  = exp_dd.VirtualAddress;
     exp_size = exp_dd.Size;
 
@@ -595,8 +622,10 @@ int pe_parse_exports(void *image_base, ULONG image_size, LOADED_IMAGE *img)
         return 0;
     }
 
-    /* Bounds check the export directory itself */
-    if (exp_rva + sizeof(IMAGE_EXPORT_DIRECTORY) > image_size) {
+    /* Overflow-safe bounds check for the export directory range */
+    if (exp_rva > image_size ||
+        sizeof(IMAGE_EXPORT_DIRECTORY) > image_size - exp_rva ||
+        exp_size > image_size - exp_rva) {
         DBGPRINT("PELOAD: pe_parse_exports: export directory beyond image bounds\n");
         return 0;
     }
@@ -607,22 +636,21 @@ int pe_parse_exports(void *image_base, ULONG image_size, LOADED_IMAGE *img)
     DBGPRINT("PELOAD: pe_parse_exports: %lu named exports, %lu total functions\n",
              num_names, expdir->NumberOfFunctions);
 
-    if (num_names == 0) return 0;
+    if (num_names == 0 || expdir->NumberOfFunctions == 0) return 0;
 
-    /* Bounds check the three parallel arrays */
-    if (expdir->AddressOfNames == 0 ||
-        expdir->AddressOfNames + num_names * sizeof(ULONG) > image_size) {
+    /* Overflow-safe bounds checks for the three parallel arrays */
+    if (expdir->AddressOfNames == 0 || expdir->AddressOfNames >= image_size ||
+        num_names > (image_size - expdir->AddressOfNames) / sizeof(ULONG)) {
         DBGPRINT("PELOAD: pe_parse_exports: AddressOfNames out of bounds\n");
         return 0;
     }
-    if (expdir->AddressOfNameOrdinals == 0 ||
-        expdir->AddressOfNameOrdinals + num_names * sizeof(USHORT) > image_size) {
+    if (expdir->AddressOfNameOrdinals == 0 || expdir->AddressOfNameOrdinals >= image_size ||
+        num_names > (image_size - expdir->AddressOfNameOrdinals) / sizeof(USHORT)) {
         DBGPRINT("PELOAD: pe_parse_exports: AddressOfNameOrdinals out of bounds\n");
         return 0;
     }
-    if (expdir->AddressOfFunctions == 0 ||
-        expdir->AddressOfFunctions +
-            expdir->NumberOfFunctions * sizeof(ULONG) > image_size) {
+    if (expdir->AddressOfFunctions == 0 || expdir->AddressOfFunctions >= image_size ||
+        expdir->NumberOfFunctions > (image_size - expdir->AddressOfFunctions) / sizeof(ULONG)) {
         DBGPRINT("PELOAD: pe_parse_exports: AddressOfFunctions out of bounds\n");
         return 0;
     }
@@ -649,9 +677,10 @@ int pe_parse_exports(void *image_base, ULONG image_size, LOADED_IMAGE *img)
         name_rva = name_rvas[i];
         ord_idx  = name_ords[i];
 
-        /* Bounds check name RVA */
-        if (name_rva == 0 || name_rva >= image_size) {
-            DBGPRINT("PELOAD: pe_parse_exports: name RVA 0x%08lX out of bounds, "
+        /* Bounds check name RVA and NUL termination */
+        if (name_rva == 0 || name_rva >= image_size ||
+            !pe_str_bounded((const char *)(base + name_rva), image_size - name_rva)) {
+            DBGPRINT("PELOAD: pe_parse_exports: name RVA 0x%08lX invalid, "
                      "skipping\n", name_rva);
             continue;
         }
@@ -823,8 +852,9 @@ int pe_load_image(
 
     DBGPRINT("PELOAD: DOS header OK, e_lfanew = 0x%08lX\n", (ULONG)dos->e_lfanew);
 
-    if (dos->e_lfanew < 0 ||
-        (ULONG)dos->e_lfanew + sizeof(IMAGE_NT_HEADERS) > pe_size) {
+    if (pe_size < sizeof(IMAGE_NT_HEADERS) ||
+        dos->e_lfanew < 0 ||
+        (ULONG)dos->e_lfanew > pe_size - sizeof(IMAGE_NT_HEADERS)) {
         DBGPRINT("PELOAD: PE header offset out of bounds\n");
         return PE_ERR_BAD_PE_OFFSET;
     }
@@ -866,9 +896,28 @@ int pe_load_image(
         return PE_ERR_NOT_I386;
     }
 
-    if (nt->FileHeader.SizeOfOptionalHeader == 0) {
-        DBGPRINT("PELOAD: no optional header present\n");
+    if (nt->FileHeader.SizeOfOptionalHeader < 96) {
+        DBGPRINT("PELOAD: optional header missing or truncated\n");
         return PE_ERR_NO_OPTHDR;
+    }
+
+    if (nt->OptionalHeader.Magic != 0x010B) {
+        DBGPRINT("PELOAD: invalid PE32 optional header magic: 0x%04X\n",
+                 (unsigned)nt->OptionalHeader.Magic);
+        return PE_ERR_BAD_PE_SIG;
+    }
+
+    /* Validate section header table fits within pe_size */
+    {
+        ULONG sec_off = (ULONG)dos->e_lfanew + sizeof(ULONG) +
+                        sizeof(IMAGE_FILE_HEADER) +
+                        (ULONG)nt->FileHeader.SizeOfOptionalHeader;
+        if (sec_off > pe_size ||
+            (ULONG)nt->FileHeader.NumberOfSections >
+                (pe_size - sec_off) / sizeof(IMAGE_SECTION_HEADER)) {
+            DBGPRINT("PELOAD: section header table extends beyond file bounds\n");
+            return PE_ERR_SECTION_OOB;
+        }
     }
 
     DBGPRINT("PELOAD: Machine=0x%04X, Sections=%u, OptHdrSize=%u\n",
@@ -882,8 +931,8 @@ int pe_load_image(
              nt->OptionalHeader.AddressOfEntryPoint);
 
     image_size = nt->OptionalHeader.SizeOfImage;
-    if (image_size == 0) {
-        DBGPRINT("PELOAD: SizeOfImage is zero\n");
+    if (image_size == 0 || image_size > PE_MAX_IMAGE_SIZE) {
+        DBGPRINT("PELOAD: SizeOfImage invalid (%lu)\n", image_size);
         return PE_ERR_TOO_SMALL;
     }
 
@@ -933,25 +982,20 @@ int pe_load_image(
                  "RawOff=0x%08lX RawSize=0x%08lX\n",
                  sec[i].Name, vaddr, vsize, raw_off, raw_size);
 
-        /* Bounds check: virtual address + size must fit in image */
-        if (vaddr + vsize > image_size) {
-            /* Use the larger of VirtualSize and SizeOfRawData for check */
-            ULONG actual_end = vaddr + (vsize > raw_size ? vsize : raw_size);
-            if (vaddr >= image_size) {
-                DBGPRINT("PELOAD: section %.8s VA beyond image bounds\n",
-                         sec[i].Name);
-                VxD_PageFree(image);
-                return PE_ERR_SECTION_OOB;
-            }
-            /* Clamp if slightly over (some linkers do this) */
-            if (vsize > image_size - vaddr) {
-                vsize = image_size - vaddr;
-            }
+        /* Overflow-safe bounds check: virtual address must lie within image */
+        if (vaddr >= image_size) {
+            DBGPRINT("PELOAD: section %.8s VA beyond image bounds\n",
+                     sec[i].Name);
+            VxD_PageFree(image);
+            return PE_ERR_SECTION_OOB;
+        }
+        if (vsize > image_size - vaddr) {
+            vsize = image_size - vaddr;
         }
 
         /* Copy raw data if present */
         if (raw_off > 0 && raw_size > 0) {
-            if (raw_off + raw_size > pe_size) {
+            if (raw_off > pe_size || raw_size > pe_size - raw_off) {
                 DBGPRINT("PELOAD: section %.8s raw data beyond file bounds\n",
                          sec[i].Name);
                 VxD_PageFree(image);
@@ -962,7 +1006,7 @@ int pe_load_image(
             if (copy_size > vsize && vsize > 0) {
                 copy_size = vsize;
             }
-            if (vaddr + copy_size > image_size) {
+            if (copy_size > image_size - vaddr) {
                 copy_size = image_size - vaddr;
             }
 
@@ -1006,14 +1050,14 @@ int pe_load_image(
             DBGPRINT("PELOAD: processing relocations at RVA 0x%08lX, size %lu\n",
                      reloc_rva, reloc_size);
 
-            if (reloc_rva + reloc_size > image_size) {
+            if (reloc_rva > image_size || reloc_size > image_size - reloc_rva) {
                 DBGPRINT("PELOAD: relocation directory extends beyond image\n");
                 VxD_PageFree(image);
                 return PE_ERR_RELOC_FAIL;
             }
 
             offset = 0;
-            while (offset < reloc_size) {
+            while (offset + sizeof(IMAGE_BASE_RELOCATION) <= reloc_size) {
                 ULONG block_va;
                 ULONG block_sz;
                 ULONG num_entries;
@@ -1029,9 +1073,17 @@ int pe_load_image(
                     break;
                 }
 
-                if (block_sz < sizeof(IMAGE_BASE_RELOCATION)) {
-                    DBGPRINT("PELOAD: reloc block too small (%lu), stopping\n", block_sz);
-                    break;
+                if (block_sz < sizeof(IMAGE_BASE_RELOCATION) ||
+                    block_sz > reloc_size - offset) {
+                    DBGPRINT("PELOAD: reloc block size invalid (%lu)\n", block_sz);
+                    VxD_PageFree(image);
+                    return PE_ERR_RELOC_FAIL;
+                }
+
+                if (block_va >= image_size) {
+                    DBGPRINT("PELOAD: reloc block VA 0x%08lX out of bounds\n", block_va);
+                    VxD_PageFree(image);
+                    return PE_ERR_RELOC_FAIL;
                 }
 
                 num_entries = (block_sz - sizeof(IMAGE_BASE_RELOCATION)) / sizeof(USHORT);
@@ -1050,7 +1102,7 @@ int pe_load_image(
                         break;
 
                     case IMAGE_REL_BASED_HIGHLOW:
-                        if (target + 4 <= image_size) {
+                        if (target >= block_va && image_size >= 4 && target <= image_size - 4) {
                             PULONG patchaddr = (PULONG)(image + target);
                             *patchaddr += delta;
                         } else {
@@ -1060,7 +1112,7 @@ int pe_load_image(
                         break;
 
                     case IMAGE_REL_BASED_HIGH:
-                        if (target + 2 <= image_size) {
+                        if (target >= block_va && image_size >= 2 && target <= image_size - 2) {
                             PUSHORT patchaddr = (PUSHORT)(image + target);
                             ULONG val = ((ULONG)*patchaddr << 16) + delta;
                             *patchaddr = (USHORT)(val >> 16);
@@ -1071,7 +1123,7 @@ int pe_load_image(
                         break;
 
                     case IMAGE_REL_BASED_LOW:
-                        if (target + 2 <= image_size) {
+                        if (target >= block_va && image_size >= 2 && target <= image_size - 2) {
                             PUSHORT patchaddr = (PUSHORT)(image + target);
                             *patchaddr = (USHORT)((ULONG)*patchaddr + (USHORT)delta);
                         } else {
@@ -1085,7 +1137,8 @@ int pe_load_image(
                          * HIGHADJ uses two slots: current entry has the high
                          * 16 bits, next entry has the low 16 bits for rounding.
                          */
-                        if (target + 2 <= image_size && j + 1 < num_entries) {
+                        if (target >= block_va && image_size >= 2 &&
+                            target <= image_size - 2 && j + 1 < num_entries) {
                             PUSHORT patchaddr = (PUSHORT)(image + target);
                             USHORT low_part = entries[j + 1];
                             ULONG val = ((ULONG)*patchaddr << 16) + (ULONG)low_part;
@@ -1129,7 +1182,8 @@ int pe_load_image(
             DBGPRINT("PELOAD: processing imports at RVA 0x%08lX, size %lu\n",
                      import_rva, import_dir.Size);
 
-            if (import_rva + sizeof(IMAGE_IMPORT_DESCRIPTOR) > image_size) {
+            if (import_rva > image_size ||
+                sizeof(IMAGE_IMPORT_DESCRIPTOR) > image_size - import_rva) {
                 DBGPRINT("PELOAD: import directory beyond image bounds\n");
                 VxD_PageFree(image);
                 return PE_ERR_IMPORT_FAIL;
@@ -1137,12 +1191,24 @@ int pe_load_image(
 
             imp = (const IMAGE_IMPORT_DESCRIPTOR *)(image + import_rva);
 
-            /* Walk import descriptors until a null entry */
-            while (imp->u.OriginalFirstThunk != 0 || imp->FirstThunk != 0) {
+            /* Walk import descriptors until a null entry (bounds-checked each step) */
+            for (;;) {
                 const char *dll_name;
+                ULONG imp_off = (ULONG)((const UCHAR *)imp - image);
 
-                /* Validate DLL name RVA */
-                if (imp->Name == 0 || imp->Name >= image_size) {
+                if (imp_off > image_size - sizeof(IMAGE_IMPORT_DESCRIPTOR)) {
+                    DBGPRINT("PELOAD: import descriptor table unterminated\n");
+                    VxD_PageFree(image);
+                    return PE_ERR_IMPORT_FAIL;
+                }
+                if (imp->u.OriginalFirstThunk == 0 && imp->FirstThunk == 0) {
+                    break;
+                }
+
+                /* Validate DLL name RVA and NUL termination */
+                if (imp->Name == 0 || imp->Name >= image_size ||
+                    !pe_str_bounded((const char *)(image + imp->Name),
+                                    image_size - imp->Name)) {
                     DBGPRINT("PELOAD: import descriptor has invalid Name RVA 0x%08lX\n",
                              imp->Name);
                     VxD_PageFree(image);
@@ -1164,7 +1230,9 @@ int pe_load_image(
 
                     if (int_rva == 0) int_rva = iat_rva;
 
-                    if (int_rva >= image_size || iat_rva >= image_size) {
+                    if (iat_rva == 0 ||
+                        int_rva > image_size - sizeof(IMAGE_THUNK_DATA32) ||
+                        iat_rva > image_size - sizeof(ULONG)) {
                         DBGPRINT("PELOAD: import thunk RVAs out of bounds "
                                  "(INT=0x%08lX, IAT=0x%08lX)\n",
                                  int_rva, iat_rva);
@@ -1175,8 +1243,24 @@ int pe_load_image(
                     name_thunk = (const IMAGE_THUNK_DATA32 *)(image + int_rva);
                     iat_entry  = (PULONG)(image + iat_rva);
 
-                    while (name_thunk->u1.AddressOfData != 0) {
+                    for (;;) {
                         void *resolved;
+                        ULONG nt_off = (ULONG)((const UCHAR *)name_thunk - image);
+                        ULONG iat_off = (ULONG)((const UCHAR *)iat_entry - image);
+
+                        if (nt_off > image_size - sizeof(IMAGE_THUNK_DATA32)) {
+                            DBGPRINT("PELOAD: INT thunk table unterminated\n");
+                            VxD_PageFree(image);
+                            return PE_ERR_IMPORT_FAIL;
+                        }
+                        if (name_thunk->u1.AddressOfData == 0) {
+                            break;
+                        }
+                        if (iat_off > image_size - sizeof(ULONG)) {
+                            DBGPRINT("PELOAD: IAT slot out of bounds\n");
+                            VxD_PageFree(image);
+                            return PE_ERR_IMPORT_FAIL;
+                        }
 
                         if (name_thunk->u1.Ordinal & IMAGE_ORDINAL_FLAG32) {
                             ULONG ordinal = name_thunk->u1.Ordinal & 0xFFFF;
@@ -1192,8 +1276,10 @@ int pe_load_image(
                             const IMAGE_IMPORT_BY_NAME *hint_name;
                             const char *func_name;
 
-                            if (hint_rva >= image_size) {
-                                DBGPRINT("PELOAD: import name RVA 0x%08lX out of bounds\n",
+                            if (hint_rva > image_size - sizeof(IMAGE_IMPORT_BY_NAME) ||
+                                !pe_str_bounded((const char *)(image + hint_rva + 2),
+                                                image_size - hint_rva - 2)) {
+                                DBGPRINT("PELOAD: import name RVA 0x%08lX invalid\n",
                                          hint_rva);
                                 VxD_PageFree(image);
                                 return PE_ERR_IMPORT_FAIL;
@@ -1249,8 +1335,10 @@ int pe_load_image(
 
     /* ---- Compute entry point ---- */
 
-    if (nt->OptionalHeader.AddressOfEntryPoint == 0) {
-        DBGPRINT("PELOAD: WARNING: AddressOfEntryPoint is zero\n");
+    if (nt->OptionalHeader.AddressOfEntryPoint == 0 ||
+        nt->OptionalHeader.AddressOfEntryPoint >= image_size) {
+        DBGPRINT("PELOAD: WARNING: AddressOfEntryPoint invalid (0x%08lX)\n",
+                 nt->OptionalHeader.AddressOfEntryPoint);
         VxD_PageFree(image);
         return PE_ERR_NO_ENTRY;
     }
@@ -1336,9 +1424,10 @@ static int pe_load_image64(
 
     DBGPRINT("PELOAD64: DOS header OK, e_lfanew = 0x%08lX\n", (ULONG)dos->e_lfanew);
 
-    /* Bounds check with PE32+ header size (larger than PE32) */
-    if (dos->e_lfanew < 0 ||
-        (ULONG)dos->e_lfanew + sizeof(IMAGE_NT_HEADERS64) > pe_size) {
+    /* Overflow-safe bounds check with PE32+ header size */
+    if (pe_size < sizeof(IMAGE_NT_HEADERS64) ||
+        dos->e_lfanew < 0 ||
+        (ULONG)dos->e_lfanew > pe_size - sizeof(IMAGE_NT_HEADERS64)) {
         DBGPRINT("PELOAD64: PE header offset out of bounds\n");
         return PE_ERR_BAD_PE_OFFSET;
     }
@@ -1380,9 +1469,22 @@ static int pe_load_image64(
         return PE_ERR_BAD_PE32PLUS;
     }
 
-    if (nt64->FileHeader.SizeOfOptionalHeader == 0) {
-        DBGPRINT("PELOAD64: no optional header present\n");
+    if (nt64->FileHeader.SizeOfOptionalHeader < 112) {
+        DBGPRINT("PELOAD64: optional header missing or truncated\n");
         return PE_ERR_NO_OPTHDR;
+    }
+
+    /* Validate section header table fits within pe_size */
+    {
+        ULONG sec_off = (ULONG)dos->e_lfanew + sizeof(ULONG) +
+                        sizeof(IMAGE_FILE_HEADER) +
+                        (ULONG)nt64->FileHeader.SizeOfOptionalHeader;
+        if (sec_off > pe_size ||
+            (ULONG)nt64->FileHeader.NumberOfSections >
+                (pe_size - sec_off) / sizeof(IMAGE_SECTION_HEADER)) {
+            DBGPRINT("PELOAD64: section header table extends beyond file bounds\n");
+            return PE_ERR_SECTION_OOB;
+        }
     }
 
     DBGPRINT("PELOAD64: Machine=0x%04X, Sections=%u, OptHdrSize=%u\n",
@@ -1404,8 +1506,8 @@ static int pe_load_image64(
     }
 
     image_size = nt64->OptionalHeader.SizeOfImage;
-    if (image_size == 0) {
-        DBGPRINT("PELOAD64: SizeOfImage is zero\n");
+    if (image_size == 0 || image_size > PE_MAX_IMAGE_SIZE) {
+        DBGPRINT("PELOAD64: SizeOfImage invalid (%lu)\n", image_size);
         return PE_ERR_TOO_SMALL;
     }
 
@@ -1454,23 +1556,20 @@ static int pe_load_image64(
                  "RawOff=0x%08lX RawSize=0x%08lX\n",
                  sec[i].Name, vaddr, vsize, raw_off, raw_size);
 
-        /* Bounds check: virtual address must fit in image */
-        if (vaddr + vsize > image_size) {
-            if (vaddr >= image_size) {
-                DBGPRINT("PELOAD64: section %.8s VA beyond image bounds\n",
-                         sec[i].Name);
-                VxD_PageFree(image);
-                return PE_ERR_SECTION_OOB;
-            }
-            /* Clamp if slightly over (some linkers do this) */
-            if (vsize > image_size - vaddr) {
-                vsize = image_size - vaddr;
-            }
+        /* Overflow-safe bounds check: virtual address must fit in image */
+        if (vaddr >= image_size) {
+            DBGPRINT("PELOAD64: section %.8s VA beyond image bounds\n",
+                     sec[i].Name);
+            VxD_PageFree(image);
+            return PE_ERR_SECTION_OOB;
+        }
+        if (vsize > image_size - vaddr) {
+            vsize = image_size - vaddr;
         }
 
         /* Copy raw data if present */
         if (raw_off > 0 && raw_size > 0) {
-            if (raw_off + raw_size > pe_size) {
+            if (raw_off > pe_size || raw_size > pe_size - raw_off) {
                 DBGPRINT("PELOAD64: section %.8s raw data beyond file bounds\n",
                          sec[i].Name);
                 VxD_PageFree(image);
@@ -1481,7 +1580,7 @@ static int pe_load_image64(
             if (copy_size > vsize && vsize > 0) {
                 copy_size = vsize;
             }
-            if (vaddr + copy_size > image_size) {
+            if (copy_size > image_size - vaddr) {
                 copy_size = image_size - vaddr;
             }
 
@@ -1531,14 +1630,14 @@ static int pe_load_image64(
             DBGPRINT("PELOAD64: processing relocations at RVA 0x%08lX, size %lu\n",
                      reloc_rva, reloc_size);
 
-            if (reloc_rva + reloc_size > image_size) {
+            if (reloc_rva > image_size || reloc_size > image_size - reloc_rva) {
                 DBGPRINT("PELOAD64: relocation directory extends beyond image\n");
                 VxD_PageFree(image);
                 return PE_ERR_RELOC_FAIL;
             }
 
             offset = 0;
-            while (offset < reloc_size) {
+            while (offset + sizeof(IMAGE_BASE_RELOCATION) <= reloc_size) {
                 ULONG block_va;
                 ULONG block_sz;
                 ULONG num_entries;
@@ -1554,10 +1653,18 @@ static int pe_load_image64(
                     break;
                 }
 
-                if (block_sz < sizeof(IMAGE_BASE_RELOCATION)) {
-                    DBGPRINT("PELOAD64: reloc block too small (%lu), stopping\n",
+                if (block_sz < sizeof(IMAGE_BASE_RELOCATION) ||
+                    block_sz > reloc_size - offset) {
+                    DBGPRINT("PELOAD64: reloc block size invalid (%lu)\n",
                              block_sz);
-                    break;
+                    VxD_PageFree(image);
+                    return PE_ERR_RELOC_FAIL;
+                }
+
+                if (block_va >= image_size) {
+                    DBGPRINT("PELOAD64: reloc block VA 0x%08lX out of bounds\n", block_va);
+                    VxD_PageFree(image);
+                    return PE_ERR_RELOC_FAIL;
                 }
 
                 num_entries = (block_sz - sizeof(IMAGE_BASE_RELOCATION)) / sizeof(USHORT);
@@ -1577,7 +1684,7 @@ static int pe_load_image64(
 
                     case IMAGE_REL_BASED_HIGHLOW:
                         /* PE32+ images may still contain HIGHLOW entries */
-                        if (target + 4 <= image_size) {
+                        if (target >= block_va && image_size >= 4 && target <= image_size - 4) {
                             PULONG patchaddr = (PULONG)(image + target);
                             *patchaddr += delta;
                         } else {
@@ -1594,7 +1701,7 @@ static int pe_load_image64(
                          * then zero the upper ULONG (our address space is
                          * entirely below 4 GB).
                          */
-                        if (target + 8 <= image_size) {
+                        if (target >= block_va && image_size >= 8 && target <= image_size - 8) {
                             PULONG patch_lo = (PULONG)(image + target);
                             PULONG patch_hi = (PULONG)(image + target + 4);
                             *patch_lo += delta;
@@ -1635,7 +1742,8 @@ static int pe_load_image64(
             DBGPRINT("PELOAD64: processing imports at RVA 0x%08lX, size %lu\n",
                      import_rva, import_dir.Size);
 
-            if (import_rva + sizeof(IMAGE_IMPORT_DESCRIPTOR) > image_size) {
+            if (import_rva > image_size ||
+                sizeof(IMAGE_IMPORT_DESCRIPTOR) > image_size - import_rva) {
                 DBGPRINT("PELOAD64: import directory beyond image bounds\n");
                 VxD_PageFree(image);
                 return PE_ERR_IMPORT_FAIL;
@@ -1644,10 +1752,22 @@ static int pe_load_image64(
             /* IMAGE_IMPORT_DESCRIPTOR is the same struct for PE32 and PE32+ */
             imp = (const IMAGE_IMPORT_DESCRIPTOR *)(image + import_rva);
 
-            while (imp->u.OriginalFirstThunk != 0 || imp->FirstThunk != 0) {
+            for (;;) {
                 const char *dll_name;
+                ULONG imp_off = (ULONG)((const UCHAR *)imp - image);
 
-                if (imp->Name == 0 || imp->Name >= image_size) {
+                if (imp_off > image_size - sizeof(IMAGE_IMPORT_DESCRIPTOR)) {
+                    DBGPRINT("PELOAD64: import descriptor table unterminated\n");
+                    VxD_PageFree(image);
+                    return PE_ERR_IMPORT_FAIL;
+                }
+                if (imp->u.OriginalFirstThunk == 0 && imp->FirstThunk == 0) {
+                    break;
+                }
+
+                if (imp->Name == 0 || imp->Name >= image_size ||
+                    !pe_str_bounded((const char *)(image + imp->Name),
+                                    image_size - imp->Name)) {
                     DBGPRINT("PELOAD64: import descriptor has invalid Name RVA "
                              "0x%08lX\n", imp->Name);
                     VxD_PageFree(image);
@@ -1671,7 +1791,9 @@ static int pe_load_image64(
 
                     if (int_rva == 0) int_rva = iat_rva;
 
-                    if (int_rva >= image_size || iat_rva >= image_size) {
+                    if (iat_rva == 0 ||
+                        int_rva > image_size - sizeof(IMAGE_THUNK_DATA64) ||
+                        iat_rva > image_size - sizeof(IMAGE_THUNK_DATA64)) {
                         DBGPRINT("PELOAD64: import thunk RVAs out of bounds "
                                  "(INT=0x%08lX, IAT=0x%08lX)\n",
                                  int_rva, iat_rva);
@@ -1682,9 +1804,25 @@ static int pe_load_image64(
                     name_thunk = (const IMAGE_THUNK_DATA64 *)(image + int_rva);
                     iat_entry  = (IMAGE_THUNK_DATA64 *)(image + iat_rva);
 
-                    /* Walk until both Lo and Hi are zero (null terminator) */
-                    while (name_thunk->Lo != 0 || name_thunk->Hi != 0) {
+                    /* Walk until both Lo and Hi are zero (bounds-checked each step) */
+                    for (;;) {
                         void *resolved;
+                        ULONG nt_off = (ULONG)((const UCHAR *)name_thunk - image);
+                        ULONG iat_off = (ULONG)((const UCHAR *)iat_entry - image);
+
+                        if (nt_off > image_size - sizeof(IMAGE_THUNK_DATA64)) {
+                            DBGPRINT("PELOAD64: INT thunk table unterminated\n");
+                            VxD_PageFree(image);
+                            return PE_ERR_IMPORT_FAIL;
+                        }
+                        if (name_thunk->Lo == 0 && name_thunk->Hi == 0) {
+                            break;
+                        }
+                        if (iat_off > image_size - sizeof(IMAGE_THUNK_DATA64)) {
+                            DBGPRINT("PELOAD64: IAT slot out of bounds\n");
+                            VxD_PageFree(image);
+                            return PE_ERR_IMPORT_FAIL;
+                        }
 
                         /* Check ordinal flag (bit 63 = bit 31 of Hi) */
                         if (name_thunk->Hi & IMAGE_ORDINAL_FLAG64_HI) {
@@ -1701,9 +1839,11 @@ static int pe_load_image64(
                             const IMAGE_IMPORT_BY_NAME *hint_name;
                             const char *func_name;
 
-                            if (hint_rva >= image_size) {
+                            if (hint_rva > image_size - sizeof(IMAGE_IMPORT_BY_NAME) ||
+                                !pe_str_bounded((const char *)(image + hint_rva + 2),
+                                                image_size - hint_rva - 2)) {
                                 DBGPRINT("PELOAD64: import name RVA 0x%08lX "
-                                         "out of bounds\n", hint_rva);
+                                         "invalid\n", hint_rva);
                                 VxD_PageFree(image);
                                 return PE_ERR_IMPORT_FAIL;
                             }
@@ -1759,8 +1899,10 @@ static int pe_load_image64(
 
     /* ---- Compute entry point ---- */
 
-    if (nt64->OptionalHeader.AddressOfEntryPoint == 0) {
-        DBGPRINT("PELOAD64: WARNING: AddressOfEntryPoint is zero\n");
+    if (nt64->OptionalHeader.AddressOfEntryPoint == 0 ||
+        nt64->OptionalHeader.AddressOfEntryPoint >= image_size) {
+        DBGPRINT("PELOAD64: WARNING: AddressOfEntryPoint invalid (0x%08lX)\n",
+                 nt64->OptionalHeader.AddressOfEntryPoint);
         VxD_PageFree(image);
         return PE_ERR_NO_ENTRY;
     }

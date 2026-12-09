@@ -63,11 +63,12 @@ def log_size(path):
 
 
 def main():
-    # Kill any lingering QEMU
-    subprocess.run(["pkill", "-9", "-f", "qemu-system-i386"], capture_output=True)
+    # Kill only QEMU instances attached to this Win98 disk image
+    qemu_pat = f"qemu-system-i386.*{DISK}"
+    subprocess.run(["pkill", "-9", "-f", qemu_pat], capture_output=True)
     time.sleep(3)
     # Verify killed
-    r = subprocess.run(["pgrep", "-f", "qemu-system-i386"], capture_output=True)
+    r = subprocess.run(["pgrep", "-f", qemu_pat], capture_output=True)
     if r.returncode == 0:
         print("WARNING: QEMU still alive, waiting more...")
         time.sleep(5)
@@ -200,7 +201,7 @@ def main():
 
     # --- Verification boot (90s headless) ---
     print("\n=== VERIFICATION BOOT (90s) ===")
-    subprocess.run(["pkill", "-f", "qemu-system-i386"], capture_output=True)
+    subprocess.run(["pkill", "-f", f"qemu-system-i386.*{DISK}"], capture_output=True)
     time.sleep(2)
 
     VERIF_SOCK = "/tmp/qemu-verif.sock"

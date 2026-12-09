@@ -119,6 +119,15 @@ static void ntos_log_hex(const char *prefix, ULONG v, const char *suffix)
  * lock inc/dec are also i386-compatible.
  * We avoid lock xadd / lock cmpxchg which require i486+. */
 
+#if defined(__WATCOMC__) || defined(_MSC_VER)
+#define NT_FASTCALL __fastcall
+#elif defined(__GNUC__) || defined(__clang__)
+#define NT_FASTCALL __attribute__((fastcall))
+#else
+#define NT_FASTCALL __fastcall
+#endif
+
+#ifdef __WATCOMC__
 LONG _interlocked_xchg(PLONG target, LONG value);
 #pragma aux _interlocked_xchg = \
     "xchg [ecx], edx" \
@@ -187,6 +196,23 @@ void _rep_outsw(USHORT port, const USHORT *buf, ULONG count);
 #pragma aux _rep_outsw = \
     "rep outsw" \
     parm [dx] [esi] [ecx] modify exact [esi ecx];
+#else
+static LONG _interlocked_xchg(PLONG target, LONG value) {
+    LONG old = *target; *target = value; return old;
+}
+static void _zero_edx(void) {}
+static UCHAR _inp_byte(USHORT port) { (void)port; return 0; }
+static USHORT _inp_word(USHORT port) { (void)port; return 0; }
+static ULONG _inp_dword(USHORT port) { (void)port; return 0; }
+static void _outp_byte(USHORT port, UCHAR val) { (void)port; (void)val; }
+static void _outp_word(USHORT port, USHORT val) { (void)port; (void)val; }
+static void _outp_dword(USHORT port, ULONG val) { (void)port; (void)val; }
+static void _rep_insb(USHORT port, PUCHAR buf, ULONG count) { (void)port; if (buf) ntos_memset(buf, 0, count); }
+static void _rep_insw(USHORT port, PUSHORT buf, ULONG count) { (void)port; if (buf) ntos_memset(buf, 0, count * 2); }
+static void _rep_insd(USHORT port, PULONG buf, ULONG count) { (void)port; if (buf) ntos_memset(buf, 0, count * 4); }
+static void _rep_outsb(USHORT port, const UCHAR *buf, ULONG count) { (void)port; (void)buf; (void)count; }
+static void _rep_outsw(USHORT port, const USHORT *buf, ULONG count) { (void)port; (void)buf; (void)count; }
+#endif
 
 /* ================================================================
  * Global data exports
@@ -208,6 +234,7 @@ static PVOID __stdcall ntos_ExAllocatePoolWithTag(
     PVOID p;
 
     if (NumberOfBytes == 0) NumberOfBytes = 1;
+    if (NumberOfBytes > 0x20000000UL) return NULL;
     nPages = (NumberOfBytes + PAGESIZE - 1) / PAGESIZE;
     p = VxD_PageAllocate(nPages, PAGEFIXED);
     if (p) ntos_memset(p, 0, nPages * PAGESIZE);
@@ -241,9 +268,10 @@ static PVOID __stdcall ntos_ExAllocatePool(ULONG PoolType, ULONG NumberOfBytes)
 /* InterlockedIncrement -- 1 param (PLONG), returns LONG
  * Win98 is uniprocessor, so non-atomic inc is safe in practice.
  * We still use xchg-based loop for correctness. */
-static LONG __stdcall ntos_InterlockedIncrement(PLONG Addend)
+static LONG NT_FASTCALL ntos_InterlockedIncrement(PLONG Addend)
 {
     LONG old, new_val;
+    if (!Addend) return 0;
     do {
         old = *Addend;
         new_val = old + 1;
@@ -251,10 +279,11 @@ static LONG __stdcall ntos_InterlockedIncrement(PLONG Addend)
     return new_val;
 }
 
-/* InterlockedDecrement -- 1 param (PLONG), returns LONG */
-static LONG __stdcall ntos_InterlockedDecrement(PLONG Addend)
+/* InterlockedDecrement -- FASTCALL (ECX=Addend), returns LONG */
+static LONG NT_FASTCALL ntos_InterlockedDecrement(PLONG Addend)
 {
     LONG old, new_val;
+    if (!Addend) return 0;
     do {
         old = *Addend;
         new_val = old - 1;
@@ -262,16 +291,17 @@ static LONG __stdcall ntos_InterlockedDecrement(PLONG Addend)
     return new_val;
 }
 
-/* InterlockedExchange -- 2 params, returns LONG */
-static LONG __stdcall ntos_InterlockedExchange(PLONG Target, LONG Value)
+/* InterlockedExchange -- FASTCALL (ECX=Target, EDX=Value), returns LONG */
+static LONG NT_FASTCALL ntos_InterlockedExchange(PLONG Target, LONG Value)
 {
+    if (!Target) return 0;
     return _interlocked_xchg(Target, Value);
 }
 
-/* InterlockedCompareExchange -- 3 params, returns LONG
+/* InterlockedCompareExchange -- FASTCALL (ECX=Destination, EDX=Exchange, stack=Comparand)
  * i386-safe: read-compare-xchg loop. On uniprocessor Win98
  * there's no race, so this is equivalent to lock cmpxchg. */
-static LONG __stdcall ntos_InterlockedCompareExchange(
+static LONG NT_FASTCALL ntos_InterlockedCompareExchange(
     PLONG Destination, LONG Exchange, LONG Comparand)
 {
     LONG old = *Destination;
@@ -377,46 +407,45 @@ static LONG __stdcall ntos_KeReleaseMutex(PVOID Mutex, BOOLEAN Wait)
     return 0;
 }
 
-/* ExAcquireFastMutex -- 1 param (in HAL.dll) */
-static void __stdcall hal_ExAcquireFastMutex(PVOID FastMutex)
+/* ExAcquireFastMutex -- FASTCALL (ECX=FastMutex) in HAL.dll */
+static void NT_FASTCALL hal_ExAcquireFastMutex(PVOID FastMutex)
 {
-    /* No-op: single-CPU Win98, no contention */
+    (void)FastMutex;
 }
 
-/* ExReleaseFastMutex -- 1 param (in HAL.dll) */
-static void __stdcall hal_ExReleaseFastMutex(PVOID FastMutex)
+/* ExReleaseFastMutex -- FASTCALL (ECX=FastMutex) in HAL.dll */
+static void NT_FASTCALL hal_ExReleaseFastMutex(PVOID FastMutex)
 {
-    /* No-op */
+    (void)FastMutex;
 }
 
 /*
- * KfAcquireSpinLock -- 1 param (PULONG), returns KIRQL (UCHAR)
- * HAL.dll export. NT prototype: KIRQL FASTCALL KfAcquireSpinLock(PKSPIN_LOCK)
- * But PE imports resolve it as __stdcall via the IAT thunk.
+ * KfAcquireSpinLock -- FASTCALL (ECX=SpinLock), returns KIRQL (UCHAR)
+ * Calling via IAT preserves the target function's FASTCALL convention (ECX/EDX).
  */
-static UCHAR __stdcall hal_KfAcquireSpinLock(PULONG SpinLock)
+static UCHAR NT_FASTCALL hal_KfAcquireSpinLock(PULONG SpinLock)
 {
     if (SpinLock) *SpinLock = 1;
     return 0; /* Previous IRQL = PASSIVE_LEVEL */
 }
 
-/* KfReleaseSpinLock -- 2 params (SpinLock=PULONG, OldIrql=UCHAR)
- * On the stack: PULONG at [esp+4], UCHAR at [esp+8] (promoted to DWORD) */
-static void __stdcall hal_KfReleaseSpinLock(PULONG SpinLock, ULONG OldIrql)
+/* KfReleaseSpinLock -- FASTCALL (ECX=SpinLock, DL=OldIrql) */
+static void NT_FASTCALL hal_KfReleaseSpinLock(PULONG SpinLock, UCHAR OldIrql)
 {
+    (void)OldIrql;
     if (SpinLock) *SpinLock = 0;
 }
 
-/* KefAcquireSpinLockAtDpcLevel -- 1 param */
-static void __stdcall hal_KefAcquireSpinLockAtDpcLevel(PULONG SpinLock)
+/* KefAcquireSpinLockAtDpcLevel -- FASTCALL (ECX=SpinLock) */
+static void NT_FASTCALL hal_KefAcquireSpinLockAtDpcLevel(PULONG SpinLock)
 {
-    /* No-op: already at DPC level */
+    (void)SpinLock;
 }
 
-/* KefReleaseSpinLockFromDpcLevel -- 1 param */
-static void __stdcall hal_KefReleaseSpinLockFromDpcLevel(PULONG SpinLock)
+/* KefReleaseSpinLockFromDpcLevel -- FASTCALL (ECX=SpinLock) */
+static void NT_FASTCALL hal_KefReleaseSpinLockFromDpcLevel(PULONG SpinLock)
 {
-    /* No-op */
+    (void)SpinLock;
 }
 
 /* ================================================================
@@ -505,17 +534,20 @@ static BOOLEAN __stdcall ntos_KeRemoveQueueDpc(PVOID Dpc)
  *
  * ================================================================ */
 
-/* IofCallDriver -- 2 params, returns NTSTATUS */
-static NTSTATUS __stdcall ntos_IofCallDriver(PVOID DeviceObject, PVOID Irp)
+/* IofCallDriver -- FASTCALL (ECX=DeviceObject, EDX=Irp), returns NTSTATUS */
+static NTSTATUS NT_FASTCALL ntos_IofCallDriver(PVOID DeviceObject, PVOID Irp)
 {
+    (void)DeviceObject;
+    (void)Irp;
     VxD_Debug_Printf("NTOS: IofCallDriver (stub)\r\n");
     return STATUS_NOT_SUPPORTED;
 }
 
-/* IofCompleteRequest -- 2 params, void */
-static void __stdcall ntos_IofCompleteRequest(PVOID Irp, ULONG PriorityBoost)
+/* IofCompleteRequest -- FASTCALL (ECX=Irp, DL=PriorityBoost), void */
+static void NT_FASTCALL ntos_IofCompleteRequest(PVOID Irp, UCHAR PriorityBoost)
 {
-    /* No-op: no real IRP to complete */
+    (void)Irp;
+    (void)PriorityBoost;
 }
 
 /* IoAllocateIrp -- 2 params, returns PIRP (PVOID) */
@@ -600,8 +632,8 @@ static ULONG __stdcall hal_KeQueryPerformanceCounter(PVOID PerformanceFrequency)
         freq[0] = 1193182; /* Standard PIT frequency */
         freq[1] = 0;
     }
-    /* Returns low 32 bits in EAX; high 32 bits (EDX) will be garbage
-     * but callers store as LARGE_INTEGER and we keep high=0 */
+    /* LARGE_INTEGER return in EDX:EAX: explicitly clear EDX so high 32 bits are 0 */
+    _zero_edx();
     return counter;
 }
 
@@ -611,16 +643,17 @@ static UCHAR __stdcall hal_KeGetCurrentIrql(void)
     return 0; /* PASSIVE_LEVEL */
 }
 
-/* KfRaiseIrql -- 1 param (UCHAR NewIrql), returns UCHAR (HAL.dll) */
-static UCHAR __stdcall hal_KfRaiseIrql(ULONG NewIrql)
+/* KfRaiseIrql -- FASTCALL (CL=NewIrql), returns UCHAR (HAL.dll) */
+static UCHAR NT_FASTCALL hal_KfRaiseIrql(UCHAR NewIrql)
 {
+    (void)NewIrql;
     return 0; /* Previous IRQL = PASSIVE_LEVEL */
 }
 
-/* KfLowerIrql -- 1 param (UCHAR NewIrql), void (HAL.dll) */
-static void __stdcall hal_KfLowerIrql(ULONG NewIrql)
+/* KfLowerIrql -- FASTCALL (CL=NewIrql), void (HAL.dll) */
+static void NT_FASTCALL hal_KfLowerIrql(UCHAR NewIrql)
 {
-    /* No-op */
+    (void)NewIrql;
 }
 
 /* KeQuerySystemTime -- 1 param (PLARGE_INTEGER), void */
@@ -747,12 +780,13 @@ static void __stdcall ntos_RtlInitUnicodeString(
         DestinationString->MaximumLength = 0;
         DestinationString->Buffer = NULL;
     } else {
-        USHORT len = 0;
+        ULONG chars = 0;
+        USHORT len;
         const USHORT *p = SourceString;
-        while (*p++) len++;
-        len *= 2; /* Byte length */
+        while (*p && chars < 0x7FFEU) { p++; chars++; }
+        len = (USHORT)(chars * 2); /* Byte length, clamped below 0xFFFE */
         DestinationString->Length = len;
-        DestinationString->MaximumLength = len + 2;
+        DestinationString->MaximumLength = (USHORT)(len + 2);
         DestinationString->Buffer = (PUSHORT)SourceString;
     }
 }
@@ -795,11 +829,13 @@ static void __stdcall ntos_RtlInitAnsiString(
         Dest->MaximumLength = 0;
         Dest->Buffer = NULL;
     } else {
-        USHORT len = 0;
+        ULONG chars = 0;
+        USHORT len;
         const UCHAR *p = Source;
-        while (*p++) len++;
+        while (*p && chars < 0xFFFEU) { p++; chars++; }
+        len = (USHORT)chars;
         Dest->Length = len;
-        Dest->MaximumLength = len + 1;
+        Dest->MaximumLength = (USHORT)(len + 1);
         Dest->Buffer = (PUCHAR)Source;
     }
 }
@@ -826,16 +862,16 @@ static NTSTATUS __stdcall ntos_RtlUnicodeStringToAnsiString(
  *
  * ================================================================ */
 
-/* ObfReferenceObject -- 1 param, void */
-static void __stdcall ntos_ObfReferenceObject(PVOID Object)
+/* ObfReferenceObject -- FASTCALL (ECX=Object), void */
+static void NT_FASTCALL ntos_ObfReferenceObject(PVOID Object)
 {
-    /* No-op: no real object manager */
+    (void)Object;
 }
 
-/* ObfDereferenceObject -- 1 param, void */
-static void __stdcall ntos_ObfDereferenceObject(PVOID Object)
+/* ObfDereferenceObject -- FASTCALL (ECX=Object), void */
+static void NT_FASTCALL ntos_ObfDereferenceObject(PVOID Object)
 {
-    /* No-op */
+    (void)Object;
 }
 
 /* ZwClose -- 1 param, returns NTSTATUS */
@@ -1085,8 +1121,12 @@ typedef void (__stdcall *PIO_WORKITEM_ROUTINE)(PVOID DeviceObject, PVOID Context
 static void __stdcall ntos_IoQueueWorkItem(
     PVOID IoWorkItem, PVOID WorkerRoutine, ULONG QueueType, PVOID Context)
 {
+    (void)IoWorkItem;
+    (void)QueueType;
     VxD_Debug_Printf("NTOS: IoQueueWorkItem - calling routine inline\r\n");
-    ((PIO_WORKITEM_ROUTINE)WorkerRoutine)(NULL, Context);
+    if (WorkerRoutine) {
+        ((PIO_WORKITEM_ROUTINE)WorkerRoutine)(NULL, Context);
+    }
 }
 
 /* IoFreeWorkItem -- 1 param, void */
@@ -1229,18 +1269,16 @@ static NTSTATUS __stdcall ntos_ZwLoadDriver(PVOID DriverServiceName)
     return STATUS_UNSUCCESSFUL;
 }
 
-/* KefReleaseSpinLockFromDpcLevel -- 1 param, void (ntoskrnl version)
- * Distinct from hal_KefReleaseSpinLockFromDpcLevel in the HAL table. */
-static void __stdcall ntos_KefReleaseSpinLockFromDpcLevel(PULONG SpinLock)
+/* KefReleaseSpinLockFromDpcLevel -- FASTCALL (ECX=SpinLock) (ntoskrnl version) */
+static void NT_FASTCALL ntos_KefReleaseSpinLockFromDpcLevel(PULONG SpinLock)
 {
-    /* No-op */
+    (void)SpinLock;
 }
 
-/* KefAcquireSpinLockAtDpcLevel -- 1 param, void (ntoskrnl version)
- * Distinct from hal_KefAcquireSpinLockAtDpcLevel in the HAL table. */
-static void __stdcall ntos_KefAcquireSpinLockAtDpcLevel(PULONG SpinLock)
+/* KefAcquireSpinLockAtDpcLevel -- FASTCALL (ECX=SpinLock) (ntoskrnl version) */
+static void NT_FASTCALL ntos_KefAcquireSpinLockAtDpcLevel(PULONG SpinLock)
 {
-    /* No-op */
+    (void)SpinLock;
 }
 
 /* ZwQueryInformationFile -- 5 params, returns NTSTATUS */

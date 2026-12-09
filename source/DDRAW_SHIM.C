@@ -335,16 +335,39 @@ static DWORD __stdcall DDSurf_Unlock(PVOID lpData)
 
 static DWORD __stdcall DDSurf_Blt(PVOID lpData)
 {
+    LONG left, top, right, bottom;
     ULONG dstX, dstY, w, h, row, bytesPerPixel;
     PVOID srcSurf;
+
+    if (!lpData) return DDHAL_DRIVER_NOTHANDLED;
+    if (!g_dd.initialized || !g_dd.fbBase) {
+        DD_DWORD_AT(lpData, BLTDATA_DDRVAL) = DDERR_UNSUPPORTED;
+        return DDHAL_DRIVER_HANDLED;
+    }
 
     bytesPerPixel = g_dd.bpp >> 3;
     if (bytesPerPixel == 0) bytesPerPixel = 1;
 
-    dstX = DD_DWORD_AT(lpData, BLTDATA_RCDEST_L);
-    dstY = DD_DWORD_AT(lpData, BLTDATA_RCDEST_T);
-    w = DD_DWORD_AT(lpData, BLTDATA_RCDEST_R) - dstX;
-    h = DD_DWORD_AT(lpData, BLTDATA_RCDEST_B) - dstY;
+    left   = DD_LONG_AT(lpData, BLTDATA_RCDEST_L);
+    top    = DD_LONG_AT(lpData, BLTDATA_RCDEST_T);
+    right  = DD_LONG_AT(lpData, BLTDATA_RCDEST_R);
+    bottom = DD_LONG_AT(lpData, BLTDATA_RCDEST_B);
+
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+    if (right <= left || bottom <= top ||
+        (ULONG)left >= g_dd.width || (ULONG)top >= g_dd.height) {
+        DD_DWORD_AT(lpData, BLTDATA_DDRVAL) = DD_OK;
+        return DDHAL_DRIVER_HANDLED;
+    }
+
+    dstX = (ULONG)left;
+    dstY = (ULONG)top;
+    w = (ULONG)(right - left);
+    h = (ULONG)(bottom - top);
+    if (w > g_dd.width - dstX) w = g_dd.width - dstX;
+    if (h > g_dd.height - dstY) h = g_dd.height - dstY;
+
     srcSurf = DD_PVOID_AT(lpData, BLTDATA_LPSRC);
 
     if (srcSurf == NULL) {
@@ -355,21 +378,48 @@ static DWORD __stdcall DDSurf_Blt(PVOID lpData)
                          (dstY + row) * g_dd.pitch + dstX * bytesPerPixel);
             ULONG x;
             for (x = 0; x < w; x++) {
-                if (bytesPerPixel == 1) dst[x] = (UCHAR)fillVal;
-                else if (bytesPerPixel == 2) ((PUSHORT)dst)[x] = (USHORT)fillVal;
-                else ((PULONG)dst)[x] = fillVal;
+                if (bytesPerPixel == 1) {
+                    dst[x] = (UCHAR)fillVal;
+                } else if (bytesPerPixel == 2) {
+                    ((PUSHORT)dst)[x] = (USHORT)fillVal;
+                } else if (bytesPerPixel == 3) {
+                    dst[x * 3 + 0] = (UCHAR)(fillVal & 0xFF);
+                    dst[x * 3 + 1] = (UCHAR)((fillVal >> 8) & 0xFF);
+                    dst[x * 3 + 2] = (UCHAR)((fillVal >> 16) & 0xFF);
+                } else {
+                    ((PULONG)dst)[x] = fillVal;
+                }
             }
         }
     } else {
-        /* Source copy (software memcpy fallback) */
-        ULONG srcX = DD_DWORD_AT(lpData, BLTDATA_RCSRC_L);
-        ULONG srcY = DD_DWORD_AT(lpData, BLTDATA_RCSRC_T);
+        /* Source copy (clipped + overlap-safe) */
+        LONG sLeft = DD_LONG_AT(lpData, BLTDATA_RCSRC_L);
+        LONG sTop  = DD_LONG_AT(lpData, BLTDATA_RCSRC_T);
+        ULONG srcX = (sLeft < 0) ? 0 : (ULONG)sLeft;
+        ULONG srcY = (sTop < 0) ? 0 : (ULONG)sTop;
+        if (srcX >= g_dd.width || srcY >= g_dd.height) {
+            DD_DWORD_AT(lpData, BLTDATA_DDRVAL) = DD_OK;
+            return DDHAL_DRIVER_HANDLED;
+        }
+        if (w > g_dd.width - srcX) w = g_dd.width - srcX;
+        if (h > g_dd.height - srcY) h = g_dd.height - srcY;
+
         for (row = 0; row < h; row++) {
+            ULONG r = (dstY > srcY) ? (h - 1 - row) : row;
+            ULONG rowBytes = w * bytesPerPixel;
             PUCHAR dstRow = (PUCHAR)(g_dd.fbBase +
-                            (dstY + row) * g_dd.pitch + dstX * bytesPerPixel);
+                            (dstY + r) * g_dd.pitch + dstX * bytesPerPixel);
             PUCHAR srcRow = (PUCHAR)(g_dd.fbBase +
-                            (srcY + row) * g_dd.pitch + srcX * bytesPerPixel);
-            dd_memcpy(dstRow, srcRow, w * bytesPerPixel);
+                            (srcY + r) * g_dd.pitch + srcX * bytesPerPixel);
+            if (dstRow < srcRow || dstRow >= srcRow + rowBytes) {
+                dd_memcpy(dstRow, srcRow, rowBytes);
+            } else if (dstRow > srcRow) {
+                ULONG b = rowBytes;
+                while (b > 0) {
+                    b--;
+                    dstRow[b] = srcRow[b];
+                }
+            }
         }
     }
 
@@ -487,7 +537,8 @@ void ddraw_shim_init(PVOID framebuffer, ULONG width, ULONG height,
     g_dd.bpp = bpp;
     g_dd.pitch = pitch;
     g_dd.heapStart = pitch * height;
-    if (vram_size == 0) vram_size = pitch * height * 2;
+    if (vram_size <= g_dd.heapStart) vram_size = g_dd.heapStart * 2;
+    if (vram_size == 0) vram_size = PAGESIZE;
     g_dd.fbSize = vram_size;
 
     /* Video memory heap entry */
