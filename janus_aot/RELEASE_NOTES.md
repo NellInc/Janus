@@ -1,6 +1,16 @@
-# JANUS-AOT Release Notes (v0.41.0)
+# JANUS-AOT Release Notes (v0.42.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v0.42.0 Highlights (4-ISA Unmodified Upstream Live Browser WASM Showcase: x86-64 + ARM64 + RISC-V 64 + Big-Endian IBM Mainframe s390x)
+
+- **Unmodified Upstream Alpine Linux v3.25 Big-Endian IBM z/Architecture (`s390x`) Shared Library (`libz.so.1.4`, zlib 1.4, 14,223 insns, 0 unsup) + Live Zero-Import Browser WASM (`alpine_s390x_libz_upstream.wasm`, 1.16 MB):**
+  - Extends JANUS's unmodified third-party distro proofs across **four 64-bit CPU ISAs spanning both little-endian and big-endian silicon (`x86_64`, `arm64`, `riscv64`, and IBM mainframe `s390x`)** in both 3-OS native CI and live zero-import browser WebAssembly.
+  - Upgraded `formats.py` `_load_elf` with s390x dynamic relocation support (`R_390_GLOB_DAT`, `R_390_JMP_SLOT`, `R_390_RELATIVE`, `R_390_COPY`, `R_390_64`) and `lift_s390x.py` with 12 z/Architecture encodings (`ldgr`/`lgdr`/`ldr`/`ld`/`std`/`le`/`ste` FPR spill moves, `clgrt*`/`cgrt*`/`clrt*`/`crt*` compare-and-trap, `srst` Search String, `exrl` Execute Relative Long for SS-format `mvc`/`xc`/`nc`/`oc`/`clc`, and `pfd` prefetch) plus PC-relative `larl` function-pointer discovery and automatic GCC s390x PIC jump-table recovery (`larl` + `lg` + `b 0(%rO, %rB)`).
+  - Downloads pinned official Alpine Linux v3.25 `zlib-1.4-r0.apk` (`s390x`, `58,472 B`, zlib license), verifies exact SHA-256 of both the `.apk` and extracted `usr/lib/libz.so.1.4` (`108,360 B`, `95` exported zlib C API functions, `24` external `libc.musl-s390x.so.1` imports), lifts all **`14,223` z/Architecture instructions (`3,753` hardened basic blocks, `0` unsupported)**, and executes live RFC 1950 DEFLATE `compress2()` (`1,416 B -> 222 B`, inflated byte-for-byte by host `zlib`), `uncompress()`, IEEE `crc32("123456789") == 0xCBF43926`, `adler32("Wikipedia") == 0x11E60398`, 1-byte `Z_DATA_ERROR (-3)` rejection, and `"1.4"` -> `"9.9"` executable mutation control (`test_upstream_s390x_so_exec.py` + `alpine_s390x_libz_upstream.wasm`, bringing 3-OS public CI to **`19/19` fast suites + `12/12` zero-import WebAssembly checks**).
+  - Featured live as **Tab 6** on `https://janusrecomp.org/#live-wasm` (**7 unmodified upstream binaries live in browser WASM across Windows, macOS, and Linux, spanning `x86-64`, `ARM64`, `RISC-V 64`, and big-endian IBM mainframe `s390x`**).
+- **Refreshed `v0.42.0` Paper PDF, arXiv Source Bundle, Browser Lifter Zip, OG Card, Square Teaser & Launch Kit:**
+  - Recompiled `janus_paper_v0.42.0.pdf` + `janus_arxiv_v0.42.0.tar.gz`, rebuilt `janus_browser_lifter.zip` (`0.42.0`, including upgraded `formats.py` and `lift_s390x.py`), and refreshed `og-card.png` and `janus-teaser-square.mp4`.
 
 ## v0.41.0 Highlights (3-ISA Unmodified Upstream Live Browser WASM Showcase: x86-64 + ARM64 + RISC-V 64)
 

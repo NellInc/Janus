@@ -50,6 +50,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import shutil
+import struct
 import subprocess
 import tempfile
 from typing import Dict, List, Optional, Sequence, Set, Tuple
@@ -77,6 +78,7 @@ SYSZ_REG_IDX: Dict[int, int] = {
     S.SYSZ_REG_8: 8, S.SYSZ_REG_9: 9, S.SYSZ_REG_10: 10, S.SYSZ_REG_11: 11,
     S.SYSZ_REG_12: 12, S.SYSZ_REG_13: 13, S.SYSZ_REG_14: 14, S.SYSZ_REG_15: 15,
 }
+SYSZ_FREG_IDX: Dict[int, int] = {getattr(S, f"SYSZ_REG_F{i}"): i for i in range(16)}
 
 # Condition mnemonic suffix -> 4-bit z/Architecture branch/condition mask
 # Bit 3 (8) = CC0, Bit 2 (4) = CC1, Bit 1 (2) = CC2, Bit 0 (1) = CC3
@@ -314,6 +316,7 @@ JANUS_INLINE uint64_t s390x_bswap64(uint64_t v) {
 #endif
 static JANUS_S390X_UNUSED uint64_t janus_s390x_ctrl[16] = {0};
 static JANUS_S390X_UNUSED uint32_t janus_s390x_ar[16] = {0};
+static JANUS_S390X_UNUSED uint64_t janus_s390x_fpr[16] = {0};
 #endif /* JANUS_S390X_EXTRA_HELPERS */'''
 
 
@@ -329,6 +332,12 @@ def _sreg(reg_id: int) -> int:
     if reg_id in SYSZ_REG_IDX:
         return SYSZ_REG_IDX[reg_id]
     raise UnsupportedInstructionError(f"Unsupported s390x register id {reg_id}")
+
+
+def _freg(reg_id: int) -> int:
+    if reg_id in SYSZ_FREG_IDX:
+        return SYSZ_FREG_IDX[reg_id]
+    raise UnsupportedInstructionError(f"Unsupported s390x FP register id {reg_id}")
 
 
 def _mem_ea(mem) -> str:
@@ -498,8 +507,35 @@ def _discover_s390x_cfg(
         for rva in extra_roots:
             add_leader(rva)
 
+    larl_regs: Dict[int, int] = {}
+    scanned_tables: Set[int] = set()
+
+    def scan_pic_table(table_va: int, branch_va: int) -> bool:
+        if table_va in scanned_tables:
+            return True
+        toff = table_va - drv.image_base
+        if toff < 0 or toff + 8 > len(drv.image):
+            return False
+        found: List[int] = []
+        for idx in range(256):
+            p = toff + idx * 8
+            if p + 8 > len(drv.image):
+                break
+            rel = struct.unpack_from(">q", drv.image, p)[0]
+            cand = (table_va + rel) & 0xFFFFFFFFFFFFFFFF
+            if (cand & 1) != 0 or not drv.is_code_va(cand) or abs(cand - branch_va) > 0x10000:
+                break
+            found.append(cand)
+        if len(found) >= 2:
+            scanned_tables.add(table_va)
+            for cand in found:
+                add_leader(cand)
+            return True
+        return False
+
     while worklist:
         va = worklist.pop()
+        block_larl: Dict[int, int] = {}
         while True:
             if va in insns:
                 ins = insns[va]
@@ -510,8 +546,24 @@ def _discover_s390x_cfg(
                 insns[va] = ins
 
             nxt = (va + ins.size) & 0xFFFFFFFFFFFFFFFF
+            if ins.mnemonic == "larl" and len(ins.operands) >= 2 and ins.operands[0].type == S.SYSZ_OP_REG:
+                r_dst = _sreg(ins.operands[0].reg)
+                t_va = ins.operands[1].imm & 0xFFFFFFFFFFFFFFFF
+                if (t_va & 1) == 0 and drv.is_code_va(t_va):
+                    add_leader(t_va)
+                elif drv.image_base <= t_va < drv.image_base + len(drv.image):
+                    block_larl[r_dst] = t_va
+                    larl_regs[r_dst] = t_va
             if _is_branch_or_term(ins):
                 kind, tgt, has_fall = _extract_branch_info(ins)
+                if kind == "b_mem" and ins.operands:
+                    mem_op = ins.operands[0].mem if ins.mnemonic == "b" else ins.operands[1].mem
+                    for reg_id in (mem_op.base, mem_op.index):
+                        if reg_id not in (S.SYSZ_REG_INVALID, S.SYSZ_REG_0):
+                            rn = _sreg(reg_id)
+                            tbase = block_larl.get(rn) or larl_regs.get(rn)
+                            if tbase is not None:
+                                scan_pic_table(tbase, va)
                 if kind in ("nop", "basr_pc"):
                     va = nxt
                     if va in leaders:
@@ -530,13 +582,13 @@ def _discover_s390x_cfg(
     return insns, leaders
 
 
-def _emit_s390x_nonbranch(ins: capstone.CsInsn) -> str:
+def _emit_s390x_nonbranch(ins: capstone.CsInsn, drv: Optional[LoadedDriver] = None) -> str:
     """Emit C statement(s) for a non-branch IBM z/Architecture instruction."""
     mn = ins.mnemonic
     ops = ins.operands
 
-    if mn in ("nop", "nopr", "jnop", "jgnop"):
-        return "/* nop */"
+    if mn in ("nop", "nopr", "jnop", "jgnop", "pfd", "pfdrl"):
+        return "/* nop / prefetch */"
 
     # ------------------------------------------------------------------
     # Immediate & halfword/fullword loads
@@ -1377,6 +1429,103 @@ def _emit_s390x_nonbranch(ins: capstone.CsInsn) -> str:
         code_imm = (ops[2].imm & 0xFFFF) if len(ops) >= 3 else 0
         return f"{{ if (c->on_import) c->on_import(c, 0x{code_imm:04x}u, \"s390x!diag\"); c->cc = 0u; }}"
 
+    # ------------------------------------------------------------------
+    # FPR raw bitwise moves & loads/stores (GCC callee-saved FPR spill slots)
+    # ------------------------------------------------------------------
+    if mn == "ldgr":
+        return f"janus_s390x_fpr[{_freg(ops[0].reg)}] = c->r[{_sreg(ops[1].reg)}];"
+    if mn == "lgdr":
+        return f"c->r[{_sreg(ops[0].reg)}] = janus_s390x_fpr[{_freg(ops[1].reg)}];"
+    if mn == "ldr":
+        return f"janus_s390x_fpr[{_freg(ops[0].reg)}] = janus_s390x_fpr[{_freg(ops[1].reg)}];"
+    if mn in ("ld", "ldy"):
+        return f"janus_s390x_fpr[{_freg(ops[0].reg)}] = janus_s390x_mem_r64(c->bus, {_mem_ea(ops[1].mem)});"
+    if mn in ("std", "stdy"):
+        return f"janus_s390x_mem_w64(c->bus, {_mem_ea(ops[1].mem)}, janus_s390x_fpr[{_freg(ops[0].reg)}]);"
+    if mn in ("le", "ley"):
+        f1 = _freg(ops[0].reg)
+        return (
+            f"janus_s390x_fpr[{f1}] = ((uint64_t)janus_s390x_mem_r32(c->bus, {_mem_ea(ops[1].mem)}) << 32) "
+            f"| (janus_s390x_fpr[{f1}] & 0xFFFFFFFFull);"
+        )
+    if mn in ("ste", "stey"):
+        return f"janus_s390x_mem_w32(c->bus, {_mem_ea(ops[1].mem)}, (uint32_t)(janus_s390x_fpr[{_freg(ops[0].reg)}] >> 32));"
+
+    # ------------------------------------------------------------------
+    # Compare-and-Trap (clgrt*, cgrt*, clrt*, crt*)
+    # ------------------------------------------------------------------
+    sp_trap = _split_cond_mnemonic(mn, ("clgrt", "cgrt", "clrt", "crt"))
+    if sp_trap is not None or mn in ("clgrt", "cgrt", "clrt", "crt"):
+        if sp_trap is not None:
+            tstem, tmask = sp_trap
+        else:
+            tstem, tmask = mn, (ops[2].imm & 0xF)
+        r1, r2 = _sreg(ops[0].reg), _sreg(ops[1].reg)
+        if tstem == "clgrt":
+            cmp_e = f"s390x_cmp_u64(c->r[{r1}], c->r[{r2}])"
+        elif tstem == "cgrt":
+            cmp_e = f"s390x_cmp_s64((int64_t)c->r[{r1}], (int64_t)c->r[{r2}])"
+        elif tstem == "clrt":
+            cmp_e = f"s390x_cmp_u32((uint32_t)c->r[{r1}], (uint32_t)c->r[{r2}])"
+        else:
+            cmp_e = f"s390x_cmp_s32((int32_t)(uint32_t)c->r[{r1}], (int32_t)(uint32_t)c->r[{r2}])"
+        return (
+            f"if (s390x_cc_match({cmp_e}, {tmask}u)) {{ "
+            f"if (c->bus) c->bus->trap_count++; c->pc = {_u64(ins.address)}; c->halted = 1; return; }}"
+        )
+
+    # ------------------------------------------------------------------
+    # Search String (srst %r1, %r2: search [r2..r1) for byte r0 & 0xFF)
+    # ------------------------------------------------------------------
+    if mn == "srst":
+        r1, r2 = _sreg(ops[0].reg), _sreg(ops[1].reg)
+        return (
+            f"{{ uint64_t _p = c->r[{r2}], _end = c->r[{r1}]; uint8_t _needle = (uint8_t)(c->r[0] & 0xFFu); "
+            f"int _found = 0; while (_p < _end) {{ if (janus_s390x_mem_r8(c->bus, _p) == _needle) {{ "
+            f"c->r[{r1}] = _p; c->cc = 1u; _found = 1; break; }} _p++; }} "
+            f"if (!_found) {{ c->cc = 2u; }} }}"
+        )
+
+    # ------------------------------------------------------------------
+    # Execute Relative Long (exrl %r1, target_va: OR low byte of r1 into byte 1 of target SS op)
+    # ------------------------------------------------------------------
+    if mn == "exrl" and drv is not None:
+        r1 = _sreg(ops[0].reg)
+        tva = int(ops[1].imm) & 0xFFFFFFFFFFFFFFFF
+        toff = tva - drv.image_base
+        if 0 <= toff <= len(drv.image) - 6:
+            tb = drv.image[toff : toff + 6]
+            op_b, base_l = tb[0], tb[1]
+            b1 = (tb[2] >> 4) & 0xF
+            d1 = ((tb[2] & 0xF) << 8) | tb[3]
+            b2 = (tb[4] >> 4) & 0xF
+            d2 = ((tb[4] & 0xF) << 8) | tb[5]
+            ea1 = f"(c->r[{b1}] + {_u64(d1)})" if b1 != 0 else _u64(d1)
+            ea2 = f"(c->r[{b2}] + {_u64(d2)})" if b2 != 0 else _u64(d2)
+            len_expr = f"(({base_l}u | (uint32_t)(c->r[{r1}] & 0xFFu)) + 1u)" if r1 != 0 else f"({base_l}u + 1u)"
+            if op_b == 0xD2:  # MVC
+                return (
+                    f"{{ uint64_t _d = {ea1}, _s = {ea2}; uint32_t _len = {len_expr}; "
+                    f"for (uint32_t _i = 0u; _i < _len; ++_i) {{ "
+                    f"janus_s390x_mem_w8(c->bus, _d + _i, janus_s390x_mem_r8(c->bus, _s + _i)); }} }}"
+                )
+            if op_b == 0xD5:  # CLC
+                return (
+                    f"{{ uint64_t _d = {ea1}, _s = {ea2}; uint32_t _len = {len_expr}, _cc = 0u; "
+                    f"for (uint32_t _i = 0u; _i < _len; ++_i) {{ "
+                    f"uint8_t _a = janus_s390x_mem_r8(c->bus, _d + _i), _b = janus_s390x_mem_r8(c->bus, _s + _i); "
+                    f"if (_a != _b) {{ _cc = (_a < _b) ? 1u : 2u; break; }} }} c->cc = _cc; }}"
+                )
+            if op_b in (0xD4, 0xD6, 0xD7):  # NC, OC, XC
+                op_c = {0xD4: "&", 0xD6: "|", 0xD7: "^"}[op_b]
+                return (
+                    f"{{ uint64_t _d = {ea1}, _s = {ea2}; uint32_t _len = {len_expr}; uint8_t _nz = 0u; "
+                    f"for (uint32_t _i = 0u; _i < _len; ++_i) {{ "
+                    f"uint8_t _v = (uint8_t)(janus_s390x_mem_r8(c->bus, _d + _i) {op_c} janus_s390x_mem_r8(c->bus, _s + _i)); "
+                    f"janus_s390x_mem_w8(c->bus, _d + _i, _v); _nz |= _v; }} "
+                    f"c->cc = (_nz == 0u) ? 0u : 1u; }}"
+                )
+
     hex_b = " ".join(f"{b:02x}" for b in ins.bytes)
     raise UnsupportedInstructionError(
         f"Unsupported s390x instruction at 0x{ins.address:016x}: {mn} {ins.op_str} [{hex_b}]"
@@ -1647,7 +1796,7 @@ def lift_s390x_driver(
                     break
 
             try:
-                stmt = _emit_s390x_nonbranch(ins)
+                stmt = _emit_s390x_nonbranch(ins, drv=drv)
                 out.append(f"    {stmt}")
             except UnsupportedInstructionError as exc:
                 if strict:

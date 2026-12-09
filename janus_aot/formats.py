@@ -2252,19 +2252,19 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
         if is64 and dynsym_info:
             dyn_imp_types = (
                 {6, 7} if arch == "x86_64"
-                else ({1025, 1026} if arch == "arm64" else ({2, 5} if arch == "riscv64" else set()))
+                else ({1025, 1026} if arch == "arm64" else ({2, 5} if arch == "riscv64" else ({10, 11} if arch == "s390x" else set())))
             )
             dyn_copy_types = (
                 {5} if arch == "x86_64"
-                else ({1024} if arch == "arm64" else ({4} if arch == "riscv64" else set()))
+                else ({1024} if arch == "arm64" else ({4} if arch == "riscv64" else ({9} if arch == "s390x" else set())))
             )
             dyn_rel_types = (
                 {8} if arch == "x86_64"
-                else ({1027} if arch == "arm64" else ({3} if arch == "riscv64" else set()))
+                else ({1027} if arch == "arm64" else ({3} if arch == "riscv64" else ({12} if arch == "s390x" else set())))
             )
             dyn_abs64_types = (
                 {1} if arch == "x86_64"
-                else ({257} if arch == "arm64" else ({2} if arch == "riscv64" else set()))
+                else ({257} if arch == "arm64" else ({2} if arch == "riscv64" else ({22} if arch == "s390x" else set())))
             )
             if dyn_imp_types:
                 imp_idx = len(imports)

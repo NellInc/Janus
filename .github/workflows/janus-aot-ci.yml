@@ -59,7 +59,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip setuptools wheel build pytest capstone pefile
 
-      - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall, upstream x86-64/ARM64/RISC-V 64 ELF, Win64 PE32+, macOS Mach-O, Lua 5.4 .so, SQLite 3.54.1 .so & zlib RV64 .so suites
+      - name: Run JANUS-AOT fast smoke, 18-binary benchmark, POSIX syscall, upstream x86-64/ARM64/RISC-V 64/s390x ELF, Win64 PE32+, macOS Mach-O, Lua 5.4, SQLite 3.54.1 & zlib RV64/s390x .so suites
         shell: bash
         env:
           JANUS_NO_ROSETTA: "1"
@@ -76,6 +76,7 @@ jobs:
             janus_aot/tests/test_upstream_lua54_so_exec.py \
             janus_aot/tests/test_upstream_sqlite3_so_exec.py \
             janus_aot/tests/test_upstream_riscv64_so_exec.py \
+            janus_aot/tests/test_upstream_s390x_so_exec.py \
             janus_aot/tests/test_browser_lifter.py \
             -v
 
@@ -254,6 +255,33 @@ jobs:
             assert.strictEqual(runRvz("Wikipedia", false).adler32, 0x11E60398);
             assert.strictEqual(runRvz(rvzSample, true).rc, -3);
             assert.deepStrictEqual([1,2,3,4,5].map(m => rvzEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_11_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const s3zMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/alpine_s390x_libz_upstream.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(s3zMod).length, 0);
+            const { exports: s3zEx } = await WebAssembly.instantiate(s3zMod, {});
+            const runS3z = (txt, corrupt) => {
+              const b = Buffer.from(txt, "utf8");
+              new Uint8Array(s3zEx.memory.buffer, s3zEx.janus_wasm_get_input_ptr() >>> 0, b.length).set(b);
+              const rc = s3zEx.janus_wasm_run_zlib(b.length, 6, corrupt ? 1 : 0) | 0;
+              return {
+                rc,
+                ver: Buffer.from(s3zEx.memory.buffer, s3zEx.janus_wasm_get_version_ptr() >>> 0, s3zEx.janus_wasm_get_version_len() >>> 0).toString("utf8"),
+                cmp: Buffer.from(s3zEx.memory.buffer, s3zEx.janus_wasm_get_cmp_ptr() >>> 0, s3zEx.janus_wasm_get_cmp_len() >>> 0),
+                out: Buffer.from(s3zEx.memory.buffer, s3zEx.janus_wasm_get_out_ptr() >>> 0, s3zEx.janus_wasm_get_out_len() >>> 0).toString("utf8"),
+                crc32: s3zEx.janus_wasm_get_crc32() >>> 0,
+                adler32: s3zEx.janus_wasm_get_adler32() >>> 0,
+              };
+            };
+            const s3zSample = "JANUS-AOT lifts unmodified big-endian IBM mainframe s390x libz.so.1.4! ".repeat(6);
+            const s3zOk = runS3z(s3zSample, false);
+            assert.strictEqual(s3zOk.rc, 0);
+            assert.strictEqual(s3zOk.ver, "1.4");
+            assert.strictEqual(zlib.inflateSync(s3zOk.cmp).toString("utf8"), s3zSample);
+            assert.strictEqual(s3zOk.out, s3zSample);
+            assert.strictEqual(runS3z("123456789", false).crc32, 0xCBF43926);
+            assert.strictEqual(runS3z("Wikipedia", false).adler32, 0x11E60398);
+            assert.strictEqual(runS3z(s3zSample, true).rc, -3);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => s3zEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_12_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

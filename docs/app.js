@@ -929,7 +929,31 @@
       runLabel: "Compress & inflate in lifted RISC-V 64 .so",
       defaultInput: "JANUS-AOT lifts unmodified upstream RISC-V 64 Alpine Linux libz.so.1.4 across 32 CPU ISAs (1973 PDP-11 to 2026 Apple Silicon & RISC-V)! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-RISCV64-ZLIB-1.4-PROOF JANUS-RISCV64-ZLIB-1.4-PROOF JANUS-RISCV64-ZLIB-1.4-PROOF",
       inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed (crc32 + adler32) live by unmodified RISC-V 64 libz.so.1.4 in WebAssembly",
-      mode: "alpine_riscv64_libz",
+      mode: "alpine_zlib_so",
+      archBadge: "RV64",
+      archName: "RISC-V 64",
+      soLine: "Alpine v3.25 zlib-1.4-r0 libz.so.1.4 (79,744 B, riscv64 ELF64 .so)",
+      liftedStats: "3,786 basic blocks, 16,021 RV64IMAC+RVC instructions, 95 C API exports, 0 unsup",
+      libName: "libc.musl-riscv64",
+    },
+    alpine_s390x_libz: {
+      url: "assets/wasm/alpine_s390x_libz_upstream.wasm",
+      file: "alpine_s390x_libz_upstream.wasm",
+      sha256: "533b6d2c18d595deb90112d0eceb84eee531d74d13542228639c2ee674e90076",
+      upstreamLabel: "Upstream Alpine v3.25 IBM s390x libz.so.1.4 SHA-256",
+      upstreamSha256: "46f642d4ec4e07b97b82b6aa8d771a43859b30a95a0e0de9d652b6dae2d8dbe0",
+      title: "Unmodified Upstream Alpine Linux IBM s390x libz.so.1.4 (64-bit Big-Endian Mainframe)",
+      desc: "Pre-compiled upstream Alpine Linux v3.25 s390x ELF64 big-endian shared library (zlib-1.4-r0.apk, 108,360 B, zlib license, 95 exported zlib C API functions, 24 libc.musl-s390x imports) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 14,223 IBM z/Architecture instructions (3,753 basic blocks, including EXRL, SRST, CLGRT, R_390_* GOT binding, and GCC PIC jump-table recovery, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "alpine_s390x_libz_upstream.wasm · 1.16 MB · 0 host imports",
+      runLabel: "Compress & inflate in lifted IBM s390x .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream big-endian IBM z/Architecture s390x Alpine Linux libz.so.1.4 across 32 CPU ISAs (1973 PDP-11 to 2026 Apple Silicon)! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-S390X-ZLIB-1.4-PROOF JANUS-S390X-ZLIB-1.4-PROOF JANUS-S390X-ZLIB-1.4-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed (crc32 + adler32) live by unmodified big-endian IBM mainframe s390x libz.so.1.4 in WebAssembly",
+      mode: "alpine_zlib_so",
+      archBadge: "IBM s390x",
+      archName: "IBM z/Architecture s390x (big-endian)",
+      soLine: "Alpine v3.25 zlib-1.4-r0 libz.so.1.4 (108,360 B, s390x big-endian ELF64 .so)",
+      liftedStats: "3,753 basic blocks, 14,223 z/Architecture instructions, 95 C API exports, 0 unsup",
+      libName: "libc.musl-s390x",
     },
     alpine_gzip: {
       url: "assets/wasm/alpine_gzip_upstream.wasm",
@@ -1185,7 +1209,7 @@
         ? `\n${spec.upstreamLabel || "Upstream binary SHA-256"}: ${spec.upstreamSha256}`
         : "";
       wasmVerifyMeta.textContent =
-        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.41.0 SHA256SUMS.txt]" : ""}` +
+        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.42.0 SHA256SUMS.txt]" : ""}` +
         upstreamLine +
         `\nWebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
     }
@@ -1194,7 +1218,8 @@
   const DEFAULT_TEXT_INPUT = "Any binary. Any silicon. Universally.";
 
   function syncWasmSpec(key) {
-    const prevMode = WASM_MODULES[activeWasmKey] ? WASM_MODULES[activeWasmKey].mode : "";
+    const prevKey = activeWasmKey;
+    const prevMode = WASM_MODULES[prevKey] ? WASM_MODULES[prevKey].mode : "";
     activeWasmKey = key;
     const spec = WASM_MODULES[key];
     wasmTabs.forEach((t) => {
@@ -1208,14 +1233,14 @@
     if (wasmRunBtn) wasmRunBtn.textContent = spec.runLabel || "Run binary in browser WASM";
     if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
-    if (wasmUserInput && prevMode !== spec.mode) {
+    if (wasmUserInput && (prevMode !== spec.mode || (spec.mode === "alpine_zlib_so" && prevKey !== key))) {
       if (spec.mode === "win64_tcc" || spec.mode === "alpine_lua54" || spec.mode === "alpine_sqlite3") {
         wasmUserInput.rows = 4;
         wasmUserInput.value = spec.defaultInput;
-      } else if (spec.mode === "macos_minisign" || spec.mode === "alpine_riscv64_libz") {
+      } else if (spec.mode === "macos_minisign" || spec.mode === "alpine_zlib_so") {
         wasmUserInput.rows = 3;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_sqlite3" || prevMode === "alpine_riscv64_libz") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
@@ -1224,7 +1249,7 @@
     const isMs = spec.mode === "macos_minisign";
     const isLua = spec.mode === "alpine_lua54";
     const isSq3 = spec.mode === "alpine_sqlite3";
-    const isRvz = spec.mode === "alpine_riscv64_libz";
+    const isRvz = spec.mode === "alpine_zlib_so";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
     if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
     if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
@@ -1486,7 +1511,7 @@
             `verdict:       UNMODIFIED ARM64 .SO REJECTED SQL CLEANLY WITH ${kind} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
         }
-      } else if (spec.mode === "alpine_riscv64_libz") {
+      } else if (spec.mode === "alpine_zlib_so") {
         const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
         const runRvz = (str, corruptFlag) => {
           const bytes = new TextEncoder().encode(str);
@@ -1524,15 +1549,15 @@
           const adlHex = `0x${rAdl.adler32.toString(16).toUpperCase().padStart(8, "0")}`;
           const ok = rCrc.rc === 0 && rAdl.rc === 0 && crcHex === "0xCBF43926" && adlHex === "0x11E60398" && rCrc.faults === 0 && rAdl.faults === 0;
           wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = ok ? `ZLIB ${rCrc.ver} RFC VECTORS EXACT · RV64 WASM` : "MISMATCH";
+          wasmStatusPill.textContent = ok ? `ZLIB ${rCrc.ver} RFC VECTORS EXACT · ${spec.archBadge} WASM` : "MISMATCH";
           wasmTimingEl.textContent = `${(rCrc.ms + rAdl.ms).toFixed(2)} ms exec (${rAdl.totalMs.toFixed(1)} ms total)`;
           wasmOutputEl.textContent = [
-            `upstream_so:   Alpine v3.25 zlib-1.4-r0 libz.so.1.4 (79,744 B, riscv64 ELF64 .so)`,
-            `lifted_stats:  3,786 basic blocks, 16,021 RV64IMAC+RVC instructions, 95 C API exports, 0 unsup`,
+            `upstream_so:   ${spec.soLine}`,
+            `lifted_stats:  ${spec.liftedStats}`,
             `zlibVersion(): ${rCrc.ver}`,
             `crc32("123456789"):  ${crcHex} (IEEE 802.3 expected: 0xCBF43926)`,
             `adler32("Wikipedia"): ${adlHex} (RFC 1950 expected:   0x11E60398)`,
-            `verdict:       ${ok ? "EXACT RFC 1950 & IEEE CHECKSUM MATCH IN LIFTED RISC-V 64 WASM" : "DIVERGED"} (harden_err=${rAdl.hErr}, faults=${rAdl.faults})`,
+            `verdict:       ${ok ? `EXACT RFC 1950 & IEEE CHECKSUM MATCH IN LIFTED ${spec.archName.toUpperCase()} WASM` : "DIVERGED"} (harden_err=${rAdl.hErr}, faults=${rAdl.faults})`,
           ].join("\n");
         } else {
           const text = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
@@ -1548,28 +1573,28 @@
           if (corruptMode) {
             const caught = r.rc === -3 && r.faults === 0 && r.hErr === 0;
             wasmStatusPill.className = "wasm-pill is-trap";
-            wasmStatusPill.textContent = caught ? "Z_DATA_ERROR (-3) CAUGHT · RV64 WASM" : `RC ${r.rc}`;
+            wasmStatusPill.textContent = caught ? `Z_DATA_ERROR (-3) CAUGHT · ${spec.archBadge} WASM` : `RC ${r.rc}`;
             wasmTimingEl.textContent = `${r.ms.toFixed(2)} ms exec (${r.totalMs.toFixed(1)} ms total)`;
             wasmOutputEl.textContent = [
-              `upstream_so:    Alpine v3.25 zlib-1.4-r0 libz.so.1.4 (79,744 B, riscv64 ELF64 .so)`,
+              `upstream_so:    ${spec.soLine}`,
               `injected_fault: flipped 1 byte inside RFC 1950 DEFLATE stream (offset ${Math.floor(r.cmpBytes.length / 2)})`,
-              `musl_bridge:    ${r.calls} libc.musl-riscv64 calls, ${r.blocks.toLocaleString()} executed blocks`,
+              `musl_bridge:    ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
               `uncompress_rc:  ${r.rc} (Z_DATA_ERROR = -3)`,
-              `verdict:        ${caught ? "UNMODIFIED RISC-V 64 libz.so.1.4 REJECTED CORRUPTED STREAM CLEANLY" : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
+              `verdict:        ${caught ? `UNMODIFIED ${spec.archName.toUpperCase()} libz.so.1.4 REJECTED CORRUPTED STREAM CLEANLY` : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
             ].join("\n");
           } else {
             const ok = r.rc === 0 && r.outStr === text && r.crc32 === refCrc && r.adler32 === refAdl && r.faults === 0 && r.hErr === 0;
             wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-            wasmStatusPill.textContent = ok ? `ZLIB ${r.ver} ROUNDTRIP OK · RV64 .SO WASM` : `RC ${r.rc}`;
+            wasmStatusPill.textContent = ok ? `ZLIB ${r.ver} ROUNDTRIP OK · ${spec.archBadge} .SO WASM` : `RC ${r.rc}`;
             wasmTimingEl.textContent = `${r.ms.toFixed(2)} ms exec (${r.totalMs.toFixed(1)} ms total)`;
             wasmOutputEl.textContent = [
-              `upstream_so:   Alpine v3.25 zlib-1.4-r0 libz.so.1.4 (79,744 B, riscv64 ELF64 .so)`,
-              `lifted_stats:  3,786 basic blocks, 16,021 RV64IMAC+RVC instructions, 95 C API exports, 0 unsup`,
+              `upstream_so:   ${spec.soLine}`,
+              `lifted_stats:  ${spec.liftedStats}`,
               `compress2():   ${r.slice.length} B -> ${r.cmpBytes.length} B RFC 1950 DEFLATE (${ratio}% saved) [${cmpHex} ...]`,
               `checksums:     crc32=${crcHex} (JS ref match=${r.crc32 === refCrc})  |  adler32=${adlHex} (JS ref match=${r.adler32 === refAdl})`,
-              `musl_bridge:   ${r.calls} libc.musl-riscv64 calls, ${r.blocks.toLocaleString()} executed blocks`,
+              `musl_bridge:   ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
               `uncompress():  "${r.outStr.slice(0, 110)}${r.outStr.length > 110 ? "..." : ""}"`,
-              `verdict:       ${ok ? "EXACT RFC 1950 COMPRESS + INFLATE + CHECKSUM MATCH IN RISC-V 64 WASM" : "MISMATCH"} (harden_err=${r.hErr}, faults=${r.faults})`,
+              `verdict:       ${ok ? `EXACT RFC 1950 COMPRESS + INFLATE + CHECKSUM MATCH IN ${spec.archName.toUpperCase()} WASM` : "MISMATCH"} (harden_err=${r.hErr}, faults=${r.faults})`,
             ].join("\n");
           }
         }
