@@ -227,6 +227,33 @@ jobs:
             assert.strictEqual(sqBad.rc, 1);
             assert(sqBad.err.toLowerCase().includes("syntax error"), sqBad.err);
             assert.deepStrictEqual([1,2,3,4,5].map(m => sqEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_10_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const rvzMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/alpine_riscv64_libz_upstream.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(rvzMod).length, 0);
+            const { exports: rvzEx } = await WebAssembly.instantiate(rvzMod, {});
+            const runRvz = (txt, corrupt) => {
+              const b = Buffer.from(txt, "utf8");
+              new Uint8Array(rvzEx.memory.buffer, rvzEx.janus_wasm_get_input_ptr() >>> 0, b.length).set(b);
+              const rc = rvzEx.janus_wasm_run_zlib(b.length, 6, corrupt ? 1 : 0) | 0;
+              return {
+                rc,
+                ver: Buffer.from(rvzEx.memory.buffer, rvzEx.janus_wasm_get_version_ptr() >>> 0, rvzEx.janus_wasm_get_version_len() >>> 0).toString("utf8"),
+                cmp: Buffer.from(rvzEx.memory.buffer, rvzEx.janus_wasm_get_cmp_ptr() >>> 0, rvzEx.janus_wasm_get_cmp_len() >>> 0),
+                out: Buffer.from(rvzEx.memory.buffer, rvzEx.janus_wasm_get_out_ptr() >>> 0, rvzEx.janus_wasm_get_out_len() >>> 0).toString("utf8"),
+                crc32: rvzEx.janus_wasm_get_crc32() >>> 0,
+                adler32: rvzEx.janus_wasm_get_adler32() >>> 0,
+              };
+            };
+            const rvzSample = "JANUS-AOT lifts unmodified upstream RISC-V 64 Alpine Linux libz.so.1.4! ".repeat(6);
+            const rvzOk = runRvz(rvzSample, false);
+            assert.strictEqual(rvzOk.rc, 0);
+            assert.strictEqual(rvzOk.ver, "1.4");
+            assert.strictEqual(zlib.inflateSync(rvzOk.cmp).toString("utf8"), rvzSample);
+            assert.strictEqual(rvzOk.out, rvzSample);
+            assert.strictEqual(runRvz("123456789", false).crc32, 0xCBF43926);
+            assert.strictEqual(runRvz("Wikipedia", false).adler32, 0x11E60398);
+            assert.strictEqual(runRvz(rvzSample, true).rc, -3);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => rvzEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_11_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

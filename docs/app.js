@@ -917,6 +917,20 @@
       inputLabel: "Edit multi-statement SQL parsed, planned & executed live by unmodified Alpine ARM64 libsqlite3.so.3.54.1 inside zero-import WebAssembly",
       mode: "alpine_sqlite3",
     },
+    alpine_riscv64_libz: {
+      url: "assets/wasm/alpine_riscv64_libz_upstream.wasm",
+      file: "alpine_riscv64_libz_upstream.wasm",
+      sha256: "9cde8237afd38c6d2d544277134bea4a0a75246b75ba06697668649f957a36cb",
+      upstreamLabel: "Upstream Alpine v3.25 RISC-V 64 libz.so.1.4 SHA-256",
+      upstreamSha256: "3421bca906e2bf6eaf18e4bb39ac525816cc886ae1a19b945b883960033cd4ff",
+      title: "Unmodified Upstream Alpine Linux RISC-V 64 libz.so.1.4 (zlib 1.4 Shared Library)",
+      desc: "Pre-compiled upstream Alpine Linux v3.25 riscv64 ELF64 shared library (zlib-1.4-r0.apk, 79,744 B, zlib license, 95 exported zlib C API functions, 24 libc.musl-riscv64 imports) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 16,021 RV64IMAC + RVC instructions (3,786 basic blocks, 0 unsupported) lifted strictly with R_RISCV_* GOT binding and PIC switch jump-table recovery, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "alpine_riscv64_libz_upstream.wasm · 1.02 MB · 0 host imports",
+      runLabel: "Compress & inflate in lifted RISC-V 64 .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream RISC-V 64 Alpine Linux libz.so.1.4 across 32 CPU ISAs (1973 PDP-11 to 2026 Apple Silicon & RISC-V)! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-RISCV64-ZLIB-1.4-PROOF JANUS-RISCV64-ZLIB-1.4-PROOF JANUS-RISCV64-ZLIB-1.4-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed (crc32 + adler32) live by unmodified RISC-V 64 libz.so.1.4 in WebAssembly",
+      mode: "alpine_riscv64_libz",
+    },
     alpine_gzip: {
       url: "assets/wasm/alpine_gzip_upstream.wasm",
       file: "alpine_gzip_upstream.wasm",
@@ -1058,6 +1072,15 @@
     return (~crc) >>> 0;
   }
 
+  function jsRefAdler32(bytes) {
+    let a = 1, b = 0;
+    for (let i = 0; i < bytes.length; i++) {
+      a = (a + bytes[i]) % 65521;
+      b = (b + a) % 65521;
+    }
+    return (((b << 16) | a) >>> 0);
+  }
+
   function formatHexDump(bytes) {
     const lines = [];
     for (let off = 0; off < bytes.length; off += 16) {
@@ -1124,6 +1147,8 @@
   const wasmLuaErrBtn = document.getElementById("wasm-lua-err-btn");
   const wasmSq3CteBtn = document.getElementById("wasm-sq3-cte-btn");
   const wasmSq3SynBtn = document.getElementById("wasm-sq3-syn-btn");
+  const wasmRvzVecBtn = document.getElementById("wasm-rvz-vec-btn");
+  const wasmRvzCorruptBtn = document.getElementById("wasm-rvz-corrupt-btn");
   const wasmCrcCorruptBtn = document.getElementById("wasm-crc-corrupt-btn");
   const wasmStatusPill = document.getElementById("wasm-status-pill");
   const wasmTimingEl = document.getElementById("wasm-timing");
@@ -1160,7 +1185,7 @@
         ? `\n${spec.upstreamLabel || "Upstream binary SHA-256"}: ${spec.upstreamSha256}`
         : "";
       wasmVerifyMeta.textContent =
-        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.40.0 SHA256SUMS.txt]" : ""}` +
+        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.41.0 SHA256SUMS.txt]" : ""}` +
         upstreamLine +
         `\nWebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
     }
@@ -1187,10 +1212,10 @@
       if (spec.mode === "win64_tcc" || spec.mode === "alpine_lua54" || spec.mode === "alpine_sqlite3") {
         wasmUserInput.rows = 4;
         wasmUserInput.value = spec.defaultInput;
-      } else if (spec.mode === "macos_minisign") {
-        wasmUserInput.rows = 2;
+      } else if (spec.mode === "macos_minisign" || spec.mode === "alpine_riscv64_libz") {
+        wasmUserInput.rows = 3;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_sqlite3") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_sqlite3" || prevMode === "alpine_riscv64_libz") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
@@ -1199,6 +1224,7 @@
     const isMs = spec.mode === "macos_minisign";
     const isLua = spec.mode === "alpine_lua54";
     const isSq3 = spec.mode === "alpine_sqlite3";
+    const isRvz = spec.mode === "alpine_riscv64_libz";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
     if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
     if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
@@ -1208,6 +1234,8 @@
     if (wasmLuaErrBtn) wasmLuaErrBtn.hidden = !isLua;
     if (wasmSq3CteBtn) wasmSq3CteBtn.hidden = !isSq3;
     if (wasmSq3SynBtn) wasmSq3SynBtn.hidden = !isSq3;
+    if (wasmRvzVecBtn) wasmRvzVecBtn.hidden = !isRvz;
+    if (wasmRvzCorruptBtn) wasmRvzCorruptBtn.hidden = !isRvz;
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
@@ -1458,6 +1486,93 @@
             `verdict:       UNMODIFIED ARM64 .SO REJECTED SQL CLEANLY WITH ${kind} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
         }
+      } else if (spec.mode === "alpine_riscv64_libz") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        const runRvz = (str, corruptFlag) => {
+          const bytes = new TextEncoder().encode(str);
+          const cap = ex.janus_wasm_get_input_cap() >>> 0;
+          const slice = bytes.slice(0, cap);
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr() >>> 0, slice.length).set(slice);
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_run_zlib(slice.length, 6, corruptFlag ? 1 : 0) | 0;
+          const tExec1 = performance.now();
+          const cmpLen = ex.janus_wasm_get_cmp_len() >>> 0;
+          const cmpBytes = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_cmp_ptr() >>> 0, cmpLen).slice();
+          const outLen = ex.janus_wasm_get_out_len() >>> 0;
+          const outStr = dec(ex.janus_wasm_get_out_ptr(), outLen);
+          return {
+            rc,
+            ms: tExec1 - tRun0,
+            totalMs: tExec1 - t0,
+            slice,
+            ver: dec(ex.janus_wasm_get_version_ptr(), ex.janus_wasm_get_version_len()).trim(),
+            cmpBytes,
+            outStr,
+            crc32: ex.janus_wasm_get_crc32() >>> 0,
+            adler32: ex.janus_wasm_get_adler32() >>> 0,
+            blocks: ex.janus_wasm_get_block_count() >>> 0,
+            calls: ex.janus_wasm_get_libc_calls() >>> 0,
+            faults: ex.janus_wasm_get_fault_count() >>> 0,
+            hErr: ex.janus_wasm_get_last_harden_err() | 0,
+          };
+        };
+
+        if (actionMode === "rvz_vectors") {
+          const rCrc = runRvz("123456789", false);
+          const rAdl = runRvz("Wikipedia", false);
+          const crcHex = `0x${rCrc.crc32.toString(16).toUpperCase().padStart(8, "0")}`;
+          const adlHex = `0x${rAdl.adler32.toString(16).toUpperCase().padStart(8, "0")}`;
+          const ok = rCrc.rc === 0 && rAdl.rc === 0 && crcHex === "0xCBF43926" && adlHex === "0x11E60398" && rCrc.faults === 0 && rAdl.faults === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? `ZLIB ${rCrc.ver} RFC VECTORS EXACT · RV64 WASM` : "MISMATCH";
+          wasmTimingEl.textContent = `${(rCrc.ms + rAdl.ms).toFixed(2)} ms exec (${rAdl.totalMs.toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.25 zlib-1.4-r0 libz.so.1.4 (79,744 B, riscv64 ELF64 .so)`,
+            `lifted_stats:  3,786 basic blocks, 16,021 RV64IMAC+RVC instructions, 95 C API exports, 0 unsup`,
+            `zlibVersion(): ${rCrc.ver}`,
+            `crc32("123456789"):  ${crcHex} (IEEE 802.3 expected: 0xCBF43926)`,
+            `adler32("Wikipedia"): ${adlHex} (RFC 1950 expected:   0x11E60398)`,
+            `verdict:       ${ok ? "EXACT RFC 1950 & IEEE CHECKSUM MATCH IN LIFTED RISC-V 64 WASM" : "DIVERGED"} (harden_err=${rAdl.hErr}, faults=${rAdl.faults})`,
+          ].join("\n");
+        } else {
+          const text = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+          const corruptMode = actionMode === "rvz_corrupt";
+          const r = runRvz(text, corruptMode);
+          const refCrc = jsRefCrc32(r.slice);
+          const refAdl = jsRefAdler32(r.slice);
+          const crcHex = `0x${r.crc32.toString(16).toUpperCase().padStart(8, "0")}`;
+          const adlHex = `0x${r.adler32.toString(16).toUpperCase().padStart(8, "0")}`;
+          const cmpHex = Array.from(r.cmpBytes.slice(0, 14)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+          const ratio = r.slice.length > 0 ? ((1 - r.cmpBytes.length / r.slice.length) * 100).toFixed(1) : "0.0";
+
+          if (corruptMode) {
+            const caught = r.rc === -3 && r.faults === 0 && r.hErr === 0;
+            wasmStatusPill.className = "wasm-pill is-trap";
+            wasmStatusPill.textContent = caught ? "Z_DATA_ERROR (-3) CAUGHT · RV64 WASM" : `RC ${r.rc}`;
+            wasmTimingEl.textContent = `${r.ms.toFixed(2)} ms exec (${r.totalMs.toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_so:    Alpine v3.25 zlib-1.4-r0 libz.so.1.4 (79,744 B, riscv64 ELF64 .so)`,
+              `injected_fault: flipped 1 byte inside RFC 1950 DEFLATE stream (offset ${Math.floor(r.cmpBytes.length / 2)})`,
+              `musl_bridge:    ${r.calls} libc.musl-riscv64 calls, ${r.blocks.toLocaleString()} executed blocks`,
+              `uncompress_rc:  ${r.rc} (Z_DATA_ERROR = -3)`,
+              `verdict:        ${caught ? "UNMODIFIED RISC-V 64 libz.so.1.4 REJECTED CORRUPTED STREAM CLEANLY" : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
+            ].join("\n");
+          } else {
+            const ok = r.rc === 0 && r.outStr === text && r.crc32 === refCrc && r.adler32 === refAdl && r.faults === 0 && r.hErr === 0;
+            wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+            wasmStatusPill.textContent = ok ? `ZLIB ${r.ver} ROUNDTRIP OK · RV64 .SO WASM` : `RC ${r.rc}`;
+            wasmTimingEl.textContent = `${r.ms.toFixed(2)} ms exec (${r.totalMs.toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_so:   Alpine v3.25 zlib-1.4-r0 libz.so.1.4 (79,744 B, riscv64 ELF64 .so)`,
+              `lifted_stats:  3,786 basic blocks, 16,021 RV64IMAC+RVC instructions, 95 C API exports, 0 unsup`,
+              `compress2():   ${r.slice.length} B -> ${r.cmpBytes.length} B RFC 1950 DEFLATE (${ratio}% saved) [${cmpHex} ...]`,
+              `checksums:     crc32=${crcHex} (JS ref match=${r.crc32 === refCrc})  |  adler32=${adlHex} (JS ref match=${r.adler32 === refAdl})`,
+              `musl_bridge:   ${r.calls} libc.musl-riscv64 calls, ${r.blocks.toLocaleString()} executed blocks`,
+              `uncompress():  "${r.outStr.slice(0, 110)}${r.outStr.length > 110 ? "..." : ""}"`,
+              `verdict:       ${ok ? "EXACT RFC 1950 COMPRESS + INFLATE + CHECKSUM MATCH IN RISC-V 64 WASM" : "MISMATCH"} (harden_err=${r.hErr}, faults=${r.faults})`,
+            ].join("\n");
+          }
+        }
       } else if (spec.mode === "alpine_gzip") {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
         const plainBytes = new TextEncoder().encode(text);
@@ -1701,6 +1816,12 @@
     }
     if (wasmSq3SynBtn) {
       wasmSq3SynBtn.addEventListener("click", () => executeActiveWasm("sq3_syntax_err"));
+    }
+    if (wasmRvzVecBtn) {
+      wasmRvzVecBtn.addEventListener("click", () => executeActiveWasm("rvz_vectors"));
+    }
+    if (wasmRvzCorruptBtn) {
+      wasmRvzCorruptBtn.addEventListener("click", () => executeActiveWasm("rvz_corrupt"));
     }
     if (wasmCrcCorruptBtn) {
       wasmCrcCorruptBtn.addEventListener("click", () => executeActiveWasm(true));

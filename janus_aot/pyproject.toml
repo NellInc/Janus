@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "janus-aot"
-version = "0.40.0"
+version = "0.41.0"
 description = "Clean-room Apache-2.0 universal ahead-of-time (AOT) kernel driver and firmware binary recompiler across 32 CPU ISAs, 56 format families, and 144 output targets."
 readme = "README.md"
 license = "Apache-2.0"

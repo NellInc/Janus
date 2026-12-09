@@ -1,6 +1,15 @@
-# JANUS-AOT Release Notes (v0.40.0)
+# JANUS-AOT Release Notes (v0.41.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) binary lifter, hardener, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v0.41.0 Highlights (3-ISA Unmodified Upstream Live Browser WASM Showcase: x86-64 + ARM64 + RISC-V 64)
+
+- **Unmodified Upstream Alpine Linux v3.25 RISC-V 64 (`riscv64`) `libz.so.1.4` Live in Zero-Import Browser WebAssembly (`alpine_riscv64_libz_upstream.wasm`, 1.02 MB, 0 host imports):**
+  - Compiled all **`16,021` RV64IMAC + RVC instructions (`3,786` hardened basic blocks, `0` unsupported, `95` exported zlib C API functions, `24` `libc.musl-riscv64` imports)** of unmodified official Alpine Linux v3.25 `libz.so.1.4` via LLVM 23 (`--target=wasm32-unknown-unknown -Os -mtail-call -ffreestanding`) + `wasm-ld --gc-sections --strip-all` into a `1.02 MB` zero-import WebAssembly module (`9cde8237...`).
+  - Featured as **Tab 5** on `https://janusrecomp.org/#live-wasm`, making the live browser playground a **3-ISA unmodified upstream showcase (`x86-64` + `ARM64` + `RISC-V 64`)** across **6 unmodified upstream third-party binaries** (`Win64 TCC`, `macOS minisign`, `Alpine x86-64 Lua 5.4`, `1.59 MB Alpine ARM64 SQLite 3.54.1`, `Alpine RISC-V 64 libz.so.1.4`, and `Alpine ARM64 gzip.static`) and **10 interactive WASM tabs** (`11/11` zero-import WASMs verified in 3-OS Node.js CI: `ALL_11_WASM_MODULES_VERIFIED_ZERO_IMPORT`).
+  - Visitors edit arbitrary text and run live RFC 1950 DEFLATE `compress2()` + `uncompress()` roundtrips, verify bit-exact IEEE `crc32("123456789") == 0xCBF43926` & `adler32("Wikipedia") == 0x11E60398`, flip 1 byte to trigger `Z_DATA_ERROR (-3)`, verify WebCrypto SHA-256 live, and trigger all 5 `--harden` traps (`-11..-15`).
+- **Refreshed `v0.41.0` Paper PDF, arXiv Source Bundle, Browser Lifter Zip, OG Card, Square Teaser & Launch Kit:**
+  - Recompiled `janus_paper_v0.41.0.pdf` + `janus_arxiv_v0.41.0.tar.gz`, rebuilt `janus_browser_lifter.zip` (`0.41.0`), and refreshed `og-card.png` (`1200x630`) and `janus-teaser-square.mp4` (`1080x1080`, 20s, H.264/AAC, `faststart`) to `v0.41.0`.
 
 ## v0.40.0 Highlights (3-OS Public CI Trifecta: Linux + macOS + Windows & Unmodified Upstream RISC-V 64 `libz.so.1.4` Shared Library Proof)
 
