@@ -62,6 +62,7 @@
         <a href="#architectures">Architectures</a>
         <a href="#catalogue">Targets</a>
         <a href="#hardening">Hardening</a>
+        <a href="#tooling">Install v0.44</a>
         <a href="explainer.html">Explainer</a>
         <a href="paper.html">Paper</a>
       </nav>
@@ -80,6 +81,7 @@
         <div class="hero-actions">
           <a class="cta-primary" href="#live-wasm">Run live in browser WASM</a>
           <a class="cta-secondary" href="#drop-lifter">Drop your own binary</a>
+          <a class="cta-secondary" href="https://github.com/NellInc/janus-aot" rel="noopener">Get JANUS-AOT v0.44.0 on GitHub</a>
         </div>
       </div>
     </section>
@@ -535,49 +537,79 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-cobalt" id="tooling" aria-labelledby="tooling-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="tooling-heading">Convert, harden, and test-run locally without Rosetta 2</h2>
-          <p class="prose">JANUS-AOT ships as a clean-room Apache-2.0 Python package with a zero-dependency local Web UI (live WebAssembly sandbox, side-by-side disassembly vs lifted C, Raw-Flash inspector, and <code>--harden</code> guard diff) plus standalone CLI commands runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
+          <h2 id="tooling-heading">Install JANUS-AOT v0.44.0 and run locally without Rosetta 2</h2>
+          <p class="prose">The standalone <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> Apache-2.0 package ships prebuilt PEP 517 wheels, an Alpine 3.21 Docker image, a loopback-only local Web UI (live WebAssembly sandbox, side-by-side disassembly vs lifted C, Raw-Flash inspector, <code>--harden</code> guard diff, and Userland Recompiler), and standalone CLI commands runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
+        </div>
+
+        <div class="release-highlights" aria-label="JANUS-AOT v0.44.0 standalone release highlights">
+          <article class="release-card">
+            <h3>91,348-Insn Wild Shared Libraries</h3>
+            <p class="prose-sm">Unmodified Alpine Linux <code>libjq.so.1</code> (53,312 insns, 181 exports) and <code>liblua-5.4.so.0</code> (38,036 insns, 154 exports) recompiled to ARM64 <code>.so</code> under <code>--harden --sharded</code> with 0 unsupported opcodes.</p>
+          </article>
+          <article class="release-card">
+            <h3>32-Bit &amp; 64-Bit Wild Userland Rescue</h3>
+            <p class="prose-sm">5/5 Alpine <code>i386</code> ELF32 utilities (39,309 insns), 6/6 Alpine <code>x86_64</code> ELF64 utilities, and 24/24 Apple <code>/usr/bin/*</code> utilities up to 21,152-insn <code>bc</code>, with <code>setjmp</code>/signals, <code>pthreads</code>, and chained <code>dlopen</code>.</p>
+          </article>
+          <article class="release-card">
+            <h3>Full-CRT MinGW PE &amp; Windows x64</h3>
+            <p class="prose-sm">Full-CRT Win64/Win32 UCRT PE rescue (44+ <code>KERNEL32</code>/UCRT imports to native ARM64 &amp; W^X-clean <code>win_arm64</code>), paired with 8/8 Windows x64 hardware classes and live Server 2019 (<code>NT 10.0</code>) crossings.</p>
+          </article>
+          <article class="release-card">
+            <h3>Wheel, Docker &amp; &lt;1s Binary Triage</h3>
+            <p class="prose-sm">Verified <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v0.44.0" rel="noopener"><code>v0.44.0</code> PEP 517 wheel</a>, <code>SHA256SUMS.txt</code>, Alpine Docker container, green macOS + Ubuntu CI, and sub-second <code>janus-aot triage</code> rescue readiness reports.</p>
+          </article>
         </div>
 
         <div class="command-grid">
           <div class="command-block">
             <div class="command-head">
-              <h3>Launch the local JANUS-AOT Web UI</h3>
-              <button type="button" class="copy-btn" data-copy="PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini python3.14 -B -m janus_aot.cli ui --host 127.0.0.1 --port 8765 --open">Copy</button>
+              <h3>Install JANUS-AOT v0.44.0 &amp; launch local Web UI</h3>
+              <button type="button" class="copy-btn" data-copy="git clone https://github.com/NellInc/janus-aot.git &amp;&amp; cd janus-aot &amp;&amp; python3 -m pip install -e &quot;.[dev]&quot; &amp;&amp; janus-aot ui --host 127.0.0.1 --port 8765 --open">Copy</button>
             </div>
-            <pre><code>PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini python3.14 -B -m janus_aot.cli ui --host 127.0.0.1 --port 8765 --open</code></pre>
-            <p class="prose-sm">Opens the one-click converter, live WASM runner, Raw-Flash auto-discovery inspector, and batch OS packager.</p>
+            <pre><code>git clone https://github.com/NellInc/janus-aot.git &amp;&amp; cd janus-aot
+python3 -m pip install -e ".[dev]"
+janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
+            <p class="prose-sm">Installs the standalone Apache-2.0 package locally and opens the loopback-only converter, live WASM runner, Raw-Flash inspector, and Userland Recompiler.</p>
+          </div>
+
+          <div class="command-block">
+            <div class="command-head">
+              <h3>Recompile wild userland binaries &amp; shared libraries</h3>
+              <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 janus-aot recomp-userland /usr/bin/bc --to macos_arm64 --harden --sharded --out-dir /tmp/out">Copy</button>
+            </div>
+            <pre><code>JANUS_NO_ROSETTA=1 janus-aot recomp-userland /usr/bin/bc --to macos_arm64 --harden --sharded --out-dir /tmp/out</code></pre>
+            <p class="prose-sm">Recompiles x86-64/i386 Mach-O, Linux ELF32/ELF64, and Windows PE32/PE32+ executables or shared libraries (<code>recomp-lib</code>) to hardened native ARM64.</p>
           </div>
 
           <div class="command-block">
             <div class="command-head">
               <h3>Convert 1975 Unix V7 PDP-11 to Android GKI ARM64</h3>
-              <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert unix_v7_pdp11_aout --to android_gki_arm64 --harden --out-dir /tmp/out">Copy</button>
+              <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 janus-aot convert unix_v7_pdp11_aout --to android_gki_arm64 --harden --out-dir /tmp/out">Copy</button>
             </div>
-            <pre><code>JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert unix_v7_pdp11_aout --to android_gki_arm64 --harden --out-dir /tmp/out</code></pre>
-            <p class="prose-sm">Lifts a 1975 PDP-11 binary strictly, injects all 5 universal hardening guards, and emits a W^X-clean Android GKI module.</p>
+            <pre><code>JANUS_NO_ROSETTA=1 janus-aot convert unix_v7_pdp11_aout --to android_gki_arm64 --harden --out-dir /tmp/out</code></pre>
+            <p class="prose-sm">Lifts a 1975 PDP-11 binary strictly with 0 unsupported opcodes, injects all 5 universal hardening guards, and emits a W^X-clean Android GKI module.</p>
           </div>
 
           <div class="command-block">
             <div class="command-head">
-              <h3>Reverse-compile ARM64 to 1974 CP/M-80 Z80</h3>
-              <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert modern_arm64_cpm_ne2000 --to cpm80_z80 --out-dir /tmp/out">Copy</button>
+              <h3>Triage any binary in &lt;1s &amp; run live WASM test-run</h3>
+              <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 janus-aot triage /usr/bin/rev &amp;&amp; JANUS_NO_ROSETTA=1 janus-aot test-run unix_v7_pdp11_aout">Copy</button>
             </div>
-            <pre><code>JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert modern_arm64_cpm_ne2000 --to cpm80_z80 --out-dir /tmp/out</code></pre>
-            <p class="prose-sm">Recompiles modern 64-bit ARM64 code natively back to a 3,176-byte 1974 Z80 .COM binary fitting inside 60 KB TPA.</p>
-          </div>
-
-          <div class="command-block">
-            <div class="command-head">
-              <h3>Live WebAssembly test-run &amp; full catalog</h3>
-              <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli test-run unix_v7_pdp11_aout">Copy</button>
-            </div>
-            <pre><code>JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli test-run unix_v7_pdp11_aout</code></pre>
-            <p class="prose-sm">Compiles a 1975 PDP-11 binary to zero-import wasm32 and executes it live inside Node v24 with 0 faults and 0 traps.</p>
+            <pre><code>JANUS_NO_ROSETTA=1 janus-aot triage /usr/bin/rev
+JANUS_NO_ROSETTA=1 janus-aot test-run unix_v7_pdp11_aout</code></pre>
+            <p class="prose-sm">Reports rescue readiness, entropy, and missing imports in under 1 second, or compiles 1975 PDP-11 to zero-import wasm32 and runs it live in Node.js.</p>
           </div>
         </div>
 
         <div class="resource-links">
+          <a class="resource-link" href="https://github.com/NellInc/janus-aot" rel="noopener">
+            <span class="resource-title">JANUS-AOT Standalone Repo (v0.44.0)</span>
+            <span class="resource-desc">Installable Apache-2.0 package, CLI, Web UI, Docker image, and green macOS + Ubuntu CI</span>
+          </a>
+          <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v0.44.0" rel="noopener">
+            <span class="resource-title">Download v0.44.0 Release &amp; Wheel</span>
+            <span class="resource-desc">Verified PEP 517 .whl, source .tar.gz, SHA256SUMS.txt, and release_manifest.json</span>
+          </a>
           <a class="resource-link" href="explainer.html">
             <span class="resource-title">How JANUS works (Explainer &amp; Film)</span>
             <span class="resource-desc">97-second overview film plus step-by-step 1975 PDP-11 to lifted C walkthrough</span>
@@ -587,12 +619,12 @@ int main(void) { return add_nums(20, 22); }</textarea>
             <span class="resource-desc">Full systems paper, evaluation tables, downloadable PDF, and arXiv LaTeX source</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
-            <span class="resource-title">Public GitHub repository (v0.42.0)</span>
-            <span class="resource-desc">Clean-room Apache-2.0 source, green CI, lifters, and checksummed releases</span>
+            <span class="resource-title">Live Browser WASM &amp; In-Place Repo</span>
+            <span class="resource-desc">NellInc/Janus playground source, 19/19 3-OS CI, and Windows ring-0 shims</span>
           </a>
-          <a class="resource-link" href="https://github.com/NellInc/Janus/blob/main/SECURITY.md" rel="noopener">
-            <span class="resource-title">Security &amp; responsible use</span>
-            <span class="resource-desc">Hardware IOMMU containment, reporting route, and dual-use boundaries</span>
+          <a class="resource-link" href="https://github.com/NellInc/janus-aot/blob/main/SECURITY.md" rel="noopener">
+            <span class="resource-title">Security &amp; Responsible Use</span>
+            <span class="resource-desc">Local-only boundaries, Apache-2.0 terms, IOMMU containment, and reporting route</span>
           </a>
         </div>
       </div>
@@ -603,10 +635,10 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Covers JANUS-AOT v0.42.0 (32 CPU ISAs + PLC IL, 56 binary formats, 144 targets, 94 showcase binaries, POSIX syscall, Win32 IAT, dynamic Linux ELF/shared-library across x86-64/ARM64/RISC-V 64/IBM s390x, and dual-slice macOS Mach-O x86-64/ARM64 bridges) and the JANUS Windows in-place crossing ledger.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.44.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets, 94 showcase binaries, wild ELF32/ELF64/Mach-O/PE userland &amp; shared-library recompilation); live browser WASM playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<code>v0.42.0</code>).</p>
       </div>
       <div class="footer-meta">
-        <p class="prose-sm">Verification status: <code>19/19 public CI suites (Linux + macOS + Windows)</code> · <code>12 zero-import WASM</code> · <code>JANUS_NO_ROSETTA=1</code></p>
+        <p class="prose-sm">Verification status: <code>JANUS-AOT v0.44.0 CI (macOS + Ubuntu)</code> · <code>19/19 WASM CI suites</code> · <code>JANUS_NO_ROSETTA=1</code></p>
         <p class="prose-sm">Windows authority: <code>JANUS_ENDSTATE_MATRIX.md</code></p>
       </div>
     </div>

@@ -1336,6 +1336,42 @@ pre {
 }
 
 /* Tooling Section */
+.inline-dark-link {
+  color: var(--ink-on-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.inline-dark-link:hover {
+  color: #F4A27E;
+}
+
+.release-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.release-card {
+  background-color: rgba(7, 16, 27, 0.72);
+  border: 1px solid var(--border-dark);
+  border-left: 3px solid #C94A1E;
+  border-radius: var(--radius-sm);
+  padding: 18px 20px;
+}
+
+.release-card h3 {
+  margin: 0 0 8px;
+  font-size: var(--text-body);
+  color: var(--ink-on-dark);
+}
+
+.release-card .prose-sm {
+  margin: 0;
+  color: var(--ink-on-dark-muted);
+}
+
 .command-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1395,7 +1431,7 @@ pre {
 
 .resource-links {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   background-color: var(--border-dark);
   border: 1px solid var(--border-dark);
@@ -2222,6 +2258,7 @@ pre {
     padding: 60px 0;
   }
 
+  .release-highlights,
   .command-grid,
   .proof-cards,
   .catalogue-grid,
