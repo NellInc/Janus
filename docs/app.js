@@ -903,6 +903,21 @@
       inputLabel: "Edit Lua 5.4 script compiled & executed live by unmodified Alpine Linux liblua-5.4.so.0.0.0 inside zero-import WebAssembly",
       mode: "alpine_lua54",
     },
+    alpine_jq18: {
+      url: "assets/wasm/alpine_jq18_upstream.wasm",
+      file: "alpine_jq18_upstream.wasm",
+      sha256: "ee3c72afb47665d46bc52ea0169c1ec9638e3bb443e26318d73a5f5d00c39bf2",
+      upstreamLabel: "Upstream Alpine v3.21 libjq.so.1.0.4 SHA-256",
+      upstreamSha256: "f00967987abea82e6a3f7fd35e60e565d6859899d3995663a05a83020412f61c",
+      title: "Unmodified Upstream Alpine Linux libjq.so.1.0.4 (JQ 1.8.2 JSON Engine)",
+      desc: "Pre-compiled upstream Alpine Linux v3.21 x86-64 ELF64 shared library (jq-1.8.2-r0.apk, 329,568 B, MIT, 181 exported JQ C API functions, 151 external imports) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 53,312 x86-64 instructions (13,936 basic blocks, 0 unsupported) lifted strictly with SHT_RELR seeding, 128-bit SysV RAX:RDX jv struct ABI, re-entrant guest qsort callbacks, and --harden, compiled to zero-import WebAssembly (630 KB gzipped).",
+      meta: "alpine_jq18_upstream.wasm · 5.19 MB (630 KB gzip) · 0 host imports",
+      runLabel: "Run JQ 1.8 filter in lifted Linux .so",
+      defaultFilter: "[.items[] | select(.score >= 10) | {n: .name, s: (.score * 2)}] | sort_by(-.s)",
+      defaultInput: '{\n  "items": [\n    {"name": "alpha", "score": 7},\n    {"name": "beta", "score": 15},\n    {"name": "gamma", "score": 42},\n    {"name": "delta", "score": 10}\n  ]\n}',
+      inputLabel: "Edit JSON document parsed, filtered & sorted live by unmodified Alpine Linux libjq.so.1.0.4 inside zero-import WebAssembly",
+      mode: "alpine_jq18",
+    },
     alpine_sqlite3: {
       url: "assets/wasm/alpine_sqlite3_upstream.wasm",
       file: "alpine_sqlite3_upstream.wasm",
@@ -1159,6 +1174,8 @@
   const wasmDescEl = document.getElementById("wasm-module-desc");
   const wasmMetaEl = document.getElementById("wasm-file-meta");
   const wasmInputRow = document.getElementById("wasm-input-row");
+  const wasmJqFilterRow = document.getElementById("wasm-jq-filter-row");
+  const wasmJqFilterInput = document.getElementById("wasm-jq-filter");
   const wasmInputLabel = document.getElementById("wasm-input-label");
   const wasmUserInput = document.getElementById("wasm-user-text");
   const wasmRunBtn = document.getElementById("wasm-run-btn");
@@ -1169,6 +1186,8 @@
   const wasmMsVerBtn = document.getElementById("wasm-ms-ver-btn");
   const wasmLuaSynBtn = document.getElementById("wasm-lua-syn-btn");
   const wasmLuaErrBtn = document.getElementById("wasm-lua-err-btn");
+  const wasmJqSynBtn = document.getElementById("wasm-jq-syn-btn");
+  const wasmJqJsonBtn = document.getElementById("wasm-jq-json-btn");
   const wasmSq3CteBtn = document.getElementById("wasm-sq3-cte-btn");
   const wasmSq3SynBtn = document.getElementById("wasm-sq3-syn-btn");
   const wasmRvzVecBtn = document.getElementById("wasm-rvz-vec-btn");
@@ -1209,7 +1228,7 @@
         ? `\n${spec.upstreamLabel || "Upstream binary SHA-256"}: ${spec.upstreamSha256}`
         : "";
       wasmVerifyMeta.textContent =
-        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.42.0 SHA256SUMS.txt]" : ""}` +
+        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES v0.44.0 SHA256SUMS.txt]" : ""}` +
         upstreamLine +
         `\nWebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
     }
@@ -1232,15 +1251,19 @@
     if (wasmMetaEl) wasmMetaEl.textContent = spec.meta;
     if (wasmRunBtn) wasmRunBtn.textContent = spec.runLabel || "Run binary in browser WASM";
     if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
+    if (wasmJqFilterRow) wasmJqFilterRow.hidden = spec.mode !== "alpine_jq18";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
     if (wasmUserInput && (prevMode !== spec.mode || (spec.mode === "alpine_zlib_so" && prevKey !== key))) {
-      if (spec.mode === "win64_tcc" || spec.mode === "alpine_lua54" || spec.mode === "alpine_sqlite3") {
-        wasmUserInput.rows = 4;
+      if (spec.mode === "win64_tcc" || spec.mode === "alpine_lua54" || spec.mode === "alpine_jq18" || spec.mode === "alpine_sqlite3") {
+        wasmUserInput.rows = spec.mode === "alpine_jq18" ? 6 : 4;
         wasmUserInput.value = spec.defaultInput;
+        if (spec.mode === "alpine_jq18" && wasmJqFilterInput && spec.defaultFilter) {
+          wasmJqFilterInput.value = spec.defaultFilter;
+        }
       } else if (spec.mode === "macos_minisign" || spec.mode === "alpine_zlib_so") {
         wasmUserInput.rows = 3;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
@@ -1248,6 +1271,7 @@
     const isTcc = spec.mode === "win64_tcc";
     const isMs = spec.mode === "macos_minisign";
     const isLua = spec.mode === "alpine_lua54";
+    const isJq = spec.mode === "alpine_jq18";
     const isSq3 = spec.mode === "alpine_sqlite3";
     const isRvz = spec.mode === "alpine_zlib_so";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
@@ -1257,6 +1281,8 @@
     if (wasmMsVerBtn) wasmMsVerBtn.hidden = !isMs;
     if (wasmLuaSynBtn) wasmLuaSynBtn.hidden = !isLua;
     if (wasmLuaErrBtn) wasmLuaErrBtn.hidden = !isLua;
+    if (wasmJqSynBtn) wasmJqSynBtn.hidden = !isJq;
+    if (wasmJqJsonBtn) wasmJqJsonBtn.hidden = !isJq;
     if (wasmSq3CteBtn) wasmSq3CteBtn.hidden = !isSq3;
     if (wasmSq3SynBtn) wasmSq3SynBtn.hidden = !isSq3;
     if (wasmRvzVecBtn) wasmRvzVecBtn.hidden = !isRvz;
@@ -1459,6 +1485,53 @@
             `upstream_so:   Alpine v3.25 lua5.4-libs-5.4.9-r0 liblua-5.4.so.0.0.0 (218,824 B, ELF64 .so)`,
             `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
             `lua_error:     ${errStr || outStr || "(no message)"}`,
+            `verdict:       UNMODIFIED LINUX .SO CAUGHT ${kind} CLEANLY (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+        }
+      } else if (spec.mode === "alpine_jq18") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        let filterText = wasmJqFilterInput ? wasmJqFilterInput.value : spec.defaultFilter;
+        let jsonText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+        if (actionMode === "jq_syntax_err") filterText = ".items[ | invalid";
+        else if (actionMode === "jq_bad_json") jsonText = '{"broken": [1, 2';
+        const fBytes = new TextEncoder().encode(filterText);
+        const jBytes = new TextEncoder().encode(jsonText);
+        const fCap = ex.janus_wasm_get_filter_cap() >>> 0;
+        const jCap = ex.janus_wasm_get_json_cap() >>> 0;
+        const fSlice = fBytes.slice(0, Math.max(0, fCap - 1));
+        const jSlice = jBytes.slice(0, Math.max(0, jCap - 1));
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_filter_ptr() >>> 0, fSlice.length).set(fSlice);
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_json_ptr() >>> 0, jSlice.length).set(jSlice);
+        const tRun0 = performance.now();
+        const rc = ex.janus_wasm_run_jq(fSlice.length, jSlice.length) | 0;
+        const tExec1 = performance.now();
+        const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+        const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+
+        if (rc === 0 && faults === 0 && hErr === 0) {
+          wasmStatusPill.className = "wasm-pill is-ok";
+          wasmStatusPill.textContent = "JQ 1.8.2 OK · LINUX .SO IN WASM";
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.21 jq-1.8.2-r0 libjq.so.1.0.4 (329,568 B, x86-64 ELF64 .so)`,
+            `lifted_stats:  13,936 basic blocks, 53,312 x86-64 instructions, 181 C API exports, 0 unsup`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `jq_output:     ${outStr || "(empty)"}`,
+            `verdict:       REAL JQ 1.8.2 BYTECODE & JSON ENGINE EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+        } else {
+          const kind = rc === 2 ? "JQ_COMPILE_ERROR (2)" : rc === 3 ? "JSON_PARSE_ERROR (3)" : rc === 4 ? "JQ_RUNTIME_ERROR (4)" : `JQ_RC (${rc})`;
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = kind;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.21 jq-1.8.2-r0 libjq.so.1.0.4 (329,568 B, x86-64 ELF64 .so)`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `jq_error:      ${errStr || outStr || "(no message)"}`,
             `verdict:       UNMODIFIED LINUX .SO CAUGHT ${kind} CLEANLY (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
         }
@@ -1835,6 +1908,20 @@
     }
     if (wasmLuaErrBtn) {
       wasmLuaErrBtn.addEventListener("click", () => executeActiveWasm("lua_runtime_err"));
+    }
+    if (wasmJqSynBtn) {
+      wasmJqSynBtn.addEventListener("click", () => executeActiveWasm("jq_syntax_err"));
+    }
+    if (wasmJqJsonBtn) {
+      wasmJqJsonBtn.addEventListener("click", () => executeActiveWasm("jq_bad_json"));
+    }
+    if (wasmJqFilterInput) {
+      wasmJqFilterInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          executeActiveWasm(false);
+        }
+      });
     }
     if (wasmSq3CteBtn) {
       wasmSq3CteBtn.addEventListener("click", () => executeActiveWasm("sq3_cte"));

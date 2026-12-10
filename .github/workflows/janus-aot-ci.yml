@@ -203,6 +203,33 @@ jobs:
             assert(luaRt.err.includes("janus_lua_boom"), luaRt.err);
             assert.deepStrictEqual([1,2,3,4,5].map(m => luaEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
 
+            const jqMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/alpine_jq18_upstream.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(jqMod).length, 0);
+            const { exports: jqEx } = await WebAssembly.instantiate(jqMod, {});
+            const runJq = (filter, json) => {
+              const fb = Buffer.from(filter, "utf8");
+              const jb = Buffer.from(json, "utf8");
+              new Uint8Array(jqEx.memory.buffer, jqEx.janus_wasm_get_filter_ptr() >>> 0, fb.length).set(fb);
+              new Uint8Array(jqEx.memory.buffer, jqEx.janus_wasm_get_json_ptr() >>> 0, jb.length).set(jb);
+              const rc = jqEx.janus_wasm_run_jq(fb.length, jb.length) | 0;
+              return {
+                rc,
+                out: Buffer.from(jqEx.memory.buffer, jqEx.janus_wasm_get_stdout_ptr() >>> 0, jqEx.janus_wasm_get_stdout_len() >>> 0).toString("utf8"),
+                err: Buffer.from(jqEx.memory.buffer, jqEx.janus_wasm_get_stderr_ptr() >>> 0, jqEx.janus_wasm_get_stderr_len() >>> 0).toString("utf8"),
+                faults: jqEx.janus_wasm_get_fault_count() >>> 0,
+              };
+            };
+            const jqDoc = '{"items":[{"name":"alpha","score":7},{"name":"beta","score":15},{"name":"gamma","score":42},{"name":"delta","score":10}]}';
+            const jqProg = '[.items[] | select(.score >= 10) | {n: .name, s: (.score * 2)}] | sort_by(-.s)';
+            const jqOk = runJq(jqProg, jqDoc);
+            assert.strictEqual(jqOk.rc, 0);
+            assert.strictEqual(jqOk.faults, 0);
+            assert.strictEqual(jqOk.out, '[{"n":"gamma","s":84},{"n":"beta","s":30},{"n":"delta","s":20}]');
+            assert.strictEqual(runJq(jqProg, jqDoc.replace("42", "43")).out, '[{"n":"gamma","s":86},{"n":"beta","s":30},{"n":"delta","s":20}]');
+            assert.strictEqual(runJq('.items[ | invalid', jqDoc).rc, 2);
+            assert.strictEqual(runJq('.', '{"broken": [1, 2').rc, 3);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => jqEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+
             const sqMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/alpine_sqlite3_upstream.wasm"));
             assert.strictEqual(WebAssembly.Module.imports(sqMod).length, 0);
             const { exports: sqEx } = await WebAssembly.instantiate(sqMod, {});

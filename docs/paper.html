@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures</title>
-  <meta name="description" content="Technical paper, compiled PDF, and arXiv preprint source for JANUS v0.42.0: clean-room ahead-of-time binary recompilation, universal --harden containment, POSIX syscall, Win32 IAT, dynamic Linux ELF/shared-library across x86-64/ARM64/RISC-V 64/IBM s390x (Lua 5.4, 1.59 MB SQLite 3.54.1, zlib 1.4), and dual-slice macOS Mach-O bridging across 32 CPU ISAs (1973 to 2026+).">
+  <title>JANUS Draft Technical Paper (v0.44.0): Clean-Room AOT Binary Recompilation Across 32 CPU Architectures</title>
+  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.44.0: clean-room ahead-of-time binary recompilation, universal --harden containment, wild 32-bit and 64-bit Linux ELF, macOS Mach-O, full-CRT MinGW PE, heavyweight shared libraries (JQ 1.8, Lua 5.4, SQLite 3.54.1, RV64 and IBM s390x zlib 1.4), live Windows x64 and Server 2019 crossings, and 11 zero-import browser WebAssembly demos.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
   <link rel="canonical" href="https://janusrecomp.org/paper.html">
   <meta property="og:title" content="JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures">
-  <meta property="og:description" content="Systems paper and compiled PDF covering JANUS v0.42.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, 7 live unmodified upstream browser WASMs across x86-64, ARM64, RISC-V 64, and big-endian IBM s390x, 3-OS CI (Linux + macOS + Windows), and wild QEMU firmware audits.">
+  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.44.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, 8 live unmodified upstream browser WASMs (incl. JQ 1.8, Lua 5.4, SQLite 3.54.1, RV64 &amp; IBM s390x libz), wild ELF32/ELF64/Mach-O/PE rescue, live Windows x64 &amp; Server 2019 crossings, and wild QEMU firmware audits.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://janusrecomp.org/paper.html">
   <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="JANUS Technical Paper (v0.42.0)">
+  <meta name="twitter:title" content="JANUS Draft Technical Paper (v0.44.0)">
   <meta name="twitter:description" content="Clean-room ahead-of-time binary recompilation and hardened containment across 32 CPU architectures (1973 to 2026+).">
   <meta name="twitter:image" content="https://janusrecomp.org/assets/og-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -67,7 +67,7 @@
     <section class="explainer-masthead" aria-labelledby="paper-title">
       <div class="container">
         <h1 id="paper-title">JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 32 CPU Architectures (1973 to 2026+)</h1>
-        <p class="explainer-lede">Eleanor 'Nell' Watson (Creed Space, EURAIO, University of Gloucestershire) · Technical Preprint · December 2026 · Engine <code>JANUS-AOT v0.42.0</code> (Apache-2.0)</p>
+        <p class="explainer-lede">Eleanor 'Nell' Watson (Creed Space, EURAIO, University of Gloucestershire) · Draft Technical Preprint · December 2026 · Engine <code>JANUS-AOT v0.44.0</code> (Apache-2.0)</p>
         <nav class="toc-strip" aria-label="Paper sections">
           <a href="#abstract">Abstract</a>
           <a href="#epistemic">2. Proof bar</a>
@@ -75,7 +75,7 @@
           <a href="#evaluation">4. Evaluation</a>
           <a href="#limits">5. Limitations</a>
           <a href="#related">6. Related work</a>
-          <a href="assets/janus_paper_v0.42.0.pdf" download>Download PDF (.pdf)</a>
+          <a href="assets/janus_paper_v0.44.0.pdf" download>Download Draft PDF (v0.44.0)</a>
           <a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener">LaTeX source (.tex)</a>
         </nav>
       </div>
@@ -86,17 +86,17 @@
         <div class="reading-body">
           <h2 id="abs-heading">Abstract</h2>
           <p class="prose">Physical hardware and specialized software routinely outlive the operating systems and instruction set architectures (ISAs) their binaries were compiled for. Hospital imaging systems, laboratory instruments, factory programmable logic controllers (PLCs), audio DSP plugins, and archival computers stay frozen on unpatchable operating systems because a single closed-source binary was never ported forward.</p>
-          <p class="prose">We present <strong>JANUS (v0.42.0)</strong>, a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three layers: (1) unmodified same-ISA Windows ring-0 ABI transposition across 15 OS tiers (146 verified crossings), (2) <code>JANUS-AOT</code>, a deterministic binary-to-C lifter covering 32 CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard <code>--harden</code> pass, bidirectional native retro emitters, a clean-room POSIX syscall bridge, and clean-room dynamic bridges for Windows <code>KERNEL32.dll</code>/<code>msvcrt.dll</code> IATs, Linux ELF <code>.got</code>/<code>.plt</code> and <code>.so</code> shared libraries across <code>x86_64</code>/<code>arm64</code>/<code>riscv64</code>/<code>s390x</code>, and dual-slice macOS Mach-O (<code>x86_64</code> + <code>arm64</code>) <code>libSystem.B.dylib</code>, and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash storage.</p>
+          <p class="prose">We present <strong>JANUS (v0.44.0)</strong>, a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three layers: (1) unmodified same-ISA Windows ring-0 ABI transposition across 15+ OS tiers (including 8/8 Windows x64 hardware classes and live Windows Server 2019 NT 10.0 test-signed crossings), (2) <code>JANUS-AOT</code>, a deterministic binary-to-C lifter covering 32 CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard <code>--harden</code> pass, bidirectional native retro emitters, parallel sharded C emission, a clean-room POSIX syscall bridge, and dynamic runtime bridges for Windows <code>KERNEL32.dll</code>/<code>UCRT</code>/<code>msvcrt.dll</code> IATs, Linux 32-bit <code>i386</code> ELF32 and 64-bit ELF64 executables and <code>.so</code> shared libraries across <code>x86_64</code>/<code>i386</code>/<code>arm64</code>/<code>riscv64</code>/<code>s390x</code>, and dual-slice macOS Mach-O (<code>x86_64</code> + <code>arm64</code>) <code>libSystem.B.dylib</code> with real guest <code>setjmp</code>/<code>longjmp</code>, live signal delivery, POSIX <code>pthreads</code> + <code>LOCK</code> atomics, and chained <code>dlopen</code>/<code>dlsym</code>, and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash storage.</p>
         </div>
 
         <aside class="reading-margin" aria-label="Preprint metadata">
           <h3>Artifact &amp; citation</h3>
           <dl class="margin-dl">
-            <div><dt>Release tag</dt><dd><code>v0.42.0</code> (Apache-2.0)</dd></div>
-            <div><dt>Compiled PDF</dt><dd><a href="assets/janus_paper_v0.42.0.pdf" download><code>janus_paper_v0.42.0.pdf</code></a></dd></div>
+            <div><dt>Release tag</dt><dd><a href="https://github.com/NellInc/janus-aot/releases/tag/v0.44.0" rel="noopener"><code>v0.44.0</code></a> (Apache-2.0)</dd></div>
+            <div><dt>Draft PDF</dt><dd><a href="assets/janus_paper_v0.44.0.pdf" download><code>janus_paper_v0.44.0.pdf</code></a> (6 pages)</dd></div>
             <div><dt>arXiv LaTeX</dt><dd><a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener"><code>paper/janus_paper.tex</code></a></dd></div>
-            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">10 live WASM tabs (7 unmodified upstream binaries across x86-64, ARM64, RISC-V 64 &amp; IBM s390x)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
-            <div><dt>Public CI</dt><dd><a href="https://github.com/NellInc/Janus/actions" rel="noopener"><code>JANUS-AOT CI</code> (19/19 Linux + macOS + Windows)</a></dd></div>
+            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">11 live WASM tabs (8 unmodified upstream binaries incl. JQ 1.8, Lua 5.4, SQLite 3.54, RV64 &amp; s390x libz, TCC, minisign, gzip)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
+            <div><dt>Container &amp; Wheel</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> · <a href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot:0.44.0</code></a></dd></div>
           </dl>
         </aside>
       </div>
@@ -184,9 +184,9 @@
             </thead>
             <tbody>
               <tr>
-                <td>Windows In-Place Ledger</td>
-                <td>15 FWD tiers, 8 BWD classes, REV VxD</td>
-                <td>106 FWD, 38 BWD, 2 REV crossings under conjunctive N&gt;=2 ceremony</td>
+                <td>Windows In-Place &amp; x64 NT 10.0 Ledger</td>
+                <td>15+ OS tiers (x86 &amp; x64), 8/8 x64 classes, Server 2019 NT 10.0</td>
+                <td>8/8 Windows x64 classes on Win7/Server 2012 (incl. <code>ac97</code>) + 5/8 Server 2019 NT 10.0 classes at N=2 + live unsigned KMCS <code>Error 577</code> &amp; absent-AC'97 negative controls</td>
               </tr>
               <tr>
                 <td>Live EDK2 UEFI &amp; Ring-0 QEMU</td>
@@ -224,6 +224,16 @@
                 <td>32,818 x86-64 + 24,765 ARM64 insns (0 unsup, including hardware ARMv8 <code>SHA256H</code>/<code>SHA256SU0</code>/<code>SHA256SU1</code> &amp; <code>XPACI</code>); both slices execute real Ed25519 + BLAKE2b verification + 1-bit tamper rejection on Apple Silicon &amp; Linux CI, plus live browser WASM (<code>macos_minisign_upstream.wasm</code>)</td>
               </tr>
               <tr>
+                <td>Unmodified Shared Library (<code>.so</code>) JQ 1.8 JSON Engine + Live WASM</td>
+                <td>Alpine v3.21 <code>libjq.so.1.0.4</code> (329.6 KB x86-64 ELF64 <code>.so</code>, 181 JQ C API exports, 151 imports)</td>
+                <td>53,312 x86-64 insns (13,936 blocks, 0 unsup), <code>SHT_RELR</code>, 128-bit SysV <code>RAX:RDX</code> <code>jv</code> struct ABI, re-entrant guest <code>qsort</code>; runs live ARM64 <code>.so</code> &amp; zero-import browser WASM (<code>alpine_jq18_upstream.wasm</code>, 630 KB gzip, 1,094,867 blocks, 0 faults) + syntax, bad-JSON, mutation &amp; 5/5 <code>--harden</code> controls</td>
+              </tr>
+              <tr>
+                <td>Wild 32-Bit &amp; 64-Bit Linux + macOS + MinGW Userland Rescue</td>
+                <td>5/5 Alpine <code>i386</code> ELF32, 6/6 Alpine <code>x86_64</code> ELF64, 24/24 Apple <code>/usr/bin/*</code>, MinGW PE32/PE32+</td>
+                <td>39,309 <code>i386</code> insns &amp; 41,142 x64 insns &rarr; hardened ARM64 ELF64; 24/24 Apple utilities up to 21,152-insn <code>bc</code>; 45/44-import full-CRT MinGW UCRT CLIs; real <code>setjmp</code>/signals, 4-thread <code>pthreads</code>/atomics, and chained <code>dlopen</code>/<code>dlsym</code></td>
+              </tr>
+              <tr>
                 <td>Unmodified Shared Library (<code>.so</code>) VM + Live WASM REPL</td>
                 <td>Alpine v3.25 <code>liblua-5.4.so.0.0.0</code> (218.8 KB ELF64 <code>.so</code>, 157 Lua C API exports, 99 <code>libc.musl</code> imports)</td>
                 <td>38,343 x86-64 insns (0 unsup), <code>SHT_DYNSYM</code> export + <code>SHT_RELR</code> binding; executes real Lua 5.4 bytecode + syntax error, <code>_longjmp</code> runtime error, and mutation controls in CI and live zero-import browser WASM (<code>alpine_lua54_upstream.wasm</code>)</td>
@@ -250,8 +260,8 @@
               </tr>
               <tr>
                 <td>Unseen QEMU Production Firmware</td>
-                <td>6 real unmodified Homebrew QEMU blobs</td>
-                <td><code>qemu_vga.ndrv</code> 100.0%, <code>vgabios-stdvga.bin</code> 100.0% (1,060/1,060), <code>s390-ccw.img</code> 99.80% (15,731 insns), <code>pxe-ne2k_pci.rom</code> 99.56%, <code>openbios-ppc</code> 98.94%, <code>hppa-firmware.img</code> 84.37%</td>
+                <td>8 real unmodified Homebrew QEMU blobs</td>
+                <td>6/8 at 100.00% (<code>qemu_vga.ndrv</code>, <code>vgabios-stdvga.bin</code> 1,060/1,060, <code>kvmvapic.bin</code>, <code>linuxboot_dma.bin</code>, <code>pxe-ne2k_pci.rom</code> 448/448, <code>openbios-ppc</code> 93/93), <code>s390-ccw.img</code> 99.97% (15,888 insns), <code>hppa-firmware.img</code> 99.68% (12,983 insns)</td>
               </tr>
               <tr>
                 <td>Security Fuzzer &amp; Host Proxies</td>
@@ -274,7 +284,7 @@
         <aside class="reading-margin" aria-label="Next links">
           <h3>Explore live</h3>
           <dl class="margin-dl">
-            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 9 lifted binaries (Win + macOS + Linux Lua/SQLite/gzip) in browser WASM</a> &amp; <a href="index.html#drop-lifter">Drop your own binary</a></dd></div>
+            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 11 lifted binaries (Win + macOS + Linux JQ 1.8/Lua/SQLite/libz/gzip) in browser WASM</a> &amp; <a href="index.html#drop-lifter">Drop your own binary</a></dd></div>
             <div><dt>Plain-English walkthrough</dt><dd><a href="explainer.html">Explainer &amp; 97-second film</a></dd></div>
             <div><dt>Standalone Package</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener">github.com/NellInc/janus-aot</a> (<a href="https://github.com/NellInc/janus-aot/releases/tag/v0.44.0" rel="noopener">v0.44.0 wheel &amp; Docker</a>)</dd></div>
             <div><dt>Source &amp; CI</dt><dd><a href="https://github.com/NellInc/Janus" rel="noopener">github.com/NellInc/Janus</a></dd></div>
@@ -292,7 +302,7 @@
       </div>
       <div class="footer-meta">
         <p class="prose-sm">Return to <a class="footer-link" href="index.html">Universal Matrix Home</a> · <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener">JANUS-AOT v0.44.0 on GitHub</a></p>
-        <p class="prose-sm">Preprint engine: <code>JANUS-AOT v0.42.0</code> (latest standalone release: <code>v0.44.0</code>)</p>
+        <p class="prose-sm">Draft preprint engine: <code>JANUS-AOT v0.44.0</code> · <a class="footer-link" href="assets/janus_paper_v0.44.0.pdf" download>Download Draft PDF (v0.44.0)</a></p>
       </div>
     </div>
   </footer>

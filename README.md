@@ -8,7 +8,7 @@
 
 **Any binary. Any silicon. Universally.**
 
-**Website & Live Browser WASM Playground:** [https://janusrecomp.org](https://janusrecomp.org) | **Standalone Installable Engine (`v0.44.0`):** [https://github.com/NellInc/janus-aot](https://github.com/NellInc/janus-aot) ([Release &amp; Wheel](https://github.com/NellInc/janus-aot/releases/tag/v0.44.0)) | **Technical Explainer & Film:** [https://janusrecomp.org/explainer.html](https://janusrecomp.org/explainer.html) | **Technical Paper:** [https://janusrecomp.org/paper.html](https://janusrecomp.org/paper.html)
+**Website & Live Browser WASM Playground:** [https://janusrecomp.org](https://janusrecomp.org) | **Standalone Installable Engine (`v0.44.0`):** [https://github.com/NellInc/janus-aot](https://github.com/NellInc/janus-aot) ([Release &amp; Wheel](https://github.com/NellInc/janus-aot/releases/tag/v0.44.0) · [GHCR Multi-Arch Container](https://github.com/NellInc/janus-aot/pkgs/container/janus-aot)) | **Technical Explainer & Film:** [https://janusrecomp.org/explainer.html](https://janusrecomp.org/explainer.html) | **Draft Technical Paper (`v0.44.0`):** [https://janusrecomp.org/paper.html](https://janusrecomp.org/paper.html) ([PDF](https://janusrecomp.org/assets/janus_paper_v0.44.0.pdf))
 
 JANUS bridges **53+ years of computing (1973 to 2026+)** through two clean-room Apache-2.0 engines covering hardware drivers, bare-metal firmware, ROMs, DSP plugins, general user-space compute binaries, and POSIX syscall-issuing CLI executables:
 
