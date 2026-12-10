@@ -555,8 +555,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
             <p class="prose-sm">Full-CRT Win64/Win32 UCRT PE rescue (44+ <code>KERNEL32</code>/UCRT imports to native ARM64 &amp; W^X-clean <code>win_arm64</code>), paired with 8/8 Windows x64 hardware classes and live Server 2019 (<code>NT 10.0</code>) crossings.</p>
           </article>
           <article class="release-card">
-            <h3>Wheel, Docker &amp; &lt;1s Binary Triage</h3>
-            <p class="prose-sm">Verified <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v0.44.0" rel="noopener"><code>v0.44.0</code> PEP 517 wheel</a>, <code>SHA256SUMS.txt</code>, Alpine Docker container, green macOS + Ubuntu CI, and sub-second <code>janus-aot triage</code> rescue readiness reports.</p>
+            <h3>Wheel, Multi-Arch GHCR Container &amp; &lt;1s Triage</h3>
+            <p class="prose-sm">Verified <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v0.44.0" rel="noopener"><code>v0.44.0</code> PEP 517 wheel</a>, prebuilt <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot:0.44.0</code></a> (<code>linux/amd64</code> + <code>linux/arm64</code>), <code>SHA256SUMS.txt</code>, green CI, and sub-second <code>janus-aot triage</code>.</p>
           </article>
         </div>
 
@@ -592,12 +592,11 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
 
           <div class="command-block">
             <div class="command-head">
-              <h3>Triage any binary in &lt;1s &amp; run live WASM test-run</h3>
-              <button type="button" class="copy-btn" data-copy="JANUS_NO_ROSETTA=1 janus-aot triage /usr/bin/rev &amp;&amp; JANUS_NO_ROSETTA=1 janus-aot test-run unix_v7_pdp11_aout">Copy</button>
+              <h3>Run prebuilt multi-arch Docker image (no install)</h3>
+              <button type="button" class="copy-btn" data-copy="docker run --rm ghcr.io/nellinc/janus-aot:0.44.0 test-run unix_v7_pdp11_aout">Copy</button>
             </div>
-            <pre><code>JANUS_NO_ROSETTA=1 janus-aot triage /usr/bin/rev
-JANUS_NO_ROSETTA=1 janus-aot test-run unix_v7_pdp11_aout</code></pre>
-            <p class="prose-sm">Reports rescue readiness, entropy, and missing imports in under 1 second, or compiles 1975 PDP-11 to zero-import wasm32 and runs it live in Node.js.</p>
+            <pre><code>docker run --rm ghcr.io/nellinc/janus-aot:0.44.0 test-run unix_v7_pdp11_aout</code></pre>
+            <p class="prose-sm">Pulls the prebuilt <code>linux/amd64</code> / <code>linux/arm64</code> Alpine 3.21 image from GHCR and runs 1975 PDP-11 live in WebAssembly with zero local setup.</p>
           </div>
         </div>
 
