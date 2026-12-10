@@ -81,7 +81,7 @@
         <div class="hero-actions">
           <a class="cta-primary" href="#live-wasm">Run live in browser WASM</a>
           <a class="cta-secondary" href="#drop-lifter">Drop your own binary</a>
-          <a class="cta-secondary" href="https://github.com/NellInc/janus-aot" rel="noopener">Get JANUS-AOT v0.44.0 on GitHub</a>
+          <a class="cta-secondary" href="https://github.com/NellInc/janus-aot" rel="noopener">Get JANUS-AOT v0.45.0 on GitHub</a>
         </div>
       </div>
     </section>
@@ -545,39 +545,38 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-cobalt" id="tooling" aria-labelledby="tooling-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="tooling-heading">Install JANUS-AOT v0.44.0 and run locally without Rosetta 2</h2>
-          <p class="prose">The standalone <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> Apache-2.0 package ships prebuilt PEP 517 wheels, an Alpine 3.21 Docker image, a loopback-only local Web UI (live WebAssembly sandbox, side-by-side disassembly vs lifted C, Raw-Flash inspector, <code>--harden</code> guard diff, and Userland Recompiler), and standalone CLI commands runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
+          <h2 id="tooling-heading">Install JANUS-AOT v0.45.0 and run locally without Rosetta 2</h2>
+          <p class="prose">The standalone <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> Apache-2.0 package ships zero-Python single-file executables for macOS ARM64, Linux x86-64, and Windows x64, a Homebrew tap, prebuilt PEP 517 wheels, an Alpine 3.21 multi-arch Docker image, and a loopback-only local Web UI runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
         </div>
 
-        <div class="release-highlights" aria-label="JANUS-AOT v0.44.0 standalone release highlights">
+        <div class="release-highlights" aria-label="JANUS-AOT v0.45.0 standalone release highlights">
           <article class="release-card">
-            <h3>91,348-Insn Wild Shared Libraries</h3>
-            <p class="prose-sm">Unmodified Alpine Linux <code>libjq.so.1</code> (53,312 insns, 181 exports) and <code>liblua-5.4.so.0</code> (38,036 insns, 154 exports) recompiled to ARM64 <code>.so</code> under <code>--harden --sharded</code> with 0 unsupported opcodes.</p>
+            <h3>140,675-Insn Wild <code>libzstd 1.6.0</code> + <code>libjq</code> + <code>liblua</code></h3>
+            <p class="prose-sm">Unmodified Alpine Linux <code>libzstd.so.1.6.0</code> (140,675 insns, 186 exports), <code>libjq.so.1</code> (53,312 insns), and <code>liblua-5.4.so.0</code> (38,036 insns) recompiled to ARM64 under <code>--harden --sharded</code> with 0 unsupported opcodes.</p>
           </article>
           <article class="release-card">
-            <h3>32-Bit &amp; 64-Bit Wild Userland Rescue</h3>
-            <p class="prose-sm">5/5 Alpine <code>i386</code> ELF32 utilities (39,309 insns), 6/6 Alpine <code>x86_64</code> ELF64 utilities, and 24/24 Apple <code>/usr/bin/*</code> utilities up to 21,152-insn <code>bc</code>, with <code>setjmp</code>/signals, <code>pthreads</code>, and chained <code>dlopen</code>.</p>
+            <h3>Cross-ISA SDL2 Graphics/Audio &amp; Wild Userland</h3>
+            <p class="prose-sm">Cross-ISA x86-64 SDL2 plasma + PCM audio synth demo verified bit-exact on ARM64 alongside 5/5 Alpine <code>i386</code> ELF32, 6/6 Alpine <code>x86_64</code> ELF64, and 24/24 Apple <code>/usr/bin/*</code> utilities with <code>setjmp</code>/signals, <code>pthreads</code>, and chained <code>dlopen</code>.</p>
           </article>
           <article class="release-card">
             <h3>Full-CRT MinGW PE &amp; Windows x64</h3>
             <p class="prose-sm">Full-CRT Win64/Win32 UCRT PE rescue (44+ <code>KERNEL32</code>/UCRT imports to native ARM64 &amp; W^X-clean <code>win_arm64</code>), paired with 8/8 Windows x64 hardware classes and live Server 2019 (<code>NT 10.0</code>) crossings.</p>
           </article>
           <article class="release-card">
-            <h3>Wheel, Multi-Arch GHCR Container &amp; &lt;1s Triage</h3>
-            <p class="prose-sm">Verified <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v0.44.0" rel="noopener"><code>v0.44.0</code> PEP 517 wheel</a>, prebuilt <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot:0.44.0</code></a> (<code>linux/amd64</code> + <code>linux/arm64</code>), <code>SHA256SUMS.txt</code>, green CI, and sub-second <code>janus-aot triage</code>.</p>
+            <h3>Zero-Python Binaries, Homebrew &amp; GHCR</h3>
+            <p class="prose-sm">Single-file <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener"><code>v0.45.0</code> binaries &amp; wheel</a>, <a class="inline-dark-link" href="https://github.com/NellInc/homebrew-tap" rel="noopener"><code>brew install nellinc/tap/janus-aot</code></a>, <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot:0.45.0</code></a> (<code>amd64</code> + <code>arm64</code>), and <code>SHA256SUMS</code>.</p>
           </article>
         </div>
 
         <div class="command-grid">
           <div class="command-block">
             <div class="command-head">
-              <h3>Install JANUS-AOT v0.44.0 &amp; launch local Web UI</h3>
-              <button type="button" class="copy-btn" data-copy="git clone https://github.com/NellInc/janus-aot.git &amp;&amp; cd janus-aot &amp;&amp; python3 -m pip install -e &quot;.[dev]&quot; &amp;&amp; janus-aot ui --host 127.0.0.1 --port 8765 --open">Copy</button>
+              <h3>Install JANUS-AOT v0.45.0 via Homebrew (zero Python)</h3>
+              <button type="button" class="copy-btn" data-copy="brew install nellinc/tap/janus-aot &amp;&amp; janus-aot ui --host 127.0.0.1 --port 8765 --open">Copy</button>
             </div>
-            <pre><code>git clone https://github.com/NellInc/janus-aot.git &amp;&amp; cd janus-aot
-python3 -m pip install -e ".[dev]"
+            <pre><code>brew install nellinc/tap/janus-aot
 janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
-            <p class="prose-sm">Installs the standalone Apache-2.0 package locally and opens the loopback-only converter, live WASM runner, Raw-Flash inspector, and Userland Recompiler.</p>
+            <p class="prose-sm">Installs the standalone signed-checksum executable on macOS ARM64 or Linux x86-64 with zero Python setup, or install from source via <code>pip install -e ".[dev]"</code>.</p>
           </div>
 
           <div class="command-block">
@@ -601,21 +600,21 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
           <div class="command-block">
             <div class="command-head">
               <h3>Run prebuilt multi-arch Docker image (no install)</h3>
-              <button type="button" class="copy-btn" data-copy="docker run --rm ghcr.io/nellinc/janus-aot:0.44.0 test-run unix_v7_pdp11_aout">Copy</button>
+              <button type="button" class="copy-btn" data-copy="docker run --rm ghcr.io/nellinc/janus-aot:0.45.0 test-run unix_v7_pdp11_aout">Copy</button>
             </div>
-            <pre><code>docker run --rm ghcr.io/nellinc/janus-aot:0.44.0 test-run unix_v7_pdp11_aout</code></pre>
+            <pre><code>docker run --rm ghcr.io/nellinc/janus-aot:0.45.0 test-run unix_v7_pdp11_aout</code></pre>
             <p class="prose-sm">Pulls the prebuilt <code>linux/amd64</code> / <code>linux/arm64</code> Alpine 3.21 image from GHCR and runs 1975 PDP-11 live in WebAssembly with zero local setup.</p>
           </div>
         </div>
 
         <div class="resource-links">
           <a class="resource-link" href="https://github.com/NellInc/janus-aot" rel="noopener">
-            <span class="resource-title">JANUS-AOT Standalone Repo (v0.44.0)</span>
+            <span class="resource-title">JANUS-AOT Standalone Repo (v0.45.0)</span>
             <span class="resource-desc">Installable Apache-2.0 package, CLI, Web UI, Docker image, and green macOS + Ubuntu CI</span>
           </a>
-          <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v0.44.0" rel="noopener">
-            <span class="resource-title">Download v0.44.0 Release &amp; Wheel</span>
-            <span class="resource-desc">Verified PEP 517 .whl, source .tar.gz, SHA256SUMS.txt, and release_manifest.json</span>
+          <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener">
+            <span class="resource-title">Download v0.45.0 Binaries &amp; Wheel</span>
+            <span class="resource-desc">Zero-Python macOS/Linux/Windows binaries, PEP 517 .whl, .tar.gz, and SHA256SUMS</span>
           </a>
           <a class="resource-link" href="explainer.html">
             <span class="resource-title">How JANUS works (Explainer &amp; Film)</span>
@@ -642,10 +641,10 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.44.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets, 94 showcase binaries, wild ELF32/ELF64/Mach-O/PE userland &amp; shared-library recompilation); live browser WASM playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<code>v0.42.0</code>).</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.45.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets, 94 showcase binaries, 140.7K-insn <code>libzstd</code>, cross-ISA SDL2, wild ELF32/ELF64/Mach-O/PE userland &amp; shared-library recompilation); live browser WASM playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<code>v0.42.0</code>).</p>
       </div>
       <div class="footer-meta">
-        <p class="prose-sm">Verification status: <code>JANUS-AOT v0.44.0 CI (macOS + Ubuntu)</code> · <code>19/19 WASM CI suites</code> · <code>JANUS_NO_ROSETTA=1</code></p>
+        <p class="prose-sm">Verification status: <code>JANUS-AOT v0.45.0 CI (macOS + Ubuntu + 3-OS Binaries)</code> · <code>19/19 WASM CI suites</code> · <code>JANUS_NO_ROSETTA=1</code></p>
         <p class="prose-sm">Windows authority: <code>JANUS_ENDSTATE_MATRIX.md</code></p>
       </div>
     </div>
