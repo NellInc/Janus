@@ -2403,6 +2403,35 @@ def _emit_arm64_insn(
                     ]
                 )
 
+        # 5k2. Scalar FP Conditional Compare: FCCMP / FCCMPE
+        if (word & 0x5F200C00) == 0x1E200400:
+            ftype = (word >> 22) & 0x3
+            rm = (word >> 16) & 0x1F
+            cond = (word >> 12) & 0xF
+            rn = (word >> 5) & 0x1F
+            nzcv = word & 0xF
+            if ftype in (0, 1):
+                if ftype == 0:
+                    prep = (
+                        f"union {{ float f; uint32_t u; }} _a, _b; _a.u = (uint32_t)c->v_lo[{rn}]; "
+                        f"_b.u = (uint32_t)c->v_lo[{rm}]; double _da = (double)_a.f, _db = (double)_b.f;"
+                    )
+                else:
+                    prep = (
+                        f"union {{ double d; uint64_t u; }} _a, _b; _a.u = c->v_lo[{rn}]; "
+                        f"_b.u = c->v_lo[{rm}]; double _da = _a.d, _db = _b.d;"
+                    )
+                return ok(
+                    [
+                        f"if (a64_cond(c, {cond})) {{ {prep} "
+                        f"if (_da == _db) c->nzcv = A64_FLAG_Z | A64_FLAG_C; "
+                        f"else if (_da < _db) c->nzcv = A64_FLAG_N; "
+                        f"else if (_da > _db) c->nzcv = A64_FLAG_C; "
+                        f"else c->nzcv = A64_FLAG_C | A64_FLAG_V; }} "
+                        f"else {{ c->nzcv = {_u32(nzcv << 28)}; }}"
+                    ]
+                )
+
         # 5l. Advanced SIMD Scalar Shift by Immediate: SHL / SSHR / USHR (64-bit Dn)
         if (word & 0xDF800400) == 0x5F000400:
             u_bit = (word >> 29) & 1

@@ -1075,6 +1075,142 @@
       gpuTag: "PowerVR2 TA 0x10000000",
       audioTag: "Yamaha AICA 44.1 kHz",
     },
+    switch2_ampere_3d: {
+      url: "assets/wasm/arm64_switch2_ampere_3d.wasm",
+      file: "arm64_switch2_ampere_3d.wasm",
+      sha256: "733a89e8c83111eb4174ca6fdd13a59af25f803a7a97a4ea2f947390363eac3f",
+      upstreamLabel: "Clean-room Nintendo Switch 2 ARMv8.2-A Cortex-A78C NRO2 binary",
+      upstreamSha256: "733a89e8c83111eb4174ca6fdd13a59af25f803a7a97a4ea2f947390363eac3f",
+      title: "Nintendo Switch 2 (2025 ARMv8.2-A Cortex-A78C + NRO2 + NVIDIA Tegra T239 Ampere 3D)",
+      desc: "Clean-room ARMv8.2-A Cortex-A78C binary compiled with upstream LLVM --target=aarch64-unknown-none-elf -mcpu=cortex-a78 -O2 into a Horizon-style NRO2 container (zero Nintendo SDK, firmware, or keys). All 1,362 AArch64 instructions (143 basic blocks, including FCCMP scalar FP conditional compare, 0 unsupported) lifted strictly with --harden into a 17.0 KB gzipped zero-import O(1)-stack WebAssembly binary streaming NVIDIA Tegra T239 Ampere (NVC697) GPFIFO pushbuffer commands to WebGL2 (magnetic-snap Cyan/Coral Joy-Con 2 prisms + Ampere ray-grid) and 48 kHz stereo audout synth.",
+      meta: "arm64_switch2_ampere_3d.wasm · 186.7 KB (17.0 KB gzip) · 0 host imports",
+      runLabel: "Boot Nintendo Switch 2 Ampere 3D",
+      defaultInput: "NRO2",
+      inputLabel: "Use WASD / Arrows to orbit the Switch 2 magnetic Joy-Con 2 scene, Space for magnetic-snap chime (48 kHz stereo enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "SWITCH 2 CORTEX-A78C (ARMv8.2)",
+      gpuTag: "Tegra T239 Ampere NVC697",
+      audioTag: "Horizon audout 48 kHz",
+    },
+    xbox_orig_nv2a_3d: {
+      url: "assets/wasm/x86_xbox_nv2a_3d.wasm",
+      file: "x86_xbox_nv2a_3d.wasm",
+      sha256: "53e96b6baa93db84f3c4cbb5b24ba53e488425e4e54a5c3352741f1bf298f394",
+      upstreamLabel: "Clean-room Original Xbox Pentium III x86-32 XBEH binary",
+      upstreamSha256: "53e96b6baa93db84f3c4cbb5b24ba53e488425e4e54a5c3352741f1bf298f394",
+      title: "Original Xbox (2001 Intel Pentium III x86-32 + XBEH + NVIDIA NV2A + MCPX APU)",
+      desc: "Clean-room Intel Pentium III x86-32 binary compiled with upstream LLVM --target=i386-unknown-none-elf -march=pentium3 -O2 and packaged in an authentic XBEH executable header (zero Microsoft XDK or BIOS). All 837 x86-32 instructions (41 basic blocks, 0 unsupported) parsed back from the XBEH image and lifted strictly with --harden into a 9.5 KB gzipped zero-import O(1)-stack WebAssembly binary streaming NVIDIA NV2A (0xFD000000) pushbuffer quads (pulsating 2001 radioactive-lime flubber orb inside a dark obsidian X-cage) and 48 kHz MCPX APU stereo synth.",
+      meta: "x86_xbox_nv2a_3d.wasm · 43.1 KB (9.5 KB gzip) · 0 host imports",
+      runLabel: "Boot Original Xbox Pentium III NV2A 3D",
+      defaultInput: "XBEH",
+      inputLabel: "Use WASD / Arrows to orbit the 2001 Xbox flubber orb & X-cage, Space to pulse & trigger MCPX synth (48 kHz stereo enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "ORIGINAL XBOX P3 (x86-32 XBEH)",
+      gpuTag: "NVIDIA NV2A 0xFD000000",
+      audioTag: "MCPX APU 48 kHz",
+    },
+    saturn_sh2_vdp1_3d: {
+      url: "assets/wasm/sh2_saturn_vdp1_quads_3d.wasm",
+      file: "sh2_saturn_vdp1_quads_3d.wasm",
+      sha256: "7907ef17cce634f5cd31ea502d8fb97f9b909708f409a8d786f15a17f5b332e4",
+      upstreamLabel: "Clean-room Sega Saturn Hitachi SH-2 Big-Endian ELF32 (EM_SH=42 MSB) binary",
+      upstreamSha256: "7907ef17cce634f5cd31ea502d8fb97f9b909708f409a8d786f15a17f5b332e4",
+      title: "Sega Saturn (1994 Hitachi SH-2 Big-Endian + VDP1 4-Corner Distorted Quads + SCSP)",
+      desc: "Clean-room native 16-bit Big-Endian Hitachi SH-2 binary (ELF32 EM_SH=42 MSB, EF_SH2=0x02, Capstone CS_MODE_SH2A|BIG_ENDIAN verified, distinct from Dreamcast little-endian SH-4, zero Sega SGL/BIOS). All 868 big-endian SH-2 instructions (65 basic blocks, 0 unsupported) lifted strictly with --harden into a tiny 6.0 KB gzipped zero-import WebAssembly binary driving authentic Saturn VDP1 Command Table (0x25C00000, CMDCTRL=0x0002) 4-corner distorted quads (tilted faceted Saturn planet + sweeping quad rings) and 44.1 kHz SCSP stereo synth.",
+      meta: "sh2_saturn_vdp1_quads_3d.wasm · 20.4 KB (6.0 KB gzip) · 0 host imports",
+      runLabel: "Boot Sega Saturn SH-2 BE VDP1 Quads",
+      defaultInput: "SH-2 BE",
+      inputLabel: "Use WASD / Arrows to orbit the Sega Saturn VDP1 distorted-quad planet & ring, Space for SCSP chime (44.1 kHz stereo enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "SEGA SATURN SH-2 (BIG-ENDIAN)",
+      gpuTag: "VDP1 Quads 0x25C00000",
+      audioTag: "Saturn SCSP 44.1 kHz",
+    },
+    "3do_arm60_madam_3d": {
+      url: "assets/wasm/arm32_3do_madam_cel_3d.wasm",
+      file: "arm32_3do_madam_cel_3d.wasm",
+      sha256: "bff44d7e11003ce0be434db852dbff44dde38767368cb15934f59c05b837d2c6",
+      upstreamLabel: "Clean-room 3DO Interactive Multiplayer ARM60 Opera binary",
+      upstreamSha256: "bff44d7e11003ce0be434db852dbff44dde38767368cb15934f59c05b837d2c6",
+      title: "3DO Interactive Multiplayer (1993 ARM60 ARM32 Q12 + MADAM Cel Engine + CLIO DSP)",
+      desc: "Clean-room 1993 ARM60 32-bit integer binary compiled with upstream LLVM --target=armv4-none-eabi -marm -msoft-float -O2 into a 3DO Opera binary (zero 3DO Portfolio SDK/ROM). All 737 ARM32 instructions (24 basic blocks, pure integer Q12 fixed-point, 0 unsupported) lifted strictly with --harden into a 10.2 KB gzipped zero-import WebAssembly binary driving MADAM Cel Engine (0x03300000) linked-CCB 4-corner cel warps (iconic 1993 red/gold/cobalt/emerald geometric totem) and 44.1 kHz CLIO DSP ambient stereo.",
+      meta: "arm32_3do_madam_cel_3d.wasm · 159.5 KB (10.2 KB gzip) · 0 host imports",
+      runLabel: "Boot 3DO ARM60 MADAM Cel 3D",
+      defaultInput: "3DO",
+      inputLabel: "Use WASD / Arrows to orbit the 1993 3DO MADAM Cel totem, Space to pulse & chime (44.1 kHz CLIO DSP enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "3DO ARM60 (ARM32 Q12)",
+      gpuTag: "MADAM Cel 0x03300000",
+      audioTag: "CLIO DSP 44.1 kHz",
+    },
+    jaguar_m68k_tom_jerry_3d: {
+      url: "assets/wasm/m68k_jaguar_tom_jerry_3d.wasm",
+      file: "m68k_jaguar_tom_jerry_3d.wasm",
+      sha256: "1e59d2ae3381277a45a2e5d8fd95fd0cbc1e4667059fbae316dc546e702c5bbb",
+      upstreamLabel: "Clean-room Atari Jaguar Motorola 68000 ROM (0x802000)",
+      upstreamSha256: "1e59d2ae3381277a45a2e5d8fd95fd0cbc1e4667059fbae316dc546e702c5bbb",
+      title: "Atari Jaguar (1993 Motorola 68000 Big-Endian + Tom Object Processor + Jerry DSP)",
+      desc: "Clean-room native Motorola 68000 big-endian machine code packaged in an Atari Jaguar cartridge ROM at 0x802000 (Capstone CS_ARCH_M68K verified, zero Atari BIOS/SDK). All 514 big-endian 68000 instructions (62 basic blocks, 0 unsupported) lifted strictly with --harden into an 8.0 KB gzipped zero-import O(1)-stack WebAssembly binary streaming Tom Object Processor / Blitter (0x00F02200) quads (neon cyan/magenta Tempest-style cyber web + faceted crimson-gold gem) and 44.1 kHz Jerry DSP rave synth.",
+      meta: "m68k_jaguar_tom_jerry_3d.wasm · 33.6 KB (8.0 KB gzip) · 0 host imports",
+      runLabel: "Boot Atari Jaguar 68k Tom + Jerry",
+      defaultInput: "JAGUAR",
+      inputLabel: "Use WASD / Arrows to orbit the Atari Jaguar cyber web & gem, Space for Jerry DSP pulse (44.1 kHz stereo enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "ATARI JAGUAR (M68K BE)",
+      gpuTag: "Tom Blitter 0x00F02200",
+      audioTag: "Jerry DSP 44.1 kHz",
+    },
+    amiga_1000_4000_ocs_aga: {
+      url: "assets/wasm/m68k_amiga_1000_4000_ocs_aga.wasm",
+      file: "m68k_amiga_1000_4000_ocs_aga.wasm",
+      sha256: "1003c6b8496d1d4a84a5a6fd553727f0ab01623fb00038a6a21432a41e4501a2",
+      upstreamLabel: "Clean-room Commodore Amiga Motorola 68k AMIGA_HUNK (0x000003F3)",
+      upstreamSha256: "1003c6b8496d1d4a84a5a6fd553727f0ab01623fb00038a6a21432a41e4501a2",
+      title: "Commodore Amiga 1000 / 2000 / 3000 / 4000 (Motorola 68k AMIGA_HUNK + OCS/ECS/AGA + 4-ch Paula)",
+      desc: "Clean-room Motorola 68000 big-endian machine code packaged in an authentic AmigaOS AMIGA_HUNK (0x000003F3 HUNK_HEADER + HUNK_CODE + HUNK_END, Capstone CS_ARCH_M68K verified, zero Kickstart ROM). All 732 68k instructions (103 basic blocks, 0 unsupported) lifted strictly with --harden into a 10.5 KB gzipped zero-import WebAssembly binary driving Amiga Custom Chip Copper/Blitter (0x00DFF000) and 4-channel hard-panned Paula DMA (0x00DFF0A0). Switch live between Amiga 1000 (1985 OCS Boing Ball), Amiga 2000 (1987 ECS twin balls), Amiga 3000 (1990 68030 Workbench amber + Copper ring), and Amiga 4000 (1992 68040 24-bit AGA rainbow sphere).",
+      meta: "m68k_amiga_1000_4000_ocs_aga.wasm · 43.7 KB (10.5 KB gzip) · 0 host imports",
+      runLabel: "Boot Amiga 1000/2000/3000/4000 (68k)",
+      defaultInput: "AMIGA",
+      inputLabel: "Click Amiga 1000 / 2000 / 3000 / 4000 buttons below to switch OCS/ECS/AGA hardware live; WASD / Arrows orbit, Space bounces (4-ch Paula 44.1 kHz on by default)",
+      mode: "six_console_3d",
+      consoleTag: "AMIGA 1000-4000 (M68K HUNK)",
+      gpuTag: "OCS/ECS/AGA 0x00DFF000",
+      audioTag: "4-ch Paula DMA 44.1 kHz",
+    },
+    msx2_z80_v9938_ay8910: {
+      url: "assets/wasm/z80_msx2_v9938_ay8910.wasm",
+      file: "z80_msx2_v9938_ay8910.wasm",
+      sha256: "8922d04fa7c8099e4d451e26dcb06bd0bfef18c37cc79be4f1eddc39913e0cd3",
+      upstreamLabel: "Clean-room MSX / MSX2 Zilog Z80 Cartridge ROM ('AB' @ 0x4000)",
+      upstreamSha256: "8922d04fa7c8099e4d451e26dcb06bd0bfef18c37cc79be4f1eddc39913e0cd3",
+      title: "MSX / MSX2 (1983/1985 Zilog Z80 + MSX ROM 'AB' + Yamaha V9938 VDP + AY-3-8910 PSG)",
+      desc: "Clean-room Zilog Z80 assembly compiled into an authentic MSX cartridge ROM ('AB' magic and init vector at 0x4000, zero MSX BIOS). All 186 Z80 instructions (40 basic blocks, 0 unsupported) lifted strictly with --harden into a tiny 5.9 KB gzipped zero-import WebAssembly binary driving Yamaha V9938 VDP I/O ports (0x98/0x99) for a rotating neon MSX2 cyber-diamond over an 8-band rainbow scanline horizon, plus live 3-channel General Instrument AY-3-8910 PSG chiptune arpeggios via ports 0xA0/0xA1.",
+      meta: "z80_msx2_v9938_ay8910.wasm · 15.2 KB (5.9 KB gzip) · 0 host imports",
+      runLabel: "Boot MSX2 Z80 V9938 + AY-3-8910",
+      defaultInput: "MSX2",
+      inputLabel: "Use WASD / Arrows to orbit the MSX2 V9938 cyber-diamond & rainbow horizon, Space to boost AY-3-8910 lead (44.1 kHz stereo enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "MSX / MSX2 (ZILOG Z80)",
+      gpuTag: "Yamaha V9938 Ports 98h/99h",
+      audioTag: "AY-3-8910 PSG 44.1 kHz",
+    },
+    pce_huc6280_vdc_psg: {
+      url: "assets/wasm/huc6280_pce_vdc_psg.wasm",
+      file: "huc6280_pce_vdc_psg.wasm",
+      sha256: "d1e3cae0f3ba583d9eaa1007e063299a74aafd4f607d83aef39068174ec1fab6",
+      upstreamLabel: "Clean-room NEC PC Engine HuC6280 / 65C02 .pce HuCard ROM",
+      upstreamSha256: "d1e3cae0f3ba583d9eaa1007e063299a74aafd4f607d83aef39068174ec1fab6",
+      title: "NEC PC Engine / TurboGrafx-16 (1987 HuC6280 65C02 + .pce HuCard + VDC + Wavetable PSG)",
+      desc: "Clean-room 6502/HuC6280 machine code packaged in an authentic 8 KiB PC Engine .pce HuCard bank ($E000..$FFFF with Reset Vector at $FFFC, zero System Card ROM). All 173 instructions (24 basic blocks, 0 unsupported) lifted strictly with --harden into a tiny 5.7 KB gzipped zero-import WebAssembly binary programming the HuC6270 VDC ($0000..$0003) for a 1987 shmup rotating star-core & parallax canyon, and uploading custom 32-step 5-bit waveforms into the HuC6280 6-channel stereo Wavetable PSG ($0800..$0806).",
+      meta: "huc6280_pce_vdc_psg.wasm · 22.3 KB (5.7 KB gzip) · 0 host imports",
+      runLabel: "Boot PC Engine HuC6280 VDC + PSG",
+      defaultInput: "PCE",
+      inputLabel: "Use WASD / Arrows to orbit the PC Engine shmup star-core & canyon, Space to pulse (44.1 kHz 5-bit Wavetable PSG enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "PC ENGINE (HuC6280 / 6502)",
+      gpuTag: "HuC6270 VDC 0x0000..0003",
+      audioTag: "HuC6280 Wavetable 44.1 kHz",
+    },
     gba_arkanoid: {
       url: "assets/wasm/arm32_gba_arkanoid.wasm",
       file: "arm32_gba_arkanoid.wasm",
@@ -1553,6 +1689,14 @@
   const wasmCon6AudioBtn = document.getElementById("wasm-con6-audio-btn");
   const wasmCon6PulseBtn = document.getElementById("wasm-con6-pulse-btn");
   const wasmCon6ResetBtn = document.getElementById("wasm-con6-reset-btn");
+  const wasmAmigaBtns = [
+    document.getElementById("wasm-amiga-1000-btn"),
+    document.getElementById("wasm-amiga-2000-btn"),
+    document.getElementById("wasm-amiga-3000-btn"),
+    document.getElementById("wasm-amiga-4000-btn"),
+  ];
+  const AMIGA_MODEL_TAGS = ["A1000 (1985 OCS, 68000)", "A2000 (1987 ECS, Zorro II)", "A3000 (1990 ECS, 68030)", "A4000 (1992 AGA, 68040)"];
+  let amigaModel = 0;
   const wasmGbaPauseBtn = document.getElementById("wasm-gba-pause-btn");
   const wasmGbaAudioBtn = document.getElementById("wasm-gba-audio-btn");
   const wasmGbaStartBtn = document.getElementById("wasm-gba-start-btn");
@@ -2133,6 +2277,12 @@
     if (wasmCon6AudioBtn) wasmCon6AudioBtn.hidden = !isCon6;
     if (wasmCon6PulseBtn) wasmCon6PulseBtn.hidden = !isCon6;
     if (wasmCon6ResetBtn) wasmCon6ResetBtn.hidden = !isCon6;
+    const isAmiga = key === "amiga_1000_4000_ocs_aga";
+    wasmAmigaBtns.forEach((btn, idx) => {
+      if (!btn) return;
+      btn.hidden = !isAmiga;
+      btn.setAttribute("aria-pressed", String(idx === amigaModel));
+    });
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.hidden = !isGba;
     if (wasmGbaAudioBtn) wasmGbaAudioBtn.hidden = !isGba;
     if (wasmGbaStartBtn) wasmGbaStartBtn.hidden = !isGba;
@@ -4594,6 +4744,15 @@
           ensureCon6Audio();
           if (con6RafId) return;
         }
+        if (typeof actionMode === "string" && actionMode.startsWith("amiga_model_")) {
+          amigaModel = Math.max(0, Math.min(3, Number(actionMode.slice("amiga_model_".length)) | 0));
+          wasmAmigaBtns.forEach((b, idx) => { if (b) b.setAttribute("aria-pressed", String(idx === amigaModel)); });
+          ensureCon6Audio();
+          if (con6RafId && con6ExRef) {
+            con6ExRef.janus_wasm_step_frame((amigaModel & 3) << 5);
+            return;
+          }
+        }
         stopCon6Anim();
         con6AudioMuted = false;
         con6ExRef = ex;
@@ -4642,7 +4801,7 @@
         gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
         const tInit0 = performance.now();
         if ((ex.janus_wasm_init() | 0) !== 1) throw new Error(`${spec.consoleTag || myKey} init failed`);
-        ex.janus_wasm_step_frame(0);
+        ex.janus_wasm_step_frame(myKey === "amiga_1000_4000_ocs_aga" ? ((amigaModel & 3) << 5) : 0);
         const initMs = performance.now() - tInit0;
         con6KeyDownFn = (e) => {
           if (activeWasmKey !== myKey) return;
@@ -4685,10 +4844,11 @@
             const flts = ex.janus_wasm_get_fault_count() >>> 0;
             const fnv = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
             const af = ex.janus_wasm_get_audio_frames() >>> 0;
+            const tagNow = myKey === "amiga_1000_4000_ocs_aga" ? AMIGA_MODEL_TAGS[amigaModel & 3] : spec.consoleTag;
             wasmStatusPill.className = flts === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
-            wasmStatusPill.textContent = `${spec.consoleTag} · ${(vc / 3) | 0} TRIS · ${con6Fps.toFixed(0)} FPS`;
+            wasmStatusPill.textContent = `${tagNow} · ${(vc / 3) | 0} TRIS · ${con6Fps.toFixed(0)} FPS`;
             wasmTimingEl.textContent = `${dtMs.toFixed(2)} ms/frame · ${con6Audio ? `${spec.audioTag} LIVE` : "Audio muted"}`;
-            if (wasmSdlCaption) wasmSdlCaption.textContent = `${spec.consoleTag} · ${spec.gpuTag} (${pkts.toLocaleString()} pkts) · ${spec.audioTag} (${af} fr/tick) · 960x540 WebGL2`;
+            if (wasmSdlCaption) wasmSdlCaption.textContent = `${tagNow} · ${spec.gpuTag} (${pkts.toLocaleString()} pkts) · ${spec.audioTag} (${af} fr/tick) · 960x540 WebGL2`;
             wasmOutputEl.textContent = [
               `console_isa:    ${spec.title}`,
               `gpu_pipeline:   ${spec.gpuTag} -> ${pkts.toLocaleString()} hardware packets -> ${((vc / 3) | 0)} Phong-lit 3D triangles/frame`,
@@ -4710,6 +4870,7 @@
             if (con6Keys.has("arrowup") || con6Keys.has("w")) mask |= 4;
             if (con6Keys.has("arrowdown") || con6Keys.has("s")) mask |= 8;
             if (con6PulseFrames > 0) { mask |= 16; con6PulseFrames--; }
+            if (myKey === "amiga_1000_4000_ocs_aga") mask |= ((amigaModel & 3) << 5);
             const afEst = aRate === 44100 ? 735 : 800;
             let steps = 0;
             if (con6Audio) {
@@ -5515,6 +5676,9 @@
     if (wasmCon6AudioBtn) wasmCon6AudioBtn.addEventListener("click", () => executeActiveWasm("con6_audio_toggle"));
     if (wasmCon6PulseBtn) wasmCon6PulseBtn.addEventListener("click", () => executeActiveWasm("con6_pulse"));
     if (wasmCon6ResetBtn) wasmCon6ResetBtn.addEventListener("click", () => executeActiveWasm(false));
+    wasmAmigaBtns.forEach((btn, idx) => {
+      if (btn) btn.addEventListener("click", () => executeActiveWasm(`amiga_model_${idx}`));
+    });
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.addEventListener("click", () => executeActiveWasm("gba_pause_toggle"));
     if (wasmGbaAudioBtn) wasmGbaAudioBtn.addEventListener("click", () => executeActiveWasm("gba_audio_toggle"));
     if (wasmGbaStartBtn) wasmGbaStartBtn.addEventListener("click", () => executeActiveWasm("gba_pulse_start"));

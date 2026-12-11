@@ -168,15 +168,15 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute real lifted binaries live in your browser</h2>
-          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run a compiled Windows-only DirectX 9 / 10 / 11 / 12 3D shadow-mapped engine bridged live to 60 FPS WebGL2 (with Wireframe, 1024x1024 Shadow-Map Depth View, and live editable DXBC/SM3 to GLSL ES 3.00 hot-recompile), thirteen real console architectures spanning the complete PlayStation 1 through PlayStation 5 lineage (PS5 Prospero RDNA 2, PS4 Orbis GNM, PS3 Cell PPC64 RSX, PS2 Emotion Engine R5900+VU0, and PS1 R3000A integer-only GTE/GP0) plus Xbox 360 Xenon PPC64 (Xenos PM4), Nintendo Switch ARM64 (Tegra Maxwell), GameCube/Wii PPC32 (GX Pipe), Nintendo 64 MIPS III (F3DEX2/RDP), Sega Dreamcast Hitachi SH-4 (PowerVR2 TA), Game Boy Advance ARM7TDMI <em>@rkanoid</em>, 1990 Motorola 68000 SNK Neo Geo <em>Sky Lance</em>, and 1989 Sharp SM83 Game Boy <em>Tobu Tobu Girl</em>, ten unmodified upstream Windows/macOS/Linux binaries across four 64-bit CPU ISAs, playable Freedoom, 1993 Future Crew <em>Second Reality</em>, Farbrausch <code>.kkrieger</code>-lineage OpenKTG + V2 synth, 1999 <code>mdaJX10</code>, x86-64 SDL2, static Linux x86-64, ARM64 ChaCha20, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
+          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run a compiled Windows-only DirectX 9 / 10 / 11 / 12 3D shadow-mapped engine bridged live to 60 FPS WebGL2 (with Wireframe, 1024x1024 Shadow-Map Depth View, and live editable DXBC/SM3 to GLSL ES 3.00 hot-recompile), twenty-one real console and retro computer architectures spanning PlayStation 1 through PlayStation 5 (PS5 Prospero RDNA 2, PS4 Orbis GNM, PS3 Cell PPC64 RSX, PS2 Emotion Engine R5900+VU0, PS1 R3000A GTE/GP0), Xbox 360 Xenon PPC64 &amp; Original Xbox Pentium III NV2A, Nintendo Switch 2 Ampere &amp; Switch 1 Maxwell, GameCube/Wii PPC32 GX, Nintendo 64 MIPS III RDP, Sega Dreamcast SH-4 &amp; Sega Saturn Big-Endian SH-2 VDP1 Quads, 3DO ARM60 MADAM Cel, Atari Jaguar 68k Tom+Jerry, Commodore Amiga 1000 / 2000 / 3000 / 4000 (OCS/ECS/AGA + 4-ch Paula DMA), MSX2 Z80 V9938 + AY-3-8910, NEC PC Engine HuC6280 VDC + Wavetable PSG, Game Boy Advance ARM7TDMI <em>@rkanoid</em>, SNK Neo Geo 68k <em>Sky Lance</em>, and Game Boy SM83 <em>Tobu Tobu Girl</em>, plus playable Freedoom, ten unmodified upstream Windows/macOS/Linux binaries across four 64-bit CPU ISAs, 1993 <em>Second Reality</em>, Farbrausch <code>.kkrieger</code>-lineage OpenKTG + V2 synth, 1999 <code>mdaJX10</code>, x86-64 SDL2, static Linux x86-64, ARM64 ChaCha20, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
         </div>
 
         <div class="wasm-cat-bar" role="radiogroup" aria-label="Filter live WebAssembly binaries by category">
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="true" data-wasm-cat="featured">Featured: 3D &amp; Consoles (15)</button>
+          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="true" data-wasm-cat="featured">Featured: 3D &amp; Consoles (23)</button>
           <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="demoscene">Demoscene &amp; Audio (4)</button>
           <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="upstream">Upstream Win/Mac/Linux (10)</button>
           <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="historical">Historical &amp; Systems (3)</button>
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="all">All 32 Live Demos</button>
+          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="all">All 40 Live Demos</button>
         </div>
 
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
@@ -187,10 +187,18 @@
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps2_cubes_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 2 R5900+VU0 (3D Cubes)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps1_r3000a_gte_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 1 R3000A (GTE/GP0 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox360_xenon_xenos_3d" data-wasm-cat="featured" tabindex="-1">Xbox 360 Xenon PPC64 (Xenos 3D)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox_orig_nv2a_3d" data-wasm-cat="featured" tabindex="-1">Original Xbox x86-32 (NV2A 3D)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="switch2_ampere_3d" data-wasm-cat="featured" tabindex="-1">Nintendo Switch 2 ARMv8.2 (Ampere 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="switch_tegra_maxwell_3d" data-wasm-cat="featured" tabindex="-1">Nintendo Switch ARM64 (Maxwell 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="gamecube_wii_gx_3d" data-wasm-cat="featured" tabindex="-1">GameCube / Wii PPC32 (GX 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="n64_r4300i_rdp_3d" data-wasm-cat="featured" tabindex="-1">Nintendo 64 MIPS III (RDP 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="dreamcast_sh4_pvr2_3d" data-wasm-cat="featured" tabindex="-1">Sega Dreamcast SH-4 (PowerVR2 3D)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="saturn_sh2_vdp1_3d" data-wasm-cat="featured" tabindex="-1">Sega Saturn SH-2 BE (VDP1 Quads)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="3do_arm60_madam_3d" data-wasm-cat="featured" tabindex="-1">3DO ARM60 (MADAM Cel 3D)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="jaguar_m68k_tom_jerry_3d" data-wasm-cat="featured" tabindex="-1">Atari Jaguar 68k (Tom + Jerry)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="amiga_1000_4000_ocs_aga" data-wasm-cat="featured" tabindex="-1">Amiga 1000/2000/3000/4000 (OCS-AGA)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="msx2_z80_v9938_ay8910" data-wasm-cat="featured" tabindex="-1">MSX / MSX2 Z80 (V9938 + AY-8910)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="pce_huc6280_vdc_psg" data-wasm-cat="featured" tabindex="-1">PC Engine HuC6280 (VDC + PSG)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="gba_arkanoid" data-wasm-cat="featured" tabindex="-1">Game Boy Advance ARM7 (@rkanoid)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="neogeo_skylance" data-wasm-cat="featured" tabindex="-1">SNK Neo Geo 68k (Sky Lance)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="tobu_gameboy" data-wasm-cat="featured" tabindex="-1">Game Boy SM83 (Tobu Tobu Girl)</button>
@@ -296,6 +304,10 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <button type="button" class="fault-btn" id="wasm-con6-audio-btn" hidden>Mute Console Audio</button>
               <button type="button" class="fault-btn" id="wasm-con6-pulse-btn" hidden>Chime / Pulse (Space)</button>
               <button type="button" class="fault-btn" id="wasm-con6-reset-btn" hidden>Reset Console</button>
+              <button type="button" class="fault-btn" id="wasm-amiga-1000-btn" hidden>Amiga 1000 (OCS)</button>
+              <button type="button" class="fault-btn" id="wasm-amiga-2000-btn" hidden>Amiga 2000 (ECS)</button>
+              <button type="button" class="fault-btn" id="wasm-amiga-3000-btn" hidden>Amiga 3000 (030)</button>
+              <button type="button" class="fault-btn" id="wasm-amiga-4000-btn" hidden>Amiga 4000 (AGA)</button>
               <button type="button" class="fault-btn" id="wasm-gba-pause-btn" hidden>Pause GBA</button>
               <button type="button" class="fault-btn" id="wasm-gba-audio-btn" hidden>Enable GBA Audio</button>
               <button type="button" class="fault-btn" id="wasm-gba-start-btn" hidden>Start / Launch</button>
