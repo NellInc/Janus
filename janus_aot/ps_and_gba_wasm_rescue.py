@@ -1602,6 +1602,7 @@ def _emit_r5900_nonbranch_c(va: int, w: int) -> Optional[str]:
         if fn == 0x2B: return wlo(rd, f"(((uint64_t){rlo(rs)} < (uint64_t){rlo(rt)}) ? 1ull : 0ull)")  # SLTU
         if fn in (0x2C, 0x2D): return wlo(rd, f"({rlo(rs)} + {rlo(rt)})")  # DADD/DADDU
         if fn in (0x2E, 0x2F): return wlo(rd, f"({rlo(rs)} - {rlo(rt)})")  # DSUB/DSUBU
+        if fn in (0x30, 0x31, 0x32, 0x33, 0x34, 0x36): return "/* mips trap */"
         if fn == 0x38: return wlo(rd, f"({rlo(rt)} << {sa}u)")  # DSLL
         if fn == 0x3A: return wlo(rd, f"({rlo(rt)} >> {sa}u)")  # DSRL
         if fn == 0x3B: return wlo(rd, f"(uint64_t)((int64_t){rlo(rt)} >> {sa})")  # DSRA
@@ -1643,6 +1644,8 @@ def _emit_r5900_nonbranch_c(va: int, w: int) -> Optional[str]:
     if op == 0x2F: return "/* cache */"
     if op == 0x31: return f"c->f[{rt}] = u32_to_f32(ps2_r32({ea}));"  # LWC1
     if op == 0x33: return "/* pref */"
+    if op == 0x35:  # LDC1
+        return f"{{ uint32_t _a = {ea}; c->f[{rt}] = u32_to_f32(ps2_r32(_a)); c->f[{(rt + 1) & 31}] = u32_to_f32(ps2_r32(_a + 4u)); }}"
     if op == 0x36:  # R5900 LQC2 ft, offset(base)
         if rt == 0:
             return "/* lqc2 vf0 ignored */"
@@ -1651,6 +1654,8 @@ def _emit_r5900_nonbranch_c(va: int, w: int) -> Optional[str]:
                 f"c->vf[{rt}][2] = u32_to_f32(ps2_r32(_a+8u)); c->vf[{rt}][3] = u32_to_f32(ps2_r32(_a+12u)); }}")
     if op == 0x37: return wlo(rt, f"ps2_r64({ea})")  # LD
     if op == 0x39: return f"ps2_w32({ea}, f32_to_u32(c->f[{rt}]));"  # SWC1
+    if op == 0x3D:  # SDC1
+        return f"{{ uint32_t _a = {ea}; ps2_w32(_a, f32_to_u32(c->f[{rt}])); ps2_w32(_a + 4u, f32_to_u32(c->f[{(rt + 1) & 31}])); }}"
     if op == 0x3E:  # R5900 SQC2 ft, offset(base)
         return (f"{{ uint32_t _a = ({ea}) & ~15u; "
                 f"ps2_w32(_a, f32_to_u32(c->vf[{rt}][0])); ps2_w32(_a+4u, f32_to_u32(c->vf[{rt}][1])); "
@@ -1680,6 +1685,7 @@ def _emit_r5900_nonbranch_c(va: int, w: int) -> Optional[str]:
             if fn == 0x05: return f"c->f[{fd}] = (c->f[{fs}] < 0.0f) ? -c->f[{fs}] : c->f[{fs}];"  # ABS.S
             if fn == 0x06: return f"c->f[{fd}] = c->f[{fs}];"  # MOV.S
             if fn == 0x07: return f"c->f[{fd}] = -c->f[{fs}];"  # NEG.S
+            if fn == 0x0D: return f"c->f[{fd}] = u32_to_f32((uint32_t)(int32_t)c->f[{fs}]);"  # TRUNC.W.S
             if fn == 0x16: return f"c->f[{fd}] = c->f[{fs}] / ps2_sqrtf(c->f[{ft}]);"  # RSQRT.S
             if fn == 0x18: return f"c->f_acc = c->f[{fs}] + c->f[{ft}];"  # ADDA.S
             if fn == 0x19: return f"c->f_acc = c->f[{fs}] - c->f[{ft}];"  # SUBA.S
@@ -1691,9 +1697,17 @@ def _emit_r5900_nonbranch_c(va: int, w: int) -> Optional[str]:
             if fn == 0x24: return f"c->f[{fd}] = u32_to_f32((uint32_t)(int32_t)c->f[{fs}]);"  # CVT.W.S
             if fn == 0x28: return f"c->f[{fd}] = (c->f[{fs}] > c->f[{ft}]) ? c->f[{fs}] : c->f[{ft}];"  # MAX.S
             if fn == 0x29: return f"c->f[{fd}] = (c->f[{fs}] < c->f[{ft}]) ? c->f[{fs}] : c->f[{ft}];"  # MIN.S
-            if fn == 0x32: return f"c->fcr31 = (c->fcr31 & ~(1u<<23)) | ((c->f[{fs}] == c->f[{ft}]) ? (1u<<23) : 0u);"  # C.EQ.S
-            if fn == 0x34: return f"c->fcr31 = (c->fcr31 & ~(1u<<23)) | ((c->f[{fs}] < c->f[{ft}]) ? (1u<<23) : 0u);"   # C.LT.S
-            if fn == 0x36: return f"c->fcr31 = (c->fcr31 & ~(1u<<23)) | ((c->f[{fs}] <= c->f[{ft}]) ? (1u<<23) : 0u);"  # C.LE.S
+            if 0x30 <= fn <= 0x3F:  # All MIPS IEEE-754 C.<cond>.S variants (un=bit0, eq=bit1, lt=bit2)
+                cc = fn & 7
+                parts = []
+                if cc & 1:
+                    parts.append(f"(c->f[{fs}] != c->f[{fs}] || c->f[{ft}] != c->f[{ft}])")
+                if cc & 2:
+                    parts.append(f"(c->f[{fs}] == c->f[{ft}])")
+                if cc & 4:
+                    parts.append(f"(c->f[{fs}] < c->f[{ft}])")
+                expr = " || ".join(parts) if parts else "0"
+                return f"c->fcr31 = (c->fcr31 & ~(1u<<23)) | (({expr}) ? (1u<<23) : 0u);"
             return None
         if rs == 0x14 and fn == 0x20:  # CVT.S.W
             return f"c->f[{fd}] = (float)(int32_t)f32_to_u32(c->f[{fs}]);"
@@ -2170,7 +2184,16 @@ static uint8_t g_ee_spr[16u * 1024u];
 /* PS2 GS 256x256 RGBA32 uploaded texture + WebGL2 triangle vertex stream */
 #define PS2_TEX_W 256u
 #define PS2_TEX_H 256u
-static uint8_t g_gs_tex[PS2_TEX_W * PS2_TEX_H * 4u];
+static uint8_t g_gs_tex_slots[4][PS2_TEX_W * PS2_TEX_H * 4u];
+static uint8_t g_gs_tex_3d_snapshot[PS2_TEX_W * PS2_TEX_H * 4u];
+static uint32_t g_gs_tex_slot_dbp[4];
+static uint32_t g_gs_tex_slot_ready[4];
+static uint32_t g_gs_tex_slot_gen[4];
+static uint32_t g_gs_tex_slot_count = 0u;
+static int32_t  g_gs_cur_upload_slot = -1;
+static uint32_t g_gs_cube_tex_slot = 0u;
+static uint32_t g_gs_snapshot_gen = 0u;
+static uint32_t g_gs_tex_3d_ready = 0u;
 static uint32_t g_gs_tex_uploaded = 0u;
 static uint32_t g_gs_tex_w = PS2_TEX_W, g_gs_tex_h = PS2_TEX_H;
 
@@ -2256,6 +2279,21 @@ static void ps2_gs_kick_vertex(uint64_t val, int draw_kick) {{
     float b = (float)g_gs_cur_b / 128.0f; if (b > 1.0f) b = 1.0f;
     float a = (float)g_gs_cur_a / 128.0f; if (a > 1.0f || a < 0.05f) a = 1.0f;
     float tme = ((g_gs_prim & 0x10u) && g_gs_tex_uploaded) ? 1.0f : 0.0f;
+    if (tme > 0.5f && ptype >= 3u && ptype <= 5u) {{
+        for (uint32_t si = 0u; si < g_gs_tex_slot_count; si++) {{
+            if (g_gs_tex_slot_dbp[si] == g_gs_cur_tbp && g_gs_tex_slot_ready[si]) {{
+                g_gs_cube_tex_slot = si;
+                if (!g_gs_tex_3d_ready || g_gs_snapshot_gen != g_gs_tex_slot_gen[si]) {{
+                    for (uint32_t k = 0u; k < sizeof(g_gs_tex_3d_snapshot); k++) {{
+                        g_gs_tex_3d_snapshot[k] = g_gs_tex_slots[si][k];
+                    }}
+                    g_gs_snapshot_gen = g_gs_tex_slot_gen[si];
+                    g_gs_tex_3d_ready = 1u;
+                }}
+                break;
+            }}
+        }}
+    }}
 
     ps2_vtx_t vt = {{ x_ndc, y_ndc, z_ndc, u, v, r, g, b, a, tme }};
 
@@ -2335,6 +2373,17 @@ static void ps2_gs_write_reg(uint8_t reg, uint64_t val) {{
     }} else if (reg == 0x53u) {{ /* TRXDIR */
         g_gs_trx_dir = (uint32_t)(val & 3u);
         g_gs_trx_px = 0u;
+        g_gs_cur_upload_slot = -1;
+        if (g_gs_trx_dir == 0u && g_gs_trx_w == PS2_TEX_W && g_gs_trx_h == PS2_TEX_H) {{
+            for (uint32_t si = 0u; si < g_gs_tex_slot_count; si++) {{
+                if (g_gs_tex_slot_dbp[si] == g_gs_tex_dbp) {{ g_gs_cur_upload_slot = (int32_t)si; break; }}
+            }}
+            if (g_gs_cur_upload_slot < 0 && g_gs_tex_slot_count < 4u) {{
+                g_gs_cur_upload_slot = (int32_t)g_gs_tex_slot_count++;
+                g_gs_tex_slot_dbp[g_gs_cur_upload_slot] = g_gs_tex_dbp;
+                g_gs_tex_slot_ready[g_gs_cur_upload_slot] = 0u;
+            }}
+        }}
     }} else if (reg == 0x61u) {{ /* FINISH */
         g_gs_csr |= 2u;
     }}
@@ -2396,22 +2445,27 @@ static void ps2_gif_feed_qw(uint64_t qlo, uint64_t qhi) {{
             }}
         }}
     }} else {{ /* IMAGE (16 bytes = 4 RGBA32 pixels per quadword) */
-        if (g_gs_trx_dir == 0u && g_gs_trx_w == PS2_TEX_W && g_gs_trx_h == PS2_TEX_H) {{
+        if (g_gs_trx_dir == 0u && g_gs_cur_upload_slot >= 0 && g_gs_trx_w == PS2_TEX_W && g_gs_trx_h == PS2_TEX_H) {{
+            uint8_t *dst_tex = g_gs_tex_slots[g_gs_cur_upload_slot];
             uint64_t ws[2] = {{ qlo, qhi }};
             for (int w = 0; w < 2; w++) {{
                 for (int p = 0; p < 2; p++) {{
                     if (g_gs_trx_px < PS2_TEX_W * PS2_TEX_H) {{
                         uint32_t px = (uint32_t)(ws[w] >> (p * 32));
                         uint32_t o = g_gs_trx_px * 4u;
-                        g_gs_tex[o+0u] = (uint8_t)(px & 0xFFu);
-                        g_gs_tex[o+1u] = (uint8_t)((px >> 8) & 0xFFu);
-                        g_gs_tex[o+2u] = (uint8_t)((px >> 16) & 0xFFu);
-                        g_gs_tex[o+3u] = (uint8_t)((px >> 24) & 0xFFu);
+                        dst_tex[o+0u] = (uint8_t)(px & 0xFFu);
+                        dst_tex[o+1u] = (uint8_t)((px >> 8) & 0xFFu);
+                        dst_tex[o+2u] = (uint8_t)((px >> 16) & 0xFFu);
+                        dst_tex[o+3u] = (uint8_t)((px >> 24) & 0xFFu);
                         g_gs_trx_px++;
                     }}
                 }}
             }}
-            if (g_gs_trx_px >= PS2_TEX_W * PS2_TEX_H) g_gs_tex_uploaded = 1u;
+            if (g_gs_trx_px >= PS2_TEX_W * PS2_TEX_H) {{
+                g_gs_tex_slot_ready[g_gs_cur_upload_slot] = 1u;
+                g_gs_tex_slot_gen[g_gs_cur_upload_slot]++;
+                g_gs_tex_uploaded = 1u;
+            }}
         }}
         g_gif_nloop--;
     }}
@@ -2762,6 +2816,10 @@ int32_t janus_wasm_ps2_init(void) {{
     g_ps2_frame_num = 0u;
     g_ps2_vsync_hit = 0u;
     g_gs_tex_uploaded = 0u;
+    g_gs_tex_slot_count = 0u;
+    g_gs_cur_upload_slot = -1;
+    g_gs_cube_tex_slot = 0u;
+    for (uint32_t si = 0u; si < 4u; si++) {{ g_gs_tex_slot_dbp[si] = 0u; g_gs_tex_slot_ready[si] = 0u; }}
     g_gif_nloop = 0u;
     g_vq_cnt = 0u;
     g_sema_next = 1u;
@@ -2800,7 +2858,7 @@ uint32_t janus_wasm_ps2_get_verts_ptr(void) {{ return (uint32_t)(uintptr_t)g_ps2
 __attribute__((export_name("janus_wasm_ps2_get_vert_count")))
 uint32_t janus_wasm_ps2_get_vert_count(void) {{ return g_ps2_vert_count; }}
 __attribute__((export_name("janus_wasm_ps2_get_tex_ptr")))
-uint32_t janus_wasm_ps2_get_tex_ptr(void) {{ return (uint32_t)(uintptr_t)g_gs_tex; }}
+uint32_t janus_wasm_ps2_get_tex_ptr(void) {{ return (uint32_t)(uintptr_t)(g_gs_tex_3d_ready ? g_gs_tex_3d_snapshot : g_gs_tex_slots[g_gs_cube_tex_slot & 3u]); }}
 __attribute__((export_name("janus_wasm_ps2_get_tex_uploaded")))
 uint32_t janus_wasm_ps2_get_tex_uploaded(void) {{ return g_gs_tex_uploaded; }}
 __attribute__((export_name("janus_wasm_ps2_get_clear_rgba")))
@@ -3213,12 +3271,16 @@ def _emit_ppc64_nonbranch_c(va: int, w: int) -> Optional[str]:
         if xo == 151: return f"ps3_w32({ea_x()}, (uint32_t)c->r[{rt}]);"  # stwx
         if xo == 202: return f"{{ uint64_t _a=c->r[{ra}], _r=_a+(uint64_t)c->ca; c->r[{rt}]=_r; c->ca=(_r<_a)?1u:0u; {set_cr0('_r')} }}"  # addze
         if xo == 215: return f"ps3_w8({ea_x()}, (uint8_t)c->r[{rt}]);"  # stbx
+        if xo == 55: return f"{{ uint32_t _a = (uint32_t)(c->r[{ra}] + c->r[{rb}]); c->r[{rt}] = (uint64_t)ps3_r32(_a); c->r[{ra}] = (uint64_t)_a; }}"  # lwzux
+        if xo == 119: return f"{{ uint32_t _a = (uint32_t)(c->r[{ra}] + c->r[{rb}]); c->r[{rt}] = (uint64_t)ps3_r8(_a); c->r[{ra}] = (uint64_t)_a; }}"  # lbzux
+        if xo == 183: return f"{{ uint32_t _a = (uint32_t)(c->r[{ra}] + c->r[{rb}]); ps3_w32(_a, (uint32_t)c->r[{rt}]); c->r[{ra}] = (uint64_t)_a; }}"  # stwux
         if xo == 231:  # stvx vs, ra, rb (Cell AltiVec)
             return f"{{ uint32_t _a = ({ea_x()}) & ~15u; ps3_w32(_a, c->vr[{rt}][0]); ps3_w32(_a+4u, c->vr[{rt}][1]); ps3_w32(_a+8u, c->vr[{rt}][2]); ps3_w32(_a+12u, c->vr[{rt}][3]); }}"
         if xo == 233: return f"{{ uint64_t _r = c->r[{ra}] * c->r[{rb}]; c->r[{rt}]=_r; {set_cr0('_r')} }}"  # mulld
         if xo == 235: return f"{{ uint64_t _r = (uint64_t)((int64_t)(int32_t)c->r[{ra}] * (int64_t)(int32_t)c->r[{rb}]); c->r[{rt}]=_r; {set_cr0('_r')} }}"  # mullw
         if xo == 266: return f"{{ uint64_t _r = c->r[{ra}] + c->r[{rb}]; c->r[{rt}]=_r; {set_cr0('_r')} }}"  # add
         if xo == 279: return f"c->r[{rt}] = (uint64_t)ps3_r16({ea_x()});"  # lhzx
+        if xo == 311: return f"{{ uint32_t _a = (uint32_t)(c->r[{ra}] + c->r[{rb}]); c->r[{rt}] = (uint64_t)ps3_r16(_a); c->r[{ra}] = (uint64_t)_a; }}"  # lhzux
         if xo == 316: return f"{{ uint64_t _r = c->r[{rt}] ^ c->r[{rb}]; c->r[{ra}]=_r; {set_cr0('_r')} }}"  # xor
         if xo == 339:  # mfspr
             spr = ((w >> 16) & 0x1F) | (((w >> 11) & 0x1F) << 5)
@@ -3231,6 +3293,7 @@ def _emit_ppc64_nonbranch_c(va: int, w: int) -> Optional[str]:
         if xo == 343: return f"c->r[{rt}] = (uint64_t)(int64_t)(int16_t)ps3_r16({ea_x()});"  # lhax
         if xo == 407: return f"ps3_w16({ea_x()}, (uint16_t)c->r[{rt}]);"  # sthx
         if xo == 412: return f"{{ uint64_t _r = c->r[{rt}] | ~c->r[{rb}]; c->r[{ra}]=_r; {set_cr0('_r')} }}"  # orc
+        if xo == 439: return f"{{ uint32_t _a = (uint32_t)(c->r[{ra}] + c->r[{rb}]); ps3_w16(_a, (uint16_t)c->r[{rt}]); c->r[{ra}] = (uint64_t)_a; }}"  # sthux
         if xo == 444: return f"{{ uint64_t _r = c->r[{rt}] | c->r[{rb}]; c->r[{ra}]=_r; {set_cr0('_r')} }}"  # or / mr
         if xo == 457: return f"{{ uint64_t _b = c->r[{rb}]; uint64_t _r = _b ? (c->r[{ra}] / _b) : 0ull; c->r[{rt}]=_r; {set_cr0('_r')} }}"  # divdu
         if xo == 459: return f"{{ uint32_t _b = (uint32_t)c->r[{rb}]; uint64_t _r = _b ? (uint64_t)((uint32_t)c->r[{ra}] / _b) : 0ull; c->r[{rt}]=_r; {set_cr0('_r')} }}"  # divwu
@@ -3245,9 +3308,11 @@ def _emit_ppc64_nonbranch_c(va: int, w: int) -> Optional[str]:
         if xo == 535: return f"c->f[{rt}] = (double)u32_to_f32(ps3_r32({ea_x()}));"  # lfsx
         if xo == 536: return f"{{ uint32_t _s = (uint32_t)c->r[{rb}] & 63u; uint64_t _r = (_s < 32u) ? (uint64_t)((uint32_t)c->r[{rt}] >> _s) : 0ull; c->r[{ra}]=_r; {set_cr0('_r')} }}"  # srw
         if xo == 539: return f"{{ uint32_t _s = (uint32_t)c->r[{rb}] & 127u; uint64_t _r = (_s < 64u) ? (c->r[{rt}] >> _s) : 0ull; c->r[{ra}]=_r; {set_cr0('_r')} }}"  # srd
+        if xo == 567: return f"{{ uint32_t _a = (uint32_t)(c->r[{ra}] + c->r[{rb}]); c->f[{rt}] = (double)u32_to_f32(ps3_r32(_a)); c->r[{ra}] = (uint64_t)_a; }}"  # lfsux
         if xo == 598: return "/* sync / lwsync */"
         if xo == 599: return f"c->f[{rt}] = u64_to_f64(ps3_r64({ea_x()}));"  # lfdx
         if xo == 663: return f"ps3_w32({ea_x()}, f32_to_u32((float)c->f[{rt}]));"  # stfsx
+        if xo == 695: return f"{{ uint32_t _a = (uint32_t)(c->r[{ra}] + c->r[{rb}]); ps3_w32(_a, f32_to_u32((float)c->f[{rt}])); c->r[{ra}] = (uint64_t)_a; }}"  # stfsux
         if xo == 727: return f"ps3_w64({ea_x()}, f64_to_u64(c->f[{rt}]));"  # stfdx
         if xo == 792: return f"{{ int32_t _v=(int32_t)c->r[{rt}]; uint32_t _s=(uint32_t)c->r[{rb}]&63u; int32_t _r=(_s<32u)?(_v>>_s):(_v>>31); c->r[{ra}]=(uint64_t)(int64_t)_r; c->ca=(_v<0&&_s>0&&((_s>=32u)||(((uint32_t)_v<<((32u-_s)&31u))!=0u)))?1u:0u; {set_cr0(f'c->r[{ra}]')} }}"  # sraw
         if xo == 824:  # srawi
@@ -3259,6 +3324,7 @@ def _emit_ppc64_nonbranch_c(va: int, w: int) -> Optional[str]:
         if xo == 854: return "/* eieio */"
         if xo == 922: return f"{{ uint64_t _r=(uint64_t)(int64_t)(int16_t)c->r[{rt}]; c->r[{ra}]=_r; {set_cr0('_r')} }}"  # extsh
         if xo == 954: return f"{{ uint64_t _r=(uint64_t)(int64_t)(int8_t)c->r[{rt}]; c->r[{ra}]=_r; {set_cr0('_r')} }}"  # extsb
+        if xo == 983: return f"ps3_w32({ea_x()}, (uint32_t)f64_to_u64(c->f[{rt}]));"  # stfiwx
         if xo == 986: return f"{{ uint64_t _r=(uint64_t)(int64_t)(int32_t)c->r[{rt}]; c->r[{ra}]=_r; {set_cr0('_r')} }}"  # extsw
         return None
 

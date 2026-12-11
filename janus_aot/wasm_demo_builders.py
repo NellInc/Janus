@@ -728,7 +728,7 @@ def build_doomgeneric_freedoom_wasm(
             if name == "janus_doom_host_present":
                 body = "host_present_doom(rdi, (int32_t)rsi, (int32_t)rdx);"
             elif name == "janus_doom_host_ticks":
-                body = "g_doom_ticks += 10u; c->r[X64_RAX] = (uint64_t)g_doom_ticks;"
+                body = "if (++g_doom_tick_polls > 32u) { g_doom_ticks += 1u; g_doom_tick_polls = 0u; } c->r[X64_RAX] = (uint64_t)g_doom_ticks;"
             elif name == "janus_doom_host_pop_key":
                 body = "c->r[X64_RAX] = (uint64_t)host_pop_key(rdi, rsi);"
             elif name == "janus_doom_host_sfx":
@@ -888,7 +888,7 @@ typedef struct {{
 }} DoomSfxCh;
 static DoomSfxCh g_sfx_ch[8];
 static janus_x64_bus_t g_bus;
-static uint32_t g_heap_bump = 16u, g_free_head = 0u, g_import_calls = 0u, g_last_blocks = 0u, g_doom_ticks = 0u, g_frame_num = 0u, g_fb_fnv_lo = 0u, g_fb_fnv_hi = 0u;
+static uint32_t g_heap_bump = 16u, g_free_head = 0u, g_import_calls = 0u, g_last_blocks = 0u, g_doom_ticks = 0u, g_doom_tic_count = 0u, g_doom_tick_polls = 0u, g_frame_num = 0u, g_fb_fnv_lo = 0u, g_fb_fnv_hi = 0u;
 static int32_t g_last_harden_err = 0;
 static int g_doom_exited = 0, g_doom_booted = 0;
 static uint16_t g_keyq[KEYQ_CAP];
@@ -1120,7 +1120,7 @@ static void reset_guest_vm(void) {{
     memset(&g_bus, 0, sizeof(g_bus)); memset(g_img, 0, sizeof(g_img)); memcpy(g_img, dm93_image_trim, sizeof(dm93_image_trim));
     memset(g_misc, 0, sizeof(g_misc)); memset(g_vfiles, 0, sizeof(g_vfiles));
     memset(g_sfx_ch, 0, sizeof(g_sfx_ch)); memset(g_audio_pcm, 0, sizeof(g_audio_pcm)); g_sfx_started = 0u;
-    g_heap_bump = 16u; g_free_head = 0u; g_keyq_r = 0u; g_keyq_w = 0u; g_doom_ticks = 0u; g_frame_num = 0u; g_doom_exited = 0;
+    g_heap_bump = 16u; g_free_head = 0u; g_keyq_r = 0u; g_keyq_w = 0u; g_doom_ticks = 0u; g_doom_tic_count = 0u; g_doom_tick_polls = 0u; g_frame_num = 0u; g_doom_exited = 0;
     *(uint64_t *)(g_misc + 0x00) = 0x5A5A3C3C99887766ull;
     *(uint64_t *)(g_misc + 0x10) = 0x20000001ull; *(uint64_t *)(g_misc + 0x18) = 0x20000002ull;
     janus_x64_bus_map(&g_bus, 0x{drv.image_base:x}ull, IMG_BUF_SIZE, g_img, 0u);
@@ -1149,7 +1149,10 @@ __attribute__((export_name("janus_wasm_doom_push_key"))) int janus_wasm_doom_pus
 }}
 __attribute__((export_name("janus_wasm_doom_step"))) int janus_wasm_doom_step(void) {{
     if (!g_doom_booted || g_doom_exited) return 0;
-    g_doom_ticks += 35u;
+    /* Exact 35.000 Hz Doom tic clock: ceil(k * 1000 / 35) so (ticks * 35) / 1000 == k */
+    g_doom_tic_count++;
+    g_doom_ticks = (uint32_t)((((uint64_t)g_doom_tic_count * 1000ull) + 34ull) / 35ull);
+    g_doom_tick_polls = 0u;
     janus_x64_cpu_t st; memset(&st, 0, sizeof(st)); st.bus = &g_bus; st.on_import = on_wasm_import;
     st.r[X64_RSP] = STACK_BASE + STACK_SIZE - 0x1000ull;
     janus_harden_reset(); janus_harden_set_max_blocks(500000000ull);

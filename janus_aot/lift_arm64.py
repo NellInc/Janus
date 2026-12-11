@@ -2286,6 +2286,23 @@ def _emit_arm64_insn(
                     ]
                 )
 
+            if ftype in (0, 1) and opcode == 8:  # FNMUL
+                if ftype == 0:
+                    return ok(
+                        [
+                            f"{{ union {{ float f; uint32_t u; }} _a, _b, _r; "
+                            f"_a.u = (uint32_t)c->v_lo[{rn}]; _b.u = (uint32_t)c->v_lo[{rm}]; "
+                            f"_r.f = -(_a.f * _b.f); c->v_lo[{rd}] = (uint64_t)_r.u; c->v_hi[{rd}] = 0ull; }}"
+                        ]
+                    )
+                return ok(
+                    [
+                        f"{{ union {{ double d; uint64_t u; }} _a, _b, _r; "
+                        f"_a.u = c->v_lo[{rn}]; _b.u = c->v_lo[{rm}]; "
+                        f"_r.d = -(_a.d * _b.d); c->v_lo[{rd}] = _r.u; c->v_hi[{rd}] = 0ull; }}"
+                    ]
+                )
+
             if ftype in (0, 1) and opcode in (4, 5, 6, 7):  # FMAX / FMIN / FMAXNM / FMINNM
                 is_max = opcode in (4, 6)
                 cmp_s = ">" if is_max else "<"

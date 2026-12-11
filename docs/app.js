@@ -962,16 +962,118 @@
     ps2_cubes_3d: {
       url: "assets/wasm/mips_ps2_cubes_3d.wasm",
       file: "mips_ps2_cubes_3d.wasm",
-      sha256: "72cf7d06920f4632837d50a897516e18a8a87ee0dfee3e9b7058b9132fbe7223",
+      sha256: "d862746265511c43bc525abd5a22e6e6d430f05e35af9426a1c10d686251291d",
       upstreamLabel: "Unmodified PS2 EE cubes_demo.elf (MIT glampert/ps2-homebrew) SHA-256",
       upstreamSha256: "5af35384a6ed7ea880a0370a6490bd178a7e53a9b1a6179c75638c406613a8e8",
       title: "PlayStation 2 Emotion Engine (MIPS III R5900 + VU0 Macro Mode + GS 3D Cubes)",
-      desc: "Unmodified ee-gcc PlayStation 2 homebrew ELF (cubes_demo.elf, 243,288 B, MIT glampert/ps2-homebrew, zero Sony PS2 BIOS). All 39,526 R5900 + VU0 Macro Mode + 128-bit MMI instructions (7,492 basic blocks, 0 unsupported) lifted strictly with --harden and clean-room EE kernel syscalls + DMAC Channel 2 GIF DMA + Graphics Synthesizer GIFTAG packet parsing into a 410 KB gzipped zero-import WebAssembly module. Uploads the 256x256 checkerboard texture via GIF IMAGE transfer and renders 27 spinning backface-culled textured 3D cubes live in WebGL2.",
-      meta: "mips_ps2_cubes_3d.wasm · 1.87 MB (410 KB gzip) · 0 host imports",
+      desc: "Unmodified ee-gcc PlayStation 2 homebrew ELF (cubes_demo.elf, 243,288 B, MIT glampert/ps2-homebrew, zero Sony PS2 BIOS). All 39,526 R5900 + VU0 Macro Mode + 128-bit MMI instructions (7,492 basic blocks, 0 unsupported) lifted strictly with --harden and clean-room EE kernel syscalls + DMAC Channel 2 GIF DMA + Graphics Synthesizer GIFTAG packet parsing (with per-stage 3D GS VRAM texture snapshotting so 2D HUD font uploads never overwrite the cube texture) into a 397 KB gzipped zero-import WebAssembly module. Uploads the full 256x256 checkerboard texture via GIF IMAGE transfer and renders 27 spinning backface-culled textured 3D cubes live in WebGL2.",
+      meta: "mips_ps2_cubes_3d.wasm · 1.87 MB (397 KB gzip) · 0 host imports",
       runLabel: "Boot PlayStation 2 R5900+VU0 3D Cubes",
       defaultInput: "NTSC",
       inputLabel: "Unmodified PS2 Emotion Engine ELF running live DMAC Channel 2 GIF packets and VU0 3D matrix transforms into WebGL2",
       mode: "ps2_cubes_3d",
+    },
+    ps1_r3000a_gte_3d: {
+      url: "assets/wasm/mips_ps1_r3000a_gte_3d.wasm",
+      file: "mips_ps1_r3000a_gte_3d.wasm",
+      sha256: "ef7d608125f6899ed5276f0a2e3d207d2e42edceaaf9d5c51e8d90e2914a5ce0",
+      upstreamLabel: "Clean-room PS-X EXE (MIPS I LE R3000A integer-only) SHA-256",
+      upstreamSha256: "094fe7726116397e22799c5eda7bdd5d51fd6c1fd24112977ce1f5fd5fc3fda7",
+      title: "PlayStation 1 (1994 LSI R3000A MIPS I LE Integer-Only + GTE/GP0 3D + SPU 44.1 kHz)",
+      desc: "Clean-room PlayStation 1 PS-X EXE compiled with upstream LLVM (--target=mipsel-unknown-none-elf -march=mips1 -msoft-float, zero FPU instructions, pure Q12 fixed-point integer math authentic to 1994 R3000A hardware, zero Sony BIOS/SDK). All 1,477 MIPS I instructions (201 basic blocks, 0 unsupported) parsed from the 2048-byte PS-X EXE container and lifted strictly with --harden into a 13.3 KB gzipped zero-import WebAssembly binary streaming real GP0 0x30 Gouraud triangles (320x240 integer-snapped coordinates) to WebGL2 and 44.1 kHz stereo SPU harmony to WebAudio.",
+      meta: "mips_ps1_r3000a_gte_3d.wasm · 191 KB (13.3 KB gzip) · 0 host imports",
+      runLabel: "Boot PlayStation 1 R3000A GTE/GP0 3D",
+      defaultInput: "PSX",
+      inputLabel: "Use WASD / Arrows to orbit the 1994 PS1 GTE crystal prism, Space for SPU harmonic shimmer (44.1 kHz stereo enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "PS1 R3000A (MIPS I LE)",
+      gpuTag: "GP0 0x1F801810",
+      audioTag: "SPU 44.1 kHz",
+    },
+    xbox360_xenon_xenos_3d: {
+      url: "assets/wasm/ppc64_xbox360_xenon_xenos_3d.wasm",
+      file: "ppc64_xbox360_xenon_xenos_3d.wasm",
+      sha256: "c2448dd504a71444645fafd27be5df621eeab40c03317f357c234a07631a2989",
+      upstreamLabel: "Clean-room Xbox 360 XEX2 (IBM Xenon PPC64 BE) SHA-256",
+      upstreamSha256: "8adc19077a58fc44ee43615b8d3913ba3a5c958692686d2841eb40548d33b349",
+      title: "Xbox 360 (2005 IBM Xenon 64-bit Big-Endian PPC64 + ATI Xenos R500 PM4 3D + 48 kHz)",
+      desc: "Clean-room unencrypted Xbox 360 XEX2 binary compiled with upstream LLVM (--target=powerpc64-unknown-linux-gnu -mcpu=970, ELFv1 .opd TOC dispatch, zero Microsoft XDK/keys). All 1,801 64-bit big-endian PowerPC64 Xenon instructions (313 basic blocks, 0 unsupported) lifted strictly with --harden into a 20.9 KB gzipped zero-import WebAssembly binary emitting ATI Xenos R500 PM4 Type-3 ring packets to WebGL2 (emerald-silver segmented orbital sphere, orbiting blades, and luminous floor ring) plus 48 kHz stereo Xenon AudioOut.",
+      meta: "ppc64_xbox360_xenon_xenos_3d.wasm · 108 KB (20.9 KB gzip) · 0 host imports",
+      runLabel: "Boot Xbox 360 Xenon PPC64 Xenos 3D",
+      defaultInput: "XEX2",
+      inputLabel: "Use WASD / Arrows to orbit the Xenon sphere, Space for emerald pulse & 48 kHz harmonic chime (stereo audio enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "XBOX 360 XENON (PPC64 BE)",
+      gpuTag: "ATI Xenos R500 PM4",
+      audioTag: "Xenon 48 kHz",
+    },
+    switch_tegra_maxwell_3d: {
+      url: "assets/wasm/arm64_switch_tegra_maxwell_3d.wasm",
+      file: "arm64_switch_tegra_maxwell_3d.wasm",
+      sha256: "0d557ccceaaea9677bc6e7a3eba5de2dff9fa766ee09b316f6f92f4de1820401",
+      upstreamLabel: "Clean-room Nintendo Switch Horizon OS NRO0 (ARM64 Cortex-A57) SHA-256",
+      upstreamSha256: "8e87c5e0ac2b3fc670dc3ae2b95e89cf60c80a55f9b64c1037c64ca0f1f118ce",
+      title: "Nintendo Switch (2017 ARM Cortex-A57 AArch64 + Horizon NRO0 + Tegra X1 Maxwell 3D)",
+      desc: "Clean-room Nintendo Switch Horizon OS .nro ('NRO0') binary compiled with upstream LLVM (--target=aarch64-unknown-none-elf -mcpu=cortex-a57, zero Nintendo SDK/keys). All 1,240 AArch64 instructions (136 basic blocks, 0 unsupported) lifted strictly with --harden into a 15.6 KB gzipped zero-import O(1)-stack WebAssembly binary streaming NVIDIA Tegra X1 Maxwell 3D (NVB197) GPFIFO pushbuffer methods to WebGL2 (snapping neon-blue and neon-red Joy-Con prisms flanking the obsidian slab) plus 48 kHz Horizon audout stereo.",
+      meta: "arm64_switch_tegra_maxwell_3d.wasm · 188 KB (15.6 KB gzip) · 0 host imports",
+      runLabel: "Boot Nintendo Switch ARM64 Maxwell 3D",
+      defaultInput: "NRO0",
+      inputLabel: "Use WASD / Arrows to orbit the Switch slab & Joy-Con prisms, Space for snap-chime burst (48 kHz audout enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "SWITCH CORTEX-A57 (ARM64)",
+      gpuTag: "Tegra X1 Maxwell GPFIFO",
+      audioTag: "Horizon audout 48 kHz",
+    },
+    gamecube_wii_gx_3d: {
+      url: "assets/wasm/ppc32_gamecube_wii_gx_3d.wasm",
+      file: "ppc32_gamecube_wii_gx_3d.wasm",
+      sha256: "6640d86c6c46f087b932931a4157794d32fb5cf64c079634aa86e65985abfc07",
+      upstreamLabel: "Clean-room GameCube/Wii .dol (IBM Gekko/Broadway PPC32 BE) SHA-256",
+      upstreamSha256: "24d41ab1db6a53032acde4d540f9dd4496b6337fc528bc272ed9f93221748562",
+      title: "Nintendo GameCube / Wii (IBM Gekko/Broadway 32-bit Big-Endian PPC32 + GX Pipe 3D)",
+      desc: "Clean-room Nintendo GameCube/Wii .dol executable compiled with upstream LLVM (--target=powerpc-unknown-none-eabi -mcpu=750, zero Nintendo SDK/BIOS). All 2,150 PowerPC 750CL instructions (276 basic blocks, 0 unsupported) parsed from the 256-byte .dol container and lifted strictly with --harden into a 23.5 KB gzipped zero-import WebAssembly binary pushing real GX Write-Gather Pipe (0xCC008000) triangle commands to WebGL2 (tumbling indigo-violet GameCube mosaic + cyan Wii halo) and 48 kHz AI/DSP stereo marimba chimes.",
+      meta: "ppc32_gamecube_wii_gx_3d.wasm · 175 KB (23.5 KB gzip) · 0 host imports",
+      runLabel: "Boot GameCube / Wii PPC32 GX 3D",
+      defaultInput: "DOL",
+      inputLabel: "Use WASD / Arrows to orbit the GameCube mosaic & Wii cyan halo, Space for marimba bell pop (48 kHz AI/DSP enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "GAMECUBE/WII GEKKO (PPC32 BE)",
+      gpuTag: "GX Write-Gather 0xCC008000",
+      audioTag: "AI/DSP 48 kHz",
+    },
+    n64_r4300i_rdp_3d: {
+      url: "assets/wasm/mips_n64_r4300i_rdp_3d.wasm",
+      file: "mips_n64_r4300i_rdp_3d.wasm",
+      sha256: "fa3b58d5ed7eaf3a4861647d7239f37f7d6358bcb371da9ca4733febcf9aa8d7",
+      upstreamLabel: "Clean-room Nintendo 64 .z64 ROM (0x80371240, MIPS III BE VR4300) SHA-256",
+      upstreamSha256: "0faa0f380384c910240b95f2f4c7060784786e86cff9abf04b22f317edead92f",
+      title: "Nintendo 64 (1996 NEC VR4300 MIPS III Big-Endian + .z64 ROM + F3DEX2/RDP 3D)",
+      desc: "Clean-room Nintendo 64 big-endian .z64 cartridge ROM (0x80371240 magic, compiled with upstream LLVM --target=mips-unknown-none-elf -march=mips3 -mhard-float -msingle-float, zero Nintendo SDK/IPL). All 1,866 MIPS III instructions (196 basic blocks, 0 unsupported) parsed from the .z64 ROM and lifted strictly with --harden into a 17.9 KB gzipped zero-import WebAssembly binary executing F3DEX2/RDP 64-bit Display Lists (G_VTX + G_TRI1) via DPC DMA (0xA4100000) to WebGL2 plus 48 kHz AI stereo retro arpeggios.",
+      meta: "mips_n64_r4300i_rdp_3d.wasm · 138 KB (17.9 KB gzip) · 0 host imports",
+      runLabel: "Boot Nintendo 64 VR4300 RDP 3D",
+      defaultInput: "Z64",
+      inputLabel: "Use WASD / Arrows to orbit the N64 4-pillar polyhedron & checkered island, Space to bounce & arpeggiate (48 kHz AI enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "NINTENDO 64 VR4300 (MIPS III BE)",
+      gpuTag: "F3DEX2/RDP 0xA4100000",
+      audioTag: "N64 AI 48 kHz",
+    },
+    dreamcast_sh4_pvr2_3d: {
+      url: "assets/wasm/sh4_dreamcast_pvr2_3d.wasm",
+      file: "sh4_dreamcast_pvr2_3d.wasm",
+      sha256: "eda48d5030462d889d4bdb914c684068f1ff3ebcdff69253e26075737b9cdbe8",
+      upstreamLabel: "Clean-room Sega Dreamcast Hitachi SH-4 ELF32 (EM_SH=42) SHA-256",
+      upstreamSha256: "446e7d8aaa0e5526e3aed09d33bc5b41d52629d0c3d9e9d63239c810d9369ffe",
+      title: "Sega Dreamcast (1998 Hitachi SuperH SH-4 16-bit RISC + PowerVR2 TA Store Queue + AICA)",
+      desc: "Clean-room native 16-bit Hitachi SuperH SH-4 ELF32 binary (EM_SH=42, EF_SH4, Capstone CS_ARCH_SH verified, zero Sega Katana SDK/BIOS). All 672 16-bit SH-4 instructions (56 basic blocks, 0 unsupported) lifted strictly with --harden into a tiny 7.0 KB gzipped zero-import O(1)-stack WebAssembly binary streaming real PowerVR2 Tile Accelerator Store Queue (0x10000000) polygon/strip packets to WebGL2 (swirling tangerine 3D spiral ribbon + cobalt crystal pedestal) and 44.1 kHz Yamaha AICA stereo glass-harp audio.",
+      meta: "sh4_dreamcast_pvr2_3d.wasm · 24.9 KB (7.0 KB gzip) · 0 host imports",
+      runLabel: "Boot Sega Dreamcast SH-4 PowerVR2 3D",
+      defaultInput: "SH-4",
+      inputLabel: "Use WASD / Arrows to orbit the Dreamcast 3D tangerine spiral, Space for AICA glass-harp shimmer (44.1 kHz stereo enabled by default)",
+      mode: "six_console_3d",
+      consoleTag: "DREAMCAST SH-4 (EM_SH=42)",
+      gpuTag: "PowerVR2 TA 0x10000000",
+      audioTag: "Yamaha AICA 44.1 kHz",
     },
     gba_arkanoid: {
       url: "assets/wasm/arm32_gba_arkanoid.wasm",
@@ -1028,13 +1130,13 @@
     doomgeneric_freedoom: {
       url: "assets/wasm/x64_doomgeneric_freedoom.wasm",
       file: "x64_doomgeneric_freedoom.wasm",
-      sha256: "980b378a0a50280024a0946e59f090791e4458ed0e95965906dd022d8966c89b",
+      sha256: "aa03a07b6953b325eb07d85035f4b5cf8b5f2e93e3144e16f02407f25003e5b0",
       title: "Playable 1993 Freedoom (Unmodified Pure-C ozkl/doomgeneric + Digital WAD SFX)",
-      desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled to x86-64 (13,845 basic blocks, 65,650 instructions, 0 unsupported) and recompiled by JANUS-AOT with --harden and an O(log N) binary-search sharded dispatcher into a 700 KB gzipped zero-import WebAssembly binary. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 (2.84 MB gzipped with 36 authentic DMX digital PCM SFX lumps) and runs live at 320x200 with 8-channel stereo WebAudio SFX, keyboard (WASD/Arrows, Ctrl/F=Fire, Space=Use, Enter/Esc), and touch controls.",
+      desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled to x86-64 (13,845 basic blocks, 65,650 instructions, 0 unsupported) and recompiled by JANUS-AOT with --harden and an O(log N) binary-search sharded dispatcher into a 700 KB gzipped zero-import WebAssembly binary. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 (2.84 MB gzipped with 36 authentic DMX digital PCM SFX lumps) and runs live at exact 35.000 Hz Doom tic pacing (320x200) with 8-channel stereo WebAudio SFX enabled by default, keyboard (WASD/Arrows, Ctrl/F=Fire, Space=Use, Enter/Esc), and touch controls.",
       meta: "x64_doomgeneric_freedoom.wasm · 6.10 MB (700 KB gzip) · 0 host imports",
       runLabel: "Boot Playable Freedoom E1M1 in WASM",
       defaultInput: "E1M1",
-      inputLabel: "Keyboard active while tab is open (WASD/Arrows = move/turn, Ctrl or F = fire, Space = use, Esc = menu) with authentic Freedoom DMX SFX",
+      inputLabel: "Keyboard active while tab is open (WASD/Arrows = move/turn, Ctrl or F = fire, Space = use, Esc = menu) with exact 35 Hz timing & Freedoom DMX SFX",
       mode: "doomgeneric_freedoom",
     },
     mda_jx10: {
@@ -1447,6 +1549,10 @@
   const wasmPs3ResetBtn = document.getElementById("wasm-ps3-reset-btn");
   const wasmPs2PauseBtn = document.getElementById("wasm-ps2-pause-btn");
   const wasmPs2ResetBtn = document.getElementById("wasm-ps2-reset-btn");
+  const wasmCon6PauseBtn = document.getElementById("wasm-con6-pause-btn");
+  const wasmCon6AudioBtn = document.getElementById("wasm-con6-audio-btn");
+  const wasmCon6PulseBtn = document.getElementById("wasm-con6-pulse-btn");
+  const wasmCon6ResetBtn = document.getElementById("wasm-con6-reset-btn");
   const wasmGbaPauseBtn = document.getElementById("wasm-gba-pause-btn");
   const wasmGbaAudioBtn = document.getElementById("wasm-gba-audio-btn");
   const wasmGbaStartBtn = document.getElementById("wasm-gba-start-btn");
@@ -1588,13 +1694,40 @@
   let gbAudioMuted = false;
   let gbKeyDownFn = null;
   let gbKeyUpFn = null;
+  let ps5AudioMuted = false;
+  let frAudioMuted = false;
+  let sdlAudioMuted = false;
+  let con6RafId = 0;
+  let con6Paused = false;
+  let con6ExRef = null;
+  let con6Audio = null;
+  let con6AudioMuted = false;
+  let con6Keys = new Set();
+  let con6PulseFrames = 0;
+  let con6KeyDownFn = null;
+  let con6KeyUpFn = null;
   const wasmCache = new Map();
+  const activeJanusAudioCtxs = new Set();
+
+  function registerJanusAudioCtx(ctx) {
+    if (!ctx) return;
+    activeJanusAudioCtxs.add(ctx);
+    if (ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
+  }
+  const resumeSuspendedJanusAudio = () => {
+    activeJanusAudioCtxs.forEach((ctx) => {
+      if (ctx && ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
+    });
+  };
+  window.addEventListener("pointerdown", resumeSuspendedJanusAudio, { passive: true });
+  window.addEventListener("keydown", resumeSuspendedJanusAudio, { passive: true });
+  window.addEventListener("touchstart", resumeSuspendedJanusAudio, { passive: true });
 
   function createJanusAudioStream(sampleRate, channels, lowpassHz, gainLevel) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     const ctx = new AC({ sampleRate });
-    if (ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
+    registerJanusAudioCtx(ctx);
     const lpf = ctx.createBiquadFilter();
     lpf.type = "lowpass";
     lpf.frequency.value = lowpassHz;
@@ -1639,6 +1772,7 @@
         return Math.min(maxSteps, Math.max(0, Math.ceil((targetT - this.nextT) / (frameCount / sampleRate))));
       },
       close() {
+        activeJanusAudioCtxs.delete(ctx);
         try { ctx.close(); } catch (_) {}
       },
     };
@@ -1653,6 +1787,7 @@
 
   function stopPs5Audio() {
     ps5AudioOn = false;
+    if (ps5AudioCtx) activeJanusAudioCtxs.delete(ps5AudioCtx);
     try { if (ps5AudioCtx) ps5AudioCtx.close(); } catch (_) {}
     ps5AudioCtx = null;
     ps5AudioNode = null;
@@ -1697,6 +1832,22 @@
     if (ps2RafId) { cancelAnimationFrame(ps2RafId); ps2RafId = 0; }
     ps2Paused = false;
     if (wasmPs2PauseBtn) wasmPs2PauseBtn.textContent = "Pause PS2";
+  }
+
+  function stopCon6Audio() {
+    if (con6Audio) { con6Audio.close(); con6Audio = null; }
+    if (wasmCon6AudioBtn) wasmCon6AudioBtn.textContent = "Enable Console Audio";
+  }
+
+  function stopCon6Anim() {
+    if (con6RafId) { cancelAnimationFrame(con6RafId); con6RafId = 0; }
+    con6Paused = false;
+    con6PulseFrames = 0;
+    con6Keys.clear();
+    stopCon6Audio();
+    if (con6KeyDownFn) { window.removeEventListener("keydown", con6KeyDownFn); con6KeyDownFn = null; }
+    if (con6KeyUpFn) { window.removeEventListener("keyup", con6KeyUpFn); con6KeyUpFn = null; }
+    if (wasmCon6PauseBtn) wasmCon6PauseBtn.textContent = "Pause Console";
   }
 
   function stopGbaAudio() {
@@ -1874,10 +2025,10 @@
       } else if (spec.mode === "macos_minisign" || spec.mode === "alpine_zlib_so" || spec.mode === "alpine_zstd16") {
         wasmUserInput.rows = 3;
         wasmUserInput.value = spec.defaultInput;
-      } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "farbrausch_ktg_v2" || spec.mode === "mda_jx10" || spec.mode === "doomgeneric_freedoom" || spec.mode === "alpine_libpng16" || spec.mode === "directx_9_10_11_12" || spec.mode === "neogeo_skylance" || spec.mode === "tobu_gameboy" || spec.mode === "ps5_prospero_3d" || spec.mode === "ps4_orbis_gnm_3d" || spec.mode === "ps3_rsxkit_3d" || spec.mode === "ps2_cubes_3d" || spec.mode === "gba_arkanoid") {
+      } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "farbrausch_ktg_v2" || spec.mode === "mda_jx10" || spec.mode === "doomgeneric_freedoom" || spec.mode === "alpine_libpng16" || spec.mode === "directx_9_10_11_12" || spec.mode === "neogeo_skylance" || spec.mode === "tobu_gameboy" || spec.mode === "ps5_prospero_3d" || spec.mode === "ps4_orbis_gnm_3d" || spec.mode === "ps3_rsxkit_3d" || spec.mode === "ps2_cubes_3d" || spec.mode === "six_console_3d" || spec.mode === "gba_arkanoid") {
         wasmUserInput.rows = 1;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10" || prevMode === "doomgeneric_freedoom" || prevMode === "alpine_libpng16" || prevMode === "directx_9_10_11_12" || prevMode === "neogeo_skylance" || prevMode === "tobu_gameboy" || prevMode === "ps5_prospero_3d" || prevMode === "ps4_orbis_gnm_3d" || prevMode === "ps3_rsxkit_3d" || prevMode === "ps2_cubes_3d" || prevMode === "gba_arkanoid") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10" || prevMode === "doomgeneric_freedoom" || prevMode === "alpine_libpng16" || prevMode === "directx_9_10_11_12" || prevMode === "neogeo_skylance" || prevMode === "tobu_gameboy" || prevMode === "ps5_prospero_3d" || prevMode === "ps4_orbis_gnm_3d" || prevMode === "ps3_rsxkit_3d" || prevMode === "ps2_cubes_3d" || prevMode === "six_console_3d" || prevMode === "gba_arkanoid") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
@@ -1891,6 +2042,7 @@
     stopPs4Anim();
     stopPs3Anim();
     stopPs2Anim();
+    stopCon6Anim();
     stopGbaAnim();
     stopNgAnim();
     stopGbAnim();
@@ -1912,6 +2064,7 @@
     const isPs4 = spec.mode === "ps4_orbis_gnm_3d";
     const isPs3 = spec.mode === "ps3_rsxkit_3d";
     const isPs2 = spec.mode === "ps2_cubes_3d";
+    const isCon6 = spec.mode === "six_console_3d";
     const isGba = spec.mode === "gba_arkanoid";
     const isNg = spec.mode === "neogeo_skylance";
     const isGb = spec.mode === "tobu_gameboy";
@@ -1976,6 +2129,10 @@
     if (wasmPs3ResetBtn) wasmPs3ResetBtn.hidden = !isPs3;
     if (wasmPs2PauseBtn) wasmPs2PauseBtn.hidden = !isPs2;
     if (wasmPs2ResetBtn) wasmPs2ResetBtn.hidden = !isPs2;
+    if (wasmCon6PauseBtn) wasmCon6PauseBtn.hidden = !isCon6;
+    if (wasmCon6AudioBtn) wasmCon6AudioBtn.hidden = !isCon6;
+    if (wasmCon6PulseBtn) wasmCon6PulseBtn.hidden = !isCon6;
+    if (wasmCon6ResetBtn) wasmCon6ResetBtn.hidden = !isCon6;
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.hidden = !isGba;
     if (wasmGbaAudioBtn) wasmGbaAudioBtn.hidden = !isGba;
     if (wasmGbaStartBtn) wasmGbaStartBtn.hidden = !isGba;
@@ -1994,7 +2151,7 @@
     if (wasmPngFileLabel) wasmPngFileLabel.hidden = !isPng;
     if (wasmPngTamperBtn) wasmPngTamperBtn.hidden = !isPng;
     if (wasmPngDlBtn) wasmPngDlBtn.hidden = !(isPng && pngLastReencoded);
-    const usesWebgl = isDx || isPs5 || isPs4 || isPs3 || isPs2;
+    const usesWebgl = isDx || isPs5 || isPs4 || isPs3 || isPs2 || isCon6;
     if (wasmSdlCanvas) wasmSdlCanvas.hidden = usesWebgl;
     if (wasmWebglCanvas) wasmWebglCanvas.hidden = !usesWebgl;
     if (wasmSdlStage) wasmSdlStage.hidden = !(isSdl || isSr || isFr || isJx || isDoom || isPng || usesWebgl || isGba || isNg || isGb);
@@ -2221,9 +2378,11 @@
         seed = seed >>> 0;
         if (actionMode === "sdl_play_audio") {
           if (sdlAudioSrc) {
+            sdlAudioMuted = true;
             stopSdlAudio();
             return;
           }
+          sdlAudioMuted = false;
           ex.janus_wasm_run_sdl2(seed, 0);
           const pcmN = ex.janus_wasm_get_pcm_samples() >>> 0;
           if (pcmN > 0) {
@@ -2231,6 +2390,7 @@
               const AudioCtx = window.AudioContext || window.webkitAudioContext;
               if (AudioCtx) {
                 sdlAudioCtx = new AudioCtx();
+                registerJanusAudioCtx(sdlAudioCtx);
                 const sr = 8000;
                 const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_pcm_ptr() >>> 0, pcmN);
                 const abuf = sdlAudioCtx.createBuffer(1, pcmN * 2, sr);
@@ -2248,6 +2408,7 @@
           return;
         }
         if (sdlRafId) { cancelAnimationFrame(sdlRafId); sdlRafId = 0; }
+        sdlAudioMuted = false;
         const tRun0 = performance.now();
         const ticks = ex.janus_wasm_run_sdl2(seed, 0) | 0;
         const tExec1 = performance.now();
@@ -2256,6 +2417,26 @@
         const frames = ex.janus_wasm_get_frames() >>> 0;
         const calls = ex.janus_wasm_get_sdl_calls() >>> 0;
         const pcmN = ex.janus_wasm_get_pcm_samples() >>> 0;
+        if (pcmN > 0 && !sdlAudioSrc && !sdlAudioMuted) {
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              sdlAudioCtx = new AudioCtx();
+              registerJanusAudioCtx(sdlAudioCtx);
+              const sr = 8000;
+              const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_pcm_ptr() >>> 0, pcmN);
+              const abuf = sdlAudioCtx.createBuffer(1, pcmN * 2, sr);
+              const ch = abuf.getChannelData(0);
+              for (let i = 0; i < pcmN * 2; i++) ch[i] = (pcm[i % pcmN] / 32768.0) * 0.25;
+              sdlAudioSrc = sdlAudioCtx.createBufferSource();
+              sdlAudioSrc.buffer = abuf;
+              sdlAudioSrc.loop = true;
+              sdlAudioSrc.connect(sdlAudioCtx.destination);
+              sdlAudioSrc.start();
+              if (wasmSdlPlayBtn) wasmSdlPlayBtn.textContent = "Stop PCM audio";
+            }
+          } catch (_) {}
+        }
         const blocks = ex.janus_wasm_get_block_count() >>> 0;
         const faults = ex.janus_wasm_get_fault_count() >>> 0;
         const hErr = ex.janus_wasm_get_last_harden_err() | 0;
@@ -2433,9 +2614,11 @@
         const frSeed = Number.isFinite(parts[2]) ? parts[2] : 123;
         if (actionMode === "fr_v2_play") {
           if (frAudioActive) {
+            frAudioMuted = true;
             stopFrAudio();
             return;
           }
+          frAudioMuted = false;
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) {
             wasmStatusPill.className = "wasm-pill is-trap";
@@ -2447,6 +2630,7 @@
           const sessId = frAudioSessionId;
           const actx = new AudioCtx();
           frAudioCtx = actx;
+          registerJanusAudioCtx(actx);
           if (actx.state === "suspended") {
             try { await actx.resume(); } catch (_) {}
           }
@@ -2720,6 +2904,9 @@
           frAnimRafId = requestAnimationFrame(stepFr);
         };
         frAnimRafId = requestAnimationFrame(stepFr);
+        if (!frAudioActive && !frAudioMuted && !actionMode) {
+          executeActiveWasm("fr_v2_play");
+        }
       } else if (spec.mode === "doomgeneric_freedoom") {
         const ensureDoomAudio = () => {
           if (doomAudio || doomAudioMuted) return;
@@ -2740,6 +2927,7 @@
         stopDoomAnim();
         doomAudioMuted = false;
         doomExRef = ex;
+        ensureDoomAudio();
         const mapBrowserKeyToDoom = (e) => {
           const code = e.code || "";
           const k = (e.key || "").toLowerCase();
@@ -3290,6 +3478,27 @@
         };
         dxRafId = requestAnimationFrame(stepDx);
       } else if (spec.mode === "ps5_prospero_3d") {
+        const ensurePs5Audio = () => {
+          if (ps5AudioOn || ps5AudioMuted) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            ps5AudioCtx = new AC({ sampleRate: 48000 });
+            registerJanusAudioCtx(ps5AudioCtx);
+            const lpf = ps5AudioCtx.createBiquadFilter();
+            lpf.type = "lowpass";
+            lpf.frequency.value = 1400;
+            lpf.Q.value = 0.707;
+            const gain = ps5AudioCtx.createGain();
+            gain.gain.setValueAtTime(0.0001, ps5AudioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.55, ps5AudioCtx.currentTime + 0.08);
+            lpf.connect(gain);
+            gain.connect(ps5AudioCtx.destination);
+            ps5AudioNode = lpf;
+            ps5AudioNextT = ps5AudioCtx.currentTime + 0.04;
+            ps5AudioOn = true;
+            if (wasmPs5AudioBtn) wasmPs5AudioBtn.textContent = "Mute 48 kHz Audio";
+          }
+        };
         if (actionMode === "ps5_pause_toggle" && ps5ExRef) {
           ps5Paused = !ps5Paused;
           if (wasmPs5PauseBtn) wasmPs5PauseBtn.textContent = ps5Paused ? "Resume PS5" : "Pause PS5";
@@ -3297,25 +3506,11 @@
         }
         if (actionMode === "ps5_audio_toggle") {
           if (ps5AudioOn) {
+            ps5AudioMuted = true;
             stopPs5Audio();
           } else {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) {
-              ps5AudioCtx = new AC({ sampleRate: 48000 });
-              const lpf = ps5AudioCtx.createBiquadFilter();
-              lpf.type = "lowpass";
-              lpf.frequency.value = 1400;
-              lpf.Q.value = 0.707;
-              const gain = ps5AudioCtx.createGain();
-              gain.gain.setValueAtTime(0.0001, ps5AudioCtx.currentTime);
-              gain.gain.linearRampToValueAtTime(0.55, ps5AudioCtx.currentTime + 0.08);
-              lpf.connect(gain);
-              gain.connect(ps5AudioCtx.destination);
-              ps5AudioNode = lpf;
-              ps5AudioNextT = ps5AudioCtx.currentTime + 0.04;
-              ps5AudioOn = true;
-              if (wasmPs5AudioBtn) wasmPs5AudioBtn.textContent = "Mute 48 kHz Audio";
-            }
+            ps5AudioMuted = false;
+            ensurePs5Audio();
           }
           if (ps5RafId) return;
         }
@@ -3324,7 +3519,9 @@
           if (ps5RafId) return;
         }
         stopPs5Anim();
+        ps5AudioMuted = false;
         ps5ExRef = ex;
+        ensurePs5Audio();
         if (wasmSdlStage) wasmSdlStage.hidden = false;
         if (wasmSdlCanvas) wasmSdlCanvas.hidden = true;
         if (wasmWebglCanvas) wasmWebglCanvas.hidden = false;
@@ -3567,6 +3764,8 @@
 
         const tInit0 = performance.now();
         if ((ex.janus_wasm_ps4_init() | 0) !== 1) throw new Error("PS4 Orbis OpenGNM init failed");
+        ps4AudioMuted = false;
+        ensurePs4Audio();
         ex.janus_wasm_ps4_step_frame(0, 128, 128, 128, 128);
         const initMs = performance.now() - tInit0;
         let texUp = false;
@@ -4032,6 +4231,7 @@
         stopGbaAnim();
         gbaAudioMuted = false;
         gbaExRef = ex;
+        ensureGbaAudio();
         const tBoot0 = performance.now();
         if ((ex.janus_wasm_gba_init() | 0) !== 1) throw new Error("GBA ARM7TDMI init failed");
         const bootMs = performance.now() - tBoot0;
@@ -4157,6 +4357,7 @@
         stopNgAnim();
         ngAudioMuted = false;
         ngExRef = ex;
+        ensureNgAudio();
         wasmStatusPill.textContent = "LOADING NEO GEO S1/C1/C2/LO GFX...";
         if (!ngCachedGfx) {
           const resp = await fetch("assets/wasm/skylance_gfx.bin.gz");
@@ -4281,6 +4482,7 @@
         stopGbAnim();
         gbAudioMuted = false;
         gbExRef = ex;
+        ensureGbAudio();
         const tBoot0 = performance.now();
         const okBoot = ex.janus_wasm_tobu_start(1) | 0;
         const bootMs = performance.now() - tBoot0;
@@ -4370,6 +4572,175 @@
         };
         blitGb(bootMs);
         gbRafId = requestAnimationFrame(stepGb);
+      } else if (spec.mode === "six_console_3d") {
+        const aRate = typeof ex.janus_wasm_get_audio_rate === "function" ? (ex.janus_wasm_get_audio_rate() >>> 0) : 48000;
+        const ensureCon6Audio = () => {
+          if (con6Audio || con6AudioMuted) return;
+          con6Audio = createJanusAudioStream(aRate, 2, 7200, 0.42);
+          if (con6Audio && wasmCon6AudioBtn) wasmCon6AudioBtn.textContent = "Mute Console Audio";
+        };
+        if (actionMode === "con6_pause_toggle" && con6ExRef) {
+          con6Paused = !con6Paused;
+          if (wasmCon6PauseBtn) wasmCon6PauseBtn.textContent = con6Paused ? "Resume Console" : "Pause Console";
+          return;
+        }
+        if (actionMode === "con6_audio_toggle") {
+          if (con6Audio) { con6AudioMuted = true; stopCon6Audio(); }
+          else { con6AudioMuted = false; ensureCon6Audio(); }
+          return;
+        }
+        if (actionMode === "con6_pulse") {
+          con6PulseFrames = 14;
+          ensureCon6Audio();
+          if (con6RafId) return;
+        }
+        stopCon6Anim();
+        con6AudioMuted = false;
+        con6ExRef = ex;
+        ensureCon6Audio();
+        const myKey = activeWasmKey;
+        if (wasmSdlStage) wasmSdlStage.hidden = false;
+        if (wasmSdlCanvas) wasmSdlCanvas.hidden = true;
+        if (wasmWebglCanvas) wasmWebglCanvas.hidden = false;
+        wasmWebglCanvas.width = 960;
+        wasmWebglCanvas.height = 540;
+        const gl = wasmWebglCanvas.getContext("webgl2", { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true });
+        if (!gl) throw new Error("WebGL2 unavailable");
+        const mkSh = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; };
+        const prog = gl.createProgram();
+        gl.attachShader(prog, mkSh(gl.VERTEX_SHADER, `#version 300 es
+          layout(location=0) in vec3 aPos;
+          layout(location=1) in vec3 aCol;
+          layout(location=2) in vec3 aNrm;
+          out vec3 vCol; out vec3 vNrm; out vec3 vPos;
+          void main() {
+            vCol = aCol; vNrm = aNrm; vPos = aPos;
+            gl_Position = vec4(aPos.x, aPos.y, clamp(aPos.z, -0.98, 0.98), 1.0);
+          }`));
+        gl.attachShader(prog, mkSh(gl.FRAGMENT_SHADER, `#version 300 es
+          precision mediump float;
+          in vec3 vCol; in vec3 vNrm; in vec3 vPos;
+          out vec4 oCol;
+          void main() {
+            vec3 n = normalize(vNrm);
+            vec3 l1 = normalize(vec3(0.55, 0.78, -0.62));
+            vec3 l2 = normalize(vec3(-0.65, -0.35, -0.55));
+            float diff1 = max(abs(dot(n, l1)), 0.15);
+            float diff2 = max(abs(dot(n, l2)), 0.0) * 0.35;
+            vec3 h = normalize(l1 + vec3(0.0, 0.0, -1.0));
+            float spec = pow(max(abs(dot(n, h)), 0.0), 22.0) * 0.32;
+            vec3 c = vCol * (0.34 + 0.72 * diff1 + diff2) + vec3(spec);
+            oCol = vec4(clamp(c, 0.0, 1.0), 1.0);
+          }`));
+        gl.linkProgram(prog);
+        const vao = gl.createVertexArray();
+        const vbo = gl.createBuffer();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0);
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12);
+        gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
+        const tInit0 = performance.now();
+        if ((ex.janus_wasm_init() | 0) !== 1) throw new Error(`${spec.consoleTag || myKey} init failed`);
+        ex.janus_wasm_step_frame(0);
+        const initMs = performance.now() - tInit0;
+        con6KeyDownFn = (e) => {
+          if (activeWasmKey !== myKey) return;
+          const tag = (document.activeElement && document.activeElement.tagName) || "";
+          if (tag === "TEXTAREA" || tag === "INPUT") return;
+          const k = (e.key || "").toLowerCase();
+          if (["arrowleft", "arrowright", "arrowup", "arrowdown", "a", "d", "w", "s", " "].includes(k)) {
+            e.preventDefault();
+            ensureCon6Audio();
+            if (k === " ") con6PulseFrames = 14;
+            else con6Keys.add(k);
+          }
+        };
+        con6KeyUpFn = (e) => { con6Keys.delete((e.key || "").toLowerCase()); };
+        window.addEventListener("keydown", con6KeyDownFn);
+        window.addEventListener("keyup", con6KeyUpFn);
+        let con6Fps = 60.0, con6LastTs = 0, con6AccumMs = 0, con6Cnt = 0;
+        const renderCon6 = (dtMs) => {
+          const vc = ex.janus_wasm_get_vert_count() >>> 0;
+          const vptr = ex.janus_wasm_get_verts_ptr() >>> 0;
+          const clr = ex.janus_wasm_get_clear_rgba() >>> 0;
+          gl.viewport(0, 0, wasmWebglCanvas.width, wasmWebglCanvas.height);
+          gl.enable(gl.DEPTH_TEST);
+          gl.depthFunc(gl.LEQUAL);
+          gl.disable(gl.CULL_FACE);
+          gl.clearColor((clr & 0xFF) / 255.0, ((clr >> 8) & 0xFF) / 255.0, ((clr >> 16) & 0xFF) / 255.0, 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          if (vc >= 3 && vptr > 0) {
+            const verts = new Float32Array(ex.memory.buffer, vptr, vc * 9);
+            gl.useProgram(prog);
+            gl.bindVertexArray(vao);
+            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+            gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
+            gl.drawArrays(gl.TRIANGLES, 0, vc);
+          }
+          if ((con6Cnt & 7) === 0) {
+            const pkts = ex.janus_wasm_get_gpu_packets() >>> 0;
+            const fn = ex.janus_wasm_get_frame_num() >>> 0;
+            const blks = ex.janus_wasm_get_block_count() >>> 0;
+            const flts = ex.janus_wasm_get_fault_count() >>> 0;
+            const fnv = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+            const af = ex.janus_wasm_get_audio_frames() >>> 0;
+            wasmStatusPill.className = flts === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+            wasmStatusPill.textContent = `${spec.consoleTag} · ${(vc / 3) | 0} TRIS · ${con6Fps.toFixed(0)} FPS`;
+            wasmTimingEl.textContent = `${dtMs.toFixed(2)} ms/frame · ${con6Audio ? `${spec.audioTag} LIVE` : "Audio muted"}`;
+            if (wasmSdlCaption) wasmSdlCaption.textContent = `${spec.consoleTag} · ${spec.gpuTag} (${pkts.toLocaleString()} pkts) · ${spec.audioTag} (${af} fr/tick) · 960x540 WebGL2`;
+            wasmOutputEl.textContent = [
+              `console_isa:    ${spec.title}`,
+              `gpu_pipeline:   ${spec.gpuTag} -> ${pkts.toLocaleString()} hardware packets -> ${((vc / 3) | 0)} Phong-lit 3D triangles/frame`,
+              `audio_pipeline: ${spec.audioTag} (${aRate} Hz stereo, ${af} frames/tick, ${con6Audio ? "WebAudio streaming" : "muted"})`,
+              `lifted_cpu:     frame=${fn}, hardened_blocks=${blks.toLocaleString()}, faults=${flts}, fnv1a=0x${fnv}`,
+              `controls:       WASD / Arrows = orbit camera, Space or Chime button = interactive pulse & synth chime`,
+            ].join("\n");
+          }
+          con6Cnt++;
+        };
+        const stepCon6 = (ts) => {
+          if (activeWasmKey !== myKey || !con6RafId) return;
+          if (!con6Paused) {
+            const dtWall = con6LastTs ? Math.min(60, ts - con6LastTs) : 16.6667;
+            con6LastTs = ts;
+            let mask = 0;
+            if (con6Keys.has("arrowleft") || con6Keys.has("a")) mask |= 1;
+            if (con6Keys.has("arrowright") || con6Keys.has("d")) mask |= 2;
+            if (con6Keys.has("arrowup") || con6Keys.has("w")) mask |= 4;
+            if (con6Keys.has("arrowdown") || con6Keys.has("s")) mask |= 8;
+            if (con6PulseFrames > 0) { mask |= 16; con6PulseFrames--; }
+            const afEst = aRate === 44100 ? 735 : 800;
+            let steps = 0;
+            if (con6Audio) {
+              steps = con6Audio.stepsNeeded(afEst, 2);
+            } else {
+              con6AccumMs += dtWall;
+              while (con6AccumMs >= 16.6667 && steps < 2) { con6AccumMs -= 16.6667; steps++; }
+            }
+            if (steps > 0) {
+              let dtCpu = 0;
+              for (let s = 0; s < steps; s++) {
+                const t0 = performance.now();
+                ex.janus_wasm_step_frame(mask);
+                dtCpu = performance.now() - t0;
+                if (con6Audio) {
+                  const af = ex.janus_wasm_get_audio_frames() >>> 0;
+                  const ap = ex.janus_wasm_get_audio_ptr() >>> 0;
+                  if (af > 0 && ap > 0) {
+                    const pcm = new Int16Array(ex.memory.buffer, ap, af * 2);
+                    con6Audio.pushInt16(pcm, af);
+                  }
+                }
+              }
+              con6Fps = con6Fps * 0.88 + Math.min(60.0, (1000 * steps) / Math.max(12, dtWall)) * 0.12;
+              renderCon6(dtCpu);
+            }
+          }
+          con6RafId = requestAnimationFrame(stepCon6);
+        };
+        renderCon6(initMs);
+        con6RafId = requestAnimationFrame(stepCon6);
       } else if (spec.mode === "alpine_libpng16") {
         let pngBytes = pngCustomBytes;
         let pngLabel = pngCustomName || "assets/apple-touch-icon.png (JANUS 180x180)";
@@ -4454,7 +4825,7 @@
         const parts = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).split(/[,\s]+/).map((s) => Number.parseInt(s, 10));
         let prog = Number.isFinite(parts[0]) ? Math.max(0, Math.min(63, parts[0])) : 0;
         let midi = Number.isFinite(parts[1]) ? Math.max(24, Math.min(84, parts[1])) : 60;
-        let playAudio = actionMode === "jx_play";
+        let playAudio = actionMode !== "jx_silent";
         if (actionMode === "jx_lead") { prog = 6; midi = 60; playAudio = true; if (wasmUserInput) wasmUserInput.value = "6,60"; }
         if (actionMode === "jx_bass") { prog = 15; midi = 40; playAudio = true; if (wasmUserInput) wasmUserInput.value = "15,40"; }
         const nframes = 22050;
@@ -4502,6 +4873,7 @@
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (AudioCtx) {
               const actx = new AudioCtx();
+              registerJanusAudioCtx(actx);
               const abuf = actx.createBuffer(2, gotFrames, 22050);
               const chL = abuf.getChannelData(0);
               const chR = abuf.getChannelData(1);
@@ -4941,6 +5313,7 @@
     stopPs4Anim();
     stopPs3Anim();
     stopPs2Anim();
+    stopCon6Anim();
     stopGbaAnim();
     stopNgAnim();
     stopGbAnim();
@@ -5138,6 +5511,10 @@
     if (wasmPs3ResetBtn) wasmPs3ResetBtn.addEventListener("click", () => executeActiveWasm(false));
     if (wasmPs2PauseBtn) wasmPs2PauseBtn.addEventListener("click", () => executeActiveWasm("ps2_pause_toggle"));
     if (wasmPs2ResetBtn) wasmPs2ResetBtn.addEventListener("click", () => executeActiveWasm(false));
+    if (wasmCon6PauseBtn) wasmCon6PauseBtn.addEventListener("click", () => executeActiveWasm("con6_pause_toggle"));
+    if (wasmCon6AudioBtn) wasmCon6AudioBtn.addEventListener("click", () => executeActiveWasm("con6_audio_toggle"));
+    if (wasmCon6PulseBtn) wasmCon6PulseBtn.addEventListener("click", () => executeActiveWasm("con6_pulse"));
+    if (wasmCon6ResetBtn) wasmCon6ResetBtn.addEventListener("click", () => executeActiveWasm(false));
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.addEventListener("click", () => executeActiveWasm("gba_pause_toggle"));
     if (wasmGbaAudioBtn) wasmGbaAudioBtn.addEventListener("click", () => executeActiveWasm("gba_audio_toggle"));
     if (wasmGbaStartBtn) wasmGbaStartBtn.addEventListener("click", () => executeActiveWasm("gba_pulse_start"));
