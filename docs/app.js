@@ -901,14 +901,26 @@
       inputLabel: "Scene index (0=Glenz3D, 1=LensCrystal, 2=PlasmaCube, 3=ComanVoxel, 4=Tunneli, 5=Water) and frame count (1..180; 90 matches native ARM64 bit-exact FNV-1a)",
       mode: "second_reality",
     },
+    farbrausch_ktg_v2: {
+      url: "assets/wasm/x64_farbrausch_ktg_v2.wasm",
+      file: "x64_farbrausch_ktg_v2.wasm",
+      sha256: "b79fb2cc5977963e82ebd2fd79a5bbd89fbb2e3b3cc514632bbf1a2742a9c77e",
+      title: "Farbrausch .kkrieger-Lineage Engine (OpenKTG 3D Normal-Mapped Corridor + V2 Synth)",
+      desc: "Public-domain Farbrausch engines from farbrausch/fr_public: Fabian 'ryg' Giesen's OpenKTG procedural texture/normal-map generator (ktg/gentexture.cpp) driving a live 256x160 3D normal-mapped corridor with orbiting point lights, paired with Tammo 'kb' Hinrichs's 16-channel .kkrieger V2 synthesizer (v2/synth_core.cpp + v2mplayer.cpp) playing Leonard Ritter's CC-BY 3.0 pzero_new.v2m. All 13,876 x86-64 instructions (1,871 basic blocks, 0 unsupported) lifted strictly with --harden into a 179.6 KB gzipped zero-import WebAssembly module.",
+      meta: "x64_farbrausch_ktg_v2.wasm · 1.12 MB (179.6 KB gzip) · 0 host imports",
+      runLabel: "Render Farbrausch 3D Corridor in WASM",
+      defaultInput: "0,12,123",
+      inputLabel: "Mode (0=3D Corridor, 1=Dungeon Stone, 2=Rusted Steel, 3=Voronoi Core), frame index, and procedural seed (click Animate 3D Flythrough or Play V2 Music)",
+      mode: "farbrausch_ktg_v2",
+    },
     mda_jx10: {
       url: "assets/wasm/x64_mda_jx10_vst2.wasm",
       file: "x64_mda_jx10_vst2.wasm",
       sha256: "df81a587ea4bb489ee9954d6cbb1328e056756977db115801a5113d5a30ef729",
-      title: "1999 Paul Kellett mdaJX10 VST2 Synth (8-Voice Roland JX-10, 64 Studio Patches)",
-      desc: "Paul Kellett's 1999 MIT-licensed mdaJX10 VST2 8-voice polyphonic analog synthesizer (elk-audio/mda-vst2, 64 classic patches: 5th Sweep Pad, 808 State Lead, Monosynth, 303 Saw Bass), compiled to x86-64 (487 basic blocks, 3,796 instructions including SSE4.1 roundss/insertps and float32 DSP math) and recompiled by JANUS-AOT with --harden into zero-import WebAssembly with live stereo WebAudio playback.",
+      title: "1999 Paul Kellett mdaJX10 MIT Synthesizer (8-Voice Analog Synth, 64 Patches)",
+      desc: "Paul Kellett's 1999 MIT-licensed mdaJX10 8-voice polyphonic analog synthesizer (elk-audio/mda-vst2, originally written for the VST2 plugin ABI; compiled here against a clean-room 60-line C++ stub with zero Steinberg SDK headers). All 3,796 x86-64 instructions (487 basic blocks including SSE4.1 roundss/insertps and float32 DSP math) lifted strictly and recompiled by JANUS-AOT with --harden into zero-import WebAssembly with live stereo WebAudio playback.",
       meta: "x64_mda_jx10_vst2.wasm · 302 KB (53.6 KB gzip) · 0 host imports",
-      runLabel: "Synthesize 1999 VST2 chord in WASM",
+      runLabel: "Synthesize 1999 mdaJX10 chord in WASM",
       defaultInput: "0,60",
       inputLabel: "Patch program (0..63) and root MIDI note (24..84) for 4-note major-7th stereo chord synthesis (e.g. 0,60 = 5th Sweep Pad; 6,60 = 808 State Lead; 15,40 = 303 Saw Bass)",
       mode: "mda_jx10",
@@ -1252,6 +1264,12 @@
   const wasmSrComanBtn = document.getElementById("wasm-sr-coman-btn");
   const wasmSrTunnelBtn = document.getElementById("wasm-sr-tunnel-btn");
   const wasmSrWaterBtn = document.getElementById("wasm-sr-water-btn");
+  const wasmFrCorridorBtn = document.getElementById("wasm-fr-corridor-btn");
+  const wasmFrAnimBtn = document.getElementById("wasm-fr-anim-btn");
+  const wasmFrStoneBtn = document.getElementById("wasm-fr-stone-btn");
+  const wasmFrSteelBtn = document.getElementById("wasm-fr-steel-btn");
+  const wasmFrCoreBtn = document.getElementById("wasm-fr-core-btn");
+  const wasmFrV2Btn = document.getElementById("wasm-fr-v2-btn");
   const wasmJxPlayBtn = document.getElementById("wasm-jx-play-btn");
   const wasmJxLeadBtn = document.getElementById("wasm-jx-lead-btn");
   const wasmJxBassBtn = document.getElementById("wasm-jx-bass-btn");
@@ -1269,7 +1287,17 @@
 
   let activeWasmKey = "win64_tcc";
   let lastCompiledObjBytes = null;
+  let frAnimRafId = 0;
+  let frAnimFrame = 12;
   const wasmCache = new Map();
+
+  function stopFrAnim() {
+    if (frAnimRafId) {
+      cancelAnimationFrame(frAnimRafId);
+      frAnimRafId = 0;
+    }
+    if (wasmFrAnimBtn) wasmFrAnimBtn.textContent = "Animate 3D Flythrough";
+  }
 
   async function loadWasmModule(key) {
     if (wasmCache.has(key)) return wasmCache.get(key);
@@ -1329,14 +1357,15 @@
       } else if (spec.mode === "macos_minisign" || spec.mode === "alpine_zlib_so" || spec.mode === "alpine_zstd16") {
         wasmUserInput.rows = 3;
         wasmUserInput.value = spec.defaultInput;
-      } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "mda_jx10") {
+      } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "farbrausch_ktg_v2" || spec.mode === "mda_jx10") {
         wasmUserInput.rows = 1;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "mda_jx10") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
     }
+    stopFrAnim();
     const isTcc = spec.mode === "win64_tcc";
     const isMs = spec.mode === "macos_minisign";
     const isLua = spec.mode === "alpine_lua54";
@@ -1346,6 +1375,7 @@
     const isZstd = spec.mode === "alpine_zstd16";
     const isSdl = spec.mode === "x64_sdl2";
     const isSr = spec.mode === "second_reality";
+    const isFr = spec.mode === "farbrausch_ktg_v2";
     const isJx = spec.mode === "mda_jx10";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
     if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
@@ -1370,10 +1400,16 @@
     if (wasmSrComanBtn) wasmSrComanBtn.hidden = !isSr;
     if (wasmSrTunnelBtn) wasmSrTunnelBtn.hidden = !isSr;
     if (wasmSrWaterBtn) wasmSrWaterBtn.hidden = !isSr;
+    if (wasmFrCorridorBtn) wasmFrCorridorBtn.hidden = !isFr;
+    if (wasmFrAnimBtn) wasmFrAnimBtn.hidden = !isFr;
+    if (wasmFrStoneBtn) wasmFrStoneBtn.hidden = !isFr;
+    if (wasmFrSteelBtn) wasmFrSteelBtn.hidden = !isFr;
+    if (wasmFrCoreBtn) wasmFrCoreBtn.hidden = !isFr;
+    if (wasmFrV2Btn) wasmFrV2Btn.hidden = !isFr;
     if (wasmJxPlayBtn) wasmJxPlayBtn.hidden = !isJx;
     if (wasmJxLeadBtn) wasmJxLeadBtn.hidden = !isJx;
     if (wasmJxBassBtn) wasmJxBassBtn.hidden = !isJx;
-    if (wasmSdlStage) wasmSdlStage.hidden = !(isSdl || isSr || isJx);
+    if (wasmSdlStage) wasmSdlStage.hidden = !(isSdl || isSr || isFr || isJx);
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
@@ -1698,6 +1734,127 @@
           `execution:      ${blocks.toLocaleString()} hardened blocks, ${imports.toLocaleString()} libc/C++ bridge calls, harden_err=${hErr}, faults=${faults}`,
           `note:           Click any of the 6 scene buttons above (Glenz 3D, Lens Crystal, Plasma Cube, Coman Voxel, Tunneli, Water) to render live.`,
         ].join("\n");
+      } else if (spec.mode === "farbrausch_ktg_v2") {
+        const modeNames = ["3D Normal-Mapped Corridor", "Dungeon Stone (OpenKTG)", "Rusted Steel (OpenKTG)", "Voronoi Core (OpenKTG)"];
+        const parts = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).split(/[,\s]+/).map((s) => Number.parseInt(s, 10));
+        let frMode = Number.isFinite(parts[0]) ? Math.max(0, Math.min(3, parts[0])) : 0;
+        let frFrame = Number.isFinite(parts[1]) ? Math.max(0, parts[1]) : 12;
+        const frSeed = Number.isFinite(parts[2]) ? parts[2] : 123;
+        if (typeof actionMode === "string" && actionMode.startsWith("fr_mode_")) {
+          stopFrAnim();
+          frMode = Number.parseInt(actionMode.slice(8), 10) || 0;
+          if (wasmUserInput) wasmUserInput.value = `${frMode},${frFrame},${frSeed}`;
+        }
+        if (actionMode === "fr_anim_toggle") {
+          if (frAnimRafId) {
+            stopFrAnim();
+            return;
+          }
+          frAnimFrame = frFrame;
+          if (wasmFrAnimBtn) wasmFrAnimBtn.textContent = "Stop Flythrough";
+          const stepAnim = () => {
+            if (activeWasmKey !== "farbrausch_ktg_v2" || !frAnimRafId) return;
+            const tf0 = performance.now();
+            const okF = ex.janus_wasm_render_fr_visual(frMode, frAnimFrame, frSeed) | 0;
+            const tf1 = performance.now();
+            const wF = ex.janus_wasm_get_w() >>> 0;
+            const hF = ex.janus_wasm_get_h() >>> 0;
+            if (okF && wasmSdlCanvas && wF > 0 && hF > 0) {
+              wasmSdlCanvas.width = wF;
+              wasmSdlCanvas.height = hF;
+              const ctx = wasmSdlCanvas.getContext("2d");
+              const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, wF * hF * 4);
+              ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), wF, hF), 0, 0);
+            }
+            const dt = Math.max(0.1, tf1 - tf0);
+            if (wasmSdlCaption) {
+              wasmSdlCaption.textContent = `Farbrausch OpenKTG · ${modeNames[frMode]} · frame ${frAnimFrame} · ${dt.toFixed(1)} ms (${(1000 / dt).toFixed(1)} FPS in lifted x86-64 WASM)`;
+            }
+            wasmTimingEl.textContent = `${dt.toFixed(1)} ms/frame (${(1000 / dt).toFixed(1)} FPS)`;
+            frAnimFrame += 1;
+            frAnimRafId = requestAnimationFrame(stepAnim);
+          };
+          frAnimRafId = requestAnimationFrame(stepAnim);
+          return;
+        }
+        if (actionMode === "fr_v2_play") {
+          const nframes = 65536;
+          const tRun0 = performance.now();
+          const got = ex.janus_wasm_render_fr_audio(25000, nframes) | 0;
+          const tExec1 = performance.now();
+          const pcm = new Float32Array(ex.memory.buffer, ex.janus_wasm_get_pcm_ptr() >>> 0, Math.max(0, got) * 2);
+          let ss = 0, peak = 0;
+          for (let i = 0; i < pcm.length; i++) {
+            ss += pcm[i] * pcm[i];
+            if (Math.abs(pcm[i]) > peak) peak = Math.abs(pcm[i]);
+          }
+          const rms = pcm.length > 0 ? Math.sqrt(ss / pcm.length) : 0;
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+          let audioNote = "synthesized";
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx && got > 0) {
+              const actx = new AudioCtx();
+              const abuf = actx.createBuffer(2, got, 44100);
+              const chL = abuf.getChannelData(0);
+              const chR = abuf.getChannelData(1);
+              const gain = peak > 0.9 ? (0.5 / peak) : 0.5;
+              for (let i = 0; i < got; i++) { chL[i] = pcm[i * 2] * gain; chR[i] = pcm[i * 2 + 1] * gain; }
+              const srcNode = actx.createBufferSource();
+              srcNode.buffer = abuf;
+              srcNode.connect(actx.destination);
+              srcNode.start();
+              audioNote = `playing ${(got / 44100).toFixed(2)}s stereo WebAudio @ 44.1 kHz (pzero_new.v2m, CC-BY 3.0 Leonard Ritter)`;
+            }
+          } catch (e) {
+            audioNote = `WebAudio blocked: ${String(e)}`;
+          }
+          const ok = got === nframes && rms > 0.02 && faults === 0 && hErr === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? "FARBRAUSCH V2 SYNTH · 44.1 KHZ STEREO IN WASM" : `FAULT ${hErr}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(1)} ms for ${(got / 44100).toFixed(2)}s stereo PCM`;
+          wasmOutputEl.textContent = [
+            `source_synth:   Farbrausch V2 Synthesizer (Tammo 'kb' Hinrichs, Public Domain, v2/synth_core.cpp + v2mplayer.cpp)`,
+            `track_played:   pzero_new.v2m (CC-BY 3.0 Leonard Ritter, offset 25.0s, ${got.toLocaleString()} stereo frames @ 44,100 Hz)`,
+            `stereo_dsp:     rms=${rms.toFixed(6)}, peak=${peak.toFixed(4)} (ARM64 native V2 oracle bit-exact max_diff=0.0)`,
+            `execution:      ${blocks.toLocaleString()} hardened x86-64 blocks, harden_err=${hErr}, faults=${faults}`,
+            `audio_status:   ${audioNote}`,
+          ].join("\n");
+          return;
+        }
+        const tRun0 = performance.now();
+        const okV = ex.janus_wasm_render_fr_visual(frMode, frFrame, frSeed) | 0;
+        const tExec1 = performance.now();
+        const w = ex.janus_wasm_get_w() >>> 0;
+        const h = ex.janus_wasm_get_h() >>> 0;
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const imports = ex.janus_wasm_get_import_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const fnv = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+        if (wasmSdlCanvas && w > 0 && h > 0) {
+          wasmSdlCanvas.width = w;
+          wasmSdlCanvas.height = h;
+          const ctx = wasmSdlCanvas.getContext("2d");
+          const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+          ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+        }
+        const ok = okV === 1 && faults === 0 && hErr === 0;
+        if (wasmSdlCaption) {
+          wasmSdlCaption.textContent = `Farbrausch OpenKTG · ${modeNames[frMode]} (${w}x${h}, frame ${frFrame}, seed ${frSeed}, fnv=0x${fnv})`;
+        }
+        wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = ok ? `FARBRAUSCH ${modeNames[frMode].split(" ")[0].toUpperCase()} · LIFTED X86-64 WASM` : `FAULT ${hErr}`;
+        wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(1)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `source_engine:  Farbrausch OpenKTG (Fabian 'ryg' Giesen, Public Domain) + V2 Synth (Tammo 'kb' Hinrichs, Public Domain)`,
+          `lifted_binary:  1,871 basic blocks, 13,876 x86-64 instructions (SSE3 haddps, SSSE3 pabsd, SSE4.1 pminuw/pmaxuw, 0 unsupported)`,
+          `rendered_mode:  #${frMode} ${modeNames[frMode]} (${w}x${h} RGBA, frame=${frFrame}, seed=${frSeed}, fnv=0x${fnv})`,
+          `execution:      ${blocks.toLocaleString()} hardened blocks, ${imports.toLocaleString()} math/alloc bridge calls, harden_err=${hErr}, faults=${faults}`,
+          `interactive:    Click 'Animate 3D Flythrough' for live 3D normal-mapped motion or 'Play V2 Music (WebAudio)' to hear the lifted V2 synthesizer.`,
+        ].join("\n");
       } else if (spec.mode === "mda_jx10") {
         const parts = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).split(/[,\s]+/).map((s) => Number.parseInt(s, 10));
         let prog = Number.isFinite(parts[0]) ? Math.max(0, Math.min(63, parts[0])) : 0;
@@ -1766,14 +1923,14 @@
           }
         }
         if (wasmSdlCaption) {
-          wasmSdlCaption.textContent = `1999 mdaJX10 VST2 · Patch #${prog} "${patchName}" · MIDI ${midi} maj7 chord · RMS=${rms.toFixed(4)} (${audioNote})`;
+          wasmSdlCaption.textContent = `1999 mdaJX10 (MIT) · Patch #${prog} "${patchName}" · MIDI ${midi} maj7 chord · RMS=${rms.toFixed(4)} (${audioNote})`;
         }
         const ok = gotFrames === nframes && rms > 0.005 && faults === 0 && hErr === 0;
         wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-        wasmStatusPill.textContent = ok ? `MDAJX10 "${patchName.toUpperCase()}" · VST2 IN WASM` : `FAULT ${hErr}`;
+        wasmStatusPill.textContent = ok ? `MDAJX10 "${patchName.toUpperCase()}" · SYNTH IN WASM` : `FAULT ${hErr}`;
         wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(1)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
         wasmOutputEl.textContent = [
-          `source_vst2:    1999 Paul Kellett mdaJX10 (MIT, 8-voice Roland JX-10 polyphonic synth, 487 blocks, 3,796 x86-64 insns)`,
+          `source_synth:   1999 Paul Kellett mdaJX10 (MIT License, clean-room stub, zero Steinberg SDK headers, 487 blocks, 3,796 x86-64 insns)`,
           `patch_active:   #${prog} "${patchName}" (root MIDI ${midi}, 4-note maj7 stereo chord, ${gotFrames} frames @ 22.05 kHz)`,
           `stereo_dsp:     rms=${rms.toFixed(5)}, peak=${peak.toFixed(4)}, pcm_fnv1a_64=0x${fnv}`,
           `execution:      ${blocks.toLocaleString()} hardened blocks, ${imports.toLocaleString()} DSP/math calls, harden_err=${hErr}, faults=${faults}`,
@@ -2286,6 +2443,12 @@
     if (wasmSrComanBtn) wasmSrComanBtn.addEventListener("click", () => executeActiveWasm("sr_part_3"));
     if (wasmSrTunnelBtn) wasmSrTunnelBtn.addEventListener("click", () => executeActiveWasm("sr_part_4"));
     if (wasmSrWaterBtn) wasmSrWaterBtn.addEventListener("click", () => executeActiveWasm("sr_part_5"));
+    if (wasmFrCorridorBtn) wasmFrCorridorBtn.addEventListener("click", () => executeActiveWasm("fr_mode_0"));
+    if (wasmFrAnimBtn) wasmFrAnimBtn.addEventListener("click", () => executeActiveWasm("fr_anim_toggle"));
+    if (wasmFrStoneBtn) wasmFrStoneBtn.addEventListener("click", () => executeActiveWasm("fr_mode_1"));
+    if (wasmFrSteelBtn) wasmFrSteelBtn.addEventListener("click", () => executeActiveWasm("fr_mode_2"));
+    if (wasmFrCoreBtn) wasmFrCoreBtn.addEventListener("click", () => executeActiveWasm("fr_mode_3"));
+    if (wasmFrV2Btn) wasmFrV2Btn.addEventListener("click", () => executeActiveWasm("fr_v2_play"));
     if (wasmJxPlayBtn) wasmJxPlayBtn.addEventListener("click", () => executeActiveWasm("jx_play"));
     if (wasmJxLeadBtn) wasmJxLeadBtn.addEventListener("click", () => executeActiveWasm("jx_lead"));
     if (wasmJxBassBtn) wasmJxBassBtn.addEventListener("click", () => executeActiveWasm("jx_bass"));

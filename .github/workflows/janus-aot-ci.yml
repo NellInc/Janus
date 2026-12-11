@@ -353,6 +353,21 @@ jobs:
             assert.strictEqual(srFnv, "3ad9b0f62e5ed61d");
             assert.strictEqual(srEx.janus_wasm_get_fault_count() >>> 0, 0);
             assert.deepStrictEqual([1,2,3,4,5].map(m => srEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_16_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const frMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/x64_farbrausch_ktg_v2.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(frMod).length, 0);
+            const { exports: frEx } = await WebAssembly.instantiate(frMod, {});
+            assert.strictEqual(frEx.janus_wasm_render_fr_visual(3, 12, 123) | 0, 1);
+            const frFnv = ((BigInt(frEx.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(frEx.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+            assert.strictEqual(frFnv, "8153fddfd9c60d0b");
+            assert.strictEqual(frEx.janus_wasm_render_fr_audio(30000, 8192) | 0, 8192);
+            const frPcm = new Float32Array(frEx.memory.buffer, frEx.janus_wasm_get_pcm_ptr() >>> 0, 8192 * 2);
+            let frSs = 0;
+            for (let i = 0; i < frPcm.length; i++) frSs += frPcm[i] * frPcm[i];
+            const frRms = Math.sqrt(frSs / frPcm.length);
+            assert(Math.abs(frRms - 0.112495) < 0.002, `Unexpected Farbrausch V2 RMS: ${frRms}`);
+            assert.strictEqual(frEx.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => frEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_17_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

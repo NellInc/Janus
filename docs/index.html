@@ -168,14 +168,15 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute real lifted binaries live in your browser</h2>
-          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run nine unmodified upstream third-party binaries across Windows, macOS, and Linux spanning four 64-bit CPU ISAs (both little-endian and big-endian), plus the 1993 Future Crew <em>Second Reality</em> 6-scene demoscene engine (live HTML5 canvas), Paul Kellett's 1999 <code>mdaJX10</code> 8-voice Roland JX-10 VST2 analog synthesizer (live stereo WebAudio + 64 classic patches), x86-64 SDL2 framebuffer + PCM synthesis, static Linux x86-64 (<code>syscall</code>), ARM64 ChaCha20, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
+          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run nine unmodified upstream third-party binaries across Windows, macOS, and Linux spanning four 64-bit CPU ISAs (both little-endian and big-endian), plus the 1993 Future Crew <em>Second Reality</em> 6-scene demoscene engine (live HTML5 canvas), the Farbrausch <code>.kkrieger</code>-lineage OpenKTG 3D normal-mapped corridor &amp; V2 synthesizer (Public Domain engine + CC-BY 3.0 V2M soundtrack), Paul Kellett's 1999 MIT-licensed <code>mdaJX10</code> 8-voice analog synthesizer (compiled against a clean-room ABI stub with zero Steinberg SDK headers), x86-64 SDL2 framebuffer + PCM synthesis, static Linux x86-64 (<code>syscall</code>), ARM64 ChaCha20, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
         </div>
 
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
           <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="win64_tcc">Upstream Win64 TCC (.exe compiler)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="macos_minisign" tabindex="-1">Upstream macOS minisign (Mach-O Ed25519)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="second_reality" tabindex="-1">1993 Second Reality (6-Scene Canvas)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="mda_jx10" tabindex="-1">1999 mdaJX10 VST2 Synth (WebAudio)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="farbrausch_ktg_v2" tabindex="-1">Farbrausch .kkrieger Engine (OpenKTG 3D + V2 Synth)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="mda_jx10" tabindex="-1">1999 mdaJX10 MIT Synth (WebAudio)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="alpine_zstd16" tabindex="-1">Upstream Alpine libzstd 1.6 (.so 140.7K)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="x64_sdl2" tabindex="-1">x86-64 SDL2 Graphics + Audio</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="alpine_lua54" tabindex="-1">Upstream Alpine Lua 5.4 (.so REPL)</button>
@@ -231,6 +232,12 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <button type="button" class="fault-btn" id="wasm-sr-coman-btn" hidden>Coman Voxel</button>
               <button type="button" class="fault-btn" id="wasm-sr-tunnel-btn" hidden>Tunneli</button>
               <button type="button" class="fault-btn" id="wasm-sr-water-btn" hidden>Water</button>
+              <button type="button" class="fault-btn" id="wasm-fr-corridor-btn" hidden>3D Corridor</button>
+              <button type="button" class="fault-btn" id="wasm-fr-anim-btn" hidden>Animate 3D Flythrough</button>
+              <button type="button" class="fault-btn" id="wasm-fr-stone-btn" hidden>Dungeon Stone</button>
+              <button type="button" class="fault-btn" id="wasm-fr-steel-btn" hidden>Rusted Steel</button>
+              <button type="button" class="fault-btn" id="wasm-fr-core-btn" hidden>Voronoi Core</button>
+              <button type="button" class="fault-btn" id="wasm-fr-v2-btn" hidden>Play V2 Music (WebAudio)</button>
               <button type="button" class="fault-btn" id="wasm-jx-play-btn" hidden>Play stereo chord (WebAudio)</button>
               <button type="button" class="fault-btn" id="wasm-jx-lead-btn" hidden>Patch 6: 808 State Lead</button>
               <button type="button" class="fault-btn" id="wasm-jx-bass-btn" hidden>Patch 15: 303 Saw Bass</button>
@@ -662,10 +669,10 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.46.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets, 94 showcase binaries, 299K-insn <code>libsqlite3</code>, 140.7K-insn <code>libzstd</code>, 65.2K-insn unmodified Doom, 30.6K-insn <code>libpng16</code>, cross-ISA SDL2); live browser WASM playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (13 live WASM tabs, 0 host imports).</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.46.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets, 299K-insn <code>libsqlite3</code>, 140.7K-insn <code>libzstd</code>, 65.2K-insn unmodified Doom, 30.6K-insn <code>libpng16</code>, 1993 Second Reality, Farbrausch OpenKTG + V2 synth, 1999 <code>mdaJX10</code> MIT synth); live browser WASM playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (16 live WASM tabs, 0 host imports). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
       <div class="footer-meta">
-        <p class="prose-sm">Verification status: <code>JANUS-AOT CI (macOS + Ubuntu + 3-OS Binaries)</code> · <code>14/14 WASM Node CI checks</code> · <code>JANUS_NO_ROSETTA=1</code></p>
+        <p class="prose-sm">Verification status: <code>JANUS-AOT CI (macOS + Ubuntu + 3-OS Binaries)</code> · <code>17/17 WASM Node CI checks</code> · <code>JANUS_NO_ROSETTA=1</code></p>
         <p class="prose-sm">Windows authority: <code>JANUS_ENDSTATE_MATRIX.md</code></p>
       </div>
     </div>

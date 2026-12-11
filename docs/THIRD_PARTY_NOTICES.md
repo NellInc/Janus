@@ -1,0 +1,78 @@
+# Third-Party Notices & Attributions
+
+JANUS and `JANUS-AOT` are clean-room Apache-2.0 software by Nell Watson.
+
+The live zero-import WebAssembly demos hosted on `janusrecomp.org` (under `docs/assets/wasm/`) and the reproducible benchmark modules in `janus_aot` incorporate or recompile third-party open-source, public-domain, and Creative Commons software listed below. No proprietary SDK headers (including the Steinberg VST2 SDK) and no closed-source freeware game binaries (such as the original `.kkrieger` `pno0001.exe`) are bundled or redistributed.
+
+---
+
+## 1. Farbrausch OpenKTG & V2 Synthesizer (`x64_farbrausch_ktg_v2.wasm`)
+
+- **OpenKTG (`ktg/gentexture.cpp`)**: Written 2007 by Fabian "ryg" Giesen (`farbrausch/fr_public`, commit `8c8f82c2ae01133370e649bbc05916e7aceecadd`).
+  - **License:** Public Domain ("I hereby place this code in the public domain.").
+- **Farbrausch V2 Synthesizer (`v2/synth_core.cpp`, `v2/v2mplayer.cpp`)**: Written 2000-2008 by Tammo "kb" Hinrichs (`farbrausch/fr_public`).
+  - **License:** Public Domain (`v2/LICENSE.txt`: "I hereby place this code (as contained in this directory and the subdirectories 'bin', 'conv2m', 'in_v2m', 'libv2', 'tinyplayer' and 'tool') in the public domain.").
+- **V2M Test Modules (`pzero_new.v2m`, `v2_zeitmaschine_new.v2m`)**: Copyright (c) Leonard Ritter (`farbrausch/fr_public/v2/v2m`).
+  - **License:** Creative Commons Attribution 3.0 Unported (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/
+
+---
+
+## 2. Future Crew *Second Reality* (`x64_second_reality_1993.wasm`)
+
+- **Source & 1993 Data Assets:** Future Crew (1993), released by Mika "Trug" Tuomi (`mtuomi/SecondReality`) and ported to modern C++ by `XorJS/SecondRealityPlusPlus` (commit `4079ed0b07bdbc8728b01f29b1e36f21ca3e3e0c`).
+- **License:** The Unlicense (Public Domain dedication). Visual engines only (no third-party `.s3m` music samples embedded).
+
+---
+
+## 3. Paul Kellett `mdaJX10` Analog Synthesizer (`x64_mda_jx10_vst2.wasm`)
+
+- **Source:** `elk-audio/mda-vst2` (commit `8ea6ef97946a617d73e48d245777e57fb984357f`), compiled against a clean-room 60-line C++ interface stub with zero Steinberg VST2 SDK headers or code.
+- **License:** MIT License
+
+```text
+MIT License
+
+Copyright (c) 2008 Paul Kellett
+Copyright (c) 2019 Elk Audio OS
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+---
+
+## 4. Upstream Third-Party Binaries in Live Browser WASM Demos
+
+| WASM Artifact | Upstream Project & Version | License |
+| :--- | :--- | :--- |
+| `win64_tcc_upstream.wasm` | Tiny C Compiler (`tcc 0.9.27`, Fabrice Bellard et al.) | LGPL-2.1-or-later |
+| `macos_minisign_upstream.wasm` | `jedisct1/minisign 2.0.0` (Frank Denis) | ISC License |
+| `alpine_zstd16_upstream.wasm` | Zstandard `libzstd 1.6.0` (Meta Platforms, Inc. / Yann Collet) | BSD-3-Clause / GPL-2.0 dual |
+| `alpine_lua54_upstream.wasm` | Lua `5.4.9` (Copyright (c) 1994-2025 Lua.org, PUC-Rio) | MIT License |
+| `alpine_jq18_upstream.wasm` | `jq 1.8.2` (Copyright (c) Stephen Dolan et al.) | MIT License |
+| `alpine_sqlite3_upstream.wasm` | SQLite `3.54.1` (Hipp, Wyrick & Company, Inc.) | Public Domain |
+| `alpine_riscv64_libz_upstream.wasm` / `alpine_s390x_libz_upstream.wasm` | `zlib` (Jean-loup Gailly and Mark Adler) | zlib License |
+| `alpine_gzip_upstream.wasm` | GNU `gzip` (Alpine `gzip.static`) | GPL-3.0-or-later |
+
+---
+
+## 5. Additional Benchmark Sources (Fetched at Test Time Only, Never Bundled)
+
+- **Doom (`ozkl/doomgeneric`):** GNU GPL-2.0 (id Software / ozkl); fetched at test time in `mega_scale_and_doom_rescue.py`, never bundled in the repository or website.
+- **`libpng 1.6.59`:** libpng License (Glenn Randers-Pehrson et al.); fetched at test time from Alpine Linux packages.
+- **Trademarks:** "VST" is a registered trademark of Steinberg Media Technologies GmbH. "Roland" and "JX-10" are trademarks of Roland Corporation. All references on this site are descriptive historical/ABI identifiers only; no endorsement or affiliation is implied.
