@@ -353,6 +353,10 @@ jobs:
             assert.strictEqual(srFnv, "3ad9b0f62e5ed61d");
             assert.strictEqual(srEx.janus_wasm_sr_start(2, 60) | 0, 1);
             for (let f = 0; f < 10; f++) assert.strictEqual(srEx.janus_wasm_sr_step() | 0, 1);
+            assert.strictEqual(srEx.janus_wasm_sr_start(5, 300) | 0, 1);
+            let wAlive = 1, wSteps = 0;
+            while (wAlive && wSteps < 340) { wAlive = srEx.janus_wasm_sr_step() | 0; wSteps++; }
+            assert.strictEqual(wAlive, 0, "Second Reality Water scene must exit cleanly for continuous looping");
             assert.strictEqual(srEx.janus_wasm_get_fault_count() >>> 0, 0);
             assert.deepStrictEqual([1,2,3,4,5].map(m => srEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
 

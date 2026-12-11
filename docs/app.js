@@ -892,13 +892,13 @@
     second_reality: {
       url: "assets/wasm/x64_second_reality_1993.wasm",
       file: "x64_second_reality_1993.wasm",
-      sha256: "3d4a83b0225d173cdbcd4847ebc7a5baf6d097ae884078b08449625d643db2e7",
+      sha256: "f376425ff85c7a4b9a218704f07d2550723e4e7474d20479cbaaa52aa383ad45",
       title: "1993 Future Crew Second Reality (Live Continuous 7-Scene Demoscene Player)",
-      desc: "Public Domain 1993 Future Crew Second Reality (XorJS/SecondRealityPlusPlus, authentic 1993 Blob_Data assets embedded), compiled to x86-64 (1,777 basic blocks, 12,171 instructions) and recompiled by JANUS-AOT with --harden into a zero-import O(1)-stack coroutine WebAssembly player. Plays all 7 classic scenes live continuously (Glenz 3D, Tunneli, Lens Crystal, 2D Liquid Plasma, real 3D Spinning Plasma Cube, Water, and Coman Voxel) by yielding and resuming the exact guest x86-64 RIP and stack on every vsync.",
-      meta: "x64_second_reality_1993.wasm · 1.83 MB (498 KB gzip) · 0 host imports",
+      desc: "Public Domain 1993 Future Crew Second Reality (XorJS/SecondRealityPlusPlus, authentic 1993 Blob_Data assets embedded), compiled to x86-64 (1,777 basic blocks, 12,171 instructions) and recompiled by JANUS-AOT with --harden into a zero-import O(1)-stack coroutine WebAssembly player. Loops all 7 classic scenes continuously (Glenz 3D, Tunneli, Lens Crystal, 2D Liquid Plasma, real 3D Spinning Plasma Cube, Water, and Coman Voxel) with constant-memory scene resets and per-vsync guest RIP/stack yielding.",
+      meta: "x64_second_reality_1993.wasm · 1.83 MB (487 KB gzip) · 0 host imports",
       runLabel: "Play Full 7-Scene Demo Live",
       defaultInput: "all",
-      inputLabel: "Auto-plays all 7 scenes continuously ('all') or enter a scene index (0=Glenz3D, 1=LensCrystal, 2=PlasmaCube3D, 3=ComanVoxel, 4=Tunneli, 5=Water, 6=LiquidPlasma2D)",
+      inputLabel: "Loops all 7 scenes continuously ('all') or enter a scene index (0=Glenz3D, 1=LensCrystal, 2=PlasmaCube3D, 3=ComanVoxel, 4=Tunneli, 5=Water, 6=LiquidPlasma2D)",
       mode: "second_reality",
     },
     farbrausch_ktg_v2: {
@@ -1294,9 +1294,14 @@
   let srExRef = null;
   let srPlaylist = [0, 4, 1, 6, 2, 5, 3];
   let srPlayIdx = 0;
+  let srLoopCount = 1;
   let srLoopAll = true;
   let srSceneFrames = 0;
   let srLastTickTs = 0;
+  let sdlRafId = 0;
+  let sdlLastTickTs = 0;
+  let sdlAudioCtx = null;
+  let sdlAudioSrc = null;
   let frAnimRafId = 0;
   let frAnimFrame = 12;
   let frAudioCtx = null;
@@ -1310,6 +1315,23 @@
     }
     srPaused = false;
     if (wasmSrPauseBtn) wasmSrPauseBtn.textContent = "Pause Demo";
+  }
+
+  function stopSdlAudio() {
+    try { if (sdlAudioSrc) sdlAudioSrc.stop(); } catch (_) {}
+    try { if (sdlAudioCtx) sdlAudioCtx.close(); } catch (_) {}
+    sdlAudioSrc = null;
+    sdlAudioCtx = null;
+    if (wasmSdlPlayBtn) wasmSdlPlayBtn.textContent = "Play PCM audio (WebAudio)";
+  }
+
+  function stopSdlAnim() {
+    if (sdlRafId) {
+      cancelAnimationFrame(sdlRafId);
+      sdlRafId = 0;
+    }
+    sdlLastTickTs = 0;
+    stopSdlAudio();
   }
 
   function stopFrAudio() {
@@ -1396,6 +1418,7 @@
       }
     }
     stopSrAnim();
+    stopSdlAnim();
     stopFrAnim();
     const isTcc = spec.mode === "win64_tcc";
     const isMs = spec.mode === "macos_minisign";
@@ -1664,6 +1687,35 @@
           if (wasmUserInput) wasmUserInput.value = `0x${seed.toString(16).padStart(8, "0")}`;
         }
         seed = seed >>> 0;
+        if (actionMode === "sdl_play_audio") {
+          if (sdlAudioSrc) {
+            stopSdlAudio();
+            return;
+          }
+          ex.janus_wasm_run_sdl2(seed, 0);
+          const pcmN = ex.janus_wasm_get_pcm_samples() >>> 0;
+          if (pcmN > 0) {
+            try {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                sdlAudioCtx = new AudioCtx();
+                const sr = 8000;
+                const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_pcm_ptr() >>> 0, pcmN);
+                const abuf = sdlAudioCtx.createBuffer(1, pcmN * 2, sr);
+                const ch = abuf.getChannelData(0);
+                for (let i = 0; i < pcmN * 2; i++) ch[i] = (pcm[i % pcmN] / 32768.0) * 0.25;
+                sdlAudioSrc = sdlAudioCtx.createBufferSource();
+                sdlAudioSrc.buffer = abuf;
+                sdlAudioSrc.loop = true;
+                sdlAudioSrc.connect(sdlAudioCtx.destination);
+                sdlAudioSrc.start();
+                if (wasmSdlPlayBtn) wasmSdlPlayBtn.textContent = "Stop PCM audio";
+              }
+            } catch (_) {}
+          }
+          return;
+        }
+        if (sdlRafId) { cancelAnimationFrame(sdlRafId); sdlRafId = 0; }
         const tRun0 = performance.now();
         const ticks = ex.janus_wasm_run_sdl2(seed, 0) | 0;
         const tExec1 = performance.now();
@@ -1675,55 +1727,58 @@
         const blocks = ex.janus_wasm_get_block_count() >>> 0;
         const faults = ex.janus_wasm_get_fault_count() >>> 0;
         const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-        const fbFnv = ((BigInt(ex.janus_wasm_get_fb_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fb_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+        const fbFnv0 = ((BigInt(ex.janus_wasm_get_fb_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fb_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
         const audFnv = ((BigInt(ex.janus_wasm_get_aud_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_aud_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
-
-        if (wasmSdlCanvas && w > 0 && h > 0) {
-          wasmSdlCanvas.width = w;
-          wasmSdlCanvas.height = h;
-          const ctx = wasmSdlCanvas.getContext("2d");
-          const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
-          ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
-        }
-        let audioNote = "click 'Play PCM audio (WebAudio)' to hear lifted x86-64 PCM synth";
-        if (actionMode === "sdl_play_audio" && pcmN > 0) {
-          try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) {
-              const actx = new AudioCtx();
-              const sr = 8000;
-              const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_pcm_ptr() >>> 0, pcmN);
-              const abuf = actx.createBuffer(1, pcmN * 2, sr);
-              const ch = abuf.getChannelData(0);
-              for (let i = 0; i < pcmN * 2; i++) ch[i] = (pcm[i % pcmN] / 32768.0) * 0.25;
-              const srcNode = actx.createBufferSource();
-              srcNode.buffer = abuf;
-              srcNode.connect(actx.destination);
-              srcNode.start();
-              audioNote = `playing ${pcmN * 2} PCM samples via WebAudio (${(pcmN * 2 / sr).toFixed(2)}s @ ${sr} Hz)`;
+        const blitSdl = (frameOff, ms) => {
+          if (wasmSdlCanvas && w > 0 && h > 0) {
+            if (wasmSdlCanvas.width !== w || wasmSdlCanvas.height !== h) {
+              wasmSdlCanvas.width = w;
+              wasmSdlCanvas.height = h;
             }
-          } catch (e) {
-            audioNote = `WebAudio blocked: ${String(e)}`;
+            const ctx = wasmSdlCanvas.getContext("2d");
+            const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+            ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
           }
-        }
-        if (wasmSdlCaption) {
-          wasmSdlCaption.textContent = `Seed 0x${seed.toString(16).padStart(8, "0")} · ${w}x${h} ARGB8888 (${frames} frames, fb_fnv=${fbFnv}) · ${pcmN} PCM samples (${audioNote})`;
-        }
+          if (wasmSdlCaption) {
+            wasmSdlCaption.textContent = `SDL2 LIVE LOOP · Seed 0x${seed.toString(16).padStart(8, "0")} · ${w}x${h} ARGB8888 (frame ${frameOff}, f0_fnv=${fbFnv0}, ${ms.toFixed(1)} ms)`;
+          }
+        };
+        blitSdl(0, tExec1 - tRun0);
+        const audioNote = sdlAudioSrc
+          ? `looping ${pcmN * 2} PCM samples via WebAudio @ 8,000 Hz`
+          : "click 'Play PCM audio (WebAudio)' to loop lifted x86-64 PCM synth";
         const ok = ticks === 96 && frames === 6 && pcmN === 1536 && faults === 0 && hErr === 0;
         wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-        wasmStatusPill.textContent = ok ? "SDL2 BIT-EXACT · CANVAS + PCM WASM" : `TICKS ${ticks}`;
-        wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmStatusPill.textContent = ok ? "LIVE LOOP · SDL2 CANVAS + PCM WASM" : `TICKS ${ticks}`;
+        wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms/frame (${(tExec1 - t0).toFixed(1)} ms total)`;
         wasmOutputEl.textContent = [
           `source_binary:  Compiled x86-64 SDL2 graphical plasma + PCM audio synth (52 blocks, 237 insns, 0 unsup)`,
-          `sdl2_bridge:    ${calls} SDL2 API calls (${frames} rendered ${w}x${h} frames, ${pcmN * 2} PCM audio bytes, ticks=${ticks})`,
-          `fb_fnv1a_64:    0x${fbFnv}  ${seed === 0x13572468 ? "(BIT-EXACT MATCH TO NATIVE ARM64 C)" : "(MUTATED SEED DIVERGENCE VERIFIED)"}`,
+          `sdl2_bridge:    ${calls} SDL2 API calls (${frames} rendered ${w}x${h} frames/step, ${pcmN * 2} PCM audio bytes, ticks=${ticks})`,
+          `fb_fnv1a_64:    0x${fbFnv0}  ${seed === 0x13572468 ? "(BIT-EXACT MATCH TO NATIVE ARM64 C)" : "(MUTATED SEED DIVERGENCE VERIFIED)"}`,
           `audio_fnv1a_64: 0x${audFnv}`,
-          `execution:      ${blocks.toLocaleString()} hardened blocks executed, harden_err=${hErr}, faults=${faults}`,
+          `execution:      ${blocks.toLocaleString()} hardened blocks/step, live continuous loop active, harden_err=${hErr}, faults=${faults}`,
           `audio_status:   ${audioNote}`,
         ].join("\n");
+        let sdlFrameOff = 1;
+        sdlLastTickTs = 0;
+        const tickSdl = (nowTs) => {
+          if (activeWasmKey !== "x64_sdl2") { sdlRafId = 0; return; }
+          if (sdlLastTickTs && (nowTs - sdlLastTickTs) < 42) {
+            sdlRafId = requestAnimationFrame(tickSdl);
+            return;
+          }
+          sdlLastTickTs = nowTs;
+          const tf0 = performance.now();
+          ex.janus_wasm_run_sdl2(seed, sdlFrameOff);
+          const tf1 = performance.now();
+          blitSdl(sdlFrameOff, tf1 - tf0);
+          sdlFrameOff = (sdlFrameOff + 1) & 0xFFFF;
+          sdlRafId = requestAnimationFrame(tickSdl);
+        };
+        sdlRafId = requestAnimationFrame(tickSdl);
       } else if (spec.mode === "second_reality") {
         const srNames = ["Glenz 3D", "Lens Crystal", "Plasma Cube 3D", "Coman Voxel", "Tunneli", "Water", "2D Liquid Plasma"];
-        const srDurations = [220, 220, 150, 220, 220, 220, 160];
+        const srDurations = [220, 220, 140, 220, 220, 300, 150];
         if (actionMode === "sr_pause_toggle") {
           if (!srExRef) return;
           srPaused = !srPaused;
@@ -1738,11 +1793,11 @@
         srExRef = ex;
         srLoopAll = true;
         srPlayIdx = 0;
+        srLoopCount = 1;
         if (typeof actionMode === "string" && actionMode.startsWith("sr_part_")) {
           const p = Number.parseInt(actionMode.slice(8), 10) || 0;
           srPlaylist = [p];
           srLoopAll = false;
-          if (wasmUserInput) wasmUserInput.value = String(p);
         } else {
           const rawIn = (wasmUserInput ? wasmUserInput.value : "all").trim().toLowerCase();
           if (rawIn !== "" && rawIn !== "all" && /^\d+/.test(rawIn)) {
@@ -1754,9 +1809,13 @@
             srLoopAll = true;
           }
         }
+        let srCurMaxF = 220;
+        let srCurSteps = 0;
         const startCurrentScene = () => {
           const partId = srPlaylist[srPlayIdx % srPlaylist.length];
-          const maxF = srLoopAll ? srDurations[partId] : 900;
+          const maxF = srLoopAll ? srDurations[partId] : (partId === 5 ? 300 : Math.max(srDurations[partId], 240));
+          srCurMaxF = maxF;
+          srCurSteps = 0;
           ex.janus_wasm_sr_start(partId, maxF);
           if (partId === 6) {
             for (let k = 0; k < 35; k++) ex.janus_wasm_sr_step();
@@ -1783,7 +1842,9 @@
           const faults = ex.janus_wasm_get_fault_count() >>> 0;
           const hErr = ex.janus_wasm_get_last_harden_err() | 0;
           const fn = ex.janus_wasm_get_frame_num() >>> 0;
-          const modeTag = srLoopAll ? `Scene ${(srPlayIdx % srPlaylist.length) + 1}/${srPlaylist.length}` : "Single Scene Loop";
+          const modeTag = srLoopAll
+            ? `Loop #${srLoopCount} · Scene ${(srPlayIdx % srPlaylist.length) + 1}/${srPlaylist.length}`
+            : `Loop #${srLoopCount} · Single Scene`;
           if (wasmSdlCaption) {
             wasmSdlCaption.textContent = `1993 Second Reality LIVE · ${srNames[curPart]} (${modeTag}, ${w}x${h}, frame ${fn}, ${execMs.toFixed(1)} ms/f)`;
           }
@@ -1793,10 +1854,10 @@
           if (totalFramesRendered === 0 || (totalFramesRendered % 15) === 0) {
             wasmOutputEl.textContent = [
               `source_binary:  1993 Future Crew Second Reality (XorJS/SecondRealityPlusPlus, Public Domain, 1,777 blocks, 12,171 x86-64 insns)`,
-              `live_playback:  ${srLoopAll ? "Full 7-Scene Continuous Demo Loop" : `Looping ${srNames[curPart]}`} (O(1)-stack x86-64 coroutine yields every vsync)`,
-              `active_scene:   #${curPart} ${srNames[curPart]} (${w}x${h} Mode-X VGA -> 4:3 CRT Canvas, frame ${fn})`,
+              `live_playback:  ${srLoopAll ? `Infinite 7-Scene Continuous Loop (Loop #${srLoopCount})` : `Infinite Single-Scene Loop: ${srNames[curPart]} (Loop #${srLoopCount})`} (O(1)-stack x86-64 coroutine yields every vsync)`,
+              `active_scene:   #${curPart} ${srNames[curPart]} (${w}x${h} Mode-X VGA -> 4:3 CRT Canvas, frame ${fn}/${srCurMaxF})`,
               `performance:    ${execMs.toFixed(2)} ms/frame (${fpsSmooth.toFixed(1)} FPS), ${blocks.toLocaleString()} hardened blocks/frame, harden_err=${hErr}, faults=${faults}`,
-              `controls:       Click any scene button to jump live, 'Pause Demo' to freeze mid-instruction, or 'Play Full 7-Scene Demo Live' to loop all 7.`,
+              `controls:       Click any scene button to loop that scene, 'Pause Demo' to freeze mid-instruction, or 'Play Full 7-Scene Demo Live' to loop all 7.`,
             ].join("\n");
           }
           totalFramesRendered++;
@@ -1812,10 +1873,17 @@
           const dtWall = srLastTickTs ? (nowTs - srLastTickTs) : 28;
           srLastTickTs = nowTs;
           const tf0 = performance.now();
-          let alive = ex.janus_wasm_sr_step() | 0;
+          let alive = 0;
+          try {
+            alive = ex.janus_wasm_sr_step() | 0;
+          } catch (_) {
+            alive = 0;
+          }
+          srCurSteps++;
           const tf1 = performance.now();
-          if (!alive) {
+          if (!alive || srCurSteps >= srCurMaxF + 20) {
             srPlayIdx = (srPlayIdx + 1) % srPlaylist.length;
+            if (srPlayIdx === 0) srLoopCount++;
             curPart = startCurrentScene();
           }
           fpsSmooth = fpsSmooth * 0.85 + (1000 / Math.max(1, dtWall)) * 0.15;
@@ -1935,7 +2003,7 @@
             ].join("\n");
           }
           frSteps++;
-          frAnimFrame += 1;
+          frAnimFrame = (frAnimFrame + 1) % 360000;
           frAnimRafId = requestAnimationFrame(stepFr);
         };
         frAnimRafId = requestAnimationFrame(stepFr);
