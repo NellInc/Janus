@@ -1535,6 +1535,7 @@
   let ps5ExRef = null;
   let ps5AudioOn = false;
   let ps5AudioCtx = null;
+  let ps5AudioNode = null;
   let ps5AudioNextT = 0;
   let ps5Keys = new Set();
   let ps5ChimeFrames = 0;
@@ -1589,6 +1590,7 @@
     ps5AudioOn = false;
     try { if (ps5AudioCtx) ps5AudioCtx.close(); } catch (_) {}
     ps5AudioCtx = null;
+    ps5AudioNode = null;
     ps5AudioNextT = 0;
     if (wasmPs5AudioBtn) wasmPs5AudioBtn.textContent = "Enable 48 kHz Audio";
   }
@@ -3179,6 +3181,16 @@
             const AC = window.AudioContext || window.webkitAudioContext;
             if (AC) {
               ps5AudioCtx = new AC({ sampleRate: 48000 });
+              const lpf = ps5AudioCtx.createBiquadFilter();
+              lpf.type = "lowpass";
+              lpf.frequency.value = 1400;
+              lpf.Q.value = 0.707;
+              const gain = ps5AudioCtx.createGain();
+              gain.gain.setValueAtTime(0.0001, ps5AudioCtx.currentTime);
+              gain.gain.linearRampToValueAtTime(0.55, ps5AudioCtx.currentTime + 0.08);
+              lpf.connect(gain);
+              gain.connect(ps5AudioCtx.destination);
+              ps5AudioNode = lpf;
               ps5AudioNextT = ps5AudioCtx.currentTime + 0.04;
               ps5AudioOn = true;
               if (wasmPs5AudioBtn) wasmPs5AudioBtn.textContent = "Mute 48 kHz Audio";
@@ -3187,7 +3199,7 @@
           if (ps5RafId) return;
         }
         if (actionMode === "ps5_chime") {
-          ps5ChimeFrames = 18;
+          ps5ChimeFrames = 24;
           if (ps5RafId) return;
         }
         stopPs5Anim();
@@ -3250,9 +3262,9 @@
         window.addEventListener("keydown", ps5KeyDownFn);
         window.addEventListener("keyup", ps5KeyUpFn);
 
-        let ps5Fps = 60.0, ps5LastTs = 0, ps5Cnt = 0;
+        let ps5Fps = 60.0, ps5LastTs = 0, ps5Cnt = 0, ps5AccumMs = 0;
         const pumpPs5Audio = () => {
-          if (!ps5AudioOn || !ps5AudioCtx) return;
+          if (!ps5AudioOn || !ps5AudioCtx || !ps5AudioNode) return;
           const ptr = ex.janus_wasm_ps5_get_pcm_ptr() >>> 0;
           const i16 = new Int16Array(ex.memory.buffer, ptr, 1600);
           const buf = ps5AudioCtx.createBuffer(2, 800, 48000);
@@ -3263,13 +3275,9 @@
           }
           const src = ps5AudioCtx.createBufferSource();
           src.buffer = buf;
-          src.connect(ps5AudioCtx.destination);
-          const now = ps5AudioCtx.currentTime;
-          if (ps5AudioNextT < now + 0.01) ps5AudioNextT = now + 0.02;
-          if (ps5AudioNextT < now + 0.25) {
-            src.start(ps5AudioNextT);
-            ps5AudioNextT += 800 / 48000;
-          }
+          src.connect(ps5AudioNode);
+          src.start(ps5AudioNextT);
+          ps5AudioNextT += 800 / 48000;
         };
         const renderPs5 = (dtCpu) => {
           if (!texUp && (ex.janus_wasm_ps5_get_tex_uploaded() >>> 0)) {
@@ -3342,24 +3350,42 @@
         const stepPs5 = (ts) => {
           if (activeWasmKey !== "ps5_prospero_3d" || !ps5RafId) return;
           if (!ps5Paused) {
-            const dtWall = ps5LastTs ? Math.min(60, ts - ps5LastTs) : 16.6;
+            const dtWall = ps5LastTs ? Math.min(60, ts - ps5LastTs) : 16.6667;
             ps5LastTs = ts;
-            let btns = 0;
-            if (ps5ChimeFrames > 0) { btns |= 0x4000; ps5ChimeFrames--; }
-            if (ps5Keys.has("x") || ps5Keys.has(" ")) btns |= 0x4000;
-            if (ps5Keys.has("c") || ps5Keys.has("e")) btns |= 0x2000;
-            if (ps5Keys.has("q")) btns |= 0x8000;
-            if (ps5Keys.has("t")) btns |= 0x1000;
-            const lx = ps5Keys.has("a") ? 64 : (ps5Keys.has("d") ? 192 : 128);
-            const ly = ps5Keys.has("w") ? 64 : (ps5Keys.has("s") ? 192 : 128);
-            const rx = ps5Keys.has("arrowleft") ? 64 : (ps5Keys.has("arrowright") ? 192 : 128);
-            const ry = ps5Keys.has("arrowup") ? 64 : (ps5Keys.has("arrowdown") ? 192 : 128);
-            const tr0 = performance.now();
-            if ((ex.janus_wasm_ps5_step_frame(btns, lx, ly, rx, ry) | 0) < 0) { stopPs5Anim(); return; }
-            const dtCpu = performance.now() - tr0;
-            ps5Fps = ps5Fps * 0.9 + (1000 / Math.max(8, dtWall)) * 0.1;
-            pumpPs5Audio();
-            renderPs5(dtCpu);
+            let stepsToRun = 0;
+            if (ps5AudioOn && ps5AudioCtx) {
+              const now = ps5AudioCtx.currentTime;
+              if (ps5AudioNextT < now + 0.008) ps5AudioNextT = now + 0.035;
+              const targetT = now + 0.085;
+              stepsToRun = Math.min(4, Math.max(0, Math.ceil((targetT - ps5AudioNextT) / (800 / 48000))));
+            } else {
+              ps5AccumMs += dtWall;
+              while (ps5AccumMs >= 16.6667 && stepsToRun < 2) {
+                ps5AccumMs -= 16.6667;
+                stepsToRun++;
+              }
+            }
+            if (stepsToRun > 0) {
+              let dtCpu = 0;
+              for (let s = 0; s < stepsToRun; s++) {
+                let btns = 0;
+                if (ps5ChimeFrames > 0) { btns |= 0x4000; ps5ChimeFrames--; }
+                if (ps5Keys.has("x") || ps5Keys.has(" ")) btns |= 0x4000;
+                if (ps5Keys.has("c") || ps5Keys.has("e")) btns |= 0x2000;
+                if (ps5Keys.has("q")) btns |= 0x8000;
+                if (ps5Keys.has("t")) btns |= 0x1000;
+                const lx = ps5Keys.has("a") ? 64 : (ps5Keys.has("d") ? 192 : 128);
+                const ly = ps5Keys.has("w") ? 64 : (ps5Keys.has("s") ? 192 : 128);
+                const rx = ps5Keys.has("arrowleft") ? 64 : (ps5Keys.has("arrowright") ? 192 : 128);
+                const ry = ps5Keys.has("arrowup") ? 64 : (ps5Keys.has("arrowdown") ? 192 : 128);
+                const tr0 = performance.now();
+                if ((ex.janus_wasm_ps5_step_frame(btns, lx, ly, rx, ry) | 0) < 0) { stopPs5Anim(); return; }
+                dtCpu = performance.now() - tr0;
+                pumpPs5Audio();
+              }
+              ps5Fps = ps5Fps * 0.9 + (1000 / Math.max(8, dtWall)) * 0.1;
+              renderPs5(dtCpu);
+            }
           }
           ps5RafId = requestAnimationFrame(stepPs5);
         };
