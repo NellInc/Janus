@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JANUS Draft Technical Paper (v0.46.0): Clean-Room AOT Binary Recompilation Across 32 CPU Architectures</title>
-  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.46.0: clean-room ahead-of-time binary recompilation, universal --harden containment, Windows-only DirectX 9/10/11/12 WebGL2 3D engine, playable SNK Neo Geo Sky Lance and Game Boy Tobu Tobu Girl, 299K-insn x86-64 libsqlite3, 140.7K-insn libzstd 1.6, playable Freedoom doomgeneric WASM, unmodified Alpine libpng16.so WASM, 1993 Future Crew Second Reality 7-scene loop, Farbrausch OpenKTG 3D + V2 synth, 1999 mdaJX10 synth, live Windows x64 and Server 2019 NT 10.0 crossings, and 21 live zero-import browser WebAssembly demos.">
+  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.46.0: clean-room ahead-of-time binary recompilation, universal --harden containment, Windows-only DirectX 9/10/11/12 WebGL2 3D engine, PlayStation 3 Cell PPC64 RSX 3D, PlayStation 2 R5900+VU0 3D, Game Boy Advance ARM7TDMI, SNK Neo Geo Sky Lance, Game Boy Tobu Tobu Girl, 299K-insn x86-64 libsqlite3, 140.7K-insn libzstd 1.6, playable Freedoom doomgeneric WASM, unmodified Alpine libpng16.so WASM, 1993 Future Crew Second Reality 7-scene loop, Farbrausch OpenKTG 3D + V2 synth, 1999 mdaJX10 synth, live Windows x64 and Server 2019 NT 10.0 crossings with 4/4 negative controls, and 24 live zero-import browser WebAssembly demos.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
   <link rel="canonical" href="https://janusrecomp.org/paper.html">
   <meta property="og:title" content="JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures">
-  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.46.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, DirectX 9/10/11/12 WebGL2 3D engine, Neo Geo Sky Lance, Game Boy Tobu Tobu Girl, 299K-insn libsqlite3, 140.7K-insn libzstd, playable Freedoom Doom, Alpine libpng16.so, 1993 Second Reality, Farbrausch OpenKTG + V2 synth, 21 live browser WASM tabs, and live Windows x64 &amp; Server 2019 NT 10.0 crossings.">
+  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.46.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, DirectX 9/10/11/12 WebGL2 3D engine, PlayStation 3 Cell PPC64 RSX, PlayStation 2 R5900+VU0, Game Boy Advance ARM7TDMI, Neo Geo Sky Lance, Game Boy Tobu Tobu Girl, 299K-insn libsqlite3, 140.7K-insn libzstd, playable Freedoom Doom, Alpine libpng16.so, 1993 Second Reality, Farbrausch OpenKTG + V2 synth, 24 live browser WASM tabs, and live Windows x64 &amp; Server 2019 NT 10.0 crossings.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://janusrecomp.org/paper.html">
   <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
@@ -95,7 +95,7 @@
             <div><dt>Preprint engine</dt><dd><code>JANUS-AOT v0.46.0</code> · latest public release <a href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener"><code>v0.45.0</code></a> (Apache-2.0)</dd></div>
             <div><dt>Draft PDF</dt><dd><a href="assets/janus_paper_v0.46.0.pdf" download><code>janus_paper_v0.46.0.pdf</code></a></dd></div>
             <div><dt>arXiv LaTeX</dt><dd><a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener"><code>paper/janus_paper.tex</code></a> · <a href="https://github.com/NellInc/Janus/blob/main/CITATION.cff" rel="noopener"><code>CITATION.cff</code></a></dd></div>
-            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">21 live WASM tabs / 23 .wasm modules (DirectX 9/10/11/12 WebGL2 3D + Neo Geo Sky Lance + Game Boy Tobu Tobu Girl + 12 unmodified upstream binaries incl. Alpine libpng16.so + playable Freedoom Doom + 1993 Second Reality 7-scene Canvas + Farbrausch OpenKTG 3D &amp; V2 Synth + 1999 mdaJX10 WebAudio + SDL2)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
+            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">24 live WASM tabs / 26 .wasm modules (DirectX 9/10/11/12 WebGL2 3D + PlayStation 3 Cell PPC64 RSX + PlayStation 2 R5900+VU0 + Game Boy Advance ARM7 + Neo Geo Sky Lance + Game Boy Tobu Tobu Girl + 10 unmodified upstream OS binaries + playable Freedoom Doom + 1993 Second Reality + Farbrausch OpenKTG &amp; V2 Synth + 1999 mdaJX10 + SDL2)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
             <div><dt>Packages &amp; Docker</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> · <a href="https://github.com/NellInc/homebrew-tap" rel="noopener">Homebrew tap</a> · <a href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot</code></a></dd></div>
           </dl>
         </aside>
@@ -186,7 +186,7 @@
               <tr>
                 <td>Windows In-Place &amp; x64 NT 10.0 Ledger</td>
                 <td>15+ OS tiers (x86 &amp; x64), 8/8 x64 classes, Server 2019 NT 10.0</td>
-                <td>8/8 Windows x64 classes on Win7/Server 2012 (incl. <code>ac97</code>) + 8/8 Server 2019 NT 10.0 classes (9 verified drivers at N=2: <code>vioscsi</code> R+W, <code>ne2000_nt10</code> live wire ARP via pure ISA PIO <code>0x300</code>, <code>vgapnp_nt10</code>, <code>usbstor_nt10</code>, <code>hidusb_nt10</code>, <code>i8042</code>, <code>parport</code>, <code>serial</code>, <code>ac97</code>) + live unsigned KMCS <code>Error 577</code>, HID no-inject &amp; absent-AC'97 negative controls</td>
+                <td>8/8 Windows x64 classes on Win7/Server 2012 (incl. <code>ac97</code>) + 8/8 Server 2019 NT 10.0 classes (9 verified drivers at N=2: <code>vioscsi</code> R+W, <code>ne2000_nt10</code> live wire ARP via pure ISA PIO <code>0x300</code>, <code>vgapnp_nt10</code>, <code>usbstor_nt10</code>, <code>hidusb_nt10</code>, <code>i8042</code>, <code>parport</code>, <code>serial</code>, <code>ac97</code>) + all 4 live negative controls (unsigned KMCS <code>Error 577</code>, HID no-inject, absent-AC'97, and absent-NIC <code>ne2000_nt10</code> <code>0xC000138B</code> / <code>0B</code> PCAP)</td>
               </tr>
               <tr>
                 <td>Live EDK2 UEFI &amp; Ring-0 QEMU</td>
@@ -261,7 +261,12 @@
               <tr>
                 <td>Windows DirectX 9/10/11/12 3D Engine (Live WebGL2 GPU Bridge)</td>
                 <td>MinGW-w64 PE32+ <code>dx_citadel_engine.exe</code> importing <code>d3d9.dll</code>, <code>d3d10.dll</code>, <code>d3d11.dll</code>, <code>d3d12.dll</code>, <code>dxgi.dll</code></td>
-                <td>4,031 x86-64 SSE2 insns (563 blocks, 0 unsup, <code>--harden</code> 5/5 traps); real Windows x64 COM vtables + live SM3/DXBC <code>SHEX</code> to <code>#version 300 es</code> GLSL translator driving a 1024x1024 shadow-mapped 3D scene (6,040 tris/frame, 4 DX12 resource barriers + <code>ExecuteCommandLists</code>) at 60 FPS in zero-import browser WASM (<code>win64_directx_9_10_11_12.wasm</code>, 56.4 KB gzip) with verified camera-orbit divergence across all 4 DirectX APIs</td>
+                <td>4,031 x86-64 SSE2 insns (563 blocks, 0 unsup, <code>--harden</code> 5/5 traps); real Windows x64 COM vtables + live SM3/DXBC <code>SHEX</code> to <code>#version 300 es</code> GLSL translator driving a 1024x1024 shadow-mapped 3D scene (6,040 tris/frame, Wireframe, Shadow-Map Depth View, Live Editable GLSL hot-recompile, 4 DX12 resource barriers + <code>ExecuteCommandLists</code>) at 60 FPS in zero-import browser WASM (<code>win64_directx_9_10_11_12.wasm</code>, 56.4 KB gzip) with verified camera-orbit divergence across all 4 DirectX APIs</td>
+              </tr>
+              <tr>
+                <td>PlayStation 3 Cell PPC64, PlayStation 2 R5900+VU0 &amp; Game Boy Advance ARM7TDMI</td>
+                <td>Linked PS3 ELF64 (24 unmodified <code>ppu-gcc</code> MIT <code>librsxkit.a</code> objects), unmodified PS2 <code>cubes_demo.elf</code> (MIT), &amp; unmodified GBA <code>@rkanoid</code> <code>.gba</code> (MIT)</td>
+                <td>12,685 big-endian PPC64+AltiVec insns (2,430 blocks, ELFv1 <code>.opd</code> TOC, <code>ppc64_ps3_rsxkit_3d.wasm</code>, 138 KB gzip, 128x128 RSX tex + 288x392 Scale2x HUD + Square 640x360 offscreen target in WebGL2) + 39,526 PS2 R5900/VU0/MMI insns (7,492 blocks, DMAC Ch2 GIF DMA, <code>mips_ps2_cubes_3d.wasm</code>, 410 KB gzip, 27 spinning checkerboard 3D cubes in WebGL2) + 2,414 GBA ARM32 insns (546 blocks, <code>arm32_gba_arkanoid.wasm</code>, 42.2 KB gzip, playable 240x160 PPU + Right-key divergence), all 0 unsupported, 0 host imports, 5/5 <code>--harden</code> traps, zero proprietary BIOS/firmware</td>
               </tr>
               <tr>
                 <td>Unmodified SNK Neo Geo 68k &amp; Nintendo Game Boy SM83 Games</td>

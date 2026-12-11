@@ -274,11 +274,12 @@ def main(argv: list[str] | None = None) -> int:
         choices=(
             "doomgeneric_freedoom", "alpine_libpng16", "second_reality", "farbrausch_ktg_v2",
             "tobu_gameboy_sm83", "neogeo_skylance_m68k", "directx_9_10_11_12_webgl2",
+            "gba_arkanoid_arm32", "ps2_cubes_r5900", "ps3_rsxkit_ppc64",
         ),
     )
     p_wd.add_argument("--out", required=True, help="Output .wasm file path")
     p_wd.add_argument("--out-wad-gz", dest="out_wad_gz", default=None, help="Optional trimmed E1M1 .wad.gz path (doomgeneric_freedoom)")
-    p_wd.add_argument("--rom-path", dest="rom_path", default=None, help="Input ROM file or directory (tobu_gameboy_sm83, neogeo_skylance_m68k)")
+    p_wd.add_argument("--rom-path", dest="rom_path", default=None, help="Input ROM/ELF file or directory (tobu_gameboy_sm83, neogeo_skylance_m68k, gba_arkanoid_arm32, ps2_cubes_r5900, ps3_rsxkit_ppc64)")
     p_wd.add_argument("--out-gfx-gz", dest="out_gfx_gz", default=None, help="Optional packed graphics .bin.gz path (neogeo_skylance_m68k)")
     p_wd.add_argument("--work-dir", dest="work_dir", default=None, help="Optional persistent build scratch directory")
     p_wd.add_argument("--shards", type=int, default=8, help="Parallel wasm32 C translation unit shard count")

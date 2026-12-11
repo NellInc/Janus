@@ -1803,11 +1803,50 @@ pre {
   border-color: rgba(243, 246, 250, 0.6);
 }
 
+.wasm-cat-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.wasm-cat-pill {
+  appearance: none;
+  background-color: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+
+.wasm-cat-pill:hover:not([aria-checked="true"]) {
+  border-color: var(--ink-primary);
+  color: var(--ink-primary);
+}
+
+.wasm-cat-pill[aria-checked="true"] {
+  background-color: var(--accent-copper);
+  border-color: var(--accent-copper);
+  color: #FFFFFF;
+}
+
 .wasm-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 24px;
+}
+
+.wasm-tab.is-cat-hidden {
+  display: none;
 }
 
 .wasm-tab {
@@ -1925,6 +1964,69 @@ pre {
   border-color: var(--accent-copper);
   background-color: #FDF3EF;
   color: #8F2F0E;
+}
+
+.fault-btn.is-active {
+  background-color: var(--surface-cobalt);
+  border-color: var(--surface-cobalt);
+  color: var(--ink-on-dark);
+}
+
+.wasm-glsl-editor-box {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-paper);
+}
+
+.wasm-glsl-editor-box[hidden] {
+  display: none;
+}
+
+.wasm-glsl-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.wasm-glsl-editor-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.wasm-glsl-editor {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-sm);
+  background-color: #07101B;
+  color: #D8E6F5;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.wasm-glsl-status {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.wasm-glsl-status.is-err {
+  color: #A62614;
+}
+
+.wasm-glsl-status.is-ok {
+  color: var(--signal-crossed-ink);
 }
 
 .wasm-console {

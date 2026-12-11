@@ -58,6 +58,9 @@ JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli export-standalone --out-dir /tmp/
 
 # Reproducibly build zero-import browser WebAssembly showcase modules (O(log N) sharded wasm32 + --harden)
 JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli build-wasm-demo directx_9_10_11_12_webgl2 --out /tmp/win64_directx_9_10_11_12.wasm
+JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli build-wasm-demo ps3_rsxkit_ppc64 --rom-path /tmp/ps3_rsxkit_demo.elf --out /tmp/ppc64_ps3_rsxkit_3d.wasm
+JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli build-wasm-demo ps2_cubes_r5900 --rom-path /tmp/cubes_demo.elf --out /tmp/mips_ps2_cubes_3d.wasm
+JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli build-wasm-demo gba_arkanoid_arm32 --rom-path /tmp/arkanoid_modern.gba --out /tmp/arm32_gba_arkanoid.wasm
 JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli build-wasm-demo neogeo_skylance_m68k --out /tmp/m68k_neogeo_skylance.wasm --out-gfx-gz /tmp/skylance_gfx.bin.gz
 JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli build-wasm-demo tobu_gameboy_sm83 --out /tmp/sm83_tobu_tobu_girl.wasm
 JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli build-wasm-demo alpine_libpng16 --out /tmp/alpine_libpng16_upstream.wasm

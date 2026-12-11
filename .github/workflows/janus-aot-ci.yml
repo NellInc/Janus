@@ -80,6 +80,7 @@ jobs:
             janus_aot/tests/test_browser_lifter.py \
             janus_aot/tests/test_wasm_demo_builders.py \
             janus_aot/tests/test_console_and_directx_wasm.py \
+            janus_aot/tests/test_ps_and_gba_wasm.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js
@@ -464,6 +465,56 @@ jobs:
             for (let f = 0; f < 20; f++) assert.strictEqual(gbEx.janus_wasm_tobu_step() | 0, 1);
             assert.strictEqual(gbEx.janus_wasm_get_fault_count() >>> 0, 0);
             assert.deepStrictEqual([1,2,3,4,5].map(m => gbEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_23_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const gbaMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/arm32_gba_arkanoid.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(gbaMod).length, 0);
+            const { exports: gbaEx } = await WebAssembly.instantiate(gbaMod, {});
+            assert.strictEqual(gbaEx.janus_wasm_gba_init() | 0, 1);
+            gbaEx.janus_wasm_gba_set_keys(0x08);
+            for (let f = 0; f < 6; f++) assert.strictEqual(gbaEx.janus_wasm_gba_step_frame(0) | 0, 1);
+            gbaEx.janus_wasm_gba_set_keys(0);
+            for (let f = 0; f < 4; f++) assert.strictEqual(gbaEx.janus_wasm_gba_step_frame(0) | 0, 1);
+            const gbaH1 = (gbaEx.janus_wasm_get_fnv_hi() >>> 0) + ":" + (gbaEx.janus_wasm_get_fnv_lo() >>> 0);
+            gbaEx.janus_wasm_gba_set_keys(0x10);
+            for (let f = 0; f < 10; f++) assert.strictEqual(gbaEx.janus_wasm_gba_step_frame(0) | 0, 1);
+            const gbaH2 = (gbaEx.janus_wasm_get_fnv_hi() >>> 0) + ":" + (gbaEx.janus_wasm_get_fnv_lo() >>> 0);
+            assert.notStrictEqual(gbaH1, gbaH2, "GBA Right-key input must diverge framebuffer");
+            assert.strictEqual(gbaEx.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => gbaEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+
+            const ps2Mod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/mips_ps2_cubes_3d.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(ps2Mod).length, 0);
+            const { exports: ps2Ex } = await WebAssembly.instantiate(ps2Mod, {});
+            assert.strictEqual(ps2Ex.janus_wasm_ps2_init() | 0, 1);
+            assert.strictEqual(ps2Ex.janus_wasm_ps2_step_frame(0) | 0, 1);
+            assert.strictEqual(ps2Ex.janus_wasm_ps2_get_tex_uploaded() >>> 0, 1);
+            assert((ps2Ex.janus_wasm_ps2_get_vert_count() >>> 0) >= 180);
+            const ps2H1 = (ps2Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps2Ex.janus_wasm_get_fnv_lo() >>> 0);
+            assert.strictEqual(ps2Ex.janus_wasm_ps2_step_frame(0) | 0, 1);
+            const ps2H2 = (ps2Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps2Ex.janus_wasm_get_fnv_lo() >>> 0);
+            assert.notStrictEqual(ps2H1, ps2H2, "PS2 3D cubes must rotate across frames");
+            assert.strictEqual(ps2Ex.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => ps2Ex.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+
+            const ps3Mod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/ppc64_ps3_rsxkit_3d.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(ps3Mod).length, 0);
+            const { exports: ps3Ex } = await WebAssembly.instantiate(ps3Mod, {});
+            assert.strictEqual(ps3Ex.janus_wasm_ps3_init() | 0, 1);
+            assert.strictEqual(ps3Ex.janus_wasm_ps3_get_tex1_ready() >>> 0, 1);
+            assert.strictEqual(ps3Ex.janus_wasm_ps3_get_tex2_ready() >>> 0, 1);
+            assert((ps3Ex.janus_wasm_ps3_get_draw_count() >>> 0) >= 8);
+            assert.strictEqual(ps3Ex.janus_wasm_ps3_step_frame(0) | 0, 1);
+            const ps3H1 = (ps3Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps3Ex.janus_wasm_get_fnv_lo() >>> 0);
+            assert.strictEqual(ps3Ex.janus_wasm_ps3_step_frame(0) | 0, 1);
+            const ps3H2 = (ps3Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps3Ex.janus_wasm_get_fnv_lo() >>> 0);
+            assert.notStrictEqual(ps3H1, ps3H2, "PS3 RSX spinning quad must rotate across frames");
+            ps3Ex.janus_wasm_ps3_set_pad(1);
+            assert.strictEqual(ps3Ex.janus_wasm_ps3_step_frame(0) | 0, 1);
+            ps3Ex.janus_wasm_ps3_set_pad(0);
+            assert.strictEqual(ps3Ex.janus_wasm_ps3_step_frame(0) | 0, 1);
+            assert.strictEqual(ps3Ex.janus_wasm_ps3_get_offscreen() >>> 0, 1, "PS3 Square button must toggle 640x360 offscreen target");
+            assert.strictEqual(ps3Ex.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => ps3Ex.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_26_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

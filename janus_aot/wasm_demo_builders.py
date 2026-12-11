@@ -48,6 +48,9 @@ WASM_DEMO_NAMES = (
     "tobu_gameboy_sm83",
     "neogeo_skylance_m68k",
     "directx_9_10_11_12_webgl2",
+    "gba_arkanoid_arm32",
+    "ps2_cubes_r5900",
+    "ps3_rsxkit_ppc64",
 )
 
 ZLIB_131_URL = "https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz"
@@ -1520,4 +1523,19 @@ def build_wasm_demo(
     if name == "directx_9_10_11_12_webgl2":
         from .console_and_directx_wasm_rescue import build_directx_9_10_11_12_wasm
         return build_directx_9_10_11_12_wasm(out_wasm, n_shards=min(n_shards, 4), work_dir=work_dir)
+    if name == "gba_arkanoid_arm32":
+        if not rom_path:
+            raise ValueError("gba_arkanoid_arm32 requires --rom-path pointing to arkanoid_modern.gba")
+        from .ps_and_gba_wasm_rescue import build_gba_arkanoid_arm32_wasm
+        return build_gba_arkanoid_arm32_wasm(rom_path, out_wasm, n_shards=min(n_shards, 4), work_dir=work_dir)
+    if name == "ps2_cubes_r5900":
+        if not rom_path:
+            raise ValueError("ps2_cubes_r5900 requires --rom-path pointing to cubes_demo.elf")
+        from .ps_and_gba_wasm_rescue import build_ps2_cubes_r5900_wasm
+        return build_ps2_cubes_r5900_wasm(rom_path, out_wasm, n_shards=min(n_shards, 8), work_dir=work_dir)
+    if name == "ps3_rsxkit_ppc64":
+        if not rom_path:
+            raise ValueError("ps3_rsxkit_ppc64 requires --rom-path pointing to linked PS3 Cell PPU ELF64")
+        from .ps_and_gba_wasm_rescue import build_ps3_rsxkit_ppc64_wasm
+        return build_ps3_rsxkit_ppc64_wasm(rom_path, out_wasm, n_shards=min(n_shards, 6), work_dir=work_dir)
     raise ValueError(f"Unknown WASM demo '{name}'. Expected one of: {', '.join(WASM_DEMO_NAMES)}")
