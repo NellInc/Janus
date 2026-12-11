@@ -45,6 +45,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
   color-scheme: light;
@@ -172,8 +176,9 @@ body {
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 26px;
-  flex-wrap: nowrap;
+  gap: 8px 22px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .site-nav a {
@@ -1982,8 +1987,8 @@ pre {
 
 #wasm-sdl-canvas {
   width: 320px;
-  height: 240px;
   max-width: 100%;
+  height: auto;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   border: 1px solid var(--border-dark);
@@ -2024,7 +2029,12 @@ pre {
   gap: 6px;
 }
 
-.doom-dpad-mid,
+.doom-dpad-mid {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+
 .doom-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2035,6 +2045,7 @@ pre {
   user-select: none;
   touch-action: none;
   min-height: 34px;
+  white-space: nowrap;
 }
 
 .wasm-output {
@@ -2281,6 +2292,11 @@ pre {
 }
 
 @media (max-width: 720px) {
+  .site-header {
+    background-color: var(--surface-cobalt);
+    border-bottom-color: var(--border-dark);
+  }
+
   .header-inner,
   .container,
   .hero-inner {
@@ -2303,12 +2319,18 @@ pre {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
-    padding-top: 14px;
+    padding: 14px 0 10px;
+    background-color: var(--surface-cobalt);
     border-top: 1px solid var(--border-dark);
   }
 
   .site-nav.is-open {
     display: flex;
+  }
+
+  .doom-key-btn {
+    padding: 6px 8px;
+    font-size: 11px;
   }
 
   .hero {
