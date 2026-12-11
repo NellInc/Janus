@@ -372,6 +372,9 @@ jobs:
             for (let i = 0; i < frPcm.length; i++) frSs += frPcm[i] * frPcm[i];
             const frRms = Math.sqrt(frSs / frPcm.length);
             assert(Math.abs(frRms - 0.112495) < 0.002, `Unexpected Farbrausch V2 RMS: ${frRms}`);
+            assert.strictEqual(frEx.janus_wasm_fr_audio_start(22291, 44100) | 0, 1);
+            assert.strictEqual((frEx.janus_wasm_fr_audio_step(4096) & 0x3FFFFFFF), 4096);
+            assert.strictEqual((frEx.janus_wasm_fr_audio_step(4096) & 0x3FFFFFFF), 4096);
             assert.strictEqual(frEx.janus_wasm_get_fault_count() >>> 0, 0);
             assert.deepStrictEqual([1,2,3,4,5].map(m => frEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
             console.log("ALL_17_WASM_MODULES_VERIFIED_ZERO_IMPORT");

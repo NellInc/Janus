@@ -904,10 +904,10 @@
     farbrausch_ktg_v2: {
       url: "assets/wasm/x64_farbrausch_ktg_v2.wasm",
       file: "x64_farbrausch_ktg_v2.wasm",
-      sha256: "b79fb2cc5977963e82ebd2fd79a5bbd89fbb2e3b3cc514632bbf1a2742a9c77e",
+      sha256: "5f45571cca3ec50f6365ec8082af29ad245e45f87c37a9710e5c86ce9ea95258",
       title: "Farbrausch .kkrieger-Lineage Engine (OpenKTG 3D Normal-Mapped Corridor + V2 Synth)",
-      desc: "Public-domain Farbrausch engines from farbrausch/fr_public: Fabian 'ryg' Giesen's OpenKTG procedural texture/normal-map generator (ktg/gentexture.cpp) driving a live 256x160 3D normal-mapped corridor with orbiting point lights, paired with Tammo 'kb' Hinrichs's 16-channel .kkrieger V2 synthesizer (v2/synth_core.cpp + v2mplayer.cpp) playing Leonard Ritter's CC-BY 3.0 pzero_new.v2m. All 13,876 x86-64 instructions (1,871 basic blocks, 0 unsupported) lifted strictly with --harden into a 179.6 KB gzipped zero-import WebAssembly module.",
-      meta: "x64_farbrausch_ktg_v2.wasm · 1.12 MB (179.6 KB gzip) · 0 host imports",
+      desc: "Public-domain Farbrausch engines from farbrausch/fr_public: Fabian 'ryg' Giesen's OpenKTG procedural texture/normal-map generator (ktg/gentexture.cpp) driving a live 256x160 3D normal-mapped corridor with orbiting point lights, paired with Tammo 'kb' Hinrichs's 16-channel .kkrieger V2 synthesizer (v2/synth_core.cpp + v2mplayer.cpp) streaming Leonard Ritter's CC-BY 3.0 pzero_new.v2m in a beat-exact 8-bar (11.89s) overlap-add WebAudio loop via Web Worker. All 13,961 x86-64 instructions (1,887 basic blocks, 0 unsupported) lifted strictly with --harden into a 177 KB gzipped zero-import WebAssembly module.",
+      meta: "x64_farbrausch_ktg_v2.wasm · 1.12 MB (177 KB gzip) · 0 host imports",
       runLabel: "Render Farbrausch 3D Corridor in WASM",
       defaultInput: "0,12,123",
       inputLabel: "Mode (0=3D Corridor, 1=Dungeon Stone, 2=Rusted Steel, 3=Voronoi Core), frame index, and procedural seed (click Animate 3D Flythrough or Play V2 Music)",
@@ -1305,7 +1305,12 @@
   let frAnimRafId = 0;
   let frAnimFrame = 12;
   let frAudioCtx = null;
-  let frAudioSrc = null;
+  let frAudioSources = [];
+  let frAudioWorker = null;
+  let frAudioWorkerUrl = null;
+  let frAudioActive = false;
+  let frAudioSessionId = 0;
+  let frCachedV2Phrase = null;
   const wasmCache = new Map();
 
   function stopSrAnim() {
@@ -1335,9 +1340,21 @@
   }
 
   function stopFrAudio() {
-    try { if (frAudioSrc) frAudioSrc.stop(); } catch (_) {}
+    frAudioSessionId++;
+    frAudioActive = false;
+    if (frAudioWorker) {
+      try { frAudioWorker.terminate(); } catch (_) {}
+      frAudioWorker = null;
+    }
+    if (frAudioWorkerUrl) {
+      try { URL.revokeObjectURL(frAudioWorkerUrl); } catch (_) {}
+      frAudioWorkerUrl = null;
+    }
+    for (const s of frAudioSources) {
+      try { s.stop(); } catch (_) {}
+    }
+    frAudioSources = [];
     try { if (frAudioCtx) frAudioCtx.close(); } catch (_) {}
-    frAudioSrc = null;
     frAudioCtx = null;
     if (wasmFrV2Btn) wasmFrV2Btn.textContent = "Play V2 Music (WebAudio)";
   }
@@ -1361,7 +1378,7 @@
     const imports = WebAssembly.Module.imports(mod);
     const exportsList = WebAssembly.Module.exports(mod).map((e) => `${e.name}(${e.kind})`);
     const instance = await WebAssembly.instantiate(mod, {});
-    const entry = { instance, byteLength: bytes.byteLength, importCount: imports.length, exportsList, shaHex };
+    const entry = { mod, instance, byteLength: bytes.byteLength, importCount: imports.length, exportsList, shaHex };
     wasmCache.set(key, entry);
     return entry;
   }
@@ -1900,56 +1917,237 @@
         let frFrame = Number.isFinite(parts[1]) ? Math.max(0, parts[1]) : 12;
         const frSeed = Number.isFinite(parts[2]) ? parts[2] : 123;
         if (actionMode === "fr_v2_play") {
-          if (frAudioSrc) {
+          if (frAudioActive) {
             stopFrAudio();
             return;
           }
-          const nframes = 65536;
-          const tRun0 = performance.now();
-          const got = ex.janus_wasm_render_fr_audio(25000, nframes) | 0;
-          const tExec1 = performance.now();
-          const pcm = new Float32Array(ex.memory.buffer, ex.janus_wasm_get_pcm_ptr() >>> 0, Math.max(0, got) * 2);
-          let ss = 0, peak = 0;
-          for (let i = 0; i < pcm.length; i++) {
-            ss += pcm[i] * pcm[i];
-            if (Math.abs(pcm[i]) > peak) peak = Math.abs(pcm[i]);
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) {
+            wasmStatusPill.className = "wasm-pill is-trap";
+            wasmStatusPill.textContent = "WEBAUDIO UNAVAILABLE";
+            return;
           }
-          const rms = pcm.length > 0 ? Math.sqrt(ss / pcm.length) : 0;
-          const blocks = ex.janus_wasm_get_block_count() >>> 0;
-          const faults = ex.janus_wasm_get_fault_count() >>> 0;
-          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-          let audioNote = "synthesized";
-          try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx && got > 0) {
-              frAudioCtx = new AudioCtx();
-              const abuf = frAudioCtx.createBuffer(2, got, 44100);
-              const chL = abuf.getChannelData(0);
-              const chR = abuf.getChannelData(1);
-              const gain = peak > 0.9 ? (0.5 / peak) : 0.5;
-              for (let i = 0; i < got; i++) { chL[i] = pcm[i * 2] * gain; chR[i] = pcm[i * 2 + 1] * gain; }
-              frAudioSrc = frAudioCtx.createBufferSource();
-              frAudioSrc.buffer = abuf;
-              frAudioSrc.loop = true;
-              frAudioSrc.connect(frAudioCtx.destination);
-              frAudioSrc.start();
-              if (wasmFrV2Btn) wasmFrV2Btn.textContent = "Stop V2 Music";
-              audioNote = `looping ${(got / 44100).toFixed(2)}s stereo WebAudio @ 44.1 kHz (pzero_new.v2m, CC-BY 3.0 Leonard Ritter)`;
+          stopFrAudio();
+          frAudioActive = true;
+          const sessId = frAudioSessionId;
+          const actx = new AudioCtx();
+          frAudioCtx = actx;
+          if (actx.state === "suspended") {
+            try { await actx.resume(); } catch (_) {}
+          }
+          const SR = 44100;
+          const BAR_FRAMES = 65536; // Exact 1 bar (4/4 at 161.499 BPM = 1486.076ms = 65535.95 frames)
+          const XFADE = 2205;       // 50 ms equal-power overlap-add tail wrap
+          const makeLoopBuffer = (chL, chR, peak) => {
+            const n = chL.length;
+            const abuf = actx.createBuffer(2, n, SR);
+            const outL = abuf.getChannelData(0);
+            const outR = abuf.getChannelData(1);
+            const gain = peak > 0.9 ? (0.55 / peak) : 0.55;
+            for (let i = 0; i < n; i++) {
+              outL[i] = chL[i] * gain;
+              outR[i] = chR[i] * gain;
             }
-          } catch (e) {
-            audioNote = `WebAudio blocked: ${String(e)}`;
+            return abuf;
+          };
+          const showV2Status = (label, durSec, rms, peak, blocks, elapsedMs, note) => {
+            wasmStatusPill.className = "wasm-pill is-ok";
+            wasmStatusPill.textContent = label;
+            wasmTimingEl.textContent = `${elapsedMs.toFixed(0)} ms synth for ${durSec.toFixed(2)}s @ 44.1 kHz`;
+            wasmOutputEl.textContent = [
+              `source_synth:   Farbrausch V2 Synthesizer (Tammo 'kb' Hinrichs, Public Domain, v2/synth_core.cpp + v2mplayer.cpp)`,
+              `track_played:   pzero_new.v2m (CC-BY 3.0 Leonard Ritter, 161.5 BPM 4/4, exact bar-16 downbeat, ${durSec.toFixed(2)}s seamless loop @ 44.1 kHz)`,
+              `loop_splice:    1-bar warm-up pre-roll + 50 ms equal-power overlap-add tail crossfade (zero clicks, beat-locked)`,
+              `stereo_dsp:     rms=${rms.toFixed(5)}, peak=${peak.toFixed(4)} (soft-normalized to 0.55 headroom), ${blocks.toLocaleString()} hardened blocks`,
+              `audio_status:   ${note}`,
+            ].join("\n");
+          };
+
+          if (frCachedV2Phrase) {
+            const c = frCachedV2Phrase;
+            const abuf = makeLoopBuffer(c.chL, c.chR, c.peak);
+            const srcNode = actx.createBufferSource();
+            srcNode.buffer = abuf;
+            srcNode.loop = true;
+            srcNode.connect(actx.destination);
+            srcNode.start();
+            frAudioSources.push(srcNode);
+            if (wasmFrV2Btn) wasmFrV2Btn.textContent = "Stop V2 Music";
+            showV2Status(
+              "FARBRAUSCH V2 · 8-BAR SEAMLESS LOOP",
+              c.chL.length / SR,
+              c.rms,
+              c.peak,
+              c.blocks,
+              0,
+              "playing cached 8-bar (11.89s) beat-locked seamless WebAudio loop @ 44.1 kHz"
+            );
+            return;
           }
-          const ok = got === nframes && rms > 0.02 && faults === 0 && hErr === 0;
-          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = ok ? "FARBRAUSCH V2 SYNTH · LOOPING 44.1 KHZ" : `FAULT ${hErr}`;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(1)} ms for ${(got / 44100).toFixed(2)}s stereo PCM`;
-          wasmOutputEl.textContent = [
-            `source_synth:   Farbrausch V2 Synthesizer (Tammo 'kb' Hinrichs, Public Domain, v2/synth_core.cpp + v2mplayer.cpp)`,
-            `track_played:   pzero_new.v2m (CC-BY 3.0 Leonard Ritter, offset 25.0s, ${got.toLocaleString()} stereo frames @ 44,100 Hz, looping)`,
-            `stereo_dsp:     rms=${rms.toFixed(6)}, peak=${peak.toFixed(4)} (ARM64 native V2 oracle bit-exact max_diff=0.0)`,
-            `execution:      ${blocks.toLocaleString()} hardened x86-64 blocks, harden_err=${hErr}, faults=${faults}`,
-            `audio_status:   ${audioNote}`,
-          ].join("\n");
+
+          const tSynth0 = performance.now();
+          if (wasmFrV2Btn) wasmFrV2Btn.textContent = "Synthesizing V2 (bar 1/8)...";
+          wasmStatusPill.className = "wasm-pill";
+          wasmStatusPill.textContent = "SYNTHESIZING 8-BAR V2 LOOP...";
+
+          // Render in a dedicated Web Worker so the 3D OpenKTG corridor never drops a frame.
+          const workerCode = `
+            self.onmessage = async (ev) => {
+              try {
+                const { mod } = ev.data;
+                const { exports: ex } = await WebAssembly.instantiate(mod, {});
+                const SR = 44100;
+                const BAR_MS = 1486.0760;
+                const BAR_FRAMES = 65536;
+                const XFADE = 2205;
+                const BARS = 8;
+                const startRc = ex.janus_wasm_fr_audio_start(Math.round(15 * BAR_MS), SR) | 0;
+                if (startRc !== 1) throw new Error("V2 stream open failed: " + startRc);
+                // 1-bar warm-up (bar 15) so filters, delays, and reverb ring naturally on beat 1 of bar 16
+                ex.janus_wasm_fr_audio_step(BAR_FRAMES);
+                const fullL = new Float32Array(BARS * BAR_FRAMES);
+                const fullR = new Float32Array(BARS * BAR_FRAMES);
+                let totalBlocks = 0;
+                for (let b = 0; b < BARS; b++) {
+                  const rc = ex.janus_wasm_fr_audio_step(BAR_FRAMES) | 0;
+                  const got = rc & 0x3FFFFFFF;
+                  totalBlocks += (ex.janus_wasm_get_block_count() >>> 0);
+                  if (got !== BAR_FRAMES || (ex.janus_wasm_get_fault_count() >>> 0) !== 0) {
+                    throw new Error("V2 stream fault at bar " + b);
+                  }
+                  const pcm = new Float32Array(ex.memory.buffer, ex.janus_wasm_get_pcm_ptr() >>> 0, BAR_FRAMES * 2);
+                  const off = b * BAR_FRAMES;
+                  for (let i = 0; i < BAR_FRAMES; i++) {
+                    fullL[off + i] = pcm[i * 2];
+                    fullR[off + i] = pcm[i * 2 + 1];
+                  }
+                  self.postMessage({ type: "progress", bar: b + 1, totalBars: BARS });
+                  // Once bar 3 (index 2) finishes, ship a click-free 2-bar preview using bar 3's first 50 ms as overlap-add tail!
+                  if (b === 2) {
+                    const pLen = 2 * BAR_FRAMES;
+                    const pL = fullL.slice(0, pLen);
+                    const pR = fullR.slice(0, pLen);
+                    for (let i = 0; i < XFADE; i++) {
+                      const t = i / XFADE;
+                      const fi = Math.sin(t * Math.PI * 0.5);
+                      const fo = Math.cos(t * Math.PI * 0.5);
+                      pL[i] = pL[i] * fi + fullL[pLen + i] * fo;
+                      pR[i] = pR[i] * fi + fullR[pLen + i] * fo;
+                    }
+                    let ss = 0, pk = 0;
+                    for (let i = 0; i < pLen; i++) {
+                      ss += pL[i] * pL[i] + pR[i] * pR[i];
+                      const a = Math.max(Math.abs(pL[i]), Math.abs(pR[i]));
+                      if (a > pk) pk = a;
+                    }
+                    self.postMessage(
+                      { type: "preview", chL: pL, chR: pR, rms: Math.sqrt(ss / (2 * pLen)), peak: pk, blocks: totalBlocks },
+                      [pL.buffer, pR.buffer]
+                    );
+                  }
+                }
+                // Render 50 ms natural tail of bar 24 for seamless equal-power overlap-add on the full 8-bar loop
+                ex.janus_wasm_fr_audio_step(XFADE);
+                totalBlocks += (ex.janus_wasm_get_block_count() >>> 0);
+                const tail = new Float32Array(ex.memory.buffer, ex.janus_wasm_get_pcm_ptr() >>> 0, XFADE * 2);
+                for (let i = 0; i < XFADE; i++) {
+                  const t = i / XFADE;
+                  const fi = Math.sin(t * Math.PI * 0.5);
+                  const fo = Math.cos(t * Math.PI * 0.5);
+                  fullL[i] = fullL[i] * fi + tail[i * 2] * fo;
+                  fullR[i] = fullR[i] * fi + tail[i * 2 + 1] * fo;
+                }
+                let ss = 0, pk = 0;
+                for (let i = 0; i < fullL.length; i++) {
+                  ss += fullL[i] * fullL[i] + fullR[i] * fullR[i];
+                  const a = Math.max(Math.abs(fullL[i]), Math.abs(fullR[i]));
+                  if (a > pk) pk = a;
+                }
+                self.postMessage(
+                  { type: "full", chL: fullL, chR: fullR, rms: Math.sqrt(ss / (2 * fullL.length)), peak: pk, blocks: totalBlocks },
+                  [fullL.buffer, fullR.buffer]
+                );
+              } catch (err) {
+                self.postMessage({ type: "error", message: String(err) });
+              }
+            };
+          `;
+          const blob = new Blob([workerCode], { type: "application/javascript" });
+          frAudioWorkerUrl = URL.createObjectURL(blob);
+          const worker = new Worker(frAudioWorkerUrl);
+          frAudioWorker = worker;
+          let previewSrc = null;
+          let previewStartTime = 0;
+          let previewDur = (2 * BAR_FRAMES) / SR;
+
+          worker.onmessage = (ev) => {
+            if (!frAudioActive || sessId !== frAudioSessionId || !frAudioCtx) return;
+            const msg = ev.data;
+            if (msg.type === "progress") {
+              if (wasmFrV2Btn) {
+                wasmFrV2Btn.textContent = previewSrc
+                  ? `Stop V2 Music (buffering ${msg.bar}/${msg.totalBars})`
+                  : `Synthesizing V2 (bar ${msg.bar}/${msg.totalBars})...`;
+              }
+            } else if (msg.type === "preview") {
+              const abuf = makeLoopBuffer(msg.chL, msg.chR, msg.peak);
+              previewDur = abuf.duration;
+              previewStartTime = actx.currentTime + 0.05;
+              previewSrc = actx.createBufferSource();
+              previewSrc.buffer = abuf;
+              previewSrc.loop = true;
+              previewSrc.connect(actx.destination);
+              previewSrc.start(previewStartTime);
+              frAudioSources.push(previewSrc);
+              if (wasmFrV2Btn) wasmFrV2Btn.textContent = "Stop V2 Music (expanding to 8 bars)";
+              showV2Status(
+                "FARBRAUSCH V2 · PLAYING (EXPANDING TO 8 BARS)",
+                previewDur,
+                msg.rms,
+                msg.peak,
+                msg.blocks,
+                performance.now() - tSynth0,
+                "playing beat-locked 2-bar preview while Web Worker synthesizes full 8-bar (11.89s) phrase"
+              );
+            } else if (msg.type === "full") {
+              frCachedV2Phrase = { chL: msg.chL, chR: msg.chR, rms: msg.rms, peak: msg.peak, blocks: msg.blocks };
+              const abuf = makeLoopBuffer(msg.chL, msg.chR, msg.peak);
+              const fullSrc = actx.createBufferSource();
+              fullSrc.buffer = abuf;
+              fullSrc.loop = true;
+              fullSrc.connect(actx.destination);
+              if (previewSrc && previewStartTime > 0) {
+                // Sample-accurate handoff on the exact next downbeat of bar 16!
+                const now = actx.currentTime;
+                const loopsDone = Math.max(1, Math.ceil((now + 0.08 - previewStartTime) / previewDur));
+                const handoff = previewStartTime + loopsDone * previewDur;
+                try { previewSrc.stop(handoff); } catch (_) {}
+                fullSrc.start(handoff);
+              } else {
+                fullSrc.start();
+              }
+              frAudioSources.push(fullSrc);
+              if (wasmFrV2Btn) wasmFrV2Btn.textContent = "Stop V2 Music";
+              showV2Status(
+                "FARBRAUSCH V2 · 8-BAR SEAMLESS LOOP",
+                abuf.duration,
+                msg.rms,
+                msg.peak,
+                msg.blocks,
+                performance.now() - tSynth0,
+                "looping full 8-bar (11.89s) beat-locked seamless stereo phrase @ 44.1 kHz (0% background CPU)"
+              );
+              try { worker.terminate(); } catch (_) {}
+              if (frAudioWorker === worker) frAudioWorker = null;
+              if (frAudioWorkerUrl) { try { URL.revokeObjectURL(frAudioWorkerUrl); } catch (_) {} frAudioWorkerUrl = null; }
+            } else if (msg.type === "error") {
+              stopFrAudio();
+              wasmStatusPill.className = "wasm-pill is-trap";
+              wasmStatusPill.textContent = "V2 SYNTH ERROR";
+              wasmOutputEl.textContent = msg.message;
+            }
+          };
+          worker.postMessage({ mod: loaded.mod });
           return;
         }
         if (typeof actionMode === "string" && actionMode.startsWith("fr_mode_")) {
