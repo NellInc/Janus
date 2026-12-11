@@ -892,13 +892,13 @@
     second_reality: {
       url: "assets/wasm/x64_second_reality_1993.wasm",
       file: "x64_second_reality_1993.wasm",
-      sha256: "2dae6d4d9e8d121e80638fdd3dd1d67200e89abaa18531b806c65ebd41d58f79",
-      title: "1993 Future Crew Second Reality (6-Scene Demoscene Engine, 12,208 x86-64 Insns)",
-      desc: "Public Domain 1993 Future Crew Second Reality (XorJS/SecondRealityPlusPlus, authentic 1993 Blob_Data assets embedded), compiled to x86-64 (1,777 basic blocks, 12,208 instructions including SSE2/SSE4.1 pmaddwd/pmuldq/pcmpgtb and C++ __init_offsets static constructors) and recompiled by JANUS-AOT with --harden into an O(1)-stack zero-import WebAssembly module. All six scenes match native ARM64 C++ pixel-for-pixel at 90 frames.",
-      meta: "x64_second_reality_1993.wasm · 1.73 MB (498 KB gzip) · 0 host imports",
-      runLabel: "Render 1993 Second Reality in WASM",
-      defaultInput: "1,90",
-      inputLabel: "Scene index (0=Glenz3D, 1=LensCrystal, 2=PlasmaCube, 3=ComanVoxel, 4=Tunneli, 5=Water) and frame count (1..180; 90 matches native ARM64 bit-exact FNV-1a)",
+      sha256: "3d4a83b0225d173cdbcd4847ebc7a5baf6d097ae884078b08449625d643db2e7",
+      title: "1993 Future Crew Second Reality (Live Continuous 7-Scene Demoscene Player)",
+      desc: "Public Domain 1993 Future Crew Second Reality (XorJS/SecondRealityPlusPlus, authentic 1993 Blob_Data assets embedded), compiled to x86-64 (1,777 basic blocks, 12,171 instructions) and recompiled by JANUS-AOT with --harden into a zero-import O(1)-stack coroutine WebAssembly player. Plays all 7 classic scenes live continuously (Glenz 3D, Tunneli, Lens Crystal, 2D Liquid Plasma, real 3D Spinning Plasma Cube, Water, and Coman Voxel) by yielding and resuming the exact guest x86-64 RIP and stack on every vsync.",
+      meta: "x64_second_reality_1993.wasm · 1.83 MB (498 KB gzip) · 0 host imports",
+      runLabel: "Play Full 7-Scene Demo Live",
+      defaultInput: "all",
+      inputLabel: "Auto-plays all 7 scenes continuously ('all') or enter a scene index (0=Glenz3D, 1=LensCrystal, 2=PlasmaCube3D, 3=ComanVoxel, 4=Tunneli, 5=Water, 6=LiquidPlasma2D)",
       mode: "second_reality",
     },
     farbrausch_ktg_v2: {
@@ -1258,9 +1258,11 @@
   const wasmZstdCorruptBtn = document.getElementById("wasm-zstd-corrupt-btn");
   const wasmSdlPlayBtn = document.getElementById("wasm-sdl-play-btn");
   const wasmSdlSeedBtn = document.getElementById("wasm-sdl-seed-btn");
+  const wasmSrPauseBtn = document.getElementById("wasm-sr-pause-btn");
   const wasmSrGlenzBtn = document.getElementById("wasm-sr-glenz-btn");
   const wasmSrLensBtn = document.getElementById("wasm-sr-lens-btn");
   const wasmSrPlzBtn = document.getElementById("wasm-sr-plz-btn");
+  const wasmSrPlz2dBtn = document.getElementById("wasm-sr-plz2d-btn");
   const wasmSrComanBtn = document.getElementById("wasm-sr-coman-btn");
   const wasmSrTunnelBtn = document.getElementById("wasm-sr-tunnel-btn");
   const wasmSrWaterBtn = document.getElementById("wasm-sr-water-btn");
@@ -1287,15 +1289,43 @@
 
   let activeWasmKey = "win64_tcc";
   let lastCompiledObjBytes = null;
+  let srRafId = 0;
+  let srPaused = false;
+  let srExRef = null;
+  let srPlaylist = [0, 4, 1, 6, 2, 5, 3];
+  let srPlayIdx = 0;
+  let srLoopAll = true;
+  let srSceneFrames = 0;
+  let srLastTickTs = 0;
   let frAnimRafId = 0;
   let frAnimFrame = 12;
+  let frAudioCtx = null;
+  let frAudioSrc = null;
   const wasmCache = new Map();
+
+  function stopSrAnim() {
+    if (srRafId) {
+      cancelAnimationFrame(srRafId);
+      srRafId = 0;
+    }
+    srPaused = false;
+    if (wasmSrPauseBtn) wasmSrPauseBtn.textContent = "Pause Demo";
+  }
+
+  function stopFrAudio() {
+    try { if (frAudioSrc) frAudioSrc.stop(); } catch (_) {}
+    try { if (frAudioCtx) frAudioCtx.close(); } catch (_) {}
+    frAudioSrc = null;
+    frAudioCtx = null;
+    if (wasmFrV2Btn) wasmFrV2Btn.textContent = "Play V2 Music (WebAudio)";
+  }
 
   function stopFrAnim() {
     if (frAnimRafId) {
       cancelAnimationFrame(frAnimRafId);
       frAnimRafId = 0;
     }
+    stopFrAudio();
     if (wasmFrAnimBtn) wasmFrAnimBtn.textContent = "Animate 3D Flythrough";
   }
 
@@ -1365,6 +1395,7 @@
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
     }
+    stopSrAnim();
     stopFrAnim();
     const isTcc = spec.mode === "win64_tcc";
     const isMs = spec.mode === "macos_minisign";
@@ -1394,9 +1425,11 @@
     if (wasmZstdCorruptBtn) wasmZstdCorruptBtn.hidden = !isZstd;
     if (wasmSdlPlayBtn) wasmSdlPlayBtn.hidden = !isSdl;
     if (wasmSdlSeedBtn) wasmSdlSeedBtn.hidden = !isSdl;
+    if (wasmSrPauseBtn) wasmSrPauseBtn.hidden = !isSr;
     if (wasmSrGlenzBtn) wasmSrGlenzBtn.hidden = !isSr;
     if (wasmSrLensBtn) wasmSrLensBtn.hidden = !isSr;
     if (wasmSrPlzBtn) wasmSrPlzBtn.hidden = !isSr;
+    if (wasmSrPlz2dBtn) wasmSrPlz2dBtn.hidden = !isSr;
     if (wasmSrComanBtn) wasmSrComanBtn.hidden = !isSr;
     if (wasmSrTunnelBtn) wasmSrTunnelBtn.hidden = !isSr;
     if (wasmSrWaterBtn) wasmSrWaterBtn.hidden = !isSr;
@@ -1689,95 +1722,120 @@
           `audio_status:   ${audioNote}`,
         ].join("\n");
       } else if (spec.mode === "second_reality") {
-        const srNames = ["Glenz3D", "LensCrystal", "PlasmaCube", "ComanVoxel", "Tunneli", "Water"];
-        const srHashes90 = [
-          "b0ab5cc8a73b4555", "3ad9b0f62e5ed61d", "3eec9f5fdabe66a5",
-          "0731b8f0c82daa75", "2e7c683127b3d2f9", "09266e3e71caeacd",
-        ];
-        const parts = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).split(/[,\s]+/).map((s) => Number.parseInt(s, 10));
-        let partId = Number.isFinite(parts[0]) ? Math.max(0, Math.min(5, parts[0])) : 1;
-        let framesReq = Number.isFinite(parts[1]) ? Math.max(1, Math.min(180, parts[1])) : 90;
+        const srNames = ["Glenz 3D", "Lens Crystal", "Plasma Cube 3D", "Coman Voxel", "Tunneli", "Water", "2D Liquid Plasma"];
+        const srDurations = [220, 220, 150, 220, 220, 220, 160];
+        if (actionMode === "sr_pause_toggle") {
+          if (!srExRef) return;
+          srPaused = !srPaused;
+          if (wasmSrPauseBtn) wasmSrPauseBtn.textContent = srPaused ? "Resume Demo" : "Pause Demo";
+          if (!srPaused && !srRafId) {
+            srLastTickTs = 0;
+            srRafId = requestAnimationFrame(window.__janusSrTick);
+          }
+          return;
+        }
+        stopSrAnim();
+        srExRef = ex;
+        srLoopAll = true;
+        srPlayIdx = 0;
         if (typeof actionMode === "string" && actionMode.startsWith("sr_part_")) {
-          partId = Number.parseInt(actionMode.slice(8), 10) || 0;
-          framesReq = partId === 2 ? 30 : 90;
-          if (wasmUserInput) wasmUserInput.value = `${partId},${framesReq}`;
+          const p = Number.parseInt(actionMode.slice(8), 10) || 0;
+          srPlaylist = [p];
+          srLoopAll = false;
+          if (wasmUserInput) wasmUserInput.value = String(p);
+        } else {
+          const rawIn = (wasmUserInput ? wasmUserInput.value : "all").trim().toLowerCase();
+          if (rawIn !== "" && rawIn !== "all" && /^\d+/.test(rawIn)) {
+            const p = Math.max(0, Math.min(6, Number.parseInt(rawIn, 10) || 0));
+            srPlaylist = [p];
+            srLoopAll = false;
+          } else {
+            srPlaylist = [0, 4, 1, 6, 2, 5, 3];
+            srLoopAll = true;
+          }
         }
-        const tRun0 = performance.now();
-        const framesDone = ex.janus_wasm_render_sr(partId, framesReq) | 0;
-        const tExec1 = performance.now();
-        const w = ex.janus_wasm_get_w() >>> 0;
-        const h = ex.janus_wasm_get_h() >>> 0;
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const imports = ex.janus_wasm_get_import_calls() >>> 0;
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-        const fnv = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
-        if (wasmSdlCanvas && w > 0 && h > 0) {
-          wasmSdlCanvas.width = w;
-          wasmSdlCanvas.height = h;
-          const ctx = wasmSdlCanvas.getContext("2d");
-          const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
-          ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
-        }
-        const exact90 = framesDone === 90 && fnv === srHashes90[partId];
-        const ok = framesDone === framesReq && faults === 0 && hErr === 0 && (framesReq !== 90 || exact90);
-        if (wasmSdlCaption) {
-          wasmSdlCaption.textContent = `1993 Future Crew Second Reality · ${srNames[partId]} (${w}x${h}, frame ${framesDone}, fnv=0x${fnv})`;
-        }
-        wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-        wasmStatusPill.textContent = ok ? `SECOND REALITY ${srNames[partId].toUpperCase()} · ${exact90 ? "BIT-EXACT 90F" : `${framesDone}F OK`}` : `FAULT ${hErr}`;
-        wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(1)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-        wasmOutputEl.textContent = [
-          `source_binary:  1993 Future Crew Second Reality (XorJS/SecondRealityPlusPlus, Public Domain, 1,777 blocks, 12,208 x86-64 insns)`,
-          `scene_rendered: #${partId} ${srNames[partId]} (${w}x${h} VGA palette -> RGBA, ${framesDone} frames)`,
-          `fb_fnv1a_64:    0x${fnv}  ${exact90 ? "(BIT-EXACT MATCH TO NATIVE APPLE SILICON ARM64 C++ AT 90 FRAMES)" : `(expected 90f hash: 0x${srHashes90[partId]})`}`,
-          `execution:      ${blocks.toLocaleString()} hardened blocks, ${imports.toLocaleString()} libc/C++ bridge calls, harden_err=${hErr}, faults=${faults}`,
-          `note:           Click any of the 6 scene buttons above (Glenz 3D, Lens Crystal, Plasma Cube, Coman Voxel, Tunneli, Water) to render live.`,
-        ].join("\n");
+        const startCurrentScene = () => {
+          const partId = srPlaylist[srPlayIdx % srPlaylist.length];
+          const maxF = srLoopAll ? srDurations[partId] : 900;
+          ex.janus_wasm_sr_start(partId, maxF);
+          if (partId === 6) {
+            for (let k = 0; k < 35; k++) ex.janus_wasm_sr_step();
+          }
+          srSceneFrames = ex.janus_wasm_get_frame_num() >>> 0;
+          return partId;
+        };
+        let curPart = startCurrentScene();
+        let totalFramesRendered = 0;
+        let fpsSmooth = 35.0;
+        const blitCurrent = (execMs) => {
+          const w = ex.janus_wasm_get_w() >>> 0;
+          const h = ex.janus_wasm_get_h() >>> 0;
+          if (wasmSdlCanvas && w > 0 && h > 0) {
+            if (wasmSdlCanvas.width !== w || wasmSdlCanvas.height !== h) {
+              wasmSdlCanvas.width = w;
+              wasmSdlCanvas.height = h;
+            }
+            const ctx = wasmSdlCanvas.getContext("2d");
+            const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+            ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+          }
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+          const fn = ex.janus_wasm_get_frame_num() >>> 0;
+          const modeTag = srLoopAll ? `Scene ${(srPlayIdx % srPlaylist.length) + 1}/${srPlaylist.length}` : "Single Scene Loop";
+          if (wasmSdlCaption) {
+            wasmSdlCaption.textContent = `1993 Second Reality LIVE · ${srNames[curPart]} (${modeTag}, ${w}x${h}, frame ${fn}, ${execMs.toFixed(1)} ms/f)`;
+          }
+          wasmStatusPill.className = (faults === 0 && hErr === 0) ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = `LIVE: ${srNames[curPart].toUpperCase()} · ${fpsSmooth.toFixed(0)} FPS`;
+          wasmTimingEl.textContent = `${execMs.toFixed(1)} ms/frame (${fpsSmooth.toFixed(1)} FPS live)`;
+          if (totalFramesRendered === 0 || (totalFramesRendered % 15) === 0) {
+            wasmOutputEl.textContent = [
+              `source_binary:  1993 Future Crew Second Reality (XorJS/SecondRealityPlusPlus, Public Domain, 1,777 blocks, 12,171 x86-64 insns)`,
+              `live_playback:  ${srLoopAll ? "Full 7-Scene Continuous Demo Loop" : `Looping ${srNames[curPart]}`} (O(1)-stack x86-64 coroutine yields every vsync)`,
+              `active_scene:   #${curPart} ${srNames[curPart]} (${w}x${h} Mode-X VGA -> 4:3 CRT Canvas, frame ${fn})`,
+              `performance:    ${execMs.toFixed(2)} ms/frame (${fpsSmooth.toFixed(1)} FPS), ${blocks.toLocaleString()} hardened blocks/frame, harden_err=${hErr}, faults=${faults}`,
+              `controls:       Click any scene button to jump live, 'Pause Demo' to freeze mid-instruction, or 'Play Full 7-Scene Demo Live' to loop all 7.`,
+            ].join("\n");
+          }
+          totalFramesRendered++;
+        };
+        blitCurrent(performance.now() - t0);
+        const tickSr = (nowTs) => {
+          if (activeWasmKey !== "second_reality" || srPaused) { srRafId = 0; return; }
+          const minIntervalMs = (curPart === 2 || curPart === 6) ? 16 : 28;
+          if (srLastTickTs && (nowTs - srLastTickTs) < minIntervalMs) {
+            srRafId = requestAnimationFrame(tickSr);
+            return;
+          }
+          const dtWall = srLastTickTs ? (nowTs - srLastTickTs) : 28;
+          srLastTickTs = nowTs;
+          const tf0 = performance.now();
+          let alive = ex.janus_wasm_sr_step() | 0;
+          const tf1 = performance.now();
+          if (!alive) {
+            srPlayIdx = (srPlayIdx + 1) % srPlaylist.length;
+            curPart = startCurrentScene();
+          }
+          fpsSmooth = fpsSmooth * 0.85 + (1000 / Math.max(1, dtWall)) * 0.15;
+          blitCurrent(tf1 - tf0);
+          srRafId = requestAnimationFrame(tickSr);
+        };
+        window.__janusSrTick = tickSr;
+        srLastTickTs = 0;
+        srRafId = requestAnimationFrame(tickSr);
       } else if (spec.mode === "farbrausch_ktg_v2") {
         const modeNames = ["3D Normal-Mapped Corridor", "Dungeon Stone (OpenKTG)", "Rusted Steel (OpenKTG)", "Voronoi Core (OpenKTG)"];
         const parts = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).split(/[,\s]+/).map((s) => Number.parseInt(s, 10));
         let frMode = Number.isFinite(parts[0]) ? Math.max(0, Math.min(3, parts[0])) : 0;
         let frFrame = Number.isFinite(parts[1]) ? Math.max(0, parts[1]) : 12;
         const frSeed = Number.isFinite(parts[2]) ? parts[2] : 123;
-        if (typeof actionMode === "string" && actionMode.startsWith("fr_mode_")) {
-          stopFrAnim();
-          frMode = Number.parseInt(actionMode.slice(8), 10) || 0;
-          if (wasmUserInput) wasmUserInput.value = `${frMode},${frFrame},${frSeed}`;
-        }
-        if (actionMode === "fr_anim_toggle") {
-          if (frAnimRafId) {
-            stopFrAnim();
+        if (actionMode === "fr_v2_play") {
+          if (frAudioSrc) {
+            stopFrAudio();
             return;
           }
-          frAnimFrame = frFrame;
-          if (wasmFrAnimBtn) wasmFrAnimBtn.textContent = "Stop Flythrough";
-          const stepAnim = () => {
-            if (activeWasmKey !== "farbrausch_ktg_v2" || !frAnimRafId) return;
-            const tf0 = performance.now();
-            const okF = ex.janus_wasm_render_fr_visual(frMode, frAnimFrame, frSeed) | 0;
-            const tf1 = performance.now();
-            const wF = ex.janus_wasm_get_w() >>> 0;
-            const hF = ex.janus_wasm_get_h() >>> 0;
-            if (okF && wasmSdlCanvas && wF > 0 && hF > 0) {
-              wasmSdlCanvas.width = wF;
-              wasmSdlCanvas.height = hF;
-              const ctx = wasmSdlCanvas.getContext("2d");
-              const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, wF * hF * 4);
-              ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), wF, hF), 0, 0);
-            }
-            const dt = Math.max(0.1, tf1 - tf0);
-            if (wasmSdlCaption) {
-              wasmSdlCaption.textContent = `Farbrausch OpenKTG · ${modeNames[frMode]} · frame ${frAnimFrame} · ${dt.toFixed(1)} ms (${(1000 / dt).toFixed(1)} FPS in lifted x86-64 WASM)`;
-            }
-            wasmTimingEl.textContent = `${dt.toFixed(1)} ms/frame (${(1000 / dt).toFixed(1)} FPS)`;
-            frAnimFrame += 1;
-            frAnimRafId = requestAnimationFrame(stepAnim);
-          };
-          frAnimRafId = requestAnimationFrame(stepAnim);
-          return;
-        }
-        if (actionMode === "fr_v2_play") {
           const nframes = 65536;
           const tRun0 = performance.now();
           const got = ex.janus_wasm_render_fr_audio(25000, nframes) | 0;
@@ -1796,65 +1854,91 @@
           try {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (AudioCtx && got > 0) {
-              const actx = new AudioCtx();
-              const abuf = actx.createBuffer(2, got, 44100);
+              frAudioCtx = new AudioCtx();
+              const abuf = frAudioCtx.createBuffer(2, got, 44100);
               const chL = abuf.getChannelData(0);
               const chR = abuf.getChannelData(1);
               const gain = peak > 0.9 ? (0.5 / peak) : 0.5;
               for (let i = 0; i < got; i++) { chL[i] = pcm[i * 2] * gain; chR[i] = pcm[i * 2 + 1] * gain; }
-              const srcNode = actx.createBufferSource();
-              srcNode.buffer = abuf;
-              srcNode.connect(actx.destination);
-              srcNode.start();
-              audioNote = `playing ${(got / 44100).toFixed(2)}s stereo WebAudio @ 44.1 kHz (pzero_new.v2m, CC-BY 3.0 Leonard Ritter)`;
+              frAudioSrc = frAudioCtx.createBufferSource();
+              frAudioSrc.buffer = abuf;
+              frAudioSrc.loop = true;
+              frAudioSrc.connect(frAudioCtx.destination);
+              frAudioSrc.start();
+              if (wasmFrV2Btn) wasmFrV2Btn.textContent = "Stop V2 Music";
+              audioNote = `looping ${(got / 44100).toFixed(2)}s stereo WebAudio @ 44.1 kHz (pzero_new.v2m, CC-BY 3.0 Leonard Ritter)`;
             }
           } catch (e) {
             audioNote = `WebAudio blocked: ${String(e)}`;
           }
           const ok = got === nframes && rms > 0.02 && faults === 0 && hErr === 0;
           wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = ok ? "FARBRAUSCH V2 SYNTH · 44.1 KHZ STEREO IN WASM" : `FAULT ${hErr}`;
+          wasmStatusPill.textContent = ok ? "FARBRAUSCH V2 SYNTH · LOOPING 44.1 KHZ" : `FAULT ${hErr}`;
           wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(1)} ms for ${(got / 44100).toFixed(2)}s stereo PCM`;
           wasmOutputEl.textContent = [
             `source_synth:   Farbrausch V2 Synthesizer (Tammo 'kb' Hinrichs, Public Domain, v2/synth_core.cpp + v2mplayer.cpp)`,
-            `track_played:   pzero_new.v2m (CC-BY 3.0 Leonard Ritter, offset 25.0s, ${got.toLocaleString()} stereo frames @ 44,100 Hz)`,
+            `track_played:   pzero_new.v2m (CC-BY 3.0 Leonard Ritter, offset 25.0s, ${got.toLocaleString()} stereo frames @ 44,100 Hz, looping)`,
             `stereo_dsp:     rms=${rms.toFixed(6)}, peak=${peak.toFixed(4)} (ARM64 native V2 oracle bit-exact max_diff=0.0)`,
             `execution:      ${blocks.toLocaleString()} hardened x86-64 blocks, harden_err=${hErr}, faults=${faults}`,
             `audio_status:   ${audioNote}`,
           ].join("\n");
           return;
         }
-        const tRun0 = performance.now();
-        const okV = ex.janus_wasm_render_fr_visual(frMode, frFrame, frSeed) | 0;
-        const tExec1 = performance.now();
-        const w = ex.janus_wasm_get_w() >>> 0;
-        const h = ex.janus_wasm_get_h() >>> 0;
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const imports = ex.janus_wasm_get_import_calls() >>> 0;
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-        const fnv = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
-        if (wasmSdlCanvas && w > 0 && h > 0) {
-          wasmSdlCanvas.width = w;
-          wasmSdlCanvas.height = h;
-          const ctx = wasmSdlCanvas.getContext("2d");
-          const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
-          ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+        if (typeof actionMode === "string" && actionMode.startsWith("fr_mode_")) {
+          if (frAnimRafId) { cancelAnimationFrame(frAnimRafId); frAnimRafId = 0; }
+          frMode = Number.parseInt(actionMode.slice(8), 10) || 0;
+          if (wasmUserInput) wasmUserInput.value = `${frMode},${frFrame},${frSeed}`;
         }
-        const ok = okV === 1 && faults === 0 && hErr === 0;
-        if (wasmSdlCaption) {
-          wasmSdlCaption.textContent = `Farbrausch OpenKTG · ${modeNames[frMode]} (${w}x${h}, frame ${frFrame}, seed ${frSeed}, fnv=0x${fnv})`;
+        if (actionMode === "fr_anim_toggle" && frAnimRafId) {
+          cancelAnimationFrame(frAnimRafId);
+          frAnimRafId = 0;
+          if (wasmFrAnimBtn) wasmFrAnimBtn.textContent = "Animate 3D Flythrough";
+          return;
         }
-        wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-        wasmStatusPill.textContent = ok ? `FARBRAUSCH ${modeNames[frMode].split(" ")[0].toUpperCase()} · LIFTED X86-64 WASM` : `FAULT ${hErr}`;
-        wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(1)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-        wasmOutputEl.textContent = [
-          `source_engine:  Farbrausch OpenKTG (Fabian 'ryg' Giesen, Public Domain) + V2 Synth (Tammo 'kb' Hinrichs, Public Domain)`,
-          `lifted_binary:  1,871 basic blocks, 13,876 x86-64 instructions (SSE3 haddps, SSSE3 pabsd, SSE4.1 pminuw/pmaxuw, 0 unsupported)`,
-          `rendered_mode:  #${frMode} ${modeNames[frMode]} (${w}x${h} RGBA, frame=${frFrame}, seed=${frSeed}, fnv=0x${fnv})`,
-          `execution:      ${blocks.toLocaleString()} hardened blocks, ${imports.toLocaleString()} math/alloc bridge calls, harden_err=${hErr}, faults=${faults}`,
-          `interactive:    Click 'Animate 3D Flythrough' for live 3D normal-mapped motion or 'Play V2 Music (WebAudio)' to hear the lifted V2 synthesizer.`,
-        ].join("\n");
+        if (frAnimRafId) { cancelAnimationFrame(frAnimRafId); frAnimRafId = 0; }
+        frAnimFrame = frFrame;
+        if (wasmFrAnimBtn) wasmFrAnimBtn.textContent = "Pause Flythrough";
+        let frSteps = 0;
+        const stepFr = () => {
+          if (activeWasmKey !== "farbrausch_ktg_v2" || !frAnimRafId) return;
+          const tf0 = performance.now();
+          const okF = ex.janus_wasm_render_fr_visual(frMode, frAnimFrame, frSeed) | 0;
+          const tf1 = performance.now();
+          const wF = ex.janus_wasm_get_w() >>> 0;
+          const hF = ex.janus_wasm_get_h() >>> 0;
+          if (okF && wasmSdlCanvas && wF > 0 && hF > 0) {
+            if (wasmSdlCanvas.width !== wF || wasmSdlCanvas.height !== hF) {
+              wasmSdlCanvas.width = wF;
+              wasmSdlCanvas.height = hF;
+            }
+            const ctx = wasmSdlCanvas.getContext("2d");
+            const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, wF * hF * 4);
+            ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), wF, hF), 0, 0);
+          }
+          const dt = Math.max(0.1, tf1 - tf0);
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+          if (wasmSdlCaption) {
+            wasmSdlCaption.textContent = `Farbrausch OpenKTG LIVE · ${modeNames[frMode]} (${wF}x${hF}, frame ${frAnimFrame}, ${dt.toFixed(1)} ms / ${(1000 / dt).toFixed(0)} FPS)`;
+          }
+          wasmStatusPill.className = (okF && faults === 0 && hErr === 0) ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = `LIVE: FARBRAUSCH ${modeNames[frMode].split(" ")[0].toUpperCase()} · ${(1000 / dt).toFixed(0)} FPS`;
+          wasmTimingEl.textContent = `${dt.toFixed(1)} ms/frame (${(1000 / dt).toFixed(1)} FPS live)`;
+          if (frSteps === 0 || (frSteps % 20) === 0) {
+            wasmOutputEl.textContent = [
+              `source_engine:  Farbrausch OpenKTG (Fabian 'ryg' Giesen, Public Domain) + V2 Synth (Tammo 'kb' Hinrichs, Public Domain)`,
+              `lifted_binary:  1,871 basic blocks, 13,876 x86-64 instructions (SSE3 haddps, SSSE3 pabsd, SSE4.1 pminuw/pmaxuw, 0 unsupported)`,
+              `live_mode:      #${frMode} ${modeNames[frMode]} (${wF}x${hF} RGBA, frame=${frAnimFrame}, seed=${frSeed})`,
+              `execution:      ${blocks.toLocaleString()} hardened blocks/frame, ${dt.toFixed(1)} ms/f, harden_err=${hErr}, faults=${faults}`,
+              `interactive:    Running live continuously. Click 'Play V2 Music (WebAudio)' to add looping Farbrausch V2 synth audio, or switch procedural materials above.`,
+            ].join("\n");
+          }
+          frSteps++;
+          frAnimFrame += 1;
+          frAnimRafId = requestAnimationFrame(stepFr);
+        };
+        frAnimRafId = requestAnimationFrame(stepFr);
       } else if (spec.mode === "mda_jx10") {
         const parts = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).split(/[,\s]+/).map((s) => Number.parseInt(s, 10));
         let prog = Number.isFinite(parts[0]) ? Math.max(0, Math.min(63, parts[0])) : 0;
@@ -2437,9 +2521,11 @@
     if (wasmSdlSeedBtn) {
       wasmSdlSeedBtn.addEventListener("click", () => executeActiveWasm("sdl_flip_seed"));
     }
+    if (wasmSrPauseBtn) wasmSrPauseBtn.addEventListener("click", () => executeActiveWasm("sr_pause_toggle"));
     if (wasmSrGlenzBtn) wasmSrGlenzBtn.addEventListener("click", () => executeActiveWasm("sr_part_0"));
     if (wasmSrLensBtn) wasmSrLensBtn.addEventListener("click", () => executeActiveWasm("sr_part_1"));
     if (wasmSrPlzBtn) wasmSrPlzBtn.addEventListener("click", () => executeActiveWasm("sr_part_2"));
+    if (wasmSrPlz2dBtn) wasmSrPlz2dBtn.addEventListener("click", () => executeActiveWasm("sr_part_6"));
     if (wasmSrComanBtn) wasmSrComanBtn.addEventListener("click", () => executeActiveWasm("sr_part_3"));
     if (wasmSrTunnelBtn) wasmSrTunnelBtn.addEventListener("click", () => executeActiveWasm("sr_part_4"));
     if (wasmSrWaterBtn) wasmSrWaterBtn.addEventListener("click", () => executeActiveWasm("sr_part_5"));

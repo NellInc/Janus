@@ -1981,8 +1981,9 @@ pre {
 }
 
 #wasm-sdl-canvas {
-  width: 256px;
-  height: 192px;
+  width: 320px;
+  height: 240px;
+  max-width: 100%;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   border: 1px solid var(--border-dark);

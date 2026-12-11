@@ -174,7 +174,7 @@
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
           <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="win64_tcc">Upstream Win64 TCC (.exe compiler)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="macos_minisign" tabindex="-1">Upstream macOS minisign (Mach-O Ed25519)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="second_reality" tabindex="-1">1993 Second Reality (6-Scene Canvas)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="second_reality" tabindex="-1">1993 Second Reality (Live 7-Scene Demo)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="farbrausch_ktg_v2" tabindex="-1">Farbrausch .kkrieger Engine (OpenKTG 3D + V2 Synth)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="mda_jx10" tabindex="-1">1999 mdaJX10 MIT Synth (WebAudio)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="alpine_zstd16" tabindex="-1">Upstream Alpine libzstd 1.6 (.so 140.7K)</button>
@@ -226,9 +226,11 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <button type="button" class="fault-btn" id="wasm-zstd-corrupt-btn" hidden>Flip 1 bit (frame error)</button>
               <button type="button" class="fault-btn" id="wasm-sdl-play-btn" hidden>Play PCM audio (WebAudio)</button>
               <button type="button" class="fault-btn" id="wasm-sdl-seed-btn" hidden>Flip 1-bit seed (mutation)</button>
+              <button type="button" class="fault-btn" id="wasm-sr-pause-btn" hidden>Pause Demo</button>
               <button type="button" class="fault-btn" id="wasm-sr-glenz-btn" hidden>Glenz 3D</button>
               <button type="button" class="fault-btn" id="wasm-sr-lens-btn" hidden>Lens Crystal</button>
-              <button type="button" class="fault-btn" id="wasm-sr-plz-btn" hidden>Plasma Cube</button>
+              <button type="button" class="fault-btn" id="wasm-sr-plz-btn" hidden>Plasma Cube 3D</button>
+              <button type="button" class="fault-btn" id="wasm-sr-plz2d-btn" hidden>2D Plasma</button>
               <button type="button" class="fault-btn" id="wasm-sr-coman-btn" hidden>Coman Voxel</button>
               <button type="button" class="fault-btn" id="wasm-sr-tunnel-btn" hidden>Tunneli</button>
               <button type="button" class="fault-btn" id="wasm-sr-water-btn" hidden>Water</button>
