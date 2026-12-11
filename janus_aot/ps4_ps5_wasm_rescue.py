@@ -828,8 +828,8 @@ static void ps4_execute_pm4_dcb(uint64_t dcb_va, uint32_t dcb_dwords) {{
 }}
 
 static void ps4_on_import(janus_x64_cpu_t *c, uint32_t import_id) {{
-    if ((import_id & 0xFF000000u) == 0x5C000000u) {{
-        uint32_t sys = import_id & 0xFFFFu;
+    if (import_id == 0xFFFF0000u || (import_id & 0xFF000000u) == 0x5C000000u) {{
+        uint32_t sys = (import_id == 0xFFFF0000u) ? ((uint32_t)c->r[X64_RAX] & 0xFFFFu) : (import_id & 0xFFFFu);
         if (sys == 681u) {{ /* SYS_ORBIS_GNM_SUBMIT */
             g_guest_pm4_verified = (uint32_t)c->r[X64_RDX];
             ps4_execute_pm4_dcb(c->r[X64_RDI], (uint32_t)c->r[X64_RSI]);
@@ -1262,8 +1262,8 @@ static void ps5_execute_agc_dcb(uint64_t dcb_va, uint32_t dwords) {{
 
 /* Authentic FreeBSD / Prospero 0F 05 Syscall Bridge */
 static void ps5_on_import(janus_x64_cpu_t *c, uint32_t import_id) {{
-    if ((import_id & 0xFF000000u) != 0x5C000000u) {{ c->r[X64_RAX] = 0ull; return; }}
-    uint32_t sys = import_id & 0xFFFFu;
+    if (import_id != 0xFFFF0000u && (import_id & 0xFF000000u) != 0x5C000000u) {{ c->r[X64_RAX] = 0ull; return; }}
+    uint32_t sys = (import_id == 0xFFFF0000u) ? ((uint32_t)c->r[X64_RAX] & 0xFFFFu) : (import_id & 0xFFFFu);
     g_syscalls++;
     if (sys == 4u) {{ /* SYS_write */
         c->r[X64_RAX] = c->r[X64_RDX];

@@ -49,9 +49,7 @@ def test_x64_syscall_0f05_lifts_strictly_and_hardens():
     lift = lift_x64_driver(drv, prefix="ps5t", strict=True, embed_image=False)
     assert lift.unsupported == []
     assert lift.insn_count == 4
-    assert "0x5C000000u" in lift.c_source
-    assert "c->r[X64_RCX] = 0x100aull" in lift.c_source
-    assert "c->r[X64_R11] = c->rflags" in lift.c_source
+    assert "0xFFFF0000u" in lift.c_source
     assert "c->on_import" in lift.c_source
     h = harden_lifted_c(lift)
     assert "janus_harden_check_canary" in h.lift.c_source

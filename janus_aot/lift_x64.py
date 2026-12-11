@@ -58,12 +58,6 @@ SEG_REGS = {
 XMM_REG_MAP = {
     getattr(X, f"X86_REG_XMM{i}"): i for i in range(16) if hasattr(X, f"X86_REG_XMM{i}")
 }
-YMM_REG_MAP = {
-    getattr(X, f"X86_REG_YMM{i}"): i for i in range(16) if hasattr(X, f"X86_REG_YMM{i}")
-}
-ST_REG_MAP = {
-    getattr(X, f"X86_REG_ST{i}"): i for i in range(8) if hasattr(X, f"X86_REG_ST{i}")
-}
 
 _X64_SSE_HELPERS = r'''#ifndef JANUS_X64_SSE_HELPERS_DEFINED
 #define JANUS_X64_SSE_HELPERS_DEFINED 1
@@ -72,66 +66,8 @@ _X64_SSE_HELPERS = r'''#ifndef JANUS_X64_SSE_HELPERS_DEFINED
 #else
 #define JANUS_X64_UNUSED
 #endif
-#ifdef JANUS_X64_THREAD_LOCAL
-#define JANUS_X64_TLS _Thread_local
-#else
-#define JANUS_X64_TLS
-#endif
-#ifdef JANUS_X64_SHARDED_DECL
-extern JANUS_X64_TLS uint64_t janus_x64_xmm_lo[16];
-extern JANUS_X64_TLS uint64_t janus_x64_xmm_hi[16];
-extern JANUS_X64_TLS uint64_t janus_x64_ymm_hi_lo[16];
-extern JANUS_X64_TLS uint64_t janus_x64_ymm_hi_hi[16];
-extern JANUS_X64_TLS double janus_x64_st[8];
-extern JANUS_X64_TLS uint32_t janus_x64_st_top;
-extern JANUS_X64_TLS uint16_t janus_x64_fsw;
-extern JANUS_X64_TLS uint64_t janus_x64_fs_base;
-extern JANUS_X64_TLS uint64_t janus_x64_gs_base;
-#else
-#ifdef JANUS_X64_SHARDED_DEF
-JANUS_X64_TLS uint64_t janus_x64_xmm_lo[16] = {0};
-JANUS_X64_TLS uint64_t janus_x64_xmm_hi[16] = {0};
-JANUS_X64_TLS uint64_t janus_x64_ymm_hi_lo[16] = {0};
-JANUS_X64_TLS uint64_t janus_x64_ymm_hi_hi[16] = {0};
-JANUS_X64_TLS double janus_x64_st[8] = {0};
-JANUS_X64_TLS uint32_t janus_x64_st_top = 0u;
-JANUS_X64_TLS uint16_t janus_x64_fsw = 0u;
-JANUS_X64_TLS uint64_t janus_x64_fs_base = 0ull;
-JANUS_X64_TLS uint64_t janus_x64_gs_base = 0ull;
-#else
-static JANUS_X64_UNUSED JANUS_X64_TLS uint64_t janus_x64_xmm_lo[16] = {0};
-static JANUS_X64_UNUSED JANUS_X64_TLS uint64_t janus_x64_xmm_hi[16] = {0};
-static JANUS_X64_UNUSED JANUS_X64_TLS uint64_t janus_x64_ymm_hi_lo[16] = {0};
-static JANUS_X64_UNUSED JANUS_X64_TLS uint64_t janus_x64_ymm_hi_hi[16] = {0};
-static JANUS_X64_UNUSED JANUS_X64_TLS double janus_x64_st[8] = {0};
-static JANUS_X64_UNUSED JANUS_X64_TLS uint32_t janus_x64_st_top = 0u;
-static JANUS_X64_UNUSED JANUS_X64_TLS uint16_t janus_x64_fsw = 0u;
-static JANUS_X64_UNUSED JANUS_X64_TLS uint64_t janus_x64_fs_base = 0ull;
-static JANUS_X64_UNUSED JANUS_X64_TLS uint64_t janus_x64_gs_base = 0ull;
-#endif
-#endif
-#ifdef JANUS_X64_ATOMIC_LOCK
-#ifdef JANUS_X64_SHARDED_DECL
-extern volatile int janus_x64_global_lock;
-#elif defined(JANUS_X64_SHARDED_DEF)
-volatile int janus_x64_global_lock = 0;
-#else
-static JANUS_X64_UNUSED volatile int janus_x64_global_lock = 0;
-#endif
-static JANUS_X64_UNUSED inline void janus_x64_lock_acquire(void) {
-    while (__atomic_test_and_set(&janus_x64_global_lock, __ATOMIC_ACQUIRE)) {}
-}
-static JANUS_X64_UNUSED inline void janus_x64_lock_release(void) {
-    __atomic_clear(&janus_x64_global_lock, __ATOMIC_RELEASE);
-}
-#define JANUS_X64_LOCK_ACQUIRE() janus_x64_lock_acquire()
-#define JANUS_X64_LOCK_RELEASE() janus_x64_lock_release()
-#define JANUS_X64_FENCE() __atomic_thread_fence(__ATOMIC_SEQ_CST)
-#else
-#define JANUS_X64_LOCK_ACQUIRE() ((void)0)
-#define JANUS_X64_LOCK_RELEASE() ((void)0)
-#define JANUS_X64_FENCE() ((void)0)
-#endif
+static JANUS_X64_UNUSED uint64_t janus_x64_xmm_lo[16] = {0};
+static JANUS_X64_UNUSED uint64_t janus_x64_xmm_hi[16] = {0};
 static JANUS_X64_UNUSED float x64_u32_f32(uint32_t u) { union { float f; uint32_t u; } _v; _v.u = u; return _v.f; }
 static JANUS_X64_UNUSED uint32_t x64_f32_u32(float f) { union { float f; uint32_t u; } _v; _v.f = f; return _v.u; }
 static JANUS_X64_UNUSED double x64_u64_f64(uint64_t u) { union { double d; uint64_t u; } _v; _v.u = u; return _v.d; }
@@ -169,336 +105,50 @@ static JANUS_X64_UNUSED void x64_xmm_w32(unsigned i, unsigned lane, uint32_t v) 
     unsigned sh = (lane & 1u) * 32u;
     *p = (*p & ~(0xFFFFFFFFull << sh)) | ((uint64_t)v << sh);
 }
-static JANUS_X64_UNUSED uint32_t x64_ymm_r32(unsigned i, unsigned lane) {
-    unsigned r = i & 15u;
-    uint64_t w = (lane < 2u) ? janus_x64_xmm_lo[r] :
-                 (lane < 4u) ? janus_x64_xmm_hi[r] :
-                 (lane < 6u) ? janus_x64_ymm_hi_lo[r] : janus_x64_ymm_hi_hi[r];
-    return (uint32_t)(w >> ((lane & 1u) * 32u));
+static JANUS_X64_UNUSED double janus_x64_st[8] = {0.0};
+static JANUS_X64_UNUSED unsigned janus_x64_ftop = 0u;
+static JANUS_X64_UNUSED uint16_t janus_x64_fcw = 0x037Fu;
+static JANUS_X64_UNUSED void x64_fpu_push(double v) {
+    janus_x64_ftop = (janus_x64_ftop - 1u) & 7u;
+    janus_x64_st[janus_x64_ftop] = v;
 }
-static JANUS_X64_UNUSED void x64_ymm_w32(unsigned i, unsigned lane, uint32_t v) {
-    unsigned r = i & 15u;
-    uint64_t *p = (lane < 2u) ? &janus_x64_xmm_lo[r] :
-                  (lane < 4u) ? &janus_x64_xmm_hi[r] :
-                  (lane < 6u) ? &janus_x64_ymm_hi_lo[r] : &janus_x64_ymm_hi_hi[r];
-    unsigned sh = (lane & 1u) * 32u;
-    *p = (*p & ~(0xFFFFFFFFull << sh)) | ((uint64_t)v << sh);
-}
-static JANUS_X64_UNUSED uint64_t x64_ymm_r64(unsigned i, unsigned lane) {
-    unsigned r = i & 15u;
-    if (lane == 0u) return janus_x64_xmm_lo[r];
-    if (lane == 1u) return janus_x64_xmm_hi[r];
-    if (lane == 2u) return janus_x64_ymm_hi_lo[r];
-    return janus_x64_ymm_hi_hi[r];
-}
-static JANUS_X64_UNUSED void x64_ymm_w64(unsigned i, unsigned lane, uint64_t v) {
-    unsigned r = i & 15u;
-    if (lane == 0u) janus_x64_xmm_lo[r] = v;
-    else if (lane == 1u) janus_x64_xmm_hi[r] = v;
-    else if (lane == 2u) janus_x64_ymm_hi_lo[r] = v;
-    else janus_x64_ymm_hi_hi[r] = v;
-}
-static JANUS_X64_UNUSED void x64_f87_push(double v) {
-    janus_x64_st_top = (janus_x64_st_top - 1u) & 7u;
-    janus_x64_st[janus_x64_st_top] = v;
-}
-static JANUS_X64_UNUSED double x64_f87_pop(void) {
-    double v = janus_x64_st[janus_x64_st_top & 7u];
-    janus_x64_st_top = (janus_x64_st_top + 1u) & 7u;
+static JANUS_X64_UNUSED double x64_fpu_pop(void) {
+    double v = janus_x64_st[janus_x64_ftop];
+    janus_x64_ftop = (janus_x64_ftop + 1u) & 7u;
     return v;
 }
-static JANUS_X64_UNUSED double *x64_f87_reg(unsigned idx) {
-    return &janus_x64_st[(janus_x64_st_top + idx) & 7u];
+static JANUS_X64_UNUSED double x64_fpu_get(unsigned i) {
+    return janus_x64_st[(janus_x64_ftop + (i & 7u)) & 7u];
 }
-static JANUS_X64_UNUSED double x64_f80_to_f64(uint64_t mant, uint16_t se) {
-    uint64_t sign = ((uint64_t)(se >> 15) & 1ull) << 63;
-    int exp80 = (int)(se & 0x7FFFu);
-    if (exp80 == 0 && mant == 0ull) return x64_u64_f64(sign);
-    if (exp80 == 0x7FFF) {
-        uint64_t frac = (mant & 0x7FFFFFFFFFFFFFFFull) ? 0x0008000000000000ull : 0ull;
-        return x64_u64_f64(sign | 0x7FF0000000000000ull | frac);
-    }
-    int exp64 = exp80 - 16383 + 1023;
-    if (exp64 <= 0) return x64_u64_f64(sign);
-    if (exp64 >= 2047) return x64_u64_f64(sign | 0x7FF0000000000000ull);
+static JANUS_X64_UNUSED void x64_fpu_set(unsigned i, double v) {
+    janus_x64_st[(janus_x64_ftop + (i & 7u)) & 7u] = v;
+}
+static JANUS_X64_UNUSED double x64_mem_r80_f64(janus_x64_bus_t *bus, uint64_t ea) {
+    uint64_t mant = janus_x64_mem_r64(bus, ea);
+    uint16_t se = janus_x64_mem_r16(bus, ea + 8ull);
+    int sign = (se >> 15) & 1;
+    int exp = (int)(se & 0x7FFFu);
+    if (exp == 0 && mant == 0ull) return sign ? -0.0 : 0.0;
+    if (exp == 0x7FFF) return (mant & 0x7FFFFFFFFFFFFFFFull) ? (0.0 / 0.0) : (sign ? (-1.0 / 0.0) : (1.0 / 0.0));
+    int d_exp = exp - 16383 + 1023;
+    if (d_exp <= 0) return sign ? -0.0 : 0.0;
+    if (d_exp >= 2047) return sign ? (-1.0 / 0.0) : (1.0 / 0.0);
     uint64_t frac = (mant >> 11) & 0x000FFFFFFFFFFFFFull;
-    if ((mant & 0x7FFull) > 0x400ull || ((mant & 0x7FFull) == 0x400ull && (frac & 1ull))) {
-        frac++;
-        if (frac == 0x0010000000000000ull) { frac = 0ull; exp64++; }
-    }
-    return x64_u64_f64(sign | ((uint64_t)(exp64 & 0x7FF) << 52) | frac);
+    return x64_u64_f64(((uint64_t)sign << 63) | ((uint64_t)d_exp << 52) | frac);
 }
-static JANUS_X64_UNUSED void x64_f64_to_f80(double d, uint64_t *out_mant, uint16_t *out_se) {
-    uint64_t bits = x64_f64_u64(d);
-    uint16_t sign = (uint16_t)((bits >> 63) & 1ull) << 15;
-    int exp64 = (int)((bits >> 52) & 0x7FFull);
+static JANUS_X64_UNUSED void x64_mem_w80_f64(janus_x64_bus_t *bus, uint64_t ea, double v) {
+    uint64_t bits = x64_f64_u64(v);
+    uint16_t sign = (uint16_t)((bits >> 63) & 1u);
+    int d_exp = (int)((bits >> 52) & 0x7FFu);
     uint64_t frac = bits & 0x000FFFFFFFFFFFFFull;
-    if (exp64 == 0 && frac == 0ull) { *out_mant = 0ull; *out_se = sign; return; }
-    if (exp64 == 0x7FF) {
-        *out_se = (uint16_t)(sign | 0x7FFFu);
-        *out_mant = 0x8000000000000000ull | (frac << 11);
-        return;
-    }
-    int exp80 = exp64 - 1023 + 16383;
-    *out_se = (uint16_t)(sign | (uint16_t)(exp80 & 0x7FFF));
-    *out_mant = 0x8000000000000000ull | (frac << 11);
+    uint16_t se = 0u; uint64_t mant = 0ull;
+    if (d_exp == 0 && frac == 0ull) { se = (uint16_t)(sign << 15); mant = 0ull; }
+    else if (d_exp == 0x7FF) { se = (uint16_t)((sign << 15) | 0x7FFFu); mant = 0x8000000000000000ull | (frac << 11); }
+    else { se = (uint16_t)((sign << 15) | (uint16_t)(d_exp - 1023 + 16383)); mant = 0x8000000000000000ull | (frac << 11); }
+    janus_x64_mem_w64(bus, ea, mant);
+    janus_x64_mem_w16(bus, ea + 8ull, se);
 }
 #endif /* JANUS_X64_SSE_HELPERS_DEFINED */
-'''
-
-_X64_FALLBACK_INTERP_C = r'''#ifndef JANUS_X64_FALLBACK_INTERP_DEFINED
-#define JANUS_X64_FALLBACK_INTERP_DEFINED 1
-#ifdef JANUS_X64_SHARDED_DEF
-uint64_t janus_x64_fallback_hits = 0ull;
-uint64_t janus_x64_fallback_insns = 0ull;
-uint64_t janus_x64_last_fallback_va = 0ull;
-uint64_t janus_x64_fallback_budget = 65536ull;
-int janus_x64_fallback_budget_exceeded = 0;
-#else
-static JANUS_X64_UNUSED uint64_t janus_x64_fallback_hits = 0ull;
-static JANUS_X64_UNUSED uint64_t janus_x64_fallback_insns = 0ull;
-static JANUS_X64_UNUSED uint64_t janus_x64_last_fallback_va = 0ull;
-static JANUS_X64_UNUSED uint64_t janus_x64_fallback_budget = 65536ull;
-static JANUS_X64_UNUSED int janus_x64_fallback_budget_exceeded = 0;
-#endif
-
-static JANUS_X64_UNUSED uint64_t _fb_r_get(const janus_x64_cpu_t *c, unsigned reg, int w64) {
-    return w64 ? c->r[reg & 15u] : (uint64_t)(uint32_t)c->r[reg & 15u];
-}
-static JANUS_X64_UNUSED void _fb_r_set(janus_x64_cpu_t *c, unsigned reg, uint64_t v, int w64) {
-    c->r[reg & 15u] = w64 ? v : (uint64_t)(uint32_t)v;
-}
-static JANUS_X64_UNUSED int _fb_cond(const janus_x64_cpu_t *c, uint8_t cc) {
-    switch (cc & 0xFu) {
-        case 0x0: return x64_cc_o(c);
-        case 0x1: return !x64_cc_o(c);
-        case 0x2: return x64_cc_b(c);
-        case 0x3: return !x64_cc_b(c);
-        case 0x4: return x64_cc_e(c);
-        case 0x5: return !x64_cc_e(c);
-        case 0x6: return x64_cc_be(c);
-        case 0x7: return !x64_cc_be(c);
-        case 0x8: return x64_cc_s(c);
-        case 0x9: return !x64_cc_s(c);
-        case 0xA: return x64_cc_p(c);
-        case 0xB: return !x64_cc_p(c);
-        case 0xC: return x64_cc_l(c);
-        case 0xD: return !x64_cc_l(c);
-        case 0xE: return x64_cc_le(c);
-        case 0xF: return !x64_cc_le(c);
-        default: return 0;
-    }
-}
-static JANUS_X64_UNUSED uint64_t _fb_decode_ea(
-    janus_x64_cpu_t *c, uint64_t *pc, uint8_t modrm, uint8_t rex
-) {
-    uint8_t mod = (modrm >> 6) & 3u;
-    uint8_t rm = (modrm & 7u) | ((rex & 1u) << 3);
-    uint64_t ea = 0ull;
-    if ((modrm & 7u) == 4u) {
-        uint8_t sib = janus_x64_mem_r8(c->bus, (*pc)++);
-        uint8_t scale = (sib >> 6) & 3u;
-        uint8_t idx = ((sib >> 3) & 7u) | ((rex & 2u) << 2);
-        uint8_t base = (sib & 7u) | ((rex & 1u) << 3);
-        if (mod == 0u && (base & 7u) == 5u) {
-            int32_t d = (int32_t)janus_x64_mem_r32(c->bus, *pc); *pc += 4ull;
-            ea = (uint64_t)(int64_t)d;
-        } else {
-            ea = c->r[base & 15u];
-        }
-        if (idx != 4u) ea += c->r[idx & 15u] << scale;
-    } else if (mod == 0u && (modrm & 7u) == 5u) {
-        int32_t d = (int32_t)janus_x64_mem_r32(c->bus, *pc); *pc += 4ull;
-        return *pc + (uint64_t)(int64_t)d;
-    } else {
-        ea = c->r[rm & 15u];
-    }
-    if (mod == 1u) {
-        int8_t d = (int8_t)janus_x64_mem_r8(c->bus, (*pc)++);
-        ea += (uint64_t)(int64_t)d;
-    } else if (mod == 2u) {
-        int32_t d = (int32_t)janus_x64_mem_r32(c->bus, *pc); *pc += 4ull;
-        ea += (uint64_t)(int64_t)d;
-    }
-    return ea;
-}
-static JANUS_X64_UNUSED void janus_x64_fallback_interp(janus_x64_cpu_t *c) {
-    janus_x64_fallback_hits++;
-    janus_x64_last_fallback_va = c->rip;
-    uint64_t steps = 0ull;
-    while (!c->halted) {
-        if (c->rip == JANUS_X64_RET_SENTINEL || ((c->rip & JANUS_X64_IMPORT_MASK) == JANUS_X64_IMPORT_BASE)) {
-            return;
-        }
-        if (++steps > janus_x64_fallback_budget) {
-            janus_x64_fallback_budget_exceeded = 1;
-            if (c->bus) { c->bus->trap_count++; c->bus->last_trap_target = c->rip; }
-            c->halted = 1;
-            return;
-        }
-        janus_x64_fallback_insns++;
-        uint64_t pc = c->rip;
-        uint8_t rex = 0u;
-        uint8_t b = janus_x64_mem_r8(c->bus, pc++);
-        while (b == 0x66u || b == 0xF2u || b == 0xF3u || (b >= 0x40u && b <= 0x4Fu)) {
-            if (b >= 0x40u && b <= 0x4Fu) rex = b;
-            b = janus_x64_mem_r8(c->bus, pc++);
-        }
-        int w64 = (rex & 8u) ? 1 : 0;
-        unsigned bits = w64 ? 64u : 32u;
-        if (b == 0x90u) { c->rip = pc; continue; }
-        if (b == 0xC3u) { c->rip = x64_pop64(c); return; }
-        if (b >= 0x50u && b <= 0x57u) {
-            unsigned r = (unsigned)(b - 0x50u) | ((rex & 1u) << 3);
-            x64_push64(c, c->r[r]); c->rip = pc; continue;
-        }
-        if (b >= 0x58u && b <= 0x5Fu) {
-            unsigned r = (unsigned)(b - 0x58u) | ((rex & 1u) << 3);
-            c->r[r] = x64_pop64(c); c->rip = pc; continue;
-        }
-        if (b >= 0xB8u && b <= 0xBFu) {
-            unsigned r = (unsigned)(b - 0xB8u) | ((rex & 1u) << 3);
-            if (w64) { uint64_t imm = janus_x64_mem_r64(c->bus, pc); pc += 8ull; c->r[r] = imm; }
-            else { uint32_t imm = janus_x64_mem_r32(c->bus, pc); pc += 4ull; c->r[r] = (uint64_t)imm; }
-            c->rip = pc; continue;
-        }
-        if (b == 0xEBu) { int8_t d = (int8_t)janus_x64_mem_r8(c->bus, pc++); c->rip = pc + (uint64_t)(int64_t)d; continue; }
-        if (b == 0xE9u) { int32_t d = (int32_t)janus_x64_mem_r32(c->bus, pc); pc += 4ull; c->rip = pc + (uint64_t)(int64_t)d; return; }
-        if (b == 0xE8u) { int32_t d = (int32_t)janus_x64_mem_r32(c->bus, pc); pc += 4ull; x64_push64(c, pc); c->rip = pc + (uint64_t)(int64_t)d; return; }
-        if (b >= 0x70u && b <= 0x7Fu) {
-            int8_t d = (int8_t)janus_x64_mem_r8(c->bus, pc++);
-            c->rip = _fb_cond(c, b & 0xFu) ? (pc + (uint64_t)(int64_t)d) : pc;
-            continue;
-        }
-        if (b == 0x0Fu) {
-            uint8_t b2 = janus_x64_mem_r8(c->bus, pc++);
-            if (b2 == 0x1Eu) { uint8_t m = janus_x64_mem_r8(c->bus, pc++); (void)m; c->rip = pc; continue; }
-            if (b2 == 0x1Fu) {
-                uint8_t modrm = janus_x64_mem_r8(c->bus, pc++);
-                if ((modrm >> 6) != 3u) (void)_fb_decode_ea(c, &pc, modrm, rex);
-                c->rip = pc; continue;
-            }
-            if (b2 >= 0x80u && b2 <= 0x8Fu) {
-                int32_t d = (int32_t)janus_x64_mem_r32(c->bus, pc); pc += 4ull;
-                c->rip = _fb_cond(c, b2 & 0xFu) ? (pc + (uint64_t)(int64_t)d) : pc;
-                continue;
-            }
-            if (b2 == 0xAFu) {
-                uint8_t modrm = janus_x64_mem_r8(c->bus, pc++);
-                unsigned reg = ((modrm >> 3) & 7u) | ((rex & 4u) << 1);
-                unsigned rm = (modrm & 7u) | ((rex & 1u) << 3);
-                uint64_t rhs = ((modrm >> 6) == 3u) ? _fb_r_get(c, rm, w64)
-                    : (w64 ? janus_x64_mem_r64(c->bus, _fb_decode_ea(c, &pc, modrm, rex))
-                           : (uint64_t)janus_x64_mem_r32(c->bus, _fb_decode_ea(c, &pc, modrm, rex)));
-                uint64_t lhs = _fb_r_get(c, reg, w64);
-                _fb_r_set(c, reg, lhs * rhs, w64);
-                c->rip = pc; continue;
-            }
-            if (b2 == 0xB6u || b2 == 0xB7u) {
-                uint8_t modrm = janus_x64_mem_r8(c->bus, pc++);
-                unsigned reg = ((modrm >> 3) & 7u) | ((rex & 4u) << 1);
-                unsigned rm = (modrm & 7u) | ((rex & 1u) << 3);
-                uint64_t val = 0ull;
-                if ((modrm >> 6) == 3u) val = c->r[rm] & ((b2 == 0xB6u) ? 0xFFull : 0xFFFFull);
-                else { uint64_t ea = _fb_decode_ea(c, &pc, modrm, rex); val = (b2 == 0xB6u) ? janus_x64_mem_r8(c->bus, ea) : janus_x64_mem_r16(c->bus, ea); }
-                _fb_r_set(c, reg, val, w64);
-                c->rip = pc; continue;
-            }
-        }
-        if (b == 0x89u || b == 0x8Bu || b == 0x8Du || b == 0x01u || b == 0x03u || b == 0x29u || b == 0x2Bu || b == 0x31u || b == 0x33u || b == 0x39u || b == 0x3Bu || b == 0x21u || b == 0x23u || b == 0x09u || b == 0x0Bu || b == 0x85u) {
-            uint8_t modrm = janus_x64_mem_r8(c->bus, pc++);
-            unsigned reg = ((modrm >> 3) & 7u) | ((rex & 4u) << 1);
-            unsigned rm = (modrm & 7u) | ((rex & 1u) << 3);
-            int is_reg_rm = ((modrm >> 6) == 3u);
-            uint64_t ea = is_reg_rm ? 0ull : _fb_decode_ea(c, &pc, modrm, rex);
-            if (b == 0x8Du) { _fb_r_set(c, reg, ea, w64); c->rip = pc; continue; }
-            if (b == 0x89u) {
-                uint64_t v = _fb_r_get(c, reg, w64);
-                if (is_reg_rm) _fb_r_set(c, rm, v, w64);
-                else if (w64) janus_x64_mem_w64(c->bus, ea, v);
-                else janus_x64_mem_w32(c->bus, ea, (uint32_t)v);
-                c->rip = pc; continue;
-            }
-            if (b == 0x8Bu) {
-                uint64_t v = is_reg_rm ? _fb_r_get(c, rm, w64) : (w64 ? janus_x64_mem_r64(c->bus, ea) : (uint64_t)janus_x64_mem_r32(c->bus, ea));
-                _fb_r_set(c, reg, v, w64); c->rip = pc; continue;
-            }
-            int dir_to_reg = (b & 2u) != 0u;
-            uint64_t rm_v = is_reg_rm ? _fb_r_get(c, rm, w64) : (w64 ? janus_x64_mem_r64(c->bus, ea) : (uint64_t)janus_x64_mem_r32(c->bus, ea));
-            uint64_t rg_v = _fb_r_get(c, reg, w64);
-            uint64_t lhs = dir_to_reg ? rg_v : rm_v;
-            uint64_t rhs = dir_to_reg ? rm_v : rg_v;
-            uint64_t res = lhs;
-            uint8_t opk = b & 0xFCu;
-            if (b == 0x85u) { (void)x64_logic_flags(c, rm_v & rg_v, bits); c->rip = pc; continue; }
-            else if (opk == 0x00u) res = x64_add_flags(c, lhs, rhs, 0ull, bits);
-            else if (opk == 0x08u) res = x64_logic_flags(c, lhs | rhs, bits);
-            else if (opk == 0x20u) res = x64_logic_flags(c, lhs & rhs, bits);
-            else if (opk == 0x28u) res = x64_sub_flags(c, lhs, rhs, 0ull, bits);
-            else if (opk == 0x30u) res = x64_logic_flags(c, lhs ^ rhs, bits);
-            else if (opk == 0x38u) { (void)x64_sub_flags(c, lhs, rhs, 0ull, bits); c->rip = pc; continue; }
-            if (dir_to_reg) _fb_r_set(c, reg, res, w64);
-            else if (is_reg_rm) _fb_r_set(c, rm, res, w64);
-            else if (w64) janus_x64_mem_w64(c->bus, ea, res);
-            else janus_x64_mem_w32(c->bus, ea, (uint32_t)res);
-            c->rip = pc; continue;
-        }
-        if (b == 0x81u || b == 0x83u || b == 0xC1u || b == 0xC7u || b == 0x69u || b == 0x6Bu) {
-            uint8_t modrm = janus_x64_mem_r8(c->bus, pc++);
-            unsigned reg = ((modrm >> 3) & 7u) | ((rex & 4u) << 1);
-            unsigned sub = (modrm >> 3) & 7u;
-            unsigned rm = (modrm & 7u) | ((rex & 1u) << 3);
-            int is_reg_rm = ((modrm >> 6) == 3u);
-            uint64_t ea = is_reg_rm ? 0ull : _fb_decode_ea(c, &pc, modrm, rex);
-            uint64_t imm = (b == 0x83u || b == 0xC1u || b == 0x6Bu)
-                ? (uint64_t)(int64_t)(int8_t)janus_x64_mem_r8(c->bus, pc++)
-                : (uint64_t)(int64_t)(int32_t)janus_x64_mem_r32(c->bus, pc);
-            if (b == 0x81u || b == 0xC7u || b == 0x69u) pc += 4ull;
-            if (b == 0xC7u && sub == 0u) {
-                if (is_reg_rm) _fb_r_set(c, rm, imm, w64);
-                else if (w64) janus_x64_mem_w64(c->bus, ea, imm);
-                else janus_x64_mem_w32(c->bus, ea, (uint32_t)imm);
-                c->rip = pc; continue;
-            }
-            uint64_t lhs = is_reg_rm ? _fb_r_get(c, rm, w64) : (w64 ? janus_x64_mem_r64(c->bus, ea) : (uint64_t)janus_x64_mem_r32(c->bus, ea));
-            if (b == 0x69u || b == 0x6Bu) {
-                _fb_r_set(c, reg, lhs * imm, w64); c->rip = pc; continue;
-            }
-            uint64_t res = lhs;
-            if (b == 0xC1u) {
-                unsigned cnt = (unsigned)(imm & (w64 ? 63u : 31u));
-                if (sub == 4u) res = x64_shl_flags(c, lhs, cnt, bits);
-                else if (sub == 5u) res = x64_shr_flags(c, lhs, cnt, bits);
-                else if (sub == 7u) res = x64_sar_flags(c, lhs, cnt, bits);
-            } else {
-                if (sub == 0u) res = x64_add_flags(c, lhs, imm, 0ull, bits);
-                else if (sub == 1u) res = x64_logic_flags(c, lhs | imm, bits);
-                else if (sub == 4u) res = x64_logic_flags(c, lhs & imm, bits);
-                else if (sub == 5u) res = x64_sub_flags(c, lhs, imm, 0ull, bits);
-                else if (sub == 6u) res = x64_logic_flags(c, lhs ^ imm, bits);
-                else if (sub == 7u) { (void)x64_sub_flags(c, lhs, imm, 0ull, bits); c->rip = pc; continue; }
-            }
-            if (is_reg_rm) _fb_r_set(c, rm, res, w64);
-            else if (w64) janus_x64_mem_w64(c->bus, ea, res);
-            else janus_x64_mem_w32(c->bus, ea, (uint32_t)res);
-            c->rip = pc; continue;
-        }
-        if (b == 0xFFu) {
-            uint8_t modrm = janus_x64_mem_r8(c->bus, pc++);
-            unsigned sub = (modrm >> 3) & 7u;
-            unsigned rm = (modrm & 7u) | ((rex & 1u) << 3);
-            int is_reg_rm = ((modrm >> 6) == 3u);
-            uint64_t ea = is_reg_rm ? 0ull : _fb_decode_ea(c, &pc, modrm, rex);
-            uint64_t tv = is_reg_rm ? c->r[rm] : janus_x64_mem_r64(c->bus, ea);
-            if (sub == 2u) { x64_push64(c, pc); c->rip = tv; return; }
-            if (sub == 4u) { c->rip = tv; return; }
-        }
-        if (c->bus) { c->bus->trap_count++; c->bus->last_trap_target = c->rip; }
-        c->halted = 1;
-        return;
-    }
-}
-#endif /* JANUS_X64_FALLBACK_INTERP_DEFINED */
 '''
 
 CC_EXPR = {
@@ -544,8 +194,6 @@ def _strip_prefix_mn(mn: str) -> Tuple[str, str]:
     parts = mn.split()
     if len(parts) == 2 and parts[0] in ("rep", "repe", "repz", "repne", "repnz", "lock"):
         return parts[0], parts[1]
-    if len(parts) == 2 and parts[0] == "bnd":
-        return "", parts[1]
     return "", mn
 
 
@@ -585,7 +233,7 @@ def _discover_switch_targets_in_fn(driver: LoadedDriver, fn_begin: int, fn_end: 
                 tbl_va = base + (op1.mem.disp & 0xFFFFFFFF)
                 if not driver.va_in_image(tbl_va):
                     continue
-                for i in range(512):
+                for i in range(128):
                     ent_va = tbl_va + i * 4
                     if not driver.va_in_image(ent_va + 3):
                         break
@@ -619,44 +267,22 @@ def discover_x64_blocks(
         add_seed(exp_va)
     for pf in driver.pdata_funcs:
         add_seed(pf.begin_va)
-    for rva in driver.reloc_targets:
-        add_seed(rva)
+    for rt in getattr(driver, "reloc_targets", ()):
+        add_seed(rt)
     if extra_seeds:
         for s in extra_seeds:
             add_seed(s)
 
-    _NORETURN_IMPORTS = frozenset({
-        "stack_chk_fail", "exit", "_exit", "abort", "err", "errx", "errc",
-        "verr", "verrx", "assert_rtn", "longjmp", "siglongjmp",
-    })
-
-    def _is_noreturn_target(tgt_va: int) -> bool:
-        ie = driver.iat_by_va.get(tgt_va)
-        if ie is not None:
-            nm = ie.name.lstrip("_").split("@", 1)[0].split("$", 1)[0]
-            if nm in _NORETURN_IMPORTS:
-                return True
-        if driver.is_code_va(tgt_va):
-            si = _disasm_one64(md, driver, tgt_va)
-            if si is not None and si.mnemonic == "jmp" and len(si.cs_insn.operands) == 1:
-                op = si.cs_insn.operands[0]
-                if op.type == X.X86_OP_MEM and op.mem.base == X.X86_REG_RIP:
-                    slot = (si.address + si.size + op.mem.disp) & 0xFFFFFFFFFFFFFFFF
-                    sie = driver.iat_by_va.get(slot)
-                    if sie is not None:
-                        nm = sie.name.lstrip("_").split("@", 1)[0].split("$", 1)[0]
-                        if nm in _NORETURN_IMPORTS:
-                            return True
-        return False
-
     def drain_queue() -> None:
         while queue:
             va = queue.pop()
+            run_len = 0
             while va not in insns and driver.is_code_va(va):
                 ins = _disasm_one64(md, driver, va)
                 if ins is None:
                     break
                 insns[va] = ins
+                run_len += 1
                 next_va = va + ins.size
                 _pfx, base_mn = _strip_prefix_mn(ins.mnemonic)
 
@@ -674,31 +300,127 @@ def discover_x64_blocks(
                     add_seed(next_va)
                     break
                 if base_mn == "call":
-                    is_noret = False
                     if ins.cs_insn.operands and ins.cs_insn.operands[0].type == X.X86_OP_IMM:
-                        c_tgt = ins.cs_insn.operands[0].imm & 0xFFFFFFFFFFFFFFFF
-                        add_seed(c_tgt)
-                        is_noret = _is_noreturn_target(c_tgt)
-                    if not is_noret:
-                        add_seed(next_va)
+                        add_seed(ins.cs_insn.operands[0].imm & 0xFFFFFFFFFFFFFFFF)
+                    add_seed(next_va)
+                    break
+                if run_len >= 128:
+                    add_seed(next_va)
                     break
                 va = next_va
 
     drain_queue()
 
-    # O(1) mid-instruction overlap check (max x86-64 instruction length is 15 bytes)
-    def _is_mid_insn(va: int) -> bool:
-        for back in range(1, 15):
-            prev = insns.get(va - back)
-            if prev is not None and prev.size > back:
-                return True
-        return False
+    # Recover PIC RIP-relative 32-bit switch jump tables (Clang/GCC Mach-O & ELF64):
+    #   lea rbase, [rip + disp]  -> tbl_va
+    #   ...
+    #   movsxd rtmp, dword ptr [rbase + ridx*4]
+    #   add rtmp, rbase
+    #   jmp rtmp
+    # Recover GCC/Clang x86-64 PIC 32-bit relative switch jump tables:
+    #   lea reg_tbl, [rip + disp]
+    #   ...
+    #   movsxd reg_off, dword ptr [reg_tbl + idx*4]
+    #   add reg_off, reg_tbl
+    #   jmp reg_off
+    def _recover_pic_jump_tables() -> int:
+        lea_by_reg: Dict[int, List[Tuple[int, int]]] = {}
+        for va, ins in sorted(insns.items()):
+            cs = ins.cs_insn
+            if ins.mnemonic == "lea" and len(cs.operands) == 2:
+                op0, op1 = cs.operands
+                if op0.type == X.X86_OP_REG and op1.type == X.X86_OP_MEM and op1.mem.base == X.X86_REG_RIP:
+                    lea_by_reg.setdefault(op0.reg, []).append((va, va + ins.size + op1.mem.disp))
+        added_jt = 0
+        sorted_vas = sorted(insns)
+        mid_bytes: Set[int] = set()
+        for kva, kins in insns.items():
+            for off_b in range(1, kins.size):
+                mid_bytes.add(kva + off_b)
+        # Collect all PIC jump-table bases first so adjacent tables in .rodata never bleed into each other
+        jt_sites: List[Tuple[int, int, int, bool]] = []  # (va, best_tbl, max_cnt, has_bound)
+        for idx_i, va in enumerate(sorted_vas):
+            ins = insns[va]
+            cs = ins.cs_insn
+            if ins.mnemonic != "movsxd" or len(cs.operands) != 2:
+                continue
+            op0, op1 = cs.operands
+            if not (op0.type == X.X86_OP_REG and op1.type == X.X86_OP_MEM and op1.mem.scale == 4 and op1.mem.base != 0):
+                continue
+            if idx_i + 2 >= len(sorted_vas):
+                continue
+            i1 = insns[sorted_vas[idx_i + 1]]
+            i2 = insns[sorted_vas[idx_i + 2]]
+            if not (i1.mnemonic == "add" and i2.mnemonic == "jmp"):
+                continue
+            cands = lea_by_reg.get(op1.mem.base, [])
+            best_tbl = None
+            for lva, tva in cands:
+                if lva < va and (va - lva) <= 0x2000:
+                    best_tbl = tva
+            if best_tbl is None or not driver.va_in_image(best_tbl):
+                continue
+            max_cnt = 128
+            has_bound = False
+            for back in range(1, 24):
+                if idx_i - back >= 0:
+                    prev = insns[sorted_vas[idx_i - back]]
+                    if prev.address < va - 0x60:
+                        break
+                    if prev.mnemonic in ("cmp", "and") and len(prev.cs_insn.operands) == 2 and prev.cs_insn.operands[1].type == X.X86_OP_IMM:
+                        bnd = prev.cs_insn.operands[1].imm
+                        if 0 < bnd <= 512:
+                            max_cnt = bnd + 1
+                            has_bound = True
+                            break
+            jt_sites.append((va, best_tbl, max_cnt, has_bound))
+
+        all_tbl_starts = {t for _, t, _, _ in jt_sites}
+        for va, best_tbl, max_cnt, has_bound in jt_sites:
+            max_dist = 0x40000 if has_bound else 0x4000
+            for ti in range(max_cnt):
+                ent_va = best_tbl + ti * 4
+                if ti > 0 and ent_va in all_tbl_starts:
+                    break
+                if not driver.va_in_image(ent_va + 3):
+                    break
+                raw_u32 = driver.read_u32(ent_va)
+                s_off = raw_u32 - 0x100000000 if (raw_u32 & 0x80000000) else raw_u32
+                tgt = (best_tbl + s_off) & 0xFFFFFFFFFFFFFFFF
+                if not driver.is_code_va(tgt) or abs(tgt - va) > max_dist or tgt in mid_bytes:
+                    break
+                if tgt not in leaders:
+                    add_seed(tgt)
+                    added_jt += 1
+        return added_jt
+
+    for _jt_pass in range(4):
+        if not _recover_pic_jump_tables():
+            break
+        drain_queue()
+
+    # PE32+ binaries (especially MinGW-w64 without .pdata) store CRT/TLS/callback function pointers
+    # in .data/.rdata/.CRT/.tls; seed valid non-mid-instruction code pointers into the fixed point.
+    if driver.fmt.startswith("PE"):
+        for sec in driver.sections:
+            if sec.name in (".data", ".rdata", ".CRT", ".tls") and sec.vsize >= 8:
+                soff = sec.vaddr - driver.image_base
+                if 0 <= soff and soff + sec.vsize <= len(driver.image):
+                    for o in range(0, sec.vsize - 7, 8):
+                        cand_va = int.from_bytes(driver.image[soff + o:soff + o + 8], "little")
+                        if (
+                            driver.is_code_va(cand_va)
+                            and cand_va not in leaders
+                            and not any(v < cand_va < v + ii.size for v, ii in insns.items())
+                        ):
+                            add_seed(cand_va)
+        drain_queue()
 
     # Recover intra-function MSVC x64 switch-table targets AND RIP-relative leaf callbacks (`lea reg, [rip+disp]`)
     def _looks_like_leaf_code(va: int) -> bool:
         if not driver.is_code_va(va):
             return False
-        if _is_mid_insn(va):
+        if any(v < va < v + i.size for v, i in insns.items()):
             return False
         probe = driver.read_bytes(va, min(12, driver.image_base + len(driver.image) - va))
         if len(probe) >= 6:
@@ -714,107 +436,50 @@ def discover_x64_blocks(
             if ci is None:
                 return False
             _p, bm = _strip_prefix_mn(ci.mnemonic)
-            if bm in ("int3", "ud2", "hlt") or bm.startswith("f"):
+            if bm in ("int3", "ud2", "hlt", "cli", "sti", "sldt", "retf") or bm.startswith("f"):
                 return False
+            if bm == "call" and ci.cs_insn.operands and ci.cs_insn.operands[0].type == X.X86_OP_IMM:
+                ctgt = ci.cs_insn.operands[0].imm & 0xFFFFFFFFFFFFFFFF
+                if driver.is_code_va(ctgt):
+                    return True
             if bm in ("ret", "jmp"):
                 return True
             cur += ci.size
         return False
 
-    synth_fn_starts = sorted(
-        v for v in (set(driver.exports.values()) | set(driver.reloc_targets))
-        if driver.is_code_va(v)
-    ) if (not fn_ranges and len(driver.exports) >= 20) else []
-
-    def _enclosing_fn(va: int) -> Optional[Tuple[int, int]]:
-        for fb, fe in fn_ranges:
-            if fb <= va < fe:
-                return (fb, fe)
-        if synth_fn_starts:
-            import bisect
-            idx = bisect.bisect_right(synth_fn_starts, va) - 1
-            if idx >= 0:
-                fb = synth_fn_starts[idx]
-                fe = synth_fn_starts[idx + 1] if (idx + 1) < len(synth_fn_starts) else (fb + 0x100000)
-                if fb <= va < fe:
-                    return (fb, fe)
-        return None
-
-    def _lea_has_nearby_ijmp(lea_ins: DecodedX64Insn, max_steps: int = 24) -> bool:
-        scan_va = lea_ins.address + lea_ins.size
-        for _ in range(max_steps):
-            ni = insns.get(scan_va)
-            if ni is None:
-                break
-            if ni.mnemonic == "jmp" and ni.cs_insn and ni.cs_insn.operands and ni.cs_insn.operands[0].type != X.X86_OP_IMM:
-                return True
-            if ni.mnemonic in ("ret", "jmp"):
-                break
-            scan_va += ni.size
-        return False
-
-    jump_table_ranges: List[Tuple[int, int]] = []
     changed = True
     while changed:
         changed = False
         for fn_begin, fn_end in fn_ranges:
             for tgt in _discover_switch_targets_in_fn(driver, fn_begin, fn_end, insns):
-                if tgt not in leaders and not _is_mid_insn(tgt):
+                if tgt not in leaders and not any(v < tgt < v + i.size for v, i in insns.items()):
                     add_seed(tgt)
                     changed = True
-        # Pre-collect confirmed switch-table start VAs for large multi-export libraries so adjacent tables never bleed
-        all_tbl_vas: Set[int] = set()
-        if synth_fn_starts:
-            for _va, _ins in insns.items():
-                if _ins.mnemonic == "lea" and len(_ins.cs_insn.operands) == 2:
-                    _op1 = _ins.cs_insn.operands[1]
-                    if _op1.type == X.X86_OP_MEM and _op1.mem.base == X.X86_REG_RIP and _op1.mem.index == 0:
-                        _tv = (_ins.address + _ins.size + _op1.mem.disp) & 0xFFFFFFFFFFFFFFFF
-                        if driver.va_in_image(_tv) and (_tv & 3) == 0 and (_lea_has_nearby_ijmp(_ins) or driver.is_code_va(_tv)):
-                            all_tbl_vas.add(_tv)
-        sorted_tbl_vas = sorted(all_tbl_vas)
-
         for va, ins in list(insns.items()):
-            # Recover ELF64 & Mach-O Clang RIP-relative 32-bit signed jump tables (`lea reg, [rip + tbl]` + `movsxd`/`jmp`)
-            if ins.mnemonic == "lea" and len(ins.cs_insn.operands) == 2:
+            # Recover PE32+ (MinGW/GCC) RIP-relative 32-bit signed jump tables (`lea reg, [rip + tbl]`)
+            if driver.fmt.startswith("PE") and ins.mnemonic == "lea" and len(ins.cs_insn.operands) == 2:
                 op1 = ins.cs_insn.operands[1]
                 if op1.type == X.X86_OP_MEM and op1.mem.base == X.X86_REG_RIP and op1.mem.index == 0:
                     tbl_va = (ins.address + ins.size + op1.mem.disp) & 0xFFFFFFFFFFFFFFFF
-                    allow_tbl = (not synth_fn_starts) or _lea_has_nearby_ijmp(ins) or driver.is_code_va(tbl_va)
-                    if allow_tbl and driver.va_in_image(tbl_va) and (tbl_va & 3) == 0:
-                        max_ents = 1024
-                        if sorted_tbl_vas:
-                            import bisect
-                            _tidx = bisect.bisect_right(sorted_tbl_vas, tbl_va)
-                            next_tbl_va = sorted_tbl_vas[_tidx] if _tidx < len(sorted_tbl_vas) else (tbl_va + 1024 * 4)
-                            max_ents = min(1024, max(0, (next_tbl_va - tbl_va) // 4))
-                        encl = _enclosing_fn(ins.address)
+                    if driver.va_in_image(tbl_va) and not driver.is_code_va(tbl_va):
                         cand: List[int] = []
-                        for i in range(max_ents):
+                        for i in range(256):
                             ent_va = tbl_va + i * 4
                             if not driver.va_in_image(ent_va + 3):
                                 break
                             raw_d = driver.read_u32(ent_va)
                             s_d = raw_d - 0x100000000 if raw_d >= 0x80000000 else raw_d
-                            if s_d == 0:
-                                break
                             tgt_rel = (tbl_va + s_d) & 0xFFFFFFFFFFFFFFFF
-                            if encl is not None and not (encl[0] <= tgt_rel < encl[1]):
-                                break
-                            if (
-                                driver.is_code_va(tgt_rel)
-                                and abs(tgt_rel - ins.address) < 0x100000
-                                and abs(tgt_rel - tbl_va) < 0x4000000
-                                and not _is_mid_insn(tgt_rel)
-                                and _disasm_one64(md, driver, tgt_rel) is not None
-                            ):
+                            if driver.is_code_va(tgt_rel) and abs(tgt_rel - ins.address) < 0x10000:
+                                ci = _disasm_one64(md, driver, tgt_rel)
+                                if ci is None or ci.mnemonic in ("int1", "int3", "ud2", "hlt"):
+                                    break
                                 cand.append(tgt_rel)
                             else:
                                 break
                         if len(cand) >= 3:
-                            jump_table_ranges.append((tbl_va, tbl_va + len(cand) * 4))
                             for ct in cand:
-                                if ct not in leaders and not _is_mid_insn(ct):
+                                if ct not in leaders and not any(v < ct < v + ii.size for v, ii in insns.items()):
                                     add_seed(ct)
                                     changed = True
             # Recover absolute 64-bit jump tables (`jmp qword ptr [idx*8 + disp]`)
@@ -823,13 +488,13 @@ def discover_x64_blocks(
                 if op0.type == X.X86_OP_MEM and op0.mem.scale == 8 and op0.mem.disp > 0 and op0.mem.base == 0:
                     tbl_va = op0.mem.disp & 0xFFFFFFFFFFFFFFFF
                     if driver.va_in_image(tbl_va):
-                        for i in range(64):
+                        for i in range(512):
                             ent_va = tbl_va + i * 8
                             if not driver.va_in_image(ent_va + 7):
                                 break
                             tgt_abs = int.from_bytes(driver.read_bytes(ent_va, 8), "little")
                             if driver.is_code_va(tgt_abs) and abs(tgt_abs - ins.address) < 0x100000:
-                                if tgt_abs not in leaders and not _is_mid_insn(tgt_abs):
+                                if tgt_abs not in leaders and not any(v < tgt_abs < v + ii.size for v, ii in insns.items()):
                                     add_seed(tgt_abs)
                                     changed = True
                             else:
@@ -841,15 +506,10 @@ def discover_x64_blocks(
                     if tgt not in insns and tgt not in leaders and _looks_like_leaf_code(tgt):
                         add_seed(tgt)
                         changed = True
+        if _recover_pic_jump_tables():
+            changed = True
         if changed:
             drain_queue()
-
-    # Prune any bytes accidentally disassembled inside inline .text jump tables
-    if jump_table_ranges:
-        for va in list(insns.keys()):
-            if any(tb <= va < te for tb, te in jump_table_ranges):
-                del insns[va]
-                leaders.discard(va)
 
     # Sorted instruction-boundary block leaders across .pdata, switch tables, and RIP-relative leaf callbacks
     valid_leaders = sorted(v for v in leaders if v in insns)
@@ -895,21 +555,21 @@ def _reg_write64(reg: int, val_expr: str) -> str:
 def _ea_expr64(ins: DecodedX64Insn, op) -> str:
     m = op.mem
     parts: List[str] = []
-    if m.segment == X.X86_REG_FS:
-        parts.append("janus_x64_fs_base")
-    elif m.segment == X.X86_REG_GS:
-        parts.append("janus_x64_gs_base")
+    if getattr(m, "segment", 0) == X.X86_REG_FS:
+        parts.append("c->fs_base")
+    elif getattr(m, "segment", 0) == X.X86_REG_GS:
+        parts.append("c->gs_base")
     if m.base == X.X86_REG_RIP:
         rip_next = (ins.address + ins.size + m.disp) & 0xFFFFFFFFFFFFFFFF
         parts.append(f"0x{rip_next:x}ull")
-        if m.index != 0 and m.index not in (getattr(X, "X86_REG_RIZ", -1), getattr(X, "X86_REG_EIZ", -1)):
+        if m.index != 0:
             ire, _ = _reg_read64(m.index)
             parts.append(f"((uint64_t)({ire}) * {m.scale}ull)" if m.scale != 1 else f"(uint64_t)({ire})")
         return "(uint64_t)(" + " + ".join(parts) + ")"
     if m.base != 0:
         be, _ = _reg_read64(m.base)
         parts.append(f"(uint64_t)({be})")
-    if m.index != 0 and m.index not in (getattr(X, "X86_REG_RIZ", -1), getattr(X, "X86_REG_EIZ", -1)):
+    if m.index != 0:
         ire, _ = _reg_read64(m.index)
         parts.append(f"((uint64_t)({ire}) * {m.scale}ull)" if m.scale != 1 else f"(uint64_t)({ire})")
     if m.disp != 0 or not parts:
@@ -1059,29 +719,16 @@ def _emit_insn_x64(
     ops = list(cs.operands)
     next_va = ins.address + ins.size
 
-    if mn in ("mfence", "lfence", "sfence"):
-        lines.append("    JANUS_X64_FENCE();")
-        return lines, False
-    if mn in ("nop", "fnop", "pause", "endbr64", "endbr32", "fwait", "wait",
-              "prefetch", "prefetchw", "prefetchnta", "prefetcht0", "prefetcht1", "prefetcht2", "clflush"):
-        return lines, False
-    if mn == "vzeroupper":
-        lines.append("    for (unsigned _i = 0u; _i < 16u; ++_i) { janus_x64_ymm_hi_lo[_i] = 0ull; janus_x64_ymm_hi_hi[_i] = 0ull; }")
-        return lines, False
-    if mn in ("fninit", "finit"):
-        lines.append("    janus_x64_st_top = 0u; janus_x64_fsw = 0u; for (unsigned _i = 0u; _i < 8u; ++_i) janus_x64_st[_i] = 0.0;")
+    if mn in ("nop", "fnop", "pause", "mfence", "lfence", "sfence",
+              "prefetch", "prefetchw", "prefetchnta", "prefetcht0", "prefetcht1", "prefetcht2"):
         return lines, False
     if mn in ("int3", "ud2", "hlt"):
         lines.append(f"    c->rip = 0x{ins.address:x}ull; c->halted = 1; return;")
         return lines, True
     if mn == "syscall":
-        next_va = ins.address + ins.size
-        lines.append(
-            f"    c->r[X64_RCX] = 0x{next_va:x}ull; c->r[X64_R11] = c->rflags; "
-            f"c->rip = 0x{next_va:x}ull; "
-            f"if (c->on_import) {{ c->on_import(c, 0x5C000000u | ((uint32_t)c->r[X64_RAX] & 0xFFFFu)); if (c->halted) return; }} "
-            f"else {{ c->halted = 1; return; }}"
-        )
+        lines.append(f"    c->rip = 0x{next_va:x}ull;")
+        lines.append("    if (c->on_import) { c->on_import(c, 0xFFFF0000u); if (c->halted) return; }")
+        lines.append("    else { c->halted = 1; return; }")
         return lines, False
     if mn == "cld":
         lines.append("    c->rflags &= ~(uint64_t)X86_DF;")
@@ -1114,7 +761,7 @@ def _emit_insn_x64(
     if (mn in ("movsb", "movsw", "movsq", "stosb", "stosw", "stosd", "stosq",
                "lodsb", "lodsw", "lodsd", "lodsq", "cmpsb", "cmpsw", "cmpsd", "cmpsq",
                "scasb", "scasw", "scasd", "scasq", "insb", "insw", "insd", "outsb", "outsw", "outsd")
-            or (mn == "movsd" and not any(op.type == X.X86_OP_REG and op.reg in XMM_REG_MAP for op in ops))):
+            or (mn == "movsd" and (len(ops) == 0 or (len(ops) == 2 and ops[0].type == X.X86_OP_MEM and ops[1].type == X.X86_OP_MEM)))):
         lines.extend(_emit_string_op64(pfx, mn))
         return lines, False
 
@@ -1252,6 +899,45 @@ def _emit_insn_x64(
             lines.append(f"    {{ uint64_t _a = {dst_r}; uint64_t _r = {expr}; {wb} }}")
         return lines, False
 
+    if mn in ("shld", "shrd") and len(ops) == 3:
+        bits = _op_bits64(ops[0])
+        is_mem = ops[0].type == X.X86_OP_MEM
+        ea = _ea_expr64(ins, ops[0]) if is_mem else None
+        dst_r = _mem_r64("_ea", bits) if is_mem else _op_read64(ins, ops[0], force_bits=bits)[0]
+        src_r = _op_read64(ins, ops[1], force_bits=bits)[0]
+        cnt_e = _op_read64(ins, ops[2])[0]
+        wb = _op_write64(ins, ops[0], "_r", ea_var="_ea" if is_mem else None, force_bits=bits)
+        cmask = 63 if bits == 64 else 31
+        ea_decl = f"uint64_t _ea = {ea}; " if is_mem else ""
+        if mn == "shld":
+            body = (
+                f"uint64_t _mask = x64_mask({bits}); uint64_t _a = ({dst_r}) & _mask, _b = ({src_r}) & _mask; "
+                f"uint32_t _cnt = ((uint32_t)({cnt_e})) & {cmask}u; uint64_t _r = _a; "
+                f"if (_cnt > 0u) {{ "
+                f"uint32_t _ec = ({bits} == 16) ? (_cnt % 16u) : _cnt; "
+                f"if (_ec == 0u) {{ _r = _a; }} else {{ "
+                f"uint32_t _cf = (uint32_t)((_a >> ({bits}u - _ec)) & 1ull); "
+                f"_r = ((_a << _ec) | (_b >> ({bits}u - _ec))) & _mask; "
+                f"uint32_t _fl = x64_szp(_r, {bits}) | (_cf ? X86_CF : 0u); "
+                f"if (_cnt == 1u && (((uint32_t)((_r >> ({bits}u - 1u)) & 1ull)) ^ _cf)) _fl |= X86_OF; "
+                f"c->rflags = (c->rflags & ~(uint64_t)(X86_CF | X86_PF | X86_ZF | X86_SF | X86_OF)) | _fl; }} }} "
+            )
+        else:
+            body = (
+                f"uint64_t _mask = x64_mask({bits}); uint64_t _a = ({dst_r}) & _mask, _b = ({src_r}) & _mask; "
+                f"uint32_t _cnt = ((uint32_t)({cnt_e})) & {cmask}u; uint64_t _r = _a; "
+                f"if (_cnt > 0u) {{ "
+                f"uint32_t _ec = ({bits} == 16) ? (_cnt % 16u) : _cnt; "
+                f"if (_ec == 0u) {{ _r = _a; }} else {{ "
+                f"uint32_t _cf = (uint32_t)((_a >> (_ec - 1u)) & 1ull); "
+                f"_r = ((_a >> _ec) | (_b << ({bits}u - _ec))) & _mask; "
+                f"uint32_t _fl = x64_szp(_r, {bits}) | (_cf ? X86_CF : 0u); "
+                f"if (_cnt == 1u && (((_r ^ _a) >> ({bits}u - 1u)) & 1ull)) _fl |= X86_OF; "
+                f"c->rflags = (c->rflags & ~(uint64_t)(X86_CF | X86_PF | X86_ZF | X86_SF | X86_OF)) | _fl; }} }} "
+            )
+        lines.append(f"    {{ {ea_decl}{body}{wb} }}")
+        return lines, False
+
     if mn in ("shl", "sal", "shr", "sar", "rol", "ror"):
         bits = _op_bits64(ops[0])
         is_mem = ops[0].type == X.X86_OP_MEM
@@ -1265,56 +951,6 @@ def _emit_insn_x64(
             lines.append(f"    {{ uint64_t _ea = {ea}; uint64_t _a = {dst_r}; uint64_t _r = {fn}(c, _a, (uint32_t)({cnt_e}), {bits}); {wb} }}")
         else:
             lines.append(f"    {{ uint64_t _a = {dst_r}; uint64_t _r = {fn}(c, _a, (uint32_t)({cnt_e}), {bits}); {wb} }}")
-        return lines, False
-
-    if mn in ("rcl", "rcr"):
-        bits = _op_bits64(ops[0])
-        is_mem = ops[0].type == X.X86_OP_MEM
-        ea = _ea_expr64(ins, ops[0]) if is_mem else None
-        dst_r = _mem_r64("_ea", bits) if is_mem else _op_read64(ins, ops[0], force_bits=bits)[0]
-        cnt_e = _op_read64(ins, ops[1])[0] if len(ops) == 2 else "1u"
-        wb = _op_write64(ins, ops[0], "_v", ea_var="_ea" if is_mem else None, force_bits=bits)
-        cmask = 63 if bits == 64 else 31
-        ea_decl = f"uint64_t _ea = {ea}; " if is_mem else ""
-        if mn == "rcl":
-            step = f"uint64_t _msb = (_v >> {bits - 1}) & 1ull; _v = ((_v << 1) | _cf) & x64_mask({bits}); _cf = _msb;"
-        else:
-            step = f"uint64_t _lsb = _v & 1ull; _v = ((_v >> 1) | (_cf << {bits - 1})) & x64_mask({bits}); _cf = _lsb;"
-        lines.append(
-            f"    {{ {ea_decl}uint64_t _v = ({dst_r}) & x64_mask({bits}); uint32_t _cnt = ((uint32_t)({cnt_e}) & {cmask}u) % {bits + 1}u; "
-            f"uint64_t _cf = (c->rflags & X86_CF) ? 1ull : 0ull; "
-            f"for (uint32_t _i = 0u; _i < _cnt; ++_i) {{ {step} }} "
-            f"if (_cnt) {{ if (_cf) c->rflags |= X86_CF; else c->rflags &= ~(uint64_t)X86_CF; }} {wb} }}"
-        )
-        return lines, False
-
-    if mn in ("shld", "shrd"):
-        bits = _op_bits64(ops[0])
-        is_mem = ops[0].type == X.X86_OP_MEM
-        ea = _ea_expr64(ins, ops[0]) if is_mem else None
-        dst_r = _mem_r64("_ea", bits) if is_mem else _op_read64(ins, ops[0], force_bits=bits)[0]
-        src_e, _ = _op_read64(ins, ops[1], force_bits=bits)
-        cnt_e = _op_read64(ins, ops[2])[0]
-        wb = _op_write64(ins, ops[0], "_r", ea_var="_ea" if is_mem else None, force_bits=bits)
-        cmask = 63 if bits == 64 else 31
-        ea_decl = f"uint64_t _ea = {ea}; " if is_mem else ""
-        if mn == "shld":
-            body = (
-                f"uint64_t _cf = (_a >> ({bits}u - _cnt)) & 1ull; "
-                f"_r = ((_a << _cnt) | (_b >> ({bits}u - _cnt))) & x64_mask({bits});"
-            )
-        else:
-            body = (
-                f"uint64_t _cf = (_a >> (_cnt - 1u)) & 1ull; "
-                f"_r = ((_a >> _cnt) | (_b << ({bits}u - _cnt))) & x64_mask({bits});"
-            )
-        lines.append(
-            f"    {{ {ea_decl}uint64_t _a = ({dst_r}) & x64_mask({bits}); uint64_t _b = ({src_e}) & x64_mask({bits}); "
-            f"uint32_t _cnt = (uint32_t)({cnt_e}) & {cmask}u; uint64_t _r = _a; "
-            f"if (_cnt > 0u && _cnt < {bits}u) {{ {body} "
-            f"(void)x64_logic_flags(c, _r, {bits}); "
-            f"if (_cf) c->rflags |= X86_CF; else c->rflags &= ~(uint64_t)X86_CF; }} {wb} }}"
-        )
         return lines, False
 
     if mn in ("bt", "bts", "btr", "btc"):
@@ -1601,81 +1237,6 @@ def _emit_insn_x64(
             lines.append(f"    {{ uint64_t _lo = {lo_e}, _hi = {hi_e}; janus_x64_xmm_lo[{d}] = (~janus_x64_xmm_lo[{d}]) & _lo; janus_x64_xmm_hi[{d}] = (~janus_x64_xmm_hi[{d}]) & _hi; }}")
         return lines, False
 
-    if mn == "insertps" and len(ops) == 3:
-        d = _xmm_idx(ops[0])
-        imm = ops[2].imm & 0xFF
-        src_lane = (imm >> 6) & 3
-        dst_lane = (imm >> 4) & 3
-        zmask = imm & 0xF
-        if ops[1].type == X.X86_OP_MEM:
-            val_e = f"(uint32_t)({_read_sse32(ops[1])})"
-        else:
-            s = _xmm_idx(ops[1])
-            val_e = (
-                f"(uint32_t)(janus_x64_xmm_lo[{s}] >> {src_lane * 32})"
-                if src_lane < 2
-                else f"(uint32_t)(janus_x64_xmm_hi[{s}] >> {(src_lane - 2) * 32})"
-            )
-        lines.append(
-            f"    {{ uint32_t _l[4] = {{ (uint32_t)janus_x64_xmm_lo[{d}], (uint32_t)(janus_x64_xmm_lo[{d}] >> 32), "
-            f"(uint32_t)janus_x64_xmm_hi[{d}], (uint32_t)(janus_x64_xmm_hi[{d}] >> 32) }}; "
-            f"_l[{dst_lane}] = {val_e}; "
-            f"for (int _k = 0; _k < 4; ++_k) {{ if (({zmask}u >> _k) & 1u) _l[_k] = 0u; }} "
-            f"janus_x64_xmm_lo[{d}] = (uint64_t)_l[0] | ((uint64_t)_l[1] << 32); "
-            f"janus_x64_xmm_hi[{d}] = (uint64_t)_l[2] | ((uint64_t)_l[3] << 32); }}"
-        )
-        return lines, False
-
-    if mn in ("roundss", "roundsd", "roundps", "roundpd") and len(ops) == 3:
-        d = _xmm_idx(ops[0])
-        imm = ops[2].imm & 3
-        def _round_expr(v: str, is_f64: bool) -> str:
-            lim = "4503599627370496.0" if is_f64 else "8388608.0f"
-            typ = "double" if is_f64 else "float"
-            ityp = "int64_t" if is_f64 else "int32_t"
-            if imm == 1:  # floor (-inf)
-                return f"((({v}) != ({v}) || ({v}) >= {lim} || ({v}) <= -{lim}) ? ({v}) : (({typ})({ityp})({v}) > ({v}) ? ({typ})(({ityp})({v}) - 1) : ({typ})({ityp})({v})))"
-            if imm == 2:  # ceil (+inf)
-                return f"((({v}) != ({v}) || ({v}) >= {lim} || ({v}) <= -{lim}) ? ({v}) : (({typ})({ityp})({v}) < ({v}) ? ({typ})(({ityp})({v}) + 1) : ({typ})({ityp})({v})))"
-            if imm == 3:  # trunc (toward zero)
-                return f"((({v}) != ({v}) || ({v}) >= {lim} || ({v}) <= -{lim}) ? ({v}) : ({typ})({ityp})({v}))"
-            # imm == 0: round to nearest even
-            half = "0.5" if is_f64 else "0.5f"
-            return (
-                f"((({v}) != ({v}) || ({v}) >= {lim} || ({v}) <= -{lim}) ? ({v}) : "
-                f"((({v}) >= 0) ? (({typ})((({v}) + {lim}) - {lim})) : (({typ})((({v}) - {lim}) + {lim}))))"
-            )
-        if mn == "roundss":
-            sb = _read_sse32(ops[1])
-            expr = _round_expr("_b", False)
-            lines.append(
-                f"    {{ float _b = x64_u32_f32({sb}); uint32_t _ru = x64_f32_u32({expr}); "
-                f"janus_x64_xmm_lo[{d}] = (janus_x64_xmm_lo[{d}] & 0xFFFFFFFF00000000ull) | (uint64_t)_ru; }}"
-            )
-        elif mn == "roundsd":
-            sb = _read_sse64(ops[1])
-            expr = _round_expr("_b", True)
-            lines.append(f"    {{ double _b = x64_u64_f64({sb}); janus_x64_xmm_lo[{d}] = x64_f64_u64({expr}); }}")
-        elif mn == "roundps":
-            lo_e, hi_e = _read_xmm128(ops[1])
-            expr = _round_expr("_b", False)
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
-                f"for (int _k = 0; _k < 4; ++_k) {{ float _b = x64_u32_f32((uint32_t)(((_k < 2) ? _slo : _shi) >> ((_k & 1) * 32))); "
-                f"uint32_t _ru = x64_f32_u32({expr}); "
-                f"if (_k < 2) _rlo |= ((uint64_t)_ru) << (_k * 32); else _rhi |= ((uint64_t)_ru) << ((_k - 2) * 32); }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        else:
-            lo_e, hi_e = _read_xmm128(ops[1])
-            expr = _round_expr("_b", True)
-            lines.append(
-                f"    {{ double _b0 = x64_u64_f64({lo_e}), _b1 = x64_u64_f64({hi_e}); "
-                f"double _b = _b0; janus_x64_xmm_lo[{d}] = x64_f64_u64({expr}); "
-                f"_b = _b1; janus_x64_xmm_hi[{d}] = x64_f64_u64({expr}); }}"
-            )
-        return lines, False
-
     if mn in ("addss", "subss", "mulss", "divss", "minss", "maxss", "sqrtss") and len(ops) == 2:
         d = _xmm_idx(ops[0])
         sb = _read_sse32(ops[1])
@@ -1817,7 +1378,7 @@ def _emit_insn_x64(
             )
         return lines, False
 
-    if mn in ("unpcklps", "unpckhps", "punpckldq", "punpckhdq", "unpcklpd", "unpckhpd", "punpcklqdq", "punpckhqdq") and len(ops) == 2:
+    if mn in ("unpcklps", "unpckhps", "punpckldq", "punpckhdq", "unpcklpd", "unpckhpd", "punpcklqdq", "punpckhqdq", "punpcklwd", "punpckhwd", "punpcklbw", "punpckhbw") and len(ops) == 2:
         d = _xmm_idx(ops[0])
         lo_e, hi_e = _read_xmm128(ops[1])
         if mn in ("unpcklpd", "punpcklqdq"):
@@ -1830,15 +1391,35 @@ def _emit_insn_x64(
                 f"janus_x64_xmm_lo[{d}] = (_dlo & 0xFFFFFFFFull) | ((_slo & 0xFFFFFFFFull) << 32); "
                 f"janus_x64_xmm_hi[{d}] = (_dlo >> 32) | ((_slo >> 32) << 32); }}"
             )
-        else:
+        elif mn in ("unpckhps", "punpckhdq"):
             lines.append(
                 f"    {{ uint64_t _dhi = janus_x64_xmm_hi[{d}], _shi = {hi_e}; "
                 f"janus_x64_xmm_lo[{d}] = (_dhi & 0xFFFFFFFFull) | ((_shi & 0xFFFFFFFFull) << 32); "
                 f"janus_x64_xmm_hi[{d}] = (_dhi >> 32) | ((_shi >> 32) << 32); }}"
             )
+        elif mn in ("punpcklwd", "punpckhwd"):
+            da = f"janus_x64_xmm_lo[{d}]" if mn == "punpcklwd" else f"janus_x64_xmm_hi[{d}]"
+            sa = lo_e if mn == "punpcklwd" else hi_e
+            lines.append(
+                f"    {{ uint64_t _dw = {da}, _sw = {sa}, _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 2u; ++_i) {{ "
+                f"_rlo |= (((_dw >> (_i * 16u)) & 0xFFFFull) << (_i * 32u)) | (((_sw >> (_i * 16u)) & 0xFFFFull) << (_i * 32u + 16u)); "
+                f"_rhi |= (((_dw >> ((_i + 2u) * 16u)) & 0xFFFFull) << (_i * 32u)) | (((_sw >> ((_i + 2u) * 16u)) & 0xFFFFull) << (_i * 32u + 16u)); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        else:
+            da = f"janus_x64_xmm_lo[{d}]" if mn == "punpcklbw" else f"janus_x64_xmm_hi[{d}]"
+            sa = lo_e if mn == "punpcklbw" else hi_e
+            lines.append(
+                f"    {{ uint64_t _db = {da}, _sb = {sa}, _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                f"_rlo |= (((_db >> (_i * 8u)) & 0xFFull) << (_i * 16u)) | (((_sb >> (_i * 8u)) & 0xFFull) << (_i * 16u + 8u)); "
+                f"_rhi |= (((_db >> ((_i + 4u) * 8u)) & 0xFFull) << (_i * 16u)) | (((_sb >> ((_i + 4u) * 8u)) & 0xFFull) << (_i * 16u + 8u)); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
         return lines, False
 
-    if mn in ("pslld", "psrld", "psrad", "psllq", "psrlq", "pslldq", "psrldq") and len(ops) == 2:
+    if mn in ("psllw", "psrlw", "psraw", "pslld", "psrld", "psrad", "psllq", "psrlq", "pslldq", "psrldq") and len(ops) == 2:
         d = _xmm_idx(ops[0])
         if ops[1].type == X.X86_OP_IMM:
             sh = ops[1].imm & 0xFF
@@ -1868,6 +1449,29 @@ def _emit_insn_x64(
                 else:
                     op_s = "<<" if mn == "psllq" else ">>"
                     lines.append(f"    janus_x64_xmm_lo[{d}] {op_s}= {sh}u; janus_x64_xmm_hi[{d}] {op_s}= {sh}u;")
+            elif mn in ("psllw", "psrlw", "psraw"):
+                if sh >= 16:
+                    if mn == "psraw":
+                        lines.append(
+                            f"    {{ uint64_t _rlo = 0ull, _rhi = 0ull; "
+                            f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                            f"uint16_t _w0 = (uint16_t)(janus_x64_xmm_lo[{d}] >> (_i * 16u)); "
+                            f"uint16_t _w1 = (uint16_t)(janus_x64_xmm_hi[{d}] >> (_i * 16u)); "
+                            f"_rlo |= ((uint64_t)(((int16_t)_w0 < 0) ? 0xFFFFu : 0u)) << (_i * 16u); "
+                            f"_rhi |= ((uint64_t)(((int16_t)_w1 < 0) ? 0xFFFFu : 0u)) << (_i * 16u); }} "
+                            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+                        )
+                    else:
+                        lines.append(f"    janus_x64_xmm_lo[{d}] = 0ull; janus_x64_xmm_hi[{d}] = 0ull;")
+                else:
+                    wop = f"(uint16_t)(_w << {sh}u)" if mn == "psllw" else (f"(uint16_t)(_w >> {sh}u)" if mn == "psrlw" else f"(uint16_t)((int16_t)_w >> {sh}u)")
+                    lines.append(
+                        f"    {{ uint64_t _rlo = 0ull, _rhi = 0ull; "
+                        f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                        f"uint16_t _w = (uint16_t)(janus_x64_xmm_lo[{d}] >> (_i * 16u)); _rlo |= ((uint64_t){wop}) << (_i * 16u); "
+                        f"_w = (uint16_t)(janus_x64_xmm_hi[{d}] >> (_i * 16u)); _rhi |= ((uint64_t){wop}) << (_i * 16u); }} "
+                        f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+                    )
             else:
                 if sh >= 32:
                     if mn == "psrad":
@@ -1883,6 +1487,359 @@ def _emit_insn_x64(
                 else:
                     lines.append(f"    for (unsigned _l = 0u; _l < 4u; ++_l) x64_xmm_w32({d}u, _l, (uint32_t)((int32_t)x64_xmm_r32({d}u, _l) >> {sh}u));")
             return lines, False
+        elif mn in ("psllw", "psrlw", "psraw", "pslld", "psrld", "psrad", "psllq", "psrlq"):
+            lo_c, _ = _read_xmm128(ops[1])
+            if mn in ("psllq", "psrlq"):
+                op_s = "<<" if mn == "psllq" else ">>"
+                lines.append(
+                    f"    {{ uint64_t _sh = {lo_c}; if (_sh >= 64ull) {{ janus_x64_xmm_lo[{d}] = 0ull; janus_x64_xmm_hi[{d}] = 0ull; }} "
+                    f"else {{ janus_x64_xmm_lo[{d}] {op_s}= (unsigned)_sh; janus_x64_xmm_hi[{d}] {op_s}= (unsigned)_sh; }} }}"
+                )
+            elif mn in ("psllw", "psrlw", "psraw"):
+                wop = "(uint16_t)(_w << (unsigned)_sh)" if mn == "psllw" else ("(uint16_t)(_w >> (unsigned)_sh)" if mn == "psrlw" else "(uint16_t)((int16_t)_w >> (unsigned)_sh)")
+                ovf = "(((int16_t)_w < 0) ? 0xFFFFu : 0u)" if mn == "psraw" else "0u"
+                lines.append(
+                    f"    {{ uint64_t _sh = {lo_c}, _rlo = 0ull, _rhi = 0ull; "
+                    f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                    f"uint16_t _w = (uint16_t)(janus_x64_xmm_lo[{d}] >> (_i * 16u)); _rlo |= ((uint64_t)((_sh >= 16ull) ? {ovf} : {wop})) << (_i * 16u); "
+                    f"_w = (uint16_t)(janus_x64_xmm_hi[{d}] >> (_i * 16u)); _rhi |= ((uint64_t)((_sh >= 16ull) ? {ovf} : {wop})) << (_i * 16u); }} "
+                    f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+                )
+            else:
+                dop = "(_v << (unsigned)_sh)" if mn == "pslld" else ("(_v >> (unsigned)_sh)" if mn == "psrld" else "(uint32_t)((int32_t)_v >> (unsigned)_sh)")
+                ovf = "(((int32_t)_v < 0) ? 0xFFFFFFFFu : 0u)" if mn == "psrad" else "0u"
+                lines.append(
+                    f"    {{ uint64_t _sh = {lo_c}; for (unsigned _l = 0u; _l < 4u; ++_l) {{ uint32_t _v = x64_xmm_r32({d}u, _l); "
+                    f"x64_xmm_w32({d}u, _l, (_sh >= 32ull) ? {ovf} : {dop}); }} }}"
+                )
+            return lines, False
+
+    if mn in ("pextrb", "pextrw", "pextrd", "pextrq") and len(ops) == 3:
+        s = _xmm_idx(ops[1])
+        imm = ops[2].imm & 0xFF
+        is_mem = ops[0].type == X.X86_OP_MEM
+        if mn == "pextrb":
+            idx = imm & 15
+            lane = f"janus_x64_xmm_lo[{s}]" if idx < 8 else f"janus_x64_xmm_hi[{s}]"
+            val_e = f"(({lane} >> {(idx & 7) * 8}u) & 0xFFull)"
+            wbits = 8 if is_mem else _op_bits64(ops[0])
+        elif mn == "pextrw":
+            idx = imm & 7
+            lane = f"janus_x64_xmm_lo[{s}]" if idx < 4 else f"janus_x64_xmm_hi[{s}]"
+            val_e = f"(({lane} >> {(idx & 3) * 16}u) & 0xFFFFull)"
+            wbits = 16 if is_mem else _op_bits64(ops[0])
+        elif mn == "pextrd":
+            idx = imm & 3
+            val_e = f"(uint64_t)x64_xmm_r32({s}u, {idx}u)"
+            wbits = 32 if is_mem else _op_bits64(ops[0])
+        else:
+            idx = imm & 1
+            val_e = f"janus_x64_xmm_lo[{s}]" if idx == 0 else f"janus_x64_xmm_hi[{s}]"
+            wbits = 64
+        lines.append("    " + _op_write64(ins, ops[0], val_e, force_bits=wbits))
+        return lines, False
+
+    if mn in ("pinsrb", "pinsrw", "pinsrd", "pinsrq") and len(ops) == 3:
+        d = _xmm_idx(ops[0])
+        imm = ops[2].imm & 0xFF
+        if mn == "pinsrb":
+            idx = imm & 15
+            rbits = 8 if ops[1].type == X.X86_OP_MEM else _op_bits64(ops[1])
+            src_e, _ = _op_read64(ins, ops[1], force_bits=rbits)
+            target = f"janus_x64_xmm_lo[{d}]" if idx < 8 else f"janus_x64_xmm_hi[{d}]"
+            sh = (idx & 7) * 8
+            lines.append(f"    {target} = ({target} & ~(0xFFull << {sh}u)) | (((uint64_t)({src_e}) & 0xFFull) << {sh}u);")
+        elif mn == "pinsrw":
+            idx = imm & 7
+            rbits = 16 if ops[1].type == X.X86_OP_MEM else _op_bits64(ops[1])
+            src_e, _ = _op_read64(ins, ops[1], force_bits=rbits)
+            target = f"janus_x64_xmm_lo[{d}]" if idx < 4 else f"janus_x64_xmm_hi[{d}]"
+            sh = (idx & 3) * 16
+            lines.append(f"    {target} = ({target} & ~(0xFFFFull << {sh}u)) | (((uint64_t)({src_e}) & 0xFFFFull) << {sh}u);")
+        elif mn == "pinsrd":
+            idx = imm & 3
+            src_e, _ = _op_read64(ins, ops[1], force_bits=32)
+            lines.append(f"    x64_xmm_w32({d}u, {idx}u, (uint32_t)({src_e}));")
+        else:
+            idx = imm & 1
+            src_e, _ = _op_read64(ins, ops[1], force_bits=64)
+            target = f"janus_x64_xmm_lo[{d}]" if idx == 0 else f"janus_x64_xmm_hi[{d}]"
+            lines.append(f"    {target} = (uint64_t)({src_e});")
+        return lines, False
+
+    if mn == "pblendw" and len(ops) == 3:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        imm = ops[2].imm & 0xFF
+        mlo = 0
+        mhi = 0
+        for i in range(4):
+            if (imm >> i) & 1:
+                mlo |= 0xFFFF << (i * 16)
+            if (imm >> (i + 4)) & 1:
+                mhi |= 0xFFFF << (i * 16)
+        lines.append(
+            f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
+            f"janus_x64_xmm_lo[{d}] = (janus_x64_xmm_lo[{d}] & ~0x{mlo:016x}ull) | (_slo & 0x{mlo:016x}ull); "
+            f"janus_x64_xmm_hi[{d}] = (janus_x64_xmm_hi[{d}] & ~0x{mhi:016x}ull) | (_shi & 0x{mhi:016x}ull); }}"
+        )
+        return lines, False
+
+    if mn in ("pmuldq", "pmuludq", "pmullw") and len(ops) == 2:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        if mn == "pmuldq":
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
+                f"janus_x64_xmm_lo[{d}] = (uint64_t)((int64_t)(int32_t)(uint32_t)janus_x64_xmm_lo[{d}] * (int64_t)(int32_t)(uint32_t)_slo); "
+                f"janus_x64_xmm_hi[{d}] = (uint64_t)((int64_t)(int32_t)(uint32_t)janus_x64_xmm_hi[{d}] * (int64_t)(int32_t)(uint32_t)_shi); }}"
+            )
+        elif mn == "pmuludq":
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
+                f"janus_x64_xmm_lo[{d}] = (uint64_t)(uint32_t)janus_x64_xmm_lo[{d}] * (uint64_t)(uint32_t)_slo; "
+                f"janus_x64_xmm_hi[{d}] = (uint64_t)(uint32_t)janus_x64_xmm_hi[{d}] * (uint64_t)(uint32_t)_shi; }}"
+            )
+        else:
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                f"uint16_t _p0 = (uint16_t)((uint16_t)(_dlo >> (_i * 16u)) * (uint16_t)(_slo >> (_i * 16u))); "
+                f"uint16_t _p1 = (uint16_t)((uint16_t)(_dhi >> (_i * 16u)) * (uint16_t)(_shi >> (_i * 16u))); "
+                f"_rlo |= ((uint64_t)_p0) << (_i * 16u); _rhi |= ((uint64_t)_p1) << (_i * 16u); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        return lines, False
+
+    if mn in ("movmskpd", "movmskps", "pmovmskb") and len(ops) == 2:
+        s = _xmm_idx(ops[1])
+        wbits = _op_bits64(ops[0])
+        if mn == "movmskpd":
+            expr = f"(((janus_x64_xmm_lo[{s}] >> 63u) & 1ull) | (((janus_x64_xmm_hi[{s}] >> 63u) & 1ull) << 1u))"
+            lines.append("    " + _op_write64(ins, ops[0], expr, force_bits=wbits))
+        elif mn == "movmskps":
+            expr = (
+                f"(((janus_x64_xmm_lo[{s}] >> 31u) & 1ull) | (((janus_x64_xmm_lo[{s}] >> 63u) & 1ull) << 1u) "
+                f"| (((janus_x64_xmm_hi[{s}] >> 31u) & 1ull) << 2u) | (((janus_x64_xmm_hi[{s}] >> 63u) & 1ull) << 3u))"
+            )
+            lines.append("    " + _op_write64(ins, ops[0], expr, force_bits=wbits))
+        else:
+            wb = _op_write64(ins, ops[0], "_m", force_bits=wbits)
+            lines.append(
+                f"    {{ uint64_t _m = 0ull, _lo = janus_x64_xmm_lo[{s}], _hi = janus_x64_xmm_hi[{s}]; "
+                f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
+                f"if ((_lo >> (_i * 8u + 7u)) & 1ull) _m |= 1ull << _i; "
+                f"if ((_hi >> (_i * 8u + 7u)) & 1ull) _m |= 1ull << (_i + 8u); }} {wb} }}"
+            )
+        return lines, False
+
+    if mn == "pshufb" and len(ops) == 2:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        lines.append(
+            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
+            f"uint8_t _src[16], _ctl[16]; uint64_t _rlo = 0ull, _rhi = 0ull; "
+            f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
+            f"_src[_i] = (uint8_t)(_dlo >> (_i * 8u)); _src[_i + 8u] = (uint8_t)(_dhi >> (_i * 8u)); "
+            f"_ctl[_i] = (uint8_t)(_slo >> (_i * 8u)); _ctl[_i + 8u] = (uint8_t)(_shi >> (_i * 8u)); }} "
+            f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
+            f"uint8_t _b0 = (_ctl[_i] & 0x80u) ? 0u : _src[_ctl[_i] & 0x0Fu]; "
+            f"uint8_t _b1 = (_ctl[_i + 8u] & 0x80u) ? 0u : _src[_ctl[_i + 8u] & 0x0Fu]; "
+            f"_rlo |= ((uint64_t)_b0) << (_i * 8u); _rhi |= ((uint64_t)_b1) << (_i * 8u); }} "
+            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+        )
+        return lines, False
+
+    if mn == "pcmpgtq" and len(ops) == 2:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        lines.append(
+            f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
+            f"janus_x64_xmm_lo[{d}] = ((int64_t)janus_x64_xmm_lo[{d}] > (int64_t)_slo) ? 0xFFFFFFFFFFFFFFFFull : 0ull; "
+            f"janus_x64_xmm_hi[{d}] = ((int64_t)janus_x64_xmm_hi[{d}] > (int64_t)_shi) ? 0xFFFFFFFFFFFFFFFFull : 0ull; }}"
+        )
+        return lines, False
+
+    if mn == "palignr" and len(ops) == 3:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        imm = ops[2].imm & 0xFF
+        lines.append(
+            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
+            f"uint8_t _cat[32]; uint64_t _rlo = 0ull, _rhi = 0ull; "
+            f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
+            f"_cat[_i] = (uint8_t)(_slo >> (_i * 8u)); _cat[_i + 8u] = (uint8_t)(_shi >> (_i * 8u)); "
+            f"_cat[_i + 16u] = (uint8_t)(_dlo >> (_i * 8u)); _cat[_i + 24u] = (uint8_t)(_dhi >> (_i * 8u)); }} "
+            f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
+            f"unsigned _i0 = _i + {imm}u, _i1 = _i + 8u + {imm}u; "
+            f"uint8_t _b0 = (_i0 < 32u) ? _cat[_i0] : 0u; uint8_t _b1 = (_i1 < 32u) ? _cat[_i1] : 0u; "
+            f"_rlo |= ((uint64_t)_b0) << (_i * 8u); _rhi |= ((uint64_t)_b1) << (_i * 8u); }} "
+            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+        )
+        return lines, False
+
+    if mn in ("pmovzxbw", "pmovzxbd", "pmovzxbq", "pmovzxwd", "pmovzxwq", "pmovzxdq") and len(ops) == 2:
+        d = _xmm_idx(ops[0])
+        if ops[1].type == X.X86_OP_REG:
+            s = _xmm_idx(ops[1])
+            src_lo = f"janus_x64_xmm_lo[{s}]"
+        else:
+            ea = _ea_expr64(ins, ops[1])
+            if mn in ("pmovzxbw", "pmovzxwd", "pmovzxdq"):
+                src_lo = f"janus_x64_mem_r64(c->bus, {ea})"
+            elif mn in ("pmovzxbd", "pmovzxwq"):
+                src_lo = f"(uint64_t)janus_x64_mem_r32(c->bus, {ea})"
+            else:
+                src_lo = f"(uint64_t)janus_x64_mem_r16(c->bus, {ea})"
+        if mn == "pmovzxbw":
+            lines.append(
+                f"    {{ uint64_t _s = {src_lo}, _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                f"_rlo |= ((_s >> (_i * 8u)) & 0xFFull) << (_i * 16u); "
+                f"_rhi |= ((_s >> ((_i + 4u) * 8u)) & 0xFFull) << (_i * 16u); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        elif mn == "pmovzxbd":
+            lines.append(
+                f"    {{ uint64_t _s = {src_lo}; "
+                f"janus_x64_xmm_lo[{d}] = (_s & 0xFFull) | (((_s >> 8u) & 0xFFull) << 32u); "
+                f"janus_x64_xmm_hi[{d}] = ((_s >> 16u) & 0xFFull) | (((_s >> 24u) & 0xFFull) << 32u); }}"
+            )
+        elif mn == "pmovzxbq":
+            lines.append(
+                f"    {{ uint64_t _s = {src_lo}; janus_x64_xmm_lo[{d}] = _s & 0xFFull; janus_x64_xmm_hi[{d}] = (_s >> 8u) & 0xFFull; }}"
+            )
+        elif mn == "pmovzxwd":
+            lines.append(
+                f"    {{ uint64_t _s = {src_lo}; "
+                f"janus_x64_xmm_lo[{d}] = (_s & 0xFFFFull) | (((_s >> 16u) & 0xFFFFull) << 32u); "
+                f"janus_x64_xmm_hi[{d}] = ((_s >> 32u) & 0xFFFFull) | (((_s >> 48u) & 0xFFFFull) << 32u); }}"
+            )
+        elif mn == "pmovzxwq":
+            lines.append(
+                f"    {{ uint64_t _s = {src_lo}; janus_x64_xmm_lo[{d}] = _s & 0xFFFFull; janus_x64_xmm_hi[{d}] = (_s >> 16u) & 0xFFFFull; }}"
+            )
+        else:
+            lines.append(
+                f"    {{ uint64_t _s = {src_lo}; janus_x64_xmm_lo[{d}] = _s & 0xFFFFFFFFull; janus_x64_xmm_hi[{d}] = (_s >> 32u) & 0xFFFFFFFFull; }}"
+            )
+        return lines, False
+
+    if mn in ("pcmpeqb", "pcmpeqw", "pcmpeqd", "pcmpeqq") and len(ops) == 2:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        if mn == "pcmpeqq":
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
+                f"janus_x64_xmm_lo[{d}] = (janus_x64_xmm_lo[{d}] == _slo) ? 0xFFFFFFFFFFFFFFFFull : 0ull; "
+                f"janus_x64_xmm_hi[{d}] = (janus_x64_xmm_hi[{d}] == _shi) ? 0xFFFFFFFFFFFFFFFFull : 0ull; }}"
+            )
+        elif mn == "pcmpeqd":
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
+                f"for (unsigned _l = 0u; _l < 4u; ++_l) {{ "
+                f"uint32_t _b = (uint32_t)(((_l < 2u) ? _slo : _shi) >> ((_l & 1u) * 32u)); "
+                f"x64_xmm_w32({d}u, _l, (x64_xmm_r32({d}u, _l) == _b) ? 0xFFFFFFFFu : 0u); }} }}"
+            )
+        elif mn == "pcmpeqw":
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                f"if (((_dlo >> (_i * 16u)) & 0xFFFFull) == ((_slo >> (_i * 16u)) & 0xFFFFull)) _rlo |= 0xFFFFull << (_i * 16u); "
+                f"if (((_dhi >> (_i * 16u)) & 0xFFFFull) == ((_shi >> (_i * 16u)) & 0xFFFFull)) _rhi |= 0xFFFFull << (_i * 16u); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        else:
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
+                f"if (((_dlo >> (_i * 8u)) & 0xFFull) == ((_slo >> (_i * 8u)) & 0xFFull)) _rlo |= 0xFFull << (_i * 8u); "
+                f"if (((_dhi >> (_i * 8u)) & 0xFFull) == ((_shi >> (_i * 8u)) & 0xFFull)) _rhi |= 0xFFull << (_i * 8u); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        return lines, False
+
+    if mn in ("packuswb", "packsswb", "packssdw", "packusdw") and len(ops) == 2:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        if mn == "packuswb":
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                f"int16_t _w0 = (int16_t)(uint16_t)(_dlo >> (_i * 16u)), _w1 = (int16_t)(uint16_t)(_dhi >> (_i * 16u)); "
+                f"int16_t _w2 = (int16_t)(uint16_t)(_slo >> (_i * 16u)), _w3 = (int16_t)(uint16_t)(_shi >> (_i * 16u)); "
+                f"uint8_t _b0 = (_w0 < 0) ? 0u : ((_w0 > 255) ? 255u : (uint8_t)_w0); "
+                f"uint8_t _b1 = (_w1 < 0) ? 0u : ((_w1 > 255) ? 255u : (uint8_t)_w1); "
+                f"uint8_t _b2 = (_w2 < 0) ? 0u : ((_w2 > 255) ? 255u : (uint8_t)_w2); "
+                f"uint8_t _b3 = (_w3 < 0) ? 0u : ((_w3 > 255) ? 255u : (uint8_t)_w3); "
+                f"_rlo |= (((uint64_t)_b0) << (_i * 8u)) | (((uint64_t)_b1) << ((_i + 4u) * 8u)); "
+                f"_rhi |= (((uint64_t)_b2) << (_i * 8u)) | (((uint64_t)_b3) << ((_i + 4u) * 8u)); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        elif mn == "packsswb":
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                f"int16_t _w0 = (int16_t)(uint16_t)(_dlo >> (_i * 16u)), _w1 = (int16_t)(uint16_t)(_dhi >> (_i * 16u)); "
+                f"int16_t _w2 = (int16_t)(uint16_t)(_slo >> (_i * 16u)), _w3 = (int16_t)(uint16_t)(_shi >> (_i * 16u)); "
+                f"uint8_t _b0 = (uint8_t)(int8_t)((_w0 < -128) ? -128 : ((_w0 > 127) ? 127 : _w0)); "
+                f"uint8_t _b1 = (uint8_t)(int8_t)((_w1 < -128) ? -128 : ((_w1 > 127) ? 127 : _w1)); "
+                f"uint8_t _b2 = (uint8_t)(int8_t)((_w2 < -128) ? -128 : ((_w2 > 127) ? 127 : _w2)); "
+                f"uint8_t _b3 = (uint8_t)(int8_t)((_w3 < -128) ? -128 : ((_w3 > 127) ? 127 : _w3)); "
+                f"_rlo |= (((uint64_t)_b0) << (_i * 8u)) | (((uint64_t)_b1) << ((_i + 4u) * 8u)); "
+                f"_rhi |= (((uint64_t)_b2) << (_i * 8u)) | (((uint64_t)_b3) << ((_i + 4u) * 8u)); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        elif mn == "packssdw":
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+                f"int32_t _a[4] = {{ (int32_t)(uint32_t)_dlo, (int32_t)(uint32_t)(_dlo >> 32), (int32_t)(uint32_t)_dhi, (int32_t)(uint32_t)(_dhi >> 32) }}; "
+                f"int32_t _b[4] = {{ (int32_t)(uint32_t)_slo, (int32_t)(uint32_t)(_slo >> 32), (int32_t)(uint32_t)_shi, (int32_t)(uint32_t)(_shi >> 32) }}; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                f"uint16_t _v0 = (uint16_t)(int16_t)((_a[_i] < -32768) ? -32768 : ((_a[_i] > 32767) ? 32767 : _a[_i])); "
+                f"uint16_t _v1 = (uint16_t)(int16_t)((_b[_i] < -32768) ? -32768 : ((_b[_i] > 32767) ? 32767 : _b[_i])); "
+                f"_rlo |= ((uint64_t)_v0) << (_i * 16u); _rhi |= ((uint64_t)_v1) << (_i * 16u); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        else:
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+                f"int32_t _a[4] = {{ (int32_t)(uint32_t)_dlo, (int32_t)(uint32_t)(_dlo >> 32), (int32_t)(uint32_t)_dhi, (int32_t)(uint32_t)(_dhi >> 32) }}; "
+                f"int32_t _b[4] = {{ (int32_t)(uint32_t)_slo, (int32_t)(uint32_t)(_slo >> 32), (int32_t)(uint32_t)_shi, (int32_t)(uint32_t)(_shi >> 32) }}; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                f"uint16_t _v0 = (_a[_i] < 0) ? 0u : ((_a[_i] > 65535) ? 65535u : (uint16_t)_a[_i]); "
+                f"uint16_t _v1 = (_b[_i] < 0) ? 0u : ((_b[_i] > 65535) ? 65535u : (uint16_t)_b[_i]); "
+                f"_rlo |= ((uint64_t)_v0) << (_i * 16u); _rhi |= ((uint64_t)_v1) << (_i * 16u); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        return lines, False
+
+    if mn == "pblendvb" and len(ops) in (2, 3):
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        m_idx = _xmm_idx(ops[2]) if len(ops) == 3 else 0
+        lines.append(
+            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
+            f"uint64_t _mlo = janus_x64_xmm_lo[{m_idx}], _mhi = janus_x64_xmm_hi[{m_idx}], _rlo = 0ull, _rhi = 0ull; "
+            f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
+            f"uint64_t _b0 = ((_mlo >> (_i * 8u)) & 0x80ull) ? ((_slo >> (_i * 8u)) & 0xFFull) : ((_dlo >> (_i * 8u)) & 0xFFull); "
+            f"uint64_t _b1 = ((_mhi >> (_i * 8u)) & 0x80ull) ? ((_shi >> (_i * 8u)) & 0xFFull) : ((_dhi >> (_i * 8u)) & 0xFFull); "
+            f"_rlo |= _b0 << (_i * 8u); _rhi |= _b1 << (_i * 8u); }} "
+            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+        )
+        return lines, False
+
+    if mn == "ptest" and len(ops) == 2:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        lines.append(
+            f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
+            f"uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}]; "
+            f"uint32_t _fl = (((_dlo & _slo) == 0ull && (_dhi & _shi) == 0ull) ? X86_ZF : 0u) "
+            f"| ((((~_dlo) & _slo) == 0ull && ((~_dhi) & _shi) == 0ull) ? X86_CF : 0u); "
+            f"c->rflags = (c->rflags & ~(uint64_t)X86_ARITH_MASK) | _fl; }}"
+        )
+        return lines, False
 
     if mn in ("paddd", "psubd", "paddq", "psubq", "pmulld") and len(ops) == 2:
         d = _xmm_idx(ops[0])
@@ -1981,1370 +1938,122 @@ def _emit_insn_x64(
             )
         return lines, False
 
-    # ------------------------------------------------------------------
-    # x87 Floating-Point Unit (FPU) Stack Operations
-    # ------------------------------------------------------------------
+    # x87 FPU stack instructions (for musl/libm long-double & float helpers on x86-64)
     def _st_idx(op) -> int:
-        if op.type == X.X86_OP_REG and op.reg in ST_REG_MAP:
-            return ST_REG_MAP[op.reg]
-        raise UnsupportedInstructionError(f"Expected ST(i) register at 0x{ins.address:016x}: {ins.mnemonic} {ins.op_str}")
+        for i in range(8):
+            if op.type == X.X86_OP_REG and op.reg == getattr(X, f"X86_REG_ST{i}", -1):
+                return i
+        return 0
 
-    def _f87_read_mem(op) -> str:
-        ea = _ea_expr64(ins, op)
-        if op.size == 4:
-            return f"(double)x64_u32_f32(janus_x64_mem_r32(c->bus, {ea}))"
-        if op.size == 8:
-            return f"x64_u64_f64(janus_x64_mem_r64(c->bus, {ea}))"
-        if op.size == 10:
-            return f"x64_f80_to_f64(janus_x64_mem_r64(c->bus, {ea}), janus_x64_mem_r16(c->bus, ({ea}) + 8ull))"
-        raise UnsupportedInstructionError(f"Unsupported x87 memory size {op.size} at 0x{ins.address:016x}")
-
-    if mn == "fld" and len(ops) == 1:
-        if ops[0].type == X.X86_OP_REG and ops[0].reg in ST_REG_MAP:
-            lines.append(f"    x64_f87_push(*x64_f87_reg({ST_REG_MAP[ops[0].reg]}u));")
-        else:
-            lines.append(f"    x64_f87_push({_f87_read_mem(ops[0])});")
-        return lines, False
     if mn == "fldz":
-        lines.append("    x64_f87_push(0.0);")
+        lines.append("    x64_fpu_push(0.0);")
         return lines, False
     if mn == "fld1":
-        lines.append("    x64_f87_push(1.0);")
-        return lines, False
-    if mn == "fldpi":
-        lines.append("    x64_f87_push(3.14159265358979323846);")
-        return lines, False
-    if mn == "fild" and len(ops) == 1:
-        ea = _ea_expr64(ins, ops[0])
-        if ops[0].size == 2:
-            lines.append(f"    x64_f87_push((double)(int16_t)janus_x64_mem_r16(c->bus, {ea}));")
-        elif ops[0].size == 4:
-            lines.append(f"    x64_f87_push((double)(int32_t)janus_x64_mem_r32(c->bus, {ea}));")
-        elif ops[0].size == 8:
-            lines.append(f"    x64_f87_push((double)(int64_t)janus_x64_mem_r64(c->bus, {ea}));")
-        else:
-            raise UnsupportedInstructionError(f"Unsupported fild size {ops[0].size}")
-        return lines, False
-    if mn in ("fst", "fstp") and len(ops) == 1:
-        pop_e = "x64_f87_pop()" if mn == "fstp" else "(*x64_f87_reg(0u))"
-        if ops[0].type == X.X86_OP_REG and ops[0].reg in ST_REG_MAP:
-            si = ST_REG_MAP[ops[0].reg]
-            if mn == "fstp":
-                lines.append(f"    {{ double _v = *x64_f87_reg(0u); *x64_f87_reg({si}u) = _v; (void)x64_f87_pop(); }}")
-            else:
-                lines.append(f"    *x64_f87_reg({si}u) = *x64_f87_reg(0u);")
-        else:
-            ea = _ea_expr64(ins, ops[0])
-            if ops[0].size == 4:
-                lines.append(f"    janus_x64_mem_w32(c->bus, {ea}, x64_f32_u32((float)({pop_e})));")
-            elif ops[0].size == 8:
-                lines.append(f"    janus_x64_mem_w64(c->bus, {ea}, x64_f64_u64({pop_e}));")
-            elif ops[0].size == 10:
-                lines.append(f"    {{ uint64_t _ea = {ea}; uint64_t _m = 0ull; uint16_t _se = 0u; x64_f64_to_f80({pop_e}, &_m, &_se); janus_x64_mem_w64(c->bus, _ea, _m); janus_x64_mem_w16(c->bus, _ea + 8ull, _se); }}")
-            else:
-                raise UnsupportedInstructionError(f"Unsupported fst/fstp size {ops[0].size}")
-        return lines, False
-    if mn in ("fist", "fistp", "fisttp") and len(ops) == 1:
-        pop_e = "x64_f87_pop()" if mn in ("fistp", "fisttp") else "(*x64_f87_reg(0u))"
-        ea = _ea_expr64(ins, ops[0])
-        if ops[0].size == 2:
-            lines.append(f"    janus_x64_mem_w16(c->bus, {ea}, (uint16_t)(int16_t)({pop_e}));")
-        elif ops[0].size == 4:
-            lines.append(f"    janus_x64_mem_w32(c->bus, {ea}, (uint32_t)(int32_t)({pop_e}));")
-        elif ops[0].size == 8:
-            lines.append(f"    janus_x64_mem_w64(c->bus, {ea}, (uint64_t)(int64_t)({pop_e}));")
-        else:
-            raise UnsupportedInstructionError(f"Unsupported fist size {ops[0].size}")
-        return lines, False
-    if mn in ("fadd", "faddp", "fsub", "fsubp", "fsubr", "fsubrp", "fmul", "fmulp", "fdiv", "fdivp", "fdivr", "fdivrp"):
-        pop_after = mn.endswith("p")
-        base_op = mn[:-1] if pop_after else mn
-        sym = {"fadd": "+", "fsub": "-", "fsubr": "-", "fmul": "*", "fdiv": "/", "fdivr": "/"}[base_op]
-        rev = base_op in ("fsubr", "fdivr")
-        if len(ops) == 0:
-            lhs = "*x64_f87_reg(1u)"
-            rhs = "*x64_f87_reg(0u)"
-            expr = f"({rhs} {sym} {lhs})" if rev else f"({lhs} {sym} {rhs})"
-            lines.append(f"    *x64_f87_reg(1u) = {expr};" + (" (void)x64_f87_pop();" if pop_after else ""))
-        elif len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
-            mv = _f87_read_mem(ops[0])
-            expr = f"({mv} {sym} *x64_f87_reg(0u))" if rev else f"(*x64_f87_reg(0u) {sym} {mv})"
-            lines.append(f"    *x64_f87_reg(0u) = {expr};")
-        elif len(ops) == 1 and ops[0].type == X.X86_OP_REG:
-            si = _st_idx(ops[0])
-            if ins.raw and ins.raw[0] == 0xD8:
-                # D8 C0..FF: ST(0) <- ST(0) op ST(i) (or ST(i) op ST(0) for reverse ops)
-                expr = f"(*x64_f87_reg({si}u) {sym} *x64_f87_reg(0u))" if rev else f"(*x64_f87_reg(0u) {sym} *x64_f87_reg({si}u))"
-                lines.append(f"    *x64_f87_reg(0u) = {expr};" + (" (void)x64_f87_pop();" if pop_after else ""))
-            else:
-                # DC / DE: ST(i) <- ST(i) op ST(0)
-                expr = f"(*x64_f87_reg(0u) {sym} *x64_f87_reg({si}u))" if rev else f"(*x64_f87_reg({si}u) {sym} *x64_f87_reg(0u))"
-                lines.append(f"    *x64_f87_reg({si}u) = {expr};" + (" (void)x64_f87_pop();" if pop_after else ""))
-        else:
-            di, si = _st_idx(ops[0]), _st_idx(ops[1])
-            expr = f"(*x64_f87_reg({si}u) {sym} *x64_f87_reg({di}u))" if rev else f"(*x64_f87_reg({di}u) {sym} *x64_f87_reg({si}u))"
-            lines.append(f"    *x64_f87_reg({di}u) = {expr};" + (" (void)x64_f87_pop();" if pop_after else ""))
-        return lines, False
-    if mn == "fabs":
-        lines.append("    { double _v = *x64_f87_reg(0u); *x64_f87_reg(0u) = (_v < 0.0) ? -_v : _v; }")
+        lines.append("    x64_fpu_push(1.0);")
         return lines, False
     if mn == "fchs":
-        lines.append("    *x64_f87_reg(0u) = -(*x64_f87_reg(0u));")
+        lines.append("    x64_fpu_set(0u, -x64_fpu_get(0u));")
         return lines, False
-    if mn == "fsqrt":
-        lines.append("    *x64_f87_reg(0u) = x64_sqrt_f64(*x64_f87_reg(0u));")
+    if mn == "fabs":
+        lines.append("    { double _v = x64_fpu_get(0u); x64_fpu_set(0u, _v < 0.0 ? -_v : _v); }")
         return lines, False
     if mn == "fxch":
-        if ins.raw and len(ins.raw) >= 2 and ins.raw[0] == 0xD9 and 0xC8 <= ins.raw[1] <= 0xCF:
-            si = ins.raw[1] & 7
+        idx = _st_idx(ops[0]) if len(ops) == 1 else 1
+        lines.append(f"    {{ double _t = x64_fpu_get(0u); x64_fpu_set(0u, x64_fpu_get({idx}u)); x64_fpu_set({idx}u, _t); }}")
+        return lines, False
+    if mn in ("fnstcw", "fstcw") and len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
+        lines.append(f"    janus_x64_mem_w16(c->bus, {_ea_expr64(ins, ops[0])}, janus_x64_fcw);")
+        return lines, False
+    if mn == "fldcw" and len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
+        lines.append(f"    janus_x64_fcw = janus_x64_mem_r16(c->bus, {_ea_expr64(ins, ops[0])});")
+        return lines, False
+    if mn == "fld" and len(ops) == 1:
+        if ops[0].type == X.X86_OP_REG:
+            lines.append(f"    x64_fpu_push(x64_fpu_get({_st_idx(ops[0])}u));")
+        elif ops[0].size == 4:
+            lines.append(f"    x64_fpu_push((double)x64_u32_f32(janus_x64_mem_r32(c->bus, {_ea_expr64(ins, ops[0])})));")
+        elif ops[0].size == 8:
+            lines.append(f"    x64_fpu_push(x64_u64_f64(janus_x64_mem_r64(c->bus, {_ea_expr64(ins, ops[0])})));")
         else:
-            si = _st_idx(ops[-1]) if ops else 1
-        lines.append(f"    {{ double _t = *x64_f87_reg(0u); *x64_f87_reg(0u) = *x64_f87_reg({si}u); *x64_f87_reg({si}u) = _t; }}")
+            lines.append(f"    x64_fpu_push(x64_mem_r80_f64(c->bus, {_ea_expr64(ins, ops[0])}));")
         return lines, False
-    if mn in ("fcomi", "fcomip", "fucomi", "fucomip"):
-        si = _st_idx(ops[1]) if len(ops) == 2 else (_st_idx(ops[0]) if len(ops) == 1 else 1)
-        lines.append(f"    x64_ucomi_flags(c, *x64_f87_reg(0u), *x64_f87_reg({si}u));" + (" (void)x64_f87_pop();" if mn.endswith("p") else ""))
+    if mn in ("fst", "fstp") and len(ops) == 1:
+        pop_tail = " (void)x64_fpu_pop();" if mn == "fstp" else ""
+        if ops[0].type == X.X86_OP_REG:
+            lines.append(f"    x64_fpu_set({_st_idx(ops[0])}u, x64_fpu_get(0u));{pop_tail}")
+        elif ops[0].size == 4:
+            lines.append(f"    janus_x64_mem_w32(c->bus, {_ea_expr64(ins, ops[0])}, x64_f32_u32((float)x64_fpu_get(0u)));{pop_tail}")
+        elif ops[0].size == 8:
+            lines.append(f"    janus_x64_mem_w64(c->bus, {_ea_expr64(ins, ops[0])}, x64_f64_u64(x64_fpu_get(0u)));{pop_tail}")
+        else:
+            lines.append(f"    x64_mem_w80_f64(c->bus, {_ea_expr64(ins, ops[0])}, x64_fpu_get(0u));{pop_tail}")
         return lines, False
-    if mn in ("fcom", "fcomp", "fucom", "fucomp"):
-        rhs = _f87_read_mem(ops[0]) if (ops and ops[0].type == X.X86_OP_MEM) else f"*x64_f87_reg({_st_idx(ops[0]) if ops else 1}u)"
-        lines.append(
-            f"    {{ double _a = *x64_f87_reg(0u), _b = {rhs}; janus_x64_fsw &= (uint16_t)~0x4500u; "
-            f"if (_a != _a || _b != _b) janus_x64_fsw |= 0x4500u; else if (_a == _b) janus_x64_fsw |= 0x4000u; else if (_a < _b) janus_x64_fsw |= 0x0100u; }}"
-            + (" (void)x64_f87_pop();" if mn.endswith("p") else "")
-        )
+    if mn in ("fadd", "faddp", "fsub", "fsubp", "fsubr", "fsubrp", "fmul", "fmulp", "fdiv", "fdivp", "fdivr", "fdivrp"):
+        is_pop = mn.endswith("p")
+        base_op = mn[:-1] if is_pop else mn
+        sym = {"fadd": "+", "fsub": "-", "fsubr": "-", "fmul": "*", "fdiv": "/", "fdivr": "/"}[base_op]
+        rev = base_op.endswith("r")
+        if len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
+            ea = _ea_expr64(ins, ops[0])
+            rd_e = f"(double)x64_u32_f32(janus_x64_mem_r32(c->bus, {ea}))" if ops[0].size == 4 else f"x64_u64_f64(janus_x64_mem_r64(c->bus, {ea}))"
+            expr = f"(_b {sym} _a)" if rev else f"(_a {sym} _b)"
+            lines.append(f"    {{ double _a = x64_fpu_get(0u), _b = {rd_e}; x64_fpu_set(0u, {expr}); }}")
+        elif len(ops) == 2:
+            d_i, s_i = _st_idx(ops[0]), _st_idx(ops[1])
+            expr = f"(_b {sym} _a)" if rev else f"(_a {sym} _b)"
+            pop_s = " (void)x64_fpu_pop();" if is_pop else ""
+            lines.append(f"    {{ double _a = x64_fpu_get({d_i}u), _b = x64_fpu_get({s_i}u); x64_fpu_set({d_i}u, {expr});{pop_s} }}")
+        else:
+            s_i = _st_idx(ops[0]) if len(ops) == 1 else 1
+            d_i = s_i if is_pop else 0
+            expr = f"(_b {sym} _a)" if rev else f"(_a {sym} _b)"
+            pop_s = " (void)x64_fpu_pop();" if is_pop else ""
+            lines.append(f"    {{ double _a = x64_fpu_get(0u), _b = x64_fpu_get({s_i}u); x64_fpu_set({d_i}u, {expr});{pop_s} }}")
         return lines, False
-    if mn in ("fnstsw", "fstsw") and len(ops) == 1:
-        lines.append("    " + _op_write64(ins, ops[0], "janus_x64_fsw", force_bits=16))
+    if mn in ("fucomi", "fucompi", "fcomi", "fcompi"):
+        idx = _st_idx(ops[-1]) if len(ops) >= 1 else 1
+        pop_s = " (void)x64_fpu_pop();" if "p" in mn else ""
+        lines.append(f"    x64_ucomi_flags(c, x64_fpu_get(0u), x64_fpu_get({idx}u));{pop_s}")
         return lines, False
-    if mn in ("fiadd", "fisub", "fisubr", "fimul", "fidiv", "fidivr") and len(ops) == 1:
+    if mn == "fild" and len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
         ea = _ea_expr64(ins, ops[0])
         if ops[0].size == 2:
-            mv = f"(double)(int16_t)janus_x64_mem_r16(c->bus, {ea})"
+            lines.append(f"    x64_fpu_push((double)(int16_t)janus_x64_mem_r16(c->bus, {ea}));")
         elif ops[0].size == 4:
-            mv = f"(double)(int32_t)janus_x64_mem_r32(c->bus, {ea})"
+            lines.append(f"    x64_fpu_push((double)(int32_t)janus_x64_mem_r32(c->bus, {ea}));")
         else:
-            raise UnsupportedInstructionError(f"Unsupported {mn} size {ops[0].size}")
-        sym = {"fiadd": "+", "fisub": "-", "fisubr": "-", "fimul": "*", "fidiv": "/", "fidivr": "/"}[mn]
-        expr = f"({mv} {sym} *x64_f87_reg(0u))" if mn in ("fisubr", "fidivr") else f"(*x64_f87_reg(0u) {sym} {mv})"
-        lines.append(f"    *x64_f87_reg(0u) = {expr};")
+            lines.append(f"    x64_fpu_push((double)(int64_t)janus_x64_mem_r64(c->bus, {ea}));")
         return lines, False
-    if mn in ("fcmovb", "fcmove", "fcmovbe", "fcmovu", "fcmovnb", "fcmovne", "fcmovnbe", "fcmovnu") and len(ops) == 2:
-        cc_map = {
-            "fcmovb": "x64_cc_b(c)", "fcmove": "x64_cc_e(c)", "fcmovbe": "x64_cc_be(c)", "fcmovu": "x64_cc_p(c)",
-            "fcmovnb": "(!x64_cc_b(c))", "fcmovne": "(!x64_cc_e(c))", "fcmovnbe": "(!x64_cc_be(c))", "fcmovnu": "(!x64_cc_p(c))",
-        }
-        si = _st_idx(ops[1])
-        lines.append(f"    if ({cc_map[mn]}) {{ *x64_f87_reg(0u) = *x64_f87_reg({si}u); }}")
-        return lines, False
-
-    # ------------------------------------------------------------------
-    # AVX / AVX2 & FMA3 128-bit / 256-bit Vector Operations
-    # ------------------------------------------------------------------
-    def _vec_reg_info(op) -> Tuple[int, bool]:
-        if op.type == X.X86_OP_REG:
-            if op.reg in YMM_REG_MAP:
-                return YMM_REG_MAP[op.reg], True
-            if op.reg in XMM_REG_MAP:
-                return XMM_REG_MAP[op.reg], False
-        raise UnsupportedInstructionError(f"Expected XMM/YMM register at 0x{ins.address:016x}: {ins.mnemonic} {ins.op_str}")
-
-    def _read_vec_lanes(op, is_ymm: bool) -> Tuple[str, str, str, str]:
-        if op.type == X.X86_OP_REG:
-            idx, _ = _vec_reg_info(op)
-            if is_ymm:
-                return (f"janus_x64_xmm_lo[{idx}]", f"janus_x64_xmm_hi[{idx}]",
-                        f"janus_x64_ymm_hi_lo[{idx}]", f"janus_x64_ymm_hi_hi[{idx}]")
-            return (f"janus_x64_xmm_lo[{idx}]", f"janus_x64_xmm_hi[{idx}]", "0ull", "0ull")
-        if op.type == X.X86_OP_MEM:
-            ea = _ea_expr64(ins, op)
-            if is_ymm:
-                return (f"janus_x64_mem_r64(c->bus, {ea})", f"janus_x64_mem_r64(c->bus, ({ea}) + 8ull)",
-                        f"janus_x64_mem_r64(c->bus, ({ea}) + 16ull)", f"janus_x64_mem_r64(c->bus, ({ea}) + 24ull)")
-            return (f"janus_x64_mem_r64(c->bus, {ea})", f"janus_x64_mem_r64(c->bus, ({ea}) + 8ull)", "0ull", "0ull")
-        raise UnsupportedInstructionError(f"Unsupported AVX operand at 0x{ins.address:016x}")
-
-    if mn in ("vmovaps", "vmovups", "vmovapd", "vmovupd", "vmovdqa", "vmovdqu") and len(ops) == 2:
-        if ops[0].type == X.X86_OP_REG:
-            d, is_y = _vec_reg_info(ops[0])
-            w0, w1, w2, w3 = _read_vec_lanes(ops[1], is_y)
-            lines.append(f"    {{ uint64_t _w0 = {w0}, _w1 = {w1}, _w2 = {w2}, _w3 = {w3}; janus_x64_xmm_lo[{d}] = _w0; janus_x64_xmm_hi[{d}] = _w1; janus_x64_ymm_hi_lo[{d}] = _w2; janus_x64_ymm_hi_hi[{d}] = _w3; }}")
+    if mn in ("fist", "fistp", "fisttp") and len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
+        ea = _ea_expr64(ins, ops[0])
+        pop_tail = " (void)x64_fpu_pop();" if mn != "fist" else ""
+        if ops[0].size == 2:
+            lines.append(f"    janus_x64_mem_w16(c->bus, {ea}, (uint16_t)(int16_t)x64_fpu_get(0u));{pop_tail}")
+        elif ops[0].size == 4:
+            lines.append(f"    janus_x64_mem_w32(c->bus, {ea}, (uint32_t)(int32_t)x64_fpu_get(0u));{pop_tail}")
         else:
-            s, is_y = _vec_reg_info(ops[1])
-            ea = _ea_expr64(ins, ops[0])
-            if is_y:
-                lines.append(f"    {{ uint64_t _ea = {ea}; janus_x64_mem_w64(c->bus, _ea, janus_x64_xmm_lo[{s}]); janus_x64_mem_w64(c->bus, _ea + 8ull, janus_x64_xmm_hi[{s}]); janus_x64_mem_w64(c->bus, _ea + 16ull, janus_x64_ymm_hi_lo[{s}]); janus_x64_mem_w64(c->bus, _ea + 24ull, janus_x64_ymm_hi_hi[{s}]); }}")
-            else:
-                lines.append(f"    {{ uint64_t _ea = {ea}; janus_x64_mem_w64(c->bus, _ea, janus_x64_xmm_lo[{s}]); janus_x64_mem_w64(c->bus, _ea + 8ull, janus_x64_xmm_hi[{s}]); }}")
+            lines.append(f"    janus_x64_mem_w64(c->bus, {ea}, (uint64_t)(int64_t)x64_fpu_get(0u));{pop_tail}")
         return lines, False
 
-    if mn in ("vmovss", "vmovsd") and len(ops) in (2, 3):
-        is_d = (mn == "vmovsd")
-        if len(ops) == 2:
-            if ops[0].type == X.X86_OP_REG:
-                d = _xmm_idx(ops[0])
-                v_e = f"janus_x64_mem_r64(c->bus, {_ea_expr64(ins, ops[1])})" if is_d else f"(uint64_t)janus_x64_mem_r32(c->bus, {_ea_expr64(ins, ops[1])})"
-                lines.append(f"    janus_x64_xmm_lo[{d}] = {v_e}; janus_x64_xmm_hi[{d}] = 0ull; janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull;")
-            else:
-                s = _xmm_idx(ops[1])
-                if is_d:
-                    lines.append(f"    janus_x64_mem_w64(c->bus, {_ea_expr64(ins, ops[0])}, janus_x64_xmm_lo[{s}]);")
-                else:
-                    lines.append(f"    janus_x64_mem_w32(c->bus, {_ea_expr64(ins, ops[0])}, (uint32_t)janus_x64_xmm_lo[{s}]);")
+    if mn == "fninit" or mn == "finit":
+        lines.append("    janus_x64_ftop = 0u; janus_x64_fcw = 0x037Fu;")
+        return lines, False
+    if mn in ("loop", "loope", "loopz", "loopne", "loopnz") and len(ops) == 1 and ops[0].type == X.X86_OP_IMM:
+        tgt = ops[0].imm & 0xFFFFFFFFFFFFFFFF
+        fall = ins.address + ins.size
+        if mn == "loop":
+            cond = "(c->r[1] != 0ull)"
+        elif mn in ("loope", "loopz"):
+            cond = "(c->r[1] != 0ull && (c->rflags & X86_ZF))"
         else:
-            d, s1, s2 = _xmm_idx(ops[0]), _xmm_idx(ops[1]), _xmm_idx(ops[2])
-            if is_d:
-                lines.append(f"    {{ uint64_t _lo = janus_x64_xmm_lo[{s2}], _hi = janus_x64_xmm_hi[{s1}]; janus_x64_xmm_lo[{d}] = _lo; janus_x64_xmm_hi[{d}] = _hi; janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}")
-            else:
-                lines.append(f"    {{ uint64_t _lo = (janus_x64_xmm_lo[{s1}] & 0xFFFFFFFF00000000ull) | (janus_x64_xmm_lo[{s2}] & 0xFFFFFFFFull), _hi = janus_x64_xmm_hi[{s1}]; janus_x64_xmm_lo[{d}] = _lo; janus_x64_xmm_hi[{d}] = _hi; janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}")
-        return lines, False
+            cond = "(c->r[1] != 0ull && !(c->rflags & X86_ZF))"
+        lines.append("    c->r[1] -= 1ull;")
+        lines.append(f"    if ({cond}) {{ {_jump_to64(tgt, leaders, dispatch_fn)} }}")
+        lines.append(f"    {_jump_to64(fall, leaders, dispatch_fn)}")
+        return lines, True
 
-    if mn in ("vmovd", "vmovq") and len(ops) == 2:
-        is_q = (mn == "vmovq")
-        if ops[0].type == X.X86_OP_REG and ops[0].reg in XMM_REG_MAP:
-            d = XMM_REG_MAP[ops[0].reg]
-            if ops[1].type == X.X86_OP_REG and ops[1].reg in XMM_REG_MAP:
-                s = XMM_REG_MAP[ops[1].reg]
-                val_e = f"janus_x64_xmm_lo[{s}]" if is_q else f"(janus_x64_xmm_lo[{s}] & 0xFFFFFFFFull)"
-            else:
-                val_e, _ = _op_read64(ins, ops[1], force_bits=64 if is_q else 32)
-            lines.append(f"    janus_x64_xmm_lo[{d}] = (uint64_t)({val_e}); janus_x64_xmm_hi[{d}] = 0ull; janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull;")
-        else:
-            s = _xmm_idx(ops[1])
-            val_e = f"janus_x64_xmm_lo[{s}]" if is_q else f"(uint32_t)janus_x64_xmm_lo[{s}]"
-            lines.append("    " + _op_write64(ins, ops[0], val_e, force_bits=64 if is_q else 32))
-        return lines, False
-
-    if mn in ("vbroadcastss", "vbroadcastsd", "vpbroadcastd", "vpbroadcastq") and len(ops) == 2:
-        d, is_y = _vec_reg_info(ops[0])
-        is_64 = mn in ("vbroadcastsd", "vpbroadcastq")
-        if ops[1].type == X.X86_OP_REG:
-            s = _xmm_idx(ops[1])
-            src_e = f"janus_x64_xmm_lo[{s}]" if is_64 else f"(uint32_t)janus_x64_xmm_lo[{s}]"
-        else:
-            ea = _ea_expr64(ins, ops[1])
-            src_e = f"janus_x64_mem_r64(c->bus, {ea})" if is_64 else f"janus_x64_mem_r32(c->bus, {ea})"
-        if is_64:
-            hi_set = f"janus_x64_ymm_hi_lo[{d}] = _v; janus_x64_ymm_hi_hi[{d}] = _v;" if is_y else f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull;"
-            lines.append(f"    {{ uint64_t _v = {src_e}; janus_x64_xmm_lo[{d}] = _v; janus_x64_xmm_hi[{d}] = _v; {hi_set} }}")
-        else:
-            hi_set = f"janus_x64_ymm_hi_lo[{d}] = _w; janus_x64_ymm_hi_hi[{d}] = _w;" if is_y else f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull;"
-            lines.append(f"    {{ uint64_t _v = (uint64_t)(uint32_t)({src_e}); uint64_t _w = _v | (_v << 32); janus_x64_xmm_lo[{d}] = _w; janus_x64_xmm_hi[{d}] = _w; {hi_set} }}")
-        return lines, False
-
-    if mn in ("vxorps", "vxorpd", "vpxor", "vandps", "vandpd", "vpand", "vorps", "vorpd", "vpor", "vandnps", "vandnpd", "vpandn") and len(ops) == 3:
-        d, is_y = _vec_reg_info(ops[0])
-        a0, a1, a2, a3 = _read_vec_lanes(ops[1], is_y)
-        b0, b1, b2, b3 = _read_vec_lanes(ops[2], is_y)
-        op_s = "^" if mn in ("vxorps", "vxorpd", "vpxor") else ("&" if mn in ("vandps", "vandpd", "vpand") else ("|" if mn in ("vorps", "vorpd", "vpor") else "andn"))
-        def _bin(x: str, y: str) -> str:
-            return f"((~({x})) & ({y}))" if op_s == "andn" else f"(({x}) {op_s} ({y}))"
-        lines.append(
-            f"    {{ uint64_t _a0={a0},_a1={a1},_a2={a2},_a3={a3},_b0={b0},_b1={b1},_b2={b2},_b3={b3}; "
-            f"janus_x64_xmm_lo[{d}] = {_bin('_a0','_b0')}; janus_x64_xmm_hi[{d}] = {_bin('_a1','_b1')}; "
-            f"janus_x64_ymm_hi_lo[{d}] = {'0ull' if not is_y else _bin('_a2','_b2')}; "
-            f"janus_x64_ymm_hi_hi[{d}] = {'0ull' if not is_y else _bin('_a3','_b3')}; }}"
-        )
-        return lines, False
-
-    if mn in ("vaddps", "vsubps", "vmulps", "vdivps", "vminps", "vmaxps") and len(ops) == 3:
-        d, is_y = _vec_reg_info(ops[0])
-        a0, a1, a2, a3 = _read_vec_lanes(ops[1], is_y)
-        b0, b1, b2, b3 = _read_vec_lanes(ops[2], is_y)
-        nlanes = 8 if is_y else 4
-        expr = "(_a < _b ? _a : _b)" if mn == "vminps" else ("(_a > _b ? _a : _b)" if mn == "vmaxps" else f"(_a {{'vaddps':'+','vsubps':'-','vmulps':'*','vdivps':'/'}}['{mn}'] _b)")
-        sym_map = {"vaddps": "+", "vsubps": "-", "vmulps": "*", "vdivps": "/"}
-        if mn in sym_map:
-            expr = f"(_a {sym_map[mn]} _b)"
-        lines.append(
-            f"    {{ uint64_t _aw[4] = {{{a0},{a1},{a2},{a3}}}, _bw[4] = {{{b0},{b1},{b2},{b3}}}; "
-            f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-            f"for (unsigned _l = 0u; _l < {nlanes}u; ++_l) {{ "
-            f"float _a = x64_u32_f32((uint32_t)(_aw[_l >> 1] >> ((_l & 1u) * 32u))); "
-            f"float _b = x64_u32_f32((uint32_t)(_bw[_l >> 1] >> ((_l & 1u) * 32u))); "
-            f"x64_ymm_w32({d}u, _l, x64_f32_u32({expr})); }} }}"
-        )
-        return lines, False
-
-    if mn in ("vaddpd", "vsubpd", "vmulpd", "vdivpd", "vminpd", "vmaxpd") and len(ops) == 3:
-        d, is_y = _vec_reg_info(ops[0])
-        a0, a1, a2, a3 = _read_vec_lanes(ops[1], is_y)
-        b0, b1, b2, b3 = _read_vec_lanes(ops[2], is_y)
-        nlanes = 4 if is_y else 2
-        sym_map = {"vaddpd": "+", "vsubpd": "-", "vmulpd": "*", "vdivpd": "/"}
-        expr = f"(_a {sym_map[mn]} _b)" if mn in sym_map else ("(_a < _b ? _a : _b)" if mn == "vminpd" else "(_a > _b ? _a : _b)")
-        lines.append(
-            f"    {{ uint64_t _aw[4] = {{{a0},{a1},{a2},{a3}}}, _bw[4] = {{{b0},{b1},{b2},{b3}}}; "
-            f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-            f"for (unsigned _l = 0u; _l < {nlanes}u; ++_l) {{ "
-            f"double _a = x64_u64_f64(_aw[_l]), _b = x64_u64_f64(_bw[_l]); "
-            f"x64_ymm_w64({d}u, _l, x64_f64_u64({expr})); }} }}"
-        )
-        return lines, False
-
-    if mn in ("vaddss", "vsubss", "vmulss", "vdivss", "vminss", "vmaxss",
-              "vaddsd", "vsubsd", "vmulsd", "vdivsd", "vminsd", "vmaxsd") and len(ops) == 3:
-        d = _xmm_idx(ops[0])
-        s1 = _xmm_idx(ops[1])
-        is_d = mn.endswith("sd")
-        sym_map = {"vadd": "+", "vsub": "-", "vmul": "*", "vdiv": "/"}
-        k = mn[:-2]
-        if is_d:
-            sb = _read_sse64(ops[2])
-            expr = f"(_a {sym_map[k]} _b)" if k in sym_map else ("(_a < _b ? _a : _b)" if k == "vmin" else "(_a > _b ? _a : _b)")
-            lines.append(
-                f"    {{ double _a = x64_u64_f64(janus_x64_xmm_lo[{s1}]), _b = x64_u64_f64({sb}); "
-                f"uint64_t _hi = janus_x64_xmm_hi[{s1}]; "
-                f"janus_x64_xmm_lo[{d}] = x64_f64_u64({expr}); janus_x64_xmm_hi[{d}] = _hi; "
-                f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}"
-            )
-        else:
-            sb = _read_sse32(ops[2])
-            expr = f"(_a {sym_map[k]} _b)" if k in sym_map else ("(_a < _b ? _a : _b)" if k == "vmin" else "(_a > _b ? _a : _b)")
-            lines.append(
-                f"    {{ float _a = x64_u32_f32((uint32_t)janus_x64_xmm_lo[{s1}]), _b = x64_u32_f32({sb}); "
-                f"uint64_t _lo = (janus_x64_xmm_lo[{s1}] & 0xFFFFFFFF00000000ull) | (uint64_t)x64_f32_u32({expr}); "
-                f"uint64_t _hi = janus_x64_xmm_hi[{s1}]; "
-                f"janus_x64_xmm_lo[{d}] = _lo; janus_x64_xmm_hi[{d}] = _hi; "
-                f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}"
-            )
-        return lines, False
-
-    if mn in ("vfmadd132ps", "vfmadd213ps", "vfmadd231ps", "vfmsub132ps", "vfmsub213ps", "vfmsub231ps",
-              "vfnmadd132ps", "vfnmadd213ps", "vfnmadd231ps",
-              "vfmadd132pd", "vfmadd213pd", "vfmadd231pd", "vfmsub132pd", "vfmsub213pd", "vfmsub231pd",
-              "vfnmadd132pd", "vfnmadd213pd", "vfnmadd231pd",
-              "vfmadd132ss", "vfmadd213ss", "vfmadd231ss", "vfmadd132sd", "vfmadd213sd", "vfmadd231sd",
-              "vfmsub213ss", "vfmsub231ss", "vfmsub213sd", "vfmsub231sd",
-              "vfnmadd213ss", "vfnmadd231ss", "vfnmadd213sd", "vfnmadd231sd") and len(ops) == 3:
-        is_scalar = mn.endswith("ss") or mn.endswith("sd")
-        is_d = mn.endswith("pd") or mn.endswith("sd")
-        order = "132" if "132" in mn else ("213" if "213" in mn else "231")
-        is_sub = "fmsub" in mn
-        is_neg = "fnmadd" in mn
-        if is_scalar:
-            d = _xmm_idx(ops[0])
-            s2 = _xmm_idx(ops[1])
-            s3_e = _read_sse64(ops[2]) if is_d else _read_sse32(ops[2])
-            if is_d:
-                m_expr = {"132": "(_v1 * _v3)", "213": "(_v2 * _v1)", "231": "(_v2 * _v3)"}[order]
-                a_var = {"132": "_v2", "213": "_v3", "231": "_v1"}[order]
-                res_e = f"(-{m_expr} + {a_var})" if is_neg else (f"({m_expr} - {a_var})" if is_sub else f"({m_expr} + {a_var})")
-                lines.append(
-                    f"    {{ double _v1 = x64_u64_f64(janus_x64_xmm_lo[{d}]), _v2 = x64_u64_f64(janus_x64_xmm_lo[{s2}]), _v3 = x64_u64_f64({s3_e}); "
-                    f"janus_x64_xmm_lo[{d}] = x64_f64_u64({res_e}); janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}"
-                )
-            else:
-                m_expr = {"132": "(_v1 * _v3)", "213": "(_v2 * _v1)", "231": "(_v2 * _v3)"}[order]
-                a_var = {"132": "_v2", "213": "_v3", "231": "_v1"}[order]
-                res_e = f"(-{m_expr} + {a_var})" if is_neg else (f"({m_expr} - {a_var})" if is_sub else f"({m_expr} + {a_var})")
-                lines.append(
-                    f"    {{ float _v1 = x64_u32_f32((uint32_t)janus_x64_xmm_lo[{d}]), _v2 = x64_u32_f32((uint32_t)janus_x64_xmm_lo[{s2}]), _v3 = x64_u32_f32({s3_e}); "
-                    f"janus_x64_xmm_lo[{d}] = (janus_x64_xmm_lo[{d}] & 0xFFFFFFFF00000000ull) | (uint64_t)x64_f32_u32({res_e}); "
-                    f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}"
-                )
-        else:
-            d, is_y = _vec_reg_info(ops[0])
-            w1 = _read_vec_lanes(ops[0], is_y)
-            w2 = _read_vec_lanes(ops[1], is_y)
-            w3 = _read_vec_lanes(ops[2], is_y)
-            m_expr = {"132": "(_v1 * _v3)", "213": "(_v2 * _v1)", "231": "(_v2 * _v3)"}[order]
-            a_var = {"132": "_v2", "213": "_v3", "231": "_v1"}[order]
-            res_e = f"(-{m_expr} + {a_var})" if is_neg else (f"({m_expr} - {a_var})" if is_sub else f"({m_expr} + {a_var})")
-            if is_d:
-                nlanes = 4 if is_y else 2
-                lines.append(
-                    f"    {{ uint64_t _w1[4]={{{','.join(w1)}}}, _w2[4]={{{','.join(w2)}}}, _w3[4]={{{','.join(w3)}}}; "
-                    f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-                    f"for (unsigned _l = 0u; _l < {nlanes}u; ++_l) {{ "
-                    f"double _v1 = x64_u64_f64(_w1[_l]), _v2 = x64_u64_f64(_w2[_l]), _v3 = x64_u64_f64(_w3[_l]); "
-                    f"x64_ymm_w64({d}u, _l, x64_f64_u64({res_e})); }} }}"
-                )
-            else:
-                nlanes = 8 if is_y else 4
-                lines.append(
-                    f"    {{ uint64_t _w1[4]={{{','.join(w1)}}}, _w2[4]={{{','.join(w2)}}}, _w3[4]={{{','.join(w3)}}}; "
-                    f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-                    f"for (unsigned _l = 0u; _l < {nlanes}u; ++_l) {{ "
-                    f"float _v1 = x64_u32_f32((uint32_t)(_w1[_l >> 1] >> ((_l & 1u) * 32u))); "
-                    f"float _v2 = x64_u32_f32((uint32_t)(_w2[_l >> 1] >> ((_l & 1u) * 32u))); "
-                    f"float _v3 = x64_u32_f32((uint32_t)(_w3[_l >> 1] >> ((_l & 1u) * 32u))); "
-                    f"x64_ymm_w32({d}u, _l, x64_f32_u32({res_e})); }} }}"
-                )
-        return lines, False
-
-    if mn in ("vpaddd", "vpsubd", "vpmulld", "vpaddq", "vpsubq") and len(ops) == 3:
-        d, is_y = _vec_reg_info(ops[0])
-        a0, a1, a2, a3 = _read_vec_lanes(ops[1], is_y)
-        b0, b1, b2, b3 = _read_vec_lanes(ops[2], is_y)
-        if mn in ("vpaddq", "vpsubq"):
-            nlanes = 4 if is_y else 2
-            sym = "+" if mn == "vpaddq" else "-"
-            lines.append(
-                f"    {{ uint64_t _aw[4]={{{a0},{a1},{a2},{a3}}}, _bw[4]={{{b0},{b1},{b2},{b3}}}; "
-                f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-                f"for (unsigned _l = 0u; _l < {nlanes}u; ++_l) x64_ymm_w64({d}u, _l, _aw[_l] {sym} _bw[_l]); }}"
-            )
-        else:
-            nlanes = 8 if is_y else 4
-            sym = {"vpaddd": "+", "vpsubd": "-", "vpmulld": "*"}[mn]
-            lines.append(
-                f"    {{ uint64_t _aw[4]={{{a0},{a1},{a2},{a3}}}, _bw[4]={{{b0},{b1},{b2},{b3}}}; "
-                f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-                f"for (unsigned _l = 0u; _l < {nlanes}u; ++_l) {{ "
-                f"uint32_t _a = (uint32_t)(_aw[_l >> 1] >> ((_l & 1u) * 32u)); "
-                f"uint32_t _b = (uint32_t)(_bw[_l >> 1] >> ((_l & 1u) * 32u)); "
-                f"x64_ymm_w32({d}u, _l, (uint32_t)(_a {sym} _b)); }} }}"
-            )
-        return lines, False
-
-    if mn in ("vextractf128", "vextracti128") and len(ops) == 3:
-        s, _ = _vec_reg_info(ops[1])
-        imm = ops[2].imm & 1
-        lo_e = f"janus_x64_ymm_hi_lo[{s}]" if imm else f"janus_x64_xmm_lo[{s}]"
-        hi_e = f"janus_x64_ymm_hi_hi[{s}]" if imm else f"janus_x64_xmm_hi[{s}]"
-        if ops[0].type == X.X86_OP_REG:
-            d = _xmm_idx(ops[0])
-            lines.append(f"    {{ uint64_t _lo = {lo_e}, _hi = {hi_e}; janus_x64_xmm_lo[{d}] = _lo; janus_x64_xmm_hi[{d}] = _hi; janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}")
-        else:
-            ea = _ea_expr64(ins, ops[0])
-            lines.append(f"    {{ uint64_t _ea = {ea}; janus_x64_mem_w64(c->bus, _ea, {lo_e}); janus_x64_mem_w64(c->bus, _ea + 8ull, {hi_e}); }}")
-        return lines, False
-
-    if mn in ("vinsertf128", "vinserti128") and len(ops) == 4:
-        d, _ = _vec_reg_info(ops[0])
-        a0, a1, a2, a3 = _read_vec_lanes(ops[1], True)
-        b0, b1, _, _ = _read_vec_lanes(ops[2], False)
-        imm = ops[3].imm & 1
-        if imm == 0:
-            lines.append(f"    {{ uint64_t _a2={a2},_a3={a3},_b0={b0},_b1={b1}; janus_x64_xmm_lo[{d}]=_b0; janus_x64_xmm_hi[{d}]=_b1; janus_x64_ymm_hi_lo[{d}]=_a2; janus_x64_ymm_hi_hi[{d}]=_a3; }}")
-        else:
-            lines.append(f"    {{ uint64_t _a0={a0},_a1={a1},_b0={b0},_b1={b1}; janus_x64_xmm_lo[{d}]=_a0; janus_x64_xmm_hi[{d}]=_a1; janus_x64_ymm_hi_lo[{d}]=_b0; janus_x64_ymm_hi_hi[{d}]=_b1; }}")
-        return lines, False
-
-    if mn in ("vpshufd", "vshufps") and len(ops) in (3, 4):
-        d, is_y = _vec_reg_info(ops[0])
-        if mn == "vpshufd" and len(ops) == 3:
-            w0, w1, w2, w3 = _read_vec_lanes(ops[1], is_y)
-            imm = ops[2].imm & 0xFF
-            nl = 8 if is_y else 4
-            lines.append(
-                f"    {{ uint64_t _sw[4]={{{w0},{w1},{w2},{w3}}}; uint32_t _t[8]; "
-                f"for (unsigned _l = 0u; _l < {nl}u; ++_l) _t[_l] = (uint32_t)(_sw[_l >> 1] >> ((_l & 1u) * 32u)); "
-                f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-                f"for (unsigned _g = 0u; _g < {nl // 4}u; ++_g) {{ "
-                f"x64_ymm_w32({d}u, _g*4u+0u, _t[_g*4u + ({imm & 3}u)]); "
-                f"x64_ymm_w32({d}u, _g*4u+1u, _t[_g*4u + ({(imm >> 2) & 3}u)]); "
-                f"x64_ymm_w32({d}u, _g*4u+2u, _t[_g*4u + ({(imm >> 4) & 3}u)]); "
-                f"x64_ymm_w32({d}u, _g*4u+3u, _t[_g*4u + ({(imm >> 6) & 3}u)]); }} }}"
-            )
-            return lines, False
-        if mn == "vshufps" and len(ops) == 4:
-            a0, a1, a2, a3 = _read_vec_lanes(ops[1], is_y)
-            b0, b1, b2, b3 = _read_vec_lanes(ops[2], is_y)
-            imm = ops[3].imm & 0xFF
-            nl = 8 if is_y else 4
-            lines.append(
-                f"    {{ uint64_t _aw[4]={{{a0},{a1},{a2},{a3}}}, _bw[4]={{{b0},{b1},{b2},{b3}}}; uint32_t _a[8], _b[8]; "
-                f"for (unsigned _l = 0u; _l < {nl}u; ++_l) {{ _a[_l]=(uint32_t)(_aw[_l>>1]>>((_l&1u)*32u)); _b[_l]=(uint32_t)(_bw[_l>>1]>>((_l&1u)*32u)); }} "
-                f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-                f"for (unsigned _g = 0u; _g < {nl // 4}u; ++_g) {{ "
-                f"x64_ymm_w32({d}u, _g*4u+0u, _a[_g*4u + ({imm & 3}u)]); "
-                f"x64_ymm_w32({d}u, _g*4u+1u, _a[_g*4u + ({(imm >> 2) & 3}u)]); "
-                f"x64_ymm_w32({d}u, _g*4u+2u, _b[_g*4u + ({(imm >> 4) & 3}u)]); "
-                f"x64_ymm_w32({d}u, _g*4u+3u, _b[_g*4u + ({(imm >> 6) & 3}u)]); }} }}"
-            )
-            return lines, False
-
-    if mn in ("vucomiss", "vcomiss", "vucomisd", "vcomisd") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        if mn.endswith("sd"):
-            lines.append(f"    x64_ucomi_flags(c, x64_u64_f64(janus_x64_xmm_lo[{d}]), x64_u64_f64({_read_sse64(ops[1])}));")
-        else:
-            lines.append(f"    x64_ucomi_flags(c, (double)x64_u32_f32((uint32_t)janus_x64_xmm_lo[{d}]), (double)x64_u32_f32({_read_sse32(ops[1])}));")
-        return lines, False
-
-    if mn in ("vcvtsi2ss", "vcvtsi2sd") and len(ops) == 3:
-        d, s1 = _xmm_idx(ops[0]), _xmm_idx(ops[1])
-        bits = _op_bits64(ops[2])
-        src_e, _ = _op_read64(ins, ops[2], force_bits=bits)
-        sval = f"(int64_t)({src_e})" if bits == 64 else f"(int32_t)(uint32_t)({src_e})"
-        if mn == "vcvtsi2ss":
-            lines.append(f"    {{ uint64_t _lo = (janus_x64_xmm_lo[{s1}] & 0xFFFFFFFF00000000ull) | (uint64_t)x64_f32_u32((float)({sval})), _hi = janus_x64_xmm_hi[{s1}]; janus_x64_xmm_lo[{d}]=_lo; janus_x64_xmm_hi[{d}]=_hi; janus_x64_ymm_hi_lo[{d}]=0ull; janus_x64_ymm_hi_hi[{d}]=0ull; }}")
-        else:
-            lines.append(f"    {{ uint64_t _hi = janus_x64_xmm_hi[{s1}]; janus_x64_xmm_lo[{d}]=x64_f64_u64((double)({sval})); janus_x64_xmm_hi[{d}]=_hi; janus_x64_ymm_hi_lo[{d}]=0ull; janus_x64_ymm_hi_hi[{d}]=0ull; }}")
-        return lines, False
-
-    if mn in ("vcvttss2si", "vcvtss2si", "vcvttsd2si", "vcvtsd2si") and len(ops) == 2:
-        bits = _op_bits64(ops[0])
-        is_d = mn in ("vcvttsd2si", "vcvtsd2si")
-        src_f = f"x64_u64_f64({_read_sse64(ops[1])})" if is_d else f"(double)x64_u32_f32({_read_sse32(ops[1])})"
-        conv = f"(uint64_t)(int64_t)({src_f})" if bits == 64 else f"(uint64_t)(uint32_t)(int32_t)({src_f})"
-        lines.append("    " + _op_write64(ins, ops[0], conv, force_bits=bits))
-        return lines, False
-
-    if mn in ("vcvtss2sd", "vcvtsd2ss") and len(ops) == 3:
-        d, s1 = _xmm_idx(ops[0]), _xmm_idx(ops[1])
-        if mn == "vcvtss2sd":
-            lines.append(f"    {{ uint64_t _hi = janus_x64_xmm_hi[{s1}]; janus_x64_xmm_lo[{d}] = x64_f64_u64((double)x64_u32_f32({_read_sse32(ops[2])})); janus_x64_xmm_hi[{d}] = _hi; janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}")
-        else:
-            lines.append(f"    {{ uint64_t _lo = (janus_x64_xmm_lo[{s1}] & 0xFFFFFFFF00000000ull) | (uint64_t)x64_f32_u32((float)x64_u64_f64({_read_sse64(ops[2])})), _hi = janus_x64_xmm_hi[{s1}]; janus_x64_xmm_lo[{d}] = _lo; janus_x64_xmm_hi[{d}] = _hi; janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}")
-        return lines, False
-
-    if mn in ("vsqrtss", "vsqrtsd") and len(ops) == 3:
-        d, s1 = _xmm_idx(ops[0]), _xmm_idx(ops[1])
-        if mn == "vsqrtsd":
-            lines.append(f"    {{ uint64_t _hi = janus_x64_xmm_hi[{s1}]; janus_x64_xmm_lo[{d}] = x64_f64_u64(x64_sqrt_f64(x64_u64_f64({_read_sse64(ops[2])}))); janus_x64_xmm_hi[{d}] = _hi; janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}")
-        else:
-            lines.append(f"    {{ uint64_t _lo = (janus_x64_xmm_lo[{s1}] & 0xFFFFFFFF00000000ull) | (uint64_t)x64_f32_u32(x64_sqrt_f32(x64_u32_f32({_read_sse32(ops[2])}))), _hi = janus_x64_xmm_hi[{s1}]; janus_x64_xmm_lo[{d}] = _lo; janus_x64_xmm_hi[{d}] = _hi; janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; }}")
-        return lines, False
-
-    if mn in ("paddd", "psubd", "pmulld", "paddq", "psubq", "paddw", "psubw", "paddb", "psubb") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        if mn in ("paddd", "psubd", "pmulld"):
-            sym = {"paddd": "+", "psubd": "-", "pmulld": "*"}[mn]
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"for (unsigned _l = 0u; _l < 4u; ++_l) {{ "
-                f"uint32_t _b = (uint32_t)(((_l < 2u) ? _slo : _shi) >> ((_l & 1u) * 32u)); "
-                f"x64_xmm_w32({d}u, _l, (uint32_t)(x64_xmm_r32({d}u, _l) {sym} _b)); }} }}"
-            )
-        elif mn in ("paddq", "psubq"):
-            sym = "+" if mn == "paddq" else "-"
-            lines.append(f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; janus_x64_xmm_lo[{d}] = janus_x64_xmm_lo[{d}] {sym} _slo; janus_x64_xmm_hi[{d}] = janus_x64_xmm_hi[{d}] {sym} _shi; }}")
-        elif mn in ("paddw", "psubw"):
-            sym = "+" if mn == "paddw" else "-"
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
-                f"for (unsigned _k = 0u; _k < 4u; ++_k) {{ unsigned _sh = _k * 16u; "
-                f"_rlo |= (uint64_t)(uint16_t)(((janus_x64_xmm_lo[{d}] >> _sh) & 0xFFFFu) {sym} ((_slo >> _sh) & 0xFFFFu)) << _sh; "
-                f"_rhi |= (uint64_t)(uint16_t)(((janus_x64_xmm_hi[{d}] >> _sh) & 0xFFFFu) {sym} ((_shi >> _sh) & 0xFFFFu)) << _sh; }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        else:
-            sym = "+" if mn == "paddb" else "-"
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
-                f"for (unsigned _k = 0u; _k < 8u; ++_k) {{ unsigned _sh = _k * 8u; "
-                f"_rlo |= (uint64_t)(uint8_t)(((janus_x64_xmm_lo[{d}] >> _sh) & 0xFFu) {sym} ((_slo >> _sh) & 0xFFu)) << _sh; "
-                f"_rhi |= (uint64_t)(uint8_t)(((janus_x64_xmm_hi[{d}] >> _sh) & 0xFFu) {sym} ((_shi >> _sh) & 0xFFu)) << _sh; }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        return lines, False
-
-    if mn in ("pslld", "psrld", "psrad", "psllq", "psrlq", "pslldq", "psrldq") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        cnt_e = f"(unsigned)({ops[1].imm & 0xFF}u)" if ops[1].type == X.X86_OP_IMM else f"(unsigned)janus_x64_xmm_lo[{_xmm_idx(ops[1])}]"
-        if mn in ("pslldq", "psrldq"):
-            is_l = (mn == "pslldq")
-            lines.append(
-                f"    {{ unsigned _nb = {cnt_e}; if (_nb >= 16u) {{ janus_x64_xmm_lo[{d}]=0ull; janus_x64_xmm_hi[{d}]=0ull; }} "
-                f"else if (_nb > 0u) {{ unsigned __int128 _v = ((unsigned __int128)janus_x64_xmm_hi[{d}] << 64) | janus_x64_xmm_lo[{d}]; "
-                f"_v = {('_v << (_nb * 8u)' if is_l else '_v >> (_nb * 8u)')}; "
-                f"janus_x64_xmm_lo[{d}] = (uint64_t)_v; janus_x64_xmm_hi[{d}] = (uint64_t)(_v >> 64); }} }}"
-            )
-        elif mn in ("psllq", "psrlq"):
-            op_sh = "<<" if mn == "psllq" else ">>"
-            lines.append(f"    {{ unsigned _c = {cnt_e}; if (_c >= 64u) {{ janus_x64_xmm_lo[{d}]=0ull; janus_x64_xmm_hi[{d}]=0ull; }} else {{ janus_x64_xmm_lo[{d}] {op_sh}= _c; janus_x64_xmm_hi[{d}] {op_sh}= _c; }} }}")
-        else:
-            if mn == "psrad":
-                lines.append(f"    {{ unsigned _c = {cnt_e}; if (_c > 31u) _c = 31u; for (unsigned _l = 0u; _l < 4u; ++_l) x64_xmm_w32({d}u, _l, (uint32_t)((int32_t)x64_xmm_r32({d}u, _l) >> _c)); }}")
-            else:
-                op_sh = "<<" if mn == "pslld" else ">>"
-                lines.append(f"    {{ unsigned _c = {cnt_e}; for (unsigned _l = 0u; _l < 4u; ++_l) x64_xmm_w32({d}u, _l, (_c >= 32u) ? 0u : (x64_xmm_r32({d}u, _l) {op_sh} _c)); }}")
-        return lines, False
-
-    if mn in ("punpckldq", "punpckhdq", "punpcklqdq", "punpckhqdq") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        if mn == "punpcklqdq":
-            lines.append(f"    {{ uint64_t _slo = {lo_e}; janus_x64_xmm_hi[{d}] = _slo; }}")
-        elif mn == "punpckhqdq":
-            lines.append(f"    {{ uint64_t _shi = {hi_e}; janus_x64_xmm_lo[{d}] = janus_x64_xmm_hi[{d}]; janus_x64_xmm_hi[{d}] = _shi; }}")
-        elif mn == "punpckldq":
-            lines.append(f"    {{ uint64_t _slo = {lo_e}; uint32_t _a0 = x64_xmm_r32({d}u, 0u), _a1 = x64_xmm_r32({d}u, 1u), _b0 = (uint32_t)_slo, _b1 = (uint32_t)(_slo >> 32); x64_xmm_w32({d}u,0u,_a0); x64_xmm_w32({d}u,1u,_b0); x64_xmm_w32({d}u,2u,_a1); x64_xmm_w32({d}u,3u,_b1); }}")
-        else:
-            lines.append(f"    {{ uint64_t _shi = {hi_e}; uint32_t _a2 = x64_xmm_r32({d}u, 2u), _a3 = x64_xmm_r32({d}u, 3u), _b2 = (uint32_t)_shi, _b3 = (uint32_t)(_shi >> 32); x64_xmm_w32({d}u,0u,_a2); x64_xmm_w32({d}u,1u,_b2); x64_xmm_w32({d}u,2u,_a3); x64_xmm_w32({d}u,3u,_b3); }}")
-        return lines, False
-
-    if mn in ("pinsrd", "pextrd", "pinsrq", "pextrq") and len(ops) == 3:
-        imm = ops[2].imm
-        if mn == "pinsrd":
-            d = _xmm_idx(ops[0])
-            val_e, _ = _op_read64(ins, ops[1], force_bits=32)
-            lines.append(f"    x64_xmm_w32({d}u, {imm & 3}u, (uint32_t)({val_e}));")
-        elif mn == "pextrd":
-            s = _xmm_idx(ops[1])
-            lines.append("    " + _op_write64(ins, ops[0], f"x64_xmm_r32({s}u, {imm & 3}u)", force_bits=32))
-        elif mn == "pinsrq":
-            d = _xmm_idx(ops[0])
-            val_e, _ = _op_read64(ins, ops[1], force_bits=64)
-            dst_arr = f"janus_x64_xmm_hi[{d}]" if (imm & 1) else f"janus_x64_xmm_lo[{d}]"
-            lines.append(f"    {dst_arr} = (uint64_t)({val_e});")
-        else:
-            s = _xmm_idx(ops[1])
-            src_arr = f"janus_x64_xmm_hi[{s}]" if (imm & 1) else f"janus_x64_xmm_lo[{s}]"
-            lines.append("    " + _op_write64(ins, ops[0], src_arr, force_bits=64))
-        return lines, False
-
-    if mn in ("vpinsrd", "vpinsrq") and len(ops) == 4:
-        d, s1 = _xmm_idx(ops[0]), _xmm_idx(ops[1])
-        imm = ops[3].imm
-        is_q = (mn == "vpinsrq")
-        val_e, _ = _op_read64(ins, ops[2], force_bits=64 if is_q else 32)
-        if is_q:
-            if imm & 1:
-                lines.append(f"    {{ uint64_t _lo = janus_x64_xmm_lo[{s1}], _v = (uint64_t)({val_e}); janus_x64_xmm_lo[{d}]=_lo; janus_x64_xmm_hi[{d}]=_v; janus_x64_ymm_hi_lo[{d}]=0ull; janus_x64_ymm_hi_hi[{d}]=0ull; }}")
-            else:
-                lines.append(f"    {{ uint64_t _hi = janus_x64_xmm_hi[{s1}], _v = (uint64_t)({val_e}); janus_x64_xmm_lo[{d}]=_v; janus_x64_xmm_hi[{d}]=_hi; janus_x64_ymm_hi_lo[{d}]=0ull; janus_x64_ymm_hi_hi[{d}]=0ull; }}")
-        else:
-            lines.append(
-                f"    {{ uint64_t _lo = janus_x64_xmm_lo[{s1}], _hi = janus_x64_xmm_hi[{s1}]; uint32_t _v = (uint32_t)({val_e}); "
-                f"janus_x64_xmm_lo[{d}] = _lo; janus_x64_xmm_hi[{d}] = _hi; janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-                f"x64_xmm_w32({d}u, {imm & 3}u, _v); }}"
-            )
-        return lines, False
-
-    if mn in ("vpextrd", "vpextrq", "vextractps", "extractps") and len(ops) == 3:
-        s = _xmm_idx(ops[1])
-        imm = ops[2].imm
-        if mn in ("vpextrd", "vextractps", "extractps"):
-            lines.append("    " + _op_write64(ins, ops[0], f"x64_xmm_r32({s}u, {imm & 3}u)", force_bits=32))
-        else:
-            src_arr = f"janus_x64_xmm_hi[{s}]" if (imm & 1) else f"janus_x64_xmm_lo[{s}]"
-            lines.append("    " + _op_write64(ins, ops[0], src_arr, force_bits=64))
-        return lines, False
-
-    if mn in ("vpblendd", "vblendps") and len(ops) == 4:
-        d, is_y = _vec_reg_info(ops[0])
-        a0, a1, a2, a3 = _read_vec_lanes(ops[1], is_y)
-        b0, b1, b2, b3 = _read_vec_lanes(ops[2], is_y)
-        imm = ops[3].imm & 0xFF
-        nl = 8 if is_y else 4
-        lines.append(
-            f"    {{ uint64_t _aw[4]={{{a0},{a1},{a2},{a3}}}, _bw[4]={{{b0},{b1},{b2},{b3}}}; "
-            f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-            f"for (unsigned _l = 0u; _l < {nl}u; ++_l) {{ "
-            f"uint32_t _av = (uint32_t)(_aw[_l >> 1] >> ((_l & 1u) * 32u)); "
-            f"uint32_t _bv = (uint32_t)(_bw[_l >> 1] >> ((_l & 1u) * 32u)); "
-            f"x64_ymm_w32({d}u, _l, (({imm}u >> _l) & 1u) ? _bv : _av); }} }}"
-        )
-        return lines, False
-
-    if mn in ("vcvtdq2ps", "vcvttps2dq", "vcvtps2dq") and len(ops) == 2:
-        d, is_y = _vec_reg_info(ops[0])
-        w0, w1, w2, w3 = _read_vec_lanes(ops[1], is_y)
-        nl = 8 if is_y else 4
-        conv = "x64_f32_u32((float)(int32_t)_v)" if mn == "vcvtdq2ps" else "(uint32_t)(int32_t)x64_u32_f32(_v)"
-        lines.append(
-            f"    {{ uint64_t _sw[4]={{{w0},{w1},{w2},{w3}}}; "
-            f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-            f"for (unsigned _l = 0u; _l < {nl}u; ++_l) {{ "
-            f"uint32_t _v = (uint32_t)(_sw[_l >> 1] >> ((_l & 1u) * 32u)); "
-            f"x64_ymm_w32({d}u, _l, {conv}); }} }}"
-        )
-        return lines, False
-
-    if mn in ("vpermq", "vpermpd") and len(ops) == 3:
-        d, is_y = _vec_reg_info(ops[0])
-        w0, w1, w2, w3 = _read_vec_lanes(ops[1], is_y)
-        imm = ops[2].imm & 0xFF
-        lines.append(
-            f"    {{ uint64_t _sw[4] = {{{w0},{w1},{w2},{w3}}}; "
-            f"janus_x64_xmm_lo[{d}] = _sw[{imm & 3}u]; janus_x64_xmm_hi[{d}] = _sw[{(imm >> 2) & 3}u]; "
-            f"janus_x64_ymm_hi_lo[{d}] = _sw[{(imm >> 4) & 3}u]; janus_x64_ymm_hi_hi[{d}] = _sw[{(imm >> 6) & 3}u]; }}"
-        )
-        return lines, False
-
-    if mn in ("pcmpeqd", "pcmpgtd", "pcmpeqb", "pcmpeqw", "pcmpeqq") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        if mn in ("pcmpeqd", "pcmpgtd"):
-            cmp_e = "(_a == _b)" if mn == "pcmpeqd" else "((int32_t)_a > (int32_t)_b)"
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"for (unsigned _l = 0u; _l < 4u; ++_l) {{ "
-                f"uint32_t _a = x64_xmm_r32({d}u, _l); "
-                f"uint32_t _b = (uint32_t)(((_l < 2u) ? _slo : _shi) >> ((_l & 1u) * 32u)); "
-                f"x64_xmm_w32({d}u, _l, ({cmp_e}) ? 0xFFFFFFFFu : 0u); }} }}"
-            )
-        elif mn == "pcmpeqq":
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"janus_x64_xmm_lo[{d}] = (janus_x64_xmm_lo[{d}] == _slo) ? 0xFFFFFFFFFFFFFFFFull : 0ull; "
-                f"janus_x64_xmm_hi[{d}] = (janus_x64_xmm_hi[{d}] == _shi) ? 0xFFFFFFFFFFFFFFFFull : 0ull; }}"
-            )
-        elif mn == "pcmpeqw":
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
-                f"for (unsigned _k = 0u; _k < 4u; ++_k) {{ unsigned _sh = _k * 16u; "
-                f"if (((janus_x64_xmm_lo[{d}] >> _sh) & 0xFFFFu) == ((_slo >> _sh) & 0xFFFFu)) _rlo |= 0xFFFFull << _sh; "
-                f"if (((janus_x64_xmm_hi[{d}] >> _sh) & 0xFFFFu) == ((_shi >> _sh) & 0xFFFFu)) _rhi |= 0xFFFFull << _sh; }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        else:
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
-                f"for (unsigned _k = 0u; _k < 8u; ++_k) {{ unsigned _sh = _k * 8u; "
-                f"if (((janus_x64_xmm_lo[{d}] >> _sh) & 0xFFu) == ((_slo >> _sh) & 0xFFu)) _rlo |= 0xFFull << _sh; "
-                f"if (((janus_x64_xmm_hi[{d}] >> _sh) & 0xFFu) == ((_shi >> _sh) & 0xFFu)) _rhi |= 0xFFull << _sh; }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        return lines, False
-
-    if mn in ("vpcmpeqd", "vpcmpgtd") and len(ops) == 3:
-        d, is_y = _vec_reg_info(ops[0])
-        a0, a1, a2, a3 = _read_vec_lanes(ops[1], is_y)
-        b0, b1, b2, b3 = _read_vec_lanes(ops[2], is_y)
-        nl = 8 if is_y else 4
-        cmp_e = "(_a == _b)" if mn == "vpcmpeqd" else "((int32_t)_a > (int32_t)_b)"
-        lines.append(
-            f"    {{ uint64_t _aw[4]={{{a0},{a1},{a2},{a3}}}, _bw[4]={{{b0},{b1},{b2},{b3}}}; "
-            f"janus_x64_ymm_hi_lo[{d}] = 0ull; janus_x64_ymm_hi_hi[{d}] = 0ull; "
-            f"for (unsigned _l = 0u; _l < {nl}u; ++_l) {{ "
-            f"uint32_t _a = (uint32_t)(_aw[_l >> 1] >> ((_l & 1u) * 32u)); "
-            f"uint32_t _b = (uint32_t)(_bw[_l >> 1] >> ((_l & 1u) * 32u)); "
-            f"x64_ymm_w32({d}u, _l, ({cmp_e}) ? 0xFFFFFFFFu : 0u); }} }}"
-        )
-        return lines, False
-
-    if mn in ("movddup", "movsldup", "movshdup") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        if mn == "movddup":
-            sb = _read_sse64(ops[1])
-            lines.append(f"    {{ uint64_t _v = {sb}; janus_x64_xmm_lo[{d}] = _v; janus_x64_xmm_hi[{d}] = _v; }}")
-        else:
-            lo_e, hi_e = _read_xmm128(ops[1])
-            sh = 32 if mn == "movshdup" else 0
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"uint32_t _u0 = (uint32_t)(_slo >> {sh}), _u2 = (uint32_t)(_shi >> {sh}); "
-                f"janus_x64_xmm_lo[{d}] = (uint64_t)_u0 | ((uint64_t)_u0 << 32); "
-                f"janus_x64_xmm_hi[{d}] = (uint64_t)_u2 | ((uint64_t)_u2 << 32); }}"
-            )
-        return lines, False
-
-    if mn in ("popcnt", "tzcnt", "lzcnt") and len(ops) == 2:
-        bits = _op_bits64(ops[0])
-        src_e, _ = _op_read64(ins, ops[1], force_bits=bits)
-        mask = {16: "0xFFFFull", 32: "0xFFFFFFFFull", 64: "0xFFFFFFFFFFFFFFFFull"}[bits]
-        if mn == "popcnt":
-            lines.append(
-                f"    {{ uint64_t _v = ({src_e}) & {mask}; uint64_t _n = 0ull; "
-                f"for (uint64_t _t = _v; _t; _t &= (_t - 1ull)) _n++; "
-                f"c->rflags &= ~(uint64_t)(X86_CF|X86_OF|X86_SF|X86_AF|X86_PF|X86_ZF); "
-                f"if (_v == 0ull) c->rflags |= X86_ZF; {_op_write64(ins, ops[0], '_n', force_bits=bits)} }}"
-            )
-        elif mn == "tzcnt":
-            lines.append(
-                f"    {{ uint64_t _v = ({src_e}) & {mask}; uint64_t _n = 0ull; "
-                f"if (_v == 0ull) {{ _n = {bits}ull; c->rflags |= X86_CF; c->rflags &= ~X86_ZF; }} "
-                f"else {{ while ((_v & 1ull) == 0ull) {{ _v >>= 1; _n++; }} c->rflags &= ~X86_CF; if (_n == 0ull) c->rflags |= X86_ZF; else c->rflags &= ~X86_ZF; }} "
-                f"{_op_write64(ins, ops[0], '_n', force_bits=bits)} }}"
-            )
-        else:
-            lines.append(
-                f"    {{ uint64_t _v = ({src_e}) & {mask}; uint64_t _n = 0ull; "
-                f"if (_v == 0ull) {{ _n = {bits}ull; c->rflags |= X86_CF; c->rflags &= ~X86_ZF; }} "
-                f"else {{ while ((_v & (1ull << ({bits}u - 1u))) == 0ull) {{ _v <<= 1; _n++; }} c->rflags &= ~X86_CF; if (_n == 0ull) c->rflags |= X86_ZF; else c->rflags &= ~X86_ZF; }} "
-                f"{_op_write64(ins, ops[0], '_n', force_bits=bits)} }}"
-            )
-        return lines, False
-
-    if mn in ("shlx", "shrx", "sarx") and len(ops) == 3:
-        bits = _op_bits64(ops[0]) or 64
-        mask = "0xFFFFFFFFull" if bits == 32 else "0xFFFFFFFFFFFFFFFFull"
-        cmask = 31 if bits == 32 else 63
-        src_e, _ = _op_read64(ins, ops[1], force_bits=bits)
-        cnt_e, _ = _op_read64(ins, ops[2], force_bits=bits)
-        if mn == "shlx":
-            expr = f"((({src_e}) & {mask}) << (({cnt_e}) & {cmask}u)) & {mask}"
-        elif mn == "shrx":
-            expr = f"((({src_e}) & {mask}) >> (({cnt_e}) & {cmask}u))"
-        else:
-            st = "int32_t" if bits == 32 else "int64_t"
-            expr = f"((uint64_t)(({st})(({src_e}) & {mask}) >> (({cnt_e}) & {cmask}u))) & {mask}"
-        lines.append("    " + _op_write64(ins, ops[0], expr, force_bits=bits))
-        return lines, False
-
-    if mn == "bzhi" and len(ops) == 3:
-        bits = _op_bits64(ops[0]) or 64
-        mask = "0xFFFFFFFFull" if bits == 32 else "0xFFFFFFFFFFFFFFFFull"
-        src_e, _ = _op_read64(ins, ops[1], force_bits=bits)
-        cnt_e, _ = _op_read64(ins, ops[2], force_bits=bits)
-        lines.append(
-            f"    {{ uint64_t _s = ({src_e}) & {mask}; uint32_t _idx = (uint32_t)(({cnt_e}) & 0xFFull); "
-            f"uint64_t _r = (_idx >= {bits}u) ? _s : (_s & ((1ull << _idx) - 1ull)); "
-            f"c->rflags &= ~(uint64_t)(X86_CF | X86_ZF | X86_SF | X86_OF); "
-            f"if (_idx >= {bits}u) c->rflags |= X86_CF; "
-            f"if (_r == 0ull) c->rflags |= X86_ZF; "
-            f"if ((_r >> ({bits}u - 1u)) & 1ull) c->rflags |= X86_SF; "
-            f"{_op_write64(ins, ops[0], '_r', force_bits=bits)} }}"
-        )
-        return lines, False
-
-    if mn == "rorx" and len(ops) == 3:
-        bits = _op_bits64(ops[0]) or 64
-        mask = "0xFFFFFFFFull" if bits == 32 else "0xFFFFFFFFFFFFFFFFull"
-        cmask = 31 if bits == 32 else 63
-        cval = ops[2].imm & cmask
-        src_e, _ = _op_read64(ins, ops[1], force_bits=bits)
-        if cval == 0:
-            expr = f"(({src_e}) & {mask})"
-        else:
-            expr = f"((((({src_e}) & {mask}) >> {cval}u) | ((({src_e}) & {mask}) << ({bits}u - {cval}u))) & {mask})"
-        lines.append("    " + _op_write64(ins, ops[0], expr, force_bits=bits))
-        return lines, False
-
-    if mn in ("punpcklbw", "punpckhbw", "punpcklwd", "punpckhwd") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        is_lo = mn in ("punpcklbw", "punpcklwd")
-        src_part_d = f"janus_x64_xmm_lo[{d}]" if is_lo else f"janus_x64_xmm_hi[{d}]"
-        src_part_s = lo_e if is_lo else hi_e
-        if mn in ("punpcklbw", "punpckhbw"):
-            lines.append(
-                f"    {{ uint64_t _a = {src_part_d}, _b = {src_part_s}, _rlo = 0ull, _rhi = 0ull; "
-                f"for (int _k = 0; _k < 4; ++_k) {{ "
-                f"_rlo |= (((_a >> (_k * 8)) & 0xFFull) << (_k * 16)) | (((_b >> (_k * 8)) & 0xFFull) << (_k * 16 + 8)); "
-                f"_rhi |= (((_a >> ((_k + 4) * 8)) & 0xFFull) << (_k * 16)) | (((_b >> ((_k + 4) * 8)) & 0xFFull) << (_k * 16 + 8)); }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        else:
-            lines.append(
-                f"    {{ uint64_t _a = {src_part_d}, _b = {src_part_s}; "
-                f"janus_x64_xmm_lo[{d}] = (_a & 0xFFFFull) | ((_b & 0xFFFFull) << 16) | (((_a >> 16) & 0xFFFFull) << 32) | (((_b >> 16) & 0xFFFFull) << 48); "
-                f"janus_x64_xmm_hi[{d}] = ((_a >> 32) & 0xFFFFull) | (((_b >> 32) & 0xFFFFull) << 16) | (((_a >> 48) & 0xFFFFull) << 32) | (((_b >> 48) & 0xFFFFull) << 48); }}"
-            )
-        return lines, False
-
-    if mn in ("psllw", "psrlw", "psraw") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        if ops[1].type == X.X86_OP_IMM:
-            cnt_e = f"(uint64_t)({ops[1].imm & 0xFF}u)"
-        else:
-            cnt_e = _read_xmm128(ops[1])[0]
-        if mn == "psraw":
-            lines.append(
-                f"    {{ uint64_t _c = {cnt_e}; unsigned _sh = (_c > 15ull) ? 15u : (unsigned)_c; "
-                f"uint64_t _rlo = 0ull, _rhi = 0ull; "
-                f"for (int _k = 0; _k < 4; ++_k) {{ "
-                f"int16_t _w0 = (int16_t)((janus_x64_xmm_lo[{d}] >> (_k * 16)) & 0xFFFFu); "
-                f"int16_t _w1 = (int16_t)((janus_x64_xmm_hi[{d}] >> (_k * 16)) & 0xFFFFu); "
-                f"_rlo |= ((uint64_t)(uint16_t)(_w0 >> _sh)) << (_k * 16); "
-                f"_rhi |= ((uint64_t)(uint16_t)(_w1 >> _sh)) << (_k * 16); }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        else:
-            op_sh = "<<" if mn == "psllw" else ">>"
-            lines.append(
-                f"    {{ uint64_t _c = {cnt_e}; "
-                f"if (_c >= 16ull) {{ janus_x64_xmm_lo[{d}] = 0ull; janus_x64_xmm_hi[{d}] = 0ull; }} else {{ "
-                f"unsigned _sh = (unsigned)_c; uint64_t _rlo = 0ull, _rhi = 0ull; "
-                f"for (int _k = 0; _k < 4; ++_k) {{ "
-                f"uint16_t _w0 = (uint16_t)((janus_x64_xmm_lo[{d}] >> (_k * 16)) & 0xFFFFu); "
-                f"uint16_t _w1 = (uint16_t)((janus_x64_xmm_hi[{d}] >> (_k * 16)) & 0xFFFFu); "
-                f"_rlo |= ((uint64_t)(uint16_t)(_w0 {op_sh} _sh)) << (_k * 16); "
-                f"_rhi |= ((uint64_t)(uint16_t)(_w1 {op_sh} _sh)) << (_k * 16); }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }} }}"
-            )
-        return lines, False
-
-    if mn in ("packuswb", "packsswb") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        is_u = (mn == "packuswb")
-        clamp_expr = "(_v < 0 ? 0u : (_v > 255 ? 255u : (uint8_t)_v))" if is_u else "(_v < -128 ? (uint8_t)(int8_t)-128 : (_v > 127 ? (uint8_t)127 : (uint8_t)(int8_t)_v))"
-        lines.append(
-            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
-            f"uint64_t _rlo = 0ull, _rhi = 0ull; "
-            f"for (int _k = 0; _k < 8; ++_k) {{ "
-            f"int16_t _v = (int16_t)(((_k < 4 ? _dlo : _dhi) >> ((_k & 3) * 16)) & 0xFFFFu); "
-            f"_rlo |= ((uint64_t){clamp_expr}) << (_k * 8); }} "
-            f"for (int _k = 0; _k < 8; ++_k) {{ "
-            f"int16_t _v = (int16_t)(((_k < 4 ? _slo : _shi) >> ((_k & 3) * 16)) & 0xFFFFu); "
-            f"_rhi |= ((uint64_t){clamp_expr}) << (_k * 8); }} "
-            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-        )
-        return lines, False
-
-    if mn in ("packusdw", "packssdw") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        is_u = (mn == "packusdw")
-        clamp_expr = "(_v < 0 ? 0u : (_v > 65535 ? 65535u : (uint16_t)_v))" if is_u else "(_v < -32768 ? (uint16_t)(int16_t)-32768 : (_v > 32767 ? (uint16_t)32767 : (uint16_t)(int16_t)_v))"
-        lines.append(
-            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
-            f"uint64_t _rlo = 0ull, _rhi = 0ull; "
-            f"for (int _k = 0; _k < 4; ++_k) {{ "
-            f"int32_t _v = (int32_t)(((_k < 2 ? _dlo : _dhi) >> ((_k & 1) * 32)) & 0xFFFFFFFFu); "
-            f"_rlo |= ((uint64_t){clamp_expr}) << (_k * 16); }} "
-            f"for (int _k = 0; _k < 4; ++_k) {{ "
-            f"int32_t _v = (int32_t)(((_k < 2 ? _slo : _shi) >> ((_k & 1) * 32)) & 0xFFFFFFFFu); "
-            f"_rhi |= ((uint64_t){clamp_expr}) << (_k * 16); }} "
-            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-        )
-        return lines, False
-
-    if mn in ("pmullw", "pmulhw", "pmulhuw") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        if mn == "pmullw":
-            calc = "(uint16_t)((uint32_t)(uint16_t)_a * (uint32_t)(uint16_t)_b)"
-        elif mn == "pmulhw":
-            calc = "(uint16_t)(((int32_t)(int16_t)_a * (int32_t)(int16_t)_b) >> 16)"
-        else:
-            calc = "(uint16_t)(((uint32_t)(uint16_t)_a * (uint32_t)(uint16_t)_b) >> 16)"
-        lines.append(
-            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
-            f"uint64_t _rlo = 0ull, _rhi = 0ull; "
-            f"for (int _k = 0; _k < 4; ++_k) {{ "
-            f"uint16_t _a = (uint16_t)((_dlo >> (_k * 16)) & 0xFFFFu), _b = (uint16_t)((_slo >> (_k * 16)) & 0xFFFFu); "
-            f"_rlo |= ((uint64_t){calc}) << (_k * 16); "
-            f"_a = (uint16_t)((_dhi >> (_k * 16)) & 0xFFFFu); _b = (uint16_t)((_shi >> (_k * 16)) & 0xFFFFu); "
-            f"_rhi |= ((uint64_t){calc}) << (_k * 16); }} "
-            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-        )
-        return lines, False
-
-    if mn in ("blendvps", "blendvpd", "pblendvb") and len(ops) in (2, 3):
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        m = _xmm_idx(ops[2]) if len(ops) == 3 else 0
-        if mn == "blendvpd":
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"if (janus_x64_xmm_lo[{m}] >> 63) janus_x64_xmm_lo[{d}] = _slo; "
-                f"if (janus_x64_xmm_hi[{m}] >> 63) janus_x64_xmm_hi[{d}] = _shi; }}"
-            )
-        elif mn == "blendvps":
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"for (unsigned _l = 0u; _l < 4u; ++_l) {{ "
-                f"if (x64_xmm_r32({m}u, _l) & 0x80000000u) {{ "
-                f"uint32_t _sv = (uint32_t)(((_l < 2u) ? _slo : _shi) >> ((_l & 1u) * 32u)); "
-                f"x64_xmm_w32({d}u, _l, _sv); }} }} }}"
-            )
-        else:
-            lines.append(
-                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, "
-                f"_mlo = janus_x64_xmm_lo[{m}], _mhi = janus_x64_xmm_hi[{m}], _rlo = 0ull, _rhi = 0ull; "
-                f"for (int _k = 0; _k < 8; ++_k) {{ unsigned _sh = (unsigned)(_k * 8); "
-                f"_rlo |= (((_mlo >> (_sh + 7u)) & 1ull) ? ((_slo >> _sh) & 0xFFull) : ((_dlo >> _sh) & 0xFFull)) << _sh; "
-                f"_rhi |= (((_mhi >> (_sh + 7u)) & 1ull) ? ((_shi >> _sh) & 0xFFull) : ((_dhi >> _sh) & 0xFFull)) << _sh; }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        return lines, False
-
-    if mn in ("blendps", "blendpd") and len(ops) == 3:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        imm = ops[2].imm & 0xFF
-        if mn == "blendpd":
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                + (f"janus_x64_xmm_lo[{d}] = _slo; " if (imm & 1) else "")
-                + (f"janus_x64_xmm_hi[{d}] = _shi; " if (imm & 2) else "")
-                + "}"
-            )
-        else:
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"for (unsigned _l = 0u; _l < 4u; ++_l) {{ "
-                f"if ({imm}u & (1u << _l)) {{ "
-                f"uint32_t _sv = (uint32_t)(((_l < 2u) ? _slo : _shi) >> ((_l & 1u) * 32u)); "
-                f"x64_xmm_w32({d}u, _l, _sv); }} }} }}"
-            )
-        return lines, False
-
-    if mn in ("pextrb", "pextrw") and len(ops) == 3:
-        s = _xmm_idx(ops[1])
-        imm = ops[2].imm & (0xF if mn == "pextrb" else 0x7)
-        if mn == "pextrb":
-            w = f"janus_x64_xmm_lo[{s}]" if imm < 8 else f"janus_x64_xmm_hi[{s}]"
-            sh = (imm & 7) * 8
-            val_e = f"(({w} >> {sh}u) & 0xFFull)"
-            dbits = _op_bits64(ops[0]) or 32
-        else:
-            w = f"janus_x64_xmm_lo[{s}]" if imm < 4 else f"janus_x64_xmm_hi[{s}]"
-            sh = (imm & 3) * 16
-            val_e = f"(({w} >> {sh}u) & 0xFFFFull)"
-            dbits = _op_bits64(ops[0]) or 32
-        lines.append("    " + _op_write64(ins, ops[0], val_e, force_bits=dbits))
-        return lines, False
-
-    if mn in ("pinsrb", "pinsrw") and len(ops) == 3:
-        d = _xmm_idx(ops[0])
-        src_e, _ = _op_read64(ins, ops[1])
-        imm = ops[2].imm & (0xF if mn == "pinsrb" else 0x7)
-        if mn == "pinsrb":
-            w = f"janus_x64_xmm_lo[{d}]" if imm < 8 else f"janus_x64_xmm_hi[{d}]"
-            sh = (imm & 7) * 8
-            lines.append(f"    {w} = ({w} & ~(0xFFull << {sh}u)) | ((({src_e}) & 0xFFull) << {sh}u);")
-        else:
-            w = f"janus_x64_xmm_lo[{d}]" if imm < 4 else f"janus_x64_xmm_hi[{d}]"
-            sh = (imm & 3) * 16
-            lines.append(f"    {w} = ({w} & ~(0xFFFFull << {sh}u)) | ((({src_e}) & 0xFFFFull) << {sh}u);")
-        return lines, False
-
-    if mn in (
-        "cmpeqsd", "cmpltsd", "cmplesd", "cmpunordsd", "cmpneqsd", "cmpnltsd", "cmpnlesd", "cmpordsd",
-        "cmpeqss", "cmpltss", "cmpless", "cmpunordss", "cmpneqss", "cmpnltss", "cmpnless", "cmpordss",
-    ) and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        is_sd = mn.endswith("sd")
-        pred = mn[3:-2]
-        if is_sd:
-            s_expr = f"janus_x64_xmm_lo[{_xmm_idx(ops[1])}]" if ops[1].type == X.X86_OP_REG else f"janus_x64_mem_r64(c->bus, {_ea_expr64(ins, ops[1])})"
-            cond_map = {
-                "eq": "(_da == _db)", "lt": "(_da < _db)", "le": "(_da <= _db)",
-                "unord": "((_da != _da) || (_db != _db))",
-                "neq": "!(_da == _db)", "nlt": "!(_da < _db)", "nle": "!(_da <= _db)",
-                "ord": "((_da == _da) && (_db == _db))",
-            }
-            lines.append(
-                f"    {{ double _da = x64_u64_f64(janus_x64_xmm_lo[{d}]), _db = x64_u64_f64({s_expr}); "
-                f"janus_x64_xmm_lo[{d}] = ({cond_map[pred]}) ? ~0ull : 0ull; }}"
-            )
-        else:
-            s_expr = f"(uint32_t)janus_x64_xmm_lo[{_xmm_idx(ops[1])}]" if ops[1].type == X.X86_OP_REG else f"janus_x64_mem_r32(c->bus, {_ea_expr64(ins, ops[1])})"
-            cond_map = {
-                "eq": "(_fa == _fb)", "lt": "(_fa < _fb)", "le": "(_fa <= _fb)",
-                "unord": "((_fa != _fa) || (_fb != _fb))",
-                "neq": "!(_fa == _fb)", "nlt": "!(_fa < _fb)", "nle": "!(_fa <= _fb)",
-                "ord": "((_fa == _fa) && (_fb == _fb))",
-            }
-            lines.append(
-                f"    {{ float _fa = x64_u32_f32((uint32_t)janus_x64_xmm_lo[{d}]), _fb = x64_u32_f32({s_expr}); "
-                f"x64_xmm_w32({d}u, 0u, ({cond_map[pred]}) ? 0xFFFFFFFFu : 0u); }}"
-            )
-        return lines, False
-
-    if mn in (
-        "cmpeqps", "cmpltps", "cmpleps", "cmpunordps", "cmpneqps", "cmpnltps", "cmpnleps", "cmpordps",
-        "cmpeqpd", "cmpltpd", "cmplepd", "cmpunordpd", "cmpneqpd", "cmpnltpd", "cmpnlepd", "cmpordpd",
-    ) and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        is_pd = mn.endswith("pd")
-        pred = mn[3:-2]
-        if is_pd:
-            cond_map = {
-                "eq": "(_da == _db)", "lt": "(_da < _db)", "le": "(_da <= _db)",
-                "unord": "((_da != _da) || (_db != _db))",
-                "neq": "!(_da == _db)", "nlt": "!(_da < _db)", "nle": "!(_da <= _db)",
-                "ord": "((_da == _da) && (_db == _db))",
-            }
-            lines.append(
-                f"    {{ double _da0 = x64_u64_f64(janus_x64_xmm_lo[{d}]), _db0 = x64_u64_f64({lo_e}); "
-                f"double _da1 = x64_u64_f64(janus_x64_xmm_hi[{d}]), _db1 = x64_u64_f64({hi_e}); "
-                f"double _da = _da0, _db = _db0; uint64_t _r0 = ({cond_map[pred]}) ? ~0ull : 0ull; "
-                f"_da = _da1; _db = _db1; uint64_t _r1 = ({cond_map[pred]}) ? ~0ull : 0ull; "
-                f"janus_x64_xmm_lo[{d}] = _r0; janus_x64_xmm_hi[{d}] = _r1; }}"
-            )
-        else:
-            cond_map = {
-                "eq": "(_fa == _fb)", "lt": "(_fa < _fb)", "le": "(_fa <= _fb)",
-                "unord": "((_fa != _fa) || (_fb != _fb))",
-                "neq": "!(_fa == _fb)", "nlt": "!(_fa < _fb)", "nle": "!(_fa <= _fb)",
-                "ord": "((_fa == _fa) && (_fb == _fb))",
-            }
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"for (unsigned _l = 0u; _l < 4u; ++_l) {{ "
-                f"float _fa = x64_u32_f32(x64_xmm_r32({d}u, _l)); "
-                f"float _fb = x64_u32_f32((uint32_t)(((_l < 2u) ? _slo : _shi) >> ((_l & 1u) * 32u))); "
-                f"x64_xmm_w32({d}u, _l, ({cond_map[pred]}) ? 0xFFFFFFFFu : 0u); }} }}"
-            )
-        return lines, False
-
-    if mn == "pcmpgtb" and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        lines.append(
-            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
-            f"uint64_t _rlo = 0ull, _rhi = 0ull; "
-            f"for (int _k = 0; _k < 16; ++_k) {{ "
-            f"int8_t _a = (int8_t)(((_k < 8 ? _dlo : _dhi) >> ((_k & 7) * 8)) & 0xFFu); "
-            f"int8_t _b = (int8_t)(((_k < 8 ? _slo : _shi) >> ((_k & 7) * 8)) & 0xFFu); "
-            f"uint64_t _m = (_a > _b) ? 0xFFull : 0ull; "
-            f"if (_k < 8) _rlo |= _m << (_k * 8); else _rhi |= _m << ((_k - 8) * 8); }} "
-            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-        )
-        return lines, False
-
-    if mn == "pmaddwd" and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        lines.append(
-            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
-            f"uint32_t _out[4]; "
-            f"for (int _k = 0; _k < 4; ++_k) {{ "
-            f"uint64_t _dw = (_k < 2) ? _dlo : _dhi, _sw = (_k < 2) ? _slo : _shi; "
-            f"int _sh = (_k & 1) * 32; "
-            f"int32_t _a0 = (int16_t)((_dw >> _sh) & 0xFFFFu), _a1 = (int16_t)((_dw >> (_sh + 16)) & 0xFFFFu); "
-            f"int32_t _b0 = (int16_t)((_sw >> _sh) & 0xFFFFu), _b1 = (int16_t)((_sw >> (_sh + 16)) & 0xFFFFu); "
-            f"_out[_k] = (uint32_t)(_a0 * _b0 + _a1 * _b1); }} "
-            f"janus_x64_xmm_lo[{d}] = (uint64_t)_out[0] | ((uint64_t)_out[1] << 32); "
-            f"janus_x64_xmm_hi[{d}] = (uint64_t)_out[2] | ((uint64_t)_out[3] << 32); }}"
-        )
-        return lines, False
-
-    if mn == "pshufb" and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        lines.append(
-            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _mlo = {lo_e}, _mhi = {hi_e}; "
-            f"uint64_t _rlo = 0ull, _rhi = 0ull; "
-            f"for (int _k = 0; _k < 16; ++_k) {{ "
-            f"uint8_t _c = (uint8_t)(((_k < 8 ? _mlo : _mhi) >> ((_k & 7) * 8)) & 0xFFu); "
-            f"uint8_t _v = (_c & 0x80u) ? 0u : (uint8_t)((((_c & 0xFu) < 8u ? _dlo : _dhi) >> ((_c & 7u) * 8u)) & 0xFFu); "
-            f"if (_k < 8) _rlo |= ((uint64_t)_v) << (_k * 8); else _rhi |= ((uint64_t)_v) << ((_k - 8) * 8); }} "
-            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-        )
-        return lines, False
-
-    if mn == "pblendw" and len(ops) == 3:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        imm = ops[2].imm & 0xFF
-        lines.append(
-            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
-            f"uint64_t _rlo = 0ull, _rhi = 0ull; "
-            f"for (int _k = 0; _k < 4; ++_k) {{ unsigned _sh = (unsigned)(_k * 16); "
-            f"_rlo |= (({imm}u & (1u << _k)) ? ((_slo >> _sh) & 0xFFFFull) : ((_dlo >> _sh) & 0xFFFFull)) << _sh; "
-            f"_rhi |= (({imm}u & (1u << (_k + 4))) ? ((_shi >> _sh) & 0xFFFFull) : ((_dhi >> _sh) & 0xFFFFull)) << _sh; }} "
-            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-        )
-        return lines, False
-
-    if mn in ("pminsd", "pmaxsd", "pminud", "pmaxud", "pminsw", "pmaxsw", "pminuw", "pmaxuw", "pminub", "pmaxub", "pminsb", "pmaxsb") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        cmp_op = "<" if "min" in mn else ">"
-        if mn.endswith("d"):
-            ty = "int32_t" if "sd" in mn else "uint32_t"
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"for (unsigned _l = 0u; _l < 4u; ++_l) {{ "
-                f"{ty} _a = ({ty})x64_xmm_r32({d}u, _l); "
-                f"{ty} _b = ({ty})(uint32_t)(((_l < 2u) ? _slo : _shi) >> ((_l & 1u) * 32u)); "
-                f"x64_xmm_w32({d}u, _l, (uint32_t)((_a {cmp_op} _b) ? _a : _b)); }} }}"
-            )
-        elif mn.endswith("w"):
-            ty = "int16_t" if "sw" in mn else "uint16_t"
-            lines.append(
-                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
-                f"for (int _k = 0; _k < 4; ++_k) {{ unsigned _sh = (unsigned)(_k * 16); "
-                f"{ty} _a0 = ({ty})((_dlo >> _sh) & 0xFFFFu), _b0 = ({ty})((_slo >> _sh) & 0xFFFFu); "
-                f"{ty} _a1 = ({ty})((_dhi >> _sh) & 0xFFFFu), _b1 = ({ty})((_shi >> _sh) & 0xFFFFu); "
-                f"_rlo |= ((uint64_t)(uint16_t)((_a0 {cmp_op} _b0) ? _a0 : _b0)) << _sh; "
-                f"_rhi |= ((uint64_t)(uint16_t)((_a1 {cmp_op} _b1) ? _a1 : _b1)) << _sh; }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        else:
-            ty = "int8_t" if "sb" in mn else "uint8_t"
-            lines.append(
-                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
-                f"for (int _k = 0; _k < 8; ++_k) {{ unsigned _sh = (unsigned)(_k * 8); "
-                f"{ty} _a0 = ({ty})((_dlo >> _sh) & 0xFFu), _b0 = ({ty})((_slo >> _sh) & 0xFFu); "
-                f"{ty} _a1 = ({ty})((_dhi >> _sh) & 0xFFu), _b1 = ({ty})((_shi >> _sh) & 0xFFu); "
-                f"_rlo |= ((uint64_t)(uint8_t)((_a0 {cmp_op} _b0) ? _a0 : _b0)) << _sh; "
-                f"_rhi |= ((uint64_t)(uint8_t)((_a1 {cmp_op} _b1) ? _a1 : _b1)) << _sh; }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        return lines, False
-
-    if mn in (
-        "pmovsxbw", "pmovsxbd", "pmovsxbq", "pmovsxwd", "pmovsxwq", "pmovsxdq",
-        "pmovzxbw", "pmovzxbd", "pmovzxbq", "pmovzxwd", "pmovzxwq", "pmovzxdq",
-    ) and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        is_sx = mn.startswith("pmovsx")
-        sf, df = mn[-2], mn[-1]
-        sbits = {"b": 8, "w": 16, "d": 32}[sf]
-        dbits = {"w": 16, "d": 32, "q": 64}[df]
-        count = 128 // dbits
-        nbytes = (count * sbits) // 8
-        if ops[1].type == X.X86_OP_REG:
-            s_expr = f"janus_x64_xmm_lo[{_xmm_idx(ops[1])}]"
-        else:
-            ea = _ea_expr64(ins, ops[1])
-            if nbytes == 2:
-                s_expr = f"(uint64_t)janus_x64_mem_r16(c->bus, {ea})"
-            elif nbytes == 4:
-                s_expr = f"(uint64_t)janus_x64_mem_r32(c->bus, {ea})"
-            else:
-                s_expr = f"janus_x64_mem_r64(c->bus, {ea})"
-        st = f"{'int' if is_sx else 'uint'}{sbits}_t"
-        dt = f"{'int' if is_sx else 'uint'}{dbits}_t"
-        ut = f"uint{dbits}_t"
-        smask = (1 << sbits) - 1
-        dper64 = 64 // dbits
-        lines.append(
-            f"    {{ uint64_t _src = {s_expr}, _rlo = 0ull, _rhi = 0ull; "
-            f"for (int _k = 0; _k < {count}; ++_k) {{ "
-            f"{st} _sv = ({st})((_src >> (_k * {sbits})) & {smask}ull); "
-            f"uint64_t _dv = (uint64_t)({ut})({dt})_sv; "
-            f"if (_k < {dper64}) _rlo |= _dv << (_k * {dbits}); else _rhi |= _dv << ((_k - {dper64}) * {dbits}); }} "
-            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-        )
-        return lines, False
-
-    if mn == "ptest" and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        lines.append(
-            f"    {{ uint64_t _alo = janus_x64_xmm_lo[{d}], _ahi = janus_x64_xmm_hi[{d}], _blo = {lo_e}, _bhi = {hi_e}; "
-            f"c->rflags &= ~0x8D5ull; "
-            f"if (((_alo & _blo) | (_ahi & _bhi)) == 0ull) c->rflags |= 0x40ull; "
-            f"if ((((~_alo) & _blo) | ((~_ahi) & _bhi)) == 0ull) c->rflags |= 1ull; }}"
-        )
-        return lines, False
-
-    if mn in ("movmskps", "movmskpd") and len(ops) == 2:
-        bits = _op_bits64(ops[0]) or 32
-        s = _xmm_idx(ops[1])
-        if mn == "movmskpd":
-            lines.append(
-                f"    {{ uint64_t _m = ((janus_x64_xmm_lo[{s}] >> 63) & 1ull) | (((janus_x64_xmm_hi[{s}] >> 63) & 1ull) << 1); "
-                f"{_op_write64(ins, ops[0], '_m', force_bits=bits)} }}"
-            )
-        else:
-            lines.append(
-                f"    {{ uint64_t _m = ((janus_x64_xmm_lo[{s}] >> 31) & 1ull) | (((janus_x64_xmm_lo[{s}] >> 63) & 1ull) << 1) "
-                f"| (((janus_x64_xmm_hi[{s}] >> 31) & 1ull) << 2) | (((janus_x64_xmm_hi[{s}] >> 63) & 1ull) << 3); "
-                f"{_op_write64(ins, ops[0], '_m', force_bits=bits)} }}"
-            )
-        return lines, False
-
-    if mn == "pmovmskb" and len(ops) == 2:
-        bits = _op_bits64(ops[0]) or 32
-        s = _xmm_idx(ops[1])
-        lines.append(
-            f"    {{ uint64_t _lo = janus_x64_xmm_lo[{s}], _hi = janus_x64_xmm_hi[{s}], _m = 0ull; "
-            f"for (int _k = 0; _k < 8; ++_k) {{ "
-            f"if ((_lo >> (_k * 8 + 7)) & 1ull) _m |= (1ull << _k); "
-            f"if ((_hi >> (_k * 8 + 7)) & 1ull) _m |= (1ull << (_k + 8)); }} "
-            f"{_op_write64(ins, ops[0], '_m', force_bits=bits)} }}"
-        )
-        return lines, False
-
-    if mn == "shufpd" and len(ops) == 3:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        imm = ops[2].imm & 0xFF
-        p0 = f"janus_x64_xmm_hi[{d}]" if (imm & 1) else f"janus_x64_xmm_lo[{d}]"
-        p1 = hi_e if (imm & 2) else lo_e
-        lines.append(
-            f"    {{ uint64_t _rlo = {p0}, _rhi = {p1}; janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-        )
-        return lines, False
-
-    if mn in ("pshuflw", "pshufhw") and len(ops) == 3:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        imm = ops[2].imm & 0xFF
-        if mn == "pshuflw":
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"uint64_t _w[4] = {{ _slo & 0xFFFFull, (_slo >> 16) & 0xFFFFull, (_slo >> 32) & 0xFFFFull, (_slo >> 48) & 0xFFFFull }}; "
-                f"janus_x64_xmm_lo[{d}] = _w[{imm & 3}] | (_w[{(imm >> 2) & 3}] << 16) | (_w[{(imm >> 4) & 3}] << 32) | (_w[{(imm >> 6) & 3}] << 48); "
-                f"janus_x64_xmm_hi[{d}] = _shi; }}"
-            )
-        else:
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-                f"uint64_t _w[4] = {{ _shi & 0xFFFFull, (_shi >> 16) & 0xFFFFull, (_shi >> 32) & 0xFFFFull, (_shi >> 48) & 0xFFFFull }}; "
-                f"janus_x64_xmm_lo[{d}] = _slo; "
-                f"janus_x64_xmm_hi[{d}] = _w[{imm & 3}] | (_w[{(imm >> 2) & 3}] << 16) | (_w[{(imm >> 4) & 3}] << 32) | (_w[{(imm >> 6) & 3}] << 48); }}"
-            )
-        return lines, False
-
-    if mn == "pmuludq" and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        lines.append(
-            f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-            f"janus_x64_xmm_lo[{d}] = (janus_x64_xmm_lo[{d}] & 0xFFFFFFFFull) * (_slo & 0xFFFFFFFFull); "
-            f"janus_x64_xmm_hi[{d}] = (janus_x64_xmm_hi[{d}] & 0xFFFFFFFFull) * (_shi & 0xFFFFFFFFull); }}"
-        )
-        return lines, False
-
-    if mn == "pmuldq" and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        lines.append(
-            f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
-            f"janus_x64_xmm_lo[{d}] = (uint64_t)((int64_t)(int32_t)(uint32_t)janus_x64_xmm_lo[{d}] * (int64_t)(int32_t)(uint32_t)_slo); "
-            f"janus_x64_xmm_hi[{d}] = (uint64_t)((int64_t)(int32_t)(uint32_t)janus_x64_xmm_hi[{d}] * (int64_t)(int32_t)(uint32_t)_shi); }}"
-        )
-        return lines, False
-
-    if mn in ("pabsb", "pabsw", "pabsd") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        if mn == "pabsd":
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; uint32_t _o[4]; "
-                f"for (int _k = 0; _k < 4; ++_k) {{ int32_t _v = (int32_t)(uint32_t)(((_k < 2) ? _slo : _shi) >> ((_k & 1) * 32)); "
-                f"_o[_k] = (_v < 0) ? (uint32_t)(0u - (uint32_t)_v) : (uint32_t)_v; }} "
-                f"janus_x64_xmm_lo[{d}] = (uint64_t)_o[0] | ((uint64_t)_o[1] << 32); "
-                f"janus_x64_xmm_hi[{d}] = (uint64_t)_o[2] | ((uint64_t)_o[3] << 32); }}"
-            )
-        elif mn == "pabsw":
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
-                f"for (int _k = 0; _k < 4; ++_k) {{ unsigned _sh = (unsigned)(_k * 16); "
-                f"int16_t _v0 = (int16_t)((_slo >> _sh) & 0xFFFFu), _v1 = (int16_t)((_shi >> _sh) & 0xFFFFu); "
-                f"uint16_t _a0 = (_v0 < 0) ? (uint16_t)(0u - (uint16_t)_v0) : (uint16_t)_v0; "
-                f"uint16_t _a1 = (_v1 < 0) ? (uint16_t)(0u - (uint16_t)_v1) : (uint16_t)_v1; "
-                f"_rlo |= ((uint64_t)_a0) << _sh; _rhi |= ((uint64_t)_a1) << _sh; }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        else:
-            lines.append(
-                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
-                f"for (int _k = 0; _k < 8; ++_k) {{ unsigned _sh = (unsigned)(_k * 8); "
-                f"int8_t _v0 = (int8_t)((_slo >> _sh) & 0xFFu), _v1 = (int8_t)((_shi >> _sh) & 0xFFu); "
-                f"uint8_t _a0 = (_v0 < 0) ? (uint8_t)(0u - (uint8_t)_v0) : (uint8_t)_v0; "
-                f"uint8_t _a1 = (_v1 < 0) ? (uint8_t)(0u - (uint8_t)_v1) : (uint8_t)_v1; "
-                f"_rlo |= ((uint64_t)_a0) << _sh; _rhi |= ((uint64_t)_a1) << _sh; }} "
-                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
-            )
-        return lines, False
-
-    if mn in ("haddps", "hsubps", "haddpd", "hsubpd") and len(ops) == 2:
-        d = _xmm_idx(ops[0])
-        lo_e, hi_e = _read_xmm128(ops[1])
-        op_ch = "+" if "add" in mn else "-"
-        if mn.endswith("pd"):
-            lines.append(
-                f"    {{ double _d0 = x64_u64_f64(janus_x64_xmm_lo[{d}]), _d1 = x64_u64_f64(janus_x64_xmm_hi[{d}]); "
-                f"double _s0 = x64_u64_f64({lo_e}), _s1 = x64_u64_f64({hi_e}); "
-                f"janus_x64_xmm_lo[{d}] = x64_f64_u64(_d0 {op_ch} _d1); "
-                f"janus_x64_xmm_hi[{d}] = x64_f64_u64(_s0 {op_ch} _s1); }}"
-            )
-        else:
-            lines.append(
-                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
-                f"float _r0 = x64_u32_f32((uint32_t)_dlo) {op_ch} x64_u32_f32((uint32_t)(_dlo >> 32)); "
-                f"float _r1 = x64_u32_f32((uint32_t)_dhi) {op_ch} x64_u32_f32((uint32_t)(_dhi >> 32)); "
-                f"float _r2 = x64_u32_f32((uint32_t)_slo) {op_ch} x64_u32_f32((uint32_t)(_slo >> 32)); "
-                f"float _r3 = x64_u32_f32((uint32_t)_shi) {op_ch} x64_u32_f32((uint32_t)(_shi >> 32)); "
-                f"janus_x64_xmm_lo[{d}] = (uint64_t)x64_f32_u32(_r0) | ((uint64_t)x64_f32_u32(_r1) << 32); "
-                f"janus_x64_xmm_hi[{d}] = (uint64_t)x64_f32_u32(_r2) | ((uint64_t)x64_f32_u32(_r3) << 32); }}"
-            )
-        return lines, False
-
-    if mn == "cpuid":
-        lines.append(
-            "    { uint32_t _leaf = (uint32_t)c->r[X64_RAX], _sub = (uint32_t)c->r[X64_RCX]; "
-            "if (_leaf == 0u) { c->r[X64_RAX] = 7ull; c->r[X64_RBX] = 0x756e6547ull; c->r[X64_RDX] = 0x49656e69ull; c->r[X64_RCX] = 0x6c65746eull; } "
-            "else if (_leaf == 1u) { c->r[X64_RAX] = 0x000306C3ull; c->r[X64_RBX] = 0ull; c->r[X64_RCX] = 0x00982201ull; c->r[X64_RDX] = 0x07800000ull; } "
-            "else if (_leaf == 7u && _sub == 0u) { c->r[X64_RAX] = 0ull; c->r[X64_RBX] = 0x00000108ull; c->r[X64_RCX] = 0ull; c->r[X64_RDX] = 0ull; } "
-            "else { c->r[X64_RAX] = 0ull; c->r[X64_RBX] = 0ull; c->r[X64_RCX] = 0ull; c->r[X64_RDX] = 0ull; } }"
-        )
+    if mn == "leave":
+        lines.append("    c->r[X64_RSP] = c->r[X64_RBP]; c->r[X64_RBP] = x64_pop64(c);")
         return lines, False
 
     if mn == "ret":
@@ -3360,26 +2069,14 @@ def _emit_insn_x64(
     )
 
 
-def _wrap_locked_x64_stmts(ins: DecodedX64Insn, stmt_lines: List[str], term: bool) -> List[str]:
-    """Serialize LOCK-prefixed memory RMW ops and memory XCHG when JANUS_X64_ATOMIC_LOCK is enabled."""
-    if term or len(stmt_lines) <= 1:
-        return stmt_lines
-    pfx, mn = _strip_prefix_mn(ins.mnemonic)
-    is_mem_xchg = (mn == "xchg" and any(op.type == X.X86_OP_MEM for op in ins.cs_insn.operands))
-    if pfx == "lock" or is_mem_xchg:
-        return [stmt_lines[0], "    JANUS_X64_LOCK_ACQUIRE();"] + stmt_lines[1:] + ["    JANUS_X64_LOCK_RELEASE();"]
-    return stmt_lines
-
-
 def lift_x64_driver(
     driver: LoadedDriver,
     prefix: Optional[str] = None,
     strict: bool = True,
     extra_seeds: Optional[List[int]] = None,
     embed_image: bool = True,
-    fallback_interp: bool = False,
 ) -> LiftResult:
-    """Lift a PE32+/ELF64/Mach-O x86-64 binary into a standalone readable C translation unit."""
+    """Lift a PE32+ x86-64 Windows driver into a standalone readable C translation unit."""
     if driver.arch != "x86_64":
         raise ValueError(f"lift_x64_driver requires x86_64 driver, got {driver.arch}")
 
@@ -3415,8 +2112,6 @@ def lift_x64_driver(
     out.append("#define JANUS_NEED_X64_RUNTIME 1")
     out.append(RUNTIME_HEADER)
     out.append(_X64_SSE_HELPERS)
-    if fallback_interp:
-        out.append(_X64_FALLBACK_INTERP_C)
     out.append(f"#define {upfx}_IMAGE_BASE  0x{driver.image_base:016x}ull")
     out.append(f"#define {upfx}_IMAGE_SIZE  0x{len(driver.image):x}u")
     out.append(f"#define {upfx}_ENTRY_VA    0x{driver.entry_va:016x}ull")
@@ -3460,7 +2155,7 @@ def lift_x64_driver(
         for ins in blk:
             try:
                 stmt_lines, term = _emit_insn_x64(ins, driver, leader_set, dispatch_fn)
-                out.extend(_wrap_locked_x64_stmts(ins, stmt_lines, term))
+                out.extend(stmt_lines)
                 if term:
                     terminated = True
                     break
@@ -3478,7 +2173,7 @@ def lift_x64_driver(
         out.append("}")
         out.append("")
 
-    # Central fail-closed indirect/return/import dispatcher (or opt-in fallback interpreter)
+    # Central fail-closed indirect/return/import dispatcher
     out.append(f"static JANUS_NOINLINE void {dispatch_fn}(janus_x64_cpu_t *c) {{")
     out.append("    uint64_t tgt = c->rip;")
     out.append("    if (tgt == JANUS_X64_RET_SENTINEL) { return; }")
@@ -3492,14 +2187,9 @@ def lift_x64_driver(
     for lva in leaders:
         out.append(f"        case 0x{lva:016x}ull: JANUS_MUSTTAIL return {_bname64(lva)}(c);")
     out.append("        default:")
-    if fallback_interp:
-        out.append("            janus_x64_fallback_interp(c);")
-        out.append("            if (c->halted || c->rip == JANUS_X64_RET_SENTINEL) { return; }")
-        out.append(f"            JANUS_MUSTTAIL return {dispatch_fn}(c);")
-    else:
-        out.append("            if (c->bus) { c->bus->trap_count++; c->bus->last_trap_target = tgt; }")
-        out.append("            c->halted = 1;")
-        out.append("            return;")
+    out.append("            if (c->bus) { c->bus->trap_count++; c->bus->last_trap_target = tgt; }")
+    out.append("            c->halted = 1;")
+    out.append("            return;")
     out.append("    }")
     out.append("}")
     out.append("")
@@ -3526,312 +2216,3 @@ def lift_x64_driver(
         vmm_services=[],
         unsupported=unsupported,
     )
-
-
-def lift_x64_sharded(
-    driver: LoadedDriver,
-    prefix: Optional[str] = None,
-    strict: bool = True,
-    extra_seeds: Optional[List[int]] = None,
-    blocks_per_shard: int = 48,
-    fallback_interp: bool = False,
-    harden: bool = False,
-) -> Tuple[LiftResult, Dict[str, str]]:
-    """Lift an x86-64 binary into sharded multi-file C translation units for parallel compilation.
-
-    Returns (LiftResult, files_map) where files_map contains:
-      - `{pfx}_common.h`: shared runtime, SSE/AVX2/x87/TLS externs, optional harden header, and block prototypes
-      - `{pfx}_shard_0.c` .. `{pfx}_shard_{K-1}.c`: partitioned basic-block units
-      - `{pfx}_dispatch.c`: central dispatcher, `{pfx}_call`, image bytes, and shared state defs
-    """
-    if driver.arch != "x86_64":
-        raise ValueError(f"lift_x64_sharded requires x86_64 driver, got {driver.arch}")
-    if harden and fallback_interp:
-        raise ValueError("Cannot combine harden=True (strict static CFI allowlist) with fallback_interp=True (dynamic code execution)")
-    blocks_per_shard = max(8, int(blocks_per_shard))
-
-    pfx = (prefix or driver.name).lower()
-    pfx = "".join(ch if ch.isalnum() or ch == "_" else "_" for ch in pfx)
-    upfx = pfx.upper()
-    dispatch_fn = f"{pfx}_dispatch"
-
-    insns, leaders = discover_x64_blocks(driver, extra_seeds=extra_seeds)
-    leader_set = set(leaders)
-
-    blocks: Dict[int, List[DecodedX64Insn]] = {}
-    for lva in leaders:
-        blk: List[DecodedX64Insn] = []
-        va = lva
-        while va in insns:
-            ins = insns[va]
-            blk.append(ins)
-            next_va = va + ins.size
-            _pfx, base_mn = _strip_prefix_mn(ins.mnemonic)
-            if base_mn in ("ret", "retf", "int3", "ud2", "hlt", "jmp", "call") or base_mn in JCC_MAP:
-                break
-            if next_va in leader_set:
-                break
-            va = next_va
-        blocks[lva] = blk
-
-    # Shared header
-    rt_hdr = RUNTIME_HEADER
-    harden_pre_hdr: List[str] = []
-    if harden:
-        from .universal_hardening_and_raw_flash import _inject_mmio_bounds_checks
-        rt_hdr = _inject_mmio_bounds_checks(RUNTIME_HEADER)
-        harden_pre_hdr = [
-            "#include <stddef.h>",
-            "#include <stdint.h>",
-            "#define JANUS_HARDEN_OK 0",
-            "#define JANUS_HARDEN_ERR_CANARY -11",
-            "#define JANUS_HARDEN_ERR_CFI -13",
-            "#define JANUS_HARDEN_ERR_MMIO -14",
-            "#define JANUS_HARDEN_ERR_BUDGET -15",
-            "#define JANUS_HARDEN_CANARY_VALUE 0x5A17C0DECAFEBABEull",
-            "#define JANUS_HARDEN_CANARY_XOR_MASK 0xA5A55A5AF00DF00Dull",
-            "typedef struct { uint64_t head_canary; uint64_t magic_xor; uint64_t tail_canary; } janus_harden_canary_frame_t;",
-            "typedef struct {",
-            "    janus_harden_canary_frame_t frame;",
-            "    uint64_t mmio_min_addr;",
-            "    uint64_t mmio_max_addr;",
-            "    uint64_t max_blocks;",
-            "    uint64_t blocks_executed;",
-            "    uint64_t last_fault_addr;",
-            "    int mmio_enabled;",
-            "    int last_error;",
-            "    uint32_t fault_count;",
-            "} janus_harden_state_t;",
-            "#ifndef JANUS_X64_TLS",
-            "#ifdef JANUS_X64_THREAD_LOCAL",
-            "#define JANUS_X64_TLS _Thread_local",
-            "#else",
-            "#define JANUS_X64_TLS",
-            "#endif",
-            "#endif",
-            "#ifdef JANUS_X64_SHARDED_DEF",
-            "JANUS_X64_TLS janus_harden_state_t g_janus_harden;",
-            "#else",
-            "extern JANUS_X64_TLS janus_harden_state_t g_janus_harden;",
-            "#endif",
-            "extern const uint64_t janus_harden_cfi_targets[];",
-            "extern const size_t janus_harden_cfi_target_count;",
-            "static inline void janus_harden_reset(void) {",
-            "    g_janus_harden.frame.head_canary = JANUS_HARDEN_CANARY_VALUE;",
-            "    g_janus_harden.frame.magic_xor = JANUS_HARDEN_CANARY_VALUE ^ JANUS_HARDEN_CANARY_XOR_MASK;",
-            "    g_janus_harden.frame.tail_canary = ~JANUS_HARDEN_CANARY_VALUE;",
-            "    g_janus_harden.mmio_min_addr = 0ull;",
-            "    g_janus_harden.mmio_max_addr = 0xFFFFFFFFFFFFFFFFull;",
-            "    g_janus_harden.max_blocks = 50000000ull;",
-            "    g_janus_harden.blocks_executed = 0ull;",
-            "    g_janus_harden.last_fault_addr = 0ull;",
-            "    g_janus_harden.mmio_enabled = 1;",
-            "    g_janus_harden.last_error = 0;",
-            "    g_janus_harden.fault_count = 0u;",
-            "}",
-            "static inline void janus_harden_set_mmio_window(uint64_t lo, uint64_t hi) { g_janus_harden.mmio_min_addr = lo; g_janus_harden.mmio_max_addr = hi; }",
-            "static inline void janus_harden_set_max_blocks(uint64_t m) { g_janus_harden.max_blocks = m; }",
-            "static inline int janus_harden_check_canary(const janus_harden_canary_frame_t *f) {",
-            "    if (!f || f->head_canary != JANUS_HARDEN_CANARY_VALUE || f->magic_xor != (JANUS_HARDEN_CANARY_VALUE ^ JANUS_HARDEN_CANARY_XOR_MASK) || f->tail_canary != (~JANUS_HARDEN_CANARY_VALUE)) {",
-            "        g_janus_harden.last_error = JANUS_HARDEN_ERR_CANARY; g_janus_harden.fault_count++; return JANUS_HARDEN_ERR_CANARY;",
-            "    }",
-            "    return JANUS_HARDEN_OK;",
-            "}",
-            "static inline int janus_harden_check_mmio(uint64_t addr, uint32_t size, uint64_t min_addr, uint64_t max_addr) {",
-            "    if (size == 0u || addr < min_addr || addr > max_addr || (uint64_t)(size - 1u) > (max_addr - addr)) {",
-            "        g_janus_harden.last_error = JANUS_HARDEN_ERR_MMIO; g_janus_harden.fault_count++; g_janus_harden.last_fault_addr = addr; return JANUS_HARDEN_ERR_MMIO;",
-            "    }",
-            "    return JANUS_HARDEN_OK;",
-            "}",
-            "static inline int janus_harden_step_block(void) {",
-            "    if (++g_janus_harden.blocks_executed > g_janus_harden.max_blocks) {",
-            "        g_janus_harden.last_error = JANUS_HARDEN_ERR_BUDGET; g_janus_harden.fault_count++; return JANUS_HARDEN_ERR_BUDGET;",
-            "    }",
-            "    return JANUS_HARDEN_OK;",
-            "}",
-            "static inline int janus_harden_cfi_valid(uint64_t tgt) {",
-            "    size_t lo = 0u, hi = janus_harden_cfi_target_count;",
-            "    while (lo < hi) {",
-            "        size_t mid = lo + ((hi - lo) >> 1);",
-            "        uint64_t v = janus_harden_cfi_targets[mid];",
-            "        if (v == tgt) return 1;",
-            "        if (v < tgt) lo = mid + 1u; else hi = mid;",
-            "    }",
-            "    return 0;",
-            "}",
-        ]
-
-    hdr: List[str] = [
-        f"/* Auto-generated sharded header by JANUS-AOT (clean-room Apache-2.0) */",
-        f"#ifndef {upfx}_COMMON_H",
-        f"#define {upfx}_COMMON_H 1",
-        "#define JANUS_NEED_X64_RUNTIME 1",
-        *harden_pre_hdr,
-        rt_hdr,
-        "#ifndef JANUS_X64_SHARDED_DEF",
-        "#define JANUS_X64_SHARDED_DECL 1",
-        "#endif",
-        _X64_SSE_HELPERS,
-        f"#define {upfx}_IMAGE_BASE  0x{driver.image_base:016x}ull",
-        f"#define {upfx}_IMAGE_SIZE  0x{len(driver.image):x}u",
-        f"#define {upfx}_ENTRY_VA    0x{driver.entry_va:016x}ull",
-        f"#define {upfx}_IMPORT_COUNT {len(driver.imports)}u",
-        f"extern const char *const {pfx}_import_names[{max(1, len(driver.imports))}];",
-        f"extern const uint8_t {pfx}_image_bytes[{len(driver.image)}];",
-        f"JANUS_NOINLINE void {dispatch_fn}(janus_x64_cpu_t *c);",
-        f"void {pfx}_call(janus_x64_cpu_t *c, uint64_t fn_va);",
-    ]
-    for lva in leaders:
-        hdr.append(f"JANUS_NOINLINE void {_bname64(lva)}(janus_x64_cpu_t *c);")
-    hdr.append(f"#endif /* {upfx}_COMMON_H */")
-
-    files: Dict[str, str] = {f"{pfx}_common.h": "\n".join(hdr) + "\n"}
-    unsupported: List[str] = []
-    total_insns = 0
-    num_shards = max(1, (len(leaders) + blocks_per_shard - 1) // blocks_per_shard)
-    for si in range(num_shards):
-        chunk_vas = leaders[si * blocks_per_shard : (si + 1) * blocks_per_shard]
-        sc: List[str] = [
-            f"/* JANUS-AOT sharded unit {si}/{num_shards} ({len(chunk_vas)} blocks) */",
-            f'#include "{pfx}_common.h"',
-            "",
-        ]
-        for lva in chunk_vas:
-            blk = blocks[lva]
-            total_insns += len(blk)
-            sc.append(f"JANUS_NOINLINE void {_bname64(lva)}(janus_x64_cpu_t *c) {{")
-            sc.append("    c->block_count++;")
-            if harden:
-                sc.append("    if (g_janus_harden.last_error != JANUS_HARDEN_OK || janus_harden_check_canary(&g_janus_harden.frame) != 0 || janus_harden_step_block() != 0) { c->halted = 1; return; }")
-            terminated = False
-            for ins in blk:
-                try:
-                    stmt_lines, term = _emit_insn_x64(ins, driver, leader_set, dispatch_fn)
-                    sc.extend(_wrap_locked_x64_stmts(ins, stmt_lines, term))
-                    if term:
-                        terminated = True
-                        break
-                except UnsupportedInstructionError as exc:
-                    if strict:
-                        raise
-                    unsupported.append(str(exc))
-                    sc.append(f"    /* UNSUPPORTED: {exc} */")
-                    sc.append(f"    c->rip = 0x{ins.address:x}ull; c->halted = 1; return;")
-                    terminated = True
-                    break
-            if not terminated and blk:
-                fall = blk[-1].address + blk[-1].size
-                sc.append(f"    {_jump_to64(fall, leader_set, dispatch_fn)}")
-            sc.append("}")
-            sc.append("")
-        files[f"{pfx}_shard_{si}.c"] = "\n".join(sc)
-
-    # Dispatch + state definition TU
-    disp: List[str] = [
-        "/* JANUS-AOT sharded dispatcher & state definitions */",
-        "#define JANUS_X64_SHARDED_DEF 1",
-        f'#include "{pfx}_common.h"',
-    ]
-    if fallback_interp:
-        disp.append(_X64_FALLBACK_INTERP_C)
-    if harden:
-        sorted_vas = sorted(leaders)
-        disp.append(f"const uint64_t janus_harden_cfi_targets[{max(1, len(sorted_vas))}] = {{")
-        if sorted_vas:
-            for va_i in sorted_vas:
-                disp.append(f"    0x{va_i:016x}ull,")
-        else:
-            disp.append("    0ull,")
-        disp.append("};")
-        disp.append(f"const size_t janus_harden_cfi_target_count = {len(sorted_vas)}u;")
-    disp.append(f"const char *const {pfx}_import_names[{max(1, len(driver.imports))}] = {{")
-    if driver.imports:
-        for ie in driver.imports:
-            disp.append(f'    "{ie.dll}!{ie.name}",')
-    else:
-        disp.append('    "",')
-    disp.append("};")
-    disp.append(f"const uint8_t {pfx}_image_bytes[{len(driver.image)}] = {{")
-    img = bytes(driver.image)
-    for i in range(0, len(img), 16):
-        chunk = img[i : i + 16]
-        disp.append("    " + ", ".join(f"0x{b:02x}" for b in chunk) + ",")
-    disp.append("};")
-    use_bsearch_dispatch = len(leaders) > 4096
-    if use_bsearch_dispatch:
-        disp.append("typedef void (*janus_x64_blk_fn_t)(janus_x64_cpu_t *);")
-        disp.append(f"static const struct {{ uint64_t va; janus_x64_blk_fn_t fn; }} {pfx}_dispatch_tbl[{len(leaders)}] = {{")
-        for lva in leaders:
-            disp.append(f"    {{ 0x{lva:016x}ull, {_bname64(lva)} }},")
-        disp.append("};")
-    disp.append(f"JANUS_NOINLINE void {dispatch_fn}(janus_x64_cpu_t *c) {{")
-    disp.append("    uint64_t tgt = c->rip;")
-    disp.append("    if (tgt == JANUS_X64_RET_SENTINEL) { return; }")
-    disp.append("    if ((tgt & JANUS_X64_IMPORT_MASK) == JANUS_X64_IMPORT_BASE) {")
-    disp.append("        uint32_t idx = (uint32_t)(tgt & 0xFFFFFFFFull);")
-    disp.append("        if (c->on_import) { c->on_import(c, idx); }")
-    disp.append("        if (c->halted || c->rip == JANUS_X64_RET_SENTINEL) { return; }")
-    disp.append(f"        JANUS_MUSTTAIL return {dispatch_fn}(c);")
-    disp.append("    }")
-    if harden:
-        disp.append("    if (!janus_harden_cfi_valid(tgt)) {")
-        disp.append("        g_janus_harden.last_error = -13; g_janus_harden.fault_count++;")
-        disp.append("        if (c->bus) { c->bus->trap_count++; c->bus->last_trap_target = tgt; }")
-        disp.append("        c->halted = 1; return;")
-        disp.append("    }")
-    if use_bsearch_dispatch:
-        disp.append(f"    size_t _lo = 0u, _hi = {len(leaders)}u;")
-        disp.append("    while (_lo < _hi) {")
-        disp.append("        size_t _mid = _lo + ((_hi - _lo) >> 1);")
-        disp.append(f"        uint64_t _v = {pfx}_dispatch_tbl[_mid].va;")
-        disp.append(f"        if (_v == tgt) {{ JANUS_MUSTTAIL return {pfx}_dispatch_tbl[_mid].fn(c); }}")
-        disp.append("        if (_v < tgt) _lo = _mid + 1u; else _hi = _mid;")
-        disp.append("    }")
-        if fallback_interp:
-            disp.append("    janus_x64_fallback_interp(c);")
-            disp.append("    if (c->halted || c->rip == JANUS_X64_RET_SENTINEL) { return; }")
-            disp.append(f"    JANUS_MUSTTAIL return {dispatch_fn}(c);")
-        else:
-            disp.append("    if (c->bus) { c->bus->trap_count++; c->bus->last_trap_target = tgt; }")
-            disp.append("    c->halted = 1;")
-            disp.append("    return;")
-    else:
-        disp.append("    switch (tgt) {")
-        for lva in leaders:
-            disp.append(f"        case 0x{lva:016x}ull: JANUS_MUSTTAIL return {_bname64(lva)}(c);")
-        disp.append("        default:")
-        if fallback_interp:
-            disp.append("            janus_x64_fallback_interp(c);")
-            disp.append("            if (c->halted || c->rip == JANUS_X64_RET_SENTINEL) { return; }")
-            disp.append(f"            JANUS_MUSTTAIL return {dispatch_fn}(c);")
-        else:
-            disp.append("            if (c->bus) { c->bus->trap_count++; c->bus->last_trap_target = tgt; }")
-            disp.append("            c->halted = 1;")
-            disp.append("            return;")
-        disp.append("    }")
-    disp.append("}")
-    disp.append(f"void {pfx}_call(janus_x64_cpu_t *c, uint64_t fn_va) {{")
-    if harden:
-        disp.append("    if (janus_harden_check_canary(&g_janus_harden.frame) != 0) { c->halted = 1; return; }")
-    disp.append("    x64_push64(c, JANUS_X64_RET_SENTINEL);")
-    disp.append("    c->rip = fn_va;")
-    disp.append("    c->halted = 0;")
-    disp.append(f"    {dispatch_fn}(c);")
-    disp.append("}")
-    files[f"{pfx}_dispatch.c"] = "\n".join(disp) + "\n"
-
-    summary_res = LiftResult(
-        c_source=files[f"{pfx}_common.h"],
-        prefix=pfx,
-        driver_name=driver.name,
-        input_sha256=driver.sha256,
-        arch=driver.arch,
-        entry_va=driver.entry_va,
-        block_count=len(leaders),
-        insn_count=total_insns,
-        discovered_vas=leaders,
-        import_names=[ie.full_name for ie in driver.imports],
-        vmm_services=[],
-        unsupported=unsupported,
-    )
-    return summary_res, files
