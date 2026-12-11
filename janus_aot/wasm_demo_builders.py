@@ -37,11 +37,6 @@ import urllib.request
 
 from .formats import load_driver
 from .lift_x64 import lift_x64_driver
-from .mega_scale_and_doom_rescue import (
-    ALPINE_LIBPNG16_X64_SPEC,
-    _fetch_doom_sources_and_wad,
-    _fetch_verified_alpine_so,
-)
 from .universal_hardening_and_raw_flash import harden_lifted_c
 
 
@@ -564,6 +559,7 @@ def build_doomgeneric_freedoom_wasm(
 ) -> Dict[str, Any]:
     """Build zero-import playable 320x200 Freedoom (`ozkl/doomgeneric`) WebAssembly module."""
     t0 = time.monotonic()
+    from .mega_scale_and_doom_rescue import _fetch_doom_sources_and_wad
     out_wasm_p = Path(out_wasm)
     out_wasm_p.parent.mkdir(parents=True, exist_ok=True)
     dg_src_dir, wad_path = _fetch_doom_sources_and_wad(cache_dir=cache_dir)
@@ -1077,6 +1073,7 @@ def build_alpine_libpng16_wasm(
 ) -> Dict[str, Any]:
     """Build zero-import WebAssembly module from unmodified Alpine x86-64 `libpng16.so.16.59.0`."""
     t0 = time.monotonic()
+    from .mega_scale_and_doom_rescue import ALPINE_LIBPNG16_X64_SPEC, _fetch_verified_alpine_so
     out_wasm_p = Path(out_wasm)
     out_wasm_p.parent.mkdir(parents=True, exist_ok=True)
     so_raw = _fetch_verified_alpine_so(ALPINE_LIBPNG16_X64_SPEC, cache_dir=cache_dir)
