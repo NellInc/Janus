@@ -6,8 +6,15 @@ Usage:
   python3.14 -m janus_aot.cli lift <driver_path> --out <out.c> [--prefix <pfx>] [--harden]
   python3.14 -m janus_aot.cli convert <driver_path_or_builtin> --to <target> --out-dir <dir> [--framework auto] [--android-version <ver>] [--harden]
   python3.14 -m janus_aot.cli test-run <driver_path_or_builtin>
-  python3.14 -m janus_aot.cli proxy --protocol bt_hci|dicom_hl7_medical|scada_modbus|usb_hid|printer_ps_pcl [--listen 127.0.0.1:8899 --upstream 127.0.0.1:9900 | --stdio]
-  python3.14 -m janus_aot.cli verify-reversible [--which apple2|ibm5150|pdp11|cpm_z80|solaris|freebsd_oglinux|dec_gem|big_iron|native_68k_alpha|hw_ring0|wasm_pkg|android|android_all|vax|marooned_micros|audio_vst|industrial_embedded|obscure_isas|dsp_avionics|rtos_bigiron|bluetooth|ios_interposers|wireless_mcu|infra_medical|harden_raw_flash|wild_binary|stock_vm|fuzz_proxies|both|all]
+  python3.14 -m janus_aot.cli proxy --protocol|--proto bt_hci|dicom_hl7_medical|scada_modbus|usb_hid|printer_ps_pcl [--listen 127.0.0.1:8899 --upstream 127.0.0.1:9900 | --stdio] [--pcap-out <file>] [--bt-policy <peers.json>]
+  python3.14 -m janus_aot.cli proxy-install --protocol|--proto bt_hci|dicom_hl7_medical|scada_modbus|usb_hid|printer_ps_pcl --os macos|linux [--bt-policy <peers.json>] [--out <file>]
+  python3.14 -m janus_aot.cli recomp-userland <binary_path> --to macos_arm64|linux_arm64|win_arm64 --out-dir <dir> [--harden] [--sharded] [--blocks-per-shard 48] [--fallback-interp]
+  python3.14 -m janus_aot.cli recomp-lib <lib_path> --to macos_arm64|linux_arm64 --out-dir <dir> [--harden] [--exports sym1,sym2]
+  python3.14 -m janus_aot.cli triage <binary_path>
+  python3.14 -m janus_aot.cli package-release --out-dir <dir> [--verify]
+  python3.14 -m janus_aot.cli export-standalone --out-dir <dir>
+  python3.14 -m janus_aot.cli benchmark [--markdown]
+  python3.14 -m janus_aot.cli verify-reversible [--which apple2|ibm5150|pdp11|cpm_z80|solaris|freebsd_oglinux|dec_gem|big_iron|native_68k_alpha|hw_ring0|wasm_pkg|android|android_all|vax|marooned_micros|audio_vst|industrial_embedded|obscure_isas|dsp_avionics|rtos_bigiron|bluetooth|bt_hid_pqc|ios_interposers|wireless_mcu|infra_medical|harden_raw_flash|wild_binary|stock_vm|fuzz_proxies|fp_depth|stock_linux_ko|bench|userland_recomp|userland_scale|fallback_bench|wild_userland|win_userland|release_pkg|userland_mt|userland_lib|triage|heavyweight_wild|docker_release|wild_dlopen|wild_linux_signals|heavyweight_win64|wild_32bit|codec_sdl2|mega_doom|demoscene_vst2|farbrausch_kkrieger|both|all]
   python3.14 -m janus_aot.cli ui [--host 127.0.0.1] [--port 8765] [--open]
   python3.14 -m janus_aot.cli build <driver_path> --out-dir <dir> [--arch x86_64|arm64|arm32|x86_32|macos_arm64|macos_x86_64|macos_universal|linux_x86_64|linux_arm64|both|all]
   python3.14 -m janus_aot.cli build-win-shim <driver_path> --framework ndis|scsiport|storport|videoprt --out-dir <dir> [--arch x86_64|arm64|arm32|x86_32|all]
@@ -15,6 +22,7 @@ Usage:
   python3.14 -m janus_aot.cli build-macos-legacy <driver_path> --target macos_classic_68k|macos_classic_ppc_pef|macos_kext_ppc|macos_kext_i386|macos_kext_x86_64|macos_kext_arm64|macos_kext_universal --out-dir <dir>
   python3.14 -m janus_aot.cli build-linux-ko <driver_path> --framework network|scsi|video|pci|generic --out-dir <dir> [--arch linux_x86_64|linux_arm64|linux_x86_32|linux_arm32|linux_riscv64|linux_ppc_be|all]
   python3.14 -m janus_aot.cli build-win64 <ne2000_xp|ne2000_ia64|ne2000_arm64|aha154x_mips|aha154x_alpha|rtl8139|rtl8029|rtl8029_arm32|atapi|amsint|vga|vioscsi|vgapnp64|vgaia64> --out-dir <dir> [--profile nt52|nt10_hvci|both] [--arch x86_64|arm64|both] [--verify-rosetta]
+  python3.14 -m janus_aot.cli build-wasm-demo <doomgeneric_freedoom|alpine_libpng16|second_reality|farbrausch_ktg_v2> --out <out.wasm> [--out-wad-gz <out.wad.gz>] [--work-dir <dir>] [--shards 8]
   python3.14 -m janus_aot.cli certify [--arch x86_32|x86_64|arm64|arm32|x86_16|m68k|ppc_be|riscv64|mos6502|sparc|sparc64|pdp11|z80|mips_be|s390x|risc|ia64|all] [--states 16] [--rosetta-free]
 """
 from __future__ import annotations
@@ -114,16 +122,57 @@ def main(argv: list[str] | None = None) -> int:
     p_vrev = sub.add_parser("verify-reversible", help="Run live bilateral, reversible, VAX, Game Boy/Micros, VST/Audio, Industrial/RTOS, Obscure Lab/DSP/Avionics/SAR/Big Iron, Bluetooth, PatchRAM/Interposers/iOS, Wireless MCU, Infra/Medical/Pre-Boot, Universal Harden/Raw-Flash, Wild-Binary, EDK2 UEFI/OS Packages, Parser Fuzz/Proxies, Android (1.0-16+), ring-0 QEMU, and WASM verification suites")
     p_vrev.add_argument(
         "--which",
-        choices=("apple2", "ibm5150", "pdp11", "cpm_z80", "solaris", "freebsd_oglinux", "dec_gem", "big_iron", "native_68k_alpha", "hw_ring0", "wasm_pkg", "android", "android_all", "vax", "marooned_micros", "audio_vst", "industrial_embedded", "obscure_isas", "dsp_avionics", "rtos_bigiron", "bluetooth", "ios_interposers", "wireless_mcu", "infra_medical", "harden_raw_flash", "wild_binary", "stock_vm", "fuzz_proxies", "both", "all"),
+        choices=("apple2", "ibm5150", "pdp11", "cpm_z80", "solaris", "freebsd_oglinux", "dec_gem", "big_iron", "native_68k_alpha", "hw_ring0", "wasm_pkg", "android", "android_all", "vax", "marooned_micros", "audio_vst", "industrial_embedded", "obscure_isas", "dsp_avionics", "rtos_bigiron", "bluetooth", "bt_hid_pqc", "ios_interposers", "wireless_mcu", "infra_medical", "harden_raw_flash", "wild_binary", "stock_vm", "fuzz_proxies", "fp_depth", "stock_linux_ko", "bench", "userland_recomp", "userland_scale", "fallback_bench", "wild_userland", "win_userland", "release_pkg", "userland_mt", "userland_lib", "triage", "heavyweight_wild", "docker_release", "wild_dlopen", "wild_linux_signals", "heavyweight_win64", "wild_32bit", "codec_sdl2", "mega_doom", "demoscene_vst2", "farbrausch_kkrieger", "both", "all"),
         default="both",
     )
 
     p_prx = sub.add_parser("proxy", help="Run host-side security interposer proxy (TCP or stdio NDJSON) for legacy protocols")
-    p_prx.add_argument("--protocol", choices=("bt_hci", "dicom_hl7_medical", "scada_modbus", "usb_hid", "printer_ps_pcl"), required=True)
+    p_prx.add_argument("--protocol", "--proto", dest="protocol", choices=("bt_hci", "dicom_hl7_medical", "scada_modbus", "usb_hid", "printer_ps_pcl"), required=True)
     p_prx.add_argument("--listen", default="127.0.0.1:8899", help="Listen host:port for TCP proxy mode")
     p_prx.add_argument("--upstream", default="127.0.0.1:9900", help="Upstream legacy device host:port for TCP proxy mode")
     p_prx.add_argument("--audit-log", dest="audit_log", default=None, help="Optional JSONL security audit log path")
+    p_prx.add_argument("--pcap-out", dest="pcap_out", default=None, help="Optional Wireshark Libpcap (.pcap) path for blocked exploit captures")
+    p_prx.add_argument("--bt-policy", dest="bt_policy", default=None, help="Optional JSON Bluetooth HID profile-pinning, keystroke guard & Zero-Trust policy (bt_hci only)")
     p_prx.add_argument("--stdio", action="store_true", help="Run in NDJSON stdin/stdout filter mode")
+
+    p_pins = sub.add_parser("proxy-install", help="Generate hardened macOS launchd (.plist) or Linux systemd (.service) unit for janus-aot proxy")
+    p_pins.add_argument("--protocol", "--proto", dest="protocol", choices=("bt_hci", "dicom_hl7_medical", "scada_modbus", "usb_hid", "printer_ps_pcl"), required=True)
+    p_pins.add_argument("--os", dest="target_os", choices=("macos", "linux"), required=True)
+    p_pins.add_argument("--listen", default="127.0.0.1:9443")
+    p_pins.add_argument("--upstream", default="127.0.0.1:9444")
+    p_pins.add_argument("--bt-policy", dest="bt_policy", default=None, help="Optional Bluetooth Zero-Trust/HID policy JSON path to embed (bt_hci only)")
+    p_pins.add_argument("--out", default=None, help="Optional output file path (prints to stdout if omitted)")
+
+    p_ru = sub.add_parser("recomp-userland", help="Recompile x86_64 Mach-O, Linux ELF64, or Windows PE32/PE32+ userland CLI/library to native ARM64")
+    p_ru.add_argument("binary_path", help="Path to input x86_64 Mach-O, ELF64, or Windows PE32/PE32+ binary")
+    p_ru.add_argument("--to", dest="target_os", choices=("macos_arm64", "linux_arm64", "win_arm64"), default="macos_arm64")
+    p_ru.add_argument("--out-dir", required=True)
+    p_ru.add_argument("--harden", action="store_true", help="Apply universal --harden safety pass")
+    p_ru.add_argument("--sharded", action="store_true", help="Emit sharded multi-file C units and compile in parallel")
+    p_ru.add_argument("--blocks-per-shard", dest="blocks_per_shard", type=int, default=48)
+    p_ru.add_argument("--fallback-interp", dest="fallback_interp", action="store_true", help="Opt-in clean-room x86-64 fallback interpreter for unknown indirect targets")
+
+    p_pkg = sub.add_parser("package-release", help="Build warning-free PEP 517 wheel + sdist, SHA256SUMS.txt, and release_manifest.json")
+    p_pkg.add_argument("--out-dir", required=True)
+    p_pkg.add_argument("--verify", action="store_true", help="Verify wheel install and CLI execution inside a clean isolated venv")
+
+    p_exp = sub.add_parser("export-standalone", help="Export a clean launch-ready standalone janus-aot repository directory (local only, no publish)")
+    p_exp.add_argument("--out-dir", required=True)
+
+    p_rlib = sub.add_parser("recomp-lib", help="Recompile x86_64 .dylib, .so, or Windows PE32+ .dll into a native ARM64 shared library")
+    p_rlib.add_argument("lib_path", help="Path to input x86_64 .dylib, .so, or .dll")
+    p_rlib.add_argument("--to", dest="target_os", choices=("macos_arm64", "linux_arm64"), default="macos_arm64")
+    p_rlib.add_argument("--out-dir", required=True)
+    p_rlib.add_argument("--harden", action="store_true", help="Apply universal --harden safety pass")
+    p_rlib.add_argument("--sharded", action="store_true", help="Emit sharded multi-file C units and compile in parallel")
+    p_rlib.add_argument("--blocks-per-shard", dest="blocks_per_shard", type=int, default=256)
+    p_rlib.add_argument("--exports", default=None, help="Optional comma-separated list of exported symbols to lift")
+
+    p_tri = sub.add_parser("triage", help="Fast binary rescue triage (<1s): opcode coverage percentage, missing import thunks, and packer/JIT heuristics")
+    p_tri.add_argument("binary_path", help="Path to input binary")
+
+    p_bench = sub.add_parser("benchmark", help="Run deterministic JANUS-AOT benchmark suite (lifter speed, --harden overhead, proxy latency, wild firmware)")
+    p_bench.add_argument("--markdown", action="store_true", help="Print Markdown benchmark tables instead of JSON")
 
     p_ui = sub.add_parser("ui", help="Launch local one-click Universal Driver Converter Web UI")
     p_ui.add_argument("--host", default="127.0.0.1")
@@ -213,11 +262,12 @@ def main(argv: list[str] | None = None) -> int:
     p_w64.add_argument("--arch", choices=("x86_64", "arm64", "both"), default="x86_64")
     p_w64.add_argument("--verify-rosetta", action="store_true")
 
-    p_pb = sub.add_parser("build-pathb", help="Lift a legacy driver into a Ring-3 Path B zero-signing cross-ISA bundle for Windows 11 x64 or ARM64")
-    p_pb.add_argument("--source", required=True, help="Path to source driver binary or built-in driver key")
-    p_pb.add_argument("--target", choices=("win11-x64", "win11-arm64"), default="win11-x64")
-    p_pb.add_argument("--out-dir", required=True)
-    p_pb.add_argument("--non-strict", action="store_true")
+    p_wd = sub.add_parser("build-wasm-demo", help="Reproducibly lift & compile zero-import browser WebAssembly showcase modules")
+    p_wd.add_argument("demo", choices=("doomgeneric_freedoom", "alpine_libpng16", "second_reality", "farbrausch_ktg_v2"))
+    p_wd.add_argument("--out", required=True, help="Output .wasm file path")
+    p_wd.add_argument("--out-wad-gz", dest="out_wad_gz", default=None, help="Optional trimmed E1M1 .wad.gz path (doomgeneric_freedoom)")
+    p_wd.add_argument("--work-dir", dest="work_dir", default=None, help="Optional persistent build scratch directory")
+    p_wd.add_argument("--shards", type=int, default=8, help="Parallel wasm32 C translation unit shard count")
 
     args = ap.parse_args(argv)
 
@@ -314,6 +364,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.which in ("bluetooth", "all"):
             from .bluetooth_hardening_shims import verify_bluetooth_hardening
             out_rev["bluetooth"] = verify_bluetooth_hardening()
+        if args.which in ("bt_hid_pqc", "all"):
+            from .bt_hid_pqc_firewall import verify_bt_hid_pqc_suite
+            out_rev["bt_hid_pqc"] = verify_bt_hid_pqc_suite()
         if args.which in ("ios_interposers", "all"):
             from .ios_ipados_and_interposers import verify_ios_ipados_and_interposers
             out_rev["ios_interposers"] = verify_ios_ipados_and_interposers()
@@ -335,21 +388,234 @@ def main(argv: list[str] | None = None) -> int:
         if args.which in ("fuzz_proxies", "all"):
             from .parser_fuzzer_and_host_proxies import verify_parser_fuzzer_and_host_proxies
             out_rev["fuzz_proxies"] = verify_parser_fuzzer_and_host_proxies()
-        all_ok = all(bool(v.get("all_passed")) for v in out_rev.values())
+        if args.which in ("fp_depth", "all"):
+            from .fp_simd_and_callgraph_depth import verify_pass29_depth
+            out_rev["fp_depth"] = verify_pass29_depth()
+        if args.which in ("stock_linux_ko", "all"):
+            from .stock_linux_ko_and_io_bridges import verify_pass30_stock_linux_and_bridges
+            out_rev["stock_linux_ko"] = verify_pass30_stock_linux_and_bridges()
+        if args.which in ("bench", "all"):
+            from .benchmark_and_repro import verify_pass32_benchmarks_and_repro
+            out_rev["bench"] = verify_pass32_benchmarks_and_repro()
+        if args.which in ("userland_recomp", "all"):
+            from .userland_recompiler import verify_pass33_userland_recompiler
+            out_rev["userland_recomp"] = verify_pass33_userland_recompiler()
+        if args.which in ("userland_scale", "all"):
+            from .userland_scale_and_depth import verify_pass34_userland_scale_and_depth
+            out_rev["userland_scale"] = verify_pass34_userland_scale_and_depth()
+        if args.which in ("fallback_bench", "all"):
+            from .fallback_interp_and_userland_bench import verify_pass35_fallback_and_benchmarks
+            out_rev["fallback_bench"] = verify_pass35_fallback_and_benchmarks()
+        if args.which in ("wild_userland", "all"):
+            from .wild_userland_rescue import verify_pass36_wild_macos_userland_rescue
+            out_rev["wild_userland"] = verify_pass36_wild_macos_userland_rescue()
+        if args.which in ("win_userland", "all"):
+            from .win_userland_recompiler import verify_pass38_windows_pe_userland
+            out_rev["win_userland"] = verify_pass38_windows_pe_userland()
+        if args.which in ("release_pkg", "all"):
+            from .release_packager import verify_pass39_release_packaging
+            out_rev["release_pkg"] = verify_pass39_release_packaging()
+        if args.which in ("userland_mt", "all"):
+            from .userland_mt_and_atomics import verify_pass40_multithreaded_pthreads_and_atomics
+            out_rev["userland_mt"] = verify_pass40_multithreaded_pthreads_and_atomics()
+        if args.which in ("userland_lib", "all"):
+            from .userland_lib_and_linux_rescue import verify_pass41_shared_libs_and_linux_rescue
+            out_rev["userland_lib"] = verify_pass41_shared_libs_and_linux_rescue()
+        if args.which in ("triage", "all"):
+            from .binary_triage import verify_pass42_binary_triage_and_oss_hygiene
+            out_rev["triage"] = verify_pass42_binary_triage_and_oss_hygiene()
+        if args.which in ("heavyweight_wild", "all"):
+            from .heavyweight_wild_rescue import verify_pass43_heavyweight_wild_rescue
+            out_rev["heavyweight_wild"] = verify_pass43_heavyweight_wild_rescue()
+        if args.which in ("docker_release", "all"):
+            from .release_packager import verify_pass44_docker_and_standalone_release
+            out_rev["docker_release"] = verify_pass44_docker_and_standalone_release()
+        if args.which in ("wild_dlopen", "all"):
+            from .wild_compression_and_chained_dlopen import verify_pass45_wild_compression_and_chained_dlopen
+            out_rev["wild_dlopen"] = verify_pass45_wild_compression_and_chained_dlopen()
+        if args.which in ("wild_linux_signals", "all"):
+            from .wild_linux_elf_and_signals_rescue import verify_pass46_wild_linux_and_signals_setjmp_rescue
+            out_rev["wild_linux_signals"] = verify_pass46_wild_linux_and_signals_setjmp_rescue()
+        if args.which in ("heavyweight_win64", "all"):
+            from .heavyweight_and_32bit_rescue import verify_pass47_heavyweight_and_win64_crt_rescue
+            out_rev["heavyweight_win64"] = verify_pass47_heavyweight_and_win64_crt_rescue()
+        if args.which in ("wild_32bit", "all"):
+            from .heavyweight_and_32bit_rescue import verify_pass47b_wild_32bit_userland_rescue
+            out_rev["wild_32bit"] = verify_pass47b_wild_32bit_userland_rescue()
+        if args.which in ("codec_sdl2", "all"):
+            from .heavyweight_codec_and_sdl2_rescue import verify_pass48_libzstd_140k_and_sdl2
+            out_rev["codec_sdl2"] = verify_pass48_libzstd_140k_and_sdl2()
+        if args.which in ("mega_doom", "all"):
+            from .mega_scale_and_doom_rescue import verify_pass49_libsqlite3_libpng_and_doom
+            out_rev["mega_doom"] = verify_pass49_libsqlite3_libpng_and_doom()
+        if args.which in ("demoscene_vst2", "all"):
+            from .demoscene_and_vst2_synth_rescue import verify_pass50_second_reality_and_mda_jx10
+            out_rev["demoscene_vst2"] = verify_pass50_second_reality_and_mda_jx10()
+        if args.which in ("farbrausch_kkrieger", "all"):
+            from .kkrieger_farbrausch_rescue import verify_pass51_farbrausch_ktg_and_v2
+            out_rev["farbrausch_kkrieger"] = verify_pass51_farbrausch_ktg_and_v2()
+        all_ok = all(bool(v.get("all_passed", v.get("passed"))) for v in out_rev.values())
         out_rev["all_passed"] = all_ok
         print(json.dumps(out_rev, indent=2))
         return 0 if all_ok else 1
 
+    if args.cmd == "proxy-install":
+        from .stock_linux_ko_and_io_bridges import generate_launchd_plist, generate_systemd_unit
+        try:
+            if args.target_os == "macos":
+                txt = generate_launchd_plist(
+                    protocol=args.protocol,
+                    listen_addr=args.listen,
+                    upstream_addr=args.upstream,
+                    bt_policy_path=args.bt_policy,
+                )
+            else:
+                txt = generate_systemd_unit(
+                    protocol=args.protocol,
+                    listen_addr=args.listen,
+                    upstream_addr=args.upstream,
+                    bt_policy_path=args.bt_policy,
+                )
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        if args.out:
+            Path(args.out).write_text(txt, encoding="utf-8")
+            print(json.dumps({"written": str(Path(args.out).resolve()), "os": args.target_os, "protocol": args.protocol}, indent=2))
+        else:
+            sys.stdout.write(txt)
+        return 0
+
+    if args.cmd == "recomp-userland":
+        bp = Path(args.binary_path)
+        raw = bp.read_bytes()
+        try:
+            if len(raw) >= 2 and raw[:2] == b"MZ":
+                if args.sharded or args.fallback_interp:
+                    raise ValueError("Windows PE userland recompilation does not support --sharded or --fallback-interp yet")
+                from .win_userland_recompiler import recompile_windows_userland_pe
+                res = recompile_windows_userland_pe(
+                    raw,
+                    name=bp.stem,
+                    target_os=args.target_os,
+                    out_dir=args.out_dir,
+                    harden=bool(args.harden),
+                )
+            elif len(raw) >= 20 and raw[:4] == b"\x7fELF" and raw[4] == 1:
+                if args.target_os == "win_arm64":
+                    raise ValueError("Target --to win_arm64 requires a Windows PE32/PE32+ (.exe/.dll) input binary")
+                from .elf32_userland_recompiler import recompile_userland_elf32
+                res = recompile_userland_elf32(
+                    raw,
+                    name=bp.stem,
+                    target_os=args.target_os,
+                    out_dir=args.out_dir,
+                    harden=bool(args.harden),
+                )
+            else:
+                if args.target_os == "win_arm64":
+                    raise ValueError("Target --to win_arm64 requires a Windows PE32/PE32+ (.exe/.dll) input binary")
+                from .userland_recompiler import recompile_userland_binary
+                res = recompile_userland_binary(
+                    raw,
+                    name=bp.stem,
+                    target_os=args.target_os,
+                    out_dir=args.out_dir,
+                    harden=bool(args.harden),
+                    sharded=bool(args.sharded),
+                    blocks_per_shard=int(args.blocks_per_shard),
+                    fallback_interp=bool(args.fallback_interp),
+                )
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(asdict(res), indent=2))
+        return 0 if res.passed else 1
+
+    if args.cmd == "package-release":
+        from .release_packager import build_release_bundle
+        rep = build_release_bundle(args.out_dir, verify_venv=bool(args.verify))
+        print(json.dumps(rep, indent=2))
+        return 0 if rep.get("passed") else 1
+
+    if args.cmd == "export-standalone":
+        from .release_packager import export_standalone_repo
+        rep = export_standalone_repo(args.out_dir)
+        print(json.dumps(rep, indent=2))
+        return 0 if rep.get("passed") else 1
+
+    if args.cmd == "recomp-lib":
+        from .userland_lib_and_linux_rescue import recompile_userland_library
+        lp = Path(args.lib_path)
+        exp_list = [s.strip() for s in args.exports.split(",") if s.strip()] if args.exports else None
+        try:
+            res = recompile_userland_library(
+                lp.read_bytes(),
+                name=lp.stem,
+                target_os=args.target_os,
+                out_dir=args.out_dir,
+                harden=bool(args.harden),
+                sharded=bool(args.sharded),
+                blocks_per_shard=int(args.blocks_per_shard),
+                exports=exp_list,
+            )
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(asdict(res), indent=2))
+        return 0 if res.passed else 1
+
+    if args.cmd == "triage":
+        from .binary_triage import triage_binary_path
+        rep = triage_binary_path(args.binary_path)
+        print(json.dumps(asdict(rep), indent=2))
+        return 0
+
+    if args.cmd == "benchmark":
+        from .benchmark_and_repro import render_benchmark_markdown, run_reproducible_benchmarks
+        rep = run_reproducible_benchmarks()
+        if args.markdown:
+            sys.stdout.write(render_benchmark_markdown(rep))
+        else:
+            print(json.dumps(rep, indent=2))
+        return 0 if rep.get("passed") else 1
+
     if args.cmd == "proxy":
         from .parser_fuzzer_and_host_proxies import run_stdio_interposer, serve_interposer_proxy
+        bt_fw = None
+        if args.bt_policy is not None:
+            if args.protocol != "bt_hci":
+                print("error: --bt-policy is only valid with --protocol bt_hci", file=sys.stderr)
+                return 2
+            from .bt_hid_pqc_firewall import load_bt_zero_trust_policy
+            try:
+                bt_fw = load_bt_zero_trust_policy(args.bt_policy)
+            except (OSError, ValueError, json.JSONDecodeError) as exc:
+                print(f"error: invalid --bt-policy file: {exc}", file=sys.stderr)
+                return 2
         if args.stdio:
-            results = run_stdio_interposer(args.protocol, sys.stdin, audit_log_path=args.audit_log)
+            results = run_stdio_interposer(
+                args.protocol,
+                sys.stdin,
+                audit_log_path=args.audit_log,
+                pcap_path=args.pcap_out,
+                bt_firewall=bt_fw,
+            )
             for item in results:
                 print(json.dumps(item, sort_keys=True))
             return 0
         lh, lp = args.listen.rsplit(":", 1)
         uh, up = args.upstream.rsplit(":", 1)
-        serve_interposer_proxy(args.protocol, lh, int(lp), uh, int(up), audit_log_path=args.audit_log)
+        serve_interposer_proxy(
+            args.protocol,
+            lh,
+            int(lp),
+            uh,
+            int(up),
+            audit_log_path=args.audit_log,
+            pcap_path=args.pcap_out,
+            bt_firewall=bt_fw,
+        )
         return 0
 
     if args.cmd == "convert":
@@ -571,42 +837,17 @@ def main(argv: list[str] | None = None) -> int:
         ok = all(a["valid"] for a in audits) and (not args.verify_rosetta or out["rosetta_bridge"]["exit_code"] == 0)
         return 0 if ok else 1
 
-    if args.cmd == "build-pathb":
-        import hashlib
-        from .universal_converter import _resolve_source_driver
-        drv = _resolve_source_driver(args.source)
-        lifted = lift_any_driver(drv, strict=(not args.non_strict))
-        out_dir = Path(args.out_dir)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        stem = Path(drv.name).stem
-        c_path = out_dir / f"{stem}_lifted_{args.target.replace('-', '_')}_pathb.c"
-        c_path.write_text(lifted.c_source, encoding="utf-8")
-        target_arch = "amd64" if args.target == "win11-x64" else "arm64"
-        manifest = {
-            "schema": "janus.aot.pathb_bundle.v1",
-            "source_name": drv.name,
-            "source_arch": drv.arch,
-            "source_format": drv.fmt,
-            "target": args.target,
-            "target_arch": target_arch,
-            "execution_ring": "ring3_user_mode_nt_executive_over_inbox_winusb_cross_isa_aot",
-            "foreign_driver_ran_in_ring0": False,
-            "lifted_blocks": lifted.block_count,
-            "lifted_insns": lifted.insn_count,
-            "unsupported_insns": len(getattr(lifted, "unsupported", [])),
-            "c_file": c_path.name,
-            "c_sha256": hashlib.sha256(c_path.read_bytes()).hexdigest(),
-            "credits": {
-                "hardware_credit": False,
-                "signing_credit": False,
-                "legal_credit": False,
-                "publication_credit": False,
-            },
-        }
-        m_path = out_dir / f"{stem}_pathb_manifest.json"
-        m_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        print(json.dumps(manifest, indent=2, sort_keys=True))
-        return 0 if manifest["unsupported_insns"] == 0 else 1
+    if args.cmd == "build-wasm-demo":
+        from .wasm_demo_builders import build_wasm_demo
+        res = build_wasm_demo(
+            args.demo,
+            args.out,
+            out_wad_gz=args.out_wad_gz,
+            work_dir=args.work_dir,
+            n_shards=int(args.shards),
+        )
+        print(json.dumps(res, indent=2))
+        return 0
 
     return 2
 

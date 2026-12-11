@@ -913,6 +913,18 @@
       inputLabel: "Mode (0=3D Corridor, 1=Dungeon Stone, 2=Rusted Steel, 3=Voronoi Core), frame index, and procedural seed (click Animate 3D Flythrough or Play V2 Music)",
       mode: "farbrausch_ktg_v2",
     },
+    doomgeneric_freedoom: {
+      url: "assets/wasm/x64_doomgeneric_freedoom.wasm",
+      file: "x64_doomgeneric_freedoom.wasm",
+      sha256: "8826e2ff79cb1fb3a89e94fe77ac0ae58017a073bbed95653e511fa8e4a5f7c2",
+      title: "Playable 1993 Freedoom (Unmodified Pure-C ozkl/doomgeneric, 65,956 x86-64 Insns)",
+      desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled to x86-64 (13,898 basic blocks, 65,956 instructions, 0 unsupported) and recompiled by JANUS-AOT with --harden and an O(log N) binary-search sharded dispatcher into a 702 KB gzipped zero-import WebAssembly binary. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 (2.62 MB gzipped, decompressed in-browser via DecompressionStream) and runs live at 320x200 with keyboard (WASD/Arrows, Ctrl/F=Fire, Space=Use, Enter/Esc) and on-screen touch controls.",
+      meta: "x64_doomgeneric_freedoom.wasm · 6.12 MB (702 KB gzip) · 0 host imports",
+      runLabel: "Boot Playable Freedoom E1M1 in WASM",
+      defaultInput: "E1M1",
+      inputLabel: "Keyboard active while tab is open (WASD/Arrows = move/turn, Ctrl or F = fire, Space = use, Esc = menu) or drop your own .wad above",
+      mode: "doomgeneric_freedoom",
+    },
     mda_jx10: {
       url: "assets/wasm/x64_mda_jx10_vst2.wasm",
       file: "x64_mda_jx10_vst2.wasm",
@@ -924,6 +936,20 @@
       defaultInput: "0,60",
       inputLabel: "Patch program (0..63) and root MIDI note (24..84) for 4-note major-7th stereo chord synthesis (e.g. 0,60 = 5th Sweep Pad; 6,60 = 808 State Lead; 15,40 = 303 Saw Bass)",
       mode: "mda_jx10",
+    },
+    alpine_libpng16: {
+      url: "assets/wasm/alpine_libpng16_upstream.wasm",
+      file: "alpine_libpng16_upstream.wasm",
+      sha256: "a8d68b1a55be199439d6aa569876b7984a68de3500dd593ed5a4fcd22780f9c4",
+      upstreamLabel: "Upstream Alpine v3.21 libpng16.so.16.59.0 SHA-256",
+      upstreamSha256: "339a8cf22d162455b1fd43a160ff5b2c0f9b28843bb318b061a13efa4ca29607",
+      title: "Unmodified Upstream Alpine Linux libpng16.so.16.59.0 (30,572-Insn PNG Codec)",
+      desc: "Pre-compiled upstream Alpine Linux v3.21 x86-64 ELF64 shared library (libpng-1.6.59-r0.apk, 186,280 B, 276 C API exports) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 30,572 x86-64 instructions (8,562 basic blocks, 0 unsupported) lifted strictly with --harden and O(log N) binary-search dispatch, paired with freestanding madler/zlib 1.3.1 into a 398 KB gzipped zero-import WebAssembly binary. Pick any local PNG to decode live to HTML5 Canvas, verify bit-exact PNG re-encoding, and test mid-stream tamper rejection.",
+      meta: "alpine_libpng16_upstream.wasm · 3.55 MB (398 KB gzip) · 0 host imports",
+      runLabel: "Decode & Re-encode PNG in lifted libpng16",
+      defaultInput: "assets/apple-touch-icon.png",
+      inputLabel: "Active PNG source (default 180x180 JANUS icon, or click 'Pick custom .png' below to decode your own image locally in WASM)",
+      mode: "alpine_libpng16",
     },
     alpine_zstd16: {
       url: "assets/wasm/alpine_zstd16_upstream.wasm",
@@ -1275,6 +1301,16 @@
   const wasmJxPlayBtn = document.getElementById("wasm-jx-play-btn");
   const wasmJxLeadBtn = document.getElementById("wasm-jx-lead-btn");
   const wasmJxBassBtn = document.getElementById("wasm-jx-bass-btn");
+  const wasmDoomPauseBtn = document.getElementById("wasm-doom-pause-btn");
+  const wasmDoomResetBtn = document.getElementById("wasm-doom-reset-btn");
+  const wasmDoomWadLabel = document.getElementById("wasm-doom-wad-label");
+  const wasmDoomWadInput = document.getElementById("wasm-doom-wad-input");
+  const wasmDoomPad = document.getElementById("wasm-doom-pad");
+  const wasmDoomKeyBtns = Array.from(document.querySelectorAll(".doom-key-btn"));
+  const wasmPngFileLabel = document.getElementById("wasm-png-file-label");
+  const wasmPngFileInput = document.getElementById("wasm-png-file-input");
+  const wasmPngTamperBtn = document.getElementById("wasm-png-tamper-btn");
+  const wasmPngDlBtn = document.getElementById("wasm-png-dl-btn");
   const wasmSdlStage = document.getElementById("wasm-sdl-stage");
   const wasmSdlCanvas = document.getElementById("wasm-sdl-canvas");
   const wasmSdlCaption = document.getElementById("wasm-sdl-caption");
@@ -1311,7 +1347,29 @@
   let frAudioActive = false;
   let frAudioSessionId = 0;
   let frCachedV2Phrase = null;
+  let doomRafId = 0;
+  let doomPaused = false;
+  let doomExRef = null;
+  let doomCustomWadBytes = null;
+  let doomCustomWadName = null;
+  let doomCachedDefaultWad = null;
+  let doomKeyDownFn = null;
+  let doomKeyUpFn = null;
+  let pngCustomBytes = null;
+  let pngCustomName = null;
+  let pngLastReencoded = null;
   const wasmCache = new Map();
+
+  function stopDoomAnim() {
+    if (doomRafId) {
+      cancelAnimationFrame(doomRafId);
+      doomRafId = 0;
+    }
+    doomPaused = false;
+    if (doomKeyDownFn) { window.removeEventListener("keydown", doomKeyDownFn); doomKeyDownFn = null; }
+    if (doomKeyUpFn) { window.removeEventListener("keyup", doomKeyUpFn); doomKeyUpFn = null; }
+    if (wasmDoomPauseBtn) wasmDoomPauseBtn.textContent = "Pause Doom";
+  }
 
   function stopSrAnim() {
     if (srRafId) {
@@ -1426,10 +1484,10 @@
       } else if (spec.mode === "macos_minisign" || spec.mode === "alpine_zlib_so" || spec.mode === "alpine_zstd16") {
         wasmUserInput.rows = 3;
         wasmUserInput.value = spec.defaultInput;
-      } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "farbrausch_ktg_v2" || spec.mode === "mda_jx10") {
+      } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "farbrausch_ktg_v2" || spec.mode === "mda_jx10" || spec.mode === "doomgeneric_freedoom" || spec.mode === "alpine_libpng16") {
         wasmUserInput.rows = 1;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10" || prevMode === "doomgeneric_freedoom" || prevMode === "alpine_libpng16") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
@@ -1437,6 +1495,7 @@
     stopSrAnim();
     stopSdlAnim();
     stopFrAnim();
+    stopDoomAnim();
     const isTcc = spec.mode === "win64_tcc";
     const isMs = spec.mode === "macos_minisign";
     const isLua = spec.mode === "alpine_lua54";
@@ -1448,6 +1507,8 @@
     const isSr = spec.mode === "second_reality";
     const isFr = spec.mode === "farbrausch_ktg_v2";
     const isJx = spec.mode === "mda_jx10";
+    const isDoom = spec.mode === "doomgeneric_freedoom";
+    const isPng = spec.mode === "alpine_libpng16";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
     if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
     if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
@@ -1482,7 +1543,14 @@
     if (wasmJxPlayBtn) wasmJxPlayBtn.hidden = !isJx;
     if (wasmJxLeadBtn) wasmJxLeadBtn.hidden = !isJx;
     if (wasmJxBassBtn) wasmJxBassBtn.hidden = !isJx;
-    if (wasmSdlStage) wasmSdlStage.hidden = !(isSdl || isSr || isFr || isJx);
+    if (wasmDoomPauseBtn) wasmDoomPauseBtn.hidden = !isDoom;
+    if (wasmDoomResetBtn) wasmDoomResetBtn.hidden = !isDoom;
+    if (wasmDoomWadLabel) wasmDoomWadLabel.hidden = !isDoom;
+    if (wasmDoomPad) wasmDoomPad.hidden = !isDoom;
+    if (wasmPngFileLabel) wasmPngFileLabel.hidden = !isPng;
+    if (wasmPngTamperBtn) wasmPngTamperBtn.hidden = !isPng;
+    if (wasmPngDlBtn) wasmPngDlBtn.hidden = !(isPng && pngLastReencoded);
+    if (wasmSdlStage) wasmSdlStage.hidden = !(isSdl || isSr || isFr || isJx || isDoom || isPng);
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
@@ -2205,6 +2273,216 @@
           frAnimRafId = requestAnimationFrame(stepFr);
         };
         frAnimRafId = requestAnimationFrame(stepFr);
+      } else if (spec.mode === "doomgeneric_freedoom") {
+        if (actionMode === "doom_pause_toggle" && doomExRef) {
+          doomPaused = !doomPaused;
+          if (wasmDoomPauseBtn) wasmDoomPauseBtn.textContent = doomPaused ? "Resume Doom" : "Pause Doom";
+          wasmStatusPill.textContent = doomPaused ? "PAUSED: FREEDOOM E1M1" : "LIVE: FREEDOOM E1M1";
+          return;
+        }
+        stopDoomAnim();
+        doomExRef = ex;
+        const mapBrowserKeyToDoom = (e) => {
+          const code = e.code || "";
+          const k = (e.key || "").toLowerCase();
+          if (code === "ArrowUp" || k === "w") return 0xad;
+          if (code === "ArrowDown" || k === "s") return 0xaf;
+          if (code === "ArrowLeft" || k === "a") return 0xac;
+          if (code === "ArrowRight" || k === "d") return 0xae;
+          if (code === "Space" || k === "e") return 0xa2;
+          if (code === "ControlLeft" || code === "ControlRight" || k === "f") return 0xa3;
+          if (code === "ShiftLeft" || code === "ShiftRight") return 0xb6;
+          if (code === "Enter") return 13;
+          if (code === "Escape") return 27;
+          if (k === "y") return 121;
+          if (k === "n") return 110;
+          return 0;
+        };
+        wasmStatusPill.className = "wasm-pill";
+        wasmStatusPill.textContent = "LOADING FREEDOOM E1M1 WAD...";
+        let wadBytes = doomCustomWadBytes;
+        let wadLabel = doomCustomWadName || "freedoom_e1m1.wad (BSD-3-Clause)";
+        if (!wadBytes) {
+          if (!doomCachedDefaultWad) {
+            const resp = await fetch("assets/samples/freedoom_e1m1.wad.gz");
+            if (!resp.ok) throw new Error(`HTTP ${resp.status} loading freedoom_e1m1.wad.gz`);
+            if (typeof DecompressionStream === "function" && resp.body) {
+              const ds = new DecompressionStream("gzip");
+              const ab = await new Response(resp.body.pipeThrough(ds)).arrayBuffer();
+              doomCachedDefaultWad = new Uint8Array(ab);
+            } else {
+              throw new Error("Browser DecompressionStream('gzip') is required to inflate freedoom_e1m1.wad.gz");
+            }
+          }
+          wadBytes = doomCachedDefaultWad;
+        }
+        const wadCap = ex.janus_wasm_get_wad_cap() >>> 0;
+        if (wadBytes.length > wadCap) {
+          throw new Error(`WAD size (${wadBytes.length.toLocaleString()} B) exceeds ${wadCap.toLocaleString()} B guest buffer`);
+        }
+        const tBoot0 = performance.now();
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_wad_ptr() >>> 0, wadBytes.length).set(wadBytes);
+        const bootRc = ex.janus_wasm_doom_start(wadBytes.length, 1) | 0;
+        const bootMs = performance.now() - tBoot0;
+        if (bootRc !== 1) {
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = `DOOM BOOT FAILED (rc=${bootRc})`;
+          wasmOutputEl.textContent = `janus_wasm_doom_start returned ${bootRc}, faults=${ex.janus_wasm_get_fault_count() >>> 0}, harden_err=${ex.janus_wasm_get_last_harden_err() | 0}`;
+          return;
+        }
+        const blitDoom = (dtMs, fpsEst) => {
+          const w = ex.janus_wasm_get_w() >>> 0;
+          const h = ex.janus_wasm_get_h() >>> 0;
+          if (wasmSdlCanvas && w > 0 && h > 0) {
+            if (wasmSdlCanvas.width !== w || wasmSdlCanvas.height !== h) {
+              wasmSdlCanvas.width = w;
+              wasmSdlCanvas.height = h;
+            }
+            const ctx = wasmSdlCanvas.getContext("2d");
+            const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+            ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+          }
+          const frameNum = ex.janus_wasm_get_frame_num() >>> 0;
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+          const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+          if (wasmSdlCaption) {
+            wasmSdlCaption.textContent = `Playable Freedoom E1M1 LIVE (${w}x${h}, frame #${frameNum}, ${fpsEst.toFixed(1)} FPS) · WASD/Arrows move · Ctrl/F fire · Space use`;
+          }
+          wasmStatusPill.className = (faults === 0 && hErr === 0) ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = doomPaused ? "PAUSED: FREEDOOM E1M1" : `PLAYABLE DOOM LIVE · ${fpsEst.toFixed(1)} FPS`;
+          wasmTimingEl.textContent = `boot ${bootMs.toFixed(0)} ms · ${dtMs.toFixed(1)} ms/tick`;
+          if (frameNum <= 3 || (frameNum % 15) === 0) {
+            wasmOutputEl.textContent = [
+              `source_engine:  Unmodified pure-C ozkl/doomgeneric (GPL-2.0) + ${wadLabel} (${wadBytes.length.toLocaleString()} B)`,
+              `lifted_binary:  13,898 basic blocks, 65,956 x86-64 instructions (0 unsupported, O(log N) sharded wasm32, --harden active)`,
+              `live_runtime:   320x200 RGBA frame #${frameNum}, fb_fnv1a=0x${fnvHex}, ${blocks.toLocaleString()} hardened blocks/tick`,
+              `safety_status:  faults=${faults}, harden_err=${hErr}, host_imports=0 (pure linear memory)`,
+              `controls:       WASD or Arrow keys = Move/Turn | Ctrl or F = Fire | Space = Use/Doors | Shift = Run | Esc = Menu`,
+            ].join("\n");
+          }
+        };
+        doomKeyDownFn = (e) => {
+          if (activeWasmKey !== "doomgeneric_freedoom") return;
+          const tag = (document.activeElement && document.activeElement.tagName) || "";
+          if (tag === "TEXTAREA" || tag === "INPUT") return;
+          const dk = mapBrowserKeyToDoom(e);
+          if (dk) {
+            e.preventDefault();
+            ex.janus_wasm_doom_push_key(1, dk);
+          }
+        };
+        doomKeyUpFn = (e) => {
+          if (activeWasmKey !== "doomgeneric_freedoom") return;
+          const dk = mapBrowserKeyToDoom(e);
+          if (dk) ex.janus_wasm_doom_push_key(0, dk);
+        };
+        window.addEventListener("keydown", doomKeyDownFn);
+        window.addEventListener("keyup", doomKeyUpFn);
+        let doomFps = 18.0;
+        let doomLastTs = 0;
+        const stepDoom = (ts) => {
+          if (activeWasmKey !== "doomgeneric_freedoom" || !doomRafId) return;
+          if (!doomPaused) {
+            const dtWall = doomLastTs ? (ts - doomLastTs) : 55;
+            doomLastTs = ts;
+            const t0 = performance.now();
+            const okStep = ex.janus_wasm_doom_step() | 0;
+            const dtTick = performance.now() - t0;
+            if (!okStep) {
+              stopDoomAnim();
+              wasmStatusPill.className = "wasm-pill is-trap";
+              wasmStatusPill.textContent = "DOOM EXITED";
+              return;
+            }
+            doomFps = doomFps * 0.85 + (1000 / Math.max(16, dtWall)) * 0.15;
+            blitDoom(dtTick, doomFps);
+          }
+          doomRafId = requestAnimationFrame(stepDoom);
+        };
+        blitDoom(bootMs, doomFps);
+        doomRafId = requestAnimationFrame(stepDoom);
+      } else if (spec.mode === "alpine_libpng16") {
+        let pngBytes = pngCustomBytes;
+        let pngLabel = pngCustomName || "assets/apple-touch-icon.png (JANUS 180x180)";
+        if (!pngBytes) {
+          const resp = await fetch("assets/apple-touch-icon.png");
+          if (!resp.ok) throw new Error(`HTTP ${resp.status} loading assets/apple-touch-icon.png`);
+          pngBytes = new Uint8Array(await resp.arrayBuffer());
+        }
+        const inCap = ex.janus_wasm_get_png_in_cap() >>> 0;
+        if (pngBytes.length > inCap) {
+          throw new Error(`PNG size (${pngBytes.length.toLocaleString()} B) exceeds ${inCap.toLocaleString()} B guest buffer`);
+        }
+        const doTamper = actionMode === "png_tamper";
+        const workBytes = new Uint8Array(pngBytes);
+        if (doTamper) {
+          const idx = Math.max(40, Math.min(workBytes.length - 16, Math.floor(workBytes.length / 2)));
+          workBytes[idx] ^= 0xFF;
+        }
+        const ver = ex.janus_wasm_get_version() >>> 0;
+        const t0 = performance.now();
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_in_ptr() >>> 0, workBytes.length).set(workBytes);
+        const rc = ex.janus_wasm_run_png(workBytes.length, doTamper ? 0 : 1) | 0;
+        const execMs = performance.now() - t0;
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const libcCalls = ex.janus_wasm_get_libc_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const errLen = ex.janus_wasm_get_err_len() >>> 0;
+        const errStr = errLen ? new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_err_ptr() >>> 0, errLen)) : "";
+        if (doTamper) {
+          const caught = rc !== 0;
+          wasmStatusPill.className = caught ? "wasm-pill is-trap" : "wasm-pill";
+          wasmStatusPill.textContent = caught ? `TAMPER CAUGHT BY libpng16 (rc=${rc})` : "UNEXPECTED PASS";
+          wasmTimingEl.textContent = `${execMs.toFixed(1)} ms in lifted libpng16.so`;
+          wasmOutputEl.textContent = [
+            `upstream_elf:   Alpine v3.21 libpng16.so.16.59.0 (png_access_version_number=${ver})`,
+            `negative_ctrl:  Flipped 1 byte mid-stream in ${pngLabel} (${workBytes.length.toLocaleString()} B)`,
+            `libpng_return:  rc=${rc}, message="${errStr || "CRC/inflate rejection"}"`,
+            `execution:      ${blocks.toLocaleString()} hardened blocks, ${libcCalls.toLocaleString()} libc/zlib bridge calls, faults=${faults}, harden_err=${hErr}`,
+          ].join("\n");
+          return;
+        }
+        if (rc !== 0) {
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = `PNG DECODE ERROR (rc=${rc})`;
+          wasmOutputEl.textContent = `libpng16 rejected input: rc=${rc}, message="${errStr}"`;
+          return;
+        }
+        const w = ex.janus_wasm_get_w() >>> 0;
+        const h = ex.janus_wasm_get_h() >>> 0;
+        const fnv1 = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+        const rgbaCopy = new Uint8ClampedArray(new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_rgba_ptr() >>> 0, w * h * 4));
+        if (wasmSdlCanvas && w > 0 && h > 0) {
+          wasmSdlCanvas.width = w;
+          wasmSdlCanvas.height = h;
+          wasmSdlCanvas.getContext("2d").putImageData(new ImageData(rgbaCopy, w, h), 0, 0);
+        }
+        const reLen = ex.janus_wasm_get_png_out_len() >>> 0;
+        const reBytes = new Uint8Array(new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_out_ptr() >>> 0, reLen));
+        pngLastReencoded = reBytes;
+        if (wasmPngDlBtn) wasmPngDlBtn.hidden = false;
+        const magicHex = Array.from(reBytes.slice(0, 8)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+        // Re-decode the re-encoded PNG inside lifted libpng16.so to verify bit-exact RGBA round-trip
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_in_ptr() >>> 0, reBytes.length).set(reBytes);
+        const rc2 = ex.janus_wasm_run_png(reBytes.length, 0) | 0;
+        const fnv2 = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+        const exact = rc2 === 0 && fnv1 === fnv2 && faults === 0 && hErr === 0;
+        if (wasmSdlCaption) {
+          wasmSdlCaption.textContent = `Decoded ${w}x${h} RGBA via unmodified Alpine x86-64 libpng16.so.16.59.0 -> re-encoded ${reLen.toLocaleString()} B PNG (bit-exact=${exact ? "YES" : "NO"})`;
+        }
+        wasmStatusPill.className = exact ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = exact ? `BIT-EXACT PNG ROUND-TRIP (${w}x${h})` : "MISMATCH";
+        wasmTimingEl.textContent = `${execMs.toFixed(1)} ms decode+re-encode`;
+        wasmOutputEl.textContent = [
+          `upstream_elf:   Unmodified Alpine v3.21 libpng16.so.16.59.0 (186,280 B, 8,562 blocks, 30,572 x86-64 insns, 276 exports)`,
+          `png_version:    png_access_version_number() = ${ver} (libpng 1.6.59) + freestanding madler/zlib 1.3.1`,
+          `input_png:      ${pngLabel} (${workBytes.length.toLocaleString()} B) -> decoded ${w}x${h} RGBA (fnv1a=0x${fnv1})`,
+          `reencoded_png:  ${reLen.toLocaleString()} B (magic=${magicHex}) -> re-decoded fnv1a=0x${fnv2} (${exact ? "BIT-EXACT MATCH" : "DIFF"})`,
+          `execution:      ${blocks.toLocaleString()} hardened blocks, ${libcCalls.toLocaleString()} libc/zlib calls, faults=${faults}, harden_err=${hErr}`,
+        ].join("\n");
       } else if (spec.mode === "mda_jx10") {
         const parts = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).split(/[,\s]+/).map((s) => Number.parseInt(s, 10));
         let prog = Number.isFinite(parts[0]) ? Math.max(0, Math.min(63, parts[0])) : 0;
@@ -2804,6 +3082,57 @@
     if (wasmJxPlayBtn) wasmJxPlayBtn.addEventListener("click", () => executeActiveWasm("jx_play"));
     if (wasmJxLeadBtn) wasmJxLeadBtn.addEventListener("click", () => executeActiveWasm("jx_lead"));
     if (wasmJxBassBtn) wasmJxBassBtn.addEventListener("click", () => executeActiveWasm("jx_bass"));
+    if (wasmDoomPauseBtn) wasmDoomPauseBtn.addEventListener("click", () => executeActiveWasm("doom_pause_toggle"));
+    if (wasmDoomResetBtn) wasmDoomResetBtn.addEventListener("click", () => executeActiveWasm(false));
+    if (wasmDoomWadInput) {
+      wasmDoomWadInput.addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        let ab = await f.arrayBuffer();
+        if (f.name.toLowerCase().endsWith(".gz") && typeof DecompressionStream === "function") {
+          const ds = new DecompressionStream("gzip");
+          ab = await new Response(new Blob([ab]).stream().pipeThrough(ds)).arrayBuffer();
+        }
+        doomCustomWadBytes = new Uint8Array(ab);
+        doomCustomWadName = f.name;
+        if (wasmUserInput) wasmUserInput.value = f.name;
+        executeActiveWasm(false);
+      });
+    }
+    wasmDoomKeyBtns.forEach((btn) => {
+      const dk = Number(btn.dataset.doomKey) | 0;
+      const sendKey = (pressed) => {
+        if (activeWasmKey === "doomgeneric_freedoom" && doomExRef) {
+          doomExRef.janus_wasm_doom_push_key(pressed ? 1 : 0, dk);
+        }
+      };
+      btn.addEventListener("pointerdown", (e) => { e.preventDefault(); sendKey(true); });
+      btn.addEventListener("pointerup", () => sendKey(false));
+      btn.addEventListener("pointerleave", () => sendKey(false));
+      btn.addEventListener("pointercancel", () => sendKey(false));
+    });
+    if (wasmPngFileInput) {
+      wasmPngFileInput.addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        pngCustomBytes = new Uint8Array(await f.arrayBuffer());
+        pngCustomName = f.name;
+        if (wasmUserInput) wasmUserInput.value = f.name;
+        executeActiveWasm(false);
+      });
+    }
+    if (wasmPngTamperBtn) wasmPngTamperBtn.addEventListener("click", () => executeActiveWasm("png_tamper"));
+    if (wasmPngDlBtn) {
+      wasmPngDlBtn.addEventListener("click", () => {
+        if (!pngLastReencoded) return;
+        const blob = new Blob([pngLastReencoded], { type: "image/png" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "reencoded_by_lifted_libpng16.png";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      });
+    }
     if (wasmCrcCorruptBtn) {
       wasmCrcCorruptBtn.addEventListener("click", () => executeActiveWasm(true));
     }

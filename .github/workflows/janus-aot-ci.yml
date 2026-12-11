@@ -78,6 +78,7 @@ jobs:
             janus_aot/tests/test_upstream_riscv64_so_exec.py \
             janus_aot/tests/test_upstream_s390x_so_exec.py \
             janus_aot/tests/test_browser_lifter.py \
+            janus_aot/tests/test_wasm_demo_builders.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js
@@ -377,6 +378,47 @@ jobs:
             assert.strictEqual((frEx.janus_wasm_fr_audio_step(4096) & 0x3FFFFFFF), 4096);
             assert.strictEqual(frEx.janus_wasm_get_fault_count() >>> 0, 0);
             assert.deepStrictEqual([1,2,3,4,5].map(m => frEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_17_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const dmMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/x64_doomgeneric_freedoom.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(dmMod).length, 0);
+            const { exports: dmEx } = await WebAssembly.instantiate(dmMod, {});
+            const wadBytes = zlib.gunzipSync(fs.readFileSync("docs/assets/samples/freedoom_e1m1.wad.gz"));
+            new Uint8Array(dmEx.memory.buffer, dmEx.janus_wasm_get_wad_ptr() >>> 0, wadBytes.length).set(wadBytes);
+            assert.strictEqual(dmEx.janus_wasm_doom_start(wadBytes.length, 1) | 0, 1);
+            for (let t = 0; t < 6; t++) assert.strictEqual(dmEx.janus_wasm_doom_step() | 0, 1);
+            const dmIdleFnv = ((BigInt(dmEx.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(dmEx.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+            dmEx.janus_wasm_doom_push_key(1, 0xad);
+            dmEx.janus_wasm_doom_push_key(1, 0xa3);
+            for (let t = 0; t < 12; t++) assert.strictEqual(dmEx.janus_wasm_doom_step() | 0, 1);
+            const dmMoveFnv = ((BigInt(dmEx.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(dmEx.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+            assert.notStrictEqual(dmMoveFnv, dmIdleFnv, "Freedoom keystroke input must diverge framebuffer");
+            assert.strictEqual(dmEx.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => dmEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+
+            const pngMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/alpine_libpng16_upstream.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(pngMod).length, 0);
+            const { exports: pngEx } = await WebAssembly.instantiate(pngMod, {});
+            assert.strictEqual(pngEx.janus_wasm_get_version() >>> 0, 10659);
+            const samplePng = fs.readFileSync("docs/assets/apple-touch-icon.png");
+            new Uint8Array(pngEx.memory.buffer, pngEx.janus_wasm_get_png_in_ptr() >>> 0, samplePng.length).set(samplePng);
+            assert.strictEqual(pngEx.janus_wasm_run_png(samplePng.length, 1) | 0, 0);
+            assert.strictEqual(pngEx.janus_wasm_get_w() >>> 0, 180);
+            assert.strictEqual(pngEx.janus_wasm_get_h() >>> 0, 180);
+            const pngFnv1 = ((BigInt(pngEx.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(pngEx.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+            const reencLen = pngEx.janus_wasm_get_png_out_len() >>> 0;
+            assert(reencLen > 1000);
+            const reencBytes = Buffer.from(new Uint8Array(pngEx.memory.buffer, pngEx.janus_wasm_get_png_out_ptr() >>> 0, reencLen));
+            assert.strictEqual(reencBytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+            new Uint8Array(pngEx.memory.buffer, pngEx.janus_wasm_get_png_in_ptr() >>> 0, reencBytes.length).set(reencBytes);
+            assert.strictEqual(pngEx.janus_wasm_run_png(reencBytes.length, 0) | 0, 0);
+            const pngFnv2 = ((BigInt(pngEx.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(pngEx.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+            assert.strictEqual(pngFnv2, pngFnv1, "libpng16 re-encode/decode must be bit-exact");
+            const badPng = Buffer.from(samplePng);
+            badPng[Math.floor(badPng.length / 2)] ^= 0xFF;
+            new Uint8Array(pngEx.memory.buffer, pngEx.janus_wasm_get_png_in_ptr() >>> 0, badPng.length).set(badPng);
+            assert.notStrictEqual(pngEx.janus_wasm_run_png(badPng.length, 0) | 0, 0, "1-byte mid-stream PNG tamper must fail");
+            assert.strictEqual(pngEx.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => pngEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_20_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

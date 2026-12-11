@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JANUS Draft Technical Paper (v0.46.0): Clean-Room AOT Binary Recompilation Across 32 CPU Architectures</title>
-  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.46.0: clean-room ahead-of-time binary recompilation, universal --harden containment, 299K-insn x86-64 libsqlite3, 140.7K-insn libzstd 1.6, 65.2K-insn unmodified Doom (doomgeneric), 1993 Future Crew Second Reality (6 scenes bit-exact), 1999 mdaJX10 VST2 synth, live Windows x64 and Server 2019 NT 10.0 crossings, and 15 live zero-import browser WebAssembly demos.">
+  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.46.0: clean-room ahead-of-time binary recompilation, universal --harden containment, 299K-insn x86-64 libsqlite3, 140.7K-insn libzstd 1.6, playable Freedoom doomgeneric WASM, unmodified Alpine libpng16.so WASM, 1993 Future Crew Second Reality 7-scene loop, Farbrausch OpenKTG 3D + V2 synth, 1999 mdaJX10 synth, live Windows x64 and Server 2019 NT 10.0 crossings, and 18 live zero-import browser WebAssembly demos.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
   <link rel="canonical" href="https://janusrecomp.org/paper.html">
   <meta property="og:title" content="JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures">
-  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.46.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, 299K-insn libsqlite3, 140.7K-insn libzstd, 65.2K-insn Doom, 1993 Second Reality, 1999 mdaJX10 VST2, 15 live browser WASM tabs, and live Windows x64 &amp; Server 2019 NT 10.0 crossings.">
+  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.46.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, 299K-insn libsqlite3, 140.7K-insn libzstd, playable Freedoom Doom, Alpine libpng16.so, 1993 Second Reality, Farbrausch OpenKTG + V2 synth, 18 live browser WASM tabs, and live Windows x64 &amp; Server 2019 NT 10.0 crossings.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://janusrecomp.org/paper.html">
   <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
@@ -95,7 +95,7 @@
             <div><dt>Preprint engine</dt><dd><code>JANUS-AOT v0.46.0</code> · latest public release <a href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener"><code>v0.45.0</code></a> (Apache-2.0)</dd></div>
             <div><dt>Draft PDF</dt><dd><a href="assets/janus_paper_v0.46.0.pdf" download><code>janus_paper_v0.46.0.pdf</code></a></dd></div>
             <div><dt>arXiv LaTeX</dt><dd><a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener"><code>paper/janus_paper.tex</code></a> · <a href="https://github.com/NellInc/Janus/blob/main/CITATION.cff" rel="noopener"><code>CITATION.cff</code></a></dd></div>
-            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">15 live WASM tabs (9 unmodified upstream binaries + 1993 Second Reality 6-scene Canvas + 1999 mdaJX10 VST2 WebAudio + SDL2 Canvas/Audio)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
+            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">18 live WASM tabs / 20 .wasm modules (10 unmodified upstream binaries incl. Alpine libpng16.so + playable Freedoom Doom + 1993 Second Reality 7-scene Canvas + Farbrausch OpenKTG 3D &amp; V2 Synth + 1999 mdaJX10 WebAudio + SDL2)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
             <div><dt>Packages &amp; Docker</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> · <a href="https://github.com/NellInc/homebrew-tap" rel="noopener">Homebrew tap</a> · <a href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot</code></a></dd></div>
           </dl>
         </aside>
@@ -246,17 +246,17 @@
               <tr>
                 <td>Unmodified 140.7K-Insn Zstandard 1.6 &amp; 30.6K-Insn libpng16 Shared Libraries</td>
                 <td>Alpine v3.21 x86-64 <code>libzstd.so.1.6.0</code> (669 KB, 188 exports) &amp; <code>libpng16.so.16.59.0</code> (186 KB, 276 exports)</td>
-                <td>140,675 + 30,572 x86-64 insns (0 unsup, <code>--harden --sharded</code>); live Zstandard 1.6.0 L3/L6 round-trips + frame tamper both natively on ARM64 and in zero-import browser WASM (<code>alpine_zstd16_upstream.wasm</code>, 1.37 MB gzip), plus live 16x16 RGB PNG encode/decode + mid-stream chunk CRC tamper</td>
+                <td>140,675 + 30,572 x86-64 insns (0 unsup, <code>--harden --sharded</code>); live Zstandard 1.6.0 L3/L6 round-trips + frame tamper both natively on ARM64 and in zero-import browser WASM (<code>alpine_zstd16_upstream.wasm</code>, 1.37 MB gzip), plus live in-browser PNG decode to Canvas, bit-exact PNG re-encode round-trip, and 1-byte mid-stream tamper rejection in zero-import browser WASM (<code>alpine_libpng16_upstream.wasm</code>, 398 KB gzip + freestanding <code>zlib 1.3.1</code>)</td>
               </tr>
               <tr>
-                <td>Unmodified Upstream Doom Engine &amp; Live SDL2 Canvas/Audio WASM</td>
-                <td>Pure-C <code>ozkl/doomgeneric</code> (548 KB x86-64, Freedoom Phase 1) + SDL2 plasma/PCM audio synth</td>
-                <td>65,158 x86-64 insns (13,720 blocks, 0 unsup, <code>--harden --sharded</code>) rendering 24 640x400 RGBA frames with injected keystrokes on ARM64 matching native C bit-exact (<code>fb_fnv=2de653ccf66f64f5</code>, 768,015 B PPM) + keystroke mutation control; live 54.2 KB browser WASM (<code>x64_sdl2_plasma_audio.wasm</code>) rendering Canvas + WebAudio PCM</td>
+                <td>Playable Unmodified Upstream Doom &amp; Live SDL2 Canvas/Audio WASM</td>
+                <td>Pure-C <code>ozkl/doomgeneric</code> (x86-64, BSD-3-Clause Freedoom Phase 1) + SDL2 plasma/PCM audio synth</td>
+                <td>65,956 x86-64 insns (13,898 blocks, 0 unsup, O(log N) binary-search sharded wasm32, <code>--harden</code>) booting playable 320x200 Freedoom E1M1 live in zero-import browser Canvas WASM (<code>x64_doomgeneric_freedoom.wasm</code>, 702 KB gzip + 2.62 MB <code>freedoom_e1m1.wad.gz</code>) with keyboard/D-pad controls and keystroke-divergence CI proof, alongside 65,158-insn bit-exact ARM64 PPM proof (<code>fb_fnv=2de653ccf66f64f5</code>) and live SDL2 Canvas + WebAudio WASM (<code>x64_sdl2_plasma_audio.wasm</code>)</td>
               </tr>
               <tr>
-                <td>1993 Future Crew <em>Second Reality</em> (6 Scenes) &amp; 1999 <code>mdaJX10</code> VST2 Synth</td>
-                <td>Public Domain <code>SecondRealityPlusPlus</code> (974 KB x86-64, 6 scenes) + MIT <code>mdaJX10</code> 8-voice Roland JX-10 VST2 (64 patches)</td>
-                <td>12,208 x86-64 insns (1,777 blocks, 0 unsup, Mach-O <code>__init_offsets</code> C++ ctors) matching native ARM64 C++ bit-exact across all 6/6 scenes (<code>Glenz3D</code>, <code>LensCrystal</code>, <code>PlasmaCube</code>, <code>ComanVoxel</code>, <code>Tunneli</code>, <code>Water</code>) both on ARM64 and in live O(1)-stack zero-import browser Canvas WASM (<code>x64_second_reality_1993.wasm</code>, 498 KB gzip, 140.2M blocks); plus 3,798-insn 1999 <code>mdaJX10</code> VST2 synth bit-exact IEEE-754 float32 on ARM64 &amp; live zero-import WebAudio WASM (<code>x64_mda_jx10_vst2.wasm</code>, 53.6 KB gzip)</td>
+                <td>1993 <em>Second Reality</em> (7-Scene Loop), Farbrausch OpenKTG/V2 &amp; 1999 <code>mdaJX10</code> Synth</td>
+                <td>Public Domain <code>SecondRealityPlusPlus</code> (7 scenes), Farbrausch <code>fr_public</code> OpenKTG 3D + 16-ch V2 Synth, MIT <code>mdaJX10</code> (64 patches)</td>
+                <td>12,171 + 13,961 + 3,798 x86-64 insns (0 unsup, Mach-O <code>__init_offsets</code> C++ ctors, SSSE3/SSE4.1/SSE3); bit-exact ARM64 C++ proofs across <em>Second Reality</em>, all 4/4 Farbrausch OpenKTG procedural/3D modes, and 2/2 CC-BY 3.0 V2M soundtracks (<code>max_diff=0.0</code>), plus live zero-import browser Canvas/WebAudio WASMs (<code>x64_second_reality_1993.wasm</code> 487 KB gzip continuous 7-scene loop, <code>x64_farbrausch_ktg_v2.wasm</code> 177 KB gzip with beat-locked 8-bar V2 streaming WebAudio, and <code>x64_mda_jx10_vst2.wasm</code> 53.6 KB gzip)</td>
               </tr>
               <tr>
                 <td>Unmodified RISC-V 64 Shared Library (<code>.so</code>) Compression Engine + Live WASM</td>
@@ -299,7 +299,7 @@
         <aside class="reading-margin" aria-label="Next links">
           <h3>Explore live</h3>
           <dl class="margin-dl">
-            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 15 live browser WASM tabs (9 upstream binaries + 1993 Second Reality Canvas + 1999 mdaJX10 VST2 WebAudio + SDL2)</a> &amp; <a href="index.html#drop-lifter">Drop your own binary</a></dd></div>
+            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 18 live browser WASM tabs / 20 .wasm modules (10 upstream binaries incl. libpng16 + playable Freedoom + 1993 Second Reality 7-scene loop + Farbrausch OpenKTG/V2 + 1999 mdaJX10 + SDL2)</a> &amp; <a href="index.html#drop-lifter">Drop your own binary</a></dd></div>
             <div><dt>Plain-English walkthrough</dt><dd><a href="explainer.html">Explainer &amp; 97-second film</a></dd></div>
             <div><dt>Standalone Package</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener">github.com/NellInc/janus-aot</a> (<a href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener">v0.45.0 3-OS binaries, wheel &amp; Docker</a>)</dd></div>
             <div><dt>Source &amp; CI</dt><dd><a href="https://github.com/NellInc/Janus" rel="noopener">github.com/NellInc/Janus</a></dd></div>
