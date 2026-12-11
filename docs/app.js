@@ -892,26 +892,26 @@
     neogeo_skylance: {
       url: "assets/wasm/m68k_neogeo_skylance.wasm",
       file: "m68k_neogeo_skylance.wasm",
-      sha256: "b537cf5b3267ef6e34da8dbba40f00c06e428b3c71b2bae6c41b4c4957648771",
+      sha256: "31cb1b0ca3f6e0f03581dcb8c30e3d97cc2dfccef75dfdb5d1e5cc1439c41d69",
       upstreamLabel: "Unmodified Neo Geo Sky Lance 779-p1.p1 M68k ROM SHA-256",
-      upstreamSha256: "98d07561bb682d0cf9785dd9e3c0c4dd0e78b33d008c5ce2ce3febc7f80e1e1f",
+      upstreamSha256: "cca64350c7393d0e817e5af61c0b730df248cd052b7da00fcb9c1d6c829d1e0f",
       title: "SNK Neo Geo AES/MVS (1990 Motorola 68000): Sky Lance + MIT EagleBIOS",
-      desc: "Unmodified 1990 big-endian Motorola 68000 SNK Neo Geo cartridge ROM (Sky Lance 779-p1.p1, 512 KB, MIT License, eaglesoftware777/neogeosdk) paired with unmodified MIT EagleBIOS (sp-s2.sp1, 128 KB; zero proprietary SNK BIOS). All 27,871 big-endian M68k instructions (6,376 basic blocks, 0 unsupported) lifted strictly by lift_m68k.py with --harden and O(log N) binary-search dispatch into a 346 KB gzipped zero-import WebAssembly binary driving an authentic 320x224 SNK LSPC2 sprite + fix-layer renderer. Press P1 Start (Enter) and Z/X/C + Arrows to fly.",
-      meta: "m68k_neogeo_skylance.wasm · 1.96 MB (346 KB gzip) · 0 host imports",
+      desc: "Unmodified 1990 big-endian Motorola 68000 SNK Neo Geo cartridge ROM (Sky Lance 779-p1.p1, 512 KB, MIT License, eaglesoftware777/neogeosdk) paired with unmodified MIT EagleBIOS (sp-s2.sp1, 128 KB; zero proprietary SNK BIOS). All 25,833 big-endian M68k instructions (5,997 basic blocks, 0 unsupported) lifted strictly by lift_m68k.py with --harden and O(log N) binary-search dispatch into a 318 KB gzipped zero-import WebAssembly binary driving an authentic 320x224 SNK LSPC2 sprite + fix-layer renderer and 0x320000 YM2610 command-driven arcade audio. Press P1 Start (Enter), press Z twice to select pilot & scramble, then hold Z to fire lasers.",
+      meta: "m68k_neogeo_skylance.wasm · 1.79 MB (318 KB gzip) · 0 host imports",
       runLabel: "Boot SNK Neo Geo Sky Lance (M68k)",
       defaultInput: "MVS",
-      inputLabel: "Keyboard active while tab is open (Arrows/WASD = Stick, Z = Fire A, X = Roll B, C = Bomb C, 5 = Coin, Enter = Start) or use the arcade pad",
+      inputLabel: "Press P1 Start (Enter), Z to pick pilot & scramble, Arrows/WASD = Stick, Hold Z = Primary Fire (A), X = Roll/Boost (B), C = Super Bomb, V = Missile",
       mode: "neogeo_skylance",
     },
     tobu_gameboy: {
       url: "assets/wasm/sm83_tobu_tobu_girl.wasm",
       file: "sm83_tobu_tobu_girl.wasm",
-      sha256: "adeae64e0ca8097b8818ad495e6aa1111626ebef13f14c70afd8d9101d30d973",
+      sha256: "3cd1d1852ac9ef3fb9bd238cf976ae065038e9bb7597f80fa2954203b17fd76b",
       upstreamLabel: "Unmodified Game Boy tobu.gb SM83 MBC1 ROM SHA-256",
       upstreamSha256: "5d3871cae77db2287807e8914fd21f76203e73aa3fec20955489d45cb4571d8f",
       title: "Nintendo Game Boy (1989 Sharp SM83 8-bit): Tobu Tobu Girl (MIT / CC-BY)",
-      desc: "Unmodified 262,144-byte MBC1 Nintendo Game Boy cartridge ROM (Tobu Tobu Girl by Simon Larsen / Tangram Games, MIT code + CC-BY assets, zero Nintendo boot ROM). All 22,768 Sharp SM83 8-bit instructions across 8 switched ROM banks (3,603 basic blocks, 0 unsupported) lifted strictly ahead of time with --harden and O(log N) dispatch into a 175 KB gzipped zero-import WebAssembly binary driving a scanline-accurate 160x144 DMG PPU and 4-channel DMG chiptune APU. Press Start (Enter) and Z/X + Arrows to play.",
-      meta: "sm83_tobu_tobu_girl.wasm · 1.10 MB (175 KB gzip) · 0 host imports",
+      desc: "Unmodified 262,144-byte MBC1 Nintendo Game Boy cartridge ROM (Tobu Tobu Girl by Simon Larsen / Tangram Games, MIT code + CC-BY assets, zero Nintendo boot ROM). All 22,768 Sharp SM83 8-bit instructions across 8 switched ROM banks (3,603 basic blocks, 0 unsupported) lifted strictly ahead of time with --harden and O(log N) dispatch into a 171 KB gzipped zero-import WebAssembly binary driving a VBlank-synced, scanline-accurate 160x144 DMG PPU and 4-channel DMG chiptune APU. Press Start (Enter) and Z/X + Arrows to play.",
+      meta: "sm83_tobu_tobu_girl.wasm · 1.05 MB (171 KB gzip) · 0 host imports",
       runLabel: "Boot Game Boy Tobu Tobu Girl (SM83)",
       defaultInput: "DMG",
       inputLabel: "Keyboard active while tab is open (Arrows/WASD = D-pad, Z = A/Jump, X = B/Dash, Enter = Start, Shift = Select) or use the Game Boy pad",
@@ -934,15 +934,15 @@
     ps4_orbis_gnm_3d: {
       url: "assets/wasm/x86_64_ps4_orbis_gnm_3d.wasm",
       file: "x86_64_ps4_orbis_gnm_3d.wasm",
-      sha256: "7fd479631f10d049ea484a602beed05d6d0b44327974c6041faaa3789d8421c0",
+      sha256: "57df75902eb596b12711e8a52bd5755d53dc5eb275e0f46e39f6b3a9d190b530",
       upstreamLabel: "LLVM x86_64-scei-ps4 ELF64 linking unmodified MIT PS4-OpenGNM/opengnm SHA-256",
-      upstreamSha256: "88979b41e186906a678149ddbbfd29bc362fc1026005beedbe6a6e31a5412b83",
-      title: "PlayStation 4 Orbis OS (AMD Jaguar x86_64-scei-ps4 + MIT PS4-OpenGNM PM4 3D)",
-      desc: "Genuine PlayStation 4 Orbis ELF64 (ELFOSABI_FREEBSD, compiled with upstream LLVM --target=x86_64-scei-ps4 -march=btver2) linking unmodified clean-room MIT PS4-OpenGNM/opengnm (commandbuffer.c, drawcommandbuffer.c, dataformat.c, helpers.c, pm4/decoder.c; zero Sony firmware or captured init sequences). All 2,354 Jaguar x86-64/SSE instructions (301 blocks, 0 unsupported) lifted strictly with --harden into a 32.1 KB gzipped zero-import WebAssembly binary. Emits real AMD Sea Islands GCN PM4 Type-3 DrawCommandBuffers (V#/C#/T# user-data, PKT3_DRAW_INDEX_2, PKT3_EVENT_WRITE_EOP), self-validates all 13 PM4 packets inside lifted guest x86-64 via pm4DecodePacket, and renders the crystalline 3D prism and orbiting PlayStation satellites live in WebGL2.",
-      meta: "x86_64_ps4_orbis_gnm_3d.wasm · 202 KB (32.1 KB gzip) · 0 host imports",
+      upstreamSha256: "b1b97aca1e644c6da601795e5e4528dbcc07f5f6f8c031e055bddf8b639326c7",
+      title: "PlayStation 4 Orbis OS (AMD Jaguar x86_64-scei-ps4 + MIT PS4-OpenGNM PM4 3D + 48 kHz AudioOut)",
+      desc: "Genuine PlayStation 4 Orbis ELF64 (ELFOSABI_FREEBSD, compiled with upstream LLVM --target=x86_64-scei-ps4 -march=btver2) linking unmodified clean-room MIT PS4-OpenGNM/opengnm (commandbuffer.c, drawcommandbuffer.c, dataformat.c, helpers.c, pm4/decoder.c; zero Sony firmware or captured init sequences). All 2,708 Jaguar x86-64/SSE instructions (393 blocks, 0 unsupported) lifted strictly with --harden into a 38.0 KB gzipped zero-import WebAssembly binary. Emits real AMD Sea Islands GCN PM4 Type-3 DrawCommandBuffers (V#/C#/T# user-data, PKT3_DRAW_INDEX_2, PKT3_EVENT_WRITE_EOP), self-validates all 13 PM4 packets via pm4DecodePacket, and synthesizes 48 kHz stereo libSceAudioOut ambient harmony live in WebGL2 + WebAudio.",
+      meta: "x86_64_ps4_orbis_gnm_3d.wasm · 242 KB (38.0 KB gzip) · 0 host imports",
       runLabel: "Boot PlayStation 4 Orbis OpenGNM 3D",
       defaultInput: "GNM",
-      inputLabel: "Use Arrow keys / W-S to orbit and zoom the DualShock 4 camera over the PS4-OpenGNM Sea Islands PM4 3D scene",
+      inputLabel: "Use Arrow keys / W-S to orbit & zoom the DualShock 4 camera, or click Enable 48 kHz Audio for guest libSceAudioOut stereo harmony",
       mode: "ps4_orbis_gnm_3d",
     },
     ps3_rsxkit_3d: {
@@ -976,15 +976,15 @@
     gba_arkanoid: {
       url: "assets/wasm/arm32_gba_arkanoid.wasm",
       file: "arm32_gba_arkanoid.wasm",
-      sha256: "d61cc76f82371778e5bff895580275ebc404c8901270c1aed74ddca69b7a1d15",
+      sha256: "b27d64fe1fd8c42163477dd3d7abdb10da5af678bf9d7d865efbdad44914f45d",
       upstreamLabel: "Unmodified GBA arkanoid_modern.gba ARM7TDMI ROM (MIT benoror/gbadev) SHA-256",
       upstreamSha256: "99ae825ffb1b7e8b48b33cd2715ceb8ca524858f99fee4b22938489460083d94",
       title: "Game Boy Advance (2001 ARM7TDMI 32-bit ARM32): @rkanoid MODERN (MIT)",
-      desc: "Unmodified 183,248-byte Nintendo Game Boy Advance cartridge ROM (@rkanoid MODERN by benoror/gbadev, MIT, zero Nintendo GBA BIOS). All 2,414 ARM7TDMI ARM32 instructions (546 basic blocks including 2 recovered GCC byte-offset jump tables, 0 unsupported) lifted strictly with --harden and a clean-room Mode-4 / OBJ OAM 240x160 PPU into a 42.2 KB gzipped zero-import WebAssembly module. Press Start / Enter to begin and Left/Right arrows to move the paddle.",
-      meta: "arm32_gba_arkanoid.wasm · 310 KB (42.2 KB gzip) · 0 host imports",
+      desc: "Unmodified 183,248-byte Nintendo Game Boy Advance cartridge ROM (@rkanoid MODERN by benoror/gbadev, MIT, zero Nintendo GBA BIOS). All 2,431 ARM7TDMI ARM32 instructions (524 basic blocks with full GCC byte-offset jump-table recovery for all power-up items, 0 unsupported) lifted strictly with --harden, a clean-room Mode-4 / OBJ OAM 240x160 PPU, and hardware GBA PSG Ch1+Ch2+Ch4 SFX audio into a 41.5 KB gzipped zero-import WebAssembly module. Press Start / Enter to begin and Left/Right arrows to move the paddle.",
+      meta: "arm32_gba_arkanoid.wasm · 303 KB (41.5 KB gzip) · 0 host imports",
       runLabel: "Boot Game Boy Advance @rkanoid (ARM32)",
       defaultInput: "GBA",
-      inputLabel: "Keyboard active while tab is open (Left/Right or A/D = Paddle, Enter = Start, Z = Launch/A, X = B) or use the GBA pad",
+      inputLabel: "Keyboard active while tab is open (Left/Right or A/D = Paddle, Enter = Start, Z/Space = Launch, X = B) with authentic GBA PSG audio",
       mode: "gba_arkanoid",
     },
     macos_minisign: {
@@ -1028,13 +1028,13 @@
     doomgeneric_freedoom: {
       url: "assets/wasm/x64_doomgeneric_freedoom.wasm",
       file: "x64_doomgeneric_freedoom.wasm",
-      sha256: "8826e2ff79cb1fb3a89e94fe77ac0ae58017a073bbed95653e511fa8e4a5f7c2",
-      title: "Playable 1993 Freedoom (Unmodified Pure-C ozkl/doomgeneric, 65,956 x86-64 Insns)",
-      desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled to x86-64 (13,898 basic blocks, 65,956 instructions, 0 unsupported) and recompiled by JANUS-AOT with --harden and an O(log N) binary-search sharded dispatcher into a 702 KB gzipped zero-import WebAssembly binary. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 (2.62 MB gzipped, decompressed in-browser via DecompressionStream) and runs live at 320x200 with keyboard (WASD/Arrows, Ctrl/F=Fire, Space=Use, Enter/Esc) and on-screen touch controls.",
-      meta: "x64_doomgeneric_freedoom.wasm · 6.12 MB (702 KB gzip) · 0 host imports",
+      sha256: "980b378a0a50280024a0946e59f090791e4458ed0e95965906dd022d8966c89b",
+      title: "Playable 1993 Freedoom (Unmodified Pure-C ozkl/doomgeneric + Digital WAD SFX)",
+      desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled to x86-64 (13,845 basic blocks, 65,650 instructions, 0 unsupported) and recompiled by JANUS-AOT with --harden and an O(log N) binary-search sharded dispatcher into a 700 KB gzipped zero-import WebAssembly binary. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 (2.84 MB gzipped with 36 authentic DMX digital PCM SFX lumps) and runs live at 320x200 with 8-channel stereo WebAudio SFX, keyboard (WASD/Arrows, Ctrl/F=Fire, Space=Use, Enter/Esc), and touch controls.",
+      meta: "x64_doomgeneric_freedoom.wasm · 6.10 MB (700 KB gzip) · 0 host imports",
       runLabel: "Boot Playable Freedoom E1M1 in WASM",
       defaultInput: "E1M1",
-      inputLabel: "Keyboard active while tab is open (WASD/Arrows = move/turn, Ctrl or F = fire, Space = use, Esc = menu) or drop your own .wad above",
+      inputLabel: "Keyboard active while tab is open (WASD/Arrows = move/turn, Ctrl or F = fire, Space = use, Esc = menu) with authentic Freedoom DMX SFX",
       mode: "doomgeneric_freedoom",
     },
     mda_jx10: {
@@ -1415,6 +1415,7 @@
   const wasmJxLeadBtn = document.getElementById("wasm-jx-lead-btn");
   const wasmJxBassBtn = document.getElementById("wasm-jx-bass-btn");
   const wasmDoomPauseBtn = document.getElementById("wasm-doom-pause-btn");
+  const wasmDoomAudioBtn = document.getElementById("wasm-doom-audio-btn");
   const wasmDoomResetBtn = document.getElementById("wasm-doom-reset-btn");
   const wasmDoomWadLabel = document.getElementById("wasm-doom-wad-label");
   const wasmDoomWadInput = document.getElementById("wasm-doom-wad-input");
@@ -1439,6 +1440,7 @@
   const wasmPs5ChimeBtn = document.getElementById("wasm-ps5-chime-btn");
   const wasmPs5ResetBtn = document.getElementById("wasm-ps5-reset-btn");
   const wasmPs4PauseBtn = document.getElementById("wasm-ps4-pause-btn");
+  const wasmPs4AudioBtn = document.getElementById("wasm-ps4-audio-btn");
   const wasmPs4ResetBtn = document.getElementById("wasm-ps4-reset-btn");
   const wasmPs3PauseBtn = document.getElementById("wasm-ps3-pause-btn");
   const wasmPs3SquareBtn = document.getElementById("wasm-ps3-square-btn");
@@ -1446,11 +1448,13 @@
   const wasmPs2PauseBtn = document.getElementById("wasm-ps2-pause-btn");
   const wasmPs2ResetBtn = document.getElementById("wasm-ps2-reset-btn");
   const wasmGbaPauseBtn = document.getElementById("wasm-gba-pause-btn");
+  const wasmGbaAudioBtn = document.getElementById("wasm-gba-audio-btn");
   const wasmGbaStartBtn = document.getElementById("wasm-gba-start-btn");
   const wasmGbaResetBtn = document.getElementById("wasm-gba-reset-btn");
   const wasmGbaPad = document.getElementById("wasm-gba-pad");
   const wasmGbaKeyBtns = Array.from(document.querySelectorAll(".gba-key-btn"));
   const wasmNgPauseBtn = document.getElementById("wasm-ng-pause-btn");
+  const wasmNgAudioBtn = document.getElementById("wasm-ng-audio-btn");
   const wasmNgCoinBtn = document.getElementById("wasm-ng-coin-btn");
   const wasmNgStartBtn = document.getElementById("wasm-ng-start-btn");
   const wasmNgResetBtn = document.getElementById("wasm-ng-reset-btn");
@@ -1505,6 +1509,8 @@
   let doomRafId = 0;
   let doomPaused = false;
   let doomExRef = null;
+  let doomAudio = null;
+  let doomAudioMuted = false;
   let doomCustomWadBytes = null;
   let doomCustomWadName = null;
   let doomCachedDefaultWad = null;
@@ -1544,6 +1550,8 @@
   let ps4RafId = 0;
   let ps4Paused = false;
   let ps4ExRef = null;
+  let ps4Audio = null;
+  let ps4AudioMuted = false;
   let ps4Keys = new Set();
   let ps4KeyDownFn = null;
   let ps4KeyUpFn = null;
@@ -1558,12 +1566,16 @@
   let gbaRafId = 0;
   let gbaPaused = false;
   let gbaExRef = null;
+  let gbaAudio = null;
+  let gbaAudioMuted = false;
   let gbaInputMask = 0;
   let gbaKeyDownFn = null;
   let gbaKeyUpFn = null;
   let ngRafId = 0;
   let ngPaused = false;
   let ngExRef = null;
+  let ngAudio = null;
+  let ngAudioMuted = false;
   let ngCachedGfx = null;
   let ngInputMask = 0;
   let ngKeyDownFn = null;
@@ -1572,12 +1584,65 @@
   let gbPaused = false;
   let gbExRef = null;
   let gbInputMask = 0;
-  let gbAudioOn = false;
-  let gbAudioCtx = null;
-  let gbAudioNextT = 0;
+  let gbAudio = null;
+  let gbAudioMuted = false;
   let gbKeyDownFn = null;
   let gbKeyUpFn = null;
   const wasmCache = new Map();
+
+  function createJanusAudioStream(sampleRate, channels, lowpassHz, gainLevel) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    const ctx = new AC({ sampleRate });
+    if (ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = "lowpass";
+    lpf.frequency.value = lowpassHz;
+    lpf.Q.value = 0.707;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(gainLevel, ctx.currentTime + 0.06);
+    lpf.connect(gain);
+    gain.connect(ctx.destination);
+    return {
+      ctx,
+      sampleRate,
+      channels,
+      nextT: ctx.currentTime + 0.04,
+      pushInt16(pcm16, frameCount) {
+        if (!pcm16 || frameCount <= 0) return;
+        if (ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
+        const buf = ctx.createBuffer(channels, frameCount, sampleRate);
+        if (channels === 2) {
+          const chL = buf.getChannelData(0), chR = buf.getChannelData(1);
+          for (let i = 0; i < frameCount; i++) {
+            chL[i] = pcm16[i * 2] / 32768.0;
+            chR[i] = pcm16[i * 2 + 1] / 32768.0;
+          }
+        } else {
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < frameCount; i++) ch[i] = pcm16[i] / 32768.0;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(lpf);
+        const now = ctx.currentTime;
+        if (this.nextT < now + 0.008) this.nextT = now + 0.035;
+        src.start(this.nextT);
+        this.nextT += frameCount / sampleRate;
+      },
+      stepsNeeded(frameCount, maxSteps) {
+        if (ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
+        const now = ctx.currentTime;
+        if (this.nextT < now + 0.008) this.nextT = now + 0.035;
+        const targetT = now + 0.085;
+        return Math.min(maxSteps, Math.max(0, Math.ceil((targetT - this.nextT) / (frameCount / sampleRate))));
+      },
+      close() {
+        try { ctx.close(); } catch (_) {}
+      },
+    };
+  }
 
   function stopDxAnim() {
     if (dxRafId) { cancelAnimationFrame(dxRafId); dxRafId = 0; }
@@ -1606,10 +1671,16 @@
     if (wasmPs5PauseBtn) wasmPs5PauseBtn.textContent = "Pause PS5";
   }
 
+  function stopPs4Audio() {
+    if (ps4Audio) { ps4Audio.close(); ps4Audio = null; }
+    if (wasmPs4AudioBtn) wasmPs4AudioBtn.textContent = "Enable 48 kHz Audio";
+  }
+
   function stopPs4Anim() {
     if (ps4RafId) { cancelAnimationFrame(ps4RafId); ps4RafId = 0; }
     ps4Paused = false;
     ps4Keys.clear();
+    stopPs4Audio();
     if (ps4KeyDownFn) { window.removeEventListener("keydown", ps4KeyDownFn); ps4KeyDownFn = null; }
     if (ps4KeyUpFn) { window.removeEventListener("keyup", ps4KeyUpFn); ps4KeyUpFn = null; }
     if (wasmPs4PauseBtn) wasmPs4PauseBtn.textContent = "Pause PS4";
@@ -1628,29 +1699,38 @@
     if (wasmPs2PauseBtn) wasmPs2PauseBtn.textContent = "Pause PS2";
   }
 
+  function stopGbaAudio() {
+    if (gbaAudio) { gbaAudio.close(); gbaAudio = null; }
+    if (wasmGbaAudioBtn) wasmGbaAudioBtn.textContent = "Enable GBA Audio";
+  }
+
   function stopGbaAnim() {
     if (gbaRafId) { cancelAnimationFrame(gbaRafId); gbaRafId = 0; }
     gbaPaused = false;
     gbaInputMask = 0;
+    stopGbaAudio();
     if (gbaKeyDownFn) { window.removeEventListener("keydown", gbaKeyDownFn); gbaKeyDownFn = null; }
     if (gbaKeyUpFn) { window.removeEventListener("keyup", gbaKeyUpFn); gbaKeyUpFn = null; }
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.textContent = "Pause GBA";
+  }
+
+  function stopNgAudio() {
+    if (ngAudio) { ngAudio.close(); ngAudio = null; }
+    if (wasmNgAudioBtn) wasmNgAudioBtn.textContent = "Enable Neo Geo Audio";
   }
 
   function stopNgAnim() {
     if (ngRafId) { cancelAnimationFrame(ngRafId); ngRafId = 0; }
     ngPaused = false;
     ngInputMask = 0;
+    stopNgAudio();
     if (ngKeyDownFn) { window.removeEventListener("keydown", ngKeyDownFn); ngKeyDownFn = null; }
     if (ngKeyUpFn) { window.removeEventListener("keyup", ngKeyUpFn); ngKeyUpFn = null; }
     if (wasmNgPauseBtn) wasmNgPauseBtn.textContent = "Pause Neo Geo";
   }
 
   function stopGbAudio() {
-    gbAudioOn = false;
-    try { if (gbAudioCtx) gbAudioCtx.close(); } catch (_) {}
-    gbAudioCtx = null;
-    gbAudioNextT = 0;
+    if (gbAudio) { gbAudio.close(); gbAudio = null; }
     if (wasmGbAudioBtn) wasmGbAudioBtn.textContent = "Enable DMG Audio";
   }
 
@@ -1664,12 +1744,18 @@
     if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = "Pause GB";
   }
 
+  function stopDoomAudio() {
+    if (doomAudio) { doomAudio.close(); doomAudio = null; }
+    if (wasmDoomAudioBtn) wasmDoomAudioBtn.textContent = "Enable Doom SFX";
+  }
+
   function stopDoomAnim() {
     if (doomRafId) {
       cancelAnimationFrame(doomRafId);
       doomRafId = 0;
     }
     doomPaused = false;
+    stopDoomAudio();
     if (doomKeyDownFn) { window.removeEventListener("keydown", doomKeyDownFn); doomKeyDownFn = null; }
     if (doomKeyUpFn) { window.removeEventListener("keyup", doomKeyUpFn); doomKeyUpFn = null; }
     if (wasmDoomPauseBtn) wasmDoomPauseBtn.textContent = "Pause Doom";
@@ -1864,6 +1950,7 @@
     if (wasmJxLeadBtn) wasmJxLeadBtn.hidden = !isJx;
     if (wasmJxBassBtn) wasmJxBassBtn.hidden = !isJx;
     if (wasmDoomPauseBtn) wasmDoomPauseBtn.hidden = !isDoom;
+    if (wasmDoomAudioBtn) wasmDoomAudioBtn.hidden = !isDoom;
     if (wasmDoomResetBtn) wasmDoomResetBtn.hidden = !isDoom;
     if (wasmDoomWadLabel) wasmDoomWadLabel.hidden = !isDoom;
     if (wasmDoomPad) wasmDoomPad.hidden = !isDoom;
@@ -1882,6 +1969,7 @@
     if (wasmPs5ChimeBtn) wasmPs5ChimeBtn.hidden = !isPs5;
     if (wasmPs5ResetBtn) wasmPs5ResetBtn.hidden = !isPs5;
     if (wasmPs4PauseBtn) wasmPs4PauseBtn.hidden = !isPs4;
+    if (wasmPs4AudioBtn) wasmPs4AudioBtn.hidden = !isPs4;
     if (wasmPs4ResetBtn) wasmPs4ResetBtn.hidden = !isPs4;
     if (wasmPs3PauseBtn) wasmPs3PauseBtn.hidden = !isPs3;
     if (wasmPs3SquareBtn) wasmPs3SquareBtn.hidden = !isPs3;
@@ -1889,10 +1977,12 @@
     if (wasmPs2PauseBtn) wasmPs2PauseBtn.hidden = !isPs2;
     if (wasmPs2ResetBtn) wasmPs2ResetBtn.hidden = !isPs2;
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.hidden = !isGba;
+    if (wasmGbaAudioBtn) wasmGbaAudioBtn.hidden = !isGba;
     if (wasmGbaStartBtn) wasmGbaStartBtn.hidden = !isGba;
     if (wasmGbaResetBtn) wasmGbaResetBtn.hidden = !isGba;
     if (wasmGbaPad) wasmGbaPad.hidden = !isGba;
     if (wasmNgPauseBtn) wasmNgPauseBtn.hidden = !isNg;
+    if (wasmNgAudioBtn) wasmNgAudioBtn.hidden = !isNg;
     if (wasmNgCoinBtn) wasmNgCoinBtn.hidden = !isNg;
     if (wasmNgStartBtn) wasmNgStartBtn.hidden = !isNg;
     if (wasmNgResetBtn) wasmNgResetBtn.hidden = !isNg;
@@ -2631,13 +2721,24 @@
         };
         frAnimRafId = requestAnimationFrame(stepFr);
       } else if (spec.mode === "doomgeneric_freedoom") {
+        const ensureDoomAudio = () => {
+          if (doomAudio || doomAudioMuted) return;
+          doomAudio = createJanusAudioStream(44100, 2, 12000, 0.72);
+          if (doomAudio && wasmDoomAudioBtn) wasmDoomAudioBtn.textContent = "Mute Doom SFX";
+        };
         if (actionMode === "doom_pause_toggle" && doomExRef) {
           doomPaused = !doomPaused;
           if (wasmDoomPauseBtn) wasmDoomPauseBtn.textContent = doomPaused ? "Resume Doom" : "Pause Doom";
           wasmStatusPill.textContent = doomPaused ? "PAUSED: FREEDOOM E1M1" : "LIVE: FREEDOOM E1M1";
           return;
         }
+        if (actionMode === "doom_audio_toggle") {
+          if (doomAudio) { doomAudioMuted = true; stopDoomAudio(); }
+          else { doomAudioMuted = false; ensureDoomAudio(); }
+          return;
+        }
         stopDoomAnim();
+        doomAudioMuted = false;
         doomExRef = ex;
         const mapBrowserKeyToDoom = (e) => {
           const code = e.code || "";
@@ -2711,11 +2812,12 @@
           wasmStatusPill.textContent = doomPaused ? "PAUSED: FREEDOOM E1M1" : `PLAYABLE DOOM LIVE · ${fpsEst.toFixed(1)} FPS`;
           wasmTimingEl.textContent = `boot ${bootMs.toFixed(0)} ms · ${dtMs.toFixed(1)} ms/tick`;
           if (frameNum <= 3 || (frameNum % 15) === 0) {
+            const sfxCnt = typeof ex.janus_wasm_doom_get_sfx_count === "function" ? (ex.janus_wasm_doom_get_sfx_count() >>> 0) : 0;
             wasmOutputEl.textContent = [
               `source_engine:  Unmodified pure-C ozkl/doomgeneric (GPL-2.0) + ${wadLabel} (${wadBytes.length.toLocaleString()} B)`,
-              `lifted_binary:  13,898 basic blocks, 65,956 x86-64 instructions (0 unsupported, O(log N) sharded wasm32, --harden active)`,
+              `lifted_binary:  13,845 basic blocks, 65,650 x86-64 instructions (0 unsupported, O(log N) sharded wasm32, --harden active)`,
               `live_runtime:   320x200 RGBA frame #${frameNum}, fb_fnv1a=0x${fnvHex}, ${blocks.toLocaleString()} hardened blocks/tick`,
-              `safety_status:  faults=${faults}, harden_err=${hErr}, host_imports=0 (pure linear memory)`,
+              `audio_dmx_sfx:  8-ch stereo 44.1 kHz WAD DMX SFX (triggers=${sfxCnt}, WebAudio=${doomAudio ? "ON" : "CLICK FIRE/ENABLE"}), faults=${faults}, harden_err=${hErr}`,
               `controls:       WASD or Arrow keys = Move/Turn | Ctrl or F = Fire | Space = Use/Doors | Shift = Run | Esc = Menu`,
             ].join("\n");
           }
@@ -2727,6 +2829,7 @@
           const dk = mapBrowserKeyToDoom(e);
           if (dk) {
             e.preventDefault();
+            ensureDoomAudio();
             ex.janus_wasm_doom_push_key(1, dk);
           }
         };
@@ -2737,24 +2840,42 @@
         };
         window.addEventListener("keydown", doomKeyDownFn);
         window.addEventListener("keyup", doomKeyUpFn);
-        let doomFps = 18.0;
+        let doomFps = 35.0;
         let doomLastTs = 0;
+        let doomAccumMs = 0;
+        const doomAudioLen = typeof ex.janus_wasm_get_audio_len === "function" ? (ex.janus_wasm_get_audio_len() >>> 0) : 1260;
         const stepDoom = (ts) => {
           if (activeWasmKey !== "doomgeneric_freedoom" || !doomRafId) return;
           if (!doomPaused) {
-            const dtWall = doomLastTs ? (ts - doomLastTs) : 55;
+            const dtWall = doomLastTs ? Math.min(80, ts - doomLastTs) : 28.57;
             doomLastTs = ts;
-            const t0 = performance.now();
-            const okStep = ex.janus_wasm_doom_step() | 0;
-            const dtTick = performance.now() - t0;
-            if (!okStep) {
-              stopDoomAnim();
-              wasmStatusPill.className = "wasm-pill is-trap";
-              wasmStatusPill.textContent = "DOOM EXITED";
-              return;
+            let steps = 0;
+            if (doomAudio) {
+              steps = doomAudio.stepsNeeded(doomAudioLen, 2);
+            } else {
+              doomAccumMs += dtWall;
+              while (doomAccumMs >= 28.5714 && steps < 2) { doomAccumMs -= 28.5714; steps++; }
             }
-            doomFps = doomFps * 0.85 + (1000 / Math.max(16, dtWall)) * 0.15;
-            blitDoom(dtTick, doomFps);
+            if (steps > 0) {
+              let dtTick = 0;
+              for (let s = 0; s < steps; s++) {
+                const t0 = performance.now();
+                const okStep = ex.janus_wasm_doom_step() | 0;
+                dtTick = performance.now() - t0;
+                if (!okStep) {
+                  stopDoomAnim();
+                  wasmStatusPill.className = "wasm-pill is-trap";
+                  wasmStatusPill.textContent = "DOOM EXITED";
+                  return;
+                }
+                if (doomAudio && typeof ex.janus_wasm_get_audio_ptr === "function") {
+                  const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr() >>> 0, doomAudioLen * 2);
+                  doomAudio.pushInt16(pcm, doomAudioLen);
+                }
+              }
+              doomFps = doomFps * 0.85 + Math.min(35.0, (1000 * steps) / Math.max(16, dtWall)) * 0.15;
+              blitDoom(dtTick, doomFps);
+            }
           }
           doomRafId = requestAnimationFrame(stepDoom);
         };
@@ -3392,12 +3513,23 @@
         renderPs5(initMs);
         ps5RafId = requestAnimationFrame(stepPs5);
       } else if (spec.mode === "ps4_orbis_gnm_3d") {
+        const ensurePs4Audio = () => {
+          if (ps4Audio || ps4AudioMuted) return;
+          ps4Audio = createJanusAudioStream(48000, 2, 4800, 0.42);
+          if (ps4Audio && wasmPs4AudioBtn) wasmPs4AudioBtn.textContent = "Mute 48 kHz Audio";
+        };
         if (actionMode === "ps4_pause_toggle" && ps4ExRef) {
           ps4Paused = !ps4Paused;
           if (wasmPs4PauseBtn) wasmPs4PauseBtn.textContent = ps4Paused ? "Resume PS4" : "Pause PS4";
           return;
         }
+        if (actionMode === "ps4_audio_toggle") {
+          if (ps4Audio) { ps4AudioMuted = true; stopPs4Audio(); }
+          else { ps4AudioMuted = false; ensurePs4Audio(); }
+          return;
+        }
         stopPs4Anim();
+        ps4AudioMuted = false;
         ps4ExRef = ex;
         if (wasmSdlStage) wasmSdlStage.hidden = false;
         if (wasmSdlCanvas) wasmSdlCanvas.hidden = true;
@@ -3497,29 +3629,48 @@
           wasmTimingEl.textContent = `init ${initMs.toFixed(0)} ms · ${dtCpu.toFixed(2)} ms/frame · ${vc / 3} tris`;
           if (wasmSdlCaption) wasmSdlCaption.textContent = `PlayStation 4 Orbis OpenGNM -> WebGL2 (${vc / 3} tris, ${gVer} PM4 pkts/frame self-verified, EOP 0x${eopHex})`;
           if (ps4Cnt <= 2 || (ps4Cnt % 12) === 0) {
+            const audSub = typeof ex.janus_wasm_ps4_get_audio_submits === "function" ? (ex.janus_wasm_ps4_get_audio_submits() >>> 0) : 0;
             wasmOutputEl.textContent = [
               `guest_silicon:  2013 Sony PlayStation 4 Orbis OS (AMD Jaguar x86_64-scei-ps4 + Sea Islands GCN + ELFOSABI_FREEBSD)`,
               `source_elf64:   LLVM --target=x86_64-scei-ps4 ELF64 linking unmodified MIT PS4-OpenGNM/opengnm (0 Sony firmware/init seqs)`,
-              `lifted_jaguar:  2,354 x86-64/SSE instructions, 301 basic blocks, 0 unsupported, --harden active`,
+              `lifted_jaguar:  2,708 x86-64/SSE instructions, 393 basic blocks, 0 unsupported, --harden active`,
               `opengnm_pm4:    frame #${fn}, ${pm4Pkts.toLocaleString()} PM4 pkts (${pm4Dw.toLocaleString()} dwords), guest pm4DecodePacket=${gVer}/frame, tex256=UPLOADED, EOP=0x${eopHex}`,
-              `live_runtime:   ${blks.toLocaleString()} hardened blocks, fnv1a=0x${fnvHex}, faults=${faults}, host_imports=0`,
+              `audio_orbis:    libSceAudioOut 48 kHz stereo PCM (${audSub} bufs, WebAudio=${ps4Audio ? "ON" : "MUTED"}), ${blks.toLocaleString()} blocks, fnv1a=0x${fnvHex}, faults=${faults}`,
             ].join("\n");
           }
           ps4Cnt++;
         };
+        let ps4AccumMs = 0;
+        const ps4AudioLen = typeof ex.janus_wasm_get_audio_len === "function" ? (ex.janus_wasm_get_audio_len() >>> 0) : 800;
         const stepPs4 = (ts) => {
           if (activeWasmKey !== "ps4_orbis_gnm_3d" || !ps4RafId) return;
           if (!ps4Paused) {
-            const dtWall = ps4LastTs ? Math.min(60, ts - ps4LastTs) : 16.6;
+            const dtWall = ps4LastTs ? Math.min(60, ts - ps4LastTs) : 16.6667;
             ps4LastTs = ts;
-            const ly = ps4Keys.has("w") ? 64 : (ps4Keys.has("s") ? 192 : 128);
-            const rx = ps4Keys.has("arrowleft") ? 64 : (ps4Keys.has("arrowright") ? 192 : 128);
-            const ry = ps4Keys.has("arrowup") ? 64 : (ps4Keys.has("arrowdown") ? 192 : 128);
-            const tr0 = performance.now();
-            if ((ex.janus_wasm_ps4_step_frame(0, 128, ly, rx, ry) | 0) < 0) { stopPs4Anim(); return; }
-            const dtCpu = performance.now() - tr0;
-            ps4Fps = ps4Fps * 0.9 + (1000 / Math.max(8, dtWall)) * 0.1;
-            renderPs4(dtCpu);
+            let steps = 0;
+            if (ps4Audio) {
+              steps = ps4Audio.stepsNeeded(ps4AudioLen, 3);
+            } else {
+              ps4AccumMs += dtWall;
+              while (ps4AccumMs >= 16.6667 && steps < 2) { ps4AccumMs -= 16.6667; steps++; }
+            }
+            if (steps > 0) {
+              const ly = ps4Keys.has("w") ? 64 : (ps4Keys.has("s") ? 192 : 128);
+              const rx = ps4Keys.has("arrowleft") ? 64 : (ps4Keys.has("arrowright") ? 192 : 128);
+              const ry = ps4Keys.has("arrowup") ? 64 : (ps4Keys.has("arrowdown") ? 192 : 128);
+              let dtCpu = 0;
+              for (let s = 0; s < steps; s++) {
+                const tr0 = performance.now();
+                if ((ex.janus_wasm_ps4_step_frame(0, 128, ly, rx, ry) | 0) < 0) { stopPs4Anim(); return; }
+                dtCpu = performance.now() - tr0;
+                if (ps4Audio && typeof ex.janus_wasm_get_audio_ptr === "function") {
+                  const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr() >>> 0, ps4AudioLen * 2);
+                  ps4Audio.pushInt16(pcm, ps4AudioLen);
+                }
+              }
+              ps4Fps = ps4Fps * 0.9 + Math.min(60.0, (1000 * steps) / Math.max(8, dtWall)) * 0.1;
+              renderPs4(dtCpu);
+            }
           }
           ps4RafId = requestAnimationFrame(stepPs4);
         };
@@ -3701,18 +3852,27 @@
           }
           ps3Cnt++;
         };
+        let ps3AccumMs = 0;
         const stepPs3 = (ts) => {
           if (activeWasmKey !== "ps3_rsxkit_3d" || !ps3RafId) return;
           if (!ps3Paused) {
-            const dtWall = ps3LastTs ? Math.min(60, ts - ps3LastTs) : 16.6;
+            const dtWall = ps3LastTs ? Math.min(60, ts - ps3LastTs) : 16.6667;
             ps3LastTs = ts;
-            if (ps3SquarePulse > 0) { ex.janus_wasm_ps3_set_pad(1); ps3SquarePulse--; }
-            else { ex.janus_wasm_ps3_set_pad(0); }
-            const tr0 = performance.now();
-            if ((ex.janus_wasm_ps3_step_frame(0) | 0) !== 1) { stopPs3Anim(); return; }
-            const dtCpu = performance.now() - tr0;
-            ps3Fps = ps3Fps * 0.9 + (1000 / Math.max(8, dtWall)) * 0.1;
-            renderPs3(dtCpu);
+            ps3AccumMs += dtWall;
+            let steps = 0;
+            while (ps3AccumMs >= 16.6667 && steps < 2) { ps3AccumMs -= 16.6667; steps++; }
+            if (steps > 0) {
+              let dtCpu = 0;
+              for (let s = 0; s < steps; s++) {
+                if (ps3SquarePulse > 0) { ex.janus_wasm_ps3_set_pad(1); ps3SquarePulse--; }
+                else { ex.janus_wasm_ps3_set_pad(0); }
+                const tr0 = performance.now();
+                if ((ex.janus_wasm_ps3_step_frame(0) | 0) !== 1) { stopPs3Anim(); return; }
+                dtCpu = performance.now() - tr0;
+              }
+              ps3Fps = ps3Fps * 0.9 + Math.min(60.0, (1000 * steps) / Math.max(8, dtWall)) * 0.1;
+              renderPs3(dtCpu);
+            }
           }
           ps3RafId = requestAnimationFrame(stepPs3);
         };
@@ -3821,35 +3981,56 @@
           }
           ps2Cnt++;
         };
+        let ps2AccumMs = 0;
         const stepPs2 = (ts) => {
           if (activeWasmKey !== "ps2_cubes_3d" || !ps2RafId) return;
           if (!ps2Paused) {
-            const dtWall = ps2LastTs ? Math.min(60, ts - ps2LastTs) : 16.6;
+            const dtWall = ps2LastTs ? Math.min(60, ts - ps2LastTs) : 16.6667;
             ps2LastTs = ts;
-            const tr0 = performance.now();
-            if ((ex.janus_wasm_ps2_step_frame(0) | 0) !== 1) { stopPs2Anim(); return; }
-            const dtCpu = performance.now() - tr0;
-            ps2Fps = ps2Fps * 0.9 + (1000 / Math.max(8, dtWall)) * 0.1;
-            renderPs2(dtCpu);
+            ps2AccumMs += dtWall;
+            let steps = 0;
+            while (ps2AccumMs >= 16.6667 && steps < 2) { ps2AccumMs -= 16.6667; steps++; }
+            if (steps > 0) {
+              let dtCpu = 0;
+              for (let s = 0; s < steps; s++) {
+                const tr0 = performance.now();
+                if ((ex.janus_wasm_ps2_step_frame(0) | 0) !== 1) { stopPs2Anim(); return; }
+                dtCpu = performance.now() - tr0;
+              }
+              ps2Fps = ps2Fps * 0.9 + Math.min(60.0, (1000 * steps) / Math.max(8, dtWall)) * 0.1;
+              renderPs2(dtCpu);
+            }
           }
           ps2RafId = requestAnimationFrame(stepPs2);
         };
         renderPs2(initMs);
         ps2RafId = requestAnimationFrame(stepPs2);
       } else if (spec.mode === "gba_arkanoid") {
+        const ensureGbaAudio = () => {
+          if (gbaAudio || gbaAudioMuted) return;
+          gbaAudio = createJanusAudioStream(44100, 1, 7500, 0.55);
+          if (gbaAudio && wasmGbaAudioBtn) wasmGbaAudioBtn.textContent = "Mute GBA Audio";
+        };
         if (actionMode === "gba_pause_toggle" && gbaExRef) {
           gbaPaused = !gbaPaused;
           if (wasmGbaPauseBtn) wasmGbaPauseBtn.textContent = gbaPaused ? "Resume GBA" : "Pause GBA";
           wasmStatusPill.textContent = gbaPaused ? "PAUSED: GBA ARM7TDMI" : "GBA ARM7TDMI LIVE";
           return;
         }
+        if (actionMode === "gba_audio_toggle") {
+          if (gbaAudio) { gbaAudioMuted = true; stopGbaAudio(); }
+          else { gbaAudioMuted = false; ensureGbaAudio(); }
+          return;
+        }
         if (actionMode === "gba_pulse_start" && gbaExRef) {
+          ensureGbaAudio();
           gbaInputMask |= (1 << 3) | (1 << 0);
           gbaExRef.janus_wasm_gba_set_keys(gbaInputMask);
           setTimeout(() => { gbaInputMask &= ~((1 << 3) | (1 << 0)); if (gbaExRef) gbaExRef.janus_wasm_gba_set_keys(gbaInputMask); }, 160);
           return;
         }
         stopGbaAnim();
+        gbaAudioMuted = false;
         gbaExRef = ex;
         const tBoot0 = performance.now();
         if ((ex.janus_wasm_gba_init() | 0) !== 1) throw new Error("GBA ARM7TDMI init failed");
@@ -3871,7 +4052,7 @@
           const tag = (document.activeElement && document.activeElement.tagName) || "";
           if (tag === "TEXTAREA" || tag === "INPUT") return;
           const bit = mapGbaBit(e);
-          if (bit >= 0) { e.preventDefault(); gbaInputMask |= (1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask); }
+          if (bit >= 0) { e.preventDefault(); ensureGbaAudio(); gbaInputMask |= (1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask); }
         };
         gbaKeyUpFn = (e) => {
           if (activeWasmKey !== "gba_arkanoid") return;
@@ -3880,7 +4061,8 @@
         };
         window.addEventListener("keydown", gbaKeyDownFn);
         window.addEventListener("keyup", gbaKeyUpFn);
-        let gbaFps = 60.0, gbaLastTs = 0, gbaCnt = 0;
+        let gbaFps = 60.0, gbaLastTs = 0, gbaAccumMs = 0, gbaCnt = 0;
+        const gbaAudioLen = typeof ex.janus_wasm_get_audio_len === "function" ? (ex.janus_wasm_get_audio_len() >>> 0) : 735;
         const blitGba = (dtMs) => {
           const w = 240, h = 160;
           if (wasmSdlCanvas) {
@@ -3893,18 +4075,19 @@
           const blks = ex.janus_wasm_get_block_count() >>> 0;
           const faults = ex.janus_wasm_get_fault_count() >>> 0;
           const dispcnt = ex.janus_wasm_get_dispcnt() >>> 0;
+          const psgCnt = typeof ex.janus_wasm_gba_get_psg_triggers === "function" ? (ex.janus_wasm_gba_get_psg_triggers() >>> 0) : 0;
           const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
           wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
           wasmStatusPill.textContent = `GBA ARM7TDMI LIVE · ${gbaFps.toFixed(0)} FPS`;
           wasmTimingEl.textContent = `boot ${bootMs.toFixed(0)} ms · ${dtMs.toFixed(2)} ms/frame`;
-          if (wasmSdlCaption) wasmSdlCaption.textContent = `Game Boy Advance 240x160 PPU LIVE (DISPCNT=0x${dispcnt.toString(16)}, frame #${fn}) · Click Start / Enter · Left/Right Arrows`;
+          if (wasmSdlCaption) wasmSdlCaption.textContent = `Game Boy Advance 240x160 PPU + PSG Audio LIVE (frame #${fn}) · Click Start / Enter · Left/Right Arrows`;
           if (gbaCnt <= 2 || (gbaCnt % 15) === 0) {
             wasmOutputEl.textContent = [
-              `guest_silicon:  2001 Nintendo Game Boy Advance ARM7TDMI (32-bit ARM32 + Mode-4 / OAM 240x160 PPU)`,
+              `guest_silicon:  2001 Nintendo Game Boy Advance ARM7TDMI (32-bit ARM32 + Mode-4/OAM PPU + PSG Ch1/Ch2/Ch4)`,
               `source_rom:     Unmodified @rkanoid MODERN .gba ROM (183,248 B, MIT benoror/gbadev, zero Nintendo BIOS)`,
-              `lifted_arm32:   2,414 ARM32 instructions, 546 basic blocks, 2 recovered GCC switch tables, 0 unsupported, --harden`,
-              `live_runtime:   frame #${fn}, DISPCNT=0x${dispcnt.toString(16)}, fb_fnv1a=0x${fnvHex}, ${blks.toLocaleString()} blocks, faults=${faults}, imports=0`,
-              `controls:       Click Start/Launch (Enter) to begin, Left/Right Arrows (or A/D) = Paddle, Z/Space = Launch Ball`,
+              `lifted_arm32:   2,431 ARM32 instructions, 524 basic blocks, full GCC byte-table switch recovery, 0 unsupported, --harden`,
+              `audio_psg:      44.1 kHz hardware GBA PSG (triggers=${psgCnt}, WebAudio=${gbaAudio ? "ON" : "AUTO ON START"}), faults=${faults}`,
+              `live_runtime:   frame #${fn}, DISPCNT=0x${dispcnt.toString(16)}, fb_fnv1a=0x${fnvHex}, ${blks.toLocaleString()} blocks, imports=0`,
             ].join("\n");
           }
           gbaCnt++;
@@ -3912,37 +4095,67 @@
         const stepGba = (ts) => {
           if (activeWasmKey !== "gba_arkanoid" || !gbaRafId) return;
           if (!gbaPaused) {
-            const dtWall = gbaLastTs ? Math.min(60, ts - gbaLastTs) : 16.6;
+            const dtWall = gbaLastTs ? Math.min(60, ts - gbaLastTs) : 16.6667;
             gbaLastTs = ts;
-            const tr0 = performance.now();
-            if ((ex.janus_wasm_gba_step_frame(0) | 0) !== 1) { stopGbaAnim(); return; }
-            gbaFps = gbaFps * 0.88 + (1000 / Math.max(12, dtWall)) * 0.12;
-            blitGba(performance.now() - tr0);
+            let steps = 0;
+            if (gbaAudio) {
+              steps = gbaAudio.stepsNeeded(gbaAudioLen, 3);
+            } else {
+              gbaAccumMs += dtWall;
+              while (gbaAccumMs >= 16.6667 && steps < 2) { gbaAccumMs -= 16.6667; steps++; }
+            }
+            if (steps > 0) {
+              let dtCpu = 0;
+              for (let s = 0; s < steps; s++) {
+                const tr0 = performance.now();
+                if ((ex.janus_wasm_gba_step_frame(0) | 0) !== 1) { stopGbaAnim(); return; }
+                dtCpu = performance.now() - tr0;
+                if (gbaAudio && typeof ex.janus_wasm_get_audio_ptr === "function") {
+                  const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr() >>> 0, gbaAudioLen);
+                  gbaAudio.pushInt16(pcm, gbaAudioLen);
+                }
+              }
+              gbaFps = gbaFps * 0.88 + Math.min(60.0, (1000 * steps) / Math.max(12, dtWall)) * 0.12;
+              blitGba(dtCpu);
+            }
           }
           gbaRafId = requestAnimationFrame(stepGba);
         };
         blitGba(bootMs);
         gbaRafId = requestAnimationFrame(stepGba);
       } else if (spec.mode === "neogeo_skylance") {
+        const ensureNgAudio = () => {
+          if (ngAudio || ngAudioMuted) return;
+          ngAudio = createJanusAudioStream(44100, 1, 8000, 0.50);
+          if (ngAudio && wasmNgAudioBtn) wasmNgAudioBtn.textContent = "Mute Neo Geo Audio";
+        };
         if (actionMode === "ng_pause_toggle" && ngExRef) {
           ngPaused = !ngPaused;
           if (wasmNgPauseBtn) wasmNgPauseBtn.textContent = ngPaused ? "Resume Neo Geo" : "Pause Neo Geo";
           wasmStatusPill.textContent = ngPaused ? "PAUSED: NEO GEO SKY LANCE" : "NEO GEO SKY LANCE LIVE";
           return;
         }
+        if (actionMode === "ng_audio_toggle") {
+          if (ngAudio) { ngAudioMuted = true; stopNgAudio(); }
+          else { ngAudioMuted = false; ensureNgAudio(); }
+          return;
+        }
         if (actionMode === "ng_pulse_coin" && ngExRef) {
+          ensureNgAudio();
           ngInputMask |= (1 << 10);
           ngExRef.janus_wasm_neogeo_set_input(ngInputMask);
           setTimeout(() => { ngInputMask &= ~(1 << 10); if (ngExRef) ngExRef.janus_wasm_neogeo_set_input(ngInputMask); }, 140);
           return;
         }
         if (actionMode === "ng_pulse_start" && ngExRef) {
+          ensureNgAudio();
           ngInputMask |= (1 << 8);
           ngExRef.janus_wasm_neogeo_set_input(ngInputMask);
           setTimeout(() => { ngInputMask &= ~(1 << 8); if (ngExRef) ngExRef.janus_wasm_neogeo_set_input(ngInputMask); }, 150);
           return;
         }
         stopNgAnim();
+        ngAudioMuted = false;
         ngExRef = ex;
         wasmStatusPill.textContent = "LOADING NEO GEO S1/C1/C2/LO GFX...";
         if (!ngCachedGfx) {
@@ -3979,7 +4192,7 @@
           const tag = (document.activeElement && document.activeElement.tagName) || "";
           if (tag === "TEXTAREA" || tag === "INPUT") return;
           const bit = mapNgBit(e);
-          if (bit >= 0) { e.preventDefault(); ngInputMask |= (1 << bit); ex.janus_wasm_neogeo_set_input(ngInputMask); }
+          if (bit >= 0) { e.preventDefault(); ensureNgAudio(); ngInputMask |= (1 << bit); ex.janus_wasm_neogeo_set_input(ngInputMask); }
         };
         ngKeyUpFn = (e) => {
           if (activeWasmKey !== "neogeo_skylance") return;
@@ -3988,7 +4201,8 @@
         };
         window.addEventListener("keydown", ngKeyDownFn);
         window.addEventListener("keyup", ngKeyUpFn);
-        let ngFps = 60.0, ngLastTs = 0;
+        let ngFps = 60.0, ngLastTs = 0, ngAccumMs = 0;
+        const ngAudioLen = typeof ex.janus_wasm_get_audio_len === "function" ? (ex.janus_wasm_get_audio_len() >>> 0) : 735;
         const blitNg = (dtMs) => {
           const w = 320, h = 224;
           if (wasmSdlCanvas) {
@@ -4000,36 +4214,59 @@
           const fn = ex.janus_wasm_get_frame_num() >>> 0;
           const blks = ex.janus_wasm_get_block_count() >>> 0;
           const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const sndEv = typeof ex.janus_wasm_neogeo_get_snd_events === "function" ? (ex.janus_wasm_neogeo_get_snd_events() >>> 0) : 0;
           const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
           wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
           wasmStatusPill.textContent = `SNK NEO GEO M68K LIVE · ${ngFps.toFixed(0)} FPS`;
           wasmTimingEl.textContent = `boot ${bootMs.toFixed(0)} ms · ${dtMs.toFixed(1)} ms/frame`;
-          if (wasmSdlCaption) wasmSdlCaption.textContent = `SNK Neo Geo 320x224 LSPC2 LIVE (frame #${fn}, ${ngFps.toFixed(0)} FPS) · Click P1 Start (Enter) · Arrows + Z/X/C`;
+          if (wasmSdlCaption) wasmSdlCaption.textContent = `SNK Neo Geo 320x224 LSPC2 + Audio LIVE (frame #${fn}) · P1 Start -> Z x2 -> Hold Z to Fire!`;
           if (fn <= 400 || (fn % 15) === 0) {
             wasmOutputEl.textContent = [
-              `guest_silicon:  1990 Motorola 68000 Big-Endian (SNK Neo Geo AES/MVS + LSPC2 320x224)`,
+              `guest_silicon:  1990 Motorola 68000 Big-Endian (SNK Neo Geo AES/MVS + LSPC2 320x224 + 0x320000 YM2610 Audio)`,
               `source_roms:    Unmodified Sky Lance 779-p1.p1 (512 KB, MIT) + MIT EagleBIOS sp-s2.sp1 (128 KB)`,
-              `lifted_m68k:    27,871 M68k instructions, 6,376 basic blocks, 0 unsupported, --harden active`,
-              `live_runtime:   frame #${fn}, fb_fnv1a=0x${fnvHex}, ${blks.toLocaleString()} blocks/frame, faults=${faults}, host_imports=0`,
-              `arcade_inputs:  1 credit pre-loaded! Press P1 Start (Enter) to launch, Arrows/WASD = Stick, Z=Fire, X=Roll, C=Bomb, 5=Coin`,
+              `lifted_m68k:    25,833 M68k instructions, 5,997 basic blocks, 0 unsupported, --harden active`,
+              `audio_ym2610:   44.1 kHz 0x320000 command synth (cmds=${sndEv}, WebAudio=${ngAudio ? "ON" : "AUTO ON START"}), faults=${faults}`,
+              `arcade_inputs:  Press P1 Start (Enter), Z to pick pilot & scramble, Arrows/WASD = Stick, Hold Z/Space = Fire, X = Boost/Roll, C = Bomb`,
             ].join("\n");
           }
         };
         const stepNg = (ts) => {
           if (activeWasmKey !== "neogeo_skylance" || !ngRafId) return;
           if (!ngPaused) {
-            const dtWall = ngLastTs ? (ts - ngLastTs) : 16.6;
+            const dtWall = ngLastTs ? Math.min(60, ts - ngLastTs) : 16.6667;
             ngLastTs = ts;
-            const t0 = performance.now();
-            if ((ex.janus_wasm_neogeo_step() | 0) !== 1) { stopNgAnim(); return; }
-            ngFps = ngFps * 0.88 + (1000 / Math.max(12, dtWall)) * 0.12;
-            blitNg(performance.now() - t0);
+            let steps = 0;
+            if (ngAudio) {
+              steps = ngAudio.stepsNeeded(ngAudioLen, 3);
+            } else {
+              ngAccumMs += dtWall;
+              while (ngAccumMs >= 16.6667 && steps < 2) { ngAccumMs -= 16.6667; steps++; }
+            }
+            if (steps > 0) {
+              let dtCpu = 0;
+              for (let s = 0; s < steps; s++) {
+                const t0 = performance.now();
+                if ((ex.janus_wasm_neogeo_step() | 0) !== 1) { stopNgAnim(); return; }
+                dtCpu = performance.now() - t0;
+                if (ngAudio && typeof ex.janus_wasm_get_audio_ptr === "function") {
+                  const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr() >>> 0, ngAudioLen);
+                  ngAudio.pushInt16(pcm, ngAudioLen);
+                }
+              }
+              ngFps = ngFps * 0.88 + Math.min(60.0, (1000 * steps) / Math.max(12, dtWall)) * 0.12;
+              blitNg(dtCpu);
+            }
           }
           ngRafId = requestAnimationFrame(stepNg);
         };
         blitNg(bootMs);
         ngRafId = requestAnimationFrame(stepNg);
       } else if (spec.mode === "tobu_gameboy") {
+        const ensureGbAudio = () => {
+          if (gbAudio || gbAudioMuted) return;
+          gbAudio = createJanusAudioStream(44100, 1, 7200, 0.48);
+          if (gbAudio && wasmGbAudioBtn) wasmGbAudioBtn.textContent = "Mute DMG Audio";
+        };
         if (actionMode === "gb_pause_toggle" && gbExRef) {
           gbPaused = !gbPaused;
           if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = gbPaused ? "Resume GB" : "Pause GB";
@@ -4037,20 +4274,12 @@
           return;
         }
         if (actionMode === "gb_audio_toggle") {
-          if (gbAudioOn) {
-            stopGbAudio();
-          } else {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (AC) {
-              gbAudioCtx = new AC({ sampleRate: 44100 });
-              gbAudioNextT = gbAudioCtx.currentTime + 0.04;
-              gbAudioOn = true;
-              if (wasmGbAudioBtn) wasmGbAudioBtn.textContent = "Mute DMG Audio";
-            }
-          }
+          if (gbAudio) { gbAudioMuted = true; stopGbAudio(); }
+          else { gbAudioMuted = false; ensureGbAudio(); }
           return;
         }
         stopGbAnim();
+        gbAudioMuted = false;
         gbExRef = ex;
         const tBoot0 = performance.now();
         const okBoot = ex.janus_wasm_tobu_start(1) | 0;
@@ -4073,7 +4302,7 @@
           const tag = (document.activeElement && document.activeElement.tagName) || "";
           if (tag === "TEXTAREA" || tag === "INPUT") return;
           const bit = mapGbBit(e);
-          if (bit >= 0) { e.preventDefault(); gbInputMask |= (1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); }
+          if (bit >= 0) { e.preventDefault(); ensureGbAudio(); gbInputMask |= (1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); }
         };
         gbKeyUpFn = (e) => {
           if (activeWasmKey !== "tobu_gameboy") return;
@@ -4082,7 +4311,8 @@
         };
         window.addEventListener("keydown", gbKeyDownFn);
         window.addEventListener("keyup", gbKeyUpFn);
-        let gbFps = 60.0, gbLastTs = 0;
+        let gbFps = 60.0, gbLastTs = 0, gbAccumMs = 0;
+        const gbAudioLen = ex.janus_wasm_get_audio_len() >>> 0;
         const blitGb = (dtMs) => {
           const w = 160, h = 144;
           if (wasmSdlCanvas) {
@@ -4091,20 +4321,6 @@
             const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
             ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
           }
-          if (gbAudioOn && gbAudioCtx && gbAudioCtx.state === "running") {
-            const nS = ex.janus_wasm_get_audio_len() >>> 0;
-            const pcm16 = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr() >>> 0, nS);
-            const buf = gbAudioCtx.createBuffer(1, nS, 44100);
-            const ch = buf.getChannelData(0);
-            for (let i = 0; i < nS; i++) ch[i] = pcm16[i] / 32768.0;
-            const src = gbAudioCtx.createBufferSource();
-            src.buffer = buf;
-            src.connect(gbAudioCtx.destination);
-            const now = gbAudioCtx.currentTime;
-            if (gbAudioNextT < now) gbAudioNextT = now + 0.02;
-            src.start(gbAudioNextT);
-            gbAudioNextT += nS / 44100;
-          }
           const fn = ex.janus_wasm_get_frame_num() >>> 0;
           const blks = ex.janus_wasm_get_block_count() >>> 0;
           const faults = ex.janus_wasm_get_fault_count() >>> 0;
@@ -4112,26 +4328,43 @@
           wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
           wasmStatusPill.textContent = `GAME BOY SM83 LIVE · ${gbFps.toFixed(0)} FPS`;
           wasmTimingEl.textContent = `boot ${bootMs.toFixed(0)} ms · ${dtMs.toFixed(1)} ms/frame`;
-          if (wasmSdlCaption) wasmSdlCaption.textContent = `Game Boy 160x144 DMG LIVE (frame #${fn}, ${gbFps.toFixed(0)} FPS) · Enter=Start · Arrows + Z=Jump / X=Dash`;
-          if (fn <= 765 || (fn % 15) === 0) {
+          if (wasmSdlCaption) wasmSdlCaption.textContent = `Game Boy 160x144 DMG + 4-Ch APU LIVE (frame #${fn}, ${gbFps.toFixed(0)} FPS) · Enter=Start · Arrows + Z=Jump / X=Dash`;
+          if (fn <= 1565 || (fn % 15) === 0) {
             wasmOutputEl.textContent = [
-              `guest_silicon:  1989 Sharp SM83 / LR35902 8-bit (Nintendo Game Boy DMG + MBC1 Banking)`,
+              `guest_silicon:  1989 Sharp SM83 / LR35902 8-bit (Nintendo Game Boy DMG + MBC1 + 4-ch APU)`,
               `source_rom:     Unmodified Tobu Tobu Girl tobu.gb (262,144 B, 16 banks, MIT + CC-BY)`,
               `lifted_sm83:    22,768 SM83 instructions across 8 ROM banks, 3,603 basic blocks, 0 unsupported, --harden active`,
-              `live_runtime:   frame #${fn}, fb_fnv1a=0x${fnvHex}, ${blks.toLocaleString()} blocks/frame, faults=${faults}, host_imports=0`,
-              `controls:       Enter = Start, Arrows/WASD = D-Pad, Z = A (Jump/Flap), X = B (Dash), Shift = Select`,
+              `audio_dmg:      44.1 kHz 4-ch DMG APU (DAC-paced 60 Hz, WebAudio=${gbAudio ? "ON" : "AUTO ON KEY/ENABLE"}), faults=${faults}`,
+              `live_runtime:   frame #${fn}, fb_fnv1a=0x${fnvHex}, ${blks.toLocaleString()} blocks/frame, host_imports=0`,
             ].join("\n");
           }
         };
         const stepGb = (ts) => {
           if (activeWasmKey !== "tobu_gameboy" || !gbRafId) return;
           if (!gbPaused) {
-            const dtWall = gbLastTs ? (ts - gbLastTs) : 16.6;
+            const dtWall = gbLastTs ? Math.min(60, ts - gbLastTs) : 16.6667;
             gbLastTs = ts;
-            const t0 = performance.now();
-            if ((ex.janus_wasm_tobu_step() | 0) !== 1) { stopGbAnim(); return; }
-            gbFps = gbFps * 0.88 + (1000 / Math.max(12, dtWall)) * 0.12;
-            blitGb(performance.now() - t0);
+            let steps = 0;
+            if (gbAudio) {
+              steps = gbAudio.stepsNeeded(gbAudioLen, 3);
+            } else {
+              gbAccumMs += dtWall;
+              while (gbAccumMs >= 16.6667 && steps < 2) { gbAccumMs -= 16.6667; steps++; }
+            }
+            if (steps > 0) {
+              let dtCpu = 0;
+              for (let s = 0; s < steps; s++) {
+                const t0 = performance.now();
+                if ((ex.janus_wasm_tobu_step() | 0) !== 1) { stopGbAnim(); return; }
+                dtCpu = performance.now() - t0;
+                if (gbAudio) {
+                  const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr() >>> 0, gbAudioLen);
+                  gbAudio.pushInt16(pcm, gbAudioLen);
+                }
+              }
+              gbFps = gbFps * 0.88 + Math.min(60.0, (1000 * steps) / Math.max(12, dtWall)) * 0.12;
+              blitGb(dtCpu);
+            }
           }
           gbRafId = requestAnimationFrame(stepGb);
         };
@@ -4852,6 +5085,7 @@
     if (wasmJxLeadBtn) wasmJxLeadBtn.addEventListener("click", () => executeActiveWasm("jx_lead"));
     if (wasmJxBassBtn) wasmJxBassBtn.addEventListener("click", () => executeActiveWasm("jx_bass"));
     if (wasmDoomPauseBtn) wasmDoomPauseBtn.addEventListener("click", () => executeActiveWasm("doom_pause_toggle"));
+    if (wasmDoomAudioBtn) wasmDoomAudioBtn.addEventListener("click", () => executeActiveWasm("doom_audio_toggle"));
     if (wasmDoomResetBtn) wasmDoomResetBtn.addEventListener("click", () => executeActiveWasm(false));
     if (wasmDoomWadInput) {
       wasmDoomWadInput.addEventListener("change", async (e) => {
@@ -4872,6 +5106,7 @@
       const dk = Number(btn.dataset.doomKey) | 0;
       const sendKey = (pressed) => {
         if (activeWasmKey === "doomgeneric_freedoom" && doomExRef) {
+          if (pressed && !doomAudio && !doomAudioMuted) executeActiveWasm("doom_audio_toggle");
           doomExRef.janus_wasm_doom_push_key(pressed ? 1 : 0, dk);
         }
       };
@@ -4896,6 +5131,7 @@
     if (wasmPs5ChimeBtn) wasmPs5ChimeBtn.addEventListener("click", () => executeActiveWasm("ps5_chime"));
     if (wasmPs5ResetBtn) wasmPs5ResetBtn.addEventListener("click", () => executeActiveWasm(false));
     if (wasmPs4PauseBtn) wasmPs4PauseBtn.addEventListener("click", () => executeActiveWasm("ps4_pause_toggle"));
+    if (wasmPs4AudioBtn) wasmPs4AudioBtn.addEventListener("click", () => executeActiveWasm("ps4_audio_toggle"));
     if (wasmPs4ResetBtn) wasmPs4ResetBtn.addEventListener("click", () => executeActiveWasm(false));
     if (wasmPs3PauseBtn) wasmPs3PauseBtn.addEventListener("click", () => executeActiveWasm("ps3_pause_toggle"));
     if (wasmPs3SquareBtn) wasmPs3SquareBtn.addEventListener("click", () => executeActiveWasm("ps3_square_toggle"));
@@ -4903,12 +5139,14 @@
     if (wasmPs2PauseBtn) wasmPs2PauseBtn.addEventListener("click", () => executeActiveWasm("ps2_pause_toggle"));
     if (wasmPs2ResetBtn) wasmPs2ResetBtn.addEventListener("click", () => executeActiveWasm(false));
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.addEventListener("click", () => executeActiveWasm("gba_pause_toggle"));
+    if (wasmGbaAudioBtn) wasmGbaAudioBtn.addEventListener("click", () => executeActiveWasm("gba_audio_toggle"));
     if (wasmGbaStartBtn) wasmGbaStartBtn.addEventListener("click", () => executeActiveWasm("gba_pulse_start"));
     if (wasmGbaResetBtn) wasmGbaResetBtn.addEventListener("click", () => executeActiveWasm(false));
     wasmGbaKeyBtns.forEach((btn) => {
       const bit = Number(btn.dataset.gbaBit) | 0;
       const setBit = (down) => {
         if (activeWasmKey === "gba_arkanoid" && gbaExRef) {
+          if (down && !gbaAudio && !gbaAudioMuted) executeActiveWasm("gba_audio_toggle");
           if (down) gbaInputMask |= (1 << bit); else gbaInputMask &= ~(1 << bit);
           gbaExRef.janus_wasm_gba_set_keys(gbaInputMask);
         }
@@ -4936,6 +5174,7 @@
       }, { passive: false });
     }
     if (wasmNgPauseBtn) wasmNgPauseBtn.addEventListener("click", () => executeActiveWasm("ng_pause_toggle"));
+    if (wasmNgAudioBtn) wasmNgAudioBtn.addEventListener("click", () => executeActiveWasm("ng_audio_toggle"));
     if (wasmNgCoinBtn) wasmNgCoinBtn.addEventListener("click", () => executeActiveWasm("ng_pulse_coin"));
     if (wasmNgStartBtn) wasmNgStartBtn.addEventListener("click", () => executeActiveWasm("ng_pulse_start"));
     if (wasmNgResetBtn) wasmNgResetBtn.addEventListener("click", () => executeActiveWasm(false));
@@ -4943,6 +5182,7 @@
       const bit = Number(btn.dataset.ngBit) | 0;
       const setBit = (down) => {
         if (activeWasmKey === "neogeo_skylance" && ngExRef) {
+          if (down && !ngAudio && !ngAudioMuted) executeActiveWasm("ng_audio_toggle");
           if (down) ngInputMask |= (1 << bit); else ngInputMask &= ~(1 << bit);
           ngExRef.janus_wasm_neogeo_set_input(ngInputMask);
         }
@@ -4959,6 +5199,7 @@
       const bit = Number(btn.dataset.gbBit) | 0;
       const setBit = (down) => {
         if (activeWasmKey === "tobu_gameboy" && gbExRef) {
+          if (down && !gbAudio && !gbAudioMuted) executeActiveWasm("gb_audio_toggle");
           if (down) gbInputMask |= (1 << bit); else gbInputMask &= ~(1 << bit);
           gbExRef.janus_wasm_tobu_set_input(gbInputMask);
         }

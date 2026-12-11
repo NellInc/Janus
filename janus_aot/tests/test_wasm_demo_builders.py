@@ -108,7 +108,7 @@ def test_trim_freedoom_wad_invariants_and_mutation_rejection():
     trimmed, stats = trim_freedoom_wad_for_e1m1(raw)
     assert trimmed[:4] == b"IWAD"
     assert stats["dropped_maps"] == 1
-    assert stats["stubbed_audio"] == 2
+    assert stats["stubbed_audio"] == 1
     assert stats["stubbed_patches"] == 1
     assert stats["trimmed_bytes"] < stats["src_bytes"]
 
@@ -124,7 +124,7 @@ def test_trim_freedoom_wad_invariants_and_mutation_rejection():
     assert "E1M1" in names
     assert "E1M2" not in names
     assert sizes["D_E1M1"] == 16
-    assert sizes["DSPISTOL"] == 16
+    assert sizes["DSPISTOL"] > 16
     assert sizes["DROP_P"] < 4096
 
     # Mutation negative control: corrupt WAD magic must fail closed

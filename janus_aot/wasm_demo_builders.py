@@ -412,7 +412,16 @@ def trim_freedoom_wad_for_e1m1(src_wad: bytes) -> Tuple[bytes, Dict[str, Any]]:
             out_lumps.append((lname, ldata))
             continue
 
-        if lname.startswith(("D_", "DS", "DP")) and len(ldata) > 16:
+        keep_core_sfx = {
+            "DSPISTOL", "DSSHOTGN", "DSPUNCH", "DSPLPAIN", "DSPLDETH",
+            "DSITEMUP", "DSWPNUP", "DSGETPOW", "DSDOROPN", "DSDORCLS",
+            "DSSWTCHN", "DSSWTCHX", "DSBAREXP", "DSNOWAY", "DSOOF",
+            "DSPSTART", "DSPSTOP", "DSSTNMOV", "DSPOSIT1", "DSPOSIT2",
+            "DSPOPAIN", "DSPODTH1", "DSBGSIT1", "DSBGACT", "DSFIRSHT",
+            "DSFIRXPL", "DSSGCOCK", "DSCHGUN", "DSSAWIDL", "DSSAWUP",
+            "DSSAWHIT", "DSTINK", "DSSLOP", "DSCLAW", "DSBGDT1", "DSBGDTH1",
+        }
+        if lname.startswith(("D_", "DS", "DP")) and len(ldata) > 16 and lname not in keep_core_sfx:
             out_lumps.append((lname, b"\x00" * 16))
             stubbed_audio += 1
             continue
@@ -507,12 +516,74 @@ __int128 __modti3(__int128 a, __int128 b) {
 _DOOMGENERIC_BRIDGE_C = r'''
 #include <stdint.h>
 #include <string.h>
+#include <stdio.h>
 #include "doomgeneric.h"
 #include "doomkeys.h"
+#include "i_sound.h"
+#include "w_wad.h"
+#include "z_zone.h"
 
 extern void janus_doom_host_present(const uint32_t *fb, int32_t w, int32_t h);
 extern uint32_t janus_doom_host_ticks(void);
 extern int32_t janus_doom_host_pop_key(int32_t *pressed, uint8_t *key);
+extern void janus_doom_host_sfx(const uint8_t *dmx_data, uint32_t dmx_len, int32_t channel, int32_t vol, int32_t sep);
+extern void janus_doom_host_sfx_stop(int32_t channel);
+extern int32_t janus_doom_host_sfx_playing(int32_t channel);
+
+static boolean g_sfx_prefix = true;
+static snddevice_t g_dg_snd_devs[] = {
+    SNDDEVICE_SB, SNDDEVICE_PAS, SNDDEVICE_GUS, SNDDEVICE_WAVEBLASTER,
+    SNDDEVICE_SOUNDCANVAS, SNDDEVICE_AWE32, SNDDEVICE_PCSPEAKER,
+};
+static boolean dg_snd_init(boolean use_sfx_prefix) { g_sfx_prefix = use_sfx_prefix; return true; }
+static void dg_snd_shutdown(void) {}
+static int dg_snd_lumpnum(sfxinfo_t *sfx) {
+    char nm[16];
+    if (!sfx || !sfx->name[0]) return -1;
+    if (g_sfx_prefix) snprintf(nm, sizeof(nm), "ds%s", sfx->name);
+    else snprintf(nm, sizeof(nm), "%s", sfx->name);
+    return W_CheckNumForName(nm);
+}
+static void dg_snd_update(void) {}
+static void dg_snd_update_params(int ch, int vol, int sep) { (void)ch; (void)vol; (void)sep; }
+static int dg_snd_start(sfxinfo_t *sfx, int ch, int vol, int sep) {
+    if (!sfx) return -1;
+    int lnum = sfx->lumpnum;
+    if (lnum < 0) lnum = dg_snd_lumpnum(sfx);
+    if (lnum < 0) return -1;
+    int llen = W_LumpLength(lnum);
+    if (llen <= 8) return -1;
+    const uint8_t *data = (const uint8_t *)W_CacheLumpNum(lnum, PU_STATIC);
+    if (!data) return -1;
+    janus_doom_host_sfx(data, (uint32_t)llen, (int32_t)ch, (int32_t)vol, (int32_t)sep);
+    return ch;
+}
+static void dg_snd_stop(int ch) { janus_doom_host_sfx_stop((int32_t)ch); }
+static boolean dg_snd_playing(int ch) { return janus_doom_host_sfx_playing((int32_t)ch) ? true : false; }
+
+sound_module_t DG_sound_module = {
+    g_dg_snd_devs, (int)(sizeof(g_dg_snd_devs) / sizeof(g_dg_snd_devs[0])),
+    dg_snd_init, dg_snd_shutdown, dg_snd_lumpnum, dg_snd_update,
+    dg_snd_update_params, dg_snd_start, dg_snd_stop, dg_snd_playing, NULL
+};
+
+static snddevice_t g_dg_mus_devs[] = { SNDDEVICE_SB };
+static boolean dg_mus_init(void) { return false; }
+static void dg_mus_shutdown(void) {}
+static void dg_mus_vol(int v) { (void)v; }
+static void dg_mus_pause(void) {}
+static void dg_mus_resume(void) {}
+static void *dg_mus_reg(void *d, int l) { (void)d; (void)l; return NULL; }
+static void dg_mus_unreg(void *h) { (void)h; }
+static void dg_mus_play(void *h, boolean loop) { (void)h; (void)loop; }
+static void dg_mus_stop(void) {}
+static boolean dg_mus_playing(void) { return false; }
+static void dg_mus_poll(void) {}
+music_module_t DG_music_module = {
+    g_dg_mus_devs, 1, dg_mus_init, dg_mus_shutdown, dg_mus_vol,
+    dg_mus_pause, dg_mus_resume, dg_mus_reg, dg_mus_unreg,
+    dg_mus_play, dg_mus_stop, dg_mus_playing, dg_mus_poll
+};
 
 void DG_Init(void) {}
 void DG_DrawFrame(void) {
@@ -540,14 +611,12 @@ void janus_doom_boot(int warp_e1m1) {
     static char arg4[] = "1";
     static char arg5[] = "1";
     static char arg6[] = "-nomusic";
-    static char arg7[] = "-nosfx";
-    static char arg8[] = "-nosound";
     if (warp_e1m1) {
-        char *argv[] = { arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, NULL };
-        doomgeneric_Create(9, argv);
+        char *argv[] = { arg0, arg1, arg2, arg3, arg4, arg5, arg6, NULL };
+        doomgeneric_Create(7, argv);
     } else {
-        char *argv[] = { arg0, arg1, arg2, arg6, arg7, arg8, NULL };
-        doomgeneric_Create(6, argv);
+        char *argv[] = { arg0, arg1, arg2, arg6, NULL };
+        doomgeneric_Create(4, argv);
     }
 }
 
@@ -588,6 +657,8 @@ def build_doomgeneric_freedoom_wasm(
     try:
         bridge_c = wdir / "doomgeneric_janus.c"
         bridge_c.write_text(_DOOMGENERIC_BRIDGE_C, encoding="utf-8")
+        # Freestanding stub for i_sound.c's unused `#include <SDL_mixer.h>` under FEATURE_SOUND=1
+        (wdir / "SDL_mixer.h").write_text("/* clean-room stub for freestanding doomgeneric */\n", encoding="utf-8")
 
         skip_names = {
             "doomgeneric_sdl.c", "doomgeneric_xlib.c", "doomgeneric_win.c",
@@ -598,7 +669,7 @@ def build_doomgeneric_freedoom_wasm(
         }
         c_files = sorted(
             str(p) for p in dg_src_dir.glob("*.c")
-            if p.name not in skip_names and not p.name.startswith("doomgeneric_")
+            if p.name not in skip_names and not p.name.startswith("doomgeneric_") and p.name != "doomgeneric.c"
         )
         c_files.append(str(dg_src_dir / "doomgeneric.c"))
         c_files.append(str(bridge_c))
@@ -608,8 +679,8 @@ def build_doomgeneric_freedoom_wasm(
             [
                 "clang", "-arch", "x86_64", "-O2", "-dynamiclib",
                 "-DDOOMGENERIC_RESX=320", "-DDOOMGENERIC_RESY=200",
-                "-DFEATURE_SOUND=0", "-Wno-everything",
-                f"-I{dg_src_dir}",
+                "-DFEATURE_SOUND=1", "-Wno-everything",
+                f"-I{wdir}", f"-I{dg_src_dir}",
                 "-Wl,-undefined,dynamic_lookup",
                 *c_files, "-o", str(x64_dylib),
             ],
@@ -660,6 +731,12 @@ def build_doomgeneric_freedoom_wasm(
                 body = "g_doom_ticks += 10u; c->r[X64_RAX] = (uint64_t)g_doom_ticks;"
             elif name == "janus_doom_host_pop_key":
                 body = "c->r[X64_RAX] = (uint64_t)host_pop_key(rdi, rsi);"
+            elif name == "janus_doom_host_sfx":
+                body = "host_sfx_start(rdi, (uint32_t)rsi, (int32_t)rdx, (int32_t)rcx, (int32_t)c->r[X64_R8]);"
+            elif name == "janus_doom_host_sfx_stop":
+                body = "host_sfx_stop((int32_t)rdi);"
+            elif name == "janus_doom_host_sfx_playing":
+                body = "c->r[X64_RAX] = (uint64_t)host_sfx_playing((int32_t)rdi);"
             elif name == "malloc":
                 body = "c->r[X64_RAX] = wasm_guest_alloc((uint32_t)rdi);"
             elif name == "calloc":
@@ -797,6 +874,19 @@ static inline uint64_t f64_to_u64(double d) {{ uint64_t u; memcpy(&u, &d, 8); re
 {img_trim_c}
 static uint8_t g_img[IMG_BUF_SIZE], g_heap[HEAP_SIZE], g_stack[STACK_SIZE], g_misc[4096], g_wad_buf[WAD_CAP];
 static uint32_t g_wad_size = 0u, g_fb_rgba[320 * 200];
+#define DOOM_AUDIO_FRAMES 1260u /* 44100 Hz / 35 Hz Doom tic = 1260 stereo frames/tic */
+static int16_t  g_audio_pcm[DOOM_AUDIO_FRAMES * 2u];
+static uint32_t g_sfx_started = 0u;
+typedef struct {{
+    uint8_t  active;
+    uint64_t pcm_va;
+    uint32_t pcm_len;
+    uint32_t pos_q16;
+    uint32_t step_q16;
+    int32_t  vol_l;
+    int32_t  vol_r;
+}} DoomSfxCh;
+static DoomSfxCh g_sfx_ch[8];
 static janus_x64_bus_t g_bus;
 static uint32_t g_heap_bump = 16u, g_free_head = 0u, g_import_calls = 0u, g_last_blocks = 0u, g_doom_ticks = 0u, g_frame_num = 0u, g_fb_fnv_lo = 0u, g_fb_fnv_hi = 0u;
 static int32_t g_last_harden_err = 0;
@@ -957,6 +1047,59 @@ static int32_t host_pop_key(uint64_t pressed_va, uint64_t key_va) {{
     if (key_va) janus_x64_mem_w8(&g_bus, key_va, (uint8_t)(ev & 0xFFu));
     return 1;
 }}
+static void host_sfx_start(uint64_t dmx_va, uint32_t dmx_len, int32_t ch, int32_t vol, int32_t sep) {{
+    if (dmx_len <= 8u || ch < 0 || ch >= 8) return;
+    uint32_t fl = 0u;
+    const uint8_t *hdr = janus_x64_bus_translate(&g_bus, dmx_va, 8u, &fl);
+    if (!hdr) return;
+    uint16_t fmt = (uint16_t)hdr[0] | ((uint16_t)hdr[1] << 8);
+    uint16_t rate = (uint16_t)hdr[2] | ((uint16_t)hdr[3] << 8);
+    uint32_t cnt = (uint32_t)hdr[4] | ((uint32_t)hdr[5] << 8) | ((uint32_t)hdr[6] << 16) | ((uint32_t)hdr[7] << 24);
+    if (fmt != 3u || rate < 4000u || rate > 48000u || cnt == 0u) return;
+    uint32_t avail = dmx_len - 8u;
+    if (cnt > avail) cnt = avail;
+    if (cnt > 32u) {{ dmx_va += 16u; cnt -= 32u; }} /* skip 16-byte DMX pad head/tail */
+    else dmx_va += 8u;
+    if (vol < 0) vol = 0;
+    if (vol > 127) vol = 127;
+    if (sep < 0) sep = 0;
+    if (sep > 254) sep = 254;
+    g_sfx_ch[ch].active = 1u;
+    g_sfx_ch[ch].pcm_va = dmx_va;
+    g_sfx_ch[ch].pcm_len = cnt;
+    g_sfx_ch[ch].pos_q16 = 0u;
+    g_sfx_ch[ch].step_q16 = (uint32_t)(((uint64_t)rate << 16) / 44100ull);
+    g_sfx_ch[ch].vol_l = (vol * (255 - sep)) >> 7;
+    g_sfx_ch[ch].vol_r = (vol * (sep + 1)) >> 7;
+    g_sfx_started++;
+}}
+static void host_sfx_stop(int32_t ch) {{
+    if (ch >= 0 && ch < 8) g_sfx_ch[ch].active = 0u;
+}}
+static int32_t host_sfx_playing(int32_t ch) {{
+    return (ch >= 0 && ch < 8 && g_sfx_ch[ch].active) ? 1 : 0;
+}}
+static void mix_doom_audio_tic(void) {{
+    for (uint32_t i = 0u; i < DOOM_AUDIO_FRAMES; ++i) {{
+        int32_t ml = 0, mr = 0;
+        for (int ch = 0; ch < 8; ++ch) {{
+            DoomSfxCh *s = &g_sfx_ch[ch];
+            if (!s->active) continue;
+            uint32_t idx = s->pos_q16 >> 16;
+            if (idx >= s->pcm_len) {{ s->active = 0u; continue; }}
+            uint32_t fl = 0u;
+            const uint8_t *p = janus_x64_bus_translate(&g_bus, s->pcm_va + idx, 1u, &fl);
+            int32_t smp = p ? ((int32_t)(*p) - 128) : 0;
+            ml += smp * s->vol_l;
+            mr += smp * s->vol_r;
+            s->pos_q16 += s->step_q16;
+        }}
+        if (ml > 32767) ml = 32767; else if (ml < -32768) ml = -32768;
+        if (mr > 32767) mr = 32767; else if (mr < -32768) mr = -32768;
+        g_audio_pcm[i * 2u] = (int16_t)ml;
+        g_audio_pcm[i * 2u + 1u] = (int16_t)mr;
+    }}
+}}
 static void on_wasm_import(janus_x64_cpu_t *c, uint32_t imp_id) {{
     g_import_calls++;
     uint64_t rdi = c->r[X64_RDI], rsi = c->r[X64_RSI], rdx = c->r[X64_RDX], rcx = c->r[X64_RCX];
@@ -976,6 +1119,7 @@ static void run_ctor(uint64_t va) {{
 static void reset_guest_vm(void) {{
     memset(&g_bus, 0, sizeof(g_bus)); memset(g_img, 0, sizeof(g_img)); memcpy(g_img, dm93_image_trim, sizeof(dm93_image_trim));
     memset(g_misc, 0, sizeof(g_misc)); memset(g_vfiles, 0, sizeof(g_vfiles));
+    memset(g_sfx_ch, 0, sizeof(g_sfx_ch)); memset(g_audio_pcm, 0, sizeof(g_audio_pcm)); g_sfx_started = 0u;
     g_heap_bump = 16u; g_free_head = 0u; g_keyq_r = 0u; g_keyq_w = 0u; g_doom_ticks = 0u; g_frame_num = 0u; g_doom_exited = 0;
     *(uint64_t *)(g_misc + 0x00) = 0x5A5A3C3C99887766ull;
     *(uint64_t *)(g_misc + 0x10) = 0x20000001ull; *(uint64_t *)(g_misc + 0x18) = 0x20000002ull;
@@ -1010,10 +1154,14 @@ __attribute__((export_name("janus_wasm_doom_step"))) int janus_wasm_doom_step(vo
     st.r[X64_RSP] = STACK_BASE + STACK_SIZE - 0x1000ull;
     janus_harden_reset(); janus_harden_set_max_blocks(500000000ull);
     dm93_call(&st, 0x{drv.exports["janus_doom_tick"]:x}ull);
+    mix_doom_audio_tic();
     g_last_harden_err = g_janus_harden.last_error; g_last_blocks = (uint32_t)g_janus_harden.steps;
     return (!g_doom_exited && g_bus.fault_count == 0u && g_last_harden_err == 0) ? 1 : 0;
 }}
 __attribute__((export_name("janus_wasm_get_fb_ptr"))) uint32_t janus_wasm_get_fb_ptr(void) {{ return (uint32_t)(uintptr_t)g_fb_rgba; }}
+__attribute__((export_name("janus_wasm_get_audio_ptr"))) uint32_t janus_wasm_get_audio_ptr(void) {{ return (uint32_t)(uintptr_t)g_audio_pcm; }}
+__attribute__((export_name("janus_wasm_get_audio_len"))) uint32_t janus_wasm_get_audio_len(void) {{ return DOOM_AUDIO_FRAMES; }}
+__attribute__((export_name("janus_wasm_doom_get_sfx_count"))) uint32_t janus_wasm_doom_get_sfx_count(void) {{ return g_sfx_started; }}
 __attribute__((export_name("janus_wasm_get_w"))) uint32_t janus_wasm_get_w(void) {{ return 320u; }}
 __attribute__((export_name("janus_wasm_get_h"))) uint32_t janus_wasm_get_h(void) {{ return 200u; }}
 __attribute__((export_name("janus_wasm_get_frame_num"))) uint32_t janus_wasm_get_frame_num(void) {{ return g_frame_num; }}

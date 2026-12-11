@@ -125,7 +125,8 @@ const char kOrbisNidImports[] =
     "SCE_NID:Up36PTk687E#libSceVideoOut#libSceVideoOut\0"
     "SCE_NID:U46DbNjNSqg#libSceVideoOut#libSceVideoOut\0"
     "SCE_NID:hv1luiJrqQM#libScePad#libScePad\0"
-    "SCE_NID:YndgXqQVV7c#libScePad#libScePad\0";
+    "SCE_NID:YndgXqQVV7c#libScePad#libScePad\0"
+    "SCE_NID:Jf0m-T2p3oA#libSceAudioOut#libSceAudioOut\0";
 
 /* Minimal freestanding C runtime hooks for linked PS4-OpenGNM objects */
 typedef struct _FILE FILE;
@@ -215,6 +216,7 @@ enum {
     SYS_ORBIS_WRITE      = 4,
     SYS_ORBIS_GNM_SUBMIT = 681,
     SYS_ORBIS_PAD_READ   = 683,
+    SYS_ORBIS_AUDIO_OUT  = 684,
     SYS_ORBIS_VIDEO_FLIP = 690,
 };
 
@@ -257,12 +259,17 @@ typedef struct {
     float yaw;
     float pitch;
     float cam_dist;
+    float ph[5];
+    float chime_ph;
+    float chime_env;
 } Ps4State;
 
 static float ps4_sin(float x) {
-    const float pi = 3.1415926535f, twopi = 6.2831853071f;
+    const float pi = 3.1415926535f, twopi = 6.2831853071f, halfpi = 1.5707963268f;
     while (x > pi) x -= twopi;
     while (x < -pi) x += twopi;
+    if (x > halfpi) x = pi - x;
+    else if (x < -halfpi) x = -pi - x;
     float x2 = x * x;
     return x * (1.0f - x2 / 6.0f + (x2 * x2) / 120.0f - (x2 * x2 * x2) / 5040.0f);
 }
@@ -482,6 +489,46 @@ int64_t ps4_orbis_frame_entry(uint64_t garlic_va, uint64_t onion_va, uint64_t pa
         }
     }
     st->decoded_pm4_pkts = pkts;
+
+    /* Synthesize 48 kHz stereo Orbis ambient harmonic pad (A3-E4-B4-C#5) via libSceAudioOut syscall */
+    int16_t *pcm = (int16_t *)(uintptr_t)(onion_va + 0x008000ull);
+    if (pad->buttons != 0u) st->chime_env = 1.0f;
+    const float pi = 3.1415926535f, twopi = 6.28318530718f;
+    const float dph[5] = {
+        twopi * 0.18f / 48000.0f,
+        twopi * 220.0f / 48000.0f,
+        twopi * 329.628f / 48000.0f,
+        twopi * 493.883f / 48000.0f,
+        twopi * 554.365f / 48000.0f,
+    };
+    const float dchime = twopi * 880.0f / 48000.0f;
+    for (uint32_t si = 0u; si < 800u; si++) {
+        for (int k = 0; k < 5; k++) {
+            st->ph[k] += dph[k];
+            if (st->ph[k] > pi) st->ph[k] -= twopi;
+        }
+        float lfo = 0.72f + 0.28f * ps4_sin(st->ph[0]);
+        float p1 = ps4_sin(st->ph[1]);
+        float p2 = ps4_sin(st->ph[2]);
+        float p3 = ps4_sin(st->ph[3]);
+        float p4 = ps4_sin(st->ph[4]);
+        float chime = 0.0f;
+        if (st->chime_env > 0.0005f) {
+            st->chime_ph += dchime;
+            if (st->chime_ph > pi) st->chime_ph -= twopi;
+            chime = st->chime_env * ps4_sin(st->chime_ph);
+            st->chime_env *= 0.99975f;
+        }
+        float fl = (p1 * 0.36f + p2 * 0.26f + p3 * 0.16f + p4 * 0.10f) * lfo + chime * 0.28f;
+        float fr = (p1 * 0.34f + p2 * 0.22f + p3 * 0.20f + p4 * 0.14f) * lfo + chime * 0.28f;
+        int32_t il = (int32_t)(fl * 7200.0f);
+        int32_t ir = (int32_t)(fr * 7200.0f);
+        if (il > 32767) il = 32767; else if (il < -32768) il = -32768;
+        if (ir > 32767) ir = 32767; else if (ir < -32768) ir = -32768;
+        pcm[si * 2u] = (int16_t)il;
+        pcm[si * 2u + 1u] = (int16_t)ir;
+    }
+    orbis_syscall(SYS_ORBIS_AUDIO_OUT, (uint64_t)(uintptr_t)pcm, 800u, 0u, 0u);
 
     /* Submit real PM4 DCB to Orbis kernel via 0F 05 syscall */
     orbis_syscall(SYS_ORBIS_GNM_SUBMIT, (uint64_t)(uintptr_t)dcb, (uint64_t)dcb_dwords, (uint64_t)pkts, 0u);
@@ -720,6 +767,9 @@ static uint32_t g_draw_calls = 0u;
 static uint64_t g_last_eop_val = 0ull;
 static uint64_t g_total_blocks = 0ull;
 static uint32_t g_fnv_lo = 0u, g_fnv_hi = 0u;
+#define PS4_AUDIO_FRAMES 800u
+static int16_t  g_audio_pcm[PS4_AUDIO_FRAMES * 2u];
+static uint32_t g_audio_submits = 0u;
 
 /* Live DualShock 4 pad input (neutral sticks = 128) */
 static uint32_t g_pad_buttons = 0u;
@@ -843,6 +893,17 @@ static void ps4_on_import(janus_x64_cpu_t *c, uint32_t import_id) {{
                 p[4] = g_pad_lx; p[5] = g_pad_ly; p[6] = g_pad_rx; p[7] = g_pad_ry;
             }}
             c->r[X64_RAX] = 0ull;
+        }} else if (sys == 684u) {{ /* SYS_ORBIS_AUDIO_OUT */
+            uint64_t ava = c->r[X64_RDI];
+            uint32_t nfr = (uint32_t)c->r[X64_RSI];
+            if (nfr > PS4_AUDIO_FRAMES) nfr = PS4_AUDIO_FRAMES;
+            uint32_t fl = 0u;
+            uint8_t *ap = janus_x64_bus_translate(&g_bus, ava, nfr * 4u, &fl);
+            if (ap) {{
+                memcpy(g_audio_pcm, ap, nfr * 4u);
+                g_audio_submits++;
+            }}
+            c->r[X64_RAX] = (uint64_t)nfr;
         }} else if (sys == 690u) {{ /* SYS_ORBIS_VIDEO_FLIP */
             g_frame_num++;
             c->r[X64_RAX] = 0ull;
@@ -879,6 +940,8 @@ int32_t janus_wasm_ps4_init(void) {{
     g_draw_calls = 0u;
     g_last_eop_val = 0ull;
     g_total_blocks = 0ull;
+    g_audio_submits = 0u;
+    memset(g_audio_pcm, 0, sizeof(g_audio_pcm));
     g_pad_buttons = 0u;
     g_pad_lx = 128u; g_pad_ly = 128u; g_pad_rx = 128u; g_pad_ry = 128u;
     janus_x64_bus_map(&g_bus, IMG_BASE,    IMG_SIZE,    g_img,    0u);
@@ -923,6 +986,9 @@ uint32_t janus_wasm_get_fnv_lo(void) {{ return g_fnv_lo; }}
 uint32_t janus_wasm_get_fnv_hi(void) {{ return g_fnv_hi; }}
 uint32_t janus_wasm_get_fault_count(void) {{ return g_bus.fault_count + g_bus.trap_count; }}
 uint32_t janus_wasm_get_block_count(void) {{ return (uint32_t)g_total_blocks; }}
+uint32_t janus_wasm_get_audio_ptr(void) {{ return (uint32_t)(uintptr_t)g_audio_pcm; }}
+uint32_t janus_wasm_get_audio_len(void) {{ return PS4_AUDIO_FRAMES; }}
+uint32_t janus_wasm_ps4_get_audio_submits(void) {{ return g_audio_submits; }}
 
 int32_t janus_wasm_inject_fault(int32_t mode) {{
     janus_harden_canary_frame_t fr; janus_harden_canary_init(&fr);
@@ -955,6 +1021,9 @@ int32_t janus_wasm_inject_fault(int32_t mode) {{
             "janus_wasm_get_fnv_hi",
             "janus_wasm_get_fault_count",
             "janus_wasm_get_block_count",
+            "janus_wasm_get_audio_ptr",
+            "janus_wasm_get_audio_len",
+            "janus_wasm_ps4_get_audio_submits",
             "janus_wasm_inject_fault",
         ]
         _compile_wasm_shards(clang, wasm_ld, wdir, c_files, out_p, exports, initial_memory=33554432)
@@ -1073,6 +1142,9 @@ static uint32_t g_vib_packed = 0u;
 static uint32_t g_syscalls = 0u;
 static uint64_t g_total_blocks = 0ull;
 static uint32_t g_fnv_lo = 0u, g_fnv_hi = 0u;
+#define PS4_AUDIO_FRAMES 800u
+static int16_t  g_audio_pcm[PS4_AUDIO_FRAMES * 2u];
+static uint32_t g_audio_submits = 0u;
 
 /* Interactive DualSense state (neutral sticks = 128) */
 static uint32_t g_pad_buttons = 0u;
@@ -1337,6 +1409,8 @@ int32_t janus_wasm_ps5_init(void) {{
     g_vib_packed = 0u;
     g_syscalls = 0u;
     g_total_blocks = 0ull;
+    g_audio_submits = 0u;
+    memset(g_audio_pcm, 0, sizeof(g_audio_pcm));
     g_pad_buttons = 0u;
     g_pad_lx = 128u; g_pad_ly = 128u; g_pad_rx = 128u; g_pad_ry = 128u;
     janus_x64_bus_map(&g_bus, IMG_BASE,   IMG_SIZE,   g_img,   0u);
@@ -1386,6 +1460,9 @@ uint32_t janus_wasm_get_fnv_lo(void) {{ return g_fnv_lo; }}
 uint32_t janus_wasm_get_fnv_hi(void) {{ return g_fnv_hi; }}
 uint32_t janus_wasm_get_fault_count(void) {{ return g_bus.fault_count + g_bus.trap_count; }}
 uint32_t janus_wasm_get_block_count(void) {{ return (uint32_t)g_total_blocks; }}
+uint32_t janus_wasm_get_audio_ptr(void) {{ return (uint32_t)(uintptr_t)g_audio_pcm; }}
+uint32_t janus_wasm_get_audio_len(void) {{ return PS4_AUDIO_FRAMES; }}
+uint32_t janus_wasm_ps4_get_audio_submits(void) {{ return g_audio_submits; }}
 
 int32_t janus_wasm_inject_fault(int32_t mode) {{
     janus_harden_canary_frame_t fr; janus_harden_canary_init(&fr);
@@ -1422,6 +1499,9 @@ int32_t janus_wasm_inject_fault(int32_t mode) {{
             "janus_wasm_get_fnv_hi",
             "janus_wasm_get_fault_count",
             "janus_wasm_get_block_count",
+            "janus_wasm_get_audio_ptr",
+            "janus_wasm_get_audio_len",
+            "janus_wasm_ps4_get_audio_submits",
             "janus_wasm_inject_fault",
         ]
         _compile_wasm_shards(clang, wasm_ld, wdir, c_files, out_p, exports, initial_memory=33554432)

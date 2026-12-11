@@ -946,6 +946,16 @@ void sm83_w8(janus_sm83_cpu_t *c, uint16_t addr, uint8_t v) {{
         }}
         if (r == 0x41u) {{ g_io[0x41u] = (uint8_t)((g_io[0x41u] & 0x07u) | (v & 0x78u) | 0x80u); return; }}
         if (r == 0x44u) return;
+        if (r == 0x45u) {{
+            g_io[0x45u] = v;
+            if (g_ly == v) {{
+                g_io[0x41u] |= 0x04u;
+                if (g_io[0x41u] & 0x40u) g_io[0x0Fu] |= 0x02u;
+            }} else {{
+                g_io[0x41u] &= (uint8_t)~0x04u;
+            }}
+            return;
+        }}
         if (r == 0x40u) {{
             uint8_t old_on = g_io[0x40u] & 0x80u;
             g_io[0x40u] = v;
@@ -1146,30 +1156,38 @@ static void step_hw(uint32_t dt) {{
             }}
         }}
     }}
-    /* PPU scanlines (456 T-cycles/line, 154 lines/frame) */
+    /* PPU scanlines (456 T-cycles/line, 154 lines/frame).
+     * Advance sub-line by sub-line so large steps (such as 640-cycle OAM DMA)
+     * NEVER skip a scanline's dot-252 render_scanline(g_ly) or g_win_line++! */
     if (!(g_io[0x40u] & 0x80u)) return;
-    uint32_t old_dot = g_ppu_dot;
-    g_ppu_dot += dt;
-    if (g_ly < 144u && old_dot < 252u && g_ppu_dot >= 252u) {{
-        render_scanline(g_ly);
-        if (g_io[0x41u] & 0x08u) g_io[0x0Fu] |= 0x02u;
-    }}
-    while (g_ppu_dot >= 456u) {{
-        g_ppu_dot -= 456u;
-        g_ly++;
-        if (g_ly == 144u) {{
-            g_io[0x0Fu] |= 0x01u; /* VBLANK IRQ */
-            if (g_io[0x41u] & 0x10u) g_io[0x0Fu] |= 0x02u;
-        }} else if (g_ly >= 154u) {{
-            g_ly = 0u;
-            g_win_line = 0u;
+    uint32_t rem = dt;
+    while (rem > 0u) {{
+        uint32_t next_ev = (g_ppu_dot < 252u) ? (252u - g_ppu_dot) : (456u - g_ppu_dot);
+        uint32_t step = (rem < next_ev) ? rem : next_ev;
+        uint32_t old_dot = g_ppu_dot;
+        g_ppu_dot += step;
+        rem -= step;
+        if (g_ly < 144u && old_dot < 252u && g_ppu_dot >= 252u) {{
+            render_scanline(g_ly);
+            if (g_io[0x41u] & 0x08u) g_io[0x0Fu] |= 0x02u;
         }}
-        if (g_ly < 144u && (g_io[0x41u] & 0x20u)) g_io[0x0Fu] |= 0x02u;
-        if (g_ly == g_io[0x45u]) {{
-            g_io[0x41u] |= 0x04u;
-            if (g_io[0x41u] & 0x40u) g_io[0x0Fu] |= 0x02u;
-        }} else {{
-            g_io[0x41u] &= (uint8_t)~0x04u;
+        if (g_ppu_dot >= 456u) {{
+            g_ppu_dot -= 456u;
+            g_ly++;
+            if (g_ly == 144u) {{
+                g_io[0x0Fu] |= 0x01u; /* VBLANK IRQ */
+                if (g_io[0x41u] & 0x10u) g_io[0x0Fu] |= 0x02u;
+            }} else if (g_ly >= 154u) {{
+                g_ly = 0u;
+                g_win_line = 0u;
+            }}
+            if (g_ly < 144u && (g_io[0x41u] & 0x20u)) g_io[0x0Fu] |= 0x02u;
+            if (g_ly == g_io[0x45u]) {{
+                g_io[0x41u] |= 0x04u;
+                if (g_io[0x41u] & 0x40u) g_io[0x0Fu] |= 0x02u;
+            }} else {{
+                g_io[0x41u] &= (uint8_t)~0x04u;
+            }}
         }}
     }}
     uint8_t mode = (g_ly >= 144u) ? 1u : ((g_ppu_dot < 80u) ? 2u : ((g_ppu_dot < 252u) ? 3u : 0u));
@@ -1246,9 +1264,11 @@ static void update_fb_fnv(void) {{
 
 static void run_sm83_frame(void) {{
     uint64_t start_cyc = g_cpu.cycles;
-    uint64_t target_cyc = start_cyc + 70224ull;
+    uint64_t max_cyc = start_cyc + 70224ull * 2ull;
+    uint64_t min_cyc = start_cyc + 4560ull;
     uint64_t blk_start = g_cpu.block_count;
-    while (!g_cpu.halted && g_cpu.cycles < target_cyc) {{
+    uint8_t prev_ly = g_ly;
+    while (!g_cpu.halted && g_cpu.cycles < max_cyc) {{
         if (janus_harden_step_budget(&g_janus_harden.steps, g_janus_harden.max_steps) != 0) {{
             g_cpu.halted = 1;
             g_last_harden_err = g_janus_harden.last_error;
@@ -1273,14 +1293,14 @@ static void run_sm83_frame(void) {{
                 g_cpu.pc = (uint16_t)(0x0040u + (uint16_t)bit * 8u);
                 g_cpu.cycles += 20u;
                 step_hw(20u);
-                continue;
+                goto check_vbl_end;
             }}
         }}
         if (g_cpu.halt_wait) {{
             uint32_t skip = 64u;
             g_cpu.cycles += skip;
             step_hw(skip);
-            continue;
+            goto check_vbl_end;
         }}
         /* Lifted HRAM OAM DMA wait routine copied from $34E8 to $FF80 */
         if (g_cpu.pc == 0xFF80u) {{
@@ -1292,29 +1312,38 @@ static void run_sm83_frame(void) {{
             step_hw(640u);
             g_cpu.pc = sm83_pop16(&g_cpu);
             g_cpu.block_count++;
-            continue;
+            goto check_vbl_end;
         }}
-        uint32_t key = (g_cpu.pc < 0x4000u)
-            ? (uint32_t)g_cpu.pc
-            : (((uint32_t)active_rom_bank() << 16) | (uint32_t)g_cpu.pc);
-        uint32_t lo = 0u, hi = {len(keys)}u;
-        while (lo < hi) {{
-            uint32_t mid = (lo + hi) >> 1;
-            uint32_t mv = g_tobu_tbl[mid].key;
-            if (mv < key) lo = mid + 1u;
-            else hi = mid;
+        {{
+            uint32_t key = (g_cpu.pc < 0x4000u)
+                ? (uint32_t)g_cpu.pc
+                : (((uint32_t)active_rom_bank() << 16) | (uint32_t)g_cpu.pc);
+            uint32_t lo = 0u, hi = {len(keys)}u;
+            while (lo < hi) {{
+                uint32_t mid = (lo + hi) >> 1;
+                uint32_t mv = g_tobu_tbl[mid].key;
+                if (mv < key) lo = mid + 1u;
+                else hi = mid;
+            }}
+            if (lo < {len(keys)}u && g_tobu_tbl[lo].key == key) {{
+                uint64_t prev_c = g_cpu.cycles;
+                g_tobu_tbl[lo].fn(&g_cpu);
+                uint32_t dt = (uint32_t)(g_cpu.cycles - prev_c);
+                step_hw(dt ? dt : 4u);
+                goto check_vbl_end;
+            }}
+            g_fault_count++;
+            g_last_trap = key;
+            g_cpu.halted = 1;
+            break;
         }}
-        if (lo < {len(keys)}u && g_tobu_tbl[lo].key == key) {{
-            uint64_t prev_c = g_cpu.cycles;
-            g_tobu_tbl[lo].fn(&g_cpu);
-            uint32_t dt = (uint32_t)(g_cpu.cycles - prev_c);
-            step_hw(dt ? dt : 4u);
-            continue;
+    check_vbl_end:
+        if (!(g_io[0x40u] & 0x80u)) {{
+            if (g_cpu.cycles >= start_cyc + 70224ull) break;
+        }} else if (g_cpu.cycles >= min_cyc && prev_ly < 144u && g_ly >= 144u) {{
+            break;
         }}
-        g_fault_count++;
-        g_last_trap = key;
-        g_cpu.halted = 1;
-        break;
+        prev_ly = g_ly;
     }}
     synth_frame_audio();
     update_fb_fnv();
@@ -1346,9 +1375,9 @@ __attribute__((export_name("janus_wasm_tobu_start"))) int janus_wasm_tobu_start(
     janus_harden_reset(500000000ull);
 
     if (skip_intro) {{
-        /* Fast-forward cleanly through Tangram logo + intro cutscene straight to interactive Title Screen */
-        for (int f = 1; f <= 760; ++f) {{
-            g_pad_mask = (f >= 600 && f < 606) ? 0x80u : 0x00u;
+        /* Fast-forward cleanly through Tangram logo + intro cutscene straight to crisp Title Screen */
+        for (int f = 1; f <= 1560; ++f) {{
+            g_pad_mask = (f >= 740 && f < 746) ? 0x80u : 0x00u;
             run_sm83_frame();
         }}
         g_pad_mask = 0u;
@@ -1815,8 +1844,189 @@ static uint8_t  g_aa_counter = 0u;
 static uint8_t  g_aa_speed = 0u;
 static uint8_t  g_aa_frame = 0u;
 static uint8_t  g_aa_disable = 0u;
-static uint8_t  g_sound_latch = 0u;
+static uint8_t  g_sound_latch = 0x80u;
+static uint8_t  g_sound_drop = 0u;
 static uint32_t g_raster_line = 0u;
+
+/* Neo Geo YM2610 0x320000 Command-Driven Audio Synth (44.1 kHz, 735 samples/frame) */
+#define NG_AUDIO_SAMPLES 735u
+static int16_t  g_audio_pcm[NG_AUDIO_SAMPLES];
+static uint32_t g_snd_events = 0u;
+static uint8_t  g_snd_param_pending = 0u;
+static uint8_t  g_snd_last_cmd = 0u;
+static int8_t   g_bgm_track = -1;
+static uint32_t g_bgm_sample = 0u;
+static uint32_t g_bgm_phase0 = 0u, g_bgm_phase1 = 0u, g_bgm_phase2 = 0u;
+static uint32_t g_ng_lfsr = 0xACE1u;
+
+typedef struct {{
+    uint8_t  active;
+    uint8_t  kind;     /* 0=tone/sweep, 1=noise/explosion, 2=chime/arpeggio */
+    uint32_t rem;
+    uint32_t total;
+    uint32_t freq_q16;
+    int32_t  dfreq_q16;
+    uint32_t phase;
+    int32_t  amp;
+}} ng_sfx_voice_t;
+static ng_sfx_voice_t g_ng_sfx[8];
+
+static void ng_trigger_sfx_voice(uint8_t kind, uint32_t ms, uint32_t hz, int32_t dhz_per_sec, int32_t amp) {{
+    int slot = 0;
+    uint32_t min_rem = 0xFFFFFFFFu;
+    for (int i = 0; i < 8; ++i) {{
+        if (!g_ng_sfx[i].active) {{ slot = i; break; }}
+        if (g_ng_sfx[i].rem < min_rem) {{ min_rem = g_ng_sfx[i].rem; slot = i; }}
+    }}
+    uint32_t tot = (ms * 44100u) / 1000u;
+    if (tot < 128u) tot = 128u;
+    g_ng_sfx[slot].active = 1u;
+    g_ng_sfx[slot].kind = kind;
+    g_ng_sfx[slot].rem = tot;
+    g_ng_sfx[slot].total = tot;
+    g_ng_sfx[slot].freq_q16 = hz << 16;
+    g_ng_sfx[slot].dfreq_q16 = (int32_t)(((int64_t)dhz_per_sec << 16) / 44100ll);
+    g_ng_sfx[slot].phase = 0u;
+    g_ng_sfx[slot].amp = amp;
+}}
+
+static void ng_on_sound_cmd(uint8_t v) {{
+    g_snd_events++;
+    if (g_snd_param_pending) {{
+        g_snd_param_pending = 0u;
+        if (g_snd_last_cmd == 0x31u || g_snd_last_cmd == 0x32u) {{
+            g_bgm_track = (int8_t)(v & 7u);
+            g_bgm_sample = 0u;
+        }}
+        return;
+    }}
+    g_snd_last_cmd = v;
+    if (v == 0x05u || v == 0x06u || v == 0x07u || v == 0x0Au || v == 0x0Eu ||
+        (v >= 0x10u && v <= 0x1Fu && v != 0x11u && v != 0x1Cu) ||
+        v == 0x31u || v == 0x32u) {{
+        g_snd_param_pending = 1u;
+        return;
+    }}
+    if (v == 0x03u || v == 0x04u || v == 0x08u || v == 0x0Fu) {{
+        g_bgm_track = -1;
+        if (v != 0x0Fu) {{
+            for (int i = 0; i < 8; ++i) g_ng_sfx[i].active = 0u;
+        }}
+        return;
+    }}
+    if (v >= 0x80u && v <= 0x88u) {{
+        g_bgm_track = (int8_t)(v - 0x80u);
+        g_bgm_sample = 0u;
+        return;
+    }}
+    if (v >= 0x20u && v <= 0x2Fu) {{
+        g_bgm_track = (int8_t)((v - 0x20u) & 7u);
+        g_bgm_sample = 0u;
+        return;
+    }}
+    if (v >= 0x40u && v < 0x80u) {{
+        uint8_t id = (uint8_t)(v - 0x40u); /* 0..15 = SOUND_SFX_1..16 */
+        switch (id) {{
+        case 3u:  /* SFX_4: Rook primary laser */
+            ng_trigger_sfx_voice(0u, 85u, 1280u, -6800, 4200);
+            break;
+        case 13u: /* SFX_14: Kira twin laser */
+            ng_trigger_sfx_voice(0u, 95u, 1520u, -7400, 4000);
+            break;
+        case 14u: /* SFX_15: Blaze rapid plasma */
+            ng_trigger_sfx_voice(0u, 75u, 980u, -5200, 4200);
+            break;
+        case 4u:  /* SFX_5: Explosion */
+            ng_trigger_sfx_voice(1u, 320u, 220u, -450, 5600);
+            ng_trigger_sfx_voice(0u, 220u, 160u, -500, 3200);
+            break;
+        case 9u:  /* SFX_10: Super Bomb detonation */
+            ng_trigger_sfx_voice(1u, 520u, 190u, -280, 6400);
+            ng_trigger_sfx_voice(0u, 440u, 260u, -420, 4400);
+            break;
+        case 1u:  /* SFX_2: Shield / Hull hit */
+            ng_trigger_sfx_voice(1u, 160u, 420u, -1200, 4400);
+            ng_trigger_sfx_voice(0u, 140u, 320u, -900, 3400);
+            break;
+        case 5u:  /* SFX_6: Pickup / Target clear chime */
+            ng_trigger_sfx_voice(2u, 220u, 587u, 1400, 4200);
+            break;
+        case 6u:  /* SFX_7: Climb / Dive whoosh */
+        case 7u:  /* SFX_8: Barrel roll / Chaff */
+            ng_trigger_sfx_voice(0u, 180u, 440u, 1800, 3400);
+            ng_trigger_sfx_voice(1u, 140u, 900u, -1600, 2600);
+            break;
+        case 11u: /* SFX_12: Radar alert */
+        case 12u: /* SFX_13: Boss critical */
+            ng_trigger_sfx_voice(2u, 240u, 880u, 800, 3800);
+            break;
+        default:  /* UI confirm / voice cue / general SFX */
+            ng_trigger_sfx_voice(2u, 140u, (uint32_t)(520u + (uint32_t)(id & 7u) * 80u), 600, 3600);
+            break;
+        }}
+    }}
+}}
+
+static void ng_synth_frame_audio(void) {{
+    /* Pentatonic arcade FM/SSG arpeggio melodies driven strictly by guest playSFXB/playMusic tracks */
+    static const uint16_t bass_hz[8] = {{ 110u, 110u, 131u, 147u, 165u, 147u, 131u, 98u }};
+    static const uint16_t lead_hz[16] = {{
+        440u, 523u, 659u, 587u, 659u, 784u, 659u, 523u,
+        494u, 587u, 784u, 659u, 587u, 523u, 440u, 392u
+    }};
+    for (uint32_t i = 0u; i < NG_AUDIO_SAMPLES; ++i) {{
+        int32_t mix = 0;
+        if (g_bgm_track >= 0) {{
+            uint32_t step = (g_bgm_sample / 5512u); /* ~120 BPM 16th-note pulse */
+            uint32_t local = g_bgm_sample % 5512u;
+            uint32_t env = (local < 4400u) ? (4400u - local) : 0u;
+            uint32_t t_off = (uint32_t)(g_bgm_track & 7);
+            uint32_t f_bass = (uint32_t)bass_hz[(step / 2u + t_off) & 7u];
+            uint32_t f_lead = (uint32_t)lead_hz[(step + t_off * 3u) & 15u];
+            g_bgm_phase0 += (f_bass * 65536u) / 44100u;
+            g_bgm_phase1 += (f_lead * 65536u) / 44100u;
+            g_bgm_phase2 += ((f_lead * 3u / 2u) * 65536u) / 44100u;
+            int32_t b_wave = ((g_bgm_phase0 >> 15) & 1u) ? 1 : -1;
+            int32_t l_wave = (((g_bgm_phase1 >> 14) & 3u) == 0u) ? 1 : -1;
+            int32_t h_wave = ((g_bgm_phase2 >> 15) & 1u) ? 1 : -1;
+            mix += b_wave * (int32_t)(env * 1400u / 4400u);
+            mix += l_wave * (int32_t)(env * 1100u / 4400u);
+            if ((step & 3u) == 0u) mix += h_wave * (int32_t)(env * 450u / 4400u);
+            g_bgm_sample++;
+        }}
+        for (int v = 0; v < 8; ++v) {{
+            ng_sfx_voice_t *sv = &g_ng_sfx[v];
+            if (!sv->active) continue;
+            int32_t env = (int32_t)((uint64_t)sv->amp * (uint64_t)sv->rem / (uint64_t)sv->total);
+            int32_t f_next = (int32_t)sv->freq_q16 + sv->dfreq_q16;
+            if (f_next < (60 << 16)) f_next = (60 << 16);
+            if (f_next > (5000 << 16)) f_next = (5000 << 16);
+            sv->freq_q16 = (uint32_t)f_next;
+            uint32_t hz = sv->freq_q16 >> 16;
+            if (sv->kind == 1u) {{
+                sv->phase += hz;
+                if (sv->phase >= 44100u) {{
+                    sv->phase -= 44100u;
+                    uint32_t bit = ((g_ng_lfsr >> 0) ^ (g_ng_lfsr >> 2) ^ (g_ng_lfsr >> 3) ^ (g_ng_lfsr >> 5)) & 1u;
+                    g_ng_lfsr = (g_ng_lfsr >> 1) | (bit << 15);
+                }}
+                mix += (g_ng_lfsr & 1u) ? env : -env;
+            }} else if (sv->kind == 2u) {{
+                uint32_t prog = sv->total - sv->rem;
+                uint32_t mul = (prog > sv->total / 2u) ? 3u : 2u;
+                sv->phase += ((hz * mul / 2u) * 65536u) / 44100u;
+                mix += ((sv->phase >> 15) & 1u) ? env : -env;
+            }} else {{
+                sv->phase += (hz * 65536u) / 44100u;
+                mix += (((sv->phase >> 14) & 3u) < 2u) ? env : -env;
+            }}
+            if (--sv->rem == 0u) sv->active = 0u;
+        }}
+        if (mix > 32767) mix = 32767;
+        if (mix < -32768) mix = -32768;
+        g_audio_pcm[i] = (int16_t)mix;
+    }}
+}}
 
 /* Arcade controls (active-HIGH in API, inverted to active-LOW in Neo Geo regs):
  * bits 0..7 = P1CNT (Up,Down,Left,Right,A,B,C,D)
@@ -1864,7 +2074,10 @@ uint8_t janus_mem_r8(janus_bus_t *bus, uint32_t addr) {{
         return 0xFFu;
     }}
     if (a >= 0x320000u && a < 0x340000u) {{
-        if ((a & 1u) == 0u) return g_sound_latch;
+        if ((a & 1u) == 0u) {{
+            if (g_sound_drop) {{ g_sound_drop = 0u; return 0x00u; }}
+            return g_sound_latch;
+        }}
         /* REG_STATUS_A: bit0=Coin1 active-low, bits 3..7=1 */
         uint8_t st = 0xFFu;
         if (g_input_mask & (1u << 10)) st &= (uint8_t)~0x01u;
@@ -1896,7 +2109,12 @@ void janus_mem_w8(janus_bus_t *bus, uint32_t addr, uint8_t v) {{
         else g_palram[g_pal_bank][idx] = (uint16_t)((g_palram[g_pal_bank][idx] & 0x00FFu) | ((uint16_t)v << 8));
         return;
     }}
-    if (a >= 0x320000u && a < 0x340000u && (a & 1u) == 0u) {{ g_sound_latch = (v == 0x01u) ? 0x01u : 0x80u; return; }}
+    if (a >= 0x320000u && a < 0x340000u && (a & 1u) == 0u) {{
+        g_sound_latch = (v == 0x01u) ? 0x01u : 0x80u;
+        g_sound_drop = (v == 0x01u) ? 0u : 1u;
+        ng_on_sound_cmd(v);
+        return;
+    }}
     if (a >= 0x3A0000u && a < 0x3A0020u) {{
         switch (a & 0x1Fu) {{
         case 0x01u: g_shadow = 0u; break;
@@ -2159,8 +2377,10 @@ static void step_neogeo_frame(void) {{
             g_aa_counter = (uint8_t)((g_aa_counter + 1u) & 7u);
         }}
     }}
-    /* Deliver Level-1 VBlank IRQ if IPL mask < 1 (normal 68k interrupt delivery) */
-    g_raster_line = 224u;
+    /* Deliver Level-1 VBlank IRQ at raster line 240 (LSPC2 0x1F0 -> ng_vram_lines_left() == 32)
+     * and execute the VBlank ISR inside the VBlank window so deferred VRAM sprite commits,
+     * palette fades (ng_palfx_vblank), and scrolling terrain (sky_ground_vblank) complete! */
+    g_raster_line = 240u;
     if (!g_cpu.halted && ((g_cpu.sr >> 8) & 7u) < 1u) {{
         uint32_t vbl_vec = janus_be_r32(&g_bus, 0x000064u);
         if (vbl_vec >= 0x100u) {{
@@ -2171,12 +2391,18 @@ static void step_neogeo_frame(void) {{
             g_cpu.pc = vbl_vec;
         }}
     }}
-    /* Execute active frame slice (raster 0..223) */
-    for (uint32_t slice = 0; slice < 8u && !g_cpu.halted; ++slice) {{
-        g_raster_line = slice * 32u;
+    /* Execute VBlank ISR window (raster 240..250 -> 32..22 lines remaining) */
+    for (uint32_t vs = 0; vs < 4u && !g_cpu.halted; ++vs) {{
+        g_raster_line = 240u + vs * 2u;
+        run_m68k_blocks(4000u);
+    }}
+    /* Execute active display slices (raster 16..224) */
+    for (uint32_t slice = 0; slice < 7u && !g_cpu.halted; ++slice) {{
+        g_raster_line = 16u + slice * 32u;
         run_m68k_blocks(2500u);
     }}
     render_lspc2_frame();
+    ng_synth_frame_audio();
     update_fb_fnv();
     g_frame_num++;
     g_last_blocks = (uint32_t)(g_cpu.block_count - blk0);
@@ -2199,7 +2425,12 @@ __attribute__((export_name("janus_wasm_neogeo_start"))) int janus_wasm_neogeo_st
     g_vram_addr = 0u; g_vram_buf = 0u; g_vram_mod = 1;
     g_bios_vec = 1u; g_fix_bios = 0u; g_pal_bank = 0u; g_shadow = 0u;
     g_aa_counter = 0u; g_aa_speed = 0u; g_aa_frame = 0u; g_aa_disable = 0u;
-    g_sound_latch = 0x80u; g_raster_line = 0u; g_input_mask = 0u;
+    g_sound_latch = 0x80u; g_sound_drop = 0u; g_raster_line = 0u; g_input_mask = 0u;
+    g_snd_events = 0u; g_snd_param_pending = 0u; g_snd_last_cmd = 0u;
+    g_bgm_track = -1; g_bgm_sample = 0u; g_bgm_phase0 = g_bgm_phase1 = g_bgm_phase2 = 0u;
+    g_ng_lfsr = 0xACE1u;
+    memset(g_ng_sfx, 0, sizeof(g_ng_sfx));
+    memset(g_audio_pcm, 0, sizeof(g_audio_pcm));
     g_frame_num = 0u; g_last_harden_err = 0;
 
     /* Reset M68k from EagleBIOS vectors (SSP @ 0xC00000, PC @ 0xC00004) */
@@ -2235,6 +2466,9 @@ __attribute__((export_name("janus_wasm_neogeo_step"))) int janus_wasm_neogeo_ste
 }}
 
 __attribute__((export_name("janus_wasm_get_fb_ptr"))) uint32_t janus_wasm_get_fb_ptr(void) {{ return (uint32_t)(uintptr_t)g_fb_rgba; }}
+__attribute__((export_name("janus_wasm_get_audio_ptr"))) uint32_t janus_wasm_get_audio_ptr(void) {{ return (uint32_t)(uintptr_t)g_audio_pcm; }}
+__attribute__((export_name("janus_wasm_get_audio_len"))) uint32_t janus_wasm_get_audio_len(void) {{ return NG_AUDIO_SAMPLES; }}
+__attribute__((export_name("janus_wasm_neogeo_get_snd_events"))) uint32_t janus_wasm_neogeo_get_snd_events(void) {{ return g_snd_events; }}
 __attribute__((export_name("janus_wasm_get_w"))) uint32_t janus_wasm_get_w(void) {{ return 320u; }}
 __attribute__((export_name("janus_wasm_get_h"))) uint32_t janus_wasm_get_h(void) {{ return 224u; }}
 __attribute__((export_name("janus_wasm_get_frame_num"))) uint32_t janus_wasm_get_frame_num(void) {{ return g_frame_num; }}

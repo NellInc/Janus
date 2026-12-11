@@ -187,31 +187,76 @@ def discover_gba_arm32_blocks(
                 if op not in (8, 9, 10, 11):
                     # Detect `add pc, pc, rN, lsl #2` inline switch table!
                     if op == 4 and ((w >> 16) & 0xF) == 15 and not ((w >> 25) & 1):
-                        # Case A: GCC ARM byte-offset table: `bhi <default>; ldrb rX, [...]; add pc, pc, rX, lsl #2; nop`
-                        prev2 = pc - 8
-                        default_va = 0
-                        if prev2 in all_insns:
-                            pw = all_insns[prev2][0]
-                            if ((pw >> 25) & 7) == 5:
-                                default_va = _arm32_branch_target(prev2, pw)
-                        if default_va > pc + 8 and default_va - (pc + 8) <= 0x400:
-                            for tva in range(pc + 8, default_va, 4):
-                                enqueue(tva)
-                            switch_tables += 1
-                        else:
-                            # Case B: contiguous unconditional `b` entries at pc + 8 + i*4
-                            tbl = pc + 8
-                            found_any = False
-                            while base_va <= tbl <= rom_end - 4:
-                                tw = struct.unpack_from("<I", rom_bytes, tbl - base_va)[0]
-                                if not _arm32_is_uncond_branch_word(tw):
-                                    break
-                                enqueue(tbl)
-                                enqueue(_arm32_branch_target(tbl, tw))
-                                found_any = True
-                                tbl += 4
-                            if found_any:
+                        # Case A0: GCC ARM byte-offset table:
+                        #   ldr rT, [pc, #off]; ...; cmp rI, #N; bhi <default>; ldrb rI, [rT, rI]; add pc, pc, rI, lsl #2
+                        byte_table_done = False
+                        prev1 = pc - 4
+                        if prev1 in all_insns:
+                            p1w = all_insns[prev1][0]
+                            if ((p1w >> 25) & 7) == 3 and ((p1w >> 22) & 1) == 1 and ((p1w >> 20) & 1) == 1:
+                                tbl_reg = (p1w >> 16) & 0xF
+                                idx_reg = (p1w >> 12) & 0xF
+                                max_idx = -1
+                                tbl_va = 0
+                                for back in range(8, 36, 4):
+                                    bva = pc - back
+                                    if bva not in all_insns:
+                                        continue
+                                    bw = all_insns[bva][0]
+                                    if (
+                                        max_idx < 0
+                                        and ((bw >> 26) & 3) == 0
+                                        and ((bw >> 25) & 1) == 1
+                                        and ((bw >> 21) & 0xF) == 10
+                                        and ((bw >> 16) & 0xF) == idx_reg
+                                    ):
+                                        rot = ((bw >> 8) & 0xF) * 2
+                                        imm = bw & 0xFF
+                                        max_idx = ((imm >> rot) | (imm << (32 - rot))) & 0xFFFFFFFF if rot else imm
+                                    if (
+                                        tbl_va == 0
+                                        and ((bw >> 25) & 7) == 2
+                                        and ((bw >> 22) & 1) == 0
+                                        and ((bw >> 20) & 1) == 1
+                                        and ((bw >> 16) & 0xF) == 15
+                                        and ((bw >> 12) & 0xF) == tbl_reg
+                                    ):
+                                        off12 = bw & 0xFFF
+                                        lit_va = (bva + 8 + off12) if ((bw >> 23) & 1) else (bva + 8 - off12)
+                                        if base_va <= lit_va <= rom_end - 4:
+                                            tbl_va = struct.unpack_from("<I", rom_bytes, lit_va - base_va)[0]
+                                if base_va <= tbl_va and 0 <= max_idx <= 255 and (tbl_va + max_idx) < rom_end:
+                                    for tidx in range(max_idx + 1):
+                                        boff = rom_bytes[tbl_va - base_va + tidx]
+                                        enqueue(pc + 8 + (boff << 2))
+                                    byte_table_done = True
+                                    switch_tables += 1
+                        if not byte_table_done:
+                            # Case A: fallback span to default_va
+                            prev2 = pc - 8
+                            default_va = 0
+                            if prev2 in all_insns:
+                                pw = all_insns[prev2][0]
+                                if ((pw >> 25) & 7) == 5:
+                                    default_va = _arm32_branch_target(prev2, pw)
+                            if default_va > pc + 8 and default_va - (pc + 8) <= 0x400:
+                                for tva in range(pc + 8, default_va, 4):
+                                    enqueue(tva)
                                 switch_tables += 1
+                            else:
+                                # Case B: contiguous unconditional `b` entries at pc + 8 + i*4
+                                tbl = pc + 8
+                                found_any = False
+                                while base_va <= tbl <= rom_end - 4:
+                                    tw = struct.unpack_from("<I", rom_bytes, tbl - base_va)[0]
+                                    if not _arm32_is_uncond_branch_word(tw):
+                                        break
+                                    enqueue(tbl)
+                                    enqueue(_arm32_branch_target(tbl, tw))
+                                    found_any = True
+                                    tbl += 4
+                                if found_any:
+                                    switch_tables += 1
                     if cond != 0xE:
                         enqueue(nxt)
                     break
@@ -713,6 +758,27 @@ static uint8_t  g_pal[1024];
 static uint8_t  g_vram[96 * 1024];
 static uint8_t  g_oam[1024];
 static uint32_t g_fb[GBA_FB_W * GBA_FB_H];
+#define GBA_AUDIO_SAMPLES 735u
+static int16_t  g_audio_pcm[GBA_AUDIO_SAMPLES];
+
+/* Hardware GBA PSG audio state (Ch1 Square+Sweep, Ch2 Square, Ch4 LFSR Noise) */
+static uint8_t  g_psg_master = 0u;
+static uint8_t  g_ch1_en = 0u, g_ch1_vol = 0u, g_ch1_env_dir = 0u, g_ch1_env_step = 0u, g_ch1_env_cnt = 0u, g_ch1_duty = 2u, g_ch1_use_len = 0u;
+static uint8_t  g_ch1_sw_time = 0u, g_ch1_sw_dir = 0u, g_ch1_sw_shift = 0u, g_ch1_sw_cnt = 0u;
+static uint16_t g_ch1_len = 0u, g_ch1_rate = 0u;
+static uint32_t g_ch1_phase = 0u;
+
+static uint8_t  g_ch2_en = 0u, g_ch2_vol = 0u, g_ch2_env_dir = 0u, g_ch2_env_step = 0u, g_ch2_env_cnt = 0u, g_ch2_duty = 2u, g_ch2_use_len = 0u;
+static uint16_t g_ch2_len = 0u, g_ch2_rate = 0u;
+static uint32_t g_ch2_phase = 0u;
+
+static uint8_t  g_ch4_en = 0u, g_ch4_vol = 0u, g_ch4_env_dir = 0u, g_ch4_env_step = 0u, g_ch4_env_cnt = 0u, g_ch4_use_len = 0u;
+static uint8_t  g_ch4_shift = 0u, g_ch4_width = 0u, g_ch4_div = 0u;
+static uint16_t g_ch4_len = 0u, g_ch4_lfsr = 0x7FFFu;
+static uint32_t g_ch4_acc = 0u;
+static uint32_t g_psg_seq_smp = 0u;
+static uint8_t  g_psg_seq_step = 0u;
+static uint32_t g_psg_triggers = 0u;
 
 static uint32_t g_keys = 0u; /* Active-high host bits: 0=A,1=B,2=Sel,3=Start,4=R,5=L,6=U,7=D,8=Rb,9=Lb */
 static uint32_t g_vcount = 0u;
@@ -850,6 +916,54 @@ void gba_w16(uint32_t a, uint16_t v) {{
     if (reg == 0x04u) {{
         uint32_t off = a & 0x3FEu;
         wr16_le(g_io, off, v);
+        if (off == 0x64u && (v & 0x8000u)) {{
+            uint16_t s1l = rd16_le(g_io, 0x60u);
+            uint16_t s1h = rd16_le(g_io, 0x62u);
+            g_ch1_vol = (uint8_t)((s1h >> 12) & 0xFu);
+            g_ch1_env_dir = (uint8_t)((s1h >> 11) & 1u);
+            g_ch1_env_step = (uint8_t)((s1h >> 8) & 7u);
+            g_ch1_env_cnt = g_ch1_env_step;
+            g_ch1_duty = (uint8_t)((s1h >> 6) & 3u);
+            g_ch1_len = (uint16_t)(64u - (s1h & 0x3Fu));
+            g_ch1_sw_time = (uint8_t)((s1l >> 4) & 7u);
+            g_ch1_sw_dir = (uint8_t)((s1l >> 3) & 1u);
+            g_ch1_sw_shift = (uint8_t)(s1l & 7u);
+            g_ch1_sw_cnt = g_ch1_sw_time ? g_ch1_sw_time : 8u;
+            g_ch1_rate = (uint16_t)(v & 0x7FFu);
+            g_ch1_use_len = (uint8_t)((v >> 14) & 1u);
+            g_ch1_en = (g_ch1_vol > 0u || g_ch1_env_dir) ? 1u : 0u;
+            g_psg_triggers++;
+        }} else if (off == 0x6Cu && (v & 0x8000u)) {{
+            uint16_t s2l = rd16_le(g_io, 0x68u);
+            g_ch2_vol = (uint8_t)((s2l >> 12) & 0xFu);
+            g_ch2_env_dir = (uint8_t)((s2l >> 11) & 1u);
+            g_ch2_env_step = (uint8_t)((s2l >> 8) & 7u);
+            g_ch2_env_cnt = g_ch2_env_step;
+            g_ch2_duty = (uint8_t)((s2l >> 6) & 3u);
+            g_ch2_len = (uint16_t)(64u - (s2l & 0x3Fu));
+            g_ch2_rate = (uint16_t)(v & 0x7FFu);
+            g_ch2_use_len = (uint8_t)((v >> 14) & 1u);
+            g_ch2_en = (g_ch2_vol > 0u || g_ch2_env_dir) ? 1u : 0u;
+            g_psg_triggers++;
+        }} else if (off == 0x7Cu && (v & 0x8000u)) {{
+            uint16_t s4l = rd16_le(g_io, 0x78u);
+            g_ch4_vol = (uint8_t)((s4l >> 12) & 0xFu);
+            g_ch4_env_dir = (uint8_t)((s4l >> 11) & 1u);
+            g_ch4_env_step = (uint8_t)((s4l >> 8) & 7u);
+            g_ch4_env_cnt = g_ch4_env_step;
+            g_ch4_len = (uint16_t)(64u - (s4l & 0x3Fu));
+            g_ch4_shift = (uint8_t)((v >> 4) & 0xFu);
+            g_ch4_width = (uint8_t)((v >> 3) & 1u);
+            g_ch4_div = (uint8_t)(v & 7u);
+            g_ch4_use_len = (uint8_t)((v >> 14) & 1u);
+            g_ch4_lfsr = 0x7FFFu;
+            g_ch4_acc = 0u;
+            g_ch4_en = (g_ch4_vol > 0u || g_ch4_env_dir) ? 1u : 0u;
+            g_psg_triggers++;
+        }} else if (off == 0x84u) {{
+            g_psg_master = (uint8_t)((v >> 7) & 1u);
+            if (!g_psg_master) {{ g_ch1_en = g_ch2_en = g_ch4_en = 0u; }}
+        }}
         if (off == 0x100u) g_tm0_base = v;
         if (off == 0xBAu) gba_run_dma(0);
         else if (off == 0xC6u) gba_run_dma(1);
@@ -1065,6 +1179,92 @@ static gba_blk_fn find_block(uint32_t va) {{
     return (gba_blk_fn)0;
 }}
 
+static void gba_synth_audio(void) {{
+    static const uint8_t duty_lut[4] = {{ 0x01u, 0x03u, 0x0Fu, 0xFCu }};
+    if (!g_psg_master) {{
+        for (uint32_t i = 0u; i < GBA_AUDIO_SAMPLES; i++) g_audio_pcm[i] = 0;
+        return;
+    }}
+    uint32_t n_step = ((g_ch4_div ? ((uint32_t)g_ch4_div * 16u) : 8u) << g_ch4_shift);
+    if (n_step < 8u) n_step = 8u;
+    const uint32_t n_inc = 4194304u / 44100u;
+
+    for (uint32_t i = 0u; i < GBA_AUDIO_SAMPLES; i++) {{
+        /* Clock 512 Hz GBA PSG frame sequencer (length @ 256 Hz, sweep @ 128 Hz, env @ 64 Hz) */
+        if (++g_psg_seq_smp >= 86u) {{
+            g_psg_seq_smp = 0u;
+            uint8_t st = g_psg_seq_step++ & 7u;
+            if ((st & 1u) == 0u) {{
+                if (g_ch1_en && g_ch1_use_len && g_ch1_len > 0u && --g_ch1_len == 0u) g_ch1_en = 0u;
+                if (g_ch2_en && g_ch2_use_len && g_ch2_len > 0u && --g_ch2_len == 0u) g_ch2_en = 0u;
+                if (g_ch4_en && g_ch4_use_len && g_ch4_len > 0u && --g_ch4_len == 0u) g_ch4_en = 0u;
+            }}
+            if ((st == 2u || st == 6u) && g_ch1_en && g_ch1_sw_time > 0u && g_ch1_sw_shift > 0u) {{
+                if (g_ch1_sw_cnt > 0u) g_ch1_sw_cnt--;
+                if (g_ch1_sw_cnt == 0u) {{
+                    g_ch1_sw_cnt = g_ch1_sw_time;
+                    uint32_t delta = (uint32_t)g_ch1_rate >> g_ch1_sw_shift;
+                    int32_t nr = g_ch1_sw_dir ? ((int32_t)g_ch1_rate - (int32_t)delta) : ((int32_t)g_ch1_rate + (int32_t)delta);
+                    if (nr >= 2048 || nr < 0) {{ g_ch1_en = 0u; }}
+                    else {{ g_ch1_rate = (uint16_t)nr; }}
+                }}
+            }}
+            if (st == 7u) {{
+                if (g_ch1_en && g_ch1_env_step > 0u) {{
+                    if (g_ch1_env_cnt > 0u) g_ch1_env_cnt--;
+                    if (g_ch1_env_cnt == 0u) {{
+                        g_ch1_env_cnt = g_ch1_env_step;
+                        if (g_ch1_env_dir) {{ if (g_ch1_vol < 15u) g_ch1_vol++; }}
+                        else {{ if (g_ch1_vol > 0u) g_ch1_vol--; }}
+                    }}
+                }}
+                if (g_ch2_en && g_ch2_env_step > 0u) {{
+                    if (g_ch2_env_cnt > 0u) g_ch2_env_cnt--;
+                    if (g_ch2_env_cnt == 0u) {{
+                        g_ch2_env_cnt = g_ch2_env_step;
+                        if (g_ch2_env_dir) {{ if (g_ch2_vol < 15u) g_ch2_vol++; }}
+                        else {{ if (g_ch2_vol > 0u) g_ch2_vol--; }}
+                    }}
+                }}
+                if (g_ch4_en && g_ch4_env_step > 0u) {{
+                    if (g_ch4_env_cnt > 0u) g_ch4_env_cnt--;
+                    if (g_ch4_env_cnt == 0u) {{
+                        g_ch4_env_cnt = g_ch4_env_step;
+                        if (g_ch4_env_dir) {{ if (g_ch4_vol < 15u) g_ch4_vol++; }}
+                        else {{ if (g_ch4_vol > 0u) g_ch4_vol--; }}
+                    }}
+                }}
+            }}
+        }}
+        int32_t mix = 0;
+        if (g_ch1_en && g_ch1_vol > 0u && g_ch1_rate < 2048u) {{
+            uint32_t inc1 = (uint32_t)((131072ull * 8ull * 65536ull) / ((uint64_t)(2048u - g_ch1_rate) * 44100ull));
+            g_ch1_phase += inc1;
+            uint8_t bit = (duty_lut[g_ch1_duty & 3u] >> ((g_ch1_phase >> 16) & 7u)) & 1u;
+            mix += bit ? (int32_t)g_ch1_vol * 420 : -(int32_t)g_ch1_vol * 420;
+        }}
+        if (g_ch2_en && g_ch2_vol > 0u && g_ch2_rate < 2048u) {{
+            uint32_t inc2 = (uint32_t)((131072ull * 8ull * 65536ull) / ((uint64_t)(2048u - g_ch2_rate) * 44100ull));
+            g_ch2_phase += inc2;
+            uint8_t bit = (duty_lut[g_ch2_duty & 3u] >> ((g_ch2_phase >> 16) & 7u)) & 1u;
+            mix += bit ? (int32_t)g_ch2_vol * 420 : -(int32_t)g_ch2_vol * 420;
+        }}
+        if (g_ch4_en && g_ch4_vol > 0u) {{
+            g_ch4_acc += n_inc;
+            while (g_ch4_acc >= n_step) {{
+                g_ch4_acc -= n_step;
+                uint16_t xb = (uint16_t)((g_ch4_lfsr ^ (g_ch4_lfsr >> 1)) & 1u);
+                g_ch4_lfsr = (uint16_t)((g_ch4_lfsr >> 1) | (xb << 14));
+                if (g_ch4_width) g_ch4_lfsr = (uint16_t)((g_ch4_lfsr & ~(1u << 6)) | (xb << 6));
+            }}
+            mix += ((g_ch4_lfsr & 1u) == 0u) ? (int32_t)g_ch4_vol * 320 : -(int32_t)g_ch4_vol * 320;
+        }}
+        if (mix > 32767) mix = 32767;
+        if (mix < -32768) mix = -32768;
+        g_audio_pcm[i] = (int16_t)mix;
+    }}
+}}
+
 static void gba_step_one_vsync(uint32_t max_blocks) {{
     g_cpu.halted = 0;
     g_cpu.step_budget = g_cpu.block_count + (uint64_t)max_blocks;
@@ -1111,6 +1311,14 @@ int32_t janus_wasm_gba_init(void) {{
     g_frame_num = 0u;
     g_tm0_base = 0u;
     g_vblank_hit = 0u;
+    g_psg_master = 0u;
+    g_ch1_en = g_ch2_en = g_ch4_en = 0u;
+    g_ch1_phase = g_ch2_phase = g_ch4_acc = 0u;
+    g_ch4_lfsr = 0x7FFFu;
+    g_psg_seq_smp = 0u;
+    g_psg_seq_step = 0u;
+    g_psg_triggers = 0u;
+    for (uint32_t i = 0u; i < GBA_AUDIO_SAMPLES; i++) g_audio_pcm[i] = 0;
     /* Fast-forward past the initial DreamSoft/Nintendo splash fade so Title Screen appears immediately */
     for (uint32_t f = 0u; f < 2200u && g_cpu.fault_count == 0u; f++) {{
         gba_step_one_vsync(40000u);
@@ -1130,11 +1338,18 @@ int32_t janus_wasm_gba_step_frame(uint32_t max_blocks) {{
     gba_step_one_vsync(max_blocks);
     g_frame_num++;
     gba_render_ppu();
+    gba_synth_audio();
     return (g_cpu.fault_count == 0u) ? 1 : 0;
 }}
 
 __attribute__((export_name("janus_wasm_get_fb_ptr")))
 uint32_t janus_wasm_get_fb_ptr(void) {{ return (uint32_t)(uintptr_t)g_fb; }}
+__attribute__((export_name("janus_wasm_get_audio_ptr")))
+uint32_t janus_wasm_get_audio_ptr(void) {{ return (uint32_t)(uintptr_t)g_audio_pcm; }}
+__attribute__((export_name("janus_wasm_get_audio_len")))
+uint32_t janus_wasm_get_audio_len(void) {{ return GBA_AUDIO_SAMPLES; }}
+__attribute__((export_name("janus_wasm_gba_get_psg_triggers")))
+uint32_t janus_wasm_gba_get_psg_triggers(void) {{ return g_psg_triggers; }}
 __attribute__((export_name("janus_wasm_get_fb_w")))
 uint32_t janus_wasm_get_fb_w(void) {{ return GBA_FB_W; }}
 __attribute__((export_name("janus_wasm_get_fb_h")))
