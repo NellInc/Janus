@@ -47,8 +47,8 @@ def test_ps2_r5900_vu0_lifter_and_mutation_fail_closed():
     vc_line = _emit_r5900_nonbranch_c(0x00100004, vadd)
     assert vc_line is not None and "vf[1]" in vc_line
 
-    # Mutation sensitivity: unimplemented opcode 0x3D must fail closed (return None)
-    assert _emit_r5900_nonbranch_c(0x00100008, (0x3D << 26) | 0x1234) is None
+    # Mutation sensitivity: unimplemented reserved opcode 0x3C must fail closed (return None)
+    assert _emit_r5900_nonbranch_c(0x00100008, (0x3C << 26) | 0x1234) is None
 
 
 @pytest.mark.fast
