@@ -934,7 +934,7 @@
     ps2_cubes_3d: {
       url: "assets/wasm/mips_ps2_cubes_3d.wasm",
       file: "mips_ps2_cubes_3d.wasm",
-      sha256: "6958852d09c9a83bc0132372ff86187412aedee090ffa3563f636fd3efc3fff9",
+      sha256: "72cf7d06920f4632837d50a897516e18a8a87ee0dfee3e9b7058b9132fbe7223",
       upstreamLabel: "Unmodified PS2 EE cubes_demo.elf (MIT glampert/ps2-homebrew) SHA-256",
       upstreamSha256: "5af35384a6ed7ea880a0370a6490bd178a7e53a9b1a6179c75638c406613a8e8",
       title: "PlayStation 2 Emotion Engine (MIPS III R5900 + VU0 Macro Mode + GS 3D Cubes)",
@@ -3293,7 +3293,7 @@
           layout(location=2) in vec4 aCol;
           layout(location=3) in float aTex;
           out vec2 vUv; out vec4 vCol; out float vTex;
-          void main() { vUv = aUv; vCol = aCol; vTex = aTex; gl_Position = vec4(aPos.x, aPos.y, aPos.z * 2.0 - 1.0, 1.0); }`));
+          void main() { vUv = aUv; vCol = aCol; vTex = aTex; gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0); }`));
         gl.attachShader(ps2Prog, mkSh(gl.FRAGMENT_SHADER, `#version 300 es
           precision mediump float;
           in vec2 vUv; in vec4 vCol; in float vTex;
@@ -3322,6 +3322,7 @@
         const renderPs2 = (dtCpu) => {
           if (!texUploaded && (ex.janus_wasm_ps2_get_tex_uploaded() >>> 0)) {
             const tp = ex.janus_wasm_ps2_get_tex_ptr() >>> 0;
+            gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, gsTex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(ex.memory.buffer, tp, 256 * 256 * 4));
             texUploaded = true;
@@ -3332,6 +3333,7 @@
           const cr = (clr & 0xFF) / 255, cg = ((clr >> 8) & 0xFF) / 255, cb = ((clr >> 16) & 0xFF) / 255;
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
           gl.viewport(0, 0, wasmWebglCanvas.width, wasmWebglCanvas.height);
+          gl.disable(gl.CULL_FACE);
           gl.enable(gl.DEPTH_TEST);
           gl.depthFunc(gl.LESS);
           gl.depthMask(true);
@@ -4250,6 +4252,16 @@
 
   async function injectWasmFault(mode) {
     if (!wasmOutputEl || !wasmStatusPill || !wasmTimingEl) return;
+    stopSrAnim();
+    stopSdlAnim();
+    stopFrAnim();
+    stopDoomAnim();
+    stopDxAnim();
+    stopPs3Anim();
+    stopPs2Anim();
+    stopGbaAnim();
+    stopNgAnim();
+    stopGbAnim();
     const spec = WASM_MODULES[activeWasmKey];
     try {
       const loaded = await loadWasmModule(activeWasmKey);

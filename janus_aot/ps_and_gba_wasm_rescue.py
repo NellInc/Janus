@@ -2264,8 +2264,8 @@ uint32_t ps2_r32(uint32_t a) {{
         uint32_t o = ee_mask(a) & ~3u;
         return (uint32_t)g_ee_ram[o] | ((uint32_t)g_ee_ram[o+1u]<<8) | ((uint32_t)g_ee_ram[o+2u]<<16) | ((uint32_t)g_ee_ram[o+3u]<<24);
     }}
-    if (a == 0x10000000u) return (uint32_t)(g_cpu.block_count * 4u); /* T0_COUNT */
-    if (a == 0x10000800u) return (uint32_t)(g_cpu.block_count * 4u); /* T1_COUNT (576 ticks/ms) */
+    if (a == 0x10000000u) return (uint32_t)(g_ps2_frame_num * 9600u + (uint32_t)(g_cpu.block_count * 4u)); /* T0_COUNT */
+    if (a == 0x10000800u) return (uint32_t)(g_ps2_frame_num * 9600u + (uint32_t)(g_cpu.block_count * 4u)); /* T1_COUNT (576 ticks/ms) */
     if (a == 0x1000A000u) return g_d2_chcr;
     if (a == 0x1000A010u) return g_d2_madr;
     if (a == 0x1000A020u) return g_d2_qwc;
@@ -2435,6 +2435,31 @@ void ps2_syscall(ps2_cpu_t *c, uint32_t va) {{
             uint32_t raw_src = ps2_r32(sdd + i * 16u);
             uint32_t src = ee_mask(raw_src);
             if (src >= 0x00100000u && src < 0x02000000u) {{
+                /* Detect libpad PAD_RPCCMD_OPEN (0x80000100) in SifCallRpc send payload sdd[0] */
+                if (ps2_r32(src + 0u) == 0x80000100u) {{
+                    uint32_t pd = ee_mask(ps2_r32(src + 16u));
+                    if (pd >= 0x00100000u && pd < 0x01FFFE00u) {{
+                        /* Fill both 64-byte PadData slots with PAD_STATE_DISCONN (0) + neutral data so initGamePad returns nullptr immediately */
+                        for (uint32_t slot = 0u; slot < 2u; slot++) {{
+                            uint32_t b = pd + slot * 64u;
+                            ps2_w32(b + 0u, 1u);       /* frame */
+                            ps2_w8(b + 4u, 0u);        /* PAD_STATE_DISCONN */
+                            ps2_w8(b + 5u, 0u);        /* PAD_RSTAT_COMPLETE */
+                            ps2_w8(b + 6u, 0u);        /* ok */
+                            ps2_w8(b + 8u, 0x00u);     /* data[0]: ok */
+                            ps2_w8(b + 9u, 0x73u);     /* data[1]: DualShock 2 analog */
+                            ps2_w8(b + 10u, 0xFFu);    /* data[2]: btns lo (all released) */
+                            ps2_w8(b + 11u, 0xFFu);    /* data[3]: btns hi (all released) */
+                            ps2_w8(b + 12u, 0x80u);    /* data[4]: rjoy_h dead center */
+                            ps2_w8(b + 13u, 0x80u);    /* data[5]: rjoy_v dead center */
+                            ps2_w8(b + 14u, 0x80u);    /* data[6]: ljoy_h dead center */
+                            ps2_w8(b + 15u, 0x80u);    /* data[7]: ljoy_v dead center */
+                            ps2_w32(b + 40u, 32u);     /* length */
+                        }}
+                        ps2_w32(src + 12u, 1u);        /* openPort -> 1 (succeeded, port reports disconnected) */
+                        ps2_w32(src + 20u, pd);        /* padBuf ptr */
+                    }}
+                }}
                 uint32_t cid = ps2_r32(src + 8u);
                 uint32_t cid2 = ps2_r32(src + 12u);
                 uint32_t eff_cid = (cid >= 0x80000000u) ? cid : cid2;
@@ -2453,7 +2478,7 @@ void ps2_syscall(ps2_cpu_t *c, uint32_t va) {{
                     uint32_t rsz  = ps2_r32(src + 0x30u);
                     if (cd >= 0x00100000u && cd < 0x02000000u) ps2_w32(cd + 0x0Cu, 0u);
                     if (rbuf >= 0x00100000u && rbuf < 0x02000000u && rsz >= 4u) {{
-                        ps2_w32(rbuf, 0u);
+                        if (ps2_r32(rbuf + 0u) != 0x80000100u) ps2_w32(rbuf, 0u);
                     }}
                 }}
             }}
