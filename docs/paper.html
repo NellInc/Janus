@@ -186,7 +186,7 @@
               <tr>
                 <td>Windows In-Place &amp; x64 NT 10.0 Ledger</td>
                 <td>15+ OS tiers (x86 &amp; x64), 8/8 x64 classes, Server 2019 NT 10.0</td>
-                <td>8/8 Windows x64 classes on Win7/Server 2012 (incl. <code>ac97</code>) + 7/8 Server 2019 NT 10.0 classes (8 verified drivers at N=2 via <code>-DJANUS_X64_MMAP_DIRECT</code>: <code>vioscsi</code> R+W, <code>vgapnp_nt10</code>, <code>usbstor_nt10</code>, <code>hidusb_nt10</code>, <code>i8042</code>, <code>parport</code>, <code>serial</code>, <code>ac97</code>) + live unsigned KMCS <code>Error 577</code>, HID no-inject &amp; absent-AC'97 negative controls</td>
+                <td>8/8 Windows x64 classes on Win7/Server 2012 (incl. <code>ac97</code>) + 8/8 Server 2019 NT 10.0 classes (9 verified drivers at N=2: <code>vioscsi</code> R+W, <code>ne2000_nt10</code> live wire ARP via pure ISA PIO <code>0x300</code>, <code>vgapnp_nt10</code>, <code>usbstor_nt10</code>, <code>hidusb_nt10</code>, <code>i8042</code>, <code>parport</code>, <code>serial</code>, <code>ac97</code>) + live unsigned KMCS <code>Error 577</code>, HID no-inject &amp; absent-AC'97 negative controls</td>
               </tr>
               <tr>
                 <td>Live EDK2 UEFI &amp; Ring-0 QEMU</td>
