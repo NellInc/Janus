@@ -168,11 +168,14 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute real lifted binaries live in your browser</h2>
-          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run ten unmodified upstream third-party binaries across Windows, macOS, and Linux spanning four 64-bit CPU ISAs (including Alpine <code>libpng16.so.16.59.0</code> with live PNG drag-and-drop), playable 320x200 Freedoom <code>ozkl/doomgeneric</code> (65,956 x86-64 instructions with live keyboard and D-pad controls), the 1993 Future Crew <em>Second Reality</em> 7-scene demoscene engine, the Farbrausch <code>.kkrieger</code>-lineage OpenKTG 3D normal-mapped corridor &amp; V2 synthesizer, Paul Kellett's 1999 MIT-licensed <code>mdaJX10</code> 8-voice analog synthesizer, x86-64 SDL2 framebuffer + PCM synthesis, static Linux x86-64 (<code>syscall</code>), ARM64 ChaCha20, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
+          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run a compiled Windows-only DirectX 9 / 10 / 11 / 12 3D shadow-mapped engine bridged live to 60 FPS WebGL2 (with live DXBC/SM3 to GLSL ES 3.00 shader translation), two playable non-x86 retro console games (1990 Motorola 68000 SNK Neo Geo <em>Sky Lance</em> with MIT EagleBIOS and 1989 Sharp SM83 Nintendo Game Boy <em>Tobu Tobu Girl</em> with 4-channel DMG audio), ten unmodified upstream third-party binaries across Windows, macOS, and Linux spanning four 64-bit CPU ISAs, playable 320x200 Freedoom <code>ozkl/doomgeneric</code>, 1993 Future Crew <em>Second Reality</em>, Farbrausch <code>.kkrieger</code>-lineage OpenKTG + V2 synth, 1999 <code>mdaJX10</code>, x86-64 SDL2, static Linux x86-64, ARM64 ChaCha20, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
         </div>
 
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
           <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="win64_tcc">Upstream Win64 TCC (.exe compiler)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="directx_9_10_11_12" tabindex="-1">DirectX 9/10/11/12 3D Engine (Live WebGL2)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="neogeo_skylance" tabindex="-1">SNK Neo Geo 68k: Sky Lance (Live WASM)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="tobu_gameboy" tabindex="-1">Game Boy SM83: Tobu Tobu Girl (Live WASM)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="macos_minisign" tabindex="-1">Upstream macOS minisign (Mach-O Ed25519)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="second_reality" tabindex="-1">1993 Second Reality (Live 7-Scene Demo)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="farbrausch_ktg_v2" tabindex="-1">Farbrausch .kkrieger Engine (OpenKTG 3D + V2 Synth)</button>
@@ -248,6 +251,19 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <button type="button" class="fault-btn" id="wasm-doom-pause-btn" hidden>Pause Doom</button>
               <button type="button" class="fault-btn" id="wasm-doom-reset-btn" hidden>Reset E1M1</button>
               <label class="fault-btn wasm-file-btn" id="wasm-doom-wad-label" hidden>Load custom .wad<input type="file" id="wasm-doom-wad-input" accept=".wad,.gz" hidden></label>
+              <button type="button" class="fault-btn" id="wasm-dx-9-btn" hidden>DirectX 9</button>
+              <button type="button" class="fault-btn" id="wasm-dx-10-btn" hidden>DirectX 10</button>
+              <button type="button" class="fault-btn" id="wasm-dx-11-btn" hidden>DirectX 11</button>
+              <button type="button" class="fault-btn" id="wasm-dx-12-btn" hidden>DirectX 12</button>
+              <button type="button" class="fault-btn" id="wasm-dx-pause-btn" hidden>Pause 3D</button>
+              <button type="button" class="fault-btn" id="wasm-dx-glsl-btn" hidden>Inspect DXBC to GLSL</button>
+              <button type="button" class="fault-btn" id="wasm-ng-pause-btn" hidden>Pause Neo Geo</button>
+              <button type="button" class="fault-btn" id="wasm-ng-coin-btn" hidden>Insert Coin</button>
+              <button type="button" class="fault-btn" id="wasm-ng-start-btn" hidden>P1 Start</button>
+              <button type="button" class="fault-btn" id="wasm-ng-reset-btn" hidden>Reset Neo Geo</button>
+              <button type="button" class="fault-btn" id="wasm-gb-pause-btn" hidden>Pause GB</button>
+              <button type="button" class="fault-btn" id="wasm-gb-audio-btn" hidden>Enable DMG Audio</button>
+              <button type="button" class="fault-btn" id="wasm-gb-reset-btn" hidden>Reset GB</button>
               <label class="fault-btn wasm-file-btn" id="wasm-png-file-label" hidden>Pick custom .png<input type="file" id="wasm-png-file-input" accept="image/png,.png" hidden></label>
               <button type="button" class="fault-btn" id="wasm-png-tamper-btn" hidden>Flip 1 bit (CRC/filter tamper)</button>
               <button type="button" class="fault-btn" id="wasm-png-dl-btn" hidden>Download re-encoded .png</button>
@@ -274,7 +290,41 @@ int main(void) { return add_nums(20, 22); }</textarea>
                 <span id="wasm-timing" class="wasm-timing">Click Run to instantiate .wasm</span>
               </div>
               <div class="wasm-sdl-stage" id="wasm-sdl-stage" hidden>
-                <canvas id="wasm-sdl-canvas" width="64" height="48" aria-label="Live framebuffer rendered by lifted x86-64 WebAssembly"></canvas>
+                <canvas id="wasm-sdl-canvas" width="64" height="48" aria-label="Live framebuffer rendered by lifted WebAssembly"></canvas>
+                <canvas id="wasm-webgl-canvas" width="640" height="400" hidden aria-label="Live 60 FPS WebGL2 3D viewport driven by lifted Windows DirectX 9-12 PE32+ WebAssembly"></canvas>
+                <div class="wasm-doom-pad" id="wasm-ng-pad" hidden aria-label="Touch and mouse controls for SNK Neo Geo Sky Lance">
+                  <div class="doom-dpad">
+                    <button type="button" class="fault-btn ng-key-btn" data-ng-bit="0" aria-label="Up">Up</button>
+                    <div class="doom-dpad-mid">
+                      <button type="button" class="fault-btn ng-key-btn" data-ng-bit="2" aria-label="Left">Left</button>
+                      <button type="button" class="fault-btn ng-key-btn" data-ng-bit="1" aria-label="Down">Down</button>
+                      <button type="button" class="fault-btn ng-key-btn" data-ng-bit="3" aria-label="Right">Right</button>
+                    </div>
+                  </div>
+                  <div class="doom-actions">
+                    <button type="button" class="fault-btn ng-key-btn" data-ng-bit="4">Fire (A/Z)</button>
+                    <button type="button" class="fault-btn ng-key-btn" data-ng-bit="5">Roll (B/X)</button>
+                    <button type="button" class="fault-btn ng-key-btn" data-ng-bit="6">Bomb (C)</button>
+                    <button type="button" class="fault-btn ng-key-btn" data-ng-bit="8">Start</button>
+                    <button type="button" class="fault-btn ng-key-btn" data-ng-bit="10">Coin</button>
+                  </div>
+                </div>
+                <div class="wasm-doom-pad" id="wasm-gb-pad" hidden aria-label="Touch and mouse controls for Game Boy Tobu Tobu Girl">
+                  <div class="doom-dpad">
+                    <button type="button" class="fault-btn gb-key-btn" data-gb-bit="2" aria-label="Up">Up</button>
+                    <div class="doom-dpad-mid">
+                      <button type="button" class="fault-btn gb-key-btn" data-gb-bit="1" aria-label="Left">Left</button>
+                      <button type="button" class="fault-btn gb-key-btn" data-gb-bit="3" aria-label="Down">Down</button>
+                      <button type="button" class="fault-btn gb-key-btn" data-gb-bit="0" aria-label="Right">Right</button>
+                    </div>
+                  </div>
+                  <div class="doom-actions">
+                    <button type="button" class="fault-btn gb-key-btn" data-gb-bit="4">A / Jump (Z)</button>
+                    <button type="button" class="fault-btn gb-key-btn" data-gb-bit="5">B / Dash (X)</button>
+                    <button type="button" class="fault-btn gb-key-btn" data-gb-bit="7">Start (Enter)</button>
+                    <button type="button" class="fault-btn gb-key-btn" data-gb-bit="6">Select</button>
+                  </div>
+                </div>
                 <div class="wasm-doom-pad" id="wasm-doom-pad" hidden aria-label="Touch and mouse controls for playable Freedoom">
                   <div class="doom-dpad">
                     <button type="button" class="fault-btn doom-key-btn" data-doom-key="173" aria-label="Move forward">Up (W)</button>
@@ -695,10 +745,10 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.46.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets, 299K-insn <code>libsqlite3</code>, 140.7K-insn <code>libzstd</code>, 65.2K-insn unmodified Doom, 30.6K-insn <code>libpng16</code>, 1993 Second Reality, Farbrausch OpenKTG + V2 synth, 1999 <code>mdaJX10</code> MIT synth); live browser WASM playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (16 live WASM tabs, 0 host imports). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.46.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets, DirectX 9/10/11/12 WebGL2 3D, SNK Neo Geo <em>Sky Lance</em>, Game Boy <em>Tobu Tobu Girl</em>, 299K-insn <code>libsqlite3</code>, 140.7K-insn <code>libzstd</code>, 65.9K-insn playable Freedoom, 30.6K-insn <code>libpng16</code>, 1993 Second Reality, Farbrausch OpenKTG + V2 synth, 1999 <code>mdaJX10</code> MIT synth); live browser WASM playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (21 live WASM tabs, 23 zero-import <code>.wasm</code> modules). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
       <div class="footer-meta">
-        <p class="prose-sm">Verification status: <code>JANUS-AOT CI (macOS + Ubuntu + 3-OS Binaries)</code> · <code>17/17 WASM Node CI checks</code> · <code>JANUS_NO_ROSETTA=1</code></p>
+        <p class="prose-sm">Verification status: <code>JANUS-AOT CI (macOS + Ubuntu + 3-OS Binaries)</code> · <code>23/23 WASM Node CI checks</code> · <code>JANUS_NO_ROSETTA=1</code></p>
         <p class="prose-sm">Windows authority: <code>JANUS_ENDSTATE_MATRIX.md</code></p>
       </div>
     </div>

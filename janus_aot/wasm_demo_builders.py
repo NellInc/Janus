@@ -45,6 +45,9 @@ WASM_DEMO_NAMES = (
     "alpine_libpng16",
     "second_reality",
     "farbrausch_ktg_v2",
+    "tobu_gameboy_sm83",
+    "neogeo_skylance_m68k",
+    "directx_9_10_11_12_webgl2",
 )
 
 ZLIB_131_URL = "https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz"
@@ -1473,6 +1476,8 @@ def build_wasm_demo(
     out_wasm: str | Path,
     *,
     out_wad_gz: Optional[str | Path] = None,
+    rom_path: Optional[str | Path] = None,
+    out_gfx_gz: Optional[str | Path] = None,
     work_dir: Optional[str | Path] = None,
     n_shards: int = 8,
     cache_dir: Optional[Path] = None,
@@ -1500,4 +1505,19 @@ def build_wasm_demo(
             "note": "Runs Pass 51 Farbrausch OpenKTG + V2 verification; stateful streaming wasm32 artifact uses split_lifted_x64_for_wasm",
             "verified": verify_pass51_farbrausch_ktg_and_v2(cache_dir=cache_dir),
         }
+    if name == "tobu_gameboy_sm83":
+        if not rom_path:
+            raise ValueError("tobu_gameboy_sm83 requires --rom-path pointing to tobu.gb")
+        from .console_and_directx_wasm_rescue import build_tobu_gameboy_sm83_wasm
+        return build_tobu_gameboy_sm83_wasm(rom_path, out_wasm, n_shards=min(n_shards, 4), work_dir=work_dir)
+    if name == "neogeo_skylance_m68k":
+        if not rom_path:
+            raise ValueError("neogeo_skylance_m68k requires --rom-path pointing to extracted neogeosdk roms/ directory")
+        from .console_and_directx_wasm_rescue import build_neogeo_skylance_wasm
+        return build_neogeo_skylance_wasm(
+            rom_path, out_wasm, out_gfx_gz=out_gfx_gz, n_shards=min(n_shards, 6), work_dir=work_dir
+        )
+    if name == "directx_9_10_11_12_webgl2":
+        from .console_and_directx_wasm_rescue import build_directx_9_10_11_12_wasm
+        return build_directx_9_10_11_12_wasm(out_wasm, n_shards=min(n_shards, 4), work_dir=work_dir)
     raise ValueError(f"Unknown WASM demo '{name}'. Expected one of: {', '.join(WASM_DEMO_NAMES)}")

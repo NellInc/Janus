@@ -79,6 +79,7 @@ jobs:
             janus_aot/tests/test_upstream_s390x_so_exec.py \
             janus_aot/tests/test_browser_lifter.py \
             janus_aot/tests/test_wasm_demo_builders.py \
+            janus_aot/tests/test_console_and_directx_wasm.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js
@@ -419,6 +420,50 @@ jobs:
             assert.notStrictEqual(pngEx.janus_wasm_run_png(badPng.length, 0) | 0, 0, "1-byte mid-stream PNG tamper must fail");
             assert.strictEqual(pngEx.janus_wasm_get_fault_count() >>> 0, 0);
             assert.deepStrictEqual([1,2,3,4,5].map(m => pngEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_20_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const dxMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/win64_directx_9_10_11_12.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(dxMod).length, 0);
+            const { exports: dxEx } = await WebAssembly.instantiate(dxMod, {});
+            const dxMem = new Uint8Array(dxEx.memory.buffer);
+            const readCStr = (p) => { let s=""; for (let i=p; i<dxMem.length && dxMem[i]; i++) s+=String.fromCharCode(dxMem[i]); return s; };
+            for (const [api, tag] of [[9, "D3D9 SM3"], [10, "ps_4_0"], [11, "ps_5_0"], [12, "ps_5_1"]]) {
+              assert.strictEqual(dxEx.janus_wasm_dx_init(api) | 0, 1);
+              assert.strictEqual(dxEx.janus_wasm_dx_render_frame(api, 1000, 400, 350, 9500) | 0, 1);
+              assert.strictEqual(dxEx.janus_wasm_dx_get_triangles() >>> 0, 6040);
+              assert.strictEqual(dxEx.janus_wasm_get_fault_count() >>> 0, 0);
+              if (api === 12) {
+                assert.strictEqual(dxEx.janus_wasm_dx_get_barriers() >>> 0, 4);
+                assert.strictEqual(dxEx.janus_wasm_dx_get_dx12_execs() >>> 0, 1);
+              }
+              const h1 = (dxEx.janus_wasm_get_fnv_hi() >>> 0) + ":" + (dxEx.janus_wasm_get_fnv_lo() >>> 0);
+              assert.strictEqual(dxEx.janus_wasm_dx_render_frame(api, 1500, 1250, 500, 8200) | 0, 1);
+              const h2 = (dxEx.janus_wasm_get_fnv_hi() >>> 0) + ":" + (dxEx.janus_wasm_get_fnv_lo() >>> 0);
+              assert.notStrictEqual(h1, h2, `DX${api} camera orbit must diverge GPU command ring`);
+              const glsl = readCStr(dxEx.janus_wasm_dx_get_glsl_ptr() >>> 0);
+              assert(glsl.includes("#version 300 es") && glsl.includes(tag), `DX${api} missing translated GLSL`);
+            }
+            assert.deepStrictEqual([1,2,3,4,5].map(m => dxEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+
+            const ngMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/m68k_neogeo_skylance.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(ngMod).length, 0);
+            const { exports: ngEx } = await WebAssembly.instantiate(ngMod, {});
+            const ngGfx = zlib.gunzipSync(fs.readFileSync("docs/assets/wasm/skylance_gfx.bin.gz"));
+            new Uint8Array(ngEx.memory.buffer, ngEx.janus_wasm_get_gfx_ptr() >>> 0, ngGfx.length).set(ngGfx);
+            assert.strictEqual(ngEx.janus_wasm_neogeo_start(ngGfx.length, 1) | 0, 1);
+            ngEx.janus_wasm_neogeo_set_input(0x100);
+            for (let f = 0; f < 8; f++) assert.strictEqual(ngEx.janus_wasm_neogeo_step() | 0, 1);
+            ngEx.janus_wasm_neogeo_set_input(0);
+            for (let f = 0; f < 30; f++) assert.strictEqual(ngEx.janus_wasm_neogeo_step() | 0, 1);
+            assert.strictEqual(ngEx.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => ngEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+
+            const gbMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/sm83_tobu_tobu_girl.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(gbMod).length, 0);
+            const { exports: gbEx } = await WebAssembly.instantiate(gbMod, {});
+            assert.strictEqual(gbEx.janus_wasm_tobu_start(1) | 0, 1);
+            for (let f = 0; f < 20; f++) assert.strictEqual(gbEx.janus_wasm_tobu_step() | 0, 1);
+            assert.strictEqual(gbEx.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => gbEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_23_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

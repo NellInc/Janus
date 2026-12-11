@@ -63,16 +63,21 @@ SOFTWARE.
 | `win64_tcc_upstream.wasm` | Tiny C Compiler (`tcc 0.9.27`, Fabrice Bellard et al.) | LGPL-2.1-or-later |
 | `macos_minisign_upstream.wasm` | `jedisct1/minisign 2.0.0` (Frank Denis) | ISC License |
 | `alpine_zstd16_upstream.wasm` | Zstandard `libzstd 1.6.0` (Meta Platforms, Inc. / Yann Collet) | BSD-3-Clause / GPL-2.0 dual |
+| `alpine_libpng16_upstream.wasm` | `libpng 1.6.59` (Glenn Randers-Pehrson et al., Alpine `libpng-1.6.59-r0`) + freestanding `madler/zlib 1.3.1` | libpng License + zlib License |
+| `x64_doomgeneric_freedoom.wasm` + `freedoom_e1m1.wad.gz` | `ozkl/doomgeneric` (id Software / ozkl) + Freedoom Phase 1 v0.13.0 E1M1 IWAD (`freedoom/freedoom`) | GNU GPL-2.0 (engine) + BSD-3-Clause (Freedoom IWAD) |
 | `alpine_lua54_upstream.wasm` | Lua `5.4.9` (Copyright (c) 1994-2025 Lua.org, PUC-Rio) | MIT License |
 | `alpine_jq18_upstream.wasm` | `jq 1.8.2` (Copyright (c) Stephen Dolan et al.) | MIT License |
 | `alpine_sqlite3_upstream.wasm` | SQLite `3.54.1` (Hipp, Wyrick & Company, Inc.) | Public Domain |
 | `alpine_riscv64_libz_upstream.wasm` / `alpine_s390x_libz_upstream.wasm` | `zlib` (Jean-loup Gailly and Mark Adler) | zlib License |
 | `alpine_gzip_upstream.wasm` | GNU `gzip` (Alpine `gzip.static`) | GPL-3.0-or-later |
+| `m68k_neogeo_skylance.wasm` + `skylance_gfx.bin.gz` | *Sky Lance* (`779-p1.p1`, `779-s1.s1`, `779-c1.c1`, `779-c2.c2`) and *EagleBIOS* (`sp-s2.sp1`, `000-lo.lo`) from `eaglesoftware777/neogeosdk` v1.7.7 (Copyright (c) 2021 eaglesoftware777) | MIT License |
+| `sm83_tobu_tobu_girl.wasm` | *Tobu Tobu Girl* (`tobu.gb`, Simon Larsen / Tangram Games, `SimonLarsen/tobutobugirl`) | MIT License (code) + CC BY 4.0 (art/audio assets) |
+| `win64_directx_9_10_11_12.wasm` | Clean-room DirectX 9/10/11/12 3D Citadel PE32+ demo compiled against MinGW-w64 public-domain / ZPL-2.1 headers | Apache-2.0 |
 
 ---
 
-## 5. Additional Benchmark Sources (Fetched at Test Time Only, Never Bundled)
+## 5. Trademarks & Licensing Notes
 
-- **Doom (`ozkl/doomgeneric`):** GNU GPL-2.0 (id Software / ozkl); fetched at test time in `mega_scale_and_doom_rescue.py`, never bundled in the repository or website.
-- **`libpng 1.6.59`:** libpng License (Glenn Randers-Pehrson et al.); fetched at test time from Alpine Linux packages.
-- **Trademarks:** "VST" is a registered trademark of Steinberg Media Technologies GmbH. "Roland" and "JX-10" are trademarks of Roland Corporation. All references on this site are descriptive historical/ABI identifiers only; no endorsement or affiliation is implied.
+- **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
+- **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes.
+- **Trademarks:** "VST" is a registered trademark of Steinberg Media Technologies GmbH. "Roland" and "JX-10" are trademarks of Roland Corporation. "Doom" is a registered trademark of id Software / ZeniMax Media Inc. "Neo Geo" is a registered trademark of SNK Corporation. "Game Boy" is a registered trademark of Nintendo Co., Ltd. "DirectX" and "Windows" are registered trademarks of Microsoft Corporation. All references on this site are descriptive historical/ABI identifiers only; no endorsement or affiliation is implied.

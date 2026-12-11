@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JANUS Draft Technical Paper (v0.46.0): Clean-Room AOT Binary Recompilation Across 32 CPU Architectures</title>
-  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.46.0: clean-room ahead-of-time binary recompilation, universal --harden containment, 299K-insn x86-64 libsqlite3, 140.7K-insn libzstd 1.6, playable Freedoom doomgeneric WASM, unmodified Alpine libpng16.so WASM, 1993 Future Crew Second Reality 7-scene loop, Farbrausch OpenKTG 3D + V2 synth, 1999 mdaJX10 synth, live Windows x64 and Server 2019 NT 10.0 crossings, and 18 live zero-import browser WebAssembly demos.">
+  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.46.0: clean-room ahead-of-time binary recompilation, universal --harden containment, Windows-only DirectX 9/10/11/12 WebGL2 3D engine, playable SNK Neo Geo Sky Lance and Game Boy Tobu Tobu Girl, 299K-insn x86-64 libsqlite3, 140.7K-insn libzstd 1.6, playable Freedoom doomgeneric WASM, unmodified Alpine libpng16.so WASM, 1993 Future Crew Second Reality 7-scene loop, Farbrausch OpenKTG 3D + V2 synth, 1999 mdaJX10 synth, live Windows x64 and Server 2019 NT 10.0 crossings, and 21 live zero-import browser WebAssembly demos.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
   <link rel="canonical" href="https://janusrecomp.org/paper.html">
   <meta property="og:title" content="JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures">
-  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.46.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, 299K-insn libsqlite3, 140.7K-insn libzstd, playable Freedoom Doom, Alpine libpng16.so, 1993 Second Reality, Farbrausch OpenKTG + V2 synth, 18 live browser WASM tabs, and live Windows x64 &amp; Server 2019 NT 10.0 crossings.">
+  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.46.0: 32 CPU ISAs, 56 formats, 144 targets, universal --harden, DirectX 9/10/11/12 WebGL2 3D engine, Neo Geo Sky Lance, Game Boy Tobu Tobu Girl, 299K-insn libsqlite3, 140.7K-insn libzstd, playable Freedoom Doom, Alpine libpng16.so, 1993 Second Reality, Farbrausch OpenKTG + V2 synth, 21 live browser WASM tabs, and live Windows x64 &amp; Server 2019 NT 10.0 crossings.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://janusrecomp.org/paper.html">
   <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
@@ -95,7 +95,7 @@
             <div><dt>Preprint engine</dt><dd><code>JANUS-AOT v0.46.0</code> · latest public release <a href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener"><code>v0.45.0</code></a> (Apache-2.0)</dd></div>
             <div><dt>Draft PDF</dt><dd><a href="assets/janus_paper_v0.46.0.pdf" download><code>janus_paper_v0.46.0.pdf</code></a></dd></div>
             <div><dt>arXiv LaTeX</dt><dd><a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener"><code>paper/janus_paper.tex</code></a> · <a href="https://github.com/NellInc/Janus/blob/main/CITATION.cff" rel="noopener"><code>CITATION.cff</code></a></dd></div>
-            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">18 live WASM tabs / 20 .wasm modules (10 unmodified upstream binaries incl. Alpine libpng16.so + playable Freedoom Doom + 1993 Second Reality 7-scene Canvas + Farbrausch OpenKTG 3D &amp; V2 Synth + 1999 mdaJX10 WebAudio + SDL2)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
+            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">21 live WASM tabs / 23 .wasm modules (DirectX 9/10/11/12 WebGL2 3D + Neo Geo Sky Lance + Game Boy Tobu Tobu Girl + 12 unmodified upstream binaries incl. Alpine libpng16.so + playable Freedoom Doom + 1993 Second Reality 7-scene Canvas + Farbrausch OpenKTG 3D &amp; V2 Synth + 1999 mdaJX10 WebAudio + SDL2)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
             <div><dt>Packages &amp; Docker</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> · <a href="https://github.com/NellInc/homebrew-tap" rel="noopener">Homebrew tap</a> · <a href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot</code></a></dd></div>
           </dl>
         </aside>
@@ -259,6 +259,16 @@
                 <td>12,171 + 13,961 + 3,798 x86-64 insns (0 unsup, Mach-O <code>__init_offsets</code> C++ ctors, SSSE3/SSE4.1/SSE3); bit-exact ARM64 C++ proofs across <em>Second Reality</em>, all 4/4 Farbrausch OpenKTG procedural/3D modes, and 2/2 CC-BY 3.0 V2M soundtracks (<code>max_diff=0.0</code>), plus live zero-import browser Canvas/WebAudio WASMs (<code>x64_second_reality_1993.wasm</code> 487 KB gzip continuous 7-scene loop, <code>x64_farbrausch_ktg_v2.wasm</code> 177 KB gzip with beat-locked 8-bar V2 streaming WebAudio, and <code>x64_mda_jx10_vst2.wasm</code> 53.6 KB gzip)</td>
               </tr>
               <tr>
+                <td>Windows DirectX 9/10/11/12 3D Engine (Live WebGL2 GPU Bridge)</td>
+                <td>MinGW-w64 PE32+ <code>dx_citadel_engine.exe</code> importing <code>d3d9.dll</code>, <code>d3d10.dll</code>, <code>d3d11.dll</code>, <code>d3d12.dll</code>, <code>dxgi.dll</code></td>
+                <td>4,031 x86-64 SSE2 insns (563 blocks, 0 unsup, <code>--harden</code> 5/5 traps); real Windows x64 COM vtables + live SM3/DXBC <code>SHEX</code> to <code>#version 300 es</code> GLSL translator driving a 1024x1024 shadow-mapped 3D scene (6,040 tris/frame, 4 DX12 resource barriers + <code>ExecuteCommandLists</code>) at 60 FPS in zero-import browser WASM (<code>win64_directx_9_10_11_12.wasm</code>, 56.4 KB gzip) with verified camera-orbit divergence across all 4 DirectX APIs</td>
+              </tr>
+              <tr>
+                <td>Unmodified SNK Neo Geo 68k &amp; Nintendo Game Boy SM83 Games</td>
+                <td>Unmodified <em>Sky Lance</em> (<code>779-p1.p1</code> + MIT <em>EagleBIOS</em> <code>sp-s2.sp1</code>) &amp; <em>Tobu Tobu Girl</em> (MIT/CC-BY <code>tobu.gb</code>, 8 MBC1 banks)</td>
+                <td>27,871 big-endian M68k insns (6,376 sharded blocks, 0 unsup, PC-relative indirect-call harvesting) driving a 320x224 SNK LSPC2 renderer (<code>m68k_neogeo_skylance.wasm</code>, 346 KB gzip + 2.45 MB <code>skylance_gfx.bin.gz</code>, 3/3 Idle/Left+Fire/Right+Fire divergence) + 22,768 banked SM83 insns (3,603 blocks, 0 unsup, GBDK banked calls &amp; C-wrapper IRQs) driving a 160x144 DMG PPU + 4-ch 44.1 kHz WebAudio APU (<code>sm83_tobu_tobu_girl.wasm</code>, 175 KB gzip, Stage 1 input divergence), both 0 host imports and 5/5 <code>--harden</code> traps</td>
+              </tr>
+              <tr>
                 <td>Unmodified RISC-V 64 Shared Library (<code>.so</code>) Compression Engine + Live WASM</td>
                 <td>Alpine v3.25 <code>libz.so.1.4</code> (79.7 KB <code>riscv64</code> ELF64 <code>.so</code>, 95 zlib C API exports, 24 <code>libc.musl-riscv64</code> imports)</td>
                 <td>16,021 RV64IMAC + RVC insns (3,786 blocks, 0 unsup), PIC jump-table recovery; executes live RFC 1950 DEFLATE <code>compress2</code> (1,326 B to 208 B) &amp; <code>uncompress</code>, exact <code>crc32</code> (<code>0xCBF43926</code>) &amp; <code>adler32</code> (<code>0x11E60398</code>), 1-bit corruption rejection (<code>Z_DATA_ERROR</code>), and mutation control in 3-OS CI and live zero-import browser WASM (<code>alpine_riscv64_libz_upstream.wasm</code>, 1.02 MB)</td>
@@ -299,7 +309,7 @@
         <aside class="reading-margin" aria-label="Next links">
           <h3>Explore live</h3>
           <dl class="margin-dl">
-            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 18 live browser WASM tabs / 20 .wasm modules (10 upstream binaries incl. libpng16 + playable Freedoom + 1993 Second Reality 7-scene loop + Farbrausch OpenKTG/V2 + 1999 mdaJX10 + SDL2)</a> &amp; <a href="index.html#drop-lifter">Drop your own binary</a></dd></div>
+            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 21 live browser WASM tabs / 23 .wasm modules (DirectX 9/10/11/12 WebGL2 3D + Neo Geo Sky Lance + Game Boy Tobu Tobu Girl + 12 upstream binaries incl. libpng16 + playable Freedoom + 1993 Second Reality 7-scene loop + Farbrausch OpenKTG/V2 + 1999 mdaJX10 + SDL2)</a> &amp; <a href="index.html#drop-lifter">Drop your own binary</a></dd></div>
             <div><dt>Plain-English walkthrough</dt><dd><a href="explainer.html">Explainer &amp; 97-second film</a></dd></div>
             <div><dt>Standalone Package</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener">github.com/NellInc/janus-aot</a> (<a href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener">v0.45.0 3-OS binaries, wheel &amp; Docker</a>)</dd></div>
             <div><dt>Source &amp; CI</dt><dd><a href="https://github.com/NellInc/Janus" rel="noopener">github.com/NellInc/Janus</a></dd></div>

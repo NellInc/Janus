@@ -875,6 +875,48 @@
       inputLabel: "Edit C source compiled live by unmodified Windows PE32+ i386-win32-tcc.exe inside zero-import WebAssembly",
       mode: "win64_tcc",
     },
+    directx_9_10_11_12: {
+      url: "assets/wasm/win64_directx_9_10_11_12.wasm",
+      file: "win64_directx_9_10_11_12.wasm",
+      sha256: "95e6627116d2d7de764dc67c04cc2536207173265f3ceb09697e8ff74edfcb18",
+      upstreamLabel: "Compiled Windows PE32+ dx_citadel_engine.exe SHA-256",
+      upstreamSha256: "fb27f1045a5f284ff5d2dcc8317d6993b6dc2a94bb502ad7bce55e748238bcc3",
+      title: "Windows DirectX 9 / 10 / 11 / 12 3D Engine (Live 60 FPS WebGL2 GPU Bridge)",
+      desc: "Genuine Windows x86-64 PE32+ executable (dx_citadel_engine.exe, 34,638 B, importing d3d9.dll, d3d10.dll, d3d11.dll, d3d12.dll, and dxgi.dll) lifted strictly (4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported) with --harden into a 56.4 KB gzipped zero-import WebAssembly binary. Executes real Windows COM vtables across DirectX 9 (IDirect3DDevice9 + SM3), DirectX 10 (ID3D10Device + DXBC SM4.0), DirectX 11 (ID3D11DeviceContext + DXBC SM5.0), and DirectX 12 (ID3D12GraphicsCommandList + ResourceBarrier + ExecuteCommandLists + DXBC SM5.1), translating shader bytecode live to GLSL ES 3.00 and replaying a 6,040-triangle shadow-mapped PBR scene onto WebGL2 at 60 FPS.",
+      meta: "win64_directx_9_10_11_12.wasm · 561 KB (56.4 KB gzip) · 0 host imports",
+      runLabel: "Boot DirectX 9/10/11/12 3D Engine",
+      defaultInput: "11",
+      inputLabel: "Switch live between DirectX 9, 10, 11, and 12 above; drag the 3D viewport to orbit camera, scroll to zoom, or press WASD",
+      mode: "directx_9_10_11_12",
+    },
+    neogeo_skylance: {
+      url: "assets/wasm/m68k_neogeo_skylance.wasm",
+      file: "m68k_neogeo_skylance.wasm",
+      sha256: "b537cf5b3267ef6e34da8dbba40f00c06e428b3c71b2bae6c41b4c4957648771",
+      upstreamLabel: "Unmodified Neo Geo Sky Lance 779-p1.p1 M68k ROM SHA-256",
+      upstreamSha256: "98d07561bb682d0cf9785dd9e3c0c4dd0e78b33d008c5ce2ce3febc7f80e1e1f",
+      title: "SNK Neo Geo AES/MVS (1990 Motorola 68000): Sky Lance + MIT EagleBIOS",
+      desc: "Unmodified 1990 big-endian Motorola 68000 SNK Neo Geo cartridge ROM (Sky Lance 779-p1.p1, 512 KB, MIT License, eaglesoftware777/neogeosdk) paired with unmodified MIT EagleBIOS (sp-s2.sp1, 128 KB; zero proprietary SNK BIOS). All 27,871 big-endian M68k instructions (6,376 basic blocks, 0 unsupported) lifted strictly by lift_m68k.py with --harden and O(log N) binary-search dispatch into a 346 KB gzipped zero-import WebAssembly binary driving an authentic 320x224 SNK LSPC2 sprite + fix-layer renderer. Press P1 Start (Enter) and Z/X/C + Arrows to fly.",
+      meta: "m68k_neogeo_skylance.wasm · 1.96 MB (346 KB gzip) · 0 host imports",
+      runLabel: "Boot SNK Neo Geo Sky Lance (M68k)",
+      defaultInput: "MVS",
+      inputLabel: "Keyboard active while tab is open (Arrows/WASD = Stick, Z = Fire A, X = Roll B, C = Bomb C, 5 = Coin, Enter = Start) or use the arcade pad",
+      mode: "neogeo_skylance",
+    },
+    tobu_gameboy: {
+      url: "assets/wasm/sm83_tobu_tobu_girl.wasm",
+      file: "sm83_tobu_tobu_girl.wasm",
+      sha256: "adeae64e0ca8097b8818ad495e6aa1111626ebef13f14c70afd8d9101d30d973",
+      upstreamLabel: "Unmodified Game Boy tobu.gb SM83 MBC1 ROM SHA-256",
+      upstreamSha256: "5d3871cae77db2287807e8914fd21f76203e73aa3fec20955489d45cb4571d8f",
+      title: "Nintendo Game Boy (1989 Sharp SM83 8-bit): Tobu Tobu Girl (MIT / CC-BY)",
+      desc: "Unmodified 262,144-byte MBC1 Nintendo Game Boy cartridge ROM (Tobu Tobu Girl by Simon Larsen / Tangram Games, MIT code + CC-BY assets, zero Nintendo boot ROM). All 22,768 Sharp SM83 8-bit instructions across 8 switched ROM banks (3,603 basic blocks, 0 unsupported) lifted strictly ahead of time with --harden and O(log N) dispatch into a 175 KB gzipped zero-import WebAssembly binary driving a scanline-accurate 160x144 DMG PPU and 4-channel DMG chiptune APU. Press Start (Enter) and Z/X + Arrows to play.",
+      meta: "sm83_tobu_tobu_girl.wasm · 1.10 MB (175 KB gzip) · 0 host imports",
+      runLabel: "Boot Game Boy Tobu Tobu Girl (SM83)",
+      defaultInput: "DMG",
+      inputLabel: "Keyboard active while tab is open (Arrows/WASD = D-pad, Z = A/Jump, X = B/Dash, Enter = Start, Shift = Select) or use the Game Boy pad",
+      mode: "tobu_gameboy",
+    },
     macos_minisign: {
       url: "assets/wasm/macos_minisign_upstream.wasm",
       file: "macos_minisign_upstream.wasm",
@@ -1307,12 +1349,30 @@
   const wasmDoomWadInput = document.getElementById("wasm-doom-wad-input");
   const wasmDoomPad = document.getElementById("wasm-doom-pad");
   const wasmDoomKeyBtns = Array.from(document.querySelectorAll(".doom-key-btn"));
+  const wasmDx9Btn = document.getElementById("wasm-dx-9-btn");
+  const wasmDx10Btn = document.getElementById("wasm-dx-10-btn");
+  const wasmDx11Btn = document.getElementById("wasm-dx-11-btn");
+  const wasmDx12Btn = document.getElementById("wasm-dx-12-btn");
+  const wasmDxPauseBtn = document.getElementById("wasm-dx-pause-btn");
+  const wasmDxGlslBtn = document.getElementById("wasm-dx-glsl-btn");
+  const wasmNgPauseBtn = document.getElementById("wasm-ng-pause-btn");
+  const wasmNgCoinBtn = document.getElementById("wasm-ng-coin-btn");
+  const wasmNgStartBtn = document.getElementById("wasm-ng-start-btn");
+  const wasmNgResetBtn = document.getElementById("wasm-ng-reset-btn");
+  const wasmNgPad = document.getElementById("wasm-ng-pad");
+  const wasmNgKeyBtns = Array.from(document.querySelectorAll(".ng-key-btn"));
+  const wasmGbPauseBtn = document.getElementById("wasm-gb-pause-btn");
+  const wasmGbAudioBtn = document.getElementById("wasm-gb-audio-btn");
+  const wasmGbResetBtn = document.getElementById("wasm-gb-reset-btn");
+  const wasmGbPad = document.getElementById("wasm-gb-pad");
+  const wasmGbKeyBtns = Array.from(document.querySelectorAll(".gb-key-btn"));
   const wasmPngFileLabel = document.getElementById("wasm-png-file-label");
   const wasmPngFileInput = document.getElementById("wasm-png-file-input");
   const wasmPngTamperBtn = document.getElementById("wasm-png-tamper-btn");
   const wasmPngDlBtn = document.getElementById("wasm-png-dl-btn");
   const wasmSdlStage = document.getElementById("wasm-sdl-stage");
   const wasmSdlCanvas = document.getElementById("wasm-sdl-canvas");
+  const wasmWebglCanvas = document.getElementById("wasm-webgl-canvas");
   const wasmSdlCaption = document.getElementById("wasm-sdl-caption");
   const wasmCrcCorruptBtn = document.getElementById("wasm-crc-corrupt-btn");
   const wasmStatusPill = document.getElementById("wasm-status-pill");
@@ -1358,7 +1418,68 @@
   let pngCustomBytes = null;
   let pngCustomName = null;
   let pngLastReencoded = null;
+  let dxRafId = 0;
+  let dxPaused = false;
+  let dxShowGlsl = false;
+  let dxActiveApi = 11;
+  let dxExRef = null;
+  let dxYaw = 0.55;
+  let dxPitch = 0.36;
+  let dxDist = 9.4;
+  let dxTimeMs = 0;
+  let dxGlState = null;
+  let dxKeyDownFn = null;
+  let ngRafId = 0;
+  let ngPaused = false;
+  let ngExRef = null;
+  let ngCachedGfx = null;
+  let ngInputMask = 0;
+  let ngKeyDownFn = null;
+  let ngKeyUpFn = null;
+  let gbRafId = 0;
+  let gbPaused = false;
+  let gbExRef = null;
+  let gbInputMask = 0;
+  let gbAudioOn = false;
+  let gbAudioCtx = null;
+  let gbAudioNextT = 0;
+  let gbKeyDownFn = null;
+  let gbKeyUpFn = null;
   const wasmCache = new Map();
+
+  function stopDxAnim() {
+    if (dxRafId) { cancelAnimationFrame(dxRafId); dxRafId = 0; }
+    dxPaused = false;
+    if (dxKeyDownFn) { window.removeEventListener("keydown", dxKeyDownFn); dxKeyDownFn = null; }
+    if (wasmDxPauseBtn) wasmDxPauseBtn.textContent = "Pause 3D";
+  }
+
+  function stopNgAnim() {
+    if (ngRafId) { cancelAnimationFrame(ngRafId); ngRafId = 0; }
+    ngPaused = false;
+    ngInputMask = 0;
+    if (ngKeyDownFn) { window.removeEventListener("keydown", ngKeyDownFn); ngKeyDownFn = null; }
+    if (ngKeyUpFn) { window.removeEventListener("keyup", ngKeyUpFn); ngKeyUpFn = null; }
+    if (wasmNgPauseBtn) wasmNgPauseBtn.textContent = "Pause Neo Geo";
+  }
+
+  function stopGbAudio() {
+    gbAudioOn = false;
+    try { if (gbAudioCtx) gbAudioCtx.close(); } catch (_) {}
+    gbAudioCtx = null;
+    gbAudioNextT = 0;
+    if (wasmGbAudioBtn) wasmGbAudioBtn.textContent = "Enable DMG Audio";
+  }
+
+  function stopGbAnim() {
+    if (gbRafId) { cancelAnimationFrame(gbRafId); gbRafId = 0; }
+    gbPaused = false;
+    gbInputMask = 0;
+    stopGbAudio();
+    if (gbKeyDownFn) { window.removeEventListener("keydown", gbKeyDownFn); gbKeyDownFn = null; }
+    if (gbKeyUpFn) { window.removeEventListener("keyup", gbKeyUpFn); gbKeyUpFn = null; }
+    if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = "Pause GB";
+  }
 
   function stopDoomAnim() {
     if (doomRafId) {
@@ -1484,10 +1605,10 @@
       } else if (spec.mode === "macos_minisign" || spec.mode === "alpine_zlib_so" || spec.mode === "alpine_zstd16") {
         wasmUserInput.rows = 3;
         wasmUserInput.value = spec.defaultInput;
-      } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "farbrausch_ktg_v2" || spec.mode === "mda_jx10" || spec.mode === "doomgeneric_freedoom" || spec.mode === "alpine_libpng16") {
+      } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "farbrausch_ktg_v2" || spec.mode === "mda_jx10" || spec.mode === "doomgeneric_freedoom" || spec.mode === "alpine_libpng16" || spec.mode === "directx_9_10_11_12" || spec.mode === "neogeo_skylance" || spec.mode === "tobu_gameboy") {
         wasmUserInput.rows = 1;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10" || prevMode === "doomgeneric_freedoom" || prevMode === "alpine_libpng16") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10" || prevMode === "doomgeneric_freedoom" || prevMode === "alpine_libpng16" || prevMode === "directx_9_10_11_12" || prevMode === "neogeo_skylance" || prevMode === "tobu_gameboy") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
@@ -1496,6 +1617,9 @@
     stopSdlAnim();
     stopFrAnim();
     stopDoomAnim();
+    stopDxAnim();
+    stopNgAnim();
+    stopGbAnim();
     const isTcc = spec.mode === "win64_tcc";
     const isMs = spec.mode === "macos_minisign";
     const isLua = spec.mode === "alpine_lua54";
@@ -1509,6 +1633,9 @@
     const isJx = spec.mode === "mda_jx10";
     const isDoom = spec.mode === "doomgeneric_freedoom";
     const isPng = spec.mode === "alpine_libpng16";
+    const isDx = spec.mode === "directx_9_10_11_12";
+    const isNg = spec.mode === "neogeo_skylance";
+    const isGb = spec.mode === "tobu_gameboy";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
     if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
     if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
@@ -1547,10 +1674,27 @@
     if (wasmDoomResetBtn) wasmDoomResetBtn.hidden = !isDoom;
     if (wasmDoomWadLabel) wasmDoomWadLabel.hidden = !isDoom;
     if (wasmDoomPad) wasmDoomPad.hidden = !isDoom;
+    if (wasmDx9Btn) wasmDx9Btn.hidden = !isDx;
+    if (wasmDx10Btn) wasmDx10Btn.hidden = !isDx;
+    if (wasmDx11Btn) wasmDx11Btn.hidden = !isDx;
+    if (wasmDx12Btn) wasmDx12Btn.hidden = !isDx;
+    if (wasmDxPauseBtn) wasmDxPauseBtn.hidden = !isDx;
+    if (wasmDxGlslBtn) wasmDxGlslBtn.hidden = !isDx;
+    if (wasmNgPauseBtn) wasmNgPauseBtn.hidden = !isNg;
+    if (wasmNgCoinBtn) wasmNgCoinBtn.hidden = !isNg;
+    if (wasmNgStartBtn) wasmNgStartBtn.hidden = !isNg;
+    if (wasmNgResetBtn) wasmNgResetBtn.hidden = !isNg;
+    if (wasmNgPad) wasmNgPad.hidden = !isNg;
+    if (wasmGbPauseBtn) wasmGbPauseBtn.hidden = !isGb;
+    if (wasmGbAudioBtn) wasmGbAudioBtn.hidden = !isGb;
+    if (wasmGbResetBtn) wasmGbResetBtn.hidden = !isGb;
+    if (wasmGbPad) wasmGbPad.hidden = !isGb;
     if (wasmPngFileLabel) wasmPngFileLabel.hidden = !isPng;
     if (wasmPngTamperBtn) wasmPngTamperBtn.hidden = !isPng;
     if (wasmPngDlBtn) wasmPngDlBtn.hidden = !(isPng && pngLastReencoded);
-    if (wasmSdlStage) wasmSdlStage.hidden = !(isSdl || isSr || isFr || isJx || isDoom || isPng);
+    if (wasmSdlCanvas) wasmSdlCanvas.hidden = isDx;
+    if (wasmWebglCanvas) wasmWebglCanvas.hidden = !isDx;
+    if (wasmSdlStage) wasmSdlStage.hidden = !(isSdl || isSr || isFr || isJx || isDoom || isPng || isDx || isNg || isGb);
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
@@ -2403,6 +2547,484 @@
         };
         blitDoom(bootMs, doomFps);
         doomRafId = requestAnimationFrame(stepDoom);
+      } else if (spec.mode === "directx_9_10_11_12") {
+        if (actionMode === "dx_pause_toggle" && dxExRef) {
+          dxPaused = !dxPaused;
+          if (wasmDxPauseBtn) wasmDxPauseBtn.textContent = dxPaused ? "Resume 3D" : "Pause 3D";
+          wasmStatusPill.textContent = dxPaused ? `PAUSED: DIRECTX ${dxActiveApi}` : `DIRECTX ${dxActiveApi} LIVE`;
+          return;
+        }
+        if (actionMode === "dx_glsl_toggle") {
+          dxShowGlsl = !dxShowGlsl;
+          if (wasmDxGlslBtn) wasmDxGlslBtn.textContent = dxShowGlsl ? "Show Telemetry" : "Inspect DXBC to GLSL";
+          if (dxExRef) {
+            const mem = new Uint8Array(dxExRef.memory.buffer);
+            const p = dxExRef.janus_wasm_dx_get_glsl_ptr() >>> 0;
+            let s = "";
+            for (let i = p; i < mem.length && mem[i]; i++) s += String.fromCharCode(mem[i]);
+            if (dxShowGlsl) wasmOutputEl.textContent = s;
+          }
+          return;
+        }
+        if (typeof actionMode === "string" && actionMode.startsWith("dx_api_")) {
+          dxActiveApi = Number(actionMode.slice(7)) | 0;
+          if (wasmUserInput) wasmUserInput.value = String(dxActiveApi);
+        } else if (wasmUserInput) {
+          const parsed = Number(wasmUserInput.value.trim()) | 0;
+          if (parsed >= 9 && parsed <= 12) dxActiveApi = parsed;
+        }
+        stopDxAnim();
+        dxExRef = ex;
+        if (!wasmWebglCanvas) throw new Error("WebGL2 canvas missing");
+        const ensureGl = () => {
+          if (dxGlState && dxGlState.gl && !dxGlState.gl.isContextLost()) return dxGlState;
+          const gl = wasmWebglCanvas.getContext("webgl2", { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true });
+          if (!gl) throw new Error("WebGL2 is unavailable in this browser context");
+          const shTex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, shTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1024, 1024, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          const shDepth = gl.createRenderbuffer();
+          gl.bindRenderbuffer(gl.RENDERBUFFER, shDepth);
+          gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, 1024, 1024);
+          const shFbo = gl.createFramebuffer();
+          gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shTex, 0);
+          gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shDepth);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          dxGlState = { gl, shTex, shFbo, vbs: new Map(), ibs: new Map(), progs: new Map(), curProg: null };
+          return dxGlState;
+        };
+        const st = ensureGl();
+        const gl = st.gl;
+        const readCStr = (ptr) => {
+          const u8 = new Uint8Array(ex.memory.buffer);
+          let s = "";
+          for (let i = ptr >>> 0; i < u8.length && u8[i]; i++) s += String.fromCharCode(u8[i]);
+          return s;
+        };
+        const compileGlProg = (vsSrc, fsSrc) => {
+          const mk = (type, src) => {
+            const sh = gl.createShader(type);
+            gl.shaderSource(sh, src);
+            gl.compileShader(sh);
+            if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+              throw new Error("GLSL compile error: " + gl.getShaderInfoLog(sh));
+            }
+            return sh;
+          };
+          const vs = mk(gl.VERTEX_SHADER, vsSrc);
+          const fs = mk(gl.FRAGMENT_SHADER, fsSrc);
+          const pr = gl.createProgram();
+          gl.attachShader(pr, vs);
+          gl.attachShader(pr, fs);
+          gl.linkProgram(pr);
+          if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) {
+            throw new Error("GLSL link error: " + gl.getProgramInfoLog(pr));
+          }
+          return {
+            pr,
+            uViewProj: gl.getUniformLocation(pr, "uViewProj"),
+            uLightVP: gl.getUniformLocation(pr, "uLightVP"),
+            uModel: gl.getUniformLocation(pr, "uModel"),
+            uCamPos: gl.getUniformLocation(pr, "uCamPos"),
+            uLightDir: gl.getUniformLocation(pr, "uLightDir"),
+            uPtPos: gl.getUniformLocation(pr, "uPtPos"),
+            uPtCol: gl.getUniformLocation(pr, "uPtCol"),
+            uParams: gl.getUniformLocation(pr, "uParams"),
+            uShadowMap: gl.getUniformLocation(pr, "uShadowMap"),
+          };
+        };
+        const replayCmdRing = () => {
+          const cmdPtr = ex.janus_wasm_dx_get_cmd_ptr() >>> 0;
+          const cmdLen = ex.janus_wasm_dx_get_cmd_len() >>> 0;
+          const u32 = new Uint32Array(ex.memory.buffer, cmdPtr, cmdLen);
+          const f32 = new Float32Array(ex.memory.buffer, cmdPtr, cmdLen);
+          let i = 0;
+          while (i < cmdLen) {
+            const op = u32[i];
+            const plen = u32[i + 1];
+            const base = i + 2;
+            if (op === 1) {
+              const vbId = u32[base];
+              const nf = plen - 2;
+              let buf = st.vbs.get(vbId);
+              if (!buf) { buf = gl.createBuffer(); st.vbs.set(vbId, buf); }
+              gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+              gl.bufferData(gl.ARRAY_BUFFER, f32.subarray(base + 2, base + 2 + nf), vbId === 4 ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+            } else if (op === 2) {
+              const ibId = u32[base];
+              const nIdx = u32[base + 1];
+              let buf = st.ibs.get(ibId);
+              if (!buf) { buf = gl.createBuffer(); st.ibs.set(ibId, buf); }
+              const idxU16 = new Uint16Array(ex.memory.buffer, cmdPtr + (base + 2) * 4, nIdx);
+              gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf);
+              gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idxU16, gl.STATIC_DRAW);
+            } else if (op === 3) {
+              const progId = u32[base];
+              const vsSrc = readCStr(u32[base + 2]);
+              const fsSrc = readCStr(u32[base + 3]);
+              const old = st.progs.get(progId);
+              if (old) gl.deleteProgram(old.pr);
+              st.progs.set(progId, compileGlProg(vsSrc, fsSrc));
+            } else if (op === 4) {
+              const passKind = u32[base];
+              const r = f32[base + 2], g = f32[base + 3], b = f32[base + 4], a = f32[base + 5];
+              if (passKind === 0) {
+                gl.bindFramebuffer(gl.FRAMEBUFFER, st.shFbo);
+                gl.viewport(0, 0, 1024, 1024);
+                gl.enable(gl.DEPTH_TEST);
+                gl.depthMask(true);
+                gl.disable(gl.BLEND);
+                gl.clearColor(1, 1, 1, 1);
+                gl.clearDepth(1.0);
+                gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+              } else {
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+                gl.viewport(0, 0, wasmWebglCanvas.width, wasmWebglCanvas.height);
+                gl.enable(gl.DEPTH_TEST);
+                gl.depthMask(true);
+                gl.disable(gl.BLEND);
+                gl.clearColor(r, g, b, a);
+                gl.clearDepth(1.0);
+                gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+                gl.activeTexture(gl.TEXTURE0);
+                gl.bindTexture(gl.TEXTURE_2D, st.shTex);
+              }
+            } else if (op === 5) {
+              const progId = u32[base];
+              const blend = u32[base + 1];
+              const pObj = st.progs.get(progId);
+              if (pObj) {
+                st.curProg = pObj;
+                gl.useProgram(pObj.pr);
+                if (pObj.uShadowMap) gl.uniform1i(pObj.uShadowMap, 0);
+                if (blend === 1) {
+                  gl.enable(gl.BLEND);
+                  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+                  gl.depthMask(false);
+                } else {
+                  gl.disable(gl.BLEND);
+                  gl.depthMask(true);
+                }
+              }
+            } else if (op === 6 && st.curProg) {
+              const p = st.curProg;
+              const u = base + 1;
+              if (p.uViewProj) gl.uniformMatrix4fv(p.uViewProj, false, f32.subarray(u, u + 16));
+              if (p.uLightVP)  gl.uniformMatrix4fv(p.uLightVP,  false, f32.subarray(u + 16, u + 32));
+              if (p.uModel)    gl.uniformMatrix4fv(p.uModel,    false, f32.subarray(u + 32, u + 48));
+              if (p.uCamPos)   gl.uniform4fv(p.uCamPos,   f32.subarray(u + 48, u + 52));
+              if (p.uLightDir) gl.uniform4fv(p.uLightDir, f32.subarray(u + 52, u + 56));
+              if (p.uPtPos)    gl.uniform4fv(p.uPtPos,    f32.subarray(u + 56, u + 68));
+              if (p.uPtCol)    gl.uniform4fv(p.uPtCol,    f32.subarray(u + 68, u + 80));
+              if (p.uParams)   gl.uniform4fv(p.uParams,   f32.subarray(u + 80, u + 84));
+            } else if (op === 7 && st.curProg) {
+              const vb = st.vbs.get(u32[base]);
+              const ib = st.ibs.get(u32[base + 1]);
+              const idxCnt = u32[base + 2];
+              const startIdx = u32[base + 3];
+              if (vb && ib && idxCnt > 0) {
+                gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+                gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0);
+                gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12);
+                gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 36, 24);
+                gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 36, 32);
+                gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+                gl.drawElements(gl.TRIANGLES, idxCnt, gl.UNSIGNED_SHORT, startIdx * 2);
+              }
+            }
+            i += 2 + plen;
+          }
+        };
+        const tInit0 = performance.now();
+        if ((ex.janus_wasm_dx_init(dxActiveApi) | 0) !== 1) throw new Error(`DirectX ${dxActiveApi} init failed`);
+        replayCmdRing();
+        const initMs = performance.now() - tInit0;
+        let dxFps = 60.0;
+        let dxLastTs = 0;
+        let dxFrameCounter = 0;
+        dxKeyDownFn = (e) => {
+          if (activeWasmKey !== "directx_9_10_11_12") return;
+          const tag = (document.activeElement && document.activeElement.tagName) || "";
+          if (tag === "TEXTAREA" || tag === "INPUT") return;
+          const k = (e.key || "").toLowerCase();
+          if (k === "a" || e.code === "ArrowLeft") { dxYaw -= 0.08; e.preventDefault(); }
+          else if (k === "d" || e.code === "ArrowRight") { dxYaw += 0.08; e.preventDefault(); }
+          else if (k === "w" || e.code === "ArrowUp") { dxDist = Math.max(4.5, dxDist - 0.35); e.preventDefault(); }
+          else if (k === "s" || e.code === "ArrowDown") { dxDist = Math.min(16.0, dxDist + 0.35); e.preventDefault(); }
+        };
+        window.addEventListener("keydown", dxKeyDownFn);
+        const stepDx = (ts) => {
+          if (activeWasmKey !== "directx_9_10_11_12" || !dxRafId) return;
+          if (!dxPaused) {
+            const dtWall = dxLastTs ? Math.min(60, ts - dxLastTs) : 16.6;
+            dxLastTs = ts;
+            dxTimeMs += dtWall;
+            dxYaw += dtWall * 0.00022;
+            const tr0 = performance.now();
+            const ok = ex.janus_wasm_dx_render_frame(
+              dxActiveApi, Math.round(dxTimeMs), Math.round(dxYaw * 1000), Math.round(dxPitch * 1000), Math.round(dxDist * 1000)
+            ) | 0;
+            replayCmdRing();
+            const dtCpu = performance.now() - tr0;
+            dxFps = dxFps * 0.9 + (1000 / Math.max(8, dtWall)) * 0.1;
+            dxFrameCounter++;
+            if (dxFrameCounter <= 2 || (dxFrameCounter % 12) === 0) {
+              const comCalls = ex.janus_wasm_dx_get_com_calls() >>> 0;
+              const draws = ex.janus_wasm_dx_get_draw_calls() >>> 0;
+              const tris = ex.janus_wasm_dx_get_triangles() >>> 0;
+              const barriers = ex.janus_wasm_dx_get_barriers() >>> 0;
+              const execs = ex.janus_wasm_dx_get_dx12_execs() >>> 0;
+              const shaders = ex.janus_wasm_dx_get_shader_count() >>> 0;
+              const blks = ex.janus_wasm_get_block_count() >>> 0;
+              const faults = ex.janus_wasm_get_fault_count() >>> 0;
+              const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+              wasmStatusPill.className = (ok === 1 && faults === 0) ? "wasm-pill is-ok" : "wasm-pill is-trap";
+              wasmStatusPill.textContent = `DIRECTX ${dxActiveApi} LIVE · ${dxFps.toFixed(0)} FPS`;
+              wasmTimingEl.textContent = `init ${initMs.toFixed(1)} ms · ${dtCpu.toFixed(2)} ms/frame · ${tris.toLocaleString()} tris`;
+              if (wasmSdlCaption) {
+                wasmSdlCaption.textContent = `Windows PE32+ DirectX ${dxActiveApi} -> WebGL2 (${dxFps.toFixed(0)} FPS, ${draws} draws, ${tris.toLocaleString()} tris, 1024x1024 PCF shadows${dxActiveApi === 12 ? `, ${barriers} DX12 barriers` : ""}) · Drag to orbit`;
+              }
+              if (dxShowGlsl) {
+                wasmOutputEl.textContent = readCStr(ex.janus_wasm_dx_get_glsl_ptr());
+              } else {
+                const apiDesc = {
+                  9:  "DirectX 9 (IDirect3DDevice9 + SM 3.0 0xFFFE0300/0xFFFF0300 -> GLSL ES 3.00)",
+                  10: "DirectX 10 (ID3D10Device + IDXGISwapChain + DXBC SHEX SM 4.0 -> GLSL ES 3.00)",
+                  11: "DirectX 11 (ID3D11Device + ID3D11DeviceContext Map/Unmap + DXBC SHEX SM 5.0 -> GLSL ES 3.00)",
+                  12: "DirectX 12 (ID3D12Device + CommandQueue + GraphicsCommandList + ResourceBarrier + DXBC SM 5.1 -> GLSL ES 3.00)",
+                }[dxActiveApi];
+                wasmOutputEl.textContent = [
+                  `pe32_binary:    dx_citadel_engine.exe (34,638 B, imports d3d9/d3d10/d3d11/d3d12/dxgi.dll)`,
+                  `active_api:     ${apiDesc}`,
+                  `lifted_x86_64:  4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported, --harden active`,
+                  `live_frame:     ${comCalls} COM vtable calls, ${draws} indexed draws, ${tris.toLocaleString()} tris, ${shaders} translated shaders${dxActiveApi === 12 ? `, ${barriers} barriers, ${execs} ExecuteCommandLists` : ""}`,
+                  `gpu_ring_hash:  fnv1a=0x${fnvHex}, ${blks.toLocaleString()} hardened blocks/frame, faults=${faults}, host_imports=0`,
+                ].join("\n");
+              }
+            }
+          }
+          dxRafId = requestAnimationFrame(stepDx);
+        };
+        dxRafId = requestAnimationFrame(stepDx);
+      } else if (spec.mode === "neogeo_skylance") {
+        if (actionMode === "ng_pause_toggle" && ngExRef) {
+          ngPaused = !ngPaused;
+          if (wasmNgPauseBtn) wasmNgPauseBtn.textContent = ngPaused ? "Resume Neo Geo" : "Pause Neo Geo";
+          wasmStatusPill.textContent = ngPaused ? "PAUSED: NEO GEO SKY LANCE" : "NEO GEO SKY LANCE LIVE";
+          return;
+        }
+        if (actionMode === "ng_pulse_coin" && ngExRef) {
+          ngInputMask |= (1 << 10);
+          ngExRef.janus_wasm_neogeo_set_input(ngInputMask);
+          setTimeout(() => { ngInputMask &= ~(1 << 10); if (ngExRef) ngExRef.janus_wasm_neogeo_set_input(ngInputMask); }, 140);
+          return;
+        }
+        if (actionMode === "ng_pulse_start" && ngExRef) {
+          ngInputMask |= (1 << 8);
+          ngExRef.janus_wasm_neogeo_set_input(ngInputMask);
+          setTimeout(() => { ngInputMask &= ~(1 << 8); if (ngExRef) ngExRef.janus_wasm_neogeo_set_input(ngInputMask); }, 150);
+          return;
+        }
+        stopNgAnim();
+        ngExRef = ex;
+        wasmStatusPill.textContent = "LOADING NEO GEO S1/C1/C2/LO GFX...";
+        if (!ngCachedGfx) {
+          const resp = await fetch("assets/wasm/skylance_gfx.bin.gz");
+          if (!resp.ok) throw new Error(`HTTP ${resp.status} loading skylance_gfx.bin.gz`);
+          if (typeof DecompressionStream === "function" && resp.body) {
+            const ab = await new Response(resp.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+            ngCachedGfx = new Uint8Array(ab);
+          } else {
+            throw new Error("Browser DecompressionStream('gzip') is required to inflate skylance_gfx.bin.gz");
+          }
+        }
+        const tBoot0 = performance.now();
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_gfx_ptr() >>> 0, ngCachedGfx.length).set(ngCachedGfx);
+        const okBoot = ex.janus_wasm_neogeo_start(ngCachedGfx.length, 1) | 0;
+        const bootMs = performance.now() - tBoot0;
+        if (okBoot !== 1) throw new Error(`Neo Geo boot failed (rc=${okBoot}, trap=0x${(ex.janus_wasm_get_last_trap() >>> 0).toString(16)})`);
+        const mapNgBit = (e) => {
+          const c = e.code || "", k = (e.key || "").toLowerCase();
+          if (c === "ArrowUp" || k === "w") return 0;
+          if (c === "ArrowDown" || k === "s") return 1;
+          if (c === "ArrowLeft" || k === "a") return 2;
+          if (c === "ArrowRight" || k === "d") return 3;
+          if (k === "z" || c === "Space") return 4;
+          if (k === "x") return 5;
+          if (k === "c") return 6;
+          if (k === "v") return 7;
+          if (c === "Enter") return 8;
+          if (k === "5") return 10;
+          return -1;
+        };
+        ngKeyDownFn = (e) => {
+          if (activeWasmKey !== "neogeo_skylance") return;
+          const tag = (document.activeElement && document.activeElement.tagName) || "";
+          if (tag === "TEXTAREA" || tag === "INPUT") return;
+          const bit = mapNgBit(e);
+          if (bit >= 0) { e.preventDefault(); ngInputMask |= (1 << bit); ex.janus_wasm_neogeo_set_input(ngInputMask); }
+        };
+        ngKeyUpFn = (e) => {
+          if (activeWasmKey !== "neogeo_skylance") return;
+          const bit = mapNgBit(e);
+          if (bit >= 0) { ngInputMask &= ~(1 << bit); ex.janus_wasm_neogeo_set_input(ngInputMask); }
+        };
+        window.addEventListener("keydown", ngKeyDownFn);
+        window.addEventListener("keyup", ngKeyUpFn);
+        let ngFps = 60.0, ngLastTs = 0;
+        const blitNg = (dtMs) => {
+          const w = 320, h = 224;
+          if (wasmSdlCanvas) {
+            if (wasmSdlCanvas.width !== w || wasmSdlCanvas.height !== h) { wasmSdlCanvas.width = w; wasmSdlCanvas.height = h; }
+            const ctx = wasmSdlCanvas.getContext("2d");
+            const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+            ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+          }
+          const fn = ex.janus_wasm_get_frame_num() >>> 0;
+          const blks = ex.janus_wasm_get_block_count() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+          wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = `SNK NEO GEO M68K LIVE · ${ngFps.toFixed(0)} FPS`;
+          wasmTimingEl.textContent = `boot ${bootMs.toFixed(0)} ms · ${dtMs.toFixed(1)} ms/frame`;
+          if (wasmSdlCaption) wasmSdlCaption.textContent = `SNK Neo Geo 320x224 LSPC2 LIVE (frame #${fn}, ${ngFps.toFixed(0)} FPS) · Click P1 Start (Enter) · Arrows + Z/X/C`;
+          if (fn <= 400 || (fn % 15) === 0) {
+            wasmOutputEl.textContent = [
+              `guest_silicon:  1990 Motorola 68000 Big-Endian (SNK Neo Geo AES/MVS + LSPC2 320x224)`,
+              `source_roms:    Unmodified Sky Lance 779-p1.p1 (512 KB, MIT) + MIT EagleBIOS sp-s2.sp1 (128 KB)`,
+              `lifted_m68k:    27,871 M68k instructions, 6,376 basic blocks, 0 unsupported, --harden active`,
+              `live_runtime:   frame #${fn}, fb_fnv1a=0x${fnvHex}, ${blks.toLocaleString()} blocks/frame, faults=${faults}, host_imports=0`,
+              `arcade_inputs:  1 credit pre-loaded! Press P1 Start (Enter) to launch, Arrows/WASD = Stick, Z=Fire, X=Roll, C=Bomb, 5=Coin`,
+            ].join("\n");
+          }
+        };
+        const stepNg = (ts) => {
+          if (activeWasmKey !== "neogeo_skylance" || !ngRafId) return;
+          if (!ngPaused) {
+            const dtWall = ngLastTs ? (ts - ngLastTs) : 16.6;
+            ngLastTs = ts;
+            const t0 = performance.now();
+            if ((ex.janus_wasm_neogeo_step() | 0) !== 1) { stopNgAnim(); return; }
+            ngFps = ngFps * 0.88 + (1000 / Math.max(12, dtWall)) * 0.12;
+            blitNg(performance.now() - t0);
+          }
+          ngRafId = requestAnimationFrame(stepNg);
+        };
+        blitNg(bootMs);
+        ngRafId = requestAnimationFrame(stepNg);
+      } else if (spec.mode === "tobu_gameboy") {
+        if (actionMode === "gb_pause_toggle" && gbExRef) {
+          gbPaused = !gbPaused;
+          if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = gbPaused ? "Resume GB" : "Pause GB";
+          wasmStatusPill.textContent = gbPaused ? "PAUSED: GAME BOY SM83" : "GAME BOY SM83 LIVE";
+          return;
+        }
+        if (actionMode === "gb_audio_toggle") {
+          if (gbAudioOn) {
+            stopGbAudio();
+          } else {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+              gbAudioCtx = new AC({ sampleRate: 44100 });
+              gbAudioNextT = gbAudioCtx.currentTime + 0.04;
+              gbAudioOn = true;
+              if (wasmGbAudioBtn) wasmGbAudioBtn.textContent = "Mute DMG Audio";
+            }
+          }
+          return;
+        }
+        stopGbAnim();
+        gbExRef = ex;
+        const tBoot0 = performance.now();
+        const okBoot = ex.janus_wasm_tobu_start(1) | 0;
+        const bootMs = performance.now() - tBoot0;
+        if (okBoot !== 1) throw new Error(`Game Boy boot failed (rc=${okBoot}, trap=0x${(ex.janus_wasm_get_last_trap() >>> 0).toString(16)})`);
+        const mapGbBit = (e) => {
+          const c = e.code || "", k = (e.key || "").toLowerCase();
+          if (c === "ArrowRight" || k === "d") return 0;
+          if (c === "ArrowLeft" || k === "a") return 1;
+          if (c === "ArrowUp" || k === "w") return 2;
+          if (c === "ArrowDown" || k === "s") return 3;
+          if (k === "z" || c === "Space") return 4;
+          if (k === "x") return 5;
+          if (c === "ShiftLeft" || c === "ShiftRight") return 6;
+          if (c === "Enter") return 7;
+          return -1;
+        };
+        gbKeyDownFn = (e) => {
+          if (activeWasmKey !== "tobu_gameboy") return;
+          const tag = (document.activeElement && document.activeElement.tagName) || "";
+          if (tag === "TEXTAREA" || tag === "INPUT") return;
+          const bit = mapGbBit(e);
+          if (bit >= 0) { e.preventDefault(); gbInputMask |= (1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); }
+        };
+        gbKeyUpFn = (e) => {
+          if (activeWasmKey !== "tobu_gameboy") return;
+          const bit = mapGbBit(e);
+          if (bit >= 0) { gbInputMask &= ~(1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); }
+        };
+        window.addEventListener("keydown", gbKeyDownFn);
+        window.addEventListener("keyup", gbKeyUpFn);
+        let gbFps = 60.0, gbLastTs = 0;
+        const blitGb = (dtMs) => {
+          const w = 160, h = 144;
+          if (wasmSdlCanvas) {
+            if (wasmSdlCanvas.width !== w || wasmSdlCanvas.height !== h) { wasmSdlCanvas.width = w; wasmSdlCanvas.height = h; }
+            const ctx = wasmSdlCanvas.getContext("2d");
+            const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+            ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+          }
+          if (gbAudioOn && gbAudioCtx && gbAudioCtx.state === "running") {
+            const nS = ex.janus_wasm_get_audio_len() >>> 0;
+            const pcm16 = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr() >>> 0, nS);
+            const buf = gbAudioCtx.createBuffer(1, nS, 44100);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < nS; i++) ch[i] = pcm16[i] / 32768.0;
+            const src = gbAudioCtx.createBufferSource();
+            src.buffer = buf;
+            src.connect(gbAudioCtx.destination);
+            const now = gbAudioCtx.currentTime;
+            if (gbAudioNextT < now) gbAudioNextT = now + 0.02;
+            src.start(gbAudioNextT);
+            gbAudioNextT += nS / 44100;
+          }
+          const fn = ex.janus_wasm_get_frame_num() >>> 0;
+          const blks = ex.janus_wasm_get_block_count() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+          wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = `GAME BOY SM83 LIVE · ${gbFps.toFixed(0)} FPS`;
+          wasmTimingEl.textContent = `boot ${bootMs.toFixed(0)} ms · ${dtMs.toFixed(1)} ms/frame`;
+          if (wasmSdlCaption) wasmSdlCaption.textContent = `Game Boy 160x144 DMG LIVE (frame #${fn}, ${gbFps.toFixed(0)} FPS) · Enter=Start · Arrows + Z=Jump / X=Dash`;
+          if (fn <= 765 || (fn % 15) === 0) {
+            wasmOutputEl.textContent = [
+              `guest_silicon:  1989 Sharp SM83 / LR35902 8-bit (Nintendo Game Boy DMG + MBC1 Banking)`,
+              `source_rom:     Unmodified Tobu Tobu Girl tobu.gb (262,144 B, 16 banks, MIT + CC-BY)`,
+              `lifted_sm83:    22,768 SM83 instructions across 8 ROM banks, 3,603 basic blocks, 0 unsupported, --harden active`,
+              `live_runtime:   frame #${fn}, fb_fnv1a=0x${fnvHex}, ${blks.toLocaleString()} blocks/frame, faults=${faults}, host_imports=0`,
+              `controls:       Enter = Start, Arrows/WASD = D-Pad, Z = A (Jump/Flap), X = B (Dash), Shift = Select`,
+            ].join("\n");
+          }
+        };
+        const stepGb = (ts) => {
+          if (activeWasmKey !== "tobu_gameboy" || !gbRafId) return;
+          if (!gbPaused) {
+            const dtWall = gbLastTs ? (ts - gbLastTs) : 16.6;
+            gbLastTs = ts;
+            const t0 = performance.now();
+            if ((ex.janus_wasm_tobu_step() | 0) !== 1) { stopGbAnim(); return; }
+            gbFps = gbFps * 0.88 + (1000 / Math.max(12, dtWall)) * 0.12;
+            blitGb(performance.now() - t0);
+          }
+          gbRafId = requestAnimationFrame(stepGb);
+        };
+        blitGb(bootMs);
+        gbRafId = requestAnimationFrame(stepGb);
       } else if (spec.mode === "alpine_libpng16") {
         let pngBytes = pngCustomBytes;
         let pngLabel = pngCustomName || "assets/apple-touch-icon.png (JANUS 180x180)";
@@ -3110,6 +3732,62 @@
       btn.addEventListener("pointerup", () => sendKey(false));
       btn.addEventListener("pointerleave", () => sendKey(false));
       btn.addEventListener("pointercancel", () => sendKey(false));
+    });
+    if (wasmDx9Btn) wasmDx9Btn.addEventListener("click", () => executeActiveWasm("dx_api_9"));
+    if (wasmDx10Btn) wasmDx10Btn.addEventListener("click", () => executeActiveWasm("dx_api_10"));
+    if (wasmDx11Btn) wasmDx11Btn.addEventListener("click", () => executeActiveWasm("dx_api_11"));
+    if (wasmDx12Btn) wasmDx12Btn.addEventListener("click", () => executeActiveWasm("dx_api_12"));
+    if (wasmDxPauseBtn) wasmDxPauseBtn.addEventListener("click", () => executeActiveWasm("dx_pause_toggle"));
+    if (wasmDxGlslBtn) wasmDxGlslBtn.addEventListener("click", () => executeActiveWasm("dx_glsl_toggle"));
+    if (wasmWebglCanvas) {
+      let dragging = false, lx = 0, ly = 0;
+      wasmWebglCanvas.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; wasmWebglCanvas.setPointerCapture(e.pointerId); });
+      wasmWebglCanvas.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        dxYaw += (e.clientX - lx) * 0.008;
+        dxPitch = Math.max(0.08, Math.min(1.15, dxPitch + (e.clientY - ly) * 0.006));
+        lx = e.clientX; ly = e.clientY;
+      });
+      wasmWebglCanvas.addEventListener("pointerup", () => { dragging = false; });
+      wasmWebglCanvas.addEventListener("pointercancel", () => { dragging = false; });
+      wasmWebglCanvas.addEventListener("wheel", (e) => {
+        if (activeWasmKey !== "directx_9_10_11_12") return;
+        e.preventDefault();
+        dxDist = Math.max(4.5, Math.min(16.0, dxDist + e.deltaY * 0.006));
+      }, { passive: false });
+    }
+    if (wasmNgPauseBtn) wasmNgPauseBtn.addEventListener("click", () => executeActiveWasm("ng_pause_toggle"));
+    if (wasmNgCoinBtn) wasmNgCoinBtn.addEventListener("click", () => executeActiveWasm("ng_pulse_coin"));
+    if (wasmNgStartBtn) wasmNgStartBtn.addEventListener("click", () => executeActiveWasm("ng_pulse_start"));
+    if (wasmNgResetBtn) wasmNgResetBtn.addEventListener("click", () => executeActiveWasm(false));
+    wasmNgKeyBtns.forEach((btn) => {
+      const bit = Number(btn.dataset.ngBit) | 0;
+      const setBit = (down) => {
+        if (activeWasmKey === "neogeo_skylance" && ngExRef) {
+          if (down) ngInputMask |= (1 << bit); else ngInputMask &= ~(1 << bit);
+          ngExRef.janus_wasm_neogeo_set_input(ngInputMask);
+        }
+      };
+      btn.addEventListener("pointerdown", (e) => { e.preventDefault(); setBit(true); });
+      btn.addEventListener("pointerup", () => setBit(false));
+      btn.addEventListener("pointerleave", () => setBit(false));
+      btn.addEventListener("pointercancel", () => setBit(false));
+    });
+    if (wasmGbPauseBtn) wasmGbPauseBtn.addEventListener("click", () => executeActiveWasm("gb_pause_toggle"));
+    if (wasmGbAudioBtn) wasmGbAudioBtn.addEventListener("click", () => executeActiveWasm("gb_audio_toggle"));
+    if (wasmGbResetBtn) wasmGbResetBtn.addEventListener("click", () => executeActiveWasm(false));
+    wasmGbKeyBtns.forEach((btn) => {
+      const bit = Number(btn.dataset.gbBit) | 0;
+      const setBit = (down) => {
+        if (activeWasmKey === "tobu_gameboy" && gbExRef) {
+          if (down) gbInputMask |= (1 << bit); else gbInputMask &= ~(1 << bit);
+          gbExRef.janus_wasm_tobu_set_input(gbInputMask);
+        }
+      };
+      btn.addEventListener("pointerdown", (e) => { e.preventDefault(); setBit(true); });
+      btn.addEventListener("pointerup", () => setBit(false));
+      btn.addEventListener("pointerleave", () => setBit(false));
+      btn.addEventListener("pointercancel", () => setBit(false));
     });
     if (wasmPngFileInput) {
       wasmPngFileInput.addEventListener("change", async (e) => {

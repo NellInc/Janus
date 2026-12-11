@@ -1996,6 +1996,27 @@ pre {
   background-color: #000000;
 }
 
+#wasm-sdl-canvas[hidden],
+#wasm-webgl-canvas[hidden] {
+  display: none;
+}
+
+#wasm-webgl-canvas {
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 16 / 10;
+  height: auto;
+  border: 1px solid var(--border-dark);
+  border-radius: 3px;
+  background-color: #070B14;
+  cursor: grab;
+  touch-action: none;
+}
+
+#wasm-webgl-canvas:active {
+  cursor: grabbing;
+}
+
 .wasm-sdl-caption {
   flex: 1 1 200px;
   font-family: var(--font-mono);

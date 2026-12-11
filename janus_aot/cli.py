@@ -262,16 +262,18 @@ def main(argv: list[str] | None = None) -> int:
     p_w64.add_argument("--arch", choices=("x86_64", "arm64", "both"), default="x86_64")
     p_w64.add_argument("--verify-rosetta", action="store_true")
 
-    p_pb = sub.add_parser("build-pathb", help="Lift a legacy driver into a Ring-3 Path B zero-signing cross-ISA bundle for Windows 11 x64 or ARM64")
-    p_pb.add_argument("--source", required=True, help="Path to source driver binary or built-in driver key")
-    p_pb.add_argument("--target", choices=("win11-x64", "win11-arm64"), default="win11-x64")
-    p_pb.add_argument("--out-dir", required=True)
-    p_pb.add_argument("--non-strict", action="store_true")
-
     p_wd = sub.add_parser("build-wasm-demo", help="Reproducibly lift & compile zero-import browser WebAssembly showcase modules")
-    p_wd.add_argument("demo", choices=("doomgeneric_freedoom", "alpine_libpng16", "second_reality", "farbrausch_ktg_v2"))
+    p_wd.add_argument(
+        "demo",
+        choices=(
+            "doomgeneric_freedoom", "alpine_libpng16", "second_reality", "farbrausch_ktg_v2",
+            "tobu_gameboy_sm83", "neogeo_skylance_m68k", "directx_9_10_11_12_webgl2",
+        ),
+    )
     p_wd.add_argument("--out", required=True, help="Output .wasm file path")
     p_wd.add_argument("--out-wad-gz", dest="out_wad_gz", default=None, help="Optional trimmed E1M1 .wad.gz path (doomgeneric_freedoom)")
+    p_wd.add_argument("--rom-path", dest="rom_path", default=None, help="Input ROM file or directory (tobu_gameboy_sm83, neogeo_skylance_m68k)")
+    p_wd.add_argument("--out-gfx-gz", dest="out_gfx_gz", default=None, help="Optional packed graphics .bin.gz path (neogeo_skylance_m68k)")
     p_wd.add_argument("--work-dir", dest="work_dir", default=None, help="Optional persistent build scratch directory")
     p_wd.add_argument("--shards", type=int, default=8, help="Parallel wasm32 C translation unit shard count")
 
@@ -843,49 +845,14 @@ def main(argv: list[str] | None = None) -> int:
         ok = all(a["valid"] for a in audits) and (not args.verify_rosetta or out["rosetta_bridge"]["exit_code"] == 0)
         return 0 if ok else 1
 
-    if args.cmd == "build-pathb":
-        import hashlib
-        from .universal_converter import _resolve_source_driver
-        drv = _resolve_source_driver(args.source)
-        lifted = lift_any_driver(drv, strict=(not args.non_strict))
-        out_dir = Path(args.out_dir)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        stem = Path(drv.name).stem
-        c_path = out_dir / f"{stem}_lifted_{args.target.replace('-', '_')}_pathb.c"
-        c_path.write_text(lifted.c_source, encoding="utf-8")
-        target_arch = "amd64" if args.target == "win11-x64" else "arm64"
-        manifest = {
-            "schema": "janus.aot.pathb_bundle.v1",
-            "source_name": drv.name,
-            "source_arch": drv.arch,
-            "source_format": drv.fmt,
-            "target": args.target,
-            "target_arch": target_arch,
-            "execution_ring": "ring3_user_mode_nt_executive_over_inbox_winusb_cross_isa_aot",
-            "foreign_driver_ran_in_ring0": False,
-            "lifted_blocks": lifted.block_count,
-            "lifted_insns": lifted.insn_count,
-            "unsupported_insns": len(getattr(lifted, "unsupported", [])),
-            "c_file": c_path.name,
-            "c_sha256": hashlib.sha256(c_path.read_bytes()).hexdigest(),
-            "credits": {
-                "hardware_credit": False,
-                "signing_credit": False,
-                "legal_credit": False,
-                "publication_credit": False,
-            },
-        }
-        m_path = out_dir / f"{stem}_pathb_manifest.json"
-        m_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        print(json.dumps(manifest, indent=2, sort_keys=True))
-        return 0 if manifest["unsupported_insns"] == 0 else 1
-
     if args.cmd == "build-wasm-demo":
         from .wasm_demo_builders import build_wasm_demo
         res = build_wasm_demo(
             args.demo,
             args.out,
             out_wad_gz=args.out_wad_gz,
+            rom_path=args.rom_path,
+            out_gfx_gz=args.out_gfx_gz,
             work_dir=args.work_dir,
             n_shards=int(args.shards),
         )
