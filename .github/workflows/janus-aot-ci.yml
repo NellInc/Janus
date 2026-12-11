@@ -309,6 +309,50 @@ jobs:
             assert.strictEqual(runS3z("Wikipedia", false).adler32, 0x11E60398);
             assert.strictEqual(runS3z(s3zSample, true).rc, -3);
             assert.deepStrictEqual([1,2,3,4,5].map(m => s3zEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_12_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const zstdMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/alpine_zstd16_upstream.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(zstdMod).length, 0);
+            const { exports: zstdEx } = await WebAssembly.instantiate(zstdMod, {});
+            const zSample = "JANUS-AOT lifts 140,675 unmodified Alpine Linux x86-64 libzstd.so.1.6.0 instructions to zero-import WebAssembly! ".repeat(12);
+            const zBytes = Buffer.from(zSample, "utf8");
+            new Uint8Array(zstdEx.memory.buffer, zstdEx.janus_wasm_get_input_ptr() >>> 0, zBytes.length).set(zBytes);
+            assert.strictEqual(zstdEx.janus_wasm_run_zstd(zBytes.length, 3, 0) | 0, 0);
+            assert.strictEqual(zstdEx.janus_wasm_get_version() >>> 0, 10600);
+            assert.strictEqual(Buffer.from(zstdEx.memory.buffer, zstdEx.janus_wasm_get_cmp_ptr() >>> 0, 4).toString("hex"), "28b52ffd");
+            assert.strictEqual(Buffer.from(zstdEx.memory.buffer, zstdEx.janus_wasm_get_out_ptr() >>> 0, zstdEx.janus_wasm_get_out_len() >>> 0).toString("utf8"), zSample);
+            assert.strictEqual(zstdEx.janus_wasm_run_zstd(zBytes.length, 3, 1) | 0, 1);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => zstdEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+
+            const sdlMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/x64_sdl2_plasma_audio.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(sdlMod).length, 0);
+            const { exports: sdlEx } = await WebAssembly.instantiate(sdlMod, {});
+            assert.strictEqual(sdlEx.janus_wasm_run_sdl2(0x13572468, 0) | 0, 96);
+            assert.strictEqual(sdlEx.janus_wasm_get_frames() >>> 0, 6);
+            assert.strictEqual(sdlEx.janus_wasm_get_pcm_samples() >>> 0, 1536);
+            const sdlFb1 = ((BigInt(sdlEx.janus_wasm_get_fb_fnv_hi() >>> 0) << 32n) | BigInt(sdlEx.janus_wasm_get_fb_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+            assert.strictEqual(sdlFb1, "17b1422124ea0125");
+            sdlEx.janus_wasm_run_sdl2(0x13572469, 0);
+            const sdlFb2 = ((BigInt(sdlEx.janus_wasm_get_fb_fnv_hi() >>> 0) << 32n) | BigInt(sdlEx.janus_wasm_get_fb_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+            assert.notStrictEqual(sdlFb1, sdlFb2);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => sdlEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+
+            const jxMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/x64_mda_jx10_vst2.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(jxMod).length, 0);
+            const { exports: jxEx } = await WebAssembly.instantiate(jxMod, {});
+            assert.strictEqual(jxEx.janus_wasm_render_jx10(0, 60, 4096) | 0, 4096);
+            const jxName = Buffer.from(jxEx.memory.buffer, jxEx.janus_wasm_get_patch_name_ptr() >>> 0, jxEx.janus_wasm_get_patch_name_len() >>> 0).toString("utf8");
+            assert.strictEqual(jxName, "5th Sweep Pad");
+            assert.strictEqual(jxEx.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => jxEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+
+            const srMod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/x64_second_reality_1993.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(srMod).length, 0);
+            const { exports: srEx } = await WebAssembly.instantiate(srMod, {});
+            assert.strictEqual(srEx.janus_wasm_render_sr(1, 90) | 0, 90);
+            const srFnv = ((BigInt(srEx.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(srEx.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+            assert.strictEqual(srFnv, "3ad9b0f62e5ed61d");
+            assert.strictEqual(srEx.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => srEx.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_16_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

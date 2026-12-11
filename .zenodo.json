@@ -1,0 +1,36 @@
+{
+  "title": "JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 32 CPU Architectures (1973 to 2026+)",
+  "description": "Clean-room Apache-2.0 universal binary recompilation, universal --harden containment, Windows ring-0 ABI transposition, and interactive zero-import browser WebAssembly verification suite.",
+  "upload_type": "software",
+  "version": "0.46.0",
+  "publication_date": "2026-12-10",
+  "license": "Apache-2.0",
+  "access_right": "open",
+  "creators": [
+    {
+      "name": "Watson, Eleanor 'Nell'",
+      "affiliation": "Creed Space; European Responsible AI Office (EURAIO); University of Gloucestershire"
+    }
+  ],
+  "keywords": [
+    "binary recompilation",
+    "ahead-of-time lifting",
+    "ABI transposition",
+    "hardware preservation",
+    "kernel drivers",
+    "WebAssembly",
+    "control-flow integrity"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://janusrecomp.org",
+      "relation": "isSupplementedBy",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://github.com/NellInc/janus-aot",
+      "relation": "hasPart",
+      "scheme": "url"
+    }
+  ]
+}

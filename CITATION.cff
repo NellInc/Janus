@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use JANUS, the Windows in-place engine, or JANUS-AOT in your research or engineering work, please cite this repository and preprint."
+title: "JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 32 CPU Architectures (1973 to 2026+)"
+version: "0.46.0"
+date-released: "2026-12-10"
+license: "Apache-2.0"
+type: software
+repository-code: "https://github.com/NellInc/Janus"
+url: "https://janusrecomp.org"
+authors:
+  - family-names: "Watson"
+    given-names: "Eleanor 'Nell'"
+    affiliation: "Creed Space; European Responsible AI Office (EURAIO); University of Gloucestershire"
+keywords:
+  - binary recompilation
+  - ahead-of-time lifting
+  - ABI transposition
+  - hardware preservation
+  - kernel drivers
+  - WebAssembly
+  - control-flow integrity
+preferred-citation:
+  type: article
+  title: "JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 32 CPU Architectures (1973 to 2026+)"
+  authors:
+    - family-names: "Watson"
+      given-names: "Eleanor 'Nell'"
+      affiliation: "Creed Space; European Responsible AI Office (EURAIO); University of Gloucestershire"
+  year: 2026
+  url: "https://janusrecomp.org/paper.html"
+  notes: "Draft Technical Preprint, JANUS-AOT v0.46.0"

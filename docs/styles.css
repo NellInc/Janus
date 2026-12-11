@@ -1966,6 +1966,38 @@ pre {
   color: var(--ink-on-dark-muted);
 }
 
+.wasm-sdl-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border-dark);
+  background-color: #050C14;
+}
+
+.wasm-sdl-stage[hidden] {
+  display: none;
+}
+
+#wasm-sdl-canvas {
+  width: 256px;
+  height: 192px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border: 1px solid var(--border-dark);
+  border-radius: 3px;
+  background-color: #000000;
+}
+
+.wasm-sdl-caption {
+  flex: 1 1 200px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-on-dark-muted);
+}
+
 .wasm-output {
   margin: 0;
   padding: 18px 18px 20px;

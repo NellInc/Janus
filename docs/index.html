@@ -62,7 +62,7 @@
         <a href="#architectures">Architectures</a>
         <a href="#catalogue">Targets</a>
         <a href="#hardening">Hardening</a>
-        <a href="#tooling">Install v0.44</a>
+        <a href="#tooling">Install</a>
         <a href="explainer.html">Explainer</a>
         <a href="paper.html">Paper</a>
       </nav>
@@ -168,12 +168,16 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute real lifted binaries live in your browser</h2>
-          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run eight unmodified upstream third-party binaries across Windows, macOS, and Linux spanning four 64-bit CPU ISAs, both little-endian and big-endian (GNU Savannah PE32+ x86-64 <code>i386-win32-tcc.exe</code> compiling your C code live, macOS Universal Mach-O <code>minisign</code> 2.0.0 verifying Ed25519 + BLAKE2b signatures, Alpine v3.25 x86-64 <code>liblua-5.4.so.0</code> executing arbitrary Lua 5.4 code, Alpine v3.21 x86-64 <code>libjq.so.1.0.4</code> (53,312 insns) running live JQ 1.8.2 JSON queries, 1.59 MB Alpine ARM64 <code>libsqlite3.so.3.54.1</code> executing arbitrary SQL queries, Alpine RISC-V 64 <code>libz.so.1.4</code> and big-endian IBM mainframe <code>s390x</code> <code>libz.so.1.4</code> running live RFC 1950 DEFLATE compression/inflation and CRC-32/Adler-32, and Alpine ARM64 <code>gzip.static</code>), plus static Linux x86-64 (<code>syscall</code>), ARM64 ChaCha20, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
+          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run nine unmodified upstream third-party binaries across Windows, macOS, and Linux spanning four 64-bit CPU ISAs (both little-endian and big-endian), plus the 1993 Future Crew <em>Second Reality</em> 6-scene demoscene engine (live HTML5 canvas), Paul Kellett's 1999 <code>mdaJX10</code> 8-voice Roland JX-10 VST2 analog synthesizer (live stereo WebAudio + 64 classic patches), x86-64 SDL2 framebuffer + PCM synthesis, static Linux x86-64 (<code>syscall</code>), ARM64 ChaCha20, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
         </div>
 
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
           <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="win64_tcc">Upstream Win64 TCC (.exe compiler)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="macos_minisign" tabindex="-1">Upstream macOS minisign (Mach-O Ed25519)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="second_reality" tabindex="-1">1993 Second Reality (6-Scene Canvas)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="mda_jx10" tabindex="-1">1999 mdaJX10 VST2 Synth (WebAudio)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="alpine_zstd16" tabindex="-1">Upstream Alpine libzstd 1.6 (.so 140.7K)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="x64_sdl2" tabindex="-1">x86-64 SDL2 Graphics + Audio</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="alpine_lua54" tabindex="-1">Upstream Alpine Lua 5.4 (.so REPL)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="alpine_jq18" tabindex="-1">Upstream Alpine JQ 1.8 (.so JSON)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="alpine_sqlite3" tabindex="-1">Upstream Alpine SQLite 3.54.1 (.so SQL)</button>
@@ -217,6 +221,19 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <button type="button" class="fault-btn" id="wasm-sq3-syn-btn" hidden>Test SQL syntax error</button>
               <button type="button" class="fault-btn" id="wasm-rvz-vec-btn" hidden>Verify RFC CRC32 &amp; Adler32</button>
               <button type="button" class="fault-btn" id="wasm-rvz-corrupt-btn" hidden>Flip 1 bit (Z_DATA_ERROR)</button>
+              <button type="button" class="fault-btn" id="wasm-zstd-l6-btn" hidden>Compress level 6</button>
+              <button type="button" class="fault-btn" id="wasm-zstd-corrupt-btn" hidden>Flip 1 bit (frame error)</button>
+              <button type="button" class="fault-btn" id="wasm-sdl-play-btn" hidden>Play PCM audio (WebAudio)</button>
+              <button type="button" class="fault-btn" id="wasm-sdl-seed-btn" hidden>Flip 1-bit seed (mutation)</button>
+              <button type="button" class="fault-btn" id="wasm-sr-glenz-btn" hidden>Glenz 3D</button>
+              <button type="button" class="fault-btn" id="wasm-sr-lens-btn" hidden>Lens Crystal</button>
+              <button type="button" class="fault-btn" id="wasm-sr-plz-btn" hidden>Plasma Cube</button>
+              <button type="button" class="fault-btn" id="wasm-sr-coman-btn" hidden>Coman Voxel</button>
+              <button type="button" class="fault-btn" id="wasm-sr-tunnel-btn" hidden>Tunneli</button>
+              <button type="button" class="fault-btn" id="wasm-sr-water-btn" hidden>Water</button>
+              <button type="button" class="fault-btn" id="wasm-jx-play-btn" hidden>Play stereo chord (WebAudio)</button>
+              <button type="button" class="fault-btn" id="wasm-jx-lead-btn" hidden>Patch 6: 808 State Lead</button>
+              <button type="button" class="fault-btn" id="wasm-jx-bass-btn" hidden>Patch 15: 303 Saw Bass</button>
               <button type="button" class="fault-btn" id="wasm-crc-corrupt-btn" hidden>Flip 1 bit (CRC error)</button>
               <span class="wasm-file-meta" id="wasm-file-meta">Zero host imports</span>
             </div>
@@ -238,6 +255,10 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <div class="wasm-console-bar">
                 <span id="wasm-status-pill" class="wasm-pill">Ready</span>
                 <span id="wasm-timing" class="wasm-timing">Click Run to instantiate .wasm</span>
+              </div>
+              <div class="wasm-sdl-stage" id="wasm-sdl-stage" hidden>
+                <canvas id="wasm-sdl-canvas" width="64" height="48" aria-label="Live 64x48 plasma framebuffer rendered by lifted x86-64 SDL2 WebAssembly"></canvas>
+                <div class="wasm-sdl-caption" id="wasm-sdl-caption">Live 64x48 ARGB8888 plasma rendered from lifted x86-64 SDL2 machine code + 1,536-sample 16-bit PCM synth</div>
               </div>
               <pre class="wasm-output" id="wasm-output">Waiting for WebAssembly.instantiate() with zero host imports...</pre>
             </div>
@@ -551,12 +572,12 @@ int main(void) { return add_nums(20, 22); }</textarea>
 
         <div class="release-highlights" aria-label="JANUS-AOT v0.45.0 standalone release highlights">
           <article class="release-card">
-            <h3>140,675-Insn Wild <code>libzstd 1.6.0</code> + <code>libjq</code> + <code>liblua</code></h3>
-            <p class="prose-sm">Unmodified Alpine Linux <code>libzstd.so.1.6.0</code> (140,675 insns, 186 exports), <code>libjq.so.1</code> (53,312 insns), and <code>liblua-5.4.so.0</code> (38,036 insns) recompiled to ARM64 under <code>--harden --sharded</code> with 0 unsupported opcodes.</p>
+            <h3>299K <code>libsqlite3</code>, 140.7K <code>libzstd</code> &amp; <code>libpng16</code></h3>
+            <p class="prose-sm">Unmodified Alpine Linux <code>libsqlite3.so.0.8.6</code> (299,021 insns), <code>libzstd.so.1.6.0</code> (140,675 insns), <code>libjq.so.1</code> (53,312 insns), <code>liblua-5.4.so.0</code> (38,036 insns), and <code>libpng16</code> (30,572 insns) recompiled to ARM64 under <code>--harden --sharded</code> with 0 unsupported opcodes.</p>
           </article>
           <article class="release-card">
-            <h3>Cross-ISA SDL2 Graphics/Audio &amp; Wild Userland</h3>
-            <p class="prose-sm">Cross-ISA x86-64 SDL2 plasma + PCM audio synth demo verified bit-exact on ARM64 alongside 5/5 Alpine <code>i386</code> ELF32, 6/6 Alpine <code>x86_64</code> ELF64, and 24/24 Apple <code>/usr/bin/*</code> utilities with <code>setjmp</code>/signals, <code>pthreads</code>, and chained <code>dlopen</code>.</p>
+            <h3>Unmodified Doom (65.2K) &amp; Live SDL2 WASM</h3>
+            <p class="prose-sm">Unmodified pure-C <code>ozkl/doomgeneric</code> Doom (65,158 x86-64 insns) boots Freedoom Phase 1 bit-exact on ARM64 alongside live x86-64 SDL2 Canvas/WebAudio WASM, 5/5 Alpine <code>i386</code>, 6/6 Alpine <code>x86_64</code>, and 24/24 Apple <code>/usr/bin/*</code> utilities.</p>
           </article>
           <article class="release-card">
             <h3>Full-CRT MinGW PE &amp; Windows x64</h3>
@@ -621,8 +642,8 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
             <span class="resource-desc">97-second overview film plus step-by-step 1975 PDP-11 to lifted C walkthrough</span>
           </a>
           <a class="resource-link" href="paper.html">
-            <span class="resource-title">Draft Technical Paper &amp; PDF (v0.44.0)</span>
-            <span class="resource-desc">Updated v0.44.0 systems paper, evaluation tables, downloadable PDF, and arXiv LaTeX source</span>
+            <span class="resource-title">Draft Technical Paper &amp; PDF (v0.46.0)</span>
+            <span class="resource-desc">Updated v0.46.0 systems paper, evaluation tables, downloadable PDF, arXiv LaTeX source &amp; CITATION.cff</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
             <span class="resource-title">Live Browser WASM &amp; In-Place Repo</span>
@@ -641,10 +662,10 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.45.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets, 94 showcase binaries, 140.7K-insn <code>libzstd</code>, cross-ISA SDL2, wild ELF32/ELF64/Mach-O/PE userland &amp; shared-library recompilation); live browser WASM playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<code>v0.42.0</code>).</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.46.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets, 94 showcase binaries, 299K-insn <code>libsqlite3</code>, 140.7K-insn <code>libzstd</code>, 65.2K-insn unmodified Doom, 30.6K-insn <code>libpng16</code>, cross-ISA SDL2); live browser WASM playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (13 live WASM tabs, 0 host imports).</p>
       </div>
       <div class="footer-meta">
-        <p class="prose-sm">Verification status: <code>JANUS-AOT v0.45.0 CI (macOS + Ubuntu + 3-OS Binaries)</code> · <code>19/19 WASM CI suites</code> · <code>JANUS_NO_ROSETTA=1</code></p>
+        <p class="prose-sm">Verification status: <code>JANUS-AOT CI (macOS + Ubuntu + 3-OS Binaries)</code> · <code>14/14 WASM Node CI checks</code> · <code>JANUS_NO_ROSETTA=1</code></p>
         <p class="prose-sm">Windows authority: <code>JANUS_ENDSTATE_MATRIX.md</code></p>
       </div>
     </div>
