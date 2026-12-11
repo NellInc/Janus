@@ -81,6 +81,7 @@ jobs:
             janus_aot/tests/test_wasm_demo_builders.py \
             janus_aot/tests/test_console_and_directx_wasm.py \
             janus_aot/tests/test_ps_and_gba_wasm.py \
+            janus_aot/tests/test_ps4_ps5_wasm.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js
@@ -515,6 +516,42 @@ jobs:
             assert.strictEqual(ps3Ex.janus_wasm_ps3_get_offscreen() >>> 0, 1, "PS3 Square button must toggle 640x360 offscreen target");
             assert.strictEqual(ps3Ex.janus_wasm_get_fault_count() >>> 0, 0);
             assert.deepStrictEqual([1,2,3,4,5].map(m => ps3Ex.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
-            console.log("ALL_26_WASM_MODULES_VERIFIED_ZERO_IMPORT");
+
+            const ps4Mod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/x86_64_ps4_orbis_gnm_3d.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(ps4Mod).length, 0);
+            const { exports: ps4Ex } = await WebAssembly.instantiate(ps4Mod, {});
+            assert.strictEqual(ps4Ex.janus_wasm_ps4_init() | 0, 1);
+            assert.strictEqual(ps4Ex.janus_wasm_ps4_step_frame(0, 128, 128, 128, 128) | 0, 174);
+            assert.strictEqual(ps4Ex.janus_wasm_ps4_get_tex_uploaded() >>> 0, 1);
+            assert.strictEqual(ps4Ex.janus_wasm_ps4_get_guest_pm4_verified() >>> 0, 13);
+            assert.strictEqual(ps4Ex.janus_wasm_ps4_get_eop_hi() >>> 0, 0x4f50474e);
+            const ps4H1 = (ps4Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps4Ex.janus_wasm_get_fnv_lo() >>> 0);
+            assert.strictEqual(ps4Ex.janus_wasm_ps4_step_frame(0, 128, 128, 128, 128) | 0, 174);
+            const ps4H2 = (ps4Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps4Ex.janus_wasm_get_fnv_lo() >>> 0);
+            assert.notStrictEqual(ps4H1, ps4H2, "PS4 OpenGNM 3D prism must rotate across frames");
+            assert.strictEqual(ps4Ex.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => ps4Ex.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+
+            const ps5Mod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/x86_64_ps5_prospero_rdna2_3d.wasm"));
+            assert.strictEqual(WebAssembly.Module.imports(ps5Mod).length, 0);
+            const { exports: ps5Ex } = await WebAssembly.instantiate(ps5Mod, {});
+            assert.strictEqual(ps5Ex.janus_wasm_ps5_init() | 0, 1);
+            assert.strictEqual(ps5Ex.janus_wasm_ps5_step_frame(0, 128, 128, 128, 128) | 0, 72);
+            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_tex_uploaded() >>> 0, 1);
+            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_rdna2_vs_ops() >>> 0, 1800);
+            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_rdna2_ps_ops() >>> 0, 22);
+            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_rdna2_shimmer() >>> 0, 1);
+            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_eop() >>> 0, 0xbeef0001);
+            const ps5H1 = (ps5Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps5Ex.janus_wasm_get_fnv_lo() >>> 0);
+            assert.strictEqual(ps5Ex.janus_wasm_ps5_step_frame(0x4000, 128, 128, 128, 128) | 0, 72);
+            const ps5H2 = (ps5Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps5Ex.janus_wasm_get_fnv_lo() >>> 0);
+            assert.notStrictEqual(ps5H1, ps5H2, "PS5 Prospero RDNA2 cube must rotate across frames");
+            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_vib() >>> 0, 0xb45a, "PS5 Cross button must trigger DualSense vibration");
+            const ps5Pcm = new Int16Array(ps5Ex.memory.buffer, ps5Ex.janus_wasm_ps5_get_pcm_ptr() >>> 0, 1600);
+            let ps5Peak = 0; for (let k = 0; k < 1600; k++) ps5Peak = Math.max(ps5Peak, Math.abs(ps5Pcm[k]));
+            assert(ps5Peak >= 5000, `Expected PS5 Cross chime amplitude >= 5000, got ${ps5Peak}`);
+            assert.strictEqual(ps5Ex.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => ps5Ex.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            console.log("ALL_28_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

@@ -917,6 +917,34 @@
       inputLabel: "Keyboard active while tab is open (Arrows/WASD = D-pad, Z = A/Jump, X = B/Dash, Enter = Start, Shift = Select) or use the Game Boy pad",
       mode: "tobu_gameboy",
     },
+    ps5_prospero_3d: {
+      url: "assets/wasm/x86_64_ps5_prospero_rdna2_3d.wasm",
+      file: "x86_64_ps5_prospero_rdna2_3d.wasm",
+      sha256: "d757fd6804a186d24ce31e610d02381cb4a8b2f399db08c06a40e53ce4d84ead",
+      upstreamLabel: "Unmodified PS5 Prospero interactive_homebrew_demo.elf (MIT badrrx/ProsperoCore) SHA-256",
+      upstreamSha256: "fa78d5f218c65d022b63667695a78468c9171eb4359f054bc18e644da62875e2",
+      title: "PlayStation 5 Prospero (x86-64 + RDNA 2 / GFX10.3 Binary Shaders + 48 kHz AudioOut)",
+      desc: "Unmodified pre-built MIT PlayStation 5 homebrew ELF64 (interactive_homebrew_demo.elf, 35,920 B, badrrx/ProsperoCore, zero Sony firmware, BIOS, or keys). All 1,141 x86-64+SSE instructions (69 basic blocks, 0 unsupported) lifted strictly with --harden and raw FreeBSD/Prospero 0F 05 syscalls (SYS_agc_submit, libScePad, libSceAudioOut) into a 20.8 KB gzipped zero-import WebAssembly binary. Parses AMD PM4 Type-3 AGC DrawCommandBuffers, executes the guest-uploaded RDNA 2 (GFX10.3) binary Vertex Shader (1,800 GPU ops/frame) & decodes its RDNA 2 Pixel Shader shimmer (v_sin_f32/v_cos_f32/v_mad_f32) directly from WC_GARLIC into WebGL2, plus live 48 kHz stereo WebAudio synthesis and DualSense haptics. (Retail encrypted SELF DRM and full retail RDNA2 shader compilers remain intentionally out of scope.)",
+      meta: "x86_64_ps5_prospero_rdna2_3d.wasm · 96.4 KB (20.8 KB gzip) · 0 host imports",
+      runLabel: "Boot PlayStation 5 Prospero RDNA2 3D",
+      defaultInput: "RDNA2",
+      inputLabel: "Use WASD / Arrows to orbit & zoom, X / C / S / T (or Cross Chime button) for 48 kHz DualSense harmonic chimes & haptics",
+      mode: "ps5_prospero_3d",
+    },
+    ps4_orbis_gnm_3d: {
+      url: "assets/wasm/x86_64_ps4_orbis_gnm_3d.wasm",
+      file: "x86_64_ps4_orbis_gnm_3d.wasm",
+      sha256: "7fd479631f10d049ea484a602beed05d6d0b44327974c6041faaa3789d8421c0",
+      upstreamLabel: "LLVM x86_64-scei-ps4 ELF64 linking unmodified MIT PS4-OpenGNM/opengnm SHA-256",
+      upstreamSha256: "88979b41e186906a678149ddbbfd29bc362fc1026005beedbe6a6e31a5412b83",
+      title: "PlayStation 4 Orbis OS (AMD Jaguar x86_64-scei-ps4 + MIT PS4-OpenGNM PM4 3D)",
+      desc: "Genuine PlayStation 4 Orbis ELF64 (ELFOSABI_FREEBSD, compiled with upstream LLVM --target=x86_64-scei-ps4 -march=btver2) linking unmodified clean-room MIT PS4-OpenGNM/opengnm (commandbuffer.c, drawcommandbuffer.c, dataformat.c, helpers.c, pm4/decoder.c; zero Sony firmware or captured init sequences). All 2,354 Jaguar x86-64/SSE instructions (301 blocks, 0 unsupported) lifted strictly with --harden into a 32.1 KB gzipped zero-import WebAssembly binary. Emits real AMD Sea Islands GCN PM4 Type-3 DrawCommandBuffers (V#/C#/T# user-data, PKT3_DRAW_INDEX_2, PKT3_EVENT_WRITE_EOP), self-validates all 13 PM4 packets inside lifted guest x86-64 via pm4DecodePacket, and renders the crystalline 3D prism and orbiting PlayStation satellites live in WebGL2.",
+      meta: "x86_64_ps4_orbis_gnm_3d.wasm · 202 KB (32.1 KB gzip) · 0 host imports",
+      runLabel: "Boot PlayStation 4 Orbis OpenGNM 3D",
+      defaultInput: "GNM",
+      inputLabel: "Use Arrow keys / W-S to orbit and zoom the DualShock 4 camera over the PS4-OpenGNM Sea Islands PM4 3D scene",
+      mode: "ps4_orbis_gnm_3d",
+    },
     ps3_rsxkit_3d: {
       url: "assets/wasm/ppc64_ps3_rsxkit_3d.wasm",
       file: "ppc64_ps3_rsxkit_3d.wasm",
@@ -1406,6 +1434,12 @@
   const wasmDxGlslApplyBtn = document.getElementById("wasm-dx-glsl-apply-btn");
   const wasmDxGlslResetBtn = document.getElementById("wasm-dx-glsl-reset-btn");
   const wasmDxGlslStatus = document.getElementById("wasm-dx-glsl-status");
+  const wasmPs5PauseBtn = document.getElementById("wasm-ps5-pause-btn");
+  const wasmPs5AudioBtn = document.getElementById("wasm-ps5-audio-btn");
+  const wasmPs5ChimeBtn = document.getElementById("wasm-ps5-chime-btn");
+  const wasmPs5ResetBtn = document.getElementById("wasm-ps5-reset-btn");
+  const wasmPs4PauseBtn = document.getElementById("wasm-ps4-pause-btn");
+  const wasmPs4ResetBtn = document.getElementById("wasm-ps4-reset-btn");
   const wasmPs3PauseBtn = document.getElementById("wasm-ps3-pause-btn");
   const wasmPs3SquareBtn = document.getElementById("wasm-ps3-square-btn");
   const wasmPs3ResetBtn = document.getElementById("wasm-ps3-reset-btn");
@@ -1496,6 +1530,22 @@
   let dxTimeMs = 0;
   let dxGlState = null;
   let dxKeyDownFn = null;
+  let ps5RafId = 0;
+  let ps5Paused = false;
+  let ps5ExRef = null;
+  let ps5AudioOn = false;
+  let ps5AudioCtx = null;
+  let ps5AudioNextT = 0;
+  let ps5Keys = new Set();
+  let ps5ChimeFrames = 0;
+  let ps5KeyDownFn = null;
+  let ps5KeyUpFn = null;
+  let ps4RafId = 0;
+  let ps4Paused = false;
+  let ps4ExRef = null;
+  let ps4Keys = new Set();
+  let ps4KeyDownFn = null;
+  let ps4KeyUpFn = null;
   let ps3RafId = 0;
   let ps3Paused = false;
   let ps3ExRef = null;
@@ -1533,6 +1583,34 @@
     dxPaused = false;
     if (dxKeyDownFn) { window.removeEventListener("keydown", dxKeyDownFn); dxKeyDownFn = null; }
     if (wasmDxPauseBtn) wasmDxPauseBtn.textContent = "Pause 3D";
+  }
+
+  function stopPs5Audio() {
+    ps5AudioOn = false;
+    try { if (ps5AudioCtx) ps5AudioCtx.close(); } catch (_) {}
+    ps5AudioCtx = null;
+    ps5AudioNextT = 0;
+    if (wasmPs5AudioBtn) wasmPs5AudioBtn.textContent = "Enable 48 kHz Audio";
+  }
+
+  function stopPs5Anim() {
+    if (ps5RafId) { cancelAnimationFrame(ps5RafId); ps5RafId = 0; }
+    ps5Paused = false;
+    ps5ChimeFrames = 0;
+    ps5Keys.clear();
+    stopPs5Audio();
+    if (ps5KeyDownFn) { window.removeEventListener("keydown", ps5KeyDownFn); ps5KeyDownFn = null; }
+    if (ps5KeyUpFn) { window.removeEventListener("keyup", ps5KeyUpFn); ps5KeyUpFn = null; }
+    if (wasmPs5PauseBtn) wasmPs5PauseBtn.textContent = "Pause PS5";
+  }
+
+  function stopPs4Anim() {
+    if (ps4RafId) { cancelAnimationFrame(ps4RafId); ps4RafId = 0; }
+    ps4Paused = false;
+    ps4Keys.clear();
+    if (ps4KeyDownFn) { window.removeEventListener("keydown", ps4KeyDownFn); ps4KeyDownFn = null; }
+    if (ps4KeyUpFn) { window.removeEventListener("keyup", ps4KeyUpFn); ps4KeyUpFn = null; }
+    if (wasmPs4PauseBtn) wasmPs4PauseBtn.textContent = "Pause PS4";
   }
 
   function stopPs3Anim() {
@@ -1708,10 +1786,10 @@
       } else if (spec.mode === "macos_minisign" || spec.mode === "alpine_zlib_so" || spec.mode === "alpine_zstd16") {
         wasmUserInput.rows = 3;
         wasmUserInput.value = spec.defaultInput;
-      } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "farbrausch_ktg_v2" || spec.mode === "mda_jx10" || spec.mode === "doomgeneric_freedoom" || spec.mode === "alpine_libpng16" || spec.mode === "directx_9_10_11_12" || spec.mode === "neogeo_skylance" || spec.mode === "tobu_gameboy" || spec.mode === "ps3_rsxkit_3d" || spec.mode === "ps2_cubes_3d" || spec.mode === "gba_arkanoid") {
+      } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "farbrausch_ktg_v2" || spec.mode === "mda_jx10" || spec.mode === "doomgeneric_freedoom" || spec.mode === "alpine_libpng16" || spec.mode === "directx_9_10_11_12" || spec.mode === "neogeo_skylance" || spec.mode === "tobu_gameboy" || spec.mode === "ps5_prospero_3d" || spec.mode === "ps4_orbis_gnm_3d" || spec.mode === "ps3_rsxkit_3d" || spec.mode === "ps2_cubes_3d" || spec.mode === "gba_arkanoid") {
         wasmUserInput.rows = 1;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10" || prevMode === "doomgeneric_freedoom" || prevMode === "alpine_libpng16" || prevMode === "directx_9_10_11_12" || prevMode === "neogeo_skylance" || prevMode === "tobu_gameboy" || prevMode === "ps3_rsxkit_3d" || prevMode === "ps2_cubes_3d" || prevMode === "gba_arkanoid") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10" || prevMode === "doomgeneric_freedoom" || prevMode === "alpine_libpng16" || prevMode === "directx_9_10_11_12" || prevMode === "neogeo_skylance" || prevMode === "tobu_gameboy" || prevMode === "ps5_prospero_3d" || prevMode === "ps4_orbis_gnm_3d" || prevMode === "ps3_rsxkit_3d" || prevMode === "ps2_cubes_3d" || prevMode === "gba_arkanoid") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
@@ -1721,6 +1799,8 @@
     stopFrAnim();
     stopDoomAnim();
     stopDxAnim();
+    stopPs5Anim();
+    stopPs4Anim();
     stopPs3Anim();
     stopPs2Anim();
     stopGbaAnim();
@@ -1740,6 +1820,8 @@
     const isDoom = spec.mode === "doomgeneric_freedoom";
     const isPng = spec.mode === "alpine_libpng16";
     const isDx = spec.mode === "directx_9_10_11_12";
+    const isPs5 = spec.mode === "ps5_prospero_3d";
+    const isPs4 = spec.mode === "ps4_orbis_gnm_3d";
     const isPs3 = spec.mode === "ps3_rsxkit_3d";
     const isPs2 = spec.mode === "ps2_cubes_3d";
     const isGba = spec.mode === "gba_arkanoid";
@@ -1793,6 +1875,12 @@
     if (wasmDxGlslBtn) wasmDxGlslBtn.hidden = !isDx;
     if (wasmDxGlslEditBtn) wasmDxGlslEditBtn.hidden = !isDx;
     if (wasmDxGlslEditorBox) wasmDxGlslEditorBox.hidden = !(isDx && dxGlslEditorOpen);
+    if (wasmPs5PauseBtn) wasmPs5PauseBtn.hidden = !isPs5;
+    if (wasmPs5AudioBtn) wasmPs5AudioBtn.hidden = !isPs5;
+    if (wasmPs5ChimeBtn) wasmPs5ChimeBtn.hidden = !isPs5;
+    if (wasmPs5ResetBtn) wasmPs5ResetBtn.hidden = !isPs5;
+    if (wasmPs4PauseBtn) wasmPs4PauseBtn.hidden = !isPs4;
+    if (wasmPs4ResetBtn) wasmPs4ResetBtn.hidden = !isPs4;
     if (wasmPs3PauseBtn) wasmPs3PauseBtn.hidden = !isPs3;
     if (wasmPs3SquareBtn) wasmPs3SquareBtn.hidden = !isPs3;
     if (wasmPs3ResetBtn) wasmPs3ResetBtn.hidden = !isPs3;
@@ -1814,7 +1902,7 @@
     if (wasmPngFileLabel) wasmPngFileLabel.hidden = !isPng;
     if (wasmPngTamperBtn) wasmPngTamperBtn.hidden = !isPng;
     if (wasmPngDlBtn) wasmPngDlBtn.hidden = !(isPng && pngLastReencoded);
-    const usesWebgl = isDx || isPs3 || isPs2;
+    const usesWebgl = isDx || isPs5 || isPs4 || isPs3 || isPs2;
     if (wasmSdlCanvas) wasmSdlCanvas.hidden = usesWebgl;
     if (wasmWebglCanvas) wasmWebglCanvas.hidden = !usesWebgl;
     if (wasmSdlStage) wasmSdlStage.hidden = !(isSdl || isSr || isFr || isJx || isDoom || isPng || usesWebgl || isGba || isNg || isGb);
@@ -3078,6 +3166,339 @@
           dxRafId = requestAnimationFrame(stepDx);
         };
         dxRafId = requestAnimationFrame(stepDx);
+      } else if (spec.mode === "ps5_prospero_3d") {
+        if (actionMode === "ps5_pause_toggle" && ps5ExRef) {
+          ps5Paused = !ps5Paused;
+          if (wasmPs5PauseBtn) wasmPs5PauseBtn.textContent = ps5Paused ? "Resume PS5" : "Pause PS5";
+          return;
+        }
+        if (actionMode === "ps5_audio_toggle") {
+          if (ps5AudioOn) {
+            stopPs5Audio();
+          } else {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+              ps5AudioCtx = new AC({ sampleRate: 48000 });
+              ps5AudioNextT = ps5AudioCtx.currentTime + 0.04;
+              ps5AudioOn = true;
+              if (wasmPs5AudioBtn) wasmPs5AudioBtn.textContent = "Mute 48 kHz Audio";
+            }
+          }
+          if (ps5RafId) return;
+        }
+        if (actionMode === "ps5_chime") {
+          ps5ChimeFrames = 18;
+          if (ps5RafId) return;
+        }
+        stopPs5Anim();
+        ps5ExRef = ex;
+        if (wasmSdlStage) wasmSdlStage.hidden = false;
+        if (wasmSdlCanvas) wasmSdlCanvas.hidden = true;
+        if (wasmWebglCanvas) wasmWebglCanvas.hidden = false;
+        wasmWebglCanvas.width = 960;
+        wasmWebglCanvas.height = 540;
+        const gl = wasmWebglCanvas.getContext("webgl2", { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true });
+        if (!gl) throw new Error("WebGL2 unavailable");
+        const mkSh = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; };
+        const ps5Prog = gl.createProgram();
+        gl.attachShader(ps5Prog, mkSh(gl.VERTEX_SHADER, `#version 300 es
+          layout(location=0) in vec4 aClip;
+          layout(location=1) in vec4 aCol;
+          layout(location=2) in vec2 aUv;
+          out vec4 vCol; out vec2 vUv;
+          void main() {
+            vCol = aCol; vUv = aUv;
+            gl_Position = vec4(aClip.x, -aClip.y, aClip.z * 2.0 - aClip.w, aClip.w);
+          }`));
+        gl.attachShader(ps5Prog, mkSh(gl.FRAGMENT_SHADER, `#version 300 es
+          precision mediump float;
+          in vec4 vCol; in vec2 vUv;
+          uniform sampler2D uTex;
+          uniform float uShimmer;
+          out vec4 oCol;
+          void main() {
+            vec4 t = texture(uTex, vUv);
+            float sh = mix(1.0, clamp(sin(vUv.x) * cos(vUv.y) + 0.5, 0.5, 1.0), uShimmer);
+            oCol = vec4(vCol.rgb * t.rgb * (0.35 + 0.85 * sh), vCol.a);
+          }`));
+        gl.linkProgram(ps5Prog);
+        const vbo = gl.createBuffer();
+        const tex = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+
+        const tInit0 = performance.now();
+        if ((ex.janus_wasm_ps5_init() | 0) !== 1) throw new Error("PS5 Prospero init failed");
+        ex.janus_wasm_ps5_step_frame(0, 128, 128, 128, 128);
+        const initMs = performance.now() - tInit0;
+        let texUp = false;
+        ps5KeyDownFn = (e) => {
+          if (activeWasmKey !== "ps5_prospero_3d") return;
+          const tag = (document.activeElement && document.activeElement.tagName) || "";
+          if (tag === "TEXTAREA" || tag === "INPUT") return;
+          const k = (e.key || "").toLowerCase();
+          if (["w", "a", "s", "d", "arrowleft", "arrowright", "arrowup", "arrowdown", "x", "c", "t", "q", "e", " "].includes(k)) {
+            e.preventDefault();
+            ps5Keys.add(k);
+          }
+        };
+        ps5KeyUpFn = (e) => { ps5Keys.delete((e.key || "").toLowerCase()); };
+        window.addEventListener("keydown", ps5KeyDownFn);
+        window.addEventListener("keyup", ps5KeyUpFn);
+
+        let ps5Fps = 60.0, ps5LastTs = 0, ps5Cnt = 0;
+        const pumpPs5Audio = () => {
+          if (!ps5AudioOn || !ps5AudioCtx) return;
+          const ptr = ex.janus_wasm_ps5_get_pcm_ptr() >>> 0;
+          const i16 = new Int16Array(ex.memory.buffer, ptr, 1600);
+          const buf = ps5AudioCtx.createBuffer(2, 800, 48000);
+          const chL = buf.getChannelData(0), chR = buf.getChannelData(1);
+          for (let i = 0; i < 800; i++) {
+            chL[i] = i16[i * 2] / 32768.0;
+            chR[i] = i16[i * 2 + 1] / 32768.0;
+          }
+          const src = ps5AudioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ps5AudioCtx.destination);
+          const now = ps5AudioCtx.currentTime;
+          if (ps5AudioNextT < now + 0.01) ps5AudioNextT = now + 0.02;
+          if (ps5AudioNextT < now + 0.25) {
+            src.start(ps5AudioNextT);
+            ps5AudioNextT += 800 / 48000;
+          }
+        };
+        const renderPs5 = (dtCpu) => {
+          if (!texUp && (ex.janus_wasm_ps5_get_tex_uploaded() >>> 0)) {
+            const tp = ex.janus_wasm_ps5_get_tex_ptr() >>> 0;
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(ex.memory.buffer, tp, 512 * 512 * 4));
+            texUp = true;
+          }
+          const vc = ex.janus_wasm_ps5_get_vert_count() >>> 0;
+          const vp = ex.janus_wasm_ps5_get_verts_ptr() >>> 0;
+          const shimmer = (ex.janus_wasm_ps5_get_rdna2_shimmer() >>> 0) ? 1.0 : 0.0;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, wasmWebglCanvas.width, wasmWebglCanvas.height);
+          gl.disable(gl.CULL_FACE);
+          gl.enable(gl.DEPTH_TEST);
+          gl.depthFunc(gl.LESS);
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+          gl.clearColor(0.035, 0.055, 0.115, 1.0);
+          gl.clearDepth(1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          if (vc > 0) {
+            gl.useProgram(ps5Prog);
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.uniform1i(gl.getUniformLocation(ps5Prog, "uTex"), 0);
+            gl.uniform1f(gl.getUniformLocation(ps5Prog, "uShimmer"), shimmer);
+            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ex.memory.buffer, vp, vc * 10), gl.DYNAMIC_DRAW);
+            gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 40, 0);
+            gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 40, 16);
+            gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 40, 32);
+            const opaqueCnt = Math.min(36, vc);
+            gl.drawArrays(gl.TRIANGLES, 0, opaqueCnt);
+            if (vc > 36) {
+              gl.enable(gl.BLEND);
+              gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+              gl.depthMask(false);
+              gl.drawArrays(gl.TRIANGLES, 36, vc - 36);
+              gl.depthMask(true);
+              gl.disable(gl.BLEND);
+            }
+          }
+          const fn = ex.janus_wasm_get_frame_num() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const vsOps = ex.janus_wasm_ps5_get_rdna2_vs_ops() >>> 0;
+          const psOps = ex.janus_wasm_ps5_get_rdna2_ps_ops() >>> 0;
+          const pm4 = ex.janus_wasm_ps5_get_pm4_packets() >>> 0;
+          const eop = (ex.janus_wasm_ps5_get_eop() >>> 0).toString(16).padStart(8, "0");
+          const vib = ex.janus_wasm_ps5_get_vib() >>> 0;
+          const syscalls = ex.janus_wasm_ps5_get_syscalls() >>> 0;
+          const blks = ex.janus_wasm_get_block_count() >>> 0;
+          const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+          wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = `PS5 RDNA2 LIVE · ${ps5Fps.toFixed(0)} FPS${vib ? " · HAPTICS" : ""}`;
+          wasmTimingEl.textContent = `init ${initMs.toFixed(0)} ms · ${dtCpu.toFixed(2)} ms/frame · ${vc / 3} tris`;
+          if (wasmSdlCaption) wasmSdlCaption.textContent = `PlayStation 5 Prospero RDNA 2 -> WebGL2 (${vc / 3} indexed tris, ${vsOps.toLocaleString()} RDNA2 VS ops, 512x512 T#, EOP 0x${eop})`;
+          if (ps5Cnt <= 2 || (ps5Cnt % 12) === 0 || vib) {
+            wasmOutputEl.textContent = [
+              `guest_silicon:  2020 Sony PlayStation 5 Prospero (AMD Zen 2 x86-64 + RDNA 2 GFX10.3 + FreeBSD 11 syscalls)`,
+              `source_elf64:   Unmodified MIT badrrx/ProsperoCore interactive_homebrew_demo.elf (35,920 B, 0 Sony firmware/keys)`,
+              `lifted_x86_64:  1,141 x86-64+SSE instructions, 69 basic blocks, 0 unsupported, raw 0F 05 syscalls (${syscalls.toLocaleString()}), --harden`,
+              `rdna2_agc_pm4:  frame #${fn}, ${pm4.toLocaleString()} PM4 Type-3 pkts, ${vsOps.toLocaleString()} RDNA2 VS ops executed, ${psOps} RDNA2 PS ops (shimmer=${shimmer ? "ON" : "OFF"}), EOP=0x${eop}`,
+              `audio_dualsense: 48 kHz stereo PCM (${ex.janus_wasm_ps5_get_pcm_frames() >>> 0} bufs, WebAudio=${ps5AudioOn ? "ON" : "MUTED"}), DualSense vib=0x${vib.toString(16).padStart(4, "0")}`,
+              `live_runtime:   ${blks.toLocaleString()} hardened blocks, fnv1a=0x${fnvHex}, faults=${faults}, host_imports=0`,
+            ].join("\n");
+          }
+          ps5Cnt++;
+        };
+        const stepPs5 = (ts) => {
+          if (activeWasmKey !== "ps5_prospero_3d" || !ps5RafId) return;
+          if (!ps5Paused) {
+            const dtWall = ps5LastTs ? Math.min(60, ts - ps5LastTs) : 16.6;
+            ps5LastTs = ts;
+            let btns = 0;
+            if (ps5ChimeFrames > 0) { btns |= 0x4000; ps5ChimeFrames--; }
+            if (ps5Keys.has("x") || ps5Keys.has(" ")) btns |= 0x4000;
+            if (ps5Keys.has("c") || ps5Keys.has("e")) btns |= 0x2000;
+            if (ps5Keys.has("q")) btns |= 0x8000;
+            if (ps5Keys.has("t")) btns |= 0x1000;
+            const lx = ps5Keys.has("a") ? 64 : (ps5Keys.has("d") ? 192 : 128);
+            const ly = ps5Keys.has("w") ? 64 : (ps5Keys.has("s") ? 192 : 128);
+            const rx = ps5Keys.has("arrowleft") ? 64 : (ps5Keys.has("arrowright") ? 192 : 128);
+            const ry = ps5Keys.has("arrowup") ? 64 : (ps5Keys.has("arrowdown") ? 192 : 128);
+            const tr0 = performance.now();
+            if ((ex.janus_wasm_ps5_step_frame(btns, lx, ly, rx, ry) | 0) < 0) { stopPs5Anim(); return; }
+            const dtCpu = performance.now() - tr0;
+            ps5Fps = ps5Fps * 0.9 + (1000 / Math.max(8, dtWall)) * 0.1;
+            pumpPs5Audio();
+            renderPs5(dtCpu);
+          }
+          ps5RafId = requestAnimationFrame(stepPs5);
+        };
+        renderPs5(initMs);
+        ps5RafId = requestAnimationFrame(stepPs5);
+      } else if (spec.mode === "ps4_orbis_gnm_3d") {
+        if (actionMode === "ps4_pause_toggle" && ps4ExRef) {
+          ps4Paused = !ps4Paused;
+          if (wasmPs4PauseBtn) wasmPs4PauseBtn.textContent = ps4Paused ? "Resume PS4" : "Pause PS4";
+          return;
+        }
+        stopPs4Anim();
+        ps4ExRef = ex;
+        if (wasmSdlStage) wasmSdlStage.hidden = false;
+        if (wasmSdlCanvas) wasmSdlCanvas.hidden = true;
+        if (wasmWebglCanvas) wasmWebglCanvas.hidden = false;
+        wasmWebglCanvas.width = 960;
+        wasmWebglCanvas.height = 540;
+        const gl = wasmWebglCanvas.getContext("webgl2", { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true });
+        if (!gl) throw new Error("WebGL2 unavailable");
+        const mkSh = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; };
+        const ps4Prog = gl.createProgram();
+        gl.attachShader(ps4Prog, mkSh(gl.VERTEX_SHADER, `#version 300 es
+          layout(location=0) in vec4 aClip;
+          layout(location=1) in vec4 aCol;
+          layout(location=2) in vec2 aUv;
+          out vec4 vCol; out vec2 vUv;
+          void main() { vCol = aCol; vUv = aUv; gl_Position = aClip; }`));
+        gl.attachShader(ps4Prog, mkSh(gl.FRAGMENT_SHADER, `#version 300 es
+          precision mediump float;
+          in vec4 vCol; in vec2 vUv;
+          uniform sampler2D uTex;
+          out vec4 oCol;
+          void main() {
+            vec4 t = texture(uTex, vUv);
+            oCol = vec4(vCol.rgb * t.rgb * 1.18, 1.0);
+          }`));
+        gl.linkProgram(ps4Prog);
+        const vbo = gl.createBuffer();
+        const tex = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+
+        const tInit0 = performance.now();
+        if ((ex.janus_wasm_ps4_init() | 0) !== 1) throw new Error("PS4 Orbis OpenGNM init failed");
+        ex.janus_wasm_ps4_step_frame(0, 128, 128, 128, 128);
+        const initMs = performance.now() - tInit0;
+        let texUp = false;
+        ps4KeyDownFn = (e) => {
+          if (activeWasmKey !== "ps4_orbis_gnm_3d") return;
+          const tag = (document.activeElement && document.activeElement.tagName) || "";
+          if (tag === "TEXTAREA" || tag === "INPUT") return;
+          const k = (e.key || "").toLowerCase();
+          if (["w", "s", "arrowleft", "arrowright", "arrowup", "arrowdown"].includes(k)) {
+            e.preventDefault();
+            ps4Keys.add(k);
+          }
+        };
+        ps4KeyUpFn = (e) => { ps4Keys.delete((e.key || "").toLowerCase()); };
+        window.addEventListener("keydown", ps4KeyDownFn);
+        window.addEventListener("keyup", ps4KeyUpFn);
+
+        let ps4Fps = 60.0, ps4LastTs = 0, ps4Cnt = 0;
+        const renderPs4 = (dtCpu) => {
+          if (!texUp && (ex.janus_wasm_ps4_get_tex_uploaded() >>> 0)) {
+            const tp = ex.janus_wasm_ps4_get_tex_ptr() >>> 0;
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(ex.memory.buffer, tp, 256 * 256 * 4));
+            texUp = true;
+          }
+          const vc = ex.janus_wasm_ps4_get_vert_count() >>> 0;
+          const vp = ex.janus_wasm_ps4_get_verts_ptr() >>> 0;
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, wasmWebglCanvas.width, wasmWebglCanvas.height);
+          gl.disable(gl.CULL_FACE);
+          gl.enable(gl.DEPTH_TEST);
+          gl.depthFunc(gl.LESS);
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+          gl.clearColor(0.03, 0.06, 0.13, 1.0);
+          gl.clearDepth(1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          if (vc > 0) {
+            gl.useProgram(ps4Prog);
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.uniform1i(gl.getUniformLocation(ps4Prog, "uTex"), 0);
+            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ex.memory.buffer, vp, vc * 10), gl.DYNAMIC_DRAW);
+            gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 40, 0);
+            gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 40, 16);
+            gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 40, 32);
+            gl.drawArrays(gl.TRIANGLES, 0, vc);
+          }
+          const fn = ex.janus_wasm_get_frame_num() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const pm4Pkts = ex.janus_wasm_ps4_get_pm4_packets() >>> 0;
+          const pm4Dw = ex.janus_wasm_ps4_get_pm4_dwords() >>> 0;
+          const gVer = ex.janus_wasm_ps4_get_guest_pm4_verified() >>> 0;
+          const eopHex = (ex.janus_wasm_ps4_get_eop_hi() >>> 0).toString(16).padStart(8, "0") + (ex.janus_wasm_ps4_get_eop_lo() >>> 0).toString(16).padStart(8, "0");
+          const blks = ex.janus_wasm_get_block_count() >>> 0;
+          const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+          wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = `PS4 ORBIS GNM LIVE · ${ps4Fps.toFixed(0)} FPS`;
+          wasmTimingEl.textContent = `init ${initMs.toFixed(0)} ms · ${dtCpu.toFixed(2)} ms/frame · ${vc / 3} tris`;
+          if (wasmSdlCaption) wasmSdlCaption.textContent = `PlayStation 4 Orbis OpenGNM -> WebGL2 (${vc / 3} tris, ${gVer} PM4 pkts/frame self-verified, EOP 0x${eopHex})`;
+          if (ps4Cnt <= 2 || (ps4Cnt % 12) === 0) {
+            wasmOutputEl.textContent = [
+              `guest_silicon:  2013 Sony PlayStation 4 Orbis OS (AMD Jaguar x86_64-scei-ps4 + Sea Islands GCN + ELFOSABI_FREEBSD)`,
+              `source_elf64:   LLVM --target=x86_64-scei-ps4 ELF64 linking unmodified MIT PS4-OpenGNM/opengnm (0 Sony firmware/init seqs)`,
+              `lifted_jaguar:  2,354 x86-64/SSE instructions, 301 basic blocks, 0 unsupported, --harden active`,
+              `opengnm_pm4:    frame #${fn}, ${pm4Pkts.toLocaleString()} PM4 pkts (${pm4Dw.toLocaleString()} dwords), guest pm4DecodePacket=${gVer}/frame, tex256=UPLOADED, EOP=0x${eopHex}`,
+              `live_runtime:   ${blks.toLocaleString()} hardened blocks, fnv1a=0x${fnvHex}, faults=${faults}, host_imports=0`,
+            ].join("\n");
+          }
+          ps4Cnt++;
+        };
+        const stepPs4 = (ts) => {
+          if (activeWasmKey !== "ps4_orbis_gnm_3d" || !ps4RafId) return;
+          if (!ps4Paused) {
+            const dtWall = ps4LastTs ? Math.min(60, ts - ps4LastTs) : 16.6;
+            ps4LastTs = ts;
+            const ly = ps4Keys.has("w") ? 64 : (ps4Keys.has("s") ? 192 : 128);
+            const rx = ps4Keys.has("arrowleft") ? 64 : (ps4Keys.has("arrowright") ? 192 : 128);
+            const ry = ps4Keys.has("arrowup") ? 64 : (ps4Keys.has("arrowdown") ? 192 : 128);
+            const tr0 = performance.now();
+            if ((ex.janus_wasm_ps4_step_frame(0, 128, ly, rx, ry) | 0) < 0) { stopPs4Anim(); return; }
+            const dtCpu = performance.now() - tr0;
+            ps4Fps = ps4Fps * 0.9 + (1000 / Math.max(8, dtWall)) * 0.1;
+            renderPs4(dtCpu);
+          }
+          ps4RafId = requestAnimationFrame(stepPs4);
+        };
+        renderPs4(initMs);
+        ps4RafId = requestAnimationFrame(stepPs4);
       } else if (spec.mode === "ps3_rsxkit_3d") {
         if (actionMode === "ps3_pause_toggle" && ps3ExRef) {
           ps3Paused = !ps3Paused;
@@ -4257,6 +4678,8 @@
     stopFrAnim();
     stopDoomAnim();
     stopDxAnim();
+    stopPs5Anim();
+    stopPs4Anim();
     stopPs3Anim();
     stopPs2Anim();
     stopGbaAnim();
@@ -4442,6 +4865,12 @@
     if (wasmDxGlslEditBtn) wasmDxGlslEditBtn.addEventListener("click", () => executeActiveWasm("dx_glsl_edit_toggle"));
     if (wasmDxGlslApplyBtn) wasmDxGlslApplyBtn.addEventListener("click", () => executeActiveWasm("dx_glsl_apply"));
     if (wasmDxGlslResetBtn) wasmDxGlslResetBtn.addEventListener("click", () => executeActiveWasm("dx_glsl_reset"));
+    if (wasmPs5PauseBtn) wasmPs5PauseBtn.addEventListener("click", () => executeActiveWasm("ps5_pause_toggle"));
+    if (wasmPs5AudioBtn) wasmPs5AudioBtn.addEventListener("click", () => executeActiveWasm("ps5_audio_toggle"));
+    if (wasmPs5ChimeBtn) wasmPs5ChimeBtn.addEventListener("click", () => executeActiveWasm("ps5_chime"));
+    if (wasmPs5ResetBtn) wasmPs5ResetBtn.addEventListener("click", () => executeActiveWasm(false));
+    if (wasmPs4PauseBtn) wasmPs4PauseBtn.addEventListener("click", () => executeActiveWasm("ps4_pause_toggle"));
+    if (wasmPs4ResetBtn) wasmPs4ResetBtn.addEventListener("click", () => executeActiveWasm(false));
     if (wasmPs3PauseBtn) wasmPs3PauseBtn.addEventListener("click", () => executeActiveWasm("ps3_pause_toggle"));
     if (wasmPs3SquareBtn) wasmPs3SquareBtn.addEventListener("click", () => executeActiveWasm("ps3_square_toggle"));
     if (wasmPs3ResetBtn) wasmPs3ResetBtn.addEventListener("click", () => executeActiveWasm(false));

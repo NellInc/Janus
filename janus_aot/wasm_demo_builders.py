@@ -51,6 +51,8 @@ WASM_DEMO_NAMES = (
     "gba_arkanoid_arm32",
     "ps2_cubes_r5900",
     "ps3_rsxkit_ppc64",
+    "ps4_orbis_gnm_3d",
+    "ps5_prospero_rdna2_3d",
 )
 
 ZLIB_131_URL = "https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz"
@@ -1538,4 +1540,14 @@ def build_wasm_demo(
             raise ValueError("ps3_rsxkit_ppc64 requires --rom-path pointing to linked PS3 Cell PPU ELF64")
         from .ps_and_gba_wasm_rescue import build_ps3_rsxkit_ppc64_wasm
         return build_ps3_rsxkit_ppc64_wasm(rom_path, out_wasm, n_shards=min(n_shards, 6), work_dir=work_dir)
+    if name == "ps4_orbis_gnm_3d":
+        if not rom_path:
+            raise ValueError("ps4_orbis_gnm_3d requires --rom-path pointing to MIT PS4-OpenGNM/opengnm repo dir")
+        from .ps4_ps5_wasm_rescue import build_ps4_orbis_gnm_wasm
+        return build_ps4_orbis_gnm_wasm(rom_path, out_wasm, n_shards=min(n_shards, 4), work_dir=work_dir)
+    if name == "ps5_prospero_rdna2_3d":
+        if not rom_path:
+            raise ValueError("ps5_prospero_rdna2_3d requires --rom-path pointing to MIT interactive_homebrew_demo.elf")
+        from .ps4_ps5_wasm_rescue import build_ps5_prospero_rdna2_wasm
+        return build_ps5_prospero_rdna2_wasm(rom_path, out_wasm, n_shards=min(n_shards, 4), work_dir=work_dir)
     raise ValueError(f"Unknown WASM demo '{name}'. Expected one of: {', '.join(WASM_DEMO_NAMES)}")
