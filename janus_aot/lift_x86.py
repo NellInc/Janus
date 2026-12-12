@@ -18,45 +18,33 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 import struct
 
-try:
-    import capstone
-    from capstone import x86_const as X
-except ImportError:  # pragma: no cover - pure-Python / Pyodide browser mode
-    capstone = None  # type: ignore[assignment]
-    X = None  # type: ignore[assignment]
+import capstone
+from capstone import x86_const as X
 
 from .formats import LoadedDriver, VmmCallSite
 from .runtime_h import RUNTIME_HEADER
 
 
-if X is not None:
-    REG32_MAP = {
-        X.X86_REG_EAX: 0, X.X86_REG_ECX: 1, X.X86_REG_EDX: 2, X.X86_REG_EBX: 3,
-        X.X86_REG_ESP: 4, X.X86_REG_EBP: 5, X.X86_REG_ESI: 6, X.X86_REG_EDI: 7,
-    }
-    REG16_MAP = {
-        X.X86_REG_AX: 0, X.X86_REG_CX: 1, X.X86_REG_DX: 2, X.X86_REG_BX: 3,
-        X.X86_REG_SP: 4, X.X86_REG_BP: 5, X.X86_REG_SI: 6, X.X86_REG_DI: 7,
-    }
-    REG8L_MAP = {
-        X.X86_REG_AL: 0, X.X86_REG_CL: 1, X.X86_REG_DL: 2, X.X86_REG_BL: 3,
-    }
-    REG8H_MAP = {
-        X.X86_REG_AH: 0, X.X86_REG_CH: 1, X.X86_REG_DH: 2, X.X86_REG_BH: 3,
-    }
-    SEG_REGS = {
-        X.X86_REG_CS, X.X86_REG_DS, X.X86_REG_ES, X.X86_REG_FS, X.X86_REG_GS, X.X86_REG_SS,
-    }
-    XMM32_REG_MAP = {
-        getattr(X, f"X86_REG_XMM{i}"): i for i in range(8) if hasattr(X, f"X86_REG_XMM{i}")
-    }
-else:
-    REG32_MAP = {}
-    REG16_MAP = {}
-    REG8L_MAP = {}
-    REG8H_MAP = {}
-    SEG_REGS = set()
-    XMM32_REG_MAP = {}
+REG32_MAP = {
+    X.X86_REG_EAX: 0, X.X86_REG_ECX: 1, X.X86_REG_EDX: 2, X.X86_REG_EBX: 3,
+    X.X86_REG_ESP: 4, X.X86_REG_EBP: 5, X.X86_REG_ESI: 6, X.X86_REG_EDI: 7,
+}
+REG16_MAP = {
+    X.X86_REG_AX: 0, X.X86_REG_CX: 1, X.X86_REG_DX: 2, X.X86_REG_BX: 3,
+    X.X86_REG_SP: 4, X.X86_REG_BP: 5, X.X86_REG_SI: 6, X.X86_REG_DI: 7,
+}
+REG8L_MAP = {
+    X.X86_REG_AL: 0, X.X86_REG_CL: 1, X.X86_REG_DL: 2, X.X86_REG_BL: 3,
+}
+REG8H_MAP = {
+    X.X86_REG_AH: 0, X.X86_REG_CH: 1, X.X86_REG_DH: 2, X.X86_REG_BH: 3,
+}
+SEG_REGS = {
+    X.X86_REG_CS, X.X86_REG_DS, X.X86_REG_ES, X.X86_REG_FS, X.X86_REG_GS, X.X86_REG_SS,
+}
+XMM32_REG_MAP = {
+    getattr(X, f"X86_REG_XMM{i}"): i for i in range(8) if hasattr(X, f"X86_REG_XMM{i}")
+}
 
 _X86_SSE_HELPERS = r'''#ifndef JANUS_X86_SSE_HELPERS_DEFINED
 #define JANUS_X86_SSE_HELPERS_DEFINED 1
@@ -67,6 +55,52 @@ _X86_SSE_HELPERS = r'''#ifndef JANUS_X86_SSE_HELPERS_DEFINED
 #endif
 static JANUS_X86_UNUSED uint64_t janus_x86_xmm_lo[8] = {0};
 static JANUS_X86_UNUSED uint64_t janus_x86_xmm_hi[8] = {0};
+static JANUS_X86_UNUSED double janus_x86_fpu_st[8] = {0.0};
+static JANUS_X86_UNUSED int janus_x86_fpu_top = 0;
+static JANUS_X86_UNUSED uint16_t janus_x86_fpu_cw = 0x037Fu;
+static JANUS_X86_UNUSED uint16_t janus_x86_fpu_sw = 0u;
+static JANUS_X86_UNUSED void x86_fpu_push(double v) {
+    janus_x86_fpu_top = (janus_x86_fpu_top - 1) & 7;
+    janus_x86_fpu_st[janus_x86_fpu_top] = v;
+}
+static JANUS_X86_UNUSED double x86_fpu_pop(void) {
+    double v = janus_x86_fpu_st[janus_x86_fpu_top];
+    janus_x86_fpu_top = (janus_x86_fpu_top + 1) & 7;
+    return v;
+}
+static JANUS_X86_UNUSED double *x86_fpu_reg(int i) {
+    return &janus_x86_fpu_st[(janus_x86_fpu_top + (i & 7)) & 7];
+}
+static JANUS_X86_UNUSED double x86_read_f80(janus_bus_t *bus, uint32_t ea) {
+    uint64_t mant = (uint64_t)janus_mem_r32(bus, ea) | ((uint64_t)janus_mem_r32(bus, ea + 4u) << 32);
+    uint16_t se = janus_mem_r16(bus, ea + 8u);
+    int sign = (se >> 15) & 1;
+    int exp = (int)(se & 0x7FFFu);
+    if (exp == 0 && mant == 0ull) return sign ? -0.0 : 0.0;
+    if (exp == 0x7FFF) return sign ? -1e308 : 1e308;
+    double val = (double)mant / 9223372036854775808.0;
+    int e2 = exp - 16383;
+    while (e2 > 0) { val *= 2.0; e2--; }
+    while (e2 < 0) { val *= 0.5; e2++; }
+    return sign ? -val : val;
+}
+static JANUS_X86_UNUSED void x86_write_f80(janus_bus_t *bus, uint32_t ea, double v) {
+    int sign = (v < 0.0);
+    double av = sign ? -v : v;
+    if (av == 0.0) {
+        janus_mem_w32(bus, ea, 0u);
+        janus_mem_w32(bus, ea + 4u, 0u);
+        janus_mem_w16(bus, ea + 8u, (uint16_t)(sign << 15));
+        return;
+    }
+    int exp = 16383;
+    while (av >= 2.0) { av *= 0.5; exp++; }
+    while (av < 1.0 && exp > 0) { av *= 2.0; exp--; }
+    uint64_t mant = (uint64_t)(av * 9223372036854775808.0);
+    janus_mem_w32(bus, ea, (uint32_t)mant);
+    janus_mem_w32(bus, ea + 4u, (uint32_t)(mant >> 32));
+    janus_mem_w16(bus, ea + 8u, (uint16_t)((sign << 15) | (exp & 0x7FFF)));
+}
 static JANUS_X86_UNUSED float x86_u32_f32(uint32_t u) { union { float f; uint32_t u; } _v; _v.u = u; return _v.f; }
 static JANUS_X86_UNUSED uint32_t x86_f32_u32(float f) { union { float f; uint32_t u; } _v; _v.f = f; return _v.u; }
 static JANUS_X86_UNUSED double x86_u64_f64(uint64_t u) { union { double d; uint64_t u; } _v; _v.u = u; return _v.d; }
@@ -352,7 +386,19 @@ def discover_x86_blocks(
 
     drain_queue()
 
-    # Fixed-point admission of relocation targets (callbacks: MiniportInitialize, HwFindAdapter, ISR, DPC...)
+    # Resolve ELF32 PIC GOT base (.got.plt or .got) for 32-bit switch-table recovery
+    got_va: Optional[int] = None
+    for sec in driver.sections:
+        if sec.name == ".got.plt":
+            got_va = sec.vaddr
+            break
+    if got_va is None:
+        for sec in driver.sections:
+            if sec.name == ".got":
+                got_va = sec.vaddr
+                break
+
+    # Fixed-point admission of relocation targets + ELF32 PIC switch jump tables
     changed = True
     while changed:
         changed = False
@@ -361,6 +407,67 @@ def discover_x86_blocks(
                 if _candidate_decodes_cleanly(md, driver, rt, insns):
                     add_seed(rt)
                     changed = True
+        if got_va is not None:
+            for va, ins in list(insns.items()):
+                if ins.mnemonic == "mov" and ins.cs_insn and len(ins.cs_insn.operands) == 2:
+                    op0, op1 = ins.cs_insn.operands
+                    if (
+                        op0.type == X.X86_OP_REG
+                        and op1.type == X.X86_OP_MEM
+                        and op1.size == 4
+                        and op1.mem.scale == 4
+                        and op1.mem.base != 0
+                        and op1.mem.index != 0
+                    ):
+                        # Confirm `add dst, base` + `jmp dst` follows within 4 instructions
+                        dst_r = op0.reg
+                        base_r = op1.mem.base
+                        saw_add = False
+                        saw_jmp = False
+                        sv = va + ins.size
+                        for _ in range(5):
+                            ni = insns.get(sv)
+                            if ni is None or ni.cs_insn is None:
+                                break
+                            if ni.mnemonic == "add" and len(ni.cs_insn.operands) == 2:
+                                a0, a1 = ni.cs_insn.operands
+                                if a0.type == X.X86_OP_REG and a0.reg == dst_r and a1.type == X.X86_OP_REG and a1.reg == base_r:
+                                    saw_add = True
+                            elif ni.mnemonic == "jmp" and len(ni.cs_insn.operands) == 1:
+                                j0 = ni.cs_insn.operands[0]
+                                if j0.type == X.X86_OP_REG and j0.reg == dst_r:
+                                    saw_jmp = True
+                                    break
+                            sv += ni.size
+                        if saw_add and saw_jmp:
+                            tbl_va = (got_va + op1.mem.disp) & 0xFFFFFFFF
+                            if driver.va_in_image(tbl_va):
+                                # Check preceding `cmp idx, IMM` for exact bound
+                                max_ents = 128
+                                for pv in range(max(driver.image_base, va - 24), va):
+                                    pi = insns.get(pv)
+                                    if pi and pi.mnemonic == "cmp" and pi.cs_insn and len(pi.cs_insn.operands) == 2:
+                                        c0, c1 = pi.cs_insn.operands
+                                        if c1.type == X.X86_OP_IMM and 1 <= c1.imm <= 255:
+                                            max_ents = int(c1.imm) + 1
+                                for i in range(max_ents):
+                                    ev = tbl_va + i * 4
+                                    if not driver.va_in_image(ev + 3):
+                                        break
+                                    raw_d = driver.read_u32(ev)
+                                    sd = raw_d - 0x100000000 if raw_d >= 0x80000000 else raw_d
+                                    tgt = (got_va + sd) & 0xFFFFFFFF
+                                    if (
+                                        driver.is_code_va(tgt)
+                                        and abs(tgt - va) < 0x40000
+                                        and not any(k < tgt < k + ki.size for k, ki in insns.items())
+                                        and _disasm_one(md, driver, tgt) is not None
+                                    ):
+                                        if tgt not in leaders:
+                                            add_seed(tgt)
+                                            changed = True
+                                    else:
+                                        break
         if changed:
             drain_queue()
 
@@ -956,12 +1063,13 @@ def _emit_insn_x86(
         lines.append(f"    x86_port_out(c, (uint16_t)({port_e}), (uint32_t)({val_e}), {bits // 8});")
         return lines, False
 
-    # String & Ring-0 String Port I/O ops
+    # String & Ring-0 String Port I/O ops (string `movsd`/`cmpsd` have no XMM register operand, unlike SSE2 `movsd`/`cmpsd`)
     if (mn in ("movsb", "movsw", "stosb", "stosw", "stosd",
-               "lodsb", "lodsw", "lodsd", "cmpsb", "cmpsw", "cmpsd",
+               "lodsb", "lodsw", "lodsd", "cmpsb", "cmpsw",
                "scasb", "scasw", "scasd", "insb", "insw", "insd",
-               "outsb", "outsw", "outsd")) or (mn == "movsd" and (
-               len(ops) == 0 or (len(ops) == 2 and ops[0].type == X.X86_OP_MEM and ops[1].type == X.X86_OP_MEM))):
+               "outsb", "outsw", "outsd")) or (
+        mn in ("movsd", "cmpsd") and not any(op.type == X.X86_OP_REG and op.reg in XMM32_REG_MAP for op in ops)
+    ):
         sz_char = mn[-1]
         step = {"b": 1, "w": 2, "d": 4}[sz_char]
         bits = step * 8
@@ -1263,6 +1371,35 @@ def _emit_insn_x86(
         lines.append(f"    x86_ucomi_flags(c, x86_u64_f64(janus_x86_xmm_lo[{d}]), x86_u64_f64({sb}));")
         return lines, False
 
+    _cmp_preds = {
+        "eq": "(_a == _b)", "lt": "(_a < _b)", "le": "(_a <= _b)",
+        "unord": "((_a != _a) || (_b != _b))", "neq": "(_a != _b)",
+        "nlt": "(!(_a < _b))", "nle": "(!(_a <= _b))", "ord": "((_a == _a) && (_b == _b))",
+    }
+    _cmp_imm_map = ("eq", "lt", "le", "unord", "neq", "nlt", "nle", "ord")
+    if (mn.startswith("cmp") and (mn.endswith("ss") or mn.endswith("sd"))):
+        is_d = mn.endswith("sd")
+        pred_key = mn[3:-2]
+        if pred_key == "" and len(ops) == 3:
+            pred_key = _cmp_imm_map[ops[2].imm & 7]
+        if pred_key in _cmp_preds and len(ops) >= 2:
+            d = _x32_xmm_idx(ops[0])
+            cond = _cmp_preds[pred_key]
+            if is_d:
+                sb = _x32_read_sse64(ops[1])
+                lines.append(
+                    f"    {{ double _a = x86_u64_f64(janus_x86_xmm_lo[{d}]), _b = x86_u64_f64({sb}); "
+                    f"janus_x86_xmm_lo[{d}] = {cond} ? 0xFFFFFFFFFFFFFFFFull : 0ull; }}"
+                )
+            else:
+                sb = _x32_read_sse32(ops[1])
+                lines.append(
+                    f"    {{ float _a = x86_u32_f32((uint32_t)janus_x86_xmm_lo[{d}]), _b = x86_u32_f32({sb}); "
+                    f"uint32_t _m = {cond} ? 0xFFFFFFFFu : 0u; "
+                    f"janus_x86_xmm_lo[{d}] = (janus_x86_xmm_lo[{d}] & 0xFFFFFFFF00000000ull) | (uint64_t)_m; }}"
+                )
+            return lines, False
+
     if mn in ("cvtsi2ss", "cvtsi2sd") and len(ops) == 2:
         d = _x32_xmm_idx(ops[0])
         src_e, _ = _op_read(ops[1], force_bits=32)
@@ -1437,6 +1574,160 @@ def _emit_insn_x86(
         )
         return lines, False
 
+    if mn in ("paddq", "psubq") and len(ops) == 2:
+        d = _x32_xmm_idx(ops[0])
+        lo_e, hi_e = _x32_read_xmm128(ops[1])
+        sym = "+" if mn == "paddq" else "-"
+        lines.append(f"    janus_x86_xmm_lo[{d}] {sym}= ({lo_e}); janus_x86_xmm_hi[{d}] {sym}= ({hi_e});")
+        return lines, False
+
+    if mn in ("movhps", "movlps", "movhpd", "movlpd") and len(ops) == 2:
+        is_hi = mn in ("movhps", "movhpd")
+        if ops[0].type == X.X86_OP_REG:
+            d = _x32_xmm_idx(ops[0])
+            ea = _ea_expr(ops[1])
+            arr = "janus_x86_xmm_hi" if is_hi else "janus_x86_xmm_lo"
+            lines.append(f"    {arr}[{d}] = x86_mem_r64(c->bus, {ea});")
+        else:
+            s = _x32_xmm_idx(ops[1])
+            ea = _ea_expr(ops[0])
+            arr = "janus_x86_xmm_hi" if is_hi else "janus_x86_xmm_lo"
+            lines.append(f"    x86_mem_w64(c->bus, {ea}, {arr}[{s}]);")
+        return lines, False
+
+    # x87 FPU stack instructions (32-bit Linux i386 / Win32 PE32 userland & CRT)
+    def _x87_st_idx(op) -> int:
+        if op.type == X.X86_OP_REG:
+            rn = ins.cs_insn.reg_name(op.reg)
+            if rn.startswith("st(") and rn.endswith(")"):
+                return int(rn[3:-1])
+            if rn == "st":
+                return 0
+        return 0
+
+    def _x87_read_mem_f(op) -> str:
+        ea = _ea_expr(op)
+        if op.size == 4:
+            return f"(double)x86_u32_f32(janus_mem_r32(c->bus, {ea}))"
+        if op.size == 10:
+            return f"x86_read_f80(c->bus, {ea})"
+        return f"x86_u64_f64(x86_mem_r64(c->bus, {ea}))"
+
+    def _x87_read_mem_i(op) -> str:
+        ea = _ea_expr(op)
+        if op.size == 2:
+            return f"(double)(int16_t)janus_mem_r16(c->bus, {ea})"
+        if op.size == 8:
+            return f"(double)(int64_t)x86_mem_r64(c->bus, {ea})"
+        return f"(double)(int32_t)janus_mem_r32(c->bus, {ea})"
+
+    if mn in ("fwait", "wait", "fnop", "fnclex", "fclex", "fninit", "finit", "emms"):
+        if mn in ("fninit", "finit"):
+            lines.append("    janus_x86_fpu_top = 0; janus_x86_fpu_cw = 0x037Fu; janus_x86_fpu_sw = 0u;")
+        return lines, False
+    if mn == "fldz":
+        lines.append("    x86_fpu_push(0.0);")
+        return lines, False
+    if mn == "fld1":
+        lines.append("    x86_fpu_push(1.0);")
+        return lines, False
+    if mn == "fld" and len(ops) == 1:
+        if ops[0].type == X.X86_OP_MEM:
+            lines.append(f"    x86_fpu_push({_x87_read_mem_f(ops[0])});")
+        else:
+            lines.append(f"    x86_fpu_push(*x86_fpu_reg({_x87_st_idx(ops[0])}));")
+        return lines, False
+    if mn == "fild" and len(ops) == 1:
+        lines.append(f"    x86_fpu_push({_x87_read_mem_i(ops[0])});")
+        return lines, False
+    if mn in ("fst", "fstp") and len(ops) == 1:
+        pop = (mn == "fstp")
+        if ops[0].type == X.X86_OP_MEM:
+            ea = _ea_expr(ops[0])
+            val_e = "x86_fpu_pop()" if pop else "*x86_fpu_reg(0)"
+            if ops[0].size == 4:
+                lines.append(f"    janus_mem_w32(c->bus, {ea}, x86_f32_u32((float)({val_e})));")
+            elif ops[0].size == 10:
+                lines.append(f"    x86_write_f80(c->bus, {ea}, {val_e});")
+            else:
+                lines.append(f"    x86_mem_w64(c->bus, {ea}, x86_f64_u64({val_e}));")
+        else:
+            idx = _x87_st_idx(ops[0])
+            if pop:
+                lines.append(f"    {{ double _v = *x86_fpu_reg(0); *x86_fpu_reg({idx}) = _v; (void)x86_fpu_pop(); }}")
+            else:
+                lines.append(f"    *x86_fpu_reg({idx}) = *x86_fpu_reg(0);")
+        return lines, False
+    if mn in ("fist", "fistp", "fisttp") and len(ops) == 1:
+        ea = _ea_expr(ops[0])
+        val_e = "x86_fpu_pop()" if mn != "fist" else "*x86_fpu_reg(0)"
+        if ops[0].size == 2:
+            lines.append(f"    janus_mem_w16(c->bus, {ea}, (uint16_t)(int16_t)({val_e}));")
+        elif ops[0].size == 8:
+            lines.append(f"    x86_mem_w64(c->bus, {ea}, (uint64_t)(int64_t)({val_e}));")
+        else:
+            lines.append(f"    janus_mem_w32(c->bus, {ea}, (uint32_t)(int32_t)({val_e}));")
+        return lines, False
+    if mn == "fxch":
+        idx = _x87_st_idx(ops[0]) if ops else 1
+        lines.append(f"    {{ double _t = *x86_fpu_reg(0); *x86_fpu_reg(0) = *x86_fpu_reg({idx}); *x86_fpu_reg({idx}) = _t; }}")
+        return lines, False
+    if mn == "fchs":
+        lines.append("    *x86_fpu_reg(0) = -(*x86_fpu_reg(0));")
+        return lines, False
+    if mn == "fabs":
+        lines.append("    if (*x86_fpu_reg(0) < 0.0) *x86_fpu_reg(0) = -(*x86_fpu_reg(0));")
+        return lines, False
+    if mn == "fsqrt":
+        lines.append("    *x86_fpu_reg(0) = x86_sqrt_f64(*x86_fpu_reg(0));")
+        return lines, False
+    if mn in ("fadd", "faddp", "fsub", "fsubp", "fsubr", "fsubrp", "fmul", "fmulp", "fdiv", "fdivp", "fdivr", "fdivrp",
+              "fiadd", "fisub", "fisubr", "fimul", "fidiv", "fidivr"):
+        pop = mn.endswith("p")
+        is_int = mn.startswith("fi")
+        base_op = mn[2:] if is_int else (mn[1:-1] if pop else mn[1:])
+        rev = base_op.endswith("r")
+        op_s = {"add": "+", "sub": "-", "subr": "-", "mul": "*", "div": "/", "divr": "/"}[base_op]
+        if len(ops) == 0:
+            if rev:
+                lines.append(f"    {{ double _a = *x86_fpu_reg(0), _b = *x86_fpu_reg(1); *x86_fpu_reg(1) = _a {op_s} _b; (void)x86_fpu_pop(); }}")
+            else:
+                lines.append(f"    {{ double _a = *x86_fpu_reg(0), _b = *x86_fpu_reg(1); *x86_fpu_reg(1) = _b {op_s} _a; (void)x86_fpu_pop(); }}")
+        elif len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
+            rhs = _x87_read_mem_i(ops[0]) if is_int else _x87_read_mem_f(ops[0])
+            if rev:
+                lines.append(f"    *x86_fpu_reg(0) = ({rhs}) {op_s} (*x86_fpu_reg(0));")
+            else:
+                lines.append(f"    *x86_fpu_reg(0) = (*x86_fpu_reg(0)) {op_s} ({rhs});")
+        else:
+            d_idx = _x87_st_idx(ops[0])
+            s_idx = _x87_st_idx(ops[1]) if len(ops) == 2 else 0
+            if rev:
+                lines.append(f"    *x86_fpu_reg({d_idx}) = (*x86_fpu_reg({s_idx})) {op_s} (*x86_fpu_reg({d_idx}));")
+            else:
+                lines.append(f"    *x86_fpu_reg({d_idx}) = (*x86_fpu_reg({d_idx})) {op_s} (*x86_fpu_reg({s_idx}));")
+            if pop:
+                lines.append("    (void)x86_fpu_pop();")
+        return lines, False
+    if mn in ("fucomi", "fucomip", "fcomi", "fcomip"):
+        idx = _x87_st_idx(ops[1]) if len(ops) == 2 else (_x87_st_idx(ops[0]) if len(ops) == 1 else 1)
+        lines.append(f"    x86_ucomi_flags(c, *x86_fpu_reg(0), *x86_fpu_reg({idx}));")
+        if mn.endswith("p"):
+            lines.append("    (void)x86_fpu_pop();")
+        return lines, False
+    if mn in ("fnstcw", "fstcw") and len(ops) == 1:
+        lines.append(f"    janus_mem_w16(c->bus, {_ea_expr(ops[0])}, janus_x86_fpu_cw);")
+        return lines, False
+    if mn == "fldcw" and len(ops) == 1:
+        lines.append(f"    janus_x86_fpu_cw = janus_mem_r16(c->bus, {_ea_expr(ops[0])});")
+        return lines, False
+    if mn in ("fnstsw", "fstsw") and len(ops) == 1:
+        if ops[0].type == X.X86_OP_REG:
+            lines.append("    c->r[X86_EAX] = (c->r[X86_EAX] & 0xFFFF0000u) | (uint32_t)janus_x86_fpu_sw;")
+        else:
+            lines.append(f"    janus_mem_w16(c->bus, {_ea_expr(ops[0])}, janus_x86_fpu_sw);")
+        return lines, False
+
     if mn in ("int3", "ud2", "hlt"):
         lines.append(f"    c->halted = 1; c->eip = 0x{ins.address:08x}u; return;")
         return lines, True
@@ -1564,10 +1855,12 @@ def lift_x86_driver(
     out.append("};")
     out.append("")
     out.append("static void janus_x86_dispatch(janus_x86_cpu_t *c) {")
+    out.append("    if (c->halted) { return; }")
     out.append("    uint32_t target = c->eip;")
     out.append("    if (target == JANUS_RET_SENTINEL) { return; }")
     out.append("    if ((target & JANUS_IMPORT_MASK) == JANUS_IMPORT_BASE) {")
     out.append("        if (c->on_import) c->on_import(c, target & 0x00FFFFFFu);")
+    out.append("        if (c->halted) { return; }")
     out.append("        JANUS_MUSTTAIL return janus_x86_dispatch(c);")
     out.append("    }")
     out.append(f"    size_t lo = 0, hi = {len(leaders)}u;")

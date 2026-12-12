@@ -1010,19 +1010,21 @@
     switch_tegra_maxwell_3d: {
       url: "assets/wasm/arm64_switch_tegra_maxwell_3d.wasm",
       file: "arm64_switch_tegra_maxwell_3d.wasm",
-      sha256: "0d557ccceaaea9677bc6e7a3eba5de2dff9fa766ee09b316f6f92f4de1820401",
-      upstreamLabel: "Clean-room Nintendo Switch Horizon OS NRO0 (ARM64 Cortex-A57) SHA-256",
-      upstreamSha256: "8e87c5e0ac2b3fc670dc3ae2b95e89cf60c80a55f9b64c1037c64ca0f1f118ce",
-      title: "Nintendo Switch (2017 ARM Cortex-A57 AArch64 + Horizon NRO0 + Tegra X1 Maxwell 3D)",
-      desc: "Clean-room Nintendo Switch Horizon OS .nro ('NRO0') binary compiled with upstream LLVM (--target=aarch64-unknown-none-elf -mcpu=cortex-a57, zero Nintendo SDK/keys). All 1,240 AArch64 instructions (136 basic blocks, 0 unsupported) lifted strictly with --harden into a 15.6 KB gzipped zero-import O(1)-stack WebAssembly binary streaming NVIDIA Tegra X1 Maxwell 3D (NVB197) GPFIFO pushbuffer methods to WebGL2 (snapping neon-blue and neon-red Joy-Con prisms flanking the obsidian slab) plus 48 kHz Horizon audout stereo.",
-      meta: "arm64_switch_tegra_maxwell_3d.wasm · 188 KB (15.6 KB gzip) · 0 host imports",
-      runLabel: "Boot Nintendo Switch ARM64 Maxwell 3D",
-      defaultInput: "NRO0",
-      inputLabel: "Use WASD / Arrows to orbit the Switch slab & Joy-Con prisms, Space for snap-chime burst (48 kHz audout enabled by default)",
+      sha256: "c440bfbbe4a249e7af9501643e60c38f8fd0d3b4efa856edf39a0eff4d522e53",
+      upstreamLabel: "MIT jserv/tinygl (Fabrice Bellard OpenGL 1.1) compiled to AArch64 Cortex-A57 ELF64 (29,401 ARM64 insns, 4,941 blocks, 0 unsup)",
+      upstreamSha256: "d9449a1303cc324cc36e8d479557880c6b864e01fbada7c3c171f90de522698d",
+      title: "Nintendo Switch ARM64 (Real MIT jserv/tinygl OpenGL 1.1 3D Gears Lifted from 29,401 AArch64 Instructions)",
+      desc: "Unmodified upstream MIT jserv/tinygl (Fabrice Bellard's OpenGL 1.1 Z-buffered Gouraud software rasterizer) running Brian Paul's 3D Gears compiled natively with LLVM --target=aarch64-unknown-none-elf -mcpu=cortex-a57 (29,401 real AArch64 instructions, 4,941 basic blocks, 0 unsupported, zero Nintendo SDK/keys) and lifted strictly via lift_arm64_driver into zero-import WebAssembly. Switch live between Handheld 16-bit RGB565 dither, Docked 24-bit full color, and Edge-Highlight HDR.",
+      meta: "arm64_switch_tegra_maxwell_3d.wasm · 3019.2 KB (277.2 KB gzip) · 0 host imports",
+      runLabel: "Boot Switch ARM64 TinyGL 3D Gears",
+      defaultInput: "TINYGL_A64",
+      inputLabel: "Switch live between Handheld 16-bit RGB565 dither, Docked 24-bit GL, and Boosted Edge-Highlight modes below",
       mode: "six_console_3d",
-      consoleTag: "SWITCH CORTEX-A57 (ARM64)",
-      gpuTag: "Tegra X1 Maxwell GPFIFO",
-      audioTag: "Horizon audout 48 kHz",
+      consoleTag: "SWITCH ARM64 (REAL MIT TINYGL)",
+      gpuTag: "29,401 AArch64 Insns -> 3D Gears",
+      audioTag: "Horizon 44.1 kHz",
+      modelButtons: ["Handheld 16-Bit Dither", "Docked 24-Bit GL", "Boosted Edge HDR"],
+      modelTags: ["SWITCH ARM64 TINYGL (HANDHELD 16B)", "SWITCH ARM64 TINYGL (DOCKED 24B)", "SWITCH ARM64 TINYGL (BOOSTED HDR)"],
     },
     gamecube_wii_gx_3d: {
       url: "assets/wasm/ppc32_gamecube_wii_gx_3d.wasm",
@@ -1044,19 +1046,21 @@
     n64_r4300i_rdp_3d: {
       url: "assets/wasm/mips_n64_r4300i_rdp_3d.wasm",
       file: "mips_n64_r4300i_rdp_3d.wasm",
-      sha256: "fa3b58d5ed7eaf3a4861647d7239f37f7d6358bcb371da9ca4733febcf9aa8d7",
-      upstreamLabel: "Clean-room Nintendo 64 .z64 ROM (0x80371240, MIPS III BE VR4300) SHA-256",
-      upstreamSha256: "0faa0f380384c910240b95f2f4c7060784786e86cff9abf04b22f317edead92f",
-      title: "Nintendo 64 (1996 NEC VR4300 MIPS III Big-Endian + .z64 ROM + F3DEX2/RDP 3D)",
-      desc: "Clean-room Nintendo 64 big-endian .z64 cartridge ROM (0x80371240 magic, compiled with upstream LLVM --target=mips-unknown-none-elf -march=mips3 -mhard-float -msingle-float, zero Nintendo SDK/IPL). All 1,866 MIPS III instructions (196 basic blocks, 0 unsupported) parsed from the .z64 ROM and lifted strictly with --harden into a 17.9 KB gzipped zero-import WebAssembly binary executing F3DEX2/RDP 64-bit Display Lists (G_VTX + G_TRI1) via DPC DMA (0xA4100000) to WebGL2 plus 48 kHz AI stereo retro arpeggios.",
-      meta: "mips_n64_r4300i_rdp_3d.wasm · 138 KB (17.9 KB gzip) · 0 host imports",
-      runLabel: "Boot Nintendo 64 VR4300 RDP 3D",
-      defaultInput: "Z64",
-      inputLabel: "Use WASD / Arrows to orbit the N64 4-pillar polyhedron & checkered island, Space to bounce & arpeggiate (48 kHz AI enabled by default)",
+      sha256: "7d76f375509a2fa38c8dd0d73605d560a2001f4279a3bb6c1eace88c4963281e",
+      upstreamLabel: "Public-Domain nothings/stb stb_perlin.h (SHA-256 6dffe969...) compiled to MIPS32 BE ELF (2,020 MIPS BE insns, 208 blocks, 0 unsup)",
+      upstreamSha256: "6dffe969cd7508ce00a29decb404d43e5122d66b14159484c97cc7f0e18238cc",
+      title: "Nintendo 64 MIPS32 Big-Endian (Real Public-Domain stb_perlin.h 3D Fogged Alpine Terrain)",
+      desc: "Unmodified Public-Domain nothings/stb stb_perlin.h compiled natively to MIPS32 Big-Endian ELF with LLVM --target=mips-unknown-none-elf -march=mips32 -mhard-float (2,020 real MIPS32 BE instructions, 208 basic blocks, 0 unsupported, zero Nintendo SDK/IPL) and lifted strictly via lift_mips_be_driver into zero-import WebAssembly. Evaluates 4-octave FBM, Ridged Multifractal, and Lava Turbulence 3D noise live in big-endian IEEE-754 float for a fog-blended N64 terrain flyover.",
+      meta: "mips_n64_r4300i_rdp_3d.wasm · 1619.7 KB (25.2 KB gzip) · 0 host imports",
+      runLabel: "Boot N64 MIPS-BE stb_perlin 3D Terrain",
+      defaultInput: "STB_PERLIN",
+      inputLabel: "Switch live between 4-octave FBM Alpine Valley, Ridged Multifractal Peaks, and Lava Turbulence noise kernels below",
       mode: "six_console_3d",
-      consoleTag: "NINTENDO 64 VR4300 (MIPS III BE)",
-      gpuTag: "F3DEX2/RDP 0xA4100000",
-      audioTag: "N64 AI 48 kHz",
+      consoleTag: "N64 MIPS32 BE (STB_PERLIN.H)",
+      gpuTag: "2,020 MIPS-BE Insns -> 3D Terrain",
+      audioTag: "N64 AI 44.1 kHz",
+      modelButtons: ["FBM Alpine Valley", "Ridged Peaks", "Lava Turbulence"],
+      modelTags: ["N64 MIPS-BE (STB_PERLIN FBM)", "N64 MIPS-BE (STB_PERLIN RIDGED)", "N64 MIPS-BE (STB_PERLIN TURBULENCE)"],
     },
     dreamcast_sh4_pvr2_3d: {
       url: "assets/wasm/sh4_dreamcast_pvr2_3d.wasm",
@@ -1328,21 +1332,21 @@
     ppc_mac_6100_g3_g4_g5: {
       url: "assets/wasm/ppc_mac_6100_g3_g4_g5.wasm",
       file: "ppc_mac_6100_g3_g4_g5.wasm",
-      sha256: "7c60077bba93a8229c8d5a409bdfa74979d5914606009965d1e9479576259ded",
-      upstreamLabel: "Clean-room PowerPC Macintosh PEF (Joy!peff) binary (601/G3/G4/G5)",
-      upstreamSha256: "7c60077bba93a8229c8d5a409bdfa74979d5914606009965d1e9479576259ded",
-      title: "PowerPC Macs: Power Mac 6100 / Blue & White G3 / G4 Cube / Power Mac G5 (PPC BE PEF)",
-      desc: "Clean-room 32-bit Big-Endian PowerPC binary compiled with upstream LLVM --target=powerpc-unknown-none-eabi -O2 in an authentic PEF (Joy!peff) container (1,562 PPC BE instructions, 186 basic blocks, 0 unsupported, zero Apple Mac OS ROM) lifted strictly with --harden into a 17.4 KB gzipped zero-import WebAssembly binary. Switch live across 4 iconic PowerPC Mac eras: Power Mac 6100 (1994 PPC 601), Power Mac G3 (1999 Bondi Blue & White), Power Mac G4 Cube (2000 acrylic AltiVec suspended cube), and Power Mac G5 (2003 brushed-aluminum cheese-grater tower) with classic startup harmonic chime!",
-      meta: "ppc_mac_6100_g3_g4_g5.wasm · 75.5 KB (17.4 KB gzip) · 0 host imports",
-      runLabel: "Boot PowerPC Macs (6100 / G3 / G4 / G5)",
-      defaultInput: "PPC MAC",
-      inputLabel: "Switch live across Power Mac 6100, G3, G4 Cube, and G5 below; WASD / Arrows orbit, Space triggers Mac chime (44.1 kHz stereo on by default)",
+      sha256: "aafd6063d6f646a6fe6bb5d5737cf85b1cc98167b348497ee9bd751cbc9a43f7",
+      upstreamLabel: "Public-Domain stb_truetype.h (SHA-256 428cfe93...) + MIT ProggyClean.ttf (527d2a44...) compiled to PPC32 BE ELF (14,593 insns, 2,808 blks, 0 unsup)",
+      upstreamSha256: "428cfe93520f2aed5e413a220b0db5bba5b17e2ebe5a64e4a8efa9eeeb67ec5f",
+      title: "PowerPC Macs 6100 / G3 / G4 Cube / G5 (Real stb_truetype.h + MIT ProggyClean.ttf Lifted from 14,593 PPC32 BE Insns)",
+      desc: "Unmodified Public-Domain nothings/stb stb_truetype.h paired with MIT ProggyClean.ttf compiled natively to PowerPC 32-bit Big-Endian ELF with LLVM --target=powerpc-unknown-none-elf -mcpu=603e (14,593 real PPC32 BE instructions, 2,808 basic blocks, 0 unsupported, zero Apple ROM bytes) and lifted strictly via lift_ppc_be_driver into zero-import WebAssembly. Rasterizes live quadratic-Bezier TrueType font outlines inside classic Power Mac 6100, G3, G4 Cube, and G5 windows.",
+      meta: "ppc_mac_6100_g3_g4_g5.wasm · 2271.0 KB (152.6 KB gzip) · 0 host imports",
+      runLabel: "Boot PowerPC Mac stb_truetype Rasterizer",
+      defaultInput: "PPC_TRUETYPE",
+      inputLabel: "Switch live across Power Mac 6100 (System 7.5), G3 (OS 8.6), G4 Cube (OS 9.2), and G5 (OS X Panther) TrueType pages below",
       mode: "six_console_3d",
-      consoleTag: "POWERPC MACS (6100 / G3 / G4 / G5)",
-      gpuTag: "QuickDraw 3D / OpenGL PPC",
+      consoleTag: "POWERPC MACS (REAL STB_TRUETYPE)",
+      gpuTag: "14,593 PPC32 BE Insns -> TrueType",
       audioTag: "Mac Chime Synth 44.1 kHz",
-      modelButtons: ["Power Mac 6100 (601)", "Power Mac G3 (750)", "G4 Cube (AltiVec)", "Power Mac G5 (970)"],
-      modelTags: ["POWER MAC 6100 (1994 PPC 601)", "POWER MAC G3 (1999 BONDI 750)", "G4 CUBE (2000 ALTIVEC ACRYLIC)", "POWER MAC G5 (2003 PPC 970)"],
+      modelButtons: ["Power Mac 6100 (Sys 7.5)", "Power Mac G3 (OS 8.6)", "G4 Cube (OS 9.2)", "Power Mac G5 (Panther)"],
+      modelTags: ["POWER MAC 6100 (STB_TRUETYPE PPC32)", "POWER MAC G3 (STB_TRUETYPE PPC32)", "G4 CUBE (STB_TRUETYPE PPC32)", "POWER MAC G5 (STB_TRUETYPE PPC32)"],
     },
     genesis_ym2612_vdp_stress: {
       url: "assets/wasm/m68k_genesis_ym2612_vdp_stress.wasm",
@@ -1381,38 +1385,40 @@
     c64_vic2_sid_6581_8580: {
       url: "assets/wasm/m6502_c64_vic2_sid_6581_8580.wasm",
       file: "m6502_c64_vic2_sid_6581_8580.wasm",
-      sha256: "370a2ba7c9be7bfd317319486098855a28a04f8ff27b1aa0eeb500fcfb3b1cf5",
-      upstreamLabel: "Clean-room Commodore 64 MOS 6510 .PRG ($0801 10 SYS 2061)",
-      upstreamSha256: "370a2ba7c9be7bfd317319486098855a28a04f8ff27b1aa0eeb500fcfb3b1cf5",
-      title: "Commodore 64 (1982 MOS 6510 .PRG + VIC-II Raster Bars + Live MOS 6581 / 8580 SID Switcher)",
-      desc: "Clean-room MOS 6510 / 6502 .PRG executable with authentic 10 SYS 2061 BASIC stub at $0801 (177 instructions, 23 basic blocks, 0 unsupported, zero Commodore KERNAL ROM) lifted strictly with --harden into a tiny 5.9 KB gzipped zero-import WebAssembly binary driving VIC-II ($D000/$D001) Pepto-palette raster bars + 3D demoscene crystal and authentic SID registers ($D400..$D418) with a live hardware revision switcher between warm nonlinear MOS 6581 (1982 Breadbin) and crisp resonant MOS 8580 (1986 C64C).",
-      meta: "m6502_c64_vic2_sid_6581_8580.wasm · 15.0 KB (5.9 KB gzip) · 0 host imports",
-      runLabel: "Boot Commodore 64 VIC-II + SID",
+      sha256: "1bdf089373954d2042af71e346c8d32390f78387177c87fe947c3d491219021e",
+      upstreamLabel: "Unmodified MIT C64 Space Invaders invaders.prg (dexmac221/C64AIToolChain, 8,993 B, 3,893 MOS 6510 insns, 1,247 blks, 0 unsup)",
+      upstreamSha256: "2b94d7ab717ffe520aa273dd95571b5a7dc67ba489062549573ef62d55ecc9b9",
+      title: "Commodore 64 (Unmodified MIT invaders.prg Lifted via lift_6502_driver + VIC-II + Live MOS 6581 / 8580 SID)",
+      desc: "Unmodified upstream MIT Commodore 64 Space Invaders binary (invaders.prg, 8,993 bytes, 3,893 real MOS 6510 instructions, 1,247 basic blocks, 0 unsupported, zero Commodore KERNAL/CharROM bytes) lifted strictly via lift_6502_driver into zero-import WebAssembly. Renders the game's live 40x25 VIC-II screen, custom alien charset ($3800), 8 hardware sprites ($D000-$D02E), and CIA1 joystick while feeding real $D400-$D418 SID writes into a live MOS 6581 (warm nonlinear filter) vs MOS 8580 (crisp linear filter) A/B switcher.",
+      meta: "m6502_c64_vic2_sid_6581_8580.wasm · 344.5 KB (47.5 KB gzip) · 0 host imports",
+      runLabel: "Boot Real MIT C64 Space Invaders",
       defaultInput: "SYS 2061",
-      inputLabel: "Switch live between MOS 6581 (1982 Breadbin) and MOS 8580 (1986 C64C) SID filters below; WASD / Arrows orbit, Space pulses (44.1 kHz stereo on by default)",
+      inputLabel: "Play with Arrow keys / WASD + Space (Fire) or watch live auto-pilot; switch MOS 6581 (1982) vs MOS 8580 (1986) SID filters below",
       mode: "six_console_3d",
-      consoleTag: "COMMODORE 64 (MOS 6510 + SID)",
-      gpuTag: "VIC-II $D000 + Pepto Raster",
+      consoleTag: "COMMODORE 64 (REAL MIT INVADERS.PRG)",
+      gpuTag: "VIC-II Charset + 8 Hardware Sprites",
       audioTag: "MOS 6581 / 8580 SID 44.1 kHz",
-      modelButtons: ["MOS 6581 SID (1982)", "MOS 8580 SID (1986)"],
-      modelTags: ["C64 BREADBIN (MOS 6581 SID)", "C64C (MOS 8580 RESONANT SID)"],
+      modelButtons: ["MOS 6581 SID (1982 Warm)", "MOS 8580 SID (1986 Crisp)"],
+      modelTags: ["C64 INVADERS.PRG (MOS 6581 SID)", "C64 INVADERS.PRG (MOS 8580 SID)"],
     },
     ibm_sys360_2250_crt: {
       url: "assets/wasm/s390x_ibm_sys360_2250_crt.wasm",
       file: "s390x_ibm_sys360_2250_crt.wasm",
-      sha256: "7cd87c10e8bb379541d4534d19e1fa5d821560ee47dd392525827bd9170118ad",
-      upstreamLabel: "Clean-room IBM System/360 / z/Architecture ELF64 MSB (EM_S390=22)",
-      upstreamSha256: "7cd87c10e8bb379541d4534d19e1fa5d821560ee47dd392525827bd9170118ad",
-      title: "IBM System/360 & System/370 Mainframe (1964 s390x Big-Endian + IBM 2250 Vector CRT)",
-      desc: "Clean-room Big-Endian IBM System/360-lineage binary compiled with upstream LLVM --target=s390x-unknown-none-elf -march=z10 -O2 into ELF64 MSB EM_S390=22 (614 big-endian s390x instructions, 45 basic blocks, 0 unsupported) lifted strictly with --harden into a 10.2 KB gzipped zero-import WebAssembly binary streaming IBM 2250 Model 1 Vector Display Unit CCW beam packets (glowing P31 green-phosphor 3D wireframe cube + octahedron + 16 front-panel register blinkenlights) and 44.1 kHz operator console chime.",
-      meta: "s390x_ibm_sys360_2250_crt.wasm · 29.9 KB (10.2 KB gzip) · 0 host imports",
-      runLabel: "Boot IBM System/360 2250 Vector CRT",
-      defaultInput: "EM_S390",
-      inputLabel: "Use WASD / Arrows to orbit the glowing P31 green-phosphor IBM 2250 Vector CRT, Space to pulse register lamps (44.1 kHz chime on by default)",
+      sha256: "5472819db50a0cf06d2e554fd97c68160ae1c1079129591e72eb5f2f0dafbc81",
+      upstreamLabel: "Public-Domain LINPACK dgefa/dgesl LU solver compiled to IBM s390x Big-Endian ELF64 (532 s390x insns, 83 blocks, 0 unsup)",
+      upstreamSha256: "5472819db50a0cf06d2e554fd97c68160ae1c1079129591e72eb5f2f0dafbc81",
+      title: "IBM System/360 & System/370 Mainframe (Real Public-Domain LINPACK LU Solver on Lifted s390x Big-Endian)",
+      desc: "Public-Domain LINPACK partial-pivoting LU factorization and triangular solve (dgefa/dgesl in Q16.16 fixed-point) compiled natively with LLVM --target=s390x-unknown-none-elf -march=z10 -O2 (532 real big-endian IBM s390x instructions, 83 basic blocks, 0 unsupported) and lifted strictly via lift_s390x_driver into zero-import WebAssembly. Solves dense 12x12, 15x15, and 18x18 A*x=b systems live with a real LU factor heatmap, residual error verification, and solved x[0..N-1] bar chart.",
+      meta: "s390x_ibm_sys360_2250_crt.wasm · 40.9 KB (13.1 KB gzip) · 0 host imports",
+      runLabel: "Boot IBM s390x LINPACK LU Solver",
+      defaultInput: "LINPACK_S390X",
+      inputLabel: "Switch live between 12x12, 15x15, and 18x18 dense LINPACK LU systems solved on lifted big-endian IBM s390x code below",
       mode: "six_console_3d",
-      consoleTag: "IBM SYSTEM/360 (s390x BE)",
-      gpuTag: "IBM 2250 P31 Vector CRT",
-      audioTag: "Console Chime + Relay 44.1 kHz",
+      consoleTag: "IBM S390X (REAL LINPACK LU)",
+      gpuTag: "532 s390x BE Insns -> dgefa/dgesl",
+      audioTag: "Mainframe Chime 44.1 kHz",
+      modelButtons: ["LINPACK 12x12 LU", "LINPACK 15x15 LU", "LINPACK 18x18 LU"],
+      modelTags: ["IBM S390X LINPACK (N=12 LU)", "IBM S390X LINPACK (N=15 LU)", "IBM S390X LINPACK (N=18 LU)"],
     },
     pc88_cga_composite_pwm: {
       url: "assets/wasm/x86_16_8088_cga_composite_pwm.wasm",
@@ -1580,40 +1586,40 @@
     avx2_f16c_neural_sr_mfg: {
       url: "assets/wasm/x64_avx2_f16c_neural_sr_mfg.wasm",
       file: "x64_avx2_f16c_neural_sr_mfg.wasm",
-      sha256: "d7844f2384e55ebe6f407df6977a061fc72d5288554493875d96fb52921fed8f",
-      upstreamLabel: "Clean-room x86-64 ELF64 (-mavx2 -mfma -mf16c) FP16 Neural SR + MFG binary (zero NVIDIA weights)",
-      upstreamSha256: "d7844f2384e55ebe6f407df6977a061fc72d5288554493875d96fb52921fed8f",
-      title: "x86-64 AVX2 + FMA3 + F16C (FP16) Neural Super-Resolution + 2x/3x/4x MFG (Clean-Room DLSS 4/5 & FSR Equivalent)",
-      desc: "Clean-room x86-64 ELF64 binary compiled with upstream LLVM -mavx2 -mfma -mf16c -O2 and Capstone-verified to execute genuine 256-bit YMM AVX2 + FMA3 + F16C instructions (vcvtph2ps, vfmadd213ps, vcvtps2ph, vpbroadcastw, vpaddw; 14 basic blocks, 88 instructions, 0 unsupported) lifted strictly with --harden into a 6.3 KB gzipped zero-import WebAssembly binary. Honest architectural showcase: demonstrates an open clean-room FP16 neural temporal super-resolution + 2x/3x/4x optical-flow multi-frame generation equivalent with zero proprietary NVIDIA DLSS weights or SDK blobs.",
-      meta: "x64_avx2_f16c_neural_sr_mfg.wasm · 18.8 KB (6.3 KB gzip) · 0 host imports",
-      runLabel: "Boot AVX2+FMA3+F16C Neural SR & MFG",
-      defaultInput: "AVX2_F16C",
-      inputLabel: "Compare Native 1x vs FP16 Neural Super-Resolution with 2x, 3x, and 4x Multi-Frame Generation split-screen below",
+      sha256: "c33444dff8b9af0805e1ab4904904e2d60186eeeeb6cb5105e40bcb3e1d11f30",
+      upstreamLabel: "Public-Domain nothings/stb stb_image_resize.h v0.97 (SHA-256 6a0e75ad...) compiled to x86-64 ELF64 (6,710 insns, 1,176 blks, 0 unsup)",
+      upstreamSha256: "6a0e75adbabb48df9031c2e39ccd97437bb226fe31e7d4a01c7bf70a18d32ec6",
+      title: "x86-64 Super-Resolution Upscaler (Real Public-Domain stb_image_resize.h Upscaling NASA Apollo 11 4x)",
+      desc: "Unmodified Public-Domain nothings/stb stb_image_resize.h compiled natively to x86-64 ELF64 (6,710 real x86-64 instructions, 1,176 basic blocks, 0 unsupported) and lifted strictly via lift_x64_driver into zero-import WebAssembly. Upscales a 40x28 downsampled NASA Apollo 11 Lunar Module frame 4x to 160x112 with live Catmull-Rom, Mitchell-Netravali cubic, and Triangle filters against 4x Nearest, reporting real MSE vs the original NASA ground truth (287 -> 262).",
+      meta: "x64_avx2_f16c_neural_sr_mfg.wasm · 1897.4 KB (94.2 KB gzip) · 0 host imports",
+      runLabel: "Boot Lifted stb_image_resize 4x SR",
+      defaultInput: "STB_SR_4X",
+      inputLabel: "Compare 4x Nearest against lifted x86-64 Catmull-Rom, Mitchell Cubic, and Triangle upscalers across NASA Apollo 11 below",
       mode: "six_console_3d",
-      consoleTag: "x86-64 AVX2 + FMA3 + F16C",
-      gpuTag: "FP16 Neural SR + 4x MFG Pipeline",
-      audioTag: "Tensor Clock Harmonic 44.1 kHz",
-      modelButtons: ["Native 320x180 (1x)", "FP16 Neural SR (2x MFG)", "FP16 Neural SR (3x MFG)", "FP16 SR + 4x MFG Split"],
-      modelTags: ["AVX2+F16C (NATIVE 1x BASELINE)", "AVX2+F16C (FP16 SR + 2x MFG)", "AVX2+F16C (FP16 SR + 3x MFG)", "AVX2+F16C (4x MFG SPLIT-SCREEN)"],
+      consoleTag: "X86-64 (REAL STB_IMAGE_RESIZE)",
+      gpuTag: "6,710 x86-64 Insns -> 4x NASA SR",
+      audioTag: "Filter Clock Tone 44.1 kHz",
+      modelButtons: ["4x Catmull-Rom Cubic", "4x Mitchell B-Spline", "4x Triangle Bilinear"],
+      modelTags: ["STB_IMAGE_RESIZE (4X CATMULL-ROM)", "STB_IMAGE_RESIZE (4X MITCHELL CUBIC)", "STB_IMAGE_RESIZE (4X TRIANGLE)"],
     },
     voodoo_glide_3dfx: {
       url: "assets/wasm/x86_3dfx_voodoo_glide2x.wasm",
       file: "x86_3dfx_voodoo_glide2x.wasm",
-      sha256: "700dd40ba104794556dd0f1a747e00818197d5603de68a33a1e6d61b14684732",
-      upstreamLabel: "Clean-room Win32 x86-32 3dfx Glide 2.x (glide2x.dll) SST-1/SST-2 binary",
-      upstreamSha256: "700dd40ba104794556dd0f1a747e00818197d5603de68a33a1e6d61b14684732",
-      title: "3dfx Voodoo 1 / Voodoo 2 SLI / Voodoo 3 (1996-1999 x86-32 glide2x.dll SST-1/2/3)",
-      desc: "Clean-room x86-32 3dfx Glide 2.x (glide2x.dll) driver lifted strictly via lift_x86_driver with --harden, rendering a real-time perspective-correct textured 3D vaulted stone and molten-lava corridor with authentic 3dfx 16-bit RGB565 4x4 ordered dithering (Voodoo1), odd/even scanline interleave (Voodoo2 SLI 12MB), and 22-bit post-filter bloom (Voodoo3 3000).",
-      meta: "x86_3dfx_voodoo_glide2x.wasm · 11.7 KB (3.8 KB gzip) · 0 host imports",
-      runLabel: "Boot 3dfx Voodoo Glide 2.x Pipeline",
-      defaultInput: "GLIDE2X",
-      inputLabel: "Switch live between Voodoo1 (RGB565 dither), Voodoo2 SLI (12MB scanline interleave), and Voodoo3 3000 below",
+      sha256: "f1bd9197342ec0b0b245804acf085a754be88334d14fb417b1ab308a00c37f11",
+      upstreamLabel: "MIT jserv/tinygl (Fabrice Bellard OpenGL 1.1) compiled to x86-32 ELF32 (38,629 x86-32 insns, 5,299 blocks, 0 unsup)",
+      upstreamSha256: "d9449a1303cc324cc36e8d479557880c6b864e01fbada7c3c171f90de522698d",
+      title: "3dfx Voodoo 1 / 2 SLI / 3 (Real MIT jserv/tinygl OpenGL 1.1 3D Gears Lifted from 38,629 x86-32 Insns)",
+      desc: "Unmodified upstream MIT jserv/tinygl (Fabrice Bellard's 1997 OpenGL 1.1 Z-buffered Gouraud software rasterizer) running Brian Paul's interlocking 3D Gears compiled to x86-32 ELF32 (38,629 real x86-32 instructions, 5,299 basic blocks, 0 unsupported) and lifted strictly via lift_x86_driver into zero-import WebAssembly. Compare Voodoo 1 16-bit RGB565 4x4 ordered Bayer dithering, Voodoo 2 SLI 24-bit color, and Voodoo 3 edge-highlighted post-filter.",
+      meta: "x86_3dfx_voodoo_glide2x.wasm · 3297.6 KB (300.5 KB gzip) · 0 host imports",
+      runLabel: "Boot 3dfx Voodoo TinyGL 3D Gears",
+      defaultInput: "TINYGL_X86",
+      inputLabel: "Switch live between Voodoo 1 (RGB565 4x4 Bayer dither), Voodoo 2 SLI (24-bit GL), and Voodoo 3 (edge post-filter) below",
       mode: "six_console_3d",
-      consoleTag: "3DFX VOODOO (GLIDE 2.x x86)",
-      gpuTag: "SST-1 / Voodoo2 SLI / Voodoo3",
-      audioTag: "3dfx Boot Chime 44.1 kHz",
-      modelButtons: ["Voodoo1 (RGB565)", "Voodoo2 SLI (12MB)", "Voodoo3 3000"],
-      modelTags: ["3DFX VOODOO 1 (SST-1 RGB565)", "3DFX VOODOO 2 SLI (12MB)", "3DFX VOODOO 3 3000 (350MHZ)"],
+      consoleTag: "3DFX VOODOO (REAL MIT TINYGL)",
+      gpuTag: "38,629 x86-32 Insns -> 3D Gears",
+      audioTag: "3dfx Tone 44.1 kHz",
+      modelButtons: ["Voodoo 1 (RGB565 Dither)", "Voodoo 2 SLI (24-Bit)", "Voodoo 3 (Post-Filter)"],
+      modelTags: ["3DFX VOODOO 1 (TINYGL RGB565)", "3DFX VOODOO 2 SLI (TINYGL 24-BIT)", "3DFX VOODOO 3 (TINYGL POST-FILTER)"],
     },
     creative_3dblaster_verite: {
       url: "assets/wasm/x86_creative_3dblaster_verite.wasm",
@@ -1637,17 +1643,17 @@
     reelmagic_dxr3_mpeg2: {
       url: "assets/wasm/x86_reelmagic_dxr3_mpeg2.wasm",
       file: "x86_reelmagic_dxr3_mpeg2.wasm",
-      sha256: "522950abd096c26e0456aa2fcada0d7df75dd546eb3f4523404e034e92f1a777",
-      upstreamLabel: "MIT phoboslab/pl_mpeg (SHA-256 3a8cb30c...) lifted from 14,908 x86-32 insns decoding NASA Apollo 11 MPEG-1 (Public Domain)",
+      sha256: "4ca2954ae45d91af211be91e06217f2da763a79dec7d9b5fca43715b1a58996c",
+      upstreamLabel: "MIT phoboslab/pl_mpeg (SHA-256 3a8cb30c...) lifted from 15,354 x86-32 insns decoding NASA Apollo 11 MPEG-1 (Public Domain)",
       upstreamSha256: "7cf6e04ed38b7168b06787184f7870786cedf24bae421964594832881c3ba300",
       title: "ReelMagic / Creative DXR3 MPEG-1 Decoder (Real MIT pl_mpeg x86-32 Decoding NASA Apollo 11 Footage)",
-      desc: "Unmodified upstream MIT phoboslab/pl_mpeg compiled to x86-32 ELF (2,679 basic blocks, 14,908 real x86-32 instructions, 0 unsupported) and lifted strictly via lift_x86_driver with --harden into zero-import WebAssembly. Decodes NASA's actual July 20, 1969 Apollo 11 Lunar Module Eagle and Moonwalk ISO/IEC 11172-2 MPEG-1 bitstream live frame-by-frame in software with crisp zero-scanline output, macroblock grid overlay, and VGA #FF00FF chroma-key mode.",
-      meta: "x86_reelmagic_dxr3_mpeg2.wasm · 1814.3 KB (202.0 KB gzip) · 0 host imports",
+      desc: "Unmodified upstream MIT phoboslab/pl_mpeg compiled to x86-32 ELF (2,721 basic blocks, 15,354 real x86-32 instructions, 0 unsupported) and lifted strictly via lift_x86_driver with --harden into zero-import WebAssembly. Decodes NASA's actual July 20, 1969 Apollo 11 Lunar Module Eagle and Moonwalk ISO/IEC 11172-2 MPEG-1 bitstream continuously in software at 15 FPS with seamless looping, macroblock grid overlay, and VGA #FF00FF chroma-key mode.",
+      meta: "x86_reelmagic_dxr3_mpeg2.wasm · 1833.8 KB (205.4 KB gzip) · 0 host imports",
       runLabel: "Boot Lifted pl_mpeg (NASA Apollo 11 MPEG-1)",
       defaultInput: "DXR3_MPEG2",
       inputLabel: "Switch live between clean pl_mpeg NASA Apollo 11 decode, DXR3 16x16 macroblock grid, and VGA #FF00FF chroma-key passthrough below",
       mode: "six_console_3d",
-      consoleTag: "REELMAGIC / DXR3 (14,908 x86-32 INSNS)",
+      consoleTag: "REELMAGIC / DXR3 (15,354 x86-32 INSNS)",
       gpuTag: "MIT pl_mpeg -> NASA Apollo 11 .m1v",
       audioTag: "MPEG PCM Telemetry 44.1 kHz",
       modelButtons: ["pl_mpeg NASA Apollo 11", "DXR3 Macroblock Grid", "VGA Chroma-Key #FF00FF"],
@@ -1675,19 +1681,21 @@
     physx_rigidbody_3d: {
       url: "assets/wasm/x64_physx_rigidbody_3d.wasm",
       file: "x64_physx_rigidbody_3d.wasm",
-      sha256: "a47f5631388e0bc99cc21d9dd48bbdbad0e00aca878a246ecdedbcbafff8c364",
-      upstreamLabel: "Clean-room x86-64 ELF64 PhysX Rigid-Body Solver (PxScene::simulate ABI)",
-      upstreamSha256: "a47f5631388e0bc99cc21d9dd48bbdbad0e00aca878a246ecdedbcbafff8c364",
-      title: "NVIDIA PhysX Rigid-Body Solver (x86-64 PxScene::simulate Impulse & Gravity Stack)",
-      desc: "Clean-room x86-64 ELF64 binary implementing the PhysX rigid-body step ABI (PxScene::simulate with gravity integration, floor restitution bounces, angular torque impulses, and multi-body tower collisions; 25 basic blocks, 226 x86-64 instructions, 0 unsupported) lifted strictly via lift_x64_driver with --harden into a 6.6 KB gzipped zero-import WebAssembly binary running real-time rigid-body physics with impact sound effects.",
-      meta: "x64_physx_rigidbody_3d.wasm · 19.8 KB (6.6 KB gzip) · 0 host imports",
-      runLabel: "Run Lifted PhysX Rigid-Body Solver",
-      defaultInput: "PHYSX_64",
-      inputLabel: "Use WASD / Arrows to orbit the live x86-64 rigid-body tower, Space to fire an upward impulse shockwave",
+      sha256: "b6744b4e6866fa3452bfa0e876db7acffecea93ad09f1ffdb59938f693d3c345",
+      upstreamLabel: "MIT erincatto/box2d-lite (Erin Catto sequential-impulse engine) compiled to x86-64 ELF64 (3,890 insns, 611 blks, 0 unsup)",
+      upstreamSha256: "b5c291647bfedf8a8348c7a1d3ec8a46b8d1f510376f4329900b2709bb94a7dd",
+      title: "Rigid-Body Physics Engine (Real MIT erincatto/box2d-lite Lifted from 3,890 x86-64 Instructions)",
+      desc: "Unmodified upstream MIT erincatto/box2d-lite (Erin Catto's sequential-impulse rigid-body physics solver: Arbiter, Body, Collide, Joint, and World) compiled to x86-64 ELF64 (3,890 real x86-64 instructions, 611 basic blocks, 0 unsupported) and lifted strictly via lift_x64_driver into zero-import WebAssembly. Switch live across a 15-box Pyramid + Wrecking Ball, a 10-joint Suspension Bridge, and a Pendulum Domino Chain with real contact-manifold visualization.",
+      meta: "x64_physx_rigidbody_3d.wasm · 1791.1 KB (53.1 KB gzip) · 0 host imports",
+      runLabel: "Boot Lifted MIT Box2D-Lite Physics",
+      defaultInput: "BOX2D_LITE",
+      inputLabel: "Switch live between Pyramid + Wrecking Ball, Joint Suspension Bridge, and Domino Pendulum below; Space resets the active scene",
       mode: "six_console_3d",
-      consoleTag: "NVIDIA PHYSX (x86-64 SOLVER)",
-      gpuTag: "PxScene::simulate Rigid Bodies",
-      audioTag: "Rigid-Body Impact SFX 44.1 kHz",
+      consoleTag: "RIGID-BODY (REAL MIT BOX2D-LITE)",
+      gpuTag: "3,890 x86-64 Insns -> Contact Manifolds",
+      audioTag: "Impact Synth 44.1 kHz",
+      modelButtons: ["Pyramid + Wrecker", "Joint Suspension Bridge", "Domino Pendulum"],
+      modelTags: ["MIT BOX2D-LITE (PYRAMID + WRECKER)", "MIT BOX2D-LITE (SUSPENSION BRIDGE)", "MIT BOX2D-LITE (DOMINO PENDULUM)"],
     },
     quantum_openqasm3_statevector: {
       url: "assets/wasm/quantum_openqasm3_statevector.wasm",
@@ -1920,12 +1928,12 @@
     atari2600_tia_beam_racing: {
       url: "assets/wasm/atari2600_tia_beam_racing.wasm",
       file: "atari2600_tia_beam_racing.wasm",
-      sha256: "ec2b29345c44b00a920b2cd1cc53ee075f569efc85484c7c49df0a84991a2b62",
+      sha256: "412b70acc5f27ec0cc41239d6f8edbd7443647ba4d6d408e2a72d32d572a130f",
       upstreamLabel: "Unmodified MIT Atari 2600 tetris26.bin (udibr/tetris26, 2,048 B, 144 blocks / 790 6507 insns, 0 unsupported)",
       upstreamSha256: "3626726ac4f77516c20f1fbc42d2a9f881da5d362663987e84d11da07d6e27c6",
-      title: "Atari 2600 (Unmodified MIT tetris26.bin Lifted Strictly via lift_6502_driver + Cycle-Accurate TIA)",
-      desc: "Unmodified open-source MIT Atari 2600 cartridge ROM tetris26.bin (udibr/tetris26, 2,048 bytes, 144 basic blocks, 790 MOS 6507 instructions, 0 unsupported) lifted strictly via lift_6502_driver with --harden into zero-import WebAssembly. Wired to an asymmetric mid-scanline TIA + 6532 RIOT bridge rendering playable Atari 2600 Tetris alongside live 6507 PC/A/X/Y/SP and TIA register proof.",
-      meta: "atari2600_tia_beam_racing.wasm · 51.9 KB (12.0 KB gzip) · 0 host imports",
+      title: "Atari 2600 (Unmodified MIT tetris26.bin Lifted Strictly via lift_6502_driver + TIA Bridge)",
+      desc: "Unmodified open-source MIT Atari 2600 cartridge ROM tetris26.bin (udibr/tetris26, 2,048 bytes, 144 basic blocks, 790 MOS 6507 instructions, 0 unsupported) lifted strictly via lift_6502_driver with --harden into zero-import WebAssembly. Wired to a mid-scanline asymmetric TIA + 6532 RIOT bridge rendering aligned playable Atari 2600 Tetris alongside live 6507 PC/A/X/Y/SP and TIA register proof.",
+      meta: "atari2600_tia_beam_racing.wasm · 52.2 KB (12.2 KB gzip) · 0 host imports",
       runLabel: "Boot Real MIT Atari 2600 Tetris",
       defaultInput: "A2600_TIA",
       inputLabel: "Play real lifted Atari 2600 Tetris with Arrow keys / WASD + Space (rotate), or switch Demo/Manual/Reset modes below",
@@ -2514,7 +2522,7 @@
     document.getElementById("wasm-model-btn-4"),
     document.getElementById("wasm-model-btn-5"),
   ];
-  const activeModelByDemo = { avx2_f16c_neural_sr_mfg: 3 };
+  const activeModelByDemo = {};
   const wasmGbaPauseBtn = document.getElementById("wasm-gba-pause-btn");
   const wasmGbaAudioBtn = document.getElementById("wasm-gba-audio-btn");
   const wasmGbaStartBtn = document.getElementById("wasm-gba-start-btn");
@@ -2697,7 +2705,7 @@
     lpf.Q.value = 0.707;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(gainLevel, ctx.currentTime + 0.06);
+    gain.gain.linearRampToValueAtTime(gainLevel * 0.5, ctx.currentTime + 0.06);
     lpf.connect(gain);
     gain.connect(ctx.destination);
     return {
@@ -2886,7 +2894,10 @@
 
   function stopSdlAudio() {
     try { if (sdlAudioSrc) sdlAudioSrc.stop(); } catch (_) {}
-    try { if (sdlAudioCtx) sdlAudioCtx.close(); } catch (_) {}
+    if (sdlAudioCtx) {
+      activeJanusAudioCtxs.delete(sdlAudioCtx);
+      try { sdlAudioCtx.close(); } catch (_) {}
+    }
     sdlAudioSrc = null;
     sdlAudioCtx = null;
     if (wasmSdlPlayBtn) wasmSdlPlayBtn.textContent = "Play PCM audio (WebAudio)";
@@ -2916,7 +2927,10 @@
       try { s.stop(); } catch (_) {}
     }
     frAudioSources = [];
-    try { if (frAudioCtx) frAudioCtx.close(); } catch (_) {}
+    if (frAudioCtx) {
+      activeJanusAudioCtxs.delete(frAudioCtx);
+      try { frAudioCtx.close(); } catch (_) {}
+    }
     frAudioCtx = null;
     if (wasmFrV2Btn) wasmFrV2Btn.textContent = "Play V2 Music (WebAudio)";
   }
@@ -3380,7 +3394,7 @@
                 const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_pcm_ptr() >>> 0, pcmN);
                 const abuf = sdlAudioCtx.createBuffer(1, pcmN * 2, sr);
                 const ch = abuf.getChannelData(0);
-                for (let i = 0; i < pcmN * 2; i++) ch[i] = (pcm[i % pcmN] / 32768.0) * 0.25;
+                for (let i = 0; i < pcmN * 2; i++) ch[i] = (pcm[i % pcmN] / 32768.0) * 0.125;
                 sdlAudioSrc = sdlAudioCtx.createBufferSource();
                 sdlAudioSrc.buffer = abuf;
                 sdlAudioSrc.loop = true;
@@ -3412,7 +3426,7 @@
               const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_pcm_ptr() >>> 0, pcmN);
               const abuf = sdlAudioCtx.createBuffer(1, pcmN * 2, sr);
               const ch = abuf.getChannelData(0);
-              for (let i = 0; i < pcmN * 2; i++) ch[i] = (pcm[i % pcmN] / 32768.0) * 0.25;
+              for (let i = 0; i < pcmN * 2; i++) ch[i] = (pcm[i % pcmN] / 32768.0) * 0.125;
               sdlAudioSrc = sdlAudioCtx.createBufferSource();
               sdlAudioSrc.buffer = abuf;
               sdlAudioSrc.loop = true;
@@ -3627,7 +3641,7 @@
             const abuf = actx.createBuffer(2, n, SR);
             const outL = abuf.getChannelData(0);
             const outR = abuf.getChannelData(1);
-            const gain = peak > 0.9 ? (0.55 / peak) : 0.55;
+            const gain = peak > 0.9 ? (0.275 / peak) : 0.275;
             for (let i = 0; i < n; i++) {
               outL[i] = chL[i] * gain;
               outR[i] = chR[i] * gain;
@@ -3642,7 +3656,7 @@
               `source_synth:   Farbrausch V2 Synthesizer (Tammo 'kb' Hinrichs, Public Domain, v2/synth_core.cpp + v2mplayer.cpp)`,
               `track_played:   pzero_new.v2m (CC-BY 3.0 Leonard Ritter, 161.5 BPM 4/4, exact bar-16 downbeat, ${durSec.toFixed(2)}s seamless loop @ 44.1 kHz)`,
               `loop_splice:    1-bar warm-up pre-roll + 50 ms equal-power overlap-add tail crossfade (zero clicks, beat-locked)`,
-              `stereo_dsp:     rms=${rms.toFixed(5)}, peak=${peak.toFixed(4)} (soft-normalized to 0.55 headroom), ${blocks.toLocaleString()} hardened blocks`,
+              `stereo_dsp:     rms=${rms.toFixed(5)}, peak=${peak.toFixed(4)} (soft-normalized to 0.275 headroom), ${blocks.toLocaleString()} hardened blocks`,
               `audio_status:   ${note}`,
             ].join("\n");
           };
@@ -4501,7 +4515,7 @@
             lpf.Q.value = 0.707;
             const gain = ps5AudioCtx.createGain();
             gain.gain.setValueAtTime(0.0001, ps5AudioCtx.currentTime);
-            gain.gain.linearRampToValueAtTime(0.55, ps5AudioCtx.currentTime + 0.08);
+            gain.gain.linearRampToValueAtTime(0.275, ps5AudioCtx.currentTime + 0.08);
             lpf.connect(gain);
             gain.connect(ps5AudioCtx.destination);
             ps5AudioNode = lpf;
@@ -5975,11 +5989,15 @@
               const abuf = actx.createBuffer(2, gotFrames, 22050);
               const chL = abuf.getChannelData(0);
               const chR = abuf.getChannelData(1);
-              const gain = peak > 0.9 ? (0.45 / peak) : 0.45;
+              const gain = peak > 0.9 ? (0.225 / peak) : 0.225;
               for (let i = 0; i < gotFrames; i++) { chL[i] = pcmL[i] * gain; chR[i] = pcmR[i] * gain; }
               const srcNode = actx.createBufferSource();
               srcNode.buffer = abuf;
               srcNode.connect(actx.destination);
+              srcNode.onended = () => {
+                activeJanusAudioCtxs.delete(actx);
+                try { actx.close(); } catch (_) {}
+              };
               srcNode.start();
               audioNote = `playing ${(gotFrames / 22050).toFixed(2)}s stereo WebAudio @ 22,050 Hz (${patchName})`;
             }

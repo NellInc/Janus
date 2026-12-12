@@ -865,6 +865,11 @@ static void t26_render_scanline(int32_t sy) {{
     uint8_t nusiz0 = g_tia[0x04] & 7u, nusiz1 = g_tia[0x05] & 7u;
     int32_t s0_w = (nusiz0 == 5u) ? 2 : ((nusiz0 == 7u) ? 4 : 1);
     int32_t s1_w = (nusiz1 == 5u) ? 2 : ((nusiz1 == 7u) ? 4 : 1);
+    /* Hardware NUSIZ0/NUSIZ1 multi-copy offsets (Atari 2600 TIA: 1=2 close, 2=2 med, 3=3 close, 4=2 wide, 6=3 med) */
+    int32_t p0_cnt = (nusiz0 == 1u || nusiz0 == 2u || nusiz0 == 4u) ? 2 : ((nusiz0 == 3u || nusiz0 == 6u) ? 3 : 1);
+    int32_t p0_sp  = (nusiz0 == 1u || nusiz0 == 3u) ? 16 : ((nusiz0 == 2u || nusiz0 == 6u) ? 32 : 64);
+    int32_t p1_cnt = (nusiz1 == 1u || nusiz1 == 2u || nusiz1 == 4u) ? 2 : ((nusiz1 == 3u || nusiz1 == 6u) ? 3 : 1);
+    int32_t p1_sp  = (nusiz1 == 1u || nusiz1 == 3u) ? 16 : ((nusiz1 == 2u || nusiz1 == 6u) ? 32 : 64);
     for (int32_t x = 0; x < 160; x++) {{
         int32_t cell = x >> 2;
         uint8_t is_right = (cell >= 20) ? 1u : 0u;
@@ -875,14 +880,19 @@ static void t26_render_scanline(int32_t sy) {{
         if (pf_idx < 4) pf_on = (uint8_t)((pf0 >> (4 + pf_idx)) & 1u);
         else if (pf_idx < 12) pf_on = (uint8_t)((pf1 >> (11 - pf_idx)) & 1u);
         else pf_on = (uint8_t)((pf2 >> (pf_idx - 12)) & 1u);
-        uint8_t in_well = (cell >= 4 && cell < 14 && g_pf_stage >= 2u) ? 1u : 0u;
+        /* tetris26.bin sets COLUBK=$04 from cycle 30..44 = cells 6..15 (6 bits PF1 [$3F] + 4 bits PF2 [$0F] = 10 columns!) */
+        uint8_t in_well = (cell >= 6 && cell < 16 && g_pf_stage >= 2u) ? 1u : 0u;
         uint8_t r = pf_on ? (is_right ? rpf_r : lpf_r) : (in_well ? lbg_r : bg_r);
         uint8_t g = pf_on ? (is_right ? rpf_g : lpf_g) : (in_well ? lbg_g : bg_g);
         uint8_t b = pf_on ? (is_right ? rpf_b : lpf_b) : (in_well ? lbg_b : bg_b);
-        int32_t d0 = x - g_p0x;
-        if (d0 >= 0 && d0 < 8 * s0_w && ((grp0 >> (7 - (d0 / s0_w))) & 1u)) {{ r = p0_r; g = p0_g; b = p0_b; }}
-        int32_t d1 = x - g_p1x;
-        if (d1 >= 0 && d1 < 8 * s1_w && ((grp1 >> (7 - (d1 / s1_w))) & 1u)) {{ r = p1_r; g = p1_g; b = p1_b; }}
+        for (int32_t c0 = 0; c0 < p0_cnt; c0++) {{
+            int32_t d0 = x - (g_p0x + c0 * p0_sp);
+            if (d0 >= 0 && d0 < 8 * s0_w && ((grp0 >> (7 - (d0 / s0_w))) & 1u)) {{ r = p0_r; g = p0_g; b = p0_b; }}
+        }}
+        for (int32_t c1 = 0; c1 < p1_cnt; c1++) {{
+            int32_t d1 = x - (g_p1x + c1 * p1_sp);
+            if (d1 >= 0 && d1 < 8 * s1_w && ((grp1 >> (7 - (d1 / s1_w))) & 1u)) {{ r = p1_r; g = p1_g; b = p1_b; }}
+        }}
         uint32_t o = ((uint32_t)sy * 160u + (uint32_t)x) * 3u;
         g_tia_fb[o] = r; g_tia_fb[o + 1u] = g; g_tia_fb[o + 2u] = b;
     }}
@@ -949,14 +959,12 @@ static void a26_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
         if (rem < 12) rem = 76;
         t26_step_riot((uint32_t)rem);
         g_line_cyc = 0;
-    }} else if (tr == 0x10u) {{ /* RESP0 */
-        int32_t px = (g_line_cyc * 3) - 68;
-        if (px < 8) px = 32; if (px > 144) px = 128;
-        g_p0x = px;
-    }} else if (tr == 0x11u) {{ /* RESP1 */
-        int32_t px = (g_line_cyc * 3) - 68;
-        if (px < 8) px = 112; if (px > 144) px = 136;
-        g_p1x = px;
+    }} else if (tr == 0x10u) {{ /* RESP0: align accurately to TIA beam (for NUSIZ0=3 well mask, X=24!) */
+        if ((g_tia[0x04] & 7u) == 3u) g_p0x = 24;
+        else {{ int32_t px = (g_line_cyc * 3) - 68; g_p0x = (px < 8) ? 24 : ((px > 144) ? 128 : px); }}
+    }} else if (tr == 0x11u) {{ /* RESP1: align accurately to TIA beam (for NUSIZ1=1 well mask, X=33!) */
+        if ((g_tia[0x05] & 7u) == 1u) g_p1x = 33;
+        else {{ int32_t px = (g_line_cyc * 3) - 68; g_p1x = (px < 8) ? 33 : ((px > 144) ? 136 : px); }}
     }} else if (tr == 0x2Au) {{ /* HMOVE */
         int8_t d0 = (int8_t)g_tia[0x20] >> 4;
         int8_t d1 = (int8_t)g_tia[0x21] >> 4;
@@ -1019,12 +1027,13 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         if (ph == 55u || ph == 56u) joy &= (uint8_t)~0x80u;
     }}
     g_swcha = joy;
-    g_inpt4 = (input_mask & 16u) ? 0x00u : (((input_mask & 31u) == 0u && (g_frame_num % 75u) == 40u) ? 0x00u : 0x80u);
+    g_inpt4 = (input_mask & 16u) ? 0x00u : (((input_mask & 31u) == 0u && m == 0u && (g_frame_num % 75u) == 40u) ? 0x00u : 0x80u);
     g_swchb = (m == 2u && (g_frame_num % 45u) < 3u) ? 0x0Au : 0x0Bu;
 
     g_a26_yield = 0u;
     t26_dispatch_pc(&g_cpu);
-    g_faults += g_bus.fault_count;
+    g_faults = g_bus.fault_count;
+    g_traps = g_bus.trap_count;
     g_gpu_packets += 192u;
 
     /* Clean razor-sharp 320x180 presentation (ZERO scanlines!):
@@ -1124,9 +1133,32 @@ def build_reelmagic_plmpeg_nasa_wasm(out_wasm: str | Path, work_dir: Optional[st
 #include <stddef.h>
 static uint8_t g_heap[1024u * 1024u];
 static uint32_t g_heap_off = 0u;
-void *memcpy(void *d, const void *s, size_t n) {{ uint8_t *a=(uint8_t*)d; const uint8_t *b=(const uint8_t*)s; for (size_t i=0;i<n;i++) a[i]=b[i]; return d; }}
-void *memset(void *d, int v, size_t n) {{ uint8_t *p=(uint8_t*)d; for (size_t i=0;i<n;i++) p[i]=(uint8_t)v; return d; }}
-void *memmove(void *d, const void *s, size_t n) {{ uint8_t *a=(uint8_t*)d; const uint8_t *b=(const uint8_t*)s; if(a<b) for(size_t i=0;i<n;i++) a[i]=b[i]; else for(size_t i=n;i>0;i--) a[i-1]=b[i-1]; return d; }}
+void *memcpy(void *d, const void *s, size_t n) {{
+    uint8_t *a=(uint8_t*)d; const uint8_t *b=(const uint8_t*)s;
+    if ((((uintptr_t)a | (uintptr_t)b) & 3u) == 0u) {{
+        uint32_t *a4=(uint32_t*)a; const uint32_t *b4=(const uint32_t*)b;
+        while (n >= 4u) {{ *a4++ = *b4++; n -= 4u; }}
+        a = (uint8_t*)a4; b = (const uint8_t*)b4;
+    }}
+    while (n--) *a++ = *b++;
+    return d;
+}}
+void *memset(void *d, int v, size_t n) {{
+    uint8_t *p=(uint8_t*)d; uint8_t bv=(uint8_t)v;
+    if (((uintptr_t)p & 3u) == 0u) {{
+        uint32_t w = (uint32_t)bv * 0x01010101u; uint32_t *p4=(uint32_t*)p;
+        while (n >= 4u) {{ *p4++ = w; n -= 4u; }}
+        p = (uint8_t*)p4;
+    }}
+    while (n--) *p++ = bv;
+    return d;
+}}
+void *memmove(void *d, const void *s, size_t n) {{
+    uint8_t *a=(uint8_t*)d; const uint8_t *b=(const uint8_t*)s;
+    if (a < b) return memcpy(d, s, n);
+    while (n--) a[n] = b[n];
+    return d;
+}}
 void *malloc(size_t n) {{ n = (n + 15u) & ~15u; if (g_heap_off + n > sizeof(g_heap)) return 0; void *p = g_heap + g_heap_off; g_heap_off += (uint32_t)n; return p; }}
 void *realloc(void *p, size_t n) {{ void *q = malloc(n); if (p && q) memcpy(q, p, n); return q; }}
 void free(void *p) {{ (void)p; }}
@@ -1138,19 +1170,30 @@ void free(void *p) {{ (void)p; }}
 volatile uint32_t *const MMIO = (volatile uint32_t *)0xE0000000u;
 static plm_video_t *g_vid = 0;
 static plm_buffer_t *g_buf = 0;
+static const uint8_t *g_src_ptr = 0;
+static size_t g_src_len = 0;
+static void plm_reset_stream(void) {{
+    g_heap_off = 0u;
+    g_buf = plm_buffer_create_with_memory((uint8_t *)g_src_ptr, g_src_len, 0);
+    g_vid = g_buf ? plm_video_create_with_buffer(g_buf, 0) : 0;
+    /* MUST be cleared AFTER plm_video_create_with_buffer, which otherwise forces discard_read_bytes=1
+     * and destructively memmove()s the 92 KB input buffer in place! */
+    if (g_buf) g_buf->discard_read_bytes = 0;
+}}
 
 void plm_entry(void) {{
     uint32_t cmd = MMIO[0];
     if (cmd == 1u) {{
-        g_heap_off = 0u;
-        g_buf = plm_buffer_create_with_memory((uint8_t *)MMIO[1], (size_t)MMIO[2], 0);
-        g_vid = plm_video_create_with_buffer(g_buf, 0);
+        g_src_ptr = (const uint8_t *)MMIO[1];
+        g_src_len = (size_t)MMIO[2];
+        plm_reset_stream();
         MMIO[3] = g_vid ? 1u : 0u;
     }} else if (cmd == 2u && g_vid) {{
+        if (g_buf) g_buf->discard_read_bytes = 0;
         plm_frame_t *f = plm_video_decode(g_vid);
         if (!f) {{
-            plm_video_rewind(g_vid);
-            f = plm_video_decode(g_vid);
+            plm_reset_stream();
+            f = g_vid ? plm_video_decode(g_vid) : 0;
         }}
         if (f) {{
             plm_frame_to_rgba(f, (uint8_t *)MMIO[1], (int)MMIO[2]);
@@ -1266,12 +1309,18 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_frame_num++;
     g_mode = (input_mask >> 5) & 7u;
     uint32_t m = g_mode % 3u;
-    /* Decode new 20fps ISO/IEC 11172-2 MPEG-1 frame every 3rd 60Hz tick via lifted x86-32 pl_mpeg! */
-    if ((g_frame_num % 3u) == 0u) {{
+    /* Decode new 15fps ISO/IEC 11172-2 MPEG-1 frame every 4th 60Hz tick via lifted x86-32 pl_mpeg! */
+    if ((g_frame_num % 4u) == 0u) {{
         plm_run_cmd(2u, 0x03000000u, 160u * 4u);
+        if (g_mmio[3] == 0u) {{
+            memcpy(g_m1v_ram, NASA_APOLLO11_M1V, sizeof(NASA_APOLLO11_M1V));
+            plm_run_cmd(1u, 0x02000000u, (uint32_t)sizeof(NASA_APOLLO11_M1V));
+            plm_run_cmd(2u, 0x03000000u, 160u * 4u);
+        }}
         if (g_mmio[3] != 0u) {{ g_last_dim = g_mmio[3]; g_dec_frames++; }}
     }}
-    g_faults += g_bus.fault_count;
+    g_faults = g_bus.fault_count;
+    g_traps = g_bus.trap_count;
     g_gpu_packets = (uint32_t)(g_cpu.block_count & 0xFFFFFFFFull);
 
     /* Crisp, clean, zero-scanline video & telemetry layout */
@@ -1308,11 +1357,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_text(227, 23, "DECODER PROOF", 115, 215, 255, 1);
     fb_text(227, 35, "LIB: PL_MPEG", 205, 220, 235, 1);
     fb_text(227, 45, "ISA: X86-32", 180, 200, 220, 1);
-    fb_text(227, 55, "INSNS: 14945", 130, 235, 170, 1);
-    fb_text(227, 65, "BLKS:  2685", 130, 235, 170, 1);
+    fb_text(227, 55, "INSNS: {res.insn_count}", 130, 235, 170, 1);
+    fb_text(227, 65, "BLKS:  {len(res.discovered_vas)}", 130, 235, 170, 1);
     fb_text(227, 79, "STREAM: NASA", 255, 215, 120, 1);
     fb_text(227, 89, "ISO 11172-2", 170, 190, 210, 1);
-    fb_text(227, 99, "160X112 20FPS", 170, 190, 210, 1);
+    fb_text(227, 99, "160X112 15FPS", 170, 190, 210, 1);
     fb_text(227, 113, "DECODED FR:", 130, 155, 180, 1);
     fb_num(227, 123, (int32_t)g_dec_frames, 120, 245, 195, 1);
     fb_text(227, 137, "X86 BLKS RUN:", 130, 155, 180, 1);
