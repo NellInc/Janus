@@ -64,7 +64,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_vert_count = 0u;
     {step_body}
     g_gpu_packets = g_pkts;
-    g_clear_rgba = ({clear_expr});
+    {{ uint32_t _c = ({clear_expr}); g_clear_rgba = 0xFF000000u | ((_c >> 24) & 0xFFu) | (((_c >> 16) & 0xFFu) << 8) | (((_c >> 8) & 0xFFu) << 16); }}
     float f0 = ({audio_freq_expr});
     float f1 = f0 * 1.4983f;
     for (uint32_t i = 0u; i < 735u; i++) {{
