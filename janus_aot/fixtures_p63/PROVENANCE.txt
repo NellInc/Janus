@@ -1,0 +1,30 @@
+Pass 63 Verified Upstream Public-Domain & MIT Software Fixtures
+================================================================
+
+1. Luminary099.bin
+   - Software: NASA Apollo 11 Lunar Module ("Eagle") Flight Software, Luminary 099 Rev 1 (1969)
+   - Source:   https://github.com/virtualagc/virtualagc (Luminary099/MAIN.agc assembled via yaYUL)
+   - License:  Public Domain (U.S. Government / NASA / MIT Instrumentation Laboratory, Public Domain Mark 1.0)
+   - Size:     73,728 bytes (36,864 16-bit odd-parity Block II AGC core-rope words)
+   - SHA-256:  1f5326e038de5b741b2f27b01ec949dbd688cf1906994e997402587c8628f40e
+
+2. tetris26.bin
+   - Software: Tetris for Atari 2600 (MOS 6507 cartridge ROM, udibr/tetris26)
+   - Source:   https://github.com/udibr/tetris26 (unmodified tetris.bin)
+   - License:  MIT License (Copyright (c) 2015 Ehud Ben-Reuven; based on Colin Hughes)
+   - Size:     2,048 bytes (reset vector $F800)
+   - SHA-256:  3626726ac4f77516c20f1fbc42d2a9f881da5d362663987e84d11da07d6e27c6
+
+3. pl_mpeg.h
+   - Software: PL_MPEG single-header ISO/IEC 11172-2 MPEG-1 Video & MP2 Audio Decoder
+   - Source:   https://github.com/phoboslab/pl_mpeg (Dominic Szablewski)
+   - License:  MIT License
+   - Size:     141,424 bytes
+   - SHA-256:  3a8cb30c83c2a1147719c30fe0c8b93da2987aa43140077c575b39aaa75fc2c9
+
+4. apollo11_eagle_nasa.m1v
+   - Media:    NASA Apollo 11 Restored Moonwalk & Lunar Module Eagle Footage (July 20, 1969)
+   - Source:   https://images-assets.nasa.gov/video/Apollo_11_moonwalk_montage_720p/Apollo_11_moonwalk_montage_720p~small.mp4 (transcoded to ISO/IEC 11172-2 MPEG-1 160x112 @ 20fps via ffmpeg)
+   - License:  Public Domain (NASA Media Usage Guidelines, U.S. Government Work)
+   - Size:     93,315 bytes
+   - SHA-256:  7cf6e04ed38b7168b06787184f7870786cedf24bae421964594832881c3ba300

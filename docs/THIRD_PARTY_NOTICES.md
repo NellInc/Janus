@@ -78,6 +78,9 @@ SOFTWARE.
 | `x86_64_ps4_orbis_gnm_3d.wasm` | PlayStation 4 Orbis OS (`x86_64-scei-ps4`) 3D Prism demo linking unmodified clean-room `PS4-OpenGNM/opengnm` (`commandbuffer.c`, `drawcommandbuffer.c`, `dataformat.c`, `error.c`, `helpers.c`, `pm4/types.c`, `pm4/error.c`, `pm4/decoder.c`; zero Sony firmware or captured init sequences) | MIT License |
 | `x86_64_ps5_prospero_rdna2_3d.wasm` | PlayStation 5 Prospero interactive 3D + RDNA 2 binary shader + 48 kHz AudioOut homebrew demo (unmodified `interactive_homebrew_demo.elf`, Badr Kanjaa, `badrrx/ProsperoCore`, zero Sony PS5 firmware/keys) | MIT License |
 | `win64_directx_9_10_11_12.wasm` | Clean-room DirectX 9/10/11/12 3D Citadel PE32+ demo compiled against MinGW-w64 public-domain / ZPL-2.1 headers | Apache-2.0 |
+| `agc_1966_apollo_dsky.wasm` | NASA Apollo 11 Lunar Module Flight Software `Luminary099.bin` (1969, MIT Instrumentation Laboratory / NASA, assembled via `yaYUL` from `virtualagc/virtualagc`, 73,728 bytes / 36,864 words, SHA-256 `1f5326e0...`) running on a clean-room Apache-2.0 Block II AGC core | Public Domain (NASA / US Government Work, Mark 1.0) |
+| `atari2600_tia_beam_racing.wasm` | Atari 2600 *Tetris 26* (`tetris26.bin`, 2,048 bytes, `udibr/tetris26`, SHA-256 `3626726a...`) lifted strictly via `lift_6502_driver` | MIT License |
+| `x86_reelmagic_dxr3_mpeg2.wasm` | `phoboslab/pl_mpeg` (`pl_mpeg.h`, Dominic Szablewski, SHA-256 `3a8cb30c...`) compiled to x86-32 ELF & lifted strictly via `lift_x86_driver`, decoding NASA July 20, 1969 Apollo 11 Lunar Module Eagle / Moonwalk MPEG-1 footage (`apollo11_eagle_nasa.m1v`, SHA-256 `7cf6e04e...`) | MIT License (`pl_mpeg`) + Public Domain (NASA footage) |
 
 ---
 

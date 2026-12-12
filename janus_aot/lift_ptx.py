@@ -72,6 +72,8 @@ def _format_ptx_imm(tok: str, ptype: str) -> str:
     t = tok.strip()
     if t.startswith("0f") or t.startswith("0F"):
         bits = int(t[2:], 16)
+        if ptype in ("b32", "u32", "s32"):
+            return f"0x{bits:08x}u"
         return f"ptx_u32_f32(0x{bits:08x}u)"
     if t.startswith("0d") or t.startswith("0D"):
         bits = int(t[2:], 16)
@@ -168,7 +170,7 @@ def lift_ptx_kernel(ptx_source: str, prefix: str = "ptx", strict: bool = True) -
                 in_body = True
             continue
         if in_params:
-            m_p = re.match(r"\.param\s+\.([a-z0-9]+)\s+([A-Za-z_][A-Za-z0-9_]*)", line)
+            m_p = re.match(r"\.param\s+\.([a-z0-9]+)(?:\s+\.[a-z0-9]+(?:\s+\d+)?)*\s+([A-Za-z_][A-Za-z0-9_]*)", line)
             if m_p:
                 pt, pn = m_p.group(1), m_p.group(2)
                 params.append(PtxParam(ptype=pt, name=pn, c_type=_PTX_CTYPE[pt]))
@@ -308,20 +310,27 @@ def lift_ptx_kernel(ptx_source: str, prefix: str = "ptx", strict: bool = True) -
             stmt_c = "return;"
         elif mn == "bra":
             stmt_c = f"goto L_{_c_ident(ops[0])};"
+        elif mn == "cvta":
+            dst = _c_ident(ops[0])
+            src = _emit_operand_read(ops[1], ptype, reg_types)
+            stmt_c = f"{dst} = {src};"
         elif op.startswith("bar.sync"):
             stmt_c = "/* SIMT block barrier synchronized */;"
         elif op.startswith("ld.param."):
             dst = _c_ident(ops[0])
             pname = ops[1].strip("[] ")
             stmt_c = f"{dst} = prm->p_{pname};"
-        elif op.startswith("ld.global."):
+        elif op.startswith("ld.global.") or (mn == "ld" and len(ops) == 2 and ops[1].strip().startswith("[")):
             dst = _c_ident(ops[0])
             addr = _parse_mem_addr(ops[1], reg_types)
-            if ptype == "f32":
+            dt = reg_types.get(ops[0], ptype)
+            if dt == "f32" or ptype == "f32":
                 stmt_c = f"{dst} = ptx_ld_f32(ctx, {addr});"
+            elif dt in ("u64", "s64", "b64") or ptype in ("u64", "s64", "b64"):
+                stmt_c = f"{dst} = ((uint64_t)ptx_ld_u32(ctx, {addr}) | ((uint64_t)ptx_ld_u32(ctx, ({addr}) + 4ull) << 32));"
             else:
-                stmt_c = f"{dst} = ({_PTX_CTYPE[ptype]})ptx_ld_u32(ctx, {addr});"
-        elif op.startswith("st.global."):
+                stmt_c = f"{dst} = ({_PTX_CTYPE[dt]})ptx_ld_u32(ctx, {addr});"
+        elif op.startswith("st.global.") or (mn == "st" and len(ops) == 2 and ops[0].strip().startswith("[")):
             addr = _parse_mem_addr(ops[0], reg_types)
             val = _emit_operand_read(ops[1], ptype, reg_types)
             if ptype == "f32":
@@ -330,55 +339,82 @@ def lift_ptx_kernel(ptx_source: str, prefix: str = "ptx", strict: bool = True) -
                 stmt_c = f"ptx_st_u32(ctx, {addr}, (uint32_t)({val}));"
         elif mn == "mov":
             dst = _c_ident(ops[0])
-            src = _emit_operand_read(ops[1], ptype, reg_types)
+            dt = reg_types.get(ops[0], ptype)
+            src = _emit_operand_read(ops[1], dt, reg_types)
             stmt_c = f"{dst} = {src};"
         elif mn in ("add", "sub", "mul", "div", "and", "or", "xor", "shl", "shr"):
             dst = _c_ident(ops[0])
+            dt = reg_types.get(ops[0], ptype)
             a = _emit_operand_read(ops[1], ptype, reg_types)
             b = _emit_operand_read(ops[2], ptype, reg_types)
             if mn == "mul" and "wide" in parts:
-                wt = "uint64_t" if ptype == "u32" else "int64_t"
+                wt = "uint64_t" if ptype in ("u32", "b32") else "int64_t"
                 stmt_c = f"{dst} = ({wt})({a}) * ({wt})({b});"
             else:
                 sym = {"add": "+", "sub": "-", "mul": "*", "div": "/", "and": "&", "or": "|", "xor": "^", "shl": "<<", "shr": ">>"}[mn]
-                stmt_c = f"{dst} = ({_PTX_CTYPE[ptype]})(({a}) {sym} ({b}));"
+                res_expr = f"({_PTX_CTYPE[ptype]})(({a}) {sym} ({b}))"
+                if dt in ("b32", "u32") and ptype == "f32":
+                    stmt_c = f"{dst} = ptx_f32_u32({res_expr});"
+                else:
+                    stmt_c = f"{dst} = ({_PTX_CTYPE[dt]})({res_expr});"
         elif mn in ("mad", "fma"):
             dst = _c_ident(ops[0])
+            dt = reg_types.get(ops[0], ptype)
             a = _emit_operand_read(ops[1], ptype, reg_types)
             b = _emit_operand_read(ops[2], ptype, reg_types)
-            d = _emit_operand_read(ops[3], ptype, reg_types)
-            stmt_c = f"{dst} = ({_PTX_CTYPE[ptype]})((({a}) * ({b})) + ({d}));"
+            d = _emit_operand_read(ops[3], "u64" if "wide" in parts and ptype == "u32" else ("s64" if "wide" in parts else ptype), reg_types)
+            if "wide" in parts:
+                wt = "uint64_t" if ptype in ("u32", "b32") else "int64_t"
+                stmt_c = f"{dst} = ({_PTX_CTYPE[dt]})((({wt})({a}) * ({wt})({b})) + ({wt})({d}));"
+            else:
+                res_expr = f"({_PTX_CTYPE[ptype]})((({a}) * ({b})) + ({d}))"
+                if dt in ("b32", "u32") and ptype == "f32":
+                    stmt_c = f"{dst} = ptx_f32_u32({res_expr});"
+                else:
+                    stmt_c = f"{dst} = ({_PTX_CTYPE[dt]})({res_expr});"
         elif mn == "neg":
             dst = _c_ident(ops[0])
+            dt = reg_types.get(ops[0], ptype)
             a = _emit_operand_read(ops[1], ptype, reg_types)
-            stmt_c = f"{dst} = -({a});"
+            res_expr = f"-({a})"
+            stmt_c = f"{dst} = ptx_f32_u32({res_expr});" if (dt in ("b32", "u32", "s32") and ptype == "f32") else f"{dst} = ({_PTX_CTYPE[dt]})({res_expr});"
         elif mn == "abs":
             dst = _c_ident(ops[0])
+            dt = reg_types.get(ops[0], ptype)
             a = _emit_operand_read(ops[1], ptype, reg_types)
-            stmt_c = f"{dst} = ({a}) < 0 ? -({a}) : ({a});"
+            res_expr = f"(({a}) < 0 ? -({a}) : ({a}))"
+            stmt_c = f"{dst} = ptx_f32_u32({res_expr});" if (dt in ("b32", "u32", "s32") and ptype == "f32") else f"{dst} = ({_PTX_CTYPE[dt]})({res_expr});"
         elif mn == "sin":
             dst = _c_ident(ops[0])
+            dt = reg_types.get(ops[0], "f32")
             a = _emit_operand_read(ops[1], "f32", reg_types)
-            stmt_c = f"{dst} = ptx_sinf({a});"
+            stmt_c = f"{dst} = ptx_f32_u32(ptx_sinf({a}));" if dt in ("b32", "u32", "s32") else f"{dst} = ptx_sinf({a});"
         elif mn == "cos":
             dst = _c_ident(ops[0])
+            dt = reg_types.get(ops[0], "f32")
             a = _emit_operand_read(ops[1], "f32", reg_types)
-            stmt_c = f"{dst} = ptx_cosf({a});"
+            stmt_c = f"{dst} = ptx_f32_u32(ptx_cosf({a}));" if dt in ("b32", "u32", "s32") else f"{dst} = ptx_cosf({a});"
         elif mn == "sqrt":
             dst = _c_ident(ops[0])
+            dt = reg_types.get(ops[0], "f32")
             a = _emit_operand_read(ops[1], "f32", reg_types)
-            stmt_c = f"{dst} = __builtin_sqrtf(({a}) > 0.0f ? ({a}) : 0.0f);"
+            expr = f"__builtin_sqrtf(({a}) > 0.0f ? ({a}) : 0.0f)"
+            stmt_c = f"{dst} = ptx_f32_u32({expr});" if dt in ("b32", "u32", "s32") else f"{dst} = {expr};"
         elif mn == "rcp":
             dst = _c_ident(ops[0])
+            dt = reg_types.get(ops[0], "f32")
             a = _emit_operand_read(ops[1], "f32", reg_types)
-            stmt_c = f"{dst} = 1.0f / (({a}) != 0.0f ? ({a}) : 1e-6f);"
+            expr = f"(1.0f / (({a}) != 0.0f ? ({a}) : 1e-6f))"
+            stmt_c = f"{dst} = ptx_f32_u32({expr});" if dt in ("b32", "u32", "s32") else f"{dst} = {expr};"
         elif mn == "cvt":
             # cvt[.rnd].dst_type.src_type dst, src
             dst_t = parts[-2]
             src_t = parts[-1]
             dst = _c_ident(ops[0])
+            dt = reg_types.get(ops[0], dst_t)
             src = _emit_operand_read(ops[1], src_t, reg_types)
-            stmt_c = f"{dst} = ({_PTX_CTYPE[dst_t]})({src});"
+            res_expr = f"({_PTX_CTYPE[dst_t]})({src})"
+            stmt_c = f"{dst} = ptx_f32_u32({res_expr});" if (dt in ("b32", "u32", "s32") and dst_t == "f32") else f"{dst} = ({_PTX_CTYPE[dt]})({res_expr});"
         elif mn == "setp":
             cmp_op = parts[1]
             cm = {"eq": "==", "ne": "!=", "lt": "<", "le": "<=", "gt": ">", "ge": ">="}[cmp_op]
@@ -388,10 +424,12 @@ def lift_ptx_kernel(ptx_source: str, prefix: str = "ptx", strict: bool = True) -
             stmt_c = f"{dst} = (({a}) {cm} ({b})) ? 1u : 0u;"
         elif mn == "selp":
             dst = _c_ident(ops[0])
+            dt = reg_types.get(ops[0], ptype)
             a = _emit_operand_read(ops[1], ptype, reg_types)
             b = _emit_operand_read(ops[2], ptype, reg_types)
             p_cond = _c_ident(ops[3])
-            stmt_c = f"{dst} = ({p_cond}) ? ({a}) : ({b});"
+            res_expr = f"(({p_cond}) ? ({a}) : ({b}))"
+            stmt_c = f"{dst} = ptx_f32_u32({res_expr});" if (dt in ("b32", "u32", "s32") and ptype == "f32") else f"{dst} = ({_PTX_CTYPE[dt]})({res_expr});"
 
         if stmt_c is None:
             if strict:
