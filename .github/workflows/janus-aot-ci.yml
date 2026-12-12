@@ -85,6 +85,7 @@ jobs:
             janus_aot/tests/test_pass63_real_software.py \
             janus_aot/tests/test_pass64_wave2_real_software.py \
             janus_aot/tests/test_pass65_real_software_and_dx.py \
+            janus_aot/tests/test_pass66_physx_and_glide.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js

@@ -82,8 +82,8 @@ SOFTWARE.
 | `atari2600_tia_beam_racing.wasm` | Atari 2600 *Tetris 26* (`tetris26.bin`, 2,048 bytes, `udibr/tetris26`, SHA-256 `3626726a...`) lifted strictly via `lift_6502_driver` | MIT License |
 | `x86_reelmagic_dxr3_mpeg2.wasm` | `phoboslab/pl_mpeg` (`pl_mpeg.h`, Dominic Szablewski, SHA-256 `3a8cb30c...`) compiled to x86-32 ELF & lifted strictly via `lift_x86_driver`, decoding NASA July 20, 1969 Apollo 11 Lunar Module Eagle / Moonwalk MPEG-1 footage (`apollo11_eagle_nasa.m1v`, SHA-256 `7cf6e04e...`) | MIT License (`pl_mpeg`) + Public Domain (NASA footage) |
 | `m6502_c64_vic2_sid_6581_8580.wasm` | Commodore 64 *Space Invaders* (`invaders.prg`, 8,993 bytes, `dexmac221/C64AIToolChain`, SHA-256 `2b94d7ab...`, zero Commodore KERNAL/BASIC/CharROM bytes) lifted strictly via `lift_6502_driver` | MIT License |
-| `x64_physx_rigidbody_3d.wasm` | `erincatto/box2d-lite` (Erin Catto sequential-impulse rigid-body physics engine: `Arbiter.cpp`, `Body.cpp`, `Collide.cpp`, `Joint.cpp`, `World.cpp`) compiled to x86-64 ELF64 & lifted strictly via `lift_x64_driver` | MIT License |
-| `x86_3dfx_voodoo_glide2x.wasm` | `jserv/tinygl` (Fabrice Bellard's OpenGL 1.1 software rasterizer, Z-buffered Gouraud 3D Gears) compiled to x86-32 ELF32 & lifted strictly via `lift_x86_driver` | MIT License |
+| `x64_physx_rigidbody_3d.wasm` | Unmodified upstream NVIDIA PhysX 5.x (`NVIDIA-Omniverse/PhysX` commit `f87feb8a`, `physx/` component, 9 C++ rigid-body narrow-phase & PGS solver files: `GuContactBoxBox.cpp`, `GuContactPlaneBox.cpp`, `GuContactSphereBox.cpp`, `GuContactSpherePlane.cpp`, `GuContactSphereSphere.cpp`, `DyRigidBodyToSolverBody.cpp`, `DyFrictionCorrelation.cpp`, `DyContactPrep.cpp`, `DySolverConstraints.cpp`) compiled to freestanding x86-64 ELF64 & lifted strictly via `lift_x64_driver` | Apache-2.0 (`physx/LICENSE.md`, reproduced below) |
+| `x86_3dfx_voodoo_glide2x.wasm` | Clean-room x86-32 Pentium ELF32 3dfx Voodoo Glide 2.x Shiny FX Showcase (`grGlideInit`, `grTexFilterMode`, `grColorCombine`, `grAlphaBlendFunction`, `grFogMode`, `grDrawTriangle`, `grBufferSwap` via SST-1/SST-2 MMIO FIFO) lifted strictly via `lift_x86_driver` | Apache-2.0 |
 | `arm64_switch_tegra_maxwell_3d.wasm` | `jserv/tinygl` (Fabrice Bellard's OpenGL 1.1 software rasterizer, 3D Gears) compiled to AArch64 ELF64 & lifted strictly via `lift_arm64_driver` | MIT License |
 | `mips_n64_r4300i_rdp_3d.wasm` | `jserv/tinygl` (Fabrice Bellard's OpenGL 1.1 Z-buffered 3D engine, Floating Island Castle Courtyard) compiled to MIPS32 Big-Endian ELF & lifted strictly via `lift_mips_be_driver` | MIT License |
 | `arm32_pocketstation_lcd.wasm` | Sony PocketStation *Tetris* (`tetris.bin`, 6,176 bytes, `Davermouse/tetris-pocketstation`, SHA-256 `f9d26506...`, zero Sony BIOS bytes) lifted strictly via `build_pocketstation_tetris_wasm` (`_discover_pks_arm32_blocks` and `_emit_arm32_insn_c`) | MIT License + 4.4BSD (NetBSD Tetris, reproduced below) |
@@ -160,8 +160,33 @@ SUCH DAMAGE.
 
 ---
 
-## 6. Trademarks & Licensing Notes
+## 6. NVIDIA PhysX 5.x (`x64_physx_rigidbody_3d.wasm`)
+
+- **Source:** Unmodified upstream `NVIDIA-Omniverse/PhysX` (`physx/` component, commit `f87feb8a733d81fe168e427656bdcc11be104187`, https://github.com/NVIDIA-Omniverse/PhysX). Compiles 9 unmodified upstream rigid-body narrow-phase contact and PGS iterative constraint solver translation units (`GuContactBoxBox.cpp`, `GuContactPlaneBox.cpp`, `GuContactSphereBox.cpp`, `GuContactSpherePlane.cpp`, `GuContactSphereSphere.cpp`, `DyRigidBodyToSolverBody.cpp`, `DyFrictionCorrelation.cpp`, `DyContactPrep.cpp`, `DySolverConstraints.cpp`) to a freestanding x86-64 ELF64 binary (12,381 instructions, 1,066 basic blocks, 0 unsupported) and lifts strictly via `lift_x64_driver`.
+- **License:** Apache License, Version 2.0 (`physx/LICENSE.md`, full verbatim 11,432-byte text vendored in `janus_aot/fixtures_p66/physx/LICENSE.md`, https://www.apache.org/licenses/LICENSE-2.0). All 171 vendored `physx/` source and header files carry `SPDX-License-Identifier: Apache-2.0` (`Copyright (c) 2008-2026 NVIDIA CORPORATION & AFFILIATES`, preserving original `Copyright (c) 2001-2004 NovodeX AG` and `Copyright (c) 2004-2008 AGEIA Technologies, Inc.` notices). Upstream's repository root carries a separate BSD 3-Clause `LICENSE.md` for non-`physx/` components, while the `physx/` component itself is governed by Apache License 2.0 per upstream `README.md` and `physx/LICENSE.md`.
+
+```text
+Copyright (c) 2001-2004 NovodeX AG. All rights reserved.
+Copyright (c) 2004-2008 AGEIA Technologies, Inc. All rights reserved.
+Copyright (c) 2008-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+```
+
+---
+
+## 7. Trademarks & Licensing Notes
 
 - **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
 - **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes. `arm32_gba_arkanoid.wasm`, `mips_ps2_cubes_3d.wasm`, `ppc64_ps3_rsxkit_3d.wasm`, `x86_64_ps4_orbis_gnm_3d.wasm`, and `x86_64_ps5_prospero_rdna2_3d.wasm` lift strictly MIT-licensed open-source homebrew binaries (`benoror/gbadev`, `glampert/ps2-homebrew`, `ricowp81/rsxkit`, `PS4-OpenGNM/opengnm`, and `badrrx/ProsperoCore`) against clean-room hardware bridges with zero proprietary Nintendo or Sony BIOS, firmware, keys, or SDK bytes.
-- **Trademarks:** "VST" is a registered trademark of Steinberg Media Technologies GmbH. "Roland" and "JX-10" are trademarks of Roland Corporation. "Doom" is a registered trademark of id Software / ZeniMax Media Inc. "Neo Geo" is a registered trademark of SNK Corporation. "Game Boy" and "Game Boy Advance" are registered trademarks of Nintendo Co., Ltd. "PlayStation" is a registered trademark of Sony Interactive Entertainment Inc. "DirectX" and "Windows" are registered trademarks of Microsoft Corporation. All references on this site are descriptive historical/ABI identifiers only; no endorsement or affiliation is implied.
+- **Trademarks:** "VST" is a registered trademark of Steinberg Media Technologies GmbH. "Roland" and "JX-10" are trademarks of Roland Corporation. "Doom" is a registered trademark of id Software / ZeniMax Media Inc. "Neo Geo" is a registered trademark of SNK Corporation. "Game Boy" and "Game Boy Advance" are registered trademarks of Nintendo Co., Ltd. "PlayStation" is a registered trademark of Sony Interactive Entertainment Inc. "DirectX" and "Windows" are registered trademarks of Microsoft Corporation. "NVIDIA", "CUDA", and "PhysX" are registered trademarks of NVIDIA Corporation. "3dfx", "Voodoo", and "Glide" are historical trademarks of 3dfx Interactive / NVIDIA Corporation. All references on this site are descriptive historical/ABI identifiers only; no endorsement or affiliation is implied.

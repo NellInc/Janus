@@ -1633,21 +1633,22 @@
     voodoo_glide_3dfx: {
       url: "assets/wasm/x86_3dfx_voodoo_glide2x.wasm",
       file: "x86_3dfx_voodoo_glide2x.wasm",
-      sha256: "f1bd9197342ec0b0b245804acf085a754be88334d14fb417b1ab308a00c37f11",
-      upstreamLabel: "MIT jserv/tinygl (Fabrice Bellard OpenGL 1.1) compiled to x86-32 ELF32 (38,629 x86-32 insns, 5,299 blocks, 0 unsup)",
-      upstreamSha256: "d9449a1303cc324cc36e8d479557880c6b864e01fbada7c3c171f90de522698d",
-      title: "3dfx Voodoo 1 / 2 SLI / 3 (Real MIT jserv/tinygl OpenGL 1.1 3D Gears Lifted from 38,629 x86-32 Insns)",
-      desc: "Unmodified upstream MIT jserv/tinygl (Fabrice Bellard's 1997 OpenGL 1.1 Z-buffered Gouraud software rasterizer) running Brian Paul's interlocking 3D Gears compiled to x86-32 ELF32 (38,629 real x86-32 instructions, 5,299 basic blocks, 0 unsupported) and lifted strictly via lift_x86_driver into zero-import WebAssembly. Compare Voodoo 1 16-bit RGB565 4x4 ordered Bayer dithering, Voodoo 2 SLI 24-bit color, and Voodoo 3 edge-highlighted post-filter.",
-      meta: "x86_3dfx_voodoo_glide2x.wasm · 3297.6 KB (300.5 KB gzip) · 0 host imports",
-      runLabel: "Boot 3dfx Voodoo TinyGL 3D Gears",
-      defaultInput: "TINYGL_X86",
-      inputLabel: "Switch live between Voodoo 1 (RGB565 4x4 Bayer dither), Voodoo 2 SLI (24-bit GL), and Voodoo 3 (edge post-filter) below",
+      sha256: "ef5b11d99b5c55325d005d3aa1b908f65822089b15f7018d15d759583c4526bf",
+      upstreamLabel: "Clean-room x86-32 Pentium ELF32 3dfx Glide 2.x SST-1/SST-2 FIFO app (1,568 x86-32 insns, 27 blocks, 0 unsup)",
+      upstreamSha256: "e28d9fd46a019844ca427ddec46799ffc24b0e09881414fe1dba0a35c8c22124",
+      title: "3dfx Voodoo 2 SLI & Voodoo 1 (Lifted x86-32 Glide 2.x Shiny Chrome, Mirror Marble & Lens Flares)",
+      desc: "Freestanding x86-32 Pentium ELF32 3dfx Glide 2.x application (1,568 real x86-32 instructions, 27 basic blocks, 0 unsupported) issuing grGlideInit, grTexFilterMode, grColorCombine, grAlphaBlendFunction, grFogMode, grDrawTriangle, and grBufferSwap over an SST-1/SST-2 MMIO FIFO (0xFA000000), lifted strictly via lift_x86_driver into an 86.3 KB zero-import WebAssembly binary. Showcases bilinear-filtered veined cathedral marble with glossy planar mirror reflections, a spherical liquid chrome-gold environment-mapped torus around a faceted sapphire crystal, 3 orbiting colored dynamic lights with additive anamorphic lens flares, exponential hardware depth fog, a live Software-vs-3dfx split-screen comparison, and authentic 1996 Voodoo 1 16-bit 4x4 Bayer dithering.",
+      meta: "x86_3dfx_voodoo_glide2x.wasm · 86.3 KB (21.3 KB gzip) · 0 host imports",
+      runLabel: "Boot 3dfx Voodoo Glide 2.x Showcase",
+      pulseLabel: "Flare Surge (Space)",
+      defaultInput: "GLIDE2X",
+      inputLabel: "Switch live between Voodoo 2 SLI Shiny FX, Software vs 3dfx Split-Screen, and Voodoo 1 16-Bit Bayer Dither below; Arrows orbit, Space surges flares",
       mode: "six_console_3d",
-      consoleTag: "3DFX VOODOO (REAL MIT TINYGL)",
-      gpuTag: "38,629 x86-32 Insns -> 3D Gears",
-      audioTag: "3dfx Tone 44.1 kHz",
-      modelButtons: ["Voodoo 1 (RGB565 Dither)", "Voodoo 2 SLI (24-Bit)", "Voodoo 3 (Post-Filter)"],
-      modelTags: ["3DFX VOODOO 1 (TINYGL RGB565)", "3DFX VOODOO 2 SLI (TINYGL 24-BIT)", "3DFX VOODOO 3 (TINYGL POST-FILTER)"],
+      consoleTag: "3DFX VOODOO (LIFTED X86-32 GLIDE 2.X)",
+      gpuTag: "1,568 x86-32 Insns -> Shiny Chrome + Flares",
+      audioTag: "Cathedral Pad 44.1 kHz",
+      modelButtons: ["Voodoo 2 SLI (Shiny)", "SW vs 3dfx Split", "Voodoo 1 (16-Bit Dither)"],
+      modelTags: ["3DFX VOODOO 2 SLI (SHINY GLIDE 2.X)", "3DFX GLIDE 2.X (SW RAST VS VOODOO SPLIT)", "3DFX VOODOO 1 SST-1 (16-BIT BAYER DITHER)"],
     },
     creative_3dblaster_verite: {
       url: "assets/wasm/x86_creative_3dblaster_verite.wasm",
@@ -1709,21 +1710,22 @@
     physx_rigidbody_3d: {
       url: "assets/wasm/x64_physx_rigidbody_3d.wasm",
       file: "x64_physx_rigidbody_3d.wasm",
-      sha256: "b6744b4e6866fa3452bfa0e876db7acffecea93ad09f1ffdb59938f693d3c345",
-      upstreamLabel: "MIT erincatto/box2d-lite (Erin Catto sequential-impulse engine) compiled to x86-64 ELF64 (3,890 insns, 611 blks, 0 unsup)",
-      upstreamSha256: "b5c291647bfedf8a8348c7a1d3ec8a46b8d1f510376f4329900b2709bb94a7dd",
-      title: "Rigid-Body Physics Engine (Real MIT erincatto/box2d-lite Lifted from 3,890 x86-64 Instructions)",
-      desc: "Unmodified upstream MIT erincatto/box2d-lite (Erin Catto's sequential-impulse rigid-body physics solver: Arbiter, Body, Collide, Joint, and World) compiled to x86-64 ELF64 (3,890 real x86-64 instructions, 611 basic blocks, 0 unsupported) and lifted strictly via lift_x64_driver into zero-import WebAssembly. Switch live across a 15-box Pyramid + Wrecking Ball, a 10-joint Suspension Bridge, and a Pendulum Domino Chain with real contact-manifold visualization.",
-      meta: "x64_physx_rigidbody_3d.wasm · 1791.1 KB (53.1 KB gzip) · 0 host imports",
-      runLabel: "Boot Lifted MIT Box2D-Lite Physics",
-      defaultInput: "BOX2D_LITE",
-      inputLabel: "Switch live between Pyramid + Wrecking Ball, Joint Suspension Bridge, and Domino Pendulum below; Space resets the active scene",
+      sha256: "b33362f7f45686ba6f347e1b35c92f4a652c183167212a046b946a123342e9bd",
+      upstreamLabel: "Apache-2.0 NVIDIA-Omniverse/PhysX 5.x (physx/ component, 9 unmodified upstream C++ solver files) compiled to x86-64 ELF64 (12,381 insns, 1,066 blks, 0 unsup)",
+      upstreamSha256: "8dfffe30b0700a622538195ac57becefce283da928f5be5630d3a995da2a83de",
+      title: "NVIDIA PhysX 5.x (Real Unmodified Upstream Apache-2.0 C++ 3D Solver Lifted from 12,381 x86-64 Insns)",
+      desc: "Genuine unmodified upstream NVIDIA PhysX 5.x (NVIDIA-Omniverse/PhysX physx/ component commit f87feb8a, Apache-2.0): 9 upstream C++ narrow-phase contact and PGS iterative constraint solver translation units (GuContactBoxBox, GuContactPlaneBox, GuContactSphereBox, GuContactSpherePlane, GuContactSphereSphere, DyRigidBodyToSolverBody, DyFrictionCorrelation, DyContactPrep, DySolverConstraints) compiled to freestanding x86-64 ELF64 (12,381 real x86-64 instructions, 1,066 basic blocks, 0 unsupported) and lifted strictly via lift_x64_driver into zero-import WebAssembly. Every boot, reset, scene switch, and Spacebar press injects live WebCrypto random entropy into the 3D rigid-body layout, launch trajectories, and palette.",
+      meta: "x64_physx_rigidbody_3d.wasm · 783.3 KB (128.9 KB gzip) · 0 host imports",
+      runLabel: "Boot Real NVIDIA PhysX 5.x (Randomized)",
+      pulseLabel: "Randomize Drop (Space)",
+      defaultInput: "PHYSX5_RAND",
+      inputLabel: "Randomized on every load, reset, or Spacebar press; switch live between Random Tower Smash, Random Crate Rain, and Random Blast Shock below; Arrows orbit",
       mode: "six_console_3d",
-      consoleTag: "RIGID-BODY (REAL MIT BOX2D-LITE)",
-      gpuTag: "3,890 x86-64 Insns -> Contact Manifolds",
+      consoleTag: "NVIDIA PHYSX 5.X (REAL UPSTREAM C++)",
+      gpuTag: "12,381 x86-64 Insns -> PGS 4+2 Contact Solver",
       audioTag: "Impact Synth 44.1 kHz",
-      modelButtons: ["Pyramid + Wrecker", "Joint Suspension Bridge", "Domino Pendulum"],
-      modelTags: ["MIT BOX2D-LITE (PYRAMID + WRECKER)", "MIT BOX2D-LITE (SUSPENSION BRIDGE)", "MIT BOX2D-LITE (DOMINO PENDULUM)"],
+      modelButtons: ["Random Tower Smash", "Random Crate Rain", "Random Blast Shock"],
+      modelTags: ["NVIDIA PHYSX 5.X (RANDOM TOWER SMASH)", "NVIDIA PHYSX 5.X (RANDOM CRATE RAIN)", "NVIDIA PHYSX 5.X (RANDOM BLAST SHOCK)"],
     },
     quantum_openqasm3_statevector: {
       url: "assets/wasm/quantum_openqasm3_statevector.wasm",
@@ -2712,6 +2714,7 @@
   let con6RafId = 0;
   let con6Paused = false;
   let con6ExRef = null;
+  let con6RenderFn = null;
   let con6Audio = null;
   let con6AudioMuted = false;
   let con6Keys = new Set();
@@ -2856,6 +2859,8 @@
   function stopCon6Anim() {
     if (con6RafId) { cancelAnimationFrame(con6RafId); con6RafId = 0; }
     con6Paused = false;
+    con6ExRef = null;
+    con6RenderFn = null;
     con6PulseFrames = 0;
     con6Keys.clear();
     stopCon6Audio();
@@ -3155,7 +3160,10 @@
     if (wasmPs2ResetBtn) wasmPs2ResetBtn.hidden = !isPs2;
     if (wasmCon6PauseBtn) wasmCon6PauseBtn.hidden = !isCon6;
     if (wasmCon6AudioBtn) wasmCon6AudioBtn.hidden = !isCon6;
-    if (wasmCon6PulseBtn) wasmCon6PulseBtn.hidden = !isCon6;
+    if (wasmCon6PulseBtn) {
+      wasmCon6PulseBtn.hidden = !isCon6;
+      wasmCon6PulseBtn.textContent = spec.pulseLabel || "Chime / Pulse (Space)";
+    }
     if (wasmCon6ResetBtn) wasmCon6ResetBtn.hidden = !isCon6;
     const modelBtns = Array.isArray(spec.modelButtons) ? spec.modelButtons : [];
     const curModel = activeModelByDemo[key] || 0;
@@ -5816,10 +5824,24 @@
           else { con6AudioMuted = false; ensureCon6Audio(); }
           return;
         }
+        const nextLiveSeed = () => {
+          const buf = new Uint32Array(1);
+          if (window.crypto && typeof window.crypto.getRandomValues === "function") window.crypto.getRandomValues(buf);
+          else buf[0] = ((Math.random() * 0xFFFFFFFF) >>> 0) ^ (Date.now() >>> 0);
+          return (buf[0] || 0x9E3779B9) >>> 0;
+        };
         if (actionMode === "con6_pulse") {
-          con6PulseFrames = 14;
           ensureCon6Audio();
-          if (con6RafId) return;
+          if (con6RafId && con6ExRef) {
+            if (typeof con6ExRef.janus_wasm_set_seed === "function") con6ExRef.janus_wasm_set_seed(nextLiveSeed());
+            con6PulseFrames = 14;
+            if (con6Paused) {
+              const curM = activeModelByDemo[myKey] || 0;
+              con6ExRef.janus_wasm_step_frame(16 | ((curM & 7) << 5));
+              if (con6RenderFn) con6RenderFn();
+            }
+            return;
+          }
         }
         if (typeof actionMode === "string" && actionMode.startsWith("hw_model_")) {
           const maxM = Math.max(0, (spec.modelButtons ? spec.modelButtons.length : 1) - 1);
@@ -5832,7 +5854,9 @@
           });
           ensureCon6Audio();
           if (con6RafId && con6ExRef) {
+            if (typeof con6ExRef.janus_wasm_set_seed === "function") con6ExRef.janus_wasm_set_seed(nextLiveSeed());
             con6ExRef.janus_wasm_step_frame((mIdx & 7) << 5);
+            if (con6RenderFn) con6RenderFn();
             return;
           }
         }
@@ -5915,6 +5939,7 @@
         gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
         const tInit0 = performance.now();
         if ((ex.janus_wasm_init() | 0) !== 1) throw new Error(`${spec.consoleTag || myKey} init failed`);
+        if (typeof ex.janus_wasm_set_seed === "function") ex.janus_wasm_set_seed(nextLiveSeed());
         const curModelInit = activeModelByDemo[myKey] || 0;
         ex.janus_wasm_step_frame(spec.modelButtons ? ((curModelInit & 7) << 5) : 0);
         const initMs = performance.now() - tInit0;
@@ -5923,11 +5948,26 @@
           const tag = (document.activeElement && document.activeElement.tagName) || "";
           if (tag === "TEXTAREA" || tag === "INPUT") return;
           const k = (e.key || "").toLowerCase();
+          if (spec.modelButtons && ["1", "2", "3", "4"].includes(k)) {
+            const idx = Number(k) - 1;
+            if (idx >= 0 && idx < spec.modelButtons.length) {
+              e.preventDefault();
+              executeActiveWasm(`hw_model_${idx}`);
+              return;
+            }
+          }
           if (["arrowleft", "arrowright", "arrowup", "arrowdown", "a", "d", "w", "s", " "].includes(k)) {
             e.preventDefault();
             ensureCon6Audio();
-            if (k === " ") con6PulseFrames = 14;
-            else con6Keys.add(k);
+            if (k === " ") {
+              if (typeof ex.janus_wasm_set_seed === "function") ex.janus_wasm_set_seed(nextLiveSeed());
+              con6PulseFrames = 14;
+              if (con6Paused) {
+                const curM = activeModelByDemo[myKey] || 0;
+                ex.janus_wasm_step_frame(16 | ((curM & 7) << 5));
+                if (con6RenderFn) con6RenderFn();
+              }
+            } else con6Keys.add(k);
           }
         };
         con6KeyUpFn = (e) => { con6Keys.delete((e.key || "").toLowerCase()); };
@@ -5994,11 +6034,12 @@
                 : `gpu_pipeline:   ${spec.gpuTag} -> ${pkts.toLocaleString()} hardware packets -> ${((vc / 3) | 0)} PBR-lit 3D triangles/frame`,
               `audio_pipeline: ${spec.audioTag} (${aRate} Hz stereo, ${af} frames/tick, ${con6Audio ? "WebAudio streaming" : "muted"})`,
               `lifted_cpu:     frame=${fn}, hardened_blocks=${blks.toLocaleString()}, faults=${flts}, fnv1a=0x${fnv}`,
-              `controls:       WASD / Arrows = orbit / interact, Space or Chime button = interactive pulse`,
+              `controls:       WASD / Arrows = orbit / interact, ${spec.pulseLabel || "Space or Chime button"} = action${spec.modelButtons ? `, 1-${spec.modelButtons.length} = switch mode` : ""}`,
             ].join("\n");
           }
           con6Cnt++;
         };
+        con6RenderFn = () => renderCon6(0);
         const stepCon6 = (ts) => {
           if (activeWasmKey !== myKey || !con6RafId) return;
           if (!con6Paused) {
