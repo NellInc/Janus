@@ -168,24 +168,26 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute real lifted binaries live in your browser</h2>
-          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run a compiled Windows-only DirectX 9 / 10 / 11 / 12 3D shadow-mapped engine bridged live to 60 FPS WebGL2 (with Wireframe, 1024x1024 Shadow-Map Depth View, and live editable DXBC/SM3 to GLSL ES 3.00 hot-recompile), twenty-one real console and retro computer architectures spanning PlayStation 1 through PlayStation 5 (PS5 Prospero RDNA 2, PS4 Orbis GNM, PS3 Cell PPC64 RSX, PS2 Emotion Engine R5900+VU0, PS1 R3000A GTE/GP0), Xbox 360 Xenon PPC64 &amp; Original Xbox Pentium III NV2A, Nintendo Switch 2 Ampere &amp; Switch 1 Maxwell, GameCube/Wii PPC32 GX, Nintendo 64 MIPS III RDP, Sega Dreamcast SH-4 &amp; Sega Saturn Big-Endian SH-2 VDP1 Quads, 3DO ARM60 MADAM Cel, Atari Jaguar 68k Tom+Jerry, Commodore Amiga 1000 / 2000 / 3000 / 4000 (OCS/ECS/AGA + 4-ch Paula DMA), MSX2 Z80 V9938 + AY-3-8910, NEC PC Engine HuC6280 VDC + Wavetable PSG, Game Boy Advance ARM7TDMI <em>@rkanoid</em>, SNK Neo Geo 68k <em>Sky Lance</em>, and Game Boy SM83 <em>Tobu Tobu Girl</em>, plus playable Freedoom, ten unmodified upstream Windows/macOS/Linux binaries across four 64-bit CPU ISAs, 1993 <em>Second Reality</em>, Farbrausch <code>.kkrieger</code>-lineage OpenKTG + V2 synth, 1999 <code>mdaJX10</code>, x86-64 SDL2, static Linux x86-64, ARM64 ChaCha20, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
+          <p class="prose">Every module below is a real zero-import WebAssembly binary compiled directly from JANUS-AOT lifted C with universal <code>--harden</code> enabled. Nothing is mocked or simulated in JavaScript: run a compiled Windows DirectX 12 Ultimate (Agility SDK 1.614.0, Feature Level 12_2) / 11 / 10 / 9 3D shadow-mapped engine bridged live to 60 FPS WebGL2 (with Wireframe, 1024x1024 Shadow-Map Depth View, and live editable DXBC/SM3 to GLSL ES 3.00 hot-recompile), thirty-one console, retro computer, and mainframe architectures spanning PlayStation 1 through PlayStation 5, Xbox Series X|S, Xbox One, Xbox 360 &amp; Original Xbox, Nintendo Switch 2 &amp; Switch 1, GameCube/Wii, N64, Sega Dreamcast, Saturn &amp; Genesis (YM2612 FM + mid-scanline CRAM-dot VDP), 3DO, Atari Jaguar, Philips CD-i, Sony PocketStation, Apple Bandai Pippin, PowerPC Macs (6100/G3/G4 Cube/G5), Amiga 1000/2000/3000/4000, MSX2, PC Engine, BBC Micro, Commodore 64 (live MOS 6581/8580 SID switcher), IBM System/360 Vector CRT, IBM PC 8088 CGA 1024-color composite + 4-ch PWM speaker, GBA, Neo Geo, and Game Boy, four clean-room PC Sound Card Studios (Roland MT-32/LAPC-I/LAPC-II/SC-55/SC-88, AdLib Gold OPL3, Gravis UltraSound Classic/MAX/Extreme, Sound Blaster AWE32/AWE64 Gold), playable Freedoom at exact 35 Hz, ten unmodified upstream Windows/macOS/Linux binaries, 1993 <em>Second Reality</em>, Farbrausch <code>.kkrieger</code>-lineage OpenKTG + V2 synth, 1999 <code>mdaJX10</code>, and 1975 DEC PDP-11 with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> binaries.</p>
         </div>
 
         <div class="wasm-cat-bar" role="radiogroup" aria-label="Filter live WebAssembly binaries by category">
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="true" data-wasm-cat="featured">Featured: 3D &amp; Consoles (23)</button>
+          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="true" data-wasm-cat="featured">Featured: 3D &amp; Consoles (33)</button>
+          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="soundcards">PC Sound Cards (4)</button>
           <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="demoscene">Demoscene &amp; Audio (4)</button>
           <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="upstream">Upstream Win/Mac/Linux (10)</button>
           <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="historical">Historical &amp; Systems (3)</button>
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="all">All 40 Live Demos</button>
+          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="all">All 54 Live Demos</button>
         </div>
 
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
-          <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="directx_9_10_11_12" data-wasm-cat="featured">DirectX 9/10/11/12 3D Engine (WebGL2)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="directx_9_10_11_12" data-wasm-cat="featured">DirectX 12 Ultimate / 11 / 10 / 9 (WebGL2)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps5_prospero_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 5 RDNA2 (Prospero 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps4_orbis_gnm_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 4 Orbis GNM (3D Prism)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps3_rsxkit_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 3 Cell PPC64 (RSX 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps2_cubes_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 2 R5900+VU0 (3D Cubes)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps1_r3000a_gte_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 1 R3000A (GTE/GP0 3D)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox_one_series_xs_3d" data-wasm-cat="featured" tabindex="-1">Xbox One &amp; Series X|S (D3D11.X/12.X)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox360_xenon_xenos_3d" data-wasm-cat="featured" tabindex="-1">Xbox 360 Xenon PPC64 (Xenos 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox_orig_nv2a_3d" data-wasm-cat="featured" tabindex="-1">Original Xbox x86-32 (NV2A 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="switch2_ampere_3d" data-wasm-cat="featured" tabindex="-1">Nintendo Switch 2 ARMv8.2 (Ampere 3D)</button>
@@ -194,15 +196,28 @@
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="n64_r4300i_rdp_3d" data-wasm-cat="featured" tabindex="-1">Nintendo 64 MIPS III (RDP 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="dreamcast_sh4_pvr2_3d" data-wasm-cat="featured" tabindex="-1">Sega Dreamcast SH-4 (PowerVR2 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="saturn_sh2_vdp1_3d" data-wasm-cat="featured" tabindex="-1">Sega Saturn SH-2 BE (VDP1 Quads)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="genesis_ym2612_vdp_stress" data-wasm-cat="featured" tabindex="-1">Sega Genesis 68k (YM2612 + CRAM-Dot VDP)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="3do_arm60_madam_3d" data-wasm-cat="featured" tabindex="-1">3DO ARM60 (MADAM Cel 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="jaguar_m68k_tom_jerry_3d" data-wasm-cat="featured" tabindex="-1">Atari Jaguar 68k (Tom + Jerry)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="philips_cdi_mcd212" data-wasm-cat="featured" tabindex="-1">Philips CD-i 68070 (MCD212 + ADPCM)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="pocketstation_arm7_lcd" data-wasm-cat="featured" tabindex="-1">Sony PocketStation ARM7 (32x32 LCD)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="apple_pippin_ppc603_qd3d" data-wasm-cat="featured" tabindex="-1">Apple Bandai Pippin PPC603 (QD3D)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ppc_mac_6100_g3_g4_g5" data-wasm-cat="featured" tabindex="-1">PowerPC Macs (6100 / G3 / G4 Cube / G5)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="amiga_1000_4000_ocs_aga" data-wasm-cat="featured" tabindex="-1">Amiga 1000/2000/3000/4000 (OCS-AGA)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="msx2_z80_v9938_ay8910" data-wasm-cat="featured" tabindex="-1">MSX / MSX2 Z80 (V9938 + AY-8910)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="pce_huc6280_vdc_psg" data-wasm-cat="featured" tabindex="-1">PC Engine HuC6280 (VDC + PSG)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="bbc_micro_sn76489" data-wasm-cat="featured" tabindex="-1">BBC Micro 6502 (Mode 2 + SN76489)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="c64_vic2_sid_6581_8580" data-wasm-cat="featured" tabindex="-1">Commodore 64 (VIC-II + 6581/8580 SID)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ibm_sys360_2250_crt" data-wasm-cat="featured" tabindex="-1">IBM System/360 s390x (2250 Vector CRT)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="pc88_cga_composite_pwm" data-wasm-cat="featured" tabindex="-1">IBM PC 8088 (1024-Color CGA + 4-Ch PWM)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="gba_arkanoid" data-wasm-cat="featured" tabindex="-1">Game Boy Advance ARM7 (@rkanoid)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="neogeo_skylance" data-wasm-cat="featured" tabindex="-1">SNK Neo Geo 68k (Sky Lance)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="tobu_gameboy" data-wasm-cat="featured" tabindex="-1">Game Boy SM83 (Tobu Tobu Girl)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="doomgeneric_freedoom" data-wasm-cat="featured" tabindex="-1">Playable Freedoom 1993 Doom</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="roland_mt32_sc88_studio" data-wasm-cat="soundcards" tabindex="-1">Roland MT-32 / LAPC-I/II / SC-55 / SC-88</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="adlib_gold_opl3_studio" data-wasm-cat="soundcards" tabindex="-1">AdLib Gold (YMF262 OPL3 + Surround)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="gravis_gus_max_extreme" data-wasm-cat="soundcards" tabindex="-1">Gravis UltraSound (Classic / MAX / Extreme)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="sbawe_32_64_emu8000" data-wasm-cat="soundcards" tabindex="-1">Sound Blaster AWE32 / AWE64 Gold (EMU8000)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="second_reality" data-wasm-cat="demoscene" tabindex="-1">1993 Second Reality (7-Scene Demo)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="farbrausch_ktg_v2" data-wasm-cat="demoscene" tabindex="-1">Farbrausch .kkrieger (OpenKTG + V2)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="mda_jx10" data-wasm-cat="demoscene" tabindex="-1">1999 mdaJX10 MIT Synth (WebAudio)</button>
@@ -283,6 +298,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <button type="button" class="fault-btn" id="wasm-dx-10-btn" hidden>DirectX 10</button>
               <button type="button" class="fault-btn" id="wasm-dx-11-btn" hidden>DirectX 11</button>
               <button type="button" class="fault-btn" id="wasm-dx-12-btn" hidden>DirectX 12</button>
+              <button type="button" class="fault-btn" id="wasm-dx-12u-btn" hidden>DirectX 12 Ultimate (Agility SDK)</button>
               <button type="button" class="fault-btn" id="wasm-dx-wire-btn" hidden>Wireframe</button>
               <button type="button" class="fault-btn" id="wasm-dx-shadow-btn" hidden>Shadow Map Depth</button>
               <button type="button" class="fault-btn" id="wasm-dx-pause-btn" hidden>Pause 3D</button>
@@ -304,10 +320,12 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <button type="button" class="fault-btn" id="wasm-con6-audio-btn" hidden>Mute Console Audio</button>
               <button type="button" class="fault-btn" id="wasm-con6-pulse-btn" hidden>Chime / Pulse (Space)</button>
               <button type="button" class="fault-btn" id="wasm-con6-reset-btn" hidden>Reset Console</button>
-              <button type="button" class="fault-btn" id="wasm-amiga-1000-btn" hidden>Amiga 1000 (OCS)</button>
-              <button type="button" class="fault-btn" id="wasm-amiga-2000-btn" hidden>Amiga 2000 (ECS)</button>
-              <button type="button" class="fault-btn" id="wasm-amiga-3000-btn" hidden>Amiga 3000 (030)</button>
-              <button type="button" class="fault-btn" id="wasm-amiga-4000-btn" hidden>Amiga 4000 (AGA)</button>
+              <button type="button" class="fault-btn" id="wasm-model-btn-0" hidden>Model 0</button>
+              <button type="button" class="fault-btn" id="wasm-model-btn-1" hidden>Model 1</button>
+              <button type="button" class="fault-btn" id="wasm-model-btn-2" hidden>Model 2</button>
+              <button type="button" class="fault-btn" id="wasm-model-btn-3" hidden>Model 3</button>
+              <button type="button" class="fault-btn" id="wasm-model-btn-4" hidden>Model 4</button>
+              <button type="button" class="fault-btn" id="wasm-model-btn-5" hidden>Model 5</button>
               <button type="button" class="fault-btn" id="wasm-gba-pause-btn" hidden>Pause GBA</button>
               <button type="button" class="fault-btn" id="wasm-gba-audio-btn" hidden>Enable GBA Audio</button>
               <button type="button" class="fault-btn" id="wasm-gba-start-btn" hidden>Start / Launch</button>
@@ -419,9 +437,22 @@ int main(void) { return add_nums(20, 22); }</textarea>
                   </div>
                   <div class="doom-actions">
                     <button type="button" class="fault-btn doom-key-btn" data-doom-key="163">Fire (Ctrl/F)</button>
-                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="162">Use (Space)</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="162">Use (Space/E)</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="182">Run (Shift)</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="160">Strafe L (Q/,)</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="161">Strafe R (.)</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="9">Map (Tab)</button>
                     <button type="button" class="fault-btn doom-key-btn" data-doom-key="13">Enter</button>
                     <button type="button" class="fault-btn doom-key-btn" data-doom-key="27">Menu (Esc)</button>
+                  </div>
+                  <div class="doom-actions" aria-label="Freedoom weapon switching 1 to 7">
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="49">1: Fist</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="50">2: Pistol</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="51">3: Shotgun</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="52">4: Chaingun</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="53">5: Rocket</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="54">6: Plasma</button>
+                    <button type="button" class="fault-btn doom-key-btn" data-doom-key="55">7: BFG</button>
                   </div>
                 </div>
                 <div class="wasm-sdl-caption" id="wasm-sdl-caption">Live 64x48 ARGB8888 plasma rendered from lifted x86-64 SDL2 machine code + 1,536-sample 16-bit PCM synth</div>

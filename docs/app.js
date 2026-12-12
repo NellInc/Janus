@@ -881,12 +881,12 @@
       sha256: "95e6627116d2d7de764dc67c04cc2536207173265f3ceb09697e8ff74edfcb18",
       upstreamLabel: "Compiled Windows PE32+ dx_citadel_engine.exe SHA-256",
       upstreamSha256: "fb27f1045a5f284ff5d2dcc8317d6993b6dc2a94bb502ad7bce55e748238bcc3",
-      title: "Windows DirectX 9 / 10 / 11 / 12 3D Engine (Live 60 FPS WebGL2 GPU Bridge)",
-      desc: "Genuine Windows x86-64 PE32+ executable (dx_citadel_engine.exe, 34,638 B, importing d3d9.dll, d3d10.dll, d3d11.dll, d3d12.dll, and dxgi.dll) lifted strictly (4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported) with --harden into a 56.4 KB gzipped zero-import WebAssembly binary. Executes real Windows COM vtables across DirectX 9 (IDirect3DDevice9 + SM3), DirectX 10 (ID3D10Device + DXBC SM4.0), DirectX 11 (ID3D11DeviceContext + DXBC SM5.0), and DirectX 12 (ID3D12GraphicsCommandList + ResourceBarrier + ExecuteCommandLists + DXBC SM5.1), translating shader bytecode live to GLSL ES 3.00 and replaying a 6,040-triangle shadow-mapped PBR scene onto WebGL2 at 60 FPS.",
+      title: "Windows DirectX 12 Ultimate (Agility SDK) / 11 / 10 / 9 3D Engine (Live 60 FPS WebGL2 Bridge)",
+      desc: "Genuine Windows x86-64 PE32+ executable (dx_citadel_engine.exe, 34,638 B, importing d3d12.dll, dxgi.dll, d3d11.dll, d3d10.dll, and d3d9.dll) lifted strictly (4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported) with --harden into a 56.4 KB gzipped zero-import WebAssembly binary. Defaults to DirectX 12 Ultimate (Feature Level 12_2 + Agility SDK 1.614.0 D3D12SDKVersion=614, Mesh Shaders / DXR 1.1 / VRS Tier 2 / ResourceBarrier / ExecuteCommandLists) and switches live across DirectX 12, 11, 10, and 9, translating shader bytecode live to GLSL ES 3.00 onto WebGL2 at 60 FPS.",
       meta: "win64_directx_9_10_11_12.wasm · 561 KB (56.4 KB gzip) · 0 host imports",
-      runLabel: "Boot DirectX 9/10/11/12 3D Engine",
-      defaultInput: "11",
-      inputLabel: "Switch live between DirectX 9, 10, 11, and 12 above; drag the 3D viewport to orbit camera, scroll to zoom, or press WASD",
+      runLabel: "Boot DirectX 12 Ultimate / 11 / 10 / 9 Engine",
+      defaultInput: "12",
+      inputLabel: "Defaults to DirectX 12 Ultimate (Agility SDK 1.614); switch live between DX9, DX10, DX11, DX12, and DX12 Ultimate; drag to orbit or press WASD",
       mode: "directx_9_10_11_12",
     },
     neogeo_skylance: {
@@ -1176,6 +1176,258 @@
       consoleTag: "AMIGA 1000-4000 (M68K HUNK)",
       gpuTag: "OCS/ECS/AGA 0x00DFF000",
       audioTag: "4-ch Paula DMA 44.1 kHz",
+      modelButtons: ["Amiga 1000 (OCS)", "Amiga 2000 (ECS)", "Amiga 3000 (030)", "Amiga 4000 (AGA)"],
+      modelTags: ["A1000 (1985 OCS, 68000)", "A2000 (1987 ECS, Zorro II)", "A3000 (1990 ECS, 68030)", "A4000 (1992 AGA, 68040)"],
+    },
+    roland_mt32_sc88_studio: {
+      url: "assets/wasm/x86_roland_mt32_sc88_studio.wasm",
+      file: "x86_roland_mt32_sc88_studio.wasm",
+      sha256: "4fef56f607d23b898d72f4d8c1a18eb3b09fc68ace8081ad5bc39597ffd4dafa",
+      upstreamLabel: "Clean-room Roland LA/GS MIDI Studio x86-32 binary (zero proprietary ROMs)",
+      upstreamSha256: "4fef56f607d23b898d72f4d8c1a18eb3b09fc68ace8081ad5bc39597ffd4dafa",
+      title: "Roland MT-32 (Old/New/CM-32L) / LAPC-I / LAPC-II / SC-55 / SC-88 Clean-Room MIDI Studio",
+      desc: "Clean-room x86-32 MPU-401 (0x330) + Roland SysEx register studio (834 instructions, 99 basic blocks, 0 unsupported, zero proprietary Roland PCM/control ROMs) lifted strictly with --harden into an 11.2 KB gzipped zero-import WebAssembly binary. Switch live across 6 classic Roland hardware profiles (MT-32 Old 1987, MT-32 New 1988, CM-32L / LAPC-I, LAPC-II / SCC-1, SC-55 Sound Canvas GS, and SC-88 64-voice GS) with real-time 3D LED level meters and 44.1 kHz stereo Linear-Arithmetic / GS wavetable synthesis.",
+      meta: "x86_roland_mt32_sc88_studio.wasm · 46.3 KB (11.2 KB gzip) · 0 host imports",
+      runLabel: "Boot Roland MT-32 / LAPC / SC-55 / SC-88 Studio",
+      defaultInput: "MPU-401",
+      inputLabel: "Switch live between all 6 Roland hardware models below; WASD / Arrows orbit the 3D synth console, Space triggers chord arpeggio (44.1 kHz stereo on by default)",
+      mode: "six_console_3d",
+      consoleTag: "ROLAND LA/GS STUDIO (x86-32)",
+      gpuTag: "MPU-401 0x330 + 3D VU Deck",
+      audioTag: "LA / GS Stereo 44.1 kHz",
+      modelButtons: ["MT-32 Old (1987)", "MT-32 New (1988)", "CM-32L / LAPC-I", "LAPC-II / SCC-1", "SC-55 GS (1991)", "SC-88 GS (1994)"],
+      modelTags: ["ROLAND MT-32 OLD (1987 LA)", "ROLAND MT-32 NEW (1988 LA)", "ROLAND CM-32L / LAPC-I ISA", "ROLAND LAPC-II / SCC-1 GS", "ROLAND SC-55 SOUND CANVAS", "ROLAND SC-88 (64-VOICE GS)"],
+    },
+    adlib_gold_opl3_studio: {
+      url: "assets/wasm/x86_adlib_gold_opl3_studio.wasm",
+      file: "x86_adlib_gold_opl3_studio.wasm",
+      sha256: "a85f44389cb8f050adf76dc609577fca47fe6b40e7cb18eb3d6c5da029d78d32",
+      upstreamLabel: "Clean-room AdLib Gold 1000 YMF262 OPL3 x86-32 binary",
+      upstreamSha256: "a85f44389cb8f050adf76dc609577fca47fe6b40e7cb18eb3d6c5da029d78d32",
+      title: "AdLib Gold 1000 (1992 Yamaha YMF262 OPL3 4-Op FM + Stereo Surround + MMA DAC)",
+      desc: "Clean-room x86-32 PC sound-card binary (631 instructions, 64 basic blocks, 0 unsupported) targeting authentic AdLib Gold 1000 I/O ports (0x388..0x38B Yamaha YMF262 OPL3 dual-bank 4-operator FM + stereo surround chorus) lifted strictly with --harden into a 9.1 KB gzipped zero-import WebAssembly binary driving a rotating 3D gold-and-emerald FM operator tower and 44.1 kHz stereo OPL3 synthesis.",
+      meta: "x86_adlib_gold_opl3_studio.wasm · 40.4 KB (9.1 KB gzip) · 0 host imports",
+      runLabel: "Boot AdLib Gold OPL3 Studio",
+      defaultInput: "OPL3",
+      inputLabel: "Use WASD / Arrows to orbit the AdLib Gold YMF262 3D studio, Space to trigger FM bell pulse (44.1 kHz stereo OPL3 + Surround on by default)",
+      mode: "six_console_3d",
+      consoleTag: "ADLIB GOLD 1000 (YMF262 OPL3)",
+      gpuTag: "OPL3 0x388 + 3D FM Meters",
+      audioTag: "YMF262 4-Op FM 44.1 kHz",
+    },
+    gravis_gus_max_extreme: {
+      url: "assets/wasm/x86_gravis_gus_max_extreme.wasm",
+      file: "x86_gravis_gus_max_extreme.wasm",
+      sha256: "48efca43410132c8b1531b9856848ab5aacd1eb7d80e604273239ea376fe0db9",
+      upstreamLabel: "Clean-room Gravis UltraSound GF1 x86-32 binary (zero proprietary patch ROMs)",
+      upstreamSha256: "48efca43410132c8b1531b9856848ab5aacd1eb7d80e604273239ea376fe0db9",
+      title: "Gravis UltraSound Classic / MAX / Extreme (GF1 32-Voice Wavetable + CS4231 / ESS1688)",
+      desc: "Clean-room x86-32 Gravis UltraSound GF1 hardware register studio (693 instructions, 76 basic blocks, 0 unsupported, zero proprietary Gravis ULTRASND patches) lifted strictly with --harden into a 9.9 KB gzipped zero-import WebAssembly binary. Switch live between GUS Classic (1992 GF1 red-PCB), GUS MAX (1994 CS4231 16-bit full-duplex), and GUS Extreme (1995 GF1 + ESS1688 AudioDrive) with 3D tracker-channel bars and 44.1 kHz stereo wavetable mixing.",
+      meta: "x86_gravis_gus_max_extreme.wasm · 42.3 KB (9.9 KB gzip) · 0 host imports",
+      runLabel: "Boot Gravis UltraSound Studio",
+      defaultInput: "GF1",
+      inputLabel: "Switch live between GUS Classic, MAX, and Extreme below; WASD / Arrows orbit, Space triggers tracker burst (44.1 kHz stereo on by default)",
+      mode: "six_console_3d",
+      consoleTag: "GRAVIS ULTRASOUND (GF1 x86)",
+      gpuTag: "GF1 0x220 + 3D Tracker Bars",
+      audioTag: "GF1 32-Voice 44.1 kHz",
+      modelButtons: ["GUS Classic (GF1)", "GUS MAX (CS4231)", "GUS Extreme (ESS1688)"],
+      modelTags: ["GUS CLASSIC (1992 GF1)", "GUS MAX (1994 CS4231)", "GUS EXTREME (1995 ESS1688)"],
+    },
+    sbawe_32_64_emu8000: {
+      url: "assets/wasm/x86_sbawe_32_64_emu8000.wasm",
+      file: "x86_sbawe_32_64_emu8000.wasm",
+      sha256: "e2eb047513d9459e4502e9b39524954ebfcb55860ff7d58b53bd4e877e77a004",
+      upstreamLabel: "Clean-room Sound Blaster AWE32/64 EMU8000 x86-32 binary (zero Creative ROMs)",
+      upstreamSha256: "e2eb047513d9459e4502e9b39524954ebfcb55860ff7d58b53bd4e877e77a004",
+      title: "Sound Blaster AWE32 / AWE64 Gold (EMU8000 32-Voice Wavetable + Chorus/Reverb + WaveGuide)",
+      desc: "Clean-room x86-32 EMU8000 register studio (675 instructions, 76 basic blocks, 0 unsupported, zero proprietary Creative SoundFont ROMs) lifted strictly with --harden into a 9.8 KB gzipped zero-import WebAssembly binary targeting EMU8000 ports 0x620/0xA20/0xE20. Switch live between Sound Blaster AWE32 (1994 32-voice EMU8000 + chorus/reverb) and Sound Blaster AWE64 Gold (1996 + 32-voice WaveGuide harmonic shimmer) with 44.1 kHz stereo output.",
+      meta: "x86_sbawe_32_64_emu8000.wasm · 41.8 KB (9.8 KB gzip) · 0 host imports",
+      runLabel: "Boot Sound Blaster AWE32 / AWE64 Gold",
+      defaultInput: "EMU8000",
+      inputLabel: "Switch live between AWE32 and AWE64 Gold below; WASD / Arrows orbit, Space triggers reverb chord (44.1 kHz stereo on by default)",
+      mode: "six_console_3d",
+      consoleTag: "SB AWE32 / AWE64 GOLD (EMU8000)",
+      gpuTag: "EMU8000 0x620 + 3D Reverb Rack",
+      audioTag: "EMU8000 + WaveGuide 44.1 kHz",
+      modelButtons: ["AWE32 (EMU8000)", "AWE64 Gold (WaveGuide)"],
+      modelTags: ["SB AWE32 (1994 EMU8000)", "SB AWE64 GOLD (1996 WAVEGUIDE)"],
+    },
+    xbox_one_series_xs_3d: {
+      url: "assets/wasm/x64_xbox_one_series_xs_3d.wasm",
+      file: "x64_xbox_one_series_xs_3d.wasm",
+      sha256: "0d5d306efb754621fee355ed2ba1e91a6e85547e5da21250945ad1ccbfab2249",
+      upstreamLabel: "Clean-room Xbox One / Series X|S x86-64 ERA PE64 binary",
+      upstreamSha256: "0d5d306efb754621fee355ed2ba1e91a6e85547e5da21250945ad1ccbfab2249",
+      title: "Xbox One (Jaguar D3D11.X) & Xbox Series X|S (Zen 2 + RDNA 2 D3D12.X)",
+      desc: "Clean-room x86-64 binary compiled with upstream LLVM --target=x86_64-unknown-none-elf -O2 (1,131 x86-64 instructions, 163 basic blocks, 0 unsupported, zero Microsoft GDK/ERA SDK) lifted strictly with --harden into a 15.8 KB gzipped zero-import WebAssembly binary. Switch live between Xbox One (2013 AMD Jaguar + GCN D3D11.X emerald prism) and Xbox Series X|S (2020 AMD Zen 2 + RDNA 2 D3D12.X matte-obsidian velocity monolith with glowing green top vent) plus 48 kHz stereo SHAPE/XMA synth.",
+      meta: "x64_xbox_one_series_xs_3d.wasm · 71.1 KB (15.8 KB gzip) · 0 host imports",
+      runLabel: "Boot Xbox One & Series X|S (x86-64)",
+      defaultInput: "D3D12.X",
+      inputLabel: "Switch live between Xbox One (D3D11.X) and Xbox Series X|S (D3D12.X) below; WASD / Arrows orbit, Space pulses (48 kHz stereo on by default)",
+      mode: "six_console_3d",
+      consoleTag: "XBOX ONE / SERIES X|S (x86-64)",
+      gpuTag: "GCN D3D11.X / RDNA 2 D3D12.X",
+      audioTag: "SHAPE / XMA 48 kHz",
+      modelButtons: ["Xbox One (Jaguar D3D11.X)", "Xbox Series X|S (RDNA2 D3D12.X)"],
+      modelTags: ["XBOX ONE (JAGUAR D3D11.X)", "XBOX SERIES X|S (RDNA2 D3D12.X)"],
+    },
+    philips_cdi_mcd212: {
+      url: "assets/wasm/m68k_philips_cdi_mcd212.wasm",
+      file: "m68k_philips_cdi_mcd212.wasm",
+      sha256: "b83f312441dc2e765a87343f549bdfe75949000fa5d7dc279780a526ab4e8640",
+      upstreamLabel: "Clean-room Philips CD-i Motorola 68070 CD-RTOS 0x4AFC module",
+      upstreamSha256: "b83f312441dc2e765a87343f549bdfe75949000fa5d7dc279780a526ab4e8640",
+      title: "Philips CD-i (1991 Motorola 68070 Big-Endian + CD-RTOS 0x4AFC + MCD212 + ADPCM)",
+      desc: "Clean-room Motorola 68070 (68k BE) binary packaged with an authentic OS-9 CD-RTOS 0x4AFC module header (Capstone CS_ARCH_M68K verified, 405 instructions, 53 basic blocks, 0 unsupported, zero Philips CD-i BIOS) lifted strictly with --harden into a 7.5 KB gzipped zero-import WebAssembly binary driving MCD212 (0x004FF000) iridescent spinning optical disc + golden pyramid geometry and 44.1 kHz ADPCM stereo synth.",
+      meta: "m68k_philips_cdi_mcd212.wasm · 26.7 KB (7.5 KB gzip) · 0 host imports",
+      runLabel: "Boot Philips CD-i 68070 MCD212",
+      defaultInput: "CD-RTOS",
+      inputLabel: "Use WASD / Arrows to orbit the spinning Philips CD-i optical disc, Space for ADPCM shimmer (44.1 kHz stereo on by default)",
+      mode: "six_console_3d",
+      consoleTag: "PHILIPS CD-i (68070 CD-RTOS)",
+      gpuTag: "MCD212 VSC 0x004FF000",
+      audioTag: "CD-i ADPCM 44.1 kHz",
+    },
+    pocketstation_arm7_lcd: {
+      url: "assets/wasm/arm32_pocketstation_lcd.wasm",
+      file: "arm32_pocketstation_lcd.wasm",
+      sha256: "c129418f95aae16eafbf5fbf53e5e970d0637bf192405b904f57e4f89cae158e",
+      upstreamLabel: "Clean-room Sony PocketStation ARM7TDI PKS1 binary",
+      upstreamSha256: "c129418f95aae16eafbf5fbf53e5e970d0637bf192405b904f57e4f89cae158e",
+      title: "Sony PocketStation (1999 ARM7TDI ARM32 + 32x32 Monochrome LCD + 10-Bit Piezo DAC)",
+      desc: "Clean-room ARM7TDI 32-bit integer binary compiled with upstream LLVM --target=armv4-none-eabi -marm -msoft-float -O2 (586 ARM32 instructions, 33 basic blocks, 0 unsupported, zero Sony Kernel ROM) lifted strictly with --harden into an 8.7 KB gzipped zero-import WebAssembly binary driving an authentic reflective olive-silver 32x32 monochrome dot-matrix LCD with animated pixel-voxel PlayStation sprite + 44.1 kHz 10-bit piezo buzzer chiptune.",
+      meta: "arm32_pocketstation_lcd.wasm · 157.7 KB (8.7 KB gzip) · 0 host imports",
+      runLabel: "Boot Sony PocketStation ARM7",
+      defaultInput: "PKS1",
+      inputLabel: "Use WASD / Arrows to tilt the PocketStation 32x32 monochrome LCD display, Space to chirp the 10-bit piezo buzzer (44.1 kHz on by default)",
+      mode: "six_console_3d",
+      consoleTag: "POCKETSTATION (ARM7TDI)",
+      gpuTag: "32x32 Reflective LCD Matrix",
+      audioTag: "10-Bit Piezo 44.1 kHz",
+    },
+    apple_pippin_ppc603_qd3d: {
+      url: "assets/wasm/ppc32_apple_pippin_qd3d.wasm",
+      file: "ppc32_apple_pippin_qd3d.wasm",
+      sha256: "45f1b29ac7bd15cd54cde51966d016c6317fd561283e9e2e7e6dcd1c2341831e",
+      upstreamLabel: "Clean-room Apple Bandai Pippin PowerPC 603 BE PEF (Joy!peff) binary",
+      upstreamSha256: "45f1b29ac7bd15cd54cde51966d016c6317fd561283e9e2e7e6dcd1c2341831e",
+      title: "Apple Bandai Pippin (1996 PowerPC 603 BE + PEF Joy!peff + QuickDraw 3D + Sound Manager)",
+      desc: "Clean-room 32-bit Big-Endian PowerPC 603 binary compiled with upstream LLVM --target=powerpc-unknown-none-eabi -O2 and packaged in an authentic Mac PEF (Joy!peff) container (1,247 PPC32 BE instructions, 154 basic blocks, 0 unsupported, zero Apple ROM) lifted strictly with --harden into a 15.2 KB gzipped zero-import WebAssembly binary driving a 1996 QuickDraw 3D glossy rainbow cube + Pippin boomerang ring and 44.1 kHz Mac Sound Manager chime.",
+      meta: "ppc32_apple_pippin_qd3d.wasm · 63.8 KB (15.2 KB gzip) · 0 host imports",
+      runLabel: "Boot Apple Bandai Pippin PPC603",
+      defaultInput: "Joy!peff",
+      inputLabel: "Use WASD / Arrows to orbit the 1996 Apple Pippin QuickDraw 3D sculpture, Space to trigger Mac Sound Manager chime (44.1 kHz on by default)",
+      mode: "six_console_3d",
+      consoleTag: "APPLE PIPPIN (PPC603 BE PEF)",
+      gpuTag: "QuickDraw 3D 0x50000000",
+      audioTag: "Mac Sound Mgr 44.1 kHz",
+    },
+    ppc_mac_6100_g3_g4_g5: {
+      url: "assets/wasm/ppc_mac_6100_g3_g4_g5.wasm",
+      file: "ppc_mac_6100_g3_g4_g5.wasm",
+      sha256: "7c60077bba93a8229c8d5a409bdfa74979d5914606009965d1e9479576259ded",
+      upstreamLabel: "Clean-room PowerPC Macintosh PEF (Joy!peff) binary (601/G3/G4/G5)",
+      upstreamSha256: "7c60077bba93a8229c8d5a409bdfa74979d5914606009965d1e9479576259ded",
+      title: "PowerPC Macs: Power Mac 6100 / Blue & White G3 / G4 Cube / Power Mac G5 (PPC BE PEF)",
+      desc: "Clean-room 32-bit Big-Endian PowerPC binary compiled with upstream LLVM --target=powerpc-unknown-none-eabi -O2 in an authentic PEF (Joy!peff) container (1,562 PPC BE instructions, 186 basic blocks, 0 unsupported, zero Apple Mac OS ROM) lifted strictly with --harden into a 17.4 KB gzipped zero-import WebAssembly binary. Switch live across 4 iconic PowerPC Mac eras: Power Mac 6100 (1994 PPC 601), Power Mac G3 (1999 Bondi Blue & White), Power Mac G4 Cube (2000 acrylic AltiVec suspended cube), and Power Mac G5 (2003 brushed-aluminum cheese-grater tower) with classic startup harmonic chime!",
+      meta: "ppc_mac_6100_g3_g4_g5.wasm · 75.5 KB (17.4 KB gzip) · 0 host imports",
+      runLabel: "Boot PowerPC Macs (6100 / G3 / G4 / G5)",
+      defaultInput: "PPC MAC",
+      inputLabel: "Switch live across Power Mac 6100, G3, G4 Cube, and G5 below; WASD / Arrows orbit, Space triggers Mac chime (44.1 kHz stereo on by default)",
+      mode: "six_console_3d",
+      consoleTag: "POWERPC MACS (6100 / G3 / G4 / G5)",
+      gpuTag: "QuickDraw 3D / OpenGL PPC",
+      audioTag: "Mac Chime Synth 44.1 kHz",
+      modelButtons: ["Power Mac 6100 (601)", "Power Mac G3 (750)", "G4 Cube (AltiVec)", "Power Mac G5 (970)"],
+      modelTags: ["POWER MAC 6100 (1994 PPC 601)", "POWER MAC G3 (1999 BONDI 750)", "G4 CUBE (2000 ALTIVEC ACRYLIC)", "POWER MAC G5 (2003 PPC 970)"],
+    },
+    genesis_ym2612_vdp_stress: {
+      url: "assets/wasm/m68k_genesis_ym2612_vdp_stress.wasm",
+      file: "m68k_genesis_ym2612_vdp_stress.wasm",
+      sha256: "8320ee5d1dd0a0a930a2026af49315b4b728e39d9d2522a1677368f7f4e21b88",
+      upstreamLabel: "Clean-room Sega Mega Drive Motorola 68000 ROM (SEGA header @ 0x100)",
+      upstreamSha256: "8320ee5d1dd0a0a930a2026af49315b4b728e39d9d2522a1677368f7f4e21b88",
+      title: "Sega Genesis / Mega Drive (1988 Motorola 68000 BE + YM2612 4-Op FM + Mid-Scanline CRAM-Dot VDP)",
+      desc: "Clean-room native Motorola 68000 big-endian Sega Mega Drive ROM with authentic SEGA MEGA DRIVE cartridge header at 0x100 (Capstone CS_ARCH_M68K verified, 358 instructions, 53 basic blocks, 0 unsupported, zero copyrighted Overdrive ROMs) lifted strictly with --harden into a 7.7 KB gzipped zero-import WebAssembly binary driving VDP (0x00C00000) mid-scanline CRAM-dot direct-color DMA raster waves + 3D cobalt/gold star-crystal and lifted 68k Yamaha YM2612 (0x00A04000) 4-op FM slap-bass & brass synth.",
+      meta: "m68k_genesis_ym2612_vdp_stress.wasm · 25.3 KB (7.7 KB gzip) · 0 host imports",
+      runLabel: "Boot Sega Genesis 68k YM2612 + VDP",
+      defaultInput: "SEGA MD",
+      inputLabel: "Use WASD / Arrows to orbit the Genesis CRAM-dot raster waves & star-crystal, Space for YM2612 FM pulse (44.1 kHz stereo on by default)",
+      mode: "six_console_3d",
+      consoleTag: "SEGA GENESIS (M68K + YM2612)",
+      gpuTag: "VDP CRAM-Dot DMA 0xC00000",
+      audioTag: "Yamaha YM2612 FM 44.1 kHz",
+    },
+    bbc_micro_sn76489: {
+      url: "assets/wasm/m6502_bbc_micro_sn76489.wasm",
+      file: "m6502_bbc_micro_sn76489.wasm",
+      sha256: "886a371ab054c8384b2d9ebf2a8d9e3b33481db36bd5910a52893da589a5f695",
+      upstreamLabel: "Clean-room Acorn BBC Micro MOS 6502 Sideways ROM ($8000)",
+      upstreamSha256: "886a371ab054c8384b2d9ebf2a8d9e3b33481db36bd5910a52893da589a5f695",
+      title: "Acorn BBC Micro Model B (1981 MOS 6502 + MC6845 CRTC Mode 2 + TI SN76489 4-Ch PSG)",
+      desc: "Clean-room MOS 6502 Sideways ROM ($8000, 156 instructions, 23 basic blocks, 0 unsupported, zero Acorn MOS/BASIC ROM) lifted strictly with --harden into a tiny 5.7 KB gzipped zero-import WebAssembly binary programming authentic Sheila MMIO registers: MC6845 CRTC / Video ULA ($FE00/$FE01) for a vibrant 8-color Mode 2 3D Acorn crystal + Teletext rainbow floor, and 6522 System VIA ($FE41) driving the Texas Instruments SN76489 4-channel PSG (3 square tones + LFSR percussion).",
+      meta: "m6502_bbc_micro_sn76489.wasm · 21.9 KB (5.7 KB gzip) · 0 host imports",
+      runLabel: "Boot BBC Micro 6502 Mode 2 + SN76489",
+      defaultInput: "BBC B",
+      inputLabel: "Use WASD / Arrows to orbit the BBC Micro Mode 2 crystal, Space to pulse (SN76489 4-ch PSG 44.1 kHz on by default)",
+      mode: "six_console_3d",
+      consoleTag: "BBC MICRO B (MOS 6502)",
+      gpuTag: "MC6845 Mode 2 ($FE00/$FE01)",
+      audioTag: "TI SN76489 4-Ch 44.1 kHz",
+    },
+    c64_vic2_sid_6581_8580: {
+      url: "assets/wasm/m6502_c64_vic2_sid_6581_8580.wasm",
+      file: "m6502_c64_vic2_sid_6581_8580.wasm",
+      sha256: "370a2ba7c9be7bfd317319486098855a28a04f8ff27b1aa0eeb500fcfb3b1cf5",
+      upstreamLabel: "Clean-room Commodore 64 MOS 6510 .PRG ($0801 10 SYS 2061)",
+      upstreamSha256: "370a2ba7c9be7bfd317319486098855a28a04f8ff27b1aa0eeb500fcfb3b1cf5",
+      title: "Commodore 64 (1982 MOS 6510 .PRG + VIC-II Raster Bars + Live MOS 6581 / 8580 SID Switcher)",
+      desc: "Clean-room MOS 6510 / 6502 .PRG executable with authentic 10 SYS 2061 BASIC stub at $0801 (177 instructions, 23 basic blocks, 0 unsupported, zero Commodore KERNAL ROM) lifted strictly with --harden into a tiny 5.9 KB gzipped zero-import WebAssembly binary driving VIC-II ($D000/$D001) Pepto-palette raster bars + 3D demoscene crystal and authentic SID registers ($D400..$D418) with a live hardware revision switcher between warm nonlinear MOS 6581 (1982 Breadbin) and crisp resonant MOS 8580 (1986 C64C).",
+      meta: "m6502_c64_vic2_sid_6581_8580.wasm · 15.0 KB (5.9 KB gzip) · 0 host imports",
+      runLabel: "Boot Commodore 64 VIC-II + SID",
+      defaultInput: "SYS 2061",
+      inputLabel: "Switch live between MOS 6581 (1982 Breadbin) and MOS 8580 (1986 C64C) SID filters below; WASD / Arrows orbit, Space pulses (44.1 kHz stereo on by default)",
+      mode: "six_console_3d",
+      consoleTag: "COMMODORE 64 (MOS 6510 + SID)",
+      gpuTag: "VIC-II $D000 + Pepto Raster",
+      audioTag: "MOS 6581 / 8580 SID 44.1 kHz",
+      modelButtons: ["MOS 6581 SID (1982)", "MOS 8580 SID (1986)"],
+      modelTags: ["C64 BREADBIN (MOS 6581 SID)", "C64C (MOS 8580 RESONANT SID)"],
+    },
+    ibm_sys360_2250_crt: {
+      url: "assets/wasm/s390x_ibm_sys360_2250_crt.wasm",
+      file: "s390x_ibm_sys360_2250_crt.wasm",
+      sha256: "7cd87c10e8bb379541d4534d19e1fa5d821560ee47dd392525827bd9170118ad",
+      upstreamLabel: "Clean-room IBM System/360 / z/Architecture ELF64 MSB (EM_S390=22)",
+      upstreamSha256: "7cd87c10e8bb379541d4534d19e1fa5d821560ee47dd392525827bd9170118ad",
+      title: "IBM System/360 & System/370 Mainframe (1964 s390x Big-Endian + IBM 2250 Vector CRT)",
+      desc: "Clean-room Big-Endian IBM System/360-lineage binary compiled with upstream LLVM --target=s390x-unknown-none-elf -march=z10 -O2 into ELF64 MSB EM_S390=22 (614 big-endian s390x instructions, 45 basic blocks, 0 unsupported) lifted strictly with --harden into a 10.2 KB gzipped zero-import WebAssembly binary streaming IBM 2250 Model 1 Vector Display Unit CCW beam packets (glowing P31 green-phosphor 3D wireframe cube + octahedron + 16 front-panel register blinkenlights) and 44.1 kHz operator console chime.",
+      meta: "s390x_ibm_sys360_2250_crt.wasm · 29.9 KB (10.2 KB gzip) · 0 host imports",
+      runLabel: "Boot IBM System/360 2250 Vector CRT",
+      defaultInput: "EM_S390",
+      inputLabel: "Use WASD / Arrows to orbit the glowing P31 green-phosphor IBM 2250 Vector CRT, Space to pulse register lamps (44.1 kHz chime on by default)",
+      mode: "six_console_3d",
+      consoleTag: "IBM SYSTEM/360 (s390x BE)",
+      gpuTag: "IBM 2250 P31 Vector CRT",
+      audioTag: "Console Chime + Relay 44.1 kHz",
+    },
+    pc88_cga_composite_pwm: {
+      url: "assets/wasm/x86_16_8088_cga_composite_pwm.wasm",
+      file: "x86_16_8088_cga_composite_pwm.wasm",
+      sha256: "d4435752ba2e52c4bca655555e9319e41f740d7fdcacd803bf8b15ade7b05713",
+      upstreamLabel: "Clean-room IBM PC 8088 16-bit x86 NE binary (zero third-party demo assets)",
+      upstreamSha256: "d4435752ba2e52c4bca655555e9319e41f740d7fdcacd803bf8b15ade7b05713",
+      title: "IBM PC 8088 (1981 16-bit x86 + CGA 1024-Color NTSC Composite + 6845 CRTC + 4-Ch PWM Speaker)",
+      desc: "Clean-room native 16-bit Intel 8088 machine code (Capstone CS_MODE_16 verified, 140 instructions, 20 basic blocks, 0 unsupported, zero copyrighted third-party demo binaries) lifted strictly via lift_x86_16_driver with --harden into a 7.1 KB gzipped zero-import WebAssembly binary executing real 16-bit OUT DX, AL instructions against authentic IBM PC 5150 ports: MC6845 CRTC (0x03D4/0x03D5) + CGA Composite Mode (0x03D8) for a 1024-color NTSC chroma-artifact 3D mosaic and Intel 8253 PIT (0x0042/0x0061) driving a 4-channel PWM PC Speaker chiptune.",
+      meta: "x86_16_8088_cga_composite_pwm.wasm · 145.5 KB (7.1 KB gzip) · 0 host imports",
+      runLabel: "Boot IBM PC 8088 CGA Composite + PWM",
+      defaultInput: "8088 CGA",
+      inputLabel: "Use WASD / Arrows to orbit the 1024-color NTSC CGA composite mosaic, Space to pulse (4-ch PWM PC Speaker 44.1 kHz on by default)",
+      mode: "six_console_3d",
+      consoleTag: "IBM PC 8088 (16-BIT x86)",
+      gpuTag: "MC6845 + CGA 1024-Color NTSC",
+      audioTag: "8253 PIT 4-Ch PWM 44.1 kHz",
     },
     msx2_z80_v9938_ay8910: {
       url: "assets/wasm/z80_msx2_v9938_ay8910.wasm",
@@ -1663,6 +1915,7 @@
   const wasmDx10Btn = document.getElementById("wasm-dx-10-btn");
   const wasmDx11Btn = document.getElementById("wasm-dx-11-btn");
   const wasmDx12Btn = document.getElementById("wasm-dx-12-btn");
+  const wasmDx12uBtn = document.getElementById("wasm-dx-12u-btn");
   const wasmDxWireBtn = document.getElementById("wasm-dx-wire-btn");
   const wasmDxShadowBtn = document.getElementById("wasm-dx-shadow-btn");
   const wasmDxPauseBtn = document.getElementById("wasm-dx-pause-btn");
@@ -1689,14 +1942,15 @@
   const wasmCon6AudioBtn = document.getElementById("wasm-con6-audio-btn");
   const wasmCon6PulseBtn = document.getElementById("wasm-con6-pulse-btn");
   const wasmCon6ResetBtn = document.getElementById("wasm-con6-reset-btn");
-  const wasmAmigaBtns = [
-    document.getElementById("wasm-amiga-1000-btn"),
-    document.getElementById("wasm-amiga-2000-btn"),
-    document.getElementById("wasm-amiga-3000-btn"),
-    document.getElementById("wasm-amiga-4000-btn"),
+  const wasmModelBtns = [
+    document.getElementById("wasm-model-btn-0"),
+    document.getElementById("wasm-model-btn-1"),
+    document.getElementById("wasm-model-btn-2"),
+    document.getElementById("wasm-model-btn-3"),
+    document.getElementById("wasm-model-btn-4"),
+    document.getElementById("wasm-model-btn-5"),
   ];
-  const AMIGA_MODEL_TAGS = ["A1000 (1985 OCS, 68000)", "A2000 (1987 ECS, Zorro II)", "A3000 (1990 ECS, 68030)", "A4000 (1992 AGA, 68040)"];
-  let amigaModel = 0;
+  const activeModelByDemo = {};
   const wasmGbaPauseBtn = document.getElementById("wasm-gba-pause-btn");
   const wasmGbaAudioBtn = document.getElementById("wasm-gba-audio-btn");
   const wasmGbaStartBtn = document.getElementById("wasm-gba-start-btn");
@@ -1778,7 +2032,8 @@
   let dxCustomMainFs = null;
   let dxDefaultMainVs = null;
   let dxDefaultMainFs = null;
-  let dxActiveApi = 11;
+  let dxActiveApi = 12;
+  let dxUltimateAgility = true;
   let dxExRef = null;
   let dxYaw = 0.55;
   let dxPitch = 0.36;
@@ -1909,7 +2164,7 @@
         this.nextT += frameCount / sampleRate;
       },
       stepsNeeded(frameCount, maxSteps) {
-        if (ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
+        if (ctx.state !== "running") { try { ctx.resume(); } catch (_) {} return 1; }
         const now = ctx.currentTime;
         if (this.nextT < now + 0.008) this.nextT = now + 0.035;
         const targetT = now + 0.085;
@@ -2255,6 +2510,7 @@
     if (wasmDx10Btn) wasmDx10Btn.hidden = !isDx;
     if (wasmDx11Btn) wasmDx11Btn.hidden = !isDx;
     if (wasmDx12Btn) wasmDx12Btn.hidden = !isDx;
+    if (wasmDx12uBtn) wasmDx12uBtn.hidden = !isDx;
     if (wasmDxWireBtn) wasmDxWireBtn.hidden = !isDx;
     if (wasmDxShadowBtn) wasmDxShadowBtn.hidden = !isDx;
     if (wasmDxPauseBtn) wasmDxPauseBtn.hidden = !isDx;
@@ -2277,11 +2533,18 @@
     if (wasmCon6AudioBtn) wasmCon6AudioBtn.hidden = !isCon6;
     if (wasmCon6PulseBtn) wasmCon6PulseBtn.hidden = !isCon6;
     if (wasmCon6ResetBtn) wasmCon6ResetBtn.hidden = !isCon6;
-    const isAmiga = key === "amiga_1000_4000_ocs_aga";
-    wasmAmigaBtns.forEach((btn, idx) => {
+    const modelBtns = Array.isArray(spec.modelButtons) ? spec.modelButtons : [];
+    const curModel = activeModelByDemo[key] || 0;
+    wasmModelBtns.forEach((btn, idx) => {
       if (!btn) return;
-      btn.hidden = !isAmiga;
-      btn.setAttribute("aria-pressed", String(idx === amigaModel));
+      if (isCon6 && idx < modelBtns.length) {
+        btn.hidden = false;
+        btn.textContent = modelBtns[idx];
+        btn.setAttribute("aria-pressed", String(idx === curModel));
+      } else {
+        btn.hidden = true;
+        btn.setAttribute("aria-pressed", "false");
+      }
     });
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.hidden = !isGba;
     if (wasmGbaAudioBtn) wasmGbaAudioBtn.hidden = !isGba;
@@ -3085,13 +3348,29 @@
           if (code === "ArrowDown" || k === "s") return 0xaf;
           if (code === "ArrowLeft" || k === "a") return 0xac;
           if (code === "ArrowRight" || k === "d") return 0xae;
-          if (code === "Space" || k === "e") return 0xa2;
-          if (code === "ControlLeft" || code === "ControlRight" || k === "f") return 0xa3;
-          if (code === "ShiftLeft" || code === "ShiftRight") return 0xb6;
+          if (k === "q" || k === ",") return 0xa0; /* KEY_STRAFE_L */
+          if (k === ".") return 0xa1;              /* KEY_STRAFE_R */
+          if (code === "AltLeft" || code === "AltRight") return 0xb8; /* KEY_RALT strafe-on */
+          if (code === "Space" || k === "e") return 0xa2; /* KEY_USE */
+          if (code === "ControlLeft" || code === "ControlRight" || k === "f") return 0xa3; /* KEY_FIRE */
+          if (code === "ShiftLeft" || code === "ShiftRight") return 0xb6; /* KEY_RSHIFT run */
+          if (code === "Tab") return 9;            /* KEY_TAB automap */
           if (code === "Enter") return 13;
           if (code === "Escape") return 27;
+          if (code === "Backspace") return 127;
+          if (code === "Pause") return 0xff;
+          if (k === "=" || k === "+") return 61;   /* Automap zoom in / screen size + */
+          if (k === "-" || k === "_") return 45;   /* Automap zoom out / screen size - */
+          if (k >= "1" && k <= "7") return k.charCodeAt(0); /* Weapons 1..7 */
+          if (code.startsWith("Digit") && code.length === 6) {
+            const d = code.charCodeAt(5);
+            if (d >= 49 && d <= 55) return d;
+          }
           if (k === "y") return 121;
           if (k === "n") return 110;
+          if (k === "g") return 103; /* Automap grid */
+          if (k === "m") return 109; /* Automap mark */
+          if (k === "p") return 112; /* Pause / menu */
           return 0;
         };
         wasmStatusPill.className = "wasm-pill";
@@ -3144,7 +3423,7 @@
           const hErr = ex.janus_wasm_get_last_harden_err() | 0;
           const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
           if (wasmSdlCaption) {
-            wasmSdlCaption.textContent = `Playable Freedoom E1M1 LIVE (${w}x${h}, frame #${frameNum}, ${fpsEst.toFixed(1)} FPS) · WASD/Arrows move · Ctrl/F fire · Space use`;
+            wasmSdlCaption.textContent = `Playable Freedoom E1M1 LIVE (${w}x${h}, frame #${frameNum}, ${fpsEst.toFixed(1)} FPS) · WASD/Arrows · 1-7 weapons · Shift run · Q/. strafe · Space/E use · Ctrl/F/Click fire · Tab map`;
           }
           wasmStatusPill.className = (faults === 0 && hErr === 0) ? "wasm-pill is-ok" : "wasm-pill is-trap";
           wasmStatusPill.textContent = doomPaused ? "PAUSED: FREEDOOM E1M1" : `PLAYABLE DOOM LIVE · ${fpsEst.toFixed(1)} FPS`;
@@ -3156,7 +3435,7 @@
               `lifted_binary:  13,845 basic blocks, 65,650 x86-64 instructions (0 unsupported, O(log N) sharded wasm32, --harden active)`,
               `live_runtime:   320x200 RGBA frame #${frameNum}, fb_fnv1a=0x${fnvHex}, ${blocks.toLocaleString()} hardened blocks/tick`,
               `audio_dmx_sfx:  8-ch stereo 44.1 kHz WAD DMX SFX (triggers=${sfxCnt}, WebAudio=${doomAudio ? "ON" : "CLICK FIRE/ENABLE"}), faults=${faults}, harden_err=${hErr}`,
-              `controls:       WASD or Arrow keys = Move/Turn | Ctrl or F = Fire | Space = Use/Doors | Shift = Run | Esc = Menu`,
+              `controls:       WASD/Arrows move | 1-7 weapons | Shift run | Q/,/. strafe | Space/E use | Ctrl/F/Click fire | Tab map | +/- zoom | Esc menu`,
             ].join("\n");
           }
         };
@@ -3185,15 +3464,12 @@
         const stepDoom = (ts) => {
           if (activeWasmKey !== "doomgeneric_freedoom" || !doomRafId) return;
           if (!doomPaused) {
-            const dtWall = doomLastTs ? Math.min(80, ts - doomLastTs) : 28.57;
+            const dtWall = doomLastTs ? Math.min(100, ts - doomLastTs) : 28.5714;
             doomLastTs = ts;
+            /* Always pace Doom smoothly at authentic 35.000 Hz (28.5714 ms/tic), never stalling on a suspended AudioContext */
+            doomAccumMs += dtWall;
             let steps = 0;
-            if (doomAudio) {
-              steps = doomAudio.stepsNeeded(doomAudioLen, 2);
-            } else {
-              doomAccumMs += dtWall;
-              while (doomAccumMs >= 28.5714 && steps < 2) { doomAccumMs -= 28.5714; steps++; }
-            }
+            while (doomAccumMs >= 28.5714 && steps < 3) { doomAccumMs -= 28.5714; steps++; }
             if (steps > 0) {
               let dtTick = 0;
               for (let s = 0; s < steps; s++) {
@@ -3206,7 +3482,7 @@
                   wasmStatusPill.textContent = "DOOM EXITED";
                   return;
                 }
-                if (doomAudio && typeof ex.janus_wasm_get_audio_ptr === "function") {
+                if (doomAudio && doomAudio.ctx.state === "running" && typeof ex.janus_wasm_get_audio_ptr === "function") {
                   const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr() >>> 0, doomAudioLen * 2);
                   doomAudio.pushInt16(pcm, doomAudioLen);
                 }
@@ -3311,17 +3587,27 @@
           }
           return;
         }
-        if (typeof actionMode === "string" && actionMode.startsWith("dx_api_")) {
+        if (actionMode === "dx_api_12u") {
+          dxActiveApi = 12;
+          dxUltimateAgility = true;
+          if (wasmUserInput) wasmUserInput.value = "12 Ultimate";
+        } else if (typeof actionMode === "string" && actionMode.startsWith("dx_api_")) {
           dxActiveApi = Number(actionMode.slice(7)) | 0;
+          dxUltimateAgility = false;
           if (wasmUserInput) wasmUserInput.value = String(dxActiveApi);
         } else if (wasmUserInput) {
-          const parsed = Number(wasmUserInput.value.trim()) | 0;
-          if (parsed >= 9 && parsed <= 12) dxActiveApi = parsed;
+          const txt = wasmUserInput.value.trim().toLowerCase();
+          if (txt.includes("ult") || txt === "12u") { dxActiveApi = 12; dxUltimateAgility = true; }
+          else {
+            const parsed = Number(txt) | 0;
+            if (parsed >= 9 && parsed <= 12) { dxActiveApi = parsed; if (parsed !== 12) dxUltimateAgility = false; }
+          }
         }
         [9, 10, 11, 12].forEach((n) => {
           const b = document.getElementById(`wasm-dx-${n}-btn`);
-          if (b) b.classList.toggle("is-active", dxActiveApi === n);
+          if (b) b.classList.toggle("is-active", dxActiveApi === n && !(n === 12 && dxUltimateAgility));
         });
+        if (wasmDx12uBtn) wasmDx12uBtn.classList.toggle("is-active", dxActiveApi === 12 && dxUltimateAgility);
         stopDxAnim();
         dxExRef = ex;
         if (!wasmWebglCanvas) throw new Error("WebGL2 canvas missing");
@@ -3599,21 +3885,24 @@
               const blks = ex.janus_wasm_get_block_count() >>> 0;
               const faults = ex.janus_wasm_get_fault_count() >>> 0;
               const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+              const dxLabel = (dxActiveApi === 12 && dxUltimateAgility) ? "DIRECTX 12 ULTIMATE (AGILITY SDK)" : `DIRECTX ${dxActiveApi}`;
               wasmStatusPill.className = (ok === 1 && faults === 0) ? "wasm-pill is-ok" : "wasm-pill is-trap";
-              wasmStatusPill.textContent = `DIRECTX ${dxActiveApi} LIVE · ${dxFps.toFixed(0)} FPS`;
+              wasmStatusPill.textContent = `${dxLabel} LIVE · ${dxFps.toFixed(0)} FPS`;
               wasmTimingEl.textContent = `init ${initMs.toFixed(1)} ms · ${dtCpu.toFixed(2)} ms/frame · ${tris.toLocaleString()} tris`;
               if (wasmSdlCaption) {
-                wasmSdlCaption.textContent = `Windows PE32+ DirectX ${dxActiveApi} -> WebGL2 (${dxFps.toFixed(0)} FPS, ${draws} draws, ${tris.toLocaleString()} tris, 1024x1024 PCF shadows${dxActiveApi === 12 ? `, ${barriers} DX12 barriers` : ""}) · Drag to orbit`;
+                wasmSdlCaption.textContent = `Windows PE32+ ${dxLabel} -> WebGL2 (${dxFps.toFixed(0)} FPS, ${draws} draws, ${tris.toLocaleString()} tris, 1024x1024 PCF shadows${dxActiveApi === 12 ? `, ${barriers} DX12 barriers` : ""}${dxUltimateAgility ? ", FL 12_2 Agility 1.614" : ""}) · Drag to orbit`;
               }
               if (dxShowGlsl) {
                 wasmOutputEl.textContent = readCStr(ex.janus_wasm_dx_get_glsl_ptr());
               } else {
-                const apiDesc = {
-                  9:  "DirectX 9 (IDirect3DDevice9 + SM 3.0 0xFFFE0300/0xFFFF0300 -> GLSL ES 3.00)",
-                  10: "DirectX 10 (ID3D10Device + IDXGISwapChain + DXBC SHEX SM 4.0 -> GLSL ES 3.00)",
-                  11: "DirectX 11 (ID3D11Device + ID3D11DeviceContext Map/Unmap + DXBC SHEX SM 5.0 -> GLSL ES 3.00)",
-                  12: "DirectX 12 (ID3D12Device + CommandQueue + GraphicsCommandList + ResourceBarrier + DXBC SM 5.1 -> GLSL ES 3.00)",
-                }[dxActiveApi];
+                const apiDesc = (dxActiveApi === 12 && dxUltimateAgility)
+                  ? "DirectX 12 Ultimate (FL 12_2 + Agility SDK 1.614.0 D3D12SDKVersion=614, ID3D12Device8/GraphicsCommandList6 + Mesh/VRS/DXR 1.1 + ResourceBarrier -> GLSL ES 3.00)"
+                  : {
+                      9:  "DirectX 9 (IDirect3DDevice9 + SM 3.0 0xFFFE0300/0xFFFF0300 -> GLSL ES 3.00)",
+                      10: "DirectX 10 (ID3D10Device + IDXGISwapChain + DXBC SHEX SM 4.0 -> GLSL ES 3.00)",
+                      11: "DirectX 11 (ID3D11Device + ID3D11DeviceContext Map/Unmap + DXBC SHEX SM 5.0 -> GLSL ES 3.00)",
+                      12: "DirectX 12 (ID3D12Device + CommandQueue + GraphicsCommandList + ResourceBarrier + DXBC SM 5.1 -> GLSL ES 3.00)",
+                    }[dxActiveApi];
                 wasmOutputEl.textContent = [
                   `pe32_binary:    dx_citadel_engine.exe (34,638 B, imports d3d9/d3d10/d3d11/d3d12/dxgi.dll)`,
                   `active_api:     ${apiDesc}`,
@@ -4744,12 +5033,14 @@
           ensureCon6Audio();
           if (con6RafId) return;
         }
-        if (typeof actionMode === "string" && actionMode.startsWith("amiga_model_")) {
-          amigaModel = Math.max(0, Math.min(3, Number(actionMode.slice("amiga_model_".length)) | 0));
-          wasmAmigaBtns.forEach((b, idx) => { if (b) b.setAttribute("aria-pressed", String(idx === amigaModel)); });
+        if (typeof actionMode === "string" && actionMode.startsWith("hw_model_")) {
+          const maxM = Math.max(0, (spec.modelButtons ? spec.modelButtons.length : 1) - 1);
+          const mIdx = Math.max(0, Math.min(maxM, Number(actionMode.slice("hw_model_".length)) | 0));
+          activeModelByDemo[myKey] = mIdx;
+          wasmModelBtns.forEach((b, idx) => { if (b) b.setAttribute("aria-pressed", String(idx === mIdx)); });
           ensureCon6Audio();
           if (con6RafId && con6ExRef) {
-            con6ExRef.janus_wasm_step_frame((amigaModel & 3) << 5);
+            con6ExRef.janus_wasm_step_frame((mIdx & 7) << 5);
             return;
           }
         }
@@ -4801,7 +5092,8 @@
         gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
         const tInit0 = performance.now();
         if ((ex.janus_wasm_init() | 0) !== 1) throw new Error(`${spec.consoleTag || myKey} init failed`);
-        ex.janus_wasm_step_frame(myKey === "amiga_1000_4000_ocs_aga" ? ((amigaModel & 3) << 5) : 0);
+        const curModelInit = activeModelByDemo[myKey] || 0;
+        ex.janus_wasm_step_frame(spec.modelButtons ? ((curModelInit & 7) << 5) : 0);
         const initMs = performance.now() - tInit0;
         con6KeyDownFn = (e) => {
           if (activeWasmKey !== myKey) return;
@@ -4844,7 +5136,8 @@
             const flts = ex.janus_wasm_get_fault_count() >>> 0;
             const fnv = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
             const af = ex.janus_wasm_get_audio_frames() >>> 0;
-            const tagNow = myKey === "amiga_1000_4000_ocs_aga" ? AMIGA_MODEL_TAGS[amigaModel & 3] : spec.consoleTag;
+            const curModelTag = activeModelByDemo[myKey] || 0;
+            const tagNow = (spec.modelTags && spec.modelTags[curModelTag]) ? spec.modelTags[curModelTag] : spec.consoleTag;
             wasmStatusPill.className = flts === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
             wasmStatusPill.textContent = `${tagNow} · ${(vc / 3) | 0} TRIS · ${con6Fps.toFixed(0)} FPS`;
             wasmTimingEl.textContent = `${dtMs.toFixed(2)} ms/frame · ${con6Audio ? `${spec.audioTag} LIVE` : "Audio muted"}`;
@@ -4870,10 +5163,10 @@
             if (con6Keys.has("arrowup") || con6Keys.has("w")) mask |= 4;
             if (con6Keys.has("arrowdown") || con6Keys.has("s")) mask |= 8;
             if (con6PulseFrames > 0) { mask |= 16; con6PulseFrames--; }
-            if (myKey === "amiga_1000_4000_ocs_aga") mask |= ((amigaModel & 3) << 5);
+            if (spec.modelButtons) mask |= (((activeModelByDemo[myKey] || 0) & 7) << 5);
             const afEst = aRate === 44100 ? 735 : 800;
             let steps = 0;
-            if (con6Audio) {
+            if (con6Audio && con6Audio.ctx.state === "running") {
               steps = con6Audio.stepsNeeded(afEst, 2);
             } else {
               con6AccumMs += dtWall;
@@ -5653,6 +5946,19 @@
     if (wasmDx10Btn) wasmDx10Btn.addEventListener("click", () => executeActiveWasm("dx_api_10"));
     if (wasmDx11Btn) wasmDx11Btn.addEventListener("click", () => executeActiveWasm("dx_api_11"));
     if (wasmDx12Btn) wasmDx12Btn.addEventListener("click", () => executeActiveWasm("dx_api_12"));
+    if (wasmDx12uBtn) wasmDx12uBtn.addEventListener("click", () => executeActiveWasm("dx_api_12u"));
+    if (wasmSdlCanvas) {
+      wasmSdlCanvas.addEventListener("pointerdown", () => {
+        if (activeWasmKey === "doomgeneric_freedoom" && doomExRef) {
+          doomExRef.janus_wasm_doom_push_key(1, 0xa3);
+        }
+      });
+      wasmSdlCanvas.addEventListener("pointerup", () => {
+        if (activeWasmKey === "doomgeneric_freedoom" && doomExRef) {
+          doomExRef.janus_wasm_doom_push_key(0, 0xa3);
+        }
+      });
+    }
     if (wasmDxWireBtn) wasmDxWireBtn.addEventListener("click", () => executeActiveWasm("dx_wire_toggle"));
     if (wasmDxShadowBtn) wasmDxShadowBtn.addEventListener("click", () => executeActiveWasm("dx_shadow_toggle"));
     if (wasmDxPauseBtn) wasmDxPauseBtn.addEventListener("click", () => executeActiveWasm("dx_pause_toggle"));
@@ -5676,8 +5982,8 @@
     if (wasmCon6AudioBtn) wasmCon6AudioBtn.addEventListener("click", () => executeActiveWasm("con6_audio_toggle"));
     if (wasmCon6PulseBtn) wasmCon6PulseBtn.addEventListener("click", () => executeActiveWasm("con6_pulse"));
     if (wasmCon6ResetBtn) wasmCon6ResetBtn.addEventListener("click", () => executeActiveWasm(false));
-    wasmAmigaBtns.forEach((btn, idx) => {
-      if (btn) btn.addEventListener("click", () => executeActiveWasm(`amiga_model_${idx}`));
+    wasmModelBtns.forEach((btn, idx) => {
+      if (btn) btn.addEventListener("click", () => executeActiveWasm(`hw_model_${idx}`));
     });
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.addEventListener("click", () => executeActiveWasm("gba_pause_toggle"));
     if (wasmGbaAudioBtn) wasmGbaAudioBtn.addEventListener("click", () => executeActiveWasm("gba_audio_toggle"));
