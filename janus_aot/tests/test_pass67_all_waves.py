@@ -68,9 +68,17 @@ def _sha256_matches_crlf_safe(path: Path, expected: str) -> bool:
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() == expected:
         return True
-    if os.name == "nt" and (path.suffix.lower() in TEXT_EXTS or path.name.upper().endswith("LICENSE") or path.name in ("COPYING", "UNLICENSE", "NESL_COPYRIGHT", "+BUILD_INFO", "copyright")):
-        norm = raw.replace(b"\r\n", b"\n")
-        if hashlib.sha256(norm).hexdigest() == expected:
+    is_text = (
+        path.suffix.lower() in TEXT_EXTS
+        or path.name.upper().endswith("LICENSE")
+        or path.name in ("COPYING", "UNLICENSE", "NESL_COPYRIGHT", "+BUILD_INFO", "copyright")
+    )
+    if is_text:
+        lf = raw.replace(b"\r\n", b"\n")
+        if hashlib.sha256(lf).hexdigest() == expected:
+            return True
+        crlf = lf.replace(b"\n", b"\r\n")
+        if hashlib.sha256(crlf).hexdigest() == expected:
             return True
     return False
 
