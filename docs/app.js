@@ -1182,12 +1182,12 @@
     roland_mt32_sc88_studio: {
       url: "assets/wasm/x86_roland_mt32_sc88_studio.wasm",
       file: "x86_roland_mt32_sc88_studio.wasm",
-      sha256: "4fef56f607d23b898d72f4d8c1a18eb3b09fc68ace8081ad5bc39597ffd4dafa",
+      sha256: "7c3c26af561c297fd12111596cb4b79724f808720285baf78bd09567aaa72cd5",
       upstreamLabel: "Clean-room Roland LA/GS MIDI Studio x86-32 binary (zero proprietary ROMs)",
-      upstreamSha256: "4fef56f607d23b898d72f4d8c1a18eb3b09fc68ace8081ad5bc39597ffd4dafa",
+      upstreamSha256: "7c3c26af561c297fd12111596cb4b79724f808720285baf78bd09567aaa72cd5",
       title: "Roland MT-32 (Old/New/CM-32L) / LAPC-I / LAPC-II / SC-55 / SC-88 Clean-Room MIDI Studio",
-      desc: "Clean-room x86-32 MPU-401 (0x330) + Roland SysEx register studio (834 instructions, 99 basic blocks, 0 unsupported, zero proprietary Roland PCM/control ROMs) lifted strictly with --harden into an 11.2 KB gzipped zero-import WebAssembly binary. Switch live across 6 classic Roland hardware profiles (MT-32 Old 1987, MT-32 New 1988, CM-32L / LAPC-I, LAPC-II / SCC-1, SC-55 Sound Canvas GS, and SC-88 64-voice GS) with real-time 3D LED level meters and 44.1 kHz stereo Linear-Arithmetic / GS wavetable synthesis.",
-      meta: "x86_roland_mt32_sc88_studio.wasm · 46.3 KB (11.2 KB gzip) · 0 host imports",
+      desc: "Clean-room x86-32 MPU-401 + Roland LA/GS polyphonic sequencer lifted strictly via lift_x86_driver with --harden (zero proprietary Roland ROMs). Drives a lush 6-voice LA/GS studio synth with BBD stereo chorus and 4-tap Schroeder concert-hall reverb, paired with a live 320x180 Studio Rack LCD, scrolling piano roll, 6-voice peak VU, and dual stereo oscilloscope across all 6 Roland models.",
+      meta: "x86_roland_mt32_sc88_studio.wasm · 21.4 KB (7.7 KB gzip) · 0 host imports",
       runLabel: "Boot Roland MT-32 / LAPC / SC-55 / SC-88 Studio",
       defaultInput: "MPU-401",
       inputLabel: "Switch live between all 6 Roland hardware models below; WASD / Arrows orbit the 3D synth console, Space triggers chord arpeggio (44.1 kHz stereo on by default)",
@@ -1201,12 +1201,12 @@
     adlib_gold_opl3_studio: {
       url: "assets/wasm/x86_adlib_gold_opl3_studio.wasm",
       file: "x86_adlib_gold_opl3_studio.wasm",
-      sha256: "a85f44389cb8f050adf76dc609577fca47fe6b40e7cb18eb3d6c5da029d78d32",
+      sha256: "e85893fcfe29de071a9efb0ec4552f004d9c6db9148cc23a231f6ca25445fa4b",
       upstreamLabel: "Clean-room AdLib Gold 1000 YMF262 OPL3 x86-32 binary",
-      upstreamSha256: "a85f44389cb8f050adf76dc609577fca47fe6b40e7cb18eb3d6c5da029d78d32",
+      upstreamSha256: "e85893fcfe29de071a9efb0ec4552f004d9c6db9148cc23a231f6ca25445fa4b",
       title: "AdLib Gold 1000 (1992 Yamaha YMF262 OPL3 4-Op FM + Stereo Surround + MMA DAC)",
-      desc: "Clean-room x86-32 PC sound-card binary (631 instructions, 64 basic blocks, 0 unsupported) targeting authentic AdLib Gold 1000 I/O ports (0x388..0x38B Yamaha YMF262 OPL3 dual-bank 4-operator FM + stereo surround chorus) lifted strictly with --harden into a 9.1 KB gzipped zero-import WebAssembly binary driving a rotating 3D gold-and-emerald FM operator tower and 44.1 kHz stereo OPL3 synthesis.",
-      meta: "x86_adlib_gold_opl3_studio.wasm · 40.4 KB (9.1 KB gzip) · 0 host imports",
+      desc: "Clean-room x86-32 AdLib Gold 1000 (Yamaha YMF262 OPL3) polyphonic sequencer lifted strictly via lift_x86_driver with --harden. Drives 6 simultaneous 4-operator stereo FM + surround-delay voices playing an original 1992 space-opera FM anthem, paired with a live Studio LCD, scrolling piano roll, 6-voice VU meter, and dual stereo oscilloscope.",
+      meta: "x86_adlib_gold_opl3_studio.wasm · 21.9 KB (7.7 KB gzip) · 0 host imports",
       runLabel: "Boot AdLib Gold OPL3 Studio",
       defaultInput: "OPL3",
       inputLabel: "Use WASD / Arrows to orbit the AdLib Gold YMF262 3D studio, Space to trigger FM bell pulse (44.1 kHz stereo OPL3 + Surround on by default)",
@@ -1218,12 +1218,12 @@
     gravis_gus_max_extreme: {
       url: "assets/wasm/x86_gravis_gus_max_extreme.wasm",
       file: "x86_gravis_gus_max_extreme.wasm",
-      sha256: "48efca43410132c8b1531b9856848ab5aacd1eb7d80e604273239ea376fe0db9",
+      sha256: "b4663ab497de19b4de3b74cf2ba0ffb114e29c11e2d601605279afb91aa73c21",
       upstreamLabel: "Clean-room Gravis UltraSound GF1 x86-32 binary (zero proprietary patch ROMs)",
-      upstreamSha256: "48efca43410132c8b1531b9856848ab5aacd1eb7d80e604273239ea376fe0db9",
+      upstreamSha256: "b4663ab497de19b4de3b74cf2ba0ffb114e29c11e2d601605279afb91aa73c21",
       title: "Gravis UltraSound Classic / MAX / Extreme (GF1 32-Voice Wavetable + CS4231 / ESS1688)",
-      desc: "Clean-room x86-32 Gravis UltraSound GF1 hardware register studio (693 instructions, 76 basic blocks, 0 unsupported, zero proprietary Gravis ULTRASND patches) lifted strictly with --harden into a 9.9 KB gzipped zero-import WebAssembly binary. Switch live between GUS Classic (1992 GF1 red-PCB), GUS MAX (1994 CS4231 16-bit full-duplex), and GUS Extreme (1995 GF1 + ESS1688 AudioDrive) with 3D tracker-channel bars and 44.1 kHz stereo wavetable mixing.",
-      meta: "x86_gravis_gus_max_extreme.wasm · 42.3 KB (9.9 KB gzip) · 0 host imports",
+      desc: "Clean-room x86-32 Gravis UltraSound (GF1 32-voice hardware wavetable) tracker sequencer lifted strictly via lift_x86_driver with --harden. Plays an original 1994 demoscene tracker anthem with stereo chorus and concert reverb across Classic, MAX (CS4231), and Extreme (ESS1688) profiles, with live pattern roll, VU meters, and stereo scope.",
+      meta: "x86_gravis_gus_max_extreme.wasm · 21.5 KB (7.7 KB gzip) · 0 host imports",
       runLabel: "Boot Gravis UltraSound Studio",
       defaultInput: "GF1",
       inputLabel: "Switch live between GUS Classic, MAX, and Extreme below; WASD / Arrows orbit, Space triggers tracker burst (44.1 kHz stereo on by default)",
@@ -1237,12 +1237,12 @@
     sbawe_32_64_emu8000: {
       url: "assets/wasm/x86_sbawe_32_64_emu8000.wasm",
       file: "x86_sbawe_32_64_emu8000.wasm",
-      sha256: "e2eb047513d9459e4502e9b39524954ebfcb55860ff7d58b53bd4e877e77a004",
+      sha256: "c483aefbcf7e2e917d729d85d37947144b4f3e0bd24dcb8cb58df512da3b7358",
       upstreamLabel: "Clean-room Sound Blaster AWE32/64 EMU8000 x86-32 binary (zero Creative ROMs)",
-      upstreamSha256: "e2eb047513d9459e4502e9b39524954ebfcb55860ff7d58b53bd4e877e77a004",
+      upstreamSha256: "c483aefbcf7e2e917d729d85d37947144b4f3e0bd24dcb8cb58df512da3b7358",
       title: "Sound Blaster AWE32 / AWE64 Gold (EMU8000 32-Voice Wavetable + Chorus/Reverb + WaveGuide)",
-      desc: "Clean-room x86-32 EMU8000 register studio (675 instructions, 76 basic blocks, 0 unsupported, zero proprietary Creative SoundFont ROMs) lifted strictly with --harden into a 9.8 KB gzipped zero-import WebAssembly binary targeting EMU8000 ports 0x620/0xA20/0xE20. Switch live between Sound Blaster AWE32 (1994 32-voice EMU8000 + chorus/reverb) and Sound Blaster AWE64 Gold (1996 + 32-voice WaveGuide harmonic shimmer) with 44.1 kHz stereo output.",
-      meta: "x86_sbawe_32_64_emu8000.wasm · 41.8 KB (9.8 KB gzip) · 0 host imports",
+      desc: "Clean-room x86-32 Sound Blaster AWE32 / AWE64 Gold (EMU8000) sequencer lifted strictly via lift_x86_driver with --harden. Drives a 6-voice cinematic orchestral synth with real-time resonant 2-pole low-pass filter Q sweep and concert-hall reverb, paired with a live filter-curve HUD, scrolling piano roll, and stereo oscilloscope.",
+      meta: "x86_sbawe_32_64_emu8000.wasm · 21.0 KB (7.5 KB gzip) · 0 host imports",
       runLabel: "Boot Sound Blaster AWE32 / AWE64 Gold",
       defaultInput: "EMU8000",
       inputLabel: "Switch live between AWE32 and AWE64 Gold below; WASD / Arrows orbit, Space triggers reverb chord (44.1 kHz stereo on by default)",
@@ -1256,12 +1256,12 @@
     xbox_one_series_xs_3d: {
       url: "assets/wasm/x64_xbox_one_series_xs_3d.wasm",
       file: "x64_xbox_one_series_xs_3d.wasm",
-      sha256: "0d5d306efb754621fee355ed2ba1e91a6e85547e5da21250945ad1ccbfab2249",
+      sha256: "c0860896b0931abf9e05972f96c331aede21993876bf09fcfb37019b8c1338cd",
       upstreamLabel: "Clean-room Xbox One / Series X|S x86-64 ERA PE64 binary",
-      upstreamSha256: "0d5d306efb754621fee355ed2ba1e91a6e85547e5da21250945ad1ccbfab2249",
+      upstreamSha256: "c0860896b0931abf9e05972f96c331aede21993876bf09fcfb37019b8c1338cd",
       title: "Xbox One (Jaguar D3D11.X) & Xbox Series X|S (Zen 2 + RDNA 2 D3D12.X)",
-      desc: "Clean-room x86-64 binary compiled with upstream LLVM --target=x86_64-unknown-none-elf -O2 (1,131 x86-64 instructions, 163 basic blocks, 0 unsupported, zero Microsoft GDK/ERA SDK) lifted strictly with --harden into a 15.8 KB gzipped zero-import WebAssembly binary. Switch live between Xbox One (2013 AMD Jaguar + GCN D3D11.X emerald prism) and Xbox Series X|S (2020 AMD Zen 2 + RDNA 2 D3D12.X matte-obsidian velocity monolith with glowing green top vent) plus 48 kHz stereo SHAPE/XMA synth.",
-      meta: "x64_xbox_one_series_xs_3d.wasm · 71.1 KB (15.8 KB gzip) · 0 host imports",
+      desc: "Clean-room x86-64 D3D12.X binary lifted strictly via lift_x64_driver with --harden, driving a 3,200-triangle (9,600-vertex) smooth-normal metallic Cook-Torrance PBR (2,3) Torus-Knot with 4 orbiting reflective chrome spheres and a specular checkered floor rendered with 3-point lighting, Fresnel rim, and ACES filmic tone-mapping.",
+      meta: "x64_xbox_one_series_xs_3d.wasm · 16.5 KB (4.9 KB gzip) · 0 host imports",
       runLabel: "Boot Xbox One & Series X|S (x86-64)",
       defaultInput: "D3D12.X",
       inputLabel: "Switch live between Xbox One (D3D11.X) and Xbox Series X|S (D3D12.X) below; WASD / Arrows orbit, Space pulses (48 kHz stereo on by default)",
@@ -1506,12 +1506,12 @@
     m6809_vectrex_vector_crt: {
       url: "assets/wasm/m6809_vectrex_vector_crt.wasm",
       file: "m6809_vectrex_vector_crt.wasm",
-      sha256: "f4a2eb564cba13b6128c22e7687a3a01ede95f1bca1b2596b4d49182f95ba2b9",
+      sha256: "df9dd18e77d6e29fcb60856628a5366a6b50338cdaa282857315b6d13b1c753f",
       upstreamLabel: "Clean-room GCE Vectrex Motorola 6809 Cartridge ROM (zero Exec BIOS ROM)",
-      upstreamSha256: "f4a2eb564cba13b6128c22e7687a3a01ede95f1bca1b2596b4d49182f95ba2b9",
+      upstreamSha256: "df9dd18e77d6e29fcb60856628a5366a6b50338cdaa282857315b6d13b1c753f",
       title: "GCE Vectrex (1982 Motorola 6809 + 6522 VIA Analog Vector CRT + AY-3-8912 + Overlays)",
       desc: "Clean-room Motorola 6809 cartridge binary (13 basic blocks, 86 native M6809 instructions, 0 unsupported, zero copyrighted GCE Exec ROM) lifted strictly via lift_m6809_driver with --harden into a 6.1 KB gzipped zero-import WebAssembly binary driving authentic 6522 VIA DAC beam-deflection registers ($D000..$D00F), switchable physical colored cellophane screen overlays, and AY-3-8912 3-channel vector arcade audio.",
-      meta: "m6809_vectrex_vector_crt.wasm · 17.4 KB (6.1 KB gzip) · 0 host imports",
+      meta: "m6809_vectrex_vector_crt.wasm · 8.1 KB (3.3 KB gzip) · 0 host imports",
       runLabel: "Boot GCE Vectrex 6809 Vector CRT",
       defaultInput: "VECTREX",
       inputLabel: "Clip on physical Vectrex colored cellophane overlays below; WASD / Arrows steer beam, Space fires vector pulse",
@@ -1525,12 +1525,12 @@
     m68k_classic_mac_aline_traps: {
       url: "assets/wasm/m68k_classic_mac_aline_traps.wasm",
       file: "m68k_classic_mac_aline_traps.wasm",
-      sha256: "a71b2bb9a7ba00a8dcc32e633d968c9c15b4556136af6d82a8f78e7ca16514b8",
+      sha256: "16b96b888a00f3f6c3a8d855cc5eed7aefd488ac427ba9f66f2b45a58a3a4754",
       upstreamLabel: "Clean-room Classic 68k Macintosh A-Line Trap binary (zero Apple Toolbox ROM)",
-      upstreamSha256: "a71b2bb9a7ba00a8dcc32e633d968c9c15b4556136af6d82a8f78e7ca16514b8",
+      upstreamSha256: "16b96b888a00f3f6c3a8d855cc5eed7aefd488ac427ba9f66f2b45a58a3a4754",
       title: "Classic 68k Macintosh (1984-1993 Mac 128K / Mac II / Quadra 840AV, Basilisk II Era)",
       desc: "Clean-room Motorola 68000/68040 Macintosh binary (13 basic blocks, 50 big-endian M68k instructions invoking QuickDraw A-line trap semantics, 0 unsupported, zero Apple Mac ROM or System 7 code) lifted strictly via lift_m68k_driver with --harden into a 4.8 KB gzipped zero-import WebAssembly binary contrasting 1-bit Mac 128K dithered patterns, 8-bit NuBus Mac II Color QuickDraw, and 24-bit Quadra 840AV DSP acceleration with iconic startup chime audio.",
-      meta: "m68k_classic_mac_aline_traps.wasm · 11.2 KB (4.8 KB gzip) · 0 host imports",
+      meta: "m68k_classic_mac_aline_traps.wasm · 7.8 KB (3.3 KB gzip) · 0 host imports",
       runLabel: "Boot Classic 68k Mac (128K/II/Quadra)",
       defaultInput: "MAC68K",
       inputLabel: "Switch between Mac 128K (1-Bit), Mac II (8-Bit NuBus), and Quadra 840AV (24-Bit) below; WASD / Arrows orbit, Space chimes",
@@ -1597,12 +1597,12 @@
     voodoo_glide_3dfx: {
       url: "assets/wasm/x86_3dfx_voodoo_glide2x.wasm",
       file: "x86_3dfx_voodoo_glide2x.wasm",
-      sha256: "cb9e3a49651a25a526f28689dc21607440e912d7ad82322451faf5a409e7cf6e",
+      sha256: "700dd40ba104794556dd0f1a747e00818197d5603de68a33a1e6d61b14684732",
       upstreamLabel: "Clean-room Win32 x86-32 3dfx Glide 2.x (glide2x.dll) SST-1/SST-2 binary",
-      upstreamSha256: "cb9e3a49651a25a526f28689dc21607440e912d7ad82322451faf5a409e7cf6e",
+      upstreamSha256: "700dd40ba104794556dd0f1a747e00818197d5603de68a33a1e6d61b14684732",
       title: "3dfx Voodoo 1 / Voodoo 2 SLI / Voodoo 3 (1996-1999 x86-32 glide2x.dll SST-1/2/3)",
-      desc: "Clean-room x86-32 binary (16 basic blocks, 147 Pentium instructions, 0 unsupported, zero proprietary 3dfx binaries) lifted strictly via lift_x86_driver with --harden into a 5.1 KB gzipped zero-import WebAssembly binary issuing authentic 3dfx Glide 2.x register/triangle commands (grDrawTriangle, SST-1 16-bit RGB565 4x4 ordered dithering, Voodoo2 12MB SLI scanline interleaving, and Voodoo3 3000 dual-TMU bilinear glow).",
-      meta: "x86_3dfx_voodoo_glide2x.wasm · 16.6 KB (5.1 KB gzip) · 0 host imports",
+      desc: "Clean-room x86-32 3dfx Glide 2.x (glide2x.dll) driver lifted strictly via lift_x86_driver with --harden, rendering a real-time perspective-correct textured 3D vaulted stone and molten-lava corridor with authentic 3dfx 16-bit RGB565 4x4 ordered dithering (Voodoo1), odd/even scanline interleave (Voodoo2 SLI 12MB), and 22-bit post-filter bloom (Voodoo3 3000).",
+      meta: "x86_3dfx_voodoo_glide2x.wasm · 11.7 KB (3.8 KB gzip) · 0 host imports",
       runLabel: "Boot 3dfx Voodoo Glide 2.x Pipeline",
       defaultInput: "GLIDE2X",
       inputLabel: "Switch live between Voodoo1 (RGB565 dither), Voodoo2 SLI (12MB scanline interleave), and Voodoo3 3000 below",
@@ -1635,12 +1635,12 @@
     reelmagic_dxr3_mpeg2: {
       url: "assets/wasm/x86_reelmagic_dxr3_mpeg2.wasm",
       file: "x86_reelmagic_dxr3_mpeg2.wasm",
-      sha256: "20f0c8e6633a02b9ed411bf4b292f43a625f22c3f1290c3621ea29d865d05313",
+      sha256: "e203505dbef6e9a5f057b86803b79c4e077e8b89e1980f5d8cd3eee3cdf3c0eb",
       upstreamLabel: "Clean-room x86-32 Sigma Designs ReelMagic / Creative DXR3 EM8300 MPEG-2 binary",
-      upstreamSha256: "20f0c8e6633a02b9ed411bf4b292f43a625f22c3f1290c3621ea29d865d05313",
+      upstreamSha256: "e203505dbef6e9a5f057b86803b79c4e077e8b89e1980f5d8cd3eee3cdf3c0eb",
       title: "Sigma Designs ReelMagic MPEG-1 & Creative PC-DVD Encore DXR2/DXR3 MPEG-2 Decoder Card",
-      desc: "Clean-room x86-32 binary (45 basic blocks, 238 instructions performing live 8x8 integer IDCT macroblock decoding and VGA pass-through cable keying, 0 unsupported, zero Sigma/Creative firmware or DVD CSS keys) lifted strictly via lift_x86_driver with --harden into a 6.6 KB gzipped zero-import WebAssembly binary showcasing ReelMagic MPEG-1, Creative DXR3 EM8300 MPEG-2, and the iconic VGA loop-through cable #FF00FF magenta chroma-key overlay window.",
-      meta: "x86_reelmagic_dxr3_mpeg2.wasm · 20.6 KB (6.6 KB gzip) · 0 host imports",
+      desc: "Clean-room x86-32 MPEG-1/2 8x8 2D Integer IDCT + YCbCr-to-RGB decoder lifted strictly via lift_x86_driver with --harden. Decodes a real 24-frame ffmpeg-encoded MPEG-1 DCT stream live inside an authentic Windows 95 desktop player window, with interactive ReelMagic MPEG-1, Creative DXR3 EM8300 MPEG-2, and VGA passthrough #FF00FF chroma-key wipe modes plus stereo MPEG Layer-2/AC-3 soundtrack.",
+      meta: "x86_reelmagic_dxr3_mpeg2.wasm · 93.0 KB (29.6 KB gzip) · 0 host imports",
       runLabel: "Boot ReelMagic & Creative DXR3 MPEG-2",
       defaultInput: "DXR3_MPEG2",
       inputLabel: "Switch between ReelMagic (MPEG-1), Creative DXR3 (MPEG-2), and the VGA pass-through #FF00FF Chroma-Key overlay below",
@@ -1654,12 +1654,12 @@
     cuda_ptx_compute_3d: {
       url: "assets/wasm/ptx_cuda_compute_3d.wasm",
       file: "ptx_cuda_compute_3d.wasm",
-      sha256: "415b7428663b1a63bc2847d502273f0dff5ae6d004a8b5c37e710d4c100260a8",
+      sha256: "acc63d9858d2accce973fd1ef7b49bc2e785f8d03eb7633070bb50e19a9a0a3b",
       upstreamLabel: "Clean-room NVIDIA CUDA PTX 8.0 (sm_89) SIMT kernel lifted via lift_ptx.py",
-      upstreamSha256: "415b7428663b1a63bc2847d502273f0dff5ae6d004a8b5c37e710d4c100260a8",
+      upstreamSha256: "acc63d9858d2accce973fd1ef7b49bc2e785f8d03eb7633070bb50e19a9a0a3b",
       title: "NVIDIA CUDA Compute Kernel (Clean-Room PTX 8.0 sm_89 SIMT ISA -> Zero-Import WASM)",
-      desc: "Clean-room NVIDIA PTX 8.0 (target sm_89) SIMT compute kernel (8 basic blocks, 28 PTX instructions including %tid.x, %ctaid.x, fma.rn.f32, sin.approx.f32, and predicated warp loops, zero proprietary CUDA runtime or driver DLLs) parsed and lifted directly to freestanding C by JANUS-AOT's new lift_ptx.py lifter with --harden into a 2.8 KB gzipped zero-import WebAssembly binary executing a 64-thread 3D harmonic wave field live on CPU/WebAssembly.",
-      meta: "ptx_cuda_compute_3d.wasm · 6.2 KB (2.8 KB gzip) · 0 host imports",
+      desc: "Real NVIDIA CUDA PTX 8.0 (target sm_89) 16x16 tiled SGEMM (C = A * B, 4,096 fma.rn.f32 per frame) kernel lifted strictly via lift_ptx_kernel with --harden into zero-import WebAssembly. Switch live between Tiled Tensor SGEMM (side-by-side A, B, and active-warp-swept C = A * B heatmaps with Frobenius norm), 64-PE N-Body Galaxy gravity simulation, and SIMT Mandelbrot Warp execution.",
+      meta: "ptx_cuda_compute_3d.wasm · 13.6 KB (5.1 KB gzip) · 0 host imports",
       runLabel: "Launch Lifted CUDA PTX 8.0 Kernel",
       defaultInput: "PTX_SM89",
       inputLabel: "Use WASD / Arrows to orbit the 64-thread CUDA PTX 8.0 SIMT wave grid executing natively in zero-import WebAssembly, Space to pulse warp",
@@ -1688,12 +1688,12 @@
     quantum_openqasm3_statevector: {
       url: "assets/wasm/quantum_openqasm3_statevector.wasm",
       file: "quantum_openqasm3_statevector.wasm",
-      sha256: "04ec09eeadb07d353ee0e8c6b8b129ab6dfcb331ac437ff66b62fe40144007c4",
+      sha256: "bb8e4d37966ef895386ff6f858f38e870a2ca060473ad30a0fa6770064d6d9e3",
       upstreamLabel: "Clean-room OpenQASM 3.0 Quantum Circuits lifted via lift_quantum.py",
-      upstreamSha256: "04ec09eeadb07d353ee0e8c6b8b129ab6dfcb331ac437ff66b62fe40144007c4",
+      upstreamSha256: "bb8e4d37966ef895386ff6f858f38e870a2ca060473ad30a0fa6770064d6d9e3",
       title: "OpenQASM 3.0 Quantum Statevector Processor (GHZ Entanglement, Grover Search & QFT / Shor)",
       desc: "Authentic OpenQASM 3.0 circuits (Hadamard, CNOT, CZ, Toffoli CCX, controlled-phase CP, SWAP) parsed and lifted AOT into exact complex-amplitude statevector C by JANUS-AOT's lift_quantum.py with --harden into a 4.1 KB gzipped zero-import WebAssembly binary visualizing 16 basis-state probabilities and live per-qubit Bloch vectors. Honest physical boundary: classical statevector simulation scales as O(2^n) memory (practical up to ~16-20 general qubits in browser WASM).",
-      meta: "quantum_openqasm3_statevector.wasm · 12.3 KB (4.1 KB gzip) · 0 host imports",
+      meta: "quantum_openqasm3_statevector.wasm · 19.7 KB (6.6 KB gzip) · 0 host imports",
       runLabel: "Execute Lifted OpenQASM 3.0 Circuit",
       defaultInput: "OPENQASM3",
       inputLabel: "Switch between GHZ Entanglement, Grover Search Oracle, and 4-Qubit QFT / Shor (N=15) below; Space injects phase interference",
@@ -1707,12 +1707,12 @@
     quantum_surface_code_qec: {
       url: "assets/wasm/quantum_surface_code_qec.wasm",
       file: "quantum_surface_code_qec.wasm",
-      sha256: "2f1d24961c13327a684bc2af4e2422496dab1bb7b597b6639d4777d47af675d2",
+      sha256: "806d24640a6793d252d083f0388d2cd21ad74431a67ec5a99481e6d2b9705fd2",
       upstreamLabel: "Clean-room Distance-5 Rotated Surface-Code QEC Parity Descriptor (lift_quantum.py)",
-      upstreamSha256: "2f1d24961c13327a684bc2af4e2422496dab1bb7b597b6639d4777d47af675d2",
+      upstreamSha256: "806d24640a6793d252d083f0388d2cd21ad74431a67ec5a99481e6d2b9705fd2",
       title: "Surface-Code Quantum Error Correction (Distance-5 Stabilizer Syndrome Decoder)",
       desc: "Distance-5 rotated Surface-Code parity-check matrix (25 data qubits, 8 X-stabilizers, 8 Z-stabilizers) lifted AOT into a real-time syndrome extraction and defect-pairing decoder by lift_quantum.py with --harden into a 3.5 KB gzipped zero-import WebAssembly binary fighting injected Pauli X/Z qubit noise across sub-threshold, threshold, and supercritical regimes.",
-      meta: "quantum_surface_code_qec.wasm · 8.5 KB (3.5 KB gzip) · 0 host imports",
+      meta: "quantum_surface_code_qec.wasm · 10.9 KB (4.6 KB gzip) · 0 host imports",
       runLabel: "Run Surface-Code QEC Decoder",
       defaultInput: "QEC_D5",
       inputLabel: "Inject physical Pauli X/Z error rates (Low 0.5%, Threshold 1%, Supercritical 6%) below to watch syndrome plaquettes fire",
@@ -1726,12 +1726,12 @@
     turing_1940_bletchley_bombe: {
       url: "assets/wasm/turing_1940_bletchley_bombe.wasm",
       file: "turing_1940_bletchley_bombe.wasm",
-      sha256: "494a6e635f31b80600095a2ac10f02dff1810dbc91261ed48f2457bf69d712f1",
+      sha256: "341292d7b282ebe835acf6939e1ebe98afca1bd32ee3bd7ada004d582307e727",
       upstreamLabel: "Clean-room 1940 Turing-Welchman Bombe Crib Menu + Enigma I Rotor Wiring (lift_esoteric_logic.py)",
-      upstreamSha256: "494a6e635f31b80600095a2ac10f02dff1810dbc91261ed48f2457bf69d712f1",
+      upstreamSha256: "341292d7b282ebe835acf6939e1ebe98afca1bd32ee3bd7ada004d582307e727",
       title: "Alan Turing & Gordon Welchman's 1940 Bletchley Park Bombe (3-Rotor Drums + Diagonal Board)",
       desc: "Clean-room Bletchley Park crib menu loop (8 scrambler drums using authentic historical Enigma I Rotors I/II/III + Reflector UKW-B) lifted into freestanding C by JANUS-AOT's lift_esoteric_logic.py with Gordon Welchman's 26x26 Diagonal Board symmetric feedback matrix and --harden into a 3.8 KB gzipped zero-import WebAssembly binary sweeping rotor positions for contradiction-free electrical STOPs.",
-      meta: "turing_1940_bletchley_bombe.wasm · 8.6 KB (3.8 KB gzip) · 0 host imports",
+      meta: "turing_1940_bletchley_bombe.wasm · 11.0 KB (4.8 KB gzip) · 0 host imports",
       runLabel: "Engage 1940 Turing Bombe",
       defaultInput: "BOMBE_1940",
       inputLabel: "Switch between 3-Rotor Crib Sweep, Welchman 26x26 Diagonal Board feedback, and Mechanical STOP! Key Found below",
@@ -1764,12 +1764,12 @@
     pendulum_reversible_cpu: {
       url: "assets/wasm/pendulum_reversible_cpu.wasm",
       file: "pendulum_reversible_cpu.wasm",
-      sha256: "7d3e6418048e9388b034b73c7e11bda8b958dc27f8f587853ad7a8356896faeb",
+      sha256: "ffd9eab644f6950e96725f491fe5d1645d9811ec749243b4f83924295478aecc",
       upstreamLabel: "Clean-room MIT Pendulum Bijective Fredkin/Toffoli Reversible ISA (lift_esoteric_logic.py)",
-      upstreamSha256: "7d3e6418048e9388b034b73c7e11bda8b958dc27f8f587853ad7a8356896faeb",
+      upstreamSha256: "ffd9eab644f6950e96725f491fe5d1645d9811ec749243b4f83924295478aecc",
       title: "MIT Pendulum Reversible CPU (Bijective Fredkin / Toffoli ISA, Runs Backwards in Time)",
       desc: "Physically bijective Pendulum reversible instruction stream (ADD, SUB, XOR, ROTL, EXCH, TOFFOLI, FREDKIN; non-bijective ops rejected fail-closed at lift time) lifted into dual forward/inverse C by lift_esoteric_logic.py with --harden into a 3.0 KB gzipped zero-import WebAssembly binary. Click Reverse Time Uncompute (-t) to run the CPU backwards through its exact previous register states with zero Landauer bit erasure.",
-      meta: "pendulum_reversible_cpu.wasm · 6.7 KB (3.0 KB gzip) · 0 host imports",
+      meta: "pendulum_reversible_cpu.wasm · 9.6 KB (4.0 KB gzip) · 0 host imports",
       runLabel: "Boot Pendulum Reversible CPU",
       defaultInput: "PENDULUM",
       inputLabel: "Switch between Forward Execution (+t), Reverse Time Uncompute (-t), and Landauer Entropy Audit below",
@@ -1802,12 +1802,12 @@
     agc_1966_apollo_dsky: {
       url: "assets/wasm/agc_1966_apollo_dsky.wasm",
       file: "agc_1966_apollo_dsky.wasm",
-      sha256: "e6788b2d6a8b1a2f8cac6978575b7e961b9a188a7dd9ce0e12fdbf0c62782f6f",
+      sha256: "ac7c6635d7f110a46466cedc9650d4e3393400a3d9750f2bf1cc57cc26c6579d",
       upstreamLabel: "Clean-room 1966 Apollo Guidance Computer Block II Odd-Parity Rope Core (lift_esoteric_logic.py)",
-      upstreamSha256: "e6788b2d6a8b1a2f8cac6978575b7e961b9a188a7dd9ce0e12fdbf0c62782f6f",
+      upstreamSha256: "ac7c6635d7f110a46466cedc9650d4e3393400a3d9750f2bf1cc57cc26c6579d",
       title: "Apollo Guidance Computer (1966 AGC Block II 15-Bit + Odd Parity + DSKY & 1202 Alarm)",
       desc: "Clean-room 15-bit ones'-complement AGC Block II octal words with hardware bit-15 odd-parity verification (corrupted even-parity rope-core words fail closed at lift time) lifted into freestanding C by lift_esoteric_logic.py with --harden into a 3.0 KB gzipped zero-import WebAssembly binary driving the Apollo DSKY electroluminescent display and Apollo 11 Program Alarm 1202 priority-restart test.",
-      meta: "agc_1966_apollo_dsky.wasm · 6.7 KB (3.0 KB gzip) · 0 host imports",
+      meta: "agc_1966_apollo_dsky.wasm · 10.6 KB (4.6 KB gzip) · 0 host imports",
       runLabel: "Boot 1966 Apollo AGC Block II",
       defaultInput: "AGC_BLOCK2",
       inputLabel: "Switch between PROG 63 Lunar Braking, PROG 64 Approach, and Apollo 11 ALARM 1202 Recovery below",
@@ -1916,12 +1916,12 @@
     atari2600_tia_beam_racing: {
       url: "assets/wasm/atari2600_tia_beam_racing.wasm",
       file: "atari2600_tia_beam_racing.wasm",
-      sha256: "e12c61ec89a16d5ec04029ad055bd5fc9f87a732ff0f944f427296487e595a63",
+      sha256: "f0b56962227464487dfd64894366649b1dc70f1557bcbd850eda7fb3b7f18794",
       upstreamLabel: "Clean-room Atari 2600 MOS 6507 4K Cartridge ROM lifted strictly via lift_6502_driver",
-      upstreamSha256: "e12c61ec89a16d5ec04029ad055bd5fc9f87a732ff0f944f427296487e595a63",
+      upstreamSha256: "f0b56962227464487dfd64894366649b1dc70f1557bcbd850eda7fb3b7f18794",
       title: "Atari 2600 TIA 'Racing the Beam' (1977 MOS 6507, 128 Bytes RAM, Zero Framebuffer)",
       desc: "Genuine MOS 6507 machine code (18 instructions across 3 basic blocks, 0 unsupported) lifted strictly via JANUS-AOT's lift_6502_driver with --harden into a 3.9 KB gzipped zero-import WebAssembly binary writing authentic Atari 2600 TIA mid-scanline registers ($02 WSYNC, $09 COLUBK, $08 COLUPF, $0E PF1, $0F PF2, $2A HMOVE) with zero framebuffer memory.",
-      meta: "atari2600_tia_beam_racing.wasm · 12.2 KB (3.9 KB gzip) · 0 host imports",
+      meta: "atari2600_tia_beam_racing.wasm · 14.8 KB (4.2 KB gzip) · 0 host imports",
       runLabel: "Race the Beam (Atari 2600 6507)",
       defaultInput: "A2600_TIA",
       inputLabel: "Switch between Playfield + Sprites, HMOVE Comb Stress, and 76-Cycle CRT Beam Inspector below",
@@ -4553,10 +4553,22 @@
           uniform sampler2D uTex;
           uniform float uShimmer;
           out vec4 oCol;
+          vec3 aces(vec3 x) { return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
           void main() {
             vec4 t = texture(uTex, vUv);
-            float sh = mix(1.0, clamp(sin(vUv.x) * cos(vUv.y) + 0.5, 0.5, 1.0), uShimmer);
-            oCol = vec4(vCol.rgb * t.rgb * (0.35 + 0.85 * sh), vCol.a);
+            vec3 n = normalize(cross(dFdx(vec3(gl_FragCoord.xy * 0.01, gl_FragCoord.z * 8.0)), dFdy(vec3(gl_FragCoord.xy * 0.01, gl_FragCoord.z * 8.0))) + vec3(0.0, 0.0, 0.0001));
+            vec3 l1 = normalize(vec3(0.45, 0.72, 0.55));
+            vec3 l2 = normalize(vec3(-0.65, 0.25, 0.45));
+            vec3 v = vec3(0.0, 0.0, 1.0);
+            float ndl1 = max(abs(dot(n, l1)), 0.12);
+            float ndl2 = max(abs(dot(n, l2)), 0.0);
+            vec3 h1 = normalize(l1 + v);
+            float spec = pow(max(abs(dot(n, h1)), 0.0), 42.0) * 0.55;
+            float fres = pow(1.0 - max(abs(dot(n, v)), 0.0), 3.0) * 0.45;
+            float sh = mix(1.0, clamp(sin(vUv.x * 2.0) * cos(vUv.y * 2.0) + 0.65, 0.45, 1.15), uShimmer);
+            vec3 base = vCol.rgb * t.rgb;
+            vec3 lit = base * (0.28 + 0.82 * ndl1 + 0.30 * ndl2 * vec3(0.45, 0.75, 1.0)) * sh + vec3(spec) + vec3(0.18, 0.52, 1.0) * fres;
+            oCol = vec4(aces(lit * 1.15), vCol.a);
           }`));
         gl.linkProgram(ps5Prog);
         const vbo = gl.createBuffer();
@@ -5640,21 +5652,64 @@
             gl_Position = vec4(aPos.x, aPos.y, clamp(aPos.z, -0.98, 0.98), 1.0);
           }`));
         gl.attachShader(prog, mkSh(gl.FRAGMENT_SHADER, `#version 300 es
-          precision mediump float;
+          precision highp float;
           in vec3 vCol; in vec3 vNrm; in vec3 vPos;
           out vec4 oCol;
+          vec3 acesTone(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
           void main() {
             vec3 n = normalize(vNrm);
-            vec3 l1 = normalize(vec3(0.55, 0.78, -0.62));
-            vec3 l2 = normalize(vec3(-0.65, -0.35, -0.55));
-            float diff1 = max(abs(dot(n, l1)), 0.15);
-            float diff2 = max(abs(dot(n, l2)), 0.0) * 0.35;
-            vec3 h = normalize(l1 + vec3(0.0, 0.0, -1.0));
-            float spec = pow(max(abs(dot(n, h)), 0.0), 22.0) * 0.32;
-            vec3 c = vCol * (0.34 + 0.72 * diff1 + diff2) + vec3(spec);
-            oCol = vec4(clamp(c, 0.0, 1.0), 1.0);
+            vec3 v = normalize(vec3(0.0, 0.0, -1.0));
+            vec3 l1 = normalize(vec3(0.52, 0.78, -0.58));
+            vec3 l2 = normalize(vec3(-0.68, 0.18, -0.52));
+            vec3 l3 = normalize(vec3(0.0, -0.75, -0.45));
+            float diff1 = max(abs(dot(n, l1)), 0.0);
+            float diff2 = max(abs(dot(n, l2)), 0.0);
+            float diff3 = max(abs(dot(n, l3)), 0.0);
+            vec3 h1 = normalize(l1 + v);
+            vec3 h2 = normalize(l2 + v);
+            float spec1 = pow(max(abs(dot(n, h1)), 0.0), 44.0) * 0.58;
+            float spec2 = pow(max(abs(dot(n, h2)), 0.0), 28.0) * 0.24;
+            float fres = pow(clamp(1.0 - abs(dot(n, v)), 0.0, 1.0), 3.0) * 0.34;
+            vec3 hemi = mix(vec3(0.14, 0.16, 0.22), vec3(0.32, 0.36, 0.44), n.y * 0.5 + 0.5);
+            vec3 col = vCol * (hemi + 0.88 * diff1 * vec3(1.04, 0.99, 0.94) + 0.38 * diff2 * vec3(0.55, 0.78, 1.05) + 0.18 * diff3 * vec3(0.85, 0.55, 0.45))
+                     + (0.35 + 0.65 * vCol) * (spec1 + spec2)
+                     + mix(vec3(0.45, 0.75, 1.0), vCol, 0.5) * fres;
+            oCol = vec4(acesTone(col * 1.12), 1.0);
           }`));
         gl.linkProgram(prog);
+        const fbProg = gl.createProgram();
+        gl.attachShader(fbProg, mkSh(gl.VERTEX_SHADER, `#version 300 es
+          const vec2 P[4] = vec2[4](vec2(-1.0,-1.0), vec2(1.0,-1.0), vec2(-1.0,1.0), vec2(1.0,1.0));
+          const vec2 U[4] = vec2[4](vec2(0.0,1.0), vec2(1.0,1.0), vec2(0.0,0.0), vec2(1.0,0.0));
+          out vec2 vUv;
+          void main() { vUv = U[gl_VertexID]; gl_Position = vec4(P[gl_VertexID], 0.0, 1.0); }`));
+        gl.attachShader(fbProg, mkSh(gl.FRAGMENT_SHADER, `#version 300 es
+          precision mediump float;
+          uniform sampler2D uFb;
+          uniform float uScan;
+          uniform float uFbH;
+          in vec2 vUv;
+          out vec4 oCol;
+          void main() {
+            vec3 c = texture(uFb, vUv).rgb;
+            if (uScan > 0.5) {
+              float sl = 0.88 + 0.12 * sin(vUv.y * uFbH * 3.14159265);
+              vec2 d = vUv - 0.5;
+              float vig = 1.0 - dot(d, d) * 0.32;
+              c *= sl * vig;
+            }
+            oCol = vec4(clamp(c, 0.0, 1.0), 1.0);
+          }`));
+        gl.linkProgram(fbProg);
+        const fbVao = gl.createVertexArray();
+        const fbTex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, fbTex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        const hasFbExports = typeof ex.janus_wasm_get_fb_ptr === "function" && typeof ex.janus_wasm_get_fb_w === "function" && typeof ex.janus_wasm_get_fb_h === "function";
+        const uFbLoc = gl.getUniformLocation(fbProg, "uFb");
+        const uScanLoc = gl.getUniformLocation(fbProg, "uScan");
+        const uFbHLoc = gl.getUniformLocation(fbProg, "uFbH");
         const vao = gl.createVertexArray();
         const vbo = gl.createBuffer();
         gl.bindVertexArray(vao);
@@ -5687,13 +5742,33 @@
           const vc = ex.janus_wasm_get_vert_count() >>> 0;
           const vptr = ex.janus_wasm_get_verts_ptr() >>> 0;
           const clr = ex.janus_wasm_get_clear_rgba() >>> 0;
+          const fbPtr = hasFbExports ? (ex.janus_wasm_get_fb_ptr() >>> 0) : 0;
+          const fbW = hasFbExports ? (ex.janus_wasm_get_fb_w() >>> 0) : 0;
+          const fbH = hasFbExports ? (ex.janus_wasm_get_fb_h() >>> 0) : 0;
+          const fbFlags = (hasFbExports && typeof ex.janus_wasm_get_fb_flags === "function") ? (ex.janus_wasm_get_fb_flags() >>> 0) : 0;
+          const useFb = fbPtr > 0 && fbW > 0 && fbH > 0;
           gl.viewport(0, 0, wasmWebglCanvas.width, wasmWebglCanvas.height);
-          gl.enable(gl.DEPTH_TEST);
-          gl.depthFunc(gl.LEQUAL);
-          gl.disable(gl.CULL_FACE);
           gl.clearColor((clr & 0xFF) / 255.0, ((clr >> 8) & 0xFF) / 255.0, ((clr >> 16) & 0xFF) / 255.0, 1.0);
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-          if (vc >= 3 && vptr > 0) {
+          if (useFb) {
+            gl.disable(gl.DEPTH_TEST);
+            gl.useProgram(fbProg);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, fbTex);
+            const filt = (fbFlags & 1) ? gl.NEAREST : gl.LINEAR;
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt);
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fbW, fbH, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(ex.memory.buffer, fbPtr, fbW * fbH * 4));
+            gl.uniform1i(uFbLoc, 0);
+            gl.uniform1f(uScanLoc, (fbFlags & 2) ? 1.0 : 0.0);
+            gl.uniform1f(uFbHLoc, fbH);
+            gl.bindVertexArray(fbVao);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          } else if (vc >= 3 && vptr > 0) {
+            gl.enable(gl.DEPTH_TEST);
+            gl.depthFunc(gl.LEQUAL);
+            gl.disable(gl.CULL_FACE);
             const verts = new Float32Array(ex.memory.buffer, vptr, vc * 9);
             gl.useProgram(prog);
             gl.bindVertexArray(vao);
@@ -5711,15 +5786,21 @@
             const curModelTag = activeModelByDemo[myKey] || 0;
             const tagNow = (spec.modelTags && spec.modelTags[curModelTag]) ? spec.modelTags[curModelTag] : spec.consoleTag;
             wasmStatusPill.className = flts === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
-            wasmStatusPill.textContent = `${tagNow} · ${(vc / 3) | 0} TRIS · ${con6Fps.toFixed(0)} FPS`;
+            wasmStatusPill.textContent = useFb
+              ? `${tagNow} · ${fbW}x${fbH} LIVE · ${con6Fps.toFixed(0)} FPS`
+              : `${tagNow} · ${(vc / 3) | 0} TRIS · ${con6Fps.toFixed(0)} FPS`;
             wasmTimingEl.textContent = `${dtMs.toFixed(2)} ms/frame · ${con6Audio ? `${spec.audioTag} LIVE` : "Audio muted"}`;
-            if (wasmSdlCaption) wasmSdlCaption.textContent = `${tagNow} · ${spec.gpuTag} (${pkts.toLocaleString()} pkts) · ${spec.audioTag} (${af} fr/tick) · 960x540 WebGL2`;
+            if (wasmSdlCaption) wasmSdlCaption.textContent = useFb
+              ? `${tagNow} · ${spec.gpuTag} (${fbW}x${fbH} RGBA, ${pkts.toLocaleString()} ops) · ${spec.audioTag} (${af} fr/tick)`
+              : `${tagNow} · ${spec.gpuTag} (${pkts.toLocaleString()} pkts) · ${spec.audioTag} (${af} fr/tick) · 960x540 PBR WebGL2`;
             wasmOutputEl.textContent = [
               `console_isa:    ${spec.title}`,
-              `gpu_pipeline:   ${spec.gpuTag} -> ${pkts.toLocaleString()} hardware packets -> ${((vc / 3) | 0)} Phong-lit 3D triangles/frame`,
+              useFb
+                ? `video_pipeline: ${spec.gpuTag} -> ${fbW}x${fbH} live guest RGBA framebuffer (${pkts.toLocaleString()} ops/frame)`
+                : `gpu_pipeline:   ${spec.gpuTag} -> ${pkts.toLocaleString()} hardware packets -> ${((vc / 3) | 0)} PBR-lit 3D triangles/frame`,
               `audio_pipeline: ${spec.audioTag} (${aRate} Hz stereo, ${af} frames/tick, ${con6Audio ? "WebAudio streaming" : "muted"})`,
               `lifted_cpu:     frame=${fn}, hardened_blocks=${blks.toLocaleString()}, faults=${flts}, fnv1a=0x${fnv}`,
-              `controls:       WASD / Arrows = orbit camera, Space or Chime button = interactive pulse & synth chime`,
+              `controls:       WASD / Arrows = orbit / interact, Space or Chime button = interactive pulse`,
             ].join("\n");
           }
           con6Cnt++;
