@@ -2929,7 +2929,8 @@
   async function loadWasmModule(key) {
     if (wasmCache.has(key)) return wasmCache.get(key);
     const spec = WASM_MODULES[key];
-    const resp = await fetch(spec.url);
+    const fetchUrl = spec.sha256 ? `${spec.url}?v=${spec.sha256.slice(0, 8)}` : spec.url;
+    const resp = await fetch(fetchUrl);
     if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${spec.url}`);
     const bytes = await resp.arrayBuffer();
     const [mod, shaHex] = await Promise.all([WebAssembly.compile(bytes), sha256Hex(bytes)]);
