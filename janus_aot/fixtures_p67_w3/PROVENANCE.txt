@@ -1,0 +1,48 @@
+JANUS-AOT Pass 67 Wave 3 Upstream Legal Fixtures Provenance
+All files below are unmodified upstream open-source (LGPL-2.1-or-later, MIT, Zlib) or Public Domain / CC0-1.0 works (zero GPL, zero proprietary ROMs).
+
+Upstream Sources & Licenses:
+- nuked_opl3/ (opl3.c, opl3.h, LICENSE): LGPL-2.1-or-later, Alexey Khokholov (nukeykt/Nuked-OPL3)
+- opal_hsc/ (format_hsc.c, format_hsc.h, LICENSE): MIT License, Bitdancer (RealBitdancer/opal)
+- opal_hsc/ (05_trsi_techno.hsc, 06_ad_the_lib_groove.hsc, 07_still_remember_rob.hsc, PUBLIC_DOMAIN_PROOF.txt): Public Domain (1992 HSCDEMO3.EXE by Hannes Seifert, Public Domain Mark 1.0)
+- pocketmod/ (pocketmod.h): MIT License (verbatim license block inside pocketmod.h lines 847-871), rombankzero (rombankzero/pocketmod)
+- mods/ (amiga-days.mod, XMOD_SONGS_README.md): CC0-1.0 Universal Public Domain Dedication
+- mods/ (10kdub.mod, 8bit_castle.mod): Public Domain 4-channel ProTracker MOD tracks
+- tsf/ (tsf.h, LICENSE): MIT License, Bernhard Schelling (schellingb/TinySoundFont)
+- tsf/ (tml.h): Zlib License (verbatim license block inside tml.h lines 16-34), Bernhard Schelling (schellingb/TinySoundFont)
+- tsf/ (florestan-subset.sf2): Public Domain SoundFont2 subset bundled with TinySoundFont
+- mids/ (wtk1-prelude1.mid, KV331_3_RondoAllaTurca.mid, fur_Elise_WoO59.mid, ToccataFugue.mid, bach-invention-04.mid, Chop-28-4.mid): Public Domain Mutopia Project classical MIDI scores (Bach, Mozart, Beethoven, Chopin)
+- dos8088/ (DEMO.COM, DEMO.ASM, CGA_DEMO_LICENSE): MIT License, Erdem Ersoy (eersoy93/CGA-Demo), strict 8086/8088 16-bit MS-DOS COM binary
+- dos8088/ (mandel.asm, UNLICENSE): Unlicense (Public Domain)
+
+SHA-256 Manifest (30 files):
+ce420c50b02ef5845424e04bb78ed6b8db9fc13404a04b0ade01b049fa4c7892      1079  dos8088/CGA_DEMO_LICENSE
+6bb9431b0a9cb356d5ce098908cf4a30c203ce1aa5603f5c83d1c3f26daf3f19     24188  dos8088/DEMO.ASM
+24fd91145f3a1cafe11208e1ceb67f1ba704e8d460e574e68cbd3628ee22fb44      3488  dos8088/DEMO.COM
+6a90b88421a0d9b090e121daa11b3c6d55eed5eeb3281a2fcc454d6a28b5547c      1212  dos8088/UNLICENSE
+0100abd7cc0a36e3df3d5a4f47768af74dc75357f73900a4b5e17126291809f2     14660  dos8088/mandel.asm
+c1d7e05aa4e6e2baeec2e9108402a969c16d5df302b82fd66d110634697f2e3b      5444  mids/Chop-28-4.mid
+c14299cbdd34c8b2081da84dc06519ef8a52a0d589ee53c758d28b8e3d727d1c     13772  mids/KV331_3_RondoAllaTurca.mid
+1aabd00967aded08d6633482c211af46f679d97f01cfeaca43c83a59dfeeeb6b     30267  mids/ToccataFugue.mid
+5ecc06eb04d56ea40bd4db64bfd49ac9bff523e46d134912fa5bd07aea1db1c7      3793  mids/bach-invention-04.mid
+1c12c21c7bbf4cf163896732672648a69d497636059837abd153c71abe50215a      7590  mids/fur_Elise_WoO59.mid
+874e07d0479542971bfceaf420d6117da8d602d89d26eea4610e7dd1ef58bf26      4676  mids/wtk1-prelude1.mid
+4ef12d71ee3d65b4a573ea68b0b6156fcf150781b347e38d2212ffe4ea9d11b7     10166  mods/10kdub.mod
+425d66d49effa4f26805df6418b3aecd3d4f01d0ae956e1470b1e5ad5fa1418c     58612  mods/8bit_castle.mod
+862b82595cedc177cc9e9e966e3961044c4266ce2b866c158987fa607ec3cc87       949  mods/XMOD_SONGS_README.md
+6fcc18e4d2bbfb677d337749b1c42e8c9e92694235f72e8b853b915afa320a04     10354  mods/amiga-days.mod
+20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331     26526  nuked_opl3/LICENSE
+bb8b987c31760efe1a2d9da4a8815f1a66ef4567749d320f2bca0259ee5ff454     41716  nuked_opl3/opl3.c
+a84266b8d71a4929f15f573afbe407fd24310b77757d855835dacabf68763679      4397  nuked_opl3/opl3.h
+1f33109b7c96c21d61fcc8b3a942f2fbdb0bed814e39e77c0b415defe8af78f0     10803  opal_hsc/05_trsi_techno.hsc
+46602fba0938b7d4fc9971912a49d0e3600197a2628aba7604e76298d1381408     10803  opal_hsc/06_ad_the_lib_groove.hsc
+8cf31f4beab93f270093d2566c0452806453e6fdaa6091782c07da6e52244960      9651  opal_hsc/07_still_remember_rob.hsc
+27753122feca2389e6e26e2dd1b321cf7a3ca793e5d2918f19a1297ccb7611e4      1093  opal_hsc/LICENSE
+a1fad6f0cee31d44bc88f1482b61b5c3126998ae23f642b672b297b1c41d5caf      3863  opal_hsc/PUBLIC_DOMAIN_PROOF.txt
+25a2e37ac3f85636e3d4e61509e8df0ec3d614ca077638c667ee53319fa9b6b3     12463  opal_hsc/format_hsc.c
+28ab476e5b229bc64af8b7647c105a4a285f990e2d101e018ac77cc67601a73d       258  opal_hsc/format_hsc.h
+609c7c568038365af375933733bd149767e2ee8eef79fd3c07997212c4f7fa2e     33981  pocketmod/pocketmod.h
+ef10cb839de73fb6d5d32ea7151979e87809a6df70dc7e7ee8457ae1c9e7aa7e      1155  tsf/LICENSE
+1d890349a4bf0ae8d932000f0157633c03b81e127e479e069238ff382db44a32    531786  tsf/florestan-subset.sf2
+93257db259e0efb2ea2037d7157841bec8cb4a2d7986286e43c8090705326546     20463  tsf/tml.h
+70d55963c98f60ebb81518eaa1f25d46888d5180eb5f5289fd6b74ffc177d197     92719  tsf/tsf.h

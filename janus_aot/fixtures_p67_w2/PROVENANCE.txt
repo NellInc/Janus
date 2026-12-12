@@ -1,0 +1,73 @@
+# Pass 67 Wave 2 Vendored Upstream Retro Homebrew Fixtures (SHA-256 Provenance)
+# All files below are unmodified open-source / permissive third-party binaries or sources.
+# Zero proprietary BIOS/ROMs, zero leaked SDKs, zero retail copyrighted games.
+
+0b87ed35cef94e6d17d0463ff911f2bd8fbb25cd4711a13e18f35cebd3276c48      2384  amiga/CopperPlasma  [Unlicense]  https://github.com/StefanKubsch/AmigaCoding
+2852480c40e960880d00a5bb44b448184d2213abd49bafdbeed51959b3c32aeb      9756  amiga/CopperPlasma.c  [Unlicense]  https://github.com/StefanKubsch/AmigaCoding
+88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd      1210  amiga/LICENSE  [Unlicense]  https://github.com/StefanKubsch/AmigaCoding
+db7adfc2f9ed2f773a962ac08199b9d808df45f6c02b247db1c91bd3623f6208      6428  amiga/Vectorballs  [Unlicense]  https://github.com/StefanKubsch/AmigaCoding
+0b87ed35cef94e6d17d0463ff911f2bd8fbb25cd4711a13e18f35cebd3276c48      2384  amiga/copper_plasma.hunk  [Unlicense]  https://github.com/StefanKubsch/AmigaCoding
+50ef37abd41dec6983bce3c6ef1b9a1306653760126cf3114b4bf2a9fb64dfe5       128  bbc/Digits.bin  [MIT]  https://github.com/mattgodbolt/onslaught
+41bacb70ec1e1dbf8d144af345ba365dd3d8ac08b1967da7fcf32ee8e3d01f83        33  bbc/Digits.inf  [MIT]  https://github.com/mattgodbolt/onslaught
+b37f58091800098e7929d3d55e1dc24471e57b932af349a5cca387094f6b00a7      6657  bbc/Game.bin  [MIT]  https://github.com/mattgodbolt/onslaught
+ab359df3e53c0da9f004108d535f13b74f77de8ee0ba3f9af0f0117a5b9e9090        31  bbc/Game.inf  [MIT]  https://github.com/mattgodbolt/onslaught
+e0b0f3c03f5ab56adda7721b17642fd47e78a3bafd21780db089e91f808eab40      1080  bbc/LICENSE  [MIT]  https://github.com/mattgodbolt/onslaught
+1b6a3c9997414481c69ece07f31ec2c7f7bab03c34e38e70e6197bd53c98bdca       252  bbc/Maps.bin  [MIT]  https://github.com/mattgodbolt/onslaught
+b9800e7ef9fa706305a6b3a631c1b9dcff6c8657ec8250e1d412c998b568fc3b        31  bbc/Maps.inf  [MIT]  https://github.com/mattgodbolt/onslaught
+271d42c7146645d8c66733ced42cd9212dd24c58a3133e808d77a192b5ba37f4       864  bbc/Monst.bin  [MIT]  https://github.com/mattgodbolt/onslaught
+1b0f4f5dfa3d58a7330f221fa8ad6aa9e6c3dc0603d715a7c73c0bd172b1706b        32  bbc/Monst.inf  [MIT]  https://github.com/mattgodbolt/onslaught
+5cc731b9451a9d1ad00f74f6c3549d24a908b69c3b51451ae35d6127f597c495       480  bbc/Scene.bin  [MIT]  https://github.com/mattgodbolt/onslaught
+cd75d1e9f7729458ada79dbd503879770067fc592fabaeb8d7a893710480b26e        32  bbc/Scene.inf  [MIT]  https://github.com/mattgodbolt/onslaught
+dd1ce10823517ae2cca6de166203607a59c8505ae5d627faecd6de9d79267575       987  bbc/Start.bin  [MIT]  https://github.com/mattgodbolt/onslaught
+19620f2370a2418ff9d4ce943f00082b2af18e022338e15b5735e470bde64be9        32  bbc/Start.inf  [MIT]  https://github.com/mattgodbolt/onslaught
+8b8f466af43f5fb9ced6884d033e98be453ca8acb9f79f5184fbc9a2909cfad5       288  bbc/You.bin  [MIT]  https://github.com/mattgodbolt/onslaught
+67464e1b49fbfb54ce5f1344a44b4a1c55474faa1982e801e7b9ed917286a7ea        30  bbc/You.inf  [MIT]  https://github.com/mattgodbolt/onslaught
+eef7f90a1ec29a09524dcb2ea2af8a450ce9fce2a99960a858d458938d564944      1068  dreamcast/LICENSE  [MIT]  https://github.com/richstokes/dreamcast-homebrew
+a04f8f0b2a3ca11857132e4c8b45b4910beda4d6539e66d87dca74eca01d44cc     65684  dreamcast/chroma-circuit.elf  [MIT]  https://github.com/richstokes/dreamcast-homebrew
+c41f0d15b7217541c8bbdd9e0d7cb2f9a839a3972b6cfdcf4b5c66e1618d608c      1062  gc/LICENSE  [MIT]  https://github.com/nxs8739/crater-crackdown
+fd8a3bff60d74bdec3ca5b2c3f8072c76fc749da12055653896e4dbae1703367    387200  gc/crater_crackdown.dol  [MIT]  https://github.com/nxs8739/crater-crackdown
+31f78e8b90dcb80522bf1f767a65c03fad80953ed028dfa4334386c128a84df5      1068  genesis/LICENSE  [MIT]  https://github.com/monteslu/retro-homebrew-games
+57a979607940425a7e787c193bd97a8c7feb76a4ceb4bc366d023baf17413166    131072  genesis/battle-4tris.bin  [MIT]  https://github.com/monteslu/retro-homebrew-games
+f729cb8b28a6f8b828e2f2fb738500026d2de7e564e61c614b875fb74494778c      1061  mac68k/LICENSE  [MIT]  https://github.com/tolaave/minesweeper-da & https://github.com/guruthree/cube-bench-classic
+3faf9212ab911a47c72ba1c08f3c78270d4f6c707413fceea400cd224b060ae3      1064  mac68k/MINESWEEPER_LICENSE  [MIT]  https://github.com/tolaave/minesweeper-da & https://github.com/guruthree/cube-bench-classic
+be1083e92a890ea0c4eec2d2094f60a8662882a63fc58baf10f193998adb5aa5      7028  mac68k/cube.cpp  [MIT]  https://github.com/tolaave/minesweeper-da & https://github.com/guruthree/cube-bench-classic
+9723057312c088db643ccd778544002ebe2e158a26873bc7022d2b04bb883a09      1883  mac68k/cube.h  [MIT]  https://github.com/tolaave/minesweeper-da & https://github.com/guruthree/cube-bench-classic
+11749b9ef936d3d43ab95a6ca2915c7a3f70f392cf83849067475222197bf71b     19441  mac68k/main.cpp  [MIT]  https://github.com/tolaave/minesweeper-da & https://github.com/guruthree/cube-bench-classic
+8472640d1a304f729b05a2d7787092f2890903bc3c962dc287a8e7eb6370b07e      2427  mac68k/matrix.cpp  [MIT]  https://github.com/tolaave/minesweeper-da & https://github.com/guruthree/cube-bench-classic
+5f944fa5e3ec37133788b640ac21f4baf555796794a1f4afb27e46b189c0b31b      1603  mac68k/matrix.h  [MIT]  https://github.com/tolaave/minesweeper-da & https://github.com/guruthree/cube-bench-classic
+32dea3639b2a2df7b87d20c3b3cb7b3d0dbf5c9379eecaa9caddda7c2b126b4a     11992  mac68k/minesweeper_drvr.bin  [MIT]  https://github.com/tolaave/minesweeper-da & https://github.com/guruthree/cube-bench-classic
+095f34dae881ddb13255d591d244133bfc92340a56060e5755e594b1b3234b3d      1708  mac68k/vectormath2.cpp  [MIT]  https://github.com/tolaave/minesweeper-da & https://github.com/guruthree/cube-bench-classic
+46108ff9c5ef8dd5faca7824f6f13a4e473e83779d8eed262cec64c6bc18af90      1563  mac68k/vectormath2.h  [MIT]  https://github.com/tolaave/minesweeper-da & https://github.com/guruthree/cube-bench-classic
+6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e      1211  msx/C0MAN_LICENSE  [Unlicense]  https://github.com/TFHFony/c0man
+134c4893ebcc80ff1932ed1d6d01b38bf6417ceb0df7a17650c5ef612fa9dc4f      1065  msx/LICENSE  [Unlicense]  https://github.com/TFHFony/c0man
+ccbb22ec2475c7ad7827abb59c09f7020dd068fe75514a9ec5b203c87906140f     32768  msx/c-runner.rom  [Unlicense]  https://github.com/TFHFony/c0man
+d92da3b749d658ba9911752ca13f731bfeed83cc64699aa119c029c724e0583e     16384  msx/c0man.rom  [Unlicense]  https://github.com/TFHFony/c0man
+c4d590e1a983ec9f379113d0252796b9aba8790ff7f9b0c35469feadfaf46267      1065  pce/LICENSE  [MIT]  https://github.com/yhzmr442/jspce
+743e3db1fb1d959780dd5d61689ac21460e2ac1da2bc418c34894b07e01e2c2c    196608  pce/pce_test2.pce  [MIT]  https://github.com/yhzmr442/jspce
+3f803f9d2edf6c9b12e6ef9a30afcc494df5005b7c4ff285885a00be37b00bf8      1066  ps1/LICENSE  [MIT]  https://github.com/spicyjpeg/ps1-bare-metal
+ca5e862715b2338c054e9c88ec4a4204acd1544b3e6813f1e9c7f15280cf98aa      2974  ps1/common/gpu.h  [MIT]  https://github.com/spicyjpeg/ps1-bare-metal
+4ef5013b1144e9486080485e05c564bc4ff1ca260cac63229805857da3095a85      2798  ps1/common/gte.c  [MIT]  https://github.com/spicyjpeg/ps1-bare-metal
+81045f0a24535b4d3c0a84bc35b48eabdedc52ff16c3576e9d36fde0f2bb4f97      1178  ps1/common/gte.h  [MIT]  https://github.com/spicyjpeg/ps1-bare-metal
+2c59981b5d54c2efdaf0fadc2f1b9d848559afdffcc4c82b8b67c6e509273468       867  ps1/common/trig.c  [MIT]  https://github.com/spicyjpeg/ps1-bare-metal
+6404bc076e64f992b3b80decb14f0aa5d7469338e7eabdc7fba4d0c960dcc501       541  ps1/common/trig.h  [MIT]  https://github.com/spicyjpeg/ps1-bare-metal
+763873fee83a15a6a22c52e980db2e042f82c46970830b846a191222fa2b497a      7847  ps1/main.c  [MIT]  https://github.com/spicyjpeg/ps1-bare-metal
+4cfccb7864f9e11189d34aa8a89673ba3a211da81a55b0794179175d7c7b8c0e      8819  ps1/ps1/gpucmd.h  [MIT]  https://github.com/spicyjpeg/ps1-bare-metal
+8bca83c06c5b0a3256e422ec30b6ec61342ad3d61bdb8d978c530a9957ee699e     12603  ps1/ps1/gte.h  [MIT]  https://github.com/spicyjpeg/ps1-bare-metal
+721270faec3159d2d928d7dc96d3e2db7beb74eab302f1645a8a3f2d3fa3e095     23831  ps1/ps1/registers.h  [MIT]  https://github.com/spicyjpeg/ps1-bare-metal
+f7137d689b0b41eca147895da9c5f93ff6da8d2e94527af80ae21e77210e8aec       893  switch2/LICENSE  [Zlib]  https://github.com/ouncebrew/drako3d
+f92e9d8f89032ba75989544a08629c9827e2d5bf59187d5440778583030b4629    135168  switch2/libdrako3d.so.1  [Zlib]  https://github.com/ouncebrew/drako3d
+c2ef18726b12d67eb9c238b46c8247eecd6789f7803527c9429329ae37cbd28f      1515  vb/LICENSE  [BSD-3-Clause]  https://github.com/enthusi/VBeat
+9c27fa95d667751db29e9e8f8126cdee7781855006eea1b58f721a97e2d6b43b     16384  vb/VBeat16k_PriorArt.vb  [BSD-3-Clause]  https://github.com/enthusi/VBeat
+a1f60f0c0c9393ab3a7e213dbe157cf615be36afd562d6647b5c174bce3f7ddf      1070  vectrex/LICENSE  [MIT]  https://github.com/petersobolev/aniface
+ad1b04042e2a76f2c080f5985db5a0a343f13e721a01b9cf6525e6cd31a77aac     19400  vectrex/aniface.asm  [MIT]  https://github.com/petersobolev/aniface
+61f498176b451c424b17b2550bfa64800db695936e58e67dc05feff68fce69de      1061  xbox360/LICENSE  [MIT]  https://github.com/xenosworks/xsdk
+d0adf24df09c91f0277ee452638dc48efa87b1f6afcfa1d91ebe5445a1a31e5f     13426  xbox360/cube_main.c  [MIT]  https://github.com/xenosworks/xsdk
+96f783bb755c038c45ad9faa0ab121089f1e7ee49fcd9397ed78fd236d907d59      1074  xbox_orig/LICENSE  [MIT]  https://github.com/joypad-ai/joypad-tester
+72af4837c1b26da24988baafc4d04c928fc3cfef54faadd6bffcd216588b4d1e    684032  xbox_orig/default.xbe  [MIT]  https://github.com/joypad-ai/joypad-tester
+9906940f61b1f0b533fa7d99baf55178b2808fbe113ea51dfbfad8572ccd5f2b      1162  xbox_xs/LICENSE  [MIT]  https://github.com/microsoft/Xbox-ATG-Samples
+74aed3193dd837e213973747e8930d2c628d2f71da36e13d08260aa1c2740322       126  xbox_xs/LambertPS.hlsl  [MIT]  https://github.com/microsoft/Xbox-ATG-Samples
+ac4dda30f7433681aca8b922fab7c1984c1b8be5ad5741fa5cfdf722b0384521      2433  xbox_xs/SimpleLighting.hlsli  [MIT]  https://github.com/microsoft/Xbox-ATG-Samples
+fec998fb8ecc51551c9a0bc1e1838593cbd8907b02a261e130a188ae665794b6     22258  xbox_xs/SimpleLightingUWP12.cpp  [MIT]  https://github.com/microsoft/Xbox-ATG-Samples
+1562bf91e78877ce3301fe819118d9f40764aead5c8c07f92ce45ff8ee27882a      4869  xbox_xs/SimpleLightingUWP12.h  [MIT]  https://github.com/microsoft/Xbox-ATG-Samples
+6d3fe3c8ff82abfbf1afbdfc84d066e19ebf6357f95e11cfabfe99168b3f183e       132  xbox_xs/SolidColorPS.hlsl  [MIT]  https://github.com/microsoft/Xbox-ATG-Samples
+99b1672fca633f33a83e5929e6dba0d8447d9aece9fb0b3392f61f8c821aa0e8       129  xbox_xs/TriangleVS.hlsl  [MIT]  https://github.com/microsoft/Xbox-ATG-Samples

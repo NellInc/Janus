@@ -484,6 +484,9 @@ def _emit_insn_ppc_be(
         if xo == 150:  # isync
             return "isync", ["(void)0;"], False
 
+        if xo == 50:  # rfi (return from interrupt)
+            return "rfi", [f"c->pc = c->lr; JANUS_MUSTTAIL return {pfx}_dispatch_pc(c);"], True
+
     # ------------------------------------------------------------------
     # Traps & System Calls (op 3 twi, op 17 sc)
     # ------------------------------------------------------------------
@@ -502,6 +505,12 @@ def _emit_insn_ppc_be(
             f"if ({cond}) {{ if (c->bus) {{ c->bus->trap_count++; c->bus->last_trap_target = 0x{va:08x}u; }} "
             f"c->pc = 0x{va:08x}u; c->halted = -3; return; }}"
         ], False
+
+    if op == 4:  # GameCube/Wii Gekko Paired-Singles (ps_*)
+        xo10 = (word >> 1) & 0x3FF
+        if xo10 == 72:  # ps_mr frD, frB
+            return f"ps_mr f{rd}, f{rb}", [f"{pfx}_fpr[{rd}] = {pfx}_fpr[{rb}];"], False
+        return f"ps_op{xo10} f{rd}", ["(void)0;"], False
 
     if op == 17:  # sc
         return "sc", [
@@ -956,7 +965,7 @@ def _emit_insn_ppc_be(
                 return f"mflr r{rd}", [f"c->gpr[{rd}] = c->lr;"], False
             if spr == 9:
                 return f"mfctr r{rd}", [f"c->gpr[{rd}] = c->ctr;"], False
-            if spr in (256, 268, 269):
+            if spr in (256, 268, 269, 22, 26, 27, 272, 273, 274, 275, 284, 285, 912, 913, 914, 915, 916, 917, 918, 919, 920, 921, 922, 936, 937, 938, 939, 952, 953, 954, 955, 1008, 1009, 1010, 1017, 1019):
                 return f"mfspr r{rd}, {spr}", [f"c->gpr[{rd}] = 0u;"], False
 
         if xo10 == 371:  # mftb
@@ -974,7 +983,7 @@ def _emit_insn_ppc_be(
                 return f"mtlr r{rd}", [f"c->lr = c->gpr[{rd}];"], False
             if spr == 9:
                 return f"mtctr r{rd}", [f"c->ctr = c->gpr[{rd}];"], False
-            if spr == 256:
+            if spr in (256, 22, 26, 27, 272, 273, 274, 275, 284, 285, 912, 913, 914, 915, 916, 917, 918, 919, 920, 921, 922, 936, 937, 938, 939, 952, 953, 954, 955, 1008, 1009, 1010, 1017, 1019):
                 return f"mtspr {spr}, r{rd}", ["(void)0;"], False
 
         # Indexed Loads & Stores (Big-Endian)
@@ -1046,8 +1055,8 @@ def _emit_insn_ppc_be(
             ], False
 
         # Memory Barriers & Cache Ops
-        if xo10 in (598, 854, 278, 246, 86, 54, 982):
-            names = {598: "sync", 854: "eieio", 278: "dcbt", 246: "dcbtst", 86: "dcbf", 54: "dcbst", 982: "icbi"}
+        if xo10 in (598, 854, 278, 246, 86, 54, 470, 982):
+            names = {598: "sync", 854: "eieio", 278: "dcbt", 246: "dcbtst", 86: "dcbf", 54: "dcbst", 470: "dcbi", 982: "icbi"}
             return names[xo10], ["(void)0;"], False
 
         if xo10 == 1014:  # dcbz
@@ -1155,6 +1164,18 @@ def _emit_insn_ppc_be(
             f"janus_be_w32(c->bus, _ea, (uint32_t)(_b >> 32)); janus_be_w32(c->bus, _ea + 4u, (uint32_t)_b); c->gpr[{ra}] = _ea; }}"
         ], False
 
+    # GameCube/Wii Gekko Paired-Singles load/store (psq_l / psq_st)
+    if op == 56:  # psq_l frD, d(rA), W, I
+        d12 = _sext(word & 0x0FFF, 12)
+        return f"psq_l f{rd}, {d12}(r{ra})", [
+            f"{pfx}_fpr_set_f64({rd}, (double)janus_ppc_u32_to_f32(janus_be_r32(c->bus, {base_a} + (uint32_t)(int32_t)({d12}))));"
+        ], False
+    if op == 60:  # psq_st frS, d(rA), W, I
+        d12 = _sext(word & 0x0FFF, 12)
+        return f"psq_st f{rd}, {d12}(r{ra})", [
+            f"janus_be_w32(c->bus, {base_a} + (uint32_t)(int32_t)({d12}), janus_ppc_f32_to_u32((float){pfx}_fpr_get_f64({rd})));"
+        ], False
+
     if op == 59:  # Single-precision floating-point arithmetic (A-form)
         xo5 = (word >> 1) & 0x1F
         frc = (word >> 6) & 0x1F
@@ -1208,6 +1229,8 @@ def _emit_insn_ppc_be(
                 f"uint32_t _c = (_a < _b) ? 8u : ((_a > _b) ? 4u : ((_a == _b) ? 2u : 1u)); "
                 f"c->cr = (c->cr & ~(0xFu << {sh}u)) | (_c << {sh}u); }}"
             ], False
+        if xo10 in (38, 70):  # mtfsb1 / mtfsb0
+            return ("mtfsb1" if xo10 == 38 else "mtfsb0") + f" {rd}", ["(void)0;"], False
         if xo10 == 12:  # frsp
             return f"frsp f{rd}, f{rb}", [
                 f"{pfx}_fpr_set_f64({rd}, (double)(float){pfx}_fpr_get_f64({rb}));"

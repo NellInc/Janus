@@ -185,7 +185,44 @@ limitations under the License.
 
 ---
 
-## 7. Trademarks & Licensing Notes
+## 7. Pass 67 Upstream Retro Homebrew, Audio Engines, Historical & Mainframe Software
+
+All third-party binaries, ROMs, pretrained weights, and source files vendored under `janus_aot/fixtures_p67_w2/`, `janus_aot/fixtures_p67_w3/`, and `janus_aot/fixtures_p67_w4/` are unmodified open-source or Public Domain / CC0-1.0 works with verbatim license files preserved alongside every component (zero proprietary console BIOS/ROMs, zero leaked SDKs, zero retail copyrighted games, zero GPL-3.0 code).
+
+### Wave 2: Retro Consoles & Home Computers (`janus_aot/fixtures_p67_w2/`)
+- **BBC Micro *Onslaught* (1993, `m6502_bbc_micro_sn76489.wasm`):** Unmodified MIT `mattgodbolt/onslaught` (`Game.bin` + 5 original disc asset files, https://github.com/mattgodbolt/onslaught).
+- **MSX *c0man* (`z80_msx2_v9938_ay8910.wasm`):** Unmodified Unlicense `TFHFony/c0man` (`c0man.rom`, https://github.com/TFHFony/c0man).
+- **Nintendo Switch 2 `drako3d` (`arm64_switch2_ampere_3d.wasm`):** Unmodified Zlib `ouncebrew/drako3d` (`libdrako3d.so.1`, https://github.com/ouncebrew/drako3d).
+- **PlayStation 1 `ps1-bare-metal` (`mips_ps1_r3000a_gte_3d.wasm`):** Unmodified MIT `spicyjpeg/ps1-bare-metal` (`09_faceLighting`, https://github.com/spicyjpeg/ps1-bare-metal).
+- **Xbox 360 `xsdk` Cube (`ppc64_xbox360_xenon_xenos_3d.wasm`):** Unmodified MIT `xenosworks/xsdk` (`cube_main.c`, https://github.com/xenosworks/xsdk).
+- **Xbox One / Series X|S ATG Sample (`x64_xbox_one_series_xs_3d.wasm`):** Unmodified MIT `microsoft/Xbox-ATG-Samples` (`SimpleLightingUWP12`, https://github.com/microsoft/Xbox-ATG-Samples).
+- **Classic 68k Mac *Minesweeper DA* (`m68k_classic_mac_aline_traps.wasm`):** Unmodified MIT `tolaave/minesweeper-da` (`minesweeper_drvr.bin`, https://github.com/tolaave/minesweeper-da).
+- **Amiga *CopperPlasma* (`m68k_amiga_1000_4000_ocs_aga.wasm`):** Unmodified Unlicense `StefanKubsch/AmigaCoding` (`copper_plasma.hunk` + `CopperPlasma.c`, https://github.com/StefanKubsch/AmigaCoding).
+- **Sega Genesis *Battle-4tris* (`m68k_genesis_ym2612_vdp_stress.wasm`):** Unmodified MIT `monteslu/retro-homebrew-games` (`battle-4tris.bin`, https://github.com/monteslu/retro-homebrew-games).
+- **Original Xbox *Joypad Tester* (`x86_xbox_nv2a_3d.wasm`):** Unmodified MIT `joypad-ai/joypad-tester` (`default.xbe`, https://github.com/joypad-ai/joypad-tester).
+- **GameCube *Crater Crackdown* (`ppc32_gamecube_wii_gx_3d.wasm`):** Unmodified MIT `nxs8739/crater-crackdown` (`crater_crackdown.dol`, https://github.com/nxs8739/crater-crackdown).
+- **GCE Vectrex *AniFace* (CC 2024, `m6809_vectrex_vector_crt.wasm`):** Unmodified MIT `petersobolev/aniface` (`aniface.asm`, https://github.com/petersobolev/aniface).
+- **Virtual Boy *VBeat* (`virtualboy_v810_stereo_3d.wasm`):** Unmodified BSD-3-Clause `enthusi/VBeat` (`VBeat16k_PriorArt.vb`, https://github.com/enthusi/VBeat).
+
+### Wave 3: PC Sound Cards & IBM PC 8088 (`janus_aot/fixtures_p67_w3/`)
+- **Nuked-OPL3 (`x86_adlib_gold_opl3_studio.wasm`):** Unmodified LGPL-2.1-or-later `nukeykt/Nuked-OPL3` (`opl3.c`, `opl3.h`, https://github.com/nukeykt/Nuked-OPL3; verbatim LGPL-2.1 text in `fixtures_p67_w3/nuked_opl3/LICENSE`). LGPL-2.1 source correspondence: full unmodified source and reproducible Apache-2.0 builder (`janus_aot/pass67_wave3_audio_and_dos.py`) are published in `NellInc/Janus` and `NellInc/janus-aot` so anyone may modify and relink `opl3.c`. Paired with MIT `RealBitdancer/opal` (`format_hsc.c`) and 3 Public Domain 1992 HSCDEMO3 `.hsc` tracks by Hannes Seifert.
+- **pocketmod (`x86_gravis_gus_max_extreme.wasm`):** Unmodified MIT `rombankzero/pocketmod` (`pocketmod.h`, https://github.com/rombankzero/pocketmod) playing 3 CC0-1.0 / Public Domain `.mod` tracker files (`amiga-days.mod`, `10kdub.mod`, `8bit_castle.mod`).
+- **TinySoundFont & TinyMidiLoader (`x86_sbawe_32_64_emu8000.wasm`, `x86_roland_mt32_sc88_studio.wasm`):** Unmodified MIT `schellingb/TinySoundFont` (`tsf.h`), Zlib `tml.h`, Public Domain `florestan-subset.sf2`, and 6 Public Domain Mutopia Project classical MIDI scores (Bach, Mozart, Beethoven, Chopin). `x86_roland_mt32_sc88_studio.wasm` uses a clean-room LA/GS synthesizer with zero Roland ROM bytes.
+- **IBM PC 8088 *CGA-Demo* (`x86_16_8088_cga_composite_pwm.wasm`):** Unmodified MIT `eersoy93/CGA-Demo` (`DEMO.COM`, https://github.com/eersoy93/CGA-Demo).
+
+### Wave 4 & Esoteric-7: Mainframes, FPGA, Lisp, Reversible, Capability, Neuromorphic & CM-2 (`janus_aot/fixtures_p67_w4/`)
+- **NetBSD 10 `EM_VAX` `libbz2.so.0.0.0` (`vax_openvms_banking_3d.wasm`):** Unmodified bzip2-1.0.6 / zlib-style licensed NetBSD 10 pkgsrc VAX ELF32 shared library.
+- **Debian Wheezy `EM_IA_64` `libz.so.1.2.7` (`ia64_epic_nonstop_3d.wasm`):** Unmodified zlib-licensed Debian Wheezy IA-64 ELF64 shared library.
+- **YosysHQ `icestorm` (`fpga_ice40_lut4_bitstream.wasm`):** Vendored ISC `YosysHQ/icestorm` (`example.v`, `rs232demo.v`, `icestick.pcf`, https://github.com/YosysHQ/icestorm).
+- **Norvig PAIP Lisp (`symbolics_3600_lisp_machine.wasm`):** Vendored MIT `norvig/paip-lisp` (`eliza1.lisp`, `macsyma.lisp`, https://github.com/norvig/paip-lisp).
+- **PyJanus2PISA (`pendulum_reversible_cpu.wasm`):** Vendored MIT `yokoyama-lab/PyJanus2PISA` (`j1-fib.janus`, `j1-factorization.janus`, https://github.com/yokoyama-lab/PyJanus2PISA).
+- **Intel iAPX 432 SBC (`iapx432_1981_capability_cpu.wasm`):** Unmodified ISC `quasiengineer/iapx432-sbc` (`pi.i432`, `perf.i432`, `hello_world.i432`, https://github.com/quasiengineer/iapx432-sbc).
+- **Neuromorphic Intermediate Representation (`neuromorphic_snn_aer_core.wasm`):** Unmodified BSD-3-Clause `neuromorphs/NIR` pretrained Braille SNN (`braille_noDelay_bias_zero.nir`, https://github.com/neuromorphs/NIR).
+- **Connection Machine CM-2 (`cm2_1987_hypercube_simd.wasm`):** Vendored Public-Domain 1990 Thinking Machines Corp `*Lisp` (`canon-mm-example.lisp`, `ca-example.lisp`) and CMU SCAL Permissive `Abhiroop/nesl` (`cvl/cm2/scan.c` by Guy Blelloch).
+
+---
+
+## 8. Trademarks & Licensing Notes
 
 - **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
 - **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes. `arm32_gba_arkanoid.wasm`, `mips_ps2_cubes_3d.wasm`, `ppc64_ps3_rsxkit_3d.wasm`, `x86_64_ps4_orbis_gnm_3d.wasm`, and `x86_64_ps5_prospero_rdna2_3d.wasm` lift strictly MIT-licensed open-source homebrew binaries (`benoror/gbadev`, `glampert/ps2-homebrew`, `ricowp81/rsxkit`, `PS4-OpenGNM/opengnm`, and `badrrx/ProsperoCore`) against clean-room hardware bridges with zero proprietary Nintendo or Sony BIOS, firmware, keys, or SDK bytes.

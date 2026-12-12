@@ -1003,6 +1003,10 @@ def _decode_one_m68k(
                 2, f"unlk a{ea_reg}", "unlk",
                 [f"c->a[7] = c->a[{ea_reg}]; c->a[{ea_reg}] = m68k_pop32(c);"],
             )
+        if 0x4E60 <= op <= 0x4E67:  # MOVE An, USP
+            return mk(2, f"move a{ea_reg}, usp", "move_usp", ["(void)0;"])
+        if 0x4E68 <= op <= 0x4E6F:  # MOVE USP, An
+            return mk(2, f"move usp, a{ea_reg}", "move_usp", [f"c->a[{ea_reg}] = c->a[7];"])
         if 0x4840 <= op <= 0x4847:  # SWAP Dn
             return mk(
                 2, f"swap d{ea_reg}", "swap",

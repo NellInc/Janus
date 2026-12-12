@@ -1,0 +1,34 @@
+JANUS-AOT Pass 67 Wave 4 + Esoteric-7 Upstream Provenance Manifest
+All vendored upstream files are unmodified copies verified by SHA-256 and byte size.
+
+SHA-256                                                              BYTES  LICENSE               PATH                                  UPSTREAM
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+8fe3cfb66e84b58c51efdd86270f0ebaf0ba056c3d4a0f2b4b8937f24b327f61       764  ISC                   icestorm/COPYING                      YosysHQ/icestorm
+6602941499b0c493117e5d12a25b71660f8896e443faadf20b660ab44d89276e       384  ISC                   icestorm/example.v                    YosysHQ/icestorm (examples/icestick/example.v)
+c539f52e0fb0fff9a4b05647e12723970e8dec06ca774f97e62881aff0b6459f       225  ISC                   icestorm/icestick.pcf                 YosysHQ/icestorm (examples/icestick/icestick.pcf)
+61dcb9f56c47c4cdca7e98beb414fb31041b8715964d49d0c0be004f443538a5      3302  ISC                   icestorm/rs232demo.v                  YosysHQ/icestorm (examples/icestick/rs232demo.v)
+ddf0880a08053ca8538a657afc41d9b9320097b9ef9174fd0c383798ed5a564f      1069  MIT                   paip/LICENSE                          norvig/paip-lisp
+c7301b40b7f4f57a4efaab6e3a9d9e0307dad94db2e33464f5d09888e22258cc      6026  MIT                   paip/eliza1.lisp                      norvig/paip-lisp (lisp/eliza1.lisp)
+3968903ed6f8c957e1d4f2417ae7880754db661ff81a8e57ef97531f03e43b87      9895  MIT                   paip/macsyma.lisp                     norvig/paip-lisp (lisp/macsyma.lisp)
+e3e82a7ed610f3b045025f50562a67037528f702c2c316533ded680cc246dde9      1072  MIT                   pendulum/LICENSE                      yokoyama-lab/PyJanus2PISA
+486c3d7ef1da58d25c5fef97391742d173157021500259511e4228d4b8829caa       440  MIT                   pendulum/j1-fib.janus                 yokoyama-lab/PyJanus2PISA (examples/j1-fib.janus)
+e7df927edd66a45c8e52e665f27d9f51b23508d628bb7c4d656b3b913d529afc       202  MIT                   pendulum/j1-factorization.janus       yokoyama-lab/PyJanus2PISA (examples/j1-factorization.janus)
+bc7337f54c0bf1d4b5aaf10b87cb2552ff3ccff293e3789b6173fcf61b8f5674       278  ISC                   iapx432/package.json                  quasiengineer/iapx432-sbc
+46515f6f1c509337406c07207cc39943ca66477dbdfb8d3c6baeeb235f289aa8      5114  ISC                   iapx432/pi.i432                       quasiengineer/iapx432-sbc (examples/pi.i432)
+1c7e576cd7b38396d70e9630573d98ea6693c1e5640936f40e2eb950795e2bc5      1385  ISC                   iapx432/perf.i432                     quasiengineer/iapx432-sbc (examples/perf.i432)
+e2cf6c042c5d49a27d488183f56cf6f4f900e6577fb77c2a2a53b5ce0a360cb1       805  ISC                   iapx432/hello_world.i432              quasiengineer/iapx432-sbc (examples/hello_world.i432)
+095c480d372af9f076913602b06bacda6b5618d33a5be42c40dc8e3514024123      1517  BSD-3-Clause          nir/LICENSE                           neuromorphs/NIR
+9e2f1f450ad6a84735fb4c17bec8c691366e114f19cf18f0609c30f2b7e2aaa4      1076  MIT                   nir/SNNTORCH_LICENSE                  jeshraghian/snntorch
+f1aab3ce74024e7feac508a03b04c58d483ee3a01e293dba4b53d0b519b8650e     34808  BSD-3-Clause          nir/braille_noDelay_bias_zero.nir     neuromorphs/NIR (paper Braille pretrained SNN HDF5)
+4d07aa41e1eaba3cab3f571d470fa7fef88e696a3e615c94da024f13da9d2889      5974  Public Domain / TMC   cm2/def-starlisp.lisp                 LdBeth/star-lisp (1990 Thinking Machines Corp)
+1d453f89f41bb2957b70a06823b18f7de1f26d8d7eaef3c2187e235a91c869c5      3787  Public Domain / TMC   cm2/canon-mm-example.lisp             LdBeth/star-lisp (Cannon 2D Matrix Multiply)
+9b6bbdb240cc77b101a55abdd697dba7a4535ee8e5380c859632079ad9996d48      7331  Public Domain / TMC   cm2/ca-example.lisp                   LdBeth/star-lisp (William R. Swanson 2D CA)
+4398338662f9063dc0f57db5731fe4072bc7c02fbdc4907cd7e7a8e055909da5      1032  CMU Permissive        cm2/NESL_COPYRIGHT                    Abhiroop/nesl (CMU SCAL Project / Guy Blelloch)
+b870b3bc2b33c52a7e275dc3194c3a1b7430343828cd391ca81cad7120c62397      9033  CMU Permissive        cm2/scan.c                            Abhiroop/nesl (cvl/cm2/scan.c CM-2 Paris segmented scan)
+9b794be5141853d6cd1649c5572a11e939f0887dc379cbe7f1ff4f3594d2780f      2821  zlib / bzip2-1.0.6    vax/+BUILD_INFO                       NetBSD 10.x pkgsrc archivers/bzip2 (vax)
+e759438ba0e764f19b577c2b06e4eec19167cd8ec462cb171118ddecff27994f     62248  zlib / bzip2-1.0.6    vax/libbz2.so.0.0.0                   NetBSD 10.x EM_VAX (e_machine=75) ELF32 libbz2 1.0.8
+bca792bc2e170e287bdb7c9402a1a00d37c34bd8eef1c025e5400d8b376de179     26600  zlib / bzip2-1.0.6    vax/bunzip2                           NetBSD 10.x EM_VAX (e_machine=75) ELF32 bunzip2 1.0.8
+bcf07f8f2414e28405b35fee95fb14569e926a7d4e99cc4a5db2fe1a0d1aca56      1606  zlib                  ia64/copyright                        Debian Wheezy zlib1g 1.2.7 (ia64)
+6c98956a135a010e9e21cc30553c1c1acf4bd7dfeb6937d887a86c2681946fcc    179064  zlib                  ia64/libz.so.1.2.7                    Debian Wheezy EM_IA_64 (e_machine=50) ELF64 libz 1.2.7
+
+Total vendored upstream files: 27

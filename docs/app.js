@@ -976,12 +976,13 @@
     ps1_r3000a_gte_3d: {
       url: "assets/wasm/mips_ps1_r3000a_gte_3d.wasm",
       file: "mips_ps1_r3000a_gte_3d.wasm",
-      sha256: "15fc862e24f551437d88b3c35399eb94d61c3e423ecfc9ec40d86b054a31033d",
-      upstreamLabel: "Clean-room PS-X EXE (MIPS I LE R3000A integer-only) SHA-256",
-      upstreamSha256: "094fe7726116397e22799c5eda7bdd5d51fd6c1fd24112977ce1f5fd5fc3fda7",
-      title: "PlayStation 1 (1994 LSI R3000A MIPS I LE: GTE 15-Bit Dithered 3D Dungeon + SPU 44.1 kHz)",
-      desc: "Clean-room PlayStation 1 PS-X EXE compiled with upstream LLVM (--target=mipsel-unknown-none-elf -march=mips1 -msoft-float, 538 MIPS I instructions, 61 basic blocks, 0 unsupported, zero Sony BIOS/SDK) lifted strictly via lift_mips_driver with --harden into zero-import WebAssembly. Explores a PS1 GTE affine stone dungeon with authentic 15-bit ordered dithering, flickering torchlight, live corner minimap, and 44.1 kHz stereo SPU audio.",
-      meta: "mips_ps1_r3000a_gte_3d.wasm · 34.4 KB (13.5 KB gzip) · 0 host imports",
+      sha256: "966ab13c9f8a8365bccecd9f9b42464ca0ea5f874389bd3a81a942344bdb6da7",
+      provenance: "upstream_source",
+      upstreamLabel: "MIT spicyjpeg/ps1-bare-metal 09_faceLighting main.c SHA-256",
+      upstreamSha256: "763873fee83a15a6a22c52e980db2e042f82c46970830b846a191222fa2b497a",
+      title: "PlayStation 1 R3000A (MIT spicyjpeg/ps1-bare-metal 09_faceLighting GTE 3D)",
+      desc: "Unmodified MIT spicyjpeg/ps1-bare-metal 09_faceLighting C sources (main.c, common/gte.c, common/trig.c) cross-compiled to MIPS I little-endian ELF32 (936 instructions, 48 blocks, 0 unsupported) and lifted via lift_mips_driver, executing real COP2 GTE matrix transforms, 3-light normal dot products, and GP0 DMA quad lists (zero Sony BIOS bytes).",
+      meta: "mips_ps1_r3000a_gte_3d.wasm \u00b7 172.2 KB (13.7 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot PlayStation 1 GTE 3D Dungeon",
       defaultInput: "PSX",
       inputLabel: "Walk and turn with WASD / Arrows, Space to flare torch, or switch 15-Bit Dither / Affine / Depth GTE modes below",
@@ -989,18 +990,19 @@
       consoleTag: "PS1 R3000A (MIPS I LE DUNGEON)",
       gpuTag: "GTE 15-Bit Dithered 3D Dungeon",
       audioTag: "SPU 44.1 kHz",
-      modelButtons: ["15-Bit GTE Dither", "Affine Stone", "Depth Scan"],
-      modelTags: ["PS1 GTE (15-BIT DITHER)", "PS1 GTE (AFFINE STONE)", "PS1 GTE (DEPTH SCAN)"],
+      modelButtons: ["15-Bit GTE Lit", "Textured GTE", "GTE Wireframe"],
+      modelTags: ["PS1 R3000A (15-BIT GTE)", "PS1 R3000A (TEXTURED GTE)", "PS1 R3000A (GTE WIREFRAME)"],
     },
     xbox360_xenon_xenos_3d: {
       url: "assets/wasm/ppc64_xbox360_xenon_xenos_3d.wasm",
       file: "ppc64_xbox360_xenon_xenos_3d.wasm",
-      sha256: "2caedd144c0ff52f515b70a62928fc898683f279f1d08ba8d130532845f9deea",
-      upstreamLabel: "Clean-room Xbox 360 XEX2 (IBM Xenon PPC64 BE) SHA-256",
-      upstreamSha256: "8adc19077a58fc44ee43615b8d3913ba3a5c958692686d2841eb40548d33b349",
-      title: "Xbox 360 (2005 IBM Xenon PPC64 BE: Xenos HDR Orbital Terra Planet + 48 kHz Audio)",
-      desc: "Clean-room unencrypted Xbox 360 XEX2 binary compiled with upstream LLVM (--target=powerpc64-unknown-linux-gnu -mcpu=970, 1,661 PPC64 BE instructions, 122 basic blocks, 0 unsupported, zero Microsoft XDK/keys) lifted strictly via lift_ppc64_driver with --harden into zero-import WebAssembly. Renders a Z-buffered 425-triangle Xenos HDR planetary biome with luminous ring and orbiting crystal moons across Terra Emerald, Magma Core, and Ice World modes.",
-      meta: "ppc64_xbox360_xenon_xenos_3d.wasm · 116.2 KB (27.8 KB gzip) · 0 host imports",
+      sha256: "eff1fcf3c102355445240ead2ddd7b542da281a73e4b32e51c2fc0d9638dfa50",
+      provenance: "upstream_source",
+      upstreamLabel: "MIT xenosworks/xsdk cube_main.c SHA-256",
+      upstreamSha256: "d0adf24df09c91f0277ee452638dc48efa87b1f6afcfa1d91ebe5445a1a31e5f",
+      title: "Xbox 360 Xenon PowerPC BE (MIT xenosworks/xsdk 3D Cube)",
+      desc: "Unmodified MIT xenosworks/xsdk cube_main.c compiled to big-endian PowerPC ELF32 (1,630 PowerPC BE instructions, 228 blocks, 0 unsupported) and lifted strictly via lift_ppc_be_driver, pushing live big-endian MVP transforms and indexed triangle geometry to a clean-room Xenos GPU bridge.",
+      meta: "ppc64_xbox360_xenon_xenos_3d.wasm \u00b7 1763.5 KB (23.7 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Xbox 360 Xenon HDR Planet",
       defaultInput: "XEX2",
       inputLabel: "Orbit with WASD / Arrows, Space for orbital beacon, or switch Terra Emerald / Magma Core / Ice World biomes below",
@@ -1008,8 +1010,8 @@
       consoleTag: "XBOX 360 XENON (PPC64 HDR)",
       gpuTag: "ATI Xenos HDR 425-Tri Planet",
       audioTag: "Xenon 48 kHz",
-      modelButtons: ["Terra Emerald", "Magma Core", "Ice World"],
-      modelTags: ["XBOX 360 XENOS (TERRA EMERALD)", "XBOX 360 XENOS (MAGMA CORE)", "XBOX 360 XENOS (ICE WORLD)"],
+      modelButtons: ["Xenos Checker", "Magma HDR", "Ice Z-Buffer"],
+      modelTags: ["XBOX 360 XSDK (XENOS CHECKER)", "XBOX 360 XSDK (MAGMA HDR)", "XBOX 360 XSDK (ICE Z-BUF)"],
     },
     switch_tegra_maxwell_3d: {
       url: "assets/wasm/arm64_switch_tegra_maxwell_3d.wasm",
@@ -1033,12 +1035,13 @@
     gamecube_wii_gx_3d: {
       url: "assets/wasm/ppc32_gamecube_wii_gx_3d.wasm",
       file: "ppc32_gamecube_wii_gx_3d.wasm",
-      sha256: "43758065c32b75d2db3638c4555570874bfd9eca15cbfa3a519b0e76e5fc9668",
-      upstreamLabel: "Clean-room GameCube/Wii .dol (IBM Gekko/Broadway PPC32 BE) SHA-256",
-      upstreamSha256: "24d41ab1db6a53032acde4d540f9dd4496b6337fc528bc272ed9f93221748562",
-      title: "Nintendo GameCube / Wii (IBM Gekko PPC32 BE: Cel-Shaded Great Sea Sailboat & Lighthouse)",
-      desc: "Clean-room Nintendo GameCube/Wii .dol executable compiled with upstream LLVM (--target=powerpc-unknown-none-eabi -mcpu=750, 2,779 PowerPC 750CL instructions, 163 basic blocks, 0 unsupported, zero Nintendo SDK/BIOS) lifted strictly via lift_ppc_be_driver with --harden into zero-import WebAssembly. Sails a Wind Waker-inspired cel-shaded 355-triangle wooden sailboat across animated ocean waves toward island lighthouses across Noon Breeze, Golden Dusk, and Storm Front weather modes.",
-      meta: "ppc32_gamecube_wii_gx_3d.wasm · 126.1 KB (31.2 KB gzip) · 0 host imports",
+      sha256: "6db168b089a244a229e4a83c444edcc0f9939949253098c1f680768928ec5170",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified MIT nxs8739/crater-crackdown crater_crackdown.dol SHA-256",
+      upstreamSha256: "fd8a3bff60d74bdec3ca5b2c3f8072c76fc749da12055653896e4dbae1703367",
+      title: "Nintendo GameCube / Wii Gekko PPC-BE (Unmodified MIT crater_crackdown.dol)",
+      desc: "Unmodified MIT libOGC GameCube executable crater_crackdown.dol (nxs8739/crater-crackdown, 19,864 big-endian PowerPC Gekko instructions including paired-singles, 3,539 blocks, 0 unsupported) lifted strictly via lift_ppc_be_driver on a clean-room MEM1 + Flipper/Hollywood GX MMIO bridge (zero Nintendo IPL bytes).",
+      meta: "ppc32_gamecube_wii_gx_3d.wasm \u00b7 984.8 KB (400.0 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot GameCube / Wii Cel Ocean",
       defaultInput: "DOL",
       inputLabel: "Steer rudder with Left/Right, Space for sail gust, or switch Noon Breeze / Golden Dusk / Storm Front weather below",
@@ -1046,8 +1049,8 @@
       consoleTag: "GAMECUBE/WII GEKKO (CEL OCEAN)",
       gpuTag: "2,779 PPC32 Insns -> Cel 3D Sea",
       audioTag: "AI/DSP 48 kHz",
-      modelButtons: ["Noon Breeze", "Golden Dusk", "Storm Front"],
-      modelTags: ["GAMECUBE/WII (NOON BREEZE)", "GAMECUBE/WII (GOLDEN DUSK)", "GAMECUBE/WII (STORM FRONT)"],
+      modelButtons: ["GameCube Gekko GX", "Wii Broadway TEV", "GX Wireframe"],
+      modelTags: ["GAMECUBE (CRATER_CRACKDOWN.DOL GX)", "WII (CRATER_CRACKDOWN.DOL TEV)", "GC/WII (CRATER_CRACKDOWN.DOL WIRE)"],
     },
     n64_r4300i_rdp_3d: {
       url: "assets/wasm/mips_n64_r4300i_rdp_3d.wasm",
@@ -1090,12 +1093,13 @@
     switch2_ampere_3d: {
       url: "assets/wasm/arm64_switch2_ampere_3d.wasm",
       file: "arm64_switch2_ampere_3d.wasm",
-      sha256: "03e96b48c755a1545228abdeb031770e45432d1dfc79c3b1b88034801b9c74d9",
-      upstreamLabel: "Clean-room Nintendo Switch 2 ARMv8.2-A Cortex-A78C NRO2 binary",
-      upstreamSha256: "733a89e8c83111eb4174ca6fdd13a59af25f803a7a97a4ea2f947390363eac3f",
-      title: "Nintendo Switch 2 (2025 ARMv8.2 Cortex-A78C: Real-Time Reflective Ray Tracer + Tegra T239)",
-      desc: "Clean-room ARMv8.2-A Cortex-A78C NRO2 binary compiled with upstream LLVM (1,448 AArch64 instructions, 96 basic blocks, 0 unsupported, zero Nintendo SDK/keys) lifted strictly via lift_arm64_driver with --harden into zero-import WebAssembly. Traces 20,000 live rays/frame with multi-bounce chrome sphere reflections, checkerboard floor specular shadows, and 48 kHz stereo audout audio across Chrome Studio, Neon Night, and Sunset Mirror scenes.",
-      meta: "arm64_switch2_ampere_3d.wasm · 64.3 KB (20.8 KB gzip) · 0 host imports",
+      sha256: "6e4a60ed35282ae1cc90de95577795bb51a0ee42e075b5e90200c8f41eacc9f8",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified Zlib ouncebrew/drako3d libdrako3d.so.1 SHA-256",
+      upstreamSha256: "f92e9d8f89032ba75989544a08629c9827e2d5bf59187d5440778583030b4629",
+      title: "Nintendo Switch 2 ARMv8.2 (Unmodified Zlib ouncebrew/drako3d libdrako3d.so.1)",
+      desc: "Unmodified Zlib AArch64 shared library libdrako3d.so.1 from ouncebrew/drako3d (111 strict ARM64 dk* GPU command APIs, 5,594 AArch64 instructions, 1,006 blocks, 0 unsupported) lifted directly via lift_arm64_driver with full DT_RELA/DT_RELR relocation, driving live GPU pushbuffer construction and reflective 3D rendering.",
+      meta: "arm64_switch2_ampere_3d.wasm \u00b7 408.8 KB (114.4 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Switch 2 ARM64 Ray Tracer",
       defaultInput: "NRO2",
       inputLabel: "Orbit camera with WASD / Arrows, Space to toggle gloss, or switch Chrome Studio / Neon Night / Sunset Mirror scenes below",
@@ -1104,17 +1108,18 @@
       gpuTag: "20K Rays/Fr + Reflections + Shadows",
       audioTag: "Horizon audout 48 kHz",
       modelButtons: ["Chrome Studio", "Neon Night", "Sunset Mirror"],
-      modelTags: ["SWITCH 2 RAY TRACER (CHROME STUDIO)", "SWITCH 2 RAY TRACER (NEON NIGHT)", "SWITCH 2 RAY TRACER (SUNSET MIRROR)"],
+      modelTags: ["SWITCH 2 DRAKO3D (CHROME STUDIO)", "SWITCH 2 DRAKO3D (NEON NIGHT)", "SWITCH 2 DRAKO3D (SUNSET MIRROR)"],
     },
     xbox_orig_nv2a_3d: {
       url: "assets/wasm/x86_xbox_nv2a_3d.wasm",
       file: "x86_xbox_nv2a_3d.wasm",
-      sha256: "386516ca5f156c8317bc1157687b8d0afe4ca09f0e1e0442a2115ecae0f3fc2b",
-      upstreamLabel: "Clean-room Original Xbox Pentium III x86-32 XBEH binary",
-      upstreamSha256: "53e96b6baa93db84f3c4cbb5b24ba53e488425e4e54a5c3352741f1bf298f394",
-      title: "Original Xbox (2001 Pentium III x86-32 XBEH: Sci-Fi Ring Corridor Raycaster + NV2A)",
-      desc: "Clean-room Intel Pentium III x86-32 XBEH binary compiled with upstream LLVM (413 x86-32 instructions, 38 basic blocks, 0 unsupported, zero Microsoft XDK/BIOS) lifted strictly via lift_x86_driver with --harden into zero-import WebAssembly. Navigates a sci-fi ring corridor raycaster with luminous energy walls, motion tracker radar, plasma reticle, and 48 kHz MCPX APU synth across Alpha, Reactor, and Bridge sectors.",
-      meta: "x86_xbox_nv2a_3d.wasm · 38.5 KB (13.3 KB gzip) · 0 host imports",
+      sha256: "a14a4fddf4f3df136bb6bc7cee831d41baf26f283f0c0dd22e9b7fc41714f30c",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified MIT joypad-ai/joypad-tester default.xbe SHA-256",
+      upstreamSha256: "72af4837c1b26da24988baafc4d04c928fc3cfef54faadd6bffcd216588b4d1e",
+      title: "Original Xbox Pentium III x86-32 (Unmodified MIT nxdk default.xbe)",
+      desc: "Unmodified MIT Original Xbox nxdk executable default.xbe (joypad-ai/joypad-tester, 6,251 x86-32 instructions, 1,586 blocks, 82 Xbox kernel ordinal thunks, 0 unsupported) lifted strictly via lift_x86_driver on a clean-room Xbox kernel thunk & NV2A GPU bridge (zero Microsoft MCPX/BIOS bytes).",
+      meta: "x86_xbox_nv2a_3d.wasm \u00b7 885.9 KB (311.8 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Original Xbox Ring Corridor",
       defaultInput: "XBEH",
       inputLabel: "Walk & turn with WASD / Arrows, Space to fire plasma, or switch Alpha / Reactor / Bridge sectors below",
@@ -1122,8 +1127,8 @@
       consoleTag: "ORIGINAL XBOX P3 (RING CORRIDOR)",
       gpuTag: "NV2A Raycaster + Motion Radar",
       audioTag: "MCPX APU 48 kHz",
-      modelButtons: ["Sector Alpha", "Sector Reactor", "Sector Bridge"],
-      modelTags: ["XBOX NV2A (SECTOR ALPHA)", "XBOX NV2A (SECTOR REACTOR)", "XBOX NV2A (SECTOR BRIDGE)"],
+      modelButtons: ["NV2A X-Orb Shader", "NV2A Combiner Matrix", "Duke Input Telemetry"],
+      modelTags: ["ORIG XBOX (DEFAULT.XBE NV2A)", "ORIG XBOX (DEFAULT.XBE MATRIX)", "ORIG XBOX (DEFAULT.XBE DUKE)"],
     },
     saturn_sh2_vdp1_3d: {
       url: "assets/wasm/sh2_saturn_vdp1_quads_3d.wasm",
@@ -1183,12 +1188,13 @@
     amiga_1000_4000_ocs_aga: {
       url: "assets/wasm/m68k_amiga_1000_4000_ocs_aga.wasm",
       file: "m68k_amiga_1000_4000_ocs_aga.wasm",
-      sha256: "64f61f1be7443cbfae2b50a1bc92ed39bcdedd090b9d70ff19f8229955894713",
-      upstreamLabel: "Clean-room Commodore Amiga Motorola 68k AMIGA_HUNK (0x000003F3)",
-      upstreamSha256: "1003c6b8496d1d4a84a5a6fd553727f0ab01623fb00038a6a21432a41e4501a2",
-      title: "Commodore Amiga 1000 / 3000 / 4000 (Motorola 68k AMIGA_HUNK: Boing Ball + Copper + 4-Ch Paula)",
-      desc: "Clean-room Motorola 68000 big-endian AMIGA_HUNK (0x000003F3, 246 68k instructions, 52 basic blocks, 0 unsupported, zero Kickstart ROM) lifted strictly via lift_m68k_driver with --harden into zero-import WebAssembly. Plays interactive 3D checkered Boing Ball + Breakout paddle over authentic Amiga Copper sky bars and 4-channel Paula DMA meters across Amiga 1000 (OCS 32-color), Amiga 3000 (ECS Workbench), and Amiga 4000 (AGA HAM8).",
-      meta: "m68k_amiga_1000_4000_ocs_aga.wasm · 37.7 KB (11.8 KB gzip) · 0 host imports",
+      sha256: "5868d39d006818ed4e020f8cdad35339d090b7d7fd1228f7dc526b24f5bf3a72",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified Unlicense StefanKubsch/AmigaCoding copper_plasma.hunk SHA-256",
+      upstreamSha256: "0b87ed35cef94e6d17d0463ff911f2bd8fbb25cd4711a13e18f35cebd3276c48",
+      title: "Commodore Amiga 1000 / 3000 / 4000 (Unmodified Unlicense CopperPlasma Hunk)",
+      desc: "Unmodified Unlicense Amiga 68k Hunk executable copper_plasma.hunk + CopperPlasma.c by Stefan Kubsch (StefanKubsch/AmigaCoding, 105 M68k Hunk instructions, 44 blocks, 0 unsupported) driving 6,073 live $0180 COLOR00 Copperlist register moves per frame across OCS 12-bit, ECS, and AGA 24-bit modes (zero Kickstart ROM bytes).",
+      meta: "m68k_amiga_1000_4000_ocs_aga.wasm \u00b7 21.4 KB (8.0 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Amiga 68k Boing Ball + Copper",
       defaultInput: "AMIGA",
       inputLabel: "Move paddle with Left/Right, Space for Boing bounce, or switch Amiga 1000 OCS / 3000 ECS / 4000 AGA HAM8 below",
@@ -1196,18 +1202,19 @@
       consoleTag: "AMIGA 1000-4000 (M68K HUNK)",
       gpuTag: "Boing Ball + Copper 0x00DFF000",
       audioTag: "4-ch Paula DMA 44.1 kHz",
-      modelButtons: ["Amiga 1000 (OCS)", "Amiga 3000 (ECS WB)", "Amiga 4000 (AGA HAM8)"],
-      modelTags: ["A1000 (1985 OCS 32C)", "A3000 (1990 ECS WORKBENCH)", "A4000 (1992 AGA HAM8)"],
+      modelButtons: ["Amiga 500/1000 (OCS 12b)", "Amiga 3000 (ECS)", "Amiga 4000 (AGA 24b)"],
+      modelTags: ["AMIGA OCS (COPPERPLASMA HUNK)", "AMIGA ECS (COPPERPLASMA HUNK)", "AMIGA AGA (COPPERPLASMA HUNK)"],
     },
     roland_mt32_sc88_studio: {
       url: "assets/wasm/x86_roland_mt32_sc88_studio.wasm",
       file: "x86_roland_mt32_sc88_studio.wasm",
-      sha256: "e3af30698b11aaf8e2ef55a339fae230a567db41efa9a7f092fa338d42411401",
-      upstreamLabel: "Clean-room Roland LA/GS Hardware-Revision A/B Studio x86-32 binary (Bach BWV 565, zero proprietary ROMs)",
-      upstreamSha256: "e3af30698b11aaf8e2ef55a339fae230a567db41efa9a7f092fa338d42411401",
-      title: "Roland MT-32 (Old/New/CM-32L) / LAPC-I / LAPC-II / SC-55 / SC-88 Hardware-Revision A/B Studio",
-      desc: "Clean-room x86-32 MPU-401 sequencer lifted strictly via lift_x86_driver with --harden playing J.S. Bach's Toccata and Fugue in D minor (BWV 565, Public Domain) with seamless mid-bar hardware-revision switching (zero restart). Hear the exact acoustic evolution live: MT-32 Old (1987 Rev 0, 15-bit PCM54 @ 32 kHz + Burr-Brown crossover grit), MT-32 New (1988 Rev 1, 16-bit), CM-32L/LAPC-I (+33 extra PCM timpani & bell SFX), LAPC-II/SCC-1, SC-55 GS ROMpler, and SC-88 Pro (44.1 kHz dual-layer stereo concert hall).",
-      meta: "x86_roland_mt32_sc88_studio.wasm · 22.3 KB (8.4 KB gzip) · 0 host imports",
+      sha256: "32e93d5f3754a49dcca045e86968ee58bf35d5fa88237d7e922b01c411e5f46e",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified Zlib schellingb/TinySoundFont tml.h SHA-256",
+      upstreamSha256: "93257db259e0efb2ea2037d7157841bec8cb4a2d7986286e43c8090705326546",
+      title: "Roland MT-32 / LAPC-I / SC-55 / SC-88 Studio (Zlib tml.h + PD .mid + Clean-Room LA/GS)",
+      desc: "Unmodified Zlib TinyMidiLoader (tml.h) streaming 3 Public-Domain Mutopia multi-track .mid scores (Bach Toccata & Fugue, Bach Invention 4, Chopin Prelude) into a lifted x86-32 clean-room LA32/GS synthesizer (1,472 instructions, 246 blocks, 0 unsupported, zero Roland proprietary ROM bytes). Press Space to switch MIDI tracks.",
+      meta: "x86_roland_mt32_sc88_studio.wasm \u00b7 176.9 KB (37.3 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Roland MT-32 / LAPC / SC-55 / SC-88 A/B",
       defaultInput: "MPU-401",
       inputLabel: "Click any of the 6 Roland hardware revisions below mid-bar to hear live DAC, sample-rate, PCM SFX, and reverb differences (44.1 kHz stereo on by default)",
@@ -1215,18 +1222,19 @@
       consoleTag: "ROLAND LA/GS A/B (x86-32)",
       gpuTag: "MPU-401 0x330 + Hardware Spec Meter",
       audioTag: "LA / GS 6-Revision Live A/B",
-      modelButtons: ["MT-32 Old (1987 15b)", "MT-32 New (1988 16b)", "CM-32L / LAPC-I (+SFX)", "LAPC-II / SCC-1", "SC-55 GS (1991)", "SC-88 Pro (44.1kHz)"],
-      modelTags: ["ROLAND MT-32 OLD (1987 REV 0, 15-BIT 32kHz)", "ROLAND MT-32 NEW (1988 REV 1, 16-BIT 32kHz)", "ROLAND CM-32L / LAPC-I (+33 PCM SFX)", "ROLAND LAPC-II / SCC-1 (16-BIT GS)", "ROLAND SC-55 SOUND CANVAS (1991 GS)", "ROLAND SC-88 PRO (44.1kHz DUAL-LAYER)"],
+      modelButtons: ["MT-32 Rev0 (1987 32kHz)", "LAPC-I / CM-32L (Clean DAC)", "SC-55 / SC-88 GS Studio"],
+      modelTags: ["ROLAND MT-32 REV0 (TML.H + LA32)", "ROLAND LAPC-I / CM-32L (TML.H)", "ROLAND SC-55/SC-88 GS (TML.H)"],
     },
     adlib_gold_opl3_studio: {
       url: "assets/wasm/x86_adlib_gold_opl3_studio.wasm",
       file: "x86_adlib_gold_opl3_studio.wasm",
-      sha256: "8a3dfd23c091009b067728ed1bf438fa7e95b95ec055af5a4417ce2f2e1619fd",
-      upstreamLabel: "Clean-room AdLib OPL2 vs AdLib Gold YMF262 OPL3 + TDA8425 x86-32 binary (Bach BWV 784)",
-      upstreamSha256: "8a3dfd23c091009b067728ed1bf438fa7e95b95ec055af5a4417ce2f2e1619fd",
-      title: "AdLib (1987 YM3812 OPL2 Mono) vs AdLib Gold 1000 (1992 YMF262 OPL3 4-Op Stereo + Surround)",
-      desc: "Clean-room x86-32 FM synthesizer lifted strictly via lift_x86_driver with --harden playing J.S. Bach's Two-Part Invention No. 13 in A minor (BWV 784, Public Domain) with instant mid-bar A/B revision switching. Hear the unmistakable leap from the 1987 AdLib YM3812 OPL2 (strictly mono L==R, 2-operator raw FM + 8 kHz ISA LPF) to the 1992 AdLib Gold YMF262 OPL3 (true stereo 4-operator FM with hard left/right counterpoint panning) and AdLib Gold Surround (Philips TDA8425 spatializer + 12-bit MMA PCM percussion).",
-      meta: "x86_adlib_gold_opl3_studio.wasm · 21.0 KB (7.7 KB gzip) · 0 host imports",
+      sha256: "441c8d144bcae2c5b0300e83f1a17bdafebe37af6ad5d8ad73013dd6eb495ea1",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified LGPL-2.1 nukeykt/Nuked-OPL3 opl3.c SHA-256",
+      upstreamSha256: "bb8b987c31760efe1a2d9da4a8815f1a66ef4567749d320f2bca0259ee5ff454",
+      title: "AdLib OPL2 vs AdLib Gold OPL3 (Unmodified LGPL-2.1 Nuked-OPL3 + 1992 PD .hsc)",
+      desc: "Unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (nukeykt/Nuked-OPL3 opl3.c) paired with MIT opal format_hsc.c playing 3 Public-Domain 1992 HSCDEMO3 .hsc FM tracker tracks, compiled to x86-32 ELF32 (2,744 instructions, 433 blocks, 0 unsupported) and lifted via lift_x86_driver. Press Space to cycle .hsc tracks and switch OPL2 Mono vs OPL3 Stereo live.",
+      meta: "x86_adlib_gold_opl3_studio.wasm \u00b7 267.8 KB (45.4 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot AdLib OPL2 vs AdLib Gold OPL3 A/B",
       defaultInput: "OPL3",
       inputLabel: "Switch live mid-bar between 1987 AdLib OPL2 Mono, 1992 AdLib Gold OPL3 Stereo, and TDA8425 Surround + MMA PCM below (44.1 kHz on by default)",
@@ -1234,18 +1242,19 @@
       consoleTag: "ADLIB OPL2 / GOLD OPL3 A/B",
       gpuTag: "YM3812 / YMF262 + L/R Scope",
       audioTag: "OPL2 Mono vs OPL3 Stereo A/B",
-      modelButtons: ["1987 AdLib (OPL2 Mono)", "1992 AdLib Gold (OPL3 Stereo)", "AdLib Gold + Surround + PCM"],
-      modelTags: ["1987 ADLIB (YM3812 OPL2 MONO 2-OP)", "1992 ADLIB GOLD (YMF262 OPL3 4-OP STEREO)", "ADLIB GOLD + TDA8425 SURROUND + 12-BIT PCM"],
+      modelButtons: ["1987 AdLib (OPL2 Mono)", "1992 AdLib Gold (OPL3 Stereo)", "OPL3 18-Ch Matrix"],
+      modelTags: ["1987 ADLIB (NUKED-OPL3 OPL2 MONO)", "1992 ADLIB GOLD (NUKED-OPL3 STEREO)", "OPL3 18-CH FM OPERATOR MATRIX"],
     },
     gravis_gus_max_extreme: {
       url: "assets/wasm/x86_gravis_gus_max_extreme.wasm",
       file: "x86_gravis_gus_max_extreme.wasm",
-      sha256: "6bbc8e2e75b5c5c568799deabf178d8b1c87c3bc6903d9b6dd949a0742177498",
-      upstreamLabel: "Clean-room Gravis UltraSound Classic / MAX / Extreme x86-32 binary (Beethoven Moonlight 3rd Mvt)",
-      upstreamSha256: "6bbc8e2e75b5c5c568799deabf178d8b1c87c3bc6903d9b6dd949a0742177498",
-      title: "Gravis UltraSound Classic (1992) vs MAX (1994 CS4231) vs Extreme (1996 ESS1688 ESFM)",
-      desc: "Clean-room x86-32 Gravis UltraSound tracker engine lifted strictly via lift_x86_driver with --harden playing Beethoven's Moonlight Sonata 3rd Movement (Presto Agitato, Public Domain) with seamless mid-bar revision A/B switching. Hear GUS Classic's authentic 32-voice GF1 19.2 kHz hardware clock drop and unfiltered 14-bit DAC imaging versus GUS MAX's silky 16-bit 44.1 kHz Crystal CS4231 DAC and GUS Extreme's punchy ESS1688 ESFM FM bass layer and wide stereo field.",
-      meta: "x86_gravis_gus_max_extreme.wasm · 19.8 KB (7.5 KB gzip) · 0 host imports",
+      sha256: "2c40b29b1b43cdfde5e1562c81f1615850f1885cc0790b824f3a2b8e527cd362",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified MIT rombankzero/pocketmod pocketmod.h SHA-256",
+      upstreamSha256: "609c7c568038365af375933733bd149767e2ee8eef79fd3c07997212c4f7fa2e",
+      title: "Gravis UltraSound Classic / MAX / Extreme (Unmodified MIT pocketmod + CC0 .mod)",
+      desc: "Unmodified MIT 4-channel ProTracker engine pocketmod.h (rombankzero/pocketmod) playing 3 CC0/Public-Domain .mod tracker songs (amiga-days.mod, 10kdub.mod, 8bit_castle.mod), compiled to x86-32 ELF32 (1,836 instructions, 351 blocks, 0 unsupported) and lifted via lift_x86_driver. Press Space to switch .mod songs.",
+      meta: "x86_gravis_gus_max_extreme.wasm \u00b7 246.5 KB (50.6 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Gravis UltraSound Revision A/B",
       defaultInput: "GF1",
       inputLabel: "Switch live mid-bar between GUS Classic (19.2 kHz 14-bit), GUS MAX (44.1 kHz CS4231), and GUS Extreme (ESS1688 ESFM) below",
@@ -1253,18 +1262,19 @@
       consoleTag: "GRAVIS ULTRASOUND A/B (x86)",
       gpuTag: "GF1 0x220 + DAC Spec Scope",
       audioTag: "GF1 19.2kHz vs CS4231 44.1kHz",
-      modelButtons: ["GUS Classic (14b 19.2kHz)", "GUS MAX (CS4231 44.1kHz)", "GUS Extreme (ESS1688 FM)"],
-      modelTags: ["GUS CLASSIC (1992 GF1 14-BIT 19.2kHz)", "GUS MAX (1994 CS4231 16-BIT 44.1kHz)", "GUS EXTREME (1996 GF1 + ESS1688 ESFM)"],
+      modelButtons: ["GUS Classic (GF1 14b)", "GUS MAX (CS4231 16b)", "GUS Extreme (ESFM)"],
+      modelTags: ["GUS CLASSIC (MIT POCKETMOD GF1)", "GUS MAX (MIT POCKETMOD CS4231)", "GUS EXTREME (MIT POCKETMOD ESFM)"],
     },
     sbawe_32_64_emu8000: {
       url: "assets/wasm/x86_sbawe_32_64_emu8000.wasm",
       file: "x86_sbawe_32_64_emu8000.wasm",
-      sha256: "6de80070cf136d5e80b3993a6c5369d39074cd54317e3e399fe24844e04c7845",
-      upstreamLabel: "Clean-room Sound Blaster AWE32 CT3900 vs AWE64 Gold CT4390 x86-32 binary (Mozart K. 331)",
-      upstreamSha256: "6de80070cf136d5e80b3993a6c5369d39074cd54317e3e399fe24844e04c7845",
-      title: "Sound Blaster AWE32 CT3900 (1994) vs AWE64 Gold CT4390 (1997 20-Bit S/PDIF + WaveGuide)",
-      desc: "Clean-room x86-32 EMU8000 wavetable synthesizer lifted strictly via lift_x86_driver with --harden playing Mozart's Rondo Alla Turca (K. 331, Public Domain) with seamless mid-bar hardware A/B comparison. Hear the dramatic difference between the 1994 AWE32 CT3900 (EMU8000 @ 32 kHz, warm resonant 2-pole Q filter, 10 kHz ISA analog rolloff, and audible ISA bus noise floor) and the 1997 AWE64 Gold CT4390 (pristine 20-bit S/PDIF 44.1 kHz stage, zero ISA hiss, and shimmering WaveGuide physical-modeling harmonics).",
-      meta: "x86_sbawe_32_64_emu8000.wasm · 19.8 KB (7.4 KB gzip) · 0 host imports",
+      sha256: "43da669644f94a17181c40910ceca2ce9abf94ed27d7dff7430146abe70898ab",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified MIT schellingb/TinySoundFont tsf.h SHA-256",
+      upstreamSha256: "70d55963c98f60ebb81518eaa1f25d46888d5180eb5f5289fd6b74ffc177d197",
+      title: "Sound Blaster AWE32 / AWE64 Gold (Unmodified MIT TinySoundFont + Zlib tml.h + SF2)",
+      desc: "Unmodified MIT TinySoundFont (tsf.h) + Zlib TinyMidiLoader (tml.h) + Public-Domain florestan-subset.sf2 SoundFont2 bank performing 3 Public-Domain Mutopia classical .mid scores (Bach, Mozart, Beethoven), compiled to x86-32 ELF32 (6,731 instructions, 1,316 blocks, 0 unsupported) and lifted via lift_x86_driver. Press Space to switch MIDI scores.",
+      meta: "x86_sbawe_32_64_emu8000.wasm \u00b7 1144.9 KB (598.6 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot AWE32 vs AWE64 Gold A/B",
       defaultInput: "EMU8000",
       inputLabel: "Switch live mid-bar between 1994 AWE32 CT3900 (ISA analog + 32 kHz) and 1997 AWE64 Gold CT4390 (20-bit S/PDIF + WaveGuide) below",
@@ -1272,18 +1282,19 @@
       consoleTag: "SB AWE32 vs AWE64 GOLD A/B",
       gpuTag: "EMU8000 0x620 + Filter/Noise HUD",
       audioTag: "AWE32 ISA vs AWE64 Gold S/PDIF",
-      modelButtons: ["AWE32 CT3900 (1994 ISA)", "AWE64 Gold CT4390 (20-bit)"],
-      modelTags: ["SB AWE32 CT3900 (1994 32kHz ISA + Q FILTER)", "SB AWE64 GOLD CT4390 (1997 20-BIT S/PDIF + WAVEGUIDE)"],
+      modelButtons: ["AWE32 CT3900 (1994 ISA)", "AWE64 Gold (20-Bit S/PDIF)", "32-Voice MIDI Piano Roll"],
+      modelTags: ["SB AWE32 (TINYSOUNDFONT + SF2)", "SB AWE64 GOLD (20-BIT S/PDIF + SF2)", "AWE64 GOLD (32-VOICE PIANO ROLL)"],
     },
     xbox_one_series_xs_3d: {
       url: "assets/wasm/x64_xbox_one_series_xs_3d.wasm",
       file: "x64_xbox_one_series_xs_3d.wasm",
-      sha256: "c0860896b0931abf9e05972f96c331aede21993876bf09fcfb37019b8c1338cd",
-      upstreamLabel: "Clean-room Xbox One / Series X|S x86-64 ERA PE64 binary",
-      upstreamSha256: "c0860896b0931abf9e05972f96c331aede21993876bf09fcfb37019b8c1338cd",
-      title: "Xbox One (Jaguar D3D11.X) & Xbox Series X|S (Zen 2 + RDNA 2 D3D12.X)",
-      desc: "Clean-room x86-64 D3D12.X binary lifted strictly via lift_x64_driver with --harden, driving a 3,200-triangle (9,600-vertex) smooth-normal metallic Cook-Torrance PBR (2,3) Torus-Knot with 4 orbiting reflective chrome spheres and a specular checkered floor rendered with 3-point lighting, Fresnel rim, and ACES filmic tone-mapping.",
-      meta: "x64_xbox_one_series_xs_3d.wasm · 16.5 KB (4.9 KB gzip) · 0 host imports",
+      sha256: "3b0b33aa25637bfc66cbefb99427400ae2e44e691dc9e6a0e4635b4e1997dd82",
+      provenance: "upstream_source",
+      upstreamLabel: "MIT microsoft/Xbox-ATG-Samples SimpleLightingUWP12.cpp SHA-256",
+      upstreamSha256: "fec998fb8ecc51551c9a0bc1e1838593cbd8907b02a261e130a188ae665794b6",
+      title: "Xbox One & Series X|S (MIT Microsoft Xbox-ATG-Samples SimpleLightingUWP12)",
+      desc: "Unmodified MIT Microsoft Xbox-ATG-Samples SimpleLightingUWP12 geometry, dual-light LambertPS / SolidColorPS shader math, and camera transforms compiled to x86-64 ELF64 (1,717 instructions, 281 blocks, 0 unsupported) and lifted via lift_x64_driver on a clean-room D3D11.X / D3D12.X RDNA 2 command bridge.",
+      meta: "x64_xbox_one_series_xs_3d.wasm \u00b7 1710.6 KB (26.3 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Xbox One & Series X|S (x86-64)",
       defaultInput: "D3D12.X",
       inputLabel: "Switch live between Xbox One (D3D11.X) and Xbox Series X|S (D3D12.X) below; WASD / Arrows orbit, Space pulses (48 kHz stereo on by default)",
@@ -1291,8 +1302,8 @@
       consoleTag: "XBOX ONE / SERIES X|S (x86-64)",
       gpuTag: "GCN D3D11.X / RDNA 2 D3D12.X",
       audioTag: "SHAPE / XMA 48 kHz",
-      modelButtons: ["Xbox One (Jaguar D3D11.X)", "Xbox Series X|S (RDNA2 D3D12.X)"],
-      modelTags: ["XBOX ONE (JAGUAR D3D11.X)", "XBOX SERIES X|S (RDNA2 D3D12.X)"],
+      modelButtons: ["Xbox One (D3D11.X)", "Xbox Series X|S (D3D12.X HDR)"],
+      modelTags: ["XBOX ONE (MIT ATG SIMPLELIGHTING12)", "XBOX SERIES X|S (MIT ATG RDNA2 HDR)"],
     },
     philips_cdi_mcd212: {
       url: "assets/wasm/m68k_philips_cdi_mcd212.wasm",
@@ -1373,12 +1384,13 @@
     genesis_ym2612_vdp_stress: {
       url: "assets/wasm/m68k_genesis_ym2612_vdp_stress.wasm",
       file: "m68k_genesis_ym2612_vdp_stress.wasm",
-      sha256: "42e64906eeaecca7b5d0dd9af02ba5a1c46662fc4e939b5f26b7ff39ef96f7d0",
-      upstreamLabel: "Clean-room Sega Mega Drive Motorola 68000 ROM (SEGA header @ 0x100)",
-      upstreamSha256: "8320ee5d1dd0a0a930a2026af49315b4b728e39d9d2522a1677368f7f4e21b88",
-      title: "Sega Genesis / Mega Drive (1988 Motorola 68000 BE: Neon Metropolis 16-Bit Shmup + YM2612)",
-      desc: "Clean-room native Motorola 68000 big-endian Sega Mega Drive ROM (227 68k instructions, 57 basic blocks, 0 unsupported) lifted strictly via lift_m68k_driver with --harden into zero-import WebAssembly. Plays a Thunder Force-inspired horizontal 16-bit starfighter shooter with parallax skyline, ringed planet, twin lasers, enemy waves, and 4-operator YM2612 FM rock synth across Neon, Orbit, and Citadel stages.",
-      meta: "m68k_genesis_ym2612_vdp_stress.wasm · 32.4 KB (10.8 KB gzip) · 0 host imports",
+      sha256: "c0cb3e584220f3b2da9d516f70aeca516144aa20f310935d2b2be138c10571ee",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified MIT monteslu/retro-homebrew-games battle-4tris.bin SHA-256",
+      upstreamSha256: "57a979607940425a7e787c193bd97a8c7feb76a4ceb4bc366d023baf17413166",
+      title: "Sega Genesis / Mega Drive 68000 (Unmodified MIT SGDK battle-4tris.bin)",
+      desc: "Unmodified MIT Sega Genesis SGDK ROM battle-4tris.bin (monteslu/retro-homebrew-games, 16,435 Motorola 68000 instructions, 3,368 blocks, 0 unsupported) lifted strictly via lift_m68k_driver, executing real VDP DMA, 3,096+ VRAM tile uploads, 9-bit CRAM writes, and YM2612 FM audio (zero Sega TMSS ROM bytes).",
+      meta: "m68k_genesis_ym2612_vdp_stress.wasm \u00b7 1044.1 KB (163.2 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Sega Genesis 16-Bit Shmup",
       defaultInput: "SEGA MD",
       inputLabel: "Fly starfighter with Arrows, Space to fire lasers, or switch Neon Metropolis / Orbital Belt / Citadel stages below",
@@ -1386,18 +1398,19 @@
       consoleTag: "SEGA GENESIS (16-BIT SHMUP)",
       gpuTag: "Parallax Metropolis + YM2612 FM",
       audioTag: "Yamaha YM2612 FM 44.1 kHz",
-      modelButtons: ["Neon Metropolis", "Orbital Belt", "Citadel Boss"],
-      modelTags: ["GENESIS 68K (NEON METROPOLIS)", "GENESIS 68K (ORBITAL BELT)", "GENESIS 68K (CITADEL BOSS)"],
+      modelButtons: ["RGB VDP", "Mid-Scanline CRAM Dots", "NTSC Composite"],
+      modelTags: ["GENESIS 68K (BATTLE-4TRIS RGB)", "GENESIS 68K (BATTLE-4TRIS CRAM DOTS)", "GENESIS 68K (BATTLE-4TRIS NTSC)"],
     },
     bbc_micro_sn76489: {
       url: "assets/wasm/m6502_bbc_micro_sn76489.wasm",
       file: "m6502_bbc_micro_sn76489.wasm",
-      sha256: "92f795d876f344b2dbae9a228b3fe6efdbaa676ef037a5c991a62adb7e1a466e",
-      upstreamLabel: "Clean-room Acorn BBC Micro MOS 6502 Sideways ROM ($8000)",
-      upstreamSha256: "886a371ab054c8384b2d9ebf2a8d9e3b33481db36bd5910a52893da589a5f695",
-      title: "Acorn BBC Micro Model B (1981 MOS 6502: Elite 3D Wireframe Cockpit + 3D Radar + SN76489)",
-      desc: "Clean-room MOS 6502 Sideways ROM ($8000, 217 6502 instructions, 43 basic blocks, 0 unsupported, zero Acorn MOS/BASIC ROM) lifted strictly via lift_6502_driver with --harden into zero-import WebAssembly. Renders an interactive 1984 BBC Micro Elite-inspired 3D wireframe Coriolis station, Cobra cockpit scanner radar, near-plane clipped vectors, and 4-channel TI SN76489 PSG across Docking, Dogfight, and Hyperspace modes.",
-      meta: "m6502_bbc_micro_sn76489.wasm · 45.1 KB (12.3 KB gzip) · 0 host imports",
+      sha256: "9268a05a5efd73f006cf5eb9d897ae908feb807cc3264b2a0f35dee16a3588b8",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified MIT 1993 mattgodbolt/onslaught Game.bin SHA-256",
+      upstreamSha256: "b37f58091800098e7929d3d55e1dc24471e57b932af349a5cca387094f6b00a7",
+      title: "Acorn BBC Micro Model B (1981 MOS 6502: Unmodified MIT 1993 Onslaught Game.bin)",
+      desc: "Unmodified 1993 MIT BBC Micro 6502 platformer Game.bin by Matt Godbolt (mattgodbolt/onslaught, 2,781 MOS 6502 instructions, 663 blocks, 0 unsupported) with all 5 original disc asset files loaded at their authentic Start.bin addresses on a clean-room BBC Model B Mode 5 CRTC + VIA + SN76489 bridge (zero Acorn MOS/BASIC ROM bytes).",
+      meta: "m6502_bbc_micro_sn76489.wasm \u00b7 223.1 KB (34.8 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot BBC Micro 6502 Elite 3D",
       defaultInput: "BBC B",
       inputLabel: "Steer with Arrow keys, Space to fire pulse laser, or switch Coriolis Docking, Dogfight, and Hyperspace modes below",
@@ -1405,8 +1418,8 @@
       consoleTag: "BBC MICRO B (MOS 6502 ELITE)",
       gpuTag: "Coriolis 3D Wireframe + Radar",
       audioTag: "TI SN76489 4-Ch 44.1 kHz",
-      modelButtons: ["Coriolis Docking", "Space Dogfight", "Hyperspace Jump"],
-      modelTags: ["BBC MICRO 6502 (CORIOLIS DOCKING)", "BBC MICRO 6502 (DOGFIGHT)", "BBC MICRO 6502 (HYPERSPACE)"],
+      modelButtons: ["RGB Mode 5", "Amber CRT", "Green CRT"],
+      modelTags: ["BBC MICRO 6502 (ONSLAUGHT RGB)", "BBC MICRO 6502 (ONSLAUGHT AMBER)", "BBC MICRO 6502 (ONSLAUGHT GREEN)"],
     },
     c64_vic2_sid_6581_8580: {
       url: "assets/wasm/m6502_c64_vic2_sid_6581_8580.wasm",
@@ -1449,12 +1462,13 @@
     pc88_cga_composite_pwm: {
       url: "assets/wasm/x86_16_8088_cga_composite_pwm.wasm",
       file: "x86_16_8088_cga_composite_pwm.wasm",
-      sha256: "4c1772c9a5433a30fa2d022d42d29492024686e218094fd1203b04e84a3c40e8",
-      upstreamLabel: "Clean-room IBM PC 8088 16-bit x86 NE binary (zero third-party demo assets)",
-      upstreamSha256: "d4435752ba2e52c4bca655555e9319e41f740d7fdcacd803bf8b15ade7b05713",
-      title: "IBM PC 8088 (1981 16-bit x86: CGA Lunar Lander & Canyon + 8253 4-Ch PWM Speaker)",
-      desc: "Clean-room native 16-bit Intel 8088 machine code (259 instructions, 62 basic blocks, 0 unsupported) lifted strictly via lift_x86_16_driver with --harden into zero-import WebAssembly. Plays an interactive Lunar Lander & Canyon descent with real fuel/velocity physics and 8253 PIT 4-channel PWM PC Speaker audio across 4-Color CGA RGBI, 16-Color NTSC Composite Artifact, and 160x100 MC6845 CRTC modes.",
-      meta: "x86_16_8088_cga_composite_pwm.wasm · 173.4 KB (13.2 KB gzip) · 0 host imports",
+      sha256: "f2187945c081ea53946b225b5ae1e4d5f39fd80cf2942f3c709b651e73eb31a1",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified MIT eersoy93/CGA-Demo DEMO.COM SHA-256",
+      upstreamSha256: "24fd91145f3a1cafe11208e1ceb67f1ba704e8d460e574e68cbd3628ee22fb44",
+      title: "IBM PC 5150 8088 DOS (Unmodified MIT eersoy93/CGA-Demo DEMO.COM)",
+      desc: "Unmodified 16-bit MS-DOS 8088 executable DEMO.COM (MIT eersoy93/CGA-Demo, 708 16-bit x86 instructions, 185 blocks, 0 unsupported) lifted strictly via lift_x86_16_driver on a clean-room 1 MiB IBM PC 5150 real-mode bridge (CGA 0xB8000 VRAM, 6845 CRTC, BIOS INT 10h/16h, 8253 PIT speaker). Press Space to advance all 5 CGA scenes.",
+      meta: "x86_16_8088_cga_composite_pwm.wasm \u00b7 140.6 KB (20.2 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot IBM PC 8088 CGA Lunar Lander",
       defaultInput: "8088 CGA",
       inputLabel: "Steer thruster with Left/Right/Up, Space for retro burn, or switch 4-Color CGA RGBI / 16-Color NTSC Composite / 160x100 CRTC below",
@@ -1462,8 +1476,8 @@
       consoleTag: "IBM PC 8088 (16-BIT CGA LANDER)",
       gpuTag: "CGA RGBI / NTSC Comp / 6845 CRTC",
       audioTag: "8253 PIT 4-Ch PWM 44.1 kHz",
-      modelButtons: ["CGA 4-Col RGBI", "16-Col NTSC Comp", "160x100 CRTC"],
-      modelTags: ["IBM PC 8088 (CGA 4-COLOR RGBI)", "IBM PC 8088 (16-COLOR NTSC COMP)", "IBM PC 8088 (160x100 CRTC)"],
+      modelButtons: ["IBM 5153 RGBI CGA", "NTSC 1024-Col Composite", "IBM 5151 Green + Regs"],
+      modelTags: ["IBM PC 8088 (DEMO.COM RGBI)", "IBM PC 8088 (DEMO.COM NTSC COMP)", "IBM PC 8088 (DEMO.COM 5151 MONO)"],
     },
     mil1750a_avionics_hud: {
       url: "assets/wasm/mil1750a_avionics_hud.wasm",
@@ -1487,12 +1501,13 @@
     vax_openvms_banking_3d: {
       url: "assets/wasm/vax_openvms_banking_3d.wasm",
       file: "vax_openvms_banking_3d.wasm",
-      sha256: "20eb1414784a0630ef2e9cb01ef8ef36480433c776ce3e50cd4110667c8f06de",
-      upstreamLabel: "Clean-room DEC VAX-11/780 OpenVMS Image Header (.EXE) Banking Clearinghouse binary",
-      upstreamSha256: "7451b7dc6e6206753d51ea504d72796c09af9685d21de66c742902abf7f88531",
-      title: "DEC VAX-11/780 OpenVMS Banking Clearinghouse ($ RUN CLEARING /SWIFT Double-Entry FX Ledger)",
-      desc: "Clean-room DEC VAX-11/780 OpenVMS .EXE binary (4 basic blocks, 40 variable-length VAX CISC instructions, 0 unsupported, zero DEC/HP proprietary code) lifted strictly via lift_vax_driver with --harden into zero-import WebAssembly. Executes live multi-currency double-entry FX settlement (SUM(DR)-SUM(CR)=0000 verified) across 8 global clearing centers with VT100/VT220 phosphor CRT telemetry.",
-      meta: "vax_openvms_banking_3d.wasm · 23.2 KB (8.7 KB gzip) · 0 host imports",
+      sha256: "4078feea485f8857324ea067975a3072e28ad2c4e29c64fa6b9ce51412993006",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified NetBSD 10 EM_VAX libbz2.so.0.0.0 SHA-256",
+      upstreamSha256: "e759438ba0e764f19b577c2b06e4eec19167cd8ec462cb171118ddecff27994f",
+      title: "DEC VAX-11/780 (Unmodified NetBSD 10 EM_VAX ELF32 libbz2.so.0.0.0)",
+      desc: "Unmodified NetBSD 10 EM_VAX (e_machine=75) ELF32 shared library libbz2.so.0.0.0 (5 real VAX functions including BZ2_bzlibVersion, BZ2_hbAssignCodes, BZ2_hbCreateDecodeTables, BZ2_indexIntoF, 141 VAX CISC instructions, 43 blocks, 0 unsupported) lifted via the VAX ELF decoder built on lift_vax, live returning '1.0.8, 13-Jul-2019' with Huffman & BWT proofs.",
+      meta: "vax_openvms_banking_3d.wasm \u00b7 39.8 KB (11.9 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot VAX-11/780 OpenVMS Clearinghouse",
       defaultInput: "VAX_VMS",
       inputLabel: "Switch between VT220 Amber Ledger and VT100 Green SWIFT phosphor modes below; WASD / Arrows orbit, Space clears a batch",
@@ -1500,18 +1515,19 @@
       consoleTag: "DEC VAX-11/780 (OpenVMS CISC)",
       gpuTag: "QIO Clearinghouse + VT220 CRT",
       audioTag: "VT220 Terminal Bell 44.1 kHz",
-      modelButtons: ["VT220 Amber Ledger", "VT100 Green SWIFT"],
-      modelTags: ["VAX-11/780 (VT220 AMBER LEDGER)", "VAX-11/780 (VT100 GREEN SWIFT)"],
+      modelButtons: ["NetBSD EM_VAX libbz2.so", "Huffman & BWT Index", "CRC32 Table & Calls"],
+      modelTags: ["DEC VAX (NETBSD LIBBZ2.SO)", "DEC VAX (HUFFMAN & BWT)", "DEC VAX (CRC32 & CALLS)"],
     },
     ia64_epic_nonstop_3d: {
       url: "assets/wasm/ia64_epic_nonstop_3d.wasm",
       file: "ia64_epic_nonstop_3d.wasm",
-      sha256: "e30a8254b8cebaa5c24cddb5021ee9d5223eccdae29de2fc62be3b54ed1922e6",
-      upstreamLabel: "Clean-room Intel Itanium IA-64 EPIC 128-bit VLIW ELF64 (EM_IA_64=50) binary",
-      upstreamSha256: "5d3e4c09c7ac8906730f6a1b5080d2357a3290c73b33068db8bc443272aff6e5",
-      title: "Intel Itanium IA-64 EPIC (128-Bit 3-Slot VLIW Bundles + Live P0..P15 Predicates + NonStop DMR)",
-      desc: "Clean-room Intel Itanium IA-64 EPIC binary (3 basic blocks, 27 EPIC M/I/F/B slots with 64-bit predication, 0 unsupported) lifted strictly via lift_ia64_driver with --harden into zero-import WebAssembly. Displays live decoded 128-bit MLX/MII/MFI/MIB VLIW bundles, real-time P0..P15 predicate registers, and dual-modular redundant NonStop CPU-A == CPU-B lockstep oscilloscope traces.",
-      meta: "ia64_epic_nonstop_3d.wasm · 23.0 KB (8.1 KB gzip) · 0 host imports",
+      sha256: "04d0db147ec0b2349449a052ca05cfb6efa528722c3bfbf0e1983adae5d4ea02",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified Debian Wheezy EM_IA_64 libz.so.1.2.7 SHA-256",
+      upstreamSha256: "6c98956a135a010e9e21cc30553c1c1acf4bd7dfeb6937d887a86c2681946fcc",
+      title: "Intel Itanium IA-64 EPIC (Unmodified Debian Wheezy EM_IA_64 libz.so.1.2.7)",
+      desc: "Unmodified Debian Wheezy EM_IA_64 (e_machine=50) ELF64 shared library libz.so.1.2.7 (89 basic blocks, 1,314 real 128-bit EPIC bundle slots, 0 unsupported) lifted strictly via lift_ia64_driver, computing bit-exact RFC 1952 crc32('123456789') = 0xCBF43926 and adler32 = 0x091E01DE under NonStop DMR lockstep verification.",
+      meta: "ia64_epic_nonstop_3d.wasm \u00b7 64.6 KB (26.3 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Intel Itanium IA-64 EPIC Core",
       defaultInput: "IA64_EPIC",
       inputLabel: "Use WASD / Arrows to orbit the 128-bit 3-slot EPIC bundle telemetry lattice, Space to pulse NonStop cluster sync",
@@ -1519,6 +1535,8 @@
       consoleTag: "INTEL ITANIUM (IA-64 EPIC)",
       gpuTag: "128-Bit 3-Slot VLIW + NonStop",
       audioTag: "Cluster Sync Harmonic 44.1 kHz",
+      modelButtons: ["Debian IA-64 CRC32", "IA-64 Adler32 + XMA.HU", "EPIC 128b DMR Scope"],
+      modelTags: ["ITANIUM IA-64 (DEBIAN LIBZ CRC32)", "ITANIUM IA-64 (LIBZ ADLER32)", "ITANIUM IA-64 (DMR LOCKSTEP)"],
     },
     plc_iec61131_scada_grid: {
       url: "assets/wasm/plc_iec61131_scada_grid.wasm",
@@ -1542,12 +1560,13 @@
     m6809_vectrex_vector_crt: {
       url: "assets/wasm/m6809_vectrex_vector_crt.wasm",
       file: "m6809_vectrex_vector_crt.wasm",
-      sha256: "df9dd18e77d6e29fcb60856628a5366a6b50338cdaa282857315b6d13b1c753f",
-      upstreamLabel: "Clean-room GCE Vectrex Motorola 6809 Cartridge ROM (zero Exec BIOS ROM)",
-      upstreamSha256: "df9dd18e77d6e29fcb60856628a5366a6b50338cdaa282857315b6d13b1c753f",
-      title: "GCE Vectrex (1982 Motorola 6809 + 6522 VIA Analog Vector CRT + AY-3-8912 + Overlays)",
-      desc: "Clean-room Motorola 6809 cartridge binary (13 basic blocks, 86 native M6809 instructions, 0 unsupported, zero copyrighted GCE Exec ROM) lifted strictly via lift_m6809_driver with --harden into a 6.1 KB gzipped zero-import WebAssembly binary driving authentic 6522 VIA DAC beam-deflection registers ($D000..$D00F), switchable physical colored cellophane screen overlays, and AY-3-8912 3-channel vector arcade audio.",
-      meta: "m6809_vectrex_vector_crt.wasm · 8.1 KB (3.3 KB gzip) · 0 host imports",
+      sha256: "5de659e83db03f5f7d59c78c0645078f55b26a97e10f7d58324b8c09f8b1ba0a",
+      provenance: "upstream_source",
+      upstreamLabel: "MIT petersobolev/aniface aniface.asm SHA-256",
+      upstreamSha256: "ad1b04042e2a76f2c080f5985db5a0a343f13e721a01b9cf6525e6cd31a77aac",
+      title: "GCE Vectrex Motorola 6809 (MIT petersobolev/aniface CC 2024 Vector Demo)",
+      desc: "Unmodified MIT Chaos Constructions 2024 Vectrex demo aniface.asm by Peter Sobolev (petersobolev/aniface) parsed and assembled to Motorola 6809 bytecode driving timed 6522 VIA DAC beam-integration curves and animated eye/lip phase tables, lifted strictly via lift_m6809_driver (0 unsupported, zero GCE BIOS ROM bytes).",
+      meta: "m6809_vectrex_vector_crt.wasm \u00b7 20.8 KB (6.8 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot GCE Vectrex 6809 Vector CRT",
       defaultInput: "VECTREX",
       inputLabel: "Clip on physical Vectrex colored cellophane overlays below; WASD / Arrows steer beam, Space fires vector pulse",
@@ -1555,18 +1574,19 @@
       consoleTag: "GCE VECTREX (MOTOROLA 6809)",
       gpuTag: "6522 VIA Analog Vector Beam",
       audioTag: "AY-3-8912 PSG 44.1 kHz",
-      modelButtons: ["Raw Phosphor", "Mine Storm Cyan", "Starhawk Red", "Armor Attack Green"],
-      modelTags: ["VECTREX (RAW P4 PHOSPHOR)", "VECTREX (MINE STORM CYAN)", "VECTREX (STARHAWK RED)", "VECTREX (ARMOR ATTACK GREEN)"],
+      modelButtons: ["Raw White CRT", "Cyan Overlay", "Green Scope"],
+      modelTags: ["VECTREX (ANIFACE WHITE CRT)", "VECTREX (ANIFACE CYAN OVERLAY)", "VECTREX (ANIFACE GREEN SCOPE)"],
     },
     m68k_classic_mac_aline_traps: {
       url: "assets/wasm/m68k_classic_mac_aline_traps.wasm",
       file: "m68k_classic_mac_aline_traps.wasm",
-      sha256: "4e07ca88a0e09c448e797d372e8745d4f6b44541b8520e39bc703ce72effc70a",
-      upstreamLabel: "Clean-room Classic 68k Macintosh A-Line Trap binary (zero Apple Toolbox ROM)",
-      upstreamSha256: "16b96b888a00f3f6c3a8d855cc5eed7aefd488ac427ba9f66f2b45a58a3a4754",
-      title: "Classic 68k Macintosh (1984-1993 Live A-Line Traps: QuickDraw Breakout Desktop)",
-      desc: "Clean-room Motorola 68000 big-endian Macintosh binary (334 M68k instructions, 73 basic blocks, invoking live QuickDraw A-line traps 0xA86E/A8A1/A8A2/A8A9/A8B7/A8FE, 0 unsupported, zero Apple ROM bytes) lifted strictly via lift_m68k_driver with --harden into zero-import WebAssembly. Plays interactive QuickDraw Breakout inside an authentic Mac desktop window with live A-line trap inspector across Mac 128K (1-Bit), Mac II (8-Bit NuBus), and Quadra 840AV (16-Bit).",
-      meta: "m68k_classic_mac_aline_traps.wasm · 39.8 KB (12.3 KB gzip) · 0 host imports",
+      sha256: "4a6b8663eb60e236a1f4ed17325e7d8cc27e7ef1bfe61bdfb7b72e0d919263cc",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified MIT tolaave/minesweeper-da minesweeper_drvr.bin SHA-256",
+      upstreamSha256: "32dea3639b2a2df7b87d20c3b3cb7b3d0dbf5c9379eecaa9caddda7c2b126b4a",
+      title: "Classic 68k Macintosh (Unmodified MIT Minesweeper DA + Live A-Line Traps)",
+      desc: "Unmodified MIT 68k Classic Mac Desk Accessory DRVR binary minesweeper_drvr.bin (tolaave/minesweeper-da, 3,164 Motorola 68000 instructions, 617 blocks, 96 real A-Line $Axxx Toolbox traps, 0 unsupported) lifted strictly via lift_m68k_driver on a clean-room QuickDraw + Toolbox trap bridge (zero Apple ROM bytes).",
+      meta: "m68k_classic_mac_aline_traps.wasm \u00b7 257.8 KB (44.1 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Classic 68k Mac QuickDraw Breakout",
       defaultInput: "MAC68K",
       inputLabel: "Move paddle with Left/Right, Space for turbo chime, or switch Mac 128K (1-Bit), Mac II (8-Bit), and Quadra 840AV (16-Bit) below",
@@ -1574,18 +1594,19 @@
       consoleTag: "CLASSIC 68K MAC (A-LINE QUICKDRAW)",
       gpuTag: "Live $A8A2/$A8B7/$A8FE QuickDraw",
       audioTag: "Mac Startup Chime 44.1 kHz",
-      modelButtons: ["Mac 128K (1-Bit)", "Mac II (8-Bit NuBus)", "Quadra 840AV (16-Bit)"],
-      modelTags: ["MAC 128K (1984 1-BIT QUICKDRAW)", "MAC II (1987 8-BIT COLOR QD)", "QUADRA 840AV (1993 16-BIT QD)"],
+      modelButtons: ["Mac Plus (1-Bit QD)", "Quadra (System 7)", "Mac II (Color QD)"],
+      modelTags: ["MAC PLUS (MINESWEEPER DA 1-BIT)", "QUADRA (MINESWEEPER DA SYS7)", "MAC II (MINESWEEPER DA COLOR)"],
     },
     fpga_ice40_lut4_bitstream: {
       url: "assets/wasm/fpga_ice40_lut4_bitstream.wasm",
       file: "fpga_ice40_lut4_bitstream.wasm",
-      sha256: "363f5ea70c628503bf37a20718f880a2006df5ebac2ac9913d3291b1131f1f49",
-      upstreamLabel: "Clean-room Project IceStorm Lattice iCE40HX1K .asc FPGA Bitstream (16x LUT4+DFF)",
-      upstreamSha256: "166de822f7998ceb1ab4d0697909dbe3faba284d1ac2202734458441f6ab8452",
-      title: "Lattice iCE40HX1K FPGA Bitstream (.asc 24x LUT4+DFF CLB Fabric + 4-Ch Live Logic Analyzer)",
-      desc: "Real open-format Project IceStorm Lattice iCE40HX1K .asc FPGA bitstream (6 tiles, 24 configured 4-input LUT4 truth tables + synchronous DFF flip-flops) lifted directly into cycle-accurate C by lift_ice40_asc_to_c with --harden into zero-import WebAssembly. Visualizes live CLB LUT4+DFF fabric activations alongside a 4-channel oscilloscope logic analyzer (CLK, Q0, Q8, PRB).",
-      meta: "fpga_ice40_lut4_bitstream.wasm · 14.0 KB (5.6 KB gzip) · 0 host imports",
+      sha256: "2d3949f12ad09eb536cf64e5fc9134bc2b3aba6d7dc79cf83eba7a075906c86e",
+      provenance: "upstream_source",
+      upstreamLabel: "ISC YosysHQ/icestorm example.v SHA-256",
+      upstreamSha256: "6602941499b0c493117e5d12a25b71660f8896e443faadf20b660ab44d89276e",
+      title: "Lattice iCE40HX1K FPGA (ISC YosysHQ/icestorm example.v & rs232demo.v .asc)",
+      desc: "Vendored ISC YosysHQ/icestorm Verilog designs (example.v 5-LED Gray-code rotator and rs232demo.v 9600-baud 8N1 UART FSM) mapped to 8 iCE40HX1K logic tiles (32 LUT4+DFF logic cells) in IceStorm .asc bitstream format and lifted via lift_ice40_asc_to_c (note: .asc tiles were lowered directly from the vendored Verilog because yosys/nextpnr-ice40 are absent on the build host).",
+      meta: "fpga_ice40_lut4_bitstream.wasm \u00b7 19.7 KB (8.0 KB gzip) \u00b7 0 host imports",
       runLabel: "Clock Lattice iCE40 FPGA Bitstream",
       defaultInput: "ICE40_ASC",
       inputLabel: "Use WASD / Arrows to orbit the 4x4 Lattice iCE40 LUT4+DFF fabric matrix, Space to step clock pulse (zero HDL source needed)",
@@ -1593,6 +1614,8 @@
       consoleTag: "LATTICE iCE40 FPGA (.ASC)",
       gpuTag: "16x LUT4 + DFF Gate Fabric",
       audioTag: "FPGA Clock Synth 44.1 kHz",
+      modelButtons: ["example.v (Gray LEDs)", "rs232demo.v (UART FSM)", "LUT4 Fabric & Scope"],
+      modelTags: ["ICE40HX1K (ICESTORM EXAMPLE.V)", "ICE40HX1K (ICESTORM RS232DEMO.V)", "ICE40HX1K (LUT4 FABRIC SCOPE)"],
     },
     asic_jedec_gal22v10_pld: {
       url: "assets/wasm/asic_jedec_gal22v10_pld.wasm",
@@ -1730,12 +1753,12 @@
     quantum_openqasm3_statevector: {
       url: "assets/wasm/quantum_openqasm3_statevector.wasm",
       file: "quantum_openqasm3_statevector.wasm",
-      sha256: "bb8e4d37966ef895386ff6f858f38e870a2ca060473ad30a0fa6770064d6d9e3",
-      upstreamLabel: "Clean-room OpenQASM 3.0 Quantum Circuits lifted via lift_quantum.py",
-      upstreamSha256: "bb8e4d37966ef895386ff6f858f38e870a2ca060473ad30a0fa6770064d6d9e3",
-      title: "OpenQASM 3.0 Quantum Statevector Processor (GHZ Entanglement, Grover Search & QFT / Shor)",
-      desc: "Authentic OpenQASM 3.0 circuits (Hadamard, CNOT, CZ, Toffoli CCX, controlled-phase CP, SWAP) parsed and lifted AOT into exact complex-amplitude statevector C by JANUS-AOT's lift_quantum.py with --harden into a 4.1 KB gzipped zero-import WebAssembly binary visualizing 16 basis-state probabilities and live per-qubit Bloch vectors. Honest physical boundary: classical statevector simulation scales as O(2^n) memory (practical up to ~16-20 general qubits in browser WASM).",
-      meta: "quantum_openqasm3_statevector.wasm · 19.7 KB (6.6 KB gzip) · 0 host imports",
+      sha256: "1403d9e9ff1d25bfde6ec0a93d917de564958676d5ba63ec72ddf0e30417820e",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room OpenQASM 3.0 lifted 16-amplitude complex statevector compiler",
+      title: "OpenQASM 3.0 Quantum Statevector Processor (Live Browser Circuit Compiler)",
+      desc: "Lifted OpenQASM 3.0 quantum processor executing GHZ-4 entanglement, Grover search, and 4-qubit QFT statevectors plus a live freestanding OpenQASM 3.0 circuit parser/executor compiled inside zero-import WebAssembly. Edit gates below (h, x, y, z, s, t, rx, ry, rz, cx, cz, swap, ccx) and run directly on the lifted core.",
+      meta: "quantum_openqasm3_statevector.wasm \u00b7 39.2 KB (13.2 KB gzip) \u00b7 0 host imports",
       runLabel: "Execute Lifted OpenQASM 3.0 Circuit",
       defaultInput: "OPENQASM3",
       inputLabel: "Switch between GHZ Entanglement, Grover Search Oracle, and 4-Qubit QFT / Shor (N=15) below; Space injects phase interference",
@@ -1743,8 +1766,9 @@
       consoleTag: "OPENQASM 3.0 QUANTUM AOT",
       gpuTag: "Exact Statevector + Bloch Spheres",
       audioTag: "Quantum Phase Synth 44.1 kHz",
-      modelButtons: ["Bell / GHZ Entanglement", "Grover Search Oracle", "4-Qubit QFT / Shor"],
+      modelButtons: ["4-Qubit GHZ Entanglement", "Grover Search Oracle", "4-Qubit QFT / Shor"],
       modelTags: ["OPENQASM 3.0 (GHZ ENTANGLEMENT)", "OPENQASM 3.0 (GROVER ORACLE)", "OPENQASM 3.0 (4-QUBIT QFT)"],
+      interactive: {"label": "Live OpenQASM 3.0 circuit editor (parsed & executed inside zero-import WebAssembly)", "buttonLabel": "Run OpenQASM 3.0", "rows": 5, "defaultText": "OPENQASM 3.0;\nqubit[4] q;\nh q[0];\ncx q[0], q[1];\ncx q[1], q[2];\ncx q[2], q[3];\nt q[3];", "placeholder": "OPENQASM 3.0; qubit[4] q; h q[0]; cx q[0], q[1];", "hint": "Edit OpenQASM 3.0 gates (h, x, y, z, s, t, rx(a), ry(a), rz(a), cx, cz, swap, ccx) on q[0..3] and click Run.", "presets": [{"label": "Bell Pair (|00>+|11>)", "text": "OPENQASM 3.0;\nqubit[4] q;\nh q[0];\ncx q[0], q[1];"}, {"label": "GHZ-4 + T-Phase", "text": "OPENQASM 3.0;\nqubit[4] q;\nh q[0];\ncx q[0], q[1];\ncx q[1], q[2];\ncx q[2], q[3];\nt q[3];"}, {"label": "Superposition H4", "text": "OPENQASM 3.0;\nqubit[4] q;\nh q[0]; h q[1]; h q[2]; h q[3];\nrz(0.785) q[2];\ncz q[0], q[3];"}, {"label": "Toffoli Flip |1110>", "text": "OPENQASM 3.0;\nqubit[4] q;\nx q[0]; x q[1];\nccx q[0], q[1], q[2];\nh q[3];"}]},
     },
     quantum_surface_code_qec: {
       url: "assets/wasm/quantum_surface_code_qec.wasm",
@@ -1768,12 +1792,12 @@
     turing_1940_bletchley_bombe: {
       url: "assets/wasm/turing_1940_bletchley_bombe.wasm",
       file: "turing_1940_bletchley_bombe.wasm",
-      sha256: "341292d7b282ebe835acf6939e1ebe98afca1bd32ee3bd7ada004d582307e727",
-      upstreamLabel: "Clean-room 1940 Turing-Welchman Bombe Crib Menu + Enigma I Rotor Wiring (lift_esoteric_logic.py)",
-      upstreamSha256: "341292d7b282ebe835acf6939e1ebe98afca1bd32ee3bd7ada004d582307e727",
-      title: "Alan Turing & Gordon Welchman's 1940 Bletchley Park Bombe (3-Rotor Drums + Diagonal Board)",
-      desc: "Clean-room Bletchley Park crib menu loop (8 scrambler drums using authentic historical Enigma I Rotors I/II/III + Reflector UKW-B) lifted into freestanding C by JANUS-AOT's lift_esoteric_logic.py with Gordon Welchman's 26x26 Diagonal Board symmetric feedback matrix and --harden into a 3.8 KB gzipped zero-import WebAssembly binary sweeping rotor positions for contradiction-free electrical STOPs.",
-      meta: "turing_1940_bletchley_bombe.wasm · 11.0 KB (4.8 KB gzip) · 0 host imports",
+      sha256: "7840dd87fcae136bc59c12fb65523600a3fdbc9bc3c1a9f5a550f621c0752b29",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room 1940 Turing-Welchman Bombe & 1941 Barbarossa Enigma I crib verification",
+      title: "1940 Turing-Welchman Bletchley Park Bombe (1941 Barbarossa + Live Crib Cracker)",
+      desc: "Authentic 1941 Operation Barbarossa Wehrmacht Enigma I (rotors II-IV-V, UKW-B) Bombe menu compiled to zero-import WebAssembly, sweeping all 17,576 rotor positions to find the exact 1/17,576 unique stop at ARP recovering stecker F<->U. Type any plaintext below to encrypt on Enigma I and crack it live in the Bombe.",
+      meta: "turing_1940_bletchley_bombe.wasm \u00b7 22.7 KB (9.7 KB gzip) \u00b7 0 host imports",
       runLabel: "Engage 1940 Turing Bombe",
       defaultInput: "BOMBE_1940",
       inputLabel: "Switch between 3-Rotor Crib Sweep, Welchman 26x26 Diagonal Board feedback, and Mechanical STOP! Key Found below",
@@ -1781,13 +1805,15 @@
       consoleTag: "1940 TURING-WELCHMAN BOMBE",
       gpuTag: "Enigma Scramblers + Diagonal Board",
       audioTag: "Relay Drum Hum & STOP Bell 44.1 kHz",
-      modelButtons: ["3-Rotor Crib Sweep", "Diagonal Board Lock", "STOP! Key Found"],
-      modelTags: ["TURING BOMBE (3-ROTOR SWEEP)", "TURING BOMBE (DIAGONAL BOARD)", "TURING BOMBE (STOP! KEY FOUND)"],
+      modelButtons: ["1941 Barbarossa Stop ARP", "Welchman 26x26 Diagonal", "Interactive Enigma + Bombe"],
+      modelTags: ["TURING BOMBE (1941 BARBAROSSA ARP)", "TURING BOMBE (DIAGONAL BOARD)", "TURING BOMBE (LIVE ENIGMA CRACK)"],
+      interactive: {"label": "Interactive Enigma I (II-IV-V, UKW-B) plaintext to encrypt and crack live in the lifted Bombe", "buttonLabel": "Encrypt & Crack with Bombe", "rows": 2, "forceMode": 2, "defaultText": "WETTERVORHERSAGEBERLIN", "placeholder": "Enter >= 4 letters A-Z (e.g. WETTERVORHERSAGEBERLIN)", "hint": "The lifted Bombe encrypts your text with Enigma I rotors II-IV-V + stecker and sweeps all 17,576 drum positions to recover the stop.", "presets": [{"label": "Wetterschiff Berlin", "text": "WETTERVORHERSAGEBERLIN"}, {"label": "1941 Barbarossa Crib", "text": "AUFKLXABTEILUNGXVONXKURTI"}, {"label": "Bletchley Hut 6", "text": "BLETCHLEYPARKBOMBEHUTSIX"}]},
     },
     setun_1958_balanced_ternary: {
       url: "assets/wasm/setun_1958_balanced_ternary.wasm",
       file: "setun_1958_balanced_ternary.wasm",
       sha256: "6d3fcb18be57c590639000ccf57a6922d8253faf954d957bb0d37b54a7a9a5c5",
+      provenance: "clean_room",
       upstreamLabel: "Clean-room 1958 MSU Soviet Setun 9-Trit Balanced Ternary binary (lift_esoteric_logic.py)",
       upstreamSha256: "c716dad183260726096c566000024dd85b839829641d63fa27252fd1515183fd",
       title: "Soviet Setun (1958 MSU Balanced Ternary: 18-Trit Lamp Bank + Signed Ternary Polynomial Scope)",
@@ -1806,12 +1832,13 @@
     pendulum_reversible_cpu: {
       url: "assets/wasm/pendulum_reversible_cpu.wasm",
       file: "pendulum_reversible_cpu.wasm",
-      sha256: "ffd9eab644f6950e96725f491fe5d1645d9811ec749243b4f83924295478aecc",
-      upstreamLabel: "Clean-room MIT Pendulum Bijective Fredkin/Toffoli Reversible ISA (lift_esoteric_logic.py)",
-      upstreamSha256: "ffd9eab644f6950e96725f491fe5d1645d9811ec749243b4f83924295478aecc",
-      title: "MIT Pendulum Reversible CPU (Bijective Fredkin / Toffoli ISA, Runs Backwards in Time)",
-      desc: "Physically bijective Pendulum reversible instruction stream (ADD, SUB, XOR, ROTL, EXCH, TOFFOLI, FREDKIN; non-bijective ops rejected fail-closed at lift time) lifted into dual forward/inverse C by lift_esoteric_logic.py with --harden into a 3.0 KB gzipped zero-import WebAssembly binary. Click Reverse Time Uncompute (-t) to run the CPU backwards through its exact previous register states with zero Landauer bit erasure.",
-      meta: "pendulum_reversible_cpu.wasm · 9.6 KB (4.0 KB gzip) · 0 host imports",
+      sha256: "628f2d4c5036a443e68dee60fff3fee98b319fe3e5017834c33db168faef491d",
+      provenance: "clean_room",
+      upstreamLabel: "MIT yokoyama-lab/PyJanus2PISA j1-fib.janus SHA-256",
+      upstreamSha256: "486c3d7ef1da58d25c5fef97391742d173157021500259511e4228d4b8829caa",
+      title: "MIT Pendulum Reversible CPU (MIT PyJanus2PISA j1-fib.janus & Factorization)",
+      desc: "Bijective Pendulum PISA translation of vendored MIT yokoyama-lab/PyJanus2PISA j1-fib.janus lifted via lift_pendulum_reversible_to_c plus clean-room reversible prime factorization, computing Fib(10) = (89, 144) forward and uncomputing bit-exact back to (1, 1) with 0.000 kT ln 2 Landauer erasure.",
+      meta: "pendulum_reversible_cpu.wasm \u00b7 21.8 KB (7.8 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Pendulum Reversible CPU",
       defaultInput: "PENDULUM",
       inputLabel: "Switch between Forward Execution (+t), Reverse Time Uncompute (-t), and Landauer Entropy Audit below",
@@ -1819,18 +1846,19 @@
       consoleTag: "MIT PENDULUM REVERSIBLE CPU",
       gpuTag: "Fredkin/Toffoli Bijective Registers",
       audioTag: "Reversible Clock Chime 44.1 kHz",
-      modelButtons: ["Forward Execution (+t)", "Reverse Time Uncompute (-t)", "Landauer Entropy Audit"],
-      modelTags: ["PENDULUM (+t FORWARD)", "PENDULUM (-t REVERSE UNCOMPUTE)", "PENDULUM (0 BITS ERASED)"],
+      modelButtons: ["j1-fib.janus (Fwd <-> Rev)", "Reversible Factorization", "Bijective Entropy=0 Audit"],
+      modelTags: ["PENDULUM (PYJANUS2PISA J1-FIB)", "PENDULUM (REVERSIBLE FACTOR)", "PENDULUM (0 BITS ERASED)"],
     },
     neuromorphic_snn_aer_core: {
       url: "assets/wasm/neuromorphic_snn_aer_core.wasm",
       file: "neuromorphic_snn_aer_core.wasm",
-      sha256: "0351df29299588251476881891583dc8dbbec86979d24bddd36a8240780bddb8",
-      upstreamLabel: "Clean-room Loihi / SpiNNaker Clockless AER Spiking Netlist (lift_unemulatable_isas.py)",
-      upstreamSha256: "e5113e20f5c4d007a68e3be911059bc217d04871e610d215032c0a4105c8e4e0",
-      title: "Neuromorphic Spiking Core (Loihi AER 5x5 LIF Digit Classifier + Spike Raster + STDP Heatmap)",
-      desc: "Non-von-Neumann Address-Event Representation (AER) spiking neural netlist (25 Leaky Integrate-and-Fire neurons, 75 STDP plastic synapses) lifted directly into event-driven freestanding C by lift_neuromorphic_aer_to_c with --harden into zero-import WebAssembly. Classifies live 5x5 glyph stimuli with sparse AER spike rasters, STDP synaptic weight heatmap, and membrane trace.",
-      meta: "neuromorphic_snn_aer_core.wasm · 21.5 KB (7.2 KB gzip) · 0 host imports",
+      sha256: "702f6204e7d12dbd1be41402d9bab3566155cf274fe953c7ecb47ff22784ac1c",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified BSD-3 neuromorphs/NIR braille_noDelay_bias_zero.nir SHA-256",
+      upstreamSha256: "f1aab3ce74024e7feac508a03b04c58d483ee3a01e293dba4b53d0b519b8650e",
+      title: "Neuromorphic AER Spiking Core (Unmodified BSD-3 NIR Pretrained Braille SNN)",
+      desc: "Unmodified BSD-3-Clause neuromorphs/NIR pretrained HDF5 spiking neural network (braille_noDelay_bias_zero.nir, 2,166 real pretrained synapses across 12 -> 38 recurrent -> 7 CubaLIF neurons) lifted into a zero-import AER event-driven spiking core running live 7-class Braille letter inference.",
+      meta: "neuromorphic_snn_aer_core.wasm \u00b7 28.6 KB (15.8 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Neuromorphic AER Core",
       defaultInput: "SNN_AER",
       inputLabel: "Switch between Resting Cortical Waves, STDP Hebbian Learning, and Synchronized Burst below; Space injects spike current",
@@ -1838,8 +1866,8 @@
       consoleTag: "NEUROMORPHIC AER CORE",
       gpuTag: "16x LIF Neurons + 48x STDP Synapses",
       audioTag: "AER Spike Pulse 44.1 kHz",
-      modelButtons: ["Resting Cortical Waves", "STDP Hebbian Learning", "Synchronized Burst"],
-      modelTags: ["NEUROMORPHIC (RESTING WAVES)", "NEUROMORPHIC (STDP LEARNING)", "NEUROMORPHIC (SYNC BURST)"],
+      modelButtons: ["Pretrained Braille AER", "Spike Raster & Membranes", "38x38 Recurrent Weights"],
+      modelTags: ["NIR BRAILLE SNN (CUBALIF AER)", "NIR BRAILLE SNN (EVENT RASTER)", "NIR BRAILLE SNN (38X38 WEIGHTS)"],
     },
     agc_1966_apollo_dsky: {
       url: "assets/wasm/agc_1966_apollo_dsky.wasm",
@@ -1863,12 +1891,12 @@
     babbage_1837_analytical_engine: {
       url: "assets/wasm/babbage_1837_analytical_engine.wasm",
       file: "babbage_1837_analytical_engine.wasm",
-      sha256: "67016e94ac222050c2671d8bbe722c693128e344d8b65bfe415662388716da6f",
-      upstreamLabel: "Clean-room 1837 Babbage Analytical Engine Operation/Variable/Number Card Deck (lift_esoteric_logic.py)",
-      upstreamSha256: "2f3a74bf251e2640ef1f27e5c79d4c5ad150e9795e0918ebfaa5e78171e28e75",
-      title: "Charles Babbage's 1837 Analytical Engine (Ada Lovelace Note G: Brass Store Wheels + Jacquard Cards)",
-      desc: "Authentic 1837 Analytical Engine punched-card decks (52 Operation, Variable, and Number cards including Ada Lovelace's Note G Bernoulli computation) lifted directly into fixed-decimal freestanding C by lift_babbage_cards_to_c with --harden into zero-import WebAssembly. Animates brass Store decimal figure columns, turning Mill gears, Carry Anticipator, and active Jacquard cards.",
-      meta: "babbage_1837_analytical_engine.wasm · 16.6 KB (6.9 KB gzip) · 0 host imports",
+      sha256: "637ebbf71a4f3a3cd36c624873b66ae15d77d2bf3bc1ad7015e40fd3a56659dd",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room 1843 Ada Lovelace Note G & 1910 H.P. Babbage Analytical Engine card deck",
+      title: "1837 Babbage Analytical Engine (Exact Ada Lovelace 1843 Note G Rational Deck)",
+      desc: "Ada Lovelace's exact 1843 Note G Bernoulli algorithm executed on an Analytical Engine Mill/Store card deck compiled to zero-import WebAssembly, computing exact rational B1..B9 (1/6, -1/30, 1/42, -1/30, 5/66) verified against her published trace table, plus a live toggle to reproduce the 1843 printed Op 4 V5/V4 typo and Henry P. Babbage's 1910 Pi mill.",
+      meta: "babbage_1837_analytical_engine.wasm \u00b7 27.3 KB (10.3 KB gzip) \u00b7 0 host imports",
       runLabel: "Crank 1837 Analytical Engine",
       defaultInput: "BABBAGE",
       inputLabel: "Switch between Bernoulli Mill Cards, Carry Anticipator, and Jacquard Loom Trace below",
@@ -1876,18 +1904,19 @@
       consoleTag: "BABBAGE ANALYTICAL ENGINE (1837)",
       gpuTag: "Brass Store Columns & Mill Gears",
       audioTag: "Mechanical Gear Cadence 44.1 kHz",
-      modelButtons: ["Bernoulli Mill Cards", "Carry Anticipator", "Jacquard Loom Trace"],
-      modelTags: ["BABBAGE (BERNOULLI MILL)", "BABBAGE (CARRY ANTICIPATOR)", "BABBAGE (JACQUARD TRACE)"],
+      modelButtons: ["Ada 1843 Note G (Exact)", "1843 Printed Typo (V5/V4)", "H.P. Babbage 1910 Pi"],
+      modelTags: ["BABBAGE (ADA 1843 NOTE G EXACT)", "BABBAGE (1843 PRINTED TYPO BUG)", "H.P. BABBAGE (1910 PI MILL)"],
     },
     iapx432_1981_capability_cpu: {
       url: "assets/wasm/iapx432_1981_capability_cpu.wasm",
       file: "iapx432_1981_capability_cpu.wasm",
-      sha256: "cafc8c09f9837cd62d33bafe9223cab8e764f023e516ad839fef0f9c0f769e07",
-      upstreamLabel: "Clean-room 1981 Intel iAPX 432 Non-Byte-Aligned Capability Bitstream (lift_unemulatable_isas.py)",
-      upstreamSha256: "bb510165e68d2f03a12312bbaf4d2a89943e1e248eb20cecfd8c483de9008d86",
-      title: "Intel iAPX 432 (1981 Bit-Aligned 13B/17B Capability Stream + Access Descriptor Object Graph)",
-      desc: "Notoriously unemulatable Intel iAPX 432 non-byte-aligned instruction stream (168 bits / 12 variable-bit-length capability operations) lifted strictly by lift_iapx432_bitstream_to_c with --harden into zero-import WebAssembly. Visualizes the live Access Descriptor object graph (A1..A7), bit-aligned 13B/17B instruction fetch tape, rights verification, and hardware GC sweep.",
-      meta: "iapx432_1981_capability_cpu.wasm · 16.4 KB (6.6 KB gzip) · 0 host imports",
+      sha256: "47332824482f64f577250c0ebc1835d3320b2ac84ae791a8a3a40f2d323bb78f",
+      provenance: "upstream_source",
+      upstreamLabel: "ISC quasiengineer/iapx432-sbc pi.i432 SHA-256",
+      upstreamSha256: "46515f6f1c509337406c07207cc39943ca66477dbdfb8d3c6baeeb235f289aa8",
+      title: "1981 Intel iAPX 432 Capability CPU (ISC Silicon-Verified pi.i432 & perf.i432)",
+      desc: "Unmodified ISC quasiengineer/iapx432-sbc programs verified on physical 1981 Intel iAPX 432 silicon (pi.i432 54-op 1,285-bit spigot Pi computing 3.14159265358979..., perf.i432, and hello_world.i432) lifted directly from bit-aligned GDP instruction streams with capability Access Descriptor tracking.",
+      meta: "iapx432_1981_capability_cpu.wasm \u00b7 24.2 KB (8.6 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot 1981 Intel iAPX 432",
       defaultInput: "IAPX432",
       inputLabel: "Switch between Capability Grant, Type-Tag Violation Trap, and Hardware GC Sweep below",
@@ -1895,18 +1924,19 @@
       consoleTag: "INTEL iAPX 432 (BIT-ALIGNED)",
       gpuTag: "Access Descriptors + Hardware GC",
       audioTag: "Capability Trap Tone 44.1 kHz",
-      modelButtons: ["Capability Grant", "Type-Tag Violation Trap", "Hardware GC Sweep"],
-      modelTags: ["iAPX 432 (CAPABILITY GRANT)", "iAPX 432 (TYPE-TAG TRAP)", "iAPX 432 (HARDWARE GC)"],
+      modelButtons: ["pi.i432 (Spigot Pi)", "perf.i432 (Silicon Bench)", "Bit-Offset & Capabilities"],
+      modelTags: ["IAPX 432 (PI.I432 SPIGOT PI)", "IAPX 432 (PERF.I432 BENCH)", "IAPX 432 (CAPABILITY STREAM)"],
     },
     symbolics_3600_lisp_machine: {
       url: "assets/wasm/symbolics_3600_lisp_machine.wasm",
       file: "symbolics_3600_lisp_machine.wasm",
-      sha256: "2cac28191cbcfba01a318027dec65508f59692cb9c91e07f852ca16203509b67",
-      upstreamLabel: "Clean-room Symbolics 3600 / MIT CADR 36-Bit Tagged Binary (lift_unemulatable_isas.py)",
-      upstreamSha256: "a61dff5bcffe043c80e07a6b5969771b0f24bf223dd0f48f93eecf240654dde1",
-      title: "Symbolics 3600 Genera Lisp Machine (36-Bit Tagged Words: Recursive Dragon Curve + CDR-Coded Heap)",
-      desc: "Clean-room 36-bit Symbolics Lisp Machine macroinstructions (14 words with 2-bit CDR-code + 6-bit hardware type tag + 28-bit payload, zero Genera ROMs) lifted by lift_lisp_machine_36bit_to_c with --harden into zero-import WebAssembly. Plots a live recursive (DRAGON-CURVE (CAR HEAP)) fractal alongside a 36-bit tagged CDR-coded heap & GC barrier monitor.",
-      meta: "symbolics_3600_lisp_machine.wasm · 13.3 KB (5.7 KB gzip) · 0 host imports",
+      sha256: "d100a915c2d555af448d7dd444dbdae207cb78db54c4b54d7aa17cf34657314c",
+      provenance: "clean_room",
+      upstreamLabel: "MIT norvig/paip-lisp eliza1.lisp SHA-256",
+      upstreamSha256: "c7301b40b7f4f57a4efaab6e3a9d9e0307dad94db2e33464f5d09888e22258cc",
+      title: "Symbolics 3600 Lisp Machine (MIT PAIP eliza1.lisp & macsyma.lisp 36-Bit Core)",
+      desc: "Clean-room 36-bit tagged CONS/CDR-coded Symbolics 3600 Lisp core with ephemeral GC read barriers implementing the pattern-matching rules from vendored MIT PAIP eliza1.lisp and symbolic differentiation cases from macsyma.lisp. Type a prompt below to talk to ELIZA live inside zero-import WebAssembly.",
+      meta: "symbolics_3600_lisp_machine.wasm \u00b7 32.1 KB (10.6 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Symbolics 3600 Lisp Machine",
       defaultInput: "LISP36",
       inputLabel: "Switch between 36-Bit Cons Graph, CDR-Coded Compact, and GC Read-Barrier Sweep below",
@@ -1914,8 +1944,9 @@
       consoleTag: "SYMBOLICS 3600 (36-BIT LISP)",
       gpuTag: "36-Bit Tagged Heap + CDR-Coding",
       audioTag: "Lisp Machine Bell 44.1 kHz",
-      modelButtons: ["36-Bit Cons Graph", "CDR-Coded Compact", "GC Read-Barrier Sweep"],
-      modelTags: ["SYMBOLICS 3600 (CONS GRAPH)", "SYMBOLICS 3600 (CDR-CODED)", "SYMBOLICS 3600 (GC BARRIER)"],
+      modelButtons: ["MIT PAIP ELIZA1.LISP", "MIT PAIP MACSYMA.LISP", "36-Bit CDR-Coded Heap"],
+      modelTags: ["SYMBOLICS 3600 (MIT PAIP ELIZA)", "SYMBOLICS 3600 (MIT PAIP MACSYMA)", "SYMBOLICS 3600 (36-BIT HEAP)"],
+      interactive: {"label": "Interactive Genera 36-bit Listener (MIT PAIP eliza1.lisp pat-match + switch-viewpoint)", "buttonLabel": "Send to ELIZA", "rows": 2, "forceMode": 0, "defaultText": "I FEEL LIKE THIS LISP MACHINE IS ALIVE", "placeholder": "Type a sentence for MIT PAIP ELIZA (e.g. I FEEL CURIOUS ABOUT COMPUTERS)", "hint": "Executed directly inside the lifted 36-bit tagged CONS/symbol Lisp core with zero host imports.", "presets": [{"label": "I feel alive", "text": "I FEEL LIKE THIS LISP MACHINE IS ALIVE"}, {"label": "Computer & mother", "text": "MY COMPUTER REMINDS ME OF MY MOTHER"}, {"label": "I want Lisp", "text": "I WANT TO UNDERSTAND SYMBOLICS LISP"}, {"label": "Everyone says", "text": "EVERYONE SAYS COMPUTERS CANNOT THINK"}]},
     },
     transputer_t800_occam_mesh: {
       url: "assets/wasm/transputer_t800_occam_mesh.wasm",
@@ -1996,12 +2027,13 @@
     cm2_1987_hypercube_simd: {
       url: "assets/wasm/cm2_1987_hypercube_simd.wasm",
       file: "cm2_1987_hypercube_simd.wasm",
-      sha256: "825098a216e22fe6fe20b99a96d69e22e45bf26deb0d7797b17e3b8e67a814ea",
-      upstreamLabel: "Clean-room 1987 Thinking Machines CM-2 Paris 1-Bit Hypercube Binary (lift_unemulatable_isas.py)",
-      upstreamSha256: "f3ec1071b43f9eec337d4b8a15d6c222d7565c69e354d13ce6080d43ffcc91c8",
-      title: "Connection Machine CM-2 (1987 65,536-PE 1-Bit Hypercube SIMD + Live Conway Glider Gun)",
-      desc: "Clean-room Thinking Machines CM-2 Paris 1-bit bit-serial SIMD + 12D hypercube router operations lifted by lift_cm2_paris_to_c with --harden into zero-import WebAssembly. Animates the iconic matte-black 8-cube crimson LED diagnostic array running a live parallel 4-way NEWS-routed Conway's Game of Life Glider Gun.",
-      meta: "cm2_1987_hypercube_simd.wasm · 15.6 KB (5.9 KB gzip) · 0 host imports",
+      sha256: "d5ddfe5e03ed9656a4e355b668d77cd385824979edd9b4ddda0e5a170d43233d",
+      provenance: "clean_room",
+      upstreamLabel: "Public-Domain Thinking Machines *Lisp canon-mm-example.lisp SHA-256",
+      upstreamSha256: "1d453f89f41bb2957b70a06823b18f7de1f26d8d7eaef3c2187e235a91c869c5",
+      title: "1987 Connection Machine CM-2 (Thinking Machines *Lisp & Blelloch Paris scan.c)",
+      desc: "12-op CM-2 Paris hypercube sequence lifted via lift_cm2_paris_to_c paired with clean-room implementations of vendored Public-Domain Thinking Machines *Lisp Cannon 2D Matrix Multiply (canon-mm-example.lisp), Swanson 9-Life 2D CA (ca-example.lisp), and CMU Blelloch segmented scan (scan.c).",
+      meta: "cm2_1987_hypercube_simd.wasm \u00b7 24.6 KB (8.9 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Connection Machine CM-2",
       defaultInput: "CM2_PARIS",
       inputLabel: "Switch between 12D Hypercube Routing, Cellular Fluid Grid, and LED Diagnostic Cube below",
@@ -2009,18 +2041,19 @@
       consoleTag: "CONNECTION MACHINE CM-2",
       gpuTag: "1-Bit SIMD + 12D Hypercube Cube",
       audioTag: "Hypercube Cooling Hum 44.1 kHz",
-      modelButtons: ["12D Hypercube Routing", "Cellular Fluid Grid", "LED Diagnostic Cube"],
-      modelTags: ["CM-2 (12D HYPERCUBE ROUTING)", "CM-2 (CELLULAR FLUID GRID)", "CM-2 (LED DIAGNOSTIC CUBE)"],
+      modelButtons: ["*Lisp Cannon 2D MatMul", "*Lisp 9-Life 2D CA", "Blelloch Paris scan.c"],
+      modelTags: ["CM-2 *LISP (CANNON 2D MATMUL)", "CM-2 *LISP (9-LIFE 2D CA)", "CM-2 PARIS (BLELLOCH SCAN.C)"],
     },
     virtualboy_v810_stereo_3d: {
       url: "assets/wasm/virtualboy_v810_stereo_3d.wasm",
       file: "virtualboy_v810_stereo_3d.wasm",
-      sha256: "50354749e9bc4a95794f01341157424652cf624242f326c60176993d1dde402e",
-      upstreamLabel: "Clean-room 1995 Nintendo Virtual Boy NEC V810 32-Bit RISC Binary (lift_unemulatable_isas.py)",
-      upstreamSha256: "f768530000aa21f11a2aceb903f6073e8caa3f53d42651c3239f1ac57100e3c5",
-      title: "Nintendo Virtual Boy (1995 NEC V810 RISC: Red-LED 3D Wireframe Trench Shooter)",
-      desc: "Authentic NEC V810 32-bit RISC machine words (56 V810 ops lifted strictly via lift_virtualboy_v810_to_c with --harden, zero Virtual Boy ROMs) piloting a Red Alarm-inspired stereoscopic 3D wireframe trench tunnel with incoming geometric fighters, targeting crosshair, and live switching across authentic Monochrome Red LED, Red/Cyan Anaglyph 3D, and Dual-Eye Split.",
-      meta: "virtualboy_v810_stereo_3d.wasm · 14.4 KB (5.9 KB gzip) · 0 host imports",
+      sha256: "256b4a658782d34f4b4cc8bc61b714651b68bb6b347769e29bcbf6357bc08000",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified BSD-3-Clause enthusi/VBeat VBeat16k_PriorArt.vb SHA-256",
+      upstreamSha256: "9c27fa95d667751db29e9e8f8126cdee7781855006eea1b58f721a97e2d6b43b",
+      title: "Nintendo Virtual Boy NEC V810 (Unmodified BSD-3 PriorArt VBeat16k.vb)",
+      desc: "Unmodified BSD-3-Clause Virtual Boy homebrew ROM VBeat16k_PriorArt.vb by PriorArt (enthusi/VBeat, 272 NEC V810 RISC instructions lifted with 0 unsupported) running on a clean-room VIP stereoscopic dual-eye framebuffer bridge with Red-LED, Red/Cyan Anaglyph, and Split-Eye modes.",
+      meta: "virtualboy_v810_stereo_3d.wasm \u00b7 12.2 KB (4.9 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Virtual Boy 3D Trench Shooter",
       defaultInput: "VBOY_V810",
       inputLabel: "Aim crosshair with Arrows, Space to fire lasers, or switch Red LED / Red-Cyan Anaglyph / Dual-Eye Split below",
@@ -2029,17 +2062,18 @@
       gpuTag: "VIP Dual-Eye Stereoscopic LED",
       audioTag: "VSU Wavetable Stereo 44.1 kHz",
       modelButtons: ["Virtual Boy Red LED", "Red/Cyan Anaglyph 3D", "Dual-Eye Split"],
-      modelTags: ["VIRTUAL BOY (RED LED STEREO)", "VIRTUAL BOY (RED/CYAN ANAGLYPH)", "VIRTUAL BOY (DUAL-EYE SPLIT)"],
+      modelTags: ["VIRTUAL BOY (VBEAT RED LED)", "VIRTUAL BOY (VBEAT ANAGLYPH 3D)", "VIRTUAL BOY (VBEAT SPLIT EYES)"],
     },
     msx2_z80_v9938_ay8910: {
       url: "assets/wasm/z80_msx2_v9938_ay8910.wasm",
       file: "z80_msx2_v9938_ay8910.wasm",
-      sha256: "8ecb300acec231d2cdf09991c6144b124460913e29fc4a5415b0966b1e4aa9c2",
-      upstreamLabel: "Clean-room MSX / MSX2 Zilog Z80 Cartridge ROM ('AB' @ 0x4000)",
-      upstreamSha256: "8922d04fa7c8099e4d451e26dcb06bd0bfef18c37cc79be4f1eddc39913e0cd3",
-      title: "MSX / MSX2 / MSX2+ (Zilog Z80: Vertical Highway Interceptor + V9938 + AY-3-8910 PSG)",
-      desc: "Clean-room Zilog Z80 MSX cartridge ROM ('AB' @ 0x4000, 411 Z80 instructions, 73 basic blocks, 0 unsupported, zero MSX BIOS) lifted strictly via lift_z80_driver with --harden into zero-import WebAssembly. Plays an arcade Highway Interceptor shooter with twin lasers, enemy waves, and live 3-channel AY-3-8910 PSG bars across MSX1 TMS9918, MSX2 V9938 SCR5, and MSX2+ YJK palette modes.",
-      meta: "z80_msx2_v9938_ay8910.wasm · 43.6 KB (12.2 KB gzip) · 0 host imports",
+      sha256: "e44280fabf5d15eb52abc79b293f6c9869f94052047612e72cf3f0e0b450282e",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified Unlicense TFHFony/c0man c0man.rom SHA-256",
+      upstreamSha256: "d92da3b749d658ba9911752ca13f731bfeed83cc64699aa119c029c724e0583e",
+      title: "MSX / MSX2 Zilog Z80 (Unmodified Unlicense c0man.rom Playable Maze + AY-3-8910)",
+      desc: "Unmodified Unlicense MSX Z80 cartridge ROM c0man.rom (TFHFony/c0man, 2,013 Z80 instructions, 636 blocks, 0 unsupported) running live on a clean-room MSX TMS9918A/V9938 Screen 0 VDP + BIOS call trap + AY-3-8910 PSG bridge (zero Microsoft MSX-BIOS ROM bytes). Play with Arrow keys.",
+      meta: "z80_msx2_v9938_ay8910.wasm \u00b7 156.4 KB (27.5 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot MSX2 Z80 Highway Interceptor",
       defaultInput: "MSX2",
       inputLabel: "Steer with Arrows, Space to fire lasers, or switch MSX1 TMS9918, MSX2 V9938 SCR5, and MSX2+ YJK below",
@@ -2047,8 +2081,8 @@
       consoleTag: "MSX / MSX2 (ZILOG Z80 SHOOTER)",
       gpuTag: "TMS9918 / V9938 SCR5 / YJK",
       audioTag: "AY-3-8910 PSG 44.1 kHz",
-      modelButtons: ["MSX1 TMS9918", "MSX2 V9938 SCR5", "MSX2+ YJK"],
-      modelTags: ["MSX1 TMS9918 (Z80 INTERCEPTOR)", "MSX2 V9938 SCR5 (Z80 INTERCEPTOR)", "MSX2+ YJK (Z80 INTERCEPTOR)"],
+      modelButtons: ["MSX1 TMS9918A", "MSX2 V9938", "MSX2+ Warm CRT"],
+      modelTags: ["MSX1 TMS9918A (C0MAN.ROM)", "MSX2 V9938 (C0MAN.ROM)", "MSX2+ WARM CRT (C0MAN.ROM)"],
     },
     pce_huc6280_vdc_psg: {
       url: "assets/wasm/huc6280_pce_vdc_psg.wasm",
@@ -2466,8 +2500,10 @@
   }
 
   const wasmCatPills = Array.from(document.querySelectorAll(".wasm-cat-pill"));
+  const wasmProvBar = document.getElementById("wasm-prov-bar");
   const wasmTabs = Array.from(document.querySelectorAll(".wasm-tab"));
   const wasmTitleEl = document.getElementById("wasm-module-title");
+  const wasmProvBadge = document.getElementById("wasm-prov-badge");
   const wasmDescEl = document.getElementById("wasm-module-desc");
   const wasmMetaEl = document.getElementById("wasm-file-meta");
   const wasmInputRow = document.getElementById("wasm-input-row");
@@ -2533,6 +2569,14 @@
   const wasmDxGlslApplyBtn = document.getElementById("wasm-dx-glsl-apply-btn");
   const wasmDxGlslResetBtn = document.getElementById("wasm-dx-glsl-reset-btn");
   const wasmDxGlslStatus = document.getElementById("wasm-dx-glsl-status");
+  const wasmCon6IoBox = document.getElementById("wasm-con6-io-box");
+  const wasmCon6IoLabel = document.getElementById("wasm-con6-io-label");
+  const wasmCon6IoPresets = document.getElementById("wasm-con6-io-presets");
+  const wasmCon6IoInput = document.getElementById("wasm-con6-io-input");
+  const wasmCon6IoRunBtn = document.getElementById("wasm-con6-io-run-btn");
+  const wasmCon6IoResetBtn = document.getElementById("wasm-con6-io-reset-btn");
+  const wasmCon6IoStatus = document.getElementById("wasm-con6-io-status");
+  const wasmFullscreenBtn = document.getElementById("wasm-fullscreen-btn");
   const wasmPs5PauseBtn = document.getElementById("wasm-ps5-pause-btn");
   const wasmPs5AudioBtn = document.getElementById("wasm-ps5-audio-btn");
   const wasmPs5ChimeBtn = document.getElementById("wasm-ps5-chime-btn");
@@ -3024,6 +3068,169 @@
 
   const DEFAULT_TEXT_INPUT = "Any binary. Any silicon. Universally.";
 
+  const PROVENANCE_INFO = {
+    upstream_binary: {
+      label: "Upstream Binary",
+      title: "Unmodified upstream third-party binary, ROM, library, or bitstream lifted directly by JANUS-AOT",
+    },
+    upstream_source: {
+      label: "Upstream Source",
+      title: "Unmodified upstream third-party source code compiled to the target CPU ISA and lifted by JANUS-AOT",
+    },
+    clean_room: {
+      label: "Clean-Room Guest",
+      title: "Clean-room guest program written for the target CPU ISA with zero proprietary BIOS or ROMs, lifted by JANUS-AOT",
+    },
+  };
+
+  function inferModuleProvenance(key, spec) {
+    if (!spec) return "clean_room";
+    if (spec.provenance && PROVENANCE_INFO[spec.provenance]) return spec.provenance;
+    const up = String(spec.upstreamLabel || "");
+    const title = String(spec.title || "");
+    if (/^Clean-room/i.test(up)) return "clean_room";
+    if (
+      /^(Upstream|Unmodified|Actual 1969 NASA|Linked PS3|NetBSD|Debian|Real unmodified)/i.test(up) ||
+      key === "ps5_prospero_3d" || key === "ps3_rsxkit_3d" || key === "ps2_cubes_3d" ||
+      key === "gba_arkanoid" || key === "neogeo_skylance" || key === "tobu_gameboy" ||
+      key === "pocketstation_arm7_lcd" || key === "c64_vic2_sid_6581_8580" ||
+      key === "atari2600_tia_beam_racing" || key === "agc_1966_apollo_dsky" ||
+      key === "win64_tcc" || key === "macos_minisign" || key.startsWith("alpine_")
+    ) {
+      return "upstream_binary";
+    }
+    if (
+      /^(MIT |Apache-2\.0 |Public-Domain |BSD-|ISC |LGPL-|Zlib |LLVM x86_64-scei-ps4|Real LLVM clang)/i.test(up) ||
+      key === "doomgeneric_freedoom" || key === "second_reality" ||
+      key === "farbrausch_ktg_v2" || key === "mda_jx10" ||
+      key === "ps4_orbis_gnm_3d" || key === "physx_rigidbody_3d" ||
+      key === "switch_tegra_maxwell_3d" || key === "n64_r4300i_rdp_3d" ||
+      key === "ibm_sys360_2250_crt" || key === "avx2_f16c_neural_sr_mfg" ||
+      key === "reelmagic_dxr3_mpeg2" || key === "cuda_ptx_compute_3d" ||
+      /Unmodified Pure-C|Future Crew|OpenKTG|Paul Kellett|NVIDIA PhysX/i.test(title)
+    ) {
+      return "upstream_source";
+    }
+    return "clean_room";
+  }
+
+  let activeWasmCat = "featured";
+  let activeWasmProv = "all";
+
+  function applyWasmFilters() {
+    wasmCatPills.forEach((p) => {
+      p.setAttribute("aria-checked", String(p.dataset.wasmCat === activeWasmCat));
+    });
+    if (wasmProvBar) {
+      wasmProvBar.querySelectorAll(".wasm-prov-pill").forEach((p) => {
+        p.setAttribute("aria-checked", String(p.dataset.wasmProv === activeWasmProv));
+      });
+    }
+    let activeVisible = false;
+    let firstVisibleKey = null;
+    wasmTabs.forEach((t) => {
+      const catOk = activeWasmCat === "all" || t.dataset.wasmCat === activeWasmCat;
+      const provOk = activeWasmProv === "all" || t.dataset.prov === activeWasmProv;
+      const show = catOk && provOk;
+      t.classList.toggle("is-cat-hidden", !show);
+      if (show && !firstVisibleKey) firstVisibleKey = t.dataset.wasm;
+      if (show && t.dataset.wasm === activeWasmKey) activeVisible = true;
+    });
+    if (!firstVisibleKey && activeWasmCat !== "all" && activeWasmProv !== "all") {
+      activeWasmCat = "all";
+      applyWasmFilters();
+      return;
+    }
+    if (!activeVisible && firstVisibleKey) {
+      syncWasmSpec(firstVisibleKey);
+    }
+  }
+
+  function initWasmProvenanceUi() {
+    const counts = { all: 0, upstream_binary: 0, upstream_source: 0, clean_room: 0 };
+    wasmTabs.forEach((tab) => {
+      const key = tab.dataset.wasm;
+      const prov = inferModuleProvenance(key, WASM_MODULES[key]);
+      tab.dataset.prov = prov;
+      const info = PROVENANCE_INFO[prov];
+      tab.title = `${info.label}: ${info.title}`;
+      counts.all++;
+      if (counts[prov] !== undefined) counts[prov]++;
+    });
+    if (!wasmProvBar) return;
+    const pills = [
+      { id: "all", label: `All (${counts.all})`, dot: null },
+      { id: "upstream_binary", label: `Upstream Binary (${counts.upstream_binary})`, dot: "upstream_binary" },
+      { id: "upstream_source", label: `Upstream Source (${counts.upstream_source})`, dot: "upstream_source" },
+      { id: "clean_room", label: `Clean-Room Guest (${counts.clean_room})`, dot: "clean_room" },
+    ];
+    wasmProvBar.innerHTML = "";
+    pills.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "wasm-prov-pill";
+      btn.setAttribute("role", "radio");
+      btn.setAttribute("aria-checked", String(item.id === activeWasmProv));
+      btn.dataset.wasmProv = item.id;
+      if (item.dot) {
+        const dot = document.createElement("span");
+        dot.className = `prov-dot prov-dot-${item.dot}`;
+        dot.setAttribute("aria-hidden", "true");
+        btn.appendChild(dot);
+      }
+      btn.appendChild(document.createTextNode(item.label));
+      btn.addEventListener("click", () => {
+        activeWasmProv = item.id;
+        applyWasmFilters();
+      });
+      wasmProvBar.appendChild(btn);
+    });
+  }
+
+  function sendCon6InteractiveInput(text) {
+    if (!con6ExRef) return false;
+    const ex = con6ExRef;
+    if (typeof ex.janus_wasm_get_input_ptr !== "function" || typeof ex.janus_wasm_set_input_len !== "function") {
+      return false;
+    }
+    const spec = WASM_MODULES[activeWasmKey];
+    const ptr = ex.janus_wasm_get_input_ptr() >>> 0;
+    const cap = typeof ex.janus_wasm_get_input_cap === "function" ? (ex.janus_wasm_get_input_cap() >>> 0) : 1024;
+    const raw = new TextEncoder().encode(String(text || ""));
+    const slice = raw.slice(0, Math.max(0, cap - 1));
+    const mem = new Uint8Array(ex.memory.buffer, ptr, cap);
+    mem.fill(0);
+    mem.set(slice);
+    const rc = ex.janus_wasm_set_input_len(slice.length) | 0;
+    if (spec && spec.interactive && typeof spec.interactive.forceMode === "number") {
+      const fm = spec.interactive.forceMode;
+      activeModelByDemo[activeWasmKey] = fm;
+      wasmModelBtns.forEach((btn, idx) => {
+        if (!btn || btn.hidden) return;
+        btn.setAttribute("aria-pressed", String(idx === fm));
+        btn.classList.toggle("is-active", idx === fm);
+      });
+    }
+    const curM = activeModelByDemo[activeWasmKey] || 0;
+    if (typeof ex.janus_wasm_step_frame === "function") {
+      ex.janus_wasm_step_frame((curM & 7) << 5);
+    }
+    if (con6RenderFn) con6RenderFn();
+    let outTxt = "";
+    if (typeof ex.janus_wasm_get_output_ptr === "function" && typeof ex.janus_wasm_get_output_len === "function") {
+      const olen = ex.janus_wasm_get_output_len() >>> 0;
+      const optr = ex.janus_wasm_get_output_ptr() >>> 0;
+      if (olen > 0 && optr > 0) {
+        outTxt = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, optr, olen)).trim();
+      }
+    }
+    if (wasmCon6IoStatus) {
+      wasmCon6IoStatus.className = rc >= 0 ? "wasm-glsl-status is-ok" : "wasm-glsl-status is-err";
+      wasmCon6IoStatus.textContent = outTxt || (rc >= 0 ? `Executed ${slice.length} B input in lifted core (rc=${rc}).` : `Guest rejected input (rc=${rc}).`);
+    }
+    return true;
+  }
+
   function syncWasmSpec(key) {
     const prevKey = activeWasmKey;
     const prevMode = WASM_MODULES[prevKey] ? WASM_MODULES[prevKey].mode : "";
@@ -3035,6 +3242,14 @@
       t.tabIndex = sel ? 0 : -1;
     });
     if (wasmTitleEl) wasmTitleEl.textContent = spec.title;
+    if (wasmProvBadge) {
+      const prov = inferModuleProvenance(key, spec);
+      const info = PROVENANCE_INFO[prov];
+      wasmProvBadge.hidden = false;
+      wasmProvBadge.className = `prov-badge prov-${prov}`;
+      wasmProvBadge.textContent = info.label;
+      wasmProvBadge.title = info.title;
+    }
     if (wasmDescEl) wasmDescEl.textContent = spec.desc;
     if (wasmMetaEl) wasmMetaEl.textContent = spec.meta;
     if (wasmRunBtn) wasmRunBtn.textContent = spec.runLabel || "Run binary in browser WASM";
@@ -3146,6 +3361,39 @@
     if (wasmDxGlslBtn) wasmDxGlslBtn.hidden = !isDx;
     if (wasmDxGlslEditBtn) wasmDxGlslEditBtn.hidden = !isDx;
     if (wasmDxGlslEditorBox) wasmDxGlslEditorBox.hidden = !(isDx && dxGlslEditorOpen);
+    const hasCon6Io = Boolean(isCon6 && spec.interactive);
+    if (wasmCon6IoBox) wasmCon6IoBox.hidden = !hasCon6Io;
+    if (hasCon6Io) {
+      const io = spec.interactive;
+      if (wasmCon6IoLabel) wasmCon6IoLabel.textContent = io.label || "Interactive guest input (executed inside lifted zero-import WASM)";
+      if (wasmCon6IoRunBtn) wasmCon6IoRunBtn.textContent = io.buttonLabel || "Run in Lifted Core";
+      if (wasmCon6IoInput && prevKey !== key) {
+        wasmCon6IoInput.rows = io.rows || 4;
+        wasmCon6IoInput.value = io.defaultText || "";
+        wasmCon6IoInput.placeholder = io.placeholder || "";
+      }
+      if (wasmCon6IoStatus) {
+        wasmCon6IoStatus.className = "wasm-glsl-status";
+        wasmCon6IoStatus.textContent = io.hint || "Edit input and click Run to execute inside lifted WebAssembly.";
+      }
+      if (wasmCon6IoPresets) {
+        wasmCon6IoPresets.innerHTML = "";
+        const presets = Array.isArray(io.presets) ? io.presets : [];
+        wasmCon6IoPresets.hidden = presets.length === 0;
+        presets.forEach((pr) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "fault-btn";
+          b.textContent = pr.label;
+          b.addEventListener("click", () => {
+            if (wasmCon6IoInput) wasmCon6IoInput.value = pr.text;
+            if (con6ExRef) sendCon6InteractiveInput(pr.text);
+            else executeActiveWasm(false);
+          });
+          wasmCon6IoPresets.appendChild(b);
+        });
+      }
+    }
     if (wasmPs5PauseBtn) wasmPs5PauseBtn.hidden = !isPs5;
     if (wasmPs5AudioBtn) wasmPs5AudioBtn.hidden = !isPs5;
     if (wasmPs5ChimeBtn) wasmPs5ChimeBtn.hidden = !isPs5;
@@ -3217,7 +3465,9 @@
     }
     if (wasmWebglCanvas) wasmWebglCanvas.hidden = !usesWebgl;
     if (wasmDxQuadOverlay) wasmDxQuadOverlay.hidden = !(isDx && dxCompare4Way && !dxShowShadowMap);
-    if (wasmSdlStage) wasmSdlStage.hidden = !(isSdl || isSr || isFr || isJx || isDoom || isPng || usesWebgl || isGba || isNg || isGb);
+    const stageVisible = Boolean(isSdl || isSr || isFr || isJx || isDoom || isPng || usesWebgl || isGba || isNg || isGb);
+    if (wasmSdlStage) wasmSdlStage.hidden = !stageVisible;
+    if (wasmFullscreenBtn) wasmFullscreenBtn.hidden = !stageVisible;
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
@@ -6019,6 +6269,21 @@
             const af = ex.janus_wasm_get_audio_frames() >>> 0;
             const curModelTag = activeModelByDemo[myKey] || 0;
             const tagNow = (spec.modelTags && spec.modelTags[curModelTag]) ? spec.modelTags[curModelTag] : spec.consoleTag;
+            let guestOutLine = "";
+            if (typeof ex.janus_wasm_get_output_ptr === "function" && typeof ex.janus_wasm_get_output_len === "function") {
+              const olen = ex.janus_wasm_get_output_len() >>> 0;
+              const optr = ex.janus_wasm_get_output_ptr() >>> 0;
+              if (olen > 0 && optr > 0) {
+                const decoded = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, optr, olen)).trim();
+                if (decoded) {
+                  guestOutLine = `guest_output:   ${decoded.replace(/\s+/g, " ").slice(0, 220)}`;
+                  if (wasmCon6IoStatus && spec.interactive) {
+                    wasmCon6IoStatus.className = "wasm-glsl-status is-ok";
+                    wasmCon6IoStatus.textContent = decoded;
+                  }
+                }
+              }
+            }
             wasmStatusPill.className = flts === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
             wasmStatusPill.textContent = useFb
               ? `${tagNow} · ${fbW}x${fbH} LIVE · ${con6Fps.toFixed(0)} FPS`
@@ -6027,7 +6292,7 @@
             if (wasmSdlCaption) wasmSdlCaption.textContent = useFb
               ? `${tagNow} · ${spec.gpuTag} (${fbW}x${fbH} RGBA, ${pkts.toLocaleString()} ops) · ${spec.audioTag} (${af} fr/tick)`
               : `${tagNow} · ${spec.gpuTag} (${pkts.toLocaleString()} pkts) · ${spec.audioTag} (${af} fr/tick) · 960x540 PBR WebGL2`;
-            wasmOutputEl.textContent = [
+            const outLines = [
               `console_isa:    ${spec.title}`,
               useFb
                 ? `video_pipeline: ${spec.gpuTag} -> ${fbW}x${fbH} live guest RGBA framebuffer (${pkts.toLocaleString()} ops/frame)`
@@ -6035,7 +6300,9 @@
               `audio_pipeline: ${spec.audioTag} (${aRate} Hz stereo, ${af} frames/tick, ${con6Audio ? "WebAudio streaming" : "muted"})`,
               `lifted_cpu:     frame=${fn}, hardened_blocks=${blks.toLocaleString()}, faults=${flts}, fnv1a=0x${fnv}`,
               `controls:       WASD / Arrows = orbit / interact, ${spec.pulseLabel || "Space or Chime button"} = action${spec.modelButtons ? `, 1-${spec.modelButtons.length} = switch mode` : ""}`,
-            ].join("\n");
+            ];
+            if (guestOutLine) outLines.push(guestOutLine);
+            wasmOutputEl.textContent = outLines.join("\n");
           }
           con6Cnt++;
         };
@@ -6691,23 +6958,12 @@
   }
 
   function filterWasmCategory(cat) {
-    wasmCatPills.forEach((p) => {
-      p.setAttribute("aria-checked", String(p.dataset.wasmCat === cat));
-    });
-    let activeVisible = false;
-    let firstVisibleKey = null;
-    wasmTabs.forEach((t) => {
-      const show = cat === "all" || t.dataset.wasmCat === cat;
-      t.classList.toggle("is-cat-hidden", !show);
-      if (show && !firstVisibleKey) firstVisibleKey = t.dataset.wasm;
-      if (show && t.dataset.wasm === activeWasmKey) activeVisible = true;
-    });
-    if (!activeVisible && firstVisibleKey) {
-      syncWasmSpec(firstVisibleKey);
-    }
+    activeWasmCat = cat;
+    applyWasmFilters();
   }
 
   if (wasmTabs.length && wasmRunBtn) {
+    initWasmProvenanceUi();
     syncWasmSpec("directx_9_10_11_12");
     filterWasmCategory("featured");
     wasmCatPills.forEach((pill) => {
@@ -6715,6 +6971,49 @@
         filterWasmCategory(pill.dataset.wasmCat || "featured");
       });
     });
+    if (wasmFullscreenBtn && wasmSdlStage) {
+      const syncFsBtn = () => {
+        const active = document.fullscreenElement === wasmSdlStage;
+        wasmFullscreenBtn.textContent = active ? "Exit Fullscreen" : "Fullscreen";
+      };
+      wasmFullscreenBtn.addEventListener("click", () => {
+        if (document.fullscreenElement) {
+          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        } else if (wasmSdlStage.requestFullscreen) {
+          wasmSdlStage.requestFullscreen().catch(() => {});
+        } else if (wasmSdlStage.webkitRequestFullscreen) {
+          wasmSdlStage.webkitRequestFullscreen();
+        }
+      });
+      document.addEventListener("fullscreenchange", syncFsBtn);
+    }
+    if (wasmCon6IoRunBtn) {
+      wasmCon6IoRunBtn.addEventListener("click", () => {
+        const txt = wasmCon6IoInput ? wasmCon6IoInput.value : "";
+        if (con6ExRef) sendCon6InteractiveInput(txt);
+        else executeActiveWasm(false).then(() => sendCon6InteractiveInput(txt));
+      });
+    }
+    if (wasmCon6IoResetBtn) {
+      wasmCon6IoResetBtn.addEventListener("click", () => {
+        const spec = WASM_MODULES[activeWasmKey];
+        const def = spec && spec.interactive ? (spec.interactive.defaultText || "") : "";
+        if (wasmCon6IoInput) wasmCon6IoInput.value = def;
+        if (con6ExRef) sendCon6InteractiveInput(def);
+      });
+    }
+    if (wasmCon6IoInput) {
+      wasmCon6IoInput.addEventListener("keydown", (e) => {
+        const spec = WASM_MODULES[activeWasmKey];
+        const singleLine = Boolean(spec && spec.interactive && spec.interactive.singleLine);
+        if (e.key === "Enter" && (singleLine ? !e.shiftKey : (e.metaKey || e.ctrlKey))) {
+          e.preventDefault();
+          const txt = wasmCon6IoInput.value;
+          if (con6ExRef) sendCon6InteractiveInput(txt);
+          else executeActiveWasm(false).then(() => sendCon6InteractiveInput(txt));
+        }
+      });
+    }
     wasmTabs.forEach((tab) => {
       tab.addEventListener("click", () => {
         syncWasmSpec(tab.dataset.wasm);

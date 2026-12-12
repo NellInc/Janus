@@ -611,7 +611,7 @@ def _emit_insn_x86(
     ops = cs.operands
 
     # Nops & synchronization hints
-    if mn in ("nop", "fnop", "endbr32", "pause", "wait", "fwait"):
+    if mn in ("nop", "fnop", "endbr32", "pause", "wait", "fwait", "sfence", "lfence", "mfence"):
         return lines, False
 
     # Flag manipulation
