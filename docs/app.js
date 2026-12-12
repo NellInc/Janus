@@ -2412,9 +2412,10 @@
     if (wasmMetaEl) wasmMetaEl.textContent = spec.meta;
     if (wasmRunBtn) wasmRunBtn.textContent = spec.runLabel || "Run binary in browser WASM";
     if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
+    if (wasmUserInput) wasmUserInput.hidden = spec.mode === "six_console_3d";
     if (wasmJqFilterRow) wasmJqFilterRow.hidden = spec.mode !== "alpine_jq18";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
-    if (wasmUserInput && (prevMode !== spec.mode || (spec.mode === "alpine_zlib_so" && prevKey !== key))) {
+    if (wasmUserInput && (prevMode !== spec.mode || ((spec.mode === "alpine_zlib_so" || spec.mode === "six_console_3d") && prevKey !== key))) {
       if (spec.mode === "win64_tcc" || spec.mode === "alpine_lua54" || spec.mode === "alpine_jq18" || spec.mode === "alpine_sqlite3") {
         wasmUserInput.rows = spec.mode === "alpine_jq18" ? 6 : 4;
         wasmUserInput.value = spec.defaultInput;
@@ -2541,11 +2542,17 @@
         btn.hidden = false;
         btn.textContent = modelBtns[idx];
         btn.setAttribute("aria-pressed", String(idx === curModel));
+        btn.classList.toggle("is-active", idx === curModel);
       } else {
         btn.hidden = true;
         btn.setAttribute("aria-pressed", "false");
+        btn.classList.remove("is-active");
       }
     });
+    if (isDx && wasmDx12uBtn) {
+      wasmDx12uBtn.classList.toggle("is-active", dxActiveApi === 12 && dxUltimateAgility);
+      wasmDx12uBtn.setAttribute("aria-pressed", String(dxActiveApi === 12 && dxUltimateAgility));
+    }
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.hidden = !isGba;
     if (wasmGbaAudioBtn) wasmGbaAudioBtn.hidden = !isGba;
     if (wasmGbaStartBtn) wasmGbaStartBtn.hidden = !isGba;
@@ -5012,6 +5019,7 @@
         blitGb(bootMs);
         gbRafId = requestAnimationFrame(stepGb);
       } else if (spec.mode === "six_console_3d") {
+        const myKey = activeWasmKey;
         const aRate = typeof ex.janus_wasm_get_audio_rate === "function" ? (ex.janus_wasm_get_audio_rate() >>> 0) : 48000;
         const ensureCon6Audio = () => {
           if (con6Audio || con6AudioMuted) return;
@@ -5037,7 +5045,11 @@
           const maxM = Math.max(0, (spec.modelButtons ? spec.modelButtons.length : 1) - 1);
           const mIdx = Math.max(0, Math.min(maxM, Number(actionMode.slice("hw_model_".length)) | 0));
           activeModelByDemo[myKey] = mIdx;
-          wasmModelBtns.forEach((b, idx) => { if (b) b.setAttribute("aria-pressed", String(idx === mIdx)); });
+          wasmModelBtns.forEach((b, idx) => {
+            if (!b) return;
+            b.setAttribute("aria-pressed", String(idx === mIdx));
+            b.classList.toggle("is-active", idx === mIdx);
+          });
           ensureCon6Audio();
           if (con6RafId && con6ExRef) {
             con6ExRef.janus_wasm_step_frame((mIdx & 7) << 5);
@@ -5048,7 +5060,6 @@
         con6AudioMuted = false;
         con6ExRef = ex;
         ensureCon6Audio();
-        const myKey = activeWasmKey;
         if (wasmSdlStage) wasmSdlStage.hidden = false;
         if (wasmSdlCanvas) wasmSdlCanvas.hidden = true;
         if (wasmWebglCanvas) wasmWebglCanvas.hidden = false;
