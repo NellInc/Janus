@@ -261,56 +261,126 @@ def build_mil1750a_avionics_hud_wasm(out_wasm: str | Path, work_dir: Optional[st
     VAR_IAS   = 0x0044
     VAR_HDG   = 0x0045
     VAR_AB    = 0x0046
+    VAR_MAN   = 0x0047
 
     asm.label("av_entry")
     asm.cim(0, 0)
     asm.bnz("av_step")
 
-    # Initialize MIL-STD-1750A flight state
+    # Initialize MIL-STD-1750A fly-by-wire flight state (signed deg, ft, kt, heading)
     asm.lim(1, 0); asm.st(1, VAR_FRAME)
-    asm.lim(1, 10); asm.st(1, VAR_ROLL)
-    asm.lim(1, 6); asm.st(1, VAR_PITCH)
+    asm.lim(1, 0); asm.st(1, VAR_ROLL)
+    asm.lim(1, 2); asm.st(1, VAR_PITCH)
     asm.lim(1, 24500); asm.st(1, VAR_ALT)
     asm.lim(1, 420); asm.st(1, VAR_IAS)
     asm.lim(1, 90); asm.st(1, VAR_HDG)
     asm.lim(1, 0); asm.st(1, VAR_AB)
+    asm.lim(1, 0); asm.st(1, VAR_MAN)
     asm.urs(15)
 
     asm.label("av_step")
     # Read stick & mode mask from MIL-STD-1553B XIO 0x8102
     asm.xio(2, 0x8102)
     asm.l(3, VAR_ROLL); asm.l(4, VAR_PITCH); asm.l(5, VAR_ALT)
-    asm.l(6, VAR_IAS); asm.l(7, VAR_HDG); asm.l(8, VAR_AB)
+    asm.l(6, VAR_IAS); asm.l(7, VAR_HDG); asm.l(8, VAR_AB); asm.l(12, VAR_MAN)
 
-    # Interactive stick: bit0=roll left, bit1=roll right, bit2=pitch down, bit3=pitch up, bit4=afterburner
-    asm.lr(1, 2); asm.lim(9, 1); asm.andr(1, 9); asm.bez("k1"); asm.sim(3, 5); asm.label("k1")
-    asm.lr(1, 2); asm.lim(9, 2); asm.andr(1, 9); asm.bez("k2"); asm.aim(3, 5); asm.label("k2")
-    asm.lr(1, 2); asm.lim(9, 4); asm.andr(1, 9); asm.bez("k3"); asm.sim(4, 3); asm.label("k3")
-    asm.lr(1, 2); asm.lim(9, 8); asm.andr(1, 9); asm.bez("k4"); asm.aim(4, 3); asm.label("k4")
-    asm.lr(1, 2); asm.lim(9, 16); asm.andr(1, 9); asm.bez("k5"); asm.lim(8, 24); asm.aim(6, 6); asm.label("k5")
+    # Latch pilot FBW manual control on any stick/afterburner input (bits 0..4)
+    asm.lr(1, 2); asm.lim(9, 31); asm.andr(1, 9); asm.bez("no_latch")
+    asm.lim(12, 1); asm.st(12, VAR_MAN)
+    asm.label("no_latch")
 
-    # Continuous flight kinematics in lifted 1750A code
-    asm.aim(3, 1)           # Gentle patrol bank oscillation counter
-    asm.aim(7, 1)           # Heading precession
-    asm.cim(7, 360); asm.blt("h_ok"); asm.sim(7, 360); asm.label("h_ok")
-    asm.aim(5, 13)          # Altitude climb telemetry
-    asm.cim(5, 32000); asm.blt("a_ok"); asm.lim(5, 14000); asm.label("a_ok")
-    asm.cim(8, 0); asm.bez("ab0"); asm.sim(8, 1); asm.label("ab0")
-    asm.cim(6, 640); asm.blt("s_ok"); asm.lim(6, 380); asm.label("s_ok")
+    # Roll Left (bit0) / Roll Right (bit1), else F-16 wing-leveler toward 0 deg
+    asm.lr(1, 2); asm.lim(9, 1); asm.andr(1, 9); asm.bez("k_r")
+    asm.sim(3, 3)
+    asm.cim(3, -60); asm.bgt("k_p"); asm.lim(3, -60); asm.br("k_p")
+    asm.label("k_r")
+    asm.lr(1, 2); asm.lim(9, 2); asm.andr(1, 9); asm.bez("k_lvl")
+    asm.aim(3, 3)
+    asm.cim(3, 60); asm.blt("k_p"); asm.lim(3, 60); asm.br("k_p")
+    asm.label("k_lvl")
+    asm.cim(3, 0); asm.bez("k_p")
+    asm.bgt("lvl_pos")
+    asm.aim(3, 1); asm.br("k_p")
+    asm.label("lvl_pos")
+    asm.sim(3, 1)
 
+    # Pitch Up (bit2 = W/Up) / Pitch Down (bit3 = S/Down), clamped to [-35, +35] deg
+    asm.label("k_p")
+    asm.lr(1, 2); asm.lim(9, 4); asm.andr(1, 9); asm.bez("k_dn")
+    asm.aim(4, 2)
+    asm.cim(4, 35); asm.blt("k_ab"); asm.lim(4, 35); asm.br("k_ab")
+    asm.label("k_dn")
+    asm.lr(1, 2); asm.lim(9, 8); asm.andr(1, 9); asm.bez("k_ab")
+    asm.sim(4, 2)
+    asm.cim(4, -35); asm.bgt("k_ab"); asm.lim(4, -35)
+
+    # Afterburner (bit4 = Space) boosts airspeed toward 680 kt, then decays smoothly to 420 kt
+    asm.label("k_ab")
+    asm.lr(1, 2); asm.lim(9, 16); asm.andr(1, 9); asm.bez("ab_dec")
+    asm.lim(8, 30)
+    asm.aim(6, 6)
+    asm.cim(6, 680); asm.blt("kin_hdg"); asm.lim(6, 680); asm.br("kin_hdg")
+    asm.label("ab_dec")
+    asm.cim(8, 0); asm.bez("ias_cool")
+    asm.sim(8, 1); asm.br("kin_hdg")
+    asm.label("ias_cool")
+    asm.cim(6, 420); asm.blt("ias_up"); asm.bez("kin_hdg")
+    asm.sim(6, 1); asm.br("kin_hdg")
+    asm.label("ias_up")
+    asm.aim(6, 1)
+
+    # Coupled kinematics: bank turns heading (R3 -> R7); autopilot slowly precesses heading if untouched
+    asm.label("kin_hdg")
+    asm.cim(12, 0); asm.bnz("man_hdg")
+    asm.l(1, VAR_FRAME); asm.lim(9, 3); asm.andr(1, 9); asm.bnz("kin_alt")
+    asm.aim(7, 1); asm.br("hdg_wrap")
+    asm.label("man_hdg")
+    asm.cim(3, 4); asm.blt("hdg_chk_l")
+    asm.aim(7, 1)
+    asm.cim(3, 25); asm.blt("hdg_wrap"); asm.aim(7, 1); asm.br("hdg_wrap")
+    asm.label("hdg_chk_l")
+    asm.cim(3, -4); asm.bgt("kin_alt")
+    asm.sim(7, 1)
+    asm.cim(3, -25); asm.bgt("hdg_wrap"); asm.sim(7, 1)
+    asm.label("hdg_wrap")
+    asm.cim(7, 0); asm.bgt("hdg_hi"); asm.bez("kin_alt")
+    asm.aim(7, 360); asm.br("kin_alt")
+    asm.label("hdg_hi")
+    asm.cim(7, 360); asm.blt("kin_alt")
+    asm.sim(7, 360)
+
+    # Coupled kinematics: pitch climbs or descends altitude (R4 -> R5), clamped to [1000, 31000] ft
+    asm.label("kin_alt")
+    asm.cim(12, 0); asm.bez("store_all")
+    asm.cim(4, 2); asm.blt("alt_chk_d")
+    asm.aim(5, 22)
+    asm.cim(4, 15); asm.blt("alt_hi"); asm.aim(5, 30); asm.br("alt_hi")
+    asm.label("alt_chk_d")
+    asm.cim(4, -2); asm.bgt("store_all")
+    asm.sim(5, 22)
+    asm.cim(4, -15); asm.bgt("alt_lo"); asm.sim(5, 30)
+    asm.label("alt_lo")
+    asm.cim(5, 1000); asm.bgt("store_all"); asm.lim(5, 1000); asm.br("store_all")
+    asm.label("alt_hi")
+    asm.cim(5, 31000); asm.blt("store_all"); asm.lim(5, 31000)
+
+    asm.label("store_all")
     asm.st(3, VAR_ROLL); asm.st(4, VAR_PITCH); asm.st(5, VAR_ALT)
     asm.st(6, VAR_IAS); asm.st(7, VAR_HDG); asm.st(8, VAR_AB)
+
+    # Pack manual flag + active stick bits into R13 = (R2 & 31) << 1 | R12
+    asm.lr(13, 2); asm.lim(9, 31); asm.andr(13, 9); asm.sll(13, 1); asm.orr(13, 12)
 
     # Transmit MIL-STD-1553B RT3 SA5 (8 telemetry words -> PFD Bus)
     asm.lim(1, 0x18A8); asm.xio(1, 0x0100)
     asm.l(1, VAR_FRAME); asm.xio(1, 0x0101)
-    asm.xio(3, 0x0101)      # Roll
-    asm.xio(4, 0x0101)      # Pitch
-    asm.xio(5, 0x0101)      # Altitude
-    asm.xio(6, 0x0101)      # Airspeed
-    asm.xio(7, 0x0101)      # Heading
-    asm.xio(8, 0x0101)      # Afterburner
-    asm.xio(2, 0x0101)      # Input mask
+    asm.xio(3, 0x0101)      # Roll (signed deg -60..+60)
+    asm.xio(4, 0x0101)      # Pitch (signed deg -35..+35)
+    asm.xio(5, 0x0101)      # Altitude (ft)
+    asm.xio(6, 0x0101)      # Airspeed (kt)
+    asm.xio(7, 0x0101)      # Heading (deg 0..359)
+    asm.xio(8, 0x0101)      # Afterburner countdown
+    asm.xio(13, 0x0101)     # Manual latch + live stick bits
 
     # Transmit 16 synthetic terrain radar heights over RT4 SA2 (0x2050)
     asm.lim(1, 0x2050); asm.xio(1, 0x0100)
@@ -409,12 +479,22 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     uint16_t ias_raw = g_1553_w[4];
     uint16_t hdg_raw = g_1553_w[5];
     uint16_t ab_raw  = g_1553_w[6];
+    uint16_t ctl_raw = g_1553_w[7];
+    uint32_t man_on  = ctl_raw & 1u;
+    uint32_t live_k  = (ctl_raw >> 1) & 31u;
 
-    float bank = 0.42f * fb_sinf((float)roll_raw * 0.035f) + ((input_mask & 1u) ? -0.22f : 0.0f) + ((input_mask & 2u) ? 0.22f : 0.0f);
-    float pitch_deg = 12.0f * fb_sinf((float)pitch_raw * 0.045f + (float)g_frame_num * 0.02f) + ((m == 2u) ? 18.0f : ((m == 1u) ? -4.5f : 0.0f));
+    /* Direct 1:1 physical bank & pitch when pilot takes stick; gentle autopilot sway until touched */
+    float bank = man_on
+        ? ((float)roll_raw * 0.017453292f)
+        : (0.20f * fb_sinf((float)g_frame_num * 0.025f));
+    float pitch_deg = man_on
+        ? (float)pitch_raw
+        : (4.0f * fb_sinf((float)g_frame_num * 0.02f) + ((m == 2u) ? 14.0f : ((m == 1u) ? -3.0f : 2.0f)));
     float cb = fb_cosf(bank), sb = fb_sinf(bank);
-    int32_t alt_ft = (m == 0u) ? (int32_t)alt_raw : ((m == 1u) ? (1800 + (int32_t)(alt_raw % 2400u)) : (52000 + (int32_t)(alt_raw % 16000u)));
-    int32_t ias_kt = (m == 0u) ? (int32_t)ias_raw : ((m == 1u) ? 148 + (int32_t)(ias_raw & 15u) : 1850 + (int32_t)(ias_raw & 63u));
+    int32_t alt_ft = (m == 0u) ? (int32_t)alt_raw
+                   : ((m == 1u) ? (1800 + (int32_t)(alt_raw / 8u)) : (48000 + (int32_t)alt_raw));
+    int32_t ias_kt = (m == 0u) ? (int32_t)ias_raw
+                   : ((m == 1u) ? (135 + (int32_t)((ias_raw - 180u) / 6u)) : (1450 + (int32_t)ias_raw));
     int32_t hdg_deg = (int32_t)(hdg_raw % 360u);
 
     uint8_t hr = (m == 2u) ? 255u : ((m == 1u) ? 80u : 70u);
@@ -428,7 +508,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     for (int32_t y = 34; y <= 136; y++) {{
         for (int32_t x = 36; x <= 184; x++) {{
             float dx = (float)(x - cx), dy = (float)(y - cy);
-            float ry = -dx * sb + dy * cb + pitch_deg * 2.1f;
+            float ry = -dx * sb + dy * cb - pitch_deg * 2.1f;
             if (ry < 0.0f) {{
                 int32_t d = (int32_t)(-ry);
                 if (d > 60) d = 60;
@@ -447,7 +527,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
 
     /* Artificial horizon line & pitch ladder rungs */
     for (int r = -2; r <= 2; r++) {{
-        float off = (float)r * 18.0f - pitch_deg * 2.1f;
+        float off = (float)r * 18.0f + pitch_deg * 2.1f;
         float hw = (r == 0) ? 54.0f : 24.0f;
         int32_t x0 = cx + (int32_t)(-hw * cb - off * sb);
         int32_t y0 = cy + (int32_t)(-hw * sb + off * cb);
@@ -557,20 +637,28 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     rp_kv(90, "IAS  :", ias_kt, 140, 175, 190, 255, 220, 110);
     rp_kv(103, "1553W:", (int32_t)(g_1553_total & 0x7FFFFFFFu), 140, 175, 190, 120, 230, 255);
     rp_str(116, ab_raw ? "A/B : ENGAGED" : "A/B : STANDBY", ab_raw ? 255 : 130, ab_raw ? 120 : 190, ab_raw ? 60 : 150);
-    rp_kv(130, "INSNS:", {res.insn_count}, 140, 175, 190, 145, 240, 175);
-    rp_kv(141, "BLKS :", (int32_t)(g_cpu.block_count & 0x7FFFFFFFu), 140, 175, 190, 255, 225, 110);
-    rp_str(155, "1553B RT3+RT4", 150, 185, 200);
-    rp_str(164, "0 UNSUP 0 FLT", 110, 245, 155);
+    rp_str(127, man_on ? "FBW : PILOT" : "FBW : AUTO", man_on ? 115 : 150, man_on ? 250 : 185, man_on ? 170 : 210);
+    /* Live stick indicator boxes [L R U D] on right telemetry panel */
+    fb_rect(226, 138, 16, 10, (live_k & 1u) ? 80 : 18, (live_k & 1u) ? 240 : 28, (live_k & 1u) ? 130 : 34);
+    fb_text(231, 140, "L", (live_k & 1u) ? 10 : 150, (live_k & 1u) ? 20 : 185, (live_k & 1u) ? 16 : 200, 1);
+    fb_rect(245, 138, 16, 10, (live_k & 2u) ? 80 : 18, (live_k & 2u) ? 240 : 28, (live_k & 2u) ? 130 : 34);
+    fb_text(250, 140, "R", (live_k & 2u) ? 10 : 150, (live_k & 2u) ? 20 : 185, (live_k & 2u) ? 16 : 200, 1);
+    fb_rect(264, 138, 16, 10, (live_k & 4u) ? 80 : 18, (live_k & 4u) ? 240 : 28, (live_k & 4u) ? 130 : 34);
+    fb_text(269, 140, "U", (live_k & 4u) ? 10 : 150, (live_k & 4u) ? 20 : 185, (live_k & 4u) ? 16 : 200, 1);
+    fb_rect(283, 138, 16, 10, (live_k & 8u) ? 80 : 18, (live_k & 8u) ? 240 : 28, (live_k & 8u) ? 130 : 34);
+    fb_text(288, 140, "D", (live_k & 8u) ? 10 : 150, (live_k & 8u) ? 20 : 185, (live_k & 8u) ? 16 : 200, 1);
+    rp_kv(152, "INSNS:", {res.insn_count}, 140, 175, 190, 145, 240, 175);
+    rp_str(163, "0 UNSUP 0 FLT", 110, 245, 155);
 
-    /* Pleasant cockpit 400 Hz avionics bus + harmonic fifth */
+    /* Pleasant cockpit 400 Hz avionics bus + unmistakable Afterburner / Master Caution tone */
     float base = (m == 0u) ? 200.0f : ((m == 1u) ? 240.0f : 180.0f);
-    float f2 = base * 1.5f;
+    float f2 = ab_raw ? 520.0f : (base * 1.5f);
     for (uint32_t i = 0u; i < 735u; i++) {{
         g_ph[0] += base / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
         g_ph[1] += f2 / 44100.0f;   if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        g_ph[2] += 400.0f / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
-        float s0 = fb_sinf(g_ph[0] * 6.2831853f) * 0.06f + fb_sinf(g_ph[1] * 6.2831853f) * 0.04f;
-        float s1 = fb_sinf(g_ph[2] * 6.2831853f) * (ab_raw ? 0.05f : 0.025f);
+        g_ph[2] += (ab_raw ? 880.0f : 400.0f) / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
+        float s0 = fb_sinf(g_ph[0] * 6.2831853f) * 0.06f + fb_sinf(g_ph[1] * 6.2831853f) * (ab_raw ? 0.075f : 0.04f);
+        float s1 = fb_sinf(g_ph[2] * 6.2831853f) * (ab_raw ? 0.065f : 0.025f);
         dsp_write_sample(i, s0 + s1, s0 * 0.92f + s1 * 1.08f, 0.28f, 0.30f, 0.42f);
     }}
     g_audio_frames = 735u;
