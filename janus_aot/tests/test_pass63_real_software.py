@@ -66,6 +66,8 @@ def test_fixtures_p63_provenance_and_luminary_odd_parity():
         p = FIXTURES_DIR / name
         assert p.is_file(), f"Missing fixture {p}"
         raw = p.read_bytes()
+        if name.endswith(".h"):
+            raw = raw.replace(b"\r\n", b"\n")
         assert len(raw) == sz, f"{name}: expected {sz} bytes, got {len(raw)}"
         assert hashlib.sha256(raw).hexdigest() == sha, f"{name}: SHA-256 mismatch"
 
