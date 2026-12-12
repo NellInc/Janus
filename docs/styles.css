@@ -2099,13 +2099,26 @@ pre {
 }
 
 #wasm-sdl-canvas[hidden],
-#wasm-webgl-canvas[hidden] {
+#wasm-webgl-canvas[hidden],
+.wasm-webgl-wrap[hidden],
+.wasm-dx-quad-overlay[hidden] {
   display: none;
+}
+
+.wasm-webgl-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  line-height: 0;
+}
+
+.wasm-webgl-wrap.is-compare-4way {
+  max-width: 800px;
 }
 
 #wasm-webgl-canvas {
   width: 100%;
-  max-width: 640px;
+  max-width: 800px;
   aspect-ratio: 16 / 10;
   height: auto;
   border: 1px solid var(--border-dark);
@@ -2113,6 +2126,74 @@ pre {
   background-color: #070B14;
   cursor: grab;
   touch-action: none;
+}
+
+.wasm-dx-quad-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  pointer-events: none;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.dx-quad-cell {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+.dx-quad-9 { border-right: 1px solid rgba(148, 163, 184, 0.45); border-bottom: 1px solid rgba(148, 163, 184, 0.45); }
+.dx-quad-10 { border-bottom: 1px solid rgba(148, 163, 184, 0.45); }
+.dx-quad-11 { border-right: 1px solid rgba(148, 163, 184, 0.45); }
+
+.dx-quad-badge {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 4px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  background: rgba(7, 11, 20, 0.80);
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.dx-quad-badge strong {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.dx-quad-badge span {
+  font-size: 9px;
+  color: #cbd5e1;
+  opacity: 0.92;
+}
+
+.dx-quad-9 .dx-quad-badge { border-color: rgba(160, 174, 192, 0.55); }
+.dx-quad-9 .dx-quad-badge strong { color: #cbd5e1; }
+.dx-quad-10 .dx-quad-badge { border-color: rgba(251, 191, 36, 0.65); }
+.dx-quad-10 .dx-quad-badge strong { color: #fcd34d; }
+.dx-quad-11 .dx-quad-badge { border-color: rgba(56, 189, 248, 0.65); }
+.dx-quad-11 .dx-quad-badge strong { color: #7dd3fc; }
+.dx-quad-12 .dx-quad-badge { border-color: rgba(52, 211, 153, 0.78); }
+.dx-quad-12 .dx-quad-badge strong { color: #6ee7b7; }
+
+.dx-quad-badge:hover {
+  background: rgba(15, 23, 42, 0.95);
 }
 
 #wasm-webgl-canvas:active {

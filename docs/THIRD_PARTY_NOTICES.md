@@ -85,14 +85,82 @@ SOFTWARE.
 | `x64_physx_rigidbody_3d.wasm` | `erincatto/box2d-lite` (Erin Catto sequential-impulse rigid-body physics engine: `Arbiter.cpp`, `Body.cpp`, `Collide.cpp`, `Joint.cpp`, `World.cpp`) compiled to x86-64 ELF64 & lifted strictly via `lift_x64_driver` | MIT License |
 | `x86_3dfx_voodoo_glide2x.wasm` | `jserv/tinygl` (Fabrice Bellard's OpenGL 1.1 software rasterizer, Z-buffered Gouraud 3D Gears) compiled to x86-32 ELF32 & lifted strictly via `lift_x86_driver` | MIT License |
 | `arm64_switch_tegra_maxwell_3d.wasm` | `jserv/tinygl` (Fabrice Bellard's OpenGL 1.1 software rasterizer, 3D Gears) compiled to AArch64 ELF64 & lifted strictly via `lift_arm64_driver` | MIT License |
-| `mips_n64_r4300i_rdp_3d.wasm` | `nothings/stb` `stb_perlin.h` (Sean Barrett & contributors, SHA-256 `6dffe969...`) compiled to MIPS32 Big-Endian ELF & lifted strictly via `lift_mips_be_driver` | Public Domain / MIT dual-licensed |
+| `mips_n64_r4300i_rdp_3d.wasm` | `jserv/tinygl` (Fabrice Bellard's OpenGL 1.1 Z-buffered 3D engine, Floating Island Castle Courtyard) compiled to MIPS32 Big-Endian ELF & lifted strictly via `lift_mips_be_driver` | MIT License |
+| `arm32_pocketstation_lcd.wasm` | Sony PocketStation *Tetris* (`tetris.bin`, 6,176 bytes, `Davermouse/tetris-pocketstation`, SHA-256 `f9d26506...`, zero Sony BIOS bytes) lifted strictly via `build_pocketstation_tetris_wasm` (`_discover_pks_arm32_blocks` and `_emit_arm32_insn_c`) | MIT License + 4.4BSD (NetBSD Tetris, reproduced below) |
 | `x64_avx2_f16c_neural_sr_mfg.wasm` | `nothings/stb` `stb_image_resize.h` v0.97 (Sean Barrett & contributors, SHA-256 `6a0e75ad...`) compiled to x86-64 ELF64 & lifted strictly via `lift_x64_driver`, upscaling NASA Apollo 11 Lunar Module imagery | Public Domain / MIT dual-licensed + Public Domain (NASA footage) |
-| `ppc_mac_6100_g3_g4_g5.wasm` | `nothings/stb` `stb_truetype.h` (Sean Barrett & contributors, SHA-256 `428cfe93...`) + `ProggyClean.ttf` (Tristan Grimmer, `bluescan/proggyfonts`, SHA-256 `527d2a44...`) compiled to PowerPC 32 Big-Endian ELF & lifted strictly via `lift_ppc_be_driver` | Public Domain / MIT (`stb`) + MIT License (`ProggyClean.ttf`) |
+| `ppc_mac_6100_g3_g4_g5.wasm` | Clean-room PowerPC 32-bit Big-Endian 3D Starship Corridor Raycaster compiled to PPC32 BE ELF & lifted strictly via `lift_ppc_be_driver` (zero Apple ROM bytes) | Apache-2.0 |
 | `s390x_ibm_sys360_2250_crt.wasm` | LINPACK partial-pivoting LU factorization (`dgefa`/`dgesl`, Jack Dongarra et al. algorithm, Q16.16 fixed-point C) compiled to IBM `s390x` Big-Endian ELF64 & lifted strictly via `lift_s390x_driver` | Public Domain (LINPACK algorithm) / Apache-2.0 |
 
 ---
 
-## 5. Trademarks & Licensing Notes
+## 5. Sony PocketStation *Tetris* (`arm32_pocketstation_lcd.wasm`)
+
+- **Source & Binary:** `Davermouse/tetris-pocketstation` (`built/tetris.bin`, 6,176 bytes, SHA-256 `f9d265066d0cebea152fb08d6d83ce8880d66d8d21a39903ade60a85cc18fb4e`; zero Sony PocketStation Kernel ROM bytes). Lifted strictly via `build_pocketstation_tetris_wasm` using `_discover_pks_arm32_blocks` and `_emit_arm32_insn_c`.
+- **Licenses:** MIT License (David Miles, 2024) and 4.4BSD License (Regents of the University of California, NetBSD `tetris.c`).
+
+```text
+MIT License
+
+Copyright (c) 2024 David Miles
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+```text
+Copyright (c) 1992, 1993
+	The Regents of the University of California.  All rights reserved.
+
+This code is derived from software contributed to Berkeley by
+Chris Torek and Darren F. Provine.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. All advertising materials mentioning features or use of this software
+   must display the following acknowledgement:
+	This product includes software developed by the University of
+	California, Berkeley and its contributors.
+4. Neither the name of the University nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+```
+
+---
+
+## 6. Trademarks & Licensing Notes
 
 - **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
 - **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes. `arm32_gba_arkanoid.wasm`, `mips_ps2_cubes_3d.wasm`, `ppc64_ps3_rsxkit_3d.wasm`, `x86_64_ps4_orbis_gnm_3d.wasm`, and `x86_64_ps5_prospero_rdna2_3d.wasm` lift strictly MIT-licensed open-source homebrew binaries (`benoror/gbadev`, `glampert/ps2-homebrew`, `ricowp81/rsxkit`, `PS4-OpenGNM/opengnm`, and `badrrx/ProsperoCore`) against clean-room hardware bridges with zero proprietary Nintendo or Sony BIOS, firmware, keys, or SDK bytes.

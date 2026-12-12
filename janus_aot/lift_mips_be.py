@@ -494,6 +494,12 @@ def _emit_mips_be_nonbranch(ins: capstone.CsInsn) -> str:
             return f"if ((janus_mips_be_fcr31 & 1u) == {want}) janus_mips_be_fpr[{_mfreg(ops[0].reg)}] = janus_mips_be_fpr[{_mfreg(ops[1].reg)}];"
         fd, fs = _mfreg(ops[0].reg) & 30, _mfreg(ops[1].reg) & 30
         return f"if ((janus_mips_be_fcr31 & 1u) == {want}) {{ janus_mips_be_fpr[{fd}] = janus_mips_be_fpr[{fs}]; janus_mips_be_fpr[{fd + 1}] = janus_mips_be_fpr[{fs + 1}]; }}"
+    if mn in ("movn.s", "movz.s", "movn.d", "movz.d"):
+        cond = f"((uint32_t){_mr(ops[2].reg)} != 0u)" if mn.startswith("movn") else f"((uint32_t){_mr(ops[2].reg)} == 0u)"
+        if mn.endswith(".s"):
+            return f"if {cond} janus_mips_be_fpr[{_mfreg(ops[0].reg)}] = janus_mips_be_fpr[{_mfreg(ops[1].reg)}];"
+        fd, fs = _mfreg(ops[0].reg) & 30, _mfreg(ops[1].reg) & 30
+        return f"if {cond} {{ janus_mips_be_fpr[{fd}] = janus_mips_be_fpr[{fs}]; janus_mips_be_fpr[{fd + 1}] = janus_mips_be_fpr[{fs + 1}]; }}"
     if mn in ("movt", "movf"):
         want = "1u" if mn == "movt" else "0u"
         return f"if ((janus_mips_be_fcr31 & 1u) == {want}) {{ {_mw(ops[0].reg, _mr(ops[1].reg))} }}"

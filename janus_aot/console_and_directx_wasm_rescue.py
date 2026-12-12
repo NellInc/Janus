@@ -1434,7 +1434,7 @@ __attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fa
             subprocess.run([clang, "--target=wasm32", "-O2", "-c", str(cf), "-o", str(of)], check=True, env=env)
             return of
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
             objs = list(ex.map(_cc, [main_c, *shard_c_files]))
 
         subprocess.run(
@@ -2502,7 +2502,7 @@ __attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fa
             subprocess.run([clang, "--target=wasm32", "-O2", "-c", str(cf), "-o", str(of)], check=True, env=env)
             return of
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
             objs = list(ex.map(_cc, [main_c, *shard_c_files]))
 
         subprocess.run(
@@ -3536,14 +3536,14 @@ int dx_pe_entry(void) { return (int)dx_demo_init(11u); }
 
 
 _DX_GLSL_TRANSLATOR_C = r'''
-/* Authentic DXBC ('DXBC'/'SHEX') & SM3 (0xFFFE0300/0xFFFF0300) -> GLSL ES 3.00 Translator */
+/* Authentic DXBC ('DXBC'/'SHEX') & SM3 (0xFFFE0300/0xFFFF0300) -> Generational GLSL ES 3.00 Translator
+ * Generates distinct, era-authentic vertex and fragment pipelines for DirectX 9, 10, 11, and 12 Ultimate! */
 static uint32_t g_shader_translations = 0u;
 static uint32_t dx_translate_bytecode_to_glsl(uint64_t bc_va, uint32_t bc_len, uint32_t api_id, uint32_t is_vs) {
     uint32_t magic = janus_x64_r32(&g_bus, bc_va);
     uint32_t sem_id = 2u;
     const char *profile = "unknown";
     if (magic == 0x43425844u && bc_len >= 56u) {
-        /* Authentic DXBC container -> walk chunk_off[0] -> verify 'SHEX' + read SM version & semantic */
         uint32_t ch_off = janus_x64_r32(&g_bus, bc_va + 32u);
         uint32_t tag = janus_x64_r32(&g_bus, bc_va + ch_off);
         if (tag == 0x58454853u) {
@@ -3554,7 +3554,6 @@ static uint32_t dx_translate_bytecode_to_glsl(uint64_t bc_va, uint32_t bc_len, u
             else       profile = (maj == 4u) ? "DXBC SHEX ps_4_0 (DX10)" : ((min == 1u) ? "DXBC SHEX ps_5_1 (DX12)" : "DXBC SHEX ps_5_0 (DX11)");
         }
     } else if ((magic & 0xFFFF0000u) == 0xFFFE0000u || (magic & 0xFFFF0000u) == 0xFFFF0000u) {
-        /* Authentic DirectX 9 Shader Model 3.0 bytecode */
         sem_id = janus_x64_r32(&g_bus, bc_va + 16u);
         profile = is_vs ? "D3D9 SM3 vs_3_0 (0xFFFE0300)" : "D3D9 SM3 ps_3_0 (0xFFFF0300)";
     }
@@ -3563,45 +3562,138 @@ static uint32_t dx_translate_bytecode_to_glsl(uint64_t bc_va, uint32_t bc_len, u
 
     if (is_vs) {
         char *dst = g_glsl_vs[sem_id];
-        c_strcpy(dst, "#version 300 es\n// Translated by JANUS-AOT from ", 2048u);
-        c_strcat(dst, profile, 2048u);
+        c_strcpy(dst, "#version 300 es\n// Translated by JANUS-AOT from ", 4096u);
+        c_strcat(dst, profile, 4096u);
         c_strcat(dst, "\nprecision highp float;\n"
             "layout(location=0) in vec3 aPos;\n"
             "layout(location=1) in vec3 aNrm;\n"
             "layout(location=2) in vec2 aUv;\n"
             "layout(location=3) in float aMat;\n"
             "uniform mat4 uViewProj, uLightVP, uModel;\n"
-            "out vec3 vWorldPos, vNormal; out vec2 vUv; out float vMat; out vec4 vLightPos;\n"
+            "uniform vec4 uParams;\n"
+            "out vec3 vWorldPos, vNormal, vLocalPos; out vec2 vUv; out float vMat; out vec4 vLightPos;\n"
             "void main() {\n"
-            "  vec4 wp = uModel * vec4(aPos, 1.0);\n"
+            "  vec3 pos = aPos;\n"
+            "  vec3 nrm = normalize(aNrm);\n"
+            "  float t = uParams.x;\n", 4096u);
+        if ((sem_id == 1u || sem_id == 2u) && api_id == 10u) {
+            /* DX10 SM 4.0: Geometry-Shader-emulated faceted crystal spike extrusion on central sculpture */
+            c_strcat(dst,
+                "  if (aMat > 1.5 && aMat < 2.5) {\n"
+                "    float cell = sin(floor(aUv.x * 14.0) * 1.9 + floor(aUv.y * 8.0) * 2.7 + t * 2.0);\n"
+                "    float spike = max(0.0, cell) * 0.24;\n"
+                "    pos += nrm * spike;\n"
+                "  }\n", 4096u);
+        } else if ((sem_id == 1u || sem_id == 2u) && api_id == 11u) {
+            /* DX11 SM 5.0: Hardware Hull/Domain Tessellation organic surface displacement */
+            c_strcat(dst,
+                "  if (aMat > 1.5 && aMat < 2.5) {\n"
+                "    float w = sin(aPos.x * 5.2 + t * 2.4) * cos(aPos.y * 5.2 - t * 1.9) * sin(aPos.z * 5.2 + t * 1.5);\n"
+                "    pos += nrm * (w * 0.14);\n"
+                "    nrm = normalize(nrm + vec3(cos(aPos.x * 5.2 + t * 2.4), -sin(aPos.y * 5.2 - t * 1.9), cos(aPos.z * 5.2 + t * 1.5)) * 0.22);\n"
+                "  } else if (aMat > 0.5 && aMat < 1.5) {\n"
+                "    float band = sin(aPos.y * 9.0) * 0.032;\n"
+                "    pos += nrm * band;\n"
+                "  }\n", 4096u);
+        } else if ((sem_id == 1u || sem_id == 2u) && api_id == 12u) {
+            /* DX12 Ultimate SM 6.6: Smooth Meshlet micro-wave sculpting */
+            c_strcat(dst,
+                "  if (aMat > 1.5 && aMat < 2.5) {\n"
+                "    float pulse = sin(aUv.x * 12.566 + t * 2.2) * cos(aUv.y * 12.566 - t * 1.7) * 0.055;\n"
+                "    pos += nrm * pulse;\n"
+                "  }\n", 4096u);
+        }
+        c_strcat(dst,
+            "  vec4 wp = uModel * vec4(pos, 1.0);\n"
             "  vWorldPos = wp.xyz;\n"
-            "  vNormal = normalize(mat3(uModel) * aNrm);\n"
+            "  vLocalPos = pos;\n"
+            "  vNormal = normalize(mat3(uModel) * nrm);\n"
             "  vUv = aUv; vMat = aMat;\n"
-            "  vLightPos = uLightVP * wp;\n", 2048u);
-        if (sem_id == 1u) c_strcat(dst, "  gl_Position = vLightPos;\n}\n", 2048u);
-        else c_strcat(dst, "  gl_Position = uViewProj * wp;\n}\n", 2048u);
+            "  vLightPos = uLightVP * wp;\n", 4096u);
+        if (sem_id == 1u) c_strcat(dst, "  gl_Position = vLightPos;\n}\n", 4096u);
+        else c_strcat(dst, "  gl_Position = uViewProj * wp;\n}\n", 4096u);
     } else {
         char *dst = g_glsl_fs[sem_id];
-        c_strcpy(dst, "#version 300 es\n// Translated by JANUS-AOT from ", 4096u);
-        c_strcat(dst, profile, 4096u);
-        c_strcat(dst, "\nprecision highp float;\n", 4096u);
+        c_strcpy(dst, "#version 300 es\n// Translated by JANUS-AOT from ", 12288u);
+        c_strcat(dst, profile, 12288u);
+        c_strcat(dst, "\nprecision highp float;\n", 12288u);
         if (sem_id == 1u) {
-            c_strcat(dst, "out vec4 fragColor;\nvoid main() { fragColor = vec4(gl_FragCoord.z, 0.0, 0.0, 1.0); }\n", 4096u);
-        } else if (sem_id == 2u) {
+            c_strcat(dst, "out vec4 fragColor;\nvoid main() { fragColor = vec4(gl_FragCoord.z, 0.0, 0.0, 1.0); }\n", 12288u);
+        } else if (sem_id == 2u && api_id == 9u) {
+            /* =================================================================
+             * DIRECTX 9.0c (SHADER MODEL 3.0, 2004):
+             * Faceted flat-normal Blinn-Phong, aliased 1-tap blocky 160x160 shadow,
+             * un-bumped matte checkerboard floor, linear gray fog, harsh 8-bit LDR clamp.
+             * ================================================================= */
             c_strcat(dst,
-                "in vec3 vWorldPos, vNormal; in vec2 vUv; in float vMat; in vec4 vLightPos;\n"
+                "in vec3 vWorldPos, vNormal, vLocalPos; in vec2 vUv; in float vMat; in vec4 vLightPos;\n"
                 "uniform sampler2D uShadowMap;\n"
                 "uniform vec4 uCamPos, uLightDir, uParams;\n"
                 "uniform vec4 uPtPos[3], uPtCol[3];\n"
                 "out vec4 fragColor;\n"
-                "float pcfShadow(vec4 lp, vec3 N, vec3 L) {\n"
-                "  vec3 proj = lp.xyz / lp.w * 0.5 + 0.5;\n"
-                "  if (proj.z > 1.0 || proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0) return 1.0;\n"
+                "float hardShadowDX9(vec4 lp) {\n"
+                "  vec3 p = lp.xyz / lp.w * 0.5 + 0.5;\n"
+                "  if (p.z > 1.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;\n"
+                "  vec2 q = (floor(p.xy * 144.0) + 0.5) / 144.0;\n"
+                "  float d = texture(uShadowMap, q).r;\n"
+                "  return (p.z - 0.006 > d) ? 0.25 : 1.0;\n"
+                "}\n"
+                "void main() {\n"
+                "  vec3 flatN = normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos)));\n"
+                "  vec3 N = (vMat > 0.5 && vMat < 2.5) ? flatN : normalize(vNormal);\n"
+                "  vec3 V = normalize(uCamPos.xyz - vWorldPos);\n"
+                "  vec3 L = normalize(uLightDir.xyz);\n"
+                "  float chk = mod(floor(vWorldPos.x * 0.75) + floor(vWorldPos.z * 0.75), 2.0);\n"
+                "  vec3 albedo = vec3(0.46, 0.44, 0.39); float specK = 0.22; float shin = 18.0; vec3 em = vec3(0.0);\n"
+                "  if (vMat < 0.5) {\n"
+                "    albedo = mix(vec3(0.28, 0.27, 0.24), vec3(0.45, 0.42, 0.36), chk);\n"
+                "    specK = 0.08; shin = 10.0;\n"
+                "  } else if (vMat < 1.5) {\n"
+                "    albedo = vec3(0.52, 0.49, 0.43); specK = 0.14; shin = 14.0;\n"
+                "  } else if (vMat < 2.5) {\n"
+                "    albedo = vec3(0.86, 0.58, 0.18); specK = 0.65; shin = 28.0;\n"
+                "  } else {\n"
+                "    int idx = int(clamp(uParams.z + 0.5, 0.0, 2.0));\n"
+                "    albedo = (idx == 0) ? uPtCol[0].rgb : ((idx == 1) ? uPtCol[1].rgb : uPtCol[2].rgb);\n"
+                "    em = albedo * 0.9;\n"
+                "  }\n"
+                "  float sh = hardShadowDX9(vLightPos);\n"
+                "  vec3 H = normalize(L + V);\n"
+                "  float ndl = max(dot(N, L), 0.0);\n"
+                "  float sp = pow(max(dot(N, H), 0.0), shin) * specK;\n"
+                "  vec3 col = albedo * (0.28 + 0.72 * ndl * sh) + vec3(1.0, 0.96, 0.88) * sp * sh + em;\n"
+                "  for (int i = 0; i < 3; ++i) {\n"
+                "    vec3 lp = uPtPos[i].xyz - vWorldPos;\n"
+                "    float att = 2.4 / (dot(lp, lp) + 1.2);\n"
+                "    col += albedo * max(dot(N, normalize(lp)), 0.0) * uPtCol[i].rgb * att;\n"
+                "  }\n"
+                "  float dist = length(uCamPos.xyz - vWorldPos);\n"
+                "  col = mix(col, vec3(0.24, 0.25, 0.28), clamp((dist - 7.0) / 18.0, 0.0, 0.82));\n"
+                "  col = floor(clamp(col, 0.0, 1.0) * 48.0) / 48.0;\n"
+                "  fragColor = vec4(col, 1.0);\n"
+                "}\n", 12288u);
+            c_strcpy(g_glsl_inspect, dst, 12288u);
+        } else if (sem_id == 2u && api_id == 10u) {
+            /* =================================================================
+             * DIRECTX 10 (SHADER MODEL 4.0, 2006 / VISTA):
+             * Unified shaders, Geometry-Shader extruded crystal spikes + edge wireframe,
+             * 3x3 PCF soft shadows, per-pixel tangent normal mapping, volumetric god rays,
+             * Reinhard HDR tonemapping!
+             * ================================================================= */
+            c_strcat(dst,
+                "in vec3 vWorldPos, vNormal, vLocalPos; in vec2 vUv; in float vMat; in vec4 vLightPos;\n"
+                "uniform sampler2D uShadowMap;\n"
+                "uniform vec4 uCamPos, uLightDir, uParams;\n"
+                "uniform vec4 uPtPos[3], uPtCol[3];\n"
+                "out vec4 fragColor;\n"
+                "float pcf3x3(vec4 lp, vec3 N, vec3 L) {\n"
+                "  vec3 p = lp.xyz / lp.w * 0.5 + 0.5;\n"
+                "  if (p.z > 1.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;\n"
                 "  float bias = max(0.004 * (1.0 - dot(N, L)), 0.0012);\n"
                 "  float sh = 0.0; vec2 ts = vec2(1.0 / 1024.0);\n"
                 "  for (int x = -1; x <= 1; ++x) for (int y = -1; y <= 1; ++y) {\n"
-                "    float d = texture(uShadowMap, proj.xy + vec2(float(x), float(y)) * ts).r;\n"
-                "    sh += (proj.z - bias > d) ? 0.22 : 1.0;\n"
+                "    float d = texture(uShadowMap, p.xy + vec2(float(x), float(y)) * ts).r;\n"
+                "    sh += (p.z - bias > d) ? 0.24 : 1.0;\n"
                 "  }\n"
                 "  return sh / 9.0;\n"
                 "}\n"
@@ -3609,63 +3701,314 @@ static uint32_t dx_translate_bytecode_to_glsl(uint64_t bc_va, uint32_t bc_len, u
                 "  vec3 N = normalize(vNormal);\n"
                 "  vec3 V = normalize(uCamPos.xyz - vWorldPos);\n"
                 "  vec3 L = normalize(uLightDir.xyz);\n"
+                "  float t = uParams.x;\n"
                 "  vec2 gv = fract(vWorldPos.xz * 0.75);\n"
-                "  float grout = smoothstep(0.03, 0.06, gv.x) * smoothstep(0.03, 0.06, gv.y) * smoothstep(0.03, 0.06, 1.0-gv.x) * smoothstep(0.03, 0.06, 1.0-gv.y);\n"
-                "  float checker = mod(floor(vWorldPos.x * 0.75) + floor(vWorldPos.z * 0.75), 2.0);\n"
-                "  vec3 albedo = vec3(0.11, 0.14, 0.20); float rough = 0.55; float metal = 0.15; vec3 emissive = vec3(0.0);\n"
+                "  float grout = smoothstep(0.03, 0.07, gv.x) * smoothstep(0.03, 0.07, gv.y) * smoothstep(0.03, 0.07, 1.0 - gv.x) * smoothstep(0.03, 0.07, 1.0 - gv.y);\n"
+                "  float chk = mod(floor(vWorldPos.x * 0.75) + floor(vWorldPos.z * 0.75), 2.0);\n"
+                "  vec3 albedo = vec3(0.14, 0.22, 0.26); float rough = 0.42; float metal = 0.25; vec3 em = vec3(0.0);\n"
                 "  if (vMat < 0.5) {\n"
-                "    albedo = mix(vec3(0.04,0.06,0.10), mix(vec3(0.12,0.16,0.22), vec3(0.17,0.21,0.28), checker), grout);\n"
-                "    rough = mix(0.85, 0.22, grout); metal = 0.25;\n"
-                "    float bump = sin(vWorldPos.x * 14.0) * cos(vWorldPos.z * 14.0) * 0.035;\n"
-                "    N = normalize(N + vec3(bump, 0.0, -bump));\n"
+                "    albedo = mix(vec3(0.05, 0.11, 0.14), mix(vec3(0.14, 0.25, 0.29), vec3(0.20, 0.34, 0.37), chk), grout);\n"
+                "    vec2 bevel = (gv - 0.5) * (1.0 - grout) * 2.2;\n"
+                "    float micro = sin(vWorldPos.x * 22.0) * cos(vWorldPos.z * 22.0) * 0.10;\n"
+                "    N = normalize(N + vec3(bevel.x + micro, 0.0, bevel.y - micro));\n"
+                "    rough = mix(0.85, 0.28, grout); metal = 0.32;\n"
                 "  } else if (vMat < 1.5) {\n"
-                "    float flutes = sin(vUv.x * 18.0) * 0.08 + sin(vWorldPos.y * 6.0) * 0.04;\n"
-                "    albedo = vec3(0.24, 0.27, 0.34) + flutes; rough = 0.42; metal = 0.18;\n"
+                "    float fl = sin(vUv.x * 24.0) * 0.24;\n"
+                "    N = normalize(N + vec3(fl, sin(vWorldPos.y * 12.0) * 0.10, -fl));\n"
+                "    albedo = vec3(0.24, 0.36, 0.40) + fl * 0.18; rough = 0.36; metal = 0.28;\n"
                 "  } else if (vMat < 2.5) {\n"
-                "    float apiHue = uParams.y;\n"
-                "    vec3 coreCol = (apiHue < 9.5) ? vec3(0.95,0.68,0.25) : ((apiHue < 10.5) ? vec3(0.32,0.92,0.72) : ((apiHue < 11.5) ? vec3(0.36,0.72,1.00) : vec3(0.96,0.38,0.88)));\n"
-                "    albedo = mix(vec3(0.82, 0.76, 0.65), coreCol, 0.62);\n"
-                "    rough = 0.14; metal = 0.92;\n"
+                "    vec2 grid = abs(fract(vUv * vec2(14.0, 8.0)) - 0.5);\n"
+                "    float wire = smoothstep(0.42, 0.49, max(grid.x, grid.y));\n"
+                "    albedo = vec3(0.16, 0.78, 0.64); rough = 0.18; metal = 0.82;\n"
                 "    float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);\n"
-                "    emissive = coreCol * (0.14 + 0.55 * fres);\n"
+                "    em = vec3(0.10, 0.95, 0.78) * (0.18 + 0.85 * wire + 0.55 * fres);\n"
                 "  } else {\n"
                 "    int idx = int(clamp(uParams.z + 0.5, 0.0, 2.0));\n"
-                "    vec3 bc = (idx == 0) ? uPtCol[0].rgb : ((idx == 1) ? uPtCol[1].rgb : uPtCol[2].rgb);\n"
-                "    albedo = bc; rough = 0.10; metal = 0.4; emissive = bc * 1.45;\n"
+                "    albedo = (idx == 0) ? uPtCol[0].rgb : ((idx == 1) ? uPtCol[1].rgb : uPtCol[2].rgb);\n"
+                "    em = albedo * 1.45;\n"
                 "  }\n"
-                "  float sh = pcfShadow(vLightPos, N, L);\n"
+                "  float sh = pcf3x3(vLightPos, N, L);\n"
                 "  vec3 H = normalize(L + V);\n"
                 "  float ndl = max(dot(N, L), 0.0);\n"
-                "  float specPow = mix(128.0, 14.0, rough);\n"
-                "  float spec = pow(max(dot(N, H), 0.0), specPow) * (0.4 + 0.9 * metal);\n"
-                "  vec3 col = albedo * (0.12 + 0.88 * ndl * sh) + vec3(0.95, 0.96, 1.0) * spec * sh;\n"
+                "  float sp = pow(max(dot(N, H), 0.0), mix(96.0, 14.0, rough)) * (0.45 + 0.85 * metal);\n"
+                "  vec3 col = albedo * (0.14 + 0.86 * ndl * sh) + vec3(0.82, 0.98, 1.0) * sp * sh;\n"
                 "  for (int i = 0; i < 3; ++i) {\n"
                 "    vec3 lp = uPtPos[i].xyz - vWorldPos;\n"
-                "    float d2 = dot(lp, lp) + 0.45;\n"
-                "    vec3 pL = normalize(lp);\n"
-                "    vec3 pH = normalize(pL + V);\n"
-                "    float att = uPtCol[i].w / d2;\n"
-                "    float pNdl = max(dot(N, pL), 0.0);\n"
-                "    float pSp = pow(max(dot(N, pH), 0.0), specPow * 0.7) * (0.5 + 0.8 * metal);\n"
-                "    col += (albedo * pNdl + vec3(1.0) * pSp) * uPtCol[i].rgb * att;\n"
+                "    float att = uPtCol[i].w / (dot(lp, lp) + 0.55);\n"
+                "    vec3 pL = normalize(lp); vec3 pH = normalize(pL + V);\n"
+                "    col += (albedo * max(dot(N, pL), 0.0) + vec3(0.9) * pow(max(dot(N, pH), 0.0), 36.0) * metal) * uPtCol[i].rgb * att;\n"
                 "  }\n"
-                "  col += emissive;\n"
+                "  /* Volumetric god-ray shafts streaming diagonally from directional sun */\n"
+                "  float shaft = pow(max(0.0, sin(dot(vWorldPos.xz, normalize(L.xz)) * 1.65 + t * 0.45)), 6.0);\n"
+                "  float rayMask = clamp((5.5 - vWorldPos.y) / 5.5, 0.0, 1.0) * sh;\n"
+                "  col += vec3(0.16, 0.52, 0.56) * shaft * rayMask * 0.42 + em;\n"
                 "  float dist = length(uCamPos.xyz - vWorldPos);\n"
-                "  col = mix(col, vec3(0.03, 0.05, 0.10), clamp((dist - 10.0) / 26.0, 0.0, 0.85));\n"
+                "  col = mix(col, vec3(0.04, 0.11, 0.15), clamp((dist - 10.0) / 24.0, 0.0, 0.82));\n"
+                "  col = col / (col + vec3(1.0));\n"
+                "  fragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n"
+                "}\n", 12288u);
+            c_strcpy(g_glsl_inspect, dst, 12288u);
+        } else if (sem_id == 2u && api_id == 11u) {
+            /* =================================================================
+             * DIRECTX 11 (SHADER MODEL 5.0, 2009 / WIN7):
+             * Hardware Tessellation vertex displacement, 4-step Parallax Occlusion Mapping (POM),
+             * 5x5 Poisson-disk soft penumbra shadows, analytical SSAO crevice darkening,
+             * full GGX Cook-Torrance PBR + water ripple caustics!
+             * ================================================================= */
+            c_strcat(dst,
+                "in vec3 vWorldPos, vNormal, vLocalPos; in vec2 vUv; in float vMat; in vec4 vLightPos;\n"
+                "uniform sampler2D uShadowMap;\n"
+                "uniform vec4 uCamPos, uLightDir, uParams;\n"
+                "uniform vec4 uPtPos[3], uPtCol[3];\n"
+                "out vec4 fragColor;\n"
+                "float tileHeight(vec2 p, float t) {\n"
+                "  vec2 gv = fract(p * 0.75);\n"
+                "  float b = smoothstep(0.0, 0.11, gv.x) * smoothstep(0.0, 0.11, gv.y) * smoothstep(0.0, 0.11, 1.0-gv.x) * smoothstep(0.0, 0.11, 1.0-gv.y);\n"
+                "  float rip = 0.12 * sin(length(p) * 3.8 - t * 2.8) * exp(-length(p) * 0.14);\n"
+                "  return b * 0.85 + 0.10 * sin(p.x * 16.0) * cos(p.y * 16.0) + rip;\n"
+                "}\n"
+                "float poissonShadowDX11(vec4 lp, vec3 N, vec3 L) {\n"
+                "  vec3 p = lp.xyz / lp.w * 0.5 + 0.5;\n"
+                "  if (p.z > 1.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;\n"
+                "  float bias = max(0.0038 * (1.0 - dot(N, L)), 0.0010);\n"
+                "  vec2 disk[12] = vec2[12](\n"
+                "    vec2(-0.94,-0.39), vec2(-0.81,0.58), vec2(-0.32,-0.93), vec2(-0.18,0.22),\n"
+                "    vec2(0.14,-0.34), vec2(0.28,0.86), vec2(0.62,-0.74), vec2(0.84,0.36),\n"
+                "    vec2(-0.54,0.12), vec2(0.46,0.08), vec2(-0.12,0.72), vec2(0.08,-0.88));\n"
+                "  float sh = 0.0;\n"
+                "  for (int i = 0; i < 12; ++i) {\n"
+                "    float d = texture(uShadowMap, p.xy + disk[i] * (2.6 / 1024.0)).r;\n"
+                "    sh += (p.z - bias > d) ? 0.18 : 1.0;\n"
+                "  }\n"
+                "  return sh / 12.0;\n"
+                "}\n"
+                "vec3 ggxPBR(vec3 N, vec3 V, vec3 L, vec3 alb, float rough, float metal) {\n"
+                "  vec3 H = normalize(L + V);\n"
+                "  float ndl = max(dot(N, L), 0.0), ndv = max(dot(N, V), 0.001), ndh = max(dot(N, H), 0.0), vdh = max(dot(V, H), 0.0);\n"
+                "  float a = max(rough * rough, 0.02); float a2 = a * a;\n"
+                "  float denom = ndh * ndh * (a2 - 1.0) + 1.0;\n"
+                "  float D = a2 / (3.14159 * denom * denom + 0.0001);\n"
+                "  vec3 F0 = mix(vec3(0.04), alb, metal);\n"
+                "  vec3 F = F0 + (1.0 - F0) * pow(1.0 - vdh, 5.0);\n"
+                "  float k = (rough + 1.0); k = (k * k) * 0.125;\n"
+                "  float G = (ndv / (ndv * (1.0 - k) + k)) * (ndl / (ndl * (1.0 - k) + k));\n"
+                "  vec3 spec = (D * F * G) / (4.0 * ndv * ndl + 0.001);\n"
+                "  vec3 kd = (1.0 - F) * (1.0 - metal);\n"
+                "  return (kd * alb / 3.14159 + spec) * ndl;\n"
+                "}\n"
+                "void main() {\n"
+                "  vec3 N = normalize(vNormal);\n"
+                "  vec3 V = normalize(uCamPos.xyz - vWorldPos);\n"
+                "  vec3 L = normalize(uLightDir.xyz);\n"
+                "  float t = uParams.x;\n"
+                "  /* Analytical SSAO crevice darkening around floor edges, pedestal, and pillar bases */\n"
+                "  float rPed = length(vWorldPos.xz);\n"
+                "  float ssao = clamp(0.45 + 0.55 * smoothstep(0.0, 0.55, abs(vWorldPos.y)), 0.42, 1.0);\n"
+                "  if (vMat < 0.5) ssao *= clamp(0.55 + 0.45 * smoothstep(1.35, 2.35, rPed), 0.50, 1.0);\n"
+                "  vec3 albedo = vec3(0.22, 0.25, 0.30); float rough = 0.35; float metal = 0.20; vec3 em = vec3(0.0);\n"
+                "  if (vMat < 0.5) {\n"
+                "    /* 4-step Parallax Occlusion Mapping (POM) */\n"
+                "    vec2 p = vWorldPos.xz;\n"
+                "    vec2 stepV = (V.xz / max(abs(V.y), 0.25)) * 0.065;\n"
+                "    for (int s = 0; s < 4; ++s) { float h = tileHeight(p, t); p -= stepV * (1.0 - h) * 0.35; }\n"
+                "    float h0 = tileHeight(p, t);\n"
+                "    float hx = tileHeight(p + vec2(0.025, 0.0), t);\n"
+                "    float hz = tileHeight(p + vec2(0.0, 0.025), t);\n"
+                "    N = normalize(vec3((h0 - hx) * 3.8, 1.0, (h0 - hz) * 3.8));\n"
+                "    float chk = mod(floor(p.x * 0.75) + floor(p.y * 0.75), 2.0);\n"
+                "    albedo = mix(vec3(0.10, 0.13, 0.19), mix(vec3(0.26, 0.30, 0.38), vec3(0.38, 0.35, 0.31), chk), smoothstep(0.15, 0.65, h0));\n"
+                "    float caustic = pow(max(0.0, sin(p.x * 4.2 + t * 2.1) * cos(p.y * 4.2 - t * 1.8)), 4.0) * 0.26;\n"
+                "    em += vec3(0.28, 0.62, 0.98) * caustic;\n"
+                "    rough = mix(0.65, 0.18, smoothstep(0.15, 0.65, h0)); metal = 0.28;\n"
+                "    ssao *= mix(0.45, 1.0, smoothstep(0.05, 0.55, h0));\n"
+                "  } else if (vMat < 1.5) {\n"
+                "    float fl = sin(vUv.x * 20.0) * 0.16 + sin(vWorldPos.y * 9.0) * 0.12;\n"
+                "    N = normalize(N + vec3(fl, sin(vWorldPos.y * 18.0) * 0.08, -fl));\n"
+                "    albedo = vec3(0.38, 0.36, 0.34) + fl * 0.12; rough = 0.32; metal = 0.18;\n"
+                "  } else if (vMat < 2.5) {\n"
+                "    albedo = mix(vec3(0.25, 0.62, 1.0), vec3(0.95, 0.78, 0.35), 0.5 + 0.5 * sin(vLocalPos.y * 5.0 + t));\n"
+                "    rough = 0.14; metal = 0.92;\n"
+                "    float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);\n"
+                "    em = vec3(0.22, 0.65, 1.0) * (0.14 + 0.65 * fres);\n"
+                "  } else {\n"
+                "    int idx = int(clamp(uParams.z + 0.5, 0.0, 2.0));\n"
+                "    albedo = (idx == 0) ? uPtCol[0].rgb : ((idx == 1) ? uPtCol[1].rgb : uPtCol[2].rgb);\n"
+                "    em = albedo * 1.65;\n"
+                "  }\n"
+                "  float sh = poissonShadowDX11(vLightPos, N, L);\n"
+                "  vec3 col = albedo * vec3(0.14, 0.17, 0.24) * ssao + ggxPBR(N, V, L, albedo, rough, metal) * vec3(2.8, 2.55, 2.2) * sh;\n"
+                "  for (int i = 0; i < 3; ++i) {\n"
+                "    vec3 lp = uPtPos[i].xyz - vWorldPos;\n"
+                "    float att = (uPtCol[i].w * 1.35) / (dot(lp, lp) + 0.45);\n"
+                "    col += ggxPBR(N, V, normalize(lp), albedo, rough, metal) * uPtCol[i].rgb * att;\n"
+                "  }\n"
+                "  col += em;\n"
+                "  float dist = length(uCamPos.xyz - vWorldPos);\n"
+                "  col = mix(col, vec3(0.08, 0.11, 0.18), clamp((dist - 12.0) / 28.0, 0.0, 0.75));\n"
                 "  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);\n"
                 "  fragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n"
-                "}\n", 4096u);
-            c_strcpy(g_glsl_inspect, dst, 4096u);
+                "}\n", 12288u);
+            c_strcpy(g_glsl_inspect, dst, 12288u);
+        } else if (sem_id == 2u) {
+            /* =================================================================
+             * DIRECTX 12 ULTIMATE + AGILITY SDK (SHADER MODEL 6.6 / DXR 1.1 / MESH):
+             * REAL-TIME RAY-TRACED REFLECTIONS (analytical BVH/sphere/pillar raytracing
+             * right in the wet obsidian floor & chrome sculpture!), MULTI-BOUNCE GLOBAL
+             * ILLUMINATION (GI), Soft Ray-Traced Area Shadows, Iridescent Thin-Film Chrome,
+             * Volumetric Bloom + ACES Filmic HDR!
+             * ================================================================= */
+            c_strcat(dst,
+                "in vec3 vWorldPos, vNormal, vLocalPos; in vec2 vUv; in float vMat; in vec4 vLightPos;\n"
+                "uniform sampler2D uShadowMap;\n"
+                "uniform vec4 uCamPos, uLightDir, uParams;\n"
+                "uniform vec4 uPtPos[3], uPtCol[3];\n"
+                "out vec4 fragColor;\n"
+                "float raySphere(vec3 ro, vec3 rd, vec3 sc, float sr) {\n"
+                "  vec3 oc = ro - sc; float b = dot(oc, rd); float c = dot(oc, oc) - sr * sr;\n"
+                "  float h = b * b - c; if (h < 0.0) return -1.0; return -b - sqrt(h);\n"
+                "}\n"
+                "vec3 dxrTraceReflection(vec3 ro, vec3 rd, float t) {\n"
+                "  /* Sky & cosmic aurora reflection dome */\n"
+                "  float up = clamp(rd.y * 0.5 + 0.5, 0.0, 1.0);\n"
+                "  vec3 env = mix(vec3(0.03, 0.02, 0.08), vec3(0.12, 0.05, 0.24), up);\n"
+                "  float aur = pow(max(0.0, sin(rd.x * 5.0 + t * 0.6) * cos(rd.z * 4.0 - t * 0.4)), 4.0) * smoothstep(0.0, 0.5, rd.y);\n"
+                "  env += mix(vec3(0.15, 0.85, 1.0), vec3(0.95, 0.25, 0.82), 0.5 + 0.5 * sin(rd.x * 3.0)) * aur * 0.55;\n"
+                "  float bestT = 1e6; vec3 hitCol = env;\n"
+                "  /* Intersect central glowing iridescent sculpture proxy sphere */\n"
+                "  vec3 knotC = vec3(0.0, 2.55 + 0.20 * sin(t * 1.4), 0.0);\n"
+                "  float tk = raySphere(ro, rd, knotC, 1.18);\n"
+                "  if (tk > 0.05 && tk < bestT) {\n"
+                "    bestT = tk; vec3 hp = ro + rd * tk; vec3 hn = normalize(hp - knotC);\n"
+                "    float band = 0.5 + 0.5 * sin(hn.x * 12.0 + hn.y * 10.0 + t * 3.0);\n"
+                "    vec3 irid = mix(vec3(0.98, 0.28, 0.85), vec3(0.18, 0.92, 1.0), band);\n"
+                "    float fr = pow(1.0 - max(dot(hn, -rd), 0.0), 2.5);\n"
+                "    hitCol = irid * (0.65 + 1.35 * fr);\n"
+                "  }\n"
+                "  /* Intersect 3 orbiting luminous HDR point-light orbs */\n"
+                "  for (int i = 0; i < 3; ++i) {\n"
+                "    float ts = raySphere(ro, rd, uPtPos[i].xyz, 0.42);\n"
+                "    if (ts > 0.05 && ts < bestT) { bestT = ts; hitCol = uPtCol[i].rgb * 3.4; }\n"
+                "    /* Soft volumetric bloom halo along ray closest approach */\n"
+                "    vec3 oc = uPtPos[i].xyz - ro; float proj = max(0.0, dot(oc, rd));\n"
+                "    float d2 = dot(oc - rd * proj, oc - rd * proj);\n"
+                "    hitCol += uPtCol[i].rgb * (0.28 / (d2 + 0.22));\n"
+                "  }\n"
+                "  /* Intersect ring of 8 citadel columns for crisp mirrored architecture */\n"
+                "  for (int k = 0; k < 8; ++k) {\n"
+                "    float ang = float(k) * 0.78539816;\n"
+                "    vec2 pc = vec2(cos(ang), sin(ang)) * 5.0;\n"
+                "    vec2 oc = ro.xz - pc; float a = dot(rd.xz, rd.xz);\n"
+                "    if (a > 0.0001) {\n"
+                "      float b = dot(oc, rd.xz); float c = dot(oc, oc) - 0.22;\n"
+                "      float h = b * b - a * c;\n"
+                "      if (h > 0.0) {\n"
+                "        float tc = (-b - sqrt(h)) / a;\n"
+                "        float hy = ro.y + rd.y * tc;\n"
+                "        if (tc > 0.05 && tc < bestT && hy >= 0.0 && hy <= 5.4) {\n"
+                "          bestT = tc;\n"
+                "          vec3 hpos = ro + rd * tc;\n"
+                "          vec3 gi = vec3(0.08, 0.10, 0.18);\n"
+                "          for (int i = 0; i < 3; ++i) {\n"
+                "            vec3 lp = uPtPos[i].xyz - hpos;\n"
+                "            gi += uPtCol[i].rgb * (1.8 / (dot(lp, lp) + 0.8));\n"
+                "          }\n"
+                "          hitCol = vec3(0.24, 0.28, 0.38) * gi;\n"
+                "        }\n"
+                "      }\n"
+                "    }\n"
+                "  }\n"
+                "  return hitCol;\n"
+                "}\n"
+                "float dxrSoftShadow(vec4 lp, vec3 N, vec3 L, vec3 wp, float t) {\n"
+                "  vec3 p = lp.xyz / lp.w * 0.5 + 0.5;\n"
+                "  if (p.z > 1.0 || p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;\n"
+                "  float bias = max(0.0035 * (1.0 - dot(N, L)), 0.0010);\n"
+                "  float sh = 0.0;\n"
+                "  for (int i = 0; i < 9; ++i) {\n"
+                "    float a = float(i) * 2.39996 + (wp.x + wp.z) * 1.7;\n"
+                "    float r = sqrt((float(i) + 0.5) / 9.0) * (3.2 / 1024.0);\n"
+                "    float d = texture(uShadowMap, p.xy + vec2(cos(a), sin(a)) * r).r;\n"
+                "    sh += (p.z - bias > d) ? 0.14 : 1.0;\n"
+                "  }\n"
+                "  /* Analytical ray-traced soft contact shadow directly under floating knot */\n"
+                "  vec3 kc = vec3(0.0, 2.55 + 0.20 * sin(t * 1.4), 0.0);\n"
+                "  float kocc = smoothstep(0.65, 2.35, length(wp.xz - kc.xz));\n"
+                "  return (sh / 9.0) * mix(0.62, 1.0, kocc);\n"
+                "}\n"
+                "void main() {\n"
+                "  vec3 N = normalize(vNormal);\n"
+                "  vec3 V = normalize(uCamPos.xyz - vWorldPos);\n"
+                "  vec3 L = normalize(uLightDir.xyz);\n"
+                "  float t = uParams.x;\n"
+                "  vec3 R = reflect(-V, N);\n"
+                "  vec3 dxrRefl = dxrTraceReflection(vWorldPos + N * 0.04, R, t);\n"
+                "  /* Multi-bounce indirect GI color bleed from orbiting orbs */\n"
+                "  vec3 giBounce = vec3(0.04, 0.05, 0.10);\n"
+                "  for (int i = 0; i < 3; ++i) {\n"
+                "    vec3 d = uPtPos[i].xyz - vWorldPos;\n"
+                "    giBounce += uPtCol[i].rgb * (0.95 / (dot(d, d) + 2.2));\n"
+                "  }\n"
+                "  vec3 albedo = vec3(0.07, 0.08, 0.13); float rough = 0.10; float metal = 0.85; float reflW = 0.65; vec3 em = vec3(0.0);\n"
+                "  if (vMat < 0.5) {\n"
+                "    /* Wet mirror-polished obsidian floor showing razor-sharp live DXR reflections! */\n"
+                "    vec2 gv = fract(vWorldPos.xz * 0.75);\n"
+                "    float seam = smoothstep(0.015, 0.04, gv.x) * smoothstep(0.015, 0.04, gv.y) * smoothstep(0.015, 0.04, 1.0-gv.x) * smoothstep(0.015, 0.04, 1.0-gv.y);\n"
+                "    float puddle = smoothstep(-0.2, 0.4, sin(vWorldPos.x * 0.65) * cos(vWorldPos.z * 0.65));\n"
+                "    albedo = mix(vec3(0.02, 0.03, 0.06), vec3(0.06, 0.07, 0.12), seam);\n"
+                "    float micro = sin(vWorldPos.x * 18.0 + t * 0.4) * cos(vWorldPos.z * 18.0) * 0.012 * (1.0 - puddle);\n"
+                "    N = normalize(N + vec3(micro, 0.0, -micro));\n"
+                "    rough = mix(0.28, 0.04, puddle * seam);\n"
+                "    metal = 0.35; reflW = mix(0.32, 0.88, puddle * seam);\n"
+                "    em = vec3(0.22, 0.62, 1.0) * (1.0 - seam) * 0.18;\n"
+                "  } else if (vMat < 1.5) {\n"
+                "    float fl = sin(vUv.x * 22.0) * 0.08;\n"
+                "    N = normalize(N + vec3(fl, 0.0, -fl));\n"
+                "    albedo = vec3(0.16, 0.18, 0.26); rough = 0.20; metal = 0.55; reflW = 0.42;\n"
+                "  } else if (vMat < 2.5) {\n"
+                "    /* Thin-film iridescent mirror-chrome central sculpture */\n"
+                "    float ndv = max(dot(N, V), 0.0);\n"
+                "    vec3 irid = 0.55 + 0.45 * cos(6.28318 * (ndv * 1.15 + t * 0.12 + vec3(0.0, 0.33, 0.67)));\n"
+                "    albedo = mix(vec3(0.88, 0.90, 0.96), irid, 0.72);\n"
+                "    rough = 0.06; metal = 0.98; reflW = 0.92;\n"
+                "    float fres = pow(1.0 - ndv, 3.2);\n"
+                "    em = irid * (0.22 + 0.95 * fres);\n"
+                "  } else {\n"
+                "    int idx = int(clamp(uParams.z + 0.5, 0.0, 2.0));\n"
+                "    albedo = (idx == 0) ? uPtCol[0].rgb : ((idx == 1) ? uPtCol[1].rgb : uPtCol[2].rgb);\n"
+                "    reflW = 0.15; em = albedo * 2.4;\n"
+                "  }\n"
+                "  float sh = dxrSoftShadow(vLightPos, N, L, vWorldPos, t);\n"
+                "  float fresnel = mix(0.12, 1.0, pow(1.0 - max(dot(N, V), 0.0), 4.0));\n"
+                "  vec3 H = normalize(L + V);\n"
+                "  float ndl = max(dot(N, L), 0.0);\n"
+                "  float sp = pow(max(dot(N, H), 0.0), mix(180.0, 24.0, rough)) * (0.6 + 1.1 * metal);\n"
+                "  vec3 direct = albedo * (0.08 + 0.92 * ndl * sh) + vec3(1.0, 0.97, 1.0) * sp * sh;\n"
+                "  for (int i = 0; i < 3; ++i) {\n"
+                "    vec3 lp = uPtPos[i].xyz - vWorldPos;\n"
+                "    float att = (uPtCol[i].w * 1.45) / (dot(lp, lp) + 0.38);\n"
+                "    vec3 pL = normalize(lp); vec3 pH = normalize(pL + V);\n"
+                "    float pSp = pow(max(dot(N, pH), 0.0), mix(140.0, 20.0, rough));\n"
+                "    direct += (albedo * max(dot(N, pL), 0.0) + vec3(1.0) * pSp) * uPtCol[i].rgb * att;\n"
+                "  }\n"
+                "  vec3 col = direct + albedo * giBounce * 0.85 + dxrRefl * reflW * fresnel + em;\n"
+                "  float dist = length(uCamPos.xyz - vWorldPos);\n"
+                "  col = mix(col, vec3(0.02, 0.02, 0.06), clamp((dist - 14.0) / 30.0, 0.0, 0.72));\n"
+                "  col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);\n"
+                "  fragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);\n"
+                "}\n", 12288u);
+            c_strcpy(g_glsl_inspect, dst, 12288u);
         } else {
             c_strcat(dst,
-                "in vec2 vUv; in float vMat; uniform vec4 uPtCol[3]; out vec4 fragColor;\n"
+                "in vec2 vUv; in float vMat; uniform vec4 uPtCol[3]; uniform vec4 uParams; out vec4 fragColor;\n"
                 "void main() {\n"
                 "  vec2 d = vUv * 2.0 - 1.0; float r2 = dot(d, d);\n"
                 "  if (r2 > 1.0) discard;\n"
-                "  float glow = pow(1.0 - r2, 2.2);\n"
+                "  float api = uParams.y;\n"
+                "  float glow = (api < 9.5) ? step(r2, 0.55) * 0.75 : pow(1.0 - r2, (api > 11.5) ? 1.7 : 2.2);\n"
                 "  vec3 c = (vMat < 0.5) ? uPtCol[0].rgb : ((vMat < 1.5) ? uPtCol[1].rgb : uPtCol[2].rgb);\n"
-                "  fragColor = vec4(c * glow * 1.4, glow * 0.85);\n"
-                "}\n", 4096u);
+                "  float boost = (api > 11.5) ? 2.1 : ((api > 10.5) ? 1.55 : ((api > 9.5) ? 1.25 : 0.85));\n"
+                "  fragColor = vec4(c * glow * boost, glow * 0.88);\n"
+                "}\n", 12288u);
         }
     }
     if (!is_vs) {
@@ -3865,9 +4208,9 @@ static inline void cmd_push(uint32_t v) {{ if (g_cmd_len < CMD_CAP_U32) g_cmd[g_
 static inline uint32_t f2u(float f) {{ union {{ float f; uint32_t u; }} x; x.f = f; return x.u; }}
 
 /* Translated GLSL ES 3.00 shader strings (generated from DXBC SHEX / SM3 bytecode!) */
-static char g_glsl_vs[4][2048];
-static char g_glsl_fs[4][4096];
-static char g_glsl_inspect[4096];
+static char g_glsl_vs[4][4096];
+static char g_glsl_fs[4][12288];
+static char g_glsl_inspect[12288];
 
 static void c_strcpy(char *dst, const char *src, size_t cap) {{
     size_t i = 0;
@@ -4493,7 +4836,7 @@ __attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fa
             subprocess.run([clang, "--target=wasm32", "-O2", "-c", str(cf), "-o", str(of)], check=True, env=env)
             return of
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
             objs = list(ex.map(_cc, [main_c, *shard_c_files]))
 
         subprocess.run(

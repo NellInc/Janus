@@ -84,6 +84,7 @@ jobs:
             janus_aot/tests/test_ps4_ps5_wasm.py \
             janus_aot/tests/test_pass63_real_software.py \
             janus_aot/tests/test_pass64_wave2_real_software.py \
+            janus_aot/tests/test_pass65_real_software_and_dx.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js
