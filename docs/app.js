@@ -1444,13 +1444,13 @@
     gravis_gus_max_extreme: {
       url: "assets/wasm/x86_gravis_gus_max_extreme.wasm",
       file: "x86_gravis_gus_max_extreme.wasm",
-      sha256: "429a89767ec82c529e227349a0f34332b2973ba8b6545cbd477ce6a8be64af4b",
+      sha256: "df68912170255ce1a7d0324a63e967f8aadc21d05e89e1b59dc7d40a93d499c1",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT rombankzero/pocketmod pocketmod.h SHA-256",
       upstreamSha256: "609c7c568038365af375933733bd149767e2ee8eef79fd3c07997212c4f7fa2e",
       title: "Gravis UltraSound Classic / MAX / Extreme (MIT pocketmod + CC0/PD .mod)",
       desc: "Unmodified MIT 4-channel ProTracker engine pocketmod.h (rombankzero/pocketmod) playing 3 CC0/Public-Domain .mod tracker songs (amiga-days.mod, 10kdub.mod, 8bit_castle.mod), compiled to x86-32 ELF32 (1,852 instructions, 361 blocks, 0 unsupported) and lifted via lift_x86_driver. Styled with the iconic crimson-red Gravis UltraSound ISA PCB, authentic Scream Tracker 3 / FastTracker II live scrolling hex pattern editor (note + sample + effect), 32-voice GF1 VU bars, 1 MB DRAM chips, and 4-channel scopes.",
-      meta: "x86_gravis_gus_max_extreme.wasm · 255.5 KB (54.0 KB gzip) · 0 host imports",
+      meta: "x86_gravis_gus_max_extreme.wasm · 255.9 KB (54.2 KB gzip) · 0 host imports",
       runLabel: "Boot Gravis UltraSound Tracker Studio",
       pulseLabel: "Next .mod Song (Space)",
       defaultInput: "GF1",
@@ -1574,13 +1574,13 @@
     apple_pippin_ppc603_qd3d: {
       url: "assets/wasm/ppc32_apple_pippin_qd3d.wasm",
       file: "ppc32_apple_pippin_qd3d.wasm",
-      sha256: "e6e3f6aa0159fa2ff5eebbd4e3f674b5549c6857fa237c4cb2bb4b380a494be2",
+      sha256: "049641b9b404e3f5f7dfecb405071220f4d256c2dc0d8f779cac9acd4e8f65e6",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified CC0 viteo/small3dlib houseModel.h SHA-256",
       upstreamSha256: "e4f02cc0bdbc1cc3fc6bee86579e16e15550cd4c0b594de8ba40ba94fcba5c55",
       title: "Apple Bandai Pippin PowerPC 603 (CC0 small3dlib Textured 3D Villa PEF Booter)",
-      desc: "Unmodified CC0 viteo/small3dlib 3D perspective-textured villa engine (houseModel + 128x128 houseTexture) compiled natively with LLVM at 104x78 perspective-correct resolution to PowerPC 603 Big-Endian (4,172 PPC32 BE instructions, 546 basic blocks, 0 unsupported via lift_ppc_be_driver), packaged in an authentic Classic Mac/Pippin Joy!peff PEF container with zero Pippin ROM or Mac OS 7.5.2.",
-      meta: "ppc32_apple_pippin_qd3d.wasm · 268.9 KB (83.9 KB gzip) · 0 host imports",
+      desc: "Unmodified CC0 viteo/small3dlib 3D perspective-textured villa engine (houseModel + 128x128 houseTexture) compiled natively with LLVM at 104x78 perspective-correct resolution to PowerPC 603 Big-Endian (4,252 PPC32 BE instructions, 564 basic blocks, 0 unsupported via lift_ppc_be_driver), packaged in an authentic Classic Mac/Pippin Joy!peff PEF container with zero Pippin ROM or Mac OS 7.5.2.",
+      meta: "ppc32_apple_pippin_qd3d.wasm · 269.1 KB (84.0 KB gzip) · 0 host imports",
       runLabel: "Boot Apple Pippin PEF Booter",
       pulseLabel: "AppleJack Zoom (Space)",
       defaultInput: "Joy!peff",
@@ -1678,20 +1678,20 @@
     zx_spectrum_ula_ay: {
       url: "assets/wasm/z80_zx_spectrum_ula_ay.wasm",
       file: "z80_zx_spectrum_ula_ay.wasm",
-      sha256: "cfad27bf5f949f19108a204551aef6d39286805ed3459b27a4cf82d884ce6906",
+      sha256: "2f6d15b87e03aac6dd12b43ff7a0701fe5f9168cea8f771afdb98596351da0a0",
       provenance: "clean_room",
       upstreamLabel: "Clean-room bare-metal Zilog Z80 ZX Spectrum 48K / 128K binary (lift_z80_driver, zero Sinclair ROM)",
-      upstreamSha256: "cfad27bf5f949f19108a204551aef6d39286805ed3459b27a4cf82d884ce6906",
+      upstreamSha256: "2f6d15b87e03aac6dd12b43ff7a0701fe5f9168cea8f771afdb98596351da0a0",
       title: "Sinclair ZX Spectrum 48K / 128K (Lifted Zilog Z80 ULA Cavern + AY-3-8912 Studio)",
-      desc: "Clean-room bare-metal Sinclair ZX Spectrum Zilog Z80 machine code (285 real Z80 instructions, 45 basic blocks, 0 unsupported, zero proprietary Sinclair BASIC ROMs) assembled via assemble_z80 and lifted strictly via lift_z80_driver. Drives real ULA border/beeper port $FE, 128K AY-3-8912 PSG ports $FFFD/$BFFD, Kempston joystick $1F, and 32x24 ULA attribute memory ($5800-$5AFF) inside a sculpted 1982 jet-black ZX Spectrum chassis with diagonal 4-color rainbow stripe and rubber chiclet key strip.",
-      meta: "z80_zx_spectrum_ula_ay.wasm · 34.1 KB (11.9 KB gzip) · 0 host imports",
+      desc: "Clean-room bare-metal Sinclair ZX Spectrum Zilog Z80 machine code (350 real Z80 instructions, 59 basic blocks, 0 unsupported, zero proprietary Sinclair BASIC ROMs) assembled via assemble_z80 and lifted strictly via lift_z80_driver. Drives real ULA border/beeper port $FE, 128K AY-3-8912 PSG ports $FFFD/$BFFD, Kempston joystick $1F, and 32x24 ULA attribute memory ($5800-$5AFF) inside a sculpted 1982 jet-black ZX Spectrum chassis with diagonal 4-color rainbow stripe and rubber chiclet key strip.",
+      meta: "z80_zx_spectrum_ula_ay.wasm · 37.7 KB (12.8 KB gzip) · 0 host imports",
       runLabel: "Boot Sinclair ZX Spectrum Z80",
       pulseLabel: "Jump / Fire (Space)",
       defaultInput: "ZX48K",
       inputLabel: "Arrows/WASD move the cavern explorer, Space jumps (or watch autonomous attract play); keys 1-3 switch 48K ULA Cavern / 128K Toastrack AY-3-8912 / $5800 Attribute Inspector",
       mode: "six_console_3d",
       consoleTag: "ZX SPECTRUM Z80 (ULA + AY-3-8912)",
-      gpuTag: "285 Z80 Insns + $5800 ULA Attrs",
+      gpuTag: "350 Z80 Insns + $5800 ULA Attrs",
       audioTag: "AY-3-8912 + $FE Beeper 44.1 kHz",
       modelButtons: ["48K ULA Cavern", "128K AY-3-8912", "$5800 ULA Map"],
       modelTags: ["ZX SPECTRUM 48K (ULA CAVERN)", "ZX SPECTRUM 128K (AY-3-8912)", "ZX SPECTRUM ($5800 ULA INSPECTOR)"],
@@ -1704,20 +1704,20 @@
     apple2_hires_speaker: {
       url: "assets/wasm/m6502_apple2_hires_speaker.wasm",
       file: "m6502_apple2_hires_speaker.wasm",
-      sha256: "ab28b271ae459345aff7058f6a446e7aadad44e59caf6e9815cab516c1306cd4",
+      sha256: "6d4efe215e4e36dc2f55a222774541d34da88b6ad22b302c49d5fb40730a5d6b",
       provenance: "clean_room",
       upstreamLabel: "Clean-room bare-metal MOS 6502 Apple II / IIe binary (lift_6502_driver, zero Apple ROM)",
-      upstreamSha256: "ab28b271ae459345aff7058f6a446e7aadad44e59caf6e9815cab516c1306cd4",
+      upstreamSha256: "6d4efe215e4e36dc2f55a222774541d34da88b6ad22b302c49d5fb40730a5d6b",
       title: "Apple II / IIe (Lifted MOS 6502 Hi-Res NTSC Brick-Out + Lo-Res + $C030 Speaker)",
-      desc: "Clean-room bare-metal 1977 Apple II MOS 6502 machine code (214 real MOS 6502 instructions, 52 basic blocks, 0 unsupported, zero proprietary Apple Monitor or Applesoft ROMs) assembled via assemble_6502 and lifted strictly via lift_6502_driver. Toggles authentic Apple II soft-switches ($C050-$C057) and the $C030 1-bit internal speaker while running live Hi-Res 280x192 NTSC artifact-color Brick-Out, a 40x48 16-color Lo-Res kaleidoscope, and a Monitor III P31 green phosphor oscilloscope inside a warm putty-beige Apple II chassis with 6-color rainbow emblem and Disk II IN USE LED.",
-      meta: "m6502_apple2_hires_speaker.wasm · 34.7 KB (10.8 KB gzip) · 0 host imports",
+      desc: "Clean-room bare-metal 1977 Apple II MOS 6502 machine code (274 real MOS 6502 instructions, 68 basic blocks, 0 unsupported, zero proprietary Apple Monitor or Applesoft ROMs) assembled via assemble_6502 and lifted strictly via lift_6502_driver. Toggles authentic Apple II soft-switches ($C050-$C057) and the $C030 1-bit internal speaker while running live Hi-Res 280x192 NTSC artifact-color Brick-Out, a 40x48 16-color Lo-Res kaleidoscope, and a Monitor III P31 green phosphor oscilloscope inside a warm putty-beige Apple II chassis with 6-color rainbow emblem and Disk II IN USE LED.",
+      meta: "m6502_apple2_hires_speaker.wasm · 38.1 KB (11.7 KB gzip) · 0 host imports",
       runLabel: "Boot Apple II 6502 Bare-Metal",
       pulseLabel: "Click $C030 Speaker (Space)",
       defaultInput: "APPLE2",
       inputLabel: "Left/Right steers the Brick-Out paddle (or watch Wozniak auto-paddle), Space clicks the $C030 speaker; keys 1-3 switch Hi-Res NTSC / Lo-Res 40x48 / Monitor III P31",
       mode: "six_console_3d",
       consoleTag: "APPLE II+ 6502 (HI-RES + $C030)",
-      gpuTag: "214 MOS 6502 Insns + $C050-$C057",
+      gpuTag: "274 MOS 6502 Insns + $C050-$C057",
       audioTag: "$C030 1-Bit Speaker 44.1 kHz",
       modelButtons: ["Hi-Res NTSC Brick-Out", "Lo-Res 40x48 Lab", "Monitor III P31"],
       modelTags: ["APPLE II+ (HI-RES NTSC ARTIFACT)", "APPLE II+ (LO-RES 40x48 LAB)", "APPLE II+ (MONITOR III P31 SCOPE)"],
@@ -1730,20 +1730,20 @@
     atari_st_shifter_ym2149: {
       url: "assets/wasm/m68k_atari_st_shifter_ym2149.wasm",
       file: "m68k_atari_st_shifter_ym2149.wasm",
-      sha256: "ab88413c7792179b4f87a770b944f8d7d1eecaa97e21380cb71fddc5f49bf4b5",
+      sha256: "acf5423002d1a21f7a93585ed1fb9cbe62c0f0f60af39dbbf2c2df7e44e5d8da",
       provenance: "clean_room",
       upstreamLabel: "Clean-room bare-metal Motorola 68000 Atari 1040ST binary (lift_m68k_driver, zero Atari TOS/GEM ROM)",
-      upstreamSha256: "ab88413c7792179b4f87a770b944f8d7d1eecaa97e21380cb71fddc5f49bf4b5",
+      upstreamSha256: "acf5423002d1a21f7a93585ed1fb9cbe62c0f0f60af39dbbf2c2df7e44e5d8da",
       title: "Atari 520ST / 1040ST (Lifted Motorola 68000 Shifter Sync-Raster + YM2149F + MIDI)",
-      desc: "Clean-room bare-metal 1985 Atari 1040ST Motorola 68000 Big-Endian machine code (124 real 68000 instructions including MULS.W, 34 basic blocks, 0 unsupported, zero proprietary Atari TOS or GEM ROMs) lifted strictly via lift_m68k_driver. Writes live 9-bit RGB333 Shifter palette registers ($FF8240-$FF825E) and Yamaha YM2149F GI Sound Chip registers ($FF8800/$FF8802) inside a sculpted dove-grey Atari 1040ST wedge bezel with its 10 angled parallelogram F1..F10 keys and emerald floppy LED.",
-      meta: "m68k_atari_st_shifter_ym2149.wasm · 29.6 KB (10.3 KB gzip) · 0 host imports",
+      desc: "Clean-room bare-metal 1985 Atari 1040ST Motorola 68000 Big-Endian machine code (191 real 68000 instructions including MULS.W, 44 basic blocks, 0 unsupported, zero proprietary Atari TOS or GEM ROMs) lifted strictly via lift_m68k_driver. Writes live 9-bit RGB333 Shifter palette registers ($FF8240-$FF825E) and Yamaha YM2149F GI Sound Chip registers ($FF8800/$FF8802) inside a sculpted dove-grey Atari 1040ST wedge bezel with its 10 angled parallelogram F1..F10 keys and emerald floppy LED.",
+      meta: "m68k_atari_st_shifter_ym2149.wasm · 33.5 KB (11.5 KB gzip) · 0 host imports",
       runLabel: "Boot Atari 1040ST M68000",
       pulseLabel: "Bounce 3D Orb (Space)",
       defaultInput: "1040ST",
       inputLabel: "WASD/Arrows move the clean-room ST desktop pointer, Space bounces the 3D chrome orb; keys 1-3 switch ST Demoscene Raster / Green Desktop / YM2149F + DIN MIDI Studio",
       mode: "six_console_3d",
       consoleTag: "ATARI 1040ST 68000 (SHIFTER + YM2149F)",
-      gpuTag: "124 M68k Insns + $FF8240 Shifter",
+      gpuTag: "191 M68k Insns + $FF8240 Shifter",
       audioTag: "Yamaha YM2149F 3-Ch 44.1 kHz",
       modelButtons: ["ST Demoscene Raster", "ST Green Desktop", "YM2149F + MIDI"],
       modelTags: ["ATARI 1040ST (TIMER-B SYNC RASTER)", "ATARI 1040ST (CLEAN-ROOM DESKTOP)", "ATARI 1040ST (YM2149F + DIN MIDI)"],
@@ -1756,13 +1756,13 @@
     c64_vic2_sid_6581_8580: {
       url: "assets/wasm/m6502_c64_vic2_sid_6581_8580.wasm",
       file: "m6502_c64_vic2_sid_6581_8580.wasm",
-      sha256: "cfd0fa9da54325a4dba9dfff51fde3ace22350d0dfeeb04c08566ea2f514ba81",
+      sha256: "264ee22731418c1d8883b51933b19b8c33135de3a32148f247dc5e81c09fc946",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT C64 Space Invaders invaders.prg (dexmac221/C64AIToolChain, 8,993 B, 3,893 MOS 6510 insns, 1,247 blks, 0 unsup)",
       upstreamSha256: "2b94d7ab717ffe520aa273dd95571b5a7dc67ba489062549573ef62d55ecc9b9",
       title: "Commodore 64 (Unmodified MIT invaders.prg Lifted via lift_6502_driver + VIC-II + Live MOS 6581 / 8580 SID)",
       desc: "Unmodified upstream MIT Commodore 64 Space Invaders binary (invaders.prg, 8,993 bytes, 3,893 real MOS 6510 instructions, 1,247 basic blocks, 0 unsupported, zero Commodore KERNAL/CharROM bytes) lifted strictly via lift_6502_driver into zero-import WebAssembly. Renders the game's live 40x25 VIC-II screen, custom alien charset ($3800), 8 hardware sprites ($D000-$D02E), and CIA1 joystick while feeding real $D400-$D418 SID writes into a live MOS 6581 (warm nonlinear filter), MOS 8580 (crisp linear filter), and Dual SID Resonance switcher.",
-      meta: "m6502_c64_vic2_sid_6581_8580.wasm · 352.9 KB (49.6 KB gzip) · 0 host imports",
+      meta: "m6502_c64_vic2_sid_6581_8580.wasm · 354.9 KB (50.1 KB gzip) · 0 host imports",
       runLabel: "Boot Real MIT C64 Space Invaders",
       defaultInput: "SYS 2061",
       inputLabel: "Play with Arrow keys / WASD + Space (Fire) or watch live auto-pilot; switch MOS 6581 (1982), MOS 8580 (1986), or SID Resonance EQ below",
@@ -1807,13 +1807,13 @@
     pc88_cga_composite_pwm: {
       url: "assets/wasm/x86_16_8088_cga_composite_pwm.wasm",
       file: "x86_16_8088_cga_composite_pwm.wasm",
-      sha256: "b0b902643e9a5763f1bd4fe16a528341aec9768c769bf18254b2dcd98ee20f21",
+      sha256: "6968c2cbdc1e5338ffe2ba34ee30ffadfa65b9e7a2f752748942f96b48fabd5d",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT eersoy93/CGA-Demo DEMO.COM SHA-256",
       upstreamSha256: "24fd91145f3a1cafe11208e1ceb67f1ba704e8d460e574e68cbd3628ee22fb44",
       title: "IBM PC 5150 8088 DOS (Unmodified MIT eersoy93/CGA-Demo DEMO.COM)",
       desc: "Unmodified 16-bit MS-DOS 8088 executable DEMO.COM (MIT eersoy93/CGA-Demo, 708 16-bit x86 instructions, 185 blocks, 0 unsupported) lifted strictly via lift_x86_16_driver on a clean-room 1 MiB IBM PC 5150 real-mode bridge (CGA 0xB8000 VRAM, 6845 CRTC, BIOS INT 10h/16h, 8253 PIT speaker) with seamless DOS exit warm-restart looping.",
-      meta: "x86_16_8088_cga_composite_pwm.wasm · 143.8 KB (21.1 KB gzip) · 0 host imports",
+      meta: "x86_16_8088_cga_composite_pwm.wasm · 144.4 KB (21.4 KB gzip) · 0 host imports",
       runLabel: "Boot IBM PC 8088 DEMO.COM",
       pulseLabel: "Next CGA Scene (Space)",
       defaultInput: "8088 CGA",
@@ -1885,13 +1885,13 @@
     ia64_epic_nonstop_3d: {
       url: "assets/wasm/ia64_epic_nonstop_3d.wasm",
       file: "ia64_epic_nonstop_3d.wasm",
-      sha256: "8dba5e6603aa10920a9611c51ef11342562f8b4c13d20680b08c4a4ddf803b56",
+      sha256: "84efd35367bd40d61d3fd0318e478dcf274e8cb67e9232f2e84d1700c9cc7713",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified Debian Wheezy EM_IA_64 (e_machine=50) libz.so.1.2.7 SHA-256",
       upstreamSha256: "6c98956a135a010e9e21cc30553c1c1acf4bd7dfeb6937d887a86c2681946fcc",
       title: "Intel Itanium 2 IA-64 EPIC Microscope (Unmodified Debian Wheezy EM_IA_64 libz.so.1.2.7)",
       desc: "Standalone bare-metal Itanium 2 showcase strictly lifting 5 genuine functions (89 basic blocks, 1314 real 41-bit EPIC bundle slots, 0 unsupported) from unmodified Debian Wheezy EM_IA_64 (e_machine=50) ELF64 libz.so.1.2.7 via lift_ia64_driver (zero OS ROM). Visualizes real 128-bit M/I/F/B template bundles with stop bits, the full 64-bit predicate register matrix p0..p63, and live bit-exact crc32/adler32 (0xCBF43926 / 0x091E01DE) under DMR lockstep.",
-      meta: "ia64_epic_nonstop_3d.wasm · 73.3 KB (28.9 KB gzip) · 0 host imports",
+      meta: "ia64_epic_nonstop_3d.wasm · 73.5 KB (28.9 KB gzip) · 0 host imports",
       runLabel: "Boot Itanium IA-64 Debian libz.so",
       pulseLabel: "Cycle Payload (Space)",
       defaultInput: "IA64_EPIC",
@@ -5812,6 +5812,10 @@
           if (AC) {
             ps5AudioCtx = new AC({ sampleRate: 48000 });
             registerJanusAudioCtx(ps5AudioCtx);
+            const hpf = ps5AudioCtx.createBiquadFilter();
+            hpf.type = "highpass";
+            hpf.frequency.value = 18;
+            hpf.Q.value = 0.707;
             const lpf = ps5AudioCtx.createBiquadFilter();
             lpf.type = "lowpass";
             lpf.frequency.value = 1400;
@@ -5819,9 +5823,10 @@
             const gain = ps5AudioCtx.createGain();
             gain.gain.setValueAtTime(0.0001, ps5AudioCtx.currentTime);
             gain.gain.linearRampToValueAtTime(0.275, ps5AudioCtx.currentTime + 0.08);
+            hpf.connect(lpf);
             lpf.connect(gain);
             gain.connect(ps5AudioCtx.destination);
-            ps5AudioNode = lpf;
+            ps5AudioNode = hpf;
             ps5AudioNextT = ps5AudioCtx.currentTime + 0.04;
             ps5AudioOn = true;
             if (wasmPs5AudioBtn) wasmPs5AudioBtn.textContent = "Mute 48 kHz Audio";
@@ -5920,7 +5925,7 @@
 
         let ps5Fps = 60.0, ps5LastTs = 0, ps5Cnt = 0, ps5AccumMs = 0;
         const pumpPs5Audio = () => {
-          if (!ps5AudioOn || !ps5AudioCtx || !ps5AudioNode) return;
+          if (!ps5AudioOn || !ps5AudioCtx || !ps5AudioNode || ps5AudioCtx.state !== "running") return;
           const ptr = ex.janus_wasm_ps5_get_pcm_ptr() >>> 0;
           const i16 = new Int16Array(ex.memory.buffer, ptr, 1600);
           const buf = ps5AudioCtx.createBuffer(2, 800, 48000);
@@ -6009,7 +6014,7 @@
             const dtWall = ps5LastTs ? Math.min(60, ts - ps5LastTs) : 16.6667;
             ps5LastTs = ts;
             let stepsToRun = 0;
-            if (ps5AudioOn && ps5AudioCtx) {
+            if (ps5AudioOn && ps5AudioCtx && ps5AudioCtx.state === "running") {
               const now = ps5AudioCtx.currentTime;
               if (ps5AudioNextT < now + 0.008) ps5AudioNextT = now + 0.035;
               const targetT = now + 0.085;

@@ -143,6 +143,13 @@ static void fb_glyph(int32_t x, int32_t y, char ch, uint8_t r, uint8_t g, uint8_
     else if (ch == ')') {{ cols[0]=0x41; cols[1]=0x22; cols[2]=0x1C; }}
     else if (ch == '$') {{ cols[0]=0x24; cols[1]=0x2A; cols[2]=0x7F; cols[3]=0x2A; cols[4]=0x12; }}
     else if (ch == '_') {{ cols[0]=0x40; cols[1]=0x40; cols[2]=0x40; cols[3]=0x40; cols[4]=0x40; }}
+    else if (ch == ',') {{ cols[1]=0x40; cols[2]=0x30; }}
+    else if (ch == ';') {{ cols[1]=0x40; cols[2]=0x36; }}
+    else if (ch == '&') {{ cols[0]=0x36; cols[1]=0x49; cols[2]=0x55; cols[3]=0x22; cols[4]=0x50; }}
+    else if (ch == '@') {{ cols[0]=0x3E; cols[1]=0x41; cols[2]=0x5D; cols[3]=0x55; cols[4]=0x1E; }}
+    else if (ch == 39) {{ cols[2]=0x03; }}
+    else if (ch == '[') {{ cols[1]=0x7F; cols[2]=0x41; cols[3]=0x41; }}
+    else if (ch == ']') {{ cols[1]=0x41; cols[2]=0x41; cols[3]=0x7F; }}
     for (int c = 0; c < 5; c++) {{
         for (int row = 0; row < 7; row++) {{
             if ((cols[c] >> row) & 1u) {{

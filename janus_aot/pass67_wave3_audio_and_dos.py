@@ -3122,10 +3122,19 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         uint8_t bb = (uint8_t)((mode == 2u ? 24 : 178) - hy * (mode == 2u ? 1 : 2));
         fb_rect(0, hy, 320, 1, br, bg, bb);
     }}
-    /* Authentic 1981 striped IBM badge (top-left) */
-    fb_rect(4, 2, 26, 11, 28, 34, 44);
-    fb_text(6, 4, "IBM", 108, 176, 248, 1);
-    for (int32_t sy = 3; sy < 12; sy += 2) fb_rect(5, sy, 24, 1, 28, 34, 44);
+    /* Authentic 1981 crisp striped metallic IBM badge (top-left) */
+    fb_rect(4, 2, 26, 11, 24, 30, 42);
+    fb_rect_outline(4, 2, 26, 11, 96, 128, 176);
+    fb_text(7, 4, "IBM", 122, 194, 255, 1);
+    /* Subtle authentic IBM 8-bar stripe shading over lit glyph pixels without erasing legibility */
+    for (int32_t sy = 5; sy <= 10; sy += 2) {{
+        for (int32_t sx = 7; sx < 26; sx++) {{
+            uint32_t o = ((uint32_t)sy * FB_W + (uint32_t)sx) * 4u;
+            if (g_fb[o + 2u] > 180u) {{
+                g_fb[o] = 56u; g_fb[o + 1u] = 122u; g_fb[o + 2u] = 214u;
+            }}
+        }}
+    }}
     const char *hdr = (mode == 0u) ? "PC 5150 8088 CGA (5153 RGBI DEMO.COM)"
                     : (mode == 1u) ? "PC 5150 CGA: NTSC COMPOSITE 1024-COL"
                                    : "IBM 5151 P39 GREEN + 8088 LIVE REGS";

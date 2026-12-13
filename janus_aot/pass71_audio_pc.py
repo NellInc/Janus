@@ -3379,21 +3379,30 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     const gus_out_t *out = (const gus_out_t *)g_out_ram;
     g_gpu_packets += 4u;
 
-    /* Moderate half-volume stereo DAC stage */
+    /* Moderate half-volume stereo DAC stage with ultrasonic click-slew smoothing & balanced Mode 1 stereo width */
+    static float g_gus_sm_l = 0.0f, g_gus_sm_r = 0.0f;
+    if (cmd == 0u) {{ g_gus_sm_l = 0.0f; g_gus_sm_r = 0.0f; }}
     for (uint32_t i = 0u; i < 735u; i++) {{
         uint32_t s0 = i >> 1;
         uint32_t s1 = (s0 + 1u < 368u) ? (s0 + 1u) : 367u;
         float frac = (i & 1u) ? 0.5f : 0.0f;
-        float sl = ((float)out->pcm[s0 * 2u] * (1.0f - frac) + (float)out->pcm[s1 * 2u] * frac) * (1.12f / 24000.0f);
-        float sr = ((float)out->pcm[s0 * 2u + 1u] * (1.0f - frac) + (float)out->pcm[s1 * 2u + 1u] * frac) * (1.12f / 24000.0f);
+        float sl = ((float)out->pcm[s0 * 2u] * (1.0f - frac) + (float)out->pcm[s1 * 2u] * frac) * (1.08f / 24000.0f);
+        float sr = ((float)out->pcm[s0 * 2u + 1u] * (1.0f - frac) + (float)out->pcm[s1 * 2u + 1u] * frac) * (1.08f / 24000.0f);
+        /* Gentle 32-sample fade-in after song/mode switch eliminates switch clicks */
+        float env = (cmd == 0u && i < 32u) ? ((float)i * (1.0f / 32.0f)) : 1.0f;
+        sl *= env; sr *= env;
         if (mode == 0u) {{
             float mid = (sl + sr) * 0.5f, side = (sl - sr) * (0.5f * g_pan_sep);
             float bl = floorf((mid + side) * 1024.0f + 0.5f) * (1.0f / 1024.0f);
             float br = floorf((mid - side) * 1024.0f + 0.5f) * (1.0f / 1024.0f);
-            dsp_write_sample(i, bl, br, g_rev_wet * 0.45f, 0.16f, 0.90f);
+            g_gus_sm_l += 0.62f * (bl - g_gus_sm_l);
+            g_gus_sm_r += 0.62f * (br - g_gus_sm_r);
+            dsp_write_sample(i, g_gus_sm_l, g_gus_sm_r, g_rev_wet * 0.45f, 0.16f, 0.90f);
         }} else if (mode == 1u) {{
-            float mid = (sl + sr) * 0.5f, side = (sl - sr) * g_pan_sep;
-            dsp_write_sample(i, mid + side, mid - side, g_rev_wet * 0.72f, 0.24f, 0.95f);
+            float mid = (sl + sr) * 0.5f, side = (sl - sr) * (0.5f * g_pan_sep);
+            g_gus_sm_l += 0.42f * ((mid + side) - g_gus_sm_l);
+            g_gus_sm_r += 0.42f * ((mid - side) - g_gus_sm_r);
+            dsp_write_sample(i, g_gus_sm_l, g_gus_sm_r, g_rev_wet * 0.72f, 0.24f, 0.95f);
         }} else {{
             g_ext_lp_l += 0.44f * (sl - g_ext_lp_l);
             g_ext_lp_r += 0.44f * (sr - g_ext_lp_r);

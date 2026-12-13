@@ -81,7 +81,7 @@ def _validate_pass73_frontend(index_txt: str, app_txt: str, modules: dict[str, d
     assert len(modules) >= 90, f"Expected >= 90 WASM_MODULES, got {len(modules)}"
     assert len(html_cats) >= 89, f"Expected >= 89 HTML demo tabs, got {len(html_cats)}"
 
-    for asset in ("styles.css?v=73", "navigation.js?v=73", "data/janus-data.js?v=73", "app.js?v=73"):
+    for asset in ("styles.css?v=73r2", "navigation.js?v=73r2", "data/janus-data.js?v=73r2", "app.js?v=73r2"):
         assert asset in index_txt, f"Missing Pass 73 cache-busting query string for {asset}"
 
     for key in (
@@ -106,6 +106,12 @@ def _validate_pass73_frontend(index_txt: str, app_txt: str, modules: dict[str, d
         assert f'{var} && {var}.ctx.state === "running"' in app_txt, (
             f"{var} pacing loop must check ctx.state === 'running' to avoid 2x speed on 120 Hz displays"
         )
+    assert 'ps5AudioOn && ps5AudioCtx && ps5AudioCtx.state === "running"' in app_txt, (
+        "ps5AudioCtx pacing loop must check ctx.state === 'running' to avoid freezing while suspended"
+    )
+    assert "4,252 PPC32 BE instructions, 564 basic blocks" in modules["apple_pippin_ppc603_qd3d"]["desc"], (
+        "apple_pippin_ppc603_qd3d desc must reflect actual rebuilt 4,252 insns / 564 blocks"
+    )
 
     # Stale metadata cleanup checks
     assert "Boot BBC Micro 1993 Onslaught" not in app_txt
@@ -132,16 +138,21 @@ def test_pass73_clean_room_z80_6502_m68k_lifters_dsp_and_mutation_sensitivity():
     from janus_aot.lift_6502 import assemble_6502, lift_6502_driver
     from janus_aot.lift_m68k import lift_m68k_driver
     from janus_aot.lift_z80 import assemble_z80, lift_z80_driver
-    from janus_aot.pass62_fb_and_dsp import studio_reverb_dsp_c
+    from janus_aot.pass62_fb_and_dsp import fb_canvas_c, studio_reverb_dsp_c
     from janus_aot.pass73_micros_and_polish import (
         APPLE2_6502_ASM,
         ZX_Z80_ASM,
         _assemble_atari_st_m68k,
     )
 
-    # 1. Shared studio_reverb_dsp_c DC blocker + passive feedback tank
+    # 1. Shared studio_reverb_dsp_c DC blocker + passive feedback tank + extended glyphs (@, &, ,, ;)
     dsp = studio_reverb_dsp_c()
     assert "g_dsp_dc_xl" in dsp and "0.996f" in dsp and "* 0.45f;" in dsp and "* 0.48f;" not in dsp
+    fb_c = fb_canvas_c(320, 180, 1)
+    for ch_tok in ("ch == '@'", "ch == '&'", "ch == ','", "ch == ';'"):
+        assert ch_tok in fb_c, f"Missing glyph {ch_tok} in fb_canvas_c"
+    p73_src = (PKG_DIR / "pass73_micros_and_polish.py").read_text(encoding="utf-8")
+    assert "ST_CHORD" not in p73_src, "Atari ST YM2149 audio must be driven by 68000 $FF8800/$FF8802 writes, not hardcoded ST_CHORD"
 
     # 2. ZX Spectrum Zilog Z80 strict lift
     zx_code, zx_lbls = assemble_z80(ZX_Z80_ASM, origin=0x8000)
@@ -244,22 +255,26 @@ def test_pass73_website_catalog_cache_bust_audio_hpf_pacing_and_mutation():
                 assert hashlib.sha256(mirror.read_bytes()).hexdigest() == n_sha
 
     # DEMONSTRATED MUTATION SENSITIVITY:
-    with pytest.raises(AssertionError, match="app.js\\?v=73"):
-        _validate_pass73_frontend(index_txt.replace("app.js?v=73", "app.js"), app_txt, modules, html_cats)
+    with pytest.raises(AssertionError, match="app.js\\?v=73r2"):
+        _validate_pass73_frontend(index_txt.replace("app.js?v=73r2", "app.js"), app_txt, modules, html_cats)
     mut_cats = dict(html_cats)
     mut_cats["atari2600_tia_beam_racing"] = "quantum"
     with pytest.raises(AssertionError, match="atari2600_tia_beam_racing"):
         _validate_pass73_frontend(index_txt, app_txt, modules, mut_cats)
     with pytest.raises(AssertionError, match="gbaAudio"):
         _validate_pass73_frontend(index_txt, app_txt.replace('gbaAudio && gbaAudio.ctx.state === "running"', "gbaAudio"), modules, html_cats)
+    with pytest.raises(AssertionError, match="ps5AudioCtx"):
+        _validate_pass73_frontend(index_txt, app_txt.replace('ps5AudioOn && ps5AudioCtx && ps5AudioCtx.state === "running"', "ps5AudioOn && ps5AudioCtx"), modules, html_cats)
 
 
 @pytest.mark.fast
 def test_pass73_all_21_wasms_runtime_audio_purity_perf_and_looping_node():
     """Live Node.js deep verification across all 21 new/upgraded Pass 73 WASM binaries:
     0 imports, --harden 5/5, fb_flags=1, full mode divergence, universal DC < 80, seam < 2500,
-    CPU ms/f <= 14.0, C64 900f continuous non-silent audio, Itanium 2 60fps Mode 0,
-    Virtual Boy brightness >= 30, and zero 'turbo' in Apple Pippin."""
+    CPU ms/f <= 20.0, Apple II real paddle physics, Atari ST Space-hold orb clamp,
+    C64 900f continuous non-silent audio with O(1) warm reboot (< 50 ms single-frame CPU),
+    Gravis GUS all-3-mode seam < 2500, Itanium 2 60fps Mode 0, Virtual Boy brightness >= 30,
+    and zero 'turbo' in Apple Pippin."""
     if not WASM_DIR.exists():
         pytest.skip("Standalone janus-aot checkout without docs/assets/wasm")
     if not shutil.which("node"):
@@ -356,20 +371,75 @@ function fnvFrame(ex) {
     if (key === "apple_pippin_ppc603_qd3d") {
       check(!raw.toString("latin1").toLowerCase().includes("turbo"), "Apple Pippin WASM contains forbidden 'turbo'");
     }
+    if (key === "apple2_hires_speaker") {
+      const { exports: a } = await WebAssembly.instantiate(mod, {});
+      const { exports: b } = await WebAssembly.instantiate(mod, {});
+      a.janus_wasm_init(); b.janus_wasm_init();
+      for (let f = 0; f < 300; f++) { a.janus_wasm_step_frame(1); b.janus_wasm_step_frame(2); }
+      const fba = new Uint8Array(a.memory.buffer, a.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+      const fbb = new Uint8Array(b.memory.buffer, b.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+      let brickDiff = 0;
+      for (let y = 38; y < 92; y++) for (let x = 14; x < 208; x++) {
+        const o = (y * w + x) * 4;
+        if (fba[o] !== fbb[o] || fba[o+1] !== fbb[o+1] || fba[o+2] !== fbb[o+2]) brickDiff++;
+      }
+      check(brickDiff > 50, `Apple II Brick-Out paddle had no effect on ball/bricks: brickDiff=${brickDiff}`);
+    }
+    if (key === "atari_st_shifter_ym2149") {
+      const { exports: sx } = await WebAssembly.instantiate(mod, {});
+      sx.janus_wasm_init();
+      for (let f = 0; f < 40; f++) sx.janus_wasm_step_frame(16);
+      const fb = new Uint8Array(sx.memory.buffer, sx.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+      let orbPx = 0;
+      for (let y = 20; y < 145; y++) for (let x = 6; x < 214; x++) {
+        const o = (y * w + x) * 4;
+        if (fb[o+2] > 220 && fb[o+1] > 170 && fb[o] > 100) orbPx++;
+      }
+      check(orbPx > 500, `Atari ST 3D chrome orb vanished while holding Space: orbPx=${orbPx}`);
+    }
+    if (key === "gravis_gus_max_extreme") {
+      const { exports: gx } = await WebAssembly.instantiate(mod, {});
+      gx.janus_wasm_init();
+      for (let gm = 0; gm < 3; gm++) {
+        let gSeam = 0, gPrevL = 0, gPrevR = 0;
+        for (let f = 0; f < 90; f++) {
+          gx.janus_wasm_step_frame(gm << 5);
+          const af = gx.janus_wasm_get_audio_frames() >>> 0;
+          const p = new Int16Array(gx.memory.buffer, gx.janus_wasm_get_audio_ptr() >>> 0, af * 2);
+          if (f > 5) {
+            const s = Math.max(Math.abs(p[0] - gPrevL), Math.abs(p[1] - gPrevR));
+            if (s > gSeam) gSeam = s;
+          }
+          gPrevL = p[(af - 1) * 2]; gPrevR = p[(af - 1) * 2 + 1];
+        }
+        check(gSeam < 2500, `Gravis GUS Mode ${gm} click seam too high: ${gSeam}`);
+      }
+    }
     if (key === "c64_vic2_sid_6581_8580") {
       const { exports: cx } = await WebAssembly.instantiate(mod, {});
       cx.janus_wasm_init();
-      let ls2 = 0, lcnt = 0;
+      let ls2 = 0, lcnt = 0, c64MaxCpu = 0, c64MaxSeam = 0, cPrevL = 0;
       for (let f = 0; f < 900; f++) {
+        const fc0 = process.cpuUsage();
         cx.janus_wasm_step_frame(0);
+        const fcd = process.cpuUsage(fc0);
+        const fms = (fcd.user + fcd.system) / 1000.0;
+        if (f >= 15 && fms > c64MaxCpu) c64MaxCpu = fms;
+        const af = cx.janus_wasm_get_audio_frames() >>> 0;
+        const p = new Int16Array(cx.memory.buffer, cx.janus_wasm_get_audio_ptr() >>> 0, af * 2);
+        if (f > 5) {
+          const s = Math.abs(p[0] - cPrevL);
+          if (s > c64MaxSeam) c64MaxSeam = s;
+        }
+        cPrevL = p[(af - 1) * 2];
         if (f >= 840) {
-          const af = cx.janus_wasm_get_audio_frames() >>> 0;
-          const p = new Int16Array(cx.memory.buffer, cx.janus_wasm_get_audio_ptr() >>> 0, af * 2);
           for (let i = 0; i < af * 2; i++) { ls2 += p[i] * p[i]; lcnt++; }
         }
       }
       const lateRms = Math.sqrt(ls2 / Math.max(1, lcnt));
       check(lateRms > 100, `C64 audio died by frame 900: lateRms=${lateRms.toFixed(1)}`);
+      check(c64MaxCpu < 50.0, `C64 warm-boot frame spike too high: ${c64MaxCpu.toFixed(1)}ms`);
+      check(c64MaxSeam < 2500, `C64 900f seam click too high: ${c64MaxSeam}`);
     }
   }
   if (failures.length) {

@@ -334,12 +334,8 @@ zx_gem_next:
         LD (ST_GEM_MASK), A
 
 zx_ula_attr:
-        ; Write live ZX Spectrum ULA $5800 attribute cells (32 cols x 24 rows) for cavern + hero clash!
-        LD A, (ST_HERO_X)
-        SRL A
-        SRL A
-        SRL A
-        LD C, A               ; hero tile col 0..31
+        ; Write live ZX Spectrum ULA $5800..$5A3F attribute RAM (32x18) mirroring the cavern!
+        ; Row 0 ($5800..$581F): cycling BRIGHT ceiling ink
         LD A, (ST_FRAME_LO)
         SRL A
         SRL A
@@ -351,11 +347,89 @@ zx_top_attr:
         LD (HL), A
         INC HL
         DJNZ zx_top_attr
-        ; Highlight hero attribute cell on row 16 ($5A00 + col) with BRIGHT Yellow on Blue ($4E)
-        LD HL, $5A00
+        ; Rows 1..15 ($5820..$59FF = 480 bytes): clear to deep Spectrum blue ink ($01)
+        LD HL, $5820
+        LD BC, 480
+zx_mid_clr:
+        LD A, $01
+        LD (HL), A
+        INC HL
+        DEC BC
+        LD A, B
+        OR C
+        JR NZ, zx_mid_clr
+        ; Row 9 ($5924..$592A): BRIGHT Green cavern ledge ($44)
+        LD HL, $5924
+        LD B, 7
+zx_plat0_attr:
+        LD (HL), $44
+        INC HL
+        DJNZ zx_plat0_attr
+        ; Row 11 ($5972..$597A): BRIGHT Cyan upper ledge ($45)
+        LD HL, $5972
+        LD B, 9
+zx_plat1_attr:
+        LD (HL), $45
+        INC HL
+        DJNZ zx_plat1_attr
+        ; Row 8 ($5900 + d0_col): BRIGHT Magenta guardian drone 0 ($43)
+        LD A, (ST_DRONE0_X)
+        SRL A
+        SRL A
+        SRL A
+        LD C, A
         LD B, 0
+        LD HL, $5900
+        ADD HL, BC
+        LD (HL), $43
+        ; Row 10 ($5940 + d1_col): BRIGHT Cyan guardian drone 1 ($45)
+        LD A, (ST_DRONE1_X)
+        SRL A
+        SRL A
+        SRL A
+        LD C, A
+        LD B, 0
+        LD HL, $5940
+        ADD HL, BC
+        LD (HL), $45
+        ; Row 13 ($59A4..$59BC): Live uncollected crystal gems in BRIGHT Yellow ($46)
+        LD HL, $59A4
+        LD E, 1
+        LD B, 5
+zx_gem_attr:
+        LD A, (ST_GEM_MASK)
+        AND E
+        JR Z, zx_ga_skip
+        LD (HL), $46
+zx_ga_skip:
+        LD A, 6
+        ADD A, L
+        LD L, A
+        SLA E
+        DJNZ zx_gem_attr
+        ; Clear Row 16 ($5A00..$5A1F) so hero cell moves cleanly without smearing, then stamp BRIGHT Yellow on Blue ($4E)
+        LD HL, $5A00
+        LD B, 32
+zx_row16_clr:
+        LD (HL), $01
+        INC HL
+        DJNZ zx_row16_clr
+        LD A, (ST_HERO_X)
+        SRL A
+        SRL A
+        SRL A
+        LD C, A               ; hero tile col 0..31
+        LD B, 0
+        LD HL, $5A00
         ADD HL, BC
         LD (HL), $4E
+        ; Row 17 ($5A20..$5A3F): BRIGHT Red brick cavern floor ($42)
+        LD HL, $5A20
+        LD B, 32
+zx_floor_attr:
+        LD (HL), $42
+        INC HL
+        DJNZ zx_floor_attr
         ; Update 128K bank indicator cycling 0..7
         LD A, (ST_FRAME_LO)
         SRL A
@@ -377,7 +451,7 @@ zx_top_attr:
         OUT ($FE), A
 
 zx_seq_tick:
-        ; Drive authentic 128K AY-3-8912 3-channel chiptune sequencer every 8 frames
+        ; Drive authentic 128K AY-3-8912 3-channel concert-pitch chiptune sequencer every 8 frames
         LD A, (ST_SEQ_DIV)
         INC A
         CP 8
@@ -390,8 +464,8 @@ zx_seq_tick:
         LD (ST_SEQ_STEP), A
         LD E, A
         LD D, 0
-        ; Channel A Melody Period Low/High (AY regs 0, 1)
-        LD HL, ZX_AY_LEAD
+        ; Channel A Melody 12-bit Period Low/High (AY regs 0, 1)
+        LD HL, ZX_AY_LEAD_LO
         ADD HL, DE
         LD A, 0
         LD BC, $FFFD
@@ -399,14 +473,16 @@ zx_seq_tick:
         LD A, (HL)
         LD BC, $BFFD
         OUT (C), A
+        LD HL, ZX_AY_LEAD_HI
+        ADD HL, DE
         LD A, 1
         LD BC, $FFFD
         OUT (C), A
-        LD A, 1
+        LD A, (HL)
         LD BC, $BFFD
         OUT (C), A
-        ; Channel B Harmony Period (AY regs 2, 3)
-        LD HL, ZX_AY_HARM
+        ; Channel B Harmony 12-bit Period (AY regs 2, 3)
+        LD HL, ZX_AY_HARM_LO
         ADD HL, DE
         LD A, 2
         LD BC, $FFFD
@@ -414,14 +490,16 @@ zx_seq_tick:
         LD A, (HL)
         LD BC, $BFFD
         OUT (C), A
+        LD HL, ZX_AY_HARM_HI
+        ADD HL, DE
         LD A, 3
         LD BC, $FFFD
         OUT (C), A
-        LD A, 2
+        LD A, (HL)
         LD BC, $BFFD
         OUT (C), A
-        ; Channel C Bass Period (AY regs 4, 5)
-        LD HL, ZX_AY_BASS
+        ; Channel C Bass 12-bit Period (AY regs 4, 5)
+        LD HL, ZX_AY_BASS_LO
         ADD HL, DE
         LD A, 4
         LD BC, $FFFD
@@ -429,10 +507,12 @@ zx_seq_tick:
         LD A, (HL)
         LD BC, $BFFD
         OUT (C), A
+        LD HL, ZX_AY_BASS_HI
+        ADD HL, DE
         LD A, 5
         LD BC, $FFFD
         OUT (C), A
-        LD A, 3
+        LD A, (HL)
         LD BC, $BFFD
         OUT (C), A
         ; Volumes A=12, B=10, C=11 (AY regs 8, 9, 10)
@@ -459,16 +539,25 @@ zx_seq_store:
         LD (ST_SEQ_DIV), A
         RET
 
-; 16-step bright British ZX Spectrum 128K AY-3-8912 cavern theme tables
-ZX_AY_LEAD:
-        .byte $40, $20, $00, $20, $40, $60, $80, $60
-        .byte $30, $10, $F0, $10, $30, $50, $70, $50
-ZX_AY_HARM:
-        .byte $80, $60, $40, $60, $90, $70, $50, $70
-        .byte $60, $40, $20, $40, $80, $60, $40, $60
-ZX_AY_BASS:
-        .byte $E0, $E0, $C0, $C0, $A0, $A0, $C0, $C0
-        .byte $B0, $B0, $90, $90, $D0, $D0, $E0, $E0
+; 16-step concert-pitch 12-bit AY-3-8912 hardware periods (1.7734 MHz / 16 = 110,837 Hz)
+ZX_AY_LEAD_LO:
+        .byte $FC, $D4, $A8, $BD, $D4, $E0, $FC, $1B
+        .byte $3D, $FC, $D4, $A8, $BD, $D4, $E0, $50
+ZX_AY_LEAD_HI:
+        .byte $00, $00, $00, $00, $00, $00, $00, $01
+        .byte $01, $00, $00, $00, $00, $00, $00, $01
+ZX_AY_HARM_LO:
+        .byte $50, $FC, $D4, $E0, $FC, $1B, $50, $79
+        .byte $A8, $3D, $FC, $D4, $E0, $FC, $1B, $C1
+ZX_AY_HARM_HI:
+        .byte $01, $00, $00, $00, $00, $01, $01, $01
+        .byte $01, $01, $00, $00, $00, $00, $01, $01
+ZX_AY_BASS_LO:
+        .byte $F0, $F0, $4F, $4F, $6B, $6B, $41, $41
+        .byte $F6, $F6, $F3, $F3, $41, $41, $41, $6B
+ZX_AY_BASS_HI:
+        .byte $03, $03, $03, $03, $04, $04, $05, $05
+        .byte $04, $04, $02, $02, $05, $05, $05, $04
 """
 
 
@@ -715,9 +804,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         int32_t g1x = vx + ((int32_t)d1x * vw) / 256;
         fb_rect(g0x - 4, vy + 67, 9, 10, 255, 0, 255); fb_rect(g0x - 2, vy + 69, 5, 3, 255, 255, 0);
         fb_rect(g1x - 4, vy + 55, 9, 10, 0, 255, 255); fb_rect(g1x - 2, vy + 57, 5, 3, 255, 0, 0);
-        /* Playable Z80 Cavern Explorer Sprite (BRIGHT Yellow helmet + Cyan suit) */
+        /* Playable Z80 Cavern Explorer Sprite grounded cleanly onto red brick floor (ey+6 == vy+114) */
         int32_t ex = vx + ((int32_t)hx * vw) / 256;
-        int32_t ey = vy + ((int32_t)hy * (vh - 18)) / 148;
+        int32_t ey = vy + 107 - ((132 - (int32_t)hy) * 11) / 10;
         fb_rect(ex - 4, ey - 10, 9, 5, 255, 255, 0);
         fb_rect(ex - 3, ey - 5,  7, 6, 0, 255, 255);
         int leg = ((g_frame_num >> 2) & 1u) ? 2 : 0;
@@ -767,8 +856,18 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         for (int ty = 0; ty < 18; ty++) {{
             for (int tx = 0; tx < 32; tx++) {{
                 uint8_t attr = g_zx_ram[0x5800u + (uint32_t)(ty * 32 + tx)];
-                uint8_t ink = (attr & 7u) | ((attr & 0x40u) ? 8u : 0u);
-                fb_rect(10 + tx * 6, 35 + ty * 5, 5, 4, ZX_PAL[ink][0], ZX_PAL[ink][1], ZX_PAL[ink][2]);
+                uint8_t bri = (attr & 0x40u) ? 8u : 0u;
+                uint8_t ink = (attr & 7u) | bri;
+                uint8_t pap = ((attr >> 3) & 7u) | bri;
+                int32_t cx = 10 + tx * 6, cy = 35 + ty * 5;
+                if (attr == 0x01u) {{
+                    fb_rect(cx, cy, 5, 4, 14, 18, 42);
+                }} else {{
+                    fb_rect(cx, cy, 5, 4, ZX_PAL[pap][0] ? ZX_PAL[pap][0] : (ZX_PAL[ink][0] >> 1),
+                                         ZX_PAL[pap][1] ? ZX_PAL[pap][1] : (ZX_PAL[ink][1] >> 1),
+                                         ZX_PAL[pap][2] ? ZX_PAL[pap][2] : (ZX_PAL[ink][2] >> 1));
+                    fb_rect(cx + 1, cy + 1, 3, 2, ZX_PAL[ink][0], ZX_PAL[ink][1], ZX_PAL[ink][2]);
+                }}
             }}
         }}
         fb_text(10, 129, "15-COLOR ULA PALETTE (NORM/BRI):", 255, 224, 96, 1);
@@ -783,9 +882,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(224, 22, "Z80A 3.5MHZ", 0, 244, 255, 1);
     fb_text(224, 32, "{res.insn_count} Z80 OPS", 130, 245, 175, 1);
     fb_text(224, 42, "{res.block_count} BLKS 0U", 130, 245, 175, 1);
-    fb_text(224, 54, "AF:$", 156, 184, 214, 1); fb_hex12(248, 54, (uint16_t)(((uint16_t)g_cpu.a << 4) | (g_cpu.f & 15u)), 255, 224, 110);
-    fb_text(224, 64, "HL:$", 156, 184, 214, 1); fb_hex12(248, 64, (uint16_t)((g_cpu.h << 8) | g_cpu.l), 118, 236, 255);
-    fb_text(224, 74, "BC:$", 156, 184, 214, 1); fb_hex12(248, 74, (uint16_t)((g_cpu.b << 8) | g_cpu.c), 118, 236, 255);
+    fb_text(224, 54, "AF:$", 156, 184, 214, 1); fb_hex16(248, 54, (uint16_t)(((uint16_t)g_cpu.a << 8) | g_cpu.f), 255, 224, 110);
+    fb_text(224, 64, "HL:$", 156, 184, 214, 1); fb_hex16(248, 64, (uint16_t)((g_cpu.h << 8) | g_cpu.l), 118, 236, 255);
+    fb_text(224, 74, "BC:$", 156, 184, 214, 1); fb_hex16(248, 74, (uint16_t)((g_cpu.b << 8) | g_cpu.c), 118, 236, 255);
     fb_text(224, 86, "ULA $FE:", 156, 184, 214, 1); fb_hex8(274, 86, g_ula_fe, 255, 224, 110);
     fb_text(224, 98, "AY WR:", 156, 184, 214, 1); fb_num(264, 98, (int32_t)(g_ay_writes & 0x7FFFFFFFu), 124, 246, 168, 1);
     fb_text(224, 110, "SCORE:", 156, 184, 214, 1); fb_num(264, 110, (int32_t)score, 255, 232, 92, 1);
@@ -899,8 +998,13 @@ a2_fok:
         STA ZP_TMP
         AND #$03
         BNE a2_user_pad
-        ; Smooth autonomous Wozniak paddle tracking when idle
-        LDA ZP_BALL_X
+        ; Smooth autonomous Wozniak paddle tracking with slight varied english offset when idle
+        LDA ZP_BRK_CNT
+        AND #$07
+        CLC
+        ADC ZP_BALL_X
+        SEC
+        SBC #$03
         CMP ZP_PAD_X
         BEQ a2_pad_done
         BCC a2_ai_left
@@ -940,16 +1044,20 @@ a2_chk_rt:
         STA ZP_PAD_X
 
 a2_pad_done:
-        ; Space resets ball boost & clicks $C030 speaker
+        ; Space nudges falling ball upward & clicks $C030 speaker
         LDA ZP_TMP
         AND #$10
         BEQ a2_move_ball
         LDA $C030
         LDA #$08
         STA ZP_SPK_TM
+        LDA ZP_BALL_DY
+        BMI a2_move_ball
+        LDA #$FE
+        STA ZP_BALL_DY
 
 a2_move_ball:
-        ; Advance Ball X and bounce off walls [10, 196]
+        ; Advance Ball X and bounce off walls [12, 194] preserving angle speed
         LDA ZP_BALL_X
         CLC
         ADC ZP_BALL_DX
@@ -958,7 +1066,10 @@ a2_move_ball:
         BCS a2_bx_r
         LDA #12
         STA ZP_BALL_X
-        LDA #$02
+        LDA ZP_BALL_DX
+        EOR #$FF
+        CLC
+        ADC #$01
         STA ZP_BALL_DX
         LDA $C030
         LDA #$06
@@ -969,14 +1080,17 @@ a2_bx_r:
         BCC a2_move_y
         LDA #194
         STA ZP_BALL_X
-        LDA #$FE
+        LDA ZP_BALL_DX
+        EOR #$FF
+        CLC
+        ADC #$01
         STA ZP_BALL_DX
         LDA $C030
         LDA #$06
         STA ZP_SPK_TM
 
 a2_move_y:
-        ; Advance Ball Y and bounce off ceiling (16) and paddle (136)
+        ; Advance Ball Y, bounce off ceiling (16), and perform REAL paddle hit-test at Y=134..142!
         LDA ZP_BALL_Y
         CLC
         ADC ZP_BALL_DY
@@ -994,12 +1108,66 @@ a2_move_y:
 a2_by_pad:
         CMP #134
         BCC a2_chk_bricks
-        LDA #134
+        CMP #144
+        BCS a2_ball_miss
+        LDA ZP_BALL_DY
+        BMI a2_chk_bricks
+        ; Real 6502 paddle collision: check |BALL_X - PAD_X| < 24 and deflect DX by hit zone!
+        LDA ZP_BALL_X
+        CMP ZP_PAD_X
+        BCC a2_pad_lside
+        SEC
+        SBC ZP_PAD_X
+        CMP #24
+        BCS a2_chk_bricks
+        CMP #8
+        BCS a2_pad_far_r
+        LDA #$02
+        JMP a2_pad_hit
+a2_pad_far_r:
+        LDA #$03
+        JMP a2_pad_hit
+a2_pad_lside:
+        LDA ZP_PAD_X
+        SEC
+        SBC ZP_BALL_X
+        CMP #24
+        BCS a2_chk_bricks
+        CMP #8
+        BCS a2_pad_far_l
+        LDA #$FE
+        JMP a2_pad_hit
+a2_pad_far_l:
+        LDA #$FD
+a2_pad_hit:
+        STA ZP_BALL_DX
+        LDA #133
         STA ZP_BALL_Y
         LDA #$FE
         STA ZP_BALL_DY
         LDA $C030
         LDA #$09
+        STA ZP_SPK_TM
+        JMP a2_chk_bricks
+a2_ball_miss:
+        ; Missed paddle! Low $C030 buzz and serve fresh ball smoothly from paddle so arcade loops endlessly
+        LDA ZP_PAD_X
+        STA ZP_BALL_X
+        LDA #120
+        STA ZP_BALL_Y
+        LDA #$FE
+        STA ZP_BALL_DY
+        LDA ZP_FRM_LO
+        AND #$01
+        BEQ a2_srv_r
+        LDA #$FE
+        JMP a2_srv_st
+a2_srv_r:
+        LDA #$02
+a2_srv_st:
+        STA ZP_BALL_DX
+        LDA $C030
+        LDA #$14
         STA ZP_SPK_TM
 
 a2_chk_bricks:
@@ -1142,6 +1310,7 @@ static uint8_t  g_a2_ram[65536];
 static uint8_t  g_a2_keys = 0u;
 static uint8_t  g_a2_sw[8];        /* Soft-switches $C050-$C057 */
 static uint32_t g_spk_toggles = 0u;
+static uint16_t g_last_a2_pc = 0x2000u;
 static janus_bus_t g_bus;
 static janus_6502_cpu_t g_cpu;
 static float    g_spk_ph[2] = {{0.0f, 0.0f}};
@@ -1159,6 +1328,7 @@ static const uint8_t A2_LR_PAL[16][3] = {{
 static uint32_t a2_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
     (void)b; (void)w;
     a &= 0xFFFFu;
+    if (g_cpu.pc < 0xF000u) g_last_a2_pc = g_cpu.pc;
     if (a == 0xC000u) return g_a2_keys;
     if (a == 0xC030u) {{ g_spk_toggles++; g_spk_env = 0.90f; return 0u; }}
     if (a >= 0xC050u && a <= 0xC057u) {{ g_a2_sw[a - 0xC050u] = 1u; return 0u; }}
@@ -1181,7 +1351,8 @@ static void a2_render_speaker(uint32_t mode) {{
     uint32_t step = g_a2_ram[0x1B] & 15u;
     uint8_t spk_tm = g_a2_ram[0x19];
     float f_tgt = A2_ARP[step] * (mode == 2u ? 0.5f : 1.0f);
-    if (spk_tm > 0u) f_tgt = 640.0f + (float)spk_tm * 42.0f;
+    if (spk_tm > 14u) f_tgt = 185.0f;
+    else if (spk_tm > 0u) f_tgt = 640.0f + (float)spk_tm * 42.0f;
     for (uint32_t i = 0u; i < 735u; i++) {{
         g_spk_fcur += (f_tgt - g_spk_fcur) * 0.045f;
         g_spk_ph[0] += g_spk_fcur / 44100.0f; if (g_spk_ph[0] >= 1.0f) g_spk_ph[0] -= 1.0f;
@@ -1221,7 +1392,7 @@ static void draw_apple2_bezel(uint32_t mode) {{
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_a2_keys = 0u; g_spk_toggles = 0u; g_spk_env = 0.0f; g_spk_lp_l = 0.0f; g_spk_lp_r = 0.0f;
+    g_a2_keys = 0u; g_spk_toggles = 0u; g_last_a2_pc = A273_EXPORT_A2_INIT; g_spk_env = 0.0f; g_spk_lp_l = 0.0f; g_spk_lp_r = 0.0f;
     memset(g_a2_ram, 0, sizeof(g_a2_ram));
     memset(g_a2_sw, 0, sizeof(g_a2_sw));
     memset(g_spk_scope, 0, sizeof(g_spk_scope));
@@ -1353,7 +1524,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(224, 23, "6502 1.02MHZ", 253, 184, 39, 1);
     fb_text(224, 33, "{res.insn_count} INSNS", 130, 245, 175, 1);
     fb_text(224, 43, "{res.block_count} BLKS 0U", 130, 245, 175, 1);
-    fb_text(224, 55, "PC:$", 184, 176, 158, 1); fb_hex12(248, 55, g_cpu.pc, 255, 224, 110);
+    fb_text(224, 55, "PC:$", 184, 176, 158, 1); fb_hex16(248, 55, g_last_a2_pc, 255, 224, 110);
     fb_text(224, 65, "A:$",  184, 176, 158, 1); fb_hex8(242, 65, g_cpu.a, 118, 236, 255);
     fb_text(266, 65, "X:$",  184, 176, 158, 1); fb_hex8(284, 65, g_cpu.x, 118, 236, 255);
     fb_text(224, 77, "SCORE:", 184, 176, 158, 1); fb_num(264, 77, (int32_t)score, 255, 228, 96, 1);
@@ -1441,12 +1612,18 @@ def _assemble_atari_st_m68k() -> bytes:
     a.movel_disp_d(0, 5, 3)        # orb_x (Q4 fixed point)
     a.movel_disp_d(4, 5, 4)        # orb_y (Q4)
     a.movel_disp_d(8, 5, 6)        # orb_vy (Q4)
-    # Space pulses orb bounce
+    # Space pulses orb bounce safely only when orb is below upper ceiling band (prevents off-screen launch!)
     a.movel_d_d(0, 7); a.andl_imm_d(16, 7); a.beq_w("st_no_spc")
-    a.movel_imm_d(-84 & 0xFFFFFFFF, 6)
+    a.cmpl_imm_d(640, 4); a.blt_w("st_no_spc")
+    a.movel_imm_d(-78 & 0xFFFFFFFF, 6)
     a.label("st_no_spc")
     a.addl_imm_d(3, 6)             # gravity += 3
     a.addl_d_d(6, 4)               # orb_y += orb_vy
+    # Strict ceiling clamp: orb_y >= 384 (y >= 24px inside viewport) with downward bounce!
+    a.cmpl_imm_d(384, 4); a.bcc_w(0xC, "st_orb_top_ok")
+    a.movel_imm_d(384, 4)
+    a.movel_imm_d(20, 6)
+    a.label("st_orb_top_ok")
     a.cmpl_imm_d(1440, 4); a.blt_w("st_orb_ok")
     a.movel_imm_d(1440, 4)
     a.movel_imm_d(-76 & 0xFFFFFFFF, 6)  # elastic floor bounce!
@@ -1483,22 +1660,54 @@ def _assemble_atari_st_m68k() -> bytes:
     a.movew_d_post(4, 6)           # MOVE.W D4, (A6)+ -> Shifter $FF8240+!
     a.dbra(7, "st_pal_loop")
 
-    # 5. Drive authentic Yamaha YM2149F GI Sound Chip ($FF8800=reg, $FF8802=data)
+    # 5. Drive authentic Yamaha YM2149F GI Sound Chip ($FF8800=reg select, $FF8802=data write)
+    #    100% of audio frequencies come from these real 68000 MULS.W + ROM table writes!
     a.movel_d_d(1, 3); a.lsrl_imm(3, 3); a.andl_imm_d(15, 3)
     a.movel_d_disp(3, 24, 5)       # save seq_step
-    # Compute YM2149F Channel A period = 180 + (seq_step * 14) via authentic 68000 MULS.W!
-    a.movel_imm_d(14, 4); a.mulsw_d_d(3, 4); a.addl_imm_d(180, 4)
-    a.movel_imm_d(0, 6); a.movel_d_disp(6, 0, 4)    # reg 0 (Ch A fine)
-    a.movel_d_disp(4, 4, 4)                         # data
-    # Channel B period = 260 + (seq_step * 18)
-    a.movel_imm_d(18, 4); a.mulsw_d_d(3, 4); a.addl_imm_d(260, 4)
-    a.movel_imm_d(2, 6); a.movel_d_disp(6, 0, 4)    # reg 2 (Ch B fine)
-    a.movel_d_disp(4, 4, 4)
-    # Channel C bass period = 420 + ((seq_step & 3) * 44)
-    a.andl_imm_d(3, 3); a.movel_imm_d(44, 4); a.mulsw_d_d(3, 4); a.addl_imm_d(420, 4)
-    a.movel_imm_d(4, 6); a.movel_d_disp(6, 0, 4)    # reg 4 (Ch C fine)
-    a.movel_d_disp(4, 4, 4)
+    a.lsrl_imm(2, 3); a.andl_imm_d(3, 3)  # D3 = bar (0..3)
+    # Compute iconic 25 Hz ST fast chord arpeggio step: D4 = (frame >> 1) % 3
+    a.movel_d_d(1, 4); a.lsrl_imm(1, 4); a.andl_imm_d(15, 4)
+    a.label("st_mod3")
+    a.cmpl_imm_d(3, 4); a.blt_w("st_mod3_ok")
+    a.addl_imm_d(-3 & 0xFFFFFFFF, 4)
+    a.bra_w("st_mod3")
+    a.label("st_mod3_ok")
+
+    def emit_ym_pair(reg_lo: int, reg_hi: int, per_d: int) -> None:
+        # Write low byte to reg_lo and high nibble to reg_hi via authentic $00FF8800/$00FF8802!
+        a.movel_d_d(per_d, 7); a.andl_imm_d(0xFF, 7)
+        a.movel_imm_a(0x00FF8800, 4); a.moveq(reg_lo, 0); a.movew_d_post(0, 4); a.movew_d_post(7, 4)
+        a.movel_d_d(per_d, 7); a.lsrl_imm(8, 7); a.andl_imm_d(0x0F, 7)
+        a.movel_imm_a(0x00FF8800, 4); a.moveq(reg_hi, 0); a.movew_d_post(0, 4); a.movew_d_post(7, 4)
+
+    # Channel A: lookup st_ym_tbl[bar * 3 + arp] via authentic 68000 MULS.W!
+    a.movel_d_d(3, 6); a.moveq(3, 7); a.mulsw_d_d(7, 6)  # D6 = bar * 3
+    a.addl_d_d(4, 6); a.lsll_imm(2, 6)                   # byte offset = (bar*3 + arp) * 4
+    a.lea_pc("st_ym_tbl", 3); a.addal_d_a(6, 3); a.movel_an_d(3, 6)
+    a.cmpl_imm_d(2, 2); a.bne_w("st_ym_ca_ok")           # Mode 2: octave-up lead
+    a.lsrl_imm(1, 6)
+    a.label("st_ym_ca_ok")
+    emit_ym_pair(0, 1, 6)
+
+    # Channel B: lookup st_ym_tbl[bar * 3 + ((arp + 1) % 3)] >> 1 (octave-up shimmer)
+    a.addl_imm_d(1, 4); a.cmpl_imm_d(3, 4); a.blt_w("st_arp1_ok"); a.moveq(0, 4); a.label("st_arp1_ok")
+    a.movel_d_d(3, 6); a.moveq(3, 7); a.mulsw_d_d(7, 6)
+    a.addl_d_d(4, 6); a.lsll_imm(2, 6)
+    a.lea_pc("st_ym_tbl", 3); a.addal_d_a(6, 3); a.movel_an_d(3, 6)
+    a.lsrl_imm(1, 6)
+    emit_ym_pair(2, 3, 6)
+
+    # Channel C: lookup root st_ym_tbl[bar * 3] << 1 (octave-down YM2149F buzzer bass)
+    a.movel_d_d(3, 6); a.moveq(3, 7); a.mulsw_d_d(7, 6); a.lsll_imm(2, 6)
+    a.lea_pc("st_ym_tbl", 3); a.addal_d_a(6, 3); a.movel_an_d(3, 6)
+    a.lsll_imm(1, 6)
+    emit_ym_pair(4, 5, 6)
     a.rts()
+
+    # Big-Endian 12-entry YM2149F 125 kHz concert-pitch chord table (Am, F, G, Em)
+    a.label("st_ym_tbl")
+    for period in (568, 478, 379, 716, 568, 478, 638, 506, 426, 758, 506, 379):
+        a.w32(period)
     return a.finalize()
 
 
@@ -1518,12 +1727,13 @@ def build_atari_st_shifter_ym2149_wasm(out_wasm: str | Path, work_dir: Optional[
         image=bytearray(code),
         sections=[SectionInfo(".text", 0x00010000, len(code), len(code), 0x60000020)],
     )
-    res = lift_m68k_driver(drv, prefix="st73", strict=True, embed_image=False)
+    res = lift_m68k_driver(drv, prefix="st73", strict=True, embed_image=True)
     lifted = _rewrite_m68k_to_trampoline(res.c_source, "st73", res.discovered_vas)
 
     host_c = f'''
 /* Bare-Metal 1985 Atari 520ST / 1040ST (8 MHz Motorola 68000 BE + Shifter $FF8240 + YM2149F)
  * Real Motorola 68000 code ({res.insn_count} insns, {len(res.discovered_vas)} blks, 0 unsup). Zero TOS/GEM ROM! */
+static uint8_t  g_st_rom[4096];        /* 0x00010000..0x00010FFF: ST big-endian code + YM table */
 static uint8_t  g_st_ram[65536];       /* 0x00020000..0x0002FFFF: ST state + stack */
 static uint16_t g_shifter_pal[16];     /* $FF8240..$FF825E: 9-bit RGB333 palette */
 static uint32_t g_ym_sel = 0u;
@@ -1533,7 +1743,7 @@ static uint32_t g_ym_writes = 0u;
 static janus_bus_t g_bus;
 static janus_m68k_cpu_t g_cpu;
 static float    g_ym_ph[3] = {{0.0f, 0.0f, 0.0f}};
-static float    g_ym_fcur[3] = {{261.63f, 329.63f, 130.81f}};
+static float    g_ym_fcur[3] = {{220.00f, 523.25f, 110.00f}};
 static float    g_ym_lp_l = 0.0f, g_ym_lp_r = 0.0f;
 static float    g_ym_scope[3][48];
 
@@ -1563,25 +1773,21 @@ static void st_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
         else g_shifter_pal[idx] = (uint16_t)((g_shifter_pal[idx] & 0x0077u) | ((v & 0x07u) << 8));
         g_shifter_writes++;
     }} else if (a >= 0x00FF8800u && a < 0x00FF8810u) {{
-        if ((a & 7u) == 0u) g_ym_sel = v & 15u;
-        else if ((a & 7u) == 4u) {{ g_ym_reg[g_ym_sel & 15u] = v & 0x0FFFu; g_ym_writes++; }}
+        if ((a & 3u) == 0u) g_ym_sel = v & 15u;
+        else if ((a & 3u) == 2u) {{ g_ym_reg[g_ym_sel & 15u] = v & 0xFFu; g_ym_writes++; }}
     }}
 }}
 
 static void st_render_ym2149(uint32_t mode) {{
-    /* Classic 1988 Atari ST Mad-Max / Jochen-Hippel-style YM2149F fast 3-ch chiptune arpeggio! */
-    static const float ST_CHORD[4][3] = {{
-        {{ 220.00f, 261.63f, 329.63f }}, /* Am */
-        {{ 174.61f, 220.00f, 261.63f }}, /* F  */
-        {{ 196.00f, 246.94f, 293.66f }}, /* G  */
-        {{ 164.81f, 246.94f, 329.63f }}  /* Em */
-    }};
-    uint32_t step = st_r32_ram(24u) & 15u;
-    uint32_t bar = (step >> 2) & 3u;
-    uint32_t arp = (g_frame_num >> 1) % 3u; /* Iconic 25 Hz ST fast chord arpeggio! */
-    float f0 = ST_CHORD[bar][arp] * (mode == 2u ? 2.0f : 1.0f);
-    float f1 = ST_CHORD[bar][(arp + 1u) % 3u] * 2.0f;
-    float f2 = ST_CHORD[bar][0] * 0.5f;
+    (void)mode;
+    /* 100% hardware-coupled Yamaha YM2149F synthesis driven directly from 68000 $FF8800/$FF8802 writes!
+     * Atari ST YM2149F master clock = 2.000 MHz / 16 = 125,000 Hz. */
+    uint32_t p0 = (g_ym_reg[0] & 0xFFu) | ((g_ym_reg[1] & 0x0Fu) << 8);
+    uint32_t p1 = (g_ym_reg[2] & 0xFFu) | ((g_ym_reg[3] & 0x0Fu) << 8);
+    uint32_t p2 = (g_ym_reg[4] & 0xFFu) | ((g_ym_reg[5] & 0x0Fu) << 8);
+    float f0 = (p0 >= 32u) ? (125000.0f / (float)p0) : 220.0f;
+    float f1 = (p1 >= 32u) ? (125000.0f / (float)p1) : 440.0f;
+    float f2 = (p2 >= 32u) ? (125000.0f / (float)p2) : 110.0f;
     for (uint32_t i = 0u; i < 735u; i++) {{
         g_ym_fcur[0] += (f0 - g_ym_fcur[0]) * 0.06f;
         g_ym_fcur[1] += (f1 - g_ym_fcur[1]) * 0.06f;
@@ -1623,8 +1829,12 @@ static void draw_st_bezel(uint32_t mode) {{
             fb_rect(kx + skew, 3 + r, 17, 1, lit ? 108 : 132, lit ? 196 : 136, lit ? 124 : 142);
         }}
         fb_hline(kx + 2, kx + 19, 3, 212, 216, 222);
-        char fk[3] = {{ 'F', (char)(k < 9 ? ('1' + k) : '0'), 0 }};
-        fb_text(kx + 4, 5, fk, lit ? 14 : 32, lit ? 24 : 36, lit ? 18 : 42, 1);
+        if (k < 9) {{
+            char fk[3] = {{ 'F', (char)('1' + k), 0 }};
+            fb_text(kx + 4, 5, fk, lit ? 14 : 32, lit ? 24 : 36, lit ? 18 : 42, 1);
+        }} else {{
+            fb_text(kx + 1, 5, "F10", 32, 36, 42, 1);
+        }}
     }}
     /* Iconic Glowing Emerald Atari ST Floppy / Power LEDs at top-right */
     hw_led(298, 8, 2, 56, 248, 108, 1.0f);
@@ -1635,6 +1845,8 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_shifter_writes = 0u; g_ym_writes = 0u; g_ym_sel = 0u;
     g_ym_lp_l = 0.0f; g_ym_lp_r = 0.0f;
+    memset(g_st_rom, 0, sizeof(g_st_rom));
+    memcpy(g_st_rom, st73_image_bytes, ST73_IMAGE_SIZE < sizeof(g_st_rom) ? ST73_IMAGE_SIZE : sizeof(g_st_rom));
     memset(g_st_ram, 0, sizeof(g_st_ram));
     memset(g_shifter_pal, 0, sizeof(g_shifter_pal));
     memset(g_ym_reg, 0, sizeof(g_ym_reg));
@@ -1646,6 +1858,7 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     st_w32_ram(16u, 74u);   /* cur_y */
     memset(&g_bus, 0, sizeof(g_bus)); memset(&g_cpu, 0, sizeof(g_cpu));
     g_bus.mmio_read = st_mmio_r; g_bus.mmio_write = st_mmio_w;
+    janus_bus_map(&g_bus, 0x00010000u, (uint32_t)sizeof(g_st_rom), g_st_rom, JANUS_MEM_RAM);
     janus_bus_map(&g_bus, 0x00020000u, (uint32_t)sizeof(g_st_ram), g_st_ram, JANUS_MEM_RAM);
     janus_bus_map(&g_bus, 0x00FF8000u, 0x1000u, NULL, JANUS_MEM_MMIO);
     g_cpu.bus = &g_bus;
@@ -1710,9 +1923,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
                 fb_rect(vx, y, vw, 1, fb_clamp8((rr * lum) >> 8), fb_clamp8((rg * lum) >> 8), fb_clamp8((rb * lum) >> 8));
             }}
         }}
-        /* Bouncing 3D Reflective Chrome Sphere driven directly by lifted 68000 physics! */
-        int32_t ox = vx + (int32_t)(st_r32_ram(0u) >> 4);
-        int32_t oy = vy + (int32_t)(st_r32_ram(4u) >> 4);
+        /* Bouncing 3D Reflective Chrome Sphere driven directly by lifted 68000 signed Q4 physics! */
+        int32_t ox = vx + (((int32_t)st_r32_ram(0u)) >> 4);
+        int32_t oy = vy + (((int32_t)st_r32_ram(4u)) >> 4);
         int32_t rad = 22;
         for (int32_t dy = -rad; dy <= rad; dy++) {{
             for (int32_t dx = -rad; dx <= rad; dx++) {{
