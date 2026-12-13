@@ -93,7 +93,7 @@ def _extract_app_modules(app_js: Path) -> dict[str, dict]:
         pytest.skip("Node.js not available")
     script = (
         "const fs=require('fs'),vm=require('vm');"
-        f"const t=fs.readFileSync({json.dumps(str(app_js))},'utf8');"
+        f"const t=fs.readFileSync({json.dumps(str(app_js))},'utf8').replace(/\\r\\n/g,'\\n');"
         "const s=t.indexOf('const WASM_MODULES = {');"
         "const e=t.indexOf('\\n  };\\n',s);"
         "if(s<0||e<0)process.exit(2);"

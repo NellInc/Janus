@@ -3358,8 +3358,9 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         8, 12, 20, 14, 20, 36, ar, ag, ab, 10, 14, 24);
 
     if (m == 0u) {{
-        /* Mode 0: 128-Bit EPIC Bundle Bitfield Diagram + Real Decoded 3-Slot VLIW Pipeline */
-        uint32_t cur = (g_bnd_sel + (g_frame_num / 20u)) % {len(bnd_rows)}u;
+        /* Mode 0: 128-Bit EPIC Bundle Bitfield Diagram + Smooth 60 FPS Animated 3-Slot VLIW Pipeline */
+        uint32_t cur = (g_bnd_sel + (g_frame_num / 12u)) % {len(bnd_rows)}u;
+        uint32_t sub_ph = g_frame_num % 12u;
         const epic_bundle_info_t *cb = &REAL_BUNDLES[cur];
         vp_rect(8, 20, 205, 42, 10, 16, 28);
         vp_rect_outline(8, 20, 205, 42, 75, 195, 245);
@@ -3368,8 +3369,9 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         fb_text(144, 22, "TMPL:", 155, 215, 250, 1);
         fb_text(176, 22, cb->tmpl, 115, 255, 165, 1);
 
-        /* Visual 128-bit bitfield bar: [Slot2:41b | Slot1:41b | Slot0:41b | Tmpl:5b] */
+        /* Visual 128-bit bitfield bar with 60 FPS animated EPIC issue-stage sweep */
         uint8_t ur, ug, ub;
+        int32_t sweep_x = 12 + (int32_t)((g_frame_num * 5u) % 192u);
         unit_color(cb->tmpl[2], 1, &ur, &ug, &ub);
         vp_rect(12, 34, 58, 16, ur, ug, ub); fb_text(15, 39, cb->s2, 250, 252, 255, 1);
         unit_color(cb->tmpl[1], 1, &ur, &ug, &ub);
@@ -3377,7 +3379,12 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         unit_color(cb->tmpl[0], 1, &ur, &ug, &ub);
         vp_rect(132, 34, 58, 16, ur, ug, ub); fb_text(135, 39, cb->s0, 250, 252, 255, 1);
         vp_rect(192, 34, 17, 16, 230, 185, 55); fb_hex(194, 39, cb->tmpl_id, 2, 16, 18, 24);
-        fb_text(14, 52, "127..87   86..46    45..5   4..0", 145, 180, 215, 1);
+        /* Luminous EPIC pipeline issue cursor bar sweeping smoothly every frame */
+        vp_rect(sweep_x, 34, 3, 16, 255, 248, 180);
+        /* Animated issue-slot progress bar under the 128-bit bundle */
+        vp_rect(12, 51, 197, 2, 24, 36, 56);
+        vp_rect(12, 51, 12 + (int32_t)(sub_ph * 16u), 2, 118, 246, 196);
+        fb_text(14, 54, "127..87   86..46    45..5   4..0", 145, 180, 215, 1);
 
         /* Scrolling 6-bundle window from real libz.so.1.2.7 .text with M/I/F/B colors & ;; stop bits */
         vp_rect(8, 66, 205, 80, 7, 11, 20);
@@ -3387,22 +3394,34 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             const epic_bundle_info_t *b = &REAL_BUNDLES[bi];
             int32_t ry = 70 + row * 12;
             int hi = (row == 0);
+            int32_t pulse = hi ? (int32_t)(18.0f + 16.0f * fb_sinf((float)g_frame_num * 0.25f)) : 0;
             fb_hex(11, ry + 1, b->va, 4, hi ? 255 : 140, hi ? 235 : 185, hi ? 95 : 220);
             fb_text(37, ry + 1, b->tmpl, hi ? 120 : 130, hi ? 255 : 205, hi ? 170 : 230, 1);
-            unit_color(b->tmpl[0], hi, &ur, &ug, &ub); vp_rect(57, ry, 47, 10, ur, ug, ub); fb_text_n(59, ry + 1, b->s0, 7, 245, 250, 255);
-            unit_color(b->tmpl[1], hi, &ur, &ug, &ub); vp_rect(107, ry, 47, 10, ur, ug, ub); fb_text_n(109, ry + 1, b->s1, 7, 245, 250, 255);
-            unit_color(b->tmpl[2], hi, &ur, &ug, &ub); vp_rect(157, ry, 47, 10, ur, ug, ub); fb_text_n(159, ry + 1, b->s2, 7, 245, 250, 255);
+            unit_color(b->tmpl[0], hi, &ur, &ug, &ub);
+            vp_rect(57, ry, 47, 10, fb_clamp8((int32_t)ur + pulse), fb_clamp8((int32_t)ug + pulse), fb_clamp8((int32_t)ub + pulse));
+            fb_text_n(59, ry + 1, b->s0, 7, 245, 250, 255);
+            unit_color(b->tmpl[1], hi, &ur, &ug, &ub);
+            vp_rect(107, ry, 47, 10, fb_clamp8((int32_t)ur + pulse), fb_clamp8((int32_t)ug + pulse), fb_clamp8((int32_t)ub + pulse));
+            fb_text_n(109, ry + 1, b->s1, 7, 245, 250, 255);
+            unit_color(b->tmpl[2], hi, &ur, &ug, &ub);
+            vp_rect(157, ry, 47, 10, fb_clamp8((int32_t)ur + pulse), fb_clamp8((int32_t)ug + pulse), fb_clamp8((int32_t)ub + pulse));
+            fb_text_n(159, ry + 1, b->s2, 7, 245, 250, 255);
             if (b->stop_mask & 1u) vp_rect(104, ry, 2, 10, 255, 230, 70);
             if (b->stop_mask & 2u) vp_rect(154, ry, 2, 10, 255, 230, 70);
             if (b->stop_mask & 4u) vp_rect(205, ry, 3, 10, 255, 230, 70);
         }}
 
-        /* Bottom Verified Checksum Proof Bar */
+        /* Bottom Verified Checksum Proof + Live 60 FPS EPIC Issue Activity Sparkline */
         vp_rect(8, 150, 205, 21, 9, 16, 24);
         vp_rect_outline(8, 150, 205, 21, 75, 195, 245);
         fb_text(12, 153, "CRC:", 140, 205, 240, 1); fb_hex(38, 153, g_crc_live, 8, 115, 255, 165);
-        fb_text(96, 153, "ADL:", 140, 205, 240, 1); fb_hex(122, 153, g_adl_live, 8, 255, 235, 110);
-        fb_text(176, 153, g_lock_ok ? "OK" : "ER", 115, 255, 155, 1);
+        fb_text(94, 153, "ADL:", 140, 205, 240, 1); fb_hex(120, 153, g_adl_live, 8, 255, 235, 110);
+        /* Live animated gold-ceramic Itanium 2 PAC611 EPIC throughput bars */
+        for (int k = 0; k < 10; k++) {{
+            uint32_t v = g_wave_crc[(g_frame_num + (uint32_t)k * 3u) & 63u];
+            int32_t bh = 2 + (int32_t)(v % 8u);
+            vp_rect(174 + k * 3, 160 - bh, 2, bh, 244, 196, 72);
+        }}
         fb_text(12, 162, "M=BLUE I=AMB F=MAG B=GRN ;;=STOP", 150, 190, 220, 1);
     }} else if (m == 1u) {{
         /* Mode 1: Full 64-Bit Predicate Register Matrix p0..p63 (8x8) + xma.hu Pipeline */

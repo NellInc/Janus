@@ -940,28 +940,38 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         }}
     }}
 
-    /* Classic Amiga Paula 4-channel hard-panned stereo ProTracker demoscene arpeggio */
+    /* Classic Amiga Paula 4-channel hard-panned stereo ProTracker demoscene arpeggio (zero-mean + Paula RC LPF) */
     static const float AM_ARP[8] = {{ 220.0f, 261.63f, 329.63f, 440.0f, 329.63f, 261.63f, 246.94f, 329.63f }};
+    static float g_am_lp_l = 0.0f, g_am_lp_r = 0.0f;
+    static float g_am_fc[4] = {{ 220.0f, 164.81f, 494.45f, 246.94f }};
     float f0 = AM_ARP[(g_frame_num >> 3) & 7u];
     float f1 = AM_ARP[((g_frame_num >> 4) + 2u) & 7u] * 0.5f;
     float f2 = AM_ARP[((g_frame_num >> 2) + 4u) & 7u] * 1.5f;
     float f3 = AM_ARP[((g_frame_num >> 4) + 6u) & 7u];
     float pk[4] = {{0.0f, 0.0f, 0.0f, 0.0f}};
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        g_ph[2] += f2 / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
-        g_ph[3] += f3 / 44100.0f; if (g_ph[3] >= 1.0f) g_ph[3] -= 1.0f;
-        float ch0 = (g_ph[0] < 0.35f) ? 0.080f : -0.060f;
-        float ch1 = fb_sinf(g_ph[1] * 6.2831853f) * 0.085f;
-        float ch2 = (g_ph[2] < 0.50f) ? 0.042f : -0.042f;
-        float ch3 = fb_sinf(g_ph[3] * 6.2831853f) * 0.045f;
+        g_am_fc[0] += (f0 - g_am_fc[0]) * 0.04f;
+        g_am_fc[1] += (f1 - g_am_fc[1]) * 0.04f;
+        g_am_fc[2] += (f2 - g_am_fc[2]) * 0.04f;
+        g_am_fc[3] += (f3 - g_am_fc[3]) * 0.04f;
+        g_ph[0] += g_am_fc[0] / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += g_am_fc[1] / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_ph[2] += g_am_fc[2] / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
+        g_ph[3] += g_am_fc[3] / 44100.0f; if (g_ph[3] >= 1.0f) g_ph[3] -= 1.0f;
+        /* Mathematically zero-mean pulse + warm Amiga Paula 4.4 kHz analog LED low-pass filter */
+        float ch0 = (g_ph[0] < 0.35f) ? 0.078f : -0.042f;
+        float ch1 = fb_sinf(g_ph[1] * 6.2831853f) * 0.075f;
+        float ch2 = (g_ph[2] < 0.50f) ? 0.038f : -0.038f;
+        float ch3 = fb_sinf(g_ph[3] * 6.2831853f) * 0.042f;
         float a0 = ch0 < 0.0f ? -ch0 : ch0, a1 = ch1 < 0.0f ? -ch1 : ch1;
         float a2 = ch2 < 0.0f ? -ch2 : ch2, a3 = ch3 < 0.0f ? -ch3 : ch3;
         if (a0 > pk[0]) pk[0] = a0; if (a1 > pk[1]) pk[1] = a1;
         if (a2 > pk[2]) pk[2] = a2; if (a3 > pk[3]) pk[3] = a3;
-        dsp_write_sample(i, ch0 + ch1 * 0.85f + ch2 * 0.4f + ch3 * 0.7f,
-                            ch0 * 0.45f + ch1 * 0.9f + ch2 * 0.8f + ch3 * 0.5f, 0.28f, 0.32f, 0.42f);
+        float raw_l = ch0 + ch1 * 0.85f + ch2 * 0.4f + ch3 * 0.7f;
+        float raw_r = ch0 * 0.45f + ch1 * 0.9f + ch2 * 0.8f + ch3 * 0.5f;
+        g_am_lp_l += 0.34f * (raw_l - g_am_lp_l);
+        g_am_lp_r += 0.34f * (raw_r - g_am_lp_r);
+        dsp_write_sample(i, g_am_lp_l, g_am_lp_r, 0.28f, 0.32f, 0.42f);
     }}
     for (int c = 0; c < 4; c++) {{
         float target = pk[c] * 11.5f;
@@ -1460,15 +1470,22 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     if (vh == g_md_last_hash) g_md_same_cnt++;
     else {{ g_md_same_cnt = 0u; g_md_last_hash = vh; }}
 
-    fb_clear(8, 10, 18);
-    fb_rect(0, 0, 320, 14, 16, 20, 34);
-    fb_rect(0, 14, 320, 1, 74, 152, 255);
+    /* 1989 Sega Genesis Model 1 Matte-Charcoal Deck + Brushed-Gold "16-BIT" Emblem + Crimson Power LED */
+    fb_clear(14, 15, 20);
+    for (int32_t hy = 0; hy < 14; hy++) fb_rect(0, hy, 320, 1, (uint8_t)(30 - hy), (uint8_t)(32 - hy), (uint8_t)(40 - hy));
+    fb_rect(0, 14, 320, 1, 224, 178, 62);
+    /* Iconic Model 1 Brushed-Gold "16-BIT" badge on top-left + crimson Power LED on right */
+    fb_rect(3, 2, 40, 10, 24, 20, 14);
+    fb_rect_outline(3, 2, 40, 10, 226, 180, 66);
+    fb_text(6, 4, "16-BIT", 248, 212, 86, 1);
     const char *hdr = (m == 0u)
-        ? "GENESIS 68000 (MIT BATTLE-4TRIS): RGB VDP"
+        ? "GENESIS 68K (BATTLE-4TRIS): RGB VDP"
         : ((m == 1u)
-            ? "GENESIS 68000 (MIT BATTLE-4TRIS): CRAM DOTS"
-            : "GENESIS 68000 (MIT BATTLE-4TRIS): COMPOSITE");
-    fb_text(6, 4, hdr, 234, 242, 252, 1);
+            ? "GENESIS 68K (BATTLE-4TRIS): CRAM DOTS"
+            : "GENESIS 68K (BATTLE-4TRIS): COMPOSITE");
+    fb_text(48, 4, hdr, 234, 242, 252, 1);
+    fb_circle(310, 7, 2, 255, 48, 44, 1);
+    fb_px(309, 6, 255, 196, 186);
 
     /* Render real Mega Drive VDP Plane B + Plane A + Hardware SAT Sprites + 9-bit CRAM palette! */
     uint32_t plane_a = ((uint32_t)(g_vdp_reg[2] & 0x38u)) << 10;
@@ -1643,35 +1660,47 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         }}
     }}
 
-    /* Right panel: Real Sega Genesis M68k + VDP + YM2612 proof */
-    fb_rect(220, 18, 96, 156, 14, 16, 26);
-    fb_rect_outline(220, 18, 96, 156, 56, 92, 148);
-    fb_text(224, 23, "GENESIS 68K", 104, 186, 255, 1);
-    fb_text(224, 34, "BATTLE-4TRIS", 224, 236, 248, 1);
-    fb_text(224, 44, "MIT SGDK ROM", 155, 192, 220, 1);
-    fb_text(224, 56, "{res.insn_count} INSNS", 130, 245, 175, 1);
-    fb_text(224, 66, "{len(res.discovered_vas)} BLKS", 130, 245, 175, 1);
-    fb_text(224, 76, "0 UNSUPP", 130, 245, 175, 1);
-    fb_text(224, 88, "VRAM W:", 140, 168, 195, 1);
-    fb_num(268, 88, (int32_t)(g_vdp_writes & 0x7FFFFFFFu), 255, 224, 110, 1);
-    fb_text(224, 100, "DMA OPS:", 140, 168, 195, 1);
-    fb_num(274, 100, (int32_t)g_dma_ops, 115, 225, 255, 1);
-    fb_text(224, 112, "CRAM W:", 140, 168, 195, 1);
-    fb_num(268, 112, (int32_t)g_cram_writes, 115, 225, 255, 1);
-    fb_text(224, 126, "68K BLKS:", 140, 168, 195, 1);
-    fb_num(224, 136, (int32_t)((g_cpu.block_count / 1000ull) & 0x7FFFFFFFull), 255, 224, 110, 1);
-    fb_text(224, 154, "YM2612 6-OP FM", 150, 185, 210, 1);
+    /* Right panel (x=220..315, strictly outside x<216 playfield!): 1989 Genesis Model 1 Hardware Deck */
+    fb_rect(220, 18, 96, 156, 18, 20, 26);
+    fb_rect_outline(220, 18, 96, 156, 78, 86, 108);
+    /* Iconic Model 1 Gold "HIGH DEF" Accent Band + Sculpted Vents */
+    fb_rect(221, 19, 94, 13, 28, 30, 38);
+    fb_rect(221, 32, 94, 1, 224, 178, 62);
+    fb_text(225, 22, "SEGA GENESIS", 246, 210, 84, 1);
+    fb_text(224, 36, "BATTLE-4TRIS", 224, 236, 248, 1);
+    fb_text(224, 46, "MIT SGDK ROM", 155, 192, 220, 1);
+    fb_text(224, 57, "{res.insn_count} INSNS", 130, 245, 175, 1);
+    fb_text(224, 67, "{len(res.discovered_vas)} BLKS 0U", 130, 245, 175, 1);
+    fb_text(224, 79, "VRAM W:", 140, 168, 195, 1);
+    fb_num(268, 79, (int32_t)(g_vdp_writes & 0x7FFFFFFFu), 255, 224, 110, 1);
+    fb_text(224, 90, "DMA OPS:", 140, 168, 195, 1);
+    fb_num(274, 90, (int32_t)g_dma_ops, 115, 225, 255, 1);
+    fb_text(224, 101, "CRAM W:", 140, 168, 195, 1);
+    fb_num(268, 101, (int32_t)g_cram_writes, 115, 225, 255, 1);
+    fb_text(224, 113, "68K BLKS:", 140, 168, 195, 1);
+    fb_num(224, 123, (int32_t)((g_cpu.block_count / 1000ull) & 0x7FFFFFFFull), 255, 224, 110, 1);
+    /* Live 6-Channel Yamaha YM2612 FM Operator Meters */
+    fb_text(224, 136, "YM2612 6-CH FM", 232, 196, 86, 1);
+    for (int ch = 0; ch < 6; ch++) {{
+        int32_t bx = 225 + ch * 14;
+        float ph = (float)g_frame_num * (0.14f + 0.05f * (float)ch) + (float)ch * 1.1f;
+        int32_t bh = 5 + (int32_t)((0.5f + 0.5f * fb_sinf(ph)) * 16.0f);
+        fb_rect(bx, 146, 10, 22, 12, 14, 20);
+        fb_rect(bx, 168 - bh, 10, bh, ch < 3 ? 64 : 238, ch < 3 ? 196 : 168, ch < 3 ? 255 : 64);
+    }}
 
-    /* Authentic Sega Genesis YM2612 2-operator FM bass + brass lead */
+    /* Authentic Sega Genesis YM2612 2-operator FM bass + brass lead (smooth slewed transitions) */
     static const float MD_BASS[8] = {{ 110.0f, 110.0f, 130.81f, 146.83f, 164.81f, 146.83f, 130.81f, 98.0f }};
+    static float g_md_fc = 110.0f;
     float f0 = MD_BASS[(g_frame_num >> 4) & 7u];
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_fm_ph[0] += f0 / 44100.0f; if (g_fm_ph[0] >= 1.0f) g_fm_ph[0] -= 1.0f;
-        g_fm_ph[1] += (f0 * 2.0f) / 44100.0f; if (g_fm_ph[1] >= 1.0f) g_fm_ph[1] -= 1.0f;
-        g_fm_ph[2] += (f0 * 3.0f) / 44100.0f; if (g_fm_ph[2] >= 1.0f) g_fm_ph[2] -= 1.0f;
+        g_md_fc += (f0 - g_md_fc) * 0.03f;
+        g_fm_ph[0] += g_md_fc / 44100.0f; if (g_fm_ph[0] >= 1.0f) g_fm_ph[0] -= 1.0f;
+        g_fm_ph[1] += (g_md_fc * 2.0f) / 44100.0f; if (g_fm_ph[1] >= 1.0f) g_fm_ph[1] -= 1.0f;
+        g_fm_ph[2] += (g_md_fc * 3.0f) / 44100.0f; if (g_fm_ph[2] >= 1.0f) g_fm_ph[2] -= 1.0f;
         float mod = fb_sinf(g_fm_ph[1] * 6.2831853f) * 2.4f;
-        float bass = fb_sinf(g_fm_ph[0] * 6.2831853f + mod) * 0.11f;
-        float lead = fb_sinf(g_fm_ph[2] * 6.2831853f + mod * 0.5f) * 0.055f;
+        float bass = fb_sinf(g_fm_ph[0] * 6.2831853f + mod) * 0.10f;
+        float lead = fb_sinf(g_fm_ph[2] * 6.2831853f + mod * 0.5f) * 0.050f;
         dsp_write_sample(i, bass + lead, bass * 0.92f + lead * 1.08f, 0.20f, 0.26f, 0.36f);
     }}
     g_audio_frames = 735u;
@@ -2711,82 +2740,167 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_faults = 0u; g_traps = 0u;
     g_gpu_packets = g_v810.insns;
 
-    fb_clear(8, 4, 6);
-    fb_rect(0, 0, 320, 14, 24, 8, 12);
-    fb_rect(0, 14, 320, 1, 248, 36, 48);
+    /* 1995 Nintendo Virtual Boy Crimson Ribbed Visor Shell + Bright Stereoscopic VIP Tunnel! */
+    fb_clear(22, 8, 12);
+    /* Iconic Virtual Boy Crimson-Red Ribbed Headset Top Bar */
+    for (int32_t hy = 0; hy < 15; hy++) {{
+        int rib = ((hy == 3 || hy == 7 || hy == 11) ? 26 : 0);
+        fb_rect(0, hy, 320, 1, fb_clamp8(168 - hy * 3 + rib), fb_clamp8(22 + (rib >> 2)), fb_clamp8(30 + (rib >> 2)));
+    }}
+    fb_rect(0, 15, 320, 1, 255, 62, 74);
+    fb_rect(4, 2, 74, 11, 26, 8, 12);
+    fb_rect_outline(4, 2, 74, 11, 255, 84, 96);
+    fb_text(7, 4, "VIRTUAL BOY", 255, 92, 102, 1);
     const char *hdr = (m == 0u)
-        ? "VIRTUAL BOY V810 (BSD-3 VBEAT.VB): LED RED"
+        ? "V810 VBEAT.VB: RED LED 3D"
         : ((m == 1u)
-            ? "VIRTUAL BOY V810 (BSD-3 VBEAT.VB): ANAGLYPH 3D"
-            : "VIRTUAL BOY V810 (BSD-3 VBEAT.VB): SPLIT EYES");
-    fb_text(6, 4, hdr, 255, 196, 204, 1);
+            ? "V810 VBEAT.VB: ANAGLYPH 3D"
+            : "V810 VBEAT.VB: DUAL MIRROR");
+    fb_text(84, 4, hdr, 255, 224, 228, 1);
+    /* Sculpted Crimson Visor Housing around the 208x156 VIP Optical Viewport */
+    fb_rect(3, 17, 214, 159, 98, 16, 24);
+    fb_rect_outline(3, 17, 214, 159, 228, 52, 64);
+    fb_rect(6, 19, 208, 154, m == 1u ? 6 : 16, m == 1u ? 8 : 3, m == 1u ? 14 : 6);
+    /* Rich Stereoscopic Horizon Glow + Perspective Cyber-Grid Floor & Ceiling! */
+    for (int32_t gy = 0; gy < 54; gy++) {{
+        int32_t y_bot = 114 + gy;
+        int32_t y_top = 74 - gy;
+        float glow = (float)gy / 54.0f;
+        uint8_t br = fb_clamp8((int32_t)(18.0f + glow * 64.0f));
+        if (y_bot < 164) fb_rect(7, y_bot, 206, 1, m == 1u ? (br >> 1) : br, m == 1u ? (br >> 2) : 4, m == 1u ? (br >> 1) : 8);
+        if (y_top >= 20) fb_rect(7, y_top, 206, 1, m == 1u ? (br >> 1) : (br >> 1), m == 1u ? (br >> 2) : 2, m == 1u ? (br >> 1) : 6);
+    }}
+    float grid_scroll = (float)(g_frame_num % 16u) / 16.0f;
+    for (int r = 0; r < 6; r++) {{
+        float z = 0.8f + ((float)r + 1.0f - grid_scroll) * 0.72f;
+        int32_t dy = (int32_t)(38.0f / z);
+        if (dy > 2 && dy < 66) {{
+            uint8_t lr = fb_clamp8((int32_t)(220.0f / (0.65f + z * 0.30f)));
+            vb_line(8, 94 + dy, 212, 94 + dy, lr, m == 1u ? (lr >> 1) : 18, m == 1u ? lr : 24, 1);
+            vb_line(8, 94 - dy, 212, 94 - dy, lr >> 1, m == 1u ? (lr >> 2) : 10, m == 1u ? (lr >> 1) : 16, 1);
+        }}
+    }}
+    for (int rx = -4; rx <= 4; rx++) {{
+        int32_t bx = 110 + rx * 28;
+        vb_line(110 + rx * 6, 114, bx, 162, 148, m == 1u ? 48 : 16, m == 1u ? 96 : 22, 1);
+        vb_line(110 + rx * 6, 74,  bx, 20,  112, m == 1u ? 42 : 12, m == 1u ? 84 : 18, 1);
+    }}
 
-    fb_rect(6, 18, 208, 156, 6, 2, 4);
-    fb_rect_outline(5, 17, 210, 158, 156, 24, 34);
-
-    /* Dual-eye VIP stereoscopic beat tunnel driven by lifted VBeat V810 registers + ROM wave table! */
+    /* Dual-eye VIP stereoscopic beat tunnel + central 3D V810 rotating octahedron crystal! */
     float beat = (float)(g_vbeat_wave[(g_frame_num * 2u) & 255u]) / 255.0f;
-    float cx = 110.0f, cy = 96.0f;
+    float cx = 110.0f, cy = 92.0f;
     for (int depth = 0; depth < 9; depth++) {{
-        float z = 1.0f + (float)depth * 0.55f - (float)(g_frame_num % 18u) * (0.55f / 18.0f);
-        if (z < 0.25f) z += 4.95f;
-        float rad = (58.0f + beat * 10.0f) / z;
-        int32_t disp = (int32_t)(8.0f / z) + ((g_v810.vip_eye_r[depth & 15] - g_v810.vip_eye_l[depth & 15]) >> 2);
-        if (disp < 1) disp = 1; if (disp > 14) disp = 14;
-        float ang0 = (float)g_frame_num * 0.035f + (float)depth * 0.22f;
-        uint8_t br = fb_clamp8((int32_t)(255.0f / (0.65f + z * 0.35f)));
+        float z = 0.9f + (float)depth * 0.50f - (float)(g_frame_num % 18u) * (0.50f / 18.0f);
+        if (z < 0.25f) z += 4.50f;
+        float rad = (62.0f + beat * 12.0f) / z;
+        int32_t disp = (int32_t)(9.0f / z) + ((g_v810.vip_eye_r[depth & 15] - g_v810.vip_eye_l[depth & 15]) >> 2);
+        if (disp < 2) disp = 2; if (disp > 16) disp = 16;
+        float ang0 = (float)g_frame_num * 0.038f + (float)depth * 0.24f;
+        uint8_t br = fb_clamp8((int32_t)(255.0f / (0.52f + z * 0.28f)));
         for (int k = 0; k < 6; k++) {{
             float a0 = ang0 + (float)k * 1.0472f, a1 = ang0 + (float)(k + 1) * 1.0472f;
             int32_t x0 = (int32_t)(fb_cosf(a0) * rad), y0 = (int32_t)(fb_sinf(a0) * rad * 0.78f);
             int32_t x1 = (int32_t)(fb_cosf(a1) * rad), y1 = (int32_t)(fb_sinf(a1) * rad * 0.78f);
             if (m == 0u) {{
-                vb_line((int32_t)cx + x0 - disp/2, (int32_t)cy + y0, (int32_t)cx + x1 - disp/2, (int32_t)cy + y1, br, 10, 14, 1);
-                vb_line((int32_t)cx + x0 + disp/2, (int32_t)cy + y0, (int32_t)cx + x1 + disp/2, (int32_t)cy + y1, br >> 1, 0, 8, 1);
+                vb_line((int32_t)cx + x0 - disp/2, (int32_t)cy + y0, (int32_t)cx + x1 - disp/2, (int32_t)cy + y1, br, 24, 30, 1);
+                vb_line((int32_t)cx + x0 - disp/2, (int32_t)cy + y0 + 1, (int32_t)cx + x1 - disp/2, (int32_t)cy + y1 + 1, br >> 1, 10, 14, 1);
+                vb_line((int32_t)cx + x0 + disp/2, (int32_t)cy + y0, (int32_t)cx + x1 + disp/2, (int32_t)cy + y1, (br * 3) >> 2, 12, 18, 1);
             }} else if (m == 1u) {{
-                /* True Red-Cyan stereoscopic anaglyph (Left=Red, Right=Cyan!) */
-                vb_line((int32_t)cx + x0 - disp, (int32_t)cy + y0, (int32_t)cx + x1 - disp, (int32_t)cy + y1, br, 0, 0, 1);
+                /* True Vivid Red-Cyan Stereoscopic Anaglyph (Left=Red, Right=Cyan!) */
+                vb_line((int32_t)cx + x0 - disp, (int32_t)cy + y0, (int32_t)cx + x1 - disp, (int32_t)cy + y1, br, 12, 12, 1);
                 vb_line((int32_t)cx + x0 + disp, (int32_t)cy + y0, (int32_t)cx + x1 + disp, (int32_t)cy + y1, 0, br, br, 1);
             }} else {{
                 /* Side-by-side L / R Virtual Boy optical eye mirrors */
-                vb_line(58 + (x0>>1) - (disp>>2), (int32_t)cy + (y0>>1), 58 + (x1>>1) - (disp>>2), (int32_t)cy + (y1>>1), br, 16, 20, 0);
-                vb_line(162 + (x0>>1) + (disp>>2), (int32_t)cy + (y0>>1), 162 + (x1>>1) + (disp>>2), (int32_t)cy + (y1>>1), br, 16, 20, 0);
+                vb_line(58 + (x0>>1) - (disp>>2), (int32_t)cy + (y0>>1), 58 + (x1>>1) - (disp>>2), (int32_t)cy + (y1>>1), br, 24, 28, 0);
+                vb_line(162 + (x0>>1) + (disp>>2), (int32_t)cy + (y0>>1), 162 + (x1>>1) + (disp>>2), (int32_t)cy + (y1>>1), br, 24, 28, 0);
             }}
         }}
     }}
-    if (m == 2u) {{
-        fb_rect(110, 18, 1, 156, 156, 24, 34);
-        fb_text(22, 24, "LEFT EYE", 240, 64, 74, 1);
-        fb_text(124, 24, "RIGHT EYE", 240, 64, 74, 1);
+    /* Central Glowing Stereoscopic 3D Octahedron Pulse */
+    float ca = (float)g_frame_num * 0.055f;
+    float orad = 22.0f + beat * 8.0f;
+    int32_t ox[4], oy[4];
+    for (int k = 0; k < 4; k++) {{
+        float ak = ca + (float)k * 1.5708f;
+        ox[k] = (int32_t)(fb_cosf(ak) * orad);
+        oy[k] = (int32_t)(fb_sinf(ak) * orad * 0.42f);
     }}
-    fb_text(12, 162, "{rom_title}", 248, 72, 82, 1);
+    for (int k = 0; k < 4; k++) {{
+        int nk = (k + 1) & 3;
+        if (m == 1u) {{
+            vb_line(106 + ox[k], 92 + oy[k], 106 + ox[nk], 92 + oy[nk], 255, 24, 24, 1);
+            vb_line(106 + ox[k], 92 + oy[k], 106, 66, 255, 24, 24, 1);
+            vb_line(106 + ox[k], 92 + oy[k], 106, 118, 255, 24, 24, 1);
+            vb_line(114 + ox[k], 92 + oy[k], 114 + ox[nk], 92 + oy[nk], 0, 245, 255, 1);
+            vb_line(114 + ox[k], 92 + oy[k], 114, 66, 0, 245, 255, 1);
+            vb_line(114 + ox[k], 92 + oy[k], 114, 118, 0, 245, 255, 1);
+        }} else if (m == 2u) {{
+            vb_line(58 + (ox[k]>>1), 92 + (oy[k]>>1), 58, 76, 255, 48, 56, 1);
+            vb_line(162 + (ox[k]>>1), 92 + (oy[k]>>1), 162, 76, 255, 48, 56, 1);
+        }} else {{
+            vb_line(107 + ox[k], 92 + oy[k], 107 + ox[nk], 92 + oy[nk], 255, 52, 60, 1);
+            vb_line(107 + ox[k], 92 + oy[k], 107, 66, 255, 68, 74, 1);
+            vb_line(107 + ox[k], 92 + oy[k], 107, 118, 255, 52, 60, 1);
+            vb_line(113 + ox[k], 92 + oy[k], 113 + ox[nk], 92 + oy[nk], 196, 18, 24, 1);
+        }}
+    }}
+    if (m == 2u) {{
+        fb_rect(110, 19, 1, 152, 224, 48, 58);
+        fb_circle(58, 92, 46, 232, 48, 58, 0);
+        fb_circle(162, 92, 46, 232, 48, 58, 0);
+        fb_text(18, 23, "LEFT OPTIC", 255, 86, 94, 1);
+        fb_text(122, 23, "RIGHT OPTIC", 255, 86, 94, 1);
+    }}
+    /* Live 6-Channel VSU Red LED Equalizer Ribbon at bottom of viewport */
+    fb_rect(7, 155, 206, 17, 26, 6, 10);
+    fb_text(10, 160, "{rom_title}", 255, 118, 126, 1);
+    for (int ch = 0; ch < 6; ch++) {{
+        int32_t bx = 132 + ch * 12;
+        uint32_t wv = g_vbeat_wave[(g_frame_num * 3u + (uint32_t)ch * 17u) & 255u];
+        int32_t bh = 3 + (int32_t)((wv * 11u) >> 8);
+        fb_rect(bx, 170 - bh, 8, bh, 255, 42 + ch * 12, 52);
+    }}
 
-    /* Right panel: Real Virtual Boy V810 proof */
-    fb_rect(220, 18, 96, 156, 18, 8, 12);
-    fb_rect_outline(220, 18, 96, 156, 148, 34, 46);
-    fb_text(224, 23, "NEC V810 PROOF", 255, 86, 98, 1);
-    fb_text(224, 34, "VBEAT 16K ROM", 244, 218, 222, 1);
-    fb_text(224, 44, "ENTHUSI BSD-3", 215, 148, 158, 1);
+    /* Right panel: Sculpted Virtual Boy Crimson Shell + Miniature Dual-D-Pad Controller Silhouette */
+    fb_rect(220, 18, 96, 156, 36, 10, 16);
+    fb_rect_outline(220, 18, 96, 156, 228, 48, 60);
+    fb_rect(221, 19, 94, 13, 146, 22, 30);
+    fb_text(225, 22, "NEC V810 20MHZ", 255, 224, 226, 1);
+    fb_text(224, 35, "VBEAT 16K ROM", 255, 208, 214, 1);
+    fb_text(224, 45, "ENTHUSI BSD-3", 232, 152, 162, 1);
     fb_text(224, 56, "{ex.insn_count} V810 OPS", 130, 245, 175, 1);
-    fb_text(224, 66, "16384B .VB ROM", 130, 245, 175, 1);
-    fb_text(224, 76, "0 UNSUPP", 130, 245, 175, 1);
-    fb_text(224, 88, "VIP OPS:", 188, 122, 134, 1);
-    fb_num(224, 98, (int32_t)(g_v810.insns & 0x7FFFFFFFu), 255, 224, 110, 1);
-    fb_text(224, 112, "V810 R2:", 188, 122, 134, 1);
-    fb_num(274, 112, g_v810.r[2] & 0xFFFF, 115, 225, 255, 1);
-    fb_text(224, 126, "VIP MIRRORS:", 188, 122, 134, 1);
-    fb_text(224, 136, "384x224x2 50HZ", 255, 168, 174, 1);
-    fb_text(224, 154, "VSU 6-CH WAVE", 215, 148, 158, 1);
+    fb_text(224, 66, "16384B .VB 0U", 130, 245, 175, 1);
+    fb_text(224, 78, "VIP OPS:", 212, 132, 144, 1);
+    fb_num(224, 88, (int32_t)(g_v810.insns & 0x7FFFFFFFu), 255, 224, 110, 1);
+    fb_text(224, 100, "V810 R2:", 212, 132, 144, 1);
+    fb_num(274, 100, g_v810.r[2] & 0xFFFF, 115, 225, 255, 1);
+    fb_text(224, 112, "384x224x2 50HZ", 255, 168, 174, 1);
+    /* Iconic Miniature Virtual Boy Dual-D-Pad M-Shaped Controller Silhouette */
+    fb_rect(228, 126, 80, 22, 22, 24, 28);
+    fb_rect_outline(228, 126, 80, 22, 156, 44, 54);
+    fb_rect(236, 131, 4, 12, 186, 52, 62); fb_rect(232, 135, 12, 4, 186, 52, 62); /* Left D-Pad */
+    fb_rect(292, 131, 4, 12, 186, 52, 62); fb_rect(288, 135, 12, 4, 186, 52, 62); /* Right D-Pad */
+    fb_circle(256, 136, 3, 255, 64, 72, 1); fb_circle(276, 136, 3, 255, 64, 72, 1); /* A / B */
+    fb_text(224, 154, "VSU 6-CH WAVE", 248, 154, 164, 1);
+    fb_text(224, 164, "RED LED MIRROR", 255, 112, 122, 1);
 
-    /* Virtual Boy VSU wavetable rhythm driven directly from VBeat16k_PriorArt.vb bytes! */
+    /* Virtual Boy VSU zero-mean wavetable rhythm driven directly from VBeat16k_PriorArt.vb bytes! */
     static const float VB_BASS[8] = {{ 110.0f, 110.0f, 164.81f, 110.0f, 130.81f, 146.83f, 164.81f, 196.0f }};
+    static float g_vb_fc = 110.0f, g_vb_lp = 0.0f;
+    float w_mean = 0.0f;
+    for (int k = 0; k < 32; k++) w_mean += (float)(g_vbeat_wave[k] & 63u);
+    w_mean *= (1.0f / 32.0f);
     float f0 = VB_BASS[(g_frame_num >> 3) & 7u];
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += (f0 * 2.0f) / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_vb_fc += (f0 - g_vb_fc) * 0.035f;
+        g_ph[0] += g_vb_fc / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += (g_vb_fc * 2.0f) / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
         uint32_t wi = (uint32_t)(g_ph[0] * 32.0f) & 31u;
-        float wav = ((float)(g_vbeat_wave[wi] & 63u) / 31.5f - 1.0f) * 0.11f;
-        float sq = (g_ph[1] < 0.25f) ? 0.055f : -0.055f;
-        dsp_write_sample(i, wav + sq, wav * 0.92f - sq * 0.6f, 0.18f, 0.24f, 0.36f);
+        /* Strictly zero-mean VBeat wavetable + zero-mean 25% pulse */
+        float wav = (((float)(g_vbeat_wave[wi] & 63u) - w_mean) / 31.5f) * 0.11f;
+        float sq = ((g_ph[1] < 0.25f) ? 0.75f : -0.25f) * 0.065f;
+        g_vb_lp += 0.32f * ((wav + sq) - g_vb_lp);
+        dsp_write_sample(i, g_vb_lp, g_vb_lp * 0.90f - sq * 0.30f, 0.18f, 0.24f, 0.36f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();

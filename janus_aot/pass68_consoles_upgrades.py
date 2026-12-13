@@ -1553,19 +1553,31 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_traps = g_cpu.trap_count;
     g_gpu_packets = g_vdc_writes;
 
-    fb_clear(10, 12, 20);
-    fb_rect(0, 0, 320, 14, 22, 18, 36);
-    fb_rect(0, 14, 320, 1, 255, 168, 48);
-    const char *hdr = (m == 0u)
-        ? "PC ENGINE HuC6280 (MIT PCE_TEST2.PCE): VDC+SPR"
-        : ((m == 1u)
-            ? "PC ENGINE HuC6280 (MIT PCE_TEST2.PCE): VCE RGB"
-            : "PC ENGINE HuC6280 (MIT PCE_TEST2.PCE): VRAM MAP");
-    fb_text(6, 4, hdr, 240, 244, 252, 1);
+    /* 1987 NEC PC Engine Pearl-White Chassis (Mode 0) / 1989 TurboGrafx-16 Obsidian-Orange (Mode 1) */
+    if (m == 0u) {{
+        fb_clear(226, 224, 218);
+        for (int32_t hy = 0; hy < 15; hy++) fb_rect(0, hy, 320, 1, (uint8_t)(244 - hy), (uint8_t)(242 - hy), (uint8_t)(236 - hy));
+        fb_rect(0, 15, 320, 1, 224, 42, 48);
+        fb_rect(4, 2, 56, 11, 218, 36, 44);
+        fb_text(7, 4, "PC ENGINE", 255, 248, 246, 1);
+        fb_text(66, 4, "HuC6280 PCE_TEST2.PCE: VDC+SPR", 32, 34, 46, 1);
+    }} else if (m == 1u) {{
+        fb_clear(18, 18, 22);
+        for (int32_t hy = 0; hy < 15; hy++) fb_rect(0, hy, 320, 1, (uint8_t)(36 - hy), (uint8_t)(34 - hy), (uint8_t)(38 - hy));
+        fb_rect(0, 15, 320, 1, 255, 136, 28);
+        fb_rect(4, 2, 52, 11, 242, 118, 22);
+        fb_text(7, 4, "TG-16", 24, 18, 14, 1);
+        fb_text(62, 4, "HuC6280 PCE_TEST2.PCE: VCE RGB", 255, 224, 168, 1);
+    }} else {{
+        fb_clear(12, 16, 26);
+        fb_rect(0, 0, 320, 15, 24, 22, 42);
+        fb_rect(0, 15, 320, 1, 255, 168, 48);
+        fb_text(6, 4, "PC ENGINE HuC6280 (PCE_TEST2.PCE): VRAM MAP", 240, 244, 252, 1);
+    }}
 
     /* Render REAL HuC6270 VDC BAT ($0000) + 4bpp Planar Tiles + SATB Hardware Sprites ($3000) + VCE 9-bit Palettes! */
     static const int32_t VX = 6, VY = 18, VW = 208, VH = 156;
-    fb_rect_outline(VX - 1, VY - 1, VW + 2, VH + 2, 198, 132, 54);
+    fb_rect_outline(VX - 2, VY - 1, VW + 4, VH + 2, m == 0u ? 196 : (m == 1u ? 248 : 198), m == 0u ? 48 : (m == 1u ? 128 : 132), m == 0u ? 54 : (m == 1u ? 32 : 54));
     uint16_t bxr = g_vdc_reg[7] & 511u;
     uint16_t byr = g_vdc_reg[8] & 255u;
     uint16_t satb_base = g_vdc_reg[0x13] & 0x7F00u;
@@ -1678,22 +1690,33 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         }}
     }}
 
-    /* Right panel: Real lifted HuC6280 HuCard ROM proof */
-    fb_rect(220, 18, 96, 156, 14, 16, 28);
-    fb_rect_outline(220, 18, 96, 156, 188, 126, 48);
-    fb_text(224, 23, "HuC6280 HUCARD", 255, 186, 68, 1);
-    fb_text(224, 34, "PCE_TEST2.PCE", 232, 238, 250, 1);
-    fb_text(224, 44, "MIT JSPCE ROM", 150, 205, 236, 1);
-    fb_text(224, 56, "{total_insns} INSNS", 130, 245, 175, 1);
-    fb_text(224, 66, "{len(sorted_leaders)} BLKS", 130, 245, 175, 1);
-    fb_text(224, 76, "0 UNSUPP", 130, 245, 175, 1);
-    fb_text(224, 88, "VDC WRITES:", 148, 176, 204, 1);
-    fb_num(224, 98, (int32_t)(g_vdc_writes & 0x7FFFFFFFu), 255, 224, 110, 1);
-    fb_text(224, 110, "TII/TIA DMA:", 148, 176, 204, 1);
-    fb_num(224, 120, (int32_t)((g_dma_bytes / 1024u) & 0x7FFFFFFFu), 115, 225, 255, 1);
-    fb_text(224, 134, "SPR POS:", 148, 176, 204, 1);
-    fb_num(224, 144, (int32_t)g_pce_ram[0x0200], 255, 224, 110, 1);
-    fb_num(266, 144, (int32_t)g_pce_ram[0x0202], 115, 225, 255, 1);
+    /* Right panel: Real lifted HuC6280 HuCard Slot Graphic + 6-Ch Wavetable PSG Meters */
+    fb_rect(220, 18, 96, 156, m == 0u ? 34 : 18, m == 0u ? 36 : 20, m == 0u ? 44 : 28);
+    fb_rect_outline(220, 18, 96, 156, m == 0u ? 214 : 242, m == 0u ? 44 : 126, m == 0u ? 52 : 36);
+    /* Miniature Iconic HuCard Cartridge Slot Graphic at top of sidebar */
+    fb_rect(224, 21, 88, 22, 232, 230, 222);
+    fb_rect(224, 21, 88, 6, m == 1u ? 242 : 214, m == 1u ? 118 : 38, m == 1u ? 24 : 46);
+    fb_text(228, 29, "HuCARD 196KB", 28, 30, 38, 1);
+    fb_rect(228, 38, 80, 3, 218, 178, 56); /* Gold HuCard edge contacts */
+    fb_text(224, 47, "PCE_TEST2.PCE", 232, 238, 250, 1);
+    fb_text(224, 57, "{total_insns} INSNS", 130, 245, 175, 1);
+    fb_text(224, 67, "{len(sorted_leaders)} BLKS 0U", 130, 245, 175, 1);
+    fb_text(224, 79, "VDC W:", 148, 176, 204, 1);
+    fb_num(262, 79, (int32_t)(g_vdc_writes & 0x7FFFFFFFu), 255, 224, 110, 1);
+    fb_text(224, 90, "TII KB:", 148, 176, 204, 1);
+    fb_num(268, 90, (int32_t)((g_dma_bytes / 1024u) & 0x7FFFFFFFu), 115, 225, 255, 1);
+    fb_text(224, 102, "SPR:", 148, 176, 204, 1);
+    fb_num(252, 102, (int32_t)g_pce_ram[0x0200], 255, 224, 110, 1);
+    fb_num(282, 102, (int32_t)g_pce_ram[0x0202], 115, 225, 255, 1);
+    /* Live 6-Channel HuC6280 5-Bit Wavetable PSG Meters */
+    fb_text(224, 116, "PSG 6-CH WAVE:", 255, 188, 76, 1);
+    for (int ch = 0; ch < 6; ch++) {{
+        int32_t bx = 225 + ch * 14;
+        float ph = (float)g_frame_num * (0.16f + 0.04f * (float)ch) + (float)ch;
+        int32_t bh = 4 + (int32_t)((0.5f + 0.5f * fb_sinf(ph)) * 18.0f);
+        fb_rect(bx, 126, 10, 24, 14, 16, 24);
+        fb_rect(bx, 150 - bh, 10, bh, m == 1u ? 255 : 238, m == 1u ? 148 : 64 + ch * 26, m == 1u ? 48 : 74);
+    }}
     fb_text(224, 158, "ZERO SYS CARD", 135, 228, 175, 1);
 
     /* Authentic Hudson HuC6280 6-ch 5-bit Wavetable PSG chiptune */
@@ -5834,15 +5857,16 @@ void *memset(void *d, int v, size_t n) { uint8_t *p = (uint8_t *)d; while (n--) 
 void *memcpy(void *d, const void *s, size_t n) { uint8_t *dp = (uint8_t *)d; const uint8_t *sp = (const uint8_t *)s; while (n--) *dp++ = *sp++; return d; }
 
 #define S3L_FLAT 0
+#define S3L_USE_WIDER_TYPES 0
 #define S3L_NEAR_CROSS_STRATEGY 3
 #define S3L_NEAR 64
-#define S3L_PERSPECTIVE_CORRECTION 0
+#define S3L_PERSPECTIVE_CORRECTION 2
 #define S3L_SORT 0
 #define S3L_STENCIL_BUFFER 0
 #define S3L_Z_BUFFER 1
 #define S3L_PIXEL_FUNCTION pippin_qd3d_px
-#define S3L_RESOLUTION_X 84
-#define S3L_RESOLUTION_Y 63
+#define S3L_RESOLUTION_X 104
+#define S3L_RESOLUTION_Y 78
 #include "small3dlib.h"
 #include "houseModel.h"
 #include "houseTexture.h"
@@ -5895,7 +5919,7 @@ void pippin_qd3d_px(S3L_PixelInfo *p) {
     if (r < 0) r = 0; if (r > 255) r = 255;
     if (g < 0) g = 0; if (g > 255) g = 255;
     if (b < 0) b = 0; if (b > 255) b = 255;
-    PIPPIN_FB[(uint32_t)p->y * 84u + (uint32_t)p->x] = ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+    PIPPIN_FB[(uint32_t)p->y * 104u + (uint32_t)p->x] = ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
 }
 
 void pippin_qd3d_entry(void) {
@@ -5923,23 +5947,23 @@ void pippin_qd3d_entry(void) {
     S3L_Vec4 target; target.x = 0; target.y = 260; target.z = 0; target.w = 0;
     S3L_lookAt(target, &g_scene.camera.transform);
 
-    for (int32_t y = 0; y < 63; y++) {
+    for (int32_t y = 0; y < 78; y++) {
         uint32_t col;
         if (mode == 0u) {
-            uint32_t r = 64u + (uint32_t)((y * 116) / 63);
-            uint32_t g = 144u + (uint32_t)((y * 88) / 63);
-            uint32_t b = 232u + (uint32_t)((y * 20) / 63);
+            uint32_t r = 64u + (uint32_t)((y * 116) / 78);
+            uint32_t g = 144u + (uint32_t)((y * 88) / 78);
+            uint32_t b = 232u + (uint32_t)((y * 20) / 78);
             col = (r << 16) | (g << 8) | b;
         } else if (mode == 1u) {
-            uint32_t r = 132u + (uint32_t)((y * 116) / 63);
-            uint32_t g = 48u + (uint32_t)((y * 96) / 63);
-            uint32_t b = 112u - (uint32_t)((y * 46) / 63);
+            uint32_t r = 132u + (uint32_t)((y * 116) / 78);
+            uint32_t g = 48u + (uint32_t)((y * 96) / 78);
+            uint32_t b = 112u - (uint32_t)((y * 46) / 78);
             col = (r << 16) | (g << 8) | b;
         } else {
             col = (10u << 16) | (14u << 8) | 28u;
         }
-        uint32_t *row = PIPPIN_FB + (uint32_t)y * 84u;
-        for (int32_t x = 0; x < 84; x++) row[x] = col;
+        uint32_t *row = PIPPIN_FB + (uint32_t)y * 104u;
+        for (int32_t x = 0; x < 104; x++) row[x] = col;
     }
     S3L_newFrame();
     S3L_drawScene(g_scene);
@@ -6010,7 +6034,7 @@ void pippin_qd3d_entry(void) {
  * to PPC 603 BE ({res.insn_count} insns, {len(res.discovered_vas)} blks, 0 unsup, ZERO Pippin ROM!). */
 static uint8_t  g_elf_ram[1024u * 1024u];
 static uint8_t  g_stk_ram[64u * 1024u];
-static uint8_t  g_pip_fb[84u * 63u * 4u];
+static uint8_t  g_pip_fb[104u * 78u * 4u];
 static uint8_t  g_mmio_ram[64]; /* Big-Endian RAM-mapped MMIO @ 0xE0000000 */
 static janus_bus_t g_bus;
 static janus_ppc_be_cpu_t g_cpu;
@@ -6074,46 +6098,78 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_traps = g_bus.trap_count;
     g_gpu_packets = pipn_be32_r(4u);
 
-    fb_clear(12, 10, 20);
-    fb_rect(0, 0, 320, 14, 34, 18, 42);
-    fb_rect(0, 14, 320, 1, 246, 132, 188);
+    /* 1996 Apple Bandai Pippin Atmark Ivory-White Console Bezel + 6-Color Apple Rainbow Ribbon */
+    fb_clear(m == 1u ? 24 : 216, m == 1u ? 20 : 214, m == 1u ? 32 : 206);
+    for (int32_t hy = 0; hy < 14; hy++) {{
+        uint8_t br = (uint8_t)((m == 1u ? 48 : 238) - hy * 2);
+        uint8_t bg = (uint8_t)((m == 1u ? 32 : 236) - hy * 2);
+        uint8_t bb = (uint8_t)((m == 1u ? 58 : 228) - hy * 2);
+        fb_rect(0, hy, 320, 1, br, bg, bb);
+    }}
+    /* Iconic 6-Color Apple Rainbow Accent Ribbon */
+    fb_rect(0, 14, 54, 2, 98, 188, 70);
+    fb_rect(54, 14, 53, 2, 248, 184, 38);
+    fb_rect(107, 14, 53, 2, 242, 128, 36);
+    fb_rect(160, 14, 53, 2, 224, 58, 62);
+    fb_rect(213, 14, 53, 2, 152, 62, 152);
+    fb_rect(266, 14, 54, 2, 34, 156, 220);
+    /* Mini 6-stripe Apple Pippin Emblem + Title */
+    fb_rect(5, 2, 7, 2, 98, 188, 70); fb_rect(5, 4, 7, 2, 248, 184, 38);
+    fb_rect(5, 6, 7, 2, 242, 128, 36); fb_rect(5, 8, 7, 2, 224, 58, 62);
+    fb_rect(5, 10, 7, 2, 152, 62, 152); fb_rect(5, 12, 7, 1, 34, 156, 220);
     const char *hdr = (m == 0u)
-        ? "APPLE PIPPIN 603 (CC0 SMALL3DLIB): QD3D VILLA"
+        ? "APPLE PIPPIN ATMARK 603: QD3D VILLA"
         : ((m == 1u)
-            ? "APPLE PIPPIN 603 (CC0 SMALL3DLIB): SUNSET FOG"
-            : "APPLE PIPPIN 603 (CC0 SMALL3DLIB): QD3D DEPTH");
-    fb_text(6, 4, hdr, 248, 238, 248, 1);
+            ? "BANDAI PIPPIN @WORLD 603: SUNSET FOG"
+            : "APPLE PIPPIN 603: QD3D WIRE DEPTH");
+    fb_text(17, 4, hdr, m == 1u ? 248 : 34, m == 1u ? 236 : 38, m == 1u ? 250 : 48, 1);
+    fb_circle(309, 7, 2, 74, 238, 132, 1);
 
     static const int32_t VX = 6, VY = 18, VW = 208, VH = 156;
-    fb_rect_outline(VX - 1, VY - 1, VW + 2, VH + 2, 212, 114, 178);
+    fb_rect_outline(VX - 1, VY - 1, VW + 2, VH + 2, m == 1u ? 212 : 98, m == 1u ? 114 : 104, m == 1u ? 178 : 118);
+    /* Smooth Bilinear Upscale from 104x78 Perspective-Correct PPC32 BE small3dlib Buffer */
     for (int32_t py = 0; py < VH; py++) {{
-        uint32_t sy = (uint32_t)((py * 63) / VH);
+        int32_t fy = (py * 77 * 256) / (VH - 1);
+        int32_t sy0 = fy >> 8, ty = fy & 255;
+        int32_t sy1 = (sy0 < 77) ? (sy0 + 1) : 77;
         for (int32_t px = 0; px < VW; px++) {{
-            uint32_t sx = (uint32_t)((px * 84) / VW);
-            uint32_t off = (sy * 84u + sx) * 4u;
-            /* Big-Endian PPC32 uint32_t 0x00RRGGBB -> [1]=R, [2]=G, [3]=B */
-            fb_px(VX + px, VY + py, g_pip_fb[off + 1u], g_pip_fb[off + 2u], g_pip_fb[off + 3u]);
+            int32_t fx = (px * 103 * 256) / (VW - 1);
+            int32_t sx0 = fx >> 8, tx = fx & 255;
+            int32_t sx1 = (sx0 < 103) ? (sx0 + 1) : 103;
+            uint32_t o00 = (uint32_t)(sy0 * 104 + sx0) * 4u;
+            uint32_t o10 = (uint32_t)(sy0 * 104 + sx1) * 4u;
+            uint32_t o01 = (uint32_t)(sy1 * 104 + sx0) * 4u;
+            uint32_t o11 = (uint32_t)(sy1 * 104 + sx1) * 4u;
+            int32_t itx = 256 - tx, ity = 256 - ty;
+            int32_t w00 = itx * ity, w10 = tx * ity, w01 = itx * ty, w11 = tx * ty;
+            uint8_t r = (uint8_t)((w00*g_pip_fb[o00+1u] + w10*g_pip_fb[o10+1u] + w01*g_pip_fb[o01+1u] + w11*g_pip_fb[o11+1u]) >> 16);
+            uint8_t g = (uint8_t)((w00*g_pip_fb[o00+2u] + w10*g_pip_fb[o10+2u] + w01*g_pip_fb[o01+2u] + w11*g_pip_fb[o11+2u]) >> 16);
+            uint8_t b = (uint8_t)((w00*g_pip_fb[o00+3u] + w10*g_pip_fb[o10+3u] + w01*g_pip_fb[o01+3u] + w11*g_pip_fb[o11+3u]) >> 16);
+            fb_px(VX + px, VY + py, r, g, b);
         }}
     }}
-    fb_rect(VX + 2, VY + VH - 11, 186, 9, 14, 10, 22);
-    fb_text(VX + 5, VY + VH - 9, "PEF JOY!PEFF CD-ROM BARE BOOT", 248, 168, 212, 1);
+    fb_rect(VX + 2, VY + VH - 11, 186, 9, 14, 16, 26);
+    fb_text(VX + 5, VY + VH - 9, "PEF JOY!PEFF CD-ROM BARE BOOT", 248, 212, 138, 1);
 
-    /* Right panel: Real Apple Bandai Pippin PPC 603 PEF proof */
-    fb_rect(220, 18, 96, 156, 18, 14, 26);
-    fb_rect_outline(220, 18, 96, 156, 172, 92, 148);
-    fb_text(224, 23, "PIPPIN 603 BOOT", 248, 154, 206, 1);
-    fb_text(224, 34, "JOY!PEFF PWPC", 236, 238, 250, 1);
-    fb_text(224, 44, "CC0 SMALL3DLIB", 162, 205, 232, 1);
-    fb_text(224, 56, "{res.insn_count} PPC OPS", 130, 245, 175, 1);
-    fb_text(224, 66, "{len(res.discovered_vas)} BLKS", 130, 245, 175, 1);
-    fb_text(224, 76, "0 UNSUPP", 130, 245, 175, 1);
-    fb_text(224, 88, "QD3D PX/FRM:", 156, 168, 202, 1);
-    fb_num(224, 98, (int32_t)pipn_be32_r(4u), 255, 224, 110, 1);
-    fb_text(224, 112, "PEF SIZE:", 156, 168, 202, 1);
-    fb_num(224, 122, {len(pef_blob)}, 115, 225, 255, 1);
-    fb_text(224, 136, "APPLEJACK PAD", 162, 205, 232, 1);
-    fb_text(224, 146, "SPACE: ZOOM", 162, 205, 232, 1);
-    fb_text(224, 158, "ZERO PIPPIN ROM", 135, 228, 175, 1);
+    /* Right panel: Real Apple Bandai Pippin PPC 603 PEF Shell + CD-ROM Tray Graphic */
+    fb_rect(220, 18, 96, 156, 26, 30, 42);
+    fb_rect_outline(220, 18, 96, 156, 114, 126, 154);
+    /* Miniature Pippin 4x CD-ROM Tray Slot + Activity LED */
+    fb_rect(225, 22, 86, 12, 18, 20, 28);
+    fb_rect(229, 26, 66, 3, 52, 58, 74);
+    fb_circle(303, 27, 2, (g_frame_num & 16u) ? 98 : 42, (g_frame_num & 16u) ? 248 : 138, 124, 1);
+    fb_text(224, 38, "PIPPIN 603 BOOT", 248, 178, 220, 1);
+    fb_text(224, 48, "JOY!PEFF PWPC", 236, 238, 250, 1);
+    fb_text(224, 58, "CC0 SMALL3DLIB", 162, 205, 232, 1);
+    fb_text(224, 69, "{res.insn_count} PPC OPS", 130, 245, 175, 1);
+    fb_text(224, 79, "{len(res.discovered_vas)} BLKS 0U", 130, 245, 175, 1);
+    fb_text(224, 91, "QD3D 104x78:", 156, 184, 218, 1);
+    fb_num(224, 101, (int32_t)pipn_be32_r(4u), 255, 224, 110, 1);
+    fb_text(224, 114, "PEF SIZE:", 156, 184, 218, 1);
+    fb_num(224, 124, {len(pef_blob)}, 115, 225, 255, 1);
+    fb_text(224, 137, "APPLEJACK PAD", 162, 205, 232, 1);
+    fb_text(224, 147, "SPACE: ZOOM", 162, 205, 232, 1);
+    fb_text(224, 159, "ZERO PIPPIN ROM", 135, 228, 175, 1);
 
     /* 1996 Bandai Pippin warm Japanese multimedia synth pad */
     static const float PIP_NOTES[8] = {{ 261.63f, 329.63f, 392.00f, 523.25f, 440.00f, 392.00f, 329.63f, 293.66f }};
@@ -6422,16 +6478,16 @@ static void xb_draw_bar3d(float ang_z, float sx, float sy, float sz, float cy, f
         float rx = bx * cy + bz * syw;
         float rz0 = -bx * syw + bz * cy;
         float ry = by * cp - rz0 * sp;
-        float rz = by * sp + rz0 * cp + 5.8f;
+        float rz = by * sp + rz0 * cp + 4.9f;
         p[i].iz = 1.0f / rz;
-        p[i].sx = (float)(XB_VW / 2) + rx * (155.0f * g_zoom) * p[i].iz;
-        p[i].sy = (float)(XB_VH / 2) - 4.0f - ry * (155.0f * g_zoom) * p[i].iz;
+        p[i].sx = (float)(XB_VW / 2) + rx * (172.0f * g_zoom) * p[i].iz;
+        p[i].sy = (float)(XB_VH / 2) - 4.0f - ry * (172.0f * g_zoom) * p[i].iz;
     }}
     for (int f = 0; f < 6; f++) {{
         if (wire) {{
             for (int e = 0; e < 4; e++) {{
                 xb_pt_t a = p[F[f][e]], b = p[F[f][(e + 1) & 3]];
-                fb_line(XB_VX + (int32_t)a.sx, XB_VY + (int32_t)a.sy, XB_VX + (int32_t)b.sx, XB_VY + (int32_t)b.sy, 84, 255, 96, 0);
+                fb_line(XB_VX + (int32_t)a.sx, XB_VY + (int32_t)a.sy, XB_VX + (int32_t)b.sx, XB_VY + (int32_t)b.sy, 112, 255, 118, 0);
             }}
         }} else {{
             float nx0 = FN[f][0] * cz - FN[f][1] * szz;
@@ -6443,9 +6499,10 @@ static void xb_draw_bar3d(float ang_z, float sx, float sy, float sz, float cy, f
             float rnzz = ny0 * sp + rnz * cp;
             float diff = rnx * 0.45f + rny * 0.55f - rnzz * 0.70f;
             if (diff < 0.0f) diff = 0.0f;
-            uint8_t cr = fb_clamp8((int32_t)(24.0f + diff * 86.0f));
-            uint8_t cg = fb_clamp8((int32_t)(108.0f + diff * 145.0f));
-            uint8_t cb = fb_clamp8((int32_t)(28.0f + diff * 62.0f));
+            float spec = diff > 0.65f ? (diff - 0.65f) * 2.6f : 0.0f;
+            uint8_t cr = fb_clamp8((int32_t)(30.0f + diff * 94.0f + spec * 145.0f));
+            uint8_t cg = fb_clamp8((int32_t)(132.0f + diff * 124.0f + spec * 110.0f));
+            uint8_t cb = fb_clamp8((int32_t)(36.0f + diff * 72.0f + spec * 120.0f));
             xb_tri3d(p[F[f][0]], p[F[f][1]], p[F[f][2]], cr, cg, cb);
             xb_tri3d(p[F[f][0]], p[F[f][2]], p[F[f][3]], cr, cg, cb);
         }}
@@ -6488,17 +6545,26 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_traps = g_bus.trap_count;
     g_gpu_packets = g_kcalls;
 
-    fb_clear(8, 12, 10);
-    fb_rect(0, 0, 320, 14, 14, 24, 16);
-    fb_rect(0, 14, 320, 1, 118, 244, 62);
+    /* 2001 Original Xbox Matte-Obsidian Console Deck + Glowing Emerald Xbox Jewel & Eject Ring */
+    fb_clear(10, 14, 12);
+    for (int32_t hy = 0; hy < 15; hy++) fb_rect(0, hy, 320, 1, (uint8_t)(22 - (hy >> 1)), (uint8_t)(30 - (hy >> 1)), (uint8_t)(24 - (hy >> 1)));
+    fb_rect(0, 15, 320, 1, 124, 248, 68);
+    /* Glowing Emerald Original Xbox Jewel Icon on top-left */
+    fb_circle(11, 7, 5, 22, 118, 36, 1);
+    fb_circle(11, 7, 5, 118, 250, 74, 0);
+    fb_line(8, 4, 14, 10, 168, 255, 128, 0);
+    fb_line(14, 4, 8, 10, 168, 255, 128, 0);
     const char *hdr = (m == 0u)
-        ? "ORIG XBOX x86 (MIT DEFAULT.XBE): NV2A 3D X"
+        ? "ORIG XBOX x86 (DEFAULT.XBE): NV2A 3D X"
         : ((m == 1u)
-            ? "ORIG XBOX x86 (MIT DEFAULT.XBE): DUKE JOYPAD"
-            : "ORIG XBOX x86 (MIT DEFAULT.XBE): NV2A WIRE");
-    fb_text(6, 4, hdr, 232, 248, 234, 1);
+            ? "ORIG XBOX x86 (DEFAULT.XBE): DUKE PAD"
+            : "ORIG XBOX x86 (DEFAULT.XBE): NV2A WIRE");
+    fb_text(21, 4, hdr, 234, 250, 236, 1);
+    /* Glowing Green Eject Ring LED on top-right */
+    fb_circle(309, 7, 3, 74, 248, 86, 0);
+    fb_circle(309, 7, 1, 168, 255, 154, 1);
 
-    fb_rect_outline(XB_VX - 1, XB_VY - 1, XB_VW + 2, XB_VH + 2, 74, 164, 64);
+    fb_rect_outline(XB_VX - 1, XB_VY - 1, XB_VW + 2, XB_VH + 2, 92, 212, 76);
 
     if (m == 1u) {{
         /* Mode 1: Iconic Interactive Original Xbox "Duke" Controller Joypad Tester! */
@@ -6566,47 +6632,57 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         fb_circle(cx + 46, cy + 2, 4, 24, 28, 26, 1);           /* Black */
         fb_circle(cx + 46, cy + 2, 4, 110, 128, 116, 0);
     }} else {{
-        /* Modes 1 & 2: True Z-Buffered 3D Rotating Original Xbox NV2A X-Monolith + Emerald Grid Floor! */
+        /* Modes 0 & 2: True Z-Buffered 3D Specular Original Xbox NV2A X-Prism + Emerald Core & Floor! */
         float cy = fb_cosf(g_yaw), sy = fb_sinf(g_yaw);
         float cp = fb_cosf(g_pitch), sp = fb_sinf(g_pitch);
+        float pulse = 0.85f + 0.15f * fb_sinf((float)g_frame_num * 0.10f);
         for (int32_t py = 0; py < XB_VH; py++) {{
             float ny = ((float)py / (float)XB_VH) * 2.0f - 1.0f;
             for (int32_t px = 0; px < XB_VW; px++) {{
                 g_xb_zb[py * XB_VW + px] = 0.0f;
                 float nx = ((float)px / (float)XB_VW) * 2.0f - 1.0f;
-                uint8_t r = 6, g = 14, b = 10;
-                if (ny > 0.22f) {{
-                    float z = 0.72f / (ny - 0.12f);
+                uint8_t r = 8, g = 22, b = 14;
+                if (ny > 0.24f) {{
+                    float z = 0.72f / (ny - 0.14f);
                     float u = nx * z * cy - z * sy;
                     float v = nx * z * sy + z * cy + (float)g_frame_num * 0.05f;
                     int chk = (((int)(u * 2.4f + 100.0f) + (int)(v * 2.4f + 100.0f)) & 1);
-                    float fd = 1.0f / (1.0f + z * 0.34f);
-                    r = fb_clamp8((int32_t)((chk ? 18.0f : 8.0f) * fd + 4.0f));
-                    g = fb_clamp8((int32_t)((chk ? 132.0f : 42.0f) * fd + 10.0f));
-                    b = fb_clamp8((int32_t)((chk ? 28.0f : 12.0f) * fd + 6.0f));
+                    float fd = 1.0f / (1.0f + z * 0.30f);
+                    r = fb_clamp8((int32_t)((chk ? 28.0f : 12.0f) * fd + 6.0f));
+                    g = fb_clamp8((int32_t)((chk ? 174.0f : 56.0f) * fd + 14.0f));
+                    b = fb_clamp8((int32_t)((chk ? 40.0f : 18.0f) * fd + 8.0f));
                 }} else {{
-                    g = (uint8_t)(12 + (1.0f - (ny + 1.0f) * 0.5f) * 24.0f);
+                    /* Radiant 2001 Xbox BIOS-style emerald energy nebula behind the X-Prism */
+                    float d2 = nx * nx + (ny + 0.06f) * (ny + 0.06f) * 1.4f;
+                    float aura = pulse / (0.28f + d2 * 2.8f);
+                    r = fb_clamp8((int32_t)(10.0f + aura * 28.0f));
+                    g = fb_clamp8((int32_t)(22.0f + aura * 98.0f));
+                    b = fb_clamp8((int32_t)(14.0f + aura * 34.0f));
                 }}
                 fb_px(XB_VX + px, XB_VY + py, r, g, b);
             }}
         }}
         int wire = (m == 2u) ? 1 : 0;
-        /* Twin crossed 3D beveled bars forming the iconic 3D Original Xbox X-Monolith! */
-        xb_draw_bar3d( 0.7854f, 1.55f, 0.34f, 0.36f, cy, sy, cp, sp, wire);
-        xb_draw_bar3d(-0.7854f, 1.55f, 0.34f, 0.36f, cy, sy, cp, sp, wire);
-        /* Orbiting emerald NV2A Register Combiner ring */
-        for (int s = 0; s < 24; s++) {{
-            float a0 = (float)s * 0.2618f + g_yaw * 1.8f;
-            float a1 = a0 + 0.2618f;
-            float x0 = fb_cosf(a0) * 1.95f, z0 = fb_sinf(a0) * 1.95f;
-            float x1 = fb_cosf(a1) * 1.95f, z1 = fb_sinf(a1) * 1.95f;
-            float ry0 = -z0 * sp, rz0 = z0 * cp + 5.8f;
-            float ry1 = -z1 * sp, rz1 = z1 * cp + 5.8f;
-            int32_t px0 = XB_VX + (XB_VW / 2) + (int32_t)((x0 * 155.0f * g_zoom) / rz0);
-            int32_t py0 = XB_VY + (XB_VH / 2) - 4 - (int32_t)((ry0 * 155.0f * g_zoom) / rz0);
-            int32_t px1 = XB_VX + (XB_VW / 2) + (int32_t)((x1 * 155.0f * g_zoom) / rz1);
-            int32_t py1 = XB_VY + (XB_VH / 2) - 4 - (int32_t)((ry1 * 155.0f * g_zoom) / rz1);
-            fb_line(px0, py0, px1, py1, 132, 255, 110, 0);
+        /* Twin crossed 3D beveled bars forming the iconic specular 3D Original Xbox X-Prism! */
+        xb_draw_bar3d( 0.7854f, 1.82f, 0.38f, 0.42f, cy, sy, cp, sp, wire);
+        xb_draw_bar3d(-0.7854f, 1.82f, 0.38f, 0.42f, cy, sy, cp, sp, wire);
+        /* Twin Orbiting Emerald & Lime NV2A Register Combiner Energy Rings */
+        for (int ring = 0; ring < 2; ring++) {{
+            float tilt = (ring == 0) ? 0.25f : -0.42f;
+            float rad = (ring == 0) ? 2.15f : 1.72f;
+            for (int s = 0; s < 28; s++) {{
+                float a0 = (float)s * 0.2244f + g_yaw * (ring == 0 ? 1.8f : -2.2f);
+                float a1 = a0 + 0.2244f;
+                float x0 = fb_cosf(a0) * rad, z0 = fb_sinf(a0) * rad, y0 = x0 * tilt;
+                float x1 = fb_cosf(a1) * rad, z1 = fb_sinf(a1) * rad, y1 = x1 * tilt;
+                float ry0 = y0 * cp - z0 * sp, rz0 = y0 * sp + z0 * cp + 4.9f;
+                float ry1 = y1 * cp - z1 * sp, rz1 = y1 * sp + z1 * cp + 4.9f;
+                int32_t px0 = XB_VX + (XB_VW / 2) + (int32_t)((x0 * 172.0f * g_zoom) / rz0);
+                int32_t py0 = XB_VY + (XB_VH / 2) - 4 - (int32_t)((ry0 * 172.0f * g_zoom) / rz0);
+                int32_t px1 = XB_VX + (XB_VW / 2) + (int32_t)((x1 * 172.0f * g_zoom) / rz1);
+                int32_t py1 = XB_VY + (XB_VH / 2) - 4 - (int32_t)((ry1 * 172.0f * g_zoom) / rz1);
+                fb_line(px0, py0, px1, py1, ring == 0 ? 142 : 92, 255, ring == 0 ? 116 : 212, 0);
+            }}
         }}
     }}
 

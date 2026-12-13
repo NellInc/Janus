@@ -1132,12 +1132,12 @@
     n64_r4300i_rdp_3d: {
       url: "assets/wasm/mips_n64_r4300i_rdp_3d.wasm",
       file: "mips_n64_r4300i_rdp_3d.wasm",
-      sha256: "10578fcbc0cd5eb6f0c0662b9e0d1ad95df45aaa424c6f8d195accae43f3613d",
+      sha256: "728d34dc867fff85f953b59a214669c174ad031a4139a16ad8ff3e81ae1a3716",
       provenance: "upstream_source",
       upstreamLabel: "MIT jserv/tinygl (Fabrice Bellard OpenGL 1.1) compiled to MIPS32 BE ELF (35,661 insns)",
       upstreamSha256: "d9449a1303cc324cc36e8d479557880c6b864e01fbada7c3c171f90de522698d",
       title: "Nintendo 64 R4300i MIPS32 BE (Unmodified MIT jserv/tinygl 3D Castle + Expansion Pak)",
-      desc: "Unmodified upstream MIT jserv/tinygl (Fabrice Bellard's OpenGL 1.1 Z-buffered 3D rasterizer) rendering a sunlit 160x120 Nintendo 64 Floating Island Castle Courtyard (keep, stained-glass medallion, 4 red turrets with fluttering pennants, drifting clouds, drawbridge, animated moat, pine trees, and orbiting Golden Power Star), compiled natively to MIPS32 Big-Endian ELF with LLVM (35,661 MIPS32 BE instructions, 4,560 basic blocks, 0 unsupported, zero Nintendo SDK/IPL) and lifted strictly via lift_mips_be_driver inside a 1996 N64 charcoal console bezel with 4-color RGBY emblem and crimson 8 MB Expansion Pak telemetry bay.",
+      desc: "Unmodified upstream MIT jserv/tinygl (Fabrice Bellard's OpenGL 1.1 Z-buffered 3D rasterizer) rendering a sunlit 128x96 Nintendo 64 Floating Island Castle Courtyard (keep, stained-glass medallion, 4 red turrets with fluttering pennants, drifting clouds, drawbridge, animated moat, pine trees, and orbiting Golden Power Star), compiled natively to MIPS32 Big-Endian ELF with LLVM (35,661 MIPS32 BE instructions, 4,560 basic blocks, 0 unsupported, zero Nintendo SDK/IPL) and lifted strictly via lift_mips_be_driver inside a 1996 N64 charcoal console bezel with 4-color RGBY emblem and crimson 8 MB Expansion Pak telemetry bay.",
       meta: "mips_n64_r4300i_rdp_3d.wasm · 2.57 MB (239.9 KB gzip) · 0 host imports",
       runLabel: "Boot N64 MIPS-BE TinyGL 3D Castle",
       defaultInput: "TINYGL_N64",
@@ -1184,7 +1184,7 @@
     nes_2a03_ppu_apu: {
       url: "assets/wasm/nes_2a03_ppu_apu.wasm",
       file: "nes_2a03_ppu_apu.wasm",
-      sha256: "74d56826bfb96a1426972241de6ff6262f6577d85be3ddfd4ca71ec276a0f5c9",
+      sha256: "f49eb8a252aff25c07a6530d4dbc413a4ea9b7a92be2fe6da92b6e69d3c1ca64",
       provenance: "clean_room",
       upstreamLabel: "Clean-room bare-metal Ricoh 2A03 MOS 6502 NES cartridge (lift_6502_driver, zero Nintendo ROMs)",
       upstreamSha256: "4de21e0573b1268551f76b79b86d42f5ae4d0f242685006fd0bf868ba38789d5",
@@ -1192,7 +1192,7 @@
       history: "Released in Japan as the Family Computer (Famicom) in July 1983 and in North America as the Nintendo Entertainment System in October 1985, the NES revived the home video game industry after the 1983 crash. Engineered around a custom Ricoh 2A03 MOS 6502 CPU with an integrated 5-channel audio unit and the 2C02 Picture Processing Unit, it established the blueprint for modern console hardware.",
       desc: "Clean-room bare-metal Nintendo NES / Famicom cartridge assembled into native Ricoh 2A03 (MOS 6502) machine code (232 instructions, 37 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) and lifted strictly via lift_6502_driver. Executes live $4016 serial joypad reads, $2005 hardware scrolling, $4014 64-sprite OAM DMA, and a 5-channel Ricoh 2A03 APU sequencer ($4000-$4015: two variable-duty Pulse channels, 32-step Triangle bass, 15-bit LFSR Noise, and 7-bit DMC percussion).",
       instructions: "Run left and right with Arrows or A/D, jump and fire starbolts with Up/W or Space, and press keys 1-3 (or click the buttons below) to switch between the 1985 NES Front-Loader playable platformer, the 2C02 PPU OAM/Palette Inspector, and the 1983 Famicom 5-Channel APU Studio.",
-      meta: "nes_2a03_ppu_apu.wasm · 49.9 KB (16.7 KB gzip) · 0 host imports",
+      meta: "nes_2a03_ppu_apu.wasm · 50.2 KB (16.9 KB gzip) · 0 host imports",
       runLabel: "Boot Nintendo NES 2A03 6502",
       pulseLabel: "Jump / Starbolt (Space)",
       defaultInput: "NES_2A03",
@@ -1262,13 +1262,13 @@
     xbox_orig_nv2a_3d: {
       url: "assets/wasm/x86_xbox_nv2a_3d.wasm",
       file: "x86_xbox_nv2a_3d.wasm",
-      sha256: "6d3942d5903b74b3167aa3eaca887461c0f4c2089402e801e0d39b56667153b2",
+      sha256: "3868fc067d06746e4b36118dcf10973ed2a57b336badc21d165501fb1bc92089",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT joypad-ai/joypad-tester default.xbe SHA-256",
       upstreamSha256: "72af4837c1b26da24988baafc4d04c928fc3cfef54faadd6bffcd216588b4d1e",
       title: "Original Xbox x86 + NV2A (NV2A 3D X-Prism Default + Unmodified MIT default.xbe)",
       desc: "Unmodified MIT nxdk Original Xbox x86-32 XBE executable (joypad-ai/joypad-tester default.xbe, 6,503 Pentium III x86-32 instructions, 1,647 basic blocks, 82 patched Xbox kernel thunks, 0 unsupported via lift_x86_driver, zero Microsoft Xbox BIOS) booting XbeStartup and nxdk XcSHA through live Xbox kernel thunk calls, defaulting to the NV2A 3D X-Prism metallic shader scene alongside the interactive Duke Controller visualizer and NV2A Wireframe inspector.",
-      meta: "x86_xbox_nv2a_3d.wasm · 910.0 KB (318.7 KB gzip) · 0 host imports",
+      meta: "x86_xbox_nv2a_3d.wasm · 911.8 KB (319.5 KB gzip) · 0 host imports",
       runLabel: "Boot Original Xbox default.xbe",
       pulseLabel: "Press A / Zoom (Space)",
       defaultInput: "XBEH",
@@ -1322,9 +1322,9 @@
       desc: "Unmodified CC0 viteo/small3dlib integer-only 3D perspective-corrected city and car engine (cityModel + carModel + 256x256 cityTexture, S3L_USE_WIDER_TYPES=1, S3L_PERSPECTIVE_CORRECTION=2, S3L_lookAt framing at 104x78) compiled natively with LLVM to 1993 3DO ARM60 soft-float ARM32 (6,277 ARM32 instructions, 351 blocks, 0 unsupported), packaged in an Opera 3DO binary and booted bare-metal with zero 3DO Portfolio OS or BIOS ROM.",
       meta: "arm32_3do_madam_cel_3d.wasm · 1.19 MB (227.6 KB gzip) · 0 host imports",
       runLabel: "Boot 3DO ARM60 small3dlib 3D City",
-      pulseLabel: "Turbo Cruise (Space)",
+      pulseLabel: "Boost Cruise (Space)",
       defaultInput: "3DO",
-      inputLabel: "Steer and drive the 3D city cruiser with WASD/Arrows, Space for turbo, or switch MADAM 3D City / Cel Wireframe / Cel Z-Depth",
+      inputLabel: "Steer and drive the 3D city cruiser with WASD/Arrows, Space for boost, or switch MADAM 3D City / Cel Wireframe / Cel Z-Depth",
       mode: "six_console_3d",
       consoleTag: "3DO ARM60 (CC0 SMALL3DLIB CITY)",
       gpuTag: "6,277 ARM32 Insns -> 3D City",
@@ -1335,7 +1335,7 @@
       creditUrl: "https://github.com/viteo/small3dlib",
       creditLicense: "CC0-1.0",
       history: "Launched in October 1993 by The 3DO Company under Trip Hawkins, the 3DO Interactive Multiplayer licensed a shared CD-ROM hardware standard built by Panasonic, GoldStar, and Sanyo. Powered by a 32-bit ARM60 RISC CPU and custom MADAM/CLIO graphics and DSP chips, it was an early pioneer of 32-bit CD-based 3D and multimedia.",
-      instructions: "Steer and drive the 3D city cruiser with WASD/Arrows, Space for turbo, or switch MADAM 3D City / Cel Wireframe / Cel Z-Depth",
+      instructions: "Steer and drive the 3D city cruiser with WASD/Arrows, Space for boost, or switch MADAM 3D City / Cel Wireframe / Cel Z-Depth",
     },
     jaguar_m68k_tom_jerry_3d: {
       url: "assets/wasm/m68k_jaguar_tom_jerry_3d.wasm",
@@ -1366,13 +1366,13 @@
     amiga_1000_4000_ocs_aga: {
       url: "assets/wasm/m68k_amiga_1000_4000_ocs_aga.wasm",
       file: "m68k_amiga_1000_4000_ocs_aga.wasm",
-      sha256: "9aaffc3bbff26ccc70edbd0cb7f8c1493dc25e3dcbc03e885a0d7badb46d2fc1",
+      sha256: "c3c643ea6a917e97755b5d05119aeb724afb4e372cafea934556d2f6a2842253",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified Unlicense StefanKubsch/AmigaCoding copper_plasma.hunk SHA-256",
       upstreamSha256: "0b87ed35cef94e6d17d0463ff911f2bd8fbb25cd4711a13e18f35cebd3276c48",
       title: "Commodore Amiga 1000 / 3000 / 4000 (Unmodified Unlicense CopperPlasma Hunk)",
       desc: "Unmodified Unlicense Amiga 68k Hunk executable copper_plasma.hunk + CopperPlasma.c by Stefan Kubsch (StefanKubsch/AmigaCoding, 105 M68k Hunk instructions, 44 blocks, 0 unsupported) driving 6,073 live $0180 COLOR00 Copperlist register moves per frame with scanline horizon bands, a Copper-driven rotating Amiga Boing/Vectorball sphere, and 4-channel Paula waveform bars across OCS 12-bit, AGA 24-bit HAM8, and PAL Interlace+Blitter modes (zero Kickstart ROM bytes).",
-      meta: "m68k_amiga_1000_4000_ocs_aga.wasm · 29.0 KB (10.9 KB gzip) · 0 host imports",
+      meta: "m68k_amiga_1000_4000_ocs_aga.wasm · 29.5 KB (11.2 KB gzip) · 0 host imports",
       runLabel: "Boot Amiga CopperPlasma Hunk",
       pulseLabel: "Bounce / Paula (Space)",
       defaultInput: "AMIGA",
@@ -1392,13 +1392,13 @@
     roland_mt32_sc88_studio: {
       url: "assets/wasm/x86_roland_mt32_sc88_studio.wasm",
       file: "x86_roland_mt32_sc88_studio.wasm",
-      sha256: "b790ca8fde174e53502397fa228f0242f420e2cf5ab986003c1fa7f7e2528977",
+      sha256: "f48f890bfda37722ef1b5a35a4028a02703ae5f7b93303076d2d977034330d66",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified Zlib schellingb/TinySoundFont tml.h SHA-256",
       upstreamSha256: "93257db259e0efb2ea2037d7157841bec8cb4a2d7986286e43c8090705326546",
       title: "Roland MT-32 (1987 Rev 0 & 1988 Rev 2) / CM-32L / SCC-1 / SC-55 / SC-88 Pro",
       desc: "Unmodified Zlib TinyMidiLoader (tml.h by Bernhard Schelling) streaming 3 Public-Domain classical .mid scores into a lifted x86-32 12-family clean-room LA32/GS synthesizer at 44.1 kHz (zero proprietary Roland ROMs) with PolyBLEP anti-aliased waveforms, resonant SVF TVF brass/strings/organ/harpsichord/choir/synth patches, full Ch 10 drum kit, CM-32L +33 SFX, 4-tap stereo BBD chorus, stereo ping-pong delay, and concert hall reverb across all 6 authentic Roland hardware revisions (including restored 1988 MT-32 Rev 2 with headphone jack).",
-      meta: "x86_roland_mt32_sc88_studio.wasm · 285.0 KB (52.5 KB gzip) · 0 host imports",
+      meta: "x86_roland_mt32_sc88_studio.wasm · 285.4 KB (52.6 KB gzip) · 0 host imports",
       runLabel: "Boot Roland MT-32 / SC-55 / SC-88 Pro",
       pulseLabel: "Next .mid Score (Space)",
       defaultInput: "MPU-401",
@@ -1444,13 +1444,13 @@
     gravis_gus_max_extreme: {
       url: "assets/wasm/x86_gravis_gus_max_extreme.wasm",
       file: "x86_gravis_gus_max_extreme.wasm",
-      sha256: "0eb926d774e97bf96f9f85127ba0c348cd5876c5c166f85fa99b02ca28cbe7f9",
+      sha256: "429a89767ec82c529e227349a0f34332b2973ba8b6545cbd477ce6a8be64af4b",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT rombankzero/pocketmod pocketmod.h SHA-256",
       upstreamSha256: "609c7c568038365af375933733bd149767e2ee8eef79fd3c07997212c4f7fa2e",
       title: "Gravis UltraSound Classic / MAX / Extreme (MIT pocketmod + CC0/PD .mod)",
       desc: "Unmodified MIT 4-channel ProTracker engine pocketmod.h (rombankzero/pocketmod) playing 3 CC0/Public-Domain .mod tracker songs (amiga-days.mod, 10kdub.mod, 8bit_castle.mod), compiled to x86-32 ELF32 (1,852 instructions, 361 blocks, 0 unsupported) and lifted via lift_x86_driver. Styled with the iconic crimson-red Gravis UltraSound ISA PCB, authentic Scream Tracker 3 / FastTracker II live scrolling hex pattern editor (note + sample + effect), 32-voice GF1 VU bars, 1 MB DRAM chips, and 4-channel scopes.",
-      meta: "x86_gravis_gus_max_extreme.wasm · 255.0 KB (53.9 KB gzip) · 0 host imports",
+      meta: "x86_gravis_gus_max_extreme.wasm · 255.5 KB (54.0 KB gzip) · 0 host imports",
       runLabel: "Boot Gravis UltraSound Tracker Studio",
       pulseLabel: "Next .mod Song (Space)",
       defaultInput: "GF1",
@@ -1470,13 +1470,13 @@
     sbawe_32_64_emu8000: {
       url: "assets/wasm/x86_sbawe_32_64_emu8000.wasm",
       file: "x86_sbawe_32_64_emu8000.wasm",
-      sha256: "e9bef7bb1540f41113a4fdfc92ef7f798545273fab8d1996500d5e2aa6227638",
+      sha256: "0938e41f99c0510848a2db8b8b06e01db2407009c541af17149a8deed427e514",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT schellingb/TinySoundFont tsf.h SHA-256",
       upstreamSha256: "70d55963c98f60ebb81518eaa1f25d46888d5180eb5f5289fd6b74ffc177d197",
       title: "Sound Blaster AWE32 / AWE64 Gold (All 32 & 64 Voices + MIT TinySoundFont SF2)",
       desc: "Unmodified MIT TinySoundFont (tsf.h) + Zlib TinyMidiLoader (tml.h) with Public-Domain florestan-subset.sf2 compiled to x86-32 ELF32 and lifted via lift_x86_driver. Drives an interactive multi-preset SoundFont polyphony showcase lighting all 32 EMU8000 hardware voices in AWE32 Mode 0 (32/32 active) and all 64 EMU8000 + WaveGuide voices in AWE64 Gold Mode 1 (64/64 active) across all 17 SF2 presets with live resonant low-pass filter sweep, stereo reverb/chorus, and sculpted piano visualization.",
-      meta: "x86_sbawe_32_64_emu8000.wasm · 829.8 KB (553.0 KB gzip) · 0 host imports",
+      meta: "x86_sbawe_32_64_emu8000.wasm · 830.3 KB (553.2 KB gzip) · 0 host imports",
       runLabel: "Boot Sound Blaster AWE32 / AWE64 Gold",
       pulseLabel: "Next .mid Score (Space)",
       defaultInput: "EMU8000",
@@ -1496,13 +1496,13 @@
     xbox_one_series_xs_3d: {
       url: "assets/wasm/x64_xbox_one_series_xs_3d.wasm",
       file: "x64_xbox_one_series_xs_3d.wasm",
-      sha256: "52039824326f40204bb84f3a11812778113b33780941d7d90c3ee6d4dd8a63b0",
+      sha256: "3f0f8a3d5d79c4dd9969838cefe6f18d5e0482db20bbaadd33e8eef35050960a",
       provenance: "upstream_source",
       upstreamLabel: "MIT Microsoft/Xbox-ATG-Samples SimpleLightingUWP12.cpp + par_shapes.h SHA-256",
       upstreamSha256: "fec998fb8ecc51551c9a0bc1e1838593cbd8907b02a261e130a188ae665794b6",
       title: "Xbox One & Series X|S (MIT Microsoft ATG SimpleLighting12 PBR)",
       desc: "Bare-metal Xbox Velocity / Series X|S x86-64 ELF64 compiling verbatim MIT Microsoft/Xbox-ATG-Samples SimpleLightingUWP12 geometry and dual-light LambertPS / SolidColorPS shader math with MIT prideout/par and zauonlok/renderer (4,419 x86-64+SSE2 insns, 565 O(1) LUT blocks, 0 unsupported via lift_x64_driver, zero Microsoft Xbox OS or GDK bytes). Renders a multi-mesh PBR scene with glossy ground reflections across Series X|S PBR, ATG Wireframe, and Lighting Heatmap modes.",
-      meta: "x64_xbox_one_series_xs_3d.wasm · 625.6 KB (53.4 KB gzip) · 0 host imports",
+      meta: "x64_xbox_one_series_xs_3d.wasm · 625.8 KB (53.5 KB gzip) · 0 host imports",
       runLabel: "Boot Xbox Series X|S Velocity 3D",
       pulseLabel: "Pulse Dual-Light Rig (Space)",
       defaultInput: "D3D12.X",
@@ -1574,13 +1574,13 @@
     apple_pippin_ppc603_qd3d: {
       url: "assets/wasm/ppc32_apple_pippin_qd3d.wasm",
       file: "ppc32_apple_pippin_qd3d.wasm",
-      sha256: "1c4f4f3c54f61ef03fe1c14988417ad2d4c782efe46b38c01620a9121169ed51",
+      sha256: "e6e3f6aa0159fa2ff5eebbd4e3f674b5549c6857fa237c4cb2bb4b380a494be2",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified CC0 viteo/small3dlib houseModel.h SHA-256",
       upstreamSha256: "e4f02cc0bdbc1cc3fc6bee86579e16e15550cd4c0b594de8ba40ba94fcba5c55",
       title: "Apple Bandai Pippin PowerPC 603 (CC0 small3dlib Textured 3D Villa PEF Booter)",
-      desc: "Unmodified CC0 viteo/small3dlib 3D perspective-textured villa engine (houseModel + 128x128 houseTexture) compiled natively with LLVM to PowerPC 603 Big-Endian (4,172 PPC32 BE instructions, 546 basic blocks, 0 unsupported via lift_ppc_be_driver), packaged in an authentic Classic Mac/Pippin Joy!peff PEF container with zero Pippin ROM or Mac OS 7.5.2.",
-      meta: "ppc32_apple_pippin_qd3d.wasm · 249.6 KB (81.3 KB gzip) · 0 host imports",
+      desc: "Unmodified CC0 viteo/small3dlib 3D perspective-textured villa engine (houseModel + 128x128 houseTexture) compiled natively with LLVM at 104x78 perspective-correct resolution to PowerPC 603 Big-Endian (4,172 PPC32 BE instructions, 546 basic blocks, 0 unsupported via lift_ppc_be_driver), packaged in an authentic Classic Mac/Pippin Joy!peff PEF container with zero Pippin ROM or Mac OS 7.5.2.",
+      meta: "ppc32_apple_pippin_qd3d.wasm · 268.9 KB (83.9 KB gzip) · 0 host imports",
       runLabel: "Boot Apple Pippin PEF Booter",
       pulseLabel: "AppleJack Zoom (Space)",
       defaultInput: "Joy!peff",
@@ -1626,13 +1626,13 @@
     genesis_ym2612_vdp_stress: {
       url: "assets/wasm/m68k_genesis_ym2612_vdp_stress.wasm",
       file: "m68k_genesis_ym2612_vdp_stress.wasm",
-      sha256: "1624caf550735d4cbabfb3cf4f5c1d116cbc25b85b9156ac65d37d42b084155b",
+      sha256: "0af1f7cd412f7e9179ace8b09eb4e5e45b0d5a8e342ed1c74a888f90a0e3d1cd",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT monteslu/retro-homebrew-games battle-4tris.bin SHA-256",
       upstreamSha256: "57a979607940425a7e787c193bd97a8c7feb76a4ceb4bc366d023baf17413166",
       title: "Sega Genesis / Mega Drive 68000 (Unmodified MIT SGDK battle-4tris.bin)",
       desc: "Unmodified MIT Sega Genesis SGDK ROM battle-4tris.bin (monteslu/retro-homebrew-games, 16,481 Motorola 68000 instructions, 3,386 blocks, 0 unsupported) lifted strictly via lift_m68k_driver, executing real VDP DMA Fill/Copy, HV counter and coherent VDP latches, Plane A/B tilemaps, hardware SAT sprites, 9-bit CRAM writes, and YM2612 FM audio with live 1-Player attract/gameplay (zero Sega TMSS ROM bytes).",
-      meta: "m68k_genesis_ym2612_vdp_stress.wasm · 1.03 MB (166.6 KB gzip) · 0 host imports",
+      meta: "m68k_genesis_ym2612_vdp_stress.wasm · 1.03 MB (167.2 KB gzip) · 0 host imports",
       runLabel: "Boot Sega Genesis battle-4tris.bin",
       pulseLabel: "Start / Rotate (Space)",
       defaultInput: "SEGA MD",
@@ -1652,20 +1652,20 @@
     bbc_micro_sn76489: {
       url: "assets/wasm/m6502_bbc_micro_sn76489.wasm",
       file: "m6502_bbc_micro_sn76489.wasm",
-      sha256: "95c24d13af0edd1157ff2a2bfd52edb70c8cf6f3c9989ed8483209ad1a5104ce",
+      sha256: "5205f7bfa22d939d5033cc4a39b3695b0dfc1de18a322ca75e3317869bc207c4",
       provenance: "clean_room",
       upstreamLabel: "Clean-room bare-metal MOS 6502 BBC Micro Model B binary (lift_6502_driver, zero Acorn MOS ROM)",
       upstreamSha256: "b2618a43582501ac68ff62b66c11c031c5cc94a5a01037f0c207b1cf3c8996c5",
       title: "Acorn BBC Micro Model B (Lifted MOS 6502 Mode 2 3D Cockpit + 1983 CEEFAX + SN76489)",
       desc: "Clean-room bare-metal Acorn BBC Micro Model B MOS 6502 machine code (172 MOS 6502 instructions, 30 basic blocks, 0 unsupported, zero proprietary Acorn MOS/BASIC ROMs) lifted strictly via lift_6502_driver. Framed inside a 1981 BBC Micro Model B chassis with its 10 iconic crimson f0..f9 function keys and glowing LEDs across 3 modes: Mode 2 3D wireframe spaceflight cockpit with 3D green perspective scanner dish, 1983 Mode 7 SAA5050 CEEFAX Teletext with UK mosaic weather map and FASTEXT bar, and BBC BASIC VDU vector plotter with 4-channel TI SN76489 scopes.",
-      meta: "m6502_bbc_micro_sn76489.wasm · 44.3 KB (14.7 KB gzip) · 0 host imports",
-      runLabel: "Boot BBC Micro 1993 Onslaught",
-      pulseLabel: "Jump / Start (Space)",
+      meta: "m6502_bbc_micro_sn76489.wasm · 44.6 KB (14.9 KB gzip) · 0 host imports",
+      runLabel: "Boot BBC Micro Model B (6502)",
+      pulseLabel: "Fire Laser / Flip CEEFAX (Space)",
       defaultInput: "BBC B",
       inputLabel: "Keys 1-3 switch Mode 2 3D Cockpit / 1983 Mode 7 CEEFAX / BBC BASIC VDU + SN76489; Arrows steer; Space fires pulse lasers or flips CEEFAX pages",
       mode: "six_console_3d",
-      consoleTag: "BBC MICRO 6502 (MIT ONSLAUGHT)",
-      gpuTag: "Mode 5 CRTC + 5 Disc Assets",
+      consoleTag: "BBC MICRO B 6502 (MODE 2 + CEEFAX)",
+      gpuTag: "172 MOS 6502 Insns + Mode 2 / Mode 7",
       audioTag: "TI SN76489 4-Ch 44.1 kHz",
       modelButtons: ["Mode 2 3D Cockpit", "Mode 7 1983 CEEFAX", "BBC BASIC + SN76489"],
       modelTags: ["BBC MICRO B (MODE 2 3D COCKPIT)", "BBC MICRO B (MODE 7 1983 CEEFAX)", "BBC MICRO B (BASIC VDU + SN76489)"],
@@ -1675,16 +1675,94 @@
       instructions: "Press keys 1-3 (or click the mode buttons below) to switch between the Mode 2 3D wireframe spaceflight cockpit, 1983 Mode 7 CEEFAX Teletext, and BBC BASIC VDU vector studio. Use Arrows/WASD to roll and adjust speed, and Space to fire twin pulse lasers or flip CEEFAX pages.",
       history: "Designed by Acorn Computers in Cambridge for the BBC Computer Literacy Project and launched in December 1981, the BBC Micro Model B became the cornerstone of 1980s British computing education. Featuring a 2 MHz MOS 6502, ten iconic red function keys, Teletext Mode 7, BBC BASIC, and a Texas Instruments SN76489 sound chip, it inspired generations of programmers and the invention of the ARM architecture.",
     },
+    zx_spectrum_ula_ay: {
+      url: "assets/wasm/z80_zx_spectrum_ula_ay.wasm",
+      file: "z80_zx_spectrum_ula_ay.wasm",
+      sha256: "cfad27bf5f949f19108a204551aef6d39286805ed3459b27a4cf82d884ce6906",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room bare-metal Zilog Z80 ZX Spectrum 48K / 128K binary (lift_z80_driver, zero Sinclair ROM)",
+      upstreamSha256: "cfad27bf5f949f19108a204551aef6d39286805ed3459b27a4cf82d884ce6906",
+      title: "Sinclair ZX Spectrum 48K / 128K (Lifted Zilog Z80 ULA Cavern + AY-3-8912 Studio)",
+      desc: "Clean-room bare-metal Sinclair ZX Spectrum Zilog Z80 machine code (285 real Z80 instructions, 45 basic blocks, 0 unsupported, zero proprietary Sinclair BASIC ROMs) assembled via assemble_z80 and lifted strictly via lift_z80_driver. Drives real ULA border/beeper port $FE, 128K AY-3-8912 PSG ports $FFFD/$BFFD, Kempston joystick $1F, and 32x24 ULA attribute memory ($5800-$5AFF) inside a sculpted 1982 jet-black ZX Spectrum chassis with diagonal 4-color rainbow stripe and rubber chiclet key strip.",
+      meta: "z80_zx_spectrum_ula_ay.wasm · 34.1 KB (11.9 KB gzip) · 0 host imports",
+      runLabel: "Boot Sinclair ZX Spectrum Z80",
+      pulseLabel: "Jump / Fire (Space)",
+      defaultInput: "ZX48K",
+      inputLabel: "Arrows/WASD move the cavern explorer, Space jumps (or watch autonomous attract play); keys 1-3 switch 48K ULA Cavern / 128K Toastrack AY-3-8912 / $5800 Attribute Inspector",
+      mode: "six_console_3d",
+      consoleTag: "ZX SPECTRUM Z80 (ULA + AY-3-8912)",
+      gpuTag: "285 Z80 Insns + $5800 ULA Attrs",
+      audioTag: "AY-3-8912 + $FE Beeper 44.1 kHz",
+      modelButtons: ["48K ULA Cavern", "128K AY-3-8912", "$5800 ULA Map"],
+      modelTags: ["ZX SPECTRUM 48K (ULA CAVERN)", "ZX SPECTRUM 128K (AY-3-8912)", "ZX SPECTRUM ($5800 ULA INSPECTOR)"],
+      credit: "Clean-room Apache-2.0 Sinclair ZX Spectrum Z80 bare-metal software (JANUS-AOT lift_z80_driver, zero Sinclair ROMs)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal Z80)",
+      history: "Designed by Clive Sinclair's Cambridge team with industrial design by Rick Dickinson and launched in April 1982, the ZX Spectrum brought affordable color home computing to millions across Europe. Powered by a 3.5 MHz Zilog Z80A, a clever Ferranti ULA chip sharing 256x192 bitmaps with 32x24 color attribute cells, and later the 128K Toastrack's AY-3-8912 sound chip, it launched the British bedroom-coder software industry.",
+      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between the 1982 48K ULA Cavern arcade with tape-loading border stripes, the 1985 128K Toastrack AY-3-8912 chiptune studio, and the live $5800 ULA attribute inspector. Move with Arrows/WASD and jump with Space.",
+    },
+    apple2_hires_speaker: {
+      url: "assets/wasm/m6502_apple2_hires_speaker.wasm",
+      file: "m6502_apple2_hires_speaker.wasm",
+      sha256: "ab28b271ae459345aff7058f6a446e7aadad44e59caf6e9815cab516c1306cd4",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room bare-metal MOS 6502 Apple II / IIe binary (lift_6502_driver, zero Apple ROM)",
+      upstreamSha256: "ab28b271ae459345aff7058f6a446e7aadad44e59caf6e9815cab516c1306cd4",
+      title: "Apple II / IIe (Lifted MOS 6502 Hi-Res NTSC Brick-Out + Lo-Res + $C030 Speaker)",
+      desc: "Clean-room bare-metal 1977 Apple II MOS 6502 machine code (214 real MOS 6502 instructions, 52 basic blocks, 0 unsupported, zero proprietary Apple Monitor or Applesoft ROMs) assembled via assemble_6502 and lifted strictly via lift_6502_driver. Toggles authentic Apple II soft-switches ($C050-$C057) and the $C030 1-bit internal speaker while running live Hi-Res 280x192 NTSC artifact-color Brick-Out, a 40x48 16-color Lo-Res kaleidoscope, and a Monitor III P31 green phosphor oscilloscope inside a warm putty-beige Apple II chassis with 6-color rainbow emblem and Disk II IN USE LED.",
+      meta: "m6502_apple2_hires_speaker.wasm · 34.7 KB (10.8 KB gzip) · 0 host imports",
+      runLabel: "Boot Apple II 6502 Bare-Metal",
+      pulseLabel: "Click $C030 Speaker (Space)",
+      defaultInput: "APPLE2",
+      inputLabel: "Left/Right steers the Brick-Out paddle (or watch Wozniak auto-paddle), Space clicks the $C030 speaker; keys 1-3 switch Hi-Res NTSC / Lo-Res 40x48 / Monitor III P31",
+      mode: "six_console_3d",
+      consoleTag: "APPLE II+ 6502 (HI-RES + $C030)",
+      gpuTag: "214 MOS 6502 Insns + $C050-$C057",
+      audioTag: "$C030 1-Bit Speaker 44.1 kHz",
+      modelButtons: ["Hi-Res NTSC Brick-Out", "Lo-Res 40x48 Lab", "Monitor III P31"],
+      modelTags: ["APPLE II+ (HI-RES NTSC ARTIFACT)", "APPLE II+ (LO-RES 40x48 LAB)", "APPLE II+ (MONITOR III P31 SCOPE)"],
+      credit: "Clean-room Apache-2.0 Apple II MOS 6502 bare-metal software (JANUS-AOT lift_6502_driver, zero Apple ROMs)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal MOS 6502)",
+      history: "Engineered by Steve Wozniak and introduced at the West Coast Computer Faire in April 1977, the Apple II pioneered color home computing through ingenious low-chip-count design: NTSC phase-shift artifact color in 280x192 Hi-Res graphics, eight open expansion slots, a 1-bit memory-mapped speaker at $C030, and the Disk II floppy controller. Its 1.023 MHz MOS 6502 architecture remained in production across the Apple II family for over sixteen years.",
+      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between Hi-Res 280x192 NTSC artifact Brick-Out, the 40x48 16-color Lo-Res kaleidoscope with soft-switches, and the Monitor III P31 green phosphor speaker scope. Steer with Left/Right arrows and pulse the $C030 speaker with Space.",
+    },
+    atari_st_shifter_ym2149: {
+      url: "assets/wasm/m68k_atari_st_shifter_ym2149.wasm",
+      file: "m68k_atari_st_shifter_ym2149.wasm",
+      sha256: "ab88413c7792179b4f87a770b944f8d7d1eecaa97e21380cb71fddc5f49bf4b5",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room bare-metal Motorola 68000 Atari 1040ST binary (lift_m68k_driver, zero Atari TOS/GEM ROM)",
+      upstreamSha256: "ab88413c7792179b4f87a770b944f8d7d1eecaa97e21380cb71fddc5f49bf4b5",
+      title: "Atari 520ST / 1040ST (Lifted Motorola 68000 Shifter Sync-Raster + YM2149F + MIDI)",
+      desc: "Clean-room bare-metal 1985 Atari 1040ST Motorola 68000 Big-Endian machine code (124 real 68000 instructions including MULS.W, 34 basic blocks, 0 unsupported, zero proprietary Atari TOS or GEM ROMs) lifted strictly via lift_m68k_driver. Writes live 9-bit RGB333 Shifter palette registers ($FF8240-$FF825E) and Yamaha YM2149F GI Sound Chip registers ($FF8800/$FF8802) inside a sculpted dove-grey Atari 1040ST wedge bezel with its 10 angled parallelogram F1..F10 keys and emerald floppy LED.",
+      meta: "m68k_atari_st_shifter_ym2149.wasm · 29.6 KB (10.3 KB gzip) · 0 host imports",
+      runLabel: "Boot Atari 1040ST M68000",
+      pulseLabel: "Bounce 3D Orb (Space)",
+      defaultInput: "1040ST",
+      inputLabel: "WASD/Arrows move the clean-room ST desktop pointer, Space bounces the 3D chrome orb; keys 1-3 switch ST Demoscene Raster / Green Desktop / YM2149F + DIN MIDI Studio",
+      mode: "six_console_3d",
+      consoleTag: "ATARI 1040ST 68000 (SHIFTER + YM2149F)",
+      gpuTag: "124 M68k Insns + $FF8240 Shifter",
+      audioTag: "Yamaha YM2149F 3-Ch 44.1 kHz",
+      modelButtons: ["ST Demoscene Raster", "ST Green Desktop", "YM2149F + MIDI"],
+      modelTags: ["ATARI 1040ST (TIMER-B SYNC RASTER)", "ATARI 1040ST (CLEAN-ROOM DESKTOP)", "ATARI 1040ST (YM2149F + DIN MIDI)"],
+      credit: "Clean-room Apache-2.0 Atari ST Motorola 68000 bare-metal software (JANUS-AOT lift_m68k_driver, zero TOS/GEM ROMs)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal M68000)",
+      history: "Launched by Atari Corporation under Jack Tramiel in June 1985 and expanded into the 1 MB 1040ST in 1986, the Atari ST ('Sixteen/Thirty-Two') delivered an 8 MHz Motorola 68000, the 512-color Shifter video chip, a Yamaha YM2149F sound generator, and built-in 5-pin DIN MIDI In/Out ports. Those factory MIDI ports made the ST a fixture in recording studios worldwide, while European coders pushed its Timer-B scanline interrupts into legendary demoscene effects.",
+      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between the 1988 Timer-B sync-raster 3D chrome orb demoscene, the clean-room Kelly-green ST desktop with live $FF8240 9-bit Shifter swatches, and the Yamaha YM2149F + 5-pin DIN MIDI studio. Use WASD/Arrows to move the desktop cursor and Space to bounce the 3D orb.",
+    },
     c64_vic2_sid_6581_8580: {
       url: "assets/wasm/m6502_c64_vic2_sid_6581_8580.wasm",
       file: "m6502_c64_vic2_sid_6581_8580.wasm",
-      sha256: "5de8570c8043270fc42b495b35d6216a68e3668f52b05029c61dca09799bc3a2",
+      sha256: "cfd0fa9da54325a4dba9dfff51fde3ace22350d0dfeeb04c08566ea2f514ba81",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT C64 Space Invaders invaders.prg (dexmac221/C64AIToolChain, 8,993 B, 3,893 MOS 6510 insns, 1,247 blks, 0 unsup)",
       upstreamSha256: "2b94d7ab717ffe520aa273dd95571b5a7dc67ba489062549573ef62d55ecc9b9",
       title: "Commodore 64 (Unmodified MIT invaders.prg Lifted via lift_6502_driver + VIC-II + Live MOS 6581 / 8580 SID)",
       desc: "Unmodified upstream MIT Commodore 64 Space Invaders binary (invaders.prg, 8,993 bytes, 3,893 real MOS 6510 instructions, 1,247 basic blocks, 0 unsupported, zero Commodore KERNAL/CharROM bytes) lifted strictly via lift_6502_driver into zero-import WebAssembly. Renders the game's live 40x25 VIC-II screen, custom alien charset ($3800), 8 hardware sprites ($D000-$D02E), and CIA1 joystick while feeding real $D400-$D418 SID writes into a live MOS 6581 (warm nonlinear filter), MOS 8580 (crisp linear filter), and Dual SID Resonance switcher.",
-      meta: "m6502_c64_vic2_sid_6581_8580.wasm · 349.8 KB (49.0 KB gzip) · 0 host imports",
+      meta: "m6502_c64_vic2_sid_6581_8580.wasm · 352.9 KB (49.6 KB gzip) · 0 host imports",
       runLabel: "Boot Real MIT C64 Space Invaders",
       defaultInput: "SYS 2061",
       inputLabel: "Play with Arrow keys / WASD + Space (Fire) or watch live auto-pilot; switch MOS 6581 (1982), MOS 8580 (1986), or SID Resonance EQ below",
@@ -1729,13 +1807,13 @@
     pc88_cga_composite_pwm: {
       url: "assets/wasm/x86_16_8088_cga_composite_pwm.wasm",
       file: "x86_16_8088_cga_composite_pwm.wasm",
-      sha256: "edfa2c5d5b42d24b040348dd711b9e4e178939b4d1a6a6935cca939c47a03c67",
+      sha256: "b0b902643e9a5763f1bd4fe16a528341aec9768c769bf18254b2dcd98ee20f21",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT eersoy93/CGA-Demo DEMO.COM SHA-256",
       upstreamSha256: "24fd91145f3a1cafe11208e1ceb67f1ba704e8d460e574e68cbd3628ee22fb44",
       title: "IBM PC 5150 8088 DOS (Unmodified MIT eersoy93/CGA-Demo DEMO.COM)",
       desc: "Unmodified 16-bit MS-DOS 8088 executable DEMO.COM (MIT eersoy93/CGA-Demo, 708 16-bit x86 instructions, 185 blocks, 0 unsupported) lifted strictly via lift_x86_16_driver on a clean-room 1 MiB IBM PC 5150 real-mode bridge (CGA 0xB8000 VRAM, 6845 CRTC, BIOS INT 10h/16h, 8253 PIT speaker) with seamless DOS exit warm-restart looping.",
-      meta: "x86_16_8088_cga_composite_pwm.wasm · 140.7 KB (20.3 KB gzip) · 0 host imports",
+      meta: "x86_16_8088_cga_composite_pwm.wasm · 143.8 KB (21.1 KB gzip) · 0 host imports",
       runLabel: "Boot IBM PC 8088 DEMO.COM",
       pulseLabel: "Next CGA Scene (Space)",
       defaultInput: "8088 CGA",
@@ -1807,13 +1885,13 @@
     ia64_epic_nonstop_3d: {
       url: "assets/wasm/ia64_epic_nonstop_3d.wasm",
       file: "ia64_epic_nonstop_3d.wasm",
-      sha256: "2329a150123ece522d3d9c74c1455b4e95e710aa5756f5944e5b1152c34a58a7",
+      sha256: "8dba5e6603aa10920a9611c51ef11342562f8b4c13d20680b08c4a4ddf803b56",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified Debian Wheezy EM_IA_64 (e_machine=50) libz.so.1.2.7 SHA-256",
       upstreamSha256: "6c98956a135a010e9e21cc30553c1c1acf4bd7dfeb6937d887a86c2681946fcc",
       title: "Intel Itanium 2 IA-64 EPIC Microscope (Unmodified Debian Wheezy EM_IA_64 libz.so.1.2.7)",
       desc: "Standalone bare-metal Itanium 2 showcase strictly lifting 5 genuine functions (89 basic blocks, 1314 real 41-bit EPIC bundle slots, 0 unsupported) from unmodified Debian Wheezy EM_IA_64 (e_machine=50) ELF64 libz.so.1.2.7 via lift_ia64_driver (zero OS ROM). Visualizes real 128-bit M/I/F/B template bundles with stop bits, the full 64-bit predicate register matrix p0..p63, and live bit-exact crc32/adler32 (0xCBF43926 / 0x091E01DE) under DMR lockstep.",
-      meta: "ia64_epic_nonstop_3d.wasm · 72.2 KB (28.4 KB gzip) · 0 host imports",
+      meta: "ia64_epic_nonstop_3d.wasm · 73.3 KB (28.9 KB gzip) · 0 host imports",
       runLabel: "Boot Itanium IA-64 Debian libz.so",
       pulseLabel: "Cycle Payload (Space)",
       defaultInput: "IA64_EPIC",
@@ -2002,7 +2080,7 @@
       inputLabel: "WASD/Arrows orbit cathedral camera; Space surges anamorphic flares; switch Voodoo 2 SLI (Shiny) / SW vs 3dfx Split / Voodoo 1 (16-Bit Dither) below",
       mode: "six_console_3d",
       consoleTag: "3DFX VOODOO (LIFTED X86-32 GLIDE 2.X)",
-      gpuTag: "1,568 x86-32 Insns -> Shiny Chrome + Flares",
+      gpuTag: "5,021 x86-32 Insns -> Shiny Chrome + Flares",
       audioTag: "Cathedral Pad 44.1 kHz",
       modelButtons: ["Voodoo 2 SLI (Shiny)", "SW vs 3dfx Split", "Voodoo 1 (16-Bit Dither)"],
       modelTags: ["3DFX VOODOO 2 SLI (TMU0+TMU1 CHROME)", "3DFX GLIDE 2.X (SW RAST VS VOODOO SPLIT)", "3DFX VOODOO 1 SST-1 (16-BIT BAYER DITHER)"],
@@ -2093,13 +2171,13 @@
     physx_rigidbody_3d: {
       url: "assets/wasm/x64_physx_rigidbody_3d.wasm",
       file: "x64_physx_rigidbody_3d.wasm",
-      sha256: "b33362f7f45686ba6f347e1b35c92f4a652c183167212a046b946a123342e9bd",
+      sha256: "b1d89d3f2b0c91ec4aaee9db9ea9a5541447140d39994d0a1b15671e1371e990",
       provenance: "upstream_source",
       upstreamLabel: "Apache-2.0 NVIDIA-Omniverse/PhysX 5.x (physx/ component, 9 unmodified upstream C++ solver files) compiled to x86-64 ELF64 (12,381 insns, 1,066 blks, 0 unsup)",
       upstreamSha256: "8dfffe30b0700a622538195ac57becefce283da928f5be5630d3a995da2a83de",
       title: "NVIDIA PhysX 5.x (Real Unmodified Upstream Apache-2.0 C++ 3D Solver Lifted from 12,381 x86-64 Insns)",
       desc: "Genuine unmodified upstream NVIDIA PhysX 5.x (NVIDIA-Omniverse/PhysX physx/ component commit f87feb8a, Apache-2.0): 9 upstream C++ narrow-phase contact and PGS iterative constraint solver translation units (GuContactBoxBox, GuContactPlaneBox, GuContactSphereBox, GuContactSpherePlane, GuContactSphereSphere, DyRigidBodyToSolverBody, DyFrictionCorrelation, DyContactPrep, DySolverConstraints) compiled to freestanding x86-64 ELF64 (12,381 real x86-64 instructions, 1,066 basic blocks, 0 unsupported) and lifted strictly via lift_x64_driver into zero-import WebAssembly. Live WebCrypto random entropy seeds the 3D rigid-body layout, launch trajectories, and palette.",
-      meta: "x64_physx_rigidbody_3d.wasm · 783.3 KB (128.9 KB gzip) · 0 host imports",
+      meta: "x64_physx_rigidbody_3d.wasm · 783.6 KB (129.2 KB gzip) · 0 host imports",
       runLabel: "Boot Real NVIDIA PhysX 5.x (Randomized)",
       pulseLabel: "Randomize Drop (Space)",
       defaultInput: "PHYSX5_RAND",
@@ -2512,13 +2590,13 @@
     virtualboy_v810_stereo_3d: {
       url: "assets/wasm/virtualboy_v810_stereo_3d.wasm",
       file: "virtualboy_v810_stereo_3d.wasm",
-      sha256: "256b4a658782d34f4b4cc8bc61b714651b68bb6b347769e29bcbf6357bc08000",
+      sha256: "3f4fb44e6403b6dc8ae7a7452b067565ea0fe9d3b781b33c0df9adf752511f6f",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified BSD-3-Clause enthusi/VBeat VBeat16k_PriorArt.vb SHA-256",
       upstreamSha256: "9c27fa95d667751db29e9e8f8126cdee7781855006eea1b58f721a97e2d6b43b",
       title: "Nintendo Virtual Boy NEC V810 (Unmodified BSD-3 PriorArt VBeat16k.vb)",
       desc: "Unmodified BSD-3-Clause Virtual Boy homebrew ROM VBeat16k_PriorArt.vb by PriorArt (enthusi/VBeat, 272 NEC V810 RISC instructions lifted with 0 unsupported) running on a clean-room VIP stereoscopic dual-eye framebuffer bridge with Red-LED, Red/Cyan Anaglyph, and Split-Eye modes.",
-      meta: "virtualboy_v810_stereo_3d.wasm · 12.2 KB (4.9 KB gzip) · 0 host imports",
+      meta: "virtualboy_v810_stereo_3d.wasm · 21.5 KB (7.8 KB gzip) · 0 host imports",
       runLabel: "Boot Virtual Boy VBeat16k.vb",
       pulseLabel: "Beat Pulse (Space)",
       defaultInput: "VBOY_V810",
@@ -2538,13 +2616,13 @@
     msx2_z80_v9938_ay8910: {
       url: "assets/wasm/z80_msx2_v9938_ay8910.wasm",
       file: "z80_msx2_v9938_ay8910.wasm",
-      sha256: "0e58b9b5414294ed18162f74230dc3e97b69713d66c6b83977af3f92542af2cd",
+      sha256: "847651f09961185831e3de33b97620f70c90cfc21614da3c8c55453fe3c5477c",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified Unlicense TFHFony/c0man c0man.rom SHA-256",
       upstreamSha256: "d92da3b749d658ba9911752ca13f731bfeed83cc64699aa119c029c724e0583e",
       title: "MSX / MSX2 Zilog Z80 (Unmodified Unlicense c0man.rom Playable Maze + AY-3-8910)",
       desc: "Unmodified Unlicense MSX Z80 cartridge ROM c0man.rom (TFHFony/c0man, 2,013 Z80 instructions, 636 blocks, 0 unsupported) running live on a clean-room MSX TMS9918A/V9938 Screen 0 VDP + BIOS call trap + AY-3-8910 PSG bridge with continuous attract/game-over auto-reset (zero Microsoft MSX-BIOS ROM bytes).",
-      meta: "z80_msx2_v9938_ay8910.wasm · 157.2 KB (27.8 KB gzip) · 0 host imports",
+      meta: "z80_msx2_v9938_ay8910.wasm · 164.6 KB (30.1 KB gzip) · 0 host imports",
       runLabel: "Boot MSX Z80 c0man.rom",
       pulseLabel: "Start / Action (Space)",
       defaultInput: "MSX2",
@@ -2564,13 +2642,13 @@
     pce_huc6280_vdc_psg: {
       url: "assets/wasm/huc6280_pce_vdc_psg.wasm",
       file: "huc6280_pce_vdc_psg.wasm",
-      sha256: "17ab6074ebab89aff55b2fec20a68e637b388e82e604797af042d78c84b91914",
+      sha256: "0493d08b6690f43b987ddd1629d51199157ca2e62df27d4d173f0b6ef3e2e273",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT yhzmr442/jspce pce_test2.pce SHA-256",
       upstreamSha256: "743e3db1fb1d959780dd5d61689ac21460e2ac1da2bc418c34894b07e01e2c2c",
       title: "NEC PC Engine / TurboGrafx-16 HuC6280 (Unmodified MIT pce_test2.pce HuCard ROM)",
       desc: "Unmodified MIT PC Engine HuCard ROM (yhzmr442/jspce pce_test2.pce, 196,608 B, 1,948 Hudson HuC6280 instructions, 122 blocks, 0 unsupported, zero System Card ROM) lifted via JANUS-AOT with live HuC6270 VDC 4bpp tile/SATB sprite rendering, HuC6260 VCE 9-bit GRB333 palettes, TIA/TII block DMA, and 6-ch wavetable PSG.",
-      meta: "huc6280_pce_vdc_psg.wasm · 318.8 KB (83.7 KB gzip) · 0 host imports",
+      meta: "huc6280_pce_vdc_psg.wasm · 324.8 KB (85.1 KB gzip) · 0 host imports",
       runLabel: "Boot PC Engine pce_test2.pce",
       pulseLabel: "Fire Button I (Space)",
       defaultInput: "PCE",
@@ -2669,7 +2747,7 @@
       sha256: "1725956fa81a21ced226cbf4602580beb5083acc7906e6b29de709e1494cef7e",
       provenance: "upstream_source",
       title: "Playable 1993 Freedoom (Unmodified Pure-C ozkl/doomgeneric + Digital WAD SFX)",
-      desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled with native 8-bit indexed palette output (-DCMAP256) and unrolled column/span rasterizers (-funroll-loops on r_draw.c) to x86-64 (65,644 instructions, 13,840 basic blocks, 0 unsupported) and recompiled by JANUS-AOT with --harden and a 256-entry direct-mapped hot block cache into zero-import WebAssembly. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 with 36 DMX digital PCM SFX lumps and runs smoothly at real-time 35 Hz Doom tic pacing with zero multi-tic stall spirals.",
+      desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled with native 8-bit indexed palette output (-DCMAP256) and unrolled column/span rasterizers (-funroll-loops on r_draw.c) to x86-64 (65,644 instructions, 13,840 basic blocks, 0 unsupported) and recompiled by JANUS-AOT with --harden and a 4,096-entry direct-mapped hot block cache into zero-import WebAssembly. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 with 36 DMX digital PCM SFX lumps and runs smoothly at real-time 35 Hz Doom tic pacing with zero multi-tic stall spirals.",
       meta: "x64_doomgeneric_freedoom.wasm · 6.08 MB (693.7 KB gzip) · 0 host imports",
       runLabel: "Boot Playable Freedoom E1M1 in WASM",
       defaultInput: "E1M1",
@@ -3401,6 +3479,10 @@
     if (!AC) return null;
     const ctx = new AC({ sampleRate });
     registerJanusAudioCtx(ctx);
+    const hpf = ctx.createBiquadFilter();
+    hpf.type = "highpass";
+    hpf.frequency.value = 18;
+    hpf.Q.value = 0.707;
     const lpf = ctx.createBiquadFilter();
     lpf.type = "lowpass";
     lpf.frequency.value = lowpassHz;
@@ -3408,6 +3490,7 @@
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, ctx.currentTime);
     gain.gain.linearRampToValueAtTime(gainLevel * 0.5, ctx.currentTime + 0.06);
+    hpf.connect(lpf);
     lpf.connect(gain);
     gain.connect(ctx.destination);
     return {
@@ -3435,7 +3518,7 @@
         }
         const src = ctx.createBufferSource();
         src.buffer = buf;
-        src.connect(lpf);
+        src.connect(hpf);
         const now = ctx.currentTime;
         if (this.nextT < now + 0.008 || this.nextT > now + 0.18) this.nextT = now + 0.035;
         src.start(this.nextT);
@@ -6100,7 +6183,7 @@
             const dtWall = ps4LastTs ? Math.min(60, ts - ps4LastTs) : 16.6667;
             ps4LastTs = ts;
             let steps = 0;
-            if (ps4Audio) {
+            if (ps4Audio && ps4Audio.ctx.state === "running") {
               steps = ps4Audio.stepsNeeded(ps4AudioLen, 3);
             } else {
               ps4AccumMs += dtWall;
@@ -6548,7 +6631,7 @@
             const dtWall = gbaLastTs ? Math.min(60, ts - gbaLastTs) : 16.6667;
             gbaLastTs = ts;
             let steps = 0;
-            if (gbaAudio) {
+            if (gbaAudio && gbaAudio.ctx.state === "running") {
               steps = gbaAudio.stepsNeeded(gbaAudioLen, 3);
             } else {
               gbaAccumMs += dtWall;
@@ -6686,7 +6769,7 @@
             const dtWall = ngLastTs ? Math.min(60, ts - ngLastTs) : 16.6667;
             ngLastTs = ts;
             let steps = 0;
-            if (ngAudio) {
+            if (ngAudio && ngAudio.ctx.state === "running") {
               steps = ngAudio.stepsNeeded(ngAudioLen, 3);
             } else {
               ngAccumMs += dtWall;
@@ -6794,7 +6877,7 @@
             const dtWall = gbLastTs ? Math.min(60, ts - gbLastTs) : 16.6667;
             gbLastTs = ts;
             let steps = 0;
-            if (gbAudio) {
+            if (gbAudio && gbAudio.ctx.state === "running") {
               steps = gbAudio.stepsNeeded(gbAudioLen, 3);
             } else {
               gbAccumMs += dtWall;

@@ -796,6 +796,10 @@ static void dsp_reset_reverb(void) {
     memset(g_rev_l, 0, sizeof(g_rev_l));
     memset(g_rev_r, 0, sizeof(g_rev_r));
     g_rev_p = 0u; g_lp_l = 0.0f; g_lp_r = 0.0f;
+    g_dsp_dc_xl = 0.0f; g_dsp_dc_yl = 0.0f;
+    g_dsp_dc_xr = 0.0f; g_dsp_dc_yr = 0.0f;
+    g_dsp_odc_xl = 0.0f; g_dsp_odc_yl = 0.0f;
+    g_dsp_odc_xr = 0.0f; g_dsp_odc_yr = 0.0f;
 }
 
 /* Smooth vertical gradient fill for brushed metallic faceplates & recessed displays */
@@ -1886,10 +1890,10 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
         float out_l = wet_l + pp_l * dly_mix;
         float out_r = wet_r + pp_r * dly_mix;
 
-        /* 3. Concert Hall Reverb + Stereo Width & Soft Limiter */
+        /* 3. Concert Hall Reverb + Stereo Width & Soft Limiter (balanced studio half-volume) */
         float damp = (rev == 0u) ? 0.72f : (rev == 1u ? 0.86f : 0.90f);
         float fb   = (rev == 0u) ? 0.24f : (rev == 1u ? 0.32f : (rev >= 4u ? 0.46f : 0.36f));
-        dsp_write_sample(s, out_l * 1.25f, out_r * 1.25f, rev_amt, fb, damp);
+        dsp_write_sample(s, out_l * 0.88f, out_r * 0.88f, rev_amt, fb, damp);
     }}
 }}
 

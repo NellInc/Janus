@@ -5701,7 +5701,7 @@ void _start(void) {
     uint32_t inp = mm[0];
     if (!g_inited || inp == 0x80000000u) {
         g_guest_heap_off = 0u;
-        g_knot = par_shapes_create_trefoil_knot(8, 26, 1.50f);
+        g_knot = par_shapes_create_trefoil_knot(6, 20, 1.50f);
         center_scale(g_knot, 1.72f);
         par_shapes_compute_normals(g_knot);
         g_obelisk = par_shapes_create_octahedron();

@@ -624,6 +624,10 @@ static void dsp_reset_reverb(void) {
     g_rev_p = 0u;
     g_lp_l = 0.0f;
     g_lp_r = 0.0f;
+    g_dsp_dc_xl = 0.0f; g_dsp_dc_yl = 0.0f;
+    g_dsp_dc_xr = 0.0f; g_dsp_dc_yr = 0.0f;
+    g_dsp_odc_xl = 0.0f; g_dsp_odc_yl = 0.0f;
+    g_dsp_odc_xr = 0.0f; g_dsp_odc_yr = 0.0f;
 }
 static void draw_stereo_scope(int32_t x0, int32_t y0, int32_t w, int32_t h,
                               uint8_t rl, uint8_t gl, uint8_t bl,
@@ -3109,16 +3113,32 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
 
     render_cga_vram_to_rgb(mode);
 
-    /* Compose 320x180 UI (zero scanlines): 218x156 live CGA screen + 89px IBM 5150 sidebar */
-    fb_clear(mode == 2u ? 4 : 8, mode == 2u ? 14 : 10, mode == 2u ? 6 : 16);
-    const char *hdr = (mode == 0u) ? "IBM PC 5150 8088 CGA (5153 RGBI DEMO.COM)"
-                    : (mode == 1u) ? "IBM PC 5150 CGA: NTSC COMPOSITE 1024-COLOR"
-                                   : "IBM 5151 GREEN PHOSPHOR + 8088 LIVE REGS";
+    /* Compose 320x180 UI (zero scanlines): 1981 IBM PC 5150 pearl-grey chassis + live 218x156 CGA CRT */
+    fb_clear(mode == 2u ? 5 : 14, mode == 2u ? 14 : 15, mode == 2u ? 7 : 20);
+    /* Iconic 1981 IBM PC 5150 warm pearl-grey top faceplate + striped metallic IBM emblem */
+    for (int32_t hy = 0; hy < 15; hy++) {{
+        uint8_t br = (uint8_t)((mode == 2u ? 22 : 194) - hy * (mode == 2u ? 1 : 2));
+        uint8_t bg = (uint8_t)((mode == 2u ? 36 : 190) - hy * (mode == 2u ? 1 : 2));
+        uint8_t bb = (uint8_t)((mode == 2u ? 24 : 178) - hy * (mode == 2u ? 1 : 2));
+        fb_rect(0, hy, 320, 1, br, bg, bb);
+    }}
+    /* Authentic 1981 striped IBM badge (top-left) */
+    fb_rect(4, 2, 26, 11, 28, 34, 44);
+    fb_text(6, 4, "IBM", 108, 176, 248, 1);
+    for (int32_t sy = 3; sy < 12; sy += 2) fb_rect(5, sy, 24, 1, 28, 34, 44);
+    const char *hdr = (mode == 0u) ? "PC 5150 8088 CGA (5153 RGBI DEMO.COM)"
+                    : (mode == 1u) ? "PC 5150 CGA: NTSC COMPOSITE 1024-COL"
+                                   : "IBM 5151 P39 GREEN + 8088 LIVE REGS";
     uint8_t ar = (mode == 0u) ? 92 : (mode == 1u ? 255 : 92);
     uint8_t ag = (mode == 0u) ? 236 : (mode == 1u ? 196 : 255);
     uint8_t ab = (mode == 0u) ? 255 : (mode == 1u ? 96  : 112);
-    fb_text(6, 5, hdr, ar, ag, ab, 1);
-    fb_hline(0, 320, 14, ar, ag, ab);
+    fb_text(35, 4, hdr, mode == 2u ? 132 : 24, mode == 2u ? 255 : 28, mode == 2u ? 148 : 38, 1);
+    /* Glowing 5150 power / floppy A: drive activity LEDs on right */
+    fb_rect(294, 4, 8, 7, 26, 28, 32);
+    fb_rect(296, 6, 4, 3, (g_frame_num & 16u) ? 255 : 138, 36, 28);
+    fb_rect(306, 4, 8, 7, 26, 28, 32);
+    fb_rect(308, 6, 4, 3, 72, 246, 112);
+    fb_hline(0, 320, 15, ar, ag, ab);
 
     /* Crisp bilinear-free integer-scaled 218x156 viewport of live 320x200 0xB8000 CGA VRAM */
     const int32_t vx0 = 5, vy0 = 18, vw = 218, vh = 156;
@@ -3164,11 +3184,13 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(233, 150, "1:RGBI 2:NT", 170, 200, 210, 1);
     fb_text(233, 160, "3:5151 GRN", 170, 200, 210, 1);
 
-    /* Authentic IBM PC 5150 8253 PIT / Port 0x61 PC Speaker PWM 3-voice arpeggio chiptune */
+    /* Authentic IBM PC 5150 8253 PIT / Port 0x61 PC Speaker zero-mean PWM 3-voice chiptune */
     static const float ARP_HZ[16] = {{
         261.63f, 329.63f, 392.00f, 523.25f, 293.66f, 349.23f, 440.00f, 587.33f,
         220.00f, 261.63f, 329.63f, 440.00f, 196.00f, 246.94f, 293.66f, 392.00f
     }};
+    static float g_spk_lp = 0.0f;
+    static float g_spk_fcur[3] = {{ 261.63f, 130.81f, 523.25f }};
     uint32_t step = (g_frame_num / 9u) & 15u;
     uint32_t bass_idx = ((g_frame_num / 36u) & 3u) * 4u;
     float f_lead = ARP_HZ[(step + g_scene_num) & 15u] * (mode == 1u ? 1.0f : (mode == 2u ? 0.5f : 1.0f));
@@ -3176,15 +3198,20 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     float f_arp  = ARP_HZ[(step + 2u) & 15u] * 2.0f;
     float duty = 0.25f + 0.15f * q_sinf((float)g_frame_num * 0.08f);
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_spk_ph[0] += f_lead * (1.0f / 44100.0f); if (g_spk_ph[0] >= 1.0f) g_spk_ph[0] -= 1.0f;
-        g_spk_ph[1] += f_bass * (1.0f / 44100.0f); if (g_spk_ph[1] >= 1.0f) g_spk_ph[1] -= 1.0f;
-        g_spk_ph[2] += f_arp  * (1.0f / 44100.0f); if (g_spk_ph[2] >= 1.0f) g_spk_ph[2] -= 1.0f;
-        /* Authentic 1-bit PWM pulse summation characteristic of 1981 PC Speaker */
-        float pwm = ((g_spk_ph[0] < duty) ? 0.16f : -0.16f)
-                  + ((g_spk_ph[1] < 0.50f) ? 0.14f : -0.14f)
-                  + ((g_spk_ph[2] < 0.18f) ? 0.07f : -0.07f);
-        /* Light internal speaker case resonance */
-        dsp_write_sample(i, pwm, pwm * 0.96f, 0.10f, 0.18f, 0.68f);
+        /* Smooth note slewing prevents click seams on step boundaries */
+        g_spk_fcur[0] += (f_lead - g_spk_fcur[0]) * 0.04f;
+        g_spk_fcur[1] += (f_bass - g_spk_fcur[1]) * 0.04f;
+        g_spk_fcur[2] += (f_arp  - g_spk_fcur[2]) * 0.04f;
+        g_spk_ph[0] += g_spk_fcur[0] * (1.0f / 44100.0f); if (g_spk_ph[0] >= 1.0f) g_spk_ph[0] -= 1.0f;
+        g_spk_ph[1] += g_spk_fcur[1] * (1.0f / 44100.0f); if (g_spk_ph[1] >= 1.0f) g_spk_ph[1] -= 1.0f;
+        g_spk_ph[2] += g_spk_fcur[2] * (1.0f / 44100.0f); if (g_spk_ph[2] >= 1.0f) g_spk_ph[2] -= 1.0f;
+        /* Mathematically zero-mean duty-compensated 1-bit PWM pulse summation */
+        float w0 = ((g_spk_ph[0] < duty) ? (1.0f - duty) : -duty) * 0.14f;
+        float w1 = ((g_spk_ph[1] < 0.50f) ? 0.50f : -0.50f) * 0.14f;
+        float w2 = ((g_spk_ph[2] < 0.22f) ? 0.78f : -0.22f) * 0.07f;
+        /* Authentic 1981 IBM 5150 2.25-inch internal paper-cone speaker low-pass acoustic filter */
+        g_spk_lp += 0.26f * ((w0 + w1 + w2) - g_spk_lp);
+        dsp_write_sample(i, g_spk_lp, g_spk_lp * 0.96f, 0.12f, 0.18f, 0.62f);
     }}
 
     fb_hash_frame();

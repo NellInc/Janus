@@ -3046,11 +3046,11 @@ static void draw_sky_gradient(uint32_t mode) {
 }
 
 static void draw_castle_scene(float angle_deg, uint32_t mode, float star_boost) {
-    /* Shimmering 6x6 animated moat water plane */
-    const float m_step = 3.0f;
-    for (int mz = 0; mz < 6; mz++) {
+    /* Shimmering 4x4 animated moat water plane (fast MIPS-BE TinyGL raster) */
+    const float m_step = 4.5f;
+    for (int mz = 0; mz < 4; mz++) {
         float z0 = -9.0f + (float)mz * m_step, z1 = z0 + m_step;
-        for (int mx = 0; mx < 6; mx++) {
+        for (int mx = 0; mx < 4; mx++) {
             float x0 = -9.0f + (float)mx * m_step, x1 = x0 + m_step;
             float w00 = 0.08f * sinf(angle_deg * 0.14f + (float)mx * 0.9f + (float)mz * 0.7f);
             float w10 = 0.08f * sinf(angle_deg * 0.14f + (float)(mx + 1) * 0.9f + (float)mz * 0.7f);
@@ -3159,13 +3159,13 @@ void n64_castle_entry(void) {
     float zoom = (mode == 2u) ? -17.5f : -21.2f;
 
     if (!g_inited) {
-        g_zb = ZB_open(160, 120, ZB_MODE_RGBA, 0);
+        g_zb = ZB_open(128, 96, ZB_MODE_RGBA, 0);
         glInit(g_zb);
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_LIGHTING);
         glEnable(GL_LIGHT0);
         glEnable(GL_NORMALIZE);
-        glViewport(0, 0, 160, 120);
+        glViewport(0, 0, 128, 96);
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
         glFrustum(-1.0f, 1.0f, -0.75f, 0.75f, 2.0f, 65.0f);
@@ -3195,8 +3195,8 @@ void n64_castle_entry(void) {
     glRotatef(angle, 0.0f, 1.0f, 0.0f);
     draw_castle_scene(angle, mode, star_boost);
 
-    ZB_copyFrameBuffer(g_zb, (void *)0x02000000u, 160 * 4);
-    m[3] = 160u * 120u;
+    ZB_copyFrameBuffer(g_zb, (void *)0x02000000u, 128 * 4);
+    m[3] = 128u * 96u;
 }
 ''', encoding="utf-8")
 
@@ -3282,7 +3282,7 @@ void n64_castle_entry(void) {
     host_c = f'''
 static uint8_t g_elf_ram[4096u * 1024u];
 static uint8_t g_stk_ram[64u * 1024u];
-static uint8_t g_tgl_fb[160u * 120u * 4u];
+static uint8_t g_tgl_fb[128u * 96u * 4u];
 static janus_bus_t g_bus;
 static janus_mips_cpu_t g_cpu;
 static uint32_t g_mmio[4];
@@ -3370,22 +3370,22 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 
     static const uint8_t BAYER4[16] = {{ 0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5 }};
     for (int32_t y = 0; y < VH; y++) {{
-        int32_t fy256 = (y * 119 * 256) / (VH - 1);
+        int32_t fy256 = (y * 95 * 256) / (VH - 1);
         int32_t sy = fy256 >> 8;
         int32_t ty = fy256 & 255;
-        int32_t sy1 = (sy < 119) ? (sy + 1) : 119;
+        int32_t sy1 = (sy < 95) ? (sy + 1) : 95;
         for (int32_t x = 0; x < VW; x++) {{
-            int32_t fx256 = (x * 159 * 256) / (VW - 1);
+            int32_t fx256 = (x * 127 * 256) / (VW - 1);
             int32_t sx = fx256 >> 8;
             int32_t tx = fx256 & 255;
-            int32_t sx1 = (sx < 159) ? (sx + 1) : 159;
-            uint32_t o00 = (uint32_t)(sy * 160 + sx) * 4u;
+            int32_t sx1 = (sx < 127) ? (sx + 1) : 127;
+            uint32_t o00 = (uint32_t)(sy * 128 + sx) * 4u;
             uint8_t r, g, b;
             if (m == 0u) {{
                 /* Iconic N64 RDP 3-Point Bilinear Video Interface (VI) Filtering */
-                uint32_t o10 = (uint32_t)(sy * 160 + sx1) * 4u;
-                uint32_t o01 = (uint32_t)(sy1 * 160 + sx) * 4u;
-                uint32_t o11 = (uint32_t)(sy1 * 160 + sx1) * 4u;
+                uint32_t o10 = (uint32_t)(sy * 128 + sx1) * 4u;
+                uint32_t o01 = (uint32_t)(sy1 * 128 + sx) * 4u;
+                uint32_t o11 = (uint32_t)(sy1 * 128 + sx1) * 4u;
                 int32_t itx = 256 - tx, ity = 256 - ty;
                 int32_t w00 = itx * ity, w10 = tx * ity, w01 = itx * ty, w11 = tx * ty;
                 r = (uint8_t)((w00*g_tgl_fb[o00+1u] + w10*g_tgl_fb[o10+1u] + w01*g_tgl_fb[o01+1u] + w11*g_tgl_fb[o11+1u]) >> 16);
@@ -3399,8 +3399,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             }} else {{
                 int32_t sxl = (sx > 0) ? (sx - 1) : 0;
                 int32_t syu = (sy > 0) ? (sy - 1) : 0;
-                uint32_t ol = (uint32_t)(sy * 160 + sxl) * 4u;
-                uint32_t ou = (uint32_t)(syu * 160 + sx) * 4u;
+                uint32_t ol = (uint32_t)(sy * 128 + sxl) * 4u;
+                uint32_t ou = (uint32_t)(syu * 128 + sx) * 4u;
                 int32_t r0 = g_tgl_fb[o00 + 1u], g0 = g_tgl_fb[o00 + 2u], b0 = g_tgl_fb[o00 + 3u];
                 int32_t d1 = r0 - g_tgl_fb[ol + 1u]; if (d1 < 0) d1 = -d1;
                 int32_t d2 = g0 - g_tgl_fb[ol + 2u]; if (d2 < 0) d2 = -d2;

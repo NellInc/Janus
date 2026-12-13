@@ -201,6 +201,10 @@ static void dsp_reset_reverb(void) {
     g_rev_p = 0u;
     g_lp_l = 0.0f;
     g_lp_r = 0.0f;
+    g_dsp_dc_xl = 0.0f; g_dsp_dc_yl = 0.0f;
+    g_dsp_dc_xr = 0.0f; g_dsp_dc_yr = 0.0f;
+    g_dsp_odc_xl = 0.0f; g_dsp_odc_yl = 0.0f;
+    g_dsp_odc_xr = 0.0f; g_dsp_odc_yr = 0.0f;
 }
 '''
 

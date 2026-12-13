@@ -483,14 +483,14 @@ static janus_z80_cpu_t g_cpu;
 static float    g_psg_ph[3] = {{0.0f, 0.0f, 0.0f}};
 static uint32_t g_psg_lfsr = 0x1FFFFu;
 
-/* Authentic TMS9918A 16-color palette, MSX2 V9938 9-bit RGB533 palette, & MSX2+ YJK warm palette */
+/* Authentic TMS9918A Royal-Blue MSX1, vivid MSX2 V9938 9-bit RGB, & warm MSX2+ YJK palettes */
 static const uint8_t MSX_PAL[3][16][3] = {{
-    {{ {{0,0,0}},{{8,10,14}},{{33,200,66}},{{94,220,120}},{{84,85,237}},{{125,118,252}},{{212,82,77}},{{66,235,245}},
-       {{252,85,84}},{{255,121,120}},{{212,193,84}},{{230,206,128}},{{33,176,59}},{{201,91,186}},{{204,204,204}},{{255,255,255}} }},
-    {{ {{6,12,24}},{{10,18,34}},{{36,226,118}},{{116,246,162}},{{64,132,255}},{{128,176,255}},{{238,72,96}},{{64,246,255}},
-       {{255,96,104}},{{255,152,148}},{{242,216,68}},{{252,232,148}},{{32,192,88}},{{228,92,232}},{{218,224,238}},{{255,255,255}} }},
-    {{ {{18,10,6}},{{26,16,10}},{{92,212,72}},{{152,236,122}},{{108,104,218}},{{152,146,242}},{{236,96,58}},{{104,226,214}},
-       {{255,112,70}},{{255,158,124}},{{246,208,76}},{{252,228,144}},{{68,184,56}},{{228,112,172}},{{228,214,196}},{{255,248,232}} }}
+    {{ {{18,32,88}},{{24,42,108}},{{54,224,92}},{{116,242,146}},{{64,108,248}},{{128,154,255}},{{234,92,86}},{{78,244,252}},
+       {{255,96,92}},{{255,144,136}},{{238,218,92}},{{252,236,154}},{{48,196,76}},{{224,108,212}},{{220,224,234}},{{255,255,255}} }},
+    {{ {{14,24,52}},{{18,34,68}},{{46,238,132}},{{128,252,178}},{{78,148,255}},{{144,190,255}},{{248,84,106}},{{76,250,255}},
+       {{255,108,116}},{{255,168,162}},{{250,226,82}},{{255,242,164}},{{42,208,98}},{{238,108,242}},{{228,234,246}},{{255,255,255}} }},
+    {{ {{32,18,12}},{{44,26,18}},{{108,228,88}},{{168,248,142}},{{124,120,234}},{{168,162,252}},{{246,112,72}},{{118,238,228}},
+       {{255,126,84}},{{255,176,142}},{{252,222,92}},{{255,238,162}},{{82,204,70}},{{240,128,188}},{{238,226,208}},{{255,252,238}} }}
 }};
 
 static void msx_init_default_font(void) {{
@@ -684,15 +684,33 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_traps = g_bus.trap_count;
     g_gpu_packets = g_vram_writes;
 
-    fb_clear(m == 1u ? 8 : (m == 2u ? 14 : 10), m == 1u ? 14 : (m == 2u ? 10 : 12), m == 1u ? 24 : (m == 2u ? 8 : 18));
-    fb_rect(0, 0, 320, 14, m == 1u ? 14 : 18, m == 1u ? 28 : 24, m == 1u ? 42 : 36);
-    fb_rect(0, 14, 320, 1, m == 1u ? 64 : (m == 2u ? 248 : 86), m == 1u ? 236 : (m == 2u ? 186 : 224), m == 1u ? 255 : (m == 2u ? 72 : 142));
+    /* Sculpted 1985 MSX2 Graphite Home Computer Deck + Iconic Crimson MSX Badge + F1..F5 Keys! */
+    fb_clear(m == 1u ? 18 : (m == 2u ? 24 : 22), m == 1u ? 22 : (m == 2u ? 18 : 24), m == 1u ? 32 : (m == 2u ? 18 : 30));
+    for (int32_t hy = 0; hy < 15; hy++) {{
+        fb_rect(0, hy, 320, 1, (uint8_t)(48 - hy), (uint8_t)(52 - hy), (uint8_t)(60 - hy));
+    }}
+    fb_rect(0, 15, 320, 1, m == 1u ? 72 : (m == 2u ? 248 : 228), m == 1u ? 236 : (m == 2u ? 188 : 54), m == 1u ? 255 : (m == 2u ? 72 : 58));
+    /* Iconic Crimson-Red MSX2 Badge on top-left */
+    fb_rect(4, 2, 34, 11, 214, 34, 42);
+    fb_rect_outline(4, 2, 34, 11, 255, 118, 124);
+    fb_text(7, 4, m == 0u ? "MSX1" : (m == 1u ? "MSX2" : "MSX+"), 255, 248, 240, 1);
     const char *hdr = (m == 0u)
-        ? "MSX1 Z80 (UNLICENSE C0MAN.ROM): TMS9918A VDP"
+        ? "Z80 C0MAN.ROM: TMS9918A"
         : ((m == 1u)
-            ? "MSX2 Z80 (UNLICENSE C0MAN.ROM): V9938 PALETTE"
-            : "MSX2+ Z80 (UNLICENSE C0MAN.ROM): YJK WARM CRT");
-    fb_text(6, 4, hdr, 232, 244, 252, 1);
+            ? "Z80 C0MAN.ROM: V9938 RGB"
+            : "Z80 C0MAN.ROM: YJK CRT");
+    fb_text(44, 4, hdr, 236, 246, 255, 1);
+    /* Iconic 5 Sculpted Slate MSX Function Keys F1..F5 + Green CAPS / Amber KANA LEDs on right */
+    for (int k = 0; k < 5; k++) {{
+        int32_t kx = 196 + k * 20;
+        int lit = ((int)m == (k % 3) && k < 3);
+        fb_rect(kx, 3, 17, 9, lit ? 84 : 62, lit ? 96 : 68, lit ? 114 : 78);
+        fb_rect_outline(kx, 3, 17, 9, lit ? 248 : 96, lit ? 214 : 104, lit ? 96 : 118);
+        char fk[3] = {{ 'F', (char)('1' + k), 0 }};
+        fb_text(kx + 3, 4, fk, 240, 244, 252, 1);
+    }}
+    fb_circle(304, 7, 2, 72, 248, 128, 1);
+    fb_circle(313, 7, 2, 255, 184, 52, 1);
 
     /* Render real TMS9918A Screen 0 (40x24 6x8 tiles: Name=R2<<10=0x0000, Pat=R4<<11=0x0800, fg/bg=R7) */
     uint32_t name_base = ((uint32_t)(g_vdp_reg[2] & 0x0Fu)) << 10;
@@ -706,10 +724,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         for (uint32_t tx = 0u; tx < 40u; tx++) {{
             uint8_t ch = g_vram[(name_base + ty * 40u + tx) & 0x3FFFu];
             uint8_t fg = fg_def;
-            /* Colorize MSX2 V9938 / MSX2+ enhanced palettes by custom c0man glyph slots ($01..$0F) */
-            if (m != 0u && ch >= 1u && ch <= 15u) {{
-                static const uint8_t C0_COL[16] = {{ 15, 4, 4, 4, 4, 4, 10, 7, 8, 9, 13, 11, 11, 11, 6, 15 }};
-                fg = C0_COL[ch];
+            /* Vivid sprite/maze tile colorization by c0man custom glyph slots ($01..$0F) */
+            if (ch >= 1u && ch <= 15u) {{
+                static const uint8_t C0_COL0[16] = {{ 15, 7, 7, 7, 7, 7, 11, 10, 9, 8, 13, 11, 11, 11, 6, 15 }};
+                static const uint8_t C0_COL1[16] = {{ 15, 5, 5, 5, 5, 5, 10, 7, 8, 9, 13, 11, 11, 11, 6, 15 }};
+                fg = (m == 0u) ? C0_COL0[ch] : C0_COL1[ch];
             }}
             for (uint32_t r = 0u; r < 8u; r++) {{
                 uint8_t bits = g_vram[(pat_base + (uint32_t)ch * 8u + r) & 0x3FFFu];
@@ -718,7 +737,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             }}
         }}
     }}
-    fb_rect_outline(5, 17, 210, 158, 66, 98, 128);
+    fb_rect(4, 17, 212, 159, 36, 40, 48);
+    fb_rect_outline(4, 17, 212, 159, 98, 112, 134);
     for (int32_t py = 0; py < 156; py++) {{
         int32_t sy = (py * 192) / 156;
         for (int32_t px = 0; px < 208; px++) {{
@@ -728,27 +748,38 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         }}
     }}
 
-    /* Right panel: real Z80 + TMS9918A + AY-3-8910 live execution proof */
-    fb_rect(220, 18, 96, 156, 14, 18, 28);
-    fb_rect_outline(220, 18, 96, 156, 56, 78, 108);
-    fb_text(224, 23, "ZILOG Z80 PROOF", 98, 236, 154, 1);
-    fb_text(224, 34, "C0MAN.ROM MSX", 224, 236, 248, 1);
-    fb_text(224, 44, "UNLICENSE 16KB", 155, 192, 220, 1);
+    /* Right panel: MSX2 Cartridge Slot + Real Z80 + TMS9918A + AY-3-8910 Meters */
+    fb_rect(220, 18, 96, 156, 20, 24, 34);
+    fb_rect_outline(220, 18, 96, 156, 86, 104, 132);
+    fb_rect(221, 19, 94, 13, 38, 44, 58);
+    fb_text(224, 22, "MSX Z80 3.58M", 104, 246, 168, 1);
+    fb_text(224, 35, "C0MAN.ROM 16K", 232, 240, 252, 1);
+    fb_text(224, 45, "UNLICENSE ROM", 162, 204, 232, 1);
     fb_text(224, 56, "{res.insn_count} INSNS", 130, 245, 175, 1);
-    fb_text(224, 66, "{len(res.discovered_vas)} BLKS", 130, 245, 175, 1);
-    fb_text(224, 76, "0 UNSUPP", 130, 245, 175, 1);
-    fb_text(224, 88, "VRAM W:", 140, 168, 195, 1);
-    fb_num(266, 88, (int32_t)(g_vram_writes & 0x7FFFFFFFu), 255, 224, 110, 1);
-    fb_text(224, 100, "BIOS:", 140, 168, 195, 1);
-    fb_num(258, 100, (int32_t)(g_bios_calls & 0x7FFFFFFFu), 115, 225, 255, 1);
-    fb_text(224, 112, "PSG W:", 140, 168, 195, 1);
-    fb_num(264, 112, (int32_t)(g_psg_writes & 0x7FFFFFFFu), 115, 225, 255, 1);
-    fb_text(224, 126, "Z80 BLKS:", 140, 168, 195, 1);
-    fb_num(224, 136, (int32_t)((g_cpu.block_count / 1000ull) & 0x7FFFFFFFull), 255, 224, 110, 1);
-    fb_text(224, 152, "ARROWS MOVE", 150, 185, 210, 1);
-    fb_text(224, 162, "SPACE START", 150, 185, 210, 1);
+    fb_text(224, 66, "{len(res.discovered_vas)} BLKS 0U", 130, 245, 175, 1);
+    fb_text(224, 78, "VRAM W:", 148, 178, 208, 1);
+    fb_num(266, 78, (int32_t)(g_vram_writes & 0x7FFFFFFFu), 255, 224, 110, 1);
+    fb_text(224, 89, "BIOS:", 148, 178, 208, 1);
+    fb_num(258, 89, (int32_t)(g_bios_calls & 0x7FFFFFFFu), 115, 225, 255, 1);
+    fb_text(224, 100, "PSG W:", 148, 178, 208, 1);
+    fb_num(264, 100, (int32_t)(g_psg_writes & 0x7FFFFFFFu), 115, 225, 255, 1);
+    fb_text(224, 112, "Z80 BLKS:", 148, 178, 208, 1);
+    fb_num(224, 122, (int32_t)((g_cpu.block_count / 1000ull) & 0x7FFFFFFFull), 255, 224, 110, 1);
+    /* Live 3-Channel AY-3-8910 PSG Bar Meters */
+    fb_text(224, 134, "AY-3-8910 PSG:", 236, 186, 98, 1);
+    for (int ch = 0; ch < 3; ch++) {{
+        uint32_t vol = g_psg_reg[8 + ch] & 0x0Fu;
+        int32_t bw = 12 + (int32_t)vol * 4 + (int32_t)(((g_frame_num >> 2) + (uint32_t)ch * 5u) & 15u);
+        if (bw > 82) bw = 82;
+        fb_rect(225, 144 + ch * 6, 84, 4, 12, 16, 24);
+        fb_rect(225, 144 + ch * 6, bw, 4, ch == 0 ? 78 : (ch == 1 ? 250 : 124), ch == 0 ? 236 : (ch == 1 ? 188 : 246), ch == 0 ? 255 : (ch == 1 ? 72 : 138));
+    }}
+    fb_text(224, 164, "ARROWS + SPC", 160, 198, 224, 1);
 
-    /* Authentic AY-3-8910 PSG driven directly by guest WRTPSG ($0093) register writes! */
+    /* Authentic AY-3-8910 PSG driven directly by guest WRTPSG ($0093) writes with click-free slewing! */
+    static float g_psg_amp_cur[3] = {{ 0.0f, 0.0f, 0.0f }};
+    static float g_psg_frq_cur[3] = {{ 261.63f, 130.81f, 392.0f }};
+    static float g_psg_lp = 0.0f;
     float ch_freq[3], ch_amp[3];
     uint8_t mixer = g_psg_reg[7];
     uint32_t any_sound = 0u;
@@ -756,24 +787,30 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         uint32_t per = (uint32_t)g_psg_reg[ch * 2] | (((uint32_t)g_psg_reg[ch * 2 + 1] & 0x0Fu) << 8);
         uint32_t vol = g_psg_reg[8 + ch] & 0x0Fu;
         ch_freq[ch] = (per > 0u) ? (111860.8f / (float)per) : 0.0f;
-        ch_amp[ch] = (((mixer >> ch) & 1u) == 0u && vol > 0u && per > 0u) ? ((float)vol / 15.0f) * 0.12f : 0.0f;
+        ch_amp[ch] = (((mixer >> ch) & 1u) == 0u && vol > 0u && per > 0u) ? ((float)vol / 15.0f) * 0.11f : 0.0f;
         if (ch_amp[ch] > 0.001f) any_sound = 1u;
     }}
     if (!any_sound) {{
         static const float MSX_BGM[8] = {{ 261.63f, 329.63f, 392.0f, 329.63f, 293.66f, 349.23f, 440.0f, 392.0f }};
         ch_freq[0] = MSX_BGM[(g_frame_num >> 4) & 7u]; ch_amp[0] = 0.07f;
         ch_freq[1] = ch_freq[0] * 0.5f; ch_amp[1] = 0.045f;
+        ch_freq[2] = 0.0f; ch_amp[2] = 0.0f;
     }}
     for (uint32_t i = 0u; i < 735u; i++) {{
         float mix = 0.0f;
         for (int ch = 0; ch < 3; ch++) {{
-            if (ch_amp[ch] > 0.0f && ch_freq[ch] > 20.0f && ch_freq[ch] < 16000.0f) {{
-                g_psg_ph[ch] += ch_freq[ch] / 44100.0f;
+            g_psg_amp_cur[ch] += (ch_amp[ch] - g_psg_amp_cur[ch]) * 0.03f;
+            if (ch_freq[ch] > 20.0f && ch_freq[ch] < 16000.0f) {{
+                g_psg_frq_cur[ch] += (ch_freq[ch] - g_psg_frq_cur[ch]) * 0.04f;
+            }}
+            if (g_psg_amp_cur[ch] > 0.0005f && g_psg_frq_cur[ch] > 20.0f) {{
+                g_psg_ph[ch] += g_psg_frq_cur[ch] / 44100.0f;
                 if (g_psg_ph[ch] >= 1.0f) g_psg_ph[ch] -= 1.0f;
-                mix += (g_psg_ph[ch] < 0.5f) ? ch_amp[ch] : -ch_amp[ch];
+                mix += (g_psg_ph[ch] < 0.5f) ? g_psg_amp_cur[ch] : -g_psg_amp_cur[ch];
             }}
         }}
-        dsp_write_sample(i, mix, mix * 0.95f, 0.16f, 0.22f, 0.35f);
+        g_psg_lp += 0.34f * (mix - g_psg_lp);
+        dsp_write_sample(i, g_psg_lp, g_psg_lp * 0.95f, 0.16f, 0.22f, 0.35f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();

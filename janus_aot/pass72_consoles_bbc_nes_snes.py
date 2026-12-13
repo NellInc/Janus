@@ -487,7 +487,7 @@ static void bbc_render_sn76489(uint8_t laser) {{
         /* Warm BBC Micro internal speaker analog LPF (~7 kHz) eliminates square-edge pops */
         g_bbc_lp_l += 0.65f * (mix_l - g_bbc_lp_l);
         g_bbc_lp_r += 0.65f * (mix_r - g_bbc_lp_r);
-        dsp_write_sample(i, g_bbc_lp_l * 0.84f, g_bbc_lp_r * 0.84f, 0.18f, 0.24f, 0.76f);
+        dsp_write_sample(i, g_bbc_lp_l * 0.56f, g_bbc_lp_r * 0.56f, 0.18f, 0.24f, 0.76f);
         g_sn_env[0] *= 0.99985f;
         g_sn_env[1] *= 0.99972f;
         g_sn_env[2] *= 0.99982f;
@@ -1400,7 +1400,7 @@ static void nes_synth_2a03(void) {{
         }}
         float l = p1 * 0.92f + p2 * 1.08f + tri + noi * 0.90f + dmc + sfx;
         float r = p1 * 1.08f + p2 * 0.92f + tri + noi * 1.10f + dmc + sfx;
-        dsp_write_sample(i, l * 0.78f, r * 0.78f, 0.16f, 0.22f, 0.80f);
+        dsp_write_sample(i, l * 0.58f, r * 0.58f, 0.16f, 0.22f, 0.80f);
         g_apu_env[0] *= 0.99985f;
         g_apu_env[1] *= 0.99972f;
         g_apu_env[2] *= 0.99992f;

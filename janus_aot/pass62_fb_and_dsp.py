@@ -201,11 +201,15 @@ __attribute__((export_name("janus_wasm_inject_fault"))) uint32_t janus_wasm_inje
 
 
 def studio_reverb_dsp_c() -> str:
-    """Lush freestanding stereo chorus + 4-tap Schroeder concert-hall reverb + soft limiter."""
+    """Lush freestanding stereo chorus + passive 4-tap Schroeder reverb + stereo DC blocker + soft limiter."""
     return r'''
 static float g_rev_l[4096], g_rev_r[4096];
 static uint32_t g_rev_p = 0u;
 static float g_lp_l = 0.0f, g_lp_r = 0.0f;
+static float g_dsp_dc_xl = 0.0f, g_dsp_dc_yl = 0.0f;
+static float g_dsp_dc_xr = 0.0f, g_dsp_dc_yr = 0.0f;
+static float g_dsp_odc_xl = 0.0f, g_dsp_odc_yl = 0.0f;
+static float g_dsp_odc_xr = 0.0f, g_dsp_odc_yr = 0.0f;
 
 static inline float dsp_softclip(float x) {
     float ax = x < 0.0f ? -x : x;
@@ -213,19 +217,28 @@ static inline float dsp_softclip(float x) {
 }
 
 static inline void dsp_write_sample(uint32_t i, float in_l, float in_r, float wet, float fb, float cutoff) {
+    /* 1st-order ~28 Hz stereo DC-blocking high-pass filter (preserves bit-exact mono when in_l == in_r) */
+    float dl = in_l - g_dsp_dc_xl + 0.996f * g_dsp_dc_yl;
+    g_dsp_dc_xl = in_l; g_dsp_dc_yl = dl;
+    float dr = in_r - g_dsp_dc_xr + 0.996f * g_dsp_dc_yr;
+    g_dsp_dc_xr = in_r; g_dsp_dc_yr = dr;
     uint32_t p1 = (g_rev_p - 1187u) & 4095u;
     uint32_t p2 = (g_rev_p - 1777u) & 4095u;
     uint32_t p3 = (g_rev_p - 2633u) & 4095u;
     uint32_t p4 = (g_rev_p - 3491u) & 4095u;
-    float rl = (g_rev_l[p1] + g_rev_l[p3] * 0.72f + g_rev_r[p2] * 0.45f) * 0.48f;
-    float rr = (g_rev_r[p2] + g_rev_r[p4] * 0.72f + g_rev_l[p1] * 0.45f) * 0.48f;
+    float rl = (g_rev_l[p1] + g_rev_l[p3] * 0.72f + g_rev_r[p2] * 0.45f) * 0.45f;
+    float rr = (g_rev_r[p2] + g_rev_r[p4] * 0.72f + g_rev_l[p1] * 0.45f) * 0.45f;
     g_lp_l += cutoff * (rl - g_lp_l);
     g_lp_r += cutoff * (rr - g_lp_r);
-    g_rev_l[g_rev_p] = in_l + g_lp_l * fb;
-    g_rev_r[g_rev_p] = in_r + g_lp_r * fb;
+    g_rev_l[g_rev_p] = dl + g_lp_l * fb;
+    g_rev_r[g_rev_p] = dr + g_lp_r * fb;
     g_rev_p = (g_rev_p + 1u) & 4095u;
-    float ol = dsp_softclip(in_l * (1.0f - wet * 0.35f) + g_lp_l * wet);
-    float or_ = dsp_softclip(in_r * (1.0f - wet * 0.35f) + g_lp_r * wet);
+    float ml = dsp_softclip(dl * (1.0f - wet * 0.35f) + g_lp_l * wet);
+    float mr = dsp_softclip(dr * (1.0f - wet * 0.35f) + g_lp_r * wet);
+    float ol = ml - g_dsp_odc_xl + 0.997f * g_dsp_odc_yl;
+    g_dsp_odc_xl = ml; g_dsp_odc_yl = ol;
+    float or_ = mr - g_dsp_odc_xr + 0.997f * g_dsp_odc_yr;
+    g_dsp_odc_xr = mr; g_dsp_odc_yr = or_;
     int32_t sl = (int32_t)(ol * 23500.0f), sr = (int32_t)(or_ * 23500.0f);
     if (sl > 32000) sl = 32000; if (sl < -32000) sl = -32000;
     if (sr > 32000) sr = 32000; if (sr < -32000) sr = -32000;

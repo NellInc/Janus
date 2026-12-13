@@ -369,6 +369,9 @@ static uint32_t g_sid_lfsr[3] = {{0x7FFFF8u, 0x7FFFF8u, 0x7FFFF8u}};
 static float    g_sid_env[3] = {{0.0f, 0.0f, 0.0f}};
 static float    g_sid_lp = 0.0f, g_sid_bp = 0.0f;
 static uint32_t g_sid_writes = 0u;
+static uint32_t g_c64_last_sid_w = 0u;
+static uint32_t g_c64_quiet_frames = 0u;
+static float    g_c64_bed_ph[2] = {{0.0f, 0.0f}};
 
 /* Clean-room 8x8 C64 screen-code font (zero Commodore ROM bytes!) built from our built-in 5x7 glyph set */
 static uint8_t c64_charrom_byte(uint16_t off) {{
@@ -499,9 +502,8 @@ static void fb_hex2_c64(int32_t x, int32_t y, uint32_t v, uint8_t r, uint8_t g, 
     fb_text(x, y, s, r, g, b, 1);
 }}
 
-__attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
-    g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_raster_reads = 0u; g_sid_writes = 0u; g_c64_steps = 0u;
+static void c64_warm_boot(void) {{
+    g_raster_reads = 0u; g_c64_steps = 0u; g_c64_quiet_frames = 0u;
     memset(g_c64_ram, 0, sizeof(g_c64_ram));
     memset(g_c64_colram, 14, sizeof(g_c64_colram));
     memset(g_vic, 0, sizeof(g_vic));
@@ -530,6 +532,14 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
         g_c64_yield = 0u;
         c64i_dispatch_pc(&g_cpu);
     }}
+    g_c64_last_sid_w = g_sid_writes;
+}}
+
+__attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
+    g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
+    g_sid_writes = 0u; g_c64_last_sid_w = 0u; g_c64_quiet_frames = 0u;
+    g_c64_bed_ph[0] = 0.0f; g_c64_bed_ph[1] = 0.0f;
+    c64_warm_boot();
     return 1;
 }}
 
@@ -543,40 +553,66 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     /* Map Arrows/WASD + Space to active-low C64 CIA1 Port 2 Joystick ($DC00), with auto-pilot demo when idle! */
     uint8_t j = 0xFFu;
     if (input_mask & 31u) {{
+        g_c64_quiet_frames = 0u;
         if (input_mask & 4u) j &= (uint8_t)~0x01u;  /* Up */
         if (input_mask & 8u) j &= (uint8_t)~0x02u;  /* Down */
         if (input_mask & 1u) j &= (uint8_t)~0x04u;  /* Left */
         if (input_mask & 2u) j &= (uint8_t)~0x08u;  /* Right */
         if (input_mask & 16u) j &= (uint8_t)~0x10u; /* Fire */
     }} else {{
-        if ((g_frame_num % 26u) < 4u) j &= (uint8_t)~0x10u;
+        if ((g_frame_num % 22u) < 4u) j &= (uint8_t)~0x10u;
         if (((g_frame_num / 44u) & 1u) == 0u) j &= (uint8_t)~0x08u; else j &= (uint8_t)~0x04u;
     }}
     g_joy2 = j;
 
     g_c64_yield = 0u;
     c64i_dispatch_pc(&g_cpu);
+    /* Auto-reboot invaders.prg cleanly if idle game reaches Game Over or quiet screen stall! */
+    if ((input_mask & 31u) == 0u) {{
+        if (g_sid_writes == g_c64_last_sid_w && g_sid_env[0] < 0.04f && g_sid_env[1] < 0.04f && g_sid_env[2] < 0.04f) {{
+            g_c64_quiet_frames++;
+            if (g_c64_quiet_frames >= 75u) {{
+                c64_warm_boot();
+            }}
+        }} else {{
+            g_c64_quiet_frames = 0u;
+            g_c64_last_sid_w = g_sid_writes;
+        }}
+    }}
     g_faults = g_bus.fault_count;
     g_traps = g_bus.trap_count;
     g_gpu_packets += 320u;
 
-    /* Clean, crisp zero-scanline layout: Left = live C64 VIC-II (320x200 scaled cleanly to 216x156), Right = 6510 & SID 6581/8580 proof */
+    /* Iconic 1982 Commodore 64 Breadbin (Mode 0) / 1986 C64C Sleek Cream (Mode 1) / Dual-SID Lab (Mode 2) */
     if (is_8580) {{
-        fb_clear(8u, 14u, 22u);
-        fb_rect(0, 0, 320, 14, 14, 28, 46);
-        fb_rect(0, 14, 320, 1, 75, 222, 255);
-        fb_text(6, 4, "C64 (6510): MIT INVADERS.PRG | MOS 8580 SID", 190, 244, 255, 1);
+        fb_clear(22u, 28u, 42u);
+        for (int32_t hy = 0; hy < 15; hy++) fb_rect(0, hy, 320, 1, (uint8_t)(222 - hy * 2), (uint8_t)(218 - hy * 2), (uint8_t)(204 - hy * 2));
+        fb_rect(0, 15, 320, 1, 108, 134, 214);
+        fb_rect(4, 3, 5, 2, 224, 52, 48); fb_rect(4, 5, 5, 2, 238, 132, 42);
+        fb_rect(4, 7, 5, 2, 242, 206, 56); fb_rect(4, 9, 5, 2, 62, 182, 82); fb_rect(4, 11, 5, 2, 62, 124, 226);
+        fb_text(13, 4, "COMMODORE 64C: INVADERS.PRG | MOS 8580", 28, 34, 48, 1);
     }} else if (is_dual) {{
-        fb_clear(12u, 10u, 24u);
-        fb_rect(0, 0, 320, 14, 26, 20, 48);
-        fb_rect(0, 14, 320, 1, 165, 130, 255);
-        fb_text(6, 4, "C64 (6510): MIT INVADERS.PRG | SID RESONANCE", 225, 215, 255, 1);
+        fb_clear(14u, 12u, 28u);
+        for (int32_t hy = 0; hy < 15; hy++) fb_rect(0, hy, 320, 1, (uint8_t)(42 - hy), (uint8_t)(30 - hy), (uint8_t)(68 - hy));
+        fb_rect(0, 15, 320, 1, 168, 136, 255);
+        fb_rect(4, 3, 5, 2, 224, 52, 48); fb_rect(4, 5, 5, 2, 238, 132, 42);
+        fb_rect(4, 7, 5, 2, 242, 206, 56); fb_rect(4, 9, 5, 2, 62, 182, 82); fb_rect(4, 11, 5, 2, 62, 124, 226);
+        fb_text(13, 4, "COMMODORE 64: INVADERS.PRG | DUAL SID", 236, 224, 255, 1);
     }} else {{
-        fb_clear(14u, 11u, 10u);
-        fb_rect(0, 0, 320, 14, 34, 24, 18);
-        fb_rect(0, 14, 320, 1, 235, 168, 72);
-        fb_text(6, 4, "C64 (6510): MIT INVADERS.PRG | MOS 6581 SID", 255, 226, 175, 1);
+        /* Authentic 1982 C64 Breadbin warm taupe chassis + signature 5-color rainbow badge + C64 blue border */
+        fb_clear(58u, 52u, 46u);
+        for (int32_t hy = 0; hy < 15; hy++) fb_rect(0, hy, 320, 1, (uint8_t)(194 - hy * 2), (uint8_t)(180 - hy * 2), (uint8_t)(156 - hy * 2));
+        fb_rect(0, 15, 320, 1, 108, 94, 181);
+        fb_rect(4, 2, 286, 11, 46, 42, 38);
+        /* Iconic 5-color Commodore 64 rainbow stripes next to silver badge */
+        fb_rect(6, 3, 6, 2, 224, 52, 48); fb_rect(6, 5, 6, 2, 238, 132, 42);
+        fb_rect(6, 7, 6, 2, 242, 206, 56); fb_rect(6, 9, 6, 2, 62, 182, 82); fb_rect(6, 11, 6, 1, 62, 124, 226);
+        fb_text(16, 4, "COMMODORE 64: INVADERS.PRG | MOS 6581", 242, 236, 218, 1);
     }}
+    /* Iconic Crimson C64 Power Jewel LED at top-right */
+    fb_rect(298, 4, 14, 7, 30, 24, 22);
+    fb_circle(305, 7, 2, 255, 48, 42, 1);
+    fb_px(304, 6, 255, 196, 184);
 
     /* Render real VIC-II 40x25 character screen + custom charset ($D018) + 8 hardware sprites ($D000-$D02E)! */
     uint16_t scr_base = (uint16_t)(((g_vic[0x18] >> 4) & 15u) * 0x0400u);
@@ -587,7 +623,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     uint8_t sp_dblx = g_vic[0x1D];
     uint8_t sp_dbly = g_vic[0x17];
 
-    fb_rect_outline(4, 17, 218, 158, is_8580 ? 72 : (is_dual ? 135 : 165), is_8580 ? 155 : (is_dual ? 98 : 118), is_8580 ? 205 : (is_dual ? 225 : 68));
+    /* Iconic C64 Light-Blue VIC-II outer TV border framing the live 216x156 game screen */
+    fb_rect(2, 16, 221, 161, is_8580 ? 96 : (is_dual ? 88 : 108), is_8580 ? 124 : (is_dual ? 72 : 94), is_8580 ? 196 : (is_dual ? 176 : 181));
+    fb_rect_outline(4, 17, 218, 158, 48, 38, 108);
     for (int32_t py = 0; py < 156; py++) {{
         int32_t vy = (py * 200) / 156;
         int32_t cy = vy >> 3;
@@ -676,7 +714,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_text(229, 165, "ARROWS+SPACE", 155, 175, 200, 1);
 
     /* Real 3-voice SID synthesizer driven directly by invaders.prg's $D400-$D418 writes,
-     * with unmistakable 6581 (warm nonlinear resonant LPF + slight overdrive) vs 8580 (crisp linear)! */
+     * paired with a subtle classic 6581/8580 SID bassline pulse between alien laser waves
+     * so audio never drops silent on wave reset! */
+    static const float SID_ARP[8] = {{ 110.0f, 110.0f, 130.81f, 146.83f, 164.81f, 146.83f, 130.81f, 98.0f }};
+    float f_bed = SID_ARP[(g_frame_num >> 4) & 7u];
     float mvol = (float)(g_sid[0x18] & 15u) / 15.0f;
     if (mvol < 0.05f) mvol = 0.6f;
     float f_cut = is_8580 ? 0.42f : (is_dual ? 0.34f : 0.22f);
@@ -708,22 +749,28 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
                 uint32_t tri = (g_sid_acc[v] & 0x800000u) ? (~g_sid_acc[v] & 0x7FFFFFu) : (g_sid_acc[v] & 0x7FFFFFu);
                 w = ((float)(tri >> 15) / 127.5f) - 1.0f;
             }}
-            mix += w * g_sid_env[v] * 0.42f;
+            mix += w * g_sid_env[v] * 0.34f;
         }}
+        /* Classic SID Rob-Hubbard-style subtle pulse bassline bed routed through the exact 6581/8580 SVF filter */
+        g_c64_bed_ph[0] += f_bed * (1.0f / 44100.0f); if (g_c64_bed_ph[0] >= 1.0f) g_c64_bed_ph[0] -= 1.0f;
+        g_c64_bed_ph[1] += (f_bed * 2.0f) * (1.0f / 44100.0f); if (g_c64_bed_ph[1] >= 1.0f) g_c64_bed_ph[1] -= 1.0f;
+        float bed = ((g_c64_bed_ph[0] < 0.35f) ? 0.65f : -0.35f) * 0.085f
+                  + fb_sinf(g_c64_bed_ph[1] * 6.2831853f) * 0.032f;
+        mix += bed;
         /* State-variable SID filter: 6581 warm nonlinear tanh saturation vs 8580 clean linear */
         float hp = mix - g_sid_lp - f_q * g_sid_bp;
         g_sid_bp += f_cut * hp;
         g_sid_lp += f_cut * g_sid_bp;
         float abs_lp = (g_sid_lp < 0.0f) ? -g_sid_lp : g_sid_lp;
-        float out = is_8580 ? (mix * 0.45f + g_sid_lp * 0.55f) : (is_dual ? (mix * 0.30f + g_sid_lp * 0.50f + g_sid_bp * 0.35f) : (g_sid_lp * 1.25f / (1.0f + abs_lp * 0.65f)));
-        out *= mvol * 0.75f;
+        float out = is_8580 ? (mix * 0.45f + g_sid_lp * 0.55f) : (is_dual ? (mix * 0.30f + g_sid_lp * 0.50f + g_sid_bp * 0.35f) : (g_sid_lp * 1.20f / (1.0f + abs_lp * 0.65f)));
+        out *= mvol * 0.56f;
         if (is_dual && (i & 3u) == 0u) {{
             uint32_t px = (i * 214u) / 735u;
-            int32_t wy = 165 - (int32_t)(out * 18.0f);
+            int32_t wy = 165 - (int32_t)(out * 22.0f);
             if (wy < 156) wy = 156; if (wy > 172) wy = 172;
             fb_px(6 + (int32_t)px, wy, 180, 240, 255);
         }}
-        dsp_write_sample(i, out, out, is_8580 ? 0.14f : 0.08f, 0.18f, is_8580 ? 0.75f : 0.42f);
+        dsp_write_sample(i, out, out * 0.96f, is_8580 ? 0.16f : 0.10f, 0.20f, is_8580 ? 0.75f : 0.42f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();
