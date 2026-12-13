@@ -113,7 +113,7 @@ TEXT_EXTS = {
     ".c", ".h", ".cpp", ".hpp", ".cuh", ".cu", ".hlsl", ".hlsli",
     ".asm", ".s", ".inc", ".inf", ".qasm", ".janus", ".py", ".txt", ".md",
     ".json", ".js", ".html", ".v", ".pcf", ".st", ".jed", ".pld",
-    ".vb", ".gsu", ".lisp", ".lst", ".nir", ".ld", "",
+    ".vb", ".gsu", ".lisp", ".lst", ".i432", ".stim", ".ld", "",
 }
 
 
@@ -124,7 +124,7 @@ def _sha256_matches_crlf_safe(path: Path, expected: str) -> bool:
     is_text = (
         path.suffix.lower() in TEXT_EXTS
         or path.name.upper().endswith("LICENSE")
-        or path.name in ("COPYING", "UNLICENSE", "LICENSE.txt", "+BUILD_INFO", "copyright")
+        or path.name in ("COPYING", "UNLICENSE", "LICENSE.txt", "+BUILD_INFO", "copyright", "NESL_COPYRIGHT", "Makefile")
     )
     if is_text:
         lf = raw.replace(b"\r\n", b"\n")
@@ -373,7 +373,7 @@ const appJsPath = process.argv[2];
 const pass70Rebuilt = new Set(JSON.parse(process.argv[3]));
 const loop2400Specs = JSON.parse(process.argv[4]);
 
-const appTxt = fs.readFileSync(appJsPath, "utf8");
+const appTxt = fs.readFileSync(appJsPath, "utf8").replace(/\r\n/g, "\n");
 const mStart = appTxt.indexOf("const WASM_MODULES = {");
 const mEnd = appTxt.indexOf("\n  };\n", mStart);
 assert(mStart > 0 && mEnd > mStart, "Could not locate WASM_MODULES in docs/app.js");
@@ -712,9 +712,10 @@ function measurePerf(stepFn, warmup, sample) {
 
 
 @pytest.mark.fast
-def test_pass70_mutation_sensitivity():
+def test_pass70_mutation_sensitivity(tmp_path: Path):
     """Demonstrate mutation sensitivity on both Pass 70 builder C-source invariants (3DO wider-types
-    & perspective correction, Genesis VDP status latch & DMA Fill & TH=0 Start) and runtime defect checkers."""
+    & perspective correction, Genesis VDP status latch & DMA Fill & TH=0 Start), runtime defect
+    checkers, and Windows CRLF normalization for .i432/.stim fixtures and docs/app.js."""
     p68_src = (PKG_DIR / "pass68_consoles_upgrades.py").read_text(encoding="utf-8")
     _validate_3do_builder_source(p68_src)
 
@@ -759,3 +760,30 @@ def test_pass70_mutation_sensitivity():
         _check_loop_buckets("msx2_highscore_stall", [207, 289, 150, 11, 10, 10, 10, 10], 25)
     with pytest.raises(AssertionError):
         _check_loop_buckets("gba_title_freeze", [1] * 8, 20)
+
+    # Windows CRLF simulation: .i432 & .stim fixtures must pass _sha256_matches_crlf_safe under CRLF
+    for rel_text in (
+        "fixtures_p67_w4/iapx432/pi.i432",
+        "fixtures_p68_esoteric/qec/surface_code_rotated_memory_x_5_0.005.stim",
+    ):
+        src_p = PKG_DIR / rel_text
+        lf_bytes = src_p.read_bytes().replace(b"\r\n", b"\n")
+        lf_sha = hashlib.sha256(lf_bytes).hexdigest()
+        crlf_copy = tmp_path / src_p.name
+        crlf_copy.write_bytes(lf_bytes.replace(b"\n", b"\r\n"))
+        assert _sha256_matches_crlf_safe(crlf_copy, lf_sha), f"CRLF check failed for {src_p.name}"
+
+    if (DOCS_DIR / "app.js").is_file() and shutil.which("node"):
+        crlf_app = tmp_path / "app_crlf.js"
+        crlf_app.write_bytes((DOCS_DIR / "app.js").read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        probe_js = (
+            'const fs=require("fs"),vm=require("vm"),assert=require("assert");'
+            'const t=fs.readFileSync(process.argv[1],"utf8").replace(/\\r\\n/g,"\\n");'
+            'const s=t.indexOf("const WASM_MODULES = {");'
+            'const e=t.indexOf("\\n  };\\n",s);'
+            'assert(s>0 && e>s);'
+            'const obj=vm.runInNewContext("("+t.slice(s+"const WASM_MODULES = ".length,e+4)+")");'
+            'assert(Object.keys(obj).length>=85);'
+        )
+        chk = subprocess.run([shutil.which("node"), "-e", probe_js, str(crlf_app)], capture_output=True, text=True, timeout=15)
+        assert chk.returncode == 0, f"CRLF app.js parse failed: {chk.stderr}"
