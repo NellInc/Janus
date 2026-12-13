@@ -537,7 +537,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_frame_num++;
     g_c64_ram[0x00A2]++;
     g_mode = (input_mask >> 5) & 7u;
-    uint32_t is_8580 = g_mode & 1u;
+    uint32_t m = g_mode % 3u;
+    uint32_t is_8580 = (m == 1u);
+    uint32_t is_dual = (m == 2u);
     /* Map Arrows/WASD + Space to active-low C64 CIA1 Port 2 Joystick ($DC00), with auto-pilot demo when idle! */
     uint8_t j = 0xFFu;
     if (input_mask & 31u) {{
@@ -559,10 +561,22 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_gpu_packets += 320u;
 
     /* Clean, crisp zero-scanline layout: Left = live C64 VIC-II (320x200 scaled cleanly to 216x156), Right = 6510 & SID 6581/8580 proof */
-    fb_clear(10u, 12u, 18u);
-    fb_rect(0, 0, 320, 14, 24, 22, 42);
-    fb_rect(0, 14, 320, 1, 120, 105, 196);
-    fb_text(6, 4, is_8580 ? "C64 (6510): MIT INVADERS.PRG | MOS 8580 SID" : "C64 (6510): MIT INVADERS.PRG | MOS 6581 SID", 215, 225, 255, 1);
+    if (is_8580) {{
+        fb_clear(8u, 14u, 22u);
+        fb_rect(0, 0, 320, 14, 14, 28, 46);
+        fb_rect(0, 14, 320, 1, 75, 222, 255);
+        fb_text(6, 4, "C64 (6510): MIT INVADERS.PRG | MOS 8580 SID", 190, 244, 255, 1);
+    }} else if (is_dual) {{
+        fb_clear(12u, 10u, 24u);
+        fb_rect(0, 0, 320, 14, 26, 20, 48);
+        fb_rect(0, 14, 320, 1, 165, 130, 255);
+        fb_text(6, 4, "C64 (6510): MIT INVADERS.PRG | SID RESONANCE", 225, 215, 255, 1);
+    }} else {{
+        fb_clear(14u, 11u, 10u);
+        fb_rect(0, 0, 320, 14, 34, 24, 18);
+        fb_rect(0, 14, 320, 1, 235, 168, 72);
+        fb_text(6, 4, "C64 (6510): MIT INVADERS.PRG | MOS 6581 SID", 255, 226, 175, 1);
+    }}
 
     /* Render real VIC-II 40x25 character screen + custom charset ($D018) + 8 hardware sprites ($D000-$D02E)! */
     uint16_t scr_base = (uint16_t)(((g_vic[0x18] >> 4) & 15u) * 0x0400u);
@@ -573,7 +587,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     uint8_t sp_dblx = g_vic[0x1D];
     uint8_t sp_dbly = g_vic[0x17];
 
-    fb_rect_outline(4, 17, 218, 158, 90, 82, 155);
+    fb_rect_outline(4, 17, 218, 158, is_8580 ? 72 : (is_dual ? 135 : 165), is_8580 ? 155 : (is_dual ? 98 : 118), is_8580 ? 205 : (is_dual ? 225 : 68));
     for (int32_t py = 0; py < 156; py++) {{
         int32_t vy = (py * 200) / 156;
         int32_t cy = vy >> 3;
@@ -609,34 +623,64 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
                     if ((sb >> (7 - (rx & 7))) & 1u) col = g_vic[0x27 + sp] & 15u;
                 }}
             }}
-            fb_px(5 + px, 18 + py, C64_PAL[col][0], C64_PAL[col][1], C64_PAL[col][2]);
+            int32_t pr = C64_PAL[col][0], pg = C64_PAL[col][1], pb = C64_PAL[col][2];
+            if (m == 0u) {{
+                /* Subtle 6581 warm phosphor CRT tint */
+                if (col == 0u) {{ pr = 16; pg = 12; pb = 8; }}
+                else {{ pr += 14; pg += 5; pb -= 8; }}
+            }} else if (m == 1u) {{
+                /* Crisp 8580 cool cyan C64C monitor tint */
+                if (col == 0u) {{ pr = 6; pg = 16; pb = 26; }}
+                else {{ pr -= 8; pg += 8; pb += 18; }}
+            }} else {{
+                /* Dual-filter deep indigo + high-contrast phosphor */
+                if (col == 0u) {{ pr = 10; pg = 8; pb = 24; }}
+                else {{ pr += 10; pg += 12; pb += 22; }}
+            }}
+            fb_px(5 + px, 18 + py, fb_clamp8(pr), fb_clamp8(pg), fb_clamp8(pb));
         }}
     }}
 
-    /* Right panel: Real lifted MOS 6510 + VIC-II + SID 6581/8580 proof */
+    /* Right panel: Real lifted MOS 6510 + VIC-II + SID 6581/8580 proof + live SID resonance bar */
     fb_rect(225, 18, 91, 156, 16, 18, 28);
-    fb_rect_outline(225, 18, 91, 156, 70, 68, 120);
-    fb_text(229, 23, "6510 PROOF", 148, 224, 137, 1);
-    fb_text(229, 34, "INVADERS.PRG", 200, 210, 235, 1);
-    fb_text(229, 44, "{res.insn_count} INSNS", 120, 215, 255, 1);
-    fb_text(229, 54, "0 UNSUPP", 130, 240, 165, 1);
-    fb_text(229, 68, "PC:$", 145, 155, 185, 1); fb_hex4_c64(253, 68, g_cpu.pc, 255, 230, 110);
-    fb_text(229, 79, "A:$", 145, 155, 185, 1);  fb_hex2_c64(247, 79, g_cpu.a, 220, 235, 245);
-    fb_text(269, 79, "X:$", 145, 155, 185, 1);  fb_hex2_c64(287, 79, g_cpu.x, 220, 235, 245);
-    fb_text(229, 90, "SPR:$", 145, 155, 185, 1); fb_hex2_c64(259, 90, sp_ena, 191, 206, 114);
-    fb_text(229, 104, is_8580 ? "SID: 8580" : "SID: 6581", is_8580 ? 115 : 255, is_8580 ? 230 : 185, is_8580 ? 255 : 95, 1);
-    fb_text(229, 114, is_8580 ? "LINEAR FLT" : "WARM NONLIN", 170, 185, 210, 1);
-    fb_text(229, 126, "SID WR:", 145, 155, 185, 1);
-    fb_num(229, 136, (int32_t)g_sid_writes, 120, 240, 180, 1);
-    fb_text(229, 150, "ARROWS:MOVE", 155, 170, 195, 1);
-    fb_text(229, 160, "SPACE: FIRE", 155, 170, 195, 1);
+    fb_rect_outline(225, 18, 91, 156, is_8580 ? 60 : 95, is_8580 ? 115 : 80, is_8580 ? 150 : 120);
+    fb_text(229, 22, "6510 PROOF", 148, 224, 137, 1);
+    fb_text(229, 32, "INVADERS.PRG", 200, 210, 235, 1);
+    fb_text(229, 42, "{res.insn_count} INSNS", 120, 215, 255, 1);
+    fb_text(229, 52, "0 UNSUPP", 130, 240, 165, 1);
+    fb_text(229, 63, "PC:$", 145, 155, 185, 1); fb_hex4_c64(253, 63, g_cpu.pc, 255, 230, 110);
+    fb_text(229, 73, "A:$", 145, 155, 185, 1);  fb_hex2_c64(247, 73, g_cpu.a, 220, 235, 245);
+    fb_text(269, 73, "X:$", 145, 155, 185, 1);  fb_hex2_c64(287, 73, g_cpu.x, 220, 235, 245);
+    fb_text(229, 83, "SPR:$", 145, 155, 185, 1); fb_hex2_c64(259, 83, sp_ena, 191, 206, 114);
+    fb_text(229, 95, is_8580 ? "SID: 8580" : (is_dual ? "SID: DUAL" : "SID: 6581"),
+            is_8580 ? 105 : (is_dual ? 195 : 255), is_8580 ? 235 : (is_dual ? 165 : 190), is_8580 ? 255 : (is_dual ? 255 : 90), 1);
+    fb_text(229, 105, is_8580 ? "CRISP LINEAR" : (is_dual ? "RESONANCE EQ" : "WARM PHOSPHOR"), 175, 195, 220, 1);
+
+    /* Live 3-voice + filter resonance meter bars driven by invaders.prg SID state */
+    fb_text(229, 117, "SID RES:", 145, 165, 195, 1);
+    for (int v = 0; v < 3; v++) {{
+        int32_t bh = (int32_t)(g_sid_env[v] * 48.0f);
+        if (bh < 2) bh = 2; if (bh > 48) bh = 48;
+        int32_t by = 127 + v * 6;
+        fb_rect(229, by, 48, 4, 24, 28, 42);
+        fb_rect(229, by, bh, 4, is_8580 ? 85 : 245, is_8580 ? 225 : 175, is_8580 ? 255 : 85);
+    }}
+    float res_lvl = g_sid_bp < 0.0f ? -g_sid_bp : g_sid_bp;
+    int32_t rbw = (int32_t)(res_lvl * 140.0f) + 8;
+    if (rbw > 82) rbw = 82;
+    fb_rect(229, 146, 82, 5, 22, 26, 38);
+    fb_rect(229, 146, rbw, 5, is_dual ? 175 : (is_8580 ? 95 : 255), is_dual ? 130 : (is_8580 ? 245 : 195), is_dual ? 255 : (is_8580 ? 255 : 95));
+
+    fb_text(229, 155, "SID WR:", 145, 155, 185, 1);
+    fb_num(273, 155, (int32_t)(g_sid_writes & 0x7FFFFFFFu), 120, 240, 180, 1);
+    fb_text(229, 165, "ARROWS+SPACE", 155, 175, 200, 1);
 
     /* Real 3-voice SID synthesizer driven directly by invaders.prg's $D400-$D418 writes,
      * with unmistakable 6581 (warm nonlinear resonant LPF + slight overdrive) vs 8580 (crisp linear)! */
     float mvol = (float)(g_sid[0x18] & 15u) / 15.0f;
     if (mvol < 0.05f) mvol = 0.6f;
-    float f_cut = is_8580 ? 0.42f : 0.22f;
-    float f_q   = is_8580 ? 0.55f : 0.34f;
+    float f_cut = is_8580 ? 0.42f : (is_dual ? 0.34f : 0.22f);
+    float f_q   = is_8580 ? 0.55f : (is_dual ? 0.25f : 0.34f);
     for (uint32_t i = 0u; i < 735u; i++) {{
         float mix = 0.0f;
         for (int v = 0; v < 3; v++) {{
@@ -671,8 +715,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         g_sid_bp += f_cut * hp;
         g_sid_lp += f_cut * g_sid_bp;
         float abs_lp = (g_sid_lp < 0.0f) ? -g_sid_lp : g_sid_lp;
-        float out = is_8580 ? (mix * 0.45f + g_sid_lp * 0.55f) : (g_sid_lp * 1.25f / (1.0f + abs_lp * 0.65f));
+        float out = is_8580 ? (mix * 0.45f + g_sid_lp * 0.55f) : (is_dual ? (mix * 0.30f + g_sid_lp * 0.50f + g_sid_bp * 0.35f) : (g_sid_lp * 1.25f / (1.0f + abs_lp * 0.65f)));
         out *= mvol * 0.75f;
+        if (is_dual && (i & 3u) == 0u) {{
+            uint32_t px = (i * 214u) / 735u;
+            int32_t wy = 165 - (int32_t)(out * 18.0f);
+            if (wy < 156) wy = 156; if (wy > 172) wy = 172;
+            fb_px(6 + (int32_t)px, wy, 180, 240, 255);
+        }}
         dsp_write_sample(i, out, out, is_8580 ? 0.14f : 0.08f, 0.18f, is_8580 ? 0.75f : 0.42f);
     }}
     g_audio_frames = 735u;
@@ -1475,16 +1525,484 @@ def build_voodoo_tinygl_gears_wasm(out_wasm: str | Path, work_dir: Optional[str 
 
 
 def build_switch_tinygl_arm64_wasm(out_wasm: str | Path, work_dir: Optional[str | Path] = None) -> dict:
-    return _build_tinygl_gears_for_isa(
-        out_wasm,
-        arch="arm64",
-        demo_name="arm64_switch_tegra_maxwell_3d",
-        banner_0="SWITCH ARM64 (TINYGL AARCH64): HANDHELD 16B",
-        banner_1="SWITCH ARM64 (TINYGL AARCH64): DOCKED 3D GL",
-        banner_2="SWITCH ARM64 (TINYGL AARCH64): BOOSTED HDR",
-        isa_label="ISA: ARM64",
-        work_dir=work_dir,
+    """Compile unmodified MIT jserv/tinygl + multi-object Switch 3D Crystal Pavilion & Metallic Gears
+    to ARM64 ELF64 -> strict lift via lift_arm64_driver with O(1) LUT dispatch -> zero-import WASM."""
+    clang = _find_clang(False)
+    lld = _find_lld()
+    tgl = FIXTURES_P64 / "tinygl"
+    td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p64_sw_tgl_"))
+    td.mkdir(parents=True, exist_ok=True)
+    inc = td / "inc"
+    _write_freestanding_headers(inc)
+
+    guest_c = td / "switch_showcase.c"
+    guest_src = '''
+#include <stdint.h>
+#include <stddef.h>
+#include <stdarg.h>
+''' + _FREESTANDING_LIBC_C + '''
+#include <TGL/gl.h>
+#include <zbuffer.h>
+
+static void draw_gear(float inner_r, float outer_r, float width, int teeth, float tooth_depth) {
+    float r0 = inner_r, r1 = outer_r - tooth_depth * 0.5f, r2 = outer_r + tooth_depth * 0.5f;
+    float da = 2.0f * 3.14159265f / (float)teeth / 4.0f;
+    glShadeModel(GL_FLAT);
+    glNormal3f(0.0f, 0.0f, 1.0f);
+    glBegin(GL_QUAD_STRIP);
+    for (int i = 0; i <= teeth; i++) {
+        float a = (float)i * 2.0f * 3.14159265f / (float)teeth;
+        glVertex3f(r0 * cosf(a), r0 * sinf(a), width * 0.5f);
+        glVertex3f(r1 * cosf(a), r1 * sinf(a), width * 0.5f);
+        glVertex3f(r0 * cosf(a), r0 * sinf(a), width * 0.5f);
+        glVertex3f(r1 * cosf(a + 3.0f * da), r1 * sinf(a + 3.0f * da), width * 0.5f);
+    }
+    glEnd();
+    glBegin(GL_QUADS);
+    for (int i = 0; i < teeth; i++) {
+        float a = (float)i * 2.0f * 3.14159265f / (float)teeth;
+        glVertex3f(r1 * cosf(a), r1 * sinf(a), width * 0.5f);
+        glVertex3f(r2 * cosf(a + da), r2 * sinf(a + da), width * 0.5f);
+        glVertex3f(r2 * cosf(a + 2.0f * da), r2 * sinf(a + 2.0f * da), width * 0.5f);
+        glVertex3f(r1 * cosf(a + 3.0f * da), r1 * sinf(a + 3.0f * da), width * 0.5f);
+    }
+    glEnd();
+    glNormal3f(0.0f, 0.0f, -1.0f);
+    glBegin(GL_QUAD_STRIP);
+    for (int i = 0; i <= teeth; i++) {
+        float a = (float)i * 2.0f * 3.14159265f / (float)teeth;
+        glVertex3f(r1 * cosf(a), r1 * sinf(a), -width * 0.5f);
+        glVertex3f(r0 * cosf(a), r0 * sinf(a), -width * 0.5f);
+        glVertex3f(r1 * cosf(a + 3.0f * da), r1 * sinf(a + 3.0f * da), -width * 0.5f);
+        glVertex3f(r0 * cosf(a), r0 * sinf(a), -width * 0.5f);
+    }
+    glEnd();
+    glBegin(GL_QUAD_STRIP);
+    for (int i = 0; i < teeth; i++) {
+        float a = (float)i * 2.0f * 3.14159265f / (float)teeth;
+        glVertex3f(r1 * cosf(a), r1 * sinf(a), width * 0.5f);
+        glVertex3f(r1 * cosf(a), r1 * sinf(a), -width * 0.5f);
+        float u = r2 * cosf(a + da) - r1 * cosf(a);
+        float v = r2 * sinf(a + da) - r1 * sinf(a);
+        float len = sqrtf(u * u + v * v);
+        if (len > 0.0001f) { u /= len; v /= len; }
+        glNormal3f(v, -u, 0.0f);
+        glVertex3f(r2 * cosf(a + da), r2 * sinf(a + da), width * 0.5f);
+        glVertex3f(r2 * cosf(a + da), r2 * sinf(a + da), -width * 0.5f);
+        glNormal3f(cosf(a), sinf(a), 0.0f);
+        glVertex3f(r2 * cosf(a + 2.0f * da), r2 * sinf(a + 2.0f * da), width * 0.5f);
+        glVertex3f(r2 * cosf(a + 2.0f * da), r2 * sinf(a + 2.0f * da), -width * 0.5f);
+        u = r1 * cosf(a + 3.0f * da) - r2 * cosf(a + 2.0f * da);
+        v = r1 * sinf(a + 3.0f * da) - r2 * sinf(a + 2.0f * da);
+        glNormal3f(v, -u, 0.0f);
+        glVertex3f(r1 * cosf(a + 3.0f * da), r1 * sinf(a + 3.0f * da), width * 0.5f);
+        glVertex3f(r1 * cosf(a + 3.0f * da), r1 * sinf(a + 3.0f * da), -width * 0.5f);
+        glNormal3f(cosf(a), sinf(a), 0.0f);
+    }
+    glVertex3f(r1 * cosf(0.0f), r1 * sinf(0.0f), width * 0.5f);
+    glVertex3f(r1 * cosf(0.0f), r1 * sinf(0.0f), -width * 0.5f);
+    glEnd();
+    glShadeModel(GL_SMOOTH);
+}
+
+static void draw_box(float cx, float cy, float cz, float sx, float sy, float sz) {
+    float x0 = cx - sx * 0.5f, x1 = cx + sx * 0.5f;
+    float y0 = cy - sy * 0.5f, y1 = cy + sy * 0.5f;
+    float z0 = cz - sz * 0.5f, z1 = cz + sz * 0.5f;
+    glBegin(GL_QUADS);
+    glNormal3f(0.0f, 0.0f, 1.0f);
+    glVertex3f(x0, y0, z1); glVertex3f(x1, y0, z1); glVertex3f(x1, y1, z1); glVertex3f(x0, y1, z1);
+    glNormal3f(0.0f, 0.0f, -1.0f);
+    glVertex3f(x1, y0, z0); glVertex3f(x0, y0, z0); glVertex3f(x0, y1, z0); glVertex3f(x1, y1, z0);
+    glNormal3f(1.0f, 0.0f, 0.0f);
+    glVertex3f(x1, y0, z1); glVertex3f(x1, y0, z0); glVertex3f(x1, y1, z0); glVertex3f(x1, y1, z1);
+    glNormal3f(-1.0f, 0.0f, 0.0f);
+    glVertex3f(x0, y0, z0); glVertex3f(x0, y0, z1); glVertex3f(x0, y1, z1); glVertex3f(x0, y1, z0);
+    glNormal3f(0.0f, 1.0f, 0.0f);
+    glVertex3f(x0, y1, z1); glVertex3f(x1, y1, z1); glVertex3f(x1, y1, z0); glVertex3f(x0, y1, z0);
+    glNormal3f(0.0f, -1.0f, 0.0f);
+    glVertex3f(x0, y0, z0); glVertex3f(x1, y0, z0); glVertex3f(x1, y0, z1); glVertex3f(x0, y0, z1);
+    glEnd();
+}
+
+static void draw_octahedron(float rad, float h) {
+    glBegin(GL_TRIANGLES);
+    const float vx[4] = { rad, 0.0f, -rad, 0.0f };
+    const float vz[4] = { 0.0f, rad, 0.0f, -rad };
+    for (int i = 0; i < 4; i++) {
+        int j = (i + 1) & 3;
+        float nx = vx[i] + vx[j], nz = vz[i] + vz[j];
+        glNormal3f(nx, 0.7f, nz);
+        glVertex3f(vx[i], 0.0f, vz[i]);
+        glVertex3f(vx[j], 0.0f, vz[j]);
+        glVertex3f(0.0f, h, 0.0f);
+        glNormal3f(nx, -0.7f, nz);
+        glVertex3f(vx[j], 0.0f, vz[j]);
+        glVertex3f(vx[i], 0.0f, vz[i]);
+        glVertex3f(0.0f, -h, 0.0f);
+    }
+    glEnd();
+}
+
+static void set_mat(float r, float g, float b) {
+    GLfloat c[4] = { r, g, b, 1.0f };
+    glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, c);
+}
+
+static ZBuffer *g_zb = 0;
+static GLuint g_g_cyan = 0, g_g_red = 0, g_g_gold = 0;
+static const float POS_LIGHT[4] = { 8.0f, 12.0f, 10.0f, 0.0f };
+static const float CYAN_MAT[4]  = { 0.06f, 0.80f, 0.98f, 1.0f };
+static const float RED_MAT[4]   = { 0.98f, 0.22f, 0.30f, 1.0f };
+static const float GOLD_MAT[4]  = { 0.96f, 0.78f, 0.18f, 1.0f };
+static const float AMB_MAT[4]   = { 0.28f, 0.30f, 0.36f, 1.0f };
+
+void tgl_entry(void) {
+    volatile uint32_t *m = (volatile uint32_t *)0xE0000000u;
+    uint32_t cmd = m[0];
+    if (cmd == 1u) {
+        g_hp = 0u;
+        g_zb = ZB_open(160, 120, ZB_MODE_RGBA, 0);
+        glInit(g_zb);
+        glLightfv(GL_LIGHT0, GL_POSITION, POS_LIGHT);
+        glLightfv(GL_LIGHT0, GL_AMBIENT, AMB_MAT);
+        glEnable(GL_CULL_FACE);
+        glEnable(GL_LIGHTING);
+        glEnable(GL_LIGHT0);
+        glEnable(GL_DEPTH_TEST);
+        glEnable(GL_NORMALIZE);
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        glFrustum(-1.0, 1.0, -0.75, 0.75, 2.2, 65.0);
+        glMatrixMode(GL_MODELVIEW);
+        g_g_cyan = glGenLists(1); glNewList(g_g_cyan, GL_COMPILE); glMaterialfv(GL_FRONT, GL_AMBIENT_AND_DIFFUSE, CYAN_MAT); draw_gear(0.9f, 3.0f, 0.9f, 14, 0.55f); glEndList();
+        g_g_red  = glGenLists(1); glNewList(g_g_red,  GL_COMPILE); glMaterialfv(GL_FRONT, GL_AMBIENT_AND_DIFFUSE, RED_MAT);  draw_gear(0.6f, 2.0f, 1.1f, 10, 0.55f); glEndList();
+        g_g_gold = glGenLists(1); glNewList(g_g_gold, GL_COMPILE); glMaterialfv(GL_FRONT, GL_AMBIENT_AND_DIFFUSE, GOLD_MAT); draw_gear(0.8f, 1.8f, 0.6f, 10, 0.50f); glEndList();
+        m[3] = g_zb ? 1u : 0u;
+    } else if (cmd == 2u && g_zb) {
+        float ang = (float)m[1] * 2.1f;
+        uint32_t mode = m[2] % 3u;
+
+        /* 1. Multi-stop Sky Gradient Backdrop via pure OpenGL 1.1 vertex colors */
+        glClearColor(0.08f, 0.10f, 0.24f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glDisable(GL_LIGHTING);
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_CULL_FACE);
+        glMatrixMode(GL_PROJECTION);
+        glPushMatrix();
+        glLoadIdentity();
+        glMatrixMode(GL_MODELVIEW);
+        glPushMatrix();
+        glLoadIdentity();
+        glBegin(GL_QUADS);
+        if (mode == 2u) {
+            glColor3f(0.03f, 0.04f, 0.14f); glVertex3f(-1.0f,  1.0f, 0.0f); glVertex3f(1.0f,  1.0f, 0.0f);
+            glColor3f(0.14f, 0.22f, 0.42f); glVertex3f( 1.0f, -1.0f, 0.0f); glVertex3f(-1.0f, -1.0f, 0.0f);
+        } else if (mode == 1u) {
+            glColor3f(0.08f, 0.20f, 0.48f); glVertex3f(-1.0f,  1.0f, 0.0f); glVertex3f(1.0f,  1.0f, 0.0f);
+            glColor3f(0.32f, 0.62f, 0.86f); glVertex3f( 1.0f, -1.0f, 0.0f); glVertex3f(-1.0f, -1.0f, 0.0f);
+        } else {
+            glColor3f(0.10f, 0.12f, 0.34f); glVertex3f(-1.0f,  1.0f, 0.0f); glVertex3f(1.0f,  1.0f, 0.0f);
+            glColor3f(0.76f, 0.34f, 0.36f); glVertex3f( 1.0f, -1.0f, 0.0f); glVertex3f(-1.0f, -1.0f, 0.0f);
+        }
+        glEnd();
+        glPopMatrix();
+        glMatrixMode(GL_PROJECTION);
+        glPopMatrix();
+        glMatrixMode(GL_MODELVIEW);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        glEnable(GL_DEPTH_TEST);
+        glEnable(GL_LIGHTING);
+        glEnable(GL_CULL_FACE);
+
+        /* 2. Camera framing Crystal Pavilion + Checkered Terrain + Metallic Gears */
+        glPushMatrix();
+        glLoadIdentity();
+        glTranslatef(0.0f, -0.35f, -17.8f);
+        glRotatef(20.0f + 5.0f * sinf(ang * 0.02f), 1.0f, 0.0f, 0.0f);
+        glRotatef(-28.0f + ang * 0.45f, 0.0f, 1.0f, 0.0f);
+
+        /* Checkered Terrain (6x6 grid) */
+        const float ts = 2.6f;
+        for (int iz = -3; iz < 3; iz++) {
+            float z0 = (float)iz * ts, z1 = z0 + ts;
+            for (int ix = -3; ix < 3; ix++) {
+                float x0 = (float)ix * ts, x1 = x0 + ts;
+                if ((ix + iz) & 1) set_mat(0.14f, 0.19f, 0.28f);
+                else               set_mat(0.56f, 0.64f, 0.74f);
+                glBegin(GL_QUADS);
+                glNormal3f(0.0f, 1.0f, 0.0f);
+                glVertex3f(x0, -3.2f, z1); glVertex3f(x1, -3.2f, z1);
+                glVertex3f(x1, -3.2f, z0); glVertex3f(x0, -3.2f, z0);
+                glEnd();
+            }
+        }
+
+        /* Crystal Pavilion Plinth & 4 Columns */
+        set_mat(0.84f, 0.88f, 0.94f);
+        draw_box(0.0f, -2.75f, 0.0f, 6.2f, 0.7f, 6.2f);
+        set_mat(0.18f, 0.24f, 0.34f);
+        draw_box(0.0f, -2.25f, 0.0f, 4.4f, 0.35f, 4.4f);
+        const float px[4] = { -2.4f, 2.4f, -2.4f, 2.4f };
+        const float pz[4] = {  2.4f, 2.4f, -2.4f, -2.4f };
+        for (int i = 0; i < 4; i++) {
+            set_mat(0.86f, 0.90f, 0.96f);
+            draw_box(px[i], -0.25f, pz[i], 0.55f, 4.4f, 0.55f);
+            set_mat(0.95f, 0.76f, 0.22f);
+            draw_box(px[i], 2.05f, pz[i], 0.80f, 0.30f, 0.80f);
+        }
+        /* Pavilion Crown Frame */
+        set_mat(0.24f, 0.30f, 0.42f);
+        draw_box(0.0f, 2.35f,  2.4f, 5.6f, 0.32f, 0.45f);
+        draw_box(0.0f, 2.35f, -2.4f, 5.6f, 0.32f, 0.45f);
+        draw_box(-2.4f, 2.35f, 0.0f, 0.45f, 0.32f, 5.2f);
+        draw_box( 2.4f, 2.35f, 0.0f, 0.45f, 0.32f, 5.2f);
+
+        /* Central Floating Iridescent Crystal Core */
+        glPushMatrix();
+        glTranslatef(0.0f, 0.1f + 0.35f * sinf(ang * 0.06f), 0.0f);
+        glRotatef(ang * 1.4f, 0.0f, 1.0f, 0.0f);
+        glRotatef(18.0f * sinf(ang * 0.04f), 1.0f, 0.0f, 0.0f);
+        set_mat(0.18f, 0.86f, 1.00f);
+        draw_octahedron(1.25f, 2.1f);
+        glPopMatrix();
+
+        /* Orbiting Joy-Con Neon Cyan & Neon Red Crystal Satellites */
+        float oa = ang * 0.045f;
+        glPushMatrix();
+        glTranslatef(3.7f * cosf(oa), 0.6f + 0.3f * sinf(oa * 2.0f), 3.7f * sinf(oa));
+        glRotatef(ang * 2.2f, 0.0f, 1.0f, 0.0f);
+        set_mat(0.06f, 0.84f, 0.98f);
+        draw_octahedron(0.62f, 0.95f);
+        glPopMatrix();
+
+        glPushMatrix();
+        glTranslatef(-3.7f * cosf(oa), 0.6f - 0.3f * sinf(oa * 2.0f), -3.7f * sinf(oa));
+        glRotatef(-ang * 2.2f, 0.0f, 1.0f, 0.0f);
+        set_mat(0.98f, 0.22f, 0.32f);
+        draw_octahedron(0.62f, 0.95f);
+        glPopMatrix();
+
+        /* Interlocking Metallic TinyGL Gears Flanking the Pavilion */
+        glPushMatrix();
+        glTranslatef(-3.6f, 1.1f, -4.6f);
+        glScalef(0.65f, 0.65f, 0.65f);
+        glRotatef(ang, 0.0f, 0.0f, 1.0f);
+        glCallList(g_g_cyan);
+        glPopMatrix();
+
+        glPushMatrix();
+        glTranslatef(-0.25f, 1.1f, -4.6f);
+        glScalef(0.65f, 0.65f, 0.65f);
+        glRotatef(-1.4f * ang - 12.0f, 0.0f, 0.0f, 1.0f);
+        glCallList(g_g_red);
+        glPopMatrix();
+
+        glPushMatrix();
+        glTranslatef(2.0f, 2.6f, -4.6f);
+        glScalef(0.60f, 0.60f, 0.60f);
+        glRotatef(1.4f * ang + 8.0f, 0.0f, 0.0f, 1.0f);
+        glCallList(g_g_gold);
+        glPopMatrix();
+
+        glPopMatrix();
+        ZB_copyFrameBuffer(g_zb, (void *)0x02000000u, 160 * 4);
+        m[3] = 160u * 120u;
+    }
+}
+'''
+    guest_c.write_text(guest_src)
+    tgl_srcs = sorted(p.name for p in (tgl / "src").glob("*.c"))
+    cflags = ["--target=aarch64-unknown-none-elf", "-mcpu=cortex-a57", "-O2", "-ffreestanding",
+              "-fno-builtin", "-fno-stack-protector", "-fno-vectorize", "-fno-slp-vectorize",
+              "-I", str(inc), "-I", str(tgl / "include"), "-I", str(tgl / "src")]
+    objs = []
+    for f in [guest_c] + [tgl / "src" / s for s in tgl_srcs]:
+        o = td / f"{f.stem}.o"
+        subprocess.run([clang] + cflags + ["-c", str(f), "-o", str(o)], check=True)
+        objs.append(str(o))
+    lds = td / "tgl.ld"
+    lds.write_text("ENTRY(tgl_entry)\nSECTIONS { . = 0x00401000; .text : { *(.text*) } .rodata : { *(.rodata*) } .data : { *(.data*) } .bss : { *(.bss*) *(COMMON) } }\n")
+    elf = td / "tgl.elf"
+    subprocess.run([lld, "-m", "aarch64elf", "-T", str(lds), "-o", str(elf)] + objs, check=True)
+    elf_sha = hashlib.sha256(elf.read_bytes()).hexdigest()
+
+    drv = load_driver(elf)
+    res = lift_arm64_driver(drv, prefix="tgl", strict=True, embed_image=True)
+    vas = sorted(res.discovered_vas)
+    min_va, max_va = vas[0], vas[-1]
+    span = ((max_va - min_va) >> 2) + 1
+    va_to_idx = {va: i + 1 for i, va in enumerate(vas)}
+    lut_vals = [str(va_to_idx.get(min_va + (w << 2), 0)) for w in range(span)]
+
+    lifted = _strip_std_includes(res.c_source)
+    lifted = lifted.replace(
+        "static JANUS_NOINLINE uint8_t *janus_arm64_bus_translate(janus_arm64_bus_t *bus, uint64_t addr,\n"
+        "                                                         uint64_t len, uint32_t *out_flags) {",
+        "static inline uint8_t *janus_arm64_bus_translate(janus_arm64_bus_t *bus, uint64_t addr,\n"
+        "                                                 uint64_t len, uint32_t *out_flags) {\n"
+        "    if (bus->region_count >= 2) {\n"
+        "        janus_arm64_mem_region_t *r0 = &bus->regions[0];\n"
+        "        uint64_t o0 = addr - r0->base;\n"
+        "        if (addr >= r0->base && o0 < r0->size && len <= r0->size - o0) { if (out_flags) *out_flags = r0->flags; return r0->host + o0; }\n"
+        "        janus_arm64_mem_region_t *r1 = &bus->regions[1];\n"
+        "        uint64_t o1 = addr - r1->base;\n"
+        "        if (addr >= r1->base && o1 < r1->size && len <= r1->size - o1) { if (out_flags) *out_flags = r1->flags; return r1->host + o1; }\n"
+        "    }",
     )
+    lifted = re.sub(r"JANUS_MUSTTAIL\s+return\s+tgl_bb_([0-9a-fA-F]+)\(c\);", r"c->pc = 0x\1ull; return;", lifted)
+    lifted = re.sub(r"JANUS_MUSTTAIL\s+return\s+tgl_dispatch\(c\);", "return;", lifted)
+    marker = "static JANUS_NOINLINE void tgl_dispatch(janus_arm64_cpu_t *c) {"
+    idx = lifted.index(marker)
+    fn_arr = ", ".join(["(tgl_bb_fn)0"] + [f"tgl_bb_{va:016x}" for va in vas])
+    lut_arr = ",".join(lut_vals)
+    lifted = lifted[:idx] + (
+        f"typedef void (*tgl_bb_fn)(janus_arm64_cpu_t *);\n"
+        f"static const tgl_bb_fn TGL_FNS[{len(vas) + 1}] = {{ {fn_arr} }};\n"
+        f"static const uint16_t TGL_LUT[{span}] = {{ {lut_arr} }};\n"
+        "static void tgl_dispatch(janus_arm64_cpu_t *c) {\n"
+        "    for (uint32_t _st = 0u; _st < 4000000u && !c->halted; _st++) {\n"
+        "        uint64_t pc = c->pc;\n"
+        "        if (pc == JANUS_ARM64_RET_SENTINEL || pc == 0xDEAD0000ull) return;\n"
+        f"        if (pc >= 0x{min_va:016x}ull && pc <= 0x{max_va:016x}ull && ((pc & 3ull) == 0ull)) {{\n"
+        f"            uint16_t bi = TGL_LUT[(pc - 0x{min_va:016x}ull) >> 2];\n"
+        "            if (bi) { TGL_FNS[bi](c); continue; }\n"
+        "        }\n"
+        "        if (c->bus) c->bus->fault_count++; c->halted = -2; return;\n"
+        "    }\n}\n"
+    )
+
+    host_c = f'''
+static uint8_t g_elf_ram[2560u * 1024u];
+static uint8_t g_stk_ram[64u * 1024u];
+static uint8_t g_fb_out[160u * 120u * 4u];
+static uint32_t g_mmio[4];
+static uint32_t g_tgl_frames = 0u;
+static float g_ph[2] = {{0.0f, 0.0f}};
+static janus_arm64_bus_t g_bus;
+static janus_arm64_cpu_t g_cpu;
+
+static uint64_t tgl_mmio_r(janus_arm64_bus_t *b, uint64_t a, int w) {{ (void)b; (void)w; uint32_t i = (uint32_t)((a - 0xE0000000ull) >> 2); return i < 4u ? (uint64_t)g_mmio[i] : 0ull; }}
+static void tgl_mmio_w(janus_arm64_bus_t *b, uint64_t a, uint64_t v, int w) {{ (void)b; (void)w; uint32_t i = (uint32_t)((a - 0xE0000000ull) >> 2); if (i < 4u) g_mmio[i] = (uint32_t)v; }}
+static void tgl_run(uint32_t cmd, uint32_t a1, uint32_t a2) {{
+    g_mmio[0] = cmd; g_mmio[1] = a1; g_mmio[2] = a2; g_mmio[3] = 0u;
+    g_cpu.sp = 0x0100F000ull; g_cpu.x[30] = 0xDEAD0000ull;
+    g_cpu.pc = 0x{drv.entry_va:016x}ull; g_cpu.halted = 0; tgl_dispatch(&g_cpu);
+}}
+static void tgl_map_bus(void) {{
+    memset(&g_bus, 0, sizeof(g_bus)); memset(&g_cpu, 0, sizeof(g_cpu));
+    g_bus.mmio_read = tgl_mmio_r; g_bus.mmio_write = tgl_mmio_w;
+    janus_arm64_bus_map(&g_bus, 0x01000000ull, (uint64_t)sizeof(g_stk_ram), g_stk_ram, JANUS_MEM_RAM);
+    janus_arm64_bus_map(&g_bus, TGL_IMAGE_BASE, (uint64_t)sizeof(g_elf_ram), g_elf_ram, JANUS_MEM_RAM);
+    janus_arm64_bus_map(&g_bus, 0x02000000ull, (uint64_t)sizeof(g_fb_out), g_fb_out, JANUS_MEM_RAM);
+    janus_arm64_bus_map(&g_bus, 0xE0000000ull, 0x1000ull, (void*)0, JANUS_MEM_MMIO);
+    g_cpu.bus = &g_bus;
+}}
+
+__attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
+    g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u; g_tgl_frames = 0u;
+    memset(g_elf_ram, 0, sizeof(g_elf_ram)); memset(g_stk_ram, 0, sizeof(g_stk_ram)); memset(g_fb_out, 0, sizeof(g_fb_out));
+    memcpy(g_elf_ram, tgl_image_bytes, TGL_IMAGE_SIZE < sizeof(g_elf_ram) ? TGL_IMAGE_SIZE : sizeof(g_elf_ram));
+    tgl_map_bus();
+    tgl_run(1u, 0u, 0u);
+    tgl_run(2u, 0u, 0u);
+    if (g_mmio[3]) g_tgl_frames++;
+    return 1;
+}}
+
+__attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
+    g_frame_num++;
+    g_mode = (input_mask >> 5) & 7u;
+    uint32_t m = g_mode % 3u;
+    if ((g_frame_num & 1u) == 0u || (g_frame_num <= 3u)) {{
+        tgl_run(2u, g_tgl_frames, m);
+        if (g_mmio[3]) g_tgl_frames++;
+    }}
+    g_faults = g_bus.fault_count;
+    g_traps = g_bus.trap_count;
+    g_gpu_packets = (uint32_t)(g_cpu.block_count & 0xFFFFFFFFull);
+
+    fb_clear(10u, 13u, 18u);
+    fb_rect(0, 0, 320, 14, 18, 24, 34);
+    fb_rect(0, 14, 320, 1, 80, 175, 255);
+    const char *hdr = (m == 0u)
+        ? "SWITCH ARM64 (TINYGL PAVILION): HANDHELD 16B"
+        : ((m == 1u)
+            ? "SWITCH ARM64 (TINYGL PAVILION): DOCKED 24B GL"
+            : "SWITCH ARM64 (TINYGL PAVILION): BOOSTED HDR");
+    fb_text(6, 4, hdr, 225, 238, 252, 1);
+
+    static const uint8_t BAYER4[16] = {{ 0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5 }};
+    fb_rect_outline(5, 17, 212, 158, 56, 72, 92);
+    for (int32_t py = 0; py < 156; py++) {{
+        int32_t sy = (py * 120) / 156;
+        for (int32_t px = 0; px < 210; px++) {{
+            int32_t sx = (px * 160) / 210;
+            uint32_t o = ((uint32_t)sy * 160u + (uint32_t)sx) * 4u;
+            uint8_t b = g_fb_out[o], g = g_fb_out[o + 1u], r = g_fb_out[o + 2u];
+            if (m == 0u) {{
+                int32_t d = (int32_t)BAYER4[((py & 3) << 2) | (px & 3)] - 8;
+                r = (uint8_t)(fb_clamp8((int32_t)r + (d >> 1)) & 0xF8u);
+                g = (uint8_t)(fb_clamp8((int32_t)g + (d >> 2)) & 0xFCu);
+                b = (uint8_t)(fb_clamp8((int32_t)b + (d >> 1)) & 0xF8u);
+            }} else if (m == 2u) {{
+                int32_t sx_l = (sx > 0) ? (sx - 1) : sx;
+                int32_t sy_u = (sy > 0) ? (sy - 1) : sy;
+                uint32_t ol = ((uint32_t)sy * 160u + (uint32_t)sx_l) * 4u;
+                uint32_t ou = ((uint32_t)sy_u * 160u + (uint32_t)sx) * 4u;
+                int32_t lum = (int32_t)r + (int32_t)g + (int32_t)b;
+                int32_t lum_l = (int32_t)g_fb_out[ol + 2u] + (int32_t)g_fb_out[ol + 1u] + (int32_t)g_fb_out[ol];
+                int32_t lum_u = (int32_t)g_fb_out[ou + 2u] + (int32_t)g_fb_out[ou + 1u] + (int32_t)g_fb_out[ou];
+                int32_t dx = lum - lum_l; if (dx < 0) dx = -dx;
+                int32_t dy = lum - lum_u; if (dy < 0) dy = -dy;
+                int32_t edge = (dx + dy) >> 3;
+                if (edge > 64) edge = 64;
+                r = fb_clamp8((int32_t)r + (int32_t)(r >> 4) + edge);
+                g = fb_clamp8((int32_t)g + (int32_t)(g >> 4) + edge);
+                b = fb_clamp8((int32_t)b + (int32_t)(b >> 4) + edge);
+            }}
+            fb_px(6 + px, 18 + py, r, g, b);
+        }}
+    }}
+
+    fb_rect(222, 18, 94, 156, 16, 20, 28);
+    fb_rect_outline(222, 18, 94, 156, 55, 72, 95);
+    fb_text(226, 23, "OPENGL PROOF", 115, 215, 255, 1);
+    fb_text(226, 34, "TINYGL (MIT)", 215, 228, 240, 1);
+    fb_text(226, 44, "PAVILION+GEARS", 155, 185, 210, 1);
+    fb_text(226, 56, "ISA: ARM64", 255, 215, 110, 1);
+    fb_text(226, 66, "{res.insn_count} INSNS", 130, 240, 170, 1);
+    fb_text(226, 76, "{len(res.discovered_vas)} BLKS", 130, 240, 170, 1);
+    fb_text(226, 86, "0 UNSUPP", 130, 240, 170, 1);
+    fb_text(226, 100, "Z-BUF: 16-BIT", 170, 195, 215, 1);
+    fb_text(226, 110, "O(1) LUT A64", 170, 195, 215, 1);
+    fb_text(226, 124, "GL FRAMES:", 140, 165, 185, 1);
+    fb_num(226, 134, (int32_t)g_tgl_frames, 120, 245, 200, 1);
+    fb_text(226, 148, "BLKS RUN:", 140, 165, 185, 1);
+    fb_num(226, 158, (int32_t)((g_cpu.block_count / 1000ull) & 0x7FFFFFFFull), 255, 225, 110, 1);
+
+    float f0 = 164.81f + (float)m * 32.0f;
+    for (uint32_t i = 0u; i < 735u; i++) {{
+        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        float s = fb_sinf(g_ph[0] * 6.2831853f) * 0.12f;
+        dsp_write_sample(i, s, s, 0.14f, 0.18f, 0.48f);
+    }}
+    g_audio_frames = 735u;
+    fb_hash_frame();
+    return 36u;
+}}
+'''
+    full_c = _wasm_freestanding_prologue() + fb_canvas_c(320, 180, 1) + studio_reverb_dsp_c() + lifted + host_c + fb_exports_c(len(res.discovered_vas))
+    sz, sha = _compile_wasm_sized(out_wasm, "tgl_arm64_sw", full_c, 8388608, 16777216, td)
+    return {
+        "demo": "arm64_switch_tegra_maxwell_3d",
+        "elf_sha256": elf_sha,
+        "blocks": len(res.discovered_vas),
+        "insns": res.insn_count,
+        "wasm_size": sz,
+        "wasm_sha256": sha,
+    }
 
 
 # ===========================================================================
@@ -2236,8 +2754,12 @@ static janus_s390x_bus_t g_bus;
 static janus_s390x_cpu_t g_cpu;
 static uint32_t g_mmio[4];
 static int64_t g_lu_host[18 * 18];
+static int64_t g_a_orig[18 * 18];
+static int64_t g_b_orig[18];
 static int64_t g_sol_host[18];
+static int64_t g_res_host[18];
 static int32_t g_max_err_q16 = 0;
+static int32_t g_max_res_q16 = 0;
 static uint32_t g_solves = 0u, g_cur_n = 14u;
 static float g_ph[2] = {{0.0f, 0.0f}};
 
@@ -2257,24 +2779,24 @@ static void s390_run_linpack(uint32_t n, uint32_t seed) {{
     g_cur_n = n;
     /* Construct diagonally dominant A and RHS b = A * x_true (where x_true[j] = (j+1) in Q16.16) */
     uint32_t rng = 0x5A390111u ^ (seed * 2654435761u);
-    int64_t A[18 * 18];
     for (uint32_t i = 0u; i < n; i++) {{
         int64_t row_sum = 0;
         for (uint32_t j = 0u; j < n; j++) {{
             rng = rng * 1664525u + 1013904223u;
             int64_t v = (int64_t)((int32_t)((rng >> 16) & 0x7FFFu) - 16384); /* ~ [-0.25, +0.25] in Q16.16 */
             if (i == j) v += (int64_t)(n * 65536u); /* Strong diagonal dominance */
-            A[i * n + j] = v;
+            g_a_orig[i * n + j] = v;
             wr_be64(g_mat_ram + (i * n + j) * 8u, (uint64_t)v);
             row_sum += (v * (int64_t)((j + 1u) * 65536u)) >> 16;
         }}
+        g_b_orig[i] = row_sum;
         wr_be64(g_mat_ram + 0x10000u + i * 8u, (uint64_t)row_sum);
     }}
     g_mmio[1] = n; g_mmio[3] = 0u;
     g_cpu.r[15] = 0x0100E000ull; g_cpu.r[14] = 0xDEAD0000ull;
     g_cpu.pc = 0x{drv.entry_va:016x}ull; g_cpu.halted = 0;
     s390lp_dispatch_pc(&g_cpu);
-    int64_t max_err = 0;
+    int64_t max_err = 0, max_res = 0;
     for (uint32_t i = 0u; i < n; i++) {{
         for (uint32_t j = 0u; j < n; j++) g_lu_host[i * n + j] = (int64_t)rd_be64(g_mat_ram + (i * n + j) * 8u);
         int64_t xi = (int64_t)rd_be64(g_mat_ram + 0x10000u + i * 8u);
@@ -2283,7 +2805,16 @@ static void s390_run_linpack(uint32_t n, uint32_t seed) {{
         if (diff < 0) diff = -diff;
         if (diff > max_err) max_err = diff;
     }}
+    for (uint32_t i = 0u; i < n; i++) {{
+        int64_t ax = 0;
+        for (uint32_t j = 0u; j < n; j++) ax += (g_a_orig[i * n + j] * g_sol_host[j]) >> 16;
+        int64_t rv = ax - g_b_orig[i];
+        g_res_host[i] = rv;
+        int64_t arv = rv < 0 ? -rv : rv;
+        if (arv > max_res) max_res = arv;
+    }}
     g_max_err_q16 = (int32_t)max_err;
+    g_max_res_q16 = (int32_t)max_res;
     g_solves++;
 }}
 
@@ -2298,7 +2829,7 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     janus_s390x_bus_map(&g_bus, 0x02000000ull, (uint64_t)sizeof(g_mat_ram), g_mat_ram, JANUS_MEM_RAM);
     janus_s390x_bus_map(&g_bus, 0xE0000000ull, 0x1000ull, (void*)0, JANUS_MEM_MMIO);
     g_cpu.bus = &g_bus;
-    s390_run_linpack(14u, 1u);
+    s390_run_linpack(12u, 1u);
     return 1;
 }}
 
@@ -2307,54 +2838,138 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_mode = (input_mask >> 5) & 7u;
     uint32_t m = g_mode % 3u;
     uint32_t n = (m == 0u) ? 12u : ((m == 1u) ? 15u : 18u);
-    if ((g_frame_num % 4u) == 0u) s390_run_linpack(n, g_frame_num);
+    if ((g_frame_num % 4u) == 0u || g_cur_n != n) s390_run_linpack(n, g_frame_num);
     g_faults = g_bus.fault_count;
     g_traps = g_bus.trap_count;
     g_gpu_packets = (uint32_t)(g_cpu.block_count & 0xFFFFFFFFull);
 
-    /* Crisp IBM 2250 phosphor-green vector & LINPACK LU factor heatmap (ZERO scanlines!) */
-    fb_clear(8u, 14u, 12u);
-    fb_rect(0, 0, 320, 14, 14, 28, 22);
-    fb_rect(0, 14, 320, 1, 65, 225, 130);
-    fb_text(6, 4, "IBM S390X MAINFRAME: PUBLIC-DOMAIN LINPACK LU", 170, 250, 200, 1);
+    /* Crisp IBM 2250 Vector-CRT Phosphor Display + LINPACK Eigen-Grid Lattice + Light-Pen Telemetry */
+    uint8_t pr = (m == 0u) ? 95u  : ((m == 1u) ? 85u  : 255u);
+    uint8_t pg = (m == 0u) ? 255u : ((m == 1u) ? 245u : 205u);
+    uint8_t pb = (m == 0u) ? 140u : ((m == 1u) ? 215u : 85u);
 
-    /* Left: Live L\\U factorized matrix heatmap computed by lifted s390x dgefa! */
-    int32_t cell = 136 / (int32_t)g_cur_n;
-    int32_t ox = 10, oy = 24;
-    fb_rect_outline(ox - 2, oy - 2, cell * (int32_t)g_cur_n + 4, cell * (int32_t)g_cur_n + 4, 55, 135, 85);
+    fb_clear(6u, 12u, 10u);
+    fb_rect(0, 0, 320, 14, 12, 24, 20);
+    fb_rect(0, 14, 320, 1, pr >> 1, pg, pb >> 1);
+    const char *hdr = (m == 0u)
+        ? "IBM 2250 VECTOR CRT (S390X): N=12 EIGEN-GRID"
+        : ((m == 1u)
+            ? "IBM 2250 VECTOR CRT (S390X): N=15 LU + LATTICE"
+            : "IBM 2250 VECTOR CRT (S390X): N=18 P4 LIGHT-PEN");
+    fb_text(6, 4, hdr, 195, 252, 215, 1);
+
+    /* Left Viewport (5..216, 18..173): IBM 2250 Phosphor Vector-CRT */
+    fb_rect(5, 18, 212, 156, 5, 11, 9);
+    fb_rect_outline(4, 17, 214, 158, pr >> 2, pg >> 1, pb >> 2);
+    for (int32_t gx = 24; gx < 216; gx += 24) {{
+        for (int32_t gy = 22; gy < 170; gy += 6) fb_px(gx, gy, pr >> 3, pg >> 3, pb >> 3);
+    }}
+    for (int32_t gy = 36; gy < 170; gy += 24) {{
+        for (int32_t gx = 8; gx < 214; gx += 6) fb_px(gx, gy, pr >> 3, pg >> 3, pb >> 3);
+    }}
+
+    /* Project rotating 3D 8x8 Eigen-Grid / LU Surface Lattice onto IBM 2250 CRT */
+    float yaw = (float)g_frame_num * 0.032f;
+    float cy = fb_cosf(yaw), sy = fb_sinf(yaw);
+    int32_t vx[8][8], vy[8][8];
+    int32_t piv_x = 110, piv_y = 82;
+    int64_t best_val = -1;
+    uint32_t best_i = 0u, best_j = 0u;
+    for (int gi = 0; gi < 8; gi++) {{
+        uint32_t mi = ((uint32_t)gi * g_cur_n) / 8u;
+        for (int gj = 0; gj < 8; gj++) {{
+            uint32_t mj = ((uint32_t)gj * g_cur_n) / 8u;
+            int64_t lu_v = g_lu_host[mi * g_cur_n + mj];
+            int64_t av = lu_v < 0 ? -lu_v : lu_v;
+            if (av > best_val) {{ best_val = av; best_i = mi; best_j = mj; }}
+            float h = (float)(av >> 12) * 0.035f;
+            if (h > 1.85f) h = 1.85f;
+            if (mi == mj) h += 0.45f;
+            float xw = ((float)gj - 3.5f) * 0.56f;
+            float zw = ((float)gi - 3.5f) * 0.56f;
+            float rx = xw * cy - zw * sy;
+            float rz = xw * sy + zw * cy + 5.8f;
+            float ry = h - 0.65f + (float)(g_sol_host[mi] >> 16) * (0.04f / (float)g_cur_n);
+            float sc = 195.0f / rz;
+            int32_t sx = 112 + (int32_t)(rx * sc);
+            int32_t sy2 = 104 - (int32_t)((ry * 0.85f - rz * 0.16f + 0.7f) * sc);
+            if (sx < 8) sx = 8; if (sx > 213) sx = 213;
+            if (sy2 < 21) sy2 = 21; if (sy2 > 142) sy2 = 142;
+            vx[gi][gj] = sx; vy[gi][gj] = sy2;
+            if (mi == best_i && mj == best_j) {{ piv_x = sx; piv_y = sy2; }}
+        }}
+    }}
+    for (int gi = 0; gi < 8; gi++) {{
+        for (int gj = 0; gj < 8; gj++) {{
+            if (gj < 7) fb_line(vx[gi][gj], vy[gi][gj], vx[gi][gj + 1], vy[gi][gj + 1], pr, pg, pb, 1);
+            if (gi < 7) fb_line(vx[gi][gj], vy[gi][gj], vx[gi + 1][gj], vy[gi + 1][gj], pr >> 1, pg, pb >> 1, 0);
+        }}
+    }}
+
+    /* Mode-specific LU Factor Matrix Heatmap inset (fuller in Mode 1, compact corner in Mode 0/2) */
+    int32_t m_sz = (m == 1u) ? 60 : 38;
+    int32_t cell = m_sz / (int32_t)g_cur_n;
+    if (cell < 2) cell = 2;
+    int32_t ox = 9, oy = 22;
+    fb_rect(ox - 1, oy - 1, cell * (int32_t)g_cur_n + 2, cell * (int32_t)g_cur_n + 2, 8, 16, 12);
+    fb_rect_outline(ox - 2, oy - 2, cell * (int32_t)g_cur_n + 4, cell * (int32_t)g_cur_n + 4, pr >> 1, pg, pb >> 1);
     for (uint32_t i = 0u; i < g_cur_n; i++) {{
         for (uint32_t j = 0u; j < g_cur_n; j++) {{
             int64_t v = g_lu_host[i * g_cur_n + j];
             int64_t av = v < 0 ? -v : v;
-            uint8_t intensity = fb_clamp8((int32_t)((av >> 10) + 28));
-            uint8_t cr = (i == j) ? 245u : ((i > j) ? (uint8_t)(intensity >> 2) : (uint8_t)(intensity >> 1));
-            uint8_t cg = (i == j) ? 235u : intensity;
-            uint8_t cb = (i == j) ? 95u  : ((i > j) ? intensity : (uint8_t)(intensity >> 2));
-            fb_rect(ox + (int32_t)j * cell, oy + (int32_t)i * cell, cell - 1, cell - 1, cr, cg, cb);
+            uint8_t inten = fb_clamp8((int32_t)((av >> 10) + 36));
+            uint8_t cr = (i == j) ? 245u : (uint8_t)(inten >> 2);
+            uint8_t cg = (i == j) ? 245u : inten;
+            uint8_t cb = (i == j) ? 105u : ((i > j) ? inten : (uint8_t)(inten >> 2));
+            fb_rect(ox + (int32_t)j * cell, oy + (int32_t)i * cell, cell > 2 ? cell - 1 : cell, cell > 2 ? cell - 1 : cell, cr, cg, cb);
         }}
     }}
-    /* Bottom-left label stays cleanly inside left half without colliding with right-panel bar chart! */
-    fb_text(10, 165, "LU FACTOR MATRIX (S390X)", 130, 215, 160, 1);
+
+    /* IBM 2250 Light-Pen Reticle & Telemetry Beam tracking peak pivot node */
+    uint32_t lp_idx = (g_frame_num >> 2) % g_cur_n;
+    int32_t lpx = vx[(lp_idx * 7u) / g_cur_n][((lp_idx * 3u) % g_cur_n * 7u) / g_cur_n];
+    int32_t lpy = vy[(lp_idx * 7u) / g_cur_n][((lp_idx * 3u) % g_cur_n * 7u) / g_cur_n];
+    fb_circle(piv_x, piv_y, 6, 255, 240, 120, 0);
+    fb_line(piv_x - 9, piv_y, piv_x + 9, piv_y, 255, 240, 120, 0);
+    fb_line(piv_x, piv_y - 9, piv_x, piv_y + 9, 255, 240, 120, 0);
+    fb_line(lpx, lpy, 206, 26, pr, pg, pb, 0);
+    fb_text(132, 22, "2250 LIGHT-PEN", pr, pg, pb, 1);
+
+    /* Bottom Vector Residual & Solution Scope Strip (driven by real s390x dgesl outputs!) */
+    fb_rect(8, 146, 206, 24, 6, 14, 11);
+    fb_rect_outline(8, 146, 206, 24, pr >> 2, pg >> 1, pb >> 2);
+    int32_t prev_rx = 12, prev_ry = 158;
+    for (uint32_t i = 0u; i < g_cur_n; i++) {{
+        int32_t sx = 12 + (int32_t)((i * 196u) / (g_cur_n > 1u ? g_cur_n - 1u : 1u));
+        int32_t sol_off = (int32_t)((g_sol_host[i] >> 16) * 14 / (int64_t)g_cur_n);
+        int32_t res_osc = (int32_t)(g_res_host[i] & 7) - 3;
+        int32_t ry = 166 - sol_off + res_osc;
+        if (ry < 149) ry = 149; if (ry > 167) ry = 167;
+        if (i > 0u) fb_line(prev_rx, prev_ry, sx, ry, pr, pg, pb, 1);
+        fb_px(sx, ry, 255, 245, 130);
+        prev_rx = sx; prev_ry = ry;
+    }}
 
     /* Right panel: Real lifted IBM s390x LINPACK verification proof */
-    fb_rect(158, 22, 156, 148, 12, 22, 18);
-    fb_rect_outline(158, 22, 156, 148, 52, 120, 82);
-    fb_text(164, 27, "IBM S390X PROOF", 110, 250, 165, 1);
-    fb_text(164, 38, "LINPACK DGEFA/DGESL", 205, 235, 215, 1);
-    fb_text(164, 48, "ISA: S390X BIG-END", 255, 220, 110, 1);
-    fb_text(164, 58, "{res.insn_count} INSNS / 0 UNSUP", 125, 240, 170, 1);
-    fb_text(164, 72, "MATRIX N:", 135, 175, 155, 1); fb_num(225, 72, (int32_t)g_cur_n, 245, 235, 115, 1);
-    fb_text(164, 84, "SOLVES  :", 135, 175, 155, 1); fb_num(225, 84, (int32_t)g_solves, 115, 250, 180, 1);
-    fb_text(164, 96, "ERR(Q16):", 135, 175, 155, 1); fb_num(225, 96, g_max_err_q16, 115, 255, 155, 1);
-    fb_text(164, 108, "INFO    :", 135, 175, 155, 1); fb_num(225, 108, (int32_t)g_mmio[3], 125, 240, 170, 1);
-    fb_text(164, 122, "S390X BLKS RUN:", 135, 175, 155, 1);
-    fb_num(164, 132, (int32_t)((g_cpu.block_count / 1000ull) & 0x7FFFFFFFull), 255, 225, 110, 1);
-    fb_text(225, 132, "K BLOCKS", 135, 175, 155, 1);
-    /* Plot solved vector x[0..N-1] staircase cleanly proving exact solution */
+    fb_rect(222, 18, 94, 156, 12, 22, 18);
+    fb_rect_outline(222, 18, 94, 156, 52, 120, 82);
+    fb_text(226, 23, "IBM S390X", 110, 250, 165, 1);
+    fb_text(226, 33, "2250 VECTOR CRT", 205, 235, 215, 1);
+    fb_text(226, 44, "LINPACK DGEFA", 175, 245, 195, 1);
+    fb_text(226, 54, "ISA: S390X BE", 255, 220, 110, 1);
+    fb_text(226, 65, "{res.insn_count} INSNS", 125, 240, 170, 1);
+    fb_text(226, 75, "0 UNSUPP", 125, 240, 170, 1);
+    fb_text(226, 87, "N :", 135, 175, 155, 1); fb_num(250, 87, (int32_t)g_cur_n, 245, 235, 115, 1);
+    fb_text(226, 98, "SLV:", 135, 175, 155, 1); fb_num(256, 98, (int32_t)g_solves, 115, 250, 180, 1);
+    fb_text(226, 109, "ERR:", 135, 175, 155, 1); fb_num(256, 109, g_max_err_q16, 115, 255, 155, 1);
+    fb_text(226, 120, "RES:", 135, 175, 155, 1); fb_num(256, 120, g_max_res_q16, 115, 255, 155, 1);
+    fb_text(226, 132, "BLKS(K):", 135, 175, 155, 1);
+    fb_num(278, 132, (int32_t)((g_cpu.block_count / 1000ull) & 0x7FFFFFFFull), 255, 225, 110, 1);
+    /* Solved vector x[0..N-1] staircase */
     for (uint32_t i = 0u; i < g_cur_n; i++) {{
         int32_t bh = (int32_t)((g_sol_host[i] >> 16) * 20 / (int64_t)g_cur_n);
         if (bh < 1) bh = 1; if (bh > 22) bh = 22;
-        fb_rect(164 + (int32_t)i * 8, 166 - bh, 6, bh, 85, 235, 155);
+        fb_rect(226 + (int32_t)i * 4, 168 - bh, 3, bh, pr, pg, pb);
     }}
 
     for (uint32_t i = 0u; i < 735u; i++) {{

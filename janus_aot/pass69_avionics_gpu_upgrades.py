@@ -1742,12 +1742,18 @@ void stbsr_entry(void) {
     unsigned char *dst = (unsigned char *)0x00680000ull;
     int sw = (int)m[0], sh = (int)m[1], dw = (int)m[2], dh = (int)m[3];
     stbir_filter flt = (m[4] == 0u) ? STBIR_FILTER_MITCHELL : STBIR_FILTER_CATMULLROM;
+    uint32_t strip = m[6];
+    uint32_t n_strips = m[7] ? m[7] : 45u;
+    float t0 = (float)strip / (float)n_strips;
+    float t1 = (float)(strip + 1u) / (float)n_strips;
     g_hp = 0u;
-    int ok = stbir_resize_uint8_generic(
+    int ok = stbir_resize_region(
         src, sw, sh, sw * 3,
         dst, dw, dh, dw * 3,
-        3, STBIR_ALPHA_CHANNEL_NONE, 0,
-        STBIR_EDGE_CLAMP, flt, STBIR_COLORSPACE_LINEAR, 0
+        STBIR_TYPE_UINT8, 3, STBIR_ALPHA_CHANNEL_NONE, 0,
+        STBIR_EDGE_CLAMP, STBIR_EDGE_CLAMP,
+        flt, flt, STBIR_COLORSPACE_LINEAR, 0,
+        0.0f, t0, 1.0f, t1
     );
     m[5] = (uint32_t)ok;
 }
@@ -1828,25 +1834,33 @@ static void stbsr_dispatch(janus_x64_cpu_t *c) {{
 /* Single flat 3.5 MB guest RAM mapped at 0x00400000..0x00780000:
  *   0x00401000.. : Lifted x86-64 ELF64 (unmodified stb_image_resize.h + heap)
  *   0x0063F000   : Guest stack top
- *   0x00640000   : Source 80x7 RGB strip input to lifted stbir_resize_uint8_generic
- *   0x00680000   : Output 320x28 RGB strip written by lifted stbir_resize_uint8_generic */
+ *   0x00640000   : Source 80x45 RGB frame input to lifted stbir_resize_region
+ *   0x00680000   : Output 320x4 RGB strip written by lifted stbir_resize_region */
 static uint8_t         g_x64_ram[3584u * 1024u];
 static janus_x64_bus_t g_bus;
 static janus_x64_cpu_t g_cpu;
 static uint32_t        g_mmio[8];
 
-/* Native 80x45 RGB scene buffers (current + previous for optical flow MFG) and double-buffered 320x180 4x SR */
-static uint8_t g_lr_cur[80u * 45u * 3u];
-static uint8_t g_lr_prev[80u * 45u * 3u];
-static uint8_t g_lr_disp[80u * 45u * 3u];
-static uint8_t g_hr_front[320u * 180u * 3u];
-static uint8_t g_hr_back[320u * 180u * 3u];
+/* Native 80x45 RGB scene buffers (ping-ponged zero-copy) and double-buffered 320x180 4x SR */
+static uint8_t g_lr_buf0[80u * 45u * 3u];
+static uint8_t g_lr_buf1[80u * 45u * 3u];
+static uint8_t g_lr_buf2[80u * 45u * 3u];
+static uint8_t *g_lr_prev = g_lr_buf0;
+static uint8_t *g_lr_cur  = g_lr_buf1;
+static uint8_t *g_lr_next = g_lr_buf2;
+static uint8_t g_hr_buf0[320u * 180u * 3u];
+static uint8_t g_hr_buf1[320u * 180u * 3u];
+static uint8_t *g_hr_front = g_hr_buf0;
+static uint8_t *g_hr_back  = g_hr_buf1;
 static int8_t  g_flow_x[20u * 11u], g_flow_y[20u * 11u];
 
 static uint32_t g_strip_idx = 0u, g_flt_sel = 0u, g_prev_spc = 0u, g_manual_split = 0u;
 static int32_t  g_split_x = 112, g_loupe_x = 112, g_loupe_y = 88, g_manual_loupe = 0;
 static float    g_scene_t = 0.0f, g_cam_yaw_u = 0.0f, g_cam_pitch_u = 0.0f;
+static float    g_cur_t = 0.45f, g_cur_yaw = 0.0f, g_cur_pitch = -0.02f;
+static float    g_next_t = 0.67f, g_next_yaw = 0.0f, g_next_pitch = -0.02f;
 static uint32_t g_mse_nn = 0u, g_mse_sr = 0u, g_sr_frames = 0u;
+static uint64_t g_mse_acc_sr = 0ull, g_mse_acc_nn = 0ull, g_mse_acc_n = 0ull;
 static float    g_ph[2] = {{0.0f, 0.0f}};
 
 static uint64_t sr_mmio_r(janus_x64_bus_t *b, uint64_t a, int w) {{
@@ -2004,31 +2018,25 @@ static inline void shade_cathedral_px(float u, float v, float t, float cy, float
     *ob  = fb_clamp8((int32_t)(rb * 255.0f));
 }}
 
-static void render_cathedral_80x45(uint8_t *dst, float t, float yaw, float pitch) {{
-    float cy = fb_cosf(yaw), sy = fb_sinf(yaw);
-    for (uint32_t y = 0u; y < 45u; y++) {{
-        float v = 1.0f - ((float)y + 0.5f) * (2.0f / 45.0f);
-        for (uint32_t x = 0u; x < 80u; x++) {{
-            float u = ((float)x + 0.5f) * (2.0f / 80.0f) - 1.0f;
-            uint32_t o = (y * 80u + x) * 3u;
-            shade_cathedral_px(u, v, t, cy, sy, pitch, &dst[o], &dst[o + 1u], &dst[o + 2u]);
-        }}
+static void render_cathedral_row(uint8_t *dst, uint32_t y, float t, float cy, float sy, float pitch) {{
+    float v = 1.0f - ((float)y + 0.5f) * (2.0f / 45.0f);
+    for (uint32_t x = 0u; x < 80u; x++) {{
+        float u = ((float)x + 0.5f) * (2.0f / 80.0f) - 1.0f;
+        uint32_t o = (y * 80u + x) * 3u;
+        shade_cathedral_px(u, v, t, cy, sy, pitch, &dst[o], &dst[o + 1u], &dst[o + 2u]);
     }}
 }}
 
-/* Run lifted x86-64 stbir_resize_uint8_generic on strip s (0..14):
- * Input: 80x7 RGB (3 target rows + 2 top + 2 bottom context rows -> 100% bit-exact zero-seam Mitchell/Catmull-Rom!)
- * Output: 320x28 RGB -> copy exact interior 12 rows [8..19] to g_hr_back[s*12 .. s*12+11]. */
+static void render_cathedral_80x45(uint8_t *dst, float t, float yaw, float pitch) {{
+    float cy = fb_cosf(yaw), sy = fb_sinf(yaw);
+    for (uint32_t y = 0u; y < 45u; y++) render_cathedral_row(dst, y, t, cy, sy, pitch);
+}}
+
+/* Run lifted x86-64 stbir_resize_region on strip s (0..44):
+ * Computes ONLY the exact 320x4 output strip directly from 80x45 in guest RAM! */
 static void sr_upscale_strip(uint32_t s) {{
-    uint8_t *src_buf = g_x64_ram + 0x00240000u;
-    int32_t base_y = (int32_t)s * 3 - 2;
-    for (int32_t r = 0; r < 7; r++) {{
-        int32_t sy = base_y + r;
-        if (sy < 0) sy = 0; if (sy > 44) sy = 44;
-        memcpy(src_buf + (uint32_t)r * 80u * 3u, g_lr_cur + (uint32_t)sy * 80u * 3u, 80u * 3u);
-    }}
-    g_mmio[0] = 80u; g_mmio[1] = 7u; g_mmio[2] = 320u; g_mmio[3] = 28u;
-    g_mmio[4] = g_flt_sel; g_mmio[5] = 0u;
+    g_mmio[0] = 80u; g_mmio[1] = 45u; g_mmio[2] = 320u; g_mmio[3] = 4u;
+    g_mmio[4] = g_flt_sel; g_mmio[5] = 0u; g_mmio[6] = s; g_mmio[7] = 45u;
     g_cpu.r[X64_RSP] = 0x0063F000ull;
     janus_x64_mem_w64(&g_bus, g_cpu.r[X64_RSP], 0xDEAD0000ull);
     g_cpu.rip = 0x{drv.entry_va:016x}ull;
@@ -2036,61 +2044,53 @@ static void sr_upscale_strip(uint32_t s) {{
     stbsr_dispatch(&g_cpu);
 
     const uint8_t *dst_buf = g_x64_ram + 0x00280000u;
-    memcpy(g_hr_back + s * 12u * 320u * 3u, dst_buf + 8u * 320u * 3u, 12u * 320u * 3u);
+    memcpy(g_hr_back + s * 4u * 320u * 3u, dst_buf, 4u * 320u * 3u);
 }}
 
-/* Fast 9-point block-matching optical flow on 4x4 macroblocks across 80x45 prev -> cur frames */
-static void compute_optical_flow(void) {{
-    for (int by = 0; by < 11; by++) {{
-        for (int bx = 0; bx < 20; bx++) {{
-            int best_dx = 0, best_dy = 0, best_sad = 1000000;
-            for (int dy = -1; dy <= 1; dy++) {{
-                for (int dx = -1; dx <= 1; dx++) {{
-                    int sad = 0;
-                    for (int py = 0; py < 4; py++) {{
-                        int y0 = by * 4 + py, y1 = y0 + dy;
-                        if (y1 < 0) y1 = 0; if (y1 > 44) y1 = 44;
-                        for (int px = 0; px < 4; px++) {{
-                            int x0 = bx * 4 + px, x1 = x0 + dx;
-                            if (x1 < 0) x1 = 0; if (x1 > 79) x1 = 79;
-                            uint32_t o0 = (uint32_t)(y0 * 80 + x0) * 3u;
-                            uint32_t o1 = (uint32_t)(y1 * 80 + x1) * 3u;
-                            int dr = (int)g_lr_cur[o0] - (int)g_lr_prev[o1];
-                            int dg = (int)g_lr_cur[o0 + 1u] - (int)g_lr_prev[o1 + 1u];
-                            int db = (int)g_lr_cur[o0 + 2u] - (int)g_lr_prev[o1 + 2u];
-                            sad += (dr < 0 ? -dr : dr) + (dg < 0 ? -dg : dg) + (db < 0 ? -db : db);
-                        }}
+/* Incremental 9-point block-matching optical flow for macroblock row by (0..10) */
+static void compute_optical_flow_row(int by) {{
+    for (int bx = 0; bx < 20; bx++) {{
+        int best_dx = 0, best_dy = 0, best_sad = 1000000;
+        for (int dy = -1; dy <= 1; dy++) {{
+            for (int dx = -1; dx <= 1; dx++) {{
+                int sad = 0;
+                for (int py = 0; py < 4; py++) {{
+                    int y0 = by * 4 + py, y1 = y0 + dy;
+                    if (y1 < 0) y1 = 0; if (y1 > 44) y1 = 44;
+                    for (int px = 0; px < 4; px++) {{
+                        int x0 = bx * 4 + px, x1 = x0 + dx;
+                        if (x1 < 0) x1 = 0; if (x1 > 79) x1 = 79;
+                        uint32_t o0 = (uint32_t)(y0 * 80 + x0) * 3u;
+                        uint32_t o1 = (uint32_t)(y1 * 80 + x1) * 3u;
+                        int dr = (int)g_lr_cur[o0] - (int)g_lr_prev[o1];
+                        int dg = (int)g_lr_cur[o0 + 1u] - (int)g_lr_prev[o1 + 1u];
+                        int db = (int)g_lr_cur[o0 + 2u] - (int)g_lr_prev[o1 + 2u];
+                        sad += (dr < 0 ? -dr : dr) + (dg < 0 ? -dg : dg) + (db < 0 ? -db : db);
                     }}
-                    if (sad < best_sad) {{ best_sad = sad; best_dx = dx; best_dy = dy; }}
                 }}
+                if (sad < best_sad) {{ best_sad = sad; best_dx = dx; best_dy = dy; }}
             }}
-            g_flow_x[by * 20 + bx] = (int8_t)(best_dx * 2);
-            g_flow_y[by * 20 + bx] = (int8_t)(best_dy * 2);
         }}
+        g_flow_x[by * 20 + bx] = (int8_t)(best_dx * 2);
+        g_flow_y[by * 20 + bx] = (int8_t)(best_dy * 2);
     }}
 }}
 
-/* Sample analytical 320x180 ground truth on a sparse grid to compute real MSE (Nearest vs Lifted STB 4x) */
-static void compute_sr_mse(float t, float yaw, float pitch) {{
-    float cy = fb_cosf(yaw), sy = fb_sinf(yaw);
-    uint64_t s_nn = 0ull, s_sr = 0ull, n = 0ull;
-    for (uint32_t y = 20u; y < 170u; y += 5u) {{
-        float v = 1.0f - ((float)y + 0.5f) * (2.0f / 180.0f);
-        for (uint32_t x = 8u; x < 216u; x += 6u) {{
-            float u = ((float)x + 0.5f) * (2.0f / 320.0f) - 1.0f;
-            uint8_t gr, gg, gb;
-            shade_cathedral_px(u, v, t, cy, sy, pitch, &gr, &gg, &gb);
-            uint32_t oh = (y * 320u + x) * 3u;
-            uint32_t ol = ((y >> 2) * 80u + (x >> 2)) * 3u;
-            int32_t ds0 = (int32_t)g_hr_front[oh] - gr, ds1 = (int32_t)g_hr_front[oh+1u] - gg, ds2 = (int32_t)g_hr_front[oh+2u] - gb;
-            int32_t dn0 = (int32_t)g_lr_disp[ol]  - gr, dn1 = (int32_t)g_lr_disp[ol+1u]  - gg, dn2 = (int32_t)g_lr_disp[ol+2u]  - gb;
-            s_sr += (uint64_t)(ds0*ds0 + ds1*ds1 + ds2*ds2);
-            s_nn += (uint64_t)(dn0*dn0 + dn1*dn1 + dn2*dn2);
-            n += 3ull;
-        }}
+/* Accumulate 1 sparse ground-truth MSE row (y = 20..165 step 5) per frame */
+static void accumulate_sr_mse_row(uint32_t y, float t, float cy, float sy, float pitch) {{
+    float v = 1.0f - ((float)y + 0.5f) * (2.0f / 180.0f);
+    for (uint32_t x = 8u; x < 216u; x += 6u) {{
+        float u = ((float)x + 0.5f) * (2.0f / 320.0f) - 1.0f;
+        uint8_t gr, gg, gb;
+        shade_cathedral_px(u, v, t, cy, sy, pitch, &gr, &gg, &gb);
+        uint32_t oh = (y * 320u + x) * 3u;
+        uint32_t ol = ((y >> 2) * 80u + (x >> 2)) * 3u;
+        int32_t ds0 = (int32_t)g_hr_front[oh] - gr, ds1 = (int32_t)g_hr_front[oh+1u] - gg, ds2 = (int32_t)g_hr_front[oh+2u] - gb;
+        int32_t dn0 = (int32_t)g_lr_cur[ol]   - gr, dn1 = (int32_t)g_lr_cur[ol+1u]   - gg, dn2 = (int32_t)g_lr_cur[ol+2u]   - gb;
+        g_mse_acc_sr += (uint64_t)(ds0*ds0 + ds1*ds1 + ds2*ds2);
+        g_mse_acc_nn += (uint64_t)(dn0*dn0 + dn1*dn1 + dn2*dn2);
+        g_mse_acc_n += 3ull;
     }}
-    g_mse_sr = (uint32_t)(s_sr / (n ? n : 1ull));
-    g_mse_nn = (uint32_t)(s_nn / (n ? n : 1ull));
 }}
 
 __attribute__((export_name("janus_wasm_init")))
@@ -2099,6 +2099,11 @@ int32_t janus_wasm_init(void) {{
     g_strip_idx = 0u; g_flt_sel = 0u; g_prev_spc = 0u; g_manual_split = 0u; g_manual_loupe = 0;
     g_split_x = 112; g_loupe_x = 102; g_loupe_y = 84;
     g_scene_t = 0.45f; g_cam_yaw_u = 0.0f; g_cam_pitch_u = -0.02f; g_sr_frames = 0u;
+    g_cur_t = 0.45f; g_cur_yaw = 0.0f; g_cur_pitch = -0.02f;
+    g_next_t = 0.67f; g_next_yaw = 0.28f * fb_sinf(0.67f * 0.42f); g_next_pitch = -0.02f;
+    g_lr_prev = g_lr_buf0; g_lr_cur = g_lr_buf1; g_lr_next = g_lr_buf2;
+    g_hr_front = g_hr_buf0; g_hr_back = g_hr_buf1;
+    g_mse_acc_sr = 0ull; g_mse_acc_nn = 0ull; g_mse_acc_n = 0ull;
     memset(g_x64_ram, 0, sizeof(g_x64_ram));
     memcpy(g_x64_ram + (STBSR_IMAGE_BASE - 0x00400000ull), stbsr_image_bytes, STBSR_IMAGE_SIZE);
     memset(&g_bus, 0, sizeof(g_bus)); memset(&g_cpu, 0, sizeof(g_cpu));
@@ -2110,12 +2115,18 @@ int32_t janus_wasm_init(void) {{
     /* Produce initial complete 80x45 -> 320x180 lifted 4x Mitchell frame so frame 1 is 100% crisp! */
     render_cathedral_80x45(g_lr_prev, 0.25f, 0.0f, -0.02f);
     render_cathedral_80x45(g_lr_cur,  0.45f, 0.0f, -0.02f);
-    memcpy(g_lr_disp, g_lr_cur, sizeof(g_lr_cur));
-    for (uint32_t s = 0u; s < 15u; s++) sr_upscale_strip(s);
-    memcpy(g_hr_front, g_hr_back, sizeof(g_hr_front));
+    memcpy(g_x64_ram + 0x00240000u, g_lr_cur, 80u * 45u * 3u);
+    for (uint32_t s = 0u; s < 45u; s++) sr_upscale_strip(s);
+    {{ uint8_t *tmp = g_hr_front; g_hr_front = g_hr_back; g_hr_back = tmp; }}
     g_sr_frames = 1u;
-    compute_optical_flow();
-    compute_sr_mse(0.45f, 0.0f, -0.02f);
+    for (int by = 0; by < 11; by++) compute_optical_flow_row(by);
+    {{
+        float cy = fb_cosf(g_cur_yaw), sy = fb_sinf(g_cur_yaw);
+        for (uint32_t y = 20u; y < 170u; y += 5u) accumulate_sr_mse_row(y, g_cur_t, cy, sy, g_cur_pitch);
+        g_mse_sr = (uint32_t)(g_mse_acc_sr / (g_mse_acc_n ? g_mse_acc_n : 1ull));
+        g_mse_nn = (uint32_t)(g_mse_acc_nn / (g_mse_acc_n ? g_mse_acc_n : 1ull));
+        g_mse_acc_sr = 0ull; g_mse_acc_nn = 0ull; g_mse_acc_n = 0ull;
+    }}
     return (g_bus.fault_count == 0u) ? 1 : 0;
 }}
 
@@ -2156,24 +2167,40 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     if (g_cam_pitch_u > 0.25f) g_cam_pitch_u = 0.25f;
     if (g_cam_pitch_u < -0.25f) g_cam_pitch_u = -0.25f;
 
-    /* Run 1 exact bit-identical seam-free lifted x86-64 stbir_resize_uint8 strip per tick (~7 ms/f!),
-     * atomically swapping complete tear-free 320x180 4x frames every 15 ticks! */
+    /* Spread work evenly across 45 ticks (zero periodic frame spike!):
+     *   - 1 row of next 80x45 scene (80 rays)
+     *   - 1 row of optical flow (ticks 0..10) OR 1 row of MSE (ticks 15..44)
+     *   - 1 exact seam-free 320x4 strip via lifted stbir_resize_region */
     if (g_strip_idx == 0u) {{
-        memcpy(g_lr_prev, g_lr_cur, sizeof(g_lr_cur));
-        g_scene_t += 0.22f;
-        float yaw = g_cam_yaw_u + 0.28f * fb_sinf(g_scene_t * 0.42f);
-        render_cathedral_80x45(g_lr_cur, g_scene_t, yaw, g_cam_pitch_u);
-        compute_optical_flow();
+        g_next_t = g_cur_t + 0.22f;
+        g_next_yaw = g_cam_yaw_u + 0.28f * fb_sinf(g_next_t * 0.42f);
+        g_next_pitch = g_cam_pitch_u;
+        g_mse_acc_sr = 0ull; g_mse_acc_nn = 0ull; g_mse_acc_n = 0ull;
+    }}
+    render_cathedral_row(g_lr_next, g_strip_idx, g_next_t, fb_cosf(g_next_yaw), fb_sinf(g_next_yaw), g_next_pitch);
+    if (g_strip_idx < 11u) {{
+        compute_optical_flow_row((int)g_strip_idx);
+    }} else if (g_strip_idx >= 15u) {{
+        accumulate_sr_mse_row(20u + (g_strip_idx - 15u) * 5u, g_cur_t, fb_cosf(g_cur_yaw), fb_sinf(g_cur_yaw), g_cur_pitch);
     }}
     sr_upscale_strip(g_strip_idx);
     g_strip_idx++;
-    if (g_strip_idx >= 15u) {{
+    if (g_strip_idx >= 45u) {{
         g_strip_idx = 0u;
-        memcpy(g_hr_front, g_hr_back, sizeof(g_hr_front));
-        memcpy(g_lr_disp, g_lr_cur, sizeof(g_lr_disp));
+        if (g_mse_acc_n > 0ull) {{
+            g_mse_sr = (uint32_t)(g_mse_acc_sr / g_mse_acc_n);
+            g_mse_nn = (uint32_t)(g_mse_acc_nn / g_mse_acc_n);
+        }}
+        {{ uint8_t *tmp = g_hr_front; g_hr_front = g_hr_back; g_hr_back = tmp; }}
+        {{
+            uint8_t *old_prev = g_lr_prev;
+            g_lr_prev = g_lr_cur;
+            g_lr_cur = g_lr_next;
+            g_lr_next = old_prev;
+        }}
+        memcpy(g_x64_ram + 0x00240000u, g_lr_cur, 80u * 45u * 3u);
+        g_cur_t = g_next_t; g_cur_yaw = g_next_yaw; g_cur_pitch = g_next_pitch;
         g_sr_frames++;
-        float yaw = g_cam_yaw_u + 0.28f * fb_sinf(g_scene_t * 0.42f);
-        compute_sr_mse(g_scene_t, yaw, g_cam_pitch_u);
     }}
 
     g_faults = g_bus.fault_count;
@@ -2197,7 +2224,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                 uint8_t r, g, b;
                 if (px < g_split_x) {{
                     uint32_t ol = ((uint32_t)(sy >> 2) * 80u + (uint32_t)(sx >> 2)) * 3u;
-                    r = g_lr_disp[ol]; g = g_lr_disp[ol + 1u]; b = g_lr_disp[ol + 2u];
+                    r = g_lr_cur[ol]; g = g_lr_cur[ol + 1u]; b = g_lr_cur[ol + 2u];
                 }} else {{
                     uint32_t oh = ((uint32_t)sy * 320u + (uint32_t)sx) * 3u;
                     r = g_hr_front[oh]; g = g_hr_front[oh + 1u]; b = g_hr_front[oh + 2u];
@@ -2214,7 +2241,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         fb_text(10, 163, "L/R: CURTAIN  SPC: FILTER", 225, 240, 248, 1);
     }} else if (m == 1u) {{
         /* Mode 1: 4x Multi-Frame Generation (Optical Flow Motion-Compensated Blend + Flow Vector Arrows) */
-        int32_t frac_q8 = (int32_t)((g_strip_idx * 512u) / 15u);
+        int32_t frac_q8 = (int32_t)((g_strip_idx * 512u) / 45u);
         for (int32_t py = 0; py < VP_H; py++) {{
             int32_t sy = YOFF + py;
             int32_t by = (sy >> 4); if (by > 10) by = 10;
@@ -2257,7 +2284,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         vp_rect_outline(9, 157, 203, 13, 85, 210, 195);
         fb_text(13, 160, "MFG 4X:", 150, 230, 235, 1);
         for (int k = 0; k < 15; k++) {{
-            int act = (k == (int)g_strip_idx);
+            int act = (k == (int)(g_strip_idx / 3u));
             vp_rect(59 + k * 10, 160, 8, 7, act ? 255 : (k == 0 ? 85 : 35), act ? 220 : (k == 0 ? 245 : 135), act ? 70 : (k == 0 ? 175 : 165));
         }}
         vp_rect(7, 19, 156, 10, 8, 12, 20);
@@ -2285,7 +2312,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                 uint8_t r, g, b;
                 if (dx < lw / 2) {{
                     uint32_t ol = ((uint32_t)(sy >> 2) * 80u + (uint32_t)(sx >> 2)) * 3u;
-                    r = g_lr_disp[ol]; g = g_lr_disp[ol + 1u]; b = g_lr_disp[ol + 2u];
+                    r = g_lr_cur[ol]; g = g_lr_cur[ol + 1u]; b = g_lr_cur[ol + 2u];
                 }} else {{
                     uint32_t oh = ((uint32_t)sy * 320u + (uint32_t)sx) * 3u;
                     r = g_hr_front[oh]; g = g_hr_front[oh + 1u]; b = g_hr_front[oh + 2u];

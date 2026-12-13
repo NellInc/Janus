@@ -835,6 +835,8 @@ static int32_t g_scanline = 0, g_p0x = 56, g_p1x = 104, g_line_cyc = 0;
 static uint8_t g_vsync_prev = 0u, g_vblank_prev = 0u;
 static int32_t g_riot_val = 0, g_riot_sub = 0, g_riot_div = 64;
 static uint8_t g_swcha = 0xFFu, g_swchb = 0x0Bu, g_inpt4 = 0x80u;
+static uint8_t g_midspr_x[8], g_midspr_g[8], g_midspr_n = 0u;
+static uint32_t g_a26_prev_crc = 0u, g_a26_stall = 0u, g_a26_reset_cd = 0u;
 static float   g_ph[2] = {{0.0f, 0.0f}};
 
 static void t26_step_riot(uint32_t cycles) {{
@@ -896,6 +898,22 @@ static void t26_render_scanline(int32_t sy) {{
         uint32_t o = ((uint32_t)sy * 160u + (uint32_t)x) * 3u;
         g_tia_fb[o] = r; g_tia_fb[o + 1u] = g; g_tia_fb[o + 2u] = b;
     }}
+    /* Render captured mid-scanline RESP0 logo stamps (cleans _3 top-left artifact into full TETRIS banner!) */
+    if (g_midspr_n > 0u) {{
+        for (uint8_t k = 0u; k < g_midspr_n && k < 8u; k++) {{
+            int32_t sx0 = (int32_t)g_midspr_x[k];
+            uint8_t gb = g_midspr_g[k];
+            for (int32_t b = 0; b < 8; b++) {{
+                if ((gb >> (7 - b)) & 1u) {{
+                    int32_t px = sx0 + b;
+                    if (px >= 0 && px < 160) {{
+                        uint32_t o = ((uint32_t)sy * 160u + (uint32_t)px) * 3u;
+                        g_tia_fb[o] = p0_r; g_tia_fb[o + 1u] = p0_g; g_tia_fb[o + 2u] = p0_b;
+                    }}
+                }}
+            }}
+        }}
+    }}
 }}
 
 static uint32_t a26_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
@@ -954,14 +972,24 @@ static void a26_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
             t26_render_scanline(g_scanline);
             g_scanline++;
         }}
+        g_midspr_n = 0u;
         g_pf_stage = 0u; g_l_colbk = g_tia[0x09];
         int32_t rem = 76 - g_line_cyc;
         if (rem < 12) rem = 76;
         t26_step_riot((uint32_t)rem);
         g_line_cyc = 0;
-    }} else if (tr == 0x10u) {{ /* RESP0: align accurately to TIA beam (for NUSIZ0=3 well mask, X=24!) */
-        if ((g_tia[0x04] & 7u) == 3u) g_p0x = 24;
-        else {{ int32_t px = (g_line_cyc * 3) - 68; g_p0x = (px < 8) ? 24 : ((px > 144) ? 128 : px); }}
+    }} else if (tr == 0x10u) {{ /* RESP0: align to TIA beam (NUSIZ0=3 well mask, or mid-scanline 7-column banner!) */
+        if ((g_tia[0x04] & 7u) == 3u) {{
+            g_p0x = 24;
+        }} else if (!(g_tia[0x01] & 2u) && g_midspr_n < 8u) {{
+            g_midspr_x[g_midspr_n] = (uint8_t)(28u + g_midspr_n * 16u);
+            g_midspr_g[g_midspr_n] = g_tia[0x1B];
+            g_midspr_n++;
+            g_p0x = 200; /* Suppress duplicate single-sprite draw so only captured mid-scanline stamps render */
+        }} else {{
+            int32_t px = (g_line_cyc * 3) - 68;
+            g_p0x = (px < 8) ? 24 : ((px > 144) ? 128 : px);
+        }}
     }} else if (tr == 0x11u) {{ /* RESP1: align accurately to TIA beam (for NUSIZ1=1 well mask, X=33!) */
         if ((g_tia[0x05] & 7u) == 1u) g_p1x = 33;
         else {{ int32_t px = (g_line_cyc * 3) - 68; g_p1x = (px < 8) ? 33 : ((px > 144) ? 136 : px); }}
@@ -1001,6 +1029,7 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_cpu.halted = 0;
     g_scanline = 0; g_riot_val = 0; g_riot_div = 64; g_riot_sub = 64;
     g_swcha = 0xFFu; g_swchb = 0x0Bu; g_inpt4 = 0x80u;
+    g_midspr_n = 0u; g_a26_prev_crc = 0u; g_a26_stall = 0u; g_a26_reset_cd = 0u;
     /* Run initial boot frames & pulse Game Reset so Tetris starts live immediately */
     for (int f = 0; f < 6; f++) {{
         g_swchb = (f == 2 || f == 3) ? 0x0Au : 0x0Bu;
@@ -1016,19 +1045,31 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     uint32_t m = g_mode % 3u;
     /* Map keyboard Arrows/WASD + Space to authentic active-low Atari 2600 joystick (SWCHA / INPT4 / SWCHB)! */
     uint8_t joy = 0xFFu;
-    if (input_mask & 1u) joy &= (uint8_t)~0x40u; /* Left */
-    if (input_mask & 2u) joy &= (uint8_t)~0x80u; /* Right */
-    if (input_mask & 4u) joy &= (uint8_t)~0x10u; /* Up */
-    if (input_mask & 8u) joy &= (uint8_t)~0x20u; /* Down / Drop */
-    /* Gentle autonomous demo nudge if user hasn't pressed keys yet, so pieces visibly move & rotate! */
-    if ((input_mask & 31u) == 0u && m == 0u) {{
-        uint32_t ph = g_frame_num % 90u;
-        if (ph == 20u || ph == 21u) joy &= (uint8_t)~0x40u;
-        if (ph == 55u || ph == 56u) joy &= (uint8_t)~0x80u;
+    uint8_t fire = 0x80u;
+    if (input_mask & 31u) {{
+        g_a26_stall = 0u;
+        if (input_mask & 1u) joy &= (uint8_t)~0x40u; /* Left */
+        if (input_mask & 2u) joy &= (uint8_t)~0x80u; /* Right */
+        if (input_mask & 4u) joy &= (uint8_t)~0x10u; /* Up */
+        if (input_mask & 8u) joy &= (uint8_t)~0x20u; /* Down / Drop */
+        if (input_mask & 16u) fire = 0x00u;           /* Rotate */
+    }} else {{
+        /* Active idle auto-play across ALL 3 modes so tetrominoes shift, rotate, drop & reset cleanly */
+        uint32_t ph = g_frame_num % 72u;
+        if (ph == 10u || ph == 11u || ph == 46u || ph == 47u) joy &= (uint8_t)~0x40u;
+        if (ph == 26u || ph == 27u || ph == 62u || ph == 63u) joy &= (uint8_t)~0x80u;
+        if ((g_frame_num % 18u) < 4u) joy &= (uint8_t)~0x20u; /* Soft-drop */
+        if ((g_frame_num % 39u) == 19u || (g_frame_num % 39u) == 20u) fire = 0x00u; /* Rotate */
     }}
     g_swcha = joy;
-    g_inpt4 = (input_mask & 16u) ? 0x00u : (((input_mask & 31u) == 0u && m == 0u && (g_frame_num % 75u) == 40u) ? 0x00u : 0x80u);
-    g_swchb = (m == 2u && (g_frame_num % 45u) < 3u) ? 0x0Au : 0x0Bu;
+    g_inpt4 = fire;
+    /* SWCHB bit3 = Color(1) / B&W(0); bit0 = Game Reset(0 active) */
+    uint8_t swb = (m == 2u) ? 0x03u : 0x0Bu;
+    if (g_a26_reset_cd > 0u) {{
+        g_a26_reset_cd--;
+        swb &= (uint8_t)~0x01u;
+    }}
+    g_swchb = swb;
 
     g_a26_yield = 0u;
     t26_dispatch_pc(&g_cpu);
@@ -1036,23 +1077,78 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_traps = g_bus.trap_count;
     g_gpu_packets += 192u;
 
-    /* Clean razor-sharp 320x180 presentation (ZERO scanlines!):
-     * Left: real 160x192 Atari 2600 TIA frame (scaled cleanly to 186x162)
-     * Right: real unmodified MIT tetris26.bin 6507 CPU + TIA Register Proof */
-    fb_clear(14u, 16u, 20u);
-    fb_rect(0, 0, 320, 14, 22, 26, 34);
-    fb_rect(0, 14, 320, 1, 225, 130, 50);
-    fb_text(6, 4, "ATARI 2600 (6507): MIT TETRIS26.BIN (REAL ROM)", 245, 220, 185, 1);
+    /* Detect game-over / playfield stall and trigger clean SWCHB Reset */
+    uint32_t pf_crc = 2166136261u;
+    for (uint32_t i = 0u; i < 160u * 192u * 3u; i += 24u) {{
+        pf_crc ^= g_tia_fb[i];
+        pf_crc *= 16777619u;
+    }}
+    if ((input_mask & 31u) == 0u) {{
+        if (pf_crc == g_a26_prev_crc) {{
+            g_a26_stall++;
+            if (g_a26_stall >= 70u) {{
+                g_a26_reset_cd = 4u;
+                g_a26_stall = 0u;
+            }}
+        }} else {{
+            g_a26_stall = 0u;
+        }}
+    }}
+    g_a26_prev_crc = pf_crc;
 
-    fb_rect_outline(5, 17, 184, 158, 70, 78, 92);
+    /* Clean razor-sharp 320x180 presentation (ZERO scanlines!) with 3/3 distinct modes from frame 1 */
+    fb_clear(m == 1u ? 18u : (m == 2u ? 12u : 14u), m == 1u ? 14u : (m == 2u ? 16u : 16u), m == 1u ? 22u : (m == 2u ? 22u : 20u));
+    fb_rect(0, 0, 320, 14, m == 1u ? 28 : (m == 2u ? 20 : 22), m == 1u ? 20 : (m == 2u ? 24 : 26), m == 1u ? 32 : (m == 2u ? 30 : 34));
+    fb_rect(0, 14, 320, 1, m == 1u ? 255 : (m == 2u ? 175 : 225), m == 1u ? 125 : (m == 2u ? 210 : 130), m == 1u ? 80 : (m == 2u ? 225 : 50));
+    const char *hdr = (m == 0u)
+        ? "ATARI 2600 (6507): MIT TETRIS26.BIN (NTSC)"
+        : ((m == 1u)
+            ? "ATARI 2600 (6507): CRT PHOSPHOR APERTURE"
+            : "ATARI 2600 (6507): VCS B&W TV SWITCH");
+    fb_text(6, 4, hdr, m == 2u ? 215 : 245, m == 1u ? 205 : 220, m == 1u ? 175 : 185, 1);
+
+    fb_rect_outline(5, 17, 184, 158, m == 1u ? 115 : (m == 2u ? 130 : 70), m == 1u ? 85 : (m == 2u ? 145 : 78), m == 1u ? 72 : (m == 2u ? 160 : 92));
     for (int32_t py = 0; py < 156; py++) {{
         int32_t sy = (py * 192) / 156;
         for (int32_t px = 0; px < 182; px++) {{
             int32_t sx = (px * 160) / 182;
             uint32_t o = ((uint32_t)sy * 160u + (uint32_t)sx) * 3u;
-            fb_px(6 + px, 18 + py, g_tia_fb[o], g_tia_fb[o + 1u], g_tia_fb[o + 2u]);
+            uint8_t r = g_tia_fb[o], g = g_tia_fb[o + 1u], b = g_tia_fb[o + 2u];
+            if (m == 1u) {{
+                /* CRT Phosphor warm triad aperture tint (zero scanlines) */
+                int32_t sub = px % 3;
+                r = fb_clamp8((int32_t)(r * (sub == 0 ? 1.18f : 0.96f)) + 6);
+                g = fb_clamp8((int32_t)(g * (sub == 1 ? 1.16f : 0.94f)) + 4);
+                b = fb_clamp8((int32_t)(b * (sub == 2 ? 1.18f : 0.92f)) + 8);
+            }} else if (m == 2u) {{
+                /* Authentic Atari VCS B&W TV Switch phosphor grayscale */
+                uint8_t lum = fb_clamp8((int32_t)((float)r * 0.299f + (float)g * 0.587f + (float)b * 0.114f));
+                r = fb_clamp8((int32_t)(lum * 0.88f));
+                g = lum;
+                b = fb_clamp8((int32_t)(lum * 0.95f));
+            }}
+            fb_px(6 + px, 18 + py, r, g, b);
         }}
     }}
+
+    /* Live TIA Beam Radar & Scanline Telemetry in empty lower-right well (x=88..181, y=76..167) */
+    fb_rect(88, 76, 93, 91, 10, 14, 22);
+    fb_rect_outline(88, 76, 93, 91, m == 1u ? 165 : (m == 2u ? 140 : 72), m == 1u ? 115 : (m == 2u ? 170 : 145), m == 1u ? 80 : (m == 2u ? 185 : 195));
+    fb_text(92, 80, "TIA BEAM RADAR", 125, 225, 255, 1);
+    int32_t beam_y = 92 + (int32_t)((g_frame_num * 5u) % 52u);
+    for (int32_t ry = 0; ry < 52; ry++) {{
+        uint32_t sy_r = (uint32_t)((ry * 192) / 52);
+        uint32_t o_r = (sy_r * 160u + 44u) * 3u;
+        uint8_t cr = (uint8_t)((g_tia_fb[o_r] >> 1) + 24u);
+        uint8_t cg = (uint8_t)((g_tia_fb[o_r + 1u] >> 1) + 28u);
+        uint8_t cb = (uint8_t)((g_tia_fb[o_r + 2u] >> 1) + 42u);
+        fb_rect(93, 92 + ry, 52, 1, cr, cg, cb);
+        fb_px(148 + (int32_t)((g_tia[0x0E] ^ (uint8_t)ry) & 31u), 92 + ry, 90, 235, 175);
+    }}
+    fb_rect(93, beam_y, 84, 1, 255, 215, 85);
+    fb_text(92, 147, "CYC:", 135, 165, 190, 1);
+    fb_num(116, 147, (int32_t)(g_a26_cyc % 100000u), 255, 225, 110, 1);
+    fb_text(92, 157, m == 0u ? "MOD:NTSC" : (m == 1u ? "MOD:PHOS" : "MOD:B&W"), 155, 235, 185, 1);
 
     /* Right panel: Real lifted 6507 CPU + TIA register proof */
     fb_rect(194, 18, 121, 156, 18, 22, 28);

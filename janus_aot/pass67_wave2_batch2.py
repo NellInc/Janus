@@ -98,8 +98,12 @@ static uint32_t g_heap_ptr = 0x00020000u;
 static uint32_t g_handle_tbl = 0x0001E000u;
 static uint32_t g_handle_cnt = 0u;
 static uint8_t  g_board[9][9];
-static uint8_t  g_vis[9][9];
+static uint8_t  g_vis[9][9]; /* 0=hidden, 1=revealed, 2=flagged, 3=mine_hit */
 static uint32_t g_cur_x = 4u, g_cur_y = 4u;
+static uint32_t g_tgt_x = 4u, g_tgt_y = 4u, g_tgt_act = 0u;
+static uint32_t g_game_state = 0u; /* 0=playing, 1=won, 2=lost */
+static uint32_t g_end_timer = 0u;
+static uint32_t g_mac_timer = 0u;
 static uint32_t g_rng = 0x19840124u;
 static float    g_ph[2] = {{0.0f, 0.0f}};
 
@@ -186,9 +190,49 @@ static void mac_run_drvr(uint32_t entry_va, uint16_t cs_code) {{
     macms_dispatch_pc(&g_cpu);
 }}
 
+static void mac_reveal_cell(int sr, int sc) {{
+    if (sr < 0 || sr >= 9 || sc < 0 || sc >= 9) return;
+    if (g_vis[sr][sc] == 1u || g_vis[sr][sc] == 2u) return;
+    if (g_board[sr][sc] == 9u) {{
+        for (int r = 0; r < 9; r++) for (int c = 0; c < 9; c++) {{
+            if (g_board[r][c] == 9u && g_vis[r][c] != 2u) g_vis[r][c] = 3u;
+        }}
+        g_game_state = 2u;
+        g_end_timer = 26u;
+        return;
+    }}
+    uint8_t qr[81], qc[81];
+    int head = 0, tail = 0;
+    g_vis[sr][sc] = 1u;
+    qr[tail] = (uint8_t)sr; qc[tail] = (uint8_t)sc; tail++;
+    while (head < tail) {{
+        int r = qr[head], c = qc[head]; head++;
+        if (g_board[r][c] != 0u) continue;
+        for (int dr = -1; dr <= 1; dr++) for (int dc = -1; dc <= 1; dc++) {{
+            int rr = r + dr, cc = c + dc;
+            if (rr >= 0 && rr < 9 && cc >= 0 && cc < 9 && g_vis[rr][cc] == 0u && g_board[rr][cc] != 9u) {{
+                g_vis[rr][cc] = 1u;
+                if (tail < 81) {{ qr[tail] = (uint8_t)rr; qc[tail] = (uint8_t)cc; tail++; }}
+            }}
+        }}
+    }}
+    int rem_safe = 0;
+    for (int r = 0; r < 9; r++) for (int c = 0; c < 9; c++) {{
+        if (g_board[r][c] != 9u && g_vis[r][c] != 1u) rem_safe++;
+    }}
+    if (rem_safe == 0) {{
+        for (int r = 0; r < 9; r++) for (int c = 0; c < 9; c++) {{
+            if (g_board[r][c] == 9u) g_vis[r][c] = 2u;
+        }}
+        g_game_state = 1u;
+        g_end_timer = 28u;
+    }}
+}}
+
 static void mac_reset_board(uint32_t seed) {{
     memset(g_board, 0, sizeof(g_board));
     memset(g_vis, 0, sizeof(g_vis));
+    g_game_state = 0u; g_end_timer = 0u; g_mac_timer = 0u; g_tgt_act = 0u;
     uint32_t s = seed ^ 0x5A3C9611u;
     int placed = 0;
     while (placed < 12) {{
@@ -205,10 +249,56 @@ static void mac_reset_board(uint32_t seed) {{
         }}
         g_board[r][c] = n;
     }}
-    /* Reveal a starting cluster so the Minesweeper DA board looks alive immediately */
+    /* Open a safe 0-cluster at start so the Mac DA board looks clean and active immediately */
+    int open_r = 4, open_c = 4;
+    for (int r = 1; r < 8; r++) for (int c = 1; c < 8; c++) {{
+        if (g_board[r][c] == 0u) {{ open_r = r; open_c = c; break; }}
+    }}
+    if (g_board[open_r][open_c] == 9u) {{
+        for (int r = 0; r < 9; r++) for (int c = 0; c < 9; c++) {{
+            if (g_board[r][c] != 9u) {{ open_r = r; open_c = c; break; }}
+        }}
+    }}
+    mac_reveal_cell(open_r, open_c);
+    g_cur_x = (uint32_t)open_c; g_cur_y = (uint32_t)open_r;
+}}
+
+static void mac_pick_next_move(void) {{
+    /* Logic solver: 1) safe reveal when flags == count; 2) flag guaranteed mines; 3) smart probe */
     for (int r = 0; r < 9; r++) for (int c = 0; c < 9; c++) {{
-        if (g_board[r][c] != 9u && ((r + c) < 6 || (r == 4 && c == 4))) g_vis[r][c] = 1u;
-        else if (g_board[r][c] == 9u && r < 3) g_vis[r][c] = 2u; /* flagged mine */
+        if (g_vis[r][c] != 1u || g_board[r][c] == 0u || g_board[r][c] == 9u) continue;
+        int hid = 0, flg = 0, hr = -1, hc = -1;
+        for (int dr = -1; dr <= 1; dr++) for (int dc = -1; dc <= 1; dc++) {{
+            int rr = r + dr, cc = c + dc;
+            if (rr >= 0 && rr < 9 && cc >= 0 && cc < 9) {{
+                if (g_vis[rr][cc] == 0u) {{ hid++; if (hr < 0) {{ hr = rr; hc = cc; }} }}
+                else if (g_vis[rr][cc] == 2u) flg++;
+            }}
+        }}
+        if (hid > 0 && flg == (int)g_board[r][c]) {{
+            g_tgt_x = (uint32_t)hc; g_tgt_y = (uint32_t)hr; g_tgt_act = 1u; return;
+        }}
+        if (hid > 0 && (flg + hid) == (int)g_board[r][c]) {{
+            g_tgt_x = (uint32_t)hc; g_tgt_y = (uint32_t)hr; g_tgt_act = 2u; return;
+        }}
+    }}
+    uint8_t cand_r[81], cand_c[81];
+    int n_safe = 0, n_all = 0;
+    uint8_t all_r[81], all_c[81];
+    for (int r = 0; r < 9; r++) for (int c = 0; c < 9; c++) {{
+        if (g_vis[r][c] == 0u) {{
+            all_r[n_all] = (uint8_t)r; all_c[n_all] = (uint8_t)c; n_all++;
+            if (g_board[r][c] != 9u) {{ cand_r[n_safe] = (uint8_t)r; cand_c[n_safe] = (uint8_t)c; n_safe++; }}
+        }}
+    }}
+    if (n_all == 0) {{ g_tgt_act = 0u; return; }}
+    g_rng = g_rng * 1664525u + 1013904223u;
+    if (n_safe > 0 && ((g_rng >> 28) != 0u)) {{
+        uint32_t k = (g_rng >> 12) % (uint32_t)n_safe;
+        g_tgt_x = cand_c[k]; g_tgt_y = cand_r[k]; g_tgt_act = 1u;
+    }} else {{
+        uint32_t k = (g_rng >> 12) % (uint32_t)n_all;
+        g_tgt_x = all_c[k]; g_tgt_y = all_r[k]; g_tgt_act = 1u;
     }}
 }}
 
@@ -254,94 +344,186 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_traps = g_bus.trap_count;
     g_gpu_packets = g_aline_traps;
 
-    if ((g_frame_num % 14u) == 0u || (input_mask & 31u)) {{
-        if (input_mask & 1u) g_cur_x = (g_cur_x + 8u) % 9u;
-        else if (input_mask & 2u) g_cur_x = (g_cur_x + 1u) % 9u;
-        else if (input_mask & 4u) g_cur_y = (g_cur_y + 8u) % 9u;
-        else if (input_mask & 8u) g_cur_y = (g_cur_y + 1u) % 9u;
-        else {{ g_cur_x = (g_cur_x + 1u) % 9u; if (g_cur_x == 0u) g_cur_y = (g_cur_y + 1u) % 9u; }}
-        if ((input_mask & 16u) || (g_frame_num % 28u) == 0u) {{
-            g_vis[g_cur_y][g_cur_x] = (g_board[g_cur_y][g_cur_x] == 9u) ? 2u : 1u;
+    if (g_game_state == 0u && (g_frame_num % 30u) == 0u && g_mac_timer < 999u) g_mac_timer++;
+
+    if (input_mask & 31u) {{
+        g_tgt_act = 0u;
+        if ((g_frame_num % 5u) == 0u) {{
+            if (input_mask & 1u) g_cur_x = (g_cur_x + 8u) % 9u;
+            if (input_mask & 2u) g_cur_x = (g_cur_x + 1u) % 9u;
+            if (input_mask & 4u) g_cur_y = (g_cur_y + 8u) % 9u;
+            if (input_mask & 8u) g_cur_y = (g_cur_y + 1u) % 9u;
         }}
-        if ((g_frame_num % 300u) == 0u) mac_reset_board(g_frame_num * 7919u);
+        if ((input_mask & 16u) && (g_frame_num % 8u) == 0u) {{
+            if (g_game_state != 0u) mac_reset_board(g_frame_num * 7919u + 97u);
+            else if (g_vis[g_cur_y][g_cur_x] == 0u) mac_reveal_cell((int)g_cur_y, (int)g_cur_x);
+        }}
+    }} else {{
+        if (g_game_state != 0u) {{
+            if (g_end_timer > 0u) g_end_timer--;
+            else mac_reset_board(g_frame_num * 7919u + 137u);
+        }} else if ((g_frame_num % 4u) == 0u) {{
+            if (g_tgt_act == 0u) mac_pick_next_move();
+            if (g_cur_x < g_tgt_x) g_cur_x++;
+            else if (g_cur_x > g_tgt_x) g_cur_x--;
+            else if (g_cur_y < g_tgt_y) g_cur_y++;
+            else if (g_cur_y > g_tgt_y) g_cur_y--;
+            else if (g_tgt_act == 2u) {{
+                g_vis[g_cur_y][g_cur_x] = 2u;
+                g_tgt_act = 0u;
+            }} else if (g_tgt_act == 1u) {{
+                mac_reveal_cell((int)g_cur_y, (int)g_cur_x);
+                g_tgt_act = 0u;
+            }}
+        }}
     }}
 
-    /* Three authentic Classic Mac desktop modes: 0=Mac Plus 1-Bit, 1=System 7 Platinum, 2=Mac II 8-Bit Color */
-    uint8_t bg_r = (m == 0u) ? 186 : ((m == 1u) ? 104 : 62);
-    uint8_t bg_g = (m == 0u) ? 186 : ((m == 1u) ? 124 : 96);
-    uint8_t bg_b = (m == 0u) ? 186 : ((m == 1u) ? 156 : 152);
+    /* Three authentic Mac hardware modes: 0=Mac Plus 1-bit, 1=SE/30 Paper-White, 2=Classic II Phosphor */
+    uint8_t ink_r = (m == 0u) ? 10  : ((m == 1u) ? 34  : 108);
+    uint8_t ink_g = (m == 0u) ? 10  : ((m == 1u) ? 28  : 248);
+    uint8_t ink_b = (m == 0u) ? 10  : ((m == 1u) ? 24  : 158);
+    uint8_t pap_r = (m == 0u) ? 250 : ((m == 1u) ? 246 : 12);
+    uint8_t pap_g = (m == 0u) ? 250 : ((m == 1u) ? 238 : 30);
+    uint8_t pap_b = (m == 0u) ? 250 : ((m == 1u) ? 222 : 18);
+    uint8_t bev_r = (m == 0u) ? 234 : ((m == 1u) ? 226 : 22);
+    uint8_t bev_g = (m == 0u) ? 234 : ((m == 1u) ? 216 : 62);
+    uint8_t bev_b = (m == 0u) ? 234 : ((m == 1u) ? 198 : 38);
+    uint8_t shd_r = (m == 0u) ? 90  : ((m == 1u) ? 132 : 42);
+    uint8_t shd_g = (m == 0u) ? 90  : ((m == 1u) ? 124 : 118);
+    uint8_t shd_b = (m == 0u) ? 90  : ((m == 1u) ? 112 : 72);
+
     fb_clear(14, 16, 22);
     fb_rect(0, 0, 320, 14, 240, 242, 246);
     fb_rect(0, 14, 320, 1, 20, 22, 26);
     const char *hdr = (m == 0u)
         ? "MAC PLUS 68000 (MIT MINESWEEPER DA): 1-BIT QD"
         : ((m == 1u)
-            ? "QUADRA 68040 (MIT MINESWEEPER DA): SYSTEM 7"
-            : "MAC II 68020 (MIT MINESWEEPER DA): COLOR QD");
+            ? "MAC SE/30 68030 (MIT MINESWEEPER DA): PAPER-WHITE"
+            : "CLASSIC II 68030 (MIT MINESWEEPER DA): PHOSPHOR");
     fb_text(6, 4, hdr, 16, 18, 24, 1);
 
-    /* Authentic Classic Mac dithered desktop pattern inside 208x156 viewport */
-    for (int32_t py = 0; py < 156; py++) {{
+    /* Authentic System 7 50% dither stipple desktop inside 208x156 viewport */
+    static const int32_t VX = 6, VY = 18;
+    for (int32_t py = 11; py < 156; py++) {{
         for (int32_t px = 0; px < 208; px++) {{
-            int d = ((px + py) & 1);
+            int d = ((px ^ py) & 1);
             if (m == 0u) {{
-                uint8_t v = d ? 216 : 124;
-                fb_px(6 + px, 18 + py, v, v, v);
+                uint8_t v = d ? 238 : 28;
+                fb_px(VX + px, VY + py, v, v, v);
+            }} else if (m == 1u) {{
+                uint8_t r = d ? 236 : 148, g = d ? 228 : 140, b = d ? 210 : 126;
+                fb_px(VX + px, VY + py, r, g, b);
             }} else {{
-                fb_px(6 + px, 18 + py, fb_clamp8(bg_r + (d ? 8 : -8)), fb_clamp8(bg_g + (d ? 8 : -8)), fb_clamp8(bg_b + (d ? 8 : -8)));
+                uint8_t r = d ? 16 : 8, g = d ? 52 : 24, b = d ? 32 : 14;
+                fb_px(VX + px, VY + py, r, g, b);
             }}
         }}
     }}
-    fb_rect_outline(5, 17, 210, 158, 40, 48, 64);
+    /* System 7 Apple Menu Bar */
+    fb_rect(VX, VY, 208, 11, pap_r, pap_g, pap_b);
+    fb_rect(VX, VY + 11, 208, 1, ink_r, ink_g, ink_b);
+    /* Crisp classic Apple icon at VX+6, VY+2 */
+    static const uint8_t APPLE_BMP[7] = {{ 0x0C, 0x08, 0x1E, 0x3F, 0x3F, 0x3F, 0x1A }};
+    for (int ay = 0; ay < 7; ay++) for (int ax = 0; ax < 6; ax++) {{
+        if ((APPLE_BMP[ay] >> (5 - ax)) & 1u) fb_px(VX + 6 + ax, VY + 2 + ay, ink_r, ink_g, ink_b);
+    }}
+    fb_text(VX + 16, VY + 2, "File  Edit  Special", ink_r, ink_g, ink_b, 1);
 
-    /* Classic Mac Minesweeper DA Window with horizontal pinstripe title bar + close box + 9x9 minefield */
-    int32_t wx = 34, wy = 24, ww = 152, wh = 144;
-    fb_rect(wx + 2, wy + 2, ww, wh, 24, 28, 36);
-    fb_rect(wx, wy, ww, wh, m == 0u ? 246 : 226, m == 0u ? 246 : 228, m == 0u ? 246 : 234);
-    fb_rect_outline(wx, wy, ww, wh, 12, 14, 18);
-    /* Pinstripe title bar */
-    for (int32_t ry = wy + 3; ry < wy + 13; ry += 2) fb_rect(wx + 4, ry, ww - 8, 1, 24, 26, 32);
-    fb_rect(wx + 6, wy + 3, 9, 9, 246, 246, 248);
-    fb_rect_outline(wx + 6, wy + 3, 9, 9, 16, 18, 24);
-    fb_rect(wx + 36, wy + 2, 82, 11, m == 0u ? 246 : 226, m == 0u ? 246 : 228, m == 0u ? 246 : 234);
-    fb_text(wx + 42, wy + 5, "Minesweeper", 14, 16, 22, 1);
-    fb_rect(wx, wy + 15, ww, 1, 16, 18, 24);
+    /* Desktop Mac HD icon at bottom-right of viewport */
+    fb_rect(VX + 185, VY + 128, 16, 12, pap_r, pap_g, pap_b);
+    fb_rect_outline(VX + 185, VY + 128, 16, 12, ink_r, ink_g, ink_b);
+    fb_rect(VX + 188, VY + 131, 10, 2, ink_r, ink_g, ink_b);
+    fb_text(VX + 182, VY + 143, "HD", pap_r, pap_g, pap_b, 1);
+    fb_rect_outline(VX - 1, VY - 1, 210, 158, 52, 62, 78);
 
-    /* 9x9 Minefield grid */
-    int32_t gx = wx + 13, gy = wy + 22, cs = 14;
+    /* Classic Mac Minesweeper DA Window with horizontal title-bar pinstripes + close box + status bar */
+    int32_t wx = VX + 18, wy = VY + 15, ww = 152, wh = 136;
+    fb_rect(wx + 2, wy + 2, ww, wh, ink_r, ink_g, ink_b);
+    fb_rect(wx, wy, ww, wh, pap_r, pap_g, pap_b);
+    fb_rect_outline(wx, wy, ww, wh, ink_r, ink_g, ink_b);
+    /* Horizontal title-bar pinstripes */
+    for (int32_t ry = wy + 3; ry <= wy + 11; ry += 2) fb_rect(wx + 4, ry, ww - 8, 1, ink_r, ink_g, ink_b);
+    fb_rect(wx + 6, wy + 3, 9, 9, pap_r, pap_g, pap_b);
+    fb_rect_outline(wx + 6, wy + 3, 9, 9, ink_r, ink_g, ink_b);
+    fb_rect(wx + 38, wy + 2, 76, 11, pap_r, pap_g, pap_b);
+    fb_text(wx + 43, wy + 4, "Minesweeper", ink_r, ink_g, ink_b, 1);
+    fb_rect(wx, wy + 14, ww, 1, ink_r, ink_g, ink_b);
+
+    /* Status bar: Mine count, Smiley face button, Timer */
+    int flags_used = 0;
+    for (int r = 0; r < 9; r++) for (int c = 0; c < 9; c++) if (g_vis[r][c] == 2u) flags_used++;
+    int mines_left = 12 - flags_used;
+    if (mines_left < 0) mines_left = 0;
+    fb_rect(wx + 26, wy + 17, 22, 10, ink_r, ink_g, ink_b);
+    fb_num(wx + 29, wy + 19, mines_left, pap_r, pap_g, pap_b, 1);
+    fb_rect(wx + 104, wy + 17, 22, 10, ink_r, ink_g, ink_b);
+    fb_num(wx + 106, wy + 19, (int32_t)(g_mac_timer % 1000u), pap_r, pap_g, pap_b, 1);
+    /* Smiley face button */
+    int32_t sx = wx + 70, sy = wy + 16;
+    fb_rect(sx, sy, 12, 12, bev_r, bev_g, bev_b);
+    fb_rect_outline(sx, sy, 12, 12, ink_r, ink_g, ink_b);
+    fb_circle(sx + 6, sy + 6, 4, m == 2u ? ink_r : 244, m == 2u ? ink_g : 210, m == 2u ? ink_b : 54, 1);
+    fb_px(sx + 4, sy + 5, pap_r, pap_g, pap_b); fb_px(sx + 8, sy + 5, pap_r, pap_g, pap_b);
+    if (g_game_state == 2u) {{ fb_rect(sx + 4, sy + 8, 5, 1, pap_r, pap_g, pap_b); }}
+    else {{ fb_rect(sx + 4, sy + 8, 5, 1, ink_r, ink_g, ink_b); }}
+
+    /* 9x9 Minefield grid (11px cells = 99x99 px) */
+    int32_t gx = wx + 26, gy = wy + 31, cs = 11;
     for (int r = 0; r < 9; r++) {{
         for (int c = 0; c < 9; c++) {{
             int32_t x = gx + c * cs, y = gy + r * cs;
             uint8_t st = g_vis[r][c];
             if (st == 0u || st == 2u) {{
-                /* Raised Mac bevel button */
-                fb_rect(x, y, cs - 1, cs - 1, m == 0u ? 236 : 198, m == 0u ? 236 : 202, m == 0u ? 236 : 210);
-                fb_rect(x, y, cs - 1, 1, 252, 252, 255);
-                fb_rect(x, y, 1, cs - 1, 252, 252, 255);
-                fb_rect(x, y + cs - 2, cs - 1, 1, 96, 100, 110);
-                fb_rect(x + cs - 2, y, 1, cs - 1, 96, 100, 110);
+                fb_rect(x, y, cs - 1, cs - 1, bev_r, bev_g, bev_b);
+                fb_rect(x, y, cs - 1, 1, pap_r, pap_g, pap_b);
+                fb_rect(x, y, 1, cs - 1, pap_r, pap_g, pap_b);
+                fb_rect(x, y + cs - 2, cs - 1, 1, shd_r, shd_g, shd_b);
+                fb_rect(x + cs - 2, y, 1, cs - 1, shd_r, shd_g, shd_b);
                 if (st == 2u) {{
-                    /* Classic flag icon */
-                    fb_rect(x + 6, y + 3, 1, 7, 16, 18, 22);
-                    fb_rect(x + 3, y + 3, 4, 4, m == 0u ? 20 : 220, m == 0u ? 20 : 38, m == 0u ? 20 : 42);
+                    /* Crisp Mac flag icon */
+                    fb_rect(x + 5, y + 2, 1, 6, ink_r, ink_g, ink_b);
+                    fb_rect(x + 3, y + 7, 5, 1, ink_r, ink_g, ink_b);
+                    uint8_t fr = (m == 1u) ? 186 : ((m == 2u) ? 170 : 210);
+                    uint8_t fg = (m == 1u) ? 46  : ((m == 2u) ? 255 : 28);
+                    uint8_t fb = (m == 1u) ? 32  : ((m == 2u) ? 190 : 32);
+                    if (m == 0u) {{ fr = ink_r; fg = ink_g; fb = ink_b; }}
+                    fb_rect(x + 2, y + 2, 3, 3, fr, fg, fb);
                 }}
+            }} else if (st == 3u) {{
+                /* Crisp exploded/revealed bomb icon */
+                fb_rect(x, y, cs - 1, cs - 1, m == 0u ? ink_r : (m == 1u ? 205 : 64), m == 0u ? ink_g : (m == 1u ? 62 : 210), m == 0u ? ink_b : (m == 1u ? 48 : 118));
+                uint8_t br = m == 0u ? pap_r : ink_r, bg = m == 0u ? pap_g : ink_g, bb = m == 0u ? pap_b : ink_b;
+                fb_rect(x + 3, y + 3, 4, 4, br, bg, bb);
+                fb_rect(x + 5, y + 1, 1, 8, br, bg, bb);
+                fb_rect(x + 1, y + 5, 8, 1, br, bg, bb);
+                fb_px(x + 4, y + 4, pap_r, pap_g, pap_b);
             }} else {{
                 /* Revealed cell */
-                fb_rect(x, y, cs - 1, cs - 1, m == 0u ? 250 : 218, m == 0u ? 250 : 222, m == 0u ? 250 : 228);
-                fb_rect_outline(x, y, cs, cs, 148, 152, 162);
+                fb_rect(x, y, cs - 1, cs - 1, pap_r, pap_g, pap_b);
+                fb_rect_outline(x, y, cs, cs, shd_r, shd_g, shd_b);
                 uint8_t v = g_board[r][c];
                 if (v >= 1u && v <= 8u) {{
                     char dstr[2] = {{ (char)('0' + v), 0 }};
-                    uint8_t nr = (m == 0u) ? 14 : (v == 1u ? 24 : (v == 2u ? 24 : (v == 3u ? 210 : 120)));
-                    uint8_t ng = (m == 0u) ? 14 : (v == 1u ? 62 : (v == 2u ? 132 : (v == 3u ? 32 : 24)));
-                    uint8_t nb = (m == 0u) ? 14 : (v == 1u ? 215 : (v == 2u ? 42 : (v == 3u ? 36 : 165)));
-                    fb_text(x + 4, y + 4, dstr, nr, ng, nb, 1);
+                    uint8_t nr = ink_r, ng = ink_g, nb = ink_b;
+                    if (m == 1u) {{
+                        nr = (v == 1u) ? 32 : ((v == 2u) ? 28 : ((v == 3u) ? 156 : 78));
+                        ng = (v == 1u) ? 68 : ((v == 2u) ? 104 : ((v == 3u) ? 34 : 32));
+                        nb = (v == 1u) ? 156 : ((v == 2u) ? 42 : ((v == 3u) ? 28 : 118));
+                    }} else if (m == 2u) {{
+                        nr = (v >= 3u) ? 200 : 120; ng = 255; nb = (v == 1u) ? 220 : 140;
+                    }}
+                    fb_text(x + 3, y + 2, dstr, nr, ng, nb, 1);
                 }}
             }}
             if ((uint32_t)c == g_cur_x && (uint32_t)r == g_cur_y) {{
-                fb_rect_outline(x, y, cs - 1, cs - 1, m == 0u ? 10 : 235, m == 0u ? 10 : 90, m == 0u ? 10 : 40);
+                fb_rect_outline(x, y, cs - 1, cs - 1, m == 0u ? ink_r : (m == 1u ? 190 : 210), m == 0u ? ink_g : (m == 1u ? 56 : 255), m == 0u ? ink_b : (m == 1u ? 32 : 220));
             }}
         }}
+    }}
+    /* Mac cursor arrow at active cell */
+    int32_t mx = gx + (int32_t)g_cur_x * cs + 7, my = gy + (int32_t)g_cur_y * cs + 7;
+    for (int ay = 0; ay < 6; ay++) for (int ax = 0; ax <= ay && ax < 4; ax++) {{
+        fb_px(mx + ax, my + ay, ink_r, ink_g, ink_b);
     }}
 
     /* Right panel: Real Classic 68k Mac DRVR + A-Line trap proof */
@@ -477,6 +659,8 @@ static janus_bus_t g_bus;
 static janus_m68k_cpu_t g_cpu;
 static uint32_t g_cop_moves = 0u;
 static float    g_ph[4] = {{0.0f, 0.0f, 0.0f, 0.0f}};
+static float    g_paula_lvl[4] = {{0.0f, 0.0f, 0.0f, 0.0f}};
+static float    g_boing_x = 104.0f, g_boing_y = 66.0f, g_boing_vx = 1.45f, g_boing_vy = 0.0f, g_boing_spin = 0.0f;
 
 static uint32_t amiga_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
     (void)b; (void)w;
@@ -490,6 +674,7 @@ static void amiga_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_amiga_alloc_top = 0x2000u; g_cop_moves = 0u;
+    g_boing_x = 104.0f; g_boing_y = 66.0f; g_boing_vx = 1.45f; g_boing_vy = 0.0f; g_boing_spin = 0.0f;
     memset(g_amiga_chip, 0, sizeof(g_amiga_chip));
     memset(g_hunk_ram, 0, sizeof(g_hunk_ram));
     memcpy(g_hunk_ram + 0x10000u, amigacp_image_bytes, AMIGACP_IMAGE_SIZE);
@@ -511,6 +696,30 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     return (g_bus.fault_count == 0u && CopperList != NULL) ? 1 : 0;
 }}
 
+static inline void am_draw_shaded_ball(int32_t cx, int32_t cy, int32_t rad, uint8_t br, uint8_t bg, uint8_t bb) {{
+    int32_t r2 = rad * rad;
+    for (int32_t dy = -rad; dy <= rad; dy++) {{
+        for (int32_t dx = -rad; dx <= rad; dx++) {{
+            int32_t d2 = dx * dx + dy * dy;
+            if (d2 > r2) continue;
+            int32_t px = 6 + cx + dx, py = 18 + cy + dy;
+            if (px < 6 || px >= 214 || py < 18 || py >= 154) continue;
+            float nx = (float)dx / (float)rad;
+            float ny = (float)dy / (float)rad;
+            float nz = 1.0f - nx * nx - ny * ny;
+            nz = nz > 0.0f ? nz : 0.0f;
+            float l = 0.25f + 0.75f * (nx * -0.45f + ny * -0.55f + nz * 0.7f);
+            if (l < 0.15f) l = 0.15f;
+            float spec = (nx * -0.35f + ny * -0.45f + nz * 0.82f);
+            float sp = (spec > 0.72f) ? (spec - 0.72f) * 3.4f : 0.0f;
+            uint8_t cr = fb_clamp8((int32_t)((float)br * l + 220.0f * sp));
+            uint8_t cg = fb_clamp8((int32_t)((float)bg * l + 230.0f * sp));
+            uint8_t cb = fb_clamp8((int32_t)((float)bb * l + 245.0f * sp));
+            fb_px(px, py, cr, cg, cb);
+        }}
+    }}
+}}
+
 __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     g_frame_num++;
     g_mode = (input_mask >> 5) & 7u;
@@ -521,30 +730,47 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_faults = g_bus.fault_count;
     g_traps = g_bus.trap_count;
 
+    /* Interactive Boing/Vectorball physics steered by Arrows/WASD + Space bounce */
+    if (input_mask & 1u) g_boing_vx -= 0.18f;
+    if (input_mask & 2u) g_boing_vx += 0.18f;
+    if (input_mask & 4u) g_boing_vy -= 0.45f;
+    if (input_mask & 8u) g_boing_vy += 0.35f;
+    if (input_mask & 16u) {{ g_boing_vy = -3.4f; g_boing_spin += 0.14f; }}
+    if (g_boing_vx > 2.6f) g_boing_vx = 2.6f;
+    if (g_boing_vx < -2.6f) g_boing_vx = -2.6f;
+    g_boing_vy += 0.15f;
+    g_boing_x += g_boing_vx;
+    g_boing_y += g_boing_vy;
+    if (g_boing_x < 34.0f) {{ g_boing_x = 34.0f; g_boing_vx = -g_boing_vx; }}
+    if (g_boing_x > 174.0f) {{ g_boing_x = 174.0f; g_boing_vx = -g_boing_vx; }}
+    if (g_boing_y > 96.0f) {{ g_boing_y = 96.0f; g_boing_vy = -2.85f; }}
+    if (g_boing_y < 32.0f) {{ g_boing_y = 32.0f; g_boing_vy = 0.6f; }}
+    g_boing_spin += 0.045f + (g_boing_vx * 0.025f);
+
     fb_clear(8, 10, 18);
     fb_rect(0, 0, 320, 14, 18, 20, 34);
     fb_rect(0, 14, 320, 1, 252, 136, 62);
     const char *hdr = (m == 0u)
-        ? "AMIGA 500/1000 (UNLICENSE COPPERPLASMA): OCS 12B"
+        ? "AMIGA 500/1000 (COPPERPLASMA): OCS 12-BIT"
         : ((m == 1u)
-            ? "AMIGA 3000 (UNLICENSE COPPERPLASMA): ECS SUPER"
-            : "AMIGA 4000 (UNLICENSE COPPERPLASMA): AGA 24-BIT");
+            ? "AMIGA 4000 (COPPERPLASMA): AGA 24-BIT HAM8"
+            : "AMIGA 3000 (COPPERPLASMA): PAL INTERLACE+BLIT");
     fb_text(6, 4, hdr, 236, 242, 252, 1);
 
     /* Execute real Amiga Copperlist instructions ($0180 COLOR00 / $FFFE WAIT) into 208x156 viewport! */
     fb_rect(6, 18, 208, 156, 0, 0, 51);
     fb_rect_outline(5, 17, 210, 158, 92, 82, 128);
+    static uint32_t line_colors[256][40];
     g_cop_moves = 0u;
     if (CopperList) {{
         uint16_t cur_col = 0x0003u;
-        uint32_t line_colors[256][40];
         for (int y = 0; y < 256; y++) for (int x = 0; x < 40; x++) line_colors[y][x] = 0x0003u;
         int cur_y = 0, cur_x = 0;
         uint32_t max_w = CopperListSize >> 1;
         for (uint32_t idx = 0u; idx + 1u < max_w; idx += 2u) {{
             uint16_t w0 = CopperList[idx], w1 = CopperList[idx + 1u];
             if (w0 == 0xFFFFu && w1 == 0xFFFEu) break;
-            if (w0 == 0x0180u || w1 == 0x0180u) {{ /* Copper MOVE COLOR00 ($DFF180), handling both UWORD and LE ULONG writes */
+            if (w0 == 0x0180u || w1 == 0x0180u) {{ /* Copper MOVE COLOR00 ($DFF180) */
                 cur_col = (w0 == 0x0180u) ? (w1 & 0x0FFFu) : (w0 & 0x0FFFu);
                 g_cop_moves++;
                 if (cur_y >= 0 && cur_y < 256) {{
@@ -563,29 +789,206 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
                 }}
             }}
         }}
-        for (int32_t py = 0; py < 156; py++) {{
-            int sy = 36 + (py * 184) / 156;
-            if (sy < 0) sy = 0; if (sy > 255) sy = 255;
-            for (int32_t px = 0; px < 208; px++) {{
-                int sx = (px * 40) / 208;
-                uint16_t c12 = (uint16_t)line_colors[sy][sx];
-                uint8_t r = (uint8_t)(((c12 >> 8) & 0xFu) * 17u);
-                uint8_t g = (uint8_t)(((c12 >> 4) & 0xFu) * 17u);
-                uint8_t b = (uint8_t)((c12 & 0xFu) * 17u);
-                if (m == 1u) {{ uint8_t t = r; r = g; g = b; b = t; }} /* ECS rotated chromatic bank */
-                else if (m == 2u) {{ /* AGA 24-bit smooth horizontal interpolation between Copper columns */
-                    int sx2 = (sx + 1 < 40) ? (sx + 1) : sx;
-                    uint16_t c12b = (uint16_t)line_colors[sy][sx2];
-                    int frac = ((px * 40) % 208);
-                    r = (uint8_t)((r * (208 - frac) + (((c12b >> 8) & 0xFu) * 17u) * frac) / 208);
-                    g = (uint8_t)((g * (208 - frac) + (((c12b >> 4) & 0xFu) * 17u) * frac) / 208);
-                    b = (uint8_t)((b * (208 - frac) + ((c12b & 0xFu) * 17u) * frac) / 208);
+    }}
+    g_gpu_packets = g_cop_moves;
+
+    /* 1) Copper Scanline Horizon + Mode-Specific Copperlist Backdrop + Perspective Floor */
+    for (int32_t py = 0; py < 136; py++) {{
+        int sy = 36 + (py * 184) / 136;
+        if (sy < 0) sy = 0; if (sy > 255) sy = 255;
+        int is_floor = (py >= 94);
+        int horizon_band = (py >= 90 && py < 96);
+        int pal_field = ((py ^ (int32_t)(g_frame_num & 1u)) & 1);
+        for (int32_t px = 0; px < 208; px++) {{
+            int sx = (px * 40) / 208;
+            uint16_t c12 = (uint16_t)line_colors[sy][sx];
+            uint8_t r = (uint8_t)(((c12 >> 8) & 0xFu) * 17u);
+            uint8_t g = (uint8_t)(((c12 >> 4) & 0xFu) * 17u);
+            uint8_t b = (uint8_t)((c12 & 0xFu) * 17u);
+            if (m == 1u) {{
+                /* AGA 24-bit HAM8 smooth horizontal + vertical plasma interpolation */
+                int sx2 = (sx + 1 < 40) ? (sx + 1) : sx;
+                uint16_t c12b = (uint16_t)line_colors[sy][sx2];
+                int frac = ((px * 40) % 208);
+                r = (uint8_t)((r * (208 - frac) + (((c12b >> 8) & 0xFu) * 17u) * frac) / 208);
+                g = (uint8_t)((g * (208 - frac) + (((c12b >> 4) & 0xFu) * 17u) * frac) / 208);
+                b = (uint8_t)((b * (208 - frac) + ((c12b & 0xFu) * 17u) * frac) / 208);
+            }} else if (m == 2u) {{
+                /* PAL Interlace + Blitter Copper Bars */
+                int bar = ((py + (int32_t)(g_frame_num >> 1)) >> 3) & 7;
+                if (bar == 0 || bar == 4) {{
+                    r = (uint8_t)((r >> 1) + 40); g = (uint8_t)((g >> 1) + 90); b = (uint8_t)((b >> 1) + 128);
                 }}
-                fb_px(6 + px, 18 + py, r, g, b);
+                if (pal_field) {{ r = (uint8_t)((r * 3) >> 2); g = (uint8_t)((g * 3) >> 2); b = (uint8_t)((b * 3) >> 2); }}
+            }}
+            if (horizon_band) {{
+                int dist = py - 92; if (dist < 0) dist = -dist;
+                uint8_t boost = (uint8_t)(88 - dist * 20);
+                r = fb_clamp8((int32_t)r + boost);
+                g = fb_clamp8((int32_t)g + boost);
+                b = fb_clamp8((int32_t)b + boost + 24);
+            }} else if (is_floor) {{
+                int fd = py - 93;
+                int fx = ((px - 104) * 32) / (fd + 6);
+                int fz = (320 / (fd + 4)) + (int)(g_frame_num >> 1);
+                int chk = ((fx >> 3) ^ (fz >> 2)) & 1;
+                if (m == 0u) {{
+                    r = chk ? 128 : 42; g = chk ? 38 : 24; b = chk ? 168 : 68;
+                }} else if (m == 1u) {{
+                    r = chk ? (uint8_t)((r >> 2) + 48) : (uint8_t)(r >> 3);
+                    g = chk ? (uint8_t)((g >> 2) + 56) : (uint8_t)(g >> 3);
+                    b = chk ? (uint8_t)((b >> 2) + 84) : (uint8_t)((b >> 3) + 18);
+                }} else {{
+                    r = chk ? 32 : 12; g = chk ? 112 : 34; b = chk ? 148 : 54;
+                    if (pal_field) {{ r >>= 1; g >>= 1; b >>= 1; }}
+                }}
+            }} else {{
+                /* Soften Copper plasma behind the foreground Boing/Vectorball sprite */
+                r = (uint8_t)((r * 3) >> 2); g = (uint8_t)((g * 3) >> 2); b = (uint8_t)((b * 3) >> 2);
+            }}
+            fb_px(6 + px, 18 + py, r, g, b);
+        }}
+    }}
+
+    /* 2) Floor contact shadow driven by Copper Boing ball position */
+    int32_t bx = (int32_t)g_boing_x, by = (int32_t)g_boing_y;
+    int32_t sh_w = 24 - (96 - by) / 8;
+    if (sh_w < 8) sh_w = 8;
+    for (int32_t dy = -3; dy <= 3; dy++) {{
+        for (int32_t dx = -sh_w; dx <= sh_w; dx++) {{
+            if (dx * dx * 9 + dy * dy * sh_w * sh_w <= sh_w * sh_w * 9) {{
+                fb_blend(6 + bx + dx, 18 + 114 + dy, 6, 4, 14, 130);
             }}
         }}
     }}
-    g_gpu_packets = g_cop_moves;
+
+    /* 3) Rotating Metallic Amiga Boing / Vectorball Sprite Sphere driven by Copper state */
+    uint16_t cop_mid = (uint16_t)line_colors[120][20];
+    uint8_t cop_r = (uint8_t)(((cop_mid >> 8) & 0xFu) * 17u);
+    uint8_t cop_g = (uint8_t)(((cop_mid >> 4) & 0xFu) * 17u);
+    uint8_t cop_b = (uint8_t)((cop_mid & 0xFu) * 17u);
+    if (m == 2u) {{
+        /* PAL Interlace+Blitter: 14 depth-sorted 3D metallic Vectorballs */
+        typedef struct {{ int32_t x, y, z, rad; uint8_t cr, cg, cb; }} vball_t;
+        vball_t vb[14];
+        float cs = fb_cosf(g_boing_spin), sn = fb_sinf(g_boing_spin);
+        float ct = fb_cosf(g_boing_spin * 0.6f), st = fb_sinf(g_boing_spin * 0.6f);
+        for (int i = 0; i < 14; i++) {{
+            float ang = (float)i * 0.8975979f;
+            float rx0 = fb_cosf(ang) * 28.0f;
+            float ry0 = ((i & 1) ? 16.0f : -16.0f) + fb_sinf(ang * 2.0f) * 10.0f;
+            float rz0 = fb_sinf(ang) * 28.0f;
+            float rx = rx0 * cs - rz0 * sn;
+            float rz1 = rx0 * sn + rz0 * cs;
+            float ry = ry0 * ct - rz1 * st;
+            float rz = ry0 * st + rz1 * ct;
+            vb[i].x = bx + (int32_t)rx;
+            vb[i].y = by + (int32_t)ry;
+            vb[i].z = (int32_t)(rz * 100.0f);
+            vb[i].rad = 6 + (int32_t)((rz + 32.0f) * 0.09f);
+            vb[i].cr = (i & 1) ? 236 : (uint8_t)(80 + (cop_r >> 1));
+            vb[i].cg = (i & 1) ? 104 : (uint8_t)(110 + (cop_g >> 1));
+            vb[i].cb = (i & 1) ? 255 : (uint8_t)(130 + (cop_b >> 1));
+        }}
+        for (int i = 0; i < 13; i++) for (int j = i + 1; j < 14; j++) {{
+            if (vb[j].z < vb[i].z) {{ vball_t tmp = vb[i]; vb[i] = vb[j]; vb[j] = tmp; }}
+        }}
+        for (int i = 0; i < 14; i++) am_draw_shaded_ball(vb[i].x, vb[i].y, vb[i].rad, vb[i].cr, vb[i].cg, vb[i].cb);
+    }} else {{
+        int32_t rad = 25;
+        int32_t r2 = rad * rad;
+        float cs_s = fb_cosf(g_boing_spin), sn_s = fb_sinf(g_boing_spin);
+        for (int32_t dy = -rad; dy <= rad; dy++) {{
+            for (int32_t dx = -rad; dx <= rad; dx++) {{
+                int32_t d2 = dx * dx + dy * dy;
+                if (d2 > r2) continue;
+                int32_t px = 6 + bx + dx, py = 18 + by + dy;
+                if (px < 6 || px >= 214 || py < 18 || py >= 154) continue;
+                float nx = (float)dx / (float)rad;
+                float ny = (float)dy / (float)rad;
+                float nz = 1.0f - nx * nx - ny * ny;
+                /* Fast sqrt-free approximation good for sphere shading */
+                float nz_s = nz > 0.0f ? (0.5f * (nz + 0.5f)) : 0.0f;
+                /* Tilt slightly + spin around Y */
+                float rx = nx * cs_s + nz_s * sn_s;
+                float rz = -nx * sn_s + nz_s * cs_s;
+                int band_y = (int)((ny + 1.0f) * 4.0f);
+                int band_x = (int)((rx + (rz >= 0.0f ? 2.0f : 4.0f)) * 4.0f);
+                int chk = (band_x ^ band_y) & 1;
+                float diff = 0.28f + 0.72f * (nx * -0.45f + ny * -0.5f + nz_s * 0.75f);
+                if (diff < 0.16f) diff = 0.16f;
+                float sp_dot = nx * -0.35f + ny * -0.45f + nz_s * 0.82f;
+                float spec = (sp_dot > 0.72f) ? (sp_dot - 0.72f) * 3.6f : 0.0f;
+                uint8_t fr, fg, fb;
+                if (m == 0u) {{
+                    /* Classic Amiga OCS 12-bit Red & White Boing Ball */
+                    fr = chk ? 245 : 238; fg = chk ? 245 : 32; fb = chk ? 248 : 36;
+                    fr = (uint8_t)((((int32_t)((float)fr * diff + 180.0f * spec)) >> 4) * 17);
+                    fg = (uint8_t)((((int32_t)((float)fg * diff + 180.0f * spec)) >> 4) * 17);
+                    fb = (uint8_t)((((int32_t)((float)fb * diff + 180.0f * spec)) >> 4) * 17);
+                }} else {{
+                    /* AGA 24-bit HAM8 Metallic Copper-Reflecting Vector Sphere */
+                    float env_r = 90.0f + (float)cop_r * 0.65f;
+                    float env_g = 110.0f + (float)cop_g * 0.65f;
+                    float env_b = 140.0f + (float)cop_b * 0.65f;
+                    fr = fb_clamp8((int32_t)((chk ? 232.0f : env_r) * diff + 235.0f * spec));
+                    fg = fb_clamp8((int32_t)((chk ? 238.0f : env_g) * diff + 240.0f * spec));
+                    fb = fb_clamp8((int32_t)((chk ? 250.0f : env_b) * diff + 255.0f * spec));
+                }}
+                fb_px(px, py, fr, fg, fb);
+            }}
+        }}
+    }}
+
+    /* Classic Amiga Paula 4-channel hard-panned stereo ProTracker demoscene arpeggio */
+    static const float AM_ARP[8] = {{ 220.0f, 261.63f, 329.63f, 440.0f, 329.63f, 261.63f, 246.94f, 329.63f }};
+    float f0 = AM_ARP[(g_frame_num >> 3) & 7u];
+    float f1 = AM_ARP[((g_frame_num >> 4) + 2u) & 7u] * 0.5f;
+    float f2 = AM_ARP[((g_frame_num >> 2) + 4u) & 7u] * 1.5f;
+    float f3 = AM_ARP[((g_frame_num >> 4) + 6u) & 7u];
+    float pk[4] = {{0.0f, 0.0f, 0.0f, 0.0f}};
+    for (uint32_t i = 0u; i < 735u; i++) {{
+        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_ph[2] += f2 / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
+        g_ph[3] += f3 / 44100.0f; if (g_ph[3] >= 1.0f) g_ph[3] -= 1.0f;
+        float ch0 = (g_ph[0] < 0.35f) ? 0.080f : -0.060f;
+        float ch1 = fb_sinf(g_ph[1] * 6.2831853f) * 0.085f;
+        float ch2 = (g_ph[2] < 0.50f) ? 0.042f : -0.042f;
+        float ch3 = fb_sinf(g_ph[3] * 6.2831853f) * 0.045f;
+        float a0 = ch0 < 0.0f ? -ch0 : ch0, a1 = ch1 < 0.0f ? -ch1 : ch1;
+        float a2 = ch2 < 0.0f ? -ch2 : ch2, a3 = ch3 < 0.0f ? -ch3 : ch3;
+        if (a0 > pk[0]) pk[0] = a0; if (a1 > pk[1]) pk[1] = a1;
+        if (a2 > pk[2]) pk[2] = a2; if (a3 > pk[3]) pk[3] = a3;
+        dsp_write_sample(i, ch0 + ch1 * 0.85f + ch2 * 0.4f + ch3 * 0.7f,
+                            ch0 * 0.45f + ch1 * 0.9f + ch2 * 0.8f + ch3 * 0.5f, 0.28f, 0.32f, 0.42f);
+    }}
+    for (int c = 0; c < 4; c++) {{
+        float target = pk[c] * 11.5f;
+        if (target > 1.0f) target = 1.0f;
+        g_paula_lvl[c] = g_paula_lvl[c] * 0.72f + target * 0.28f;
+    }}
+
+    /* 4) Paula 4-Channel Hardware DMA Audio Waveform Bars at bottom of viewport (py=136..155) */
+    fb_rect(6, 154, 208, 20, 10, 12, 22);
+    fb_rect(6, 154, 208, 1, 88, 96, 148);
+    static const uint8_t PCH_COL[4][3] = {{ {{252,118,92}}, {{104,228,255}}, {{138,248,142}}, {{255,212,96}} }};
+    for (int ch = 0; ch < 4; ch++) {{
+        int32_t x0 = 10 + ch * 51;
+        char lbl[3] = {{ 'P', (char)('0' + ch), 0 }};
+        fb_text(x0, 157, lbl, PCH_COL[ch][0], PCH_COL[ch][1], PCH_COL[ch][2], 1);
+        int32_t bar_w = 28;
+        int32_t fill_w = (int32_t)(g_paula_lvl[ch] * (float)bar_w);
+        if (fill_w < 2) fill_w = 2; if (fill_w > bar_w) fill_w = bar_w;
+        fb_rect(x0 + 15, 158, bar_w, 5, 24, 28, 44);
+        fb_rect(x0 + 15, 158, fill_w, 5, PCH_COL[ch][0], PCH_COL[ch][1], PCH_COL[ch][2]);
+        /* Live per-channel waveform trace under label */
+        for (int s = 0; s < 42; s++) {{
+            float ph_s = (float)s * 0.28f + (float)g_frame_num * (0.25f + 0.11f * (float)ch);
+            int32_t wy = 168 + (int32_t)(fb_sinf(ph_s) * 3.2f * g_paula_lvl[ch]);
+            fb_px(x0 + s, wy, PCH_COL[ch][0], PCH_COL[ch][1], PCH_COL[ch][2]);
+        }}
+    }}
 
     /* Right panel: Real Amiga M68k Hunk + Copperlist proof */
     fb_rect(220, 18, 96, 156, 14, 16, 26);
@@ -599,23 +1002,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_text(224, 86, "0 UNSUPP", 130, 245, 175, 1);
     fb_text(224, 98, "COPPER MOV:", 140, 168, 195, 1);
     fb_num(224, 108, (int32_t)g_cop_moves, 255, 224, 110, 1);
-    fb_text(224, 120, "LINES x COLS:", 140, 168, 195, 1);
-    fb_text(224, 130, "148 x 40 COL0", 115, 225, 255, 1);
+    fb_text(224, 120, "BOING + PAULA:", 140, 168, 195, 1);
+    fb_text(224, 130, m == 0u ? "OCS 12B BOING" : (m == 1u ? "HAM8 CHROME" : "VBALL BLIT"), 115, 225, 255, 1);
     fb_text(224, 144, "CHIPSET:", 140, 168, 195, 1);
-    fb_text(274, 144, m == 0u ? "OCS" : (m == 1u ? "ECS" : "AGA"), 255, 224, 110, 1);
+    fb_text(274, 144, m == 0u ? "OCS" : (m == 1u ? "AGA" : "PAL"), 255, 224, 110, 1);
     fb_text(224, 158, "PAULA 4-CH MOD", 150, 185, 210, 1);
-
-    /* Classic Amiga Paula 4-channel hard-panned stereo ProTracker demoscene arpeggio */
-    static const float AM_ARP[8] = {{ 220.0f, 261.63f, 329.63f, 440.0f, 329.63f, 261.63f, 246.94f, 329.63f }};
-    float f0 = AM_ARP[(g_frame_num >> 3) & 7u];
-    float f1 = AM_ARP[((g_frame_num >> 4) + 2u) & 7u] * 0.5f;
-    for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        float lead = ((g_ph[0] < 0.35f) ? 0.085f : -0.065f);
-        float bass = fb_sinf(g_ph[1] * 6.2831853f) * 0.09f;
-        dsp_write_sample(i, lead * 0.8f + bass, lead * 0.55f + bass * 0.9f, 0.28f, 0.32f, 0.42f);
-    }}
     g_audio_frames = 735u;
     fb_hash_frame();
     return 36u;
@@ -687,10 +1078,14 @@ def build_genesis_battle4tris_wasm(out_wasm: str | Path, work_dir: Optional[str 
         ptr = struct.unpack(">I", raw[off : off + 4])[0]
         if 0x200 <= ptr < min(len(raw) - 4, 0x14000) and (ptr & 1) == 0:
             w = (raw[ptr] << 8) | raw[ptr + 1]
-            if w in (0x48E7, 0x4E56, 0x2F02, 0x2F03, 0x2F04, 0x2F0A, 0x2F0B, 0x2F0C, 0x2F0D, 0x42A7) and ptr not in extra_roots:
+            if w in (
+                0x48E7, 0x4E56, 0x2F02, 0x2F03, 0x2F04, 0x2F0A, 0x2F0B, 0x2F0C, 0x2F0D, 0x42A7,
+                0x4E75, 0x4E73, 0x4E71, 0x222F, 0x202F, 0x302F, 0x322F, 0x2F00, 0x2F01,
+                0x41F9, 0x43F9, 0x4239, 0x4279, 0x3039, 0x2039, 0x1039, 0x33FC, 0x23FC, 0x13FC, 0x4EF9, 0x4EB9,
+            ) and ptr not in extra_roots:
                 extra_roots.append(ptr)
     res = lift_m68k_driver(drv, prefix="md4t", extra_roots=extra_roots, strict=True, embed_image=True)
-    lifted = _rewrite_m68k_iterative(res.c_source, "md4t", res.discovered_vas, max_steps=50000)
+    lifted = _rewrite_m68k_iterative(res.c_source, "md4t", res.discovered_vas, max_steps=60000)
 
     host_c = f'''
 /* Clean-room Sega Genesis / Mega Drive hardware bridge: 64 KB 68K WRAM ($FF0000),
@@ -705,6 +1100,8 @@ static uint8_t  g_vdp_latch = 0u;
 static uint16_t g_vdp_cmd_hi = 0u;
 static uint8_t  g_vdp_code = 0u;
 static uint16_t g_vdp_addr = 0u;
+static uint8_t  g_dma_fill_pend = 0u;
+static uint16_t g_vdp_st_latched = 0x3400u;
 static uint32_t g_vdp_writes = 0u;
 static uint32_t g_cram_writes = 0u;
 static uint32_t g_dma_ops = 0u;
@@ -714,6 +1111,8 @@ static uint8_t  g_ym_sel[2];
 static uint8_t  g_joy_th = 0x40u;
 static uint32_t g_joy_mask = 0u;
 static uint32_t g_status_polls = 0u;
+static uint32_t g_md_last_hash = 0u;
+static uint32_t g_md_same_cnt = 0u;
 static janus_bus_t g_bus;
 static janus_m68k_cpu_t g_cpu;
 static float    g_fm_ph[6];
@@ -729,7 +1128,7 @@ static void md_vdp_do_dma(void) {{
     uint8_t mode = g_vdp_reg[23] >> 6;
     uint32_t len = (uint32_t)g_vdp_reg[19] | ((uint32_t)g_vdp_reg[20] << 8);
     if (len == 0u) len = 0x10000u;
-    uint32_t inc = g_vdp_reg[15];
+    uint32_t inc = g_vdp_reg[15] ? g_vdp_reg[15] : 1u;
     if (mode < 2u) {{ /* 68K -> VDP Memory DMA */
         uint32_t src = (((uint32_t)g_vdp_reg[21] | ((uint32_t)g_vdp_reg[22] << 8) | (((uint32_t)g_vdp_reg[23] & 0x7Fu) << 16)) << 1);
         g_dma_ops++;
@@ -750,18 +1149,31 @@ static void md_vdp_do_dma(void) {{
             }}
             g_vdp_addr = (uint16_t)(g_vdp_addr + inc);
         }}
+        g_vdp_reg[19] = 0u; g_vdp_reg[20] = 0u;
+    }} else if (mode == 2u) {{ /* VDP DMA Fill (latched until next VDP DATA write) */
+        g_dma_fill_pend = 1u;
+    }} else {{ /* VDP DMA VRAM Copy */
+        uint32_t src = (uint32_t)g_vdp_reg[21] | ((uint32_t)g_vdp_reg[22] << 8);
+        g_dma_ops++;
+        for (uint32_t i = 0u; i < len && i < 65536u; i++) {{
+            g_vram[g_vdp_addr & 0xFFFFu] = g_vram[(src + i) & 0xFFFFu];
+            g_vdp_writes++;
+            g_vdp_addr = (uint16_t)(g_vdp_addr + inc);
+        }}
+        g_vdp_reg[19] = 0u; g_vdp_reg[20] = 0u;
     }}
 }}
 
 static void md_vdp_ctrl_w16(uint16_t v) {{
-    if (!g_vdp_latch && (v & 0xC000u) == 0x8000u) {{
-        uint8_t r = (uint8_t)((v >> 8) & 0x1Fu);
-        if (r < 24u) g_vdp_reg[r] = (uint8_t)(v & 0xFFu);
-        return;
-    }}
     if (!g_vdp_latch) {{
-        g_vdp_cmd_hi = v;
-        g_vdp_latch = 1u;
+        if ((v & 0xC000u) == 0x8000u) {{
+            uint8_t r = (uint8_t)((v >> 8) & 0x1Fu);
+            if (r < 24u) g_vdp_reg[r] = (uint8_t)(v & 0xFFu);
+            g_vdp_code = 0u;
+        }} else {{
+            g_vdp_cmd_hi = v;
+            g_vdp_latch = 1u;
+        }}
     }} else {{
         g_vdp_latch = 0u;
         uint32_t full = ((uint32_t)g_vdp_cmd_hi << 16) | (uint32_t)v;
@@ -773,7 +1185,26 @@ static void md_vdp_ctrl_w16(uint16_t v) {{
 
 static void md_vdp_data_w16(uint16_t v) {{
     g_vdp_latch = 0u;
-    uint32_t inc = g_vdp_reg[15];
+    uint32_t inc = g_vdp_reg[15] ? g_vdp_reg[15] : 2u;
+    if (g_dma_fill_pend) {{
+        g_dma_fill_pend = 0u;
+        g_dma_ops++;
+        uint32_t len = (uint32_t)g_vdp_reg[19] | ((uint32_t)g_vdp_reg[20] << 8);
+        if (len == 0u) len = 0x10000u;
+        uint8_t fill_hi = (uint8_t)(v >> 8);
+        uint8_t fill_lo = (uint8_t)(v & 0xFFu);
+        g_vram[g_vdp_addr & 0xFFFFu] = fill_lo;
+        g_vram[(g_vdp_addr ^ 1u) & 0xFFFFu] = fill_hi;
+        g_vdp_writes += 2u;
+        g_vdp_addr = (uint16_t)(g_vdp_addr + inc);
+        for (uint32_t i = 0u; i < len && i < 65536u; i++) {{
+            g_vram[(g_vdp_addr ^ 1u) & 0xFFFFu] = fill_hi;
+            g_vdp_writes++;
+            g_vdp_addr = (uint16_t)(g_vdp_addr + inc);
+        }}
+        g_vdp_reg[19] = 0u; g_vdp_reg[20] = 0u;
+        return;
+    }}
     if ((g_vdp_code & 0xFu) == 1u) {{
         g_vram[g_vdp_addr & 0xFFFFu] = (uint8_t)(v >> 8);
         g_vram[(g_vdp_addr + 1u) & 0xFFFFu] = (uint8_t)(v & 0xFFu);
@@ -800,18 +1231,26 @@ static uint32_t md_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
             if (g_joy_mask & 8u) r &= ~0x02u; /* Down */
             if (g_joy_mask & 1u) r &= ~0x04u; /* Left */
             if (g_joy_mask & 2u) r &= ~0x08u; /* Right */
-            if (g_joy_mask & 16u) r &= ~0x10u; /* B */
+            if (g_joy_mask & 32u) r &= ~0x10u; /* B */
+            if (g_joy_mask & 64u) r &= ~0x20u; /* C */
         }} else {{
+            r = 0x33u; /* TH=0 signature: bits 2,3 = 0 */
+            if (g_joy_mask & 4u) r &= ~0x01u; /* Up */
+            if (g_joy_mask & 8u) r &= ~0x02u; /* Down */
             if (g_joy_mask & 16u) r &= ~0x20u; /* Start */
+            if (g_joy_mask & 128u) r &= ~0x10u; /* A */
         }}
         return r;
     }}
     if (a == 0xA11100u || a == 0xA11101u) return 0x00u; /* Z80 bus granted */
     if (a >= 0xC00004u && a <= 0xC00007u) {{
-        g_status_polls++;
-        if (g_status_polls > 12u) {{ g_status_polls = 0u; g_md4t_yield = 1u; }}
-        uint16_t st = 0x3400u | ((g_status_polls & 1u) ? 0x0008u : 0x0000u);
-        return (a & 1u) ? (st & 0xFFu) : (st >> 8);
+        if ((a & 1u) == 0u) {{
+            g_status_polls++;
+            if (g_status_polls > 12u) {{ g_status_polls = 0u; g_md4t_yield = 1u; }}
+            g_vdp_st_latched = 0x3400u | ((g_status_polls & 1u) ? 0x0008u : 0x0000u);
+            return g_vdp_st_latched >> 8;
+        }}
+        return g_vdp_st_latched & 0xFFu;
     }}
     return 0u;
 }}
@@ -837,12 +1276,14 @@ static void md_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
 
 static void md_trigger_vblank(void) {{
     if ((g_vdp_reg[1] & 0x20u) == 0u) return;
+    if (((g_cpu.sr >> 8) & 7u) >= 6u) return;
     uint32_t saved_pc = g_cpu.pc;
     uint16_t saved_sr = g_cpu.sr;
     m68k_push32(&g_cpu, saved_pc);
     g_cpu.a[7] -= 2u;
     janus_mem_w8(g_cpu.bus, g_cpu.a[7], (uint8_t)(saved_sr >> 8));
     janus_mem_w8(g_cpu.bus, g_cpu.a[7] + 1u, (uint8_t)(saved_sr & 0xFFu));
+    g_cpu.sr = (g_cpu.sr & 0xF8FFu) | 0x2600u;
     g_cpu.pc = 0x{vblank_va:08x}u;
     g_cpu.halted = 0;
     g_md4t_yield = 0u;
@@ -850,10 +1291,26 @@ static void md_trigger_vblank(void) {{
     if (g_cpu.halted) {{ g_cpu.pc = saved_pc; g_cpu.sr = saved_sr; g_cpu.halted = 0; }}
 }}
 
+static uint32_t md_vram_hash(void) {{
+    uint32_t pa = ((uint32_t)(g_vdp_reg[2] & 0x38u)) << 10;
+    uint32_t pb = ((uint32_t)(g_vdp_reg[4] & 0x07u)) << 13;
+    uint32_t sat = ((uint32_t)(g_vdp_reg[5] & 0x7Fu)) << 9;
+    uint32_t h = 2166136261u;
+    for (uint32_t i = 0u; i < 64u * 28u * 2u; i += 2u) {{
+        h ^= g_vram[(pa + i) & 0xFFFFu]; h *= 16777619u;
+        h ^= g_vram[(pb + i) & 0xFFFFu]; h *= 16777619u;
+    }}
+    for (uint32_t i = 0u; i < 80u * 8u; i += 2u) {{
+        h ^= g_vram[(sat + i) & 0xFFFFu]; h *= 16777619u;
+    }}
+    return h;
+}}
+
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_vdp_writes = 0u; g_cram_writes = 0u; g_dma_ops = 0u; g_ym_writes = 0u; g_status_polls = 0u;
-    g_vdp_latch = 0u; g_vdp_addr = 0u; g_vdp_code = 0u;
+    g_vdp_latch = 0u; g_vdp_addr = 0u; g_vdp_code = 0u; g_dma_fill_pend = 0u; g_vdp_st_latched = 0x3400u;
+    g_md_last_hash = 0u; g_md_same_cnt = 0u;
     memset(g_md_wram, 0, sizeof(g_md_wram));
     memset(g_vram, 0, sizeof(g_vram));
     memset(g_cram, 0, sizeof(g_cram));
@@ -868,20 +1325,43 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_cpu.bus = &g_bus;
     g_cpu.a[7] = 0x00FFFE00u;
     g_cpu.pc = 0x{entry_va:08x}u;
-    for (int f = 0; f < 30; f++) {{
-        g_joy_mask = (f >= 14 && f <= 20) ? 16u : 0u;
+    for (int f = 0; f < 48; f++) {{
+        g_joy_mask = (f >= 24 && f <= 30) ? 16u : 0u;
         g_md4t_yield = 0u;
+        g_cpu.halted = 0;
         md4t_dispatch_pc(&g_cpu);
         md_trigger_vblank();
     }}
-    return (g_bus.fault_count == 0u) ? 1 : 0;
+    g_md_last_hash = md_vram_hash();
+    return (g_bus.fault_count == 0u && g_bus.trap_count == 0u) ? 1 : 0;
 }}
 
 __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     g_frame_num++;
     g_mode = (input_mask >> 5) & 7u;
     uint32_t m = g_mode % 3u;
-    g_joy_mask = (input_mask & 31u) ? (input_mask & 31u) : (((g_frame_num % 90u) < 6u) ? 16u : ((g_frame_num & 32u) ? 2u : 1u));
+    if (input_mask & 31u) {{
+        uint32_t um = input_mask & 15u;
+        if (input_mask & 16u) {{
+            /* Space rotates (A/B) in gameplay and pulses Start if stuck on title/Game-Over */
+            um |= (g_md_same_cnt > 20u) ? 16u : (32u | 128u);
+        }}
+        g_joy_mask = um;
+    }} else {{
+        /* Continuous auto-play & attract recovery: pulse Start on title/Game-Over, steer+rotate pieces gently */
+        uint32_t um = 0u;
+        if (g_md_same_cnt > 45u && (g_frame_num % 16u) < 5u) {{
+            um = 16u; /* Start */
+        }} else {{
+            uint32_t ph = g_frame_num % 120u;
+            if (ph == 8u || ph == 68u) um = 128u; /* A rotate */
+            else if (ph == 38u || ph == 98u) um = 32u; /* B rotate */
+            else if (ph >= 16u && ph < 28u && (ph & 3u) == 0u) um = ((g_frame_num / 120u) & 1u) ? 1u : 2u;
+            else if (ph >= 52u && ph < 60u && (ph & 3u) == 0u) um = ((g_frame_num / 120u) & 2u) ? 2u : 1u;
+            else if ((g_frame_num % 8u) == 0u) um = 8u; /* brisk Down drop */
+        }}
+        g_joy_mask = um;
+    }}
     g_md4t_yield = 0u;
     g_cpu.halted = 0;
     md4t_dispatch_pc(&g_cpu);
@@ -889,6 +1369,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_faults = g_bus.fault_count;
     g_traps = g_bus.trap_count;
     g_gpu_packets = g_vdp_writes + g_cram_writes;
+
+    uint32_t vh = md_vram_hash();
+    if (vh == g_md_last_hash) g_md_same_cnt++;
+    else {{ g_md_same_cnt = 0u; g_md_last_hash = vh; }}
 
     fb_clear(8, 10, 18);
     fb_rect(0, 0, 320, 14, 16, 20, 34);
@@ -900,9 +1384,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             : "GENESIS 68000 (MIT BATTLE-4TRIS): COMPOSITE");
     fb_text(6, 4, hdr, 234, 242, 252, 1);
 
-    /* Render real Mega Drive VDP Plane B + Plane A + 9-bit CRAM palette from guest VRAM! */
+    /* Render real Mega Drive VDP Plane B + Plane A + Hardware SAT Sprites + 9-bit CRAM palette! */
     uint32_t plane_a = ((uint32_t)(g_vdp_reg[2] & 0x38u)) << 10;
     uint32_t plane_b = ((uint32_t)(g_vdp_reg[4] & 0x07u)) << 13;
+    uint32_t sat_base = ((uint32_t)(g_vdp_reg[5] & 0x7Fu)) << 9;
     uint32_t pw_bits = g_vdp_reg[16] & 3u;
     uint32_t plane_w = (pw_bits == 0u) ? 32u : ((pw_bits == 1u) ? 64u : 128u);
     uint8_t bg_idx = g_vdp_reg[7] & 63u;
@@ -936,60 +1421,81 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             }}
         }}
     }}
-    /* Check if guest CRAM has active non-black colors; collect all non-zero VRAM tiles (0..2047) */
+
+    /* Render hardware VDP Sprite Attribute Table (SAT @ g_vdp_reg[5]) */
+    uint8_t spr_idx = 0u;
+    for (int sc = 0; sc < 80; sc++) {{
+        uint32_t sa = (sat_base + (uint32_t)spr_idx * 8u) & 0xFFFFu;
+        uint16_t w0 = ((uint16_t)g_vram[sa] << 8) | g_vram[(sa + 1u) & 0xFFFFu];
+        uint8_t  szb = g_vram[(sa + 2u) & 0xFFFFu];
+        uint8_t  lnk = g_vram[(sa + 3u) & 0xFFFFu] & 0x7Fu;
+        uint16_t w2 = ((uint16_t)g_vram[(sa + 4u) & 0xFFFFu] << 8) | g_vram[(sa + 5u) & 0xFFFFu];
+        uint16_t w3 = ((uint16_t)g_vram[(sa + 6u) & 0xFFFFu] << 8) | g_vram[(sa + 7u) & 0xFFFFu];
+        int32_t sy0 = (int32_t)(w0 & 0x3FFu) - 128;
+        int32_t sx0 = (int32_t)(w3 & 0x1FFu) - 128;
+        uint32_t sw = ((szb >> 2) & 3u) + 1u;
+        uint32_t sh = (szb & 3u) + 1u;
+        uint32_t base_tile = w2 & 0x7FFu;
+        uint8_t pal = (uint8_t)((w2 >> 9) & 0x30u);
+        int hflip = (w2 >> 11) & 1;
+        int vflip = (w2 >> 12) & 1;
+        if (sy0 > -32 && sy0 < 224 && sx0 > -32 && sx0 < 320 && base_tile != 0u) {{
+            for (uint32_t tx = 0u; tx < sw; tx++) {{
+                uint32_t stx = hflip ? (sw - 1u - tx) : tx;
+                for (uint32_t ty = 0u; ty < sh; ty++) {{
+                    uint32_t sty = vflip ? (sh - 1u - ty) : ty;
+                    uint32_t tile = (base_tile + stx * sh + sty) & 0x7FFu;
+                    for (uint32_t ry = 0u; ry < 8u; ry++) {{
+                        int32_t py = sy0 + (int32_t)(ty * 8u + ry);
+                        if ((uint32_t)py >= 224u) continue;
+                        uint32_t fry = vflip ? (7u - ry) : ry;
+                        uint32_t tbase = (tile * 32u + fry * 4u) & 0xFFFFu;
+                        for (uint32_t rx = 0u; rx < 8u; rx++) {{
+                            int32_t px = sx0 + (int32_t)(tx * 8u + rx);
+                            if ((uint32_t)px >= 320u) continue;
+                            uint32_t frx = hflip ? (7u - rx) : rx;
+                            uint8_t byte = g_vram[(tbase + (frx >> 1)) & 0xFFFFu];
+                            uint8_t px4 = (frx & 1u) ? (byte & 0xFu) : (byte >> 4);
+                            if (px4 != 0u) {{
+                                vdp_fb[(uint32_t)py * 320u + (uint32_t)px] = (uint8_t)(pal | px4);
+                                non_bg++;
+                            }}
+                        }}
+                    }}
+                }}
+            }}
+        }}
+        if (lnk == 0u || lnk >= 80u) break;
+        spr_idx = lnk;
+    }}
+
     uint32_t cram_lit = 0u;
     for (uint32_t i = 0u; i < 64u; i++) if ((g_cram[i] & 0x0EEEu) != 0u) cram_lit++;
     static const uint16_t MD_FALLBACK_CRAM[16] = {{
         0x0400u, 0x0EEEu, 0x0E82u, 0x02CEu, 0x02E4u, 0x0E2Cu, 0x046Eu, 0x0CE2u,
         0x084Eu, 0x04AEu, 0x06C6u, 0x0A2Eu, 0x028Eu, 0x08CEu, 0x0EA4u, 0x0CCCu
     }};
-    static uint16_t active_tiles[2048];
-    uint32_t active_cnt = 0u;
-    if (non_bg < 256u) {{
-        for (uint32_t t = 0u; t < 2048u; t++) {{
-            uint32_t base = t * 32u;
-            uint32_t nz = 0u;
-            for (uint32_t b = 0u; b < 32u; b++) nz |= g_vram[base + b];
-            if (nz != 0u) active_tiles[active_cnt++] = (uint16_t)t;
-        }}
-    }}
-    /* Render live Plane A/B or full-VRAM active tile bank directly from battle-4tris guest VRAM! */
+
+    /* Render real Genesis VDP Plane A/B + SAT Sprites into 208x156 viewport (x=6..214 < 216!) */
     fb_rect_outline(5, 17, 210, 158, 62, 102, 164);
     for (int32_t py = 0; py < 156; py++) {{
         int32_t sy = (py * 224) / 156;
         for (int32_t px = 0; px < 208; px++) {{
             int32_t sx = (px * 320) / 208;
-            uint16_t cram = 0u;
-            if (non_bg >= 256u) {{
-                uint8_t ci = vdp_fb[(uint32_t)sy * 320u + (uint32_t)sx] & 63u;
-                cram = (cram_lit >= 4u) ? g_cram[ci] : MD_FALLBACK_CRAM[ci & 15u];
-            }} else if (active_cnt > 0u) {{
-                /* Live 2x-zoomed VRAM glyph/tile wall directly from battle-4tris uploaded tiles (0xB400..0xC000+)! */
-                int32_t gx = px / 16, gy = (py + (int32_t)(g_frame_num >> 1)) / 16;
-                int32_t lx = (px >> 1) & 7, ly = ((py + (int32_t)(g_frame_num >> 1)) >> 1) & 7;
-                uint32_t idx = ((uint32_t)gy * 13u + (uint32_t)gx) % active_cnt;
-                uint32_t tile = active_tiles[idx];
-                uint32_t tbase = (tile * 32u + (uint32_t)ly * 4u) & 0xFFFFu;
-                uint8_t b = g_vram[(tbase + (uint32_t)(lx >> 1)) & 0xFFFFu];
-                uint8_t px4 = (lx & 1) ? (b & 0xFu) : (b >> 4);
-                if (px4 != 0u) {{
-                    uint32_t pal_i = ((uint32_t)(px4 + gx + gy) % 15u) + 1u;
-                    cram = (cram_lit >= 4u && (g_cram[pal_i] & 0x0EEEu)) ? g_cram[pal_i] : MD_FALLBACK_CRAM[pal_i];
-                }} else {{
-                    /* Subtle deep indigo-navy Genesis checkerboard backing */
-                    int chk = ((gx ^ gy) & 1);
-                    cram = chk ? 0x0420u : 0x0200u;
-                }}
-            }}
+            uint8_t ci = vdp_fb[(uint32_t)sy * 320u + (uint32_t)sx] & 63u;
+            uint16_t cram = (cram_lit >= 2u) ? g_cram[ci] : MD_FALLBACK_CRAM[ci & 15u];
             uint8_t r = (uint8_t)(((cram >> 1) & 7u) * 36u);
             uint8_t g = (uint8_t)(((cram >> 5) & 7u) * 36u);
             uint8_t b = (uint8_t)(((cram >> 9) & 7u) * 36u);
-            if (m == 1u && ((py + (int32_t)g_frame_num) % 14 == 0) && px >= 164) {{
-                /* Authentic Mega Drive mid-scanline CRAM dot artifact */
+            if (m == 1u && ((py + (int32_t)g_frame_num) % 14 == 0) && px >= 160 && (6 + px) < 216) {{
+                /* Authentic Mega Drive mid-scanline CRAM dot artifact strictly clipped inside x < 216 */
                 r = 252; g = 186; b = 64;
             }} else if (m == 2u) {{
-                /* Warm NTSC composite chroma bleed */
-                r = fb_clamp8((int32_t)r + 18); g = fb_clamp8((int32_t)g + 6); b = fb_clamp8((int32_t)b - 10);
+                /* Warm NTSC composite chroma bleed + scanline shade */
+                int32_t sc = (py & 1) ? -14 : 8;
+                r = fb_clamp8((int32_t)r + 20 + sc);
+                g = fb_clamp8((int32_t)g + 8 + sc);
+                b = fb_clamp8((int32_t)b - 12 + sc);
             }}
             fb_px(6 + px, 18 + py, r, g, b);
         }}
@@ -1724,6 +2230,9 @@ static uint8_t  g_up_d[64], g_lo_d[64];
 static uint32_t g_up_n = 0u, g_lo_n = 0u, g_cur_stream = 0u;
 static int8_t   g_pending_x = 0;
 static uint32_t g_dac_writes = 0u;
+static uint8_t  g_vec_persist[208u * 156u * 3u];
+static int32_t  g_vec_ox = 0, g_vec_oy = 0;
+static uint32_t g_vec_surge = 0u;
 static janus_bus_t g_bus;
 static janus_m6809_cpu_t g_cpu;
 static float    g_ph[2] = {{0.0f, 0.0f}};
@@ -1756,24 +2265,76 @@ static void vec_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
     g_vec_mem[a] = b8;
 }}
 
+static inline void vec_add_p(int32_t px, int32_t py, uint32_t r, uint32_t g, uint32_t b) {{
+    if ((uint32_t)px >= 208u || (uint32_t)py >= 156u) return;
+    uint32_t o = ((uint32_t)py * 208u + (uint32_t)px) * 3u;
+    uint32_t nr = (uint32_t)g_vec_persist[o] + r;
+    uint32_t ng = (uint32_t)g_vec_persist[o + 1u] + g;
+    uint32_t nb = (uint32_t)g_vec_persist[o + 2u] + b;
+    g_vec_persist[o]      = (uint8_t)(nr > 255u ? 255u : nr);
+    g_vec_persist[o + 1u] = (uint8_t)(ng > 255u ? 255u : ng);
+    g_vec_persist[o + 2u] = (uint8_t)(nb > 255u ? 255u : nb);
+}}
+
 static void vec_glow_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint8_t r, uint8_t g, uint8_t b) {{
     int32_t dx = x1 - x0, dy = y1 - y0;
     int32_t adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
     int32_t steps = adx > ady ? adx : ady;
     if (steps == 0) steps = 1;
+    uint32_t hr = ((uint32_t)r * 3u) >> 3, hg = ((uint32_t)g * 3u) >> 3, hb = ((uint32_t)b * 3u) >> 3;
+    uint32_t br = (uint32_t)r >> 2, bg = (uint32_t)g >> 2, bb = (uint32_t)b >> 2;
     for (int32_t s = 0; s <= steps; s++) {{
         int32_t px = x0 + (dx * s) / steps;
         int32_t py = y0 + (dy * s) / steps;
-        if (px >= 7 && px < 213 && py >= 19 && py < 173) {{
-            fb_px(px, py, r, g, b);
-            fb_px(px + 1, py, r >> 1, g >> 1, b >> 1);
-            fb_px(px, py + 1, r >> 1, g >> 1, b >> 1);
+        /* Bright electron-beam core + dual-radius phosphor halo */
+        vec_add_p(px, py, (uint32_t)r + 64u, (uint32_t)g + 64u, (uint32_t)b + 64u);
+        vec_add_p(px + 1, py, hr, hg, hb); vec_add_p(px - 1, py, hr, hg, hb);
+        vec_add_p(px, py + 1, hr, hg, hb); vec_add_p(px, py - 1, hr, hg, hb);
+        vec_add_p(px + 2, py, br, bg, bb); vec_add_p(px - 2, py, br, bg, bb);
+        vec_add_p(px, py + 2, br, bg, bb); vec_add_p(px, py - 2, br, bg, bb);
+    }}
+}}
+
+static void vec_glow_text(int32_t x, int32_t y, const char *s, uint8_t r, uint8_t g, uint8_t b) {{
+    static const uint8_t VG_D[10][5] = {{
+        {{0x3E,0x51,0x49,0x45,0x3E}}, {{0x00,0x42,0x7F,0x40,0x00}}, {{0x42,0x61,0x51,0x49,0x46}},
+        {{0x21,0x41,0x45,0x4B,0x31}}, {{0x18,0x14,0x12,0x7F,0x10}}, {{0x27,0x45,0x45,0x45,0x39}},
+        {{0x3C,0x4A,0x49,0x49,0x30}}, {{0x01,0x71,0x09,0x05,0x03}}, {{0x36,0x49,0x49,0x49,0x36}},
+        {{0x06,0x49,0x49,0x29,0x1E}}
+    }};
+    static const uint8_t VG_A[26][5] = {{
+        {{0x7E,0x11,0x11,0x11,0x7E}}, {{0x7F,0x49,0x49,0x49,0x36}}, {{0x3E,0x41,0x41,0x41,0x22}},
+        {{0x7F,0x41,0x41,0x22,0x1C}}, {{0x7F,0x49,0x49,0x49,0x41}}, {{0x7F,0x09,0x09,0x09,0x01}},
+        {{0x3E,0x41,0x49,0x49,0x7A}}, {{0x7F,0x08,0x08,0x08,0x7F}}, {{0x00,0x41,0x7F,0x41,0x00}},
+        {{0x20,0x40,0x41,0x3F,0x01}}, {{0x7F,0x08,0x14,0x22,0x41}}, {{0x7F,0x40,0x40,0x40,0x40}},
+        {{0x7F,0x02,0x0C,0x02,0x7F}}, {{0x7F,0x04,0x08,0x10,0x7F}}, {{0x3E,0x41,0x41,0x41,0x3E}},
+        {{0x7F,0x09,0x09,0x09,0x06}}, {{0x3E,0x41,0x51,0x21,0x5E}}, {{0x7F,0x09,0x19,0x29,0x46}},
+        {{0x46,0x49,0x49,0x49,0x31}}, {{0x01,0x01,0x7F,0x01,0x01}}, {{0x3F,0x40,0x40,0x40,0x3F}},
+        {{0x1F,0x20,0x40,0x20,0x1F}}, {{0x3F,0x40,0x38,0x40,0x3F}}, {{0x63,0x14,0x08,0x14,0x63}},
+        {{0x07,0x08,0x70,0x08,0x07}}, {{0x61,0x51,0x49,0x45,0x43}}
+    }};
+    uint32_t hr = (uint32_t)r >> 2, hg = (uint32_t)g >> 2, hb = (uint32_t)b >> 2;
+    while (*s) {{
+        char ch = *s++;
+        uint8_t cols[5] = {{0,0,0,0,0}};
+        if (ch >= '0' && ch <= '9') for (int i = 0; i < 5; i++) cols[i] = VG_D[ch - '0'][i];
+        else if (ch >= 'A' && ch <= 'Z') for (int i = 0; i < 5; i++) cols[i] = VG_A[ch - 'A'][i];
+        else if (ch == 39) {{ cols[2] = 0x03; }}
+        for (int c = 0; c < 5; c++) for (int row = 0; row < 7; row++) {{
+            if ((cols[c] >> row) & 1u) {{
+                vec_add_p(x + c, y + row, (uint32_t)r + 48u, (uint32_t)g + 48u, (uint32_t)b + 48u);
+                vec_add_p(x + c + 1, y + row, hr, hg, hb);
+                vec_add_p(x + c, y + row + 1, hr, hg, hb);
+            }}
         }}
+        x += 6;
     }}
 }}
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u; g_dac_writes = 0u;
+    g_vec_ox = 0; g_vec_oy = 0; g_vec_surge = 0u;
+    memset(g_vec_persist, 0, sizeof(g_vec_persist));
     memset(g_vec_mem, 0, sizeof(g_vec_mem));
     memcpy(g_vec_mem + 0x1000u, vecani_image_bytes, VECANI_IMAGE_SIZE);
     memset(&g_bus, 0, sizeof(g_bus)); memset(&g_cpu, 0, sizeof(g_cpu));
@@ -1788,6 +2349,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_frame_num++;
     g_mode = (input_mask >> 5) & 7u;
     uint32_t m = g_mode % 3u;
+    if (input_mask & 1u) g_vec_ox -= 2;
+    if (input_mask & 2u) g_vec_ox += 2;
+    if (input_mask & 4u) g_vec_oy -= 2;
+    if (input_mask & 8u) g_vec_oy += 2;
+    if (g_vec_ox < -18) g_vec_ox = -18; if (g_vec_ox > 18) g_vec_ox = 18;
+    if (g_vec_oy < -14) g_vec_oy = -14; if (g_vec_oy > 14) g_vec_oy = 14;
+    if (input_mask & 16u) g_vec_surge = 12u;
+    else if (g_vec_surge > 0u) g_vec_surge--;
+
     g_cpu.s = 0xCFFF;
     m6809_push16(&g_cpu, M6809_RET_SENTINEL);
     g_cpu.pc = 0x{labels["frame_entry"]:04x}u;
@@ -1796,25 +2366,29 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_traps = g_bus.trap_count;
     g_gpu_packets = g_dac_writes;
 
-    uint8_t pr = (m == 0u) ? 238 : ((m == 1u) ? 104 : 96);
-    uint8_t pg = (m == 0u) ? 246 : ((m == 1u) ? 236 : 255);
-    uint8_t pb = (m == 0u) ? 255 : ((m == 1u) ? 255 : 148);
+    /* 3 authentic Vectrex colored plastic overlays: 0=Cyan Armor Attack, 1=Amber Space Wars, 2=Emerald Star Trek */
+    uint8_t pr = (m == 0u) ? 92  : ((m == 1u) ? 255 : 86);
+    uint8_t pg = (m == 0u) ? 232 : ((m == 1u) ? 192 : 255);
+    uint8_t pb = (m == 0u) ? 255 : ((m == 1u) ? 62  : 148);
+    if (g_vec_surge > 0u) {{ pr = 255; pg = 248; pb = 224; }}
 
     fb_clear(6, 8, 12);
     fb_rect(0, 0, 320, 14, 14, 18, 26);
     fb_rect(0, 14, 320, 1, pr, pg, pb);
     const char *hdr = (m == 0u)
-        ? "VECTREX 6809 (MIT ANIFACE CC'24): WHITE CRT"
+        ? "VECTREX 6809 (ANIFACE CC'24): ARMOR CYAN OVERLAY"
         : ((m == 1u)
-            ? "VECTREX 6809 (MIT ANIFACE CC'24): CYAN OVERLAY"
-            : "VECTREX 6809 (MIT ANIFACE CC'24): GREEN SCOPE");
+            ? "VECTREX 6809 (ANIFACE CC'24): SPACE WARS AMBER"
+            : "VECTREX 6809 (ANIFACE CC'24): STAR TREK EMERALD");
     fb_text(6, 4, hdr, 234, 244, 252, 1);
 
-    fb_rect(6, 18, 208, 156, 6, 8, 12);
-    fb_rect_outline(5, 17, 210, 158, pr >> 1, pg >> 1, pb >> 1);
+    /* Decay persistent phosphor trail buffer (~74% persistence/frame) */
+    for (uint32_t i = 0u; i < 208u * 156u * 3u; i++) {{
+        g_vec_persist[i] = (uint8_t)(((uint32_t)g_vec_persist[i] * 190u) >> 8);
+    }}
 
-    /* Integrate authentic aniface.asm VIA 6522 DAC upper-face & lower-face profile curves! */
-    float bx = 132.0f, by = 32.0f;
+    /* Integrate authentic aniface.asm VIA 6522 DAC upper-face & lower-face profile curves into persistence! */
+    float bx = 128.0f + (float)g_vec_ox, by = 16.0f + (float)g_vec_oy;
     for (uint32_t i = 0u; i < g_up_n; i++) {{
         float dt = (float)g_up_d[i] * 0.011f;
         float nx = bx + (float)g_up_x[i] * dt * 0.85f;
@@ -1822,14 +2396,12 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         vec_glow_line((int32_t)bx, (int32_t)by, (int32_t)nx, (int32_t)ny, pr, pg, pb);
         bx = nx; by = ny;
     }}
-    /* Lips horizontal vector driven live by lifted lips_phases[eye_phase]! */
     float lx0 = bx, ly0 = by;
     float lx1 = lx0 - 15.0f, ly1 = ly0 + 2.5f;
     vec_glow_line((int32_t)lx0, (int32_t)ly0, (int32_t)lx1, (int32_t)ly1, pr, pg, pb);
     float lx2 = lx1 + 15.0f, ly2 = ly1 - (float)g_lips_val * 0.9f;
     vec_glow_line((int32_t)lx1, (int32_t)ly1, (int32_t)lx2, (int32_t)ly2, pr, pg, pb);
     bx = lx2; by = ly2;
-    /* Lower face (chin + neck) integrated from lifted VIA_port_a stream */
     for (uint32_t i = 0u; i < g_lo_n; i++) {{
         float dt = (float)g_lo_d[i] * 0.013f;
         float nx = bx + (float)g_lo_x[i] * dt * 0.72f;
@@ -1838,7 +2410,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         bx = nx; by = ny;
     }}
     /* Animated eye, blinking eyelid, eyebrow, and pupil driven by lifted 6809 phase tables! */
-    int32_t ex = 118, ey = 76;
+    int32_t ex = 114 + g_vec_ox, ey = 60 + g_vec_oy;
     vec_glow_line(ex, ey, ex - 10, ey - 6, pr, pg, pb);
     vec_glow_line(ex - 10, ey - 6, ex + 8, ey - 6 - g_eye_val, pr, pg, pb);
     vec_glow_line(ex - 13, ey - 12, ex + 6, ey - 12 - g_brow_val, pr, pg, pb);
@@ -1849,18 +2421,46 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     /* Motion-blur starfield dots (exact aniface.asm pixelsRAM scroll!) */
     static const int8_t DOTS[6][2] = {{ {{100,127}},{{-20,11}},{{-30,5}},{{-50,20}},{{-50,-20}},{{-25,-8}} }};
     for (int d = 0; d < 6; d++) {{
-        int32_t sx = 12 + (int32_t)((((uint32_t)(DOTS[d][1] + 128) + g_frame_num * (uint32_t)(1 + (d & 1))) * 3u) % 192u);
-        int32_t sy = 26 + ((d * 24 + (int32_t)g_frame_num / 2) % 136);
-        for (int tr = 0; tr < 4; tr++) {{
-            int32_t tx = sx + tr * 3;
-            if (tx < 210) fb_px(tx, sy, pr >> tr, pg >> tr, pb >> tr);
+        int32_t sx = 8 + (int32_t)((((uint32_t)(DOTS[d][1] + 128) + g_frame_num * (uint32_t)(1 + (d & 1))) * 3u) % 192u);
+        int32_t sy = 10 + ((d * 23 + (int32_t)g_frame_num / 2) % 136);
+        vec_add_p(sx, sy, (uint32_t)pr + 60u, (uint32_t)pg + 60u, (uint32_t)pb + 60u);
+        vec_add_p(sx + 1, sy, pr >> 1, pg >> 1, pb >> 1);
+    }}
+    /* Exact aniface.asm alltext vector titles on the left with phosphor glow */
+    vec_glow_text(10 + (g_vec_ox >> 2), 30 + (g_vec_oy >> 2), "ANIFACE", pr, pg, pb);
+    vec_glow_text(10 + (g_vec_ox >> 2), 44 + (g_vec_oy >> 2), "1 KB", pr, pg, pb);
+    vec_glow_text(10 + (g_vec_ox >> 2), 58 + (g_vec_oy >> 2), "BY FROG", pr, pg, pb);
+    vec_glow_text(10 + (g_vec_ox >> 2), 72 + (g_vec_oy >> 2), "FOR CC'2024", pr, pg, pb);
+
+    /* Composite Vectrex translucent plastic screen overlay + phosphor persistence into 208x156 viewport */
+    fb_rect_outline(5, 17, 210, 158, pr >> 1, pg >> 1, pb >> 1);
+    for (int32_t py = 0; py < 156; py++) {{
+        for (int32_t px = 0; px < 208; px++) {{
+            uint32_t o = ((uint32_t)py * 208u + (uint32_t)px) * 3u;
+            int32_t r = (int32_t)g_vec_persist[o];
+            int32_t g = (int32_t)g_vec_persist[o + 1u];
+            int32_t b = (int32_t)g_vec_persist[o + 2u];
+            int border = (px < 4 || px >= 204 || py < 4 || py >= 152);
+            int tick = (((px % 26) == 0 && (py < 4 || py >= 152)) || ((py % 26) == 0 && (px < 4 || px >= 204)));
+            if (m == 0u) {{
+                /* Cyan/Blue Armor Attack plastic overlay tint */
+                r += 4; g += 12; b += 28;
+                if (border) {{ r += 4; g += 16; b += 34; }}
+                if (tick) {{ r += 18; g += 62; b += 92; }}
+            }} else if (m == 1u) {{
+                /* Amber Space Wars plastic overlay tint */
+                r += 24; g += 12; b += 3;
+                if (border) {{ r += 36; g += 18; b += 4; }}
+                if (tick) {{ r += 84; g += 52; b += 12; }}
+            }} else {{
+                /* Emerald Star Trek plastic overlay tint */
+                r += 3; g += 22; b += 11;
+                if (border) {{ r += 4; g += 34; b += 16; }}
+                if (tick) {{ r += 16; g += 88; b += 42; }}
+            }}
+            fb_px(6 + px, 18 + py, fb_clamp8(r), fb_clamp8(g), fb_clamp8(b));
         }}
     }}
-    /* Exact aniface.asm alltext vector titles on the left! */
-    fb_text(14, 46, "ANIFACE", pr, pg, pb, 1);
-    fb_text(14, 60, "1 KB", pr, pg, pb, 1);
-    fb_text(14, 74, "BY FROG", pr, pg, pb, 1);
-    fb_text(14, 88, "FOR CC'2024", pr, pg, pb, 1);
 
     /* Right panel: Real Motorola 6809 + Vectrex VIA proof */
     fb_rect(220, 18, 96, 156, 12, 16, 22);

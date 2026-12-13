@@ -475,19 +475,22 @@ static uint32_t g_bios_calls = 0u;
 static uint32_t g_vram_writes = 0u;
 static uint32_t g_psg_writes = 0u;
 static uint32_t g_jiffy_reads = 0u;
+static uint32_t g_last_vram_writes = 0u;
+static uint32_t g_msx_stall = 0u;
+static uint32_t g_msx_reboots = 0u;
 static janus_bus_t g_bus;
 static janus_z80_cpu_t g_cpu;
 static float    g_psg_ph[3] = {{0.0f, 0.0f, 0.0f}};
 static uint32_t g_psg_lfsr = 0x1FFFFu;
 
-/* Authentic TMS9918A 16-color palette (plus MSX2 V9938 & MSX2+ warm palettes) */
+/* Authentic TMS9918A 16-color palette, MSX2 V9938 9-bit RGB533 palette, & MSX2+ YJK warm palette */
 static const uint8_t MSX_PAL[3][16][3] = {{
-    {{ {{0,0,0}},{{0,0,0}},{{33,200,66}},{{94,220,120}},{{84,85,237}},{{125,118,252}},{{212,82,77}},{{66,235,245}},
+    {{ {{0,0,0}},{{8,10,14}},{{33,200,66}},{{94,220,120}},{{84,85,237}},{{125,118,252}},{{212,82,77}},{{66,235,245}},
        {{252,85,84}},{{255,121,120}},{{212,193,84}},{{230,206,128}},{{33,176,59}},{{201,91,186}},{{204,204,204}},{{255,255,255}} }},
-    {{ {{12,14,22}},{{16,18,28}},{{42,216,94}},{{110,236,142}},{{72,110,248}},{{128,154,255}},{{224,78,84}},{{70,242,255}},
-       {{255,96,92}},{{255,146,136}},{{236,208,74}},{{248,224,142}},{{36,182,72}},{{218,96,214}},{{214,218,226}},{{255,255,255}} }},
-    {{ {{14,10,8}},{{20,14,10}},{{76,204,76}},{{134,228,118}},{{92,98,222}},{{138,136,244}},{{226,92,64}},{{92,226,226}},
-       {{252,102,72}},{{255,148,122}},{{238,202,78}},{{248,222,138}},{{54,174,56}},{{216,104,176}},{{218,208,196}},{{255,248,236}} }}
+    {{ {{6,12,24}},{{10,18,34}},{{36,226,118}},{{116,246,162}},{{64,132,255}},{{128,176,255}},{{238,72,96}},{{64,246,255}},
+       {{255,96,104}},{{255,152,148}},{{242,216,68}},{{252,232,148}},{{32,192,88}},{{228,92,232}},{{218,224,238}},{{255,255,255}} }},
+    {{ {{18,10,6}},{{26,16,10}},{{92,212,72}},{{152,236,122}},{{108,104,218}},{{152,146,242}},{{236,96,58}},{{104,226,214}},
+       {{255,112,70}},{{255,158,124}},{{246,208,76}},{{252,228,144}},{{68,184,56}},{{228,112,172}},{{228,214,196}},{{255,248,232}} }}
 }};
 
 static void msx_init_default_font(void) {{
@@ -602,9 +605,9 @@ static uint32_t msx_port_r(janus_bus_t *b, uint16_t port, int w) {{
     return 0xFFu;
 }}
 
-__attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
-    g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
+static void msx_warm_boot(void) {{
     g_msx_steps = 0u; g_bios_calls = 0u; g_vram_writes = 0u; g_psg_writes = 0u; g_jiffy_reads = 0u;
+    g_last_vram_writes = 0u; g_msx_stall = 0u;
     memset(g_msx_mem, 0, sizeof(g_msx_mem));
     memset(g_vram, 0, sizeof(g_vram));
     memset(g_vdp_reg, 0, sizeof(g_vdp_reg));
@@ -612,7 +615,6 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_vdp_reg[2] = 0x06u; g_vdp_reg[3] = 0x80u; g_vdp_reg[4] = 0x00u;
     g_vdp_reg[5] = 0x36u; g_vdp_reg[6] = 0x07u; g_vdp_reg[7] = 0xF1u;
     g_psg_reg[7] = 0xB8u;
-    /* All MSX NEWKEY keyboard rows idle = 0xFF (active-low!) */
     memset(g_msx_mem + 0xFBE5u, 0xFF, 11u);
     memcpy(g_msx_mem + 0x4000u, msxc0_image_bytes, {len(raw)}u);
     memset(&g_bus, 0, sizeof(g_bus));
@@ -632,6 +634,13 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
         g_msx_yield = 0u;
         msxc0_dispatch_pc(&g_cpu);
     }}
+    g_last_vram_writes = g_vram_writes;
+}}
+
+__attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
+    g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
+    g_msx_reboots = 0u;
+    msx_warm_boot();
     return 1;
 }}
 
@@ -643,32 +652,46 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     /* Map Arrows/WASD + Space to MSX NEWKEY[8] ($FBED, active-low: b0=Space, b4=Left, b5=Up, b6=Down, b7=Right) */
     uint8_t row8 = 0xFFu;
     if (input_mask & 31u) {{
+        g_msx_stall = 0u;
         if (input_mask & 1u)  row8 &= (uint8_t)~0x10u; /* Left */
         if (input_mask & 2u)  row8 &= (uint8_t)~0x80u; /* Right */
         if (input_mask & 4u)  row8 &= (uint8_t)~0x20u; /* Up */
         if (input_mask & 8u)  row8 &= (uint8_t)~0x40u; /* Down */
         if (input_mask & 16u) row8 &= (uint8_t)~0x01u; /* Space */
     }} else {{
-        /* Patrol the maze autonomously when no keys are pressed */
-        uint32_t dir = (g_frame_num / 40u) & 3u;
+        /* Varied autonomous maze patrol when idle so C0man explores and loops cleanly */
+        uint32_t slot = g_frame_num / 22u;
+        uint32_t dir = (slot ^ (slot >> 2) ^ (g_msx_reboots * 3u)) & 3u;
         row8 &= (uint8_t)~(dir == 0u ? 0x80u : (dir == 1u ? 0x40u : (dir == 2u ? 0x10u : 0x20u)));
-        if ((g_frame_num % 180u) < 4u) row8 &= (uint8_t)~0x01u;
+        if ((g_frame_num % 150u) < 4u) row8 &= (uint8_t)~0x01u;
     }}
     g_msx_mem[0xFBED] = row8;
     g_msx_yield = 0u;
     msxc0_dispatch_pc(&g_cpu);
+    if ((input_mask & 31u) == 0u) {{
+        if (g_vram_writes == g_last_vram_writes) {{
+            g_msx_stall++;
+            if (g_msx_stall >= 28u) {{
+                g_msx_reboots++;
+                msx_warm_boot();
+            }}
+        }} else {{
+            g_msx_stall = 0u;
+            g_last_vram_writes = g_vram_writes;
+        }}
+    }}
     g_faults = g_bus.fault_count;
     g_traps = g_bus.trap_count;
     g_gpu_packets = g_vram_writes;
 
-    fb_clear(10, 12, 18);
-    fb_rect(0, 0, 320, 14, 18, 24, 36);
-    fb_rect(0, 14, 320, 1, 86, 224, 142);
+    fb_clear(m == 1u ? 8 : (m == 2u ? 14 : 10), m == 1u ? 14 : (m == 2u ? 10 : 12), m == 1u ? 24 : (m == 2u ? 8 : 18));
+    fb_rect(0, 0, 320, 14, m == 1u ? 14 : 18, m == 1u ? 28 : 24, m == 1u ? 42 : 36);
+    fb_rect(0, 14, 320, 1, m == 1u ? 64 : (m == 2u ? 248 : 86), m == 1u ? 236 : (m == 2u ? 186 : 224), m == 1u ? 255 : (m == 2u ? 72 : 142));
     const char *hdr = (m == 0u)
         ? "MSX1 Z80 (UNLICENSE C0MAN.ROM): TMS9918A VDP"
         : ((m == 1u)
             ? "MSX2 Z80 (UNLICENSE C0MAN.ROM): V9938 PALETTE"
-            : "MSX2+ Z80 (UNLICENSE C0MAN.ROM): WARM CRT");
+            : "MSX2+ Z80 (UNLICENSE C0MAN.ROM): YJK WARM CRT");
     fb_text(6, 4, hdr, 232, 244, 252, 1);
 
     /* Render real TMS9918A Screen 0 (40x24 6x8 tiles: Name=R2<<10=0x0000, Pat=R4<<11=0x0800, fg/bg=R7) */
@@ -979,67 +1002,205 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             : "SWITCH 2 ARM64 (ZLIB LIBDRAKO3D.SO.1): SUNSET");
     fb_text(6, 4, hdr, 236, 242, 252, 1);
 
-    /* Render reflective 3D Ampere/NVN viewport driven by real drako3d pushbuffer words & viewport/scissor state */
+    /* Render reflective 3D Switch 2 T239 Ampere showcase driven by real drako3d pushbuffer words */
     static const int32_t VP_X = 6, VP_Y = 18, VP_W = 208, VP_H = 156;
-    fb_rect_outline(VP_X - 1, VP_Y - 1, VP_W + 2, VP_H + 2, 74, 96, 134);
+    static float g_zbuf[208 * 156];
+    fb_rect_outline(VP_X - 1, VP_Y - 1, VP_W + 2, VP_H + 2, m == 1u ? 64 : 74, m == 1u ? 210 : 96, m == 1u ? 255 : 134);
     float cy = fb_cosf(g_yaw), sy = fb_sinf(g_yaw);
     float cp = fb_cosf(g_pitch), sp = fb_sinf(g_pitch);
-    /* Background studio gradient + raymarched reflective floor + rotating metallic torus-knot prism */
+    float pulse = (input_mask & 16u) ? 1.35f : 1.0f;
+
+    /* 1. Background studio sky + Ampere reflective perspective grid floor */
     for (int32_t py = 0; py < VP_H; py++) {{
         float ny = ((float)py / (float)VP_H) * 2.0f - 1.0f;
+        float sky_t = (1.0f - ny) * 0.5f;
+        float sr = (m == 0u) ? (10.0f + 22.0f * sky_t) : ((m == 1u) ? (6.0f + 12.0f * sky_t) : (26.0f + 56.0f * sky_t));
+        float sg = (m == 0u) ? (16.0f + 34.0f * sky_t) : ((m == 1u) ? (10.0f + 22.0f * sky_t) : (16.0f + 34.0f * sky_t));
+        float sb = (m == 0u) ? (30.0f + 58.0f * sky_t) : ((m == 1u) ? (24.0f + 46.0f * sky_t) : (38.0f + 44.0f * sky_t));
+        int32_t row_off = py * VP_W;
         for (int32_t px = 0; px < VP_W; px++) {{
+            g_zbuf[row_off + px] = 100.0f;
             float nx = ((float)px / (float)VP_W) * 2.0f - 1.0f;
-            float r = (m == 0u) ? (16.0f + 22.0f * (1.0f - ny)) : ((m == 1u) ? 10.0f : (38.0f + 42.0f * (1.0f - ny)));
-            float g = (m == 0u) ? (22.0f + 28.0f * (1.0f - ny)) : ((m == 1u) ? (12.0f + 16.0f * (1.0f - ny)) : (22.0f + 28.0f * (1.0f - ny)));
-            float b = (m == 0u) ? (36.0f + 44.0f * (1.0f - ny)) : ((m == 1u) ? (28.0f + 38.0f * (1.0f - ny)) : (48.0f + 24.0f * (1.0f - ny)));
-            if (ny > 0.22f) {{
-                float zf = 0.85f / (ny - 0.14f);
+            float r = sr, g = sg, b = sb;
+            if (ny > 0.20f) {{
+                float zf = 0.92f / (ny - 0.12f);
                 float xf = nx * zf;
-                int32_t chk = (((int32_t)(xf * 2.0f + 100.0f) + (int32_t)(zf * 2.0f + g_yaw * 2.0f)) & 1);
-                float fade = 1.0f / (1.0f + zf * 0.25f);
-                float base = chk ? 0.36f : 0.14f;
-                r = r * 0.45f + (m == 1u ? 48.0f : 120.0f) * base * fade;
-                g = g * 0.45f + (m == 2u ? 95.0f : 150.0f) * base * fade;
-                b = b * 0.45f + 210.0f * base * fade;
-            }}
-            /* Sphere ray-hit (Ampere PBR metallic orb + orbiting accent moons) */
-            float d2 = nx * nx * 1.44f + (ny + 0.10f) * (ny + 0.10f);
-            if (d2 < 0.34f) {{
-                float nz = __builtin_sqrtf(0.34f - d2);
-                float vx = nx * 1.2f, vy = ny + 0.10f, vz = nz;
-                /* Rotate normal by yaw/pitch */
-                float rx = vx * cy + vz * sy;
-                float rz = -vx * sy + vz * cy;
-                float ry = vy * cp - rz * sp;
-                float rzz = vy * sp + rz * cp;
-                float nlen = __builtin_sqrtf(rx*rx + ry*ry + rzz*rzz) + 1e-4f;
-                rx /= nlen; ry /= nlen; rzz /= nlen;
-                float diff = rx * 0.55f - ry * 0.62f + rzz * 0.56f;
-                if (diff < 0.0f) diff = 0.0f;
-                float spec = diff * diff * diff * diff * 210.0f;
-                float rim = (1.0f - nz / 0.583f); rim = rim * rim * 145.0f;
-                /* Modulate surface micro-band by actual emitted libdrako3d pushbuffer command word! */
-                uint32_t cw_idx = ((uint32_t)((rx + 1.0f) * 8.0f)) & 15u;
-                uint32_t cw = 0u;
-                memcpy(&cw, g_cmd_ram + 0x1000u + cw_idx * 4u, 4u);
-                float sheen = ((cw >> 16) & 1u) ? 1.08f : 0.94f;
+                float u = xf + g_yaw * 0.45f;
+                float v = zf + g_yaw * 0.65f;
+                float fu = u - (float)(int32_t)(u >= 0.0f ? u : u - 1.0f);
+                float fv = v - (float)(int32_t)(v >= 0.0f ? v : v - 1.0f);
+                int32_t grid = (fu < 0.09f || fv < 0.09f) ? 1 : 0;
+                int32_t chk = (((int32_t)(u + 200.0f) + (int32_t)(v + 200.0f)) & 1);
+                float fade = 1.0f / (1.0f + zf * 0.22f);
+                float ref = 0.55f / (1.0f + nx * nx * 2.4f + (ny - 0.48f) * (ny - 0.48f) * 8.0f);
                 if (m == 0u) {{
-                    r = (48.0f + 165.0f * diff) * sheen + spec + rim * 0.55f;
-                    g = (72.0f + 175.0f * diff) * sheen + spec + rim * 0.85f;
-                    b = (118.0f + 190.0f * diff) * sheen + spec + rim;
+                    float base = grid ? 0.85f : (chk ? 0.20f : 0.12f);
+                    r = r * 0.35f + (grid ? 45.0f : 72.0f) * base * fade + ref * 42.0f;
+                    g = g * 0.35f + (grid ? 185.0f : 96.0f) * base * fade + ref * 90.0f;
+                    b = b * 0.35f + (grid ? 255.0f : 148.0f) * base * fade + ref * 140.0f;
                 }} else if (m == 1u) {{
-                    r = (24.0f + 190.0f * diff) * sheen + spec * 0.8f + rim * 1.1f;
-                    g = (18.0f + 78.0f * diff) * sheen + spec * 0.9f + rim * 0.35f;
-                    b = (82.0f + 220.0f * diff) * sheen + spec + rim * 0.95f;
+                    float base = grid ? 1.0f : 0.08f;
+                    r = r * 0.25f + (grid ? 255.0f : 30.0f) * base * fade * 0.6f + ref * 90.0f;
+                    g = g * 0.25f + (grid ? 90.0f : 40.0f) * base * fade + ref * 75.0f;
+                    b = b * 0.25f + (grid ? 220.0f : 80.0f) * base * fade + ref * 145.0f;
                 }} else {{
-                    r = (95.0f + 195.0f * diff) * sheen + spec + rim * 0.9f;
-                    g = (52.0f + 125.0f * diff) * sheen + spec * 0.85f + rim * 0.55f;
-                    b = (38.0f + 92.0f * diff) * sheen + spec * 0.7f + rim * 0.3f;
+                    float base = grid ? 0.90f : (chk ? 0.26f : 0.14f);
+                    r = r * 0.35f + (grid ? 255.0f : 165.0f) * base * fade + ref * 135.0f;
+                    g = g * 0.35f + (grid ? 165.0f : 98.0f) * base * fade + ref * 82.0f;
+                    b = b * 0.35f + (grid ? 96.0f : 78.0f) * base * fade + ref * 55.0f;
                 }}
             }}
             fb_px(VP_X + px, VP_Y + py, fb_clamp8((int32_t)r), fb_clamp8((int32_t)g), fb_clamp8((int32_t)b));
         }}
     }}
+
+    /* Helper lambda-style inline triangle rasterizer with Z-buffer & pushbuffer sheen */
+    uint32_t pb_w0 = 0u, pb_w1 = 0u;
+    memcpy(&pb_w0, g_cmd_ram + 0x1000u, 4u);
+    memcpy(&pb_w1, g_cmd_ram + 0x1004u, 4u);
+    float pb_mod = ((pb_w0 ^ pb_w1) & 1u) ? 1.06f : 0.96f;
+
+    #define SW2_DRAW_TRI(ax, ay, az, bx, by, bz, cx, cy2, cz, cr, cg, cb, wire_only) do {{ \
+        float _ux = (bx)-(ax), _uy = (by)-(ay), _uz = (bz)-(az); \
+        float _vx = (cx)-(ax), _vy = (cy2)-(ay), _vz = (cz)-(az); \
+        float _nx = _uy*_vz - _uz*_vy, _ny = _uz*_vx - _ux*_vz, _nz = _ux*_vy - _uy*_vx; \
+        float _n2 = _nx*_nx + _ny*_ny + _nz*_nz; \
+        if (_n2 > 1e-7f) {{ \
+            float _invn = 1.0f / __builtin_sqrtf(_n2); \
+            _nx *= _invn; _ny *= _invn; _nz *= _invn; \
+            if (_nz < 0.0f) {{ _nx = -_nx; _ny = -_ny; _nz = -_nz; }} \
+            float _d0 = _nx * 0.55f - _ny * 0.62f + _nz * 0.56f; if (_d0 < 0.0f) _d0 = 0.0f; \
+            float _spec = _d0 * _d0 * _d0 * _d0 * 140.0f; \
+            float _rim = (1.0f - _nz); _rim = _rim * _rim * 95.0f; \
+            float _f = (0.28f + 0.72f * _d0) * pb_mod * pulse; \
+            float _iz0 = 1.0f / ((az) + 3.4f), _iz1 = 1.0f / ((bz) + 3.4f), _iz2 = 1.0f / ((cz) + 3.4f); \
+            float _sx0 = 104.0f + (ax) * 142.0f * _iz0, _sy0 = 73.0f - (ay) * 142.0f * _iz0; \
+            float _sx1 = 104.0f + (bx) * 142.0f * _iz1, _sy1 = 73.0f - (by) * 142.0f * _iz1; \
+            float _sx2 = 104.0f + (cx) * 142.0f * _iz2, _sy2 = 73.0f - (cy2) * 142.0f * _iz2; \
+            float _area = (_sx1 - _sx0)*(_sy2 - _sy0) - (_sy1 - _sy0)*(_sx2 - _sx0); \
+            if (_area > 0.25f || _area < -0.25f) {{ \
+                if (_area < 0.0f) {{ float _t; _t=_sx1;_sx1=_sx2;_sx2=_t; _t=_sy1;_sy1=_sy2;_sy2=_t; _t=_iz1;_iz1=_iz2;_iz2=_t; _area=-_area; }} \
+                float _inva = 1.0f / _area; \
+                int32_t _x0 = (int32_t)(_sx0 < _sx1 ? (_sx0 < _sx2 ? _sx0 : _sx2) : (_sx1 < _sx2 ? _sx1 : _sx2)); \
+                int32_t _x1 = (int32_t)(_sx0 > _sx1 ? (_sx0 > _sx2 ? _sx0 : _sx2) : (_sx1 > _sx2 ? _sx1 : _sx2)) + 1; \
+                int32_t _y0 = (int32_t)(_sy0 < _sy1 ? (_sy0 < _sy2 ? _sy0 : _sy2) : (_sy1 < _sy2 ? _sy1 : _sy2)); \
+                int32_t _y1 = (int32_t)(_sy0 > _sy1 ? (_sy0 > _sy2 ? _sy0 : _sy2) : (_sy1 > _sy2 ? _sy1 : _sy2)) + 1; \
+                if (_x0 < 0) _x0 = 0; if (_y0 < 0) _y0 = 0; if (_x1 >= VP_W) _x1 = VP_W - 1; if (_y1 >= VP_H) _y1 = VP_H - 1; \
+                uint8_t _pr = fb_clamp8((int32_t)((cr) * _f + _spec + _rim * 0.45f)); \
+                uint8_t _pg = fb_clamp8((int32_t)((cg) * _f + _spec + _rim * 0.70f)); \
+                uint8_t _pb = fb_clamp8((int32_t)((cb) * _f + _spec + _rim)); \
+                for (int32_t _py = _y0; _py <= _y1; _py++) {{ \
+                    float _fy = (float)_py + 0.5f; \
+                    for (int32_t _px = _x0; _px <= _x1; _px++) {{ \
+                        float _fx = (float)_px + 0.5f; \
+                        float _w0 = (_sx1 - _sx0)*(_fy - _sy0) - (_sy1 - _sy0)*(_fx - _sx0); \
+                        float _w1 = (_sx2 - _sx1)*(_fy - _sy1) - (_sy2 - _sy1)*(_fx - _sx1); \
+                        float _w2 = (_sx0 - _sx2)*(_fy - _sy2) - (_sy0 - _sy2)*(_fx - _sx2); \
+                        if (_w0 >= 0.0f && _w1 >= 0.0f && _w2 >= 0.0f) {{ \
+                            float _b0 = _w1 * _inva, _b1 = _w2 * _inva, _b2 = _w0 * _inva; \
+                            float _z = 1.0f / (_b0*_iz0 + _b1*_iz1 + _b2*_iz2); \
+                            if (_z < g_zbuf[_py * VP_W + _px]) {{ \
+                                if (!(wire_only) || _b0 < 0.09f || _b1 < 0.09f || _b2 < 0.09f) {{ \
+                                    g_zbuf[_py * VP_W + _px] = _z; \
+                                    fb_px(VP_X + _px, VP_Y + _py, _pr, _pg, _pb); \
+                                }} \
+                            }} \
+                        }} \
+                    }} \
+                }} \
+            }} \
+        }} \
+    }} while (0)
+
+    /* 2. Iridescent Crystal Core (20-face rotating Icosahedron) */
+    static const float ICO_V[12][3] = {{
+        {{ 0.000f,  0.620f,  0.383f}}, {{ 0.000f,  0.620f, -0.383f}},
+        {{ 0.000f, -0.620f,  0.383f}}, {{ 0.000f, -0.620f, -0.383f}},
+        {{ 0.383f,  0.000f,  0.620f}}, {{ 0.383f,  0.000f, -0.620f}},
+        {{-0.383f,  0.000f,  0.620f}}, {{-0.383f,  0.000f, -0.620f}},
+        {{ 0.620f,  0.383f,  0.000f}}, {{-0.620f,  0.383f,  0.000f}},
+        {{ 0.620f, -0.383f,  0.000f}}, {{-0.620f, -0.383f,  0.000f}}
+    }};
+    static const uint8_t ICO_F[20][3] = {{
+        {{0,4,6}},{{0,6,9}},{{0,9,1}},{{0,1,8}},{{0,8,4}},
+        {{4,8,10}},{{4,10,2}},{{4,2,6}},{{6,2,11}},{{6,11,9}},
+        {{9,11,7}},{{9,7,1}},{{1,7,5}},{{1,5,8}},{{8,5,10}},
+        {{3,10,5}},{{3,5,7}},{{3,7,11}},{{3,11,2}},{{3,2,10}}
+    }};
+    float rv[12][3];
+    for (int i = 0; i < 12; i++) {{
+        float x = ICO_V[i][0], y = ICO_V[i][1], z = ICO_V[i][2];
+        float rx = x * cy + z * sy, rz = -x * sy + z * cy;
+        float ry = y * cp - rz * sp, rzz = y * sp + rz * cp;
+        rv[i][0] = rx; rv[i][1] = ry + 0.08f; rv[i][2] = rzz;
+    }}
+    for (int f = 0; f < 20; f++) {{
+        int i0 = ICO_F[f][0], i1 = ICO_F[f][1], i2 = ICO_F[f][2];
+        float cz = (rv[i0][2] + rv[i1][2] + rv[i2][2]) * 0.333f;
+        if (cz < -0.5f) continue;
+        float irid = 0.5f + 0.5f * fb_sinf(g_yaw * 1.4f + (float)f * 0.62f);
+        float cr = (m == 0u) ? (120.0f + 125.0f * irid) : ((m == 1u) ? (60.0f + 185.0f * irid) : (210.0f + 45.0f * irid));
+        float cg = (m == 0u) ? (195.0f - 70.0f * irid) : ((m == 1u) ? (230.0f - 120.0f * irid) : (145.0f + 75.0f * irid));
+        float cb = (m == 0u) ? (255.0f - 85.0f * irid) : ((m == 1u) ? (255.0f) : (90.0f + 130.0f * irid));
+        SW2_DRAW_TRI(rv[i0][0], rv[i0][1], rv[i0][2], rv[i1][0], rv[i1][1], rv[i1][2], rv[i2][0], rv[i2][1], rv[i2][2], cr, cg, cb, m == 1u);
+    }}
+
+    /* 3. Two Orbiting Joy-Con Neon Rings (Switch 2 Cyan-Blue + Coral-Red) */
+    for (int ring = 0; ring < 2; ring++) {{
+        float tilt = (ring == 0) ? 0.56f : -0.56f;
+        float ct = fb_cosf(tilt), st = fb_sinf(tilt);
+        float spin = g_yaw * (ring == 0 ? 1.3f : -1.5f);
+        float rr = (ring == 0) ? (m == 2u ? 255.0f : 32.0f) : 255.0f;
+        float rg = (ring == 0) ? (m == 2u ? 195.0f : 196.0f) : (m == 2u ? 98.0f : 62.0f);
+        float rb = (ring == 0) ? (m == 2u ? 96.0f : 255.0f) : (m == 2u ? 140.0f : 96.0f);
+        float R_maj = (ring == 0) ? 1.08f : 1.24f;
+        float R_min = 0.068f;
+        const int NS = 18, NT = 4;
+        float rp[19][4][3];
+        for (int is = 0; is <= NS; is++) {{
+            float u = ((float)(is % NS) / (float)NS) * 6.2831853f + spin;
+            float cu = fb_cosf(u), su = fb_sinf(u);
+            for (int it = 0; it < NT; it++) {{
+                float v = ((float)it / (float)NT) * 6.2831853f;
+                float cv = fb_cosf(v), sv = fb_sinf(v);
+                float rad = R_maj + R_min * cv;
+                float lx = rad * cu, ly = R_min * sv, lz = rad * su;
+                /* Tilt ring around Z, then apply camera pitch */
+                float tx = lx * ct - ly * st, ty = lx * st + ly * ct, tz = lz;
+                float py2 = ty * cp - tz * sp, pz2 = ty * sp + tz * cp;
+                rp[is][it][0] = tx; rp[is][it][1] = py2 + 0.08f; rp[is][it][2] = pz2;
+            }}
+        }}
+        for (int is = 0; is < NS; is++) {{
+            for (int it = 0; it < NT; it++) {{
+                int itn = (it + 1) & 3;
+                SW2_DRAW_TRI(rp[is][it][0], rp[is][it][1], rp[is][it][2],
+                             rp[is+1][it][0], rp[is+1][it][1], rp[is+1][it][2],
+                             rp[is+1][itn][0], rp[is+1][itn][1], rp[is+1][itn][2], rr, rg, rb, 0);
+                SW2_DRAW_TRI(rp[is][it][0], rp[is][it][1], rp[is][it][2],
+                             rp[is+1][itn][0], rp[is+1][itn][1], rp[is+1][itn][2],
+                             rp[is][itn][0], rp[is][itn][1], rp[is][itn][2], rr, rg, rb, 0);
+            }}
+        }}
+    }}
+
+    /* 4. Three Orbiting Ampere Tensor Satellites */
+    for (int sat = 0; sat < 3; sat++) {{
+        float ang = g_yaw * 1.8f + (float)sat * 2.0943951f;
+        float ox = fb_cosf(ang) * 1.44f, oz = fb_sinf(ang) * 1.44f, oy = fb_sinf(ang * 2.0f) * 0.24f + 0.12f;
+        float s = 0.14f;
+        float sc[6][3] = {{ {{ox,oy+s,oz}}, {{ox,oy-s,oz}}, {{ox+s,oy,oz}}, {{ox-s,oy,oz}}, {{ox,oy,oz+s}}, {{ox,oy,oz-s}} }};
+        static const uint8_t OF[8][3] = {{ {{0,4,2}},{{0,2,5}},{{0,5,3}},{{0,3,4}},{{1,2,4}},{{1,5,2}},{{1,3,5}},{{1,4,3}} }};
+        float cr = (sat == 0) ? 70.0f : ((sat == 1) ? 255.0f : 120.0f);
+        float cg = (sat == 0) ? 235.0f : ((sat == 1) ? 140.0f : 255.0f);
+        float cb = (sat == 0) ? 255.0f : ((sat == 1) ? 225.0f : 170.0f);
+        for (int f = 0; f < 8; f++) {{
+            SW2_DRAW_TRI(sc[OF[f][0]][0], sc[OF[f][0]][1], sc[OF[f][0]][2],
+                         sc[OF[f][1]][0], sc[OF[f][1]][1], sc[OF[f][1]][2],
+                         sc[OF[f][2]][0], sc[OF[f][2]][1], sc[OF[f][2]][2], cr, cg, cb, 0);
+        }}
+    }}
+    #undef SW2_DRAW_TRI
     /* Overlay live hex dump strip of real Ampere pushbuffer words written by lifted libdrako3d.so.1 */
     fb_rect(VP_X + 4, VP_Y + VP_H - 18, VP_W - 8, 14, 10, 14, 24);
     uint32_t w0 = 0u, w1 = 0u;

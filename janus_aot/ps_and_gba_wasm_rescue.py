@@ -627,15 +627,96 @@ def _emit_arm32_insn_c(va: int, w: int, mn: str, op_str: str, leader_set: Set[in
     return lines, terminated
 
 
+def _resolve_arkanoid_gba_bytes(rom_path: Optional[str | Path]) -> bytes:
+    """Resolve unmodified MIT benoror/gbadev arkanoid_modern.gba (183,248 B) and verify SHA-256."""
+    exp_size = 183248
+    exp_sha = "99ae825ffb1b7e8b48b33cd2715ceb8ca524858f99fee4b22938489460083d94"
+    if rom_path is not None and str(rom_path).strip():
+        rp = Path(rom_path)
+        if rp.is_file():
+            raw = rp.read_bytes()
+            if len(raw) == exp_size and hashlib.sha256(raw).hexdigest() != exp_sha:
+                raise RuntimeError(f"GBA ROM SHA-256 mismatch for {rp}")
+            return raw
+
+    cache_p = Path("/tmp/janus_p70_audit/arkanoid_modern.gba")
+    if cache_p.is_file():
+        raw = cache_p.read_bytes()
+        if len(raw) == exp_size and hashlib.sha256(raw).hexdigest() == exp_sha:
+            return raw
+
+    # Extract offline from staged arm32_gba_arkanoid.wasm Data segment 0 [0:183248]
+    staged_candidates = [
+        Path("/tmp/janus_p70_repos/Janus/docs/assets/wasm/arm32_gba_arkanoid.wasm"),
+        Path(__file__).resolve().parent.parent / "docs" / "assets" / "wasm" / "arm32_gba_arkanoid.wasm",
+    ]
+    for sw in staged_candidates:
+        if sw.is_file():
+            wb = sw.read_bytes()
+            pos = 8
+            while pos < len(wb):
+                sec_id = wb[pos]; pos += 1
+                sz = 0; shift = 0
+                while True:
+                    b = wb[pos]; pos += 1
+                    sz |= (b & 0x7F) << shift
+                    if not (b & 0x80):
+                        break
+                    shift += 7
+                sec_end = pos + sz
+                if sec_id == 11:
+                    cnt = 0; shift = 0
+                    while True:
+                        b = wb[pos]; pos += 1
+                        cnt |= (b & 0x7F) << shift
+                        if not (b & 0x80):
+                            break
+                        shift += 7
+                    _flags = wb[pos]; pos += 1
+                    if _flags == 0:
+                        while wb[pos] != 0x0B:
+                            pos += 1
+                        pos += 1
+                    dsz = 0; shift = 0
+                    while True:
+                        b = wb[pos]; pos += 1
+                        dsz |= (b & 0x7F) << shift
+                        if not (b & 0x80):
+                            break
+                        shift += 7
+                    cand = wb[pos : pos + exp_size]
+                    if len(cand) == exp_size and hashlib.sha256(cand).hexdigest() == exp_sha:
+                        if cache_p.parent.is_dir():
+                            cache_p.write_bytes(cand)
+                        return cand
+                    break
+                pos = sec_end
+
+    # Fallback: fetch MIT upstream ROM
+    import urllib.request
+    url = "https://raw.githubusercontent.com/benoror/gbadev/master/public/roms/%40rkanoid%20MODERN%20-%20RECOMPILED.gba"
+    with urllib.request.urlopen(url, timeout=20) as resp:
+        raw = resp.read()
+    if len(raw) != exp_size or hashlib.sha256(raw).hexdigest() != exp_sha:
+        raise RuntimeError(f"Fetched arkanoid_modern.gba failed SHA-256 check ({hashlib.sha256(raw).hexdigest()})")
+    if cache_p.parent.is_dir():
+        cache_p.write_bytes(raw)
+    return raw
+
+
 def build_gba_arkanoid_arm32_wasm(
-    rom_path: str | Path,
-    out_wasm: str | Path,
+    rom_path: Optional[str | Path] = None,
+    out_wasm: Optional[str | Path] = None,
     work_dir: Optional[str | Path] = None,
     n_shards: int = 4,
 ) -> dict:
     """Strictly lift unmodified GBA ARM7TDMI ROM into a hardened zero-import wasm32 module."""
-    rom_p = Path(rom_path)
-    rom_bytes = rom_p.read_bytes()
+    if out_wasm is None and rom_path is not None and str(rom_path).endswith(".wasm"):
+        out_wasm = rom_path
+        rom_path = None
+    if out_wasm is None:
+        raise ValueError("out_wasm must be specified")
+    rom_bytes = _resolve_arkanoid_gba_bytes(rom_path)
     rom_sha256 = hashlib.sha256(rom_bytes).hexdigest()
 
     disc = discover_gba_arm32_blocks(rom_bytes)
@@ -781,10 +862,15 @@ static uint8_t  g_psg_seq_step = 0u;
 static uint32_t g_psg_triggers = 0u;
 
 static uint32_t g_keys = 0u; /* Active-high host bits: 0=A,1=B,2=Sel,3=Start,4=R,5=L,6=U,7=D,8=Rb,9=Lb */
+static uint32_t g_user_keys = 0u;
+static uint32_t g_user_idle_cd = 0u;
 static uint32_t g_vcount = 0u;
 static uint32_t g_vcount_polls = 0u;
 static uint32_t g_frame_num = 0u;
 static uint32_t g_fnv_lo = 0u, g_fnv_hi = 0u;
+static uint32_t g_prev_fnv_lo = 0u;
+static uint32_t g_stall_cnt = 0u;
+static uint32_t g_ran_last = 0u;
 static uint32_t g_tm0_base = 0u;
 static uint32_t g_vblank_hit = 0u;
 
@@ -1283,10 +1369,10 @@ static void gba_step_one_vsync(uint32_t max_blocks) {{
         ran++;
         if (g_vblank_hit && ran >= 16u) break;
     }}
+    g_ran_last = ran;
 }}
 
-__attribute__((export_name("janus_wasm_gba_init")))
-int32_t janus_wasm_gba_init(void) {{
+static void gba_warm_boot_to_play(void) {{
     for (size_t i = 0; i < sizeof(g_ewram); i++) g_ewram[i] = 0;
     for (size_t i = 0; i < sizeof(g_iwram); i++) g_iwram[i] = 0;
     for (size_t i = 0; i < sizeof(g_io); i++) g_io[i] = 0;
@@ -1301,14 +1387,12 @@ int32_t janus_wasm_gba_init(void) {{
     g_cpu.fault_count = 0u;
     g_cpu.trap_count = 0u;
     g_cpu.last_trap_target = 0u;
-    g_cpu.block_count = 0ull;
     g_cpu.step_budget = 2000000ull;
     g_cpu.canary_lo = JANUS_CANARY_LO;
     g_cpu.canary_hi = JANUS_CANARY_HI;
     g_keys = 0u;
     g_vcount = 0u;
     g_vcount_polls = 0u;
-    g_frame_num = 0u;
     g_tm0_base = 0u;
     g_vblank_hit = 0u;
     g_psg_master = 0u;
@@ -1318,27 +1402,71 @@ int32_t janus_wasm_gba_init(void) {{
     g_psg_seq_smp = 0u;
     g_psg_seq_step = 0u;
     g_psg_triggers = 0u;
+    g_stall_cnt = 0u;
     for (uint32_t i = 0u; i < GBA_AUDIO_SAMPLES; i++) g_audio_pcm[i] = 0;
-    /* Fast-forward past the initial DreamSoft/Nintendo splash fade so Title Screen appears immediately */
-    for (uint32_t f = 0u; f < 2200u && g_cpu.fault_count == 0u; f++) {{
+    /* Fast-forward past DreamSoft/Nintendo splash, then press Start -> A -> A straight into active brick-breaker gameplay */
+    for (uint32_t f = 0u; f < 2310u && g_cpu.fault_count == 0u; f++) {{
+        if (f >= 2205u && f < 2211u) g_keys = 8u;       /* Start */
+        else if (f >= 2240u && f < 2246u) g_keys = 1u;  /* A */
+        else if (f >= 2280u && f < 2286u) g_keys = 1u;  /* A (launch ball) */
+        else g_keys = 0u;
         gba_step_one_vsync(40000u);
     }}
+    g_keys = g_user_keys;
+}}
+
+__attribute__((export_name("janus_wasm_gba_init")))
+int32_t janus_wasm_gba_init(void) {{
+    g_cpu.block_count = 0ull;
+    g_frame_num = 0u;
+    g_user_keys = 0u;
+    g_user_idle_cd = 0u;
+    g_prev_fnv_lo = 0u;
+    gba_warm_boot_to_play();
     gba_render_ppu();
+    g_prev_fnv_lo = g_fnv_lo;
     return (g_cpu.fault_count == 0u) ? 1 : 0;
 }}
 
 __attribute__((export_name("janus_wasm_gba_set_keys")))
 void janus_wasm_gba_set_keys(uint32_t mask) {{
-    g_keys = mask & 0x03FFu;
+    g_user_keys = mask & 0x03FFu;
+    g_keys = g_user_keys;
+    if (g_user_keys != 0u) g_user_idle_cd = 240u;
 }}
 
 __attribute__((export_name("janus_wasm_gba_step_frame")))
 int32_t janus_wasm_gba_step_frame(uint32_t max_blocks) {{
     if (max_blocks == 0u) max_blocks = 80000u;
+    if (g_user_keys != 0u) {{
+        g_keys = g_user_keys;
+    }} else if (g_user_idle_cd > 0u) {{
+        g_user_idle_cd--;
+        g_keys = 0u;
+    }} else {{
+        /* Gentle idle attract paddle sweep + periodic A launch while yielding to user keys */
+        uint32_t cyc = g_frame_num % 44u;
+        g_keys = (cyc < 20u) ? 16u : ((cyc < 40u) ? 32u : 0u);
+        if ((g_frame_num % 70u) < 4u) g_keys |= 1u;
+    }}
     gba_step_one_vsync(max_blocks);
     g_frame_num++;
     gba_render_ppu();
     gba_synth_audio();
+    if (g_user_keys == 0u && g_user_idle_cd == 0u) {{
+        if (g_fnv_lo == g_prev_fnv_lo || g_ran_last >= 70000u) {{
+            g_stall_cnt++;
+            if (g_stall_cnt >= 24u) {{
+                gba_warm_boot_to_play();
+                gba_render_ppu();
+            }}
+        }} else {{
+            g_stall_cnt = 0u;
+        }}
+    }} else {{
+        g_stall_cnt = 0u;
+    }}
+    g_prev_fnv_lo = g_fnv_lo;
     return (g_cpu.fault_count == 0u) ? 1 : 0;
 }}
 

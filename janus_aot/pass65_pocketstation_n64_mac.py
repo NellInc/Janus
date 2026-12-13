@@ -630,11 +630,29 @@ static void set_mat(float r, float g, float b) {
 }
 
 static void draw_castle_scene(float angle_deg, uint32_t mode) {
-    /* Moat water plane */
-    if (mode == 2u) set_mat(0.10f, 0.24f, 0.52f);
-    else if (mode == 1u) set_mat(0.22f, 0.42f, 0.65f);
-    else set_mat(0.16f, 0.54f, 0.88f);
-    draw_box(0.0f, -1.6f, 0.0f, 18.0f, 0.4f, 18.0f);
+    /* Shimmering animated 6x6 moat water plane with wave ripples & specular highlights */
+    const float m_step = 3.0f;
+    for (int mz = 0; mz < 6; mz++) {
+        float z0 = -9.0f + (float)mz * m_step, z1 = z0 + m_step;
+        for (int mx = 0; mx < 6; mx++) {
+            float x0 = -9.0f + (float)mx * m_step, x1 = x0 + m_step;
+            float w00 = 0.08f * sinf(angle_deg * 0.14f + (float)mx * 0.9f + (float)mz * 0.7f);
+            float w10 = 0.08f * sinf(angle_deg * 0.14f + (float)(mx + 1) * 0.9f + (float)mz * 0.7f);
+            float w11 = 0.08f * sinf(angle_deg * 0.14f + (float)(mx + 1) * 0.9f + (float)(mz + 1) * 0.7f);
+            float w01 = 0.08f * sinf(angle_deg * 0.14f + (float)mx * 0.9f + (float)(mz + 1) * 0.7f);
+            float sh = 0.5f + 0.5f * sinf(angle_deg * 0.16f + (float)mx * 1.3f - (float)mz * 1.1f);
+            if (mode == 2u) set_mat(0.08f + 0.12f * sh, 0.22f + 0.28f * sh, 0.52f + 0.36f * sh);
+            else if (mode == 1u) set_mat(0.20f + 0.24f * sh, 0.38f + 0.22f * sh, 0.62f + 0.22f * sh);
+            else set_mat(0.12f + 0.22f * sh, 0.48f + 0.32f * sh, 0.84f + 0.14f * sh);
+            glBegin(GL_QUADS);
+            glNormal3f((w00 - w10) * 1.4f, 1.0f, (w00 - w01) * 1.4f);
+            glVertex3f(x0, -1.42f + w00, z1);
+            glVertex3f(x1, -1.42f + w10, z1);
+            glVertex3f(x1, -1.42f + w11, z0);
+            glVertex3f(x0, -1.42f + w01, z0);
+            glEnd();
+        }
+    }
 
     /* Emerald grass island courtyard + stone apron */
     if (mode == 1u) set_mat(0.32f, 0.62f, 0.26f);
@@ -705,13 +723,13 @@ void n64_castle_entry(void) {
     float zoom  = (mode == 2u) ? -17.5f : -21.5f;
 
     if (!g_inited) {
-        g_zb = ZB_open(128, 96, ZB_MODE_RGBA, 0);
+        g_zb = ZB_open(160, 120, ZB_MODE_RGBA, 0);
         glInit(g_zb);
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_LIGHTING);
         glEnable(GL_LIGHT0);
         glEnable(GL_NORMALIZE);
-        glViewport(0, 0, 128, 96);
+        glViewport(0, 0, 160, 120);
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
         glFrustum(-1.0f, 1.0f, -0.75f, 0.75f, 2.0f, 65.0f);
@@ -745,8 +763,8 @@ void n64_castle_entry(void) {
     draw_castle_scene(angle, mode);
 
     /* Copy RGBA pixels out to host-visible 0x02000000 buffer via TinyGL ZB_copyFrameBuffer */
-    ZB_copyFrameBuffer(g_zb, (void *)0x02000000u, 128 * 4);
-    m[3] = 128u * 96u;
+    ZB_copyFrameBuffer(g_zb, (void *)0x02000000u, 160 * 4);
+    m[3] = 160u * 120u;
 }
 ''')
 
@@ -784,25 +802,54 @@ void n64_castle_entry(void) {
                     if t_lo <= ptr < t_hi and (ptr & 3) == 0:
                         extra_roots.add(ptr)
     res = lift_mips_be_driver(drv, prefix="n64gl", extra_roots=sorted(extra_roots), strict=True, embed_image=True)
+    vas = sorted(res.discovered_vas)
+    min_va = vas[0]
+    max_va = vas[-1]
+    span = ((max_va - min_va) >> 2) + 1
+    va_to_idx = {va: i + 1 for i, va in enumerate(vas)}
+    lut_vals = [str(va_to_idx.get(min_va + (w << 2), 0)) for w in range(span)]
+
     lifted = _strip_std_includes(res.c_source)
+    lifted = lifted.replace(
+        "static JANUS_NOINLINE uint8_t *janus_bus_translate(janus_bus_t *bus, uint32_t addr,\n"
+        "                                                   uint32_t len, uint32_t *out_flags) {",
+        "static inline uint8_t *janus_bus_translate(janus_bus_t *bus, uint32_t addr,\n"
+        "                                           uint32_t len, uint32_t *out_flags) {\n"
+        "    if (bus->region_count >= 2) {\n"
+        "        janus_mem_region_t *r0 = &bus->regions[0];\n"
+        "        uint32_t o0 = addr - r0->base;\n"
+        "        if (addr >= r0->base && o0 < r0->size && len <= r0->size - o0) { if (out_flags) *out_flags = r0->flags; return r0->host + o0; }\n"
+        "        janus_mem_region_t *r1 = &bus->regions[1];\n"
+        "        uint32_t o1 = addr - r1->base;\n"
+        "        if (addr >= r1->base && o1 < r1->size && len <= r1->size - o1) { if (out_flags) *out_flags = r1->flags; return r1->host + o1; }\n"
+        "    }",
+    )
     lifted = re.sub(r"JANUS_MUSTTAIL\s+return\s+n64gl_bb_([0-9a-fA-F]+)\(c\);", r"c->pc = 0x\1u; return;", lifted)
     lifted = re.sub(r"JANUS_MUSTTAIL\s+return\s+n64gl_dispatch_pc\(c\);", "return;", lifted)
     marker = "static JANUS_NOINLINE void n64gl_dispatch_pc(janus_mips_cpu_t *c) {"
     idx = lifted.index(marker)
-    cases = "\n".join(f"        case 0x{va:08x}u: n64gl_bb_{va:08x}(c); break;" for va in res.discovered_vas)
+    fn_arr = ", ".join(["(n64gl_bb_fn)0"] + [f"n64gl_bb_{va:08x}" for va in vas])
+    lut_arr = ",".join(lut_vals)
     lifted = lifted[:idx] + (
+        f"typedef void (*n64gl_bb_fn)(janus_mips_cpu_t *);\n"
+        f"static const n64gl_bb_fn N64GL_FNS[{len(vas) + 1}] = {{ {fn_arr} }};\n"
+        f"static const uint16_t N64GL_LUT[{span}] = {{ {lut_arr} }};\n"
         "static void n64gl_dispatch_pc(janus_mips_cpu_t *c) {\n"
         "    for (uint32_t _st = 0u; _st < 8000000u && !c->halted; _st++) {\n"
-        "        if (c->pc == 0xDEAD0000u || c->pc == JANUS_RET_SENTINEL) return;\n"
-        "        switch (c->pc) {\n" + cases + "\n"
-        "        default: if (c->bus) c->bus->fault_count++; c->halted = -2; return;\n"
-        "        }\n    }\n}\n"
+        "        uint32_t pc = c->pc;\n"
+        "        if (pc == 0xDEAD0000u || pc == JANUS_RET_SENTINEL) return;\n"
+        f"        if (pc >= 0x{min_va:08x}u && pc <= 0x{max_va:08x}u && ((pc & 3u) == 0u)) {{\n"
+        f"            uint16_t bi = N64GL_LUT[(pc - 0x{min_va:08x}u) >> 2];\n"
+        "            if (bi) { N64GL_FNS[bi](c); continue; }\n"
+        "        }\n"
+        "        if (c->bus) c->bus->fault_count++; c->halted = -2; return;\n"
+        "    }\n}\n"
     )
 
     host_c = f'''
 static uint8_t g_elf_ram[4096u * 1024u];
 static uint8_t g_stk_ram[64u * 1024u];
-static uint8_t g_tgl_fb[128u * 96u * 4u];
+static uint8_t g_tgl_fb[160u * 120u * 4u];
 static janus_bus_t g_bus;
 static janus_mips_cpu_t g_cpu;
 static uint32_t g_mmio[4];
@@ -825,8 +872,8 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     memcpy(g_elf_ram, n64gl_image_bytes, N64GL_IMAGE_SIZE < sizeof(g_elf_ram) ? N64GL_IMAGE_SIZE : sizeof(g_elf_ram));
     memset(&g_bus, 0, sizeof(g_bus)); memset(&g_cpu, 0, sizeof(g_cpu));
     g_bus.mmio_read = n64_mmio_r; g_bus.mmio_write = n64_mmio_w;
-    janus_bus_map(&g_bus, N64GL_IMAGE_BASE, (uint32_t)sizeof(g_elf_ram), g_elf_ram, JANUS_MEM_RAM);
     janus_bus_map(&g_bus, 0x01000000u, (uint32_t)sizeof(g_stk_ram), g_stk_ram, JANUS_MEM_RAM);
+    janus_bus_map(&g_bus, N64GL_IMAGE_BASE, (uint32_t)sizeof(g_elf_ram), g_elf_ram, JANUS_MEM_RAM);
     janus_bus_map(&g_bus, 0x02000000u, (uint32_t)sizeof(g_tgl_fb), g_tgl_fb, JANUS_MEM_RAM);
     janus_bus_map(&g_bus, 0xE0000000u, 0x1000u, (void*)0, JANUS_MEM_MMIO);
     g_cpu.bus = &g_bus;
@@ -841,7 +888,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     if (input_mask & 1u) g_angle_tick = (g_angle_tick + 358u) % 360u;
     else if (input_mask & 2u) g_angle_tick = (g_angle_tick + 2u) % 360u;
     else if ((g_frame_num & 1u) == 0u) g_angle_tick = (g_angle_tick + 1u) % 360u;
-    if ((g_frame_num & 1u) == 0u || (input_mask & 3u) != 0u) n64_render(m, g_angle_tick);
+    if ((g_frame_num & 1u) == 0u || (input_mask & 3u) != 0u || (g_frame_num <= 2u)) n64_render(m, g_angle_tick);
     g_faults = g_bus.fault_count;
     g_traps = g_bus.trap_count;
     g_gpu_packets = (uint32_t)(g_cpu.block_count & 0xFFFFFFFFull);
@@ -850,22 +897,64 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_rect(0, 0, 320, 14, 18, 24, 38);
     fb_rect(0, 14, 320, 1, 75, 175, 255);
     const char *hdr = (m == 0u)
-        ? "N64 MIPS-BE (MIT TINYGL): 3D CASTLE COURTYARD"
+        ? "N64 MIPS-BE (MIT TINYGL): RDP VI BILINEAR AA"
         : ((m == 1u)
-            ? "N64 MIPS-BE (MIT TINYGL): GOLDEN SUNSET CASTLE"
-            : "N64 MIPS-BE (MIT TINYGL): STARLIGHT KEEP 3D");
+            ? "N64 MIPS-BE (MIT TINYGL): 15-BIT RGB555 DITHER"
+            : "N64 MIPS-BE (MIT TINYGL): Z-BUF WIREFRAME");
     fb_text(6, 4, hdr, 228, 240, 252, 1);
 
-    /* Upscale 128x96 Z-buffered TinyGL output cleanly into 212x156 viewport (x=5..216, y=18..173) */
+    /* Upscale 160x120 Z-buffered TinyGL output into 212x156 viewport (x=5..216, y=18..173):
+     *   Mode 0: N64 RDP Video Interface (VI) bilinear filtering + subtle edge AA
+     *   Mode 1: Authentic N64 15-bit RGB555 4x4 ordered Bayer dither
+     *   Mode 2: Z-buffer wireframe contour detection over Starlight Keep */
+    static const uint8_t BAYER4[16] = {{ 0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5 }};
     for (int32_t y = 0; y < 156; y++) {{
-        int32_t sy = (y * 96) / 156;
+        int32_t fy256 = (y * 119 * 256) / 155;
+        int32_t sy = fy256 >> 8;
+        int32_t ty = fy256 & 255;
+        int32_t sy1 = (sy < 119) ? (sy + 1) : 119;
         for (int32_t x = 0; x < 212; x++) {{
-            int32_t sx = (x * 128) / 212;
-            uint32_t off = (uint32_t)(sy * 128 + sx) * 4u;
-            /* MIPS32 Big-Endian uint32_t 0x00RRGGBB stored as bytes [0]=00, [1]=R, [2]=G, [3]=B */
-            uint8_t r = g_tgl_fb[off + 1u];
-            uint8_t g = g_tgl_fb[off + 2u];
-            uint8_t b = g_tgl_fb[off + 3u];
+            int32_t fx256 = (x * 159 * 256) / 211;
+            int32_t sx = fx256 >> 8;
+            int32_t tx = fx256 & 255;
+            int32_t sx1 = (sx < 159) ? (sx + 1) : 159;
+            uint32_t o00 = (uint32_t)(sy * 160 + sx) * 4u;
+            uint8_t r, g, b;
+            if (m == 0u) {{
+                uint32_t o10 = (uint32_t)(sy * 160 + sx1) * 4u;
+                uint32_t o01 = (uint32_t)(sy1 * 160 + sx) * 4u;
+                uint32_t o11 = (uint32_t)(sy1 * 160 + sx1) * 4u;
+                int32_t itx = 256 - tx, ity = 256 - ty;
+                int32_t w00 = itx * ity, w10 = tx * ity, w01 = itx * ty, w11 = tx * ty;
+                r = (uint8_t)((w00*g_tgl_fb[o00+1u] + w10*g_tgl_fb[o10+1u] + w01*g_tgl_fb[o01+1u] + w11*g_tgl_fb[o11+1u]) >> 16);
+                g = (uint8_t)((w00*g_tgl_fb[o00+2u] + w10*g_tgl_fb[o10+2u] + w01*g_tgl_fb[o01+2u] + w11*g_tgl_fb[o11+2u]) >> 16);
+                b = (uint8_t)((w00*g_tgl_fb[o00+3u] + w10*g_tgl_fb[o10+3u] + w01*g_tgl_fb[o01+3u] + w11*g_tgl_fb[o11+3u]) >> 16);
+            }} else if (m == 1u) {{
+                int32_t d = (int32_t)BAYER4[((y & 3) << 2) | (x & 3)] - 8;
+                r = (uint8_t)(fb_clamp8((int32_t)g_tgl_fb[o00 + 1u] + (d >> 1)) & 0xF8u);
+                g = (uint8_t)(fb_clamp8((int32_t)g_tgl_fb[o00 + 2u] + (d >> 1)) & 0xF8u);
+                b = (uint8_t)(fb_clamp8((int32_t)g_tgl_fb[o00 + 3u] + (d >> 1)) & 0xF8u);
+            }} else {{
+                int32_t sxl = (sx > 0) ? (sx - 1) : 0;
+                int32_t syu = (sy > 0) ? (sy - 1) : 0;
+                uint32_t ol = (uint32_t)(sy * 160 + sxl) * 4u;
+                uint32_t ou = (uint32_t)(syu * 160 + sx) * 4u;
+                int32_t r0 = g_tgl_fb[o00 + 1u], g0 = g_tgl_fb[o00 + 2u], b0 = g_tgl_fb[o00 + 3u];
+                int32_t d1 = (r0 - g_tgl_fb[ol + 1u]); if (d1 < 0) d1 = -d1;
+                int32_t d2 = (g0 - g_tgl_fb[ol + 2u]); if (d2 < 0) d2 = -d2;
+                int32_t d3 = (b0 - g_tgl_fb[ol + 3u]); if (d3 < 0) d3 = -d3;
+                int32_t d4 = (r0 - g_tgl_fb[ou + 1u]); if (d4 < 0) d4 = -d4;
+                int32_t d5 = (g0 - g_tgl_fb[ou + 2u]); if (d5 < 0) d5 = -d5;
+                int32_t d6 = (b0 - g_tgl_fb[ou + 3u]); if (d6 < 0) d6 = -d6;
+                int32_t edge = d1 + d2 + d3 + d4 + d5 + d6;
+                if (edge > 58) {{
+                    r = 75u; g = 215u; b = 255u;
+                }} else {{
+                    r = (uint8_t)(r0 >> 2);
+                    g = (uint8_t)(g0 >> 2);
+                    b = (uint8_t)(16 + (b0 >> 1));
+                }}
+            }}
             fb_px(5 + x, 18 + y, r, g, b);
         }}
     }}
@@ -876,13 +965,13 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_rect_outline(222, 18, 94, 156, 58, 82, 115);
     fb_text(226, 23, "MIPS-BE PROOF", 115, 215, 255, 1);
     fb_text(226, 34, "JSERV/TINYGL", 215, 228, 242, 1);
-    fb_text(226, 44, "MIT OPENGL 1.1", 155, 190, 215, 1);
+    fb_text(226, 44, "160X120 GL1.1", 155, 190, 215, 1);
     fb_text(226, 56, "ISA: MIPS32 BE", 255, 215, 110, 1);
     fb_text(226, 66, "{res.insn_count} INSNS", 130, 245, 175, 1);
     fb_text(226, 76, "{len(res.discovered_vas)} BLKS", 130, 245, 175, 1);
     fb_text(226, 86, "0 UNSUPP", 130, 245, 175, 1);
-    fb_text(226, 100, "Z-BUF: 16-BIT", 165, 205, 225, 1);
-    fb_text(226, 110, "CLIP: FRUSTUM", 165, 205, 225, 1);
+    fb_text(226, 100, (m == 0u) ? "VI: BILIN+AA" : ((m == 1u) ? "VI: 15B DITH" : "VI: Z-WIRE"), 165, 225, 245, 1);
+    fb_text(226, 110, "MOAT: ANIM 6X6", 165, 205, 225, 1);
     fb_text(226, 122, "ORBIT:", 140, 165, 190, 1);
     fb_num(266, 122, (int32_t)g_angle_tick, 255, 225, 110, 1);
     fb_text(226, 136, "MIPS BLKS:", 140, 165, 190, 1);

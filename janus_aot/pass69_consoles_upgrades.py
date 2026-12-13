@@ -1889,6 +1889,524 @@ def _shared_pbr_rasterizer_c(theme: str) -> str:
       - 'xbox360': Emerald & brushed-chrome Xenos Unified Shader arena (Modes: Xenos Unified Shader, Wireframe, Depth/Normal)
       - 'xbox_xs': Obsidian-graphite Velocity/D3D12.X studio (Modes: Series X|S PBR, ATG Wireframe, Lighting Heatmap)
     """
+    if theme == "xbox_xs":
+        return r'''
+typedef struct { float x, y, z, r, g, b; } pbr_light_t;
+typedef struct { float x, y, z, rad, r, g, b; } pbr_flare_t;
+typedef struct {
+    float p[3][3];
+    float n[3][3];
+    float uv[3][2];
+    uint32_t mat;
+    uint32_t cluster;
+} pbr_tri_t;
+
+#define PBR_MAX_TRIS 2048u
+static pbr_tri_t  g_tris[PBR_MAX_TRIS];
+static uint32_t   g_tri_cnt = 0u;
+static pbr_light_t g_lights[3];
+static pbr_flare_t g_flares[8];
+static uint32_t   g_flare_cnt = 0u;
+static float      g_zbuf[VP_W * VP_H];
+static float      g_rzbuf[VP_W * VP_H];
+static uint8_t    g_floor_tex[64u * 64u * 3u];
+static uint8_t    g_env_a[64u * 64u * 3u];
+static uint8_t    g_env_b[64u * 64u * 3u];
+static uint8_t    g_pillar_tex[64u * 64u * 3u];
+static float      g_xs_exp_lut[256];
+static float      g_cam_x, g_cam_y, g_cam_z;
+static float      g_rx, g_ry, g_rz, g_ux, g_uy, g_uz, g_fx, g_fy, g_fz;
+static float      g_fog_dens = 0.044f, g_fog_r = 12.0f, g_fog_g = 18.0f, g_fog_b = 42.0f;
+
+static inline float xs_rsqrtf(float x) {
+    union { float f; uint32_t i; } u;
+    u.f = x;
+    u.i = 0x5f3759dfu - (u.i >> 1);
+    float y = u.f;
+    return y * (1.5f - 0.5f * x * y * y);
+}
+
+static inline float xs_exp_neg(float x) {
+    if (x <= 0.0f) return 1.0f;
+    if (x >= 8.0f) return 0.0f;
+    return g_xs_exp_lut[(int)(x * 31.875f)];
+}
+
+static void pbr_init_textures(void) {
+    for (int i = 0; i < 256; ++i) {
+        g_xs_exp_lut[i] = ui_expf(-((float)i / 31.875f));
+    }
+    /* 1. Xbox Series X|S Obsidian-Graphite & Emerald Velocity Studio Floor */
+    for (int y = 0; y < 64; ++y) {
+        for (int x = 0; x < 64; ++x) {
+            int tile = ((x >> 5) + (y >> 5)) & 1;
+            float fx = (float)x * 0.098174f, fy = (float)y * 0.098174f;
+            float vein = ui_fabsf(fb_sinf(fx * 3.0f + fy * 2.0f + 1.25f * fb_sinf(fx * 2.0f - fy * 3.0f)));
+            int border = ((x & 31) == 0 || (y & 31) == 0);
+            float r, g, b;
+            if (tile) { r = 56.0f + 38.0f * vein;  g = 68.0f + 46.0f * vein;  b = 74.0f + 44.0f * vein; }
+            else      { r = 18.0f + 16.0f * vein;  g = 24.0f + 22.0f * vein;  b = 28.0f + 24.0f * vein; }
+            if (border) { r = 74.0f; g = 236.0f; b = 128.0f; }
+            uint32_t o = ((uint32_t)y * 64u + (uint32_t)x) * 3u;
+            g_floor_tex[o+0u] = fb_clamp8((int32_t)r);
+            g_floor_tex[o+1u] = fb_clamp8((int32_t)g);
+            g_floor_tex[o+2u] = fb_clamp8((int32_t)b);
+        }
+    }
+    /* 2. EnvMap A: Cool Iridescent Pearl-Titanium / Cobalt Chrome Studio */
+    for (int y = 0; y < 64; ++y) {
+        float ny = ((float)y / 63.0f) * 2.0f - 1.0f;
+        for (int x = 0; x < 64; ++x) {
+            float nx = ((float)x / 63.0f) * 2.0f - 1.0f;
+            float hz = ui_expf(-ui_fabsf(ny) * 10.5f);
+            float r, g, b;
+            if (ny < 0.0f) {
+                float sky = -ny;
+                float grid = ui_fabsf(fb_sinf(nx * 8.0f) * fb_cosf(ny * 6.0f));
+                r = 32.0f + 56.0f * (1.0f - sky) + 64.0f * grid + 215.0f * hz;
+                g = 68.0f + 106.0f * (1.0f - sky) + 108.0f * grid + 245.0f * hz;
+                b = 128.0f + 110.0f * (1.0f - sky * 0.4f) + 124.0f * grid + 255.0f * hz;
+            } else {
+                float flr = ui_expf(-ny * 4.2f);
+                r = 18.0f + 98.0f * flr + 195.0f * hz;
+                g = 36.0f + 138.0f * flr + 235.0f * hz;
+                b = 68.0f + 158.0f * flr + 255.0f * hz;
+            }
+            float s1 = ui_expf(-((nx + 0.32f)*(nx + 0.32f) * 30.0f + (ny + 0.44f)*(ny + 0.44f) * 42.0f));
+            float s2 = ui_expf(-((nx - 0.35f)*(nx - 0.35f) * 24.0f + (ny + 0.22f)*(ny + 0.22f) * 32.0f));
+            r += 255.0f * s1 + 195.0f * s2; g += 255.0f * s1 + 240.0f * s2; b += 255.0f * s1 + 255.0f * s2;
+            uint32_t o = ((uint32_t)y * 64u + (uint32_t)x) * 3u;
+            g_env_a[o+0u] = fb_clamp8((int32_t)r); g_env_a[o+1u] = fb_clamp8((int32_t)g); g_env_a[o+2u] = fb_clamp8((int32_t)b);
+        }
+    }
+    /* 3. EnvMap B: Brushed Emerald-Titanium EnvMap for Xbox Series X|S */
+    for (int y = 0; y < 64; ++y) {
+        float ny = ((float)y / 63.0f) * 2.0f - 1.0f;
+        for (int x = 0; x < 64; ++x) {
+            float nx = ((float)x / 63.0f) * 2.0f - 1.0f;
+            float hz = ui_expf(-ui_fabsf(ny + 0.04f) * 9.0f);
+            float sky = ny < 0.0f ? -ny : 0.0f;
+            float flr = ny >= 0.0f ? ui_expf(-ny * 4.0f) : 1.0f;
+            float r = 24.0f + 72.0f * flr + 175.0f * hz;
+            float g = 62.0f + 148.0f * (1.0f - sky * 0.45f) * flr + 245.0f * hz;
+            float b = 44.0f + 86.0f * flr + 185.0f * hz;
+            float s1 = ui_expf(-((nx + 0.34f)*(nx + 0.34f) * 26.0f + (ny + 0.42f)*(ny + 0.42f) * 38.0f));
+            float s2 = ui_expf(-((nx - 0.36f)*(nx - 0.36f) * 28.0f + (ny + 0.24f)*(ny + 0.24f) * 28.0f));
+            r += 255.0f * s1 + 145.0f * s2; g += 245.0f * s1 + 235.0f * s2; b += 215.0f * s1 + 255.0f * s2;
+            uint32_t o = ((uint32_t)y * 64u + (uint32_t)x) * 3u;
+            g_env_b[o+0u] = fb_clamp8((int32_t)r); g_env_b[o+1u] = fb_clamp8((int32_t)g); g_env_b[o+2u] = fb_clamp8((int32_t)b);
+        }
+    }
+    /* 4. Fluted Cathedral Column Texture (64x64) */
+    for (int y = 0; y < 64; ++y) {
+        for (int x = 0; x < 64; ++x) {
+            float fl = 0.72f + 0.28f * fb_sinf((float)x * 0.785398f);
+            int band = (y < 6 || y > 57 || (y >= 29 && y <= 33));
+            float r = band ? 130.0f * fl : 148.0f * fl;
+            float g = band ? 210.0f * fl : 162.0f * fl;
+            float b = band ? 255.0f * fl : 196.0f * fl;
+            uint32_t o = ((uint32_t)y * 64u + (uint32_t)x) * 3u;
+            g_pillar_tex[o+0u] = fb_clamp8((int32_t)r); g_pillar_tex[o+1u] = fb_clamp8((int32_t)g); g_pillar_tex[o+2u] = fb_clamp8((int32_t)b);
+        }
+    }
+}
+
+static inline void pbr_sample_tex(const uint8_t *tex, float u, float v, float *ro, float *go, float *bo) {
+    float fu = u * 64.0f + 16384.0f;
+    float fv = v * 64.0f + 16384.0f;
+    int32_t ix = (int32_t)fu, iy = (int32_t)fv;
+    float tx = fu - (float)ix, ty = fv - (float)iy;
+    int x0 = ix & 63, y0 = iy & 63;
+    int x1 = (x0 + 1) & 63, y1 = (y0 + 1) & 63;
+    float w10 = tx * (1.0f - ty), w01 = (1.0f - tx) * ty, w11 = tx * ty;
+    float w00 = 1.0f - w10 - w01 - w11;
+    uint32_t o00 = ((uint32_t)y0 * 64u + (uint32_t)x0) * 3u;
+    uint32_t o10 = ((uint32_t)y0 * 64u + (uint32_t)x1) * 3u;
+    uint32_t o01 = ((uint32_t)y1 * 64u + (uint32_t)x0) * 3u;
+    uint32_t o11 = ((uint32_t)y1 * 64u + (uint32_t)x1) * 3u;
+    *ro = w00*tex[o00]   + w10*tex[o10]   + w01*tex[o01]   + w11*tex[o11];
+    *go = w00*tex[o00+1] + w10*tex[o10+1] + w01*tex[o01+1] + w11*tex[o11+1];
+    *bo = w00*tex[o00+2] + w10*tex[o10+2] + w01*tex[o01+2] + w11*tex[o11+2];
+}
+
+static inline void xs_sample_tex_fast(const uint8_t *tex, float u, float v, float *ro, float *go, float *bo) {
+    int32_t ix = (int32_t)(u * 64.0f + 16384.0f);
+    int32_t iy = (int32_t)(v * 64.0f + 16384.0f);
+    uint32_t o = ((uint32_t)(iy & 63) * 64u + (uint32_t)(ix & 63)) * 3u;
+    *ro = (float)tex[o]; *go = (float)tex[o + 1u]; *bo = (float)tex[o + 2u];
+}
+
+static void pbr_setup_cam(float cx, float cy, float cz, float look_y) {
+    g_cam_x = cx; g_cam_y = cy; g_cam_z = cz;
+    float dx = -cx, dy = look_y - cy, dz = -cz;
+    float il = xs_rsqrtf(dx*dx + dy*dy + dz*dz + 1e-6f);
+    g_fx = dx * il; g_fy = dy * il; g_fz = dz * il;
+    float rx = -g_fz, rz = g_fx;
+    float rl = xs_rsqrtf(rx*rx + rz*rz + 1e-6f);
+    g_rx = rx * rl; g_ry = 0.0f; g_rz = rz * rl;
+    g_ux = g_ry * g_fz - g_rz * g_fy;
+    g_uy = g_rz * g_fx - g_rx * g_fz;
+    g_uz = g_rx * g_fy - g_ry * g_fx;
+}
+
+static inline int pbr_proj(float wx, float wy, float wz, float *sx, float *sy, float *sz) {
+    float vx = wx - g_cam_x, vy = wy - g_cam_y, vz = wz - g_cam_z;
+    float cz = vx * g_fx + vy * g_fy + vz * g_fz;
+    if (cz < 0.45f) return 0;
+    float cx = vx * g_rx + vy * g_ry + vz * g_rz;
+    float cy = vx * g_ux + vy * g_uy + vz * g_uz;
+    float f = 188.0f / cz;
+    *sx = (float)VP_X0 + (float)VP_W * 0.5f + cx * f;
+    *sy = (float)VP_Y0 + (float)VP_H * 0.5f - cy * f;
+    *sz = cz;
+    return 1;
+}
+
+static void pbr_render_backdrop_and_floor(uint32_t mode) {
+    const float inv188 = 1.0f / 188.0f;
+    const float half_w = (float)VP_X0 + (float)VP_W * 0.5f;
+    const float half_h = (float)VP_Y0 + (float)VP_H * 0.5f;
+    for (int32_t y = VP_Y0; y <= VP_Y1; ++y) {
+        uint32_t row = (uint32_t)(y - VP_Y0) * VP_W;
+        float sy = (half_h - ((float)y + 0.5f)) * inv188;
+        /* g_ry == 0.0f always, so dy is invariant across the scanline! */
+        float dy = g_fy + sy * g_uy;
+        float t = (dy < -0.002f) ? (-g_cam_y / dy) : -1.0f;
+        int is_floor = (t > 0.45f && t < 44.0f);
+        float row_fog0 = is_floor ? xs_exp_neg(t * g_fog_dens) : 0.0f;
+        float row_fog1 = is_floor ? xs_exp_neg(t * 0.095f) : 0.0f;
+        float row_fog2 = is_floor ? xs_exp_neg(t * 0.085f) : 0.0f;
+        float tsky = (float)(y - VP_Y0) / (float)VP_H;
+        float sx0 = (((float)VP_X0 + 0.5f) - half_w) * inv188;
+        float dx_step = inv188 * g_rx, dz_step = inv188 * g_rz;
+        float dx = g_fx + sx0 * g_rx + sy * g_ux;
+        float dz = g_fz + sx0 * g_rz + sy * g_uz;
+        float sx = sx0;
+
+        for (int32_t x = VP_X0; x <= VP_X1; ++x, dx += dx_step, dz += dz_step, sx += inv188) {
+            uint32_t zi = row + (uint32_t)(x - VP_X0);
+            g_rzbuf[zi] = 999.0f;
+            if (is_floor) {
+                float wx = g_cam_x + dx * t, wz = g_cam_z + dz * t;
+                g_zbuf[zi] = t;
+                if (mode == 0u) {
+                    float tr, tg, tb;
+                    xs_sample_tex_fast(g_floor_tex, wx * 0.34f, wz * 0.34f, &tr, &tg, &tb);
+                    float lr = 0.26f, lg = 0.28f, lb = 0.34f;
+                    float vl = xs_rsqrtf(dx*dx + dy*dy + dz*dz + 1e-6f);
+                    float vdx = -dx * vl, vdy = -dy * vl, vdz = -dz * vl;
+                    for (int li = 0; li < 3; ++li) {
+                        float ldx = g_lights[li].x - wx, ldy = g_lights[li].y, ldz = g_lights[li].z - wz;
+                        float d2 = ldx*ldx + ldy*ldy + ldz*ldz + 0.72f;
+                        float att = 3.9f / d2;
+                        lr += g_lights[li].r * att; lg += g_lights[li].g * att; lb += g_lights[li].b * att;
+                        if (li == 0) {
+                            float il = xs_rsqrtf(d2);
+                            float hx = ldx*il + vdx, hy = ldy*il + vdy, hz = ldz*il + vdz;
+                            float hl = xs_rsqrtf(hx*hx + hy*hy + hz*hz + 1e-6f);
+                            float ndh = hy * hl;
+                            if (ndh > 0.0f) {
+                                float sp = ndh * ndh; sp *= sp; sp *= sp; sp *= sp;
+                                float sp2 = sp * sp * 1.45f;
+                                lr += g_lights[0].r * sp2; lg += g_lights[0].g * sp2; lb += g_lights[0].b * sp2;
+                            }
+                        }
+                    }
+                    float r2 = wx*wx + wz*wz;
+                    if (r2 < 24.0f) {
+                        float glow = xs_exp_neg(r2 * 0.22f);
+                        lr += g_lights[0].r * 0.35f * glow;
+                        lg += g_lights[0].g * 0.35f * glow;
+                        lb += g_lights[0].b * 0.35f * glow;
+                    }
+                    float r = g_fog_r + (tr * lr - g_fog_r) * row_fog0;
+                    float g = g_fog_g + (tg * lg - g_fog_g) * row_fog0;
+                    float b = g_fog_b + (tb * lb - g_fog_b) * row_fog0;
+                    uint32_t fbo = ((uint32_t)y * FB_W + (uint32_t)x) * 4u;
+                    g_fb[fbo] = fb_clamp8((int32_t)r); g_fb[fbo+1u] = fb_clamp8((int32_t)g);
+                    g_fb[fbo+2u] = fb_clamp8((int32_t)b); g_fb[fbo+3u] = 255u;
+                } else if (mode == 1u) {
+                    float fx0 = wx * 0.65f + 16384.0f, fz0 = wz * 0.65f + 16384.0f;
+                    float ux = fx0 - (float)((int32_t)fx0);
+                    float uz = fz0 - (float)((int32_t)fz0);
+                    int ln = (ux < 0.055f || uz < 0.055f);
+                    float gr = (ln ? 24.0f : 6.0f) * row_fog1 + 8.0f * (1.0f - row_fog1);
+                    float gg = (ln ? 105.0f : 10.0f) * row_fog1 + 12.0f * (1.0f - row_fog1);
+                    float gb = (ln ? 52.0f : 18.0f) * row_fog1 + 22.0f * (1.0f - row_fog1);
+                    fb_px(x, y, fb_clamp8((int32_t)gr), fb_clamp8((int32_t)gg), fb_clamp8((int32_t)gb));
+                } else {
+                    float ir = 0.0f;
+                    for (int li = 0; li < 3; ++li) {
+                        float ldx = g_lights[li].x - wx, ldy = g_lights[li].y, ldz = g_lights[li].z - wz;
+                        ir += 2.6f / (ldx*ldx + ldy*ldy + ldz*ldz + 0.8f);
+                    }
+                    float h = ui_clampf(ir * 0.42f * row_fog2, 0.0f, 1.0f);
+                    float r = h > 0.45f ? (h - 0.45f) * 420.0f : 14.0f;
+                    float g = h < 0.65f ? h * 260.0f : (1.0f - (h - 0.65f)) * 240.0f;
+                    float b = (1.0f - h) * 140.0f + 16.0f;
+                    fb_px(x, y, fb_clamp8((int32_t)r), fb_clamp8((int32_t)g), fb_clamp8((int32_t)b));
+                }
+                continue;
+            }
+            g_zbuf[zi] = 999.0f;
+            if (mode == 0u) {
+                float arch = fb_cosf(sx * 9.5f) * (1.0f - tsky);
+                if (arch < 0.0f) arch = 0.0f;
+                float r = 10.0f + 20.0f * tsky + 16.0f * arch;
+                float g = 16.0f + 34.0f * tsky + 26.0f * arch;
+                float b = 22.0f + 36.0f * tsky + 28.0f * arch;
+                fb_px(x, y, fb_clamp8((int32_t)r), fb_clamp8((int32_t)g), fb_clamp8((int32_t)b));
+            } else if (mode == 1u) {
+                fb_px(x, y, 7, 10, 18);
+            } else {
+                fb_px(x, y, 10, 14, 24);
+            }
+        }
+    }
+}
+
+static void pbr_raster_tri(const pbr_tri_t *tr, int isReflect, uint32_t mode) {
+    float sx[3], sy[3], sz[3], invZ[3];
+    for (int i = 0; i < 3; ++i) {
+        float wy = isReflect ? (-tr->p[i][1]) : tr->p[i][1];
+        if (!pbr_proj(tr->p[i][0], wy, tr->p[i][2], &sx[i], &sy[i], &sz[i])) return;
+        invZ[i] = 1.0f / sz[i];
+    }
+    float area = (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sy[1] - sy[0]) * (sx[2] - sx[0]);
+    if (isReflect) {
+        if (tr->mat >= 10u) return;
+        if (tr->mat != 4u) { if (area < 1.25f) return; }
+        else               { if (ui_fabsf(area) < 1.25f) return; }
+    } else {
+        if (tr->mat != 4u) { if (area > -0.18f) return; }
+        else               { if (ui_fabsf(area) < 0.18f) return; }
+    }
+    float invA = 1.0f / area;
+
+    float fminx = sx[0] < sx[1] ? (sx[0] < sx[2] ? sx[0] : sx[2]) : (sx[1] < sx[2] ? sx[1] : sx[2]);
+    float fmaxx = sx[0] > sx[1] ? (sx[0] > sx[2] ? sx[0] : sx[2]) : (sx[1] > sx[2] ? sx[1] : sx[2]);
+    float fminy = sy[0] < sy[1] ? (sy[0] < sy[2] ? sy[0] : sy[2]) : (sy[1] < sy[2] ? sy[1] : sy[2]);
+    float fmaxy = sy[0] > sy[1] ? (sy[0] > sy[2] ? sy[0] : sy[2]) : (sy[1] > sy[2] ? sy[1] : sy[2]);
+    int32_t minx = (int32_t)fminx, maxx = (int32_t)fmaxx + 1;
+    int32_t miny = (int32_t)fminy, maxy = (int32_t)fmaxy + 1;
+    if (minx < VP_X0) minx = VP_X0; if (maxx > VP_X1) maxx = VP_X1;
+    if (miny < VP_Y0) miny = VP_Y0; if (maxy > VP_Y1) maxy = VP_Y1;
+    if (minx > maxx || miny > maxy) return;
+
+    static const uint8_t MESHLET_PAL[6][3] = {
+        { 84, 198, 255 }, { 156, 128, 255 }, { 76, 245, 184 },
+        { 255, 118, 168 }, { 255, 206, 92 }, { 198, 232, 255 }
+    };
+    uint32_t ci = tr->cluster % 6u;
+
+    float db2_dx = -(sy[1] - sy[0]) * invA;
+    float db0_dx = -(sy[2] - sy[1]) * invA;
+    float px0 = (float)minx + 0.5f;
+    float r_sign = isReflect ? -1.0f : 1.0f;
+
+    for (int32_t y = miny; y <= maxy; ++y) {
+        float py = (float)y + 0.5f;
+        uint32_t row = (uint32_t)(y - VP_Y0) * VP_W;
+        float b2 = ((sx[1] - sx[0]) * (py - sy[0]) - (sy[1] - sy[0]) * (px0 - sx[0])) * invA;
+        float b0 = ((sx[2] - sx[1]) * (py - sy[1]) - (sy[2] - sy[1]) * (px0 - sx[1])) * invA;
+        for (int32_t x = minx; x <= maxx; ++x, b2 += db2_dx, b0 += db0_dx) {
+            float b1 = 1.0f - b0 - b2;
+            if (b0 < 0.0f || b1 < 0.0f || b2 < 0.0f) continue;
+
+            float iz = b0 * invZ[0] + b1 * invZ[1] + b2 * invZ[2];
+            float z = 1.0f / iz;
+            uint32_t zi = row + (uint32_t)(x - VP_X0);
+            if (!isReflect) {
+                if (z >= g_zbuf[zi]) continue;
+                g_zbuf[zi] = z;
+            } else {
+                if (g_zbuf[zi] > 45.0f || z < g_zbuf[zi] || z >= g_rzbuf[zi]) continue;
+                g_rzbuf[zi] = z;
+            }
+
+            float nx = b0 * tr->n[0][0] + b1 * tr->n[1][0] + b2 * tr->n[2][0];
+            float ny = (b0 * tr->n[0][1] + b1 * tr->n[1][1] + b2 * tr->n[2][1]) * r_sign;
+            float nz = b0 * tr->n[0][2] + b1 * tr->n[1][2] + b2 * tr->n[2][2];
+            float nl = xs_rsqrtf(nx*nx + ny*ny + nz*nz + 1e-6f);
+            nx *= nl; ny *= nl; nz *= nl;
+            if (tr->mat == 4u && (nx * g_fx + ny * g_fy + nz * g_fz) > 0.0f) { nx = -nx; ny = -ny; nz = -nz; }
+
+            float wx = b0 * tr->p[0][0] + b1 * tr->p[1][0] + b2 * tr->p[2][0];
+            float wy = (b0 * tr->p[0][1] + b1 * tr->p[1][1] + b2 * tr->p[2][1]) * r_sign;
+            float wz = b0 * tr->p[0][2] + b1 * tr->p[1][2] + b2 * tr->p[2][2];
+
+            float r = 0.0f, g = 0.0f, b = 0.0f;
+            if (mode == 1u) {
+                float ed = b0 < b1 ? (b0 < b2 ? b0 : b2) : (b1 < b2 ? b1 : b2);
+                if (ed < 0.095f) {
+                    r = (float)MESHLET_PAL[ci][0];
+                    g = (float)MESHLET_PAL[ci][1];
+                    b = (float)MESHLET_PAL[ci][2];
+                } else {
+                    float shade = 0.14f + 0.14f * ui_fabsf(ny * 0.6f + nz * 0.4f);
+                    r = (float)MESHLET_PAL[ci][0] * shade;
+                    g = (float)MESHLET_PAL[ci][1] * shade;
+                    b = (float)MESHLET_PAL[ci][2] * shade;
+                }
+                fb_px(x, y, fb_clamp8((int32_t)r), fb_clamp8((int32_t)g), fb_clamp8((int32_t)b));
+                continue;
+            }
+            if (mode == 2u) {
+                float ir = 0.08f;
+                for (int li = 0; li < 3; ++li) {
+                    float ldx = g_lights[li].x - wx, ldy = g_lights[li].y - wy, ldz = g_lights[li].z - wz;
+                    float il = xs_rsqrtf(ldx*ldx + ldy*ldy + ldz*ldz + 0.25f);
+                    float ndl = (ldx*nx + ldy*ny + ldz*nz) * il;
+                    if (ndl > 0.0f) {
+                        float sp = ndl * ndl; sp *= sp; sp *= sp;
+                        ir += ndl * 0.48f + sp * 0.65f;
+                    }
+                }
+                float h = ui_clampf(ir, 0.0f, 1.0f);
+                float h10 = h * 10.0f;
+                float iso = ui_fabsf(h10 - (float)(int32_t)h10 - 0.5f) > 0.44f ? 42.0f : 0.0f;
+                r = (h > 0.4f ? (h - 0.4f) * 425.0f : 22.0f) + iso;
+                g = (h < 0.6f ? h * 390.0f : (1.0f - (h - 0.6f) * 1.1f) * 240.0f) + iso;
+                b = (1.0f - h) * 235.0f + 24.0f + iso;
+                fb_px(x, y, fb_clamp8((int32_t)r), fb_clamp8((int32_t)g), fb_clamp8((int32_t)b));
+                continue;
+            }
+
+            float vnx = nx * g_rx + ny * g_ry + nz * g_rz;
+            float vny = nx * g_ux + ny * g_uy + nz * g_uz;
+            float vnz = -(nx * g_fx + ny * g_fy + nz * g_fz);
+            if (vnz < 0.0f) vnz = 0.0f;
+            float fres = (1.0f - vnz) * (1.0f - vnz);
+
+            if (isReflect) {
+                /* Fast planar reflection shader: env lookup + key light */
+                float ldx = g_lights[0].x - wx, ldy = g_lights[0].y - wy, ldz = g_lights[0].z - wz;
+                float il = xs_rsqrtf(ldx*ldx + ldy*ldy + ldz*ldz + 0.25f);
+                float ndl = (ldx*nx + ldy*ny + ldz*nz) * il;
+                if (ndl < 0.0f) ndl = 0.0f;
+                float er, eg, eb;
+                xs_sample_tex_fast((tr->mat == 4u) ? g_env_b : g_env_a, vnx * 0.48f + 0.5f, -vny * 0.48f + 0.5f, &er, &eg, &eb);
+                if (tr->mat == 6u) {
+                    r = 42.0f * (0.34f + ndl) + 40.0f * fres;
+                    g = 232.0f * (0.34f + ndl) + 70.0f * fres;
+                    b = 152.0f * (0.34f + ndl) + 90.0f * fres;
+                } else if (tr->mat >= 10u) {
+                    r = 255.0f; g = 165.0f; b = 110.0f;
+                } else {
+                    r = er * 0.90f + 80.0f * ndl + 60.0f * fres;
+                    g = eg * 0.96f + 90.0f * ndl + 95.0f * fres;
+                    b = eb * 0.96f + 90.0f * ndl + 120.0f * fres;
+                }
+                float fog = xs_exp_neg(z * g_fog_dens);
+                uint8_t br = fb_clamp8((int32_t)(g_fog_r + (r - g_fog_r) * fog));
+                uint8_t bg = fb_clamp8((int32_t)(g_fog_g + (g - g_fog_g) * fog));
+                uint8_t bb = fb_clamp8((int32_t)(g_fog_b + (b - g_fog_b) * fog));
+                uint32_t fbo = ((uint32_t)y * FB_W + (uint32_t)x) * 4u;
+                g_fb[fbo]      = (uint8_t)(((uint32_t)g_fb[fbo] * 143u + (uint32_t)br * 112u) >> 8);
+                g_fb[fbo + 1u] = (uint8_t)(((uint32_t)g_fb[fbo + 1u] * 143u + (uint32_t)bg * 112u) >> 8);
+                g_fb[fbo + 2u] = (uint8_t)(((uint32_t)g_fb[fbo + 2u] * 143u + (uint32_t)bb * 112u) >> 8);
+                g_fb[fbo + 3u] = 255u;
+                continue;
+            }
+
+            float spR = 0.0f, spG = 0.0f, spB = 0.0f, dfR = 0.0f, dfG = 0.0f, dfB = 0.0f;
+            for (int li = 0; li < 3; ++li) {
+                float ldx = g_lights[li].x - wx, ldy = g_lights[li].y - wy, ldz = g_lights[li].z - wz;
+                float il = xs_rsqrtf(ldx*ldx + ldy*ldy + ldz*ldz + 0.25f);
+                float ndl = (ldx*nx + ldy*ny + ldz*nz) * il;
+                if (ndl > 0.0f) {
+                    float sp = ndl * ndl; sp *= sp; sp *= sp;
+                    dfR += g_lights[li].r * ndl; dfG += g_lights[li].g * ndl; dfB += g_lights[li].b * ndl;
+                    spR += g_lights[li].r * sp;  spG += g_lights[li].g * sp;  spB += g_lights[li].b * sp;
+                }
+            }
+
+            if (tr->mat == 1u) {
+                float er, eg, eb;
+                xs_sample_tex_fast(g_env_a, vnx * 0.48f + 0.5f, -vny * 0.48f + 0.5f, &er, &eg, &eb);
+                r = er * 0.92f + 78.0f * dfR + 210.0f * spR + 72.0f * fres;
+                g = eg * 0.98f + 86.0f * dfG + 225.0f * spG + 118.0f * fres;
+                b = eb * 1.06f + 98.0f * dfB + 245.0f * spB + 158.0f * fres;
+            } else if (tr->mat == 2u) {
+                float er, eg, eb;
+                xs_sample_tex_fast(g_env_a, vnx * 0.46f + 0.5f, -vny * 0.46f + 0.5f, &er, &eg, &eb);
+                r = 34.0f + er * 0.42f + 130.0f * dfR + 240.0f * spR + 95.0f * fres;
+                g = 86.0f + eg * 0.62f + 165.0f * dfG + 250.0f * spG + 165.0f * fres;
+                b = 178.0f + eb * 0.78f + 195.0f * dfB + 255.0f * spB + 225.0f * fres;
+            } else if (tr->mat == 3u) {
+                float u = (b0*tr->uv[0][0]*invZ[0] + b1*tr->uv[1][0]*invZ[1] + b2*tr->uv[2][0]*invZ[2]) * z;
+                float v = (b0*tr->uv[0][1]*invZ[0] + b1*tr->uv[1][1]*invZ[1] + b2*tr->uv[2][1]*invZ[2]) * z;
+                float pr, pg, pb;
+                pbr_sample_tex(g_pillar_tex, u, v, &pr, &pg, &pb);
+                r = pr * (0.34f + 0.55f * dfR) + 65.0f * spR;
+                g = pg * (0.36f + 0.55f * dfG) + 75.0f * spG;
+                b = pb * (0.42f + 0.55f * dfB) + 90.0f * spB;
+            } else if (tr->mat == 4u) {
+                float er, eg, eb;
+                xs_sample_tex_fast(g_env_b, vnx * 0.48f + 0.5f, -vny * 0.48f + 0.5f, &er, &eg, &eb);
+                r = er * 1.02f + 84.0f * dfR + 215.0f * spR + 75.0f * fres;
+                g = eg * 0.96f + 82.0f * dfG + 215.0f * spG + 95.0f * fres;
+                b = eb * 0.88f + 86.0f * dfB + 225.0f * spB + 115.0f * fres;
+            } else if (tr->mat == 5u) {
+                float pulse = 0.72f + 0.35f * fres;
+                r = (76.0f + 165.0f * dfR + 185.0f * spR) * pulse;
+                g = (210.0f + 125.0f * dfG + 195.0f * spG) * pulse;
+                b = (255.0f + 90.0f * dfB + 210.0f * spB) * pulse;
+            } else if (tr->mat >= 6u && tr->mat <= 9u) {
+                static const float SAT_C[4][3] = {
+                    { 42.0f, 232.0f, 152.0f }, { 248.0f, 76.0f, 102.0f },
+                    { 66.0f, 154.0f, 255.0f }, { 228.0f, 88.0f, 242.0f }
+                };
+                uint32_t si = tr->mat - 6u;
+                float u = (b0*tr->uv[0][0]*invZ[0] + b1*tr->uv[1][0]*invZ[1] + b2*tr->uv[2][0]*invZ[2]) * z;
+                float v = (b0*tr->uv[0][1]*invZ[0] + b1*tr->uv[1][1]*invZ[1] + b2*tr->uv[2][1]*invZ[2]) * z;
+                int32_t iu = (int32_t)(u * 4.0f + 16384.0f);
+                int32_t iv = (int32_t)(v * 4.0f + 16384.0f);
+                float chk = ((iu + iv) & 1) ? 0.72f : 1.0f;
+                r = SAT_C[si][0] * chk * (0.34f + 0.68f * dfR) + 195.0f * spR + 70.0f * fres;
+                g = SAT_C[si][1] * chk * (0.34f + 0.68f * dfG) + 195.0f * spG + 95.0f * fres;
+                b = SAT_C[si][2] * chk * (0.34f + 0.68f * dfB) + 215.0f * spB + 120.0f * fres;
+            } else {
+                r = 255.0f; g = 148.0f + 85.0f * fres; b = 96.0f + 95.0f * fres;
+            }
+
+            float fog = xs_exp_neg(z * g_fog_dens);
+            r = g_fog_r + (r - g_fog_r) * fog;
+            g = g_fog_g + (g - g_fog_g) * fog;
+            b = g_fog_b + (b - g_fog_b) * fog;
+            uint32_t fbo = ((uint32_t)y * FB_W + (uint32_t)x) * 4u;
+            g_fb[fbo] = fb_clamp8((int32_t)r); g_fb[fbo+1u] = fb_clamp8((int32_t)g);
+            g_fb[fbo+2u] = fb_clamp8((int32_t)b); g_fb[fbo+3u] = 255u;
+        }
+    }
+}
+
+static void pbr_render_scene(uint32_t mode) {
+    pbr_render_backdrop_and_floor(mode);
+    if (mode == 0u) {
+        for (uint32_t i = 0u; i < g_tri_cnt; ++i) pbr_raster_tri(&g_tris[i], 1, 0u);
+    }
+    for (uint32_t i = 0u; i < g_tri_cnt; ++i) pbr_raster_tri(&g_tris[i], 0, mode);
+    if (mode == 0u) {
+        for (uint32_t i = 0u; i < g_flare_cnt; ++i) {
+            float fx, fy, fz;
+            if (pbr_proj(g_flares[i].x, g_flares[i].y, g_flares[i].z, &fx, &fy, &fz)) {
+                int32_t px = (int32_t)fx, py = (int32_t)fy;
+                if (px >= VP_X0 && px <= VP_X1 && py >= VP_Y0 && py <= VP_Y1) {
+                    uint32_t zi = (uint32_t)(py - VP_Y0) * VP_W + (uint32_t)(px - VP_X0);
+                    if (fz <= g_zbuf[zi] + 0.65f) {
+                        int32_t rad = (int32_t)(g_flares[i].rad * 56.0f / (fz + 1.0f));
+                        vp_flare(px, py, rad,
+                                 fb_clamp8((int32_t)(g_flares[i].r * 255.0f)),
+                                 fb_clamp8((int32_t)(g_flares[i].g * 255.0f)),
+                                 fb_clamp8((int32_t)(g_flares[i].b * 255.0f)));
+                    }
+                }
+            }
+        }
+    }
+}
+'''
     return f'''
 typedef struct {{ float x, y, z, r, g, b; }} pbr_light_t;
 typedef struct {{ float x, y, z, rad, r, g, b; }} pbr_flare_t;

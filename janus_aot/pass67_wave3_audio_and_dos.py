@@ -2450,10 +2450,24 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         "CHOPIN: PRELUDE OP28"
     }};
     fb_text(16, 28, lcd1, 12, 24, 14, 1);
+    /* Live MIDI playhead MM:SS.d + beat clock on LCD right */
+    uint32_t tot_ds = out->msec_u32 / 100u;
+    uint32_t mm = (tot_ds / 600u) % 100u;
+    uint32_t ss = (tot_ds / 10u) % 60u;
+    uint32_t ds = tot_ds % 10u;
+    char clk[10];
+    clk[0] = (char)('0' + (mm / 10u)); clk[1] = (char)('0' + (mm % 10u)); clk[2] = ':';
+    clk[3] = (char)('0' + (ss / 10u)); clk[4] = (char)('0' + (ss % 10u)); clk[5] = '.';
+    clk[6] = (char)('0' + ds); clk[7] = ' ';
+    clk[8] = "|-/+"[(g_frame_num >> 2) & 3u]; clk[9] = 0;
+    fb_text(136, 28, clk, 12, 26, 14, 1);
     fb_text(16, 42, ROL_SCORES[song], 14, 28, 16, 1);
-    /* Blinking MIDI Message LED on right of bezel */
+    /* MIDI LED: bright red on active notes, subtle heartbeat pulse during fermatas */
     int midi_led = (out->active_voices > 0u);
-    fb_circle(204, 34, 4, midi_led ? 255 : 64, midi_led ? 48 : 20, midi_led ? 42 : 20, 1);
+    uint8_t led_r = midi_led ? 255u : (uint8_t)(88u + ((g_frame_num * 4u) & 63u));
+    uint8_t led_g = midi_led ? 48u  : (uint8_t)(32u + ((g_frame_num * 2u) & 31u));
+    uint8_t led_b = midi_led ? 42u  : 24u;
+    fb_circle(204, 34, 4, led_r, led_g, led_b, 1);
     fb_text(184, 43, "MIDI", 16, 28, 18, 1);
 
     /* Live 16-Channel MIDI Bargraph Panel (x=5..223, y=67..131) */
@@ -2466,6 +2480,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         int32_t bx = 11 + ch * 13;
         int32_t max_h = 36;
         int32_t bh = (int32_t)(g_bar_s[ch] * (float)max_h);
+        if (bh < 3 && (((g_frame_num >> 2) + (uint32_t)ch) & 3u) == 0u) bh = 3;
         fb_rect(bx, 83, 9, max_h, 22, 26, 36);
         for (int32_t seg = 0; seg < bh; seg += 3) {{
             int32_t py = 83 + max_h - 2 - seg;

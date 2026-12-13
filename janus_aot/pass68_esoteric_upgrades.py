@@ -1782,6 +1782,7 @@ static int32_t      g_pt_idx = 6; /* Default threshold curve probe at p_phys = 1
 static uint32_t     g_mc_rate = 16u;
 static uint32_t     g_prev_input = 0u, g_rng = 0x51A7F3C9u;
 static uint32_t     g_rounds = 0u, g_log_err_cnt = 0u, g_last_uf_rounds = 0u;
+static uint32_t     g_idle_frames = 0u, g_idle_err_cnt = 0u;
 static uint8_t      g_last_log_fail = 0u;
 /* Live Monte Carlo Threshold Phase Diagram accumulators across 11 p_phys points (1%..16%) */
 #define N_PTS 11
@@ -1855,6 +1856,7 @@ int32_t janus_wasm_init(void) {
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_cur_r = 2; g_cur_c = 2; g_pt_idx = 6; g_mc_rate = 16u; g_prev_input = 0u; g_rng = 0x51A7F3C9u;
     g_rounds = 0u; g_log_err_cnt = 0u; g_last_log_fail = 0u;
+    g_idle_frames = 0u; g_idle_err_cnt = 0u;
     memset(&g_qec, 0, sizeof(g_qec));
     memset(g_man_x, 0, sizeof(g_man_x)); memset(g_man_z, 0, sizeof(g_man_z));
     memset(g_storm_x, 0, sizeof(g_storm_x)); memset(g_storm_z, 0, sizeof(g_storm_z));
@@ -1927,6 +1929,32 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     }
 
     if (m == 0u) {
+        if (input_mask & 31u) {
+            g_idle_frames = 0u;
+        } else {
+            g_idle_frames++;
+            /* Periodic idle syndrome heal cycle yielding immediately to WASD/Space */
+            if (g_idle_frames > 16u && (g_idle_frames % 28u) == 0u) {
+                static const uint8_t IDLE_PATH[8][2] = {
+                    {1,2}, {3,1}, {2,3}, {0,4}, {4,0}, {2,1}, {1,3}, {3,2}
+                };
+                uint32_t step_i = (g_idle_frames / 28u) & 7u;
+                g_cur_r = IDLE_PATH[step_i][0];
+                g_cur_c = IDLE_PATH[step_i][1];
+                int q = g_cur_r * 5 + g_cur_c;
+                uint8_t st = (uint8_t)((g_man_x[q] ? 1u : 0u) | (g_man_z[q] ? 2u : 0u));
+                if (st == 0u && g_idle_err_cnt >= 3u) {
+                    memset(g_man_x, 0, sizeof(g_man_x));
+                    memset(g_man_z, 0, sizeof(g_man_z));
+                    g_idle_err_cnt = 0u;
+                }
+                st = (st + 1u) & 3u;
+                g_man_x[q] = st & 1u;
+                g_man_z[q] = (st >> 1) & 1u;
+                g_idle_err_cnt = 0u;
+                for (int i = 0; i < 25; i++) if (g_man_x[i] || g_man_z[i]) g_idle_err_cnt++;
+            }
+        }
         if (rising & 16u) {
             int q = g_cur_r * 5 + g_cur_c;
             uint8_t st = (uint8_t)((g_man_x[q] ? 1u : 0u) | (g_man_z[q] ? 2u : 0u));
@@ -2037,9 +2065,15 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
                 else if (ex)  fb_glyph(qx - 2, qy - 3, 'X', 255, 255, 255, 1);
                 else if (ez)  fb_glyph(qx - 2, qy - 3, 'Z', 255, 255, 255, 1);
                 if (r == g_cur_r && c == g_cur_c) {
-                    vp_rect_outline(qx - 10, qy - 10, 21, 21, 255, 235, 75);
+                    uint8_t pulse = (uint8_t)(195u + ((g_frame_num * 5u) & 60u));
+                    vp_rect_outline(qx - 10, qy - 10, 21, 21, 255, pulse, 75);
                 }
             }
+        }
+        if (m == 0u) {
+            /* Subtle live stabilizer pulse bar at lattice edge */
+            uint32_t sw = 8u + ((g_frame_num * 3u) % 44u);
+            vp_rect(12, 155, (int32_t)sw, 3, 65, 240, 185);
         }
 
         if (m == 1u) {

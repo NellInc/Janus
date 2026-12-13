@@ -2806,10 +2806,24 @@ void __aeabi_memclr(void *d, size_t n) { memset(d, 0, n); }
 void __aeabi_memclr4(void *d, size_t n) { memset(d, 0, n); }
 void __aeabi_memset(void *d, size_t n, int c) { memset(d, c, n); }
 void __aeabi_memset4(void *d, size_t n, int c) { memset(d, c, n); }
+static inline int arm_clz32(uint32_t x) {
+    int n = 32;
+    if (x >> 16) { n -= 16; x >>= 16; }
+    if (x >> 8)  { n -= 8;  x >>= 8;  }
+    if (x >> 4)  { n -= 4;  x >>= 4;  }
+    if (x >> 2)  { n -= 2;  x >>= 2;  }
+    if (x >> 1)  { return n - 2; }
+    return n - (int)x;
+}
 uint32_t __aeabi_uidiv(uint32_t n, uint32_t d) {
-    if (!d) return 0u;
-    uint32_t q = 0u, r = 0u;
-    for (int i = 31; i >= 0; i--) { r = (r << 1) | ((n >> i) & 1u); if (r >= d) { r -= d; q |= (1u << i); } }
+    if (!d || n < d) return 0u;
+    if (d == 1u) return n;
+    int sh = arm_clz32(d) - arm_clz32(n);
+    uint32_t ds = d << sh, q = 0u;
+    for (int i = sh; i >= 0; i--) {
+        if (n >= ds) { n -= ds; q |= (1u << i); }
+        ds >>= 1;
+    }
     return q;
 }
 int32_t __aeabi_idiv(int32_t a, int32_t b) {
@@ -2841,22 +2855,88 @@ def build_3do_small3dlib_arm60_wasm(out_wasm: str | Path, work_dir: Optional[str
 
     guest_c = td / "opera_small3d.c"
     guest_c.write_text(_ARM32_INT_LIBC_C + r'''
+void __aeabi_memcpy8(void *d, const void *s, size_t n) { memcpy(d, s, n); }
+void __aeabi_memclr8(void *d, size_t n) { memset(d, 0, n); }
+void __aeabi_memset8(void *d, size_t n, int c) { memset(d, c, n); }
+static inline int arm_clz64(uint64_t x) {
+    uint32_t hi = (uint32_t)(x >> 32);
+    return hi ? arm_clz32(hi) : (32 + arm_clz32((uint32_t)x));
+}
+__attribute__((used)) static void u64_divmod_out(uint64_t n, uint64_t d, uint64_t *qr) {
+    if (!d || n < d) { qr[0] = 0ull; qr[1] = d ? n : 0ull; return; }
+    if (((n | d) >> 32) == 0ull) {
+        uint32_t un = (uint32_t)n, ud = (uint32_t)d;
+        uint32_t q = __aeabi_uidiv(un, ud);
+        qr[0] = q; qr[1] = un - q * ud;
+        return;
+    }
+    int sh = arm_clz64(d) - arm_clz64(n);
+    uint64_t ds = d << sh, q = 0ull;
+    for (int i = sh; i >= 0; i--) {
+        if (n >= ds) { n -= ds; q |= (1ull << i); }
+        ds >>= 1;
+    }
+    qr[0] = q; qr[1] = n;
+}
+__attribute__((used)) static void s64_divmod_out(int64_t a, int64_t b, int64_t *qr) {
+    int neg_q = (a < 0) ^ (b < 0);
+    int neg_r = (a < 0);
+    uint64_t ua = a < 0 ? (uint64_t)(-a) : (uint64_t)a;
+    uint64_t ub = b < 0 ? (uint64_t)(-b) : (uint64_t)b;
+    uint64_t uqr[2];
+    u64_divmod_out(ua, ub, uqr);
+    qr[0] = neg_q ? -(int64_t)uqr[0] : (int64_t)uqr[0];
+    qr[1] = neg_r ? -(int64_t)uqr[1] : (int64_t)uqr[1];
+}
+__attribute__((naked)) void __aeabi_uldivmod(void) {
+    __asm__ volatile(
+        "push {lr}\n"
+        "sub sp, sp, #20\n"
+        "add ip, sp, #4\n"
+        "str ip, [sp, #0]\n"
+        "bl u64_divmod_out\n"
+        "ldr r0, [sp, #4]\n"
+        "ldr r1, [sp, #8]\n"
+        "ldr r2, [sp, #12]\n"
+        "ldr r3, [sp, #16]\n"
+        "add sp, sp, #20\n"
+        "pop {pc}\n"
+    );
+}
+__attribute__((naked)) void __aeabi_ldivmod(void) {
+    __asm__ volatile(
+        "push {lr}\n"
+        "sub sp, sp, #20\n"
+        "add ip, sp, #4\n"
+        "str ip, [sp, #0]\n"
+        "bl s64_divmod_out\n"
+        "ldr r0, [sp, #4]\n"
+        "ldr r1, [sp, #8]\n"
+        "ldr r2, [sp, #12]\n"
+        "ldr r3, [sp, #16]\n"
+        "add sp, sp, #20\n"
+        "pop {pc}\n"
+    );
+}
+
+#define S3L_USE_WIDER_TYPES 1
 #define S3L_FLAT 0
-#define S3L_NEAR_CROSS_STRATEGY 3
-#define S3L_NEAR 64
-#define S3L_PERSPECTIVE_CORRECTION 0
+#define S3L_NEAR_CROSS_STRATEGY 2
+#define S3L_NEAR 180
+#define S3L_PERSPECTIVE_CORRECTION 2
+#define S3L_PC_APPROX_LENGTH 16
 #define S3L_SORT 0
 #define S3L_STENCIL_BUFFER 0
 #define S3L_Z_BUFFER 1
 #define S3L_PIXEL_FUNCTION opera_cel_px
-#define S3L_RESOLUTION_X 88
-#define S3L_RESOLUTION_Y 66
+#define S3L_RESOLUTION_X 104
+#define S3L_RESOLUTION_Y 78
 #include "small3dlib.h"
 #include "cityModel.h"
 #include "cityTexture.h"
 #include "carModel.h"
 
-/* 3DO MADAM Cel Framebuffer @ 0x02000000 (144x108 x 4 B) & Control Regs @ 0x03300000 */
+/* 3DO MADAM Cel Framebuffer @ 0x02000000 (104x78 x 4 B) & Control Regs @ 0x03300000 */
 #define OPERA_FB     ((uint32_t *)0x02000000u)
 #define MADAM_REGS   ((volatile uint32_t *)0x03300000u)
 
@@ -2867,8 +2947,8 @@ static uint32_t g_cel_pixels = 0u;
 static S3L_Model3D g_models[2];
 static S3L_Scene g_scene;
 static int32_t g_inited = 0;
-static S3L_Unit g_car_x = 1800, g_car_z = -2400, g_car_yaw = 128;
-static int32_t g_orbit_r = 950, g_cam_h = 560, g_focal = 148;
+static S3L_Unit g_car_x = 1536, g_car_z = -2560, g_car_yaw = 128;
+static int32_t g_orbit_r = 1080, g_cam_h = 540, g_focal = 380;
 
 void opera_cel_px(S3L_PixelInfo *p) {
     if (p->triangleID != g_prev_tri) {
@@ -2884,32 +2964,38 @@ void opera_cel_px(S3L_PixelInfo *p) {
     int32_t r = (int32_t)cityTexture[idx];
     int32_t g = (int32_t)cityTexture[idx + 1u];
     int32_t b = (int32_t)cityTexture[idx + 2u];
-    int32_t fog = (p->depth >> 4);
+    int32_t fog = (int32_t)(p->depth >> 4);
     if (g_render_mode == 1u) {
-        /* Golden-hour Sunset MADAM Cel fog */
-        if (fog > 140) fog = 140;
-        r = (r * (256 - fog) + 245 * fog) >> 8;
-        g = (g * (256 - fog) + 128 * fog) >> 8;
-        b = (b * (256 - fog) +  78 * fog) >> 8;
+        /* 3DO MADAM Cel Wireframe + Sunset Edge Mode */
+        int32_t edge = (p->barycentric[0] < 38 || p->barycentric[1] < 38 || p->barycentric[2] < 38);
+        if (edge) {
+            r = (p->modelIndex == 1u) ? 255 : 252;
+            g = (p->modelIndex == 1u) ? 112 : 196;
+            b = (p->modelIndex == 1u) ? 72  : 84;
+        } else {
+            r = (r >> 2) + 12;
+            g = (g >> 2) + 14;
+            b = (b >> 2) + 26;
+        }
     } else if (g_render_mode == 2u) {
-        /* MADAM Cel Edge & Z-Depth Analyzer */
-        int32_t edge = (p->barycentric[0] < 36 || p->barycentric[1] < 36 || p->barycentric[2] < 36);
-        int32_t d = 255 - (p->depth >> 3);
-        if (d < 24) d = 24; if (d > 255) d = 255;
-        r = edge ? 255 : (d >> 2);
-        g = edge ? 228 : d;
-        b = edge ? 112 : ((d * 3) >> 2);
+        /* MADAM Cel Z-Depth Analyzer */
+        int32_t d = 255 - (int32_t)(p->depth >> 4);
+        if (d < 20) d = 20; if (d > 255) d = 255;
+        int32_t edge = (p->barycentric[0] < 24 || p->barycentric[1] < 24 || p->barycentric[2] < 24);
+        r = edge ? 250 : (d >> 2);
+        g = edge ? 245 : ((d * 7) >> 3);
+        b = edge ? 190 : d;
     } else {
         /* Crisp 3DO daylight sky-haze distance cue */
         if (fog > 96) fog = 96;
-        r = (r * (256 - fog) + 140 * fog) >> 8;
-        g = (g * (256 - fog) + 195 * fog) >> 8;
-        b = (b * (256 - fog) + 235 * fog) >> 8;
+        r = (r * (256 - fog) + 168 * fog) >> 8;
+        g = (g * (256 - fog) + 208 * fog) >> 8;
+        b = (b * (256 - fog) + 242 * fog) >> 8;
     }
     if (r < 0) r = 0; if (r > 255) r = 255;
     if (g < 0) g = 0; if (g > 255) g = 255;
     if (b < 0) b = 0; if (b > 255) b = 255;
-    OPERA_FB[(uint32_t)p->y * 88u + (uint32_t)p->x] = ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+    OPERA_FB[(uint32_t)p->y * 104u + (uint32_t)p->x] = ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
 }
 
 void opera_init(void) {
@@ -2918,9 +3004,9 @@ void opera_init(void) {
     g_models[0] = cityModel;
     g_models[1] = carModel;
     S3L_sceneInit(g_models, 2, &g_scene);
-    g_scene.camera.focalLength = 104;
     g_car_x = 1536; g_car_z = -2560; g_car_yaw = 128;
-    g_orbit_r = 860; g_cam_h = 480; g_focal = 104;
+    g_orbit_r = 1080; g_cam_h = 540; g_focal = 380;
+    g_scene.camera.focalLength = g_focal;
     g_inited = 1;
 }
 
@@ -2934,74 +3020,75 @@ void opera_step(void) {
     g_prev_tri = 0xFFFFFFFFu;
 
     /* Interactive 3DO street-level chase camera + downtown red car cruise (all 5 input bits active!) */
-    if (inp & 1u) g_car_yaw = (g_car_yaw + 18) & 511;
-    else if (inp & 2u) g_car_yaw = (g_car_yaw - 18) & 511;
+    if (inp & 1u) g_car_yaw = (g_car_yaw + 14) & 511;
+    else if (inp & 2u) g_car_yaw = (g_car_yaw - 14) & 511;
     else g_car_yaw = (g_car_yaw + 2) & 511;
 
-    if (inp & 4u) { g_orbit_r -= 80; g_cam_h -= 32; }
-    if (inp & 8u) { g_orbit_r += 80; g_cam_h += 32; }
-    if (g_orbit_r < 540) g_orbit_r = 540;
-    if (g_orbit_r > 1280) g_orbit_r = 1280;
-    if (g_cam_h < 320) g_cam_h = 320;
+    if (inp & 4u) { g_orbit_r -= 60; g_cam_h -= 24; }
+    if (inp & 8u) { g_orbit_r += 60; g_cam_h += 24; }
+    if (g_orbit_r < 720) g_orbit_r = 720;
+    if (g_orbit_r > 1360) g_orbit_r = 1360;
+    if (g_cam_h < 340) g_cam_h = 340;
     if (g_cam_h > 820) g_cam_h = 820;
 
-    if (inp & 16u) g_focal = 142;
-    else if (g_focal > 104) g_focal -= 6;
+    if (inp & 16u) g_focal = 460;
+    else if (g_focal > 380) g_focal -= 10;
     g_scene.camera.focalLength = g_focal;
 
-    S3L_Unit sx = S3L_sin(g_car_yaw), cx = S3L_cos(g_car_yaw);
+    S3L_Unit sx, cx;
+    int32_t cyc = g_car_yaw & 511;
+    int32_t u = (cyc < 256) ? cyc : (512 - cyc);
+    int32_t dir = (cyc < 256) ? 1 : -1;
+    int32_t path_yaw = 342 + ((u * 62) >> 8);
+    sx = S3L_sin(path_yaw); cx = S3L_cos(path_yaw);
     g_car_x = 1536 + ((cx * g_orbit_r) >> 9);
-    g_car_z = -2560 + ((sx * g_orbit_r) >> 9);
+    g_car_z = -2460 + ((sx * g_orbit_r) >> 9);
 
     g_models[1].transform.translation.x = g_car_x;
     g_models[1].transform.translation.y = 75;
     g_models[1].transform.translation.z = g_car_z;
-    g_models[1].transform.rotation.y = (g_car_yaw + 128) & 511;
-    g_models[1].transform.scale.x = 380;
-    g_models[1].transform.scale.y = 380;
-    g_models[1].transform.scale.z = 380;
+    g_models[1].transform.rotation.y = (path_yaw + (dir > 0 ? 128 : 384)) & 511;
+    g_models[1].transform.scale.x = 460;
+    g_models[1].transform.scale.y = 460;
+    g_models[1].transform.scale.z = 460;
 
-    g_scene.camera.transform.translation.x = g_car_x - ((sx * 720) >> 9);
-    g_scene.camera.transform.translation.y = g_cam_h + 60 + ((S3L_sin((S3L_Unit)(frm * 3u)) * 28) >> 9);
-    g_scene.camera.transform.translation.z = g_car_z + ((cx * 720) >> 9);
-    g_scene.camera.transform.rotation.x = -26;
-    g_scene.camera.transform.rotation.y = (g_car_yaw + 128) & 511;
+    g_scene.camera.transform.translation.x = g_car_x + dir * ((sx * 520) >> 9);
+    g_scene.camera.transform.translation.y = g_cam_h + ((S3L_sin((S3L_Unit)(frm * 3u)) * 14) >> 9);
+    g_scene.camera.transform.translation.z = g_car_z - dir * ((cx * 520) >> 9);
     g_scene.camera.transform.rotation.z = 0;
+    S3L_Vec4 look_tgt;
+    look_tgt.x = g_car_x;
+    look_tgt.y = 120;
+    look_tgt.z = g_car_z;
+    look_tgt.w = 0;
+    S3L_lookAt(look_tgt, &g_scene.camera.transform);
 
-    /* Grounded sky-above-horizon + urban asphalt ground backdrop (zero sky-bleed under near road!) */
-    for (int32_t y = 0; y < 66; y++) {
+    /* Smooth seamless sky-to-horizon atmospheric backdrop (zero harsh horizon seam!) */
+    for (int32_t y = 0; y < 78; y++) {
         uint32_t col;
         if (mode == 0u) {
-            if (y < 24) {
-                uint32_t r = 54u + (uint32_t)((y * 116) / 24);
-                uint32_t g = 128u + (uint32_t)((y * 88) / 24);
-                uint32_t b = 228u + (uint32_t)((y * 22) / 24);
+            if (y < 44) {
+                uint32_t r = 56u + (uint32_t)((y * 124) / 44);
+                uint32_t g = 132u + (uint32_t)((y * 84) / 44);
+                uint32_t b = 228u + (uint32_t)((y * 22) / 44);
                 col = (r << 16) | (g << 8) | b;
             } else {
-                uint32_t d = (uint32_t)(y - 24);
-                uint32_t r = 62u - (d >> 1);
-                uint32_t g = 66u - (d >> 1);
-                uint32_t b = 74u - (d >> 1);
+                uint32_t d = (uint32_t)(y - 44);
+                uint32_t r = 68u - (d >> 1);
+                uint32_t g = 74u - (d >> 1);
+                uint32_t b = 82u - (d >> 1);
                 col = (r << 16) | (g << 8) | b;
             }
         } else if (mode == 1u) {
-            if (y < 24) {
-                uint32_t r = 118u + (uint32_t)((y * 126) / 24);
-                uint32_t g = 46u + (uint32_t)((y * 96) / 24);
-                uint32_t b = 92u - (uint32_t)((y * 36) / 24);
-                col = (r << 16) | (g << 8) | b;
-            } else {
-                uint32_t d = (uint32_t)(y - 24);
-                uint32_t r = 82u - (d >> 1);
-                uint32_t g = 58u - (d >> 1);
-                uint32_t b = 56u - (d >> 1);
-                col = (r << 16) | (g << 8) | b;
-            }
+            uint32_t r = 24u + (uint32_t)((y * 36) / 78);
+            uint32_t g = 14u + (uint32_t)((y * 18) / 78);
+            uint32_t b = 38u + (uint32_t)((y * 24) / 78);
+            col = (r << 16) | (g << 8) | b;
         } else {
             col = (10u << 16) | (16u << 8) | 28u;
         }
-        uint32_t *row = OPERA_FB + (uint32_t)y * 88u;
-        for (int32_t x = 0; x < 88; x++) row[x] = col;
+        uint32_t *row = OPERA_FB + (uint32_t)y * 104u;
+        for (int32_t x = 0; x < 104; x++) row[x] = col;
     }
 
     S3L_newFrame();
@@ -3121,7 +3208,7 @@ typedef struct {{
 {img_c}
 static uint8_t  g_3do_ram[OPERA_RAM_SIZE];
 static uint8_t  g_3do_stk[OPERA_STK_SIZE];
-static uint32_t g_3do_fb[88u * 66u];
+static uint32_t g_3do_fb[104u * 78u];
 static uint32_t g_madam[4];
 static uint32_t g_3do_last_m = 99u;
 static gba_cpu_t g_cpu;
@@ -3258,20 +3345,20 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_rect(0, 0, 320, 14, 24, 18, 12);
     fb_rect(0, 14, 320, 1, 246, 178, 52);
     const char *hdr = (m == 0u)
-        ? "3DO ARM60 (CC0 SMALL3DLIB): MADAM 3D CITY"
+        ? "3DO ARM60 (CC0 SMALL3DLIB): MADAM CEL 3D"
         : ((m == 1u)
-            ? "3DO ARM60 (CC0 SMALL3DLIB): SUNSET CEL FOG"
+            ? "3DO ARM60 (CC0 SMALL3DLIB): WIREFRAME"
             : "3DO ARM60 (CC0 SMALL3DLIB): CEL Z-DEPTH");
     fb_text(6, 4, hdr, 248, 244, 232, 1);
 
-    /* Upscale 88x66 real ARM60 small3dlib textured framebuffer cleanly into 208x156 viewport */
+    /* Upscale 104x78 real ARM60 small3dlib textured framebuffer cleanly into 208x156 viewport */
     static const int32_t VX = 6, VY = 18, VW = 208, VH = 156;
     fb_rect_outline(VX - 1, VY - 1, VW + 2, VH + 2, 212, 152, 48);
     for (int32_t py = 0; py < VH; py++) {{
-        uint32_t sy = (uint32_t)((py * 66) / VH);
+        uint32_t sy = (uint32_t)((py * 78) / VH);
         for (int32_t px = 0; px < VW; px++) {{
-            uint32_t sx = (uint32_t)((px * 88) / VW);
-            uint32_t c = g_3do_fb[sy * 88u + sx];
+            uint32_t sx = (uint32_t)((px * 104) / VW);
+            uint32_t c = g_3do_fb[sy * 104u + sx];
             fb_px(VX + px, VY + py, (uint8_t)(c >> 16), (uint8_t)(c >> 8), (uint8_t)c);
         }}
     }}
@@ -3283,7 +3370,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_rect_outline(220, 18, 96, 156, 188, 134, 48);
     fb_text(224, 23, "3DO ARM60 BOOT", 252, 186, 66, 1);
     fb_text(224, 34, "SMALL3DLIB 3D", 236, 236, 246, 1);
-    fb_text(224, 44, "CC0 INT32 ARM", 162, 205, 232, 1);
+    fb_text(224, 44, "CC0 INT64 ARM", 162, 205, 232, 1);
     fb_text(224, 56, "{total_insns} ARM OPS", 130, 245, 175, 1);
     fb_text(224, 66, "{len(disc.leaders)} BLKS", 130, 245, 175, 1);
     fb_text(224, 76, "0 UNSUPP / 0FP", 130, 245, 175, 1);
@@ -3292,7 +3379,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_text(224, 112, "ARM60 BLKS:", 154, 176, 198, 1);
     fb_num(224, 122, (int32_t)((g_cpu.block_count / 100ull) & 0x7FFFFFFFull), 115, 225, 255, 1);
     fb_text(224, 136, "WASD / ARROWS", 162, 205, 232, 1);
-    fb_text(224, 146, "SPACE: TURBO", 162, 205, 232, 1);
+    fb_text(224, 146, "SPACE: ZOOM", 162, 205, 232, 1);
     fb_text(224, 158, "ZERO 3DO BIOS", 135, 228, 175, 1);
 
     /* 1993 3DO CLIO 16-bit DSP warm fusion pad */

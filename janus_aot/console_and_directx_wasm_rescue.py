@@ -1606,9 +1606,72 @@ def pack_neogeo_skylance_gfx(roms_root: str | Path, out_gfx_gz: str | Path) -> D
     }
 
 
+def _resolve_neogeo_roms(roms_root: Optional[str | Path]) -> Tuple[bytes, bytes]:
+    """Resolve unmodified Neo Geo Sky Lance (779-p1.p1) + EagleBIOS (sp-s2.sp1) offline."""
+    bios_sha_exp = "aae26373b3e393782bd3aaf58c6de16df3f52b9142d28838be28692d1621d21d"
+    p1_sha_exp = "cca64350c7393d0e817e5af61c0b730df248cd052b7da00fcb9c1d6c829d1e0f"
+    if roms_root is not None and str(roms_root).strip():
+        root = Path(roms_root).resolve()
+        p1_p = root / "skylance/779-p1.p1"
+        bios_p = root / "neogeo/sp-s2.sp1"
+        if p1_p.is_file() and bios_p.is_file():
+            return p1_p.read_bytes(), bios_p.read_bytes()
+
+    staged_candidates = [
+        Path("/tmp/janus_p70_repos/Janus/docs/assets/wasm/m68k_neogeo_skylance.wasm"),
+        Path(__file__).resolve().parent.parent / "docs" / "assets" / "wasm" / "m68k_neogeo_skylance.wasm",
+    ]
+    for sw in staged_candidates:
+        if sw.is_file():
+            wb = sw.read_bytes()
+            pos = 8
+            while pos < len(wb):
+                sec_id = wb[pos]; pos += 1
+                sz = 0; shift = 0
+                while True:
+                    b = wb[pos]; pos += 1
+                    sz |= (b & 0x7F) << shift
+                    if not (b & 0x80):
+                        break
+                    shift += 7
+                sec_end = pos + sz
+                if sec_id == 11:
+                    cnt = 0; shift = 0
+                    while True:
+                        b = wb[pos]; pos += 1
+                        cnt |= (b & 0x7F) << shift
+                        if not (b & 0x80):
+                            break
+                        shift += 7
+                    _flags = wb[pos]; pos += 1
+                    if _flags == 0:
+                        while wb[pos] != 0x0B:
+                            pos += 1
+                        pos += 1
+                    dsz = 0; shift = 0
+                    while True:
+                        b = wb[pos]; pos += 1
+                        dsz |= (b & 0x7F) << shift
+                        if not (b & 0x80):
+                            break
+                        shift += 7
+                    seg0 = wb[pos : pos + dsz]
+                    if len(seg0) >= 655360:
+                        bios_raw = _swap16_bytes(seg0[0:131072])
+                        p1_raw = _swap16_bytes(seg0[131072:655360])
+                        if (
+                            hashlib.sha256(bios_raw).hexdigest() == bios_sha_exp
+                            and hashlib.sha256(p1_raw).hexdigest() == p1_sha_exp
+                        ):
+                            return p1_raw, bios_raw
+                    break
+                pos = sec_end
+    raise FileNotFoundError("Could not resolve Neo Geo (sp-s2.sp1, 779-p1.p1) from roms_root or staged WASM")
+
+
 def build_neogeo_skylance_wasm(
-    roms_root: str | Path,
-    out_wasm: str | Path,
+    roms_root: Optional[str | Path] = None,
+    out_wasm: Optional[str | Path] = None,
     out_gfx_gz: Optional[str | Path] = None,
     *,
     n_shards: int = 6,
@@ -1616,20 +1679,23 @@ def build_neogeo_skylance_wasm(
 ) -> Dict[str, Any]:
     """Lift unmodified SNK Neo Geo *Sky Lance* (`779-p1.p1`) + MIT `EagleBIOS` (`sp-s2.sp1`) to zero-import WASM."""
     t0 = time.monotonic()
-    root = Path(roms_root).resolve()
+    if out_wasm is None and roms_root is not None and str(roms_root).endswith(".wasm"):
+        out_wasm = roms_root
+        roms_root = None
+    if out_wasm is None:
+        raise ValueError("out_wasm must be specified")
     out_wasm_p = Path(out_wasm).resolve()
     out_wasm_p.parent.mkdir(parents=True, exist_ok=True)
 
-    p1_raw = (root / "skylance/779-p1.p1").read_bytes()
-    bios_raw = (root / "neogeo/sp-s2.sp1").read_bytes()
+    p1_raw, bios_raw = _resolve_neogeo_roms(roms_root)
     p1 = _swap16_bytes(p1_raw)
     bios = _swap16_bytes(bios_raw)
     p1_sha = hashlib.sha256(p1_raw).hexdigest()
     bios_sha = hashlib.sha256(bios_raw).hexdigest()
 
     gfx_info: Optional[Dict[str, Any]] = None
-    if out_gfx_gz is not None:
-        gfx_info = pack_neogeo_skylance_gfx(root, out_gfx_gz)
+    if out_gfx_gz is not None and roms_root is not None and str(roms_root).strip():
+        gfx_info = pack_neogeo_skylance_gfx(Path(roms_root).resolve(), out_gfx_gz)
 
     # 1. Discover & strictly lift Sky Lance P1 (0x000000..0x07FFFF)
     p1_vecs = [struct.unpack(">I", p1[i : i + 4])[0] for i in range(0, 0x100, 4)]
@@ -2033,6 +2099,10 @@ static void ng_synth_frame_audio(void) {{
  * bit 8 = P1 Start, bit 9 = P1 Select, bit 10 = Coin 1
  */
 static uint32_t g_input_mask = 0u;
+static uint32_t g_user_input = 0u;
+static uint32_t g_user_idle_cd = 0u;
+static uint32_t g_prev_fb_fnv_lo = 0u;
+static uint32_t g_ng_stall = 0u;
 
 static janus_bus_t g_bus;
 static janus_m68k_cpu_t g_cpu;
@@ -2368,7 +2438,7 @@ static void run_m68k_blocks(uint32_t max_blks) {{
     }}
 }}
 
-static void step_neogeo_frame(void) {{
+static void step_neogeo_frame(int render_av) {{
     uint64_t blk0 = g_cpu.block_count;
     /* Advance auto-animation counter */
     if (!g_aa_disable) {{
@@ -2392,18 +2462,24 @@ static void step_neogeo_frame(void) {{
         }}
     }}
     /* Execute VBlank ISR window (raster 240..250 -> 32..22 lines remaining) */
-    for (uint32_t vs = 0; vs < 4u && !g_cpu.halted; ++vs) {{
+    uint32_t n_vs = render_av ? 4u : 2u;
+    uint32_t vb_blks = render_av ? 4000u : 2500u;
+    for (uint32_t vs = 0; vs < n_vs && !g_cpu.halted; ++vs) {{
         g_raster_line = 240u + vs * 2u;
-        run_m68k_blocks(4000u);
+        run_m68k_blocks(vb_blks);
     }}
     /* Execute active display slices (raster 16..224) */
-    for (uint32_t slice = 0; slice < 7u && !g_cpu.halted; ++slice) {{
-        g_raster_line = 16u + slice * 32u;
-        run_m68k_blocks(2500u);
+    uint32_t n_sl = render_av ? 7u : 2u;
+    uint32_t sl_blks = render_av ? 2500u : 2500u;
+    for (uint32_t slice = 0; slice < n_sl && !g_cpu.halted; ++slice) {{
+        g_raster_line = 16u + slice * (render_av ? 32u : 96u);
+        run_m68k_blocks(sl_blks);
     }}
-    render_lspc2_frame();
-    ng_synth_frame_audio();
-    update_fb_fnv();
+    if (render_av) {{
+        render_lspc2_frame();
+        ng_synth_frame_audio();
+        update_fb_fnv();
+    }}
     g_frame_num++;
     g_last_blocks = (uint32_t)(g_cpu.block_count - blk0);
 }}
@@ -2425,7 +2501,9 @@ __attribute__((export_name("janus_wasm_neogeo_start"))) int janus_wasm_neogeo_st
     g_vram_addr = 0u; g_vram_buf = 0u; g_vram_mod = 1;
     g_bios_vec = 1u; g_fix_bios = 0u; g_pal_bank = 0u; g_shadow = 0u;
     g_aa_counter = 0u; g_aa_speed = 0u; g_aa_frame = 0u; g_aa_disable = 0u;
-    g_sound_latch = 0x80u; g_sound_drop = 0u; g_raster_line = 0u; g_input_mask = 0u;
+    g_sound_latch = 0x80u; g_sound_drop = 0u; g_raster_line = 0u;
+    g_input_mask = 0u; g_user_input = 0u; g_user_idle_cd = 0u;
+    g_prev_fb_fnv_lo = 0u; g_ng_stall = 0u;
     g_snd_events = 0u; g_snd_param_pending = 0u; g_snd_last_cmd = 0u;
     g_bgm_track = -1; g_bgm_sample = 0u; g_bgm_phase0 = g_bgm_phase1 = g_bgm_phase2 = 0u;
     g_ng_lfsr = 0xACE1u;
@@ -2440,28 +2518,63 @@ __attribute__((export_name("janus_wasm_neogeo_start"))) int janus_wasm_neogeo_st
     g_cpu.bus  = &g_bus;
     janus_harden_reset(500000000ull);
 
-    /* Run EagleBIOS cold-boot sequence + optionally advance straight to Sky Lance with 2 credits ready */
+    /* Run EagleBIOS cold-boot + advance past 15s credit hold directly into live Sky Lance gameplay (<= 1.5s) */
     if (skip_bios) {{
-        for (int f = 0; f < 395 && !g_cpu.halted; ++f) {{
-            g_input_mask = (f >= 380 && f < 386) ? (1u << 10) : 0u; /* auto-insert 1 coin for instant play */
-            step_neogeo_frame();
+        for (int f = 0; f < 235 && !g_cpu.halted; ++f) {{
+            if (f >= 95 && f < 101) g_input_mask = (1u << 10);       /* Coin 1 */
+            else if (f >= 115 && f < 121) g_input_mask = (1u << 8); /* P1 Start */
+            else if (f >= 145 && f < 151) g_input_mask = (1u << 4); /* A: pilot select */
+            else if (f >= 175 && f < 181) g_input_mask = (1u << 4); /* A: scramble! */
+            else if (f >= 205 && f < 211) g_input_mask = (1u << 4); /* A: confirm */
+            else g_input_mask = 0u;
+            step_neogeo_frame(f == 234);
         }}
         g_input_mask = 0u;
+        g_frame_num = 0u;
     }} else {{
-        for (int f = 0; f < 4 && !g_cpu.halted; ++f) step_neogeo_frame();
+        for (int f = 0; f < 4 && !g_cpu.halted; ++f) step_neogeo_frame(f == 3);
     }}
+    g_prev_fb_fnv_lo = g_fb_fnv_lo;
     g_booted = (g_bus.trap_count == 0u && g_bus.fault_count == 0u && !g_cpu.halted) ? 1 : 0;
     return g_booted;
 }}
 
 __attribute__((export_name("janus_wasm_neogeo_set_input"))) void janus_wasm_neogeo_set_input(uint32_t mask) {{
+    g_user_input = mask;
     g_input_mask = mask;
+    if (mask != 0u) g_user_idle_cd = 240u;
 }}
 
 __attribute__((export_name("janus_wasm_neogeo_step"))) int janus_wasm_neogeo_step(void) {{
     if (!g_booted || g_cpu.halted) return 0;
     janus_harden_reset(500000000ull);
-    step_neogeo_frame();
+    if (g_user_input != 0u) {{
+        g_input_mask = g_user_input;
+        g_ng_stall = 0u;
+    }} else if (g_user_idle_cd > 0u) {{
+        g_user_idle_cd--;
+        g_input_mask = 0u;
+    }} else {{
+        /* Gentle idle attract-mode flying & firing, yielding immediately to user input */
+        uint32_t seg = (g_frame_num / 28u) & 3u;
+        uint32_t auto_m = (seg == 0u) ? (1u << 2) : ((seg == 1u) ? (1u << 3) : ((seg == 2u) ? (1u << 0) : (1u << 1)));
+        if ((g_frame_num % 18u) < 6u) auto_m |= (1u << 4); /* A fire */
+        if (g_ng_stall >= 30u) {{
+            uint32_t ph = (g_ng_stall - 30u) % 60u;
+            if (ph < 6u) auto_m |= (1u << 10);      /* Coin */
+            else if (ph < 14u) auto_m |= (1u << 8); /* P1 Start */
+            else if (ph < 22u) auto_m |= (1u << 4); /* A */
+        }}
+        g_input_mask = auto_m;
+    }}
+    step_neogeo_frame(1);
+    if (g_user_input == 0u && g_user_idle_cd == 0u) {{
+        if (g_fb_fnv_lo == g_prev_fb_fnv_lo) g_ng_stall++;
+        else g_ng_stall = 0u;
+    }} else {{
+        g_ng_stall = 0u;
+    }}
+    g_prev_fb_fnv_lo = g_fb_fnv_lo;
     return (g_bus.trap_count == 0u && g_bus.fault_count == 0u && !g_cpu.halted) ? 1 : 0;
 }}
 
