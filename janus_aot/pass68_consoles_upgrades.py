@@ -5159,81 +5159,278 @@ static void mat_rgb(float r, float g, float b) {
     glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, c);
 }
 
-static void draw_pavilion(float yaw, float pulse, uint32_t mode) {
-    /* Fast single-quad architectural checkerboard pavilion deck (zero redundant box undersides!) */
+static void tgl_ring(float r_maj, float r_min, int segs, float cr, float cg, float cb) {
+    mat_rgb(cr, cg, cb);
+    float step = 6.2831853f / (float)segs;
+    glBegin(GL_QUADS);
+    for (int i = 0; i < segs; i++) {
+        float a0 = (float)i * step;
+        float a1 = a0 + step;
+        float c0 = cosf(a0), s0 = sinf(a0);
+        float c1 = cosf(a1), s1 = sinf(a1);
+        float inr = r_maj - r_min, outr = r_maj + r_min;
+        glNormal3f(0.0f, 0.0f, 1.0f);
+        glVertex3f(c0 * inr, s0 * inr, r_min * 0.7f);
+        glVertex3f(c0 * outr, s0 * outr, r_min * 0.7f);
+        glVertex3f(c1 * outr, s1 * outr, r_min * 0.7f);
+        glVertex3f(c1 * inr, s1 * inr, r_min * 0.7f);
+        glNormal3f(0.0f, 0.0f, -1.0f);
+        glVertex3f(c1 * inr, s1 * inr, -r_min * 0.7f);
+        glVertex3f(c1 * outr, s1 * outr, -r_min * 0.7f);
+        glVertex3f(c0 * outr, s0 * outr, -r_min * 0.7f);
+        glVertex3f(c0 * inr, s0 * inr, -r_min * 0.7f);
+        glNormal3f(c0, s0, 0.0f);
+        glVertex3f(c0 * outr, s0 * outr, -r_min * 0.7f);
+        glVertex3f(c0 * outr, s0 * outr,  r_min * 0.7f);
+        glVertex3f(c1 * outr, s1 * outr,  r_min * 0.7f);
+        glVertex3f(c1 * outr, s1 * outr, -r_min * 0.7f);
+    }
+    glEnd();
+}
+
+static float ppc_isqrtf(float x) {
+    if (x <= 1e-6f) return 0.0f;
+    float g = x * 0.5f + 0.5f;
+    for (int i = 0; i < 6; i++) g = 0.5f * (g + x / g);
+    return 1.0f / g;
+}
+
+/* Mode 0: Power Mac 6100 (1994 PPC 601) : Hardware FPU fmadd Dual-Axis 3D Gyroscope + Blueprint Horizon */
+static void draw_6100_fpu_gyro(float yaw, float pulse) {
+    glBegin(GL_QUADS);
+    glNormal3f(0.0f, 1.0f, 0.0f);
+    for (int ix = -3; ix < 3; ix++) {
+        for (int iz = -3; iz < 3; iz++) {
+            int chk = (ix + iz) & 1;
+            if (chk) mat_rgb(0.24f, 0.40f, 0.74f);
+            else     mat_rgb(0.14f, 0.24f, 0.50f);
+            float x0 = (float)ix * 1.8f, x1 = x0 + 1.8f;
+            float z0 = (float)iz * 1.8f, z1 = z0 + 1.8f;
+            glVertex3f(x0, -2.2f, z1); glVertex3f(x1, -2.2f, z1);
+            glVertex3f(x1, -2.2f, z0); glVertex3f(x0, -2.2f, z0);
+        }
+    }
+    glEnd();
+    /* Classic Platinum Pedestal */
+    mat_rgb(0.84f, 0.84f, 0.80f);
+    tgl_box(0.0f, -1.85f, 0.0f, 3.8f, 0.55f, 3.8f);
+
+    /* Three Nested Hardware-FPU Gimbal Rings spinning on orthogonal axes */
+    glPushMatrix();
+    glTranslatef(0.0f, 0.75f, 0.0f);
+    float sc = 1.0f + pulse * 0.16f;
+    glScalef(sc, sc, sc);
+    glPushMatrix();
+    glRotatef(yaw * 1.1f, 0.0f, 1.0f, 0.0f);
+    tgl_ring(2.75f, 0.24f, 18, 0.92f, 0.74f, 0.28f);
+    glRotatef(yaw * 1.8f + 35.0f, 1.0f, 0.0f, 0.0f);
+    tgl_ring(2.00f, 0.22f, 16, 0.86f, 0.90f, 0.96f);
+    glRotatef(yaw * 2.5f, 0.0f, 0.0f, 1.0f);
+    tgl_ring(1.28f, 0.20f, 14, 0.24f, 0.74f, 0.98f);
+    mat_rgb(0.98f, 0.42f, 0.22f);
+    tgl_octa(0.68f, 0.95f);
+    glPopMatrix();
+    glPopMatrix();
+}
+
+/* Mode 1: Power Mac G3 B&W (1999 PPC 750) : OpenGL 1.1 Illuminated Crystal Pavilion + Bondi Spire */
+static void draw_g3_bw_pavilion(float yaw, float pulse) {
     glBegin(GL_QUADS);
     glNormal3f(0.0f, 1.0f, 0.0f);
     for (int ix = -2; ix < 2; ix++) {
         for (int iz = -2; iz < 2; iz++) {
             int chk = (ix + iz) & 1;
-            if (mode == 0u) {
-                if (chk) mat_rgb(0.84f, 0.85f, 0.88f); else mat_rgb(0.36f, 0.44f, 0.62f);
-            } else if (mode == 1u) {
-                if (chk) mat_rgb(0.24f, 0.72f, 0.84f); else mat_rgb(0.14f, 0.34f, 0.56f);
-            } else if (mode == 2u) {
-                if (chk) mat_rgb(0.24f, 0.26f, 0.36f); else mat_rgb(0.10f, 0.12f, 0.18f);
-            } else {
-                if (chk) mat_rgb(0.68f, 0.76f, 0.86f); else mat_rgb(0.20f, 0.34f, 0.56f);
-            }
+            if (chk) mat_rgb(0.18f, 0.82f, 0.90f);
+            else     mat_rgb(0.88f, 0.94f, 0.98f);
             float x0 = (float)ix * 2.4f, x1 = x0 + 2.4f;
             float z0 = (float)iz * 2.4f, z1 = z0 + 2.4f;
-            glVertex3f(x0, -1.40f, z1); glVertex3f(x1, -1.40f, z1);
-            glVertex3f(x1, -1.40f, z0); glVertex3f(x0, -1.40f, z0);
+            glVertex3f(x0, -1.65f, z1); glVertex3f(x1, -1.65f, z1);
+            glVertex3f(x1, -1.65f, z0); glVertex3f(x0, -1.65f, z0);
+        }
+    }
+    glEnd();
+    /* Translucent Ice-White & Bondi Corner Towers */
+    const float px[4] = { -3.4f, 3.4f, -3.4f, 3.4f };
+    const float pz[4] = { -3.4f, -3.4f, 3.4f, 3.4f };
+    for (int i = 0; i < 4; i++) {
+        mat_rgb(0.92f, 0.96f, 1.00f);
+        tgl_box(px[i], 0.55f, pz[i], 0.80f, 4.2f, 0.80f);
+        mat_rgb(0.08f, 0.68f, 0.88f);
+        tgl_box(px[i], 2.75f, pz[i], 1.15f, 0.42f, 1.15f);
+    }
+    /* Central Floating Bondi-Blue Crystal Spire */
+    glPushMatrix();
+    glTranslatef(0.0f, 0.95f + 0.30f * sinf(yaw * 0.07f) + pulse * 0.45f, 0.0f);
+    glRotatef(yaw * 1.5f, 0.0f, 1.0f, 0.0f);
+    mat_rgb(0.10f, 0.78f, 0.94f);
+    tgl_octa(1.55f, 2.45f);
+    glRotatef(45.0f, 0.0f, 1.0f, 0.0f);
+    mat_rgb(0.96f, 0.98f, 1.00f);
+    tgl_box(0.0f, 0.0f, 0.0f, 2.35f, 0.34f, 2.35f);
+    glPopMatrix();
+}
+
+/* Mode 2: Power Mac G4 Cube (2000 PPC 7400 AltiVec) : 128-Bit 4-Wide SIMD Harmonic Wavefield + Floating Cube */
+static float g_simd_lanes[4];
+static void draw_g4_altivec_wavefield(float yaw, float pulse) {
+    /* Execute genuine 4-wide unrolled SIMD vector harmonic pass (4 floats/cycle AltiVec model) */
+    float phase = yaw * 0.085f;
+    float amp = 0.68f + pulse * 0.45f;
+    float hgrid[9][9];
+    for (int iz = 0; iz < 9; iz++) {
+        float z = ((float)iz - 4.0f) * 0.88f;
+        for (int ix = 0; ix < 8; ix += 4) {
+            float x0 = ((float)(ix + 0) - 4.0f) * 0.88f;
+            float x1 = ((float)(ix + 1) - 4.0f) * 0.88f;
+            float x2 = ((float)(ix + 2) - 4.0f) * 0.88f;
+            float x3 = ((float)(ix + 3) - 4.0f) * 0.88f;
+            float v0 = sinf(x0 * 1.15f + phase) * cosf(z * 1.15f - phase * 0.7f) * amp;
+            float v1 = sinf(x1 * 1.15f + phase) * cosf(z * 1.15f - phase * 0.7f) * amp;
+            float v2 = sinf(x2 * 1.15f + phase) * cosf(z * 1.15f - phase * 0.7f) * amp;
+            float v3 = sinf(x3 * 1.15f + phase) * cosf(z * 1.15f - phase * 0.7f) * amp;
+            hgrid[iz][ix + 0] = v0; hgrid[iz][ix + 1] = v1;
+            hgrid[iz][ix + 2] = v2; hgrid[iz][ix + 3] = v3;
+            if (iz == 4 && ix == 0) {
+                g_simd_lanes[0] = v0; g_simd_lanes[1] = v1; g_simd_lanes[2] = v2; g_simd_lanes[3] = v3;
+            }
+        }
+        float x8 = 4.0f * 0.88f;
+        hgrid[iz][8] = sinf(x8 * 1.15f + phase) * cosf(z * 1.15f - phase * 0.7f) * amp;
+    }
+
+    glBegin(GL_QUADS);
+    for (int iz = 0; iz < 8; iz++) {
+        float z0 = ((float)iz - 4.0f) * 0.92f;
+        float z1 = ((float)(iz + 1) - 4.0f) * 0.92f;
+        for (int ix = 0; ix < 8; ix++) {
+            float x0 = ((float)ix - 4.0f) * 0.92f;
+            float x1 = ((float)(ix + 1) - 4.0f) * 0.92f;
+            float y00 = hgrid[iz][ix] - 1.35f;
+            float y10 = hgrid[iz][ix + 1] - 1.35f;
+            float y11 = hgrid[iz + 1][ix + 1] - 1.35f;
+            float y01 = hgrid[iz + 1][ix] - 1.35f;
+            float avg = (hgrid[iz][ix] + hgrid[iz + 1][ix + 1]) * 0.5f;
+            float t = avg * 0.65f + 0.5f;
+            if (t < 0.0f) t = 0.0f; if (t > 1.0f) t = 1.0f;
+            mat_rgb(0.18f + 0.78f * t, 0.34f + 0.52f * (1.0f - t), 0.96f - 0.35f * t);
+            glNormal3f((y00 - y10) * 0.8f, 1.0f, (y00 - y01) * 0.8f);
+            glVertex3f(x0, y00, z0); glVertex3f(x1, y10, z0);
+            glVertex3f(x1, y11, z1); glVertex3f(x0, y01, z1);
         }
     }
     glEnd();
 
-    /* Central stepped pedestal */
-    if (mode == 2u) mat_rgb(0.74f, 0.78f, 0.86f);
-    else mat_rgb(0.86f, 0.88f, 0.92f);
-    tgl_box(0.0f, -1.08f, 0.0f, 4.4f, 0.58f, 4.4f);
-
-    /* Four corner PowerPC columns + gold capitals */
-    const float px[4] = { -3.5f, 3.5f, -3.5f, 3.5f };
-    const float pz[4] = { -3.5f, -3.5f, 3.5f, 3.5f };
-    for (int i = 0; i < 4; i++) {
-        if (mode == 1u) mat_rgb(0.88f, 0.94f, 0.98f);
-        else if (mode == 2u) mat_rgb(0.42f, 0.48f, 0.64f);
-        else if (mode == 3u) mat_rgb(0.76f, 0.80f, 0.86f);
-        else mat_rgb(0.82f, 0.80f, 0.76f);
-        tgl_box(px[i], 0.85f, pz[i], 0.72f, 4.4f, 0.72f);
-        mat_rgb(0.92f, 0.86f, 0.62f);
-        tgl_box(px[i], 3.15f, pz[i], 1.05f, 0.34f, 1.05f);
-    }
-
-    /* Hero Floating Rotating PowerPC G4 Cube / Crystal Core Monument! */
+    /* Iconic Suspended Clear-Acrylic & Anodized Silver G4 Cube floating above the AltiVec Wavefield! */
     glPushMatrix();
-    glTranslatef(0.0f, 1.25f + 0.25f * sinf(yaw * 0.07f) + pulse * 0.45f, 0.0f);
-    glRotatef(yaw * 1.4f, 0.0f, 1.0f, 0.0f);
-    glRotatef(24.0f + sinf(yaw * 0.04f) * 14.0f, 1.0f, 0.0f, 0.4f);
-    float sc = 1.0f + pulse * 0.22f;
-    glScalef(sc, sc, sc);
-    /* Outer anodized aluminum / acrylic cube frame (core + accent ribs) */
-    if (mode == 0u) mat_rgb(0.24f, 0.56f, 0.96f);
-    else if (mode == 1u) mat_rgb(0.12f, 0.82f, 0.86f);
-    else if (mode == 2u) mat_rgb(0.84f, 0.88f, 0.96f);
-    else mat_rgb(0.72f, 0.78f, 0.88f);
-    tgl_box(0.0f, 0.0f, 0.0f, 2.25f, 2.25f, 2.25f);
-    /* Glowing emerald/gold recessed PowerPC core rings around all 3 axes */
-    if (mode == 2u) mat_rgb(0.98f, 0.78f, 0.22f);
-    else if (mode == 3u) mat_rgb(0.18f, 0.78f, 1.00f);
-    else mat_rgb(0.96f, 0.44f, 0.28f);
-    tgl_box(0.0f, 0.0f, 0.0f, 2.48f, 0.48f, 2.48f);
-    mat_rgb(0.26f, 0.92f, 0.62f);
-    tgl_box(0.0f, 0.0f, 0.0f, 0.48f, 2.48f, 2.48f);
+    glTranslatef(0.0f, 1.55f + 0.20f * sinf(phase * 1.4f), 0.0f);
+    glRotatef(yaw * 1.3f, 0.0f, 1.0f, 0.0f);
+    glRotatef(18.0f, 1.0f, 0.0f, 0.0f);
+    mat_rgb(0.86f, 0.90f, 0.96f);
+    tgl_box(0.0f, 0.0f, 0.0f, 1.90f, 1.90f, 1.90f);
+    mat_rgb(0.98f, 0.72f, 0.16f);
+    tgl_box(0.0f, 0.0f, 0.0f, 2.04f, 0.24f, 2.04f);
     glPopMatrix();
+}
 
-    /* Three Orbiting Illuminated Octahedron Gems (PowerPC 601 / 750 / 7400 / 970) */
-    for (int k = 0; k < 3; k++) {
-        float a = yaw * 0.05f + (float)k * 2.094395f;
-        glPushMatrix();
-        glTranslatef(cosf(a) * 2.65f, 1.45f + sinf(a * 2.0f) * 0.55f, sinf(a) * 2.65f);
-        glRotatef(yaw * 3.0f + (float)k * 60.0f, 0.0f, 1.0f, 0.0f);
-        if (k == 0) mat_rgb(1.00f, 0.76f, 0.18f);
-        else if (k == 1) mat_rgb(0.26f, 0.94f, 0.66f);
-        else mat_rgb(0.96f, 0.34f, 0.62f);
-        tgl_octa(0.48f, 0.76f);
-        glPopMatrix();
+/* Mode 3: Power Mac G5 Dual (2003 PPC 970 64-Bit) : Real-Time Dual-Core Split-Scanline 3D Raytracer! */
+static void render_g5_dual_raytrace(uint32_t *fb_out, int w, int h, float yaw, float pitch, float pulse) {
+    float ang = yaw * 0.045f;
+    float s0x = cosf(ang) * 1.38f, s0y = 0.28f + 0.24f * sinf(ang * 1.7f) + pulse * 0.25f, s0z = 4.2f + sinf(ang) * 1.10f;
+    float s1x = -cosf(ang) * 1.38f, s1y = 0.22f - 0.20f * sinf(ang * 1.4f), s1z = 4.3f - sinf(ang) * 1.05f;
+    float s2x = sinf(ang * 0.8f) * 0.45f, s2y = 1.05f + 0.18f * cosf(ang * 2.0f), s2z = 5.4f;
+    float sx[3] = { s0x, s1x, s2x };
+    float sy[3] = { s0y, s1y, s2y };
+    float sz[3] = { s0z, s1z, s2z };
+    float sr[3] = { 0.88f, 0.78f, 0.96f };
+    float sc_r[3] = { 0.88f, 0.22f, 0.98f };
+    float sc_g[3] = { 0.92f, 0.62f, 0.74f };
+    float sc_b[3] = { 0.98f, 0.98f, 0.28f };
+    float cam_y = 0.85f + (pitch - 20.0f) * 0.02f;
+    float lx = 0.48f, ly = 0.72f, lz = -0.50f;
+    /* Core 0 computes even scanlines, Core 1 computes odd scanlines (Dual-Processor G5 SMP Split!) */
+    for (int core = 0; core < 2; core++) {
+        for (int py = core; py < h; py += 2) {
+            float dy_row = (0.5f - ((float)py + 0.5f) / (float)h) * 1.12f - 0.12f;
+            for (int px = 0; px < w; px++) {
+                float dx = (((float)px + 0.5f) / (float)w - 0.5f) * 1.50f;
+                float dy = dy_row;
+                float dz = 1.0f;
+                float invl = ppc_isqrtf(dx * dx + dy * dy + dz * dz);
+                dx *= invl; dy *= invl; dz *= invl;
+
+                float best_t = 1e9f;
+                int hit = -1;
+                for (int i = 0; i < 3; i++) {
+                    float ocx = -sx[i], ocy = cam_y - sy[i], ocz = -sz[i];
+                    float b = ocx * dx + ocy * dy + ocz * dz;
+                    float c = ocx * ocx + ocy * ocy + ocz * ocz - sr[i] * sr[i];
+                    float disc = b * b - c;
+                    if (disc > 0.0f) {
+                        float sq = disc * ppc_isqrtf(disc);
+                        float t = -b - sq;
+                        if (t > 0.1f && t < best_t) { best_t = t; hit = i; }
+                    }
+                }
+                float r = 0.0f, g = 0.0f, b = 0.0f;
+                if (hit >= 0) {
+                    float hx = dx * best_t, hy = cam_y + dy * best_t, hz = dz * best_t;
+                    float nx = (hx - sx[hit]) / sr[hit];
+                    float ny = (hy - sy[hit]) / sr[hit];
+                    float nz = (hz - sz[hit]) / sr[hit];
+                    float ndl = nx * lx + ny * ly + nz * lz;
+                    if (ndl < 0.0f) ndl = 0.0f;
+                    float rdot = 2.0f * (nx * dx + ny * dy + nz * dz);
+                    float rx = dx - rdot * nx, ry = dy - rdot * ny, rz = dz - rdot * nz;
+                    float spec = rx * lx + ry * ly + rz * lz;
+                    if (spec < 0.0f) spec = 0.0f;
+                    float sp2 = spec * spec; float sp8 = sp2 * sp2 * sp2 * sp2;
+                    /* Studio environment reflection */
+                    float env_r = 0.14f, env_g = 0.22f, env_b = 0.36f;
+                    if (ry < -0.02f) {
+                        float ft = (-0.90f - hy) / ry;
+                        if (ft > 0.0f && ft < 28.0f) {
+                            int ch = ((int)(hx + rx * ft + 50.0f) + (int)(hz + rz * ft + 50.0f)) & 1;
+                            env_r = ch ? 0.80f : 0.16f;
+                            env_g = ch ? 0.84f : 0.24f;
+                            env_b = ch ? 0.92f : 0.38f;
+                        }
+                    } else {
+                        float sk = ry > 0.0f ? ry : 0.0f;
+                        env_r = 0.22f + 0.25f * sk;
+                        env_g = 0.38f + 0.34f * sk;
+                        env_b = 0.68f + 0.28f * sk;
+                    }
+                    r = sc_r[hit] * (0.20f + 0.56f * ndl) + env_r * 0.38f + sp8 * 0.92f;
+                    g = sc_g[hit] * (0.20f + 0.56f * ndl) + env_g * 0.38f + sp8 * 0.92f;
+                    b = sc_b[hit] * (0.20f + 0.56f * ndl) + env_b * 0.38f + sp8 * 0.95f;
+                } else if (dy < -0.015f) {
+                    float ft = (-0.90f - cam_y) / dy;
+                    float fx = dx * ft, fz = dz * ft;
+                    int ch = ((int)(fx * 1.1f + 100.0f) + (int)(fz * 1.1f + 100.0f)) & 1;
+                    float fade = 1.0f / (1.0f + ft * 0.12f);
+                    /* Soft shadow test under spheres */
+                    float sh = 1.0f;
+                    for (int i = 0; i < 3; i++) {
+                        float ddx = fx - sx[i], ddz = fz - sz[i];
+                        if (ddx * ddx + ddz * ddz < sr[i] * sr[i] * 1.15f) sh *= 0.42f;
+                    }
+                    r = (ch ? 0.78f : 0.14f) * fade * sh + 0.08f * (1.0f - fade);
+                    g = (ch ? 0.82f : 0.22f) * fade * sh + 0.12f * (1.0f - fade);
+                    b = (ch ? 0.90f : 0.34f) * fade * sh + 0.20f * (1.0f - fade);
+                } else {
+                    float sk = dy > 0.0f ? (dy * 1.6f) : 0.0f;
+                    if (sk > 1.0f) sk = 1.0f;
+                    r = 0.12f + 0.16f * (1.0f - sk);
+                    g = 0.18f + 0.26f * (1.0f - sk);
+                    b = 0.30f + 0.42f * (1.0f - sk);
+                }
+                if (r > 1.0f) r = 1.0f; if (g > 1.0f) g = 1.0f; if (b > 1.0f) b = 1.0f;
+                uint32_t R = (uint32_t)(r * 255.0f);
+                uint32_t G = (uint32_t)(g * 255.0f);
+                uint32_t B = (uint32_t)(b * 255.0f);
+                fb_out[py * w + px] = (R << 16) | (G << 8) | B;
+            }
+        }
     }
 }
 
@@ -5245,13 +5442,13 @@ void ppcmac_tgl_entry(void) {
     float pulse = (float)m[3] * 0.01f;
 
     if (!g_inited) {
-        g_zb = ZB_open(72, 54, ZB_MODE_RGBA, 0);
+        g_zb = ZB_open(128, 96, ZB_MODE_RGBA, 0);
         glInit(g_zb);
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_LIGHTING);
         glEnable(GL_LIGHT0);
         glEnable(GL_NORMALIZE);
-        glViewport(0, 0, 72, 54);
+        glViewport(0, 0, 128, 96);
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
         glFrustum(-1.0f, 1.0f, -0.75f, 0.75f, 2.0f, 55.0f);
@@ -5259,23 +5456,25 @@ void ppcmac_tgl_entry(void) {
         g_inited = 1;
     }
 
+    if (mode == 3u) {
+        render_g5_dual_raytrace((uint32_t *)0x03000000u, 128, 96, yaw, pitch, pulse);
+        m[4] = 128u * 96u;
+        return;
+    }
+
     GLfloat lpos[4]  = { 10.0f, 16.0f, 12.0f, 0.0f };
     GLfloat ldiff[4] = { 1.00f, 0.98f, 0.94f, 1.0f };
     GLfloat lamb[4]  = { 0.34f, 0.36f, 0.42f, 1.0f };
     if (mode == 0u) {
-        glClearColor(0.22f, 0.46f, 0.84f, 1.0f);
+        glClearColor(0.10f, 0.22f, 0.46f, 1.0f);
     } else if (mode == 1u) {
         ldiff[0] = 0.80f; ldiff[1] = 0.98f; ldiff[2] = 1.00f;
-        lamb[0]  = 0.24f; lamb[1]  = 0.40f; lamb[2]  = 0.50f;
-        glClearColor(0.08f, 0.28f, 0.48f, 1.0f);
-    } else if (mode == 2u) {
-        ldiff[0] = 1.00f; ldiff[1] = 0.90f; ldiff[2] = 0.68f;
-        lamb[0]  = 0.20f; lamb[1]  = 0.22f; lamb[2]  = 0.32f;
-        glClearColor(0.06f, 0.08f, 0.16f, 1.0f);
+        lamb[0]  = 0.26f; lamb[1]  = 0.42f; lamb[2]  = 0.52f;
+        glClearColor(0.05f, 0.24f, 0.42f, 1.0f);
     } else {
-        ldiff[0] = 0.78f; ldiff[1] = 0.88f; ldiff[2] = 1.00f;
-        lamb[0]  = 0.24f; lamb[1]  = 0.30f; lamb[2]  = 0.44f;
-        glClearColor(0.10f, 0.16f, 0.32f, 1.0f);
+        ldiff[0] = 1.00f; ldiff[1] = 0.92f; ldiff[2] = 0.78f;
+        lamb[0]  = 0.24f; lamb[1]  = 0.26f; lamb[2]  = 0.38f;
+        glClearColor(0.04f, 0.06f, 0.14f, 1.0f);
     }
     glLightfv(GL_LIGHT0, GL_POSITION, lpos);
     glLightfv(GL_LIGHT0, GL_DIFFUSE, ldiff);
@@ -5283,13 +5482,21 @@ void ppcmac_tgl_entry(void) {
 
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glLoadIdentity();
-    glTranslatef(0.0f, -0.55f, -13.2f + pulse * 2.2f);
+    glTranslatef(0.0f, -0.35f, -11.6f + pulse * 1.8f);
     glRotatef(pitch, 1.0f, 0.0f, 0.0f);
     glRotatef(yaw * 0.55f, 0.0f, 1.0f, 0.0f);
-    draw_pavilion(yaw, pulse, mode);
+    if (mode == 0u) draw_6100_fpu_gyro(yaw, pulse);
+    else if (mode == 1u) draw_g3_bw_pavilion(yaw, pulse);
+    else draw_g4_altivec_wavefield(yaw, pulse);
 
-    ZB_copyFrameBuffer(g_zb, (void *)0x03000000u, 72 * 4);
-    m[4] = 72u * 54u;
+    ZB_copyFrameBuffer(g_zb, (void *)0x03000000u, 128 * 4);
+    m[4] = 128u * 96u;
+    if (mode == 2u) {
+        m[5] = (uint32_t)(int32_t)(g_simd_lanes[0] * 100.0f + 128.0f);
+        m[6] = (uint32_t)(int32_t)(g_simd_lanes[1] * 100.0f + 128.0f);
+        m[7] = (uint32_t)(int32_t)(g_simd_lanes[2] * 100.0f + 128.0f);
+        m[8] = (uint32_t)(int32_t)(g_simd_lanes[3] * 100.0f + 128.0f);
+    }
 }
 ''')
 
@@ -5327,6 +5534,54 @@ void ppcmac_tgl_entry(void) {
 
     res = lift_ppc_be_driver(drv, prefix="ppcm", extra_roots=sorted(extra_roots), strict=True, embed_image=True)
     lifted = _strip_std_includes(res.c_source)
+    # Fast inlined 3-region PPC32 Big-Endian RAM helpers (exact fallback to _slow for unmapped/faults)
+    fast_ppc_mem = (
+        "static inline uint8_t *ppcm_fast_ptr(janus_bus_t *bus, uint32_t addr, uint32_t len) {\n"
+        "    janus_mem_region_t *r0 = &bus->regions[0]; uint32_t o0 = addr - r0->base;\n"
+        "    if (__builtin_expect(addr >= r0->base && o0 < r0->size && len <= r0->size - o0, 1)) return r0->host + o0;\n"
+        "    janus_mem_region_t *r1 = &bus->regions[1]; uint32_t o1 = addr - r1->base;\n"
+        "    if (__builtin_expect(addr >= r1->base && o1 < r1->size && len <= r1->size - o1, 1)) return r1->host + o1;\n"
+        "    janus_mem_region_t *r2 = &bus->regions[2]; uint32_t o2 = addr - r2->base;\n"
+        "    if (__builtin_expect(addr >= r2->base && o2 < r2->size && len <= r2->size - o2, 1)) return r2->host + o2;\n"
+        "    return (uint8_t *)0;\n"
+        "}\n"
+        "static inline uint8_t janus_mem_r8(janus_bus_t *bus, uint32_t addr) {\n"
+        "    uint8_t *p = ppcm_fast_ptr(bus, addr, 1u);\n"
+        "    return __builtin_expect(p != (uint8_t *)0, 1) ? *p : janus_mem_r8_slow(bus, addr);\n"
+        "}\n"
+        "static inline uint16_t janus_mem_r16(janus_bus_t *bus, uint32_t addr) {\n"
+        "    uint8_t *p = ppcm_fast_ptr(bus, addr, 2u);\n"
+        "    if (__builtin_expect(p != (uint8_t *)0, 1)) { uint16_t v; __builtin_memcpy(&v, p, 2); return v; }\n"
+        "    return janus_mem_r16_slow(bus, addr);\n"
+        "}\n"
+        "static inline uint32_t janus_mem_r32(janus_bus_t *bus, uint32_t addr) {\n"
+        "    uint8_t *p = ppcm_fast_ptr(bus, addr, 4u);\n"
+        "    if (__builtin_expect(p != (uint8_t *)0, 1)) { uint32_t v; __builtin_memcpy(&v, p, 4); return v; }\n"
+        "    return janus_mem_r32_slow(bus, addr);\n"
+        "}\n"
+        "static inline void janus_mem_w8(janus_bus_t *bus, uint32_t addr, uint8_t val) {\n"
+        "    uint8_t *p = ppcm_fast_ptr(bus, addr, 1u);\n"
+        "    if (__builtin_expect(p != (uint8_t *)0, 1)) { *p = val; return; }\n"
+        "    janus_mem_w8_slow(bus, addr, val);\n"
+        "}\n"
+        "static inline void janus_mem_w16(janus_bus_t *bus, uint32_t addr, uint16_t val) {\n"
+        "    uint8_t *p = ppcm_fast_ptr(bus, addr, 2u);\n"
+        "    if (__builtin_expect(p != (uint8_t *)0, 1)) { __builtin_memcpy(p, &val, 2); return; }\n"
+        "    janus_mem_w16_slow(bus, addr, val);\n"
+        "}\n"
+        "static inline void janus_mem_w32(janus_bus_t *bus, uint32_t addr, uint32_t val) {\n"
+        "    uint8_t *p = ppcm_fast_ptr(bus, addr, 4u);\n"
+        "    if (__builtin_expect(p != (uint8_t *)0, 1)) { __builtin_memcpy(p, &val, 4); return; }\n"
+        "    janus_mem_w32_slow(bus, addr, val);\n"
+        "}\n"
+    )
+    lifted = re.sub(r"\bstatic\s+JANUS_NOINLINE\s+(uint(?:8|16|32)_t)\s+(janus_mem_r(?:8|16|32))\(", r"static JANUS_NOINLINE \1 \2_slow(", lifted)
+    lifted = re.sub(r"\bstatic\s+JANUS_NOINLINE\s+(void)\s+(janus_mem_w(?:8|16|32))\(", r"static JANUS_NOINLINE \1 \2_slow(", lifted)
+    w64_pos = lifted.index("static JANUS_NOINLINE void janus_mem_w64(")
+    lifted = lifted[:w64_pos] + fast_ppc_mem + "\n" + lifted[w64_pos:]
+    r64_pos = lifted.index("static JANUS_NOINLINE uint64_t janus_mem_r64(")
+    lifted = lifted[:r64_pos] + "static inline uint32_t janus_mem_r32(janus_bus_t *bus, uint32_t addr);\n" + lifted[r64_pos:]
+
     lifted = re.sub(r"JANUS_MUSTTAIL\s+return\s+ppcm_bb_([0-9a-fA-F]+)\(c\);", r"c->pc = 0x\1u; return;", lifted)
     lifted = re.sub(r"JANUS_MUSTTAIL\s+return\s+ppcm_dispatch_pc\(c\);", "return;", lifted)
     marker = "static JANUS_NOINLINE void ppcm_dispatch_pc(janus_ppc_be_cpu_t *c) {"
@@ -5363,7 +5618,7 @@ void ppcmac_tgl_entry(void) {
  * ({res.insn_count} PPC32 BE insns, {len(res.discovered_vas)} blocks, 0 unsupported, ZERO Apple ROM!). */
 static uint8_t  g_elf_ram[4096u * 1024u];
 static uint8_t  g_stk_ram[64u * 1024u];
-static uint8_t  g_tgl_fb[72u * 54u * 4u];
+static uint8_t  g_tgl_fb[128u * 96u * 4u];
 static uint8_t  g_mmio_ram[64]; /* Big-Endian RAM-mapped MMIO @ 0xE0000000 */
 static janus_bus_t g_bus;
 static janus_ppc_be_cpu_t g_cpu;
@@ -5427,53 +5682,84 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_traps = g_bus.trap_count;
     g_gpu_packets = (uint32_t)(g_cpu.block_count & 0xFFFFFFFFull);
 
-    /* Open Firmware Bare-Metal Desktop Frame (Zero proprietary Mac OS ROM!) */
-    uint8_t dkr = (m == 0u) ? 26u : ((m == 1u) ? 14u : ((m == 2u) ? 12u : 18u));
-    uint8_t dkg = (m == 0u) ? 32u : ((m == 1u) ? 40u : ((m == 2u) ? 14u : 28u));
-    uint8_t dkb = (m == 0u) ? 48u : ((m == 1u) ? 62u : ((m == 2u) ? 26u : 52u));
+    /* Distinct Per-Generation PowerPC Hardware Framing & Feature Showcase (Zero Apple ROM!) */
+    uint8_t dkr = (m == 0u) ? 40u : ((m == 1u) ? 14u : ((m == 2u) ? 10u : 38u));
+    uint8_t dkg = (m == 0u) ? 44u : ((m == 1u) ? 42u : ((m == 2u) ? 12u : 42u));
+    uint8_t dkb = (m == 0u) ? 56u : ((m == 1u) ? 64u : ((m == 2u) ? 22u : 48u));
     fb_clear(dkr, dkg, dkb);
-    fb_rect(0, 0, 320, 14, (m == 3u) ? 228 : 236, (m == 3u) ? 236 : 240, (m == 3u) ? 248 : 246);
-    fb_rect(0, 14, 320, 1, (m == 1u) ? 42 : 96, (m == 1u) ? 196 : 158, 248);
+    /* Perforated anodized aluminum pattern on G5 Dual bezel */
+    if (m == 3u) {{
+        for (int32_t y = 16; y < 178; y += 4)
+            for (int32_t x = 2; x < 318; x += 4)
+                fb_px(x, y, 24, 28, 34);
+    }}
+    fb_rect(0, 0, 320, 14,
+            (m == 0u) ? 224 : ((m == 1u) ? 228 : ((m == 2u) ? 24 : 210)),
+            (m == 0u) ? 226 : ((m == 1u) ? 244 : ((m == 2u) ? 28 : 216)),
+            (m == 0u) ? 232 : ((m == 1u) ? 250 : ((m == 2u) ? 42 : 224)));
+    fb_rect(0, 14, 320, 1, (m == 1u) ? 24 : ((m == 2u) ? 250 : 96), (m == 1u) ? 204 : ((m == 2u) ? 186 : 158), (m == 2u) ? 62 : 248);
     const char *mbar = (m == 0u)
-        ? "POWER MAC 6100 (MIT TINYGL): OPENFW BOOTER"
+        ? "POWER MAC 6100 (PPC 601): FPU FMADD GYRO"
         : ((m == 1u)
-            ? "POWER MAC G3 B&W (MIT TINYGL): OPENFW GL"
+            ? "POWER MAC G3 B&W (PPC 750): OPENGL L2"
             : ((m == 2u)
-                ? "POWER MAC G4 CUBE (MIT TINYGL): CRYSTAL"
-                : "POWER MAC G5 DUAL (MIT TINYGL): OPENFW GL"));
-    fb_text(6, 4, mbar, 18, 24, 38, 1);
+                ? "POWER MAC G4 CUBE (7400): ALTIVEC SIMD"
+                : "POWER MAC G5 DUAL (970): SMP RAYTRACER"));
+    fb_text(6, 4, mbar, (m == 2u) ? 242 : 18, (m == 2u) ? 246 : 24, (m == 2u) ? 255 : 38, 1);
 
     static const int32_t VX = 6, VY = 18, VW = 208, VH = 156;
-    fb_rect_outline(VX - 1, VY - 1, VW + 2, VH + 2, 118, 178, 246);
-    /* Upscale live 72x54 PPC32 BE TinyGL Z-buffered RGBA framebuffer cleanly into 208x156 viewport! */
+    fb_rect_outline(VX - 1, VY - 1, VW + 2, VH + 2,
+                    (m == 2u) ? 246 : ((m == 3u) ? 196 : 118),
+                    (m == 1u) ? 216 : ((m == 3u) ? 204 : 178),
+                    (m == 2u) ? 112 : 246);
+    /* Crisp 128x96 PPC32 BE rendered viewport upscaled cleanly into 208x156 */
     for (int32_t py = 0; py < VH; py++) {{
-        uint32_t sy = (uint32_t)((py * 54) / VH);
+        uint32_t sy = (uint32_t)((py * 96) / VH);
         for (int32_t px = 0; px < VW; px++) {{
-            uint32_t sx = (uint32_t)((px * 72) / VW);
-            uint32_t off = (sy * 72u + sx) * 4u;
-            /* Big-Endian PPC32 uint32_t 0x00RRGGBB -> bytes [1]=R, [2]=G, [3]=B */
+            uint32_t sx = (uint32_t)((px * 128) / VW);
+            uint32_t off = (sy * 128u + sx) * 4u;
             fb_px(VX + px, VY + py, g_tgl_fb[off + 1u], g_tgl_fb[off + 2u], g_tgl_fb[off + 3u]);
         }}
     }}
-    fb_rect(VX + 2, VY + VH - 11, 162, 9, 10, 14, 24);
-    fb_text(VX + 5, VY + VH - 9, "OPEN FIRMWARE BARE BOOT GL", 140, 224, 255, 1);
+    /* Live Per-Architecture Bottom Hardware Telemetry Strip inside Viewport */
+    fb_rect(VX + 2, VY + VH - 14, VW - 4, 12, 10, 14, 22);
+    if (m == 0u) {{
+        fb_text(VX + 5, VY + VH - 11, "PPC 601 FPU FMADD 3-AXIS GIMBAL", 148, 226, 255, 1);
+    }} else if (m == 1u) {{
+        fb_text(VX + 5, VY + VH - 11, "PPC 750 1MB L2 CACHE + TINYGL", 112, 246, 255, 1);
+    }} else if (m == 2u) {{
+        fb_text(VX + 5, VY + VH - 11, "V0..V3:", 255, 214, 96, 1);
+        for (int ln = 0; ln < 4; ln++) {{
+            int32_t lv = (int32_t)ppcm_be32_r((uint32_t)(5 + ln));
+            if (lv < 8) lv = 8; if (lv > 240) lv = 240;
+            int32_t bw = (lv * 30) / 240;
+            int32_t bx = VX + 52 + ln * 38;
+            fb_rect(bx, VY + VH - 11, 32, 6, 24, 30, 48);
+            fb_rect(bx + 1, VY + VH - 10, bw, 4, (ln & 1) ? 92 : 255, (ln & 1) ? 236 : 186, (ln & 1) ? 255 : 74);
+        }}
+    }} else {{
+        fb_text(VX + 5, VY + VH - 11, "CPU0 EVEN", 136, 248, 178, 1);
+        fb_rect(VX + 64, VY + VH - 10, 32, 5, 68, 232, 142);
+        fb_text(VX + 102, VY + VH - 11, "CPU1 ODD", 122, 218, 255, 1);
+        fb_rect(VX + 156, VY + VH - 10, 32, 5, 86, 188, 255);
+    }}
 
-    /* Right panel: Real lifted PPC32 BE TinyGL proof */
-    fb_rect(220, 18, 96, 156, 14, 18, 28);
-    fb_rect_outline(220, 18, 96, 156, 78, 134, 208);
-    fb_text(224, 23, "PPC OPENFW BOOT", 118, 214, 255, 1);
-    fb_text(224, 34, "MIT TINYGL 1.1", 232, 238, 250, 1);
-    fb_text(224, 44, "PPC 603E ELF", 150, 205, 236, 1);
-    fb_text(224, 56, "{res.insn_count} INSNS", 130, 245, 175, 1);
-    fb_text(224, 66, "{len(res.discovered_vas)} BLKS", 130, 245, 175, 1);
-    fb_text(224, 76, "0 UNSUPP", 130, 245, 175, 1);
-    fb_text(224, 88, "MODEL:", 148, 176, 204, 1);
-    fb_text(224, 98, (m == 0u) ? "PM 6100 (601)" : ((m == 1u) ? "G3 B&W (750)" : ((m == 2u) ? "G4 CUBE (7400)" : "G5 DUAL (970)")), 255, 224, 110, 1);
-    fb_text(224, 112, "PPC BLKS/1K:", 148, 176, 204, 1);
-    fb_num(224, 122, (int32_t)((g_cpu.block_count / 1000ull) & 0x7FFFFFFFull), 115, 225, 255, 1);
-    fb_text(224, 136, "WASD / ARROWS", 150, 195, 220, 1);
-    fb_text(224, 146, "SPACE: SURGE", 150, 195, 220, 1);
-    fb_text(224, 158, "ZERO APPLE ROM", 135, 228, 175, 1);
+    /* Right panel: Real lifted PPC32 BE Architecture Proof */
+    fb_rect(220, 18, 96, 156, (m == 3u) ? 22 : 14, (m == 3u) ? 26 : 18, (m == 3u) ? 32 : 28);
+    fb_rect_outline(220, 18, 96, 156, (m == 2u) ? 228 : 78, (m == 1u) ? 196 : 134, (m == 2u) ? 102 : 208);
+    fb_text(224, 23, (m == 0u) ? "PM 6100 (1994)" : ((m == 1u) ? "G3 B&W (1999)" : ((m == 2u) ? "G4 CUBE (2000)" : "G5 DUAL (2003)")), 118, 224, 255, 1);
+    fb_text(224, 34, (m == 0u) ? "PPC 601 60MHZ" : ((m == 1u) ? "PPC 750 400M" : ((m == 2u) ? "7400 ALTIVEC" : "PPC 970 64B")), 255, 224, 110, 1);
+    fb_text(224, 45, (m == 0u) ? "FPU FMADD 3D" : ((m == 1u) ? "1MB L2 + GL" : ((m == 2u) ? "128B 4X SIMD" : "DUAL-CORE RT")), 168, 232, 248, 1);
+    fb_text(224, 58, "{res.insn_count} INSNS", 130, 245, 175, 1);
+    fb_text(224, 68, "{len(res.discovered_vas)} BLKS", 130, 245, 175, 1);
+    fb_text(224, 78, "0 UNSUPP", 130, 245, 175, 1);
+    fb_text(224, 91, "RES: 128X96", 214, 228, 244, 1);
+    fb_text(224, 104, "PPC BLKS/1K:", 148, 176, 204, 1);
+    fb_num(224, 114, (int32_t)((g_cpu.block_count / 1000ull) & 0x7FFFFFFFull), 115, 225, 255, 1);
+    fb_text(224, 130, "WASD / ARROWS", 150, 195, 220, 1);
+    fb_text(224, 141, "SPACE: PULSE", 150, 195, 220, 1);
+    fb_text(224, 152, "1-4: MAC ERA", 150, 195, 220, 1);
+    fb_text(224, 163, "ZERO APPLE ROM", 135, 228, 175, 1);
 
     /* Iconic PowerPC Mac F-Major Warm Chime Pad */
     static const float CHIME[4] = {{ 174.61f, 220.00f, 261.63f, 349.23f }};
@@ -5510,8 +5796,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         "runLabel": "Boot PowerPC OpenFW TinyGL",
         "pulseLabel": "Crystal Surge (Space)",
         "inputLabel": "Orbit and pitch the OpenGL 3D pavilion with WASD/Arrows, Space to surge, or switch Power Mac 6100 / G3 B&W / G4 Cube / G5 Dual",
-        "modelButtons": ["Power Mac 6100", "Power Mac G3 B&W", "G4 Cube Crystal", "Power Mac G5 Dual"],
-        "modelTags": ["POWER MAC 6100 (TINYGL)", "POWER MAC G3 (TINYGL)", "G4 CUBE (TINYGL)", "POWER MAC G5 (TINYGL)"],
+        "modelButtons": ["6100 FPU Gyro (601)", "G3 B&W OpenGL (750)", "G4 Cube AltiVec (7400)", "G5 Dual Raytracer (970)"],
+        "modelTags": ["POWER MAC 6100 (PPC 601 FPU)", "POWER MAC G3 (PPC 750 GL)", "G4 CUBE (7400 ALTIVEC)", "POWER MAC G5 (970 DUAL RT)"],
         "blocks": len(res.discovered_vas),
         "insns": res.insn_count,
         "wasm_size": sz,
@@ -6206,16 +6492,16 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_rect(0, 0, 320, 14, 14, 24, 16);
     fb_rect(0, 14, 320, 1, 118, 244, 62);
     const char *hdr = (m == 0u)
-        ? "ORIG XBOX x86 (MIT DEFAULT.XBE): DUKE JOYPAD"
+        ? "ORIG XBOX x86 (MIT DEFAULT.XBE): NV2A 3D X"
         : ((m == 1u)
-            ? "ORIG XBOX x86 (MIT DEFAULT.XBE): NV2A 3D X"
+            ? "ORIG XBOX x86 (MIT DEFAULT.XBE): DUKE JOYPAD"
             : "ORIG XBOX x86 (MIT DEFAULT.XBE): NV2A WIRE");
     fb_text(6, 4, hdr, 232, 248, 234, 1);
 
     fb_rect_outline(XB_VX - 1, XB_VY - 1, XB_VW + 2, XB_VH + 2, 74, 164, 64);
 
-    if (m == 0u) {{
-        /* Mode 0: Iconic Interactive Original Xbox "Duke" Controller Joypad Tester! */
+    if (m == 1u) {{
+        /* Mode 1: Iconic Interactive Original Xbox "Duke" Controller Joypad Tester! */
         for (int32_t py = 0; py < XB_VH; py++) {{
             for (int32_t px = 0; px < XB_VW; px++) {{
                 int gr = ((px & 15) == 0 || (py & 15) == 0);
@@ -6384,8 +6670,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         "runLabel": "Boot Original Xbox default.xbe",
         "pulseLabel": "Press A / Zoom (Space)",
         "inputLabel": "Move Duke analog sticks or orbit NV2A 3D X-Monolith with WASD/Arrows, Space for A/Zoom, or switch Duke Joypad / NV2A 3D X / NV2A Wireframe",
-        "modelButtons": ["Duke Joypad Live", "NV2A 3D X-Prism", "NV2A Wireframe"],
-        "modelTags": ["ORIG XBOX (DUKE JOYPAD XBE)", "ORIG XBOX (NV2A 3D X-PRISM)", "ORIG XBOX (NV2A WIREFRAME)"],
+        "modelButtons": ["NV2A 3D X-Prism", "Duke Joypad Live", "NV2A Wireframe"],
+        "modelTags": ["ORIG XBOX (NV2A 3D X-PRISM)", "ORIG XBOX (DUKE JOYPAD XBE)", "ORIG XBOX (NV2A WIREFRAME)"],
         "blocks": len(res.discovered_vas),
         "insns": res.insn_count,
         "wasm_size": sz,

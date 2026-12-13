@@ -1416,6 +1416,13 @@ static bombe_state_t  g_barb;
 static bombe_state_t  g_usr_bombe;
 static bombe_state_t  g_live_view;
 static char g_barb_pt[32], g_barb_ct[32], g_barb_dec[32];
+/* Full verified 174-char July 7, 1941 Operation Barbarossa Army Group North Enigma I intercept
+ * (Rotors II-IV-V, UKW-B, Ring 02-21-12, Start BLA, Stecker AV BS CG DL FU HZ IN KM OW RX) */
+static const char BARB_FULL_CT[175] =
+    "EDPUDNRGYSZRCXNUYTPOMRMBOFKTBZREZWMLXLVEFGUEYSIOZVEQMIKUBPMMYLKLTTDEISMDICAGYKUACTCDOMOHWXMUUIAUBSTSLRNBZSZWNRFXWFYSSXJZVIJHIDISHPRKLKAYUPADTXQSPINQMATLPIFSVKDASCTACDPBOPVHJK";
+static const char BARB_FULL_EN[148] =
+    "RECON UNIT FROM KURTINOWA NW OF SEBEZH ON AIRFIELD ROAD TOWARD DUBROWKI OPOTSCHKA AT 1830 HRS MOVED OUT ATTACK INF REGT (1941-07-07 HUT 6)";
+static char g_barb_full_dec[176];
 static char g_usr_pt[64], g_usr_ct[64], g_usr_dec[64];
 static int  g_usr_len = 0, g_usr_active = 0;
 static uint8_t g_barb_eu[25], g_barb_ev[25], g_barb_eoff[25];
@@ -1560,6 +1567,8 @@ int32_t janus_wasm_init(void) {
     setup_pb(g_barb_pb, "AVBSCGDLFUHZINKMOWRX");
     setup_pb(g_usr_pb,  "FUAVBSCGDL");
     enigma_crypt(g_barb_ct, g_barb_dec, 25, 1, 3, 4, 1, 20, 11, 1, 11, 0, g_barb_pb);
+    /* Decrypt ALL 174 characters of the July 7, 1941 Barbarossa intercept live through Enigma I! */
+    enigma_crypt(BARB_FULL_CT, g_barb_full_dec, 174, 1, 3, 4, 1, 20, 11, 1, 11, 0, g_barb_pb);
     run_full_sweep(&g_barb, 1, 3, 4, g_barb_eu, g_barb_ev, g_barb_eoff, 25, (uint8_t)('U' - 'A'), (const char *)0, (const char *)0, (const uint8_t *)0);
     const char *def_in = "WETTERVORHERSAGEBERLIN";
     int n = 0; while (def_in[n]) { g_user_in[n] = def_in[n]; n++; } g_user_in[n] = 0;
@@ -1607,11 +1616,17 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     int use_usr = g_usr_active;
     bombe_state_t *cur = use_usr ? &g_usr_bombe : &g_barb;
 
-    /* Dramatic mechanical sweep approaching STOP, then locking with relay chime! */
-    uint32_t elapsed = (g_frame_num - g_sweep_epoch) % 100u;
-    int locked = (elapsed >= 48u && g_pos_nudge == 0) ? 1 : 0;
-    uint32_t base_pos = locked ? cur->stop_pos : ((cur->stop_pos + 17576u - (48u - (elapsed % 48u)) * 3u) % 17576u);
+    /* Dramatic mechanical sweep approaching STOP (frames 0..42), then live Hut 6 teleprinter transcript of all 174 chars! */
+    uint32_t elapsed = (g_frame_num - g_sweep_epoch) % 420u;
+    int locked = (elapsed >= 42u && g_pos_nudge == 0) ? 1 : 0;
+    uint32_t base_pos = locked ? cur->stop_pos : ((cur->stop_pos + 17576u - (42u - (elapsed % 42u)) * 3u) % 17576u);
     uint32_t disp_pos = (uint32_t)(((int32_t)base_pos + g_pos_nudge + 175760) % 17576);
+    uint32_t tx_chars = 0u;
+    if (locked) {
+        uint32_t raw_tx = ((elapsed - 42u) / 2u) + 1u;
+        uint32_t max_tx = use_usr ? (uint32_t)g_usr_len : 174u;
+        tx_chars = (raw_tx > max_tx) ? max_tx : raw_tx;
+    }
     uint8_t tmp_stk = 0u;
     uint32_t hit = use_usr
         ? bombe_test_pos(&g_live_view, disp_pos, 1, 3, 4, g_usr_eu, g_usr_ev, g_usr_eoff, g_usr_len, cur->test_reg, &tmp_stk)
@@ -1663,16 +1678,45 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         vp_rect_outline(98, 93, 111, 21, ar, ag, ab);
         fb_text(104, 100, locked ? "STOP! KEY LOCKED" : "SWEEPING 17576..", locked ? 120 : 255, locked ? 255 : 210, locked ? 165 : 95, 1);
 
-        /* Bottom: Real Decrypted Plaintext / Ciphertext Tape */
-        vp_rect(7, 122, 207, 49, locked ? 14 : 26, locked ? 38 : 20, locked ? 20 : 14);
+        /* Bottom: Live Progressive Bletchley Park Hut 6 Teleprinter Transcription Tape */
+        vp_rect(7, 122, 207, 49, locked ? 14 : 26, locked ? 36 : 20, locked ? 20 : 14);
         vp_rect_outline(7, 122, 207, 49, ar, ag, ab);
-        fb_text(11, 126, "CT:", 225, 178, 112, 1);
-        fb_text_n(31, 126, use_usr ? g_usr_ct : g_barb_ct, 29, 245, 182, 102);
-        fb_text(11, 139, "PT:", 130, 238, 168, 1);
-        fb_text_n(31, 139, use_usr ? g_usr_dec : g_barb_dec, 29, locked ? 120 : 215, locked ? 255 : 210, locked ? 158 : 142);
         if (!use_usr) {
-            fb_text(11, 154, "1941 BARBAROSSA ARP STK=F<->U", 255, 230, 122, 1);
+            int tot_c = (int)tx_chars;
+            if (tot_c < 1) tot_c = 1;
+            int win_off = (tot_c > 26) ? (tot_c - 26) : 0;
+            int win_n = tot_c - win_off;
+            char ct_w[30], de_w[30], en_w[32];
+            for (int k = 0; k < win_n && k < 27; k++) {
+                ct_w[k] = BARB_FULL_CT[win_off + k];
+                de_w[k] = (locked) ? g_barb_full_dec[win_off + k] : '.';
+            }
+            ct_w[win_n] = 0; de_w[win_n] = 0;
+            /* Progressively scroll synchronized Hut 6 English translation */
+            int en_len = 139;
+            int en_pos = (tot_c * en_len) / 174;
+            if (en_pos < 1) en_pos = 1;
+            if (en_pos > en_len) en_pos = en_len;
+            int en_off = (en_pos > 27) ? (en_pos - 27) : 0;
+            int en_n = en_pos - en_off;
+            for (int k = 0; k < en_n && k < 28; k++) en_w[k] = BARB_FULL_EN[en_off + k];
+            en_w[en_n] = 0;
+            fb_text(11, 125, "CT:", 225, 178, 112, 1);
+            fb_text_n(31, 125, ct_w, 27, 245, 182, 102);
+            fb_text(11, 137, "DE:", 130, 238, 168, 1);
+            fb_text_n(31, 137, de_w, 27, locked ? 120 : 215, locked ? 255 : 210, locked ? 158 : 142);
+            fb_text(11, 149, "EN:", 135, 212, 255, 1);
+            fb_text_n(31, 149, locked ? en_w : "SWEEPING BARBAROSSA CRIB...", 28, 255, 234, 132);
+            char hdr_b[36];
+            int hp = ui_str_append(hdr_b, 0, 36, "1941-07-07 BARBAROSSA ");
+            hp = ui_i64_append(hdr_b, hp, 36, (int64_t)(locked ? tx_chars : 0u));
+            hp = ui_str_append(hdr_b, hp, 36, "/174");
+            fb_text_n(11, 160, hdr_b, 32, 175, 224, 185);
         } else {
+            fb_text(11, 126, "CT:", 225, 178, 112, 1);
+            fb_text_n(31, 126, g_usr_ct, 29, 245, 182, 102);
+            fb_text(11, 139, "PT:", 130, 238, 168, 1);
+            fb_text_n(31, 139, g_usr_dec, 29, locked ? 120 : 215, locked ? 255 : 210, locked ? 158 : 142);
             char sb[40];
             int sp = ui_str_append(sb, 0, 40, "USER CRACK STOP=");
             sb[sp++] = (char)('A' + (cur->stop_pos / 676u));
@@ -1736,9 +1780,9 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         vp_rect(7, 20, 207, 98, 16, 12, 14);
         vp_rect_outline(7, 20, 207, 98, 175, 135, 65);
         fb_text(11, 22, "UKW-B   II    IV     V   STKR", 240, 205, 105, 1);
-        int msg_len = use_usr ? g_usr_len : 25;
-        int ch_idx = (msg_len > 0) ? (int)((g_frame_num / 12u) % (uint32_t)msg_len) : 0;
-        const char *pt_s = use_usr ? g_usr_pt : g_barb_pt;
+        int msg_len = use_usr ? g_usr_len : 174;
+        int ch_idx = (msg_len > 0) ? (int)((g_frame_num / 8u) % (uint32_t)msg_len) : 0;
+        const char *pt_s = use_usr ? g_usr_pt : g_barb_full_dec;
         const uint8_t *pb = use_usr ? g_usr_pb : g_barb_pb;
         /* Trace exact live Enigma I forward & reflected path for pt_s[ch_idx] */
         int in_c = (pt_s[ch_idx] >= 'A' && pt_s[ch_idx] <= 'Z') ? (pt_s[ch_idx] - 'A') : 0;

@@ -858,6 +858,8 @@
       credit: "Fabrice Bellard & TinyCC Contributors (tcc 0.9.27)",
       creditUrl: "https://bellard.org/tcc/",
       creditLicense: "LGPL-2.1-or-later",
+      history: "Tiny C Compiler (TCC) was created by Fabrice Bellard in 2001 as a remarkably fast, self-contained C compiler capable of compiling and executing C directly from source at script-like speed. Its Windows PE32+ build packages a complete x86/x86-64 assembler, linker, and ISO C99 front end into a tiny native executable.",
+      instructions: "Edit C source compiled live by unmodified Windows PE32+ i386-win32-tcc.exe inside zero-import WebAssembly",
     },
     directx_9_10_11_12: {
       url: "assets/wasm/win64_directx_9_10_11_12.wasm",
@@ -876,6 +878,8 @@
       credit: "JANUS-AOT Clean-Room Implementation (DirectX 9/10/11/12 Citadel)",
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
+      history: "Introduced by Microsoft in 1995 to bring high-speed graphics and audio to Windows 95, DirectX evolved from fixed-function Direct3D pipelines through programmable HLSL shaders in DirectX 9 and 10 to low-overhead explicit command lists and hardware raytracing in DirectX 12 Ultimate. For three decades it has served as the primary 3D graphics ABI for PC gaming.",
+      instructions: "Drag to orbit or scroll to zoom. Focus the scene to use the arrow keys.",
     },
     neogeo_skylance: {
       url: "assets/wasm/m68k_neogeo_skylance.wasm",
@@ -885,7 +889,7 @@
       upstreamLabel: "Unmodified Neo Geo Sky Lance 779-p1.p1 M68k ROM SHA-256",
       upstreamSha256: "cca64350c7393d0e817e5af61c0b730df248cd052b7da00fcb9c1d6c829d1e0f",
       title: "SNK Neo Geo AES/MVS (1990 Motorola 68000): Sky Lance + MIT EagleBIOS",
-      desc: "Unmodified 1990 big-endian Motorola 68000 SNK Neo Geo cartridge ROM (Sky Lance 779-p1.p1, 512 KB, MIT License, eaglesoftware777/neogeosdk) paired with unmodified MIT EagleBIOS (sp-s2.sp1, 128 KB; zero proprietary SNK BIOS). All 25,833 big-endian M68k instructions (5,997 basic blocks, 0 unsupported) lifted strictly by lift_m68k.py with --harden and O(log N) binary-search dispatch into a 318.2 KB gzipped zero-import WebAssembly binary driving an authentic 320x224 SNK LSPC2 sprite + fix-layer renderer and 0x320000 YM2610 command-driven arcade audio. Auto-inserts coin and starts gameplay immediately (yields directly to Arrows/WASD, Z/Space = Fire, X = Roll, C = Bomb, Enter = P1 Start).",
+      desc: "Unmodified 1990 big-endian Motorola 68000 SNK Neo Geo cartridge ROM (Sky Lance 779-p1.p1, 512 KB, MIT License, eaglesoftware777/neogeosdk) paired with unmodified MIT EagleBIOS (sp-s2.sp1, 128 KB; zero proprietary SNK BIOS). All 25,833 big-endian M68k instructions (5,997 basic blocks, 0 unsupported) are lifted strictly by lift_m68k.py with --harden and O(log N) binary-search dispatch into a zero-import WebAssembly binary driving an authentic 320x224 SNK LSPC2 sprite + fix-layer renderer and 0x320000 YM2610 arcade audio.",
       meta: "m68k_neogeo_skylance.wasm · 1.79 MB (318.2 KB gzip) · 0 host imports",
       runLabel: "Boot SNK Neo Geo Sky Lance (M68k)",
       defaultInput: "MVS",
@@ -894,6 +898,8 @@
       credit: "eaglesoftware777 (Sky Lance & EagleBIOS, neogeosdk v1.7.7)",
       creditUrl: "https://github.com/eaglesoftware777/neogeosdk",
       creditLicense: "MIT",
+      instructions: "Coin insertion and start happen automatically; press P1 Start (Enter) and Z to select pilot and launch. Steer with Arrows/WASD, hold Z or Space for Primary Fire (A), X for Roll/Boost (B), C for Super Bomb, and V for Missile.",
+      history: "Released by SNK in 1990, the Neo Geo AES and MVS brought identical arcade-grade 16-bit Motorola 68000 hardware and massive ROM cartridges directly into living rooms and arcades. Its custom LSPC2 sprite engine could display up to 380 scaled sprites on screen alongside rich Yamaha YM2610 FM and ADPCM arcade sound.",
     },
     tobu_gameboy: {
       url: "assets/wasm/sm83_tobu_tobu_girl.wasm",
@@ -903,7 +909,7 @@
       upstreamLabel: "Unmodified Game Boy tobu.gb SM83 MBC1 ROM SHA-256",
       upstreamSha256: "5d3871cae77db2287807e8914fd21f76203e73aa3fec20955489d45cb4571d8f",
       title: "Nintendo Game Boy (1989 Sharp SM83 8-bit): Tobu Tobu Girl (MIT / CC-BY)",
-      desc: "Unmodified 262,144-byte MBC1 Nintendo Game Boy cartridge ROM (Tobu Tobu Girl by Simon Larsen / Tangram Games, MIT code + CC-BY assets, zero Nintendo boot ROM). All 22,768 Sharp SM83 8-bit instructions across 8 switched ROM banks (3,603 basic blocks, 0 unsupported) lifted strictly ahead of time with --harden and O(log N) dispatch into a 171 KB gzipped zero-import WebAssembly binary driving a VBlank-synced, scanline-accurate 160x144 DMG PPU and 4-channel DMG chiptune APU. Press Start (Enter) and Z/X + Arrows to play.",
+      desc: "Unmodified 262,144-byte MBC1 Nintendo Game Boy cartridge ROM (Tobu Tobu Girl by Simon Larsen / Tangram Games, MIT code + CC-BY assets, zero Nintendo boot ROM). All 22,768 Sharp SM83 8-bit instructions across 8 switched ROM banks (3,603 basic blocks, 0 unsupported) are lifted strictly ahead of time with --harden and O(log N) dispatch into a zero-import WebAssembly binary driving a VBlank-synced, scanline-accurate 160x144 DMG PPU and 4-channel DMG chiptune APU.",
       meta: "sm83_tobu_tobu_girl.wasm · 1.05 MB (171 KB gzip) · 0 host imports",
       runLabel: "Boot Game Boy Tobu Tobu Girl (SM83)",
       defaultInput: "DMG",
@@ -912,6 +918,8 @@
       credit: "Simon Larsen / Tangram Games (Tobu Tobu Girl)",
       creditUrl: "https://github.com/SimonLarsen/tobutobugirl",
       creditLicense: "MIT + CC BY 4.0",
+      instructions: "Press Enter (Start) to begin, move with Arrows or WASD, jump with Z (A button), dash with X (B button), and press Shift for Select, or tap the on-screen Game Boy pad.",
+      history: "Nintendo's original Game Boy debuted in April 1989, designed by Gunpei Yokoi around a power-efficient Sharp SM83 8-bit CPU and a four-shade reflective green LCD. By prioritizing battery life, ruggedness, and great software over raw color specs, it sold over 118 million units across the Game Boy and Game Boy Color line.",
     },
     ps5_prospero_3d: {
       url: "assets/wasm/x86_64_ps5_prospero_rdna2_3d.wasm",
@@ -936,6 +944,8 @@
       credit: "Badr Kanjaa (ProsperoCore), Philip Rideout (par), & Zhou Le (renderer)",
       creditUrl: "https://github.com/badrrx/ProsperoCore",
       creditLicense: "MIT",
+      history: "Launched by Sony Interactive Entertainment in November 2020, the PlayStation 5 is built around a custom AMD Zen 2 eight-core x86-64 CPU and an RDNA 2 GPU codenamed Prospero running a FreeBSD-derived OS. It introduced custom hardware decompression, raytracing acceleration, and Tempest 3D spatial audio.",
+      instructions: "Orbit the PS5 RDNA 2 Crystal Cathedral with WASD/Arrows, Space for DualSense light pulse, or switch Metallic PBR / Meshlet Wireframe / G-Buffer Normals",
     },
     ps4_orbis_gnm_3d: {
       url: "assets/wasm/x86_64_ps4_orbis_gnm_3d.wasm",
@@ -960,6 +970,8 @@
       credit: "OpenGNM Contributors (PS4-OpenGNM), Philip Rideout (par), & Zhou Le (renderer)",
       creditUrl: "https://github.com/PS4-OpenGNM/opengnm",
       creditLicense: "MIT",
+      history: "Released in November 2013, the PlayStation 4 marked Sony's move from custom RISC silicon to an eight-core AMD Jaguar x86-64 APU paired with 8 GB of unified GDDR5 memory. Its low-level GNM graphics API gave developers direct access to Radeon GCN command buffers, defining the eighth console generation.",
+      instructions: "Orbit the PS4 OpenGNM sculptural scene with WASD/Arrows, Space to pulse lights, or switch Orbis GNM PBR / GNM Cmd Wireframe / Depth/Normal View",
     },
     ps3_rsxkit_3d: {
       url: "assets/wasm/ppc64_ps3_rsxkit_3d.wasm",
@@ -984,6 +996,8 @@
       credit: "ricowp81 (ricowp81/rsxkit), PSL1GHT Development Team",
       creditUrl: "https://github.com/ricowp81/rsxkit",
       creditLicense: "MIT",
+      history: "Launched in November 2006, the PlayStation 3 centered on the ambitious Cell Broadband Engine co-developed by Sony, Toshiba, and IBM, combining a 64-bit PowerPC PPU with eight Synergistic Processing Elements and an NVIDIA RSX Reality Synthesizer GPU. Its Cross Media Bar (XMB) interface and Blu-ray drive made it an iconic multimedia powerhouse.",
+      instructions: "Pan RSX view with Arrows/WASD, Space to press Square (live 640x360 RSX offscreen target), or switch XMB Sapphire / 640x360 Target / NV40 Wireframe",
     },
     ps2_cubes_3d: {
       url: "assets/wasm/mips_ps2_cubes_3d.wasm",
@@ -1008,6 +1022,8 @@
       credit: "Guilherme Lampert (ps2-homebrew cubes_demo.elf)",
       creditUrl: "https://github.com/glampert/ps2-homebrew",
       creditLicense: "MIT",
+      history: "Released in March 2000, the PlayStation 2 became the best-selling home video game console in history with over 160 million units sold. Built around the 128-bit MIPS R5900 Emotion Engine, twin Vector Units (VU0/VU1), and an ultra-high-bandwidth Graphics Synthesizer, it pushed real-time 3D into mainstream culture.",
+      instructions: "Orbit the 27 live VU0 spinning cubes with WASD/Arrows, Space to pulse lighting, or switch GS Lit Cubes / VU0 Wireframe / GS Z-Depth",
     },
     ps1_r3000a_gte_3d: {
       url: "assets/wasm/mips_ps1_r3000a_gte_3d.wasm",
@@ -1032,6 +1048,8 @@
       credit: "spicyjpeg (ps1-bare-metal GTE & GPU examples)",
       creditUrl: "https://github.com/spicyjpeg/ps1-bare-metal",
       creditLicense: "MIT",
+      history: "Sony's original PlayStation debuted in Japan in December 1994, transforming home gaming from 2D cartridges to CD-ROM 3D worlds. Powered by a 33.87 MHz MIPS R3000A CPU with a dedicated Geometry Transformation Engine (GTE) coprocessor, its affine-mapped polygons and hardware ordering tables created an unforgettable 1990s 3D aesthetic.",
+      instructions: "Orbit the PS1 GTE multi-object temple with WASD/Arrows, Space to boost 3-light NCCS, or switch PS1 Affine Tex+GTE / GTE Gouraud 15-Bit / OT Wireframe+Z",
     },
     xbox360_xenon_xenos_3d: {
       url: "assets/wasm/ppc64_xbox360_xenon_xenos_3d.wasm",
@@ -1056,6 +1074,8 @@
       credit: "Mena (xenosworks/xsdk cube_main.c) & Philip Rideout (par)",
       creditUrl: "https://github.com/xenosworks/xsdk",
       creditLicense: "MIT",
+      history: "Released by Microsoft in November 2005, the Xbox 360 introduced a triple-core 3.2 GHz IBM Xenon PowerPC CPU and ATI's pioneering Xenos GPU, the first mass-market graphics chip built around a unified shader architecture and 10 MB of on-die eDRAM. It helped popularize HD console gaming and integrated online multiplayer via Xbox Live.",
+      instructions: "Orbit the Xbox 360 Xenos arena with WASD/Arrows, Space for light burst, or switch Xenos Unified Shader / Xenos Wireframe / Depth/Normal View",
     },
     switch_tegra_maxwell_3d: {
       url: "assets/wasm/arm64_switch_tegra_maxwell_3d.wasm",
@@ -1080,6 +1100,8 @@
       credit: "Fabrice Bellard, Jim Huang (jserv/tinygl)",
       creditUrl: "https://github.com/jserv/tinygl",
       creditLicense: "MIT",
+      history: "Launched by Nintendo in March 2017, the Nintendo Switch unified home and handheld play into a single hybrid tablet powered by an NVIDIA Tegra X1 ARM64 SoC with a Maxwell-generation GPU and detachable Joy-Con controllers. Its flexible form factor made it one of the best-selling consoles of all time.",
+      instructions: "Orbit & tilt the Switch 1 3D sanctuary with Arrows/WASD, Space to pulse crystal core, or switch Handheld Neon / Docked 24-Bit / OLED White HDR",
     },
     gamecube_wii_gx_3d: {
       url: "assets/wasm/ppc32_gamecube_wii_gx_3d.wasm",
@@ -1090,7 +1112,7 @@
       upstreamSha256: "fd8a3bff60d74bdec3ca5b2c3f8072c76fc749da12055653896e4dbae1703367",
       title: "Nintendo GameCube / Wii GX (Unmodified MIT crater_crackdown.dol Flipper Booter & Arena)",
       desc: "Unmodified MIT libOGC Nintendo GameCube/Wii PowerPC DOL executable (nxs8739/crater-crackdown crater_crackdown.dol, 22,260 IBM Gekko PPC-BE instructions, 4,081 basic blocks, 0 unsupported via lift_ppc_be_driver, zero GameCube IPL or Wii IOS) booting through SYS_Init, VIDEO_Init, GX_Init, and PAD_Init with 2,200+ live Flipper MMIO and 1,700+ GX FIFO writes, paired with a host-rendered 3D Lunar Crater Basin and 6-Wheeled Rover visualizer.",
-      meta: "ppc32_gamecube_wii_gx_3d.wasm \u00b7 1.16 MB (413.9 KB gzip) \u00b7 0 host imports",
+      meta: "ppc32_gamecube_wii_gx_3d.wasm · 1.16 MB (413.9 KB gzip) · 0 host imports",
       runLabel: "Boot GameCube crater_crackdown.dol",
       pulseLabel: "Fire Plasma Mortar (Space)",
       defaultInput: "DOL",
@@ -1104,6 +1126,8 @@
       credit: "BEANZ / nxs8739 (Crater Crackdown, crater_crackdown.dol)",
       creditUrl: "https://github.com/nxs8739/crater-crackdown",
       creditLicense: "MIT",
+      history: "Nintendo's GameCube (2001) and its backward-compatible successor the Wii (2006) shared an IBM PowerPC Gekko/Broadway architecture paired with ArtX/ATI's Flipper and Hollywood GX fixed-function graphics pipelines. Famous for its compact lunchbox handle and mini-DVD discs, the GameCube prioritized clean hardware efficiency and crisp 60 fps 3D.",
+      instructions: "Drive the 6-wheeled lunar rover with WASD/Arrows, Space to fire plasma mortar, or switch GameCube Lunar GX / Wii Broadway TEV / GX Wireframe",
     },
     n64_r4300i_rdp_3d: {
       url: "assets/wasm/mips_n64_r4300i_rdp_3d.wasm",
@@ -1128,6 +1152,60 @@
       credit: "Fabrice Bellard, Jim Huang (jserv/tinygl)",
       creditUrl: "https://github.com/jserv/tinygl",
       creditLicense: "MIT",
+      history: "Released in 1996, the Nintendo 64 was one of the last major cartridge-based home consoles, driven by a 64-bit Silicon Graphics MIPS R4300i CPU and the Reality Coprocessor (RSP/RDP). It pioneered analog-stick 3D camera navigation, bilinear texture filtering, and Z-buffered 3D environments in titles that set the grammar of 3D games.",
+      instructions: "Orbit & pitch the sunlit N64 castle with Arrows/WASD, Space to pulse the Golden Star, or switch RDP VI Bilinear / 15-Bit RGB555 / Z-Wireframe",
+    },
+    snes_65c816_mode7_spc700: {
+      url: "assets/wasm/snes_65c816_mode7_spc700.wasm",
+      file: "snes_65c816_mode7_spc700.wasm",
+      sha256: "3d6c9caca0f4c28a805a0b9e9c4f718d787609694a7d36c7d709bb24f4a434e7",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room bare-metal WDC 65C816 SNES LoROM binary (lift_65c816_driver, zero Nintendo ROMs)",
+      upstreamSha256: "3d6c9caca0f4c28a805a0b9e9c4f718d787609694a7d36c7d709bb24f4a434e7",
+      title: "Super Nintendo / Super Famicom (Lifted WDC 65C816 + S-PPU Mode 7 + Sony SPC700)",
+      history: "Launched in Japan as the Super Famicom in November 1990 and as the Super Nintendo Entertainment System in 1991, Nintendo's 16-bit flagship paired a 16-bit WDC 65C816-derived Ricoh 5A22 CPU with the versatile S-PPU and Ken Kutaragi's Sony SPC700/S-DSP sampled sound chip. Its Mode 7 hardware scaling and rotation plus rich 8-channel echoed audio defined 16-bit console artistry.",
+      desc: "Clean-room bare-metal Super Nintendo / Super Famicom LoROM binary assembled into native 16-bit WDC 65C816 (Ricoh 5A22) machine code (141 instructions, 21 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) and lifted strictly via clean-room lift_65c816_driver supporting CLC; XCE native mode and dynamic REP/SEP 8/16-bit register widths. Drives live S-PPU Mode 7 affine matrix registers ($211B-$2120), HDMA twilight gradients, BGR555 CGRAM palettes, and Sony SPC700 / S-DSP 8-channel audio with 8-tap stereo FIR hardware echo ($2140-$2143).",
+      instructions: "Steer the Mode 7 hover-racer with Left/Right or A/D, fire plasma boost with Up/W or Space, and press keys 1-3 (or click the buttons below) to switch between 1991 SNES Mode 7 GP, 1990 Super Famicom HDMA Matrix Inspector, and the Sony SPC700 / S-DSP 8-Ch Echo Studio.",
+      meta: "snes_65c816_mode7_spc700.wasm · 41.0 KB (12.8 KB gzip) · 0 host imports",
+      runLabel: "Boot Super Nintendo 65C816 Mode 7",
+      pulseLabel: "Plasma Boost (Space)",
+      defaultInput: "SNES_65C816",
+      inputLabel: "Left/Right steers hover-racer; Up or Space fires plasma boost; keys 1-3 switch SNES Mode 7 / Super Famicom / SPC700",
+      mode: "six_console_3d",
+      consoleTag: "SUPER NINTENDO (WDC 65C816 + MODE 7)",
+      gpuTag: "141 65C816 Insns -> Mode 7 + HDMA",
+      audioTag: "Sony SPC700 / S-DSP 8-Ch Echo",
+      modelButtons: ["1991 SNES (Mode 7 GP)", "1990 Super Famicom (HDMA)", "Sony SPC700 / S-DSP 8-Ch"],
+      modelTags: ["SUPER NINTENDO (WDC 65C816 + MODE 7 GP)", "SUPER FAMICOM (S-PPU MATRIX + HDMA LAB)", "SONY SPC700 / S-DSP (8-CH + FIR ECHO)"],
+      credit: "Clean-room Apache-2.0 SNES/Super Famicom 65C816 bare-metal software (JANUS-AOT lift_65c816_driver, zero Nintendo ROMs)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal WDC 65C816)",
+    },
+    nes_2a03_ppu_apu: {
+      url: "assets/wasm/nes_2a03_ppu_apu.wasm",
+      file: "nes_2a03_ppu_apu.wasm",
+      sha256: "4de21e0573b1268551f76b79b86d42f5ae4d0f242685006fd0bf868ba38789d5",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room bare-metal Ricoh 2A03 MOS 6502 NES cartridge (lift_6502_driver, zero Nintendo ROMs)",
+      upstreamSha256: "4de21e0573b1268551f76b79b86d42f5ae4d0f242685006fd0bf868ba38789d5",
+      title: "Nintendo NES / Famicom (Lifted Ricoh 2A03 6502 + 2C02 PPU + 5-Ch APU)",
+      history: "Released in Japan as the Family Computer (Famicom) in July 1983 and in North America as the Nintendo Entertainment System in October 1985, the NES revived the home video game industry after the 1983 crash. Engineered around a custom Ricoh 2A03 MOS 6502 CPU with an integrated 5-channel audio unit and the 2C02 Picture Processing Unit, it established the blueprint for modern console hardware.",
+      desc: "Clean-room bare-metal Nintendo NES / Famicom cartridge assembled into native Ricoh 2A03 (MOS 6502) machine code (232 instructions, 37 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) and lifted strictly via lift_6502_driver. Executes live $4016 serial joypad reads, $2005 hardware scrolling, $4014 64-sprite OAM DMA, and a 5-channel Ricoh 2A03 APU sequencer ($4000-$4015: two variable-duty Pulse channels, 32-step Triangle bass, 15-bit LFSR Noise, and 7-bit DMC percussion).",
+      instructions: "Run left and right with Arrows or A/D, jump and fire starbolts with Up/W or Space, and press keys 1-3 (or click the buttons below) to switch between the 1985 NES Front-Loader playable platformer, the 2C02 PPU OAM/Palette Inspector, and the 1983 Famicom 5-Channel APU Studio.",
+      meta: "nes_2a03_ppu_apu.wasm · 48.4 KB (16.0 KB gzip) · 0 host imports",
+      runLabel: "Boot Nintendo NES 2A03 6502",
+      pulseLabel: "Jump / Starbolt (Space)",
+      defaultInput: "NES_2A03",
+      inputLabel: "Left/Right moves hero; Up or Space jumps & fires starbolts; keys 1-3 switch NES / 2C02 PPU / Famicom APU",
+      mode: "six_console_3d",
+      consoleTag: "NINTENDO NES (RICOH 2A03 + 2C02 PPU)",
+      gpuTag: "232 6502 Insns -> 2C02 OAM DMA + Scroll",
+      audioTag: "Ricoh 2A03 5-Ch APU 44.1 kHz",
+      modelButtons: ["1985 NES (Playable 2C02)", "2C02 PPU / OAM / Palette", "1983 Famicom (5-Ch APU)"],
+      modelTags: ["NINTENDO NES (RICOH 2A03 + 2C02 PPU)", "RICOH 2C02 PPU (OAM DMA + PALETTE RAM)", "FAMICOM 1983 (5-CH 2A03 APU STUDIO)"],
+      credit: "Clean-room Apache-2.0 NES/Famicom 2A03 bare-metal software (JANUS-AOT lift_6502_driver, zero Nintendo ROMs)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal 2A03 6502)",
     },
     dreamcast_sh4_pvr2_3d: {
       url: "assets/wasm/sh4_dreamcast_pvr2_3d.wasm",
@@ -1138,7 +1216,7 @@
       upstreamSha256: "a04f8f0b2a3ca11857132e4c8b45b4910beda4d6539e66d87dca74eca01d44cc",
       title: "Sega Dreamcast SH-4A + FPU (Unmodified MIT chroma-circuit.elf Bare-Metal Booter)",
       desc: "Unmodified MIT bare-metal Sega Dreamcast Hitachi SH-4A + FPU ELF binary (richstokes/dreamcast-homebrew chroma-circuit.elf, 11,699 SH-4 instructions, 1,638 basic blocks, 0 unsupported, zero Sega SDK or Dreamcast BIOS) lifted via JANUS-AOT and streaming live 32-byte Store Queue packets into a Z-buffered Gouraud and additive PowerVR2 Tile Accelerator rasterizer across all 9 demoscene acts.",
-      meta: "sh4_dreamcast_pvr2_3d.wasm \u00b7 704.3 KB (94.2 KB gzip) \u00b7 0 host imports",
+      meta: "sh4_dreamcast_pvr2_3d.wasm · 704.3 KB (94.2 KB gzip) · 0 host imports",
       runLabel: "Boot Dreamcast chroma-circuit.elf",
       pulseLabel: "Jump Act (Space)",
       defaultInput: "SH-4",
@@ -1152,6 +1230,8 @@
       credit: "Rich Stokes (dreamcast-homebrew chroma-circuit.elf)",
       creditUrl: "https://github.com/richstokes/dreamcast-homebrew",
       creditLicense: "MIT",
+      history: "Sega's final home console launched in Japan in November 1998 and North America on 9/9/99, pairing a 200 MHz Hitachi SH-4 RISC CPU with a PowerVR2 CLX2 tile-based deferred renderer and built-in dial-up modem. Though short-lived commercially, its crisp VGA 480p output, VMU memory cards, and inventive arcade ports earned enduring cult status.",
+      instructions: "Cycle all 9 Chroma Circuit acts with Left/Right, adjust speed with Up/Down, Space to jump acts, or pick Orbit Core / Neon Vault / Chaos Bloom",
     },
     switch2_ampere_3d: {
       url: "assets/wasm/arm64_switch2_ampere_3d.wasm",
@@ -1176,30 +1256,34 @@
       credit: "ouncebrew (ouncebrew/drako3d)",
       creditUrl: "https://github.com/ouncebrew/drako3d",
       creditLicense: "Zlib",
+      history: "Nintendo's next-generation hybrid successor advances the Switch concept with an updated custom NVIDIA ARMv8.2 Ampere-class SoC, modern shader/upscaling pipelines, and magnetic Joy-Con 2 attachments. It carries forward Nintendo's unified docked-and-portable ecosystem into a new generation of ARM64 software.",
+      instructions: "Orbit the Switch 2 drako3d Ampere crystal core with Arrows/WASD, Space to pulse pushbuffer, or switch Chrome Studio / RT Neon Wire / DLSS Sunset",
     },
     xbox_orig_nv2a_3d: {
       url: "assets/wasm/x86_xbox_nv2a_3d.wasm",
       file: "x86_xbox_nv2a_3d.wasm",
-      sha256: "8de1b31f646f00ee5da8327560d5543310887c21c2c53636b6018b1c8c744da0",
+      sha256: "6d3942d5903b74b3167aa3eaca887461c0f4c2089402e801e0d39b56667153b2",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT joypad-ai/joypad-tester default.xbe SHA-256",
       upstreamSha256: "72af4837c1b26da24988baafc4d04c928fc3cfef54faadd6bffcd216588b4d1e",
-      title: "Original Xbox x86 + NV2A (Unmodified MIT default.xbe Kernel Booter & Duke Visualizer)",
-      desc: "Unmodified MIT nxdk Original Xbox x86-32 XBE executable (joypad-ai/joypad-tester default.xbe, 6,503 Pentium III x86-32 instructions, 1,647 basic blocks, 82 patched Xbox kernel thunks, 0 unsupported via lift_x86_driver, zero Microsoft Xbox BIOS) booting XbeStartup and nxdk XcSHA through live Xbox kernel thunk calls (ExQueryNonVolatileSetting, NtAllocateVirtualMemory, PsCreateSystemThreadEx, XcSHAInit/Update/Final, NtWaitForSingleObjectEx, NtReleaseMutant), paired with a host-rendered interactive Duke Controller and NV2A 3D X-Monolith visualizer.",
-      meta: "x86_xbox_nv2a_3d.wasm \u00b7 910.0 KB (318.7 KB gzip) \u00b7 0 host imports",
+      title: "Original Xbox x86 + NV2A (NV2A 3D X-Prism Default + Unmodified MIT default.xbe)",
+      desc: "Unmodified MIT nxdk Original Xbox x86-32 XBE executable (joypad-ai/joypad-tester default.xbe, 6,503 Pentium III x86-32 instructions, 1,647 basic blocks, 82 patched Xbox kernel thunks, 0 unsupported via lift_x86_driver, zero Microsoft Xbox BIOS) booting XbeStartup and nxdk XcSHA through live Xbox kernel thunk calls, defaulting to the NV2A 3D X-Prism metallic shader scene alongside the interactive Duke Controller visualizer and NV2A Wireframe inspector.",
+      meta: "x86_xbox_nv2a_3d.wasm · 910.0 KB (318.7 KB gzip) · 0 host imports",
       runLabel: "Boot Original Xbox default.xbe",
       pulseLabel: "Press A / Zoom (Space)",
       defaultInput: "XBEH",
-      inputLabel: "Move Duke analog sticks or orbit NV2A 3D X-Monolith with WASD/Arrows, Space for A/Zoom, or switch Duke Joypad / NV2A 3D X / NV2A Wireframe",
+      inputLabel: "WASD/Arrows orbit NV2A 3D X-Prism or move Duke analog sticks; Space pulses Zoom/A; keys 1-3 switch NV2A 3D X-Prism / Duke Joypad Live / NV2A Wireframe",
       mode: "six_console_3d",
       consoleTag: "ORIG XBOX x86 (MIT DEFAULT.XBE)",
       gpuTag: "6,503 x86 Insns + Live Kernel Thunks",
       audioTag: "MCPX APU 48 kHz",
-      modelButtons: ["Duke Joypad Live", "NV2A 3D X-Prism", "NV2A Wireframe"],
-      modelTags: ["ORIG XBOX (DUKE JOYPAD XBE)", "ORIG XBOX (NV2A 3D X-PRISM)", "ORIG XBOX (NV2A WIREFRAME)"],
+      modelButtons: ["NV2A 3D X-Prism", "Duke Joypad Live", "NV2A Wireframe"],
+      modelTags: ["ORIG XBOX (NV2A 3D X-PRISM)", "ORIG XBOX (DUKE JOYPAD XBE)", "ORIG XBOX (NV2A WIREFRAME)"],
       credit: "Robert Dale Smith (joypad-ai/joypad-tester default.xbe)",
       creditUrl: "https://github.com/joypad-ai/joypad-tester",
       creditLicense: "MIT",
+      instructions: "Orbit the NV2A 3D X-Prism (default view) or move Duke analog sticks with WASD/Arrows. Press Space for Zoom/A, or press keys 1-3 (or click the buttons below) to switch between NV2A 3D X-Prism, Duke Joypad Live, and NV2A Wireframe.",
+      history: "Launched by Microsoft in November 2001, the original Xbox brought PC-grade architecture directly to the living room with a 733 MHz Intel Pentium III x86 CPU, a custom NVIDIA NV2A programmable-shader GPU, an integrated Ethernet port, and a built-in hard drive. Its oversized Duke controller and DirectX heritage transformed console development.",
     },
     saturn_sh2_vdp1_3d: {
       url: "assets/wasm/sh2_saturn_vdp1_quads_3d.wasm",
@@ -1224,6 +1308,8 @@
       credit: "buhman (buhman/saturn-examples)",
       creditUrl: "https://github.com/buhman/saturn-examples",
       creditLicense: "MIT",
+      history: "Released by Sega in November 1994, the Sega Saturn featured an intricate dual-CPU architecture built around twin Hitachi SH-2 32-bit RISC processors, VDP1 forward-mapped quad graphics, and VDP2 multi-layer parallax backgrounds. Beloved in Japan for arcade-perfect 2D fighters and shooters, it remains one of the most challenging multi-chip consoles ever designed.",
+      instructions: "Orbit VDP1/VDP2 3D scene with Arrows/WASD, Space to pulse scale, or switch VDP2 RBG0 + Quads / Gouraud Palace / 4-Sphere Raytracer",
     },
     "3do_arm60_madam_3d": {
       url: "assets/wasm/arm32_3do_madam_cel_3d.wasm",
@@ -1234,7 +1320,7 @@
       upstreamSha256: "0e3575da112327b6de14330803e586b83457dd52035a2d2c7c02d9e76b15c648",
       title: "3DO Interactive Multiplayer ARM60 (CC0 small3dlib Textured 3D City Bare-Metal Booter)",
       desc: "Unmodified CC0 viteo/small3dlib integer-only 3D perspective-corrected city and car engine (cityModel + carModel + 256x256 cityTexture, S3L_USE_WIDER_TYPES=1, S3L_PERSPECTIVE_CORRECTION=2, S3L_lookAt framing at 104x78) compiled natively with LLVM to 1993 3DO ARM60 soft-float ARM32 (6,277 ARM32 instructions, 351 blocks, 0 unsupported), packaged in an Opera 3DO binary and booted bare-metal with zero 3DO Portfolio OS or BIOS ROM.",
-      meta: "arm32_3do_madam_cel_3d.wasm \u00b7 1.19 MB (227.6 KB gzip) \u00b7 0 host imports",
+      meta: "arm32_3do_madam_cel_3d.wasm · 1.19 MB (227.6 KB gzip) · 0 host imports",
       runLabel: "Boot 3DO ARM60 small3dlib 3D City",
       pulseLabel: "Turbo Cruise (Space)",
       defaultInput: "3DO",
@@ -1248,6 +1334,8 @@
       credit: "Miloslav Ciz (small3dlib)",
       creditUrl: "https://github.com/viteo/small3dlib",
       creditLicense: "CC0-1.0",
+      history: "Launched in October 1993 by The 3DO Company under Trip Hawkins, the 3DO Interactive Multiplayer licensed a shared CD-ROM hardware standard built by Panasonic, GoldStar, and Sanyo. Powered by a 32-bit ARM60 RISC CPU and custom MADAM/CLIO graphics and DSP chips, it was an early pioneer of 32-bit CD-based 3D and multimedia.",
+      instructions: "Steer and drive the 3D city cruiser with WASD/Arrows, Space for turbo, or switch MADAM 3D City / Cel Wireframe / Cel Z-Depth",
     },
     jaguar_m68k_tom_jerry_3d: {
       url: "assets/wasm/m68k_jaguar_tom_jerry_3d.wasm",
@@ -1258,7 +1346,7 @@
       upstreamSha256: "194f33f9f55c80c2167723ce686353c1f3b264298a6f703d15617c351594b53c",
       title: "Atari Jaguar M68k + Tom/Jerry (Unmodified PD 42Bastian jag_ball.cof Bare-Metal Booter)",
       desc: "Unmodified Public Domain / Unlicense Atari Jaguar Motorola 68000 COFF executable (42Bastian/JaguarDemos jag_ball.cof, 1994/2022, 795 M68k instructions, 158 basic blocks, 0 unsupported, zero Atari BIOS/SDK) lifted strictly via lift_m68k_driver, building 12,000+ 3D sphere, axis, CRY colormap, and bitmap points in DRAM and driving a live Tom 64-bit CRY16 Z-buffered GPU and Jerry 32-bit DSP bridge.",
-      meta: "m68k_jaguar_tom_jerry_3d.wasm \u00b7 65.2 KB (16.8 KB gzip) \u00b7 0 host imports",
+      meta: "m68k_jaguar_tom_jerry_3d.wasm · 65.2 KB (16.8 KB gzip) · 0 host imports",
       runLabel: "Boot Atari Jaguar jag_ball.cof",
       pulseLabel: "Pulse Zoom (Space)",
       defaultInput: "JAGUAR",
@@ -1272,6 +1360,8 @@
       credit: "42Bastian (JaguarDemos jag_ball.cof)",
       creditUrl: "https://github.com/42Bastian/JaguarDemos",
       creditLicense: "Unlicense",
+      history: "Released by Atari in November 1993 and marketed as the first 64-bit home console, the Atari Jaguar combined a Motorola 68000 manager CPU with two custom 64-bit/32-bit RISC coprocessors named Tom (graphics/object processor) and Jerry (audio DSP). It was Atari's final home console before exiting the hardware market.",
+      instructions: "Orbit 3D CRY16 point-cloud with Arrows/WASD, Space to zoom pulse, or switch Tom CRY16 / Neon 64-Bit / Z-Depth",
     },
     amiga_1000_4000_ocs_aga: {
       url: "assets/wasm/m68k_amiga_1000_4000_ocs_aga.wasm",
@@ -1282,7 +1372,7 @@
       upstreamSha256: "0b87ed35cef94e6d17d0463ff911f2bd8fbb25cd4711a13e18f35cebd3276c48",
       title: "Commodore Amiga 1000 / 3000 / 4000 (Unmodified Unlicense CopperPlasma Hunk)",
       desc: "Unmodified Unlicense Amiga 68k Hunk executable copper_plasma.hunk + CopperPlasma.c by Stefan Kubsch (StefanKubsch/AmigaCoding, 105 M68k Hunk instructions, 44 blocks, 0 unsupported) driving 6,073 live $0180 COLOR00 Copperlist register moves per frame with scanline horizon bands, a Copper-driven rotating Amiga Boing/Vectorball sphere, and 4-channel Paula waveform bars across OCS 12-bit, AGA 24-bit HAM8, and PAL Interlace+Blitter modes (zero Kickstart ROM bytes).",
-      meta: "m68k_amiga_1000_4000_ocs_aga.wasm \u00b7 29.0 KB (10.9 KB gzip) \u00b7 0 host imports",
+      meta: "m68k_amiga_1000_4000_ocs_aga.wasm · 29.0 KB (10.9 KB gzip) · 0 host imports",
       runLabel: "Boot Amiga CopperPlasma Hunk",
       pulseLabel: "Bounce / Paula (Space)",
       defaultInput: "AMIGA",
@@ -1296,45 +1386,49 @@
       credit: "Stefan Kubsch (AmigaCoding CopperPlasma Hunk)",
       creditUrl: "https://github.com/StefanKubsch/AmigaCoding",
       creditLicense: "Unlicense",
+      history: "Unveiled by Commodore in July 1985 and originally engineered by Jay Miner's team at Amiga Corporation, the Amiga combined a Motorola 68000 CPU with specialized custom chips (Agnus, Denise, Paula, and later AGA Alice/Lisa) for hardware sprites, Copper raster lists, Blitter acceleration, and 4-channel DMA stereo audio. It ignited the European demoscene and desktop video revolution.",
+      instructions: "Unmodified Unlicense CopperPlasma Hunk + Boing/Vectorball + Paula bars; steer ball with WASD/Arrows, Space to bounce, or switch OCS / AGA HAM8 / PAL Blit below",
     },
     roland_mt32_sc88_studio: {
       url: "assets/wasm/x86_roland_mt32_sc88_studio.wasm",
       file: "x86_roland_mt32_sc88_studio.wasm",
-      sha256: "978a3924e121254ded3772195f64a5aba9b904c642175e496b1b944f838dbb92",
+      sha256: "6f8fcd7efe4999ad7144ebce4f1014654ced7e5cca62708aa92e3eaaad2678d8",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified Zlib schellingb/TinySoundFont tml.h SHA-256",
       upstreamSha256: "93257db259e0efb2ea2037d7157841bec8cb4a2d7986286e43c8090705326546",
-      title: "Roland MT-32 / SC-55 Sound Canvas / SC-88 Pro (Zlib tml.h + PD MIDI)",
-      desc: "Unmodified Zlib TinyMidiLoader (tml.h by Bernhard Schelling) streaming 3 Public-Domain Mutopia classical .mid scores (Bach Toccata & Fugue, Bach Invention No. 4, Chopin Prelude) into a lifted x86-32 clean-room LA32/GS synthesizer (1,579 instructions, 275 blocks, 0 unsupported, zero proprietary Roland ROMs). Styled as physical Roland sound module faceplates: MT-32 green-on-black backlit LCD with 8-part bar graphs and blinking red MESSAGE LED, SC-55 warm amber dot-matrix Sound Canvas LCD with GS badge, and SC-88 Pro cool ice-blue dual-bank LCD.",
-      meta: "x86_roland_mt32_sc88_studio.wasm · 201.3 KB (44.5 KB gzip) · 0 host imports",
+      title: "Roland MT-32 (1987 Rev 0 & 1988 Rev 2) / CM-32L / SCC-1 / SC-55 / SC-88 Pro",
+      desc: "Unmodified Zlib TinyMidiLoader (tml.h by Bernhard Schelling) streaming 3 Public-Domain classical .mid scores into a lifted x86-32 12-family clean-room LA32/GS synthesizer at 44.1 kHz (zero proprietary Roland ROMs) with PolyBLEP anti-aliased waveforms, resonant SVF TVF brass/strings/organ/harpsichord/choir/synth patches, full Ch 10 drum kit, CM-32L +33 SFX, 4-tap stereo BBD chorus, stereo ping-pong delay, and concert hall reverb across all 6 authentic Roland hardware revisions (including restored 1988 MT-32 Rev 2 with headphone jack).",
+      meta: "x86_roland_mt32_sc88_studio.wasm · 284.3 KB (51.7 KB gzip) · 0 host imports",
       runLabel: "Boot Roland MT-32 / SC-55 / SC-88 Pro",
       pulseLabel: "Next .mid Score (Space)",
       defaultInput: "MPU-401",
-      inputLabel: "Space cycles PD classical .mid scores; Up/Down turns rotary VOLUME knob; Left/Right tunes Reverb/Chorus depth; switch MT-32 / SC-55 / SC-88 Pro below",
+      inputLabel: "Keys 1-6 switch all 6 Roland revisions live mid-bar; Space cycles PD classical .mid scores; Up/Down adjusts volume; Left/Right tunes Reverb & Chorus depth",
       mode: "six_console_3d",
       consoleTag: "ROLAND LA/GS A/B (x86-32)",
       gpuTag: "MPU-401 0x330 + Hardware Spec Meter",
       audioTag: "LA / GS 6-Revision Live A/B",
-      modelButtons: ["MT-32 / LAPC-I (Green LCD)", "SC-55 Sound Canvas (Amber)", "SC-88 Pro Dual (Ice-Blue)"],
-      modelTags: ["ROLAND MT-32 (GREEN LCD + LA32)", "ROLAND SC-55 SOUND CANVAS (AMBER GS)", "ROLAND SC-88 PRO (ICE-BLUE DUAL-BANK)"],
+      modelButtons: ["MT-32 Old (1987 Rev 0)", "MT-32 New (1988 Rev 2)", "CM-32L / LAPC-I (+33 SFX)", "LAPC-II / SCC-1 (GS)", "SC-55 Sound Canvas", "SC-88 Pro (64-Voice)"],
+      modelTags: ["ROLAND MT-32 OLD (1987 REV 0)", "ROLAND MT-32 NEW (1988 REV 2 +HP)", "ROLAND CM-32L / LAPC-I (+33 SFX)", "ROLAND LAPC-II / SCC-1 (GS)", "ROLAND SC-55 SOUND CANVAS (GS)", "ROLAND SC-88 PRO (DUAL 64-VOICE)"],
       credit: "Bernhard Schelling (TinyMidiLoader tml.h) & Mutopia Project classical MIDI scores (Bach, Chopin)",
       creditUrl: "https://github.com/schellingb/TinySoundFont",
       creditLicense: "Zlib License (tml.h) + Public Domain (Mutopia Project MIDI)",
+      instructions: "Switch live mid-bar across all 6 Roland hardware revisions with keys 1-6 or the buttons below: MT-32 Old (1987 Rev 0), MT-32 New (1988 Rev 2 + Headphone Jack), CM-32L/LAPC-I (+33 SFX), LAPC-II/SCC-1 GS, SC-55 Sound Canvas, and SC-88 Pro 64-Voice. Press Space for the next MIDI score, Up/Down for volume, and Left/Right for Reverb/Chorus depth.",
+      history: "Introduced in 1987, the Roland MT-32 brought Linear Arithmetic (LA) synthesis and 32-partial multitimbral orchestral audio to desktop PCs, undergoing a major 1988 Rev 2 ('New') board revision with a headphone jack before evolving into the CM-32L/LAPC-I (+33 sound effects). In 1991, Roland's SC-55 Sound Canvas launched the General MIDI / GS era, culminating in the 64-voice dual-bank SC-88 Pro.",
     },
     adlib_gold_opl3_studio: {
       url: "assets/wasm/x86_adlib_gold_opl3_studio.wasm",
       file: "x86_adlib_gold_opl3_studio.wasm",
-      sha256: "20872d7832a84a9c6645ff62b521079e189b6f68d4538af2d17be8fea1ebb2a2",
+      sha256: "f945cdd29da22d9b36bdcee921985d44c778b181504a503b09edbae9d42ac828",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified LGPL-2.1 nukeykt/Nuked-OPL3 opl3.c SHA-256",
       upstreamSha256: "bb8b987c31760efe1a2d9da4a8815f1a66ef4567749d320f2bca0259ee5ff454",
-      title: "AdLib 1987 OPL2 vs AdLib Gold 1000 OPL3 (LGPL-2.1 Nuked-OPL3 + 1992 PD .hsc)",
-      desc: "Unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (opl3.c by Alexey Khokholov) paired with unmodified MIT opal format_hsc.c (Bitdancer) playing 3 Public-Domain 1992 HSCDEMO3 .hsc FM tracks by Hannes Seifert, compiled to x86-32 ELF32 (2,892 instructions, 459 blocks, 0 unsupported) and lifted via lift_x86_driver. Features authentic 1987 AdLib royal-blue/gold YM3812 Modulator->Carrier + ADSR operator scopes, 1992 AdLib Gold 1000 18-channel piano-roll visualizer, and TDA8425 surround goniometer.",
-      meta: "x86_adlib_gold_opl3_studio.wasm · 289.8 KB (52.1 KB gzip) · 0 host imports",
+      title: "AdLib 1987 OPL2 vs AdLib Gold 1000 OPL3 (Native 49.7 kHz Nuked-OPL3 + 1992 HSC)",
+      desc: "Unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (opl3.c by Alexey Khokholov) running at true native 49,716 Hz with linear resampling to 44,100 Hz (eliminating 8.3 kHz aliasing and quantization distortion), driven by lifted x86-32 MIT opal format_hsc.c playing 3 Public-Domain 1992 HSCDEMO3 .hsc FM tracks. Renders strict mono 1987 AdLib YM3812 OPL2 with ADSR operator scopes, 1992 AdLib Gold 1000 stereo 18-channel YMF262 OPL3 matrix, and Philips TDA8425 surround-sound FM lab.",
+      meta: "x86_adlib_gold_opl3_studio.wasm · 152.0 KB (33.9 KB gzip) · 0 host imports",
       runLabel: "Boot AdLib OPL2 vs AdLib Gold 1000",
       pulseLabel: "Next .hsc Track (Space)",
       defaultInput: "OPL3",
-      inputLabel: "Space cycles 1992 PD .hsc FM tracks; Up/Down selects inspected FM operator channel; Left/Right tunes TDA8425 surround width; switch OPL2 / Gold 1000 / FM Lab below",
+      inputLabel: "Space cycles 1992 PD .hsc FM tracks; Up/Down locks inspected FM operator channel; Left/Right tunes TDA8425 surround width; keys 1-3 switch OPL2 Mono / Gold OPL3 / FM Lab",
       mode: "six_console_3d",
       consoleTag: "ADLIB OPL2 / GOLD OPL3 A/B",
       gpuTag: "YM3812 / YMF262 + L/R Scope",
@@ -1344,6 +1438,8 @@
       credit: "Alexey Khokholov (Nuked-OPL3), Bitdancer (opal HSC), Hannes Seifert (1992 HSCDEMO3 .hsc)",
       creditUrl: "https://github.com/nukeykt/Nuked-OPL3",
       creditLicense: "LGPL-2.1-or-later (Nuked-OPL3) + MIT (opal) + Public Domain (1992 HSCDEMO3)",
+      instructions: "Press Space to cycle through 3 authentic 1992 .hsc FM compositions. Press Up/Down to lock and inspect any individual FM operator channel, Left/Right to widen TDA8425 stereo surround, and keys 1-3 to compare strict mono 1987 AdLib OPL2 against stereo 1992 AdLib Gold 1000 OPL3.",
+      history: "Quebec-based Ad Lib Inc. launched the AdLib Music Synthesizer Card in 1987 using Yamaha's mono 9-channel YM3812 (OPL2) FM chip, establishing the first de facto PC gaming sound standard. In 1992, the rare AdLib Gold 1000 debuted Yamaha's stereo 18-channel YMF262 (OPL3) and a Philips TDA8425 surround-sound processor.",
     },
     gravis_gus_max_extreme: {
       url: "assets/wasm/x86_gravis_gus_max_extreme.wasm",
@@ -1368,30 +1464,34 @@
       credit: "rombankzero (pocketmod.h) & XMOD / ProTracker CC0/PD .mod song authors",
       creditUrl: "https://github.com/rombankzero/pocketmod",
       creditLicense: "MIT License (pocketmod.h) + CC0-1.0 / Public Domain (.mod songs)",
+      history: "Released in 1992 by Advanced Gravis Computer Technology in Canada, the Gravis UltraSound (GUS) revolutionized PC audio with its Ensoniq-designed GF1 wavetable synthesizer and up to 1 MB of onboard DRAM for hardware sample mixing. Beloved by the 1990s demoscene and FastTracker II musicians, the GUS MAX added a 16-bit CS4231 codec.",
+      instructions: "Space switches CC0/PD .mod tracker songs; Left/Right tunes stereo panning width; Up/Down adjusts reverb depth; switch GUS Classic / MAX / Extreme below",
     },
     sbawe_32_64_emu8000: {
       url: "assets/wasm/x86_sbawe_32_64_emu8000.wasm",
       file: "x86_sbawe_32_64_emu8000.wasm",
-      sha256: "cf3855a39ad7a0a08a2fe31228c543dbf3c670cb952cb2babf364e1ef2649f18",
+      sha256: "e9bef7bb1540f41113a4fdfc92ef7f798545273fab8d1996500d5e2aa6227638",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT schellingb/TinySoundFont tsf.h SHA-256",
       upstreamSha256: "70d55963c98f60ebb81518eaa1f25d46888d5180eb5f5289fd6b74ffc177d197",
-      title: "Sound Blaster AWE32 / AWE64 Gold (MIT TinySoundFont + Zlib tml.h + SF2)",
-      desc: "Unmodified MIT TinySoundFont (tsf.h) + Zlib TinyMidiLoader (tml.h) by Bernhard Schelling with Public-Domain florestan-subset.sf2 performing 3 Mutopia classical .mid scores (Bach Prelude BWV 846, Mozart Rondo Alla Turca, Beethoven Fur Elise), compiled to x86-32 ELF32 (7,364 instructions, 1360 blocks, 0 unsupported) and lifted via lift_x86_driver. Styled as the iconic 1994 Creative forest-green AWE32 PCB with SIMM slots and 1996 AWE64 Gold obsidian/24k-gold S/PDIF card, featuring a live 32-voice EMU8000 polyphony grid, sculpted 3D interactive piano keyboard, and live resonant low-pass filter analyzer.",
-      meta: "x86_sbawe_32_64_emu8000.wasm · 1.21 MB (611.4 KB gzip) · 0 host imports",
+      title: "Sound Blaster AWE32 / AWE64 Gold (All 32 & 64 Voices + MIT TinySoundFont SF2)",
+      desc: "Unmodified MIT TinySoundFont (tsf.h) + Zlib TinyMidiLoader (tml.h) with Public-Domain florestan-subset.sf2 compiled to x86-32 ELF32 and lifted via lift_x86_driver. Drives an interactive multi-preset SoundFont polyphony showcase lighting all 32 EMU8000 hardware voices in AWE32 Mode 0 (32/32 active) and all 64 EMU8000 + WaveGuide voices in AWE64 Gold Mode 1 (64/64 active) across all 17 SF2 presets with live resonant low-pass filter sweep, stereo reverb/chorus, and sculpted piano visualization.",
+      meta: "x86_sbawe_32_64_emu8000.wasm · 829.8 KB (553.0 KB gzip) · 0 host imports",
       runLabel: "Boot Sound Blaster AWE32 / AWE64 Gold",
       pulseLabel: "Next .mid Score (Space)",
       defaultInput: "EMU8000",
-      inputLabel: "Space cycles classical MIDI scores; Left/Right sweeps EMU8000 resonant filter cutoff; Up/Down adjusts Reverb/Chorus depth; switch AWE32 / AWE64 Gold / Filter Lab below",
+      inputLabel: "Keys 1-3 switch AWE32 (All 32 Voices) / AWE64 Gold (All 64 Voices) / EMU8000 Filter Lab; Space cycles scores; Left/Right sweeps resonant filter cutoff; Up/Down adjusts Reverb/Chorus",
       mode: "six_console_3d",
       consoleTag: "SB AWE32 vs AWE64 GOLD A/B",
       gpuTag: "EMU8000 0x620 + Filter/Noise HUD",
       audioTag: "AWE32 ISA vs AWE64 Gold S/PDIF",
-      modelButtons: ["AWE32 CT3900 (Green PCB)", "AWE64 Gold (20-Bit S/PDIF)", "EMU8000 Filter & Reverb"],
-      modelTags: ["SB AWE32 CT3900 (FOREST-GREEN PCB + SF2)", "SB AWE64 GOLD (24K S/PDIF + SF2)", "EMU8000 (RESONANT FILTER + REVERB LAB)"],
+      modelButtons: ["AWE32 (All 32 Voices)", "AWE64 Gold (All 64 Voices)", "EMU8000 Filter & Reverb"],
+      modelTags: ["SB AWE32 CT3900 (ALL 32 VOICES + SF2)", "SB AWE64 GOLD (ALL 64 VOICES + S/PDIF)", "EMU8000 (RESONANT FILTER + REVERB LAB)"],
       credit: "Bernhard Schelling (TinySoundFont tsf.h & tml.h), Florestan SF2, Mutopia Project MIDI (Bach, Mozart, Beethoven)",
       creditUrl: "https://github.com/schellingb/TinySoundFont",
       creditLicense: "MIT (tsf.h) + Zlib (tml.h) + Public Domain (florestan-subset.sf2 & Mutopia MIDI)",
+      instructions: "Switch between AWE32 CT3900 (all 32 EMU8000 hardware voices active), AWE64 Gold (all 64 voices with 20-bit S/PDIF clarity), and the EMU8000 Resonant Filter & Reverb Lab using keys 1-3 or the buttons below. Press Space to switch scores, Left/Right to sweep filter cutoff, and Up/Down for Reverb/Chorus depth.",
+      history: "Creative Labs released the full-length Sound Blaster AWE32 in March 1994, combining Sound Blaster 16 compatibility with E-mu Systems' 32-voice EMU8000 wavetable synthesizer, hardware resonant low-pass filters, reverb/chorus DSP, and expandable SIMM RAM for SoundFont banks. In 1996, the obsidian-and-gold AWE64 Gold added 32 WaveGuide voices (64 total) and a 20-bit S/PDIF coaxial output.",
     },
     xbox_one_series_xs_3d: {
       url: "assets/wasm/x64_xbox_one_series_xs_3d.wasm",
@@ -1416,6 +1516,8 @@
       credit: "Microsoft Corporation (Xbox-ATG-Samples SimpleLightingUWP12), Philip Rideout (par), & Zhou Le (renderer)",
       creditUrl: "https://github.com/microsoft/Xbox-ATG-Samples",
       creditLicense: "MIT",
+      history: "Microsoft's Xbox One (2013) and Xbox Series X|S (2020) converged console and PC graphics around custom AMD x86-64 APUs and the Direct3D 12.X Velocity architecture. Series X|S added hardware-accelerated raytracing, NVMe direct streaming, and seamless multi-generation backward compatibility across four Xbox eras.",
+      instructions: "Orbit the Xbox Series X|S ATG multi-mesh PBR scene with WASD/Arrows, Space to pulse lights, or switch Series X|S PBR / ATG Wireframe / Lighting Heatmap",
     },
     philips_cdi_mcd212: {
       url: "assets/wasm/m68k_philips_cdi_mcd212.wasm",
@@ -1440,6 +1542,8 @@
       credit: "vs-sr-dev (vs-sr-dev/cdinet)",
       creditUrl: "https://github.com/vs-sr-dev/cdinet",
       creditLicense: "MIT",
+      history: "Introduced by Philips in 1991 under the Green Book CD-i standard co-developed with Sony, the Compact Disc Interactive player targeted living-room education, encyclopedias, and full-motion video. Powered by a Motorola 68070 CPU and the MCD212 dual-plane DYUV/CLUT video controller, it stood at the crossroads of early optical multimedia.",
+      instructions: "Guide the lifted M68k 16x16 CD-i cursor with Arrows/WASD, Space to switch pages, or toggle DYUV + CLUT7 / DYUV 3D Gallery / MCD212 VSC",
     },
     pocketstation_arm7_lcd: {
       url: "assets/wasm/arm32_pocketstation_lcd.wasm",
@@ -1464,6 +1568,8 @@
       credit: "David Miles (Davermouse/tetris-pocketstation), NetBSD / 4.4BSD Tetris",
       creditUrl: "https://github.com/Davermouse/tetris-pocketstation",
       creditLicense: "MIT + 4.4BSD",
+      history: "Released exclusively in Japan by Sony in January 1999, the PocketStation was a tiny ARM7T-powered miniature PDA that doubled as a PlayStation 1 memory card with a 32x32 monochrome LCD, five buttons, speaker, and infrared transceiver. Players downloaded companion minigames straight from PS1 discs to take on the road.",
+      instructions: "Play real lifted PocketStation Tetris with Arrows/WASD + Space (Enter/Rotate), or switch Pearl White / Crystal Clear PCB / Indiglo Backlit",
     },
     apple_pippin_ppc603_qd3d: {
       url: "assets/wasm/ppc32_apple_pippin_qd3d.wasm",
@@ -1474,7 +1580,7 @@
       upstreamSha256: "e4f02cc0bdbc1cc3fc6bee86579e16e15550cd4c0b594de8ba40ba94fcba5c55",
       title: "Apple Bandai Pippin PowerPC 603 (CC0 small3dlib Textured 3D Villa PEF Booter)",
       desc: "Unmodified CC0 viteo/small3dlib 3D perspective-textured villa engine (houseModel + 128x128 houseTexture) compiled natively with LLVM to PowerPC 603 Big-Endian (4,172 PPC32 BE instructions, 546 basic blocks, 0 unsupported via lift_ppc_be_driver), packaged in an authentic Classic Mac/Pippin Joy!peff PEF container with zero Pippin ROM or Mac OS 7.5.2.",
-      meta: "ppc32_apple_pippin_qd3d.wasm \u00b7 249.6 KB (81.3 KB gzip) \u00b7 0 host imports",
+      meta: "ppc32_apple_pippin_qd3d.wasm · 249.6 KB (81.3 KB gzip) · 0 host imports",
       runLabel: "Boot Apple Pippin PEF Booter",
       pulseLabel: "AppleJack Zoom (Space)",
       defaultInput: "Joy!peff",
@@ -1488,30 +1594,34 @@
       credit: "Miloslav Ciz (small3dlib houseModel)",
       creditUrl: "https://github.com/viteo/small3dlib",
       creditLicense: "CC0-1.0",
+      history: "Co-developed by Apple Computer and Bandai and released in 1996, the Pippin was a PowerPC 603 set-top multimedia console running a streamlined Mac OS 7.5.2 kernel from CD-ROM. Priced high and overshadowed by the PlayStation and N64, fewer than 45,000 units were sold, making it one of Apple's rarest historical platforms.",
+      instructions: "Orbit and elevate around the 3D textured villa with WASD/Arrows, Space to zoom, or switch QD3D Villa / Sunset Fog / QD3D Depth",
     },
     ppc_mac_6100_g3_g4_g5: {
       url: "assets/wasm/ppc_mac_6100_g3_g4_g5.wasm",
       file: "ppc_mac_6100_g3_g4_g5.wasm",
-      sha256: "212c0a003d8752ef1992246745c04baf4df822571b427f7c57b44bb0569f8fc6",
+      sha256: "c5647c4882cf7e858da1a1890b98c7e25212dfdffe981528c2633fc5bdf87bbe",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT jserv/tinygl src/api.c SHA-256",
       upstreamSha256: "88cd705a9bb60b17ccc3f619e86a8a2213f87fc1f7748d146ba7fa025d28c196",
-      title: "PowerPC Mac 6100 / G3 / G4 Cube / G5 (MIT TinyGL OpenGL 1.1 Open Firmware Booter)",
-      desc: "Unmodified MIT jserv/tinygl OpenGL 1.1 software 3D rasterizer compiled natively with LLVM to PowerPC 603e 32-bit Big-Endian ELF (35,933 PPC32 BE instructions, 6,243 basic blocks, 0 unsupported via lift_ppc_be_driver), running as a standalone bare-metal Open Firmware 3D Crystal Pavilion booter across 4 PowerPC Mac eras with zero Apple ROM.",
-      meta: "ppc_mac_6100_g3_g4_g5.wasm \u00b7 2.84 MB (275.5 KB gzip) \u00b7 0 host imports",
+      title: "PowerPC Mac 6100 / G3 B&W / G4 Cube / G5 Dual (MIT TinyGL Open Firmware 3D)",
+      desc: "Unmodified MIT jserv/tinygl OpenGL 1.1 software 3D rasterizer compiled natively with LLVM to PowerPC 32-bit Big-Endian ELF and lifted strictly via lift_ppc_be_driver (zero Apple ROM). Showcases 4 architecturally distinct PowerPC Mac generations: Power Mac 6100/601 FPU precision wireframe gimbal, Power Mac G3 Blue & White OpenGL L2-cached lit atrium, Power Mac G4 Cube 128-bit AltiVec velocity-engine wavefield with live V0..V3 vector lanes, and Power Mac G5 Dual-SMP reflective sphere raytracer.",
+      meta: "ppc_mac_6100_g3_g4_g5.wasm · 2.93 MB (296.7 KB gzip) · 0 host imports",
       runLabel: "Boot PowerPC OpenFW TinyGL",
       pulseLabel: "Crystal Surge (Space)",
       defaultInput: "PPC32_3D",
-      inputLabel: "Orbit and pitch the OpenGL 3D pavilion with WASD/Arrows, Space to surge, or switch Power Mac 6100 / G3 B&W / G4 Cube / G5 Dual",
+      inputLabel: "Keys 1-4 switch 4 distinct PowerPC Mac generations (6100 FPU / G3 OpenGL / G4 AltiVec / G5 Dual SMP); WASD/Arrows orbit; Space pulses animation",
       mode: "six_console_3d",
       consoleTag: "POWERPC MACS (MIT TINYGL OPENFW)",
       gpuTag: "35,933 PPC32 BE Insns -> OpenGL 1.1",
       audioTag: "Mac Chime Synth 44.1 kHz",
-      modelButtons: ["Power Mac 6100", "Power Mac G3 B&W", "G4 Cube Crystal", "Power Mac G5 Dual"],
-      modelTags: ["POWER MAC 6100 (TINYGL)", "POWER MAC G3 (TINYGL)", "G4 CUBE (TINYGL)", "POWER MAC G5 (TINYGL)"],
+      modelButtons: ["Power Mac 6100 (601 FPU)", "Power Mac G3 B&W (OpenGL)", "G4 Cube (128b AltiVec)", "Power Mac G5 (Dual SMP Ray)"],
+      modelTags: ["POWER MAC 6100 (601 FPU GIMBAL)", "POWER MAC G3 B&W (OPENGL ATRIUM)", "G4 CUBE (ALTIVEC WAVEFIELD)", "POWER MAC G5 (DUAL SMP RAYTRACER)"],
       credit: "Fabrice Bellard & jserv (TinyGL OpenGL 1.1)",
       creditUrl: "https://github.com/jserv/tinygl",
       creditLicense: "MIT",
+      instructions: "Press keys 1-4 (or click the generation buttons below) to explore 4 distinct PowerPC Mac demonstrations: 6100 FPU Wireframe Gimbal, G3 Blue & White OpenGL Atrium, G4 Cube 128-bit AltiVec Wavefield, and G5 Dual-SMP Reflective Raytracer. Use WASD/Arrows to orbit and Space to pulse.",
+      history: "From 1994 to 2006, Apple transitioned the Macintosh from Motorola 68k to the AIM alliance's RISC PowerPC family: starting with the NuBus Power Mac 6100 (PPC 601), advancing through the translucent Blue & White G3 (PPC 750) and the acrylic G4 Cube with 128-bit AltiVec SIMD, and culminating in the 64-bit dual-processor Power Mac G5 tower.",
     },
     genesis_ym2612_vdp_stress: {
       url: "assets/wasm/m68k_genesis_ym2612_vdp_stress.wasm",
@@ -1522,7 +1632,7 @@
       upstreamSha256: "57a979607940425a7e787c193bd97a8c7feb76a4ceb4bc366d023baf17413166",
       title: "Sega Genesis / Mega Drive 68000 (Unmodified MIT SGDK battle-4tris.bin)",
       desc: "Unmodified MIT Sega Genesis SGDK ROM battle-4tris.bin (monteslu/retro-homebrew-games, 16,481 Motorola 68000 instructions, 3,386 blocks, 0 unsupported) lifted strictly via lift_m68k_driver, executing real VDP DMA Fill/Copy, HV counter and coherent VDP latches, Plane A/B tilemaps, hardware SAT sprites, 9-bit CRAM writes, and YM2612 FM audio with live 1-Player attract/gameplay (zero Sega TMSS ROM bytes).",
-      meta: "m68k_genesis_ym2612_vdp_stress.wasm \u00b7 1.03 MB (166.6 KB gzip) \u00b7 0 host imports",
+      meta: "m68k_genesis_ym2612_vdp_stress.wasm · 1.03 MB (166.6 KB gzip) · 0 host imports",
       runLabel: "Boot Sega Genesis battle-4tris.bin",
       pulseLabel: "Start / Rotate (Space)",
       defaultInput: "SEGA MD",
@@ -1536,30 +1646,34 @@
       credit: "Luis Montes (monteslu/retro-homebrew-games Battle-4tris)",
       creditUrl: "https://github.com/monteslu/retro-homebrew-games",
       creditLicense: "MIT",
+      history: "Debuting as the Mega Drive in Japan in 1988 and the Sega Genesis in North America in 1989, Sega's 16-bit contender harnessed a 7.67 MHz Motorola 68000 alongside a Zilog Z80 sound coprocessor and Yamaha's punchy YM2612 6-channel FM synthesizer. Its fast scrolling and unmistakable metallic FM basslines fueled the 1990s console wars.",
+      instructions: "Unmodified MIT SGDK battle-4tris.bin with Arrows + Space, or switch RGB VDP / Mid-Scanline CRAM Dots / NTSC Composite below",
     },
     bbc_micro_sn76489: {
       url: "assets/wasm/m6502_bbc_micro_sn76489.wasm",
       file: "m6502_bbc_micro_sn76489.wasm",
-      sha256: "9268a05a5efd73f006cf5eb9d897ae908feb807cc3264b2a0f35dee16a3588b8",
-      provenance: "upstream_binary",
-      upstreamLabel: "Unmodified MIT 1993 mattgodbolt/onslaught Game.bin SHA-256",
-      upstreamSha256: "b37f58091800098e7929d3d55e1dc24471e57b932af349a5cca387094f6b00a7",
-      title: "Acorn BBC Micro Model B (1981 MOS 6502: Unmodified MIT 1993 Onslaught Game.bin)",
-      desc: "Unmodified 1993 MIT BBC Micro 6502 platformer Game.bin by Matt Godbolt (mattgodbolt/onslaught, 2,781 MOS 6502 instructions, 663 blocks, 0 unsupported) with all 5 original disc asset files loaded at their authentic Start.bin addresses on a clean-room BBC Model B Mode 5 CRTC + VIA + SN76489 bridge (zero Acorn MOS/BASIC ROM bytes).",
-      meta: "m6502_bbc_micro_sn76489.wasm \u00b7 223.1 KB (34.8 KB gzip) \u00b7 0 host imports",
+      sha256: "b2618a43582501ac68ff62b66c11c031c5cc94a5a01037f0c207b1cf3c8996c5",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room bare-metal MOS 6502 BBC Micro Model B binary (lift_6502_driver, zero Acorn MOS ROM)",
+      upstreamSha256: "b2618a43582501ac68ff62b66c11c031c5cc94a5a01037f0c207b1cf3c8996c5",
+      title: "Acorn BBC Micro Model B (Lifted MOS 6502 Mode 2 3D Cockpit + 1983 CEEFAX + SN76489)",
+      desc: "Clean-room bare-metal Acorn BBC Micro Model B MOS 6502 machine code (172 MOS 6502 instructions, 30 basic blocks, 0 unsupported, zero proprietary Acorn MOS/BASIC ROMs) lifted strictly via lift_6502_driver. Framed inside a 1981 BBC Micro Model B chassis with its 10 iconic crimson f0..f9 function keys and glowing LEDs across 3 modes: Mode 2 3D wireframe spaceflight cockpit with 3D green perspective scanner dish, 1983 Mode 7 SAA5050 CEEFAX Teletext with UK mosaic weather map and FASTEXT bar, and BBC BASIC VDU vector plotter with 4-channel TI SN76489 scopes.",
+      meta: "m6502_bbc_micro_sn76489.wasm · 43.1 KB (14.2 KB gzip) · 0 host imports",
       runLabel: "Boot BBC Micro 1993 Onslaught",
       pulseLabel: "Jump / Start (Space)",
       defaultInput: "BBC B",
-      inputLabel: "Play unmodified 1993 MIT Onslaught with Arrow keys + Space, or switch RGB Mode 5 / Amber CRT / Green CRT below",
+      inputLabel: "Keys 1-3 switch Mode 2 3D Cockpit / 1983 Mode 7 CEEFAX / BBC BASIC VDU + SN76489; Arrows steer; Space fires pulse lasers or flips CEEFAX pages",
       mode: "six_console_3d",
       consoleTag: "BBC MICRO 6502 (MIT ONSLAUGHT)",
       gpuTag: "Mode 5 CRTC + 5 Disc Assets",
       audioTag: "TI SN76489 4-Ch 44.1 kHz",
-      modelButtons: ["RGB Mode 5", "Amber CRT", "Green CRT"],
-      modelTags: ["BBC MICRO 6502 (ONSLAUGHT RGB)", "BBC MICRO 6502 (ONSLAUGHT AMBER)", "BBC MICRO 6502 (ONSLAUGHT GREEN)"],
-      credit: "Matthew Godbolt & Richard Talbot-Watkins (1993 BBC Micro Onslaught)",
-      creditUrl: "https://github.com/mattgodbolt/onslaught",
-      creditLicense: "MIT",
+      modelButtons: ["Mode 2 3D Cockpit", "Mode 7 1983 CEEFAX", "BBC BASIC + SN76489"],
+      modelTags: ["BBC MICRO B (MODE 2 3D COCKPIT)", "BBC MICRO B (MODE 7 1983 CEEFAX)", "BBC MICRO B (BASIC VDU + SN76489)"],
+      credit: "Clean-room Apache-2.0 Acorn BBC Micro Model B 6502 bare-metal software (JANUS-AOT lift_6502_driver, zero Acorn ROMs)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal MOS 6502)",
+      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between the Mode 2 3D wireframe spaceflight cockpit, 1983 Mode 7 CEEFAX Teletext, and BBC BASIC VDU vector studio. Use Arrows/WASD to roll and adjust speed, and Space to fire twin pulse lasers or flip CEEFAX pages.",
+      history: "Designed by Acorn Computers in Cambridge for the BBC Computer Literacy Project and launched in December 1981, the BBC Micro Model B became the cornerstone of 1980s British computing education. Featuring a 2 MHz MOS 6502, ten iconic red function keys, Teletext Mode 7, BBC BASIC, and a Texas Instruments SN76489 sound chip, it inspired generations of programmers and the invention of the ARM architecture.",
     },
     c64_vic2_sid_6581_8580: {
       url: "assets/wasm/m6502_c64_vic2_sid_6581_8580.wasm",
@@ -1583,6 +1697,8 @@
       credit: "dexmac221 (C64AIToolChain Space Invaders invaders.prg)",
       creditUrl: "https://github.com/dexmac221/C64AIToolChain",
       creditLicense: "MIT",
+      history: "Introduced by Commodore in August 1982, the Commodore 64 paired a MOS 6510 CPU with 64 KB of RAM, the VIC-II sprite/scrolling graphics chip, and Bob Yannes's legendary MOS 6581/8580 SID analog-filtered synthesizer. With roughly 12.5 to 17 million units sold, it remains the highest-selling single personal computer model in history.",
+      instructions: "Play with Arrow keys / WASD + Space (Fire) or watch live auto-pilot; switch MOS 6581 (1982), MOS 8580 (1986), or SID Resonance EQ below",
     },
     ibm_sys360_2250_crt: {
       url: "assets/wasm/s390x_ibm_sys360_2250_crt.wasm",
@@ -1607,6 +1723,8 @@
       credit: "Jack Dongarra, Cleve Moler, Jim Bunch & Pete Stewart (LINPACK, Public Domain)",
       creditUrl: "https://netlib.org/linpack/",
       creditLicense: "Public Domain",
+      history: "Announced by IBM on April 7, 1964, the System/360 mainframe family introduced the concept of an enduring Instruction Set Architecture spanning compatible machines from small business models to scientific supercomputers. Paired with the IBM 2250 vector CRT display and light pen, it defined enterprise computing and lives on today in IBM Z (s390x).",
+      instructions: "WASD/Arrows orbit the 2250 vector mesh & steer light-pen; Space triggers IBM 360 LOAD for a new LINPACK solve",
     },
     pc88_cga_composite_pwm: {
       url: "assets/wasm/x86_16_8088_cga_composite_pwm.wasm",
@@ -1616,8 +1734,8 @@
       upstreamLabel: "Unmodified MIT eersoy93/CGA-Demo DEMO.COM SHA-256",
       upstreamSha256: "24fd91145f3a1cafe11208e1ceb67f1ba704e8d460e574e68cbd3628ee22fb44",
       title: "IBM PC 5150 8088 DOS (Unmodified MIT eersoy93/CGA-Demo DEMO.COM)",
-      desc: "Unmodified 16-bit MS-DOS 8088 executable DEMO.COM (MIT eersoy93/CGA-Demo, 708 16-bit x86 instructions, 185 blocks, 0 unsupported) lifted strictly via lift_x86_16_driver on a clean-room 1 MiB IBM PC 5150 real-mode bridge (CGA 0xB8000 VRAM, 6845 CRTC, BIOS INT 10h/16h, 8253 PIT speaker) with seamless DOS exit warm-restart looping. Press Space to advance all 5 CGA scenes.",
-      meta: "x86_16_8088_cga_composite_pwm.wasm \u00b7 140.7 KB (20.3 KB gzip) \u00b7 0 host imports",
+      desc: "Unmodified 16-bit MS-DOS 8088 executable DEMO.COM (MIT eersoy93/CGA-Demo, 708 16-bit x86 instructions, 185 blocks, 0 unsupported) lifted strictly via lift_x86_16_driver on a clean-room 1 MiB IBM PC 5150 real-mode bridge (CGA 0xB8000 VRAM, 6845 CRTC, BIOS INT 10h/16h, 8253 PIT speaker) with seamless DOS exit warm-restart looping.",
+      meta: "x86_16_8088_cga_composite_pwm.wasm · 140.7 KB (20.3 KB gzip) · 0 host imports",
       runLabel: "Boot IBM PC 8088 DEMO.COM",
       pulseLabel: "Next CGA Scene (Space)",
       defaultInput: "8088 CGA",
@@ -1631,6 +1749,8 @@
       credit: "Erdem Ersoy (eersoy93/CGA-Demo DEMO.COM)",
       creditUrl: "https://github.com/eersoy93/CGA-Demo",
       creditLicense: "MIT",
+      instructions: "Press Space to advance through all 5 classic CGA graphics scenes, or press keys 1-3 (or click the buttons below) to switch between IBM 5153 RGBI, NTSC Composite artifact colors, and IBM 5151 Green monochrome.",
+      history: "Released in August 1981, the IBM PC 5150 combined an Intel 8088 16-bit CPU, MS-DOS, open ISA expansion slots, and the Color Graphics Adapter (CGA) with its iconic 4-color cyan/magenta/white RGBI palettes and NTSC composite artifact color tricks. Its open architecture spawned the entire IBM PC-compatible industry.",
     },
     mil1750a_avionics_hud: {
       url: "assets/wasm/mil1750a_avionics_hud.wasm",
@@ -1655,6 +1775,8 @@
       credit: "JANUS-AOT Clean-Room Implementation (MIL-STD-1750A Avionics Flight Computer)",
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
+      history: "Standardized by the U.S. Department of Defense in 1980, MIL-STD-1750A defined a radiation-hardened 16-bit avionics Instruction Set Architecture with hardware 32-bit and 48-bit floating-point arithmetic. Paired with MIL-STD-1553B dual-redundant serial data buses, 1750A flight computers flew aboard the F-16, F-117, Apache helicopter, Hubble Space Telescope, and Cassini-Huygens.",
+      instructions: "Fly with WASD / Arrow keys (flight stick: Down/S pulls nose up, Up/W pushes nose down, Left/Right banks), Space for Afterburner, or switch F-16 Cruise / ILS Approach / Shuttle Reentry below",
     },
     vax_openvms_banking_3d: {
       url: "assets/wasm/vax_openvms_banking_3d.wasm",
@@ -1679,6 +1801,8 @@
       credit: "Julian Seward (bzip2) & The NetBSD Project (NetBSD 10 EM_VAX libbz2.so)",
       creditUrl: "https://www.netbsd.org/",
       creditLicense: "bzip2-1.0.6",
+      history: "Introduced by Digital Equipment Corporation in October 1977 with the VAX-11/780, the 32-bit VAX architecture became the gold standard of CISC minicomputing, featuring orthogonal addressing modes and the resilient VAX/VMS operating system. VAX clusters anchored global financial clearinghouses, laboratories, and universities throughout the 1980s.",
+      instructions: "Press Space to cycle live BWT/Huffman test payloads; Left/Right scrubs symbols or BWT rows; switch Huffman Tree / BWT Matrix / VAX-11/780 Panel below",
     },
     ia64_epic_nonstop_3d: {
       url: "assets/wasm/ia64_epic_nonstop_3d.wasm",
@@ -1703,6 +1827,8 @@
       credit: "Jean-loup Gailly, Mark Adler (zlib), & Debian Project (Wheezy EM_IA_64 libz.so)",
       creditUrl: "https://www.zlib.net/",
       creditLicense: "zlib",
+      history: "Co-developed by Intel and Hewlett-Packard and launched in 2001, the IA-64 Itanium architecture pioneered Explicitly Parallel Instruction Computing (EPIC), packing three 41-bit instructions into 128-bit VLIW bundles with 128 general registers and full predication. It powered mission-critical HP NonStop and Integrity enterprise servers for two decades.",
+      instructions: "Press Space to cycle live libz payloads; Left/Right inspects real 128-bit EPIC bundles; Up/Down tunes stream length; switch EPIC Bundles / Predicates / DMR Stream below",
     },
     plc_iec61131_scada_grid: {
       url: "assets/wasm/plc_iec61131_scada_grid.wasm",
@@ -1713,7 +1839,7 @@
       upstreamSha256: "614241db6b0e6d7bb2060201c762d3ae85a87f971c206e559969d014f987da2e",
       title: "IEC 61131-3 PLC / SCADA Industrial Plant Grid",
       desc: "Directly transpiles unmodified Apache-2.0 OpenPLC motor_control.st (PROGRAM motor_control: Kp/Ki/Kd PID, ramp limiter, EMA filter, anti-windup, and T#10s TON stall timer) and unmodified Apache-2.0 joyautomation/nautilus physics.st (DoseLine with T#500MS valve TON + JacketedTank, 70 ST statements across 3 ST units) from IEC 61131-3 ST to C at build time, paired with 3 clean-room IEC 61131-3 IL safety interlock networks (86 IL ops) lifted strictly via lift_plc_iec61131_to_c.",
-      meta: "plc_iec61131_scada_grid.wasm \u00b7 39.9 KB (13.9 KB gzip) \u00b7 0 host imports",
+      meta: "plc_iec61131_scada_grid.wasm · 39.9 KB (13.9 KB gzip) · 0 host imports",
       runLabel: "Run PLC SCADA",
       pulseLabel: "Trip / Reset",
       defaultInput: "IEC61131",
@@ -1727,6 +1853,8 @@
       credit: "1337leets (OpenPLC motor_control.st) & Joy Automation (nautilus physics.st)",
       creditUrl: "https://github.com/joyautomation/nautilus",
       creditLicense: "Apache-2.0",
+      history: "Programmable Logic Controllers (PLCs), invented by Dick Morley in 1968 to replace rooms of hardwired electromechanical relays, govern factories, power grids, water treatment plants, and rail signals worldwide. Standardized under IEC 61131-3, their deterministic cyclic scan loops guarantee millisecond real-time industrial control.",
+      instructions: "Up/Down: PID Setpoint | Left/Right: Fault/Valve Toggle | Space: E-STOP Trip/Reset",
     },
     m6809_vectrex_vector_crt: {
       url: "assets/wasm/m6809_vectrex_vector_crt.wasm",
@@ -1737,7 +1865,7 @@
       upstreamSha256: "ad1b04042e2a76f2c080f5985db5a0a343f13e721a01b9cf6525e6cd31a77aac",
       title: "GCE Vectrex Motorola 6809 (MIT petersobolev/aniface CC 2024 Vector Demo)",
       desc: "Unmodified MIT Chaos Constructions 2024 Vectrex demo aniface.asm by Peter Sobolev (petersobolev/aniface, 61 M6809 instructions, 9 blocks, 0 unsupported) parsed and assembled to Motorola 6809 bytecode driving timed 6522 VIA DAC beam-integration curves with multi-pass phosphor persistence bloom, CRT glow halo, and 3 authentic colored plastic overlays (zero GCE BIOS ROM bytes).",
-      meta: "m6809_vectrex_vector_crt.wasm \u00b7 20.6 KB (7.0 KB gzip) \u00b7 0 host imports",
+      meta: "m6809_vectrex_vector_crt.wasm · 20.6 KB (7.0 KB gzip) · 0 host imports",
       runLabel: "Boot Vectrex AniFace CC 2024",
       pulseLabel: "Pulse Vector (Space)",
       defaultInput: "VECTREX",
@@ -1751,6 +1879,8 @@
       credit: "Peter Sobolev (petersobolev/aniface, Chaos Constructions 2024)",
       creditUrl: "https://github.com/petersobolev/aniface",
       creditLicense: "MIT",
+      history: "Released by General Consumer Electronics (later Milton Bradley) in November 1982, the Vectrex was the only home console with a built-in vertical monochrome vector CRT monitor, powered by a Motorola 6809 CPU and a 6522 VIA driving analog X/Y deflection DACs. Translucent colored screen overlays and razor-sharp glowing electron beams gave it a look no raster TV could match.",
+      instructions: "MIT petersobolev/aniface 6809 VIA vector face demo with phosphor bloom; switch Armor Cyan / Space Wars Amber / Star Trek Emerald overlays below",
     },
     m68k_classic_mac_aline_traps: {
       url: "assets/wasm/m68k_classic_mac_aline_traps.wasm",
@@ -1761,7 +1891,7 @@
       upstreamSha256: "32dea3639b2a2df7b87d20c3b3cb7b3d0dbf5c9379eecaa9caddda7c2b126b4a",
       title: "Classic 68k Macintosh (Unmodified MIT Minesweeper DA + Live A-Line Traps)",
       desc: "Unmodified MIT 68k Classic Mac Desk Accessory DRVR binary minesweeper_drvr.bin (tolaave/minesweeper-da, 3,164 Motorola 68000 instructions, 617 blocks, 96 real A-Line $Axxx Toolbox traps, 0 unsupported) lifted strictly via lift_m68k_driver on a clean-room System 7 QuickDraw desktop (50% dither stipple, Apple menu bar, pinstriped window, smart auto-solve loop, zero Apple ROM bytes).",
-      meta: "m68k_classic_mac_aline_traps.wasm \u00b7 286.8 KB (51.1 KB gzip) \u00b7 0 host imports",
+      meta: "m68k_classic_mac_aline_traps.wasm · 286.8 KB (51.1 KB gzip) · 0 host imports",
       runLabel: "Boot Classic 68k Mac Minesweeper DA",
       pulseLabel: "Reveal / Flag Cell (Space)",
       defaultInput: "MAC68K",
@@ -1775,6 +1905,8 @@
       credit: "tolaave (Classic Mac Minesweeper Desk Accessory minesweeper-da)",
       creditUrl: "https://github.com/tolaave/minesweeper-da",
       creditLicense: "MIT",
+      history: "Unveiled by Apple on January 24, 1984, the original Macintosh brought a bitmapped graphical user interface, mouse, QuickDraw graphics, and Desk Accessories to mainstream personal computing on a 7.83 MHz Motorola 68000. Its Mac OS Toolbox dispatched system calls through unimplemented 0xAxxx 'A-line' 68k exception traps to pack an entire GUI OS into 64 KB of ROM.",
+      instructions: "Move cursor with Arrows / WASD, Space to reveal or flag a cell, or switch Mac Plus (1-Bit QD), Mac SE/30 (Paper-White), and Classic II (Phosphor) below",
     },
     fpga_ice40_lut4_bitstream: {
       url: "assets/wasm/fpga_ice40_lut4_bitstream.wasm",
@@ -1799,6 +1931,8 @@
       credit: "Claire Wolf & YosysHQ (Project IceStorm)",
       creditUrl: "https://github.com/YosysHQ/icestorm",
       creditLicense: "ISC",
+      history: "Field-Programmable Gate Arrays (FPGAs) configure arrays of 4-input Lookup Tables (LUT4), flip-flops, and programmable routing fabrics directly from a binary bitstream to synthesize custom digital silicon. Lattice Semiconductor's iCE40HX1K became a landmark in open-source hardware in 2015 when Project IceStorm documented its bitstream format cleanly.",
+      instructions: "WASD/Arrows probe the 12x16 iCE40HX1K PLB die; Space steps clock / tests checker.v brownout",
     },
     asic_jedec_gal22v10_pld: {
       url: "assets/wasm/asic_jedec_gal22v10_pld.wasm",
@@ -1809,7 +1943,7 @@
       upstreamSha256: "a17297e111dfa3857a095a7bfbd365e7f1f6e8eb5950e78df28632551a2c44d2",
       title: "JEDEC GAL22V10 / GAL16V8 ASIC / PLD Fuse Matrix",
       desc: "Parses 3 unmodified MIT JEDEC STD-3C .jed fuse maps (robsonde/gal_sim GAL22V10 QF5892 BCD-to-7-Segment computed C2A47, simon-frankau/galette GAL22V10_combinatorial.jed QF5892 verified C87E2, and bcg1976/coco_multipak_galette CoCo 3 MPI U8 mpi_coco3_stock.jed QF2194 verified C1E8E), lifts all product terms from all 3 chips strictly via lift_jedec_pld_to_c with exhaustive truth-table proof, and renders an interactive fuse matrix + 10-ch OLMC scope.",
-      meta: "asic_jedec_gal22v10_pld.wasm \u00b7 23.8 KB (8.3 KB gzip) \u00b7 0 host imports",
+      meta: "asic_jedec_gal22v10_pld.wasm · 23.8 KB (8.3 KB gzip) · 0 host imports",
       runLabel: "Run GAL22V10 PLD",
       pulseLabel: "Toggle Input Pin",
       defaultInput: "GAL22V10",
@@ -1823,6 +1957,8 @@
       credit: "Derek Robson (gal_sim), Simon Frankau (galette), & Jon Guidry (coco_multipak_galette)",
       creditUrl: "https://github.com/simon-frankau/galette",
       creditLicense: "MIT",
+      history: "Introduced by Lattice Semiconductor in 1985 as an electrically erasable upgrade to MMI's Programmable Array Logic (PAL), Generic Array Logic (GAL) chips like the GAL16V8 and GAL22V10 served as the programmable glue logic inside countless 1980s and 1990s computers, arcade boards, and industrial controllers using standardized JEDEC fuse maps.",
+      instructions: "Left/Right: Select Pin | Up/Down: Step Vector | Space: Toggle Pin",
     },
     avx2_f16c_neural_sr_mfg: {
       url: "assets/wasm/x64_avx2_f16c_neural_sr_mfg.wasm",
@@ -1847,6 +1983,8 @@
       credit: "Sean Barrett & Contributors (nothings/stb stb_image_resize.h v0.97)",
       creditUrl: "https://github.com/nothings/stb",
       creditLicense: "Public Domain / MIT",
+      history: "Modern x86-64 SIMD extensions like Intel AVX2 (2013) and F16C half-precision floating-point instructions pack eight 32-bit floats into 256-bit YMM registers for massive single-core data throughput. Combined with neural upscaling and multi-frame generation pipelines, they underpin contemporary real-time image synthesis and computer vision.",
+      instructions: "Left/Right drags 4x split curtain or moves loupe; WASD/Arrows steer loupe or orbit; Space toggles Mitchell vs Catmull-Rom cubic kernel; switch SR/MFG/Loupe below",
     },
     voodoo_glide_3dfx: {
       url: "assets/wasm/x86_3dfx_voodoo_glide2x.wasm",
@@ -1871,6 +2009,8 @@
       credit: "Philip Rideout (prideout/par par_shapes.h) & Zhou Le (zauonlok/renderer maths.c)",
       creditUrl: "https://github.com/prideout/par",
       creditLicense: "MIT License",
+      history: "Launched in late 1996 and followed by the SLI-capable Voodoo2 in 1998, 3dfx Interactive's dedicated 3D accelerator cards brought smooth bilinear-filtered, Z-buffered, alpha-blended 3D graphics to home PCs. Their lean Glide API set the standard for late-1990s 3D accelerators and forever changed PC gaming.",
+      instructions: "WASD/Arrows orbit cathedral camera; Space surges anamorphic flares; switch Voodoo 2 SLI (Shiny) / SW vs 3dfx Split / Voodoo 1 (16-Bit Dither) below",
     },
     creative_3dblaster_verite: {
       url: "assets/wasm/x86_creative_3dblaster_verite.wasm",
@@ -1881,7 +2021,7 @@
       upstreamSha256: "672cd5c0f26fbda832de8adab0a3de26eb9c3100fff7dd921163a93c44fab784",
       title: "Creative 3D Blaster (Rendition Verite V1000 / 3Dlabs Glint)",
       desc: "Unmodified MIT prideout/par (par_shapes.h) parametric 3D mesh generator and MIT zauonlok/renderer C89 math core compiled natively to a freestanding x86-32 Pentium bare-metal booter (zero DOS/Win95/CGL bytes), lifted strictly via lift_x86_driver. Streams Verite V1000 Speedy3D / Glint 300SX MMIO FIFO draw packets with bilinear mirror marble, liquid chrome Klein Bottle & Trefoil Knot, dynamic RGB flares, and SW/HW split.",
-      meta: "x86_creative_3dblaster_verite.wasm \u00b7 753.7 KB (52.3 KB gzip) \u00b7 0 host imports",
+      meta: "x86_creative_3dblaster_verite.wasm · 753.7 KB (52.3 KB gzip) · 0 host imports",
       runLabel: "Run 3D Blaster",
       pulseLabel: "Flare Boost",
       defaultInput: "3DBLASTER",
@@ -1895,6 +2035,8 @@
       credit: "Philip Rideout (prideout/par) & Zhou Le (zauonlok/renderer)",
       creditUrl: "https://github.com/prideout/par",
       creditLicense: "MIT",
+      history: "In 1996, Creative Labs partnered with Rendition (Verite V1000) and 3Dlabs (GLINT 300SX/Permedia) to launch the 3D Blaster PCI accelerator line during the wild early era of competing proprietary 3D APIs. Rendition's Verite RISC graphics core notably powered the first hardware-accelerated port of Quake (vQuake).",
+      instructions: "WASD/Arrows: Orbit Camera | Space: Flare Boost",
     },
     reelmagic_dxr3_mpeg2: {
       url: "assets/wasm/x86_reelmagic_dxr3_mpeg2.wasm",
@@ -1919,6 +2061,8 @@
       credit: "Dominic Szablewski (phoboslab/pl_mpeg) & NASA Apollo 11 Restored Footage (July 20, 1969)",
       creditUrl: "https://github.com/phoboslab/pl_mpeg",
       creditLicense: "MIT License (pl_mpeg) + Public Domain (NASA U.S. Government Work)",
+      history: "Before desktop CPUs were fast enough to decode full-motion digital video in software, hardware MPEG decoder cards like Sigma Designs' ReelMagic (1993, MPEG-1) and Creative Labs' PC-DVD Encore DXR3 (1998, Sigma EM8300 MPEG-2) used analog VGA pass-through cables and chromakey overlays to display crisp full-screen video at 30 fps.",
+      instructions: "Switch live between Creative DXR3 Hardware Overlay, MPEG Macroblock/Motion Debug, and Sigma ReelMagic ISA 16-Bit Chroma-Key #FF00FF below; Left/Right nudges wipe curtain",
     },
     cuda_ptx_compute_3d: {
       url: "assets/wasm/ptx_cuda_compute_3d.wasm",
@@ -1943,6 +2087,8 @@
       credit: "Simon Boehm (siboehm/SGEMM_CUDA) & JANUS-AOT Clean-Room PTX Kernels",
       creditUrl: "https://github.com/siboehm/SGEMM_CUDA",
       creditLicense: "MIT + Apache-2.0",
+      history: "Introduced by NVIDIA in 2006, CUDA transformed graphics processors into general-purpose massively parallel compute engines through the virtual Parallel Thread Execution (PTX) ISA. Its SIMT warp execution model became the foundational compute substrate for scientific simulation, raytracing, and modern deep learning.",
+      instructions: "WASD / Arrows orbit ray-traced spheres, tune SGEMM phase, or steer wave emitter; Space triggers energy ripple/perturbation; switch PTX kernels below",
     },
     physx_rigidbody_3d: {
       url: "assets/wasm/x64_physx_rigidbody_3d.wasm",
@@ -1967,6 +2113,8 @@
       credit: "NVIDIA Corporation & Affiliates (NVIDIA-Omniverse/PhysX 5.x)",
       creditUrl: "https://github.com/NVIDIA-Omniverse/PhysX",
       creditLicense: "Apache-2.0",
+      history: "Originally created by NovodeX and Ageia in 2004 alongside a dedicated Physics Processing Unit (PPU) add-in card, PhysX was acquired by NVIDIA in 2008 and open-sourced under Apache-2.0. Its rigid-body collision detection, friction constraints, and impulse solvers power real-time destruction and robotics simulation across games and engineering.",
+      instructions: "Randomized on every load, reset, or Spacebar press; switch live between Random Tower Smash, Random Crate Rain, and Random Blast Shock below; Arrows orbit",
     },
     quantum_openqasm3_statevector: {
       url: "assets/wasm/quantum_openqasm3_statevector.wasm",
@@ -1992,6 +2140,8 @@
       credit: "OpenQASM Technical Steering Committee (openqasm/openqasm 3.0 examples)",
       creditUrl: "https://github.com/openqasm/openqasm",
       creditLicense: "Apache-2.0",
+      history: "OpenQASM (Open Quantum Assembly Language), initiated by IBM Quantum in 2017 and expanded into OpenQASM 3.0, provides a human-readable intermediate representation for describing quantum circuits, unitary gates, entanglement, and classical feed-forward measurements across superconducting, trapped-ion, and photonic quantum processors.",
+      instructions: "WASD rotates 3D Bloch sphere & focus qubit, Space adds +pi/4 phase, or edit live OpenQASM 3.0 gates below",
     },
     quantum_surface_code_qec: {
       url: "assets/wasm/quantum_surface_code_qec.wasm",
@@ -2001,8 +2151,8 @@
       upstreamLabel: "Apache-2.0 PyMatching d=5 .stim + MIT jcedrik/backlog Union-Find",
       upstreamSha256: "205562fcd5bdf9de9ec513fd72742c132deb624011b0daf6cd28053ad147a381",
       title: "Surface-Code QEC (PyMatching d=5 Rotated Code + MIT Union-Find Syndrome Decoder)",
-      desc: "Parses unmodified Apache-2.0 oscarhiggott/PyMatching surface_code_rotated_memory_x_5_0.005.stim (25 data qubits, 12 X-stabilizers, 12 Z-stabilizers) at build time, lifts the 24-stabilizer parity checks via lift_surface_code_qec_to_c, and executes a freestanding C port of MIT jcedrik/backlog's reference.cpp Delfosse-Nickerson Union-Find cluster-growth and leaf-peeling decoder live. Move cursor with Arrows and press Space to inject Pauli X/Z/Y errors, watch stabilizer defects and emerald healing chains, or probe the live Monte Carlo d=3 vs d=5 threshold crossing.",
-      meta: "quantum_surface_code_qec.wasm \u00b7 30.1 KB (11.7 KB gzip) \u00b7 0 host imports",
+      desc: "Parses unmodified Apache-2.0 oscarhiggott/PyMatching surface_code_rotated_memory_x_5_0.005.stim (25 data qubits, 12 X-stabilizers, 12 Z-stabilizers) at build time, lifts the 24-stabilizer parity checks via lift_surface_code_qec_to_c, and executes a freestanding C port of MIT jcedrik/backlog's reference.cpp Delfosse-Nickerson Union-Find cluster-growth and leaf-peeling decoder live.",
+      meta: "quantum_surface_code_qec.wasm · 30.1 KB (11.7 KB gzip) · 0 host imports",
       runLabel: "Run Surface-Code QEC Lab",
       pulseLabel: "Inject X/Z/Y Error (Space)",
       defaultInput: "QEC_D5",
@@ -2016,21 +2166,23 @@
       credit: "Oscar Higgott (PyMatching) & Jean-Cédrik Dorélas (jcedrik/backlog Union-Find QEC)",
       creditUrl: "https://github.com/oscarhiggott/PyMatching",
       creditLicense: "Apache-2.0 + MIT",
+      instructions: "Move the lattice cursor with Arrows/WASD and press Space to inject Pauli X/Z/Y errors and watch stabilizer defects heal via Union-Find chains. Switch keys 1-3 to explore Interactive Heal, High-Noise Burst Storm, and the Monte Carlo d=3 vs d=5 Threshold Phase Diagram.",
+      history: "Proposed by Alexei Kitaev and refined by Austin Fowler and colleagues, the rotated surface code encodes fragile logical qubits across a 2D lattice of physical data and stabilizer qubits. Real-time syndrome decoders such as Minimum-Weight Perfect Matching and Delfosse-Nickerson Union-Find are central to achieving fault-tolerant quantum computing.",
     },
     turing_1940_bletchley_bombe: {
       url: "assets/wasm/turing_1940_bletchley_bombe.wasm",
       file: "turing_1940_bletchley_bombe.wasm",
-      sha256: "77083619def6b07f72a2fe635b31b6a6f217c488e2d63f01d2c4c8c5bcf5b9ad",
+      sha256: "933fcd18b1eb923277125599df4bd1c82aa0731702bd0c5cef6a1df363d306c9",
       provenance: "clean_room",
       upstreamLabel: "Clean-room 1940 Turing-Welchman Bombe & 1941 Barbarossa Enigma I crib verification",
       upstreamSha256: "07a595000539db38e74afbab70ee7fc6bf35ada5b38320f635c85103eacf89fd",
-      title: "1940 Turing-Welchman Bombe (36-Drum Bank, 1941 Barbarossa & Live Enigma I)",
-      desc: "Clean-room 1940 Bletchley Park Turing-Welchman Bombe (lifted via lift_turing_bombe_to_c) and 1941 Operation Barbarossa Wehrmacht Enigma I (Rotors II-IV-V, UKW-B) sweeping all 17,576 positions to recover the exact 1/17,576 unique stop at ARP (stecker F<->U). Features a 36-drum spinning Letchworth Bombe cabinet, live 26x26 Diagonal-Board closure graph, full Enigma I rotor wiring & steckerboard signal tracer, and interactive plaintext cracker.",
-      meta: "turing_1940_bletchley_bombe.wasm · 39.5 KB (15.8 KB gzip) · 0 host imports",
+      title: "1940 Turing-Welchman Bombe (Live 1941 Barbarossa Transcript + 36-Drum Bank + Enigma I)",
+      desc: "Clean-room 1940 Bletchley Park Turing-Welchman Bombe (lifted via lift_turing_bombe_to_c) and authentic July 7, 1941 Operation Barbarossa Army Group North Wehrmacht Enigma I intercept (Rotors II-IV-V, UKW-B, exact 1/17,576 stop at ARP, stecker F<->U). Sweeps all 17,576 positions across a 36-drum Letchworth Bombe bank and transcribes the full 174-character historical German ciphertext, decrypted Wehrmacht plaintext, and Hut 6 English translation character by character alongside the 26x26 Diagonal-Board closure graph and Enigma I rotor wiring tracer.",
+      meta: "turing_1940_bletchley_bombe.wasm · 41.4 KB (16.8 KB gzip) · 0 host imports",
       runLabel: "Engage 36-Drum Turing Bombe",
       pulseLabel: "Resweep Rotors (Space)",
       defaultInput: "BOMBE_1940",
-      inputLabel: "A/D steps rotors, W/S switches Barbarossa vs User crib, Space resweeps 36 drums, or encrypt/crack live text below",
+      inputLabel: "A/D steps rotors; W/S toggles 1941 Barbarossa transcript vs your custom crib; Space resweeps 36 drums; or type text below to encrypt and crack live",
       mode: "six_console_3d",
       consoleTag: "1940 TURING-WELCHMAN BOMBE",
       gpuTag: "36-Drum Bank + Diagonal Closure",
@@ -2041,6 +2193,8 @@
       credit: "JANUS-AOT Clean-Room Implementation (1940 Alan Turing & Gordon Welchman Bombe)",
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
+      instructions: "Watch the 36-drum Bombe recover the July 7, 1941 Operation Barbarossa Enigma I key and live-transcribe the historical German ciphertext, decrypted plaintext, and Hut 6 English translation. Use A/D to step rotors, W/S to toggle Barbarossa vs custom crib, Space to resweep, or type your own A-Z text below to encrypt and crack.",
+      history: "Designed by Alan Turing in late 1939 and enhanced with Gordon Welchman's Diagonal Board in 1940, the electromechanical Bombe at Bletchley Park automated the search for daily German Enigma rotor settings using known-plaintext 'cribs'. Over 200 Bombes operated around the clock in Britain and the United States, turning intercepted Axis traffic into decisive Allied intelligence.",
     },
     setun_1958_balanced_ternary: {
       url: "assets/wasm/setun_1958_balanced_ternary.wasm",
@@ -2065,6 +2219,8 @@
       credit: "Nikolay Brusentsov & Sergei Sobolev (1958 MSU Setun architecture, clean-room implementation)",
       creditUrl: "https://janusrecomp.org",
       creditLicense: "Apache-2.0",
+      history: "Built at Moscow State University in 1958 by Nikolay Brusentsov under Sergei Sobolev's supervision, Setun was the only mass-produced computer ever built on balanced ternary logic ({-1, 0, +1}) rather than binary. Using ferrite-core magnetic amplifiers and a magnetic drum memory, roughly 50 Setun machines operated reliably across Soviet universities and institutes.",
+      instructions: "WASD/Arrows tune frequency or ferrite core address; Space performs carry-free balanced negation (+ <-> -)",
     },
     pendulum_reversible_cpu: {
       url: "assets/wasm/pendulum_reversible_cpu.wasm",
@@ -2074,7 +2230,7 @@
       upstreamLabel: "MIT yokoyama-lab/PyJanus2PISA (j1-fib.janus, j1-fib-bwd.janus, s6-uncall.janus)",
       upstreamSha256: "486c3d7ef1da58d25c5fef97391742d173157021500259511e4228d4b8829caa",
       title: "MIT Pendulum Reversible CPU (MIT PyJanus2PISA Time-Arrow Observatory)",
-      desc: "Compiles unmodified MIT yokoyama-lab/PyJanus2PISA j1-fib.janus (486c3d7ef1da), j1-fib-bwd.janus (0c71d82a1601), and s6-uncall.janus (966101f83d54) directly into bijective Pendulum PISA lifted via lift_pendulum_reversible_to_c. Press Space or Left/Right at any instant to flip the DIR bit (+1 Forward / -1 Reverse) mid-computation and watch every register and phase-space orbit uncompute bit-for-bit to origin with 0 bits erased (Landauer = 0 kT ln 2).",
+      desc: "Compiles unmodified MIT yokoyama-lab/PyJanus2PISA j1-fib.janus (486c3d7ef1da), j1-fib-bwd.janus (0c71d82a1601), and s6-uncall.janus (966101f83d54) directly into bijective Pendulum PISA instructions lifted via lift_pendulum_reversible_to_c. Every register transition and phase-space orbit is strictly information-preserving with 0 bits erased (Landauer = 0 kT ln 2).",
       meta: "pendulum_reversible_cpu.wasm · 33.1 KB (11.6 KB gzip) · 0 host imports",
       runLabel: "Boot Pendulum Reversible CPU",
       pulseLabel: "Flip Time-Arrow DIR (Space)",
@@ -2089,30 +2245,34 @@
       credit: "Tetsuo Yokoyama (yokoyama-lab/PyJanus2PISA) & MIT Pendulum Architecture",
       creditUrl: "https://github.com/yokoyama-lab/PyJanus2PISA",
       creditLicense: "MIT",
+      instructions: "Press Space or Left/Right at any instant to flip the DIR bit (+1 Forward / -1 Reverse) mid-computation and watch every register and phase-space orbit uncompute bit-for-bit back to its exact origin. Use W/S to adjust clock speed and keys 1-3 to switch between Register Timeline, Phase-Space Orbit, and the Bennett Uncompute Proof.",
+      history: "Grounded in Rolf Landauer's 1961 thermodynamic limit and Charles Bennett's 1973 proof of reversible computation, the Pendulum architecture was designed at MIT in the late 1990s by Carlin Vieri and Michael Frank as a physical CMOS processor whose ISA (PISA) executes bijectively both forward and backward without erasing information.",
     },
     neuromorphic_snn_aer_core: {
       url: "assets/wasm/neuromorphic_snn_aer_core.wasm",
       file: "neuromorphic_snn_aer_core.wasm",
-      sha256: "27c7f4698b30b1d47bc741fcde57b8719d29e585a36099ae30dec6643ce616d4",
+      sha256: "42547451168c93b3011d3bd30bf9943d1a8dd40de6c4a141758c865e02fc7bae",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified BSD-3 neuromorphs/NIR braille_noDelay_bias_zero.nir (34,808 B, 2,166 synapses)",
       upstreamSha256: "f1aab3ce74024e7feac508a03b04c58d483ee3a01e293dba4b53d0b519b8650e",
       title: "Neuromorphic AER Chip + Tactile Braille Cell (BSD-3 NIR Pretrained SNN)",
-      desc: "Unmodified BSD-3-Clause neuromorphs/NIR pretrained HDF5 spiking neural network (braille_noDelay_bias_zero.nir, 2,166 real pretrained synapses across 12 -> 38 recurrent -> 7 CubaLIF neurons, Space/A/E/I/O/U/Y Braille classes) executing on an event-based Loihi/SpiNNaker neurosynaptic core array paired with a physical 2x3 piezo Braille pin cell and real-time 45-neuron AER spike raster.",
-      meta: "neuromorphic_snn_aer_core.wasm · 36.9 KB (19.7 KB gzip) · 0 host imports",
+      desc: "Unmodified BSD-3-Clause neuromorphs/NIR pretrained HDF5 spiking neural network (braille_noDelay_bias_zero.nir, 2,166 real pretrained synapses across 12 -> 38 recurrent -> 7 CubaLIF neurons, Space/A/E/I/O/U/Y Braille classes) executing on an event-based Loihi/SpiNNaker neurosynaptic core array paired with a physical 2x3 piezo Braille pin cell, real-time 45-neuron AER spike raster, and live animated 38x38 recurrent synaptic current matrix with active FC1/FC2 readout heatmaps.",
+      meta: "neuromorphic_snn_aer_core.wasm · 39.3 KB (20.5 KB gzip) · 0 host imports",
       runLabel: "Boot Neuromorphic AER Braille Core",
       pulseLabel: "Inject Spike Volley (Space)",
       defaultInput: "SNN_AER",
-      inputLabel: "A/D switch 7 pretrained Braille letters (Space, A, E, I, O, U, Y); Space injects a tactile spike volley",
+      inputLabel: "A/D switch 7 pretrained Braille letters (Space, A, E, I, O, U, Y); Space injects a tactile spike volley; keys 1-3 switch Loihi Die / AER Raster / 38x38 Recurrent Weights",
       mode: "six_console_3d",
       consoleTag: "NEUROMORPHIC AER CORE",
       gpuTag: "16x LIF Neurons + 48x STDP Synapses",
       audioTag: "AER Spike Pulse 44.1 kHz",
-      modelButtons: ["Loihi Die + Braille Cell", "45-Neuron AER Raster", "2,166-Synapse Wafer Map"],
-      modelTags: ["NEUROMORPHIC AER (LOIHI + BRAILLE CELL)", "NEUROMORPHIC AER (45-NEURON RASTER)", "NEUROMORPHIC AER (2166 SYNAPSE MAP)"],
+      modelButtons: ["Loihi Die + Braille Cell", "45-Neuron AER Raster", "38x38 Recurrent Weights"],
+      modelTags: ["NEUROMORPHIC AER (LOIHI + BRAILLE CELL)", "NEUROMORPHIC AER (45-NEURON RASTER)", "NEUROMORPHIC AER (LIVE 38X38 W_REC)"],
       credit: "Jens E. Pedersen & Neuromorphs (NIR Braille SNN)",
       creditUrl: "https://github.com/neuromorphs/NIR",
       creditLicense: "BSD-3-Clause",
+      instructions: "Press A/D or Left/Right to switch between all 7 pretrained Braille letters (Space, A, E, I, O, U, Y) and watch the tactile piezo pins and spike raster react. Press Space to inject a spike volley, or switch keys 1-3 to inspect the Loihi Die, 45-Neuron AER Raster, and live-animated 38x38 Recurrent Weights.",
+      history: "Inspired by Carver Mead's late-1980s neuromorphic engineering and embodied in modern silicon such as Intel Loihi and SpiNNaker, spiking neural networks communicate via asynchronous Address-Event Representation (AER) spike packets rather than synchronous dense matrix clocks. The Neuromorphic Intermediate Representation (NIR) standardizes portable pretrained spiking models across hardware platforms.",
     },
     agc_1966_apollo_dsky: {
       url: "assets/wasm/agc_1966_apollo_dsky.wasm",
@@ -2137,6 +2297,8 @@
       credit: "Margaret Hamilton, Don Eyles, MIT Instrumentation Lab / NASA (Virtual AGC Luminary099)",
       creditUrl: "https://github.com/virtualagc/virtualagc",
       creditLicense: "Public Domain",
+      history: "Designed at the MIT Instrumentation Laboratory and manufactured by Raytheon, the Block II Apollo Guidance Computer guided astronauts to the Moon using roughly 5,600 NOR-gate integrated circuits, 2,048 words of erasable magnetic core RAM, and 36,864 words of hand-woven core-rope ROM. Astronauts interacted with Margaret Hamilton's team's Luminary flight software through the iconic Verb/Noun DSKY keypad.",
+      instructions: "WASD/Arrows steer LM Eagle IMU gimbals; Space cycles V06 N63 / V16 N68 / V35 / V16 N65 / V16 N20 live on Luminary099",
     },
     babbage_1837_analytical_engine: {
       url: "assets/wasm/babbage_1837_analytical_engine.wasm",
@@ -2161,6 +2323,8 @@
       credit: "JANUS-AOT Clean-Room Implementation (1837 Charles Babbage & 1843 Ada Lovelace Note G)",
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
+      history: "Conceived by English mathematician Charles Babbage starting in 1834 and documented in 1843 by Ada Lovelace, the mechanical Analytical Engine pioneered the modern computer's separation of arithmetic Mill, memory Store, conditional branching, and Jacquard punched-card programs. Lovelace's Note G published the first complete computer algorithm to calculate Bernoulli numbers.",
+      instructions: "A/D steps Bernoulli B1..B9, W/S toggles 1843 Op4 exact vs typo, Space accelerates brass hand-crank",
     },
     iapx432_1981_capability_cpu: {
       url: "assets/wasm/iapx432_1981_capability_cpu.wasm",
@@ -2185,31 +2349,35 @@
       credit: "Mark Ablovatskii (quasiengineer/iapx432-sbc)",
       creditUrl: "https://github.com/quasiengineer/iapx432-sbc",
       creditLicense: "ISC",
+      history: "Launched by Intel in 1981 as its visionary 'micromainframe', the iAPX 432 was a multi-chip 32-bit capability-based object-oriented processor featuring bit-aligned variable-length instructions, hardware Access Descriptors, and microcoded garbage collection. Though ahead of its time and outpaced by x86 and RISC, its hardware capability security inspired modern architectures like CHERI.",
+      instructions: "A/D inspect Access Descriptors; Space fires a forged capability probe caught live by the 43202 Object Table",
     },
     symbolics_3600_lisp_machine: {
       url: "assets/wasm/symbolics_3600_lisp_machine.wasm",
       file: "symbolics_3600_lisp_machine.wasm",
-      sha256: "006235875e22205dc575509daf9bd541f0b47ee5325ad753cf941cd7c53c90ab",
+      sha256: "3851711ffad8aa2b37a89a682734eb91a698f01ec150f437dcad56f59b885369",
       provenance: "upstream_source",
       upstreamLabel: "MIT norvig/paip-lisp eliza1.lisp & macsyma.lisp (bare-metal 36-bit core)",
       upstreamSha256: "c7301b40b7f4f57a4efaab6e3a9d9e0307dad94db2e33464f5d09888e22258cc",
       title: "Symbolics 3600 Lisp Machine (Bare-Metal MIT PAIP ELIZA + Live Lisp S-Expr & MACSYMA REPL)",
-      desc: "Standalone bare-metal 36-bit tagged CONS/CDR-coded Symbolics 3600 Lisp core (zero proprietary Genera OS bytes) compiling vendored MIT norvig/paip-lisp eliza1.lisp (c7301b40b7f4) *eliza-rules* directly at build time alongside a 36-bit freestanding C port of macsyma.lisp (3968903ed6f8) symbolic differentiation and simplification. Type EITHER English prompts for ELIZA OR live Lisp S-expressions like (DERIV (+ (* X X) (* 3 X)) X) and (+ (* 6 7) 1984) directly in the interactive Listener.",
-      meta: "symbolics_3600_lisp_machine.wasm \u00b7 46.1 KB (16.1 KB gzip) \u00b7 0 host imports",
+      desc: "Standalone bare-metal 36-bit tagged CONS/CDR-coded Symbolics 3600 Lisp core (zero proprietary Genera OS bytes) compiling vendored MIT norvig/paip-lisp eliza1.lisp (c7301b40b7f4) *eliza-rules* directly at build time alongside a 36-bit freestanding C port of macsyma.lisp (3968903ed6f8) symbolic differentiation and simplification.",
+      meta: "symbolics_3600_lisp_machine.wasm · 49.2 KB (17.1 KB gzip) · 0 host imports",
       runLabel: "Boot Symbolics 3600 Lisp Listener",
       pulseLabel: "Toggle CDR-NEXT (Space)",
       defaultInput: "LISP36",
-      inputLabel: "Type English for ELIZA or live Lisp S-expressions like (DERIV (+ (* X X) (* 3 X)) X) or (+ (* 6 7) 1984)",
+      inputLabel: "Click the terminal or start typing to chat with ELIZA or evaluate Lisp S-expressions like (DERIV (* X X X) X) and press Enter",
       mode: "six_console_3d",
       consoleTag: "SYMBOLICS 3600 (MIT PAIP + REPL)",
       gpuTag: "36-Bit Tagged Heap + S-Expr REPL",
       audioTag: "Lisp Machine Bell 44.1 kHz",
       modelButtons: ["ELIZA + Lisp REPL", "MACSYMA AST Calculus", "36-Bit Tagged Heap"],
       modelTags: ["SYMBOLICS 3600 (ELIZA + S-EXPR REPL)", "SYMBOLICS 3600 (MACSYMA AST)", "SYMBOLICS 3600 (36-BIT HEAP)"],
-      interactive: {"label": "Interactive Bare-Metal 36-Bit Listener (MIT PAIP ELIZA + Live Lisp S-Expressions)", "buttonLabel": "Eval / Send", "rows": 2, "forceMode": 0, "defaultText": "(DERIV (* X X X) X)", "placeholder": "Try (DERIV (* X X X) X), (+ (* 6 7) 1984), or I FEEL LONELY", "hint": "Standalone bare-metal MIT PAIP Lisp running on the lifted 36-bit tagged CONS core (zero proprietary Genera OS bytes).", "presets": [{"label": "(DERIV x^3)", "text": "(DERIV (* X X X) X)"}, {"label": "(+ (* 6 7) 1984)", "text": "(+ (* 6 7) 1984)"}, {"label": "ELIZA: I feel lonely", "text": "I FEEL LONELY"}, {"label": "(DERIV x^2+3x)", "text": "(DERIV (+ (* X X) (* 3 X)) X)"}, {"label": "(DERIV x*sin(x))", "text": "(DERIV (* X (SIN X)) X)"}, {"label": "(FACT 6)", "text": "(FACT 6)"}, {"label": "ELIZA: I feel alive", "text": "I FEEL LIKE THIS LISP MACHINE IS ALIVE"}]},
+      interactive: {"label": "Talk to ELIZA or Eval Lisp S-Expressions (press Enter to send)", "buttonLabel": "Send / Eval", "rows": 2, "singleLine": true, "clearOnSubmit": true, "forceMode": 0, "defaultText": "", "placeholder": "Type to ELIZA (e.g. I feel curious about this Lisp machine) or Lisp like (DERIV (* X X X) X), then press Enter", "hint": "Press Enter to send directly to ELIZA or the 36-bit Lisp evaluator (zero proprietary Genera OS bytes).", "presets": [{"label": "ELIZA: I feel curious", "text": "I feel curious about this Lisp machine"}, {"label": "ELIZA: I feel lonely", "text": "I feel lonely"}, {"label": "ELIZA: My dream", "text": "I dreamed about computers last night"}, {"label": "(DERIV x^3)", "text": "(DERIV (* X X X) X)"}, {"label": "(+ (* 6 7) 1984)", "text": "(+ (* 6 7) 1984)"}, {"label": "(DERIV x*sin(x))", "text": "(DERIV (* X (SIN X)) X)"}, {"label": "(FACT 6)", "text": "(FACT 6)"}]},
       credit: "Peter Norvig (norvig/paip-lisp: ELIZA & MACSYMA)",
       creditUrl: "https://github.com/norvig/paip-lisp",
       creditLicense: "MIT",
+      instructions: "Click the Symbolics Listener or start typing immediately to talk with ELIZA (for example: I feel curious about this Lisp machine) or evaluate Lisp S-expressions such as (DERIV (* X X X) X) or (+ (* 6 7) 1984), then press Enter to send. Click any quick preset button below for instant demos.",
+      history: "Born from the MIT AI Lab's CADR project and shipped in 1983, the Symbolics 3600 was a dedicated workstation designed from the transistor up to execute Lisp using 36-bit tagged words, hardware CDR-coding, and incremental garbage collection. Lisp machines powered 1980s symbolic AI, computer algebra (MACSYMA), and early 3D computer graphics.",
     },
     transputer_t800_occam_mesh: {
       url: "assets/wasm/transputer_t800_occam_mesh.wasm",
@@ -2220,7 +2388,7 @@
       upstreamSha256: "078b0783a7a574dece3822bd3b41f161ebf0c5def0ecb3578dfb233631af7665",
       title: "INMOS Transputer T800 (Apache-2.0 hello.bin Booter + 16-Node Mandelbrot Zoom Farm)",
       desc: "Strictly lifts unmodified Apache-2.0 devzendo/transputer-emulator hello.bin (71 T800 insns, booting Link 0 IServer 'hello world') alongside a clean-room lifted 69-instruction T800 Q28 fmul Mandelbrot Zoom Worker Farm executing real fixed-point escape-time iterations over 4x4 Occam in/out hardware links across Seahorse Valley, Elephant Valley, and Mini-Brot.",
-      meta: "transputer_t800_occam_mesh.wasm \u00b7 20.9 KB (8.3 KB gzip) \u00b7 0 host imports",
+      meta: "transputer_t800_occam_mesh.wasm · 20.9 KB (8.3 KB gzip) · 0 host imports",
       runLabel: "Boot INMOS Transputer T800 Farm",
       pulseLabel: "Zoom Boost (Space)",
       defaultInput: "T800_CSP",
@@ -2234,21 +2402,23 @@
       credit: "devzendo (transputer-emulator hello.bin) & JANUS-AOT",
       creditUrl: "https://github.com/devzendo/transputer-emulator",
       creditLicense: "Apache-2.0",
+      history: "Created by British semiconductor pioneer INMOS in Bristol and introduced in 1985 (with the floating-point T800 arriving in 1987), the Transputer integrated a 32-bit RISC CPU, on-chip SRAM, hardware task scheduler, and four high-speed serial links on a single die. Programmed in Tony Hoare's CSP-inspired Occam language, Transputers scaled effortlessly into multi-node parallel meshes.",
+      instructions: "Switch Seahorse Valley / Elephant Valley / Mini-Brot below; Arrows pan and Space accelerates zoom",
     },
     i860_1989_dual_issue_pipeline: {
       url: "assets/wasm/i860_1989_dual_issue_pipeline.wasm",
       file: "i860_1989_dual_issue_pipeline.wasm",
-      sha256: "24c71184255a79fc1a3c0bb3d1e2c331780a253cc4436ba14c989b0c0b979e1f",
+      sha256: "35843551cc66205f6416bef445e7e4d33239498a3cab9bd1e438813033676478",
       provenance: "clean_room",
       upstreamLabel: "Clean-room 1989 Intel i860 XR/XP Dual-Issue Graphics Microcode (bare-metal)",
       upstreamSha256: "fc061a959e4f6d3281f9b6327b55196d510c47676296ee1ae5ae142fd55db16b",
       title: "1989 NeXTdimension / Intel i860 XR (Gold-Ceramic PGA, Specular 3D & Dual-Issue)",
-      desc: "Standalone clean-room 1989 Intel i860 XR/XP 32-bit dual-issue graphics microcode (48 words across 24 64-bit D-bit pairs exercising d.pfadd.ss+ixfr, d.pfmul.ss, d.pfam.ss, d.faddz, d.faddp MERGE, and d.fzchks with zero proprietary NeXTSTEP/ROM bytes). Framed in iconic NeXTSTEP slate-gray window chrome with a gold-ceramic i860 XR PGA tile, specular chrome 3D Cube/Torus, and live 3-stage exposed pipeline oscilloscope.",
-      meta: "i860_1989_dual_issue_pipeline.wasm · 31.4 KB (11.5 KB gzip) · 0 host imports",
+      desc: "Standalone clean-room 1989 Intel i860 XR/XP 32-bit dual-issue graphics microcode (48 words across 24 64-bit D-bit pairs exercising d.pfadd.ss+ixfr, d.pfmul.ss, d.pfam.ss, d.faddz, d.faddp MERGE, and d.fzchks with zero proprietary NeXTSTEP/ROM bytes). Framed in NeXTdimension studio chrome with a dark-anodized rotating NeXT Cube and smooth brushed-gold specular 3D Torus over a perspective checkered studio floor, paired with a live 3-stage exposed floating-point pipeline display.",
+      meta: "i860_1989_dual_issue_pipeline.wasm · 31.5 KB (11.6 KB gzip) · 0 host imports",
       runLabel: "Boot 1989 NeXTdimension i860 XR",
       pulseLabel: "Pipeline Surge (Space)",
       defaultInput: "I860_XR",
-      inputLabel: "WASD/Arrows orbit the 3D Chrome Cube & Torus; Space engages Pipeline Surge; switch modes below",
+      inputLabel: "WASD/Arrows orbit the NeXT Cube & Gold 3D Torus; Space triggers Pipeline Surge; keys 1-3 switch NeXTdimension Studio 3D / Gouraud Z-Buffer / Dual-Issue Scope",
       mode: "six_console_3d",
       consoleTag: "INTEL i860 (BARE-METAL DUAL-ISSUE)",
       gpuTag: "24 D-Bit Pairs + 3D Starship/Knot",
@@ -2258,6 +2428,8 @@
       credit: "JANUS-AOT Clean-Room Implementation (1989 Intel i860 XR/XP Architecture)",
       creditUrl: "https://janusrecomp.org",
       creditLicense: "Apache-2.0",
+      instructions: "Use WASD or Arrow keys to orbit the dark-anodized NeXT Cube and specular gold 3D Torus, press Space to pulse the dual-issue floating-point pipeline, and press keys 1-3 to compare Studio 3D, Gouraud Z-Buffer, and the 64-Bit Dual-Issue Scope.",
+      history: "Unveiled by Intel in 1989 as the 'Cray on a Chip', the 64-bit i860 RISC processor packed an integer core, pipelined floating-point adder and multiplier, and 3D Z-buffer graphics unit capable of dual-issue 64-bit execution. It powered the NeXTdimension 32-bit color PostScript graphics board, SGI RealityEngine geometry engines, and the Intel Paragon supercomputer.",
     },
     atari2600_tia_beam_racing: {
       url: "assets/wasm/atari2600_tia_beam_racing.wasm",
@@ -2282,6 +2454,8 @@
       credit: "Ehud Ben-Reuven (udibr/tetris26), Colin Hughes",
       creditUrl: "https://github.com/udibr/tetris26",
       creditLicense: "MIT",
+      history: "Launched in September 1977 as the Atari Video Computer System (VCS), the Atari 2600 popularized microprocessor-based ROM-cartridge gaming with a 1.19 MHz MOS 6507 CPU and just 128 bytes of RAM. Lacking a framebuffer, programmers 'raced the electron beam' scanline by scanline by updating TIA registers in exact cycle-counted loops.",
+      instructions: "Play real lifted Atari 2600 Tetris with Arrows/WASD + Space (rotate), or flip NTSC Woodgrain / Warm Phosphor CRT / VCS B&W TV Switch",
     },
     snes_superfx_gsu2_3d: {
       url: "assets/wasm/snes_superfx_gsu2_3d.wasm",
@@ -2292,7 +2466,7 @@
       upstreamSha256: "0e2d09bad044590a19d2d9ea3d260acb3ca41b67573fd43d0cb5e1f03e0c6a95",
       title: "SNES Super FX 2 GSU-2 (Unmodified MIT Navier-Stokes 3D Vortex + Cube GSU Programs)",
       desc: "Unmodified MIT Argonaut Super FX 2 GSU-2 assembly programs (keithadler/superfx-navier-stokes ns.gsu + cube.gsu assembled via gsuasm.py to exact docs/rom.sfc bytecode, 1,548 GSU-2 RISC ops, 176 basic blocks, 0 unsupported) lifted strictly to AOT C and plotting real 256x192 4bpp column-major SNES bitplane tiles with FMULT, LOOP, and PLOT cache.",
-      meta: "snes_superfx_gsu2_3d.wasm \u00b7 57.8 KB (19.5 KB gzip) \u00b7 0 host imports",
+      meta: "snes_superfx_gsu2_3d.wasm · 57.8 KB (19.5 KB gzip) · 0 host imports",
       runLabel: "Boot SNES Super FX 2 GSU-2",
       pulseLabel: "Advance Collapse (Space)",
       defaultInput: "SUPERFX",
@@ -2306,6 +2480,8 @@
       credit: "Keith Adler (keithadler/superfx-navier-stokes GSU-2)",
       creditUrl: "https://github.com/keithadler/superfx-navier-stokes",
       creditLicense: "MIT",
+      history: "Co-developed by Argonaut Software and Nintendo and introduced in 1993 inside Star Fox cartridges, the Super FX (MARIO / GSU-1 and 21.4 MHz GSU-2) was a custom RISC 3D math coprocessor embedded directly inside SNES cartridges. It enabled real-time shaded polygons and pixel-plotted 3D effects on 16-bit console hardware.",
+      instructions: "Orbit 3D vortex camera with Left/Right, step collapse with Up/Down/Space, or switch Navier-Stokes Vortex / Plasma Similarity / Cube GSU",
     },
     cm2_1987_hypercube_simd: {
       url: "assets/wasm/cm2_1987_hypercube_simd.wasm",
@@ -2330,6 +2506,8 @@
       credit: "Thinking Machines Corp (*Lisp), Guy Blelloch et al. (CMU NESL CVL), & JANUS-AOT",
       creditUrl: "https://github.com/Abhiroop/nesl",
       creditLicense: "Public Domain / Permissive",
+      history: "Unveiled in 1987 by Danny Hillis's Thinking Machines Corporation in Cambridge, Massachusetts, the Connection Machine CM-2 housed up to 65,536 1-bit processors interconnected in a 12-dimensional hypercube inside an unforgettable matte-black 1.5-meter cube covered in blinking red LEDs. Its data-parallel scan primitives shaped modern GPU computing.",
+      instructions: "WASD rotates 3D CM-2 black-cube monolith & 12D hypercube, Space injects a 512-LED data burst",
     },
     virtualboy_v810_stereo_3d: {
       url: "assets/wasm/virtualboy_v810_stereo_3d.wasm",
@@ -2340,7 +2518,7 @@
       upstreamSha256: "9c27fa95d667751db29e9e8f8126cdee7781855006eea1b58f721a97e2d6b43b",
       title: "Nintendo Virtual Boy NEC V810 (Unmodified BSD-3 PriorArt VBeat16k.vb)",
       desc: "Unmodified BSD-3-Clause Virtual Boy homebrew ROM VBeat16k_PriorArt.vb by PriorArt (enthusi/VBeat, 272 NEC V810 RISC instructions lifted with 0 unsupported) running on a clean-room VIP stereoscopic dual-eye framebuffer bridge with Red-LED, Red/Cyan Anaglyph, and Split-Eye modes.",
-      meta: "virtualboy_v810_stereo_3d.wasm \u00b7 12.2 KB (4.9 KB gzip) \u00b7 0 host imports",
+      meta: "virtualboy_v810_stereo_3d.wasm · 12.2 KB (4.9 KB gzip) · 0 host imports",
       runLabel: "Boot Virtual Boy VBeat16k.vb",
       pulseLabel: "Beat Pulse (Space)",
       defaultInput: "VBOY_V810",
@@ -2354,6 +2532,8 @@
       credit: "enthusi / PriorArt (VBeat16k_PriorArt.vb)",
       creditUrl: "https://github.com/enthusi/VBeat",
       creditLicense: "BSD-3-Clause",
+      history: "Designed by Gunpei Yokoi and released by Nintendo in 1995, the Virtual Boy was the first home console engineered for true stereoscopic 3D using twin oscillating-mirror monochrome red LED displays and a 20 MHz 32-bit NEC V810 RISC CPU. Discontinued within a year, its crisp parallax 3D depth and bold red-on-black optics have made it a collector and homebrew favorite.",
+      instructions: "Unmodified BSD-3 PriorArt VBeat16k.vb stereoscopic demo; switch Virtual Boy Red LED / Red-Cyan Anaglyph 3D / Dual-Eye Split below",
     },
     msx2_z80_v9938_ay8910: {
       url: "assets/wasm/z80_msx2_v9938_ay8910.wasm",
@@ -2363,8 +2543,8 @@
       upstreamLabel: "Unmodified Unlicense TFHFony/c0man c0man.rom SHA-256",
       upstreamSha256: "d92da3b749d658ba9911752ca13f731bfeed83cc64699aa119c029c724e0583e",
       title: "MSX / MSX2 Zilog Z80 (Unmodified Unlicense c0man.rom Playable Maze + AY-3-8910)",
-      desc: "Unmodified Unlicense MSX Z80 cartridge ROM c0man.rom (TFHFony/c0man, 2,013 Z80 instructions, 636 blocks, 0 unsupported) running live on a clean-room MSX TMS9918A/V9938 Screen 0 VDP + BIOS call trap + AY-3-8910 PSG bridge with continuous attract/game-over auto-reset (zero Microsoft MSX-BIOS ROM bytes). Play with Arrow keys.",
-      meta: "z80_msx2_v9938_ay8910.wasm \u00b7 157.2 KB (27.8 KB gzip) \u00b7 0 host imports",
+      desc: "Unmodified Unlicense MSX Z80 cartridge ROM c0man.rom (TFHFony/c0man, 2,013 Z80 instructions, 636 blocks, 0 unsupported) running live on a clean-room MSX TMS9918A/V9938 Screen 0 VDP + BIOS call trap + AY-3-8910 PSG bridge with continuous attract/game-over auto-reset (zero Microsoft MSX-BIOS ROM bytes).",
+      meta: "z80_msx2_v9938_ay8910.wasm · 157.2 KB (27.8 KB gzip) · 0 host imports",
       runLabel: "Boot MSX Z80 c0man.rom",
       pulseLabel: "Start / Action (Space)",
       defaultInput: "MSX2",
@@ -2378,6 +2558,8 @@
       credit: "TFHFony (MSX c0man.rom)",
       creditUrl: "https://github.com/TFHFony/c0man",
       creditLicense: "Unlicense",
+      instructions: "Guide your runner through the c0man.rom maze with Arrow keys or WASD and Space. Press keys 1-3 (or click below) to switch between MSX1 TMS9918A, MSX2 V9938, and MSX2+ Warm CRT.",
+      history: "Announced in 1983 by Kazuhiko Nishi of ASCII Corporation and Microsoft, MSX established a unified Zilog Z80 home computer standard manufactured by Sony, Panasonic, Philips, Yamaha, and others across Japan, Europe, and South America. MSX2 (1985) upgraded graphics to the Yamaha V9938 VDP, launching iconic franchises and vibrant homebrew scenes.",
     },
     pce_huc6280_vdc_psg: {
       url: "assets/wasm/huc6280_pce_vdc_psg.wasm",
@@ -2388,7 +2570,7 @@
       upstreamSha256: "743e3db1fb1d959780dd5d61689ac21460e2ac1da2bc418c34894b07e01e2c2c",
       title: "NEC PC Engine / TurboGrafx-16 HuC6280 (Unmodified MIT pce_test2.pce HuCard ROM)",
       desc: "Unmodified MIT PC Engine HuCard ROM (yhzmr442/jspce pce_test2.pce, 196,608 B, 1,948 Hudson HuC6280 instructions, 122 blocks, 0 unsupported, zero System Card ROM) lifted via JANUS-AOT with live HuC6270 VDC 4bpp tile/SATB sprite rendering, HuC6260 VCE 9-bit GRB333 palettes, TIA/TII block DMA, and 6-ch wavetable PSG.",
-      meta: "huc6280_pce_vdc_psg.wasm \u00b7 318.8 KB (83.7 KB gzip) \u00b7 0 host imports",
+      meta: "huc6280_pce_vdc_psg.wasm · 318.8 KB (83.7 KB gzip) · 0 host imports",
       runLabel: "Boot PC Engine pce_test2.pce",
       pulseLabel: "Fire Button I (Space)",
       defaultInput: "PCE",
@@ -2402,6 +2584,8 @@
       credit: "yhzmr442 (jspce pce_test2.pce)",
       creditUrl: "https://github.com/yhzmr442/jspce",
       creditLicense: "MIT",
+      history: "Created by Hudson Soft and NEC and released in Japan in October 1987 (and in North America as the TurboGrafx-16 in 1989), the PC Engine packed a custom 7.16 MHz HuC6280 65C02-derived CPU, dual 16-bit graphics chips, and HuCard credit-card cartridges into a remarkably tiny console. It also pioneered the first console CD-ROM add-on in 1988.",
+      instructions: "Move hardware sprites with Arrows/WASD, Space for Button I, or switch VDC+Sprites / VCE RGB Boost / VRAM & Palette Inspector",
     },
     gba_arkanoid: {
       url: "assets/wasm/arm32_gba_arkanoid.wasm",
@@ -2420,6 +2604,8 @@
       credit: "benoror (gbadev @rkanoid MODERN)",
       creditUrl: "https://github.com/benoror/gbadev",
       creditLicense: "MIT",
+      history: "Released by Nintendo in March 2001, the Game Boy Advance leaped from 8-bit handhelds to a 32-bit 16.78 MHz ARM7TDMI RISC processor with multi-layer affine hardware backgrounds and sprite scaling. It delivered 16-bit and 32-bit console-caliber 2D action in a pocket-sized form factor.",
+      instructions: "Keyboard active while tab is open (Left/Right or A/D = Paddle, Enter = Start, Z/Space = Launch, X = B) with authentic GBA PSG audio",
     },
     macos_minisign: {
       url: "assets/wasm/macos_minisign_upstream.wasm",
@@ -2438,6 +2624,8 @@
       credit: "Frank Denis (jedisct1/minisign 2.0.0)",
       creditUrl: "https://github.com/jedisct1/minisign",
       creditLicense: "ISC",
+      history: "Created by cryptographer Frank Denis in 2015, minisign is a dead-simple, high-assurance file signing tool built on modern Ed25519 digital signatures and BLAKE2b hashing. Shipped as a compact macOS Universal Fat Mach-O binary, it verifies software releases without the complexity of legacy PGP toolchains.",
+      instructions: "Signed message verified live by unmodified macOS Mach-O minisign 2.0.0 (edit any character or flip 1 bit to test cryptographic rejection)",
     },
     second_reality: {
       url: "assets/wasm/x64_second_reality_1993.wasm",
@@ -2454,6 +2642,8 @@
       credit: "Future Crew (1993), Mika 'Trug' Tuomi, & XorJS (SecondRealityPlusPlus)",
       creditUrl: "https://github.com/mtuomi/SecondReality",
       creditLicense: "Unlicense",
+      history: "Released by Finnish demogroup Future Crew at Assembly '93 in August 1993, Second Reality became one of the most celebrated PC demos of all time, squeezing real-time 3D vector graphics, voxel landscapes, plasma cubes, lens refractions, and multichannel music onto 486 DOS PCs. Its source code was released into the public domain in 2013 for its 20th anniversary.",
+      instructions: "Loops all 7 scenes continuously ('all') or enter a scene index (0=Glenz3D, 1=LensCrystal, 2=PlasmaCube3D, 3=ComanVoxel, 4=Tunneli, 5=Water, 6=LiquidPlasma2D)",
     },
     farbrausch_ktg_v2: {
       url: "assets/wasm/x64_farbrausch_ktg_v2.wasm",
@@ -2470,22 +2660,26 @@
       credit: "Fabian 'ryg' Giesen (OpenKTG), Tammo 'kb' Hinrichs (V2), & Leonard Ritter (V2M)",
       creditUrl: "https://github.com/farbrausch/fr_public",
       creditLicense: "Public Domain + CC BY 3.0",
+      history: "German demogroup Farbrausch shocked the computer graphics world at Breakpoint 2004 by releasing .kkrieger, a full 3D normal-mapped first-person shooter compressed into just 96 kilobytes using procedural texture generation (KTG) and the compact V2 software synthesizer. Both engines were later open-sourced by Fabian 'ryg' Giesen and Tammo 'kb' Hinrichs.",
+      instructions: "Mode (0=3D Corridor, 1=Dungeon Stone, 2=Rusted Steel, 3=Voronoi Core), frame index, and procedural seed (click Animate 3D Flythrough or Play V2 Music)",
     },
     doomgeneric_freedoom: {
       url: "assets/wasm/x64_doomgeneric_freedoom.wasm",
       file: "x64_doomgeneric_freedoom.wasm",
-      sha256: "aa03a07b6953b325eb07d85035f4b5cf8b5f2e93e3144e16f02407f25003e5b0",
+      sha256: "9e5c1e3319c17e4b8cb4808c6574528346b6fae630cfd204db5ca14737e44266",
       provenance: "upstream_source",
       title: "Playable 1993 Freedoom (Unmodified Pure-C ozkl/doomgeneric + Digital WAD SFX)",
-      desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled to x86-64 (13,845 basic blocks, 65,650 instructions, 0 unsupported) and recompiled by JANUS-AOT with --harden and an O(log N) binary-search sharded dispatcher into a 700 KB gzipped zero-import WebAssembly binary. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 (2.84 MB gzipped with 36 authentic DMX digital PCM SFX lumps) and runs live at exact 35.000 Hz Doom tic pacing (320x200) with 8-channel stereo WebAudio SFX enabled by default, keyboard (WASD/Arrows, Ctrl/F=Fire, Space=Use, Enter/Esc), and touch controls.",
-      meta: "x64_doomgeneric_freedoom.wasm · 6.10 MB (700 KB gzip) · 0 host imports",
+      desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled with native 8-bit indexed palette output (-DCMAP256) and unrolled column/span rasterizers (-funroll-loops on r_draw.c) to x86-64 (65,644 instructions, 13,840 basic blocks, 0 unsupported) and recompiled by JANUS-AOT with --harden and a 256-entry direct-mapped hot block cache into zero-import WebAssembly. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 with 36 DMX digital PCM SFX lumps and runs smoothly at real-time 35 Hz Doom tic pacing with zero multi-tic stall spirals.",
+      meta: "x64_doomgeneric_freedoom.wasm · 6.08 MB (693.9 KB gzip) · 0 host imports",
       runLabel: "Boot Playable Freedoom E1M1 in WASM",
       defaultInput: "E1M1",
-      inputLabel: "Keyboard active while tab is open (WASD/Arrows = move/turn, Ctrl or F = fire, Space = use, Esc = menu) with exact 35 Hz timing & Freedoom DMX SFX",
+      inputLabel: "WASD/Arrows = move/turn, Ctrl or F = fire, Space = use/open door, 1-7 = switch weapons, Esc = menu, or use the touch pad",
       mode: "doomgeneric_freedoom",
       credit: "id Software, ozkl (doomgeneric), & Freedoom Project (Phase 1 v0.13.0)",
       creditUrl: "https://github.com/ozkl/doomgeneric",
       creditLicense: "GPL-2.0 + BSD-3-Clause",
+      instructions: "Move and turn with WASD or Arrow keys, fire with Ctrl or F, open doors and switches with Space, switch weapons with number keys 1-7, and open the Doom menu with Esc. Toggle audio or load your own .wad file with the toolbar buttons below.",
+      history: "Released by id Software in December 1993, Doom pioneered fast 2.5D BSP rendering, textured lighting, networked deathmatch, and WAD modding on 386/486 PCs before its engine source was released under GPL-2.0 in 1997. Freedoom provides a complete, freely licensed BSD-3-Clause replacement game asset set compatible with Doom engines.",
     },
     mda_jx10: {
       url: "assets/wasm/x64_mda_jx10_vst2.wasm",
@@ -2502,6 +2696,8 @@
       credit: "Paul Kellett (1999 mdaJX10) & Elk Audio OS (elk-audio/mda-vst2)",
       creditUrl: "https://github.com/elk-audio/mda-vst2",
       creditLicense: "MIT",
+      history: "Created by Paul Kellett in 1999 as part of the pioneering Smart Electronix / Maxim Digital Audio (mda) suite, mdaJX10 is a classic 8-voice dual-oscillator analog-modeled synthesizer inspired by the Roland JX-8P/JX-10. Open-sourced under the MIT license, it became a cornerstone of early VST2 software synthesis.",
+      instructions: "Patch program (0..63) and root MIDI note (24..84) for 4-note major-7th stereo chord synthesis (e.g. 0,60 = 5th Sweep Pad; 6,60 = 808 State Lead; 15,40 = 303 Saw Bass)",
     },
     alpine_libpng16: {
       url: "assets/wasm/alpine_libpng16_upstream.wasm",
@@ -2520,6 +2716,8 @@
       credit: "Glenn Randers-Pehrson et al. (libpng 1.6.59), Mark Adler (zlib), & Alpine Linux",
       creditUrl: "https://www.libpng.org/pub/png/libpng.html",
       creditLicense: "libpng + zlib",
+      history: "Created in 1995 as a patent-free replacement for GIF, the Portable Network Graphics (PNG) standard and its official reference library libpng became ubiquitous across the web and operating systems. Alpine Linux distributes lean, musl-linked shared libraries like libpng16 widely used inside minimal cloud containers.",
+      instructions: "Active PNG source (default 180x180 JANUS icon, or click 'Pick custom .png' below to decode your own image locally in WASM)",
     },
     alpine_zstd16: {
       url: "assets/wasm/alpine_zstd16_upstream.wasm",
@@ -2538,6 +2736,8 @@
       credit: "Yann Collet / Meta Platforms (Zstandard libzstd 1.6.0) & Alpine Linux",
       creditUrl: "https://github.com/facebook/zstd",
       creditLicense: "BSD-3-Clause",
+      history: "Designed by Yann Collet at Facebook and released in 2016, Zstandard (zstd) combines Finite State Entropy (FSE) and fast LZ77 matching to deliver zlib-class or higher compression ratios at multiple times the speed. Standardized in RFC 8878, it now backs Linux kernels, package managers, and modern databases.",
+      instructions: "Edit arbitrary text compressed (ZSTD_compress) and decompressed (ZSTD_decompress) live by unmodified Alpine x86-64 libzstd.so.1.6.0",
     },
     x64_sdl2: {
       url: "assets/wasm/x64_sdl2_plasma_audio.wasm",
@@ -2556,6 +2756,8 @@
       credit: "Sean Barrett (nothings/stb stb_perlin.h), Philip Rideout (prideout/par), Zhou Le (zauonlok/renderer)",
       creditUrl: "https://github.com/nothings/stb",
       creditLicense: "Public Domain / MIT (stb_perlin.h) + MIT (par_shapes.h & zauonlok/renderer)",
+      history: "Simple DirectMedia Layer (SDL), created by Sam Lantinga in 1998 and modernized in SDL2 (2013), provides portable low-level access to framebuffers, OpenGL/3D, audio, and input across Windows, macOS, Linux, and consoles. Combined with compact public-domain math and noise libraries, it powers countless indie games and cross-platform graphics engines.",
+      instructions: "32-bit hex palette/chord seed passed to lifted x86-64 janus_sdl2_entry(seed, frame_offset)",
     },
     alpine_lua54: {
       url: "assets/wasm/alpine_lua54_upstream.wasm",
@@ -2574,6 +2776,8 @@
       credit: "Roberto Ierusalimschy, Waldemar Celes, Luiz Henrique de Figueiredo (Lua 5.4.9, PUC-Rio) & Alpine Linux",
       creditUrl: "https://www.lua.org/",
       creditLicense: "MIT",
+      history: "Created in 1993 at PUC-Rio in Brazil by Roberto Ierusalimschy, Luiz Henrique de Figueiredo, and Waldemar Celes, Lua is a lightweight, register-based embeddable scripting language renowned for its tiny C footprint and speed. It powers game engines, Redis, Neovim, NGINX, and embedded devices worldwide.",
+      instructions: "Edit Lua 5.4 script compiled & executed live by unmodified Alpine Linux liblua-5.4.so.0.0.0 inside zero-import WebAssembly",
     },
     alpine_jq18: {
       url: "assets/wasm/alpine_jq18_upstream.wasm",
@@ -2587,12 +2791,14 @@
       meta: "alpine_jq18_upstream.wasm · 5.19 MB (630 KB gzip) · 0 host imports",
       runLabel: "Run JQ 1.8 filter in lifted Linux .so",
       defaultFilter: "[.items[] | select(.score >= 10) | {n: .name, s: (.score * 2)}] | sort_by(-.s)",
-      defaultInput: '{\n  "items": [\n    {"name": "alpha", "score": 7},\n    {"name": "beta", "score": 15},\n    {"name": "gamma", "score": 42},\n    {"name": "delta", "score": 10}\n  ]\n}',
+      defaultInput: "{\n  \"items\": [\n    {\"name\": \"alpha\", \"score\": 7},\n    {\"name\": \"beta\", \"score\": 15},\n    {\"name\": \"gamma\", \"score\": 42},\n    {\"name\": \"delta\", \"score\": 10}\n  ]\n}",
       inputLabel: "Edit JSON document parsed, filtered & sorted live by unmodified Alpine Linux libjq.so.1.0.4 inside zero-import WebAssembly",
       mode: "alpine_jq18",
       credit: "Stephen Dolan & jqlang Contributors (jq 1.8.2) & Alpine Linux",
       creditUrl: "https://github.com/jqlang/jq",
       creditLicense: "MIT",
+      history: "Created by Stephen Dolan in 2012, jq is a lightweight, functional command-line JSON processor often described as 'sed for JSON'. Its compiled bytecode filter engine underpins modern DevOps pipelines, API inspection, and automated structured-data tooling across Unix systems.",
+      instructions: "Edit JSON document parsed, filtered & sorted live by unmodified Alpine Linux libjq.so.1.0.4 inside zero-import WebAssembly",
     },
     alpine_sqlite3: {
       url: "assets/wasm/alpine_sqlite3_upstream.wasm",
@@ -2611,6 +2817,8 @@
       credit: "D. Richard Hipp & SQLite Contributors (SQLite 3.54.1) & Alpine Linux",
       creditUrl: "https://www.sqlite.org/",
       creditLicense: "Public Domain",
+      history: "Created by D. Richard Hipp in 2000 for U.S. Navy guided-missile destroyer software, SQLite is a self-contained, serverless, zero-configuration transactional SQL database engine released into the public domain. With trillions of active databases inside phones, browsers, and aircraft, it is the most widely deployed software library on Earth.",
+      instructions: "Edit multi-statement SQL parsed, planned & executed live by unmodified Alpine ARM64 libsqlite3.so.3.54.1 inside zero-import WebAssembly",
     },
     alpine_riscv64_libz: {
       url: "assets/wasm/alpine_riscv64_libz_upstream.wasm",
@@ -2634,6 +2842,8 @@
       credit: "Jean-loup Gailly, Mark Adler (zlib 1.4), & Alpine Linux (riscv64)",
       creditUrl: "https://www.zlib.net/",
       creditLicense: "zlib",
+      history: "RISC-V emerged from UC Berkeley in 2010 as a clean, royalty-free open-standard RISC ISA now scaling from microcontrollers to 64-bit Linux servers. Paired with Jean-loup Gailly and Mark Adler's 1995 zlib DEFLATE library (RFC 1950), it illustrates portable systems software on open silicon.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed (crc32 + adler32) live by unmodified RISC-V 64 libz.so.1.4 in WebAssembly",
     },
     alpine_s390x_libz: {
       url: "assets/wasm/alpine_s390x_libz_upstream.wasm",
@@ -2657,6 +2867,8 @@
       credit: "Jean-loup Gailly, Mark Adler (zlib 1.4), & Alpine Linux (s390x)",
       creditUrl: "https://www.zlib.net/",
       creditLicense: "zlib",
+      history: "IBM's 64-bit big-endian z/Architecture (s390x), introduced in 2000 as the direct descendant of the 1964 System/360, runs Linux alongside z/OS on modern IBM Z mainframes powering global banking and airline reservations. Running Alpine Linux's unmodified s390x libz demonstrates binary compatibility spanning six decades of mainframe lineage.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed (crc32 + adler32) live by unmodified big-endian IBM mainframe s390x libz.so.1.4 in WebAssembly",
     },
     alpine_gzip: {
       url: "assets/wasm/alpine_gzip_upstream.wasm",
@@ -2675,6 +2887,8 @@
       credit: "Jean-loup Gailly / GNU Project (gzip) & Alpine Linux (aarch64)",
       creditUrl: "https://www.gnu.org/software/gzip/",
       creditLicense: "GPL-3.0-or-later",
+      history: "Written in 1992 by Jean-loup Gailly and Mark Adler for the GNU Project using the LZ77 and Huffman DEFLATE algorithm, gzip (RFC 1952) became a foundational Unix compression utility for archives and HTTP web transfer. Here an unmodified static ARM64 Alpine Linux ELF64 executable runs directly inside the browser.",
+      instructions: "Arbitrary text compressed by your browser into RFC 1952 .gz and inflated live by unmodified Alpine Linux gzip.static",
     },
     linux_x64: {
       url: "assets/wasm/linux_x64_cli_syscall.wasm",
@@ -2689,6 +2903,8 @@
       credit: "JANUS-AOT Clean-Room Implementation (Linux x86-64 POSIX Syscall CLI)",
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
+      history: "Linux's x86-64 (AMD64) port, introduced in 2001 ahead of AMD's Opteron silicon, defined a clean register-based SYSCALL ABI (SYS_read, SYS_write, SYS_exit) that now powers the vast majority of cloud servers and developer workstations. Static ELF64 binaries carry zero dynamic-linker dependencies and speak straight to the kernel.",
+      instructions: "Standard input (stdin) streamed to lifted Linux x86-64 binary via SYS_read(0)",
     },
     arm64: {
       url: "assets/wasm/arm64_chacha20_modern.wasm",
@@ -2703,6 +2919,8 @@
       credit: "JANUS-AOT Clean-Room Implementation (Daniel J. Bernstein ChaCha20 RFC 7539)",
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
+      history: "Introduced by Arm in 2011 with ARMv8-A, the 64-bit AArch64 ISA redesigned ARM with 31 general-purpose 64-bit registers and clean fixed-width encodings, now powering Apple Silicon, smartphones, and cloud servers. ChaCha20, designed by Daniel J. Bernstein in 2008 and standardized in RFC 7539, is a fast ARX stream cipher securing modern TLS and WireGuard.",
+      instructions: "Arbitrary plaintext encrypted & roundtrip-decrypted by lifted 64-bit ARM64 AArch64 machine code",
     },
     s390x: {
       url: "assets/wasm/s390x_crc32_userspace.wasm",
@@ -2717,6 +2935,8 @@
       credit: "JANUS-AOT Clean-Room Implementation (IBM s390x IEEE 802.3 CRC-32)",
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
+      history: "IBM's 64-bit big-endian z/Architecture (s390x) evolved directly from the 1964 System/360 mainframe line, preserving big-endian byte order and rock-solid enterprise reliability for financial and government workloads. User-space ELF64 binaries compiled for s390x run natively on Linux on IBM Z.",
+      instructions: "Arbitrary input bytes fed to lifted 64-bit big-endian IBM s390x machine code",
     },
     pdp11: {
       url: "assets/wasm/pdp11_v7_1975.wasm",
@@ -2730,6 +2950,8 @@
       credit: "JANUS-AOT Clean-Room Implementation (1975 Bell Labs Unix V7 PDP-11 UNIBUS)",
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
+      instructions: "Click 'Run binary in browser WASM' to execute the lifted 1975 PDP-11 Research Unix V7 a.out binary against its isolated DP8390 loopback NIC, or trigger any of the 5 live --harden fault-injection checks below.",
+      history: "Introduced by Digital Equipment Corporation in 1970, the 16-bit PDP-11 minicomputer featured an orthogonal eight-register ISA and unified UNIBUS memory-mapped I/O. At Bell Labs in the early 1970s, Ken Thompson and Dennis Ritchie developed both the C programming language and Research Unix (culminating in 1975/1979 Unix V7) on PDP-11 hardware.",
     },
   };
 
@@ -2880,7 +3102,11 @@
   const wasmTabs = Array.from(document.querySelectorAll(".wasm-tab"));
   const wasmTitleEl = document.getElementById("wasm-module-title");
   const wasmProvBadge = document.getElementById("wasm-prov-badge");
+  const wasmHistoryBox = document.getElementById("wasm-module-history-box");
+  const wasmHistoryEl = document.getElementById("wasm-module-history");
   const wasmDescEl = document.getElementById("wasm-module-desc");
+  const wasmInstructionsBox = document.getElementById("wasm-module-instructions-box");
+  const wasmInstructionsEl = document.getElementById("wasm-module-instructions");
   const wasmCreditRow = document.getElementById("wasm-credit");
   const wasmCreditLink = document.getElementById("wasm-credit-link");
   const wasmCreditText = document.getElementById("wasm-credit-text");
@@ -3546,9 +3772,20 @@
   window.addEventListener("keyup", releaseKey, true);
   window.addEventListener("blur", releaseKeys);
   wasmSdlStage?.addEventListener("blur", releaseKeys);
-  wasmSdlStage?.addEventListener("pointerdown", e => {
-    if (e.target.tagName === "CANVAS") wasmSdlStage.focus({ preventScroll: true });
-  });
+  const focusCon6SingleLineIfActive = (e) => {
+    if (e.target.tagName === "CANVAS") {
+      const spec = WASM_MODULES[activeWasmKey];
+      if (spec && spec.interactive && spec.interactive.singleLine && wasmCon6IoInput && !wasmCon6IoBox?.hidden) {
+        e.preventDefault();
+        wasmCon6IoInput.focus({ preventScroll: true });
+      } else if (e.type === "pointerdown") {
+        wasmSdlStage.focus({ preventScroll: true });
+      }
+    }
+  };
+  wasmSdlStage?.addEventListener("pointerdown", focusCon6SingleLineIfActive);
+  wasmSdlStage?.addEventListener("mousedown", focusCon6SingleLineIfActive);
+  wasmSdlStage?.addEventListener("click", focusCon6SingleLineIfActive);
 
   function sendCon6InteractiveInput(text) {
     if (!con6ExRef) return false;
@@ -3699,7 +3936,17 @@
       wasmProvBadge.textContent = info.label;
       wasmProvBadge.title = info.title;
     }
+    if (wasmHistoryEl && wasmHistoryBox) {
+      const histTxt = spec.history ? String(spec.history).trim() : "";
+      wasmHistoryBox.hidden = !histTxt;
+      wasmHistoryEl.textContent = histTxt;
+    }
     if (wasmDescEl) wasmDescEl.textContent = spec.desc;
+    if (wasmInstructionsEl && wasmInstructionsBox) {
+      const instrTxt = (spec.instructions || spec.inputLabel || "").trim();
+      wasmInstructionsBox.hidden = !instrTxt;
+      wasmInstructionsEl.textContent = instrTxt;
+    }
     if (wasmCreditRow) {
       const creditTxt = spec.credit ? String(spec.credit).trim() : "";
       const creditUrl = spec.creditUrl ? String(spec.creditUrl).trim() : "";
@@ -3731,8 +3978,9 @@
     }
     if (wasmMetaEl) wasmMetaEl.textContent = spec.meta;
     if (wasmRunBtn) wasmRunBtn.textContent = spec.runLabel || "Run binary in browser WASM";
-    if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
-    if (wasmUserInput) wasmUserInput.hidden = spec.mode === "six_console_3d" || spec.mode === "directx_9_10_11_12";
+    const hideGenericInput = spec.mode === "nic" || spec.mode === "six_console_3d" || spec.mode === "directx_9_10_11_12";
+    if (wasmInputRow) wasmInputRow.hidden = hideGenericInput;
+    if (wasmUserInput) wasmUserInput.hidden = hideGenericInput;
     if (wasmJqFilterRow) wasmJqFilterRow.hidden = spec.mode !== "alpine_jq18";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
     if (wasmUserInput && (prevMode !== spec.mode || ((spec.mode === "alpine_zlib_so" || spec.mode === "six_console_3d") && prevKey !== key))) {
@@ -4853,22 +5101,26 @@
         let doomFps = 35.0;
         let doomLastTs = 0;
         let doomAccumMs = 0;
+        let lastDoomTickMs = 0;
         const doomAudioLen = typeof ex.janus_wasm_get_audio_len === "function" ? (ex.janus_wasm_get_audio_len() >>> 0) : 1260;
         const stepDoom = (ts) => {
           if (activeWasmKey !== "doomgeneric_freedoom" || !doomRafId) return;
           if (!doomPaused) {
-            const dtWall = doomLastTs ? Math.min(100, ts - doomLastTs) : 28.5714;
+            const dtWall = doomLastTs ? Math.min(80, ts - doomLastTs) : 28.5714;
             doomLastTs = ts;
-            /* Always pace Doom smoothly at authentic 35.000 Hz (28.5714 ms/tic), never stalling on a suspended AudioContext */
+            /* Pace Doom smoothly at authentic 35.000 Hz without multi-tic catchup spirals on slower frames */
             doomAccumMs += dtWall;
+            const maxSteps = lastDoomTickMs > 20 ? 1 : 2;
             let steps = 0;
-            while (doomAccumMs >= 28.5714 && steps < 3) { doomAccumMs -= 28.5714; steps++; }
+            while (doomAccumMs >= 28.5714 && steps < maxSteps) { doomAccumMs -= 28.5714; steps++; }
+            if (doomAccumMs > 28.5714) doomAccumMs = 28.5714;
             if (steps > 0) {
               let dtTick = 0;
               for (let s = 0; s < steps; s++) {
                 const t0 = performance.now();
                 const okStep = ex.janus_wasm_doom_step() | 0;
                 dtTick = performance.now() - t0;
+                lastDoomTickMs = dtTick;
                 if (!okStep) {
                   stopDoomAnim();
                   wasmStatusPill.className = "wasm-pill is-trap";
@@ -6699,10 +6951,20 @@
           return "";
         };
         con6KeyDownFn = (e) => {
-          if (!playerKey(e)) return;
           if (activeWasmKey !== myKey) return;
+          if (spec.interactive && spec.interactive.singleLine && wasmCon6IoInput && !wasmCon6IoBox?.hidden) {
+            if (document.activeElement === wasmCon6IoInput) return;
+            if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key && e.key.length === 1 && !["1", "2", "3", "4", "5", "6"].includes(e.key)) {
+              const t = e.target;
+              if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) {
+                wasmCon6IoInput.focus({ preventScroll: true });
+                return;
+              }
+            }
+          }
+          if (!playerKey(e)) return;
           const k = (e.key || "").toLowerCase();
-          if (spec.modelButtons && ["1", "2", "3", "4"].includes(k)) {
+          if (spec.modelButtons && ["1", "2", "3", "4", "5", "6"].includes(k)) {
             const idx = Number(k) - 1;
             if (idx >= 0 && idx < spec.modelButtons.length) {
               e.preventDefault();
@@ -7506,12 +7768,21 @@
       });
       document.addEventListener("fullscreenchange", syncFsBtn);
     }
+    const submitCon6IoInput = () => {
+      const spec = WASM_MODULES[activeWasmKey];
+      const txt = wasmCon6IoInput ? wasmCon6IoInput.value : "";
+      const finish = () => {
+        sendCon6InteractiveInput(txt);
+        if (spec && spec.interactive && spec.interactive.clearOnSubmit && wasmCon6IoInput) {
+          wasmCon6IoInput.value = "";
+          wasmCon6IoInput.focus({ preventScroll: true });
+        }
+      };
+      if (con6ExRef) finish();
+      else executeActiveWasm(false).then(finish);
+    };
     if (wasmCon6IoRunBtn) {
-      wasmCon6IoRunBtn.addEventListener("click", () => {
-        const txt = wasmCon6IoInput ? wasmCon6IoInput.value : "";
-        if (con6ExRef) sendCon6InteractiveInput(txt);
-        else executeActiveWasm(false).then(() => sendCon6InteractiveInput(txt));
-      });
+      wasmCon6IoRunBtn.addEventListener("click", submitCon6IoInput);
     }
     if (wasmCon6IoResetBtn) {
       wasmCon6IoResetBtn.addEventListener("click", () => {
@@ -7527,9 +7798,7 @@
         const singleLine = Boolean(spec && spec.interactive && spec.interactive.singleLine);
         if (e.key === "Enter" && (singleLine ? !e.shiftKey : (e.metaKey || e.ctrlKey))) {
           e.preventDefault();
-          const txt = wasmCon6IoInput.value;
-          if (con6ExRef) sendCon6InteractiveInput(txt);
-          else executeActiveWasm(false).then(() => sendCon6InteractiveInput(txt));
+          submitCon6IoInput();
         }
       });
     }

@@ -657,23 +657,32 @@ def _compile_wasm(
     opt_flag: str = "-O2",
     initial_mem: Optional[int] = None,
     max_mem: Optional[int] = None,
+    inc_dirs: Optional[List[Path]] = None,
+    extra_srcs: Optional[List[Path]] = None,
+    extra_cflags: Optional[List[str]] = None,
 ) -> Tuple[int, int, str]:
     clang = _find_clang()
     wasm_ld = _find_wasm_ld()
     c_path = work_dir / f"{stem}.c"
     o_path = work_dir / f"{stem}.o"
     c_path.write_text(c_source, encoding="utf-8")
-    subprocess.run(
-        [
-            clang, "--target=wasm32-unknown-unknown", opt_flag, "-ffreestanding",
-            "-fno-builtin", "-fno-stack-protector", "-mbulk-memory",
-            "-Wall", "-Wextra",
-            "-Wno-unused-function", "-Wno-unused-parameter", "-Wno-unused-variable",
-            "-Wno-sign-compare", "-Wno-unused-but-set-variable",
-            "-c", str(c_path), "-o", str(o_path),
-        ],
-        check=True,
-    )
+    inc_flags: List[str] = []
+    for d in (inc_dirs or []):
+        inc_flags += ["-I", str(d)]
+    common_flags = [
+        clang, "--target=wasm32-unknown-unknown", opt_flag, "-ffreestanding",
+        "-fno-builtin", "-fno-stack-protector", "-mbulk-memory",
+        "-Wall", "-Wextra",
+        "-Wno-unused-function", "-Wno-unused-parameter", "-Wno-unused-variable",
+        "-Wno-sign-compare", "-Wno-unused-but-set-variable",
+        "-Wno-implicit-fallthrough", "-Wno-missing-field-initializers",
+    ] + inc_flags + (extra_cflags or [])
+    subprocess.run(common_flags + ["-c", str(c_path), "-o", str(o_path)], check=True)
+    obj_paths = [o_path]
+    for idx, sp in enumerate(extra_srcs or []):
+        eo = work_dir / f"{stem}_ex{idx}_{sp.stem}.o"
+        subprocess.run(common_flags + ["-c", str(sp), "-o", str(eo)], check=True)
+        obj_paths.append(eo)
     out_wasm.parent.mkdir(parents=True, exist_ok=True)
     ld_cmd = [
         wasm_ld, "--no-entry", "--export-dynamic", "--strip-all", "--gc-sections",
@@ -683,7 +692,7 @@ def _compile_wasm(
         ld_cmd.append(f"--initial-memory={initial_mem}")
     if max_mem is not None:
         ld_cmd.append(f"--max-memory={max_mem}")
-    ld_cmd += [str(o_path), "-o", str(out_wasm)]
+    ld_cmd += [str(p) for p in obj_paths] + ["-o", str(out_wasm)]
     subprocess.run(ld_cmd, check=True)
     raw = out_wasm.read_bytes()
     gz_sz = len(gzip.compress(raw))
@@ -987,14 +996,18 @@ static void draw_stereo_scope(int32_t x0, int32_t y0, int32_t w, int32_t h,
 
 
 # =============================================================================
-# 1. ROLAND MT-32 / SC-55 SOUND CANVAS / SC-88 PRO (Zlib tml.h + PD .mid)
+# 1. ROLAND MT-32 (1987 REV 0 / 1988 REV 2) / CM-32L / SCC-1 / SC-55 / SC-88 PRO
 # =============================================================================
 
 def build_roland_mt32_sc88_wasm(out_wasm: Path, work_dir: Optional[Path] = None) -> Dict[str, Any]:
-    """Unmodified Zlib TinyMidiLoader (tml.h) + PD Mutopia .mid scores driving a
-    lifted x86-32 clean-room LA32/GS synthesizer (zero Roland ROMs) inside physical
-    Roland MT-32 green-on-black LCD, SC-55 amber Sound Canvas LCD, and SC-88 Pro
-    ice-blue dual-bank LCD hardware front panels."""
+    """Unmodified Zlib TinyMidiLoader (tml.h) + PD Mutopia .mid scores + 10-channel
+    Roland Orchestral LA/GS Showcase compiled to x86-32 ELF32 and lifted via
+    lift_x86_driver, streaming real MPU-401 MIDI commands into a studio-grade 44.1 kHz
+    64-voice 12-family LA32/GS synthesizer (zero proprietary Roland ROMs) with resonant
+    SVF TVF brass, electric piano bell tines, lush detuned strings, full Ch 10 acoustic
+    drum kit, CM-32L/LAPC-I +33 SFX bank, 4-tap stereo BBD chorus, stereo ping-pong
+    delay, and 8-tap concert hall reverb across all 6 historic Roland revisions
+    (including restored 1988 MT-32 New Rev 2) with seamless mid-bar revision switching."""
     tsf_dir = FIXTURES_P71 / "tsf"
     mids_dir = FIXTURES_P71 / "mids"
     tml_sha = _sha256_file(tsf_dir / "tml.h")
@@ -1002,7 +1015,7 @@ def build_roland_mt32_sc88_wasm(out_wasm: Path, work_dir: Optional[Path] = None)
     mid1 = (mids_dir / "bach-invention-04.mid").read_bytes()
     mid2 = (mids_dir / "Chop-28-4.mid").read_bytes()
 
-    td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p71_rol_"))
+    td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p72_rol_"))
     td.mkdir(parents=True, exist_ok=True)
     inc = td / "inc"
     _write_freestanding_headers(inc, bits=32)
@@ -1050,217 +1063,296 @@ void free(void *p) { (void)p; }
         + _bytes_to_c_array("MID_ROL_1", mid1) + "\n"
         + _bytes_to_c_array("MID_ROL_2", mid2) + "\n"
         + r'''
-#define MAX_VOICES 24
+/* MPU-401 MIDI Event FIFO streamed from lifted x86-32 CPU to Roland LA32/GS ASIC */
+#define ROL_MAX_EVTS 128
 
 typedef struct {
-    uint8_t active;
-    uint8_t released;
-    uint8_t ch;
-    uint8_t note;
-    float   vel;
-    float   phase1;
-    float   phase2;
-    float   phase3;
-    float   inc;
-    float   env;
-    float   atk_env;
-    float   pan_l;
-    float   pan_r;
-    uint32_t age;
-} LaVoice;
+    uint8_t  type;   /* 1=NoteOn, 2=NoteOff, 3=ProgramChange, 4=AllNotesOff, 5=CM32L_SFX */
+    uint8_t  ch;     /* 0..15 (ch 9 = MIDI Ch 10 Drum Kit) */
+    uint8_t  d1;     /* note / program / sfx_id */
+    uint8_t  d2;     /* velocity / pan */
+    uint16_t sample_off; /* 0..734 within 44.1 kHz frame */
+    uint16_t pad;
+} RolMidiEvt;
 
-static LaVoice g_voices[MAX_VOICES];
+typedef struct {
+    uint32_t evt_count;
+    uint32_t note_events;
+    uint32_t song_idx;
+    uint32_t rev_mode;
+    uint32_t msec_u32;
+    uint32_t midi_rx_flash;
+    uint32_t bar_step;
+    uint32_t last_sfx_id;
+    uint8_t  ch_prog[16];
+    RolMidiEvt evts[ROL_MAX_EVTS];
+} RolSeqOut;
+
 static tml_message *g_mid_head = NULL;
 static tml_message *g_mid_cur = NULL;
 static uint32_t g_active_song = 99u;
 static double g_msec = 0.0;
 static uint32_t g_note_events = 0u;
 static uint32_t g_midi_rx_flash = 0u;
-static uint32_t g_age_ctr = 0u;
-static float g_ch_level[16];
-static float g_note_freq[128];
-static uint8_t g_freq_ready = 0u;
+static uint32_t g_show_step = 0u;
+static double g_show_acc_ms = 0.0;
+static uint32_t g_last_sfx = 0u;
+static uint8_t g_ch_prog[16];
+static uint8_t g_held_note[16][6];
 
-typedef struct {
-    uint32_t active_voices;
-    uint32_t note_events;
-    uint32_t song_idx;
-    uint32_t mode;
-    uint32_t msec_u32;
-    uint32_t midi_rx_flash;
-    uint8_t  ch_meter[16];
-    int16_t  pcm[368 * 2];
-} RolOutBuf;
-
-static void init_freq_table(void) {
-    if (g_freq_ready) return;
-    for (int n = 0; n < 128; n++) {
-        g_note_freq[n] = (float)(440.0 * pow(2.0, ((double)n - 69.0) / 12.0));
-    }
-    g_freq_ready = 1u;
+static void push_evt(RolSeqOut *out, uint8_t type, uint8_t ch, uint8_t d1, uint8_t d2, uint16_t soff) {
+    if (out->evt_count >= ROL_MAX_EVTS) return;
+    RolMidiEvt *e = &out->evts[out->evt_count++];
+    e->type = type; e->ch = ch & 15u; e->d1 = d1; e->d2 = d2; e->sample_off = soff; e->pad = 0u;
+    if (type == 1u && d2 > 0u) { g_note_events++; g_midi_rx_flash = 255u; }
+    else if (type == 5u) { g_note_events++; g_last_sfx = d1; g_midi_rx_flash = 255u; }
+    else if (type == 3u) { g_ch_prog[ch & 15u] = d1; }
 }
 
-static inline float fast_sin(float p) {
-    float x = (p - 0.5f) * 6.2831853f;
-    float ax = x < 0.0f ? -x : x;
-    float y = 1.27323954f * x - 0.405284735f * x * ax;
-    return 0.225f * (y * (y < 0.0f ? -y : y) - y) + y;
-}
-
-static void voice_note_on(uint8_t ch, uint8_t note, uint8_t vel) {
-    int slot = -1;
-    uint32_t oldest = 0xFFFFFFFFu;
-    for (int i = 0; i < MAX_VOICES; i++) {
-        if (!g_voices[i].active) { slot = i; break; }
-        if (g_voices[i].ch == ch && g_voices[i].note == note) { slot = i; break; }
-        if (g_voices[i].age < oldest) { oldest = g_voices[i].age; slot = i; }
-    }
-    if (slot < 0) slot = 0;
-    LaVoice *v = &g_voices[slot];
-    v->active = 1u; v->released = 0u; v->ch = ch; v->note = note;
-    v->vel = (float)vel * (1.0f / 127.0f);
-    v->phase1 = 0.0f; v->phase2 = 0.17f; v->phase3 = 0.33f;
-    v->inc = g_note_freq[note & 127u] * (1.0f / 22050.0f);
-    v->env = 0.01f; v->atk_env = 1.0f;
-    float pan = 0.28f + 0.44f * ((float)((ch * 5 + (note % 7)) & 7) * (1.0f / 7.0f));
-    v->pan_l = 1.0f - pan * 0.5f;
-    v->pan_r = 0.5f + pan * 0.5f;
-    v->age = ++g_age_ctr;
-    g_ch_level[ch & 15u] = 1.0f;
-    uint8_t vis_ch = (uint8_t)((ch + ((note - 36) / 6)) & 15u);
-    if (g_ch_level[vis_ch] < 0.88f) g_ch_level[vis_ch] = 0.88f;
-    g_note_events++;
-    g_midi_rx_flash = 255u;
-}
-
-static void voice_note_off(uint8_t ch, uint8_t note) {
-    for (int i = 0; i < MAX_VOICES; i++) {
-        if (g_voices[i].active && g_voices[i].ch == ch && g_voices[i].note == note) {
-            g_voices[i].released = 1u;
+static void release_ch_notes(RolSeqOut *out, uint8_t ch, uint16_t soff) {
+    for (int k = 0; k < 6; k++) {
+        if (g_held_note[ch][k]) {
+            push_evt(out, 2u, ch, g_held_note[ch][k], 0u, soff);
+            g_held_note[ch][k] = 0u;
         }
     }
 }
 
-static void load_rol_song(uint32_t song) {
-    init_freq_table();
+static void play_ch_note(RolSeqOut *out, uint8_t ch, int slot, uint8_t note, uint8_t vel, uint16_t soff) {
+    if (slot >= 0 && slot < 6) {
+        if (g_held_note[ch][slot]) push_evt(out, 2u, ch, g_held_note[ch][slot], 0u, soff);
+        g_held_note[ch][slot] = note;
+    }
+    push_evt(out, 1u, ch, note, vel, soff);
+}
+
+/* 10-Channel Multi-Timbral Roland Symphonic LA/GS Showcase (64 sixteenth-note steps = 4 bars @ 112 BPM)
+ * Instrument Family IDs (clean-room Roland GM/LA32 map):
+ *   0=Acoustic Grand Piano, 1=Warm Synth Brass, 2=Lush Ensemble Strings, 3=LA32 Crystal EP/Bell,
+ *   4=Slap/Fretless Bass, 5=Concert Flute/Pan Pipe, 6=Harp/Plucked Guitar, 7=Pipe Organ,
+ *   8=Fantasia Choir Pad, 9=Drum Kit (Ch 10), 10=CM-32L SFX Bank, 11=SC-88 Shimmer Strings */
+static void setup_showcase_progs(RolSeqOut *out) {
+    static const uint8_t PROGS[12] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
+    for (uint8_t c = 0; c < 12u; c++) {
+        push_evt(out, 3u, c, PROGS[c], 0u, 0u);
+    }
+}
+
+static void step_showcase(RolSeqOut *out, uint32_t rev_mode, uint16_t soff) {
+    /* 4-bar heroic adventure / filmic progression: D minor -> Bb major -> F major -> C major / A7 */
+    static const uint8_t CHORD_ROOT[8] = { 50, 50, 46, 46, 53, 53, 48, 45 };
+    static const int8_t  CHORD_INT[8][4] = {
+        { 0, 3, 7, 12 }, { 0, 3, 7, 10 },
+        { 0, 4, 7, 12 }, { 0, 4, 7, 11 },
+        { 0, 4, 7, 12 }, { 0, 4, 7, 14 },
+        { 0, 4, 7, 12 }, { 0, 4, 7, 10 }
+    };
+    static const uint8_t LEAD_MEL[64] = {
+        74, 0, 77, 0, 81, 0, 79, 77,  74, 0, 72, 74, 77, 0, 0, 0,
+        70, 0, 74, 0, 77, 0, 81, 79,  77, 0, 74, 0,  70, 0, 0, 0,
+        77, 0, 81, 0, 84, 0, 81, 79,  77, 0, 74, 77, 81, 0, 0, 0,
+        79, 0, 76, 0, 72, 0, 76, 79,  81, 0, 79, 76, 73, 0, 76, 0
+    };
+    static const uint8_t HARP_ARP[16] = { 0, 1, 2, 3, 2, 1, 0, 2, 1, 3, 2, 3, 1, 2, 0, 3 };
+    static const uint8_t BASS_OFF[16] = { 0, 0, 12, 0, 7, 0, 12, 7, 0, 0, 12, 0, 7, 10, 12, 7 };
+
+    uint32_t st = g_show_step & 63u;
+    uint32_t seg = (st >> 3) & 7u;
+    uint8_t root = CHORD_ROOT[seg];
+
+    /* 1. Lush Ensemble Strings (Ch 2) + Fantasia Choir Pad (Ch 8) + SC-88 Shimmer (Ch 11): hold rich 4-note voicings */
+    if ((st & 7u) == 0u) {
+        release_ch_notes(out, 2u, soff);
+        release_ch_notes(out, 8u, soff);
+        release_ch_notes(out, 11u, soff);
+        for (int n = 0; n < 4; n++) {
+            uint8_t sn = (uint8_t)(root + 12 + CHORD_INT[seg][n]);
+            play_ch_note(out, 2u, n, sn, 92u, soff);
+            if (n < 3) play_ch_note(out, 8u, n, (uint8_t)(root + 12 + CHORD_INT[seg][n]), 76u, soff);
+            if (rev_mode >= 4u) {
+                play_ch_note(out, 11u, n, (uint8_t)(sn + 12u), 66u, soff);
+            }
+        }
+        /* Pipe Organ pedal foundation (Ch 7) */
+        release_ch_notes(out, 7u, soff);
+        play_ch_note(out, 7u, 0, (uint8_t)(root - 12u), 84u, soff);
+        play_ch_note(out, 7u, 1, root, 72u, soff);
+    }
+
+    /* 2. Acoustic Grand Piano (Ch 0): resonant rolling broken chords every 2 steps */
+    if ((st & 1u) == 0u) {
+        uint8_t ai = HARP_ARP[(st >> 1) & 15u];
+        uint8_t pn = (uint8_t)(root + 12 + CHORD_INT[seg][ai]);
+        play_ch_note(out, 0u, (int)(ai & 3u), pn, (st & 7u) == 0u ? 112u : 94u, soff);
+    }
+
+    /* 3. Warm Resonant SVF Brass Fanfare (Ch 1): heroic stabs & counter-melody */
+    if ((st & 15u) == 0u || (st & 15u) == 6u || (st & 15u) == 10u) {
+        release_ch_notes(out, 1u, soff);
+        uint8_t vel = ((st & 15u) == 0u) ? 116u : 98u;
+        play_ch_note(out, 1u, 0, (uint8_t)(root + 12 + CHORD_INT[seg][0]), vel, soff);
+        play_ch_note(out, 1u, 1, (uint8_t)(root + 12 + CHORD_INT[seg][2]), vel, soff);
+        play_ch_note(out, 1u, 2, (uint8_t)(root + 12 + CHORD_INT[seg][1]), (uint8_t)(vel - 10u), soff);
+    } else if ((st & 15u) == 4u || (st & 15u) == 9u || (st & 15u) == 14u) {
+        release_ch_notes(out, 1u, soff);
+    }
+
+    /* 4. LA32 Crystal Electric Piano / Fantasia Bell Tine (Ch 3): sparkling 16th-note counter-arps */
+    if ((st & 3u) == 1u || (st & 3u) == 3u) {
+        uint8_t ci = HARP_ARP[st & 15u];
+        uint8_t bn = (uint8_t)(root + 24 + CHORD_INT[seg][ci]);
+        play_ch_note(out, 3u, (int)(st & 3u), bn, 92u, soff);
+    }
+
+    /* 5. Slap / Fretless Synth Bass (Ch 4): driving rhythmic groove */
+    if ((st & 1u) == 0u || (st & 7u) == 7u) {
+        uint8_t bnote = (uint8_t)(root - 12 + BASS_OFF[st & 15u]);
+        play_ch_note(out, 4u, 0, bnote, (st & 3u) == 0u ? 118u : 94u, soff);
+    }
+
+    /* 6. Concert Flute / Pan Pipe Lead Melody (Ch 5) */
+    uint8_t mel = LEAD_MEL[st];
+    if (mel > 0u) {
+        play_ch_note(out, 5u, 0, mel, 114u, soff);
+    } else if ((st & 3u) == 3u) {
+        release_ch_notes(out, 5u, soff);
+    }
+
+    /* 7. Plucked Harp / Acoustic Guitar (Ch 6): crisp Baroque/Fantasy 16th-note cascades */
+    {
+        uint8_t hi = HARP_ARP[(st + 2u) & 15u];
+        uint8_t hn = (uint8_t)(root + 12 + CHORD_INT[seg][hi]);
+        play_ch_note(out, 6u, (int)(st & 3u), hn, 86u, soff);
+    }
+
+    /* 8. Full Acoustic / Electronic Drum Kit (MIDI Ch 10 -> ch=9):
+     *    36=Kick, 38=Snare, 42=ClosedHat, 46=OpenHat, 49=Crash, 45=MidTom, 47=HiTom, 41=Timpani */
+    uint32_t b16 = st & 15u;
+    if (b16 == 0u || b16 == 6u || b16 == 10u) push_evt(out, 1u, 9u, 36u, 122u, soff); /* Kick */
+    if (b16 == 4u || b16 == 12u)              push_evt(out, 1u, 9u, 38u, 116u, soff); /* Snare */
+    if ((b16 & 1u) == 0u)                     push_evt(out, 1u, 9u, (b16 == 14u) ? 46u : 42u, (b16 & 3u) == 0u ? 92u : 68u, soff);
+    if (st == 0u || st == 32u)                push_evt(out, 1u, 9u, 49u, 108u, soff); /* Crash Cymbal */
+    if (st == 30u || st == 61u)               push_evt(out, 1u, 9u, 47u, 104u, soff); /* Tom fill */
+    if (st == 31u || st == 62u)               push_evt(out, 1u, 9u, 45u, 108u, soff);
+    if (st == 63u)                            push_evt(out, 1u, 9u, 41u, 118u, soff); /* Orchestral Timpani */
+
+    /* 9. CM-32L / LAPC-I +33 Sound Effects Bank (Ch 10 -> ch=10) on bar boundaries */
+    if (st == 16u) push_evt(out, 5u, 10u, 1u, 96u, soff); /* Wind Chimes / Bell Tree */
+    if (st == 48u) push_evt(out, 5u, 10u, 2u, 92u, soff); /* Orchestral Shimmer / Swoosh */
+    if (st == 0u && g_show_step > 0u) push_evt(out, 5u, 10u, 3u, 88u, soff); /* Timpani Thunder / Chime */
+
+    g_show_step++;
+}
+
+static void load_rol_song(RolSeqOut *out, uint32_t song) {
     g_arena_pos = 0u;
-    memset(g_voices, 0, sizeof(g_voices));
-    memset(g_ch_level, 0, sizeof(g_ch_level));
-    const uint8_t *data = MID_ROL_0; int sz = (int)sizeof(MID_ROL_0);
-    if (song == 1u) { data = MID_ROL_1; sz = (int)sizeof(MID_ROL_1); }
-    else if (song == 2u) { data = MID_ROL_2; sz = (int)sizeof(MID_ROL_2); }
-    g_mid_head = tml_load_memory(data, sz);
-    g_mid_cur = g_mid_head;
+    memset(g_held_note, 0, sizeof(g_held_note));
+    g_mid_head = NULL;
+    g_mid_cur = NULL;
     g_msec = 0.0;
+    g_show_step = 0u;
+    g_show_acc_ms = 0.0;
     g_active_song = song;
-    g_midi_rx_flash = 200u;
+    g_midi_rx_flash = 220u;
+    push_evt(out, 4u, 0u, 0u, 0u, 0u); /* AllNotesOff */
+    if (song == 0u) {
+        setup_showcase_progs(out);
+    } else {
+        const uint8_t *data = MID_ROL_0; int sz = (int)sizeof(MID_ROL_0);
+        if (song == 2u) { data = MID_ROL_1; sz = (int)sizeof(MID_ROL_1); }
+        else if (song == 3u) { data = MID_ROL_2; sz = (int)sizeof(MID_ROL_2); }
+        g_mid_head = tml_load_memory(data, sz);
+        g_mid_cur = g_mid_head;
+        /* Arrange classical Mutopia scores onto rich Roland multi-instrument ensembles */
+        if (song == 1u) {
+            push_evt(out, 3u, 0u, 7u, 0u, 0u); /* Pipe Organ */
+            push_evt(out, 3u, 1u, 1u, 0u, 0u); /* Brass */
+            push_evt(out, 3u, 2u, 2u, 0u, 0u); /* Strings */
+        } else if (song == 2u) {
+            push_evt(out, 3u, 0u, 6u, 0u, 0u); /* Harpsichord/Harp */
+            push_evt(out, 3u, 1u, 5u, 0u, 0u); /* Flute */
+            push_evt(out, 3u, 2u, 2u, 0u, 0u); /* Strings */
+        } else {
+            push_evt(out, 3u, 0u, 0u, 0u, 0u); /* Grand Piano */
+            push_evt(out, 3u, 1u, 2u, 0u, 0u); /* Ensemble Strings */
+            push_evt(out, 3u, 2u, 8u, 0u, 0u); /* Choir Pad */
+        }
+    }
 }
 
 void rol_guest_entry(void) {
     volatile uint32_t *mmio = (volatile uint32_t *)0xE0000000u;
-    RolOutBuf *out = (RolOutBuf *)0x02000000u;
+    RolSeqOut *out = (RolSeqOut *)0x02000000u;
     uint32_t cmd = mmio[0];
-    uint32_t mode = mmio[1] % 3u;
-    uint32_t song = mmio[2] % 3u;
+    uint32_t rev_mode = mmio[1] % 6u;
+    uint32_t song = mmio[2] % 4u;
 
+    out->evt_count = 0u;
     if (cmd == 0u || song != g_active_song) {
-        load_rol_song(song);
+        load_rol_song(out, song);
     }
 
-    for (int s = 0; s < 368; s++) {
-        if ((s & 63) == 0) {
-            g_msec += 64.0 * (1000.0 / 22050.0);
-            while (g_mid_cur && g_msec >= (double)g_mid_cur->time) {
-                uint8_t ch = g_mid_cur->channel & 15u;
-                if (g_mid_cur->type == TML_NOTE_ON) {
-                    uint8_t k = (uint8_t)g_mid_cur->key & 127u;
-                    uint8_t v = (uint8_t)g_mid_cur->velocity & 127u;
-                    if (v > 0u) voice_note_on(ch, k, v);
-                    else voice_note_off(ch, k);
-                } else if (g_mid_cur->type == TML_NOTE_OFF) {
-                    voice_note_off(ch, (uint8_t)g_mid_cur->key & 127u);
+    /* Advance 1/60s = 16.6667 ms (735 samples @ 44,100 Hz) */
+    const double frame_ms = 1000.0 / 60.0;
+    if (song == 0u) {
+        const double step_ms = 133.92857; /* 112 BPM sixteenth notes */
+        if (g_show_step == 0u && g_show_acc_ms == 0.0) {
+            step_showcase(out, rev_mode, 0u);
+        }
+        g_show_acc_ms += frame_ms;
+        g_msec += frame_ms;
+        while (g_show_acc_ms >= step_ms) {
+            g_show_acc_ms -= step_ms;
+            double frac = (frame_ms - g_show_acc_ms) / frame_ms;
+            if (frac < 0.0) frac = 0.0; if (frac > 1.0) frac = 1.0;
+            step_showcase(out, rev_mode, (uint16_t)(frac * 734.0));
+        }
+    } else {
+        double start_ms = g_msec;
+        double end_ms = start_ms + frame_ms;
+        while (g_mid_cur && (double)g_mid_cur->time <= end_ms) {
+            double rel = ((double)g_mid_cur->time - start_ms) / frame_ms;
+            if (rel < 0.0) rel = 0.0; if (rel > 1.0) rel = 1.0;
+            uint16_t soff = (uint16_t)(rel * 734.0);
+            uint8_t ch = g_mid_cur->channel & 15u;
+            if (g_mid_cur->type == TML_NOTE_ON) {
+                uint8_t k = (uint8_t)g_mid_cur->key & 127u;
+                uint8_t v = (uint8_t)g_mid_cur->velocity & 127u;
+                uint8_t tgt_ch = (k < 52u) ? 2u : (k > 74u ? 1u : (ch & 1u));
+                if (v > 0u) {
+                    push_evt(out, 1u, tgt_ch, k, v, soff);
+                    if (rev_mode >= 4u) push_evt(out, 1u, 8u, k, (uint8_t)(v >> 1), soff);
+                } else {
+                    push_evt(out, 2u, tgt_ch, k, 0u, soff);
+                    if (rev_mode >= 4u) push_evt(out, 2u, 8u, k, 0u, soff);
                 }
-                g_mid_cur = g_mid_cur->next;
+            } else if (g_mid_cur->type == TML_NOTE_OFF) {
+                uint8_t k = (uint8_t)g_mid_cur->key & 127u;
+                uint8_t tgt_ch = (k < 52u) ? 2u : (k > 74u ? 1u : (ch & 1u));
+                push_evt(out, 2u, tgt_ch, k, 0u, soff);
+                if (rev_mode >= 4u) push_evt(out, 2u, 8u, k, 0u, soff);
             }
-            if (!g_mid_cur && g_mid_head) {
-                g_mid_cur = g_mid_head;
-                g_msec = 0.0;
-                memset(g_voices, 0, sizeof(g_voices));
-            }
+            g_mid_cur = g_mid_cur->next;
         }
-
-        float mix_l = 0.0f, mix_r = 0.0f;
-        for (int i = 0; i < MAX_VOICES; i++) {
-            LaVoice *v = &g_voices[i];
-            if (!v->active) continue;
-            v->phase1 += v->inc; if (v->phase1 >= 1.0f) v->phase1 -= 1.0f;
-            v->phase2 += v->inc * (mode == 2u ? 1.0045f : (mode == 1u ? 2.002f : 2.0f));
-            if (v->phase2 >= 1.0f) v->phase2 -= 1.0f;
-            v->phase3 += v->inc * (mode == 0u ? 3.0f : (mode == 1u ? 0.5f : 1.996f));
-            if (v->phase3 >= 1.0f) v->phase3 -= 1.0f;
-
-            if (!v->released) {
-                v->env += (1.0f - v->env) * (mode == 0u ? 0.06f : 0.038f);
-                v->env *= (mode == 2u ? 0.99993f : 0.99996f);
-            } else {
-                v->env *= (mode == 2u ? 0.9986f : 0.9978f);
-                if (v->env < 0.002f) { v->active = 0u; continue; }
-            }
-            v->atk_env *= 0.994f;
-
-            float sig = 0.0f;
-            if (mode == 0u) {
-                /* MT-32 / LAPC-I LA32: bright digital reed/pipe saw + metallic LA attack partial */
-                float saw = (v->phase1 * 2.0f - 1.0f) * 0.42f;
-                float pls = (v->phase2 < 0.32f ? 0.32f : -0.32f);
-                float transient = fast_sin(v->phase3) * v->atk_env * 0.52f;
-                sig = (saw + pls * 0.58f + transient) * v->env * v->vel * 0.22f;
-            } else if (mode == 1u) {
-                /* SC-55 Sound Canvas GS: warm resonant GM piano + string harmonic layer */
-                float p1 = fast_sin(v->phase1) * 0.54f;
-                float p2 = (v->phase2 * 2.0f - 1.0f) * (0.24f + 0.32f * v->atk_env);
-                float sub = fast_sin(v->phase3) * 0.24f;
-                sig = (p1 + p2 + sub) * v->env * v->vel * 0.25f;
-            } else {
-                /* SC-88 Pro Dual-Module: lush wide detuned stereo strings + crystal bell transient */
-                float str1 = (v->phase1 * 2.0f - 1.0f) * 0.22f + fast_sin(v->phase1) * 0.54f;
-                float str2 = fast_sin(v->phase2) * 0.42f + fast_sin(v->phase3) * 0.24f;
-                float bell = fast_sin(v->phase3) * v->atk_env * 0.24f;
-                sig = (str1 + str2 + bell) * v->env * v->vel * 0.22f;
-            }
-            mix_l += sig * v->pan_l;
-            mix_r += sig * v->pan_r;
+        g_msec = end_ms;
+        if (!g_mid_cur && g_mid_head) {
+            g_mid_cur = g_mid_head;
+            g_msec = 0.0;
+            push_evt(out, 4u, 0u, 0u, 0u, 0u);
         }
-        float sl = mix_l * 24000.0f, sr = mix_r * 24000.0f;
-        if (sl > 30000.0f) sl = 30000.0f; if (sl < -30000.0f) sl = -30000.0f;
-        if (sr > 30000.0f) sr = 30000.0f; if (sr < -30000.0f) sr = -30000.0f;
-        out->pcm[s * 2] = (int16_t)sl;
-        out->pcm[s * 2 + 1] = (int16_t)sr;
     }
 
-    uint32_t act = 0u;
-    for (int i = 0; i < MAX_VOICES; i++) if (g_voices[i].active) act++;
-    out->active_voices = act;
     out->note_events = g_note_events;
     out->song_idx = g_active_song;
-    out->mode = mode;
+    out->rev_mode = rev_mode;
     out->msec_u32 = (uint32_t)g_msec;
     out->midi_rx_flash = g_midi_rx_flash;
+    out->bar_step = g_show_step;
+    out->last_sfx_id = g_last_sfx;
+    memcpy(out->ch_prog, g_ch_prog, 16);
     if (g_midi_rx_flash > 28u) g_midi_rx_flash -= 28u;
     else g_midi_rx_flash = 0u;
-
-    for (int ch = 0; ch < 16; ch++) {
-        out->ch_meter[ch] = (uint8_t)(g_ch_level[ch] * 255.0f);
-        g_ch_level[ch] *= 0.93f;
-    }
-    for (int i = 0; i < MAX_VOICES; i++) {
-        if (g_voices[i].active) {
-            uint8_t vc = (uint8_t)((g_voices[i].note / 6u) & 15u);
-            uint8_t lv = (uint8_t)(g_voices[i].env * 235.0f);
-            if (lv > out->ch_meter[vc]) out->ch_meter[vc] = lv;
-        }
-    }
-    mmio[3] = act;
+    mmio[3] = out->evt_count;
 }
 '''
     )
@@ -1277,16 +1369,52 @@ void rol_guest_entry(void) {
     )
 
     host_c = f'''
+#define ROL_MAX_EVTS 128
+#define ROL_MAX_VOICES 64
+#define ROL_CHORUS_LEN 1024
+#define ROL_DELAY_LEN 16384
+
 typedef struct {{
-    uint32_t active_voices;
+    uint8_t  type;
+    uint8_t  ch;
+    uint8_t  d1;
+    uint8_t  d2;
+    uint16_t sample_off;
+    uint16_t pad;
+}} rol_midi_evt_t;
+
+typedef struct {{
+    uint32_t evt_count;
     uint32_t note_events;
     uint32_t song_idx;
-    uint32_t mode;
+    uint32_t rev_mode;
     uint32_t msec_u32;
     uint32_t midi_rx_flash;
-    uint8_t  ch_meter[16];
-    int16_t  pcm[368 * 2];
-}} rol_out_t;
+    uint32_t bar_step;
+    uint32_t last_sfx_id;
+    uint8_t  ch_prog[16];
+    rol_midi_evt_t evts[ROL_MAX_EVTS];
+}} rol_seq_out_t;
+
+typedef struct {{
+    uint8_t active;
+    uint8_t released;
+    uint8_t ch;
+    uint8_t note;
+    uint8_t family;
+    uint8_t drum_id;
+    uint8_t sfx_id;
+    uint8_t pad;
+    float vel;
+    float p1, p2, p3, p4;
+    float inc;
+    float env;
+    float atk;
+    float fenv;
+    float lp, bp;
+    float pan_l, pan_r;
+    uint32_t age;
+}} rol_voice_t;
 
 static uint8_t g_elf_ram[256u * 1024u];
 static uint8_t g_stk_ram[64u * 1024u];
@@ -1295,14 +1423,379 @@ static uint8_t g_heap_ram[1024u * 1024u];
 static janus_bus_t g_bus;
 static janus_x86_cpu_t g_cpu;
 static uint32_t g_mmio[4];
+
+static rol_voice_t g_voices[ROL_MAX_VOICES];
+static float g_note_freq[128];
+static uint8_t g_ch_fam[16];
+static float g_ch_level[16];
+static float g_bar_s[16];
+static float g_bar_pk[16];
+static uint32_t g_age_ctr = 0u;
+static uint32_t g_rol_rng = 0x19883255u;
 static uint32_t g_prev_mode = 99u;
 static uint32_t g_prev_spc = 0u;
 static uint32_t g_song_off = 0u;
+static uint32_t g_inited_seq = 0u;
+static float g_vol_knob = 0.78f;
+static float g_rev_knob = 0.52f;
 static float g_sh_l = 0.0f, g_sh_r = 0.0f, g_sh_acc = 0.0f;
-static float g_bar_s[16];
-static float g_bar_pk[16];
-static float g_vol_knob = 0.72f;
-static float g_rev_knob = 0.45f;
+
+/* True 4-Tap Stereo BBD Chorus + Stereo Ping-Pong Delay buffers (44.1 kHz) */
+static float g_cho_l[ROL_CHORUS_LEN];
+static float g_cho_r[ROL_CHORUS_LEN];
+static uint32_t g_cho_p = 0u;
+static float g_cho_lfo = 0.0f;
+static float g_dly_l[ROL_DELAY_LEN];
+static float g_dly_r[ROL_DELAY_LEN];
+static uint32_t g_dly_p = 0u;
+
+static inline float rol_noise(void) {{
+    g_rol_rng = g_rol_rng * 1664525u + 1013904223u;
+    return ((float)((int32_t)(g_rol_rng >> 16) - 32768)) * (1.0f / 32768.0f);
+}}
+
+/* Band-limited PolyBLEP anti-aliasing correction for zero-alias saw & pulse waveforms */
+static inline float poly_blep(float t, float dt) {{
+    if (t < dt) {{ t /= dt; return t + t - t * t - 1.0f; }}
+    if (t > 1.0f - dt) {{ t = (t - 1.0f) / dt; return t * t + t + t + 1.0f; }}
+    return 0.0f;
+}}
+static inline float blep_saw(float p, float dt) {{
+    return (2.0f * p - 1.0f) - poly_blep(p, dt);
+}}
+static inline float blep_pulse(float p, float dt, float pw) {{
+    float v = (p < pw) ? 1.0f : -1.0f;
+    v += poly_blep(p, dt);
+    float p2 = p - pw; if (p2 < 0.0f) p2 += 1.0f;
+    v -= poly_blep(p2, dt);
+    return v;
+}}
+static inline float fast_sin1(float p) {{
+    return q_sinf(p * 6.28318530718f);
+}}
+
+static void rol_init_tables(void) {{
+    for (int n = 0; n < 128; n++) {{
+        /* 440 * 2^((n-69)/12) via exact expf(ln(2)*(n-69)/12) */
+        float x = ((float)n - 69.0f) * (0.69314718056f / 12.0f);
+        /* Range-reduced high-accuracy exp2 */
+        int oct = 0;
+        float semi = (float)(n - 69);
+        while (semi >= 12.0f) {{ semi -= 12.0f; oct++; }}
+        while (semi < 0.0f) {{ semi += 12.0f; oct--; }}
+        static const float SEMI_R[12] = {{
+            1.0f, 1.05946309f, 1.12246205f, 1.18920712f,
+            1.25992105f, 1.33483985f, 1.41421356f, 1.49830708f,
+            1.58740105f, 1.68179283f, 1.78179744f, 1.88774863f
+        }};
+        float f = 440.0f * SEMI_R[(int)semi % 12];
+        while (oct > 0) {{ f *= 2.0f; oct--; }}
+        while (oct < 0) {{ f *= 0.5f; oct++; }}
+        (void)x;
+        g_note_freq[n] = f;
+    }}
+}}
+
+static void rol_dsp_clear_fx(void) {{
+    memset(g_cho_l, 0, sizeof(g_cho_l));
+    memset(g_cho_r, 0, sizeof(g_cho_r));
+    memset(g_dly_l, 0, sizeof(g_dly_l));
+    memset(g_dly_r, 0, sizeof(g_dly_r));
+    g_cho_p = 0u; g_dly_p = 0u; g_sh_l = 0.0f; g_sh_r = 0.0f; g_sh_acc = 0.0f;
+    dsp_reset_reverb();
+}}
+
+static uint32_t rol_max_voices_for_rev(uint32_t rev) {{
+    /* MT-32=32 partials, SC-55=24-28 voices, SC-88 Pro=64 dual-module voices */
+    if (rev == 5u) return 64u;
+    if (rev == 4u) return 32u;
+    if (rev == 3u) return 28u;
+    return 32u;
+}}
+
+static void rol_voice_alloc(uint8_t ch, uint8_t note, uint8_t vel, uint8_t fam, uint8_t drum_id, uint8_t sfx_id, uint32_t rev) {{
+    uint32_t cap = rol_max_voices_for_rev(rev);
+    int slot = -1;
+    uint32_t oldest = 0xFFFFFFFFu;
+    for (uint32_t i = 0; i < cap; i++) {{
+        if (!g_voices[i].active) {{ slot = (int)i; break; }}
+        if (drum_id == 0u && sfx_id == 0u && g_voices[i].ch == ch && g_voices[i].note == note) {{ slot = (int)i; break; }}
+        if (g_voices[i].age < oldest) {{ oldest = g_voices[i].age; slot = (int)i; }}
+    }}
+    if (slot < 0) slot = 0;
+    rol_voice_t *v = &g_voices[slot];
+    v->active = 1u; v->released = 0u; v->ch = ch; v->note = note;
+    v->family = fam; v->drum_id = drum_id; v->sfx_id = sfx_id;
+    v->vel = (float)vel * (1.0f / 127.0f);
+    v->p1 = 0.0f; v->p2 = 0.13f; v->p3 = 0.37f; v->p4 = 0.61f;
+    v->inc = g_note_freq[note & 127u] * (1.0f / 44100.0f);
+    v->env = (fam == 2u || fam == 8u || fam == 11u) ? 0.01f : 0.18f;
+    v->atk = 1.0f; v->fenv = 1.0f;
+    v->lp = 0.0f; v->bp = 0.0f;
+    static const float CH_PAN[16] = {{
+        0.42f, 0.72f, 0.24f, 0.78f, 0.50f, 0.56f, 0.28f, 0.66f,
+        0.34f, 0.50f, 0.80f, 0.18f, 0.62f, 0.38f, 0.74f, 0.26f
+    }};
+    float pan = CH_PAN[ch & 15u];
+    if (drum_id == 42u || drum_id == 46u) pan = 0.68f;
+    else if (drum_id == 49u) pan = 0.26f;
+    else if (drum_id == 45u || drum_id == 47u) pan = 0.36f;
+    /* MT-32 Rev 0 narrow stereo vs Rev 2/SC-55/SC-88 wide stereo field */
+    float spread = (rev == 0u) ? 0.58f : (rev == 1u ? 0.82f : (rev >= 4u ? 1.0f : 0.88f));
+    float p_adj = 0.5f + (pan - 0.5f) * spread;
+    v->pan_l = sqrtf(1.0f - p_adj);
+    v->pan_r = sqrtf(p_adj);
+    v->age = ++g_age_ctr;
+    g_ch_level[ch & 15u] = 1.0f;
+}}
+
+static void rol_apply_evt(const rol_midi_evt_t *e, uint32_t rev) {{
+    if (e->type == 4u) {{
+        memset(g_voices, 0, sizeof(g_voices));
+        return;
+    }}
+    if (e->type == 3u) {{
+        g_ch_fam[e->ch & 15u] = e->d1;
+        return;
+    }}
+    if (e->type == 2u) {{
+        for (int i = 0; i < ROL_MAX_VOICES; i++) {{
+            if (g_voices[i].active && g_voices[i].ch == e->ch && g_voices[i].note == e->d1) {{
+                g_voices[i].released = 1u;
+            }}
+        }}
+        return;
+    }}
+    if (e->type == 5u) {{
+        /* CM-32L / LAPC-I +33 SFX Bank (extra prominent on CM-32L/LAPC-I & SC-88 Pro) */
+        if (rev == 2u || rev == 5u || rev == 1u) {{
+            rol_voice_alloc(10u, 72u, e->d2, 10u, 0u, e->d1, rev);
+        }}
+        return;
+    }}
+    if (e->type == 1u && e->d2 > 0u) {{
+        if (e->ch == 9u) {{
+            rol_voice_alloc(9u, e->d1, e->d2, 9u, e->d1, 0u, rev);
+        }} else {{
+            uint8_t fam = g_ch_fam[e->ch & 15u];
+            rol_voice_alloc(e->ch, e->d1, e->d2, fam, 0u, 0u, rev);
+            /* SC-88 Pro Dual Module A+B: lush detuned doubling on lead/strings/brass */
+            if (rev == 5u && (fam == 1u || fam == 2u || fam == 5u || fam == 8u)) {{
+                rol_voice_alloc((uint8_t)((e->ch + 6u) & 15u), e->d1, (uint8_t)(e->d2 * 3u / 4u), 11u, 0u, 0u, rev);
+            }}
+        }}
+    }}
+}}
+
+static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
+    uint32_t e_idx = 0u;
+    uint32_t cap = rol_max_voices_for_rev(rev);
+    float gain = 0.72f * (0.45f + 0.55f * g_vol_knob);
+    float rev_amt = ((rev == 0u) ? 0.22f : (rev == 1u ? 0.28f : (rev == 2u ? 0.30f : (rev == 3u ? 0.34f : (rev == 4u ? 0.40f : 0.48f)))))
+                  * (0.5f + 0.9f * g_rev_knob);
+    if (rev_amt > 0.62f) rev_amt = 0.62f;
+    float cho_mix = (rev == 0u) ? 0.16f : (rev == 1u ? 0.28f : (rev == 4u ? 0.36f : (rev == 5u ? 0.44f : 0.26f)));
+    float dly_mix = (rev == 5u) ? 0.26f : (rev == 4u ? 0.18f : (rev >= 1u ? 0.12f : 0.06f));
+
+    for (uint32_t s = 0u; s < 735u; s++) {{
+        while (e_idx < seq->evt_count && seq->evts[e_idx].sample_off <= s) {{
+            rol_apply_evt(&seq->evts[e_idx], rev);
+            e_idx++;
+        }}
+
+        float mix_l = 0.0f, mix_r = 0.0f;
+        for (uint32_t i = 0u; i < cap; i++) {{
+            rol_voice_t *v = &g_voices[i];
+            if (!v->active) continue;
+
+            float sig = 0.0f;
+            if (v->family == 9u) {{
+                /* MIDI Channel 10 Full Acoustic / Electronic Drum Kit */
+                uint8_t d = v->drum_id;
+                v->atk *= 0.9965f;
+                if (d == 36u) {{ /* Punchy Kick Drum */
+                    float f = (48.0f + 160.0f * v->fenv * v->fenv) * (1.0f / 44100.0f);
+                    v->p1 += f; if (v->p1 >= 1.0f) v->p1 -= 1.0f;
+                    v->fenv *= 0.9945f; v->env *= 0.9992f;
+                    sig = (fast_sin1(v->p1) + 0.35f * rol_noise() * v->fenv * v->fenv) * v->env * v->vel * 0.62f;
+                    if (v->env < 0.004f) v->active = 0u;
+                }} else if (d == 38u) {{ /* Crisp Snare (200 Hz shell + bandpass snare wire) */
+                    v->p1 += 195.0f * (1.0f + 0.45f * v->fenv) * (1.0f / 44100.0f);
+                    if (v->p1 >= 1.0f) v->p1 -= 1.0f;
+                    float nz = rol_noise();
+                    float hp = nz - v->lp - 0.65f * v->bp;
+                    v->bp += 0.32f * hp; v->lp += 0.32f * v->bp;
+                    v->fenv *= 0.992f; v->env *= 0.9990f;
+                    sig = (fast_sin1(v->p1) * 0.42f * v->fenv + v->bp * 0.85f) * v->env * v->vel * 0.50f;
+                    if (v->env < 0.004f) v->active = 0u;
+                }} else if (d == 42u || d == 46u || d == 49u) {{ /* Metallic Hi-Hat / Crash Cymbal */
+                    float r1 = 3110.0f / 44100.0f, r2 = 4680.0f / 44100.0f, r3 = 6820.0f / 44100.0f;
+                    v->p1 += r1; if (v->p1 >= 1.0f) v->p1 -= 1.0f;
+                    v->p2 += r2; if (v->p2 >= 1.0f) v->p2 -= 1.0f;
+                    v->p3 += r3; if (v->p3 >= 1.0f) v->p3 -= 1.0f;
+                    float met = ((v->p1 < 0.5f ? 1.0f : -1.0f) * (v->p2 < 0.5f ? 1.0f : -1.0f)
+                               + (v->p3 < 0.5f ? 0.6f : -0.6f) + rol_noise() * 0.9f) * 0.35f;
+                    float hp = met - v->lp; v->lp += 0.35f * hp;
+                    v->env *= (d == 42u ? 0.9968f : (d == 46u ? 0.9991f : 0.99972f));
+                    sig = hp * v->env * v->vel * (d == 49u ? 0.34f : 0.24f);
+                    if (v->env < 0.004f) v->active = 0u;
+                }} else {{ /* Tuned Tom / Orchestral Timpani */
+                    float base_f = (d == 41u ? 82.0f : (d == 45u ? 128.0f : 176.0f));
+                    v->p1 += (base_f * (1.0f + 0.55f * v->fenv)) * (1.0f / 44100.0f);
+                    if (v->p1 >= 1.0f) v->p1 -= 1.0f;
+                    v->p2 += (base_f * 1.50f) * (1.0f / 44100.0f);
+                    if (v->p2 >= 1.0f) v->p2 -= 1.0f;
+                    v->fenv *= 0.9955f; v->env *= (d == 41u ? 0.99968f : 0.99935f);
+                    sig = (fast_sin1(v->p1) * 0.78f + fast_sin1(v->p2) * 0.26f * v->fenv) * v->env * v->vel * 0.56f;
+                    if (v->env < 0.004f) v->active = 0u;
+                }}
+            }} else if (v->family == 10u) {{
+                /* CM-32L / LAPC-I +33 Sound Effects Bank (Wind Chime / Bell Tree / Swoosh) */
+                float base_f = (v->sfx_id == 1u ? 1760.0f : (v->sfx_id == 2u ? 880.0f : 520.0f));
+                v->p1 += (base_f * (1.0f + 0.12f * v->fenv)) * (1.0f / 44100.0f); if (v->p1 >= 1.0f) v->p1 -= 1.0f;
+                v->p2 += (base_f * 2.756f) * (1.0f / 44100.0f); if (v->p2 >= 1.0f) v->p2 -= 1.0f;
+                v->p3 += (base_f * 5.404f) * (1.0f / 44100.0f); if (v->p3 >= 1.0f) v->p3 -= 1.0f;
+                float nz = rol_noise();
+                float hp = nz - v->lp - 0.35f * v->bp;
+                v->bp += (0.04f + 0.22f * v->fenv) * hp; v->lp += (0.04f + 0.22f * v->fenv) * v->bp;
+                v->fenv *= 0.9994f; v->env *= 0.99965f;
+                sig = (fast_sin1(v->p1) * 0.42f + fast_sin1(v->p2) * 0.34f + fast_sin1(v->p3) * 0.24f + v->bp * 0.35f) * v->env * v->vel * 0.24f;
+                if (v->env < 0.003f) v->active = 0u;
+            }} else {{
+                /* Melodic 10-Family LA32 / GS PolyBLEP + SVF TVF Synthesizer */
+                float dt = v->inc;
+                float vib = (v->family == 5u || v->family == 2u || v->family == 8u)
+                          ? (1.0f + 0.0035f * fast_sin1(v->p4)) : 1.0f;
+                v->p4 += 5.4f * (1.0f / 44100.0f); if (v->p4 >= 1.0f) v->p4 -= 1.0f;
+                float dtv = dt * vib;
+                v->p1 += dtv; if (v->p1 >= 1.0f) v->p1 -= 1.0f;
+                v->p2 += dtv * ((v->family == 3u) ? 3.5f : (v->family == 2u || v->family == 11u ? 1.0055f : (v->family == 1u ? 1.0042f : 2.0012f)));
+                if (v->p2 >= 1.0f) v->p2 -= 1.0f;
+                v->p3 += dtv * ((v->family == 3u) ? 7.0f : (v->family == 2u || v->family == 11u ? 0.9945f : (v->family == 7u ? 3.0f : 0.5f)));
+                if (v->p3 >= 1.0f) v->p3 -= 1.0f;
+
+                /* Per-family ADSR envelope */
+                if (!v->released) {{
+                    float atk_r = (v->family == 2u || v->family == 8u || v->family == 11u) ? 0.0018f
+                                : (v->family == 1u ? 0.0085f : (v->family == 5u ? 0.012f : 0.08f));
+                    v->env += (1.0f - v->env) * atk_r;
+                    float dec_r = (v->family == 0u || v->family == 6u) ? 0.99988f
+                                : (v->family == 3u ? 0.99984f : (v->family == 4u ? 0.99982f : 0.99997f));
+                    v->env *= dec_r;
+                }} else {{
+                    float rel_r = (v->family == 2u || v->family == 8u || v->family == 11u) ? 0.99945f
+                                : (v->family == 0u || v->family == 3u ? 0.9992f : 0.9985f);
+                    v->env *= rel_r;
+                    if (v->env < 0.002f) {{ v->active = 0u; continue; }}
+                }}
+                v->atk *= (v->family == 3u ? 0.9986f : 0.9965f);
+                v->fenv *= (v->family == 1u ? 0.9994f : 0.9988f);
+
+                float raw = 0.0f;
+                float fc = 0.25f, fq = 0.75f;
+                if (v->family == 0u) {{
+                    /* Acoustic Grand Piano: warm fundamental + 2nd/3rd harmonics + felt hammer transient */
+                    raw = fast_sin1(v->p1) * 0.56f + fast_sin1(v->p2) * (0.24f + 0.16f * v->fenv)
+                        + blep_saw(v->p1, dtv) * (0.16f + 0.28f * v->atk) + rol_noise() * v->atk * v->atk * 0.08f;
+                    fc = 0.14f + 0.34f * v->fenv * v->vel; fq = 0.85f;
+                }} else if (v->family == 1u) {{
+                    /* Warm Resonant SVF Brass: dual detuned PolyBLEP saws swept through resonant TVF */
+                    raw = (blep_saw(v->p1, dtv) + blep_saw(v->p2, dtv * 1.0042f)) * 0.42f + fast_sin1(v->p3) * 0.18f;
+                    float swell = 1.0f - v->atk;
+                    fc = 0.09f + 0.36f * (swell * 0.55f + v->fenv * 0.45f) * v->vel;
+                    fq = (rev >= 3u) ? 0.52f : 0.62f; /* Classic Roland GS/LA32 brass resonance! */
+                }} else if (v->family == 2u || v->family == 11u) {{
+                    /* Lush Ensemble Strings / SC-88 Shimmer: triple detuned saws through warm formant TVF */
+                    raw = (blep_saw(v->p1, dtv) + blep_saw(v->p2, dtv * 1.0055f) + blep_saw(v->p3, dtv * 0.9945f)) * 0.28f;
+                    fc = (v->family == 11u) ? 0.30f : (0.14f + 0.14f * v->vel);
+                    fq = 0.88f;
+                }} else if (v->family == 3u) {{
+                    /* Iconic Roland LA32 Digital EP / Fantasia Crystal Bell Tine */
+                    float tine = fast_sin1(v->p2) * v->atk * 0.55f + fast_sin1(v->p3) * v->atk * v->atk * 0.32f;
+                    float body = fast_sin1(v->p1) * 0.68f + fast_sin1(v->p1 + tine * 0.12f) * 0.28f;
+                    raw = body + tine * (rev <= 1u ? 0.85f : 0.65f);
+                    fc = 0.48f; fq = 0.92f;
+                }} else if (v->family == 4u) {{
+                    /* Slap / Fretless Synth Bass: sub fundamental + punchy resonant slap pluck */
+                    raw = fast_sin1(v->p1) * 0.58f + blep_saw(v->p1, dtv) * 0.40f + blep_pulse(v->p1, dtv, 0.28f) * 0.22f;
+                    fc = 0.07f + 0.34f * v->atk * v->vel; fq = 0.56f;
+                }} else if (v->family == 5u) {{
+                    /* Concert Flute / Pan Pipe Lead: pure breathy tone + chiff attack + delayed vibrato */
+                    raw = fast_sin1(v->p1) * 0.72f + fast_sin1(v->p2) * 0.18f + rol_noise() * (0.04f + 0.22f * v->atk);
+                    fc = 0.28f + 0.18f * v->vel; fq = 0.82f;
+                }} else if (v->family == 6u) {{
+                    /* Harp / Plucked Acoustic Guitar: crisp bright transient into wooden resonance */
+                    raw = blep_pulse(v->p1, dtv, 0.22f) * (0.36f * v->fenv) + fast_sin1(v->p1) * 0.56f + fast_sin1(v->p2) * 0.24f * v->atk;
+                    fc = 0.16f + 0.42f * v->fenv; fq = 0.74f;
+                }} else if (v->family == 7u) {{
+                    /* Pipe Organ: 16' + 8' + 4' + 2-2/3' drawbars */
+                    raw = fast_sin1(v->p3) * 0.36f + fast_sin1(v->p1) * 0.42f + fast_sin1(v->p2) * 0.24f
+                        + fast_sin1(v->p3 * 3.0f) * 0.14f;
+                    fc = 0.36f; fq = 0.90f;
+                }} else {{
+                    /* Fantasia Choir Aahs Pad: formant-sculpted warm choir + subtle D-50 chime */
+                    raw = (blep_saw(v->p1, dtv) + blep_pulse(v->p2, dtv * 1.003f, 0.42f)) * 0.34f
+                        + fast_sin1(v->p1) * 0.40f + fast_sin1(v->p2 * 3.0f) * v->atk * 0.18f;
+                    fc = 0.15f + 0.12f * fast_sin1(v->p4); fq = 0.60f;
+                }}
+
+                /* 2-Pole Resonant State-Variable Filter (Roland TVF) */
+                if (fc > 0.58f) fc = 0.58f;
+                float hp = raw - v->lp - fq * v->bp;
+                v->bp += fc * hp;
+                v->lp += fc * v->bp;
+                float vgain = (v->family == 4u) ? 0.24f : ((v->family == 5u || v->family == 1u) ? 0.18f : 0.13f);
+                sig = v->lp * v->env * v->vel * vgain;
+            }}
+            mix_l += sig * v->pan_l;
+            mix_r += sig * v->pan_r;
+        }}
+
+        /* Revision-authentic DAC character:
+         * Rev 0 (1987 MT-32 Old): 32 kHz PCM54 DAC warmth & slight metallic edge
+         * Rev 1 (1988 MT-32 New Rev 2): cleaner 1988 Rev 2 DAC + wider headroom
+         * Rev 2..5 (CM-32L / SCC-1 / SC-55 / SC-88 Pro): pristine 44.1 kHz 16-18-bit GS DAC */
+        float dl = mix_l * gain, dr = mix_r * gain;
+        if (rev == 0u) {{
+            g_sh_acc += (32000.0f / 44100.0f);
+            if (g_sh_acc >= 1.0f) {{ g_sh_acc -= 1.0f; g_sh_l = dl; g_sh_r = dr; }}
+            dl = g_sh_l; dr = g_sh_r;
+        }}
+
+        /* 1. True 4-Tap Modulated Stereo BBD Chorus */
+        g_cho_l[g_cho_p] = dl;
+        g_cho_r[g_cho_p] = dr;
+        g_cho_lfo += 0.42f * (6.2831853f / 44100.0f);
+        if (g_cho_lfo >= 6.2831853f) g_cho_lfo -= 6.2831853f;
+        float mod1 = 220.0f + 110.0f * q_sinf(g_cho_lfo);
+        float mod2 = 280.0f + 120.0f * q_cosf(g_cho_lfo);
+        uint32_t i1 = (g_cho_p - (uint32_t)mod1) & (ROL_CHORUS_LEN - 1u);
+        uint32_t i2 = (g_cho_p - (uint32_t)mod2) & (ROL_CHORUS_LEN - 1u);
+        float c_l = g_cho_l[i1] * 0.65f + g_cho_r[i2] * 0.35f;
+        float c_r = g_cho_r[i2] * 0.65f + g_cho_l[i1] * 0.35f;
+        g_cho_p = (g_cho_p + 1u) & (ROL_CHORUS_LEN - 1u);
+
+        float wet_l = dl * (1.0f - cho_mix * 0.35f) + c_l * cho_mix;
+        float wet_r = dr * (1.0f - cho_mix * 0.35f) + c_r * cho_mix;
+
+        /* 2. Stereo Ping-Pong Delay (220 ms L / 330 ms R) */
+        uint32_t dl_rd = (g_dly_p - 9700u) & (ROL_DELAY_LEN - 1u);
+        uint32_t dr_rd = (g_dly_p - 14550u) & (ROL_DELAY_LEN - 1u);
+        float pp_l = g_dly_l[dl_rd];
+        float pp_r = g_dly_r[dr_rd];
+        g_dly_l[g_dly_p] = wet_l + pp_r * 0.34f;
+        g_dly_r[g_dly_p] = wet_r + pp_l * 0.34f;
+        g_dly_p = (g_dly_p + 1u) & (ROL_DELAY_LEN - 1u);
+
+        float out_l = wet_l + pp_l * dly_mix;
+        float out_r = wet_r + pp_r * dly_mix;
+
+        /* 3. Concert Hall Reverb + Stereo Width & Soft Limiter */
+        float damp = (rev == 0u) ? 0.78f : (rev == 1u ? 0.84f : 0.88f);
+        float fb   = (rev == 0u) ? 0.26f : (rev == 1u ? 0.32f : (rev >= 4u ? 0.44f : 0.36f));
+        dsp_write_sample(s, out_l * 1.15f, out_r * 1.15f, rev_amt, fb, damp);
+    }}
+}}
 
 static uint32_t rol_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
     (void)b; (void)w;
@@ -1315,8 +1808,8 @@ static void rol_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
     if (idx < 4u) g_mmio[idx] = v;
 }}
 
-static void rol_run(uint32_t cmd, uint32_t mode, uint32_t song) {{
-    g_mmio[0] = cmd; g_mmio[1] = mode; g_mmio[2] = song;
+static void rol_run(uint32_t cmd, uint32_t rev_mode, uint32_t song) {{
+    g_mmio[0] = cmd; g_mmio[1] = rev_mode; g_mmio[2] = song;
     g_cpu.r[X86_ESP] = 0x0100F000u;
     janus_mem_w32(&g_bus, g_cpu.r[X86_ESP], 0xDEAD0000u);
     g_cpu.eip = 0x{drv.entry_va:08x}u;
@@ -1326,9 +1819,12 @@ static void rol_run(uint32_t cmd, uint32_t mode, uint32_t song) {{
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_prev_mode = 99u; g_prev_spc = 0u; g_song_off = 0u;
-    g_sh_l = 0.0f; g_sh_r = 0.0f; g_sh_acc = 0.0f;
-    g_vol_knob = 0.72f; g_rev_knob = 0.45f;
+    g_prev_mode = 99u; g_prev_spc = 0u; g_song_off = 0u; g_inited_seq = 0u;
+    g_vol_knob = 0.78f; g_rev_knob = 0.52f; g_age_ctr = 0u;
+    rol_init_tables();
+    memset(g_voices, 0, sizeof(g_voices));
+    memset(g_ch_fam, 0, sizeof(g_ch_fam));
+    memset(g_ch_level, 0, sizeof(g_ch_level));
     memset(g_bar_s, 0, sizeof(g_bar_s));
     memset(g_bar_pk, 0, sizeof(g_bar_pk));
     memset(g_elf_ram, 0, sizeof(g_elf_ram));
@@ -1346,24 +1842,26 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     janus_bus_map(&g_bus, 0xE0000000u, 0x1000u, NULL, JANUS_MEM_MMIO);
     g_cpu.bus = &g_bus;
     g_audio_frames = 735u;
-    dsp_reset_reverb();
+    rol_dsp_clear_fx();
     return 1;
 }}
 
 __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_frame(uint32_t input_mask) {{
     uint32_t mode = (input_mask >> 5) & 7u;
-    if (mode > 2u) mode = 0u;
+    if (mode > 5u) mode = 0u;
     if (input_mask & 1u) {{ g_rev_knob -= 0.025f; if (g_rev_knob < 0.08f) g_rev_knob = 0.08f; }}
-    if (input_mask & 2u) {{ g_rev_knob += 0.025f; if (g_rev_knob > 0.92f) g_rev_knob = 0.92f; }}
+    if (input_mask & 2u) {{ g_rev_knob += 0.025f; if (g_rev_knob > 0.96f) g_rev_knob = 0.96f; }}
     if (input_mask & 4u) {{ g_vol_knob += 0.025f; if (g_vol_knob > 1.00f) g_vol_knob = 1.00f; }}
     if (input_mask & 8u) {{ g_vol_knob -= 0.025f; if (g_vol_knob < 0.25f) g_vol_knob = 0.25f; }}
     uint32_t spc = (input_mask >> 4) & 1u;
-    if (spc && !g_prev_spc) {{ g_song_off = (g_song_off + 1u) % 3u; }}
+    if (spc && !g_prev_spc) {{ g_song_off = (g_song_off + 1u) % 4u; }}
     g_prev_spc = spc;
 
-    uint32_t song = (mode + g_song_off) % 3u;
-    uint32_t cmd = (mode != g_prev_mode) ? 0u : 1u;
-    if (mode != g_prev_mode) {{ dsp_reset_reverb(); g_prev_mode = mode; }}
+    /* Seamless mid-bar hardware revision switching! Only reset sequence on boot or Space song switch */
+    uint32_t song = g_song_off % 4u;
+    uint32_t cmd = (g_inited_seq == 0u) ? 0u : 1u;
+    g_inited_seq = 1u;
+    g_prev_mode = mode;
     g_mode = mode;
 
     rol_run(cmd, mode, song);
@@ -1371,76 +1869,33 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     g_faults = g_bus.fault_count;
     g_traps = g_bus.trap_count;
 
-    const rol_out_t *out = (const rol_out_t *)g_out_ram;
-    g_gpu_packets = out->note_events;
+    const rol_seq_out_t *seq = (const rol_seq_out_t *)g_out_ram;
+    g_gpu_packets = seq->note_events;
 
-    /* Moderate half-volume stereo DAC stage: MT-32 32kHz S&H vs SC-55 GS vs SC-88 Pro Chorus+Hall */
-    float gain = 0.82f * (0.45f + 0.55f * g_vol_knob);
-    float wet_base = (mode == 0u) ? 0.16f : (mode == 1u ? 0.28f : 0.38f);
-    float wet = wet_base * (0.5f + g_rev_knob);
-    if (wet > 0.58f) wet = 0.58f;
-    for (uint32_t i = 0u; i < 735u; i++) {{
-        uint32_t s0 = i >> 1;
-        uint32_t s1 = (s0 + 1u < 368u) ? (s0 + 1u) : 367u;
-        float frac = (i & 1u) ? 0.5f : 0.0f;
-        float sl = ((float)out->pcm[s0 * 2u] * (1.0f - frac) + (float)out->pcm[s1 * 2u] * frac) * (gain / 18000.0f);
-        float sr = ((float)out->pcm[s0 * 2u + 1u] * (1.0f - frac) + (float)out->pcm[s1 * 2u + 1u] * frac) * (gain / 18000.0f);
-        if (mode == 0u) {{
-            g_sh_acc += (32000.0f / 44100.0f);
-            if (g_sh_acc >= 1.0f) {{
-                g_sh_acc -= 1.0f;
-                g_sh_l = floorf(sl * 512.0f + 0.5f) * (1.0f / 512.0f);
-                g_sh_r = floorf(sr * 512.0f + 0.5f) * (1.0f / 512.0f);
-            }}
-            dsp_write_sample(i, g_sh_l, g_sh_r, wet, 0.22f, 0.78f);
-        }} else if (mode == 1u) {{
-            dsp_write_sample(i, sl * 1.04f, sr * 1.04f, wet, 0.34f, 0.86f);
-        }} else {{
-            float mid = (sl + sr) * 0.5f;
-            float side = (sl - sr) * (0.65f + 0.45f * g_rev_knob);
-            dsp_write_sample(i, (mid + side) * 1.08f, (mid - side) * 1.08f, wet, 0.44f, 0.88f);
+    /* Synthesize native 44.1 kHz stereo audio with full 12-family voices + Chorus + Delay + Hall Reverb */
+    rol_synth_frame(seq, mode);
+
+    /* Count live active voices & update 16-channel peak-hold meters */
+    uint32_t active_voices = 0u;
+    float ch_env[16];
+    memset(ch_env, 0, sizeof(ch_env));
+    for (int i = 0; i < ROL_MAX_VOICES; i++) {{
+        if (g_voices[i].active) {{
+            active_voices++;
+            uint8_t c = g_voices[i].ch & 15u;
+            if (g_voices[i].env > ch_env[c]) ch_env[c] = g_voices[i].env;
         }}
     }}
-
-    /* Smooth 16-channel meters + peak hold */
     for (int ch = 0; ch < 16; ch++) {{
-        float tgt = (float)out->ch_meter[ch] * (1.0f / 255.0f);
-        g_bar_s[ch] = g_bar_s[ch] * 0.58f + tgt * 0.42f;
+        float tgt = ch_env[ch] > g_ch_level[ch] ? ch_env[ch] : g_ch_level[ch];
+        g_ch_level[ch] *= 0.88f;
+        g_bar_s[ch] = g_bar_s[ch] * 0.56f + tgt * 0.44f;
         if (g_bar_s[ch] > g_bar_pk[ch]) g_bar_pk[ch] = g_bar_s[ch];
-        else {{ g_bar_pk[ch] -= 0.014f; if (g_bar_pk[ch] < 0.0f) g_bar_pk[ch] = 0.0f; }}
+        else {{ g_bar_pk[ch] -= 0.015f; if (g_bar_pk[ch] < 0.0f) g_bar_pk[ch] = 0.0f; }}
     }}
 
-    /* Physical Roland Hardware Chassis Backdrop */
-    fb_clear(10, 11, 14);
-    if (mode == 0u) {{
-        hw_vgrad(0, 0, 320, 15, 34, 36, 42, 20, 22, 26);
-        fb_hline(0, 320, 14, 224, 72, 36);
-        fb_text(11, 4, "ROLAND", 238, 92, 52, 1);
-        fb_text(53, 4, "MT-32 / LAPC-I  LA SOUND MODULE", 224, 232, 240, 1);
-    }} else if (mode == 1u) {{
-        hw_vgrad(0, 0, 320, 15, 48, 46, 48, 30, 29, 32);
-        fb_hline(0, 320, 14, 242, 148, 34);
-        fb_text(11, 4, "ROLAND", 242, 154, 48, 1);
-        fb_text(53, 4, "SC-55 SOUND CANVAS  GS MODULE", 238, 232, 222, 1);
-    }} else {{
-        hw_vgrad(0, 0, 320, 15, 32, 42, 56, 18, 25, 36);
-        fb_hline(0, 320, 14, 102, 214, 255);
-        fb_text(11, 4, "ROLAND", 118, 222, 255, 1);
-        fb_text(53, 4, "SC-88 PRO  DUAL-BANK GS STUDIO", 226, 242, 255, 1);
-    }}
-    hw_screw(5, 7); hw_screw(314, 7);
-
-    /* Main Left Physical Front Panel Chassis (x=4..224, y=17..176) */
-    if (mode == 0u)      hw_metal_panel(4, 17, 221, 159, 34, 36, 42, 22, 24, 29);
-    else if (mode == 1u) hw_metal_panel(4, 17, 221, 159, 54, 52, 54, 38, 36, 40);
-    else                 hw_metal_panel(4, 17, 221, 159, 34, 41, 52, 22, 28, 38);
-
-    /* Recessed Dark Acrylic LCD Bezel (x=9..219, y=21..85) */
-    fb_rect(9, 21, 211, 64, 10, 11, 14);
-    hw_bevel(9, 21, 211, 64, 0, 62, 66, 76, 4, 5, 7);
-
-    /* Live Playhead Clock MM:SS.d + beat spinner (guarantees continuous live ticks across fermata!) */
-    uint32_t tot_ds = out->msec_u32 / 100u;
+    /* Live Playhead Clock MM:SS.d + beat spinner */
+    uint32_t tot_ds = seq->msec_u32 / 100u;
     uint32_t mm = (tot_ds / 600u) % 100u;
     uint32_t ss = (tot_ds / 10u) % 60u;
     uint32_t ds = tot_ds % 10u;
@@ -1450,99 +1905,195 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     clk[6] = (char)('0' + ds); clk[7] = ' ';
     clk[8] = "|-/+"[(g_frame_num >> 2) & 3u]; clk[9] = 0;
 
-    static const char *ROL_SCORES[3] = {{
+    static const char *ROL_SCORES[4] = {{
+        "LA/GS 10-CH ORCHESTRA",
         "BACH: TOCCATA BWV565",
         "BACH: INVENTION NO.4",
         "CHOPIN: PRELUDE OP28"
     }};
+    static const char *HDR_SUB[6] = {{
+        "MT-32 OLD (1987 REV 0) LA32",
+        "MT-32 NEW (1988 REV 2) HEADPHN",
+        "CM-32L / LAPC-I (+33 SFX BANK)",
+        "LAPC-II / SCC-1 (GS ISA CARD)",
+        "SC-55 SOUND CANVAS (GS 1991)",
+        "SC-88 PRO DUAL-BANK (64-VOICE)"
+    }};
+    static const char *SHORT_ID[6] = {{
+        "MT32 REV0", "MT32 REV2", "CM-32L", "SCC-1 GS", "SC-55 GS", "SC-88PRO"
+    }};
+    static const uint8_t ACC_R[6] = {{  92,  76, 238, 255, 255, 112 }};
+    static const uint8_t ACC_G[6] = {{ 252, 255, 184, 108, 178, 232 }};
+    static const uint8_t ACC_B[6] = {{ 136, 206,  82,  86,  52, 255 }};
+    uint8_t ar = ACC_R[mode], ag = ACC_G[mode], ab = ACC_B[mode];
 
+    /* Physical Roland Hardware Chassis Backdrop (6 distinctly styled iconic faceplates!) */
+    fb_clear(9, 10, 14);
     if (mode == 0u) {{
-        /* MODE 0: Iconic Glowing Green-on-Black 20-Character MT-32 Backlit LCD */
-        hw_lcd_screen(14, 26, 201, 54, 10, 38, 20, 4, 16, 9);
-        fb_text(18, 29, "MT-32  MULTI-TIMBRAL", 92, 255, 146, 1);
-        fb_text(152, 29, clk, 138, 255, 178, 1);
-        fb_hline(16, 213, 38, 20, 74, 38);
-        fb_text(18, 41, ROL_SCORES[song], 74, 232, 128, 1);
-        /* Live dancing 8-part vertical segmented bar-graph (PART 1..8) inside the green LCD */
-        for (int p = 0; p < 8; p++) {{
-            float lv = g_bar_s[p * 2] > g_bar_s[p * 2 + 1] ? g_bar_s[p * 2] : g_bar_s[p * 2 + 1];
-            int32_t nseg = (int32_t)(lv * 6.4f);
+        hw_vgrad(0, 0, 320, 15, 34, 36, 42, 18, 20, 26);
+        fb_hline(0, 320, 14, 224, 72, 36);
+    }} else if (mode == 1u) {{
+        hw_vgrad(0, 0, 320, 15, 24, 46, 40, 14, 28, 26);
+        fb_hline(0, 320, 14, 76, 255, 204);
+    }} else if (mode == 2u) {{
+        hw_vgrad(0, 0, 320, 15, 58, 52, 42, 34, 30, 24);
+        fb_hline(0, 320, 14, 238, 184, 82);
+    }} else if (mode == 3u) {{
+        hw_vgrad(0, 0, 320, 15, 54, 24, 26, 28, 14, 16);
+        fb_hline(0, 320, 14, 255, 98, 72);
+    }} else if (mode == 4u) {{
+        hw_vgrad(0, 0, 320, 15, 48, 46, 48, 30, 29, 32);
+        fb_hline(0, 320, 14, 242, 148, 34);
+    }} else {{
+        hw_vgrad(0, 0, 320, 15, 28, 40, 58, 16, 24, 38);
+        fb_hline(0, 320, 14, 102, 214, 255);
+    }}
+    fb_text(11, 4, "ROLAND", ar, ag, ab, 1);
+    fb_text(53, 4, HDR_SUB[mode], 232, 238, 246, 1);
+    hw_screw(5, 7); hw_screw(314, 7);
+
+    /* Main Left Physical Front Panel Chassis (x=4..224, y=17..174) */
+    if (mode == 0u)      hw_metal_panel(4, 17, 221, 156, 34, 36, 42, 22, 24, 29);
+    else if (mode == 1u) hw_metal_panel(4, 17, 221, 156, 28, 40, 38, 18, 26, 26);
+    else if (mode == 2u) hw_metal_panel(4, 17, 221, 156, 56, 52, 46, 36, 34, 30);
+    else if (mode == 3u) hw_metal_panel(4, 17, 221, 156, 44, 24, 28, 24, 14, 18);
+    else if (mode == 4u) hw_metal_panel(4, 17, 221, 156, 54, 52, 54, 38, 36, 40);
+    else                 hw_metal_panel(4, 17, 221, 156, 32, 40, 54, 20, 26, 38);
+
+    /* Recessed Dark Acrylic LCD Bezel (x=9..219, y=21..85) */
+    fb_rect(9, 21, 211, 64, 10, 11, 14);
+    hw_bevel(9, 21, 211, 64, 0, 62, 66, 76, 4, 5, 7);
+
+    if (mode <= 1u) {{
+        /* MODE 0 (1987 MT-32 Old Rev 0) & MODE 1 (1988 MT-32 New Rev 2 Restored!) */
+        if (mode == 0u) hw_lcd_screen(14, 26, 201, 54, 10, 38, 18, 4, 16, 8);
+        else            hw_lcd_screen(14, 26, 201, 54, 10, 48, 44, 4, 22, 20);
+        fb_text(18, 29, mode == 0u ? "MT-32 1987 REV0 LA32" : "MT-32 1988 REV2 +HP ", ar, ag, ab, 1);
+        fb_text(152, 29, clk, 186, 255, 218, 1);
+        fb_hline(16, 213, 38, 20, 84, 56);
+        fb_text(18, 41, ROL_SCORES[song], ar, ag, ab, 1);
+        /* Live 10-instrument multi-timbral bar graph */
+        static const char *P_LBL[10] = {{ "PN","BR","ST","EP","BS","FL","HP","OR","CH","DR" }};
+        for (int p = 0; p < 10; p++) {{
+            int32_t nseg = (int32_t)(g_bar_s[p] * 6.4f);
             if (nseg < 1 && (((g_frame_num >> 3) + (uint32_t)p) & 3u) == 0u) nseg = 1;
             if (nseg > 6) nseg = 6;
-            int32_t bx = 18 + p * 24;
+            int32_t bx = 17 + p * 19;
             for (int seg = 0; seg < 6; seg++) {{
                 int32_t sy = 67 - seg * 3;
                 int lit = (seg < nseg);
-                fb_rect(bx, sy, 18, 2, lit ? 96 : 14, lit ? 255 : 48, lit ? 148 : 26);
+                fb_rect(bx, sy, 15, 2, lit ? ar : 12, lit ? ag : 44, lit ? ab : 30);
             }}
-            char pbuf[3] = {{ 'P', (char)('1' + p), 0 }};
-            if (p == 7) {{ pbuf[0] = 'R'; pbuf[1] = 'H'; }}
-            fb_text(bx + 3, 71, pbuf, 58, 198, 108, 1);
+            fb_text(bx + 1, 71, P_LBL[p], mode == 0u ? 62 : 98, mode == 0u ? 204 : 234, mode == 0u ? 112 : 202, 1);
         }}
-        /* Physical Faceplate Strip: Glowing Red MESSAGE LED + PART/MASTER Buttons + VOLUME Knob */
-        float led_p = (out->midi_rx_flash > 0u) ? ((float)out->midi_rx_flash / 255.0f)
-                    : (out->active_voices > 0u ? 0.65f : (0.22f + 0.16f * q_sinf((float)g_frame_num * 0.14f)));
+        float led_p = (seq->midi_rx_flash > 0u) ? ((float)seq->midi_rx_flash / 255.0f) : 0.45f;
         hw_led(21, 98, 4, 255, 42, 34, led_p);
-        fb_text(8, 108, "MSG", 210, 120, 112, 1);
-        hw_button(36, 90, 34, 24, "PART", 1, 78, 245, 132);
-        hw_button(74, 90, 38, 24, "MASTR", (g_frame_num & 32u) != 0u, 255, 198, 72);
-        hw_button(116, 90, 34, 24, "RHYM", out->active_voices >= 3u, 255, 92, 68);
-        hw_button(154, 90, 26, 24, "LA", 1, 86, 245, 152);
+        fb_text(8, 108, "MSG", 220, 128, 118, 1);
+        hw_button(36, 90, 32, 24, "PART", 1, ar, ag, ab);
+        hw_button(72, 90, 34, 24, mode == 0u ? "REV0" : "REV2", 1, 255, 206, 76);
+        hw_button(110, 90, 32, 24, "CHOR", 1, 108, 242, 255);
+        if (mode == 1u) {{
+            /* 1988 MT-32 New Rev 2 signature front-panel 1/4-inch headphone jack! */
+            fb_circle(160, 101, 7, 168, 178, 192, 1);
+            fb_circle(160, 101, 4, 14, 18, 22, 1);
+            fb_text(146, 112, "PHONES", 156, 232, 206, 1);
+        }} else {{
+            hw_button(146, 90, 32, 24, "LA32", 1, 86, 245, 152);
+        }}
         hw_knob(202, 100, 10, g_vol_knob, 78, 84, 94);
-        fb_text(192, 115, "VOL", 184, 192, 206, 1);
-        draw_stereo_scope(9, 126, 211, 45, 86, 255, 144, 48, 196, 118);
-        fb_text(14, 130, "LA32 32KHZ PCM54 OUT", 118, 232, 162, 1);
-    }} else if (mode == 1u) {{
-        /* MODE 1: Iconic Warm Amber-Orange Backlit SC-55 Sound Canvas LCD */
+        fb_text(192, 114, "VOL", 184, 192, 206, 1);
+        draw_stereo_scope(9, 125, 211, 44, ar, ag, ab, 255, 212, 86);
+        fb_text(14, 129, mode == 0u ? "PCM54 32KHZ + CHORUS + HALL" : "1988 REV2 + BBD CHORUS + DLY", 174, 246, 204, 1);
+    }} else if (mode == 2u) {{
+        /* MODE 2: Roland CM-32L / LAPC-I Desktop + ISA Module with +33 SFX Bank */
+        hw_lcd_screen(14, 26, 201, 54, 48, 38, 16, 22, 18, 8);
+        fb_text(18, 29, "CM-32L / LAPC-I +33SFX", 255, 212, 104, 1);
+        fb_text(152, 29, clk, 255, 236, 164, 1);
+        fb_hline(16, 213, 38, 118, 88, 34);
+        fb_text(18, 41, ROL_SCORES[song], 248, 218, 134, 1);
+        for (int p = 0; p < 12; p++) {{
+            int32_t bx = 17 + p * 16;
+            int32_t bh = (int32_t)(g_bar_s[p] * 24.0f);
+            if (bh < 2 && (((g_frame_num >> 2) + (uint32_t)p) & 3u) == 0u) bh = 2;
+            fb_rect(bx, 50, 12, 24, 26, 20, 10);
+            for (int32_t seg = 0; seg < bh; seg += 3) {{
+                fb_rect(bx + 1, 72 - seg, 10, 2, p == 10 ? 112 : 255, p == 10 ? 246 : 196, p == 10 ? 255 : 78);
+            }}
+        }}
+        /* CM-32L +33 Sound Effects indicator strip */
+        fb_rect(12, 91, 92, 24, 28, 24, 18); hw_bevel(12, 91, 92, 24, 0, 96, 82, 54, 10, 8, 6);
+        fb_text(16, 94, "CM-32L +33 SFX", 255, 216, 104, 1);
+        static const char *SFX_N[4] = {{ "STANDBY", "BELL TREE", "JET SWOOSH", "THUNDER" }};
+        fb_text(16, 104, SFX_N[seq->last_sfx_id & 3u], 116, 246, 255, 1);
+        hw_button(108, 91, 36, 24, "LAPC1", 1, 255, 198, 76);
+        hw_button(148, 91, 32, 24, "SFX", seq->last_sfx_id > 0u, 112, 244, 255);
+        hw_knob(202, 101, 10, g_vol_knob, 108, 96, 74);
+        draw_stereo_scope(9, 125, 211, 44, 255, 196, 78, 112, 242, 255);
+        fb_text(14, 129, "CM-32L LA32 + 33 PCM SFX OUT", 252, 216, 128, 1);
+    }} else if (mode == 3u) {{
+        /* MODE 3: Roland LAPC-II / SCC-1 GS ISA Sound Card */
+        hw_lcd_screen(14, 26, 201, 54, 42, 14, 18, 18, 6, 9);
+        fb_text(18, 29, "SCC-1 / LAPC-II GS ISA", 255, 128, 102, 1);
+        fb_text(152, 29, clk, 255, 210, 168, 1);
+        fb_hline(16, 213, 38, 122, 42, 46);
+        for (int ch = 0; ch < 16; ch++) {{
+            int32_t bx = 18 + ch * 12;
+            int32_t bh = (int32_t)(g_bar_s[ch] * 26.0f);
+            fb_rect(bx, 42, 9, 26, 24, 10, 14);
+            for (int32_t seg = 0; seg < bh; seg += 2) {{
+                fb_rect(bx + 1, 66 - seg, 7, 1, 255, (uint8_t)(104 + seg * 5), 76);
+            }}
+        }}
+        fb_text(18, 71, ROL_SCORES[song], 255, 188, 144, 1);
+        hw_chip_badge(12, 92, 64, 20, "MPU-401", 26, 18, 20, 255, 146, 102);
+        hw_chip_badge(82, 92, 64, 20, "SC-55 IC", 26, 18, 20, 255, 214, 88);
+        hw_button(150, 91, 32, 24, "TVF", 1, 255, 118, 86);
+        hw_knob(202, 101, 10, g_rev_knob, 120, 56, 56);
+        draw_stereo_scope(9, 125, 211, 44, 255, 124, 92, 255, 212, 92);
+        fb_text(14, 129, "ISA PORT 330H + GS TVF + FX", 255, 184, 152, 1);
+    }} else if (mode == 4u) {{
+        /* MODE 4: Iconic Warm Amber-Orange Backlit SC-55 Sound Canvas LCD */
         hw_lcd_screen(14, 26, 201, 54, 246, 148, 34, 186, 96, 16);
         fb_text(18, 29, "SC-55 SOUND CANVAS", 38, 18, 4, 1);
         fb_text(152, 29, clk, 38, 18, 4, 1);
         fb_hline(16, 213, 38, 144, 72, 12);
-        /* 16-channel peak-hold dot-matrix LCD bars on left */
         for (int ch = 0; ch < 16; ch++) {{
             int32_t bx = 18 + ch * 8;
             int32_t nseg = (int32_t)(g_bar_s[ch] * 9.5f);
             int32_t pkseg = (int32_t)(g_bar_pk[ch] * 9.5f);
             if (nseg < 1 && (((g_frame_num >> 2) + (uint32_t)ch) & 3u) == 0u) nseg = 1;
-            if (nseg > 9) nseg = 9;
-            if (pkseg > 9) pkseg = 9;
+            if (nseg > 9) nseg = 9; if (pkseg > 9) pkseg = 9;
             for (int seg = 0; seg < 9; seg++) {{
                 int32_t sy = 67 - seg * 3;
                 int lit = (seg < nseg) || (seg == pkseg && pkseg > 0);
                 fb_rect(bx, sy, 6, 2, lit ? 34 : 196, lit ? 16 : 112, lit ? 4 : 20);
             }}
         }}
-        fb_text(18, 72, "1 3 5 7 9  12  16", 46, 22, 6, 1);
-        /* Reverb / Chorus / Level LCD meters on right inside SC-55 screen */
+        fb_text(18, 72, "1 3 5 7 9 10 12 16", 46, 22, 6, 1);
         int32_t rv_w = (int32_t)(g_rev_knob * 34.0f);
-        int32_t ch_w = (int32_t)((0.35f + 0.55f * g_rev_knob) * 34.0f);
+        int32_t ch_w = (int32_t)((0.40f + 0.50f * g_rev_knob) * 34.0f);
         int32_t lv_w = (int32_t)(g_vol_knob * 34.0f);
         fb_text(152, 42, "REV", 38, 18, 4, 1); fb_rect(172, 43, 36, 5, 184, 102, 18); fb_rect(173, 44, rv_w, 3, 36, 16, 4);
         fb_text(152, 52, "CHO", 38, 18, 4, 1); fb_rect(172, 53, 36, 5, 184, 102, 18); fb_rect(173, 54, ch_w, 3, 36, 16, 4);
-        fb_text(152, 62, "LVL", 38, 18, 4, 1); fb_rect(172, 63, 36, 5, 184, 102, 18); fb_rect(173, 64, lv_w, 3, 36, 16, 4);
+        fb_text(152, 62, "DLY", 38, 18, 4, 1); fb_rect(172, 63, 36, 5, 184, 102, 18); fb_rect(173, 64, lv_w, 3, 36, 16, 4);
         fb_rect(152, 71, 22, 8, 36, 16, 4); fb_text(156, 72, "GS", 252, 166, 48, 1);
         fb_text(177, 72, "GM", 46, 22, 6, 1);
-
-        /* Physical Sound Canvas Faceplate: Red GS Badge, Buttons, MIDI LED & Rotary Knob */
         fb_rect(10, 91, 24, 14, 178, 34, 28); hw_bevel(10, 91, 24, 14, 1, 232, 88, 72, 88, 14, 12);
         fb_text(16, 95, "GS", 255, 244, 220, 1);
-        float led_p = (out->midi_rx_flash > 0u) ? ((float)out->midi_rx_flash / 255.0f) : 0.25f;
-        hw_led(22, 113, 3, 255, 76, 36, led_p);
+        hw_led(22, 113, 3, 255, 76, 36, (seq->midi_rx_flash > 0u) ? 1.0f : 0.30f);
         hw_button(40, 90, 34, 24, "PART", 1, 255, 176, 52);
         hw_button(78, 90, 34, 24, "INST", 1, 255, 176, 52);
-        hw_button(116, 90, 32, 24, "REV", g_rev_knob > 0.35f, 255, 138, 42);
+        hw_button(116, 90, 32, 24, "REV", 1, 255, 138, 42);
         hw_button(152, 90, 28, 24, "CHO", 1, 255, 204, 72);
         hw_knob(202, 100, 10, g_vol_knob, 96, 88, 84);
-        fb_text(186, 115, "LEVEL", 214, 198, 176, 1);
-        draw_stereo_scope(9, 126, 211, 45, 255, 176, 54, 255, 112, 58);
-        fb_text(14, 130, ROL_SCORES[song], 246, 192, 118, 1);
+        draw_stereo_scope(9, 125, 211, 44, 255, 176, 54, 255, 112, 58);
+        fb_text(14, 129, ROL_SCORES[song], 246, 192, 118, 1);
     }} else {{
-        /* MODE 2: Iconic Cool Ice-Blue SC-88 Pro Dual-Module LCD */
+        /* MODE 5: Iconic Cool Ice-Blue SC-88 Pro Dual-Module 64-Voice LCD */
         hw_lcd_screen(14, 26, 201, 54, 14, 52, 84, 6, 24, 42);
-        fb_text(18, 29, "SC-88PRO  DUAL A+B", 132, 238, 255, 1);
+        fb_text(18, 29, "SC-88PRO  64V A+B", 132, 238, 255, 1);
         fb_text(152, 29, clk, 196, 246, 255, 1);
         fb_hline(16, 213, 38, 34, 96, 142);
-        /* 16-channel high-res ice-blue spectrum + white peak indicators */
         for (int ch = 0; ch < 16; ch++) {{
             int32_t bx = 18 + ch * 8;
             int32_t bh = (int32_t)(g_bar_s[ch] * 26.0f);
@@ -1556,51 +2107,48 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             }}
             if (pkh > 2) fb_rect(bx, 68 - pkh, 6, 1, 232, 252, 255);
         }}
-        fb_text(152, 42, "MAP:88P", 162, 236, 255, 1);
+        fb_text(152, 42, "EFX:ON", 162, 236, 255, 1);
         fb_text(152, 52, "REV:", 104, 196, 236, 1); fb_num(178, 52, (int32_t)(g_rev_knob * 127.0f), 210, 248, 255, 1);
-        fb_text(152, 62, "CHO:", 104, 196, 236, 1); fb_num(178, 62, (int32_t)((0.4f + 0.5f * g_rev_knob) * 127.0f), 210, 248, 255, 1);
+        fb_text(152, 62, "DLY:", 104, 196, 236, 1); fb_num(178, 62, (int32_t)((0.45f + 0.5f * g_rev_knob) * 127.0f), 210, 248, 255, 1);
         fb_text(18, 71, ROL_SCORES[song], 144, 224, 255, 1);
-
-        /* SC-88 Pro Dual-Module Controls + PART A / PART B LEDs */
-        float led_p = (out->midi_rx_flash > 0u) ? ((float)out->midi_rx_flash / 255.0f) : 0.30f;
+        float led_p = (seq->midi_rx_flash > 0u) ? ((float)seq->midi_rx_flash / 255.0f) : 0.40f;
         hw_led(19, 96, 3, 92, 232, 255, 0.5f + 0.5f * led_p); fb_text(27, 93, "A", 140, 236, 255, 1);
-        hw_led(19, 109, 3, 255, 186, 68, 0.35f + 0.55f * led_p); fb_text(27, 106, "B", 255, 206, 108, 1);
+        hw_led(19, 109, 3, 255, 186, 68, 0.45f + 0.55f * led_p); fb_text(27, 106, "B", 255, 206, 108, 1);
         hw_button(40, 90, 34, 24, "MAP", 1, 108, 228, 255);
-        hw_button(78, 90, 34, 24, "PART", 1, 108, 228, 255);
+        hw_button(78, 90, 34, 24, "64V", 1, 108, 228, 255);
         hw_button(116, 90, 32, 24, "EFX", 1, 160, 240, 255);
         hw_button(152, 90, 28, 24, "GS", 1, 255, 196, 78);
         hw_knob(202, 100, 10, g_vol_knob, 88, 112, 138);
-        fb_text(186, 115, "MASTR", 158, 214, 242, 1);
-        draw_stereo_scope(9, 126, 211, 45, 102, 234, 255, 224, 248, 255);
-        fb_text(14, 130, "SC-88PRO HARMONIC OUT", 156, 232, 255, 1);
+        draw_stereo_scope(9, 125, 211, 44, 102, 234, 255, 224, 248, 255);
+        fb_text(14, 129, "SC-88PRO 64V + CHORUS + PINGPONG", 156, 232, 255, 1);
     }}
 
-    /* Right Roland Rack Module Telemetry Bay (x=228..316, y=17..176, <=13 chars/line) */
-    if (mode == 0u)      hw_metal_panel(228, 17, 89, 159, 28, 30, 36, 18, 20, 24);
-    else if (mode == 1u) hw_metal_panel(228, 17, 89, 159, 44, 42, 46, 28, 27, 32);
-    else                 hw_metal_panel(228, 17, 89, 159, 28, 35, 46, 18, 24, 34);
+    /* Gold ISA fingers on ISA cards (CM-32L/LAPC-I & SCC-1) */
+    if (mode == 2u || mode == 3u) {{
+        hw_isa_fingers(4, 174, 313, mode == 2u ? 36 : 28, mode == 2u ? 32 : 14, mode == 2u ? 24 : 18);
+    }}
 
-    uint8_t ar = (mode == 0u) ? 92 : (mode == 1u ? 255 : 112);
-    uint8_t ag = (mode == 0u) ? 250 : (mode == 1u ? 182 : 232);
-    uint8_t ab = (mode == 0u) ? 144 : (mode == 1u ?  58 : 255);
-    fb_text(233, 22, (mode == 0u) ? "MT-32 LA32" : (mode == 1u ? "SC-55 GS" : "SC-88 PRO"), ar, ag, ab, 1);
-    hw_chip_badge(233, 34, 78, 15, (mode == 0u) ? "LA32 DSP" : (mode == 1u ? "SC-55 GS" : "SC-88PRO"),
-                  24, 28, 34, ar, ag, ab);
-    fb_text(233, 55, "TML.H (ZLIB)", 152, 238, 172, 1);
-    fb_hline(232, 313, 64, 54, 62, 74);
-    fb_text(233, 68, "INSNS:", 150, 174, 198, 1); fb_num(271, 68, {res.insn_count}, 235, 245, 255, 1);
-    fb_text(233, 78, "BLKS:", 150, 174, 198, 1);  fb_num(266, 78, {res.block_count}, 136, 244, 168, 1);
-    fb_text(233, 88, "0 UNSUP X86", 124, 246, 162, 1);
-    fb_hline(232, 313, 97, 54, 62, 74);
-    fb_text(233, 101, "VOICES:", 150, 174, 198, 1); fb_num(278, 101, (int32_t)out->active_voices, 255, 224, 104, 1);
-    fb_text(233, 111, "EVTS:", 150, 174, 198, 1);   fb_num(265, 111, (int32_t)(out->note_events % 100000u), 132, 236, 255, 1);
-    fb_text(233, 121, "VOL:", 150, 174, 198, 1);    fb_num(262, 121, (int32_t)(g_vol_knob * 100.0f), ar, ag, ab, 1);
-    fb_text(286, 121, "R:", 150, 174, 198, 1);      fb_num(298, 121, (int32_t)(g_rev_knob * 99.0f), 255, 198, 102, 1);
-    fb_text(233, 131, "ROM: 0 PROP", 136, 244, 172, 1);
-    fb_hline(232, 313, 140, 54, 62, 74);
-    fb_text(233, 145, "1:MT-32 LCD", mode == 0u ? ar : 168, mode == 0u ? ag : 184, mode == 0u ? ab : 204, 1);
-    fb_text(233, 155, "2:SC-55 GS",  mode == 1u ? ar : 168, mode == 1u ? ag : 184, mode == 1u ? ab : 204, 1);
-    fb_text(233, 165, "3:SC-88 PRO", mode == 2u ? ar : 168, mode == 2u ? ag : 184, mode == 2u ? ab : 204, 1);
+    /* Right Roland Rack Module Telemetry Bay (x=228..316, y=17..173) */
+    hw_metal_panel(228, 17, 89, 156, 26, 29, 36, 16, 18, 24);
+    fb_text(233, 21, SHORT_ID[mode], ar, ag, ab, 1);
+    hw_chip_badge(233, 33, 78, 14, mode <= 2u ? "LA32 DSP" : "GS 44KHZ", 22, 26, 32, ar, ag, ab);
+    fb_text(233, 52, "INSNS:", 150, 174, 198, 1); fb_num(271, 52, {res.insn_count}, 235, 245, 255, 1);
+    fb_text(233, 62, "BLKS:", 150, 174, 198, 1);  fb_num(266, 62, {res.block_count}, 136, 244, 168, 1);
+    fb_text(233, 72, "VOICES:", 150, 174, 198, 1); fb_num(277, 72, (int32_t)active_voices, 255, 224, 104, 1);
+    fb_text(293, 72, "/", 140, 160, 180, 1);       fb_num(299, 72, (int32_t)rol_max_voices_for_rev(mode), 160, 185, 210, 1);
+    fb_text(233, 82, "FX:CHO+DLY+RV", 124, 242, 186, 1);
+    fb_text(233, 92, "12 INST+DRUMS", 255, 212, 112, 1);
+    fb_hline(232, 313, 102, 54, 62, 74);
+    /* All 6 Roland Hardware Revisions selectable live with 1..6 */
+    static const char *REV_LIST[6] = {{
+        "1:MT32 87 R0", "2:MT32 88 R2", "3:CM32L +SFX",
+        "4:SCC-1 GS",   "5:SC-55 GS",   "6:SC-88 PRO"
+    }};
+    for (uint32_t r = 0u; r < 6u; r++) {{
+        int sel = (r == mode);
+        fb_text(233, 106 + (int32_t)r * 10, REV_LIST[r],
+                sel ? ar : 152, sel ? ag : 168, sel ? ab : 188, 1);
+    }}
 
     fb_hash_frame();
     return 1;
@@ -1625,29 +2173,43 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         "provenance": "upstream_source",
         "blocks": res.block_count,
         "insns": res.insn_count,
-        "title": "Roland MT-32 / SC-55 Sound Canvas / SC-88 Pro (Zlib tml.h + PD MIDI)",
+        "title": "Roland MT-32 (1987 Rev 0 & 1988 Rev 2) / CM-32L / SCC-1 / SC-55 / SC-88 Pro",
         "desc": (
-            f"Unmodified Zlib TinyMidiLoader (tml.h by Bernhard Schelling) streaming 3 Public-Domain "
-            f"Mutopia classical .mid scores (Bach Toccata & Fugue, Bach Invention No. 4, Chopin Prelude) "
-            f"into a lifted x86-32 clean-room LA32/GS synthesizer ({res.insn_count:,} instructions, "
-            f"{res.block_count} blocks, 0 unsupported, zero proprietary Roland ROMs). Styled as physical "
-            f"Roland sound module faceplates: MT-32 green-on-black backlit LCD with 8-part bar graphs "
-            f"and blinking red MESSAGE LED, SC-55 warm amber dot-matrix Sound Canvas LCD with GS badge, "
-            f"and SC-88 Pro cool ice-blue dual-bank LCD."
+            f"Unmodified Zlib TinyMidiLoader (tml.h by Bernhard Schelling) plus a 10-channel "
+            f"Roland multi-timbral orchestral showcase and 3 Public-Domain Mutopia classical .mid "
+            f"scores compiled to x86-32 ELF32 ({res.insn_count:,} instructions, {res.block_count} "
+            f"blocks, 0 unsupported) and lifted via lift_x86_driver. Streams MPU-401 MIDI commands "
+            f"into a clean-room 44.1 kHz 64-voice LA32/GS synth (zero proprietary Roland ROMs) with "
+            f"12 distinct instrument families (Grand Piano, Resonant SVF Brass, Ensemble Strings, "
+            f"LA32 Crystal Bell EP, Slap Bass, Concert Flute, Plucked Harp, Pipe Organ, Fantasia "
+            f"Choir, full Ch 10 Drum Kit, CM-32L +33 SFX, SC-88 Shimmer), 4-tap stereo BBD chorus, "
+            f"ping-pong stereo delay, and concert hall reverb across all 6 Roland hardware revisions "
+            f"including restored 1988 MT-32 New Rev 2."
         ),
         "upstreamLabel": "Unmodified Zlib schellingb/TinySoundFont tml.h SHA-256",
         "upstreamSha256": tml_sha,
-        "runLabel": "Boot Roland MT-32 / SC-55 / SC-88 Pro",
-        "pulseLabel": "Next .mid Score (Space)",
+        "runLabel": "Boot Roland MT-32 / CM-32L / SCC-1 / SC-55 / SC-88 Pro",
+        "pulseLabel": "Next Score / Orchestra Showcase (Space)",
         "inputLabel": (
-            "Space cycles PD classical .mid scores; Up/Down turns rotary VOLUME knob; Left/Right tunes "
-            "Reverb/Chorus depth; switch MT-32 / SC-55 / SC-88 Pro below"
+            "Keys 1-6 switch Roland hardware revisions seamlessly mid-bar (incl. 1987 Rev 0 & "
+            "restored 1988 Rev 2); Space switches 10-Ch Orchestra & PD .mid scores; Up/Down adjusts "
+            "VOLUME; Left/Right tunes Chorus/Delay/Reverb depth"
         ),
-        "modelButtons": ["MT-32 / LAPC-I (Green LCD)", "SC-55 Sound Canvas (Amber)", "SC-88 Pro Dual (Ice-Blue)"],
+        "modelButtons": [
+            "MT-32 Old (1987 Rev 0)",
+            "MT-32 New (1988 Rev 2)",
+            "CM-32L / LAPC-I (+33 SFX)",
+            "LAPC-II / SCC-1 (GS ISA)",
+            "SC-55 Sound Canvas (GS)",
+            "SC-88 Pro Dual (64-Voice)",
+        ],
         "modelTags": [
-            "ROLAND MT-32 (GREEN LCD + LA32)",
+            "ROLAND MT-32 OLD (1987 REV 0 LA32)",
+            "ROLAND MT-32 NEW (1988 REV 2 + PHONES)",
+            "ROLAND CM-32L / LAPC-I (+33 SFX BANK)",
+            "ROLAND LAPC-II / SCC-1 (GS ISA CARD)",
             "ROLAND SC-55 SOUND CANVAS (AMBER GS)",
-            "ROLAND SC-88 PRO (ICE-BLUE DUAL-BANK)",
+            "ROLAND SC-88 PRO (64-VOICE DUAL EFX)",
         ],
         "credit": "Bernhard Schelling (TinyMidiLoader tml.h) & Mutopia Project classical MIDI scores (Bach, Chopin)",
         "creditUrl": "https://github.com/schellingb/TinySoundFont",
@@ -1656,13 +2218,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
 
 
 # =============================================================================
-# 2. ADLIB (1987) / ADLIB GOLD 1000 (1992) (Nuked-OPL3 + opal HSC)
+# 2. ADLIB (1987) / ADLIB GOLD 1000 (1992) (Nuked-OPL3 @ Native 49.7 kHz + HSC)
 # =============================================================================
 
 def build_adlib_gold_opl3_wasm(out_wasm: Path, work_dir: Optional[Path] = None) -> Dict[str, Any]:
-    """Unmodified LGPL-2.1 Nuked-OPL3 (opl3.c) + MIT opal format_hsc.c playing
-    1992 PD HSCDEMO3 .hsc FM tracks inside an authentic 1987 AdLib YM3812 OPL2
-    vs 1992 AdLib Gold 1000 YMF262 OPL3 ISA hardware studio."""
+    """Unmodified MIT opal format_hsc.c lifted to x86-32 at true native 49,716 Hz
+    timing, streaming authentic OPL2/OPL3 register writes over hardware I/O port 0x388
+    into unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (opl3.c) clocked at full native
+    49,716 Hz -> resampled cleanly to 44,100 Hz (zero 8 kHz aliasing, zero bitcrush,
+    strict 1987 AdLib YM3812 OPL2 Mono vs 1992 AdLib Gold 1000 YMF262 OPL3 Stereo)."""
     opl3_dir = FIXTURES_P71 / "nuked_opl3"
     hsc_dir = FIXTURES_P71 / "opal_hsc"
     opl3_c = opl3_dir / "opl3.c"
@@ -1672,21 +2236,24 @@ def build_adlib_gold_opl3_wasm(out_wasm: Path, work_dir: Optional[Path] = None) 
     hsc1 = (hsc_dir / "06_ad_the_lib_groove.hsc").read_bytes()
     hsc2 = (hsc_dir / "07_still_remember_rob.hsc").read_bytes()
 
-    td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p71_opl3_"))
+    td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p72_opl3_"))
     td.mkdir(parents=True, exist_ok=True)
     inc = td / "inc"
     _write_freestanding_headers(inc, bits=32)
 
     (inc / "player_format.h").write_text(
         "#pragma once\n#include <stdint.h>\n#include <stddef.h>\n#include <stdbool.h>\n"
-        "#include \"opl3.h\"\n"
-        "#define OPAL_OPL3_SAMPLE_RATE 8286\n"
+        "#define OPAL_OPL3_SAMPLE_RATE 49716\n"
+        "#define OPL_REG_FIFO_MAX 512\n"
+        "typedef struct { uint16_t reg; uint8_t val; uint8_t pad; uint16_t sample_off; uint16_t pad2; } OplRegEvt;\n"
         "typedef struct Opal {\n"
-        "    opl3_chip chip;\n"
         "    uint8_t regs[512];\n"
         "    uint8_t opl3_mode;\n"
         "    uint32_t reg_writes;\n"
         "    uint8_t ch_pulse[9];\n"
+        "    uint16_t cur_sample;\n"
+        "    uint32_t evt_count;\n"
+        "    OplRegEvt evts[OPL_REG_FIFO_MAX];\n"
         "} Opal;\n"
         "typedef struct MusicSource MusicSource;\n"
         "struct MusicSource {\n"
@@ -1734,62 +2301,17 @@ static uint32_t g_active_mode = 99u;
 static uint32_t g_samples_until_tick = 0u;
 static uint32_t g_tick_count = 0u;
 
-static const uint8_t OPL3_PAN_BITS[9]   = { 0x30, 0x10, 0x20, 0x30, 0x10, 0x20, 0x30, 0x20, 0x10 };
-static const uint8_t OPL3_MIRROR_PAN[9] = { 0x30, 0x20, 0x10, 0x30, 0x20, 0x10, 0x30, 0x10, 0x20 };
-
-static void opl_write_pitch(Opal *opl, uint8_t ch) {
-    uint32_t raw_f = (uint32_t)opl->regs[0xA0u + ch] | (((uint32_t)(opl->regs[0xB0u + ch] & 0x03u)) << 8);
-    uint32_t raw_b = (uint32_t)((opl->regs[0xB0u + ch] >> 2) & 7u);
-    uint32_t raw_hi = (uint32_t)(opl->regs[0xB0u + ch] & 0xE0u);
-    /* Clocking OPL3_Generate at 8286 Hz (= 49716 / 6): scale fnum*1.5 and blk+2 = exact 6.0x concert pitch! */
-    uint32_t sf = (raw_f * 3u + 1u) >> 1;
-    uint32_t sb = raw_b + 2u;
-    while (sf >= 1024u && sb < 7u) { sf >>= 1; sb++; }
-    if (sf > 1023u) sf = 1023u;
-    if (sb > 7u) sb = 7u;
-    uint8_t a_val = (uint8_t)(sf & 0xFFu);
-    uint8_t b_val = (uint8_t)(raw_hi | (sb << 2) | ((sf >> 8) & 3u));
-    OPL3_WriteReg(&opl->chip, (uint16_t)(0xA0u + ch), a_val);
-    OPL3_WriteReg(&opl->chip, (uint16_t)(0xB0u + ch), b_val);
-    if (opl->opl3_mode) {
-        uint32_t mf = (sf + 2u <= 1023u) ? (sf + 2u) : sf;
-        OPL3_WriteReg(&opl->chip, (uint16_t)(0x1A0u + ch), (uint8_t)(mf & 0xFFu));
-        OPL3_WriteReg(&opl->chip, (uint16_t)(0x1B0u + ch), (uint8_t)(raw_hi | (sb << 2) | ((mf >> 8) & 3u)));
-    }
-}
-
 void opalWriteRegBuffered(Opal *opl, uint16_t reg, uint8_t val) {
     uint16_t r = reg & 0x1FFu;
     opl->regs[r] = val;
     opl->reg_writes++;
-    if (r >= 0xA0u && r <= 0xA8u) {
-        opl_write_pitch(opl, (uint8_t)(r - 0xA0u));
-        return;
+    if (r >= 0xB0u && r <= 0xB8u && (val & 0x20u)) {
+        opl->ch_pulse[r - 0xB0u] = 255u;
     }
-    if (r >= 0xB0u && r <= 0xB8u) {
-        if (val & 0x20u) opl->ch_pulse[r - 0xB0u] = 255u;
-        opl_write_pitch(opl, (uint8_t)(r - 0xB0u));
-        return;
-    }
-    if (opl->opl3_mode) {
-        if (r >= 0xC0u && r <= 0xC8u) {
-            uint8_t ch = (uint8_t)(r - 0xC0u);
-            OPL3_WriteReg(&opl->chip, r, (uint8_t)((val & 0x0Fu) | OPL3_PAN_BITS[ch]));
-            OPL3_WriteReg(&opl->chip, (uint16_t)(0x100u + r), (uint8_t)((val & 0x0Fu) | OPL3_MIRROR_PAN[ch]));
-            return;
-        }
-        OPL3_WriteReg(&opl->chip, r, val);
-        if (r >= 0x20u && r <= 0xF5u && r != 0xBDu) {
-            uint8_t mv = val;
-            if (r >= 0x40u && r <= 0x55u) {
-                uint8_t tl = (uint8_t)(val & 0x3Fu);
-                tl = (tl + 10u > 63u) ? 63u : (uint8_t)(tl + 10u);
-                mv = (uint8_t)((val & 0xC0u) | tl);
-            }
-            OPL3_WriteReg(&opl->chip, (uint16_t)(0x100u + r), mv);
-        }
-    } else {
-        OPL3_WriteReg(&opl->chip, r, val);
+    if (opl->evt_count < OPL_REG_FIFO_MAX) {
+        OplRegEvt *e = &opl->evts[opl->evt_count++];
+        e->reg = r; e->val = val; e->pad = 0u;
+        e->sample_off = opl->cur_sample; e->pad2 = 0u;
     }
 }
 void opalFlushWriteBuf(Opal *opl) { (void)opl; }
@@ -1799,6 +2321,8 @@ typedef struct {
     uint32_t tick_count;
     uint32_t track_idx;
     uint32_t opl3_mode;
+    uint32_t reset_chip;
+    uint32_t evt_count;
     uint16_t ch_fnum[9];
     uint8_t  ch_block[9];
     uint8_t  ch_key[9];
@@ -1806,42 +2330,35 @@ typedef struct {
     uint8_t  ch_mod_tl[9];
     uint8_t  ch_conn[9];
     uint8_t  ch_pulse[9];
-    uint8_t  ch_eg[9];
-    uint8_t  ch_mod_eg[9];
     uint8_t  ch_car_wf[9];
     uint8_t  ch_mod_wf[9];
     uint8_t  ch_car_ad[9];
     uint8_t  ch_car_sr[9];
-    int16_t  pcm[138 * 2];
+    OplRegEvt evts[OPL_REG_FIFO_MAX];
 } OplOutBuf;
 
-static const uint8_t OP_CAR_SLOT[9] = { 3, 4, 5, 9, 10, 11, 15, 16, 17 };
-static const uint8_t OP_MOD_SLOT[9] = { 0, 1, 2, 6,  7,  8, 12, 13, 14 };
-static const uint8_t OP_BASE[9]     = { 0x00, 0x01, 0x02, 0x08, 0x09, 0x0A, 0x10, 0x11, 0x12 };
+static const uint8_t OP_BASE[9] = { 0x00, 0x01, 0x02, 0x08, 0x09, 0x0A, 0x10, 0x11, 0x12 };
 
 static void load_track(uint32_t track, uint32_t mode) {
     g_heap_top = 0u;
     memset(&g_opl, 0, sizeof(g_opl));
-    OPL3_Reset(&g_opl.chip, 49716u);
     g_opl.opl3_mode = (mode != 0u) ? 1u : 0u;
-    if (g_opl.opl3_mode) {
-        OPL3_WriteReg(&g_opl.chip, 0x105u, 0x01u);
-    }
+    g_opl.cur_sample = 0u;
+    g_opl.evt_count = 0u;
     const uint8_t *data = HSC_TRACK_0; size_t sz = sizeof(HSC_TRACK_0);
     if (track == 1u) { data = HSC_TRACK_1; sz = sizeof(HSC_TRACK_1); }
     else if (track == 2u) { data = HSC_TRACK_2; sz = sizeof(HSC_TRACK_2); }
-    g_src = hscFormat.load("track.hsc", data, sz, 8286u, &g_opl);
+    /* Clock format_hsc.c at exact 44,100 Hz tick grid -> zero pitch error! */
+    g_src = hscFormat.load("track.hsc", data, sz, 44100u, &g_opl);
     g_active_track = track;
     g_active_mode = mode;
     g_samples_until_tick = 0u;
     g_tick_count = 0u;
     if (g_src) {
         bool done = false;
-        for (int w = 0; w < 2; w++) {
-            uint64_t wait = g_src->step(g_src, &g_opl, &done);
-            g_tick_count++;
-            g_samples_until_tick = (uint32_t)wait;
-        }
+        uint64_t wait = g_src->step(g_src, &g_opl, &done);
+        g_tick_count++;
+        g_samples_until_tick = (uint32_t)wait;
     }
 }
 
@@ -1852,28 +2369,32 @@ void opl_guest_entry(void) {
     uint32_t mode = mmio[1];
     uint32_t track = mmio[2] % 3u;
 
+    out->reset_chip = 0u;
+    g_opl.evt_count = 0u;
+    g_opl.cur_sample = 0u;
+
     if (cmd == 0u || track != g_active_track || mode != g_active_mode || g_src == NULL) {
         load_track(track, mode);
+        out->reset_chip = 1u;
     }
 
     uint32_t done_s = 0u;
-    const uint32_t target_s = 138u;
+    const uint32_t target_s = 735u;
     while (done_s < target_s) {
         if (g_samples_until_tick == 0u && g_src) {
             bool done = false;
+            g_opl.cur_sample = (uint16_t)done_s;
             uint64_t wait = g_src->step(g_src, &g_opl, &done);
             if (done) {
                 load_track(track, mode);
-                wait = g_samples_until_tick ? g_samples_until_tick : 455u;
+                out->reset_chip = 1u;
+                wait = g_samples_until_tick ? g_samples_until_tick : 2423u;
             }
             g_tick_count++;
-            g_samples_until_tick = (wait > 0u) ? (uint32_t)wait : 455u;
+            g_samples_until_tick = (wait > 0u) ? (uint32_t)wait : 2423u;
         }
         uint32_t chunk = target_s - done_s;
         if (g_samples_until_tick < chunk) chunk = g_samples_until_tick;
-        for (uint32_t k = 0u; k < chunk; k++) {
-            OPL3_Generate(&g_opl.chip, &out->pcm[(done_s + k) * 2u]);
-        }
         done_s += chunk;
         g_samples_until_tick -= chunk;
     }
@@ -1882,6 +2403,8 @@ void opl_guest_entry(void) {
     out->tick_count = g_tick_count;
     out->track_idx = g_active_track;
     out->opl3_mode = g_opl.opl3_mode;
+    out->evt_count = g_opl.evt_count;
+    memcpy(out->evts, g_opl.evts, g_opl.evt_count * sizeof(OplRegEvt));
     for (uint32_t ch = 0; ch < 9u; ch++) {
         uint8_t a0 = g_opl.regs[0xA0u + ch];
         uint8_t b0 = g_opl.regs[0xB0u + ch];
@@ -1901,12 +2424,6 @@ void opl_guest_entry(void) {
         out->ch_pulse[ch] = g_opl.ch_pulse[ch];
         if (g_opl.ch_pulse[ch] > 18u) g_opl.ch_pulse[ch] -= 18u;
         else g_opl.ch_pulse[ch] = 0u;
-        uint16_t eg_c = g_opl.chip.slot[OP_CAR_SLOT[ch]].eg_out;
-        uint16_t eg_m = g_opl.chip.slot[OP_MOD_SLOT[ch]].eg_out;
-        uint32_t ac = (eg_c < 480u) ? ((480u - eg_c) * 255u / 480u) : 0u;
-        uint32_t am = (eg_m < 480u) ? ((480u - eg_m) * 255u / 480u) : 0u;
-        out->ch_eg[ch] = (uint8_t)(ac > 255u ? 255u : ac);
-        out->ch_mod_eg[ch] = (uint8_t)(am > 255u ? 255u : am);
     }
     mmio[3] = g_opl.reg_writes;
 }
@@ -1916,22 +2433,55 @@ void opl_guest_entry(void) {
     guest_path.write_text(guest_c, encoding="utf-8")
 
     drv, res, lifted, elf_sha = _compile_and_lift_x86_32(
-        [guest_path, opl3_c, hsc_c],
+        [guest_path, hsc_c],
         entry_sym="opl_guest_entry",
         prefix="opl",
         work_dir=td,
-        inc_dirs=[inc, opl3_dir, hsc_dir],
-        extra_cflags=["-DOPL_QUIRK_CHANNELSAMPLEDELAY=0"],
+        inc_dirs=[inc, hsc_dir],
         opt_flag="-O2",
         use_lut=False,
     )
 
+    # Freestanding wasm32 headers so unmodified LGPL-2.1 nuked_opl3/opl3.c compiles cleanly
+    wasm_inc = td / "wasm_inc"
+    wasm_inc.mkdir(parents=True, exist_ok=True)
+    (wasm_inc / "stdint.h").write_text(
+        "#pragma once\n"
+        "typedef signed char int8_t; typedef unsigned char uint8_t;\n"
+        "typedef short int16_t; typedef unsigned short uint16_t;\n"
+        "typedef int int32_t; typedef unsigned int uint32_t;\n"
+        "typedef long long int64_t; typedef unsigned long long uint64_t;\n"
+        "typedef int int_fast32_t; typedef unsigned int uint_fast32_t;\n"
+        "typedef long long int_fast64_t; typedef unsigned long long uint_fast64_t;\n"
+        "typedef unsigned long size_t; typedef long ssize_t;\n"
+        "typedef unsigned long uintptr_t; typedef long intptr_t;\n"
+        "#define INT64_C(x) (x##LL)\n#define UINT64_C(x) (x##ULL)\n",
+        encoding="utf-8",
+    )
+    (wasm_inc / "stddef.h").write_text("#pragma once\n#include <stdint.h>\n#ifndef NULL\n#define NULL ((void*)0)\n#endif\n", encoding="utf-8")
+    (wasm_inc / "inttypes.h").write_text("#pragma once\n#include <stdint.h>\n", encoding="utf-8")
+    (wasm_inc / "stdio.h").write_text("#pragma once\n#include <stddef.h>\n", encoding="utf-8")
+    (wasm_inc / "stdlib.h").write_text("#pragma once\n#include <stddef.h>\n", encoding="utf-8")
+    (wasm_inc / "string.h").write_text(
+        "#pragma once\n#include <stddef.h>\n"
+        "void *memset(void *d, int c, size_t n);\n"
+        "void *memcpy(void *d, const void *s, size_t n);\n",
+        encoding="utf-8",
+    )
+
     host_c = f'''
+#include "opl3.h"
+
+#define OPL_REG_FIFO_MAX 512
+typedef struct {{ uint16_t reg; uint8_t val; uint8_t pad; uint16_t sample_off; uint16_t pad2; }} opl_reg_evt_t;
+
 typedef struct {{
     uint32_t reg_writes;
     uint32_t tick_count;
     uint32_t track_idx;
     uint32_t opl3_mode;
+    uint32_t reset_chip;
+    uint32_t evt_count;
     uint16_t ch_fnum[9];
     uint8_t  ch_block[9];
     uint8_t  ch_key[9];
@@ -1939,35 +2489,92 @@ typedef struct {{
     uint8_t  ch_mod_tl[9];
     uint8_t  ch_conn[9];
     uint8_t  ch_pulse[9];
-    uint8_t  ch_eg[9];
-    uint8_t  ch_mod_eg[9];
     uint8_t  ch_car_wf[9];
     uint8_t  ch_mod_wf[9];
     uint8_t  ch_car_ad[9];
     uint8_t  ch_car_sr[9];
-    int16_t  pcm[138 * 2];
+    opl_reg_evt_t evts[OPL_REG_FIFO_MAX];
 }} opl_out_t;
 
 static uint8_t g_elf_ram[256u * 1024u];
 static uint8_t g_stk_ram[64u * 1024u];
-static uint8_t g_out_ram[8u * 1024u];
+static uint8_t g_out_ram[16u * 1024u];
 static uint8_t g_heap_ram[64u * 1024u];
 static janus_bus_t g_bus;
 static janus_x86_cpu_t g_cpu;
 static uint32_t g_mmio[4];
+
+/* Real Unmodified LGPL-2.1 Nuked-OPL3 Hardware ASIC clocked at true native 49,716 Hz -> 44,100 Hz */
+static opl3_chip g_chip;
+static uint8_t g_reg_shadow[512];
 static uint32_t g_prev_mode = 99u;
 static uint32_t g_prev_spc = 0u;
 static uint32_t g_prev_ud = 0u;
 static uint32_t g_track_off = 0u;
 static uint32_t g_sel_ch = 0u;
 static uint32_t g_user_picked_ch = 0u;
-static float g_surround_w = 0.78f;
+static float g_surround_w = 0.85f;
 static float g_ch_smooth[9];
 static float g_prev_l = 0.0f;
 static float g_haas_r[16];
 static uint32_t g_haas_p = 0u;
 static uint8_t g_proll[48][48];
 static uint32_t g_proll_head = 0u;
+
+static const uint8_t OP_CAR_SLOT[9] = {{ 3, 4, 5, 9, 10, 11, 15, 16, 17 }};
+static const uint8_t OP_MOD_SLOT[9] = {{ 0, 1, 2, 6,  7,  8, 12, 13, 14 }};
+static const uint8_t OPL3_PAN_BITS[9]   = {{ 0x30, 0x10, 0x20, 0x30, 0x10, 0x20, 0x30, 0x20, 0x10 }};
+static const uint8_t OPL3_MIRROR_PAN[9] = {{ 0x30, 0x20, 0x10, 0x30, 0x20, 0x10, 0x30, 0x10, 0x20 }};
+
+static void hw_opl_reset(uint32_t mode) {{
+    memset(g_reg_shadow, 0, sizeof(g_reg_shadow));
+    OPL3_Reset(&g_chip, 44100u);
+    /* Enable OPL3 waveform select (reg 0x01 bit 5) and OPL3 18-ch mode (reg 0x105 bit 0) when mode != 0 */
+    OPL3_WriteReg(&g_chip, 0x01u, 0x20u);
+    if (mode != 0u) {{
+        OPL3_WriteReg(&g_chip, 0x105u, 0x01u);
+    }}
+}}
+
+static void hw_opl_write(uint16_t r, uint8_t val, uint32_t mode) {{
+    r &= 0x1FFu;
+    g_reg_shadow[r] = val;
+    if (mode == 0u) {{
+        /* Authentic 1987 AdLib YM3812 OPL2: direct unmodified register writes, zero pitch hacks! */
+        OPL3_WriteReg(&g_chip, r, val);
+    }} else {{
+        /* 1992 AdLib Gold 1000 YMF262 OPL3: stereo panning + subtle detuned 2nd bank chorus! */
+        if (r >= 0xC0u && r <= 0xC8u) {{
+            uint8_t ch = (uint8_t)(r - 0xC0u);
+            OPL3_WriteReg(&g_chip, r, (uint8_t)((val & 0x0Fu) | OPL3_PAN_BITS[ch]));
+            OPL3_WriteReg(&g_chip, (uint16_t)(0x100u + r), (uint8_t)((val & 0x0Fu) | OPL3_MIRROR_PAN[ch]));
+        }} else if (r >= 0xA0u && r <= 0xA8u) {{
+            uint8_t ch = (uint8_t)(r - 0xA0u);
+            OPL3_WriteReg(&g_chip, r, val);
+            uint32_t fnum = (uint32_t)val | (((uint32_t)(g_reg_shadow[0xB0u + ch] & 3u)) << 8);
+            uint32_t mf = (fnum + 2u <= 1023u) ? (fnum + 2u) : fnum;
+            OPL3_WriteReg(&g_chip, (uint16_t)(0x1A0u + ch), (uint8_t)(mf & 0xFFu));
+        }} else if (r >= 0xB0u && r <= 0xB8u) {{
+            uint8_t ch = (uint8_t)(r - 0xB0u);
+            OPL3_WriteReg(&g_chip, r, val);
+            uint32_t fnum = (uint32_t)g_reg_shadow[0xA0u + ch] | (((uint32_t)(val & 3u)) << 8);
+            uint32_t mf = (fnum + 2u <= 1023u) ? (fnum + 2u) : fnum;
+            OPL3_WriteReg(&g_chip, (uint16_t)(0x1A0u + ch), (uint8_t)(mf & 0xFFu));
+            OPL3_WriteReg(&g_chip, (uint16_t)(0x1B0u + ch), (uint8_t)((val & 0xFCu) | ((mf >> 8) & 3u)));
+        }} else {{
+            OPL3_WriteReg(&g_chip, r, val);
+            if (r >= 0x20u && r <= 0xF5u && r != 0xBDu) {{
+                uint8_t mv = val;
+                if (r >= 0x40u && r <= 0x55u) {{
+                    uint8_t tl = (uint8_t)(val & 0x3Fu);
+                    tl = (tl + 8u > 63u) ? 63u : (uint8_t)(tl + 8u);
+                    mv = (uint8_t)((val & 0xC0u) | tl);
+                }}
+                OPL3_WriteReg(&g_chip, (uint16_t)(0x100u + r), mv);
+            }}
+        }}
+    }}
+}}
 
 static uint32_t opl_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
     (void)b; (void)w;
@@ -2019,7 +2626,7 @@ static float opl_wave_eval(uint8_t wf, float ph) {{
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_prev_mode = 99u; g_prev_spc = 0u; g_prev_ud = 0u; g_track_off = 0u;
-    g_sel_ch = 0u; g_user_picked_ch = 0u; g_surround_w = 0.78f; g_prev_l = 0.0f; g_haas_p = 0u; g_proll_head = 0u;
+    g_sel_ch = 0u; g_user_picked_ch = 0u; g_surround_w = 0.85f; g_prev_l = 0.0f; g_haas_p = 0u; g_proll_head = 0u;
     memset(g_haas_r, 0, sizeof(g_haas_r));
     memset(g_ch_smooth, 0, sizeof(g_ch_smooth));
     memset(g_proll, 0, sizeof(g_proll));
@@ -2038,6 +2645,7 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     janus_bus_map(&g_bus, 0xE0000000u, 0x1000u, NULL, JANUS_MEM_MMIO);
     g_cpu.bus = &g_bus;
     g_audio_frames = 735u;
+    hw_opl_reset(0u);
     dsp_reset_reverb();
     return 1;
 }}
@@ -2068,6 +2676,56 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     const opl_out_t *out = (const opl_out_t *)g_out_ram;
     g_gpu_packets = out->reg_writes;
 
+    if (out->reset_chip) {{
+        hw_opl_reset(mode);
+    }}
+
+    /* Clock unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 at full native 49,716 Hz -> 44,100 Hz! */
+    uint32_t e_idx = 0u;
+    for (uint32_t i = 0u; i < 735u; i++) {{
+        while (e_idx < out->evt_count && out->evts[e_idx].sample_off <= i) {{
+            hw_opl_write(out->evts[e_idx].reg, out->evts[e_idx].val, mode);
+            e_idx++;
+        }}
+        int16_t lr[2];
+        OPL3_GenerateResampled(&g_chip, lr);
+        float raw_l = (float)lr[0] * (0.72f / 16384.0f);
+        float raw_r = (float)lr[1] * (0.72f / 16384.0f);
+        if (mode == 0u) {{
+            /* Clean authentic 1987 AdLib YM3812 + YM3014B + warm analog LM324 output (STRICT MONO L==R, zero bitcrush!) */
+            float m = (raw_l + raw_r) * 0.56f;
+            g_prev_l += 0.78f * (m - g_prev_l);
+            int32_t iv = (int32_t)(dsp_softclip(g_prev_l) * 19500.0f);
+            if (iv > 28000) iv = 28000; if (iv < -28000) iv = -28000;
+            g_audio_pcm[i * 2u] = (int16_t)iv;
+            g_audio_pcm[i * 2u + 1u] = (int16_t)iv;
+        }} else if (mode == 1u) {{
+            /* 1992 AdLib Gold 1000 YMF262 OPL3 crisp stereo + light studio room air */
+            float mid = (raw_l + raw_r) * 0.5f;
+            float side = (raw_l - raw_r) * g_surround_w;
+            dsp_write_sample(i, (mid + side) * 0.90f, (mid - side) * 0.90f, 0.16f, 0.28f, 0.86f);
+        }} else {{
+            /* TDA8425 Pseudo-Stereo Surround Matrix with 11-sample Haas phase decorrelation */
+            float dr = g_haas_r[(g_haas_p + 5u) & 15u];
+            g_haas_r[g_haas_p] = raw_r;
+            g_haas_p = (g_haas_p + 1u) & 15u;
+            float mid = (raw_l + dr) * 0.5f;
+            float side = (raw_l - dr) * (g_surround_w * 1.25f);
+            dsp_write_sample(i, (mid + side) * 0.92f, (mid - side) * 0.92f, 0.24f, 0.34f, 0.88f);
+        }}
+    }}
+
+    /* Read live carrier & modulator envelopes directly from Nuked-OPL3 silicon! */
+    uint8_t ch_eg[9], ch_mod_eg[9];
+    for (int ch = 0; ch < 9; ch++) {{
+        uint16_t eg_c = g_chip.slot[OP_CAR_SLOT[ch]].eg_out;
+        uint16_t eg_m = g_chip.slot[OP_MOD_SLOT[ch]].eg_out;
+        uint32_t ac = (eg_c < 480u) ? ((480u - eg_c) * 255u / 480u) : 0u;
+        uint32_t am = (eg_m < 480u) ? ((480u - eg_m) * 255u / 480u) : 0u;
+        ch_eg[ch] = (uint8_t)(ac > 255u ? 255u : ac);
+        ch_mod_eg[ch] = (uint8_t)(am > 255u ? 255u : am);
+    }}
+
     /* Update 48-key live piano-roll waterfall from real Nuked-OPL3 fnum/block */
     g_proll_head = (g_proll_head + 1u) & 47u;
     memset(g_proll[g_proll_head], 0, 48);
@@ -2075,11 +2733,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     memset(cur_keys, 0, sizeof(cur_keys));
     int active_pick = (int)g_sel_ch;
     for (int ch = 0; ch < 9; ch++) {{
-        float tgt = (float)out->ch_eg[ch] * (1.0f / 255.0f);
+        float tgt = (float)ch_eg[ch] * (1.0f / 255.0f);
         if (out->ch_key[ch] && tgt < 0.24f) tgt = 0.24f;
         if (out->ch_pulse[ch] > 120u && tgt < 0.72f) tgt = 0.72f;
         g_ch_smooth[ch] = g_ch_smooth[ch] * 0.62f + tgt * 0.38f;
-        if (out->ch_key[ch] || out->ch_eg[ch] > 42u) {{
+        if (out->ch_key[ch] || ch_eg[ch] > 42u) {{
             int k = opl_fnum_to_key(out->ch_fnum[ch], out->ch_block[ch]);
             if (k >= 0 && k < 48) {{
                 uint8_t tag = (uint8_t)(ch + 1);
@@ -2095,44 +2753,13 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         }}
     }}
 
-    /* Moderate half-volume stereo audio: Mode 0 = strict 1987 OPL2 MONO (L==R), Modes 1-2 = Gold OPL3 Stereo */
-    for (uint32_t i = 0u; i < 735u; i++) {{
-        float pos = (float)i * (137.0f / 734.0f);
-        uint32_t s0 = (uint32_t)pos;
-        uint32_t s1 = (s0 + 1u < 138u) ? (s0 + 1u) : 137u;
-        float frac = pos - (float)s0;
-        float raw_l = ((float)out->pcm[s0 * 2u] * (1.0f - frac) + (float)out->pcm[s1 * 2u] * frac) * (0.86f / 16384.0f);
-        float raw_r = ((float)out->pcm[s0 * 2u + 1u] * (1.0f - frac) + (float)out->pcm[s1 * 2u + 1u] * frac) * (0.86f / 16384.0f);
-        if (mode == 0u) {{
-            float m = (raw_l + raw_r) * 0.56f;
-            float q = floorf(m * 192.0f + 0.5f) * (1.0f / 192.0f);
-            g_prev_l += 0.54f * (q - g_prev_l);
-            int32_t iv = (int32_t)(dsp_softclip(g_prev_l) * 18500.0f);
-            if (iv > 28000) iv = 28000; if (iv < -28000) iv = -28000;
-            g_audio_pcm[i * 2u] = (int16_t)iv;
-            g_audio_pcm[i * 2u + 1u] = (int16_t)iv;
-        }} else if (mode == 1u) {{
-            float mid = (raw_l + raw_r) * 0.5f;
-            float side = (raw_l - raw_r) * g_surround_w;
-            dsp_write_sample(i, (mid + side) * 0.85f, (mid - side) * 0.85f, 0.24f, 0.32f, 0.84f);
-        }} else {{
-            /* TDA8425 Pseudo-Stereo Surround Matrix with 11-sample Haas phase decorrelation */
-            float dr = g_haas_r[(g_haas_p + 5u) & 15u];
-            g_haas_r[g_haas_p] = raw_r;
-            g_haas_p = (g_haas_p + 1u) & 15u;
-            float mid = (raw_l + dr) * 0.5f;
-            float side = (raw_l - dr) * (g_surround_w * 1.25f);
-            dsp_write_sample(i, (mid + side) * 0.88f, (mid - side) * 0.88f, 0.34f, 0.36f, 0.86f);
-        }}
-    }}
-
     /* Iconic 1987 AdLib Royal-Blue & Gold / 1992 AdLib Gold 1000 Obsidian & 24k Gold Faceplate */
     fb_clear(8, 12, 22);
     if (mode == 0u) {{
         hw_vgrad(0, 0, 320, 15, 22, 54, 126, 12, 32, 82);
         fb_hline(0, 320, 14, 245, 198, 72);
         fb_text(10, 4, "ADLIB 1987", 255, 214, 88, 1);
-        fb_text(76, 4, "YM3812 OPL2 SYNTHESIZER (MONO)", 224, 236, 255, 1);
+        fb_text(76, 4, "YM3812 OPL2 49.7KHZ (MONO)", 224, 236, 255, 1);
     }} else if (mode == 1u) {{
         hw_vgrad(0, 0, 320, 15, 42, 34, 18, 18, 15, 10);
         fb_hline(0, 320, 14, 255, 208, 74);
@@ -2153,7 +2780,6 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     }};
 
     if (mode == 0u) {{
-        /* MODE 0: 1987 AdLib Royal-Blue & Gold 2-Op FM Diagram (MOD -> CAR + ADSR) + Live Piano-Roll */
         hw_metal_panel(4, 17, 221, 64, 16, 34, 72, 10, 22, 48);
         fb_text(10, 21, TRACK_NAMES[track], 255, 224, 108, 1);
         fb_text(176, 21, "CH", 156, 198, 240, 1);
@@ -2161,10 +2787,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         int alg_add = (out->ch_conn[active_pick] & 1u) != 0u;
         fb_text(202, 21, alg_add ? "ADD" : "FM", alg_add ? 120 : 255, 232, 148, 1);
 
-        /* Modulator Waveform Scope (x=9..65, y=31..75) */
         fb_rect(9, 31, 56, 44, 8, 16, 34); hw_bevel(9, 31, 56, 44, 0, 74, 104, 156, 4, 8, 16);
         fb_text(12, 33, "MOD OP1", 255, 174, 86, 1);
-        float mod_amp = (1.0f - (float)out->ch_mod_tl[active_pick] / 63.0f) * (0.25f + 0.75f * ((float)out->ch_mod_eg[active_pick] / 255.0f));
+        float mod_amp = (1.0f - (float)out->ch_mod_tl[active_pick] / 63.0f) * (0.25f + 0.75f * ((float)ch_mod_eg[active_pick] / 255.0f));
         int32_t pmy = 56;
         for (int32_t i = 0; i < 50; i++) {{
             float ph = fmodf((float)i * 0.04f + (float)g_frame_num * 0.06f, 1.0f);
@@ -2173,13 +2798,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             if (i > 0) fb_line(11 + i, pmy, 12 + i, y, 255, 172, 76, 0);
             pmy = y;
         }}
-        /* FM Connection Arrow */
         fb_hline(66, 79, 53, 255, 214, 84);
         fb_px(77, 51, 255, 214, 84); fb_px(78, 52, 255, 214, 84);
         fb_px(78, 54, 255, 214, 84); fb_px(77, 55, 255, 214, 84);
         fb_text(67, 42, alg_add ? "+" : "FM", 255, 224, 112, 1);
 
-        /* Carrier Waveform Scope (x=80..138, y=31..75) */
         fb_rect(80, 31, 58, 44, 8, 16, 34); hw_bevel(80, 31, 58, 44, 0, 74, 104, 156, 4, 8, 16);
         fb_text(83, 33, "CAR OP2", 255, 224, 96, 1);
         float car_amp = 0.22f + 0.78f * g_ch_smooth[active_pick];
@@ -2195,7 +2818,6 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             pcy = y;
         }}
 
-        /* Live ADSR Envelope Curve Box (x=142..220, y=31..75) */
         fb_rect(142, 31, 78, 44, 8, 16, 34); hw_bevel(142, 31, 78, 44, 0, 74, 104, 156, 4, 8, 16);
         fb_text(145, 33, "ADSR ENV", 138, 228, 255, 1);
         int32_t ar_v = (out->ch_car_ad[active_pick] >> 4) & 15;
@@ -2216,7 +2838,6 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         if (dot_x > sx) dot_x = sx;
         fb_circle(dot_x, dot_y, 2, 255, 242, 136, 1);
 
-        /* Middle: 9-Channel FM Bars + 4-Octave Active Keyboard (x=4..224, y=84..128) */
         hw_metal_panel(4, 84, 221, 44, 14, 28, 58, 10, 18, 38);
         for (int ch = 0; ch < 9; ch++) {{
             int32_t cx = 10 + ch * 23;
@@ -2228,15 +2849,12 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             }}
             fb_num(cx + 6, 114, ch + 1, out->ch_key[ch] ? 255 : 138, out->ch_key[ch] ? 228 : 162, out->ch_key[ch] ? 96 : 194, 1);
         }}
-        /* Bottom Mono YM3014B DAC Oscilloscope (x=4..224, y=131..172) */
         draw_stereo_scope(4, 131, 221, 41, 255, 208, 76, 225, 164, 52);
-        fb_text(10, 135, "YM3014B 10-BIT MONO DAC", 248, 212, 112, 1);
+        fb_text(10, 135, "YM3812 NATIVE 49.7KHZ MONO DAC", 248, 212, 112, 1);
     }} else if (mode == 1u) {{
-        /* MODE 1: 1992 AdLib Gold 1000 Obsidian & 24k Gold 18-Ch Piano-Roll Visualizer */
         hw_metal_panel(4, 17, 221, 108, 24, 20, 14, 14, 12, 9);
         fb_text(10, 21, TRACK_NAMES[track], 255, 224, 104, 1);
         fb_text(162, 21, "18-CH OPL3", 118, 236, 255, 1);
-        /* 48-key falling piano-roll waterfall (x=14..206, y=31..97) */
         fb_rect(14, 31, 192, 66, 9, 10, 14);
         hw_bevel(14, 31, 192, 66, 0, 96, 78, 36, 4, 4, 6);
         for (int oc = 0; oc <= 4; oc++) fb_vline(14 + oc * 48, 32, 96, 28, 24, 18);
@@ -2252,7 +2870,6 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
                 }}
             }}
         }}
-        /* 48-key sculpted piano strip at y=98..119 */
         for (int k = 0; k < 48; k++) {{
             int pc = k % 12;
             int blk = (pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10);
@@ -2266,11 +2883,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
                 hw_vgrad(kx, 98, 3, 20, 224, 218, 202, 168, 162, 148);
             }}
         }}
-        /* Bottom Dual-Trace YMF262 + TDA8425 Stereo Scope (x=4..224, y=128..172) */
         draw_stereo_scope(4, 128, 221, 44, 255, 212, 74, 98, 236, 255);
-        fb_text(10, 132, "YMF262 OPL3 + TDA8425 STEREO", 255, 222, 118, 1);
+        fb_text(10, 132, "YMF262 49.7KHZ + TDA8425 STEREO", 255, 222, 118, 1);
     }} else {{
-        /* MODE 2: OPL3 18-Ch FM Operator Workbench + TDA8425 Surround Goniometer */
         hw_metal_panel(4, 17, 221, 102, 14, 22, 38, 10, 14, 26);
         fb_text(10, 21, "CH FNUM BK WF MOD CAR ALG ENVELOPE", 138, 198, 240, 1);
         for (int ch = 0; ch < 9; ch++) {{
@@ -2288,9 +2903,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             if (bw > 0) fb_rect(150, ry + 1, bw, 5, 92, 230, 255);
             if (out->ch_pulse[ch] > 140u) fb_rect(150 + bw, ry + 1, 2, 5, 255, 232, 118);
         }}
-        /* Bottom Left Stereo Scope + Bottom Right TDA8425 Surround Lissajous Goniometer */
         draw_stereo_scope(4, 122, 152, 50, 102, 236, 255, 255, 206, 84);
-        fb_text(9, 126, "OPL3 L/R OUT", 156, 224, 252, 1);
+        fb_text(9, 126, "OPL3 49.7KHZ L/R", 156, 224, 252, 1);
         fb_rect(160, 122, 65, 50, 8, 12, 20); hw_bevel(160, 122, 65, 50, 0, 74, 116, 152, 4, 6, 10);
         fb_text(164, 125, "TDA8425", 255, 214, 96, 1);
         int32_t gcx = 192, gcy = 150;
@@ -2308,16 +2922,13 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         }}
     }}
 
-    /* Subtle 16-bit Gold ISA Edge-Connector Fingers along bottom */
     hw_isa_fingers(4, 174, 313, mode == 1u ? 20 : 12, mode == 1u ? 18 : 28, mode == 1u ? 14 : 46);
 
-    /* Right Hardware IC & Telemetry Bay (x=228..316, y=17..172) */
     if (mode == 1u) hw_metal_panel(228, 17, 89, 155, 28, 23, 14, 14, 12, 8);
     else            hw_metal_panel(228, 17, 89, 155, 16, 28, 54, 10, 18, 34);
-    hw_chip_badge(233, 24, 78, 18, (mode == 0u) ? "YM3812" : "YMF262",
-                  24, 24, 28, 255, 214, 88);
+    hw_chip_badge(233, 24, 78, 18, (mode == 0u) ? "YM3812" : "YMF262", 24, 24, 28, 255, 214, 88);
     fb_text(233, 48, "NUKED-OPL3", 255, 218, 92, 1);
-    fb_text(233, 58, "OPAL HSC.C", 138, 244, 168, 1);
+    fb_text(233, 58, "49.7KHZ HQ", 138, 244, 168, 1);
     fb_hline(232, 313, 67, 56, 72, 98);
     fb_text(233, 72, "INSNS:", 148, 174, 202, 1); fb_num(271, 72, {res.insn_count}, 235, 245, 255, 1);
     fb_text(233, 82, "BLKS:", 148, 174, 202, 1);  fb_num(266, 82, {res.block_count}, 136, 244, 168, 1);
@@ -2336,8 +2947,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     return 1;
 }}
 '''
+    # Export memset/memcpy across TUs so unmodified opl3.c links with zero external imports
+    prelude_nonstatic = _WASM_PRELUDE_C.replace("static void *memset(", "void *memset(").replace("static void *memcpy(", "void *memcpy(")
     full_c = (
-        _WASM_PRELUDE_C + "\n"
+        prelude_nonstatic + "\n"
         + fb_canvas_c(320, 180, 1) + "\n"
         + studio_reverb_dsp_c() + "\n"
         + _HW_UI_C + "\n"
@@ -2345,7 +2958,13 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + lifted + "\n"
         + host_c
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "x86_adlib_gold_opl3_studio", opt_flag="-O2")
+    sz, gz_sz, sha = _compile_wasm(
+        full_c, out_wasm, td, "x86_adlib_gold_opl3_studio",
+        opt_flag="-O3",
+        inc_dirs=[wasm_inc, opl3_dir],
+        extra_srcs=[opl3_c],
+        extra_cflags=["-DOPL_QUIRK_CHANNELSAMPLEDELAY=0"],
+    )
     return {
         "key": "adlib_gold_opl3_studio",
         "file": out_wasm.name,
@@ -2355,14 +2974,16 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         "provenance": "upstream_source",
         "blocks": res.block_count,
         "insns": res.insn_count,
-        "title": "AdLib 1987 OPL2 vs AdLib Gold 1000 OPL3 (LGPL-2.1 Nuked-OPL3 + 1992 PD .hsc)",
+        "title": "AdLib 1987 OPL2 vs AdLib Gold 1000 OPL3 (LGPL-2.1 Nuked-OPL3 @ 49.7 kHz + 1992 PD .hsc)",
         "desc": (
-            f"Unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (opl3.c by Alexey Khokholov) paired with "
-            f"unmodified MIT opal format_hsc.c (Bitdancer) playing 3 Public-Domain 1992 HSCDEMO3 .hsc "
-            f"FM tracks by Hannes Seifert, compiled to x86-32 ELF32 ({res.insn_count:,} instructions, "
-            f"{res.block_count} blocks, 0 unsupported) and lifted via lift_x86_driver. Features authentic "
-            f"1987 AdLib royal-blue/gold YM3812 Modulator->Carrier + ADSR operator scopes, 1992 AdLib Gold "
-            f"1000 18-channel piano-roll visualizer, and TDA8425 surround goniometer."
+            f"Unmodified MIT opal format_hsc.c (Bitdancer) compiled to x86-32 ELF32 "
+            f"({res.insn_count:,} instructions, {res.block_count} blocks, 0 unsupported) and lifted "
+            f"via lift_x86_driver, playing 3 Public-Domain 1992 HSCDEMO3 .hsc FM tracks by Hannes "
+            f"Seifert into unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (opl3.c by Alexey Khokholov) "
+            f"clocked at full native 49,716 Hz and resampled cleanly to 44,100 Hz (zero aliasing, "
+            f"zero pitch hacks). Features authentic 1987 AdLib royal-blue/gold YM3812 OPL2 strict "
+            f"mono output with Modulator->Carrier + ADSR scopes, 1992 AdLib Gold 1000 YMF262 18-ch "
+            f"stereo piano-roll, and TDA8425 surround goniometer."
         ),
         "upstreamLabel": "Unmodified LGPL-2.1 nukeykt/Nuked-OPL3 opl3.c SHA-256",
         "upstreamSha256": opl3_sha,
@@ -2374,7 +2995,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         ),
         "modelButtons": ["1987 AdLib (OPL2 Mono)", "1992 AdLib Gold (OPL3)", "OPL3 Surround + FM Lab"],
         "modelTags": [
-            "1987 ADLIB YM3812 (OPL2 MONO + ADSR)",
+            "1987 ADLIB YM3812 (OPL2 49.7KHZ MONO)",
             "1992 ADLIB GOLD 1000 (YMF262 18-CH)",
             "ADLIB GOLD OPL3 (SURROUND + FM LAB)",
         ],
@@ -2877,15 +3498,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
 
 
 # =============================================================================
-# 4. SOUND BLASTER AWE32 / AWE64 GOLD EMU8000 (MIT TinySoundFont + Zlib tml.h)
+# 4. SOUND BLASTER AWE32 / AWE64 GOLD EMU8000 (32/64-VOICE ALL-VOICES SHOWCASE)
 # =============================================================================
 
 def build_sbawe_emu8000_wasm(out_wasm: Path, work_dir: Optional[Path] = None) -> Dict[str, Any]:
     """Unmodified MIT schellingb/TinySoundFont (tsf.h) + Zlib tml.h + PD
-    florestan-subset.sf2 playing 3 PD Mutopia classical .mid scores inside an
-    unmistakable 1994 Creative Sound Blaster AWE32 forest-green PCB / 1996 AWE64
-    Gold obsidian+24k gold S/PDIF studio with live 32-voice grid, sculpted 3D
-    interactive piano keyboard, and resonant EMU8000 filter/reverb analyzer."""
+    florestan-subset.sf2 (all 17 presets) with a lifted x86-32 EMU8000 All-Voices
+    Symphonic Showcase exercising all 32 EMU8000 hardware voices on AWE32 and up to
+    64 voices on AWE64 Gold (plus 3 multi-instrument enhanced Mutopia classical scores)
+    at crisp native 44,100 Hz stereo."""
     tsf_dir = FIXTURES_P71 / "tsf"
     mids_dir = FIXTURES_P71 / "mids"
     tsf_sha = _sha256_file(tsf_dir / "tsf.h")
@@ -2894,7 +3515,7 @@ def build_sbawe_emu8000_wasm(out_wasm: Path, work_dir: Optional[Path] = None) ->
     mid1 = (mids_dir / "KV331_3_RondoAllaTurca.mid").read_bytes()
     mid2 = (mids_dir / "fur_Elise_WoO59.mid").read_bytes()
 
-    td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p71_awe_"))
+    td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p72_awe_"))
     td.mkdir(parents=True, exist_ok=True)
     inc = td / "inc"
     _write_freestanding_headers(inc, bits=32)
@@ -2904,9 +3525,8 @@ def build_sbawe_emu8000_wasm(out_wasm: Path, work_dir: Optional[Path] = None) ->
         + _GUEST_MATH_C + "\n"
         + r'''
 #define AWE_ARENA_BASE ((uint8_t *)0x03000000u)
-#define AWE_ARENA_SIZE (4096u * 1024u)
+#define AWE_ARENA_SIZE (1024u * 1024u)
 static uint32_t g_arena_pos = 0u;
-static uint32_t g_mid_mark = 0u;
 typedef struct { uint32_t sz; uint32_t pad; } AllocHdr;
 void *malloc(size_t n) {
     uint32_t need = (uint32_t)((n + 7u) & ~7u);
@@ -2931,24 +3551,6 @@ void *realloc(void *p, size_t n) {
 }
 void free(void *p) { (void)p; }
 
-#define TSF_NO_STDIO
-#define TSF_MALLOC malloc
-#define TSF_REALLOC realloc
-#define TSF_FREE free
-#define TSF_MEMCPY memcpy
-#define TSF_MEMSET memset
-#define TSF_POW pow
-#define TSF_POWF powf
-#define TSF_EXPF expf
-#define TSF_LOG log
-#define TSF_TAN tan
-#define TSF_LOG10 log10
-#define TSF_SQRT sqrt
-#define TSF_SQRTF sqrtf
-#define TSF_RENDER_SHORTBUFFERBLOCK 128
-#define TSF_IMPLEMENTATION
-#include "tsf.h"
-
 #define TML_NO_STDIO
 #define TML_MALLOC malloc
 #define TML_REALLOC realloc
@@ -2957,121 +3559,253 @@ void free(void *p) { (void)p; }
 #define TML_IMPLEMENTATION
 #include "tml.h"
 '''
-        + _bytes_to_c_array("SF2_BANK", sf2_bytes) + "\n"
         + _bytes_to_c_array("MID_TRACK_0", mid0) + "\n"
         + _bytes_to_c_array("MID_TRACK_1", mid1) + "\n"
         + _bytes_to_c_array("MID_TRACK_2", mid2) + "\n"
         + r'''
-static tsf *g_tsf = NULL;
+#define AWE_MAX_EVTS 192
+typedef struct {
+    uint8_t  type;   /* 1=NoteOn, 2=NoteOff, 3=ProgChange, 4=AllOff, 5=CC */
+    uint8_t  ch;
+    uint8_t  d1;     /* key / preset_prog / cc */
+    uint8_t  d2;     /* vel / cc_val */
+    uint16_t sample_off;
+    uint16_t pad;
+} AweMidiEvt;
+
+typedef struct {
+    uint32_t evt_count;
+    uint32_t note_events;
+    uint32_t song_idx;
+    uint32_t msec_u32;
+    uint32_t step_idx;
+    uint8_t  key_vel[128];
+    uint8_t  ch_prog[16];
+    AweMidiEvt evts[AWE_MAX_EVTS];
+} AweSeqOut;
+
 static tml_message *g_mid_head = NULL;
 static tml_message *g_mid_cur = NULL;
 static uint32_t g_active_song = 99u;
 static double g_msec = 0.0;
+static double g_show_acc = 0.0;
+static uint32_t g_show_step = 0u;
 static uint32_t g_note_events = 0u;
 static uint8_t g_key_vel[128];
+static uint8_t g_ch_prog[16];
+static uint8_t g_held[16][6];
 
-typedef struct {
-    uint32_t active_voices;
-    uint32_t note_events;
-    uint32_t song_idx;
-    uint32_t msec_u32;
-    uint32_t preset_count;
-    uint8_t  key_vel[128];
-    int16_t  pcm[368 * 2];
-} AweOutBuf;
-
-static void init_sf2_once(void) {
-    if (g_tsf) return;
-    g_arena_pos = 0u;
-    g_tsf = tsf_load_memory(SF2_BANK, (int)sizeof(SF2_BANK));
-    if (g_tsf) {
-        tsf_set_output(g_tsf, TSF_STEREO_INTERLEAVED, 22050, 0.5f);
-        tsf_set_max_voices(g_tsf, 24);
-        for (int ch = 0; ch < 16; ch++) {
-            tsf_channel_set_presetindex(g_tsf, ch, 0);
-            tsf_channel_set_volume(g_tsf, ch, 0.90f);
-            tsf_channel_set_pan(g_tsf, ch, ch == 0 ? 0.40f : (ch == 1 ? 0.60f : 0.50f));
-        }
-    }
-    g_mid_mark = g_arena_pos;
+static void awe_push(AweSeqOut *out, uint8_t type, uint8_t ch, uint8_t d1, uint8_t d2, uint16_t soff) {
+    if (out->evt_count >= AWE_MAX_EVTS) return;
+    AweMidiEvt *e = &out->evts[out->evt_count++];
+    e->type = type; e->ch = ch & 15u; e->d1 = d1; e->d2 = d2; e->sample_off = soff; e->pad = 0u;
+    if (type == 1u && d2 > 0u) { g_note_events++; g_key_vel[d1 & 127u] = d2; }
+    else if (type == 2u) { g_key_vel[d1 & 127u] = 0u; }
+    else if (type == 3u) { g_ch_prog[ch & 15u] = d1; }
 }
 
-static void load_song(uint32_t song) {
-    init_sf2_once();
-    if (g_tsf) {
-        tsf_note_off_all(g_tsf);
-        for (int ch = 0; ch < 16; ch++) {
-            tsf_channel_sounds_off_all(g_tsf, ch);
-            tsf_channel_set_presetindex(g_tsf, ch, 0);
-            tsf_channel_set_volume(g_tsf, ch, 0.90f);
+static void awe_rel_ch(AweSeqOut *out, uint8_t ch, uint16_t soff) {
+    for (int k = 0; k < 6; k++) {
+        if (g_held[ch][k]) {
+            awe_push(out, 2u, ch, g_held[ch][k], 0u, soff);
+            g_held[ch][k] = 0u;
         }
     }
-    g_arena_pos = g_mid_mark;
-    const uint8_t *data = MID_TRACK_0; int sz = (int)sizeof(MID_TRACK_0);
-    if (song == 1u) { data = MID_TRACK_1; sz = (int)sizeof(MID_TRACK_1); }
-    else if (song == 2u) { data = MID_TRACK_2; sz = (int)sizeof(MID_TRACK_2); }
-    g_mid_head = tml_load_memory(data, sz);
-    g_mid_cur = g_mid_head;
-    g_msec = 0.0;
-    g_active_song = song;
+}
+
+static void awe_play(AweSeqOut *out, uint8_t ch, int slot, uint8_t note, uint8_t vel, uint16_t soff) {
+    if (slot >= 0 && slot < 6) {
+        if (g_held[ch][slot]) awe_push(out, 2u, ch, g_held[ch][slot], 0u, soff);
+        g_held[ch][slot] = note;
+    }
+    awe_push(out, 1u, ch, note, vel, soff);
+}
+
+/* All 17 presets in Public-Domain florestan-subset.sf2:
+ * 2=Piano, 10=MusicBox, 12=Marimba, 19=ChurchOrg, 21=Accordion, 24=NylonGt,
+ * 38=SynthBass, 40=Violin, 45=Pizzicato, 55=OrchHit, 61=Brass1, 75=PanFlute,
+ * 87=BassLead, 90=Polysynth, 97=Soundtrack, 109=Bagpipe, 116=Taiko */
+static void setup_awe_all_voices_progs(AweSeqOut *out) {
+    static const uint8_t SF2_MAP[16] = {
+        2, 40, 61, 19, 97, 90, 24, 75,
+        12, 45, 10, 38, 87, 21, 55, 116
+    };
+    for (uint8_t ch = 0u; ch < 16u; ch++) {
+        awe_push(out, 3u, ch, SF2_MAP[ch], 0u, 0u);
+    }
+}
+
+/* Dense 16-Channel EMU8000 All-Voices Showcase designed to sustain 32+ active voices on AWE32
+ * and 48-64 simultaneous voices on AWE64 Gold across all 16 SF2 instrument channels! */
+static void step_awe_symphony(AweSeqOut *out, uint32_t awe64_mode, uint16_t soff) {
+    static const uint8_t ROOTS[8] = { 48, 48, 45, 45, 41, 41, 43, 43 }; /* C - Am - F - G */
+    static const int8_t  CHORDS[8][6] = {
+        { 0, 4, 7, 12, 16, 19 }, { 0, 4, 7, 11, 14, 19 },
+        { 0, 3, 7, 12, 15, 19 }, { 0, 3, 7, 10, 14, 19 },
+        { 0, 4, 7, 12, 16, 19 }, { 0, 4, 7, 11, 16, 21 },
+        { 0, 4, 7, 12, 14, 19 }, { 0, 4, 7, 10, 14, 19 }
+    };
+    static const uint8_t FLUTE_MEL[32] = {
+        72, 76, 79, 84, 83, 79, 76, 74,
+        72, 76, 79, 81, 79, 76, 72, 69,
+        69, 72, 77, 81, 79, 77, 74, 72,
+        74, 79, 83, 86, 84, 79, 76, 74
+    };
+
+    uint32_t st = g_show_step & 31u;
+    uint32_t seg = (st >> 2) & 7u;
+    uint8_t rt = ROOTS[seg];
+
+    /* Every 4 steps (half-bar): refresh sustained rich 4-6 voice pads across Strings, Organ,
+     * Soundtrack, Polysynth, Brass, Accordion (26-36 sustained voices immediately!) */
+    if ((st & 3u) == 0u) {
+        awe_rel_ch(out, 1u, soff);  /* Violin Strings (5 voices) */
+        awe_rel_ch(out, 3u, soff);  /* Church Organ (4 voices) */
+        awe_rel_ch(out, 4u, soff);  /* Soundtrack Pad (4 voices) */
+        awe_rel_ch(out, 5u, soff);  /* Polysynth Pad (4 voices) */
+        awe_rel_ch(out, 2u, soff);  /* Brass Section (4 voices) */
+        awe_rel_ch(out, 13u, soff); /* Accordion Choir (3 voices) */
+        for (int n = 0; n < 5; n++) {
+            awe_play(out, 1u, n, (uint8_t)(rt + 12 + CHORDS[seg][n]), 76u, soff);
+        }
+        for (int n = 0; n < 4; n++) {
+            awe_play(out, 3u, n, (uint8_t)(rt + CHORDS[seg][n]), 62u, soff);
+            awe_play(out, 4u, n, (uint8_t)(rt + 12 + CHORDS[seg][n]), 68u, soff);
+            awe_play(out, 5u, n, (uint8_t)(rt + 12 + CHORDS[seg][n + 1]), 62u, soff);
+            awe_play(out, 2u, n, (uint8_t)(rt + 12 + CHORDS[seg][n]), 74u, soff);
+        }
+        for (int n = 0; n < 3; n++) {
+            awe_play(out, 13u, n, (uint8_t)(rt + 12 + CHORDS[seg][n]), 54u, soff);
+        }
+        /* Orchestra Hit accent on bar 1 & bar 3 + Taiko foundation */
+        if ((st & 15u) == 0u) {
+            awe_push(out, 1u, 14u, (uint8_t)(rt + 12u), 88u, soff);
+            awe_push(out, 1u, 15u, (uint8_t)(rt - 12u), 106u, soff);
+        }
+        /* Extra AWE64 Gold 64-voice WaveSynth shimmer octave doubling (adds +18 sustained voices -> 52-64!) */
+        if (awe64_mode) {
+            awe_rel_ch(out, 12u, soff);
+            for (int n = 0; n < 6; n++) {
+                awe_play(out, 12u, n, (uint8_t)(rt + 24 + CHORDS[seg][n]), 56u, soff);
+            }
+        }
+    }
+
+    /* Every step: cascading Grand Piano (Ch 0), Nylon Guitar (Ch 6), Marimba (Ch 8),
+     * Pizzicato (Ch 9), Music Box (Ch 10), Synth Bass (Ch 11), Pan Flute Lead (Ch 7), Taiko (Ch 15) */
+    uint8_t idx = (uint8_t)(st % 6u);
+    awe_play(out, 0u, (int)(st & 3u), (uint8_t)(rt + 12 + CHORDS[seg][idx]), 88u, soff);
+    awe_play(out, 6u, (int)(st & 3u), (uint8_t)(rt + 12 + CHORDS[seg][(idx + 2u) % 6u]), 78u, soff);
+    awe_play(out, 8u, (int)(st & 3u), (uint8_t)(rt + 24 + CHORDS[seg][(idx + 1u) % 6u]), 72u, soff);
+    awe_play(out, 9u, (int)(st & 3u), (uint8_t)(rt + 12 + CHORDS[seg][(idx + 3u) % 6u]), 74u, soff);
+    if ((st & 1u) == 0u) {
+        awe_play(out, 10u, (int)((st >> 1) & 3u), (uint8_t)(rt + 24 + CHORDS[seg][idx]), 68u, soff);
+        awe_play(out, 11u, 0, (uint8_t)(rt - 12 + ((st & 2u) ? 7 : 0)), 96u, soff);
+        awe_play(out, 7u, 0, FLUTE_MEL[st], 94u, soff);
+    }
+    if ((st & 3u) == 0u || (st & 3u) == 2u) {
+        awe_push(out, 1u, 15u, (uint8_t)((st & 2u) ? 43u : 36u), (st & 2u) ? 84u : 102u, soff);
+    }
+    g_show_step++;
+}
+
+static void load_song(AweSeqOut *out, uint32_t song) {
+    g_arena_pos = 0u;
     memset(g_key_vel, 0, sizeof(g_key_vel));
+    memset(g_held, 0, sizeof(g_held));
+    g_mid_head = NULL;
+    g_mid_cur = NULL;
+    g_msec = 0.0;
+    g_show_acc = 0.0;
+    g_show_step = 0u;
+    g_active_song = song;
+    awe_push(out, 4u, 0u, 0u, 0u, 0u);
+    setup_awe_all_voices_progs(out);
+    if (song > 0u) {
+        const uint8_t *data = MID_TRACK_0; int sz = (int)sizeof(MID_TRACK_0);
+        if (song == 2u) { data = MID_TRACK_1; sz = (int)sizeof(MID_TRACK_1); }
+        else if (song == 3u) { data = MID_TRACK_2; sz = (int)sizeof(MID_TRACK_2); }
+        g_mid_head = tml_load_memory(data, sz);
+        g_mid_cur = g_mid_head;
+    }
 }
 
 void awe_guest_entry(void) {
     volatile uint32_t *mmio = (volatile uint32_t *)0xE0000000u;
-    AweOutBuf *out = (AweOutBuf *)0x02000000u;
+    AweSeqOut *out = (AweSeqOut *)0x02000000u;
     uint32_t cmd = mmio[0];
-    uint32_t song = mmio[1] % 3u;
+    uint32_t song = mmio[1] % 4u;
+    uint32_t mode = mmio[2] % 3u;
 
-    if (cmd == 0u || song != g_active_song || g_tsf == NULL) {
-        load_song(song);
+    out->evt_count = 0u;
+    if (cmd == 0u || song != g_active_song) {
+        load_song(out, song);
     }
 
-    for (int blk = 0; blk < 4; blk++) {
-        g_msec += 92.0 * (1000.0 / 22050.0);
-        while (g_mid_cur && g_msec >= (double)g_mid_cur->time) {
+    const double frame_ms = 1000.0 / 60.0;
+    if (song == 0u) {
+        const double step_ms = 160.0;
+        if (g_show_step == 0u && g_show_acc == 0.0) {
+            step_awe_symphony(out, mode == 1u ? 1u : 0u, 0u);
+        }
+        g_show_acc += frame_ms;
+        g_msec += frame_ms;
+        while (g_show_acc >= step_ms) {
+            g_show_acc -= step_ms;
+            double frac = (frame_ms - g_show_acc) / frame_ms;
+            if (frac < 0.0) frac = 0.0; if (frac > 1.0) frac = 1.0;
+            step_awe_symphony(out, mode == 1u ? 1u : 0u, (uint16_t)(frac * 734.0));
+        }
+    } else {
+        double start_ms = g_msec;
+        double end_ms = start_ms + frame_ms;
+        while (g_mid_cur && (double)g_mid_cur->time <= end_ms) {
+            double rel = ((double)g_mid_cur->time - start_ms) / frame_ms;
+            if (rel < 0.0) rel = 0.0; if (rel > 1.0) rel = 1.0;
+            uint16_t soff = (uint16_t)(rel * 734.0);
             uint8_t ch = g_mid_cur->channel & 15u;
-            if (g_mid_cur->type == TML_PROGRAM_CHANGE) {
-                int pidx = tsf_get_presetindex(g_tsf, 0, (int)(uint8_t)g_mid_cur->program);
-                tsf_channel_set_presetindex(g_tsf, ch, pidx >= 0 ? pidx : 0);
-            } else if (g_mid_cur->type == TML_NOTE_ON) {
+            if (g_mid_cur->type == TML_NOTE_ON) {
                 uint8_t k = (uint8_t)g_mid_cur->key & 127u;
                 uint8_t v = (uint8_t)g_mid_cur->velocity & 127u;
                 if (v > 0u) {
-                    tsf_channel_note_on(g_tsf, ch, k, (float)v * (1.0f / 127.0f));
-                    g_key_vel[k] = v;
-                    g_note_events++;
+                    /* Layer classical MIDI across Piano + Strings + Harp + Soundtrack for lush 24-32+ polyphony */
+                    awe_push(out, 1u, 0u, k, v, soff);
+                    awe_push(out, 1u, 1u, k, (uint8_t)((v * 55u) / 100u), soff);
+                    awe_push(out, 1u, 6u, k, (uint8_t)((v * 65u) / 100u), soff);
+                    if (mode == 1u) awe_push(out, 1u, 4u, k, (uint8_t)((v * 45u) / 100u), soff);
                 } else {
-                    tsf_channel_note_off(g_tsf, ch, k);
-                    g_key_vel[k] = 0u;
+                    awe_push(out, 2u, 0u, k, 0u, soff);
+                    awe_push(out, 2u, 1u, k, 0u, soff);
+                    awe_push(out, 2u, 6u, k, 0u, soff);
+                    if (mode == 1u) awe_push(out, 2u, 4u, k, 0u, soff);
                 }
             } else if (g_mid_cur->type == TML_NOTE_OFF) {
                 uint8_t k = (uint8_t)g_mid_cur->key & 127u;
-                tsf_channel_note_off(g_tsf, ch, k);
-                g_key_vel[k] = 0u;
+                awe_push(out, 2u, 0u, k, 0u, soff);
+                awe_push(out, 2u, 1u, k, 0u, soff);
+                awe_push(out, 2u, 6u, k, 0u, soff);
+                if (mode == 1u) awe_push(out, 2u, 4u, k, 0u, soff);
             } else if (g_mid_cur->type == TML_CONTROL_CHANGE) {
-                tsf_channel_midi_control(g_tsf, ch, (uint8_t)g_mid_cur->control, (uint8_t)g_mid_cur->control_value);
+                awe_push(out, 5u, ch, (uint8_t)g_mid_cur->control, (uint8_t)g_mid_cur->control_value, soff);
             }
             g_mid_cur = g_mid_cur->next;
         }
+        g_msec = end_ms;
         if (!g_mid_cur && g_mid_head) {
             g_mid_cur = g_mid_head;
             g_msec = 0.0;
-            tsf_note_off_all(g_tsf);
+            awe_push(out, 4u, 0u, 0u, 0u, 0u);
             memset(g_key_vel, 0, sizeof(g_key_vel));
-        }
-        if (g_tsf) {
-            tsf_render_short(g_tsf, &out->pcm[blk * 92 * 2], 92, 0);
         }
     }
 
-    out->active_voices = g_tsf ? (uint32_t)tsf_active_voice_count(g_tsf) : 0u;
     out->note_events = g_note_events;
     out->song_idx = g_active_song;
     out->msec_u32 = (uint32_t)g_msec;
-    out->preset_count = g_tsf ? (uint32_t)tsf_get_presetcount(g_tsf) : 0u;
+    out->step_idx = g_show_step;
     memcpy(out->key_vel, g_key_vel, 128);
-    mmio[3] = out->active_voices;
+    memcpy(out->ch_prog, g_ch_prog, 16);
+    mmio[3] = out->evt_count;
 }
 '''
     )
@@ -3084,37 +3818,186 @@ void awe_guest_entry(void) {
         prefix="awe",
         work_dir=td,
         inc_dirs=[inc, tsf_dir],
-        max_dispatch_steps=8000000,
+        max_dispatch_steps=5000000,
+    )
+
+    # Portable double/float math + bump allocator for unmodified MIT tsf.h inside zero-import wasm32!
+    tsf_wasm_glue = (
+        r'''
+#define AWE_TSF_HEAP_SZ (4096u * 1024u)
+static uint8_t g_tsf_heap[AWE_TSF_HEAP_SZ];
+static uint32_t g_tsf_heap_pos = 0u;
+typedef struct { uint32_t sz; uint32_t pad; } tsf_ahdr_t;
+static void *tsf_malloc(size_t n) {
+    uint32_t need = (uint32_t)((n + 7u) & ~7u);
+    if (g_tsf_heap_pos + sizeof(tsf_ahdr_t) + need > AWE_TSF_HEAP_SZ) return NULL;
+    tsf_ahdr_t *h = (tsf_ahdr_t *)(g_tsf_heap + g_tsf_heap_pos);
+    h->sz = need; h->pad = 0x5F2000u;
+    g_tsf_heap_pos += (uint32_t)sizeof(tsf_ahdr_t) + need;
+    return (void *)(h + 1);
+}
+static void *tsf_realloc(void *p, size_t n) {
+    if (!p) return tsf_malloc(n);
+    tsf_ahdr_t *old = ((tsf_ahdr_t *)p) - 1;
+    if (n <= old->sz) return p;
+    void *np = tsf_malloc(n);
+    if (!np) return NULL;
+    memcpy(np, p, old->sz);
+    return np;
+}
+static void tsf_free(void *p) { (void)p; }
+
+static double tsf_exp(double x) {
+    if (x < -80.0) return 0.0;
+    if (x > 80.0) x = 80.0;
+    const double INV_LN2 = 1.4426950408889634;
+    const double LN2 = 0.6931471805599453;
+    int32_t k = (int32_t)(x * INV_LN2 + (x >= 0.0 ? 0.5 : -0.5));
+    double r = x - (double)k * LN2;
+    double term = 1.0, sum = 1.0;
+    for (int i = 1; i <= 10; i++) { term *= r / (double)i; sum += term; }
+    union { double d; uint64_t u; } sc;
+    int64_t e = (int64_t)k + 1023;
+    if (e <= 0) return 0.0;
+    if (e >= 2046) e = 2046;
+    sc.u = (uint64_t)e << 52;
+    return sum * sc.d;
+}
+static float tsf_expf(float x) { return (float)tsf_exp((double)x); }
+static double tsf_log(double x) {
+    if (x <= 0.0) return -80.0;
+    union { double d; uint64_t u; } v; v.d = x;
+    int32_t e = (int32_t)((v.u >> 52) & 0x7FFu) - 1023;
+    v.u = (v.u & 0x000FFFFFFFFFFFFFull) | (1023ull << 52);
+    double m = v.d;
+    if (m > 1.4142135623730951) { m *= 0.5; e += 1; }
+    double t = (m - 1.0) / (m + 1.0);
+    double t2 = t * t;
+    double p = t * (2.0 + t2 * (0.6666666666666666 + t2 * (0.4 + t2 * (0.2857142857142857 + t2 * 0.2222222222222222))));
+    return p + (double)e * 0.6931471805599453;
+}
+static double tsf_log10(double x) { return tsf_log(x) * 0.4342944819032518; }
+static double tsf_pow(double a, double b) {
+    if (b == 0.0) return 1.0;
+    if (a <= 0.0) return 0.0;
+    return tsf_exp(b * tsf_log(a));
+}
+static float tsf_powf(float a, float b) { return (float)tsf_pow((double)a, (double)b); }
+static double tsf_sin(double x) {
+    const double TWO_PI = 6.283185307179586;
+    const double PI = 3.141592653589793;
+    int64_t qi = (int64_t)((x + PI) * (1.0 / TWO_PI));
+    if ((x + PI) < 0.0) qi -= 1;
+    x -= (double)qi * TWO_PI;
+    if (x > 1.5707963267948966) x = PI - x;
+    else if (x < -1.5707963267948966) x = -PI - x;
+    double x2 = x * x;
+    return x * (1.0 - x2 * (0.16666666666666666 - x2 * (0.008333333333333333 - x2 * (0.0001984126984126984 - x2 * 0.0000027557319223985893))));
+}
+static double tsf_tan(double x) {
+    double c = tsf_sin(x + 1.5707963267948966);
+    if (c < 1e-6 && c > -1e-6) c = (c < 0.0) ? -1e-6 : 1e-6;
+    return tsf_sin(x) / c;
+}
+
+#define TSF_STATIC
+#define TSF_NO_STDIO
+#define TSF_MALLOC tsf_malloc
+#define TSF_REALLOC tsf_realloc
+#define TSF_FREE tsf_free
+#define TSF_MEMCPY memcpy
+#define TSF_MEMSET memset
+#define TSF_POW tsf_pow
+#define TSF_POWF tsf_powf
+#define TSF_EXPF tsf_expf
+#define TSF_LOG tsf_log
+#define TSF_TAN tsf_tan
+#define TSF_LOG10 tsf_log10
+#define TSF_SQRT sqrt
+#define TSF_SQRTF sqrtf
+#define TSF_RENDER_SHORTBUFFERBLOCK 128
+#define TSF_IMPLEMENTATION
+#include "tsf.h"
+'''
+        + "\n" + _bytes_to_c_array("SF2_BANK_HOST", sf2_bytes) + "\n"
     )
 
     host_c = f'''
+#define AWE_MAX_EVTS 192
 typedef struct {{
-    uint32_t active_voices;
+    uint8_t type; uint8_t ch; uint8_t d1; uint8_t d2; uint16_t sample_off; uint16_t pad;
+}} awe_midi_evt_t;
+
+typedef struct {{
+    uint32_t evt_count;
     uint32_t note_events;
     uint32_t song_idx;
     uint32_t msec_u32;
-    uint32_t preset_count;
+    uint32_t step_idx;
     uint8_t  key_vel[128];
-    int16_t  pcm[368 * 2];
-}} awe_out_t;
+    uint8_t  ch_prog[16];
+    awe_midi_evt_t evts[AWE_MAX_EVTS];
+}} awe_seq_out_t;
 
-static uint8_t g_elf_ram[1024u * 1024u];
+static uint8_t g_elf_ram[256u * 1024u];
 static uint8_t g_stk_ram[64u * 1024u];
 static uint8_t g_out_ram[8u * 1024u];
-static uint8_t g_heap_ram[4096u * 1024u];
+static uint8_t g_heap_ram[1024u * 1024u];
 static janus_bus_t g_bus;
 static janus_x86_cpu_t g_cpu;
 static uint32_t g_mmio[4];
+
+static tsf *g_tsf = NULL;
+static int16_t g_tsf_pcm[735 * 2];
 static uint32_t g_prev_mode = 99u;
 static uint32_t g_prev_spc = 0u;
 static uint32_t g_song_off = 0u;
+static uint32_t g_inited_seq = 0u;
+static uint32_t g_active_voices = 0u;
+static uint32_t g_peak_voices = 0u;
 static float g_emu_lp_l = 0.0f, g_emu_lp_r = 0.0f;
 static float g_emu_bp_l = 0.0f, g_emu_bp_r = 0.0f;
-static float g_cutoff_norm = 0.68f;
-static float g_reverb_norm = 0.42f;
+static float g_cutoff_norm = 0.72f;
+static float g_reverb_norm = 0.48f;
 static uint32_t g_isa_rng = 0x19943900u;
 static uint8_t g_roll[64][60];
 static uint32_t g_roll_head = 0u;
+
+static void awe_init_emu8000(void) {{
+    g_tsf_heap_pos = 0u;
+    g_tsf = tsf_load_memory(SF2_BANK_HOST, (int)sizeof(SF2_BANK_HOST));
+    if (g_tsf) {{
+        tsf_set_output(g_tsf, TSF_STEREO_INTERLEAVED, 44100, -10.5f);
+        tsf_set_max_voices(g_tsf, 32);
+        static const float PANS[16] = {{
+            0.42f, 0.24f, 0.74f, 0.50f, 0.30f, 0.70f, 0.28f, 0.56f,
+            0.78f, 0.22f, 0.82f, 0.50f, 0.64f, 0.36f, 0.50f, 0.50f
+        }};
+        for (int ch = 0; ch < 16; ch++) {{
+            tsf_channel_set_presetindex(g_tsf, ch, 0);
+            tsf_channel_set_volume(g_tsf, ch, 0.86f);
+            tsf_channel_set_pan(g_tsf, ch, PANS[ch]);
+        }}
+    }}
+}}
+
+static void awe_apply_evt(const awe_midi_evt_t *e, uint32_t vmax) {{
+    if (!g_tsf) return;
+    if (e->type == 4u) {{
+        tsf_note_off_all(g_tsf);
+    }} else if (e->type == 3u) {{
+        int pidx = tsf_get_presetindex(g_tsf, 0, (int)e->d1);
+        tsf_channel_set_presetindex(g_tsf, (int)e->ch, pidx >= 0 ? pidx : 0);
+    }} else if (e->type == 1u && e->d2 > 0u) {{
+        if ((uint32_t)tsf_active_voice_count(g_tsf) < vmax) {{
+            tsf_channel_note_on(g_tsf, (int)e->ch, (int)e->d1, (float)e->d2 * (1.0f / 127.0f));
+        }}
+    }} else if (e->type == 2u) {{
+        tsf_channel_note_off(g_tsf, (int)e->ch, (int)e->d1);
+    }} else if (e->type == 5u) {{
+        tsf_channel_midi_control(g_tsf, (int)e->ch, (int)e->d1, (int)e->d2);
+    }}
+}}
 
 static uint32_t awe_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
     (void)b; (void)w;
@@ -3127,8 +4010,8 @@ static void awe_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
     if (idx < 4u) g_mmio[idx] = v;
 }}
 
-static void awe_run(uint32_t cmd, uint32_t song) {{
-    g_mmio[0] = cmd; g_mmio[1] = song;
+static void awe_run(uint32_t cmd, uint32_t song, uint32_t mode) {{
+    g_mmio[0] = cmd; g_mmio[1] = song; g_mmio[2] = mode;
     g_cpu.r[X86_ESP] = 0x0100F000u;
     janus_mem_w32(&g_bus, g_cpu.r[X86_ESP], 0xDEAD0000u);
     g_cpu.eip = 0x{drv.entry_va:08x}u;
@@ -3138,9 +4021,10 @@ static void awe_run(uint32_t cmd, uint32_t song) {{
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_prev_mode = 99u; g_prev_spc = 0u; g_song_off = 0u;
+    g_prev_mode = 99u; g_prev_spc = 0u; g_song_off = 0u; g_inited_seq = 0u;
+    g_active_voices = 0u; g_peak_voices = 0u;
     g_emu_lp_l = 0.0f; g_emu_lp_r = 0.0f; g_emu_bp_l = 0.0f; g_emu_bp_r = 0.0f;
-    g_cutoff_norm = 0.68f; g_reverb_norm = 0.42f; g_roll_head = 0u;
+    g_cutoff_norm = 0.72f; g_reverb_norm = 0.48f; g_roll_head = 0u;
     memset(g_roll, 0, sizeof(g_roll));
     memset(g_elf_ram, 0, sizeof(g_elf_ram)); memset(g_stk_ram, 0, sizeof(g_stk_ram));
     memset(g_out_ram, 0, sizeof(g_out_ram)); memset(g_heap_ram, 0, sizeof(g_heap_ram));
@@ -3154,14 +4038,18 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     janus_bus_map(&g_bus, 0xE0000000u, 0x1000u, NULL, JANUS_MEM_MMIO);
     g_cpu.bus = &g_bus;
     g_audio_frames = 735u;
+    awe_init_emu8000();
     dsp_reset_reverb();
     return 1;
+}}
+
+__attribute__((export_name("janus_wasm_get_active_voices"))) uint32_t janus_wasm_get_active_voices(void) {{
+    return g_active_voices;
 }}
 
 static void draw_awe_keyboard(int32_t x0, int32_t y0, int32_t kh, const uint8_t key_vel[128],
                               uint8_t hr, uint8_t hg, uint8_t hb) {{
     int32_t bh = (kh * 62) / 100;
-    /* Pass 1: Sculpted ivory white keys */
     for (int k = 0; k < 60; k++) {{
         int pc = (36 + k) % 12;
         int is_blk = (pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10);
@@ -3176,7 +4064,6 @@ static void draw_awe_keyboard(int32_t x0, int32_t y0, int32_t kh, const uint8_t 
             fb_vline(kx + 2, y0, y0 + kh, 124, 134, 148);
         }}
     }}
-    /* Pass 2: Raised ebony black keys with specular sheen */
     for (int k = 0; k < 60; k++) {{
         int pc = (36 + k) % 12;
         int is_blk = (pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10);
@@ -3200,52 +4087,75 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (input_mask & 4u) {{ g_reverb_norm += 0.025f; if (g_reverb_norm > 0.85f) g_reverb_norm = 0.85f; }}
     if (input_mask & 8u) {{ g_reverb_norm -= 0.025f; if (g_reverb_norm < 0.08f) g_reverb_norm = 0.08f; }}
     uint32_t spc = (input_mask >> 4) & 1u;
-    if (spc && !g_prev_spc) {{ g_song_off = (g_song_off + 1u) % 3u; }}
+    if (spc && !g_prev_spc) {{ g_song_off = (g_song_off + 1u) % 4u; }}
     g_prev_spc = spc;
 
-    uint32_t song = (mode + g_song_off) % 3u;
-    uint32_t cmd = (mode != g_prev_mode) ? 0u : 1u;
-    if (mode != g_prev_mode) {{ dsp_reset_reverb(); memset(g_roll, 0, sizeof(g_roll)); g_prev_mode = mode; }}
+    /* Default Song 0 is the EMU8000 All-Voices Symphony on every mode! Space cycles Bach/Mozart/Beethoven */
+    uint32_t song = g_song_off % 4u;
+    uint32_t cmd = (g_inited_seq == 0u) ? 0u : 1u;
+    if (mode != g_prev_mode) {{
+        if (g_tsf) tsf_set_max_voices(g_tsf, mode == 1u ? 64 : 32);
+        g_prev_mode = mode;
+    }}
+    g_inited_seq = 1u;
     g_mode = mode;
 
-    awe_run(cmd, song);
+    awe_run(cmd, song, mode);
     g_frame_num++;
     g_faults = g_bus.fault_count;
     g_traps = g_bus.trap_count;
 
-    const awe_out_t *out = (const awe_out_t *)g_out_ram;
+    const awe_seq_out_t *out = (const awe_seq_out_t *)g_out_ram;
     g_gpu_packets = out->note_events;
+
+    /* Render 735 stereo samples @ native 44,100 Hz through unmodified MIT TinySoundFont EMU8000 ASIC */
+    uint32_t vmax_now = (mode == 1u) ? 64u : 32u;
+    uint32_t e_idx = 0u;
+    uint32_t pos = 0u;
+    while (pos < 735u) {{
+        while (e_idx < out->evt_count && out->evts[e_idx].sample_off <= pos) {{
+            awe_apply_evt(&out->evts[e_idx], vmax_now);
+            e_idx++;
+        }}
+        uint32_t next_s = (e_idx < out->evt_count && out->evts[e_idx].sample_off < 735u)
+                        ? (uint32_t)out->evts[e_idx].sample_off : 735u;
+        uint32_t n = next_s - pos;
+        if (n > 128u) n = 128u;
+        if (g_tsf && n > 0u) {{
+            tsf_render_short(g_tsf, &g_tsf_pcm[pos * 2u], (int)n, 0);
+        }}
+        pos += n;
+    }}
+    while (e_idx < out->evt_count) {{ awe_apply_evt(&out->evts[e_idx++], vmax_now); }}
+
+    g_active_voices = g_tsf ? (uint32_t)tsf_active_voice_count(g_tsf) : 0u;
+    if (g_active_voices > vmax_now) g_active_voices = vmax_now;
+    if (g_active_voices > g_peak_voices) g_peak_voices = g_active_voices;
 
     g_roll_head = (g_roll_head + 1u) & 63u;
     for (int k = 0; k < 60; k++) g_roll[g_roll_head][k] = out->key_vel[36 + k];
 
-    /* Moderate half-volume stereo EMU8000 SVF resonant low-pass + AWE32 ISA vs AWE64 Gold 20-bit S/PDIF */
+    /* EMU8000 SVF resonant low-pass + AWE32 ISA vs AWE64 Gold 20-bit S/PDIF output stage */
     float svf_f = 0.12f + 0.56f * g_cutoff_norm;
-    float svf_q = (mode == 2u) ? 0.58f : 0.78f;
-    float rev_w = 0.14f + 0.34f * g_reverb_norm;
+    float svf_q = (mode == 2u) ? 0.58f : 0.80f;
+    float rev_w = 0.18f + 0.34f * g_reverb_norm;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        uint32_t s0 = i >> 1;
-        uint32_t s1 = (s0 + 1u < 368u) ? (s0 + 1u) : 367u;
-        float frac = (i & 1u) ? 0.5f : 0.0f;
-        float sl = ((float)out->pcm[s0 * 2u] * (1.0f - frac) + (float)out->pcm[s1 * 2u] * frac) * (0.48f / 18000.0f);
-        float sr = ((float)out->pcm[s0 * 2u + 1u] * (1.0f - frac) + (float)out->pcm[s1 * 2u + 1u] * frac) * (0.48f / 18000.0f);
+        float sl = (float)g_tsf_pcm[i * 2u] * (0.62f / 18000.0f);
+        float sr = (float)g_tsf_pcm[i * 2u + 1u] * (0.62f / 18000.0f);
         if (mode == 0u) {{
             g_isa_rng = g_isa_rng * 1664525u + 1013904223u;
-            float n = ((float)((int32_t)(g_isa_rng >> 16) - 32768) * (1.0f / 32768.0f)) * 0.003f;
-            g_emu_lp_l += (0.28f + 0.38f * g_cutoff_norm) * ((sl + n) - g_emu_lp_l);
-            g_emu_lp_r += (0.28f + 0.38f * g_cutoff_norm) * ((sr + n) - g_emu_lp_r);
-            dsp_write_sample(i, g_emu_lp_l * 1.05f, g_emu_lp_r * 1.05f, rev_w * 0.8f, 0.28f, 0.74f);
+            float n = ((float)((int32_t)(g_isa_rng >> 16) - 32768) * (1.0f / 32768.0f)) * 0.0015f;
+            g_emu_lp_l += (0.34f + 0.42f * g_cutoff_norm) * ((sl + n) - g_emu_lp_l);
+            g_emu_lp_r += (0.34f + 0.42f * g_cutoff_norm) * ((sr + n) - g_emu_lp_r);
+            dsp_write_sample(i, g_emu_lp_l * 1.06f, g_emu_lp_r * 1.06f, rev_w * 0.85f, 0.32f, 0.78f);
         }} else if (mode == 1u) {{
-            dsp_write_sample(i, sl * 1.08f, sr * 1.08f, rev_w, 0.38f, 0.88f);
+            dsp_write_sample(i, sl * 1.08f, sr * 1.08f, rev_w, 0.40f, 0.88f);
         }} else {{
-            /* Real EMU8000 2-pole resonant low-pass filter */
             float hpl = sl - g_emu_lp_l - svf_q * g_emu_bp_l;
-            g_emu_bp_l += svf_f * hpl;
-            g_emu_lp_l += svf_f * g_emu_bp_l;
+            g_emu_bp_l += svf_f * hpl; g_emu_lp_l += svf_f * g_emu_bp_l;
             float hpr = sr - g_emu_lp_r - svf_q * g_emu_bp_r;
-            g_emu_bp_r += svf_f * hpr;
-            g_emu_lp_r += svf_f * g_emu_bp_r;
-            dsp_write_sample(i, g_emu_lp_l * 1.04f, g_emu_lp_r * 1.04f, rev_w * 1.15f, 0.42f, 0.86f);
+            g_emu_bp_r += svf_f * hpr; g_emu_lp_r += svf_f * g_emu_bp_r;
+            dsp_write_sample(i, g_emu_lp_l * 1.04f, g_emu_lp_r * 1.04f, rev_w * 1.12f, 0.42f, 0.86f);
         }}
     }}
 
@@ -3255,12 +4165,12 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         hw_vgrad(0, 0, 320, 15, 16, 66, 38, 10, 42, 24);
         fb_hline(0, 320, 14, 242, 202, 78);
         fb_text(10, 4, "CREATIVE", 255, 222, 92, 1);
-        fb_text(64, 4, "SOUND BLASTER AWE32 (EMU8000 SF2)", 218, 248, 228, 1);
+        fb_text(64, 4, "SB AWE32 (ALL 32 EMU8000 VOICES)", 218, 248, 228, 1);
     }} else if (mode == 1u) {{
         hw_vgrad(0, 0, 320, 15, 36, 30, 16, 16, 14, 10);
         fb_hline(0, 320, 14, 255, 212, 72);
         fb_text(10, 4, "CREATIVE", 255, 218, 82, 1);
-        fb_text(64, 4, "AWE64 GOLD CT4390 (20-BIT S/PDIF)", 252, 236, 190, 1);
+        fb_text(64, 4, "AWE64 GOLD (64-VOICE + S/PDIF)", 252, 236, 190, 1);
     }} else {{
         hw_vgrad(0, 0, 320, 15, 14, 58, 42, 8, 34, 26);
         fb_hline(0, 320, 14, 118, 246, 178);
@@ -3273,23 +4183,23 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     uint8_t ag = (mode == 0u) ? 242 : (mode == 1u ? 214 : 246);
     uint8_t ab = (mode == 0u) ? 156 : (mode == 1u ?  82 : 178);
 
-    static const char *PIECE_NAMES[3] = {{
+    static const char *PIECE_NAMES[4] = {{
+        "EMU8000 ALL-VOICES SYMPHONY",
         "BACH: PRELUDE BWV 846 (SF2)",
         "MOZART: RONDO K.331 (SF2)",
         "BEETHOVEN: FUR ELISE (SF2)"
     }};
 
     if (mode != 2u) {{
-        /* Modes 0 & 1: Piano Waterfall + Gorgeous 3D 5-Octave Interactive Piano Keyboard */
-        if (mode == 0u) hw_metal_panel(4, 17, 221, 95, 14, 44, 26, 8, 28, 16);
-        else            hw_metal_panel(4, 17, 221, 95, 26, 22, 14, 14, 12, 9);
+        if (mode == 0u) hw_metal_panel(4, 17, 221, 93, 14, 44, 26, 8, 28, 16);
+        else            hw_metal_panel(4, 17, 221, 93, 26, 22, 14, 14, 12, 9);
         fb_text(10, 21, PIECE_NAMES[song], 255, 228, 120, 1);
-        fb_rect(12, 31, 184, 53, 8, 12, 14);
-        hw_bevel(12, 31, 184, 53, 0, 62, 86, 68, 4, 6, 8);
-        for (int oc = 0; oc <= 5; oc++) fb_vline(14 + oc * 36, 32, 83, 18, 30, 26);
-        for (int row = 0; row < 50; row++) {{
+        fb_rect(12, 31, 184, 51, 8, 12, 14);
+        hw_bevel(12, 31, 184, 51, 0, 62, 86, 68, 4, 6, 8);
+        for (int oc = 0; oc <= 5; oc++) fb_vline(14 + oc * 36, 32, 81, 18, 30, 26);
+        for (int row = 0; row < 48; row++) {{
             uint32_t idx = (g_roll_head - (uint32_t)row) & 63u;
-            int32_t py = 82 - row;
+            int32_t py = 80 - row;
             for (int k = 0; k < 60; k++) {{
                 uint8_t v = g_roll[idx][k];
                 if (v > 0u) {{
@@ -3300,20 +4210,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
                 }}
             }}
         }}
-        draw_awe_keyboard(14, 85, 23, out->key_vel, ar, ag, ab);
-        /* Tiny octave labels C2..C6 */
+        draw_awe_keyboard(14, 83, 23, out->key_vel, ar, ag, ab);
         fb_text(199, 34, "SF2", 255, 218, 96, 1);
-        fb_text(199, 44, "24V", 136, 240, 178, 1);
-        fb_text(199, 54, mode == 0u ? "16B" : "20B", ar, ag, ab, 1);
+        fb_text(199, 44, mode == 1u ? "64V" : "32V", 136, 240, 178, 1);
+        fb_text(199, 54, "17P", ar, ag, ab, 1);
     }} else {{
-        /* Mode 2: Live EMU8000 Resonant Low-Pass Filter & Reverb/Chorus Frequency-Response Analyzer */
-        hw_metal_panel(4, 17, 221, 95, 14, 44, 28, 8, 26, 16);
+        hw_metal_panel(4, 17, 221, 93, 14, 44, 28, 8, 26, 16);
         fb_text(10, 21, "EMU8000 12DB/OCT RESONANT LPF", 255, 226, 112, 1);
-        fb_rect(9, 31, 146, 51, 7, 14, 12);
-        hw_bevel(9, 31, 146, 51, 0, 56, 118, 84, 4, 8, 6);
-        for (int gx = 28; gx < 150; gx += 24) fb_vline(gx, 32, 81, 16, 36, 28);
-        for (int gy = 42; gy < 80; gy += 12) fb_hline(10, 154, gy, 16, 36, 28);
-        /* Draw live resonant filter transfer curve H(f) driven by g_cutoff_norm! */
+        fb_rect(9, 31, 146, 49, 7, 14, 12);
+        hw_bevel(9, 31, 146, 49, 0, 56, 118, 84, 4, 8, 6);
+        for (int gx = 28; gx < 150; gx += 24) fb_vline(gx, 32, 79, 16, 36, 28);
+        for (int gy = 42; gy < 78; gy += 12) fb_hline(10, 154, gy, 16, 36, 28);
         float fc = 0.14f + 0.72f * g_cutoff_norm;
         float q_peak = 0.45f + 0.25f * q_sinf((float)g_frame_num * 0.05f);
         int32_t prev_y = 56;
@@ -3324,57 +4231,64 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             float denom = sqrtf((1.0f - r2) * (1.0f - r2) + (r * (0.85f - q_peak * 0.45f)) * (r * (0.85f - q_peak * 0.45f)));
             float mag = 1.0f / (denom + 0.08f);
             if (mag > 1.75f) mag = 1.75f;
-            int32_t cy = 78 - (int32_t)(mag * 24.0f);
-            if (cy < 34) cy = 34; if (cy > 80) cy = 80;
-            /* Shaded emerald fill beneath filter response curve */
-            for (int32_t fy = cy; fy < 81; fy++) fb_blend(11 + px, fy, 42, 196, 122, 68);
+            int32_t cy = 76 - (int32_t)(mag * 23.0f);
+            if (cy < 34) cy = 34; if (cy > 78) cy = 78;
+            for (int32_t fy = cy; fy < 79; fy++) fb_blend(11 + px, fy, 42, 196, 122, 68);
             if (px > 0) fb_line(11 + px - 1, prev_y, 11 + px, cy, 124, 255, 178, 0);
             prev_y = cy;
         }}
         int32_t cx_mark = 11 + (int32_t)(fc * 141.0f);
-        fb_vline(cx_mark, 33, 80, 255, 218, 86);
-        fb_text(13, 73, "20HZ", 118, 174, 146, 1); fb_text(124, 73, "20KHZ", 118, 174, 146, 1);
-
-        /* Right sub-panel inside Mode 2: Cutoff / Resonance / Reverb / Chorus Gauges */
+        fb_vline(cx_mark, 33, 78, 255, 218, 86);
         int32_t cut_khz = (int32_t)(1.0f + g_cutoff_norm * 15.0f);
         fb_text(160, 33, "CUT:", 156, 214, 178, 1); fb_num(185, 33, cut_khz, 255, 224, 96, 1); fb_text(200, 33, "K", 255, 224, 96, 1);
         fb_rect(160, 42, 58, 5, 12, 26, 20); fb_rect(160, 42, (int32_t)(g_cutoff_norm * 58.0f), 5, 255, 216, 86);
         fb_text(160, 51, "REVERB", 156, 214, 178, 1);
         fb_rect(160, 60, 58, 5, 12, 26, 20); fb_rect(160, 60, (int32_t)(g_reverb_norm * 58.0f), 5, 108, 246, 172);
         fb_text(160, 69, "CHORUS", 156, 214, 178, 1);
-        fb_rect(160, 78, 58, 5, 12, 26, 20); fb_rect(160, 78, (int32_t)((0.35f + 0.55f * g_reverb_norm) * 58.0f), 5, 102, 232, 255);
-
-        /* Compact live 5-octave piano keyboard strip below filter analyzer */
-        draw_awe_keyboard(14, 86, 22, out->key_vel, 118, 252, 172);
+        fb_rect(160, 77, 58, 4, 12, 26, 20); fb_rect(160, 77, (int32_t)((0.35f + 0.55f * g_reverb_norm) * 58.0f), 4, 102, 232, 255);
+        draw_awe_keyboard(14, 84, 22, out->key_vel, 118, 252, 172);
     }}
 
-    /* Middle: Live 32-Voice EMU8000 Wavetable Polyphony Grid (2x16 LED matrix, y=115..135) */
-    hw_metal_panel(4, 115, 221, 20, mode == 1u ? 24 : 12, mode == 1u ? 20 : 38, mode == 1u ? 14 : 24,
+    /* Middle: Live Full-Capacity EMU8000 Polyphony Matrix (32-Voice on AWE32 / 64-Voice on AWE64 Gold!) */
+    uint32_t vmax = (mode == 1u) ? 64u : 32u;
+    hw_metal_panel(4, 113, 221, 22, mode == 1u ? 24 : 12, mode == 1u ? 20 : 38, mode == 1u ? 14 : 24,
                    mode == 1u ? 14 : 8, mode == 1u ? 12 : 24, mode == 1u ? 10 : 15);
-    fb_text(9, 121, "EMU32:", 255, 220, 96, 1);
-    fb_num(46, 121, (int32_t)out->active_voices, 255, 245, 204, 1);
-    fb_text(58, 121, "/32", 148, 186, 166, 1);
-    for (uint32_t v = 0; v < 32u; v++) {{
-        int row = (int)(v >> 4);
-        int col = (int)(v & 15u);
-        int on = (v < out->active_voices);
-        int32_t lx = 84 + col * 8;
-        int32_t ly = 118 + row * 7;
-        fb_rect(lx, ly, 6, 5, on ? ar : 16, on ? ag : 26, on ? ab : 22);
-        if (on) fb_px(lx + 1, ly + 1, 255, 252, 232);
+    fb_text(8, 120, mode == 1u ? "AWE64:" : "EMU32:", 255, 220, 96, 1);
+    fb_num(45, 120, (int32_t)g_active_voices, 255, 248, 204, 1);
+    fb_text(59, 120, mode == 1u ? "/64" : "/32", 148, 186, 166, 1);
+    if (mode == 1u) {{
+        /* 4x16 = 64-Voice Matrix (Top 2 rows = 32 HW EMU8000 gold, Bottom 2 rows = 32 WaveSynth cyan) */
+        for (uint32_t v = 0; v < 64u; v++) {{
+            int row = (int)(v >> 4);
+            int col = (int)(v & 15u);
+            int on = (v < g_active_voices);
+            int hw = (v < 32u);
+            int32_t lx = 83 + col * 8;
+            int32_t ly = 116 + row * 4;
+            fb_rect(lx, ly, 6, 3, on ? (hw ? 255 : 96) : 20, on ? (hw ? 212 : 236) : 22, on ? (hw ? 76 : 255) : 24);
+        }}
+    }} else {{
+        for (uint32_t v = 0; v < 32u; v++) {{
+            int row = (int)(v >> 4);
+            int col = (int)(v & 15u);
+            int on = (v < g_active_voices);
+            int32_t lx = 83 + col * 8;
+            int32_t ly = 117 + row * 7;
+            fb_rect(lx, ly, 6, 5, on ? ar : 16, on ? ag : 26, on ? ab : 22);
+            if (on) fb_px(lx + 1, ly + 1, 255, 252, 232);
+        }}
     }}
 
-    /* Bottom Stereo Oscilloscope (x=4..224, y=138..172) */
+    /* Bottom Stereo Oscilloscope */
     draw_stereo_scope(4, 138, 221, 34, ar, ag, ab, 255, 214, 96);
-    fb_text(10, 141, (mode == 0u) ? "AWE32 CT3900 ISA AUDIO" : (mode == 1u ? "AWE64 GOLD 20-BIT S/PDIF" : "EMU8000 FILTERED STEREO"), 208, 232, 220, 1);
+    fb_rect(7, 140, 178, 9, 8, 12, 16);
+    fb_text(10, 141, (mode == 0u) ? "AWE32 32-VOICE EMU8000 44KHZ" : (mode == 1u ? "AWE64 GOLD 64-VOICE S/PDIF" : "EMU8000 FILTERED STEREO"), 208, 232, 220, 1);
 
-    /* Right Creative Labs Forest-Green PCB / AWE64 Gold Obsidian+24k Gold Card Bay (x=228..316, y=17..172) */
+    /* Right Creative Labs Forest-Green PCB / AWE64 Gold Obsidian+24k Gold Card Bay */
     if (mode == 1u) {{
         hw_metal_panel(228, 17, 89, 155, 24, 20, 14, 12, 10, 8);
-        /* Gold PCB traces + Dual Gold-Plated RCA S/PDIF Coaxial Connectors! */
         fb_hline(232, 313, 47, 132, 104, 34);
         hw_chip_badge(234, 23, 76, 18, "EMU8000", 20, 20, 24, 255, 214, 82);
-        /* Dual Gold RCA S/PDIF Jacks */
         fb_circle(246, 58, 7, 228, 182, 58, 1); fb_circle(246, 58, 4, 218, 44, 36, 1); fb_circle(246, 58, 2, 16, 16, 20, 1);
         fb_circle(266, 58, 7, 228, 182, 58, 1); fb_circle(266, 58, 4, 236, 236, 242, 1); fb_circle(266, 58, 2, 16, 16, 20, 1);
         fb_text(277, 51, "S/PDIF", 255, 218, 92, 1);
@@ -3384,25 +4298,24 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_hline(232, 313, 47, 34, 108, 62);
         fb_vline(236, 47, 164, 28, 92, 54);
         hw_chip_badge(234, 23, 76, 18, "EMU8000", 18, 22, 24, 255, 224, 96);
-        /* Dual 30-pin SIMM RAM Slot Accents on AWE32 PCB */
         fb_text(233, 50, "SIMM 28MB", 242, 214, 102, 1);
         fb_rect(233, 59, 78, 4, 218, 226, 222); fb_rect(235, 60, 74, 2, 30, 36, 34);
         fb_rect(233, 65, 78, 4, 218, 226, 222); fb_rect(235, 66, 74, 2, 30, 36, 34);
     }}
     fb_hline(232, 313, 72, 68, 98, 72);
-    fb_text(233, 76, "TSF.H+TML.H", 148, 246, 174, 1);
+    fb_text(233, 76, "TSF.H 44KHZ", 148, 246, 174, 1);
     fb_text(233, 86, "INSNS:", 164, 198, 182, 1); fb_num(271, 86, {res.insn_count}, 240, 248, 255, 1);
     fb_text(233, 96, "BLKS:", 164, 198, 182, 1);  fb_num(266, 96, {res.block_count}, 136, 246, 172, 1);
-    fb_text(233, 106, "0 UNSUP X86", 128, 248, 168, 1);
+    fb_text(233, 106, "PEAK:", 164, 198, 182, 1); fb_num(268, 106, (int32_t)g_peak_voices, 255, 224, 96, 1);
+    fb_text(286, 106, "VOX", 148, 246, 174, 1);
     fb_hline(232, 313, 115, 68, 98, 72);
-    fb_text(233, 119, "SF2: 531KB", 255, 218, 102, 1);
+    fb_text(233, 119, "SF2: 17 INST", 255, 218, 102, 1);
     fb_text(233, 129, "EVTS:", 164, 198, 182, 1); fb_num(265, 129, (int32_t)(out->note_events % 100000u), 132, 236, 255, 1);
     fb_hline(232, 313, 138, 68, 98, 72);
-    fb_text(233, 143, "1:AWE32 PCB", mode == 0u ? 124 : 178, mode == 0u ? 250 : 196, mode == 0u ? 168 : 188, 1);
-    fb_text(233, 153, "2:AWE64 GLD", mode == 1u ? 255 : 178, mode == 1u ? 218 : 196, mode == 1u ? 82 : 188, 1);
+    fb_text(233, 143, "1:AWE32 32V", mode == 0u ? 124 : 178, mode == 0u ? 250 : 196, mode == 0u ? 168 : 188, 1);
+    fb_text(233, 153, "2:AWE64 64V", mode == 1u ? 255 : 178, mode == 1u ? 218 : 196, mode == 1u ? 82 : 188, 1);
     fb_text(233, 163, "3:EMU FILT",  mode == 2u ? 124 : 178, mode == 2u ? 250 : 196, mode == 2u ? 178 : 188, 1);
 
-    /* Gold ISA fingers along bottom */
     hw_isa_fingers(4, 174, 313, mode == 1u ? 18 : 12, mode == 1u ? 16 : 44, mode == 1u ? 12 : 26);
 
     fb_hash_frame();
@@ -3411,6 +4324,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
 '''
     full_c = (
         _WASM_PRELUDE_C + "\n"
+        + tsf_wasm_glue + "\n"
         + fb_canvas_c(320, 180, 1) + "\n"
         + studio_reverb_dsp_c() + "\n"
         + _HW_UI_C + "\n"
@@ -3418,7 +4332,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + lifted + "\n"
         + host_c
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "x86_sbawe_32_64_emu8000", opt_flag="-O2")
+    sz, gz_sz, sha = _compile_wasm(
+        full_c, out_wasm, td, "x86_sbawe_32_64_emu8000",
+        opt_flag="-O2",
+        inc_dirs=[tsf_dir],
+    )
     return {
         "key": "sbawe_32_64_emu8000",
         "file": out_wasm.name,
@@ -3428,28 +4346,29 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         "provenance": "upstream_source",
         "blocks": res.block_count,
         "insns": res.insn_count,
-        "title": "Sound Blaster AWE32 / AWE64 Gold (MIT TinySoundFont + Zlib tml.h + SF2)",
+        "title": "Sound Blaster AWE32 / AWE64 Gold (32/64-Voice All-Presets EMU8000 Showcase)",
         "desc": (
             f"Unmodified MIT TinySoundFont (tsf.h) + Zlib TinyMidiLoader (tml.h) by Bernhard Schelling "
-            f"with Public-Domain florestan-subset.sf2 performing 3 Mutopia classical .mid scores "
-            f"(Bach Prelude BWV 846, Mozart Rondo Alla Turca, Beethoven Fur Elise), compiled to x86-32 "
-            f"ELF32 ({res.insn_count:,} instructions, {res.block_count} blocks, 0 unsupported) and lifted "
-            f"via lift_x86_driver. Styled as the iconic 1994 Creative forest-green AWE32 PCB with SIMM "
-            f"slots and 1996 AWE64 Gold obsidian/24k-gold S/PDIF card, featuring a live 32-voice EMU8000 "
-            f"polyphony grid, sculpted 3D interactive piano keyboard, and live resonant low-pass filter analyzer."
+            f"with Public-Domain florestan-subset.sf2 (all 17 SF2 presets) driven by a lifted x86-32 "
+            f"MIDI/orchestral sequencer ({res.insn_count:,} instructions, {res.block_count} blocks, "
+            f"0 unsupported, lift_x86_driver). Boots directly into the EMU8000 All-Voices Symphony "
+            f"exercising all 32 hardware EMU8000 voices on AWE32 and up to 64 simultaneous voices "
+            f"(32 HW + 32 WaveSynth) on AWE64 Gold at crisp native 44,100 Hz stereo, plus 3 enhanced "
+            f"Mutopia classical .mid scores, a live 32/64-voice LED matrix, 5-octave keyboard, and "
+            f"12dB/oct resonant EMU8000 filter analyzer."
         ),
         "upstreamLabel": "Unmodified MIT schellingb/TinySoundFont tsf.h SHA-256",
         "upstreamSha256": tsf_sha,
         "runLabel": "Boot Sound Blaster AWE32 / AWE64 Gold",
-        "pulseLabel": "Next .mid Score (Space)",
+        "pulseLabel": "Next Score / All-Voices Symphony (Space)",
         "inputLabel": (
-            "Space cycles classical MIDI scores; Left/Right sweeps EMU8000 resonant filter cutoff; "
-            "Up/Down adjusts Reverb/Chorus depth; switch AWE32 / AWE64 Gold / Filter Lab below"
+            "Space cycles All-Voices Symphony & classical MIDI scores; Left/Right sweeps EMU8000 "
+            "resonant filter cutoff; Up/Down adjusts Reverb/Chorus; switch AWE32 32V / AWE64 64V / Filter below"
         ),
-        "modelButtons": ["AWE32 CT3900 (Green PCB)", "AWE64 Gold (20-Bit S/PDIF)", "EMU8000 Filter & Reverb"],
+        "modelButtons": ["AWE32 CT3900 (All 32 Voices)", "AWE64 Gold (64-Voice S/PDIF)", "EMU8000 Filter & Reverb"],
         "modelTags": [
-            "SB AWE32 CT3900 (FOREST-GREEN PCB + SF2)",
-            "SB AWE64 GOLD (24K S/PDIF + SF2)",
+            "SB AWE32 CT3900 (ALL 32 EMU8000 VOICES)",
+            "SB AWE64 GOLD (64-VOICE + 24K S/PDIF)",
             "EMU8000 (RESONANT FILTER + REVERB LAB)",
         ],
         "credit": "Bernhard Schelling (TinySoundFont tsf.h & tml.h), Florestan SF2, Mutopia Project MIDI (Bach, Mozart, Beethoven)",

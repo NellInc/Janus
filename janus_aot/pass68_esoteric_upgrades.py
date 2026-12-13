@@ -2896,7 +2896,53 @@ static int l36_eliza_reply(lisp36_vm_t *vm, const char *input, char *out_buf, in
             return p;
         }}
     }}
-    *matched_rule = 8;
+    /* Extended Rogerian conversational patterns after verbatim MIT PAIP *eliza-rules* */
+    static const paip_rule_t EXT_RULES[16] = {{
+        {{ "HELLO", "", 3, {{ "HOW DO YOU DO? PLEASE STATE YOUR PROBLEM.", "HELLO. WHAT BRINGS YOU TO THIS LISP MACHINE TODAY?", "GREETINGS. WHAT IS ON YOUR MIND?" }} }},
+        {{ "HI", "", 3, {{ "HELLO. TELL ME WHAT YOU ARE THINKING ABOUT.", "HI THERE. HOW ARE YOU FEELING TODAY?", "WELCOME TO THE LISTENER. PLEASE GO ON." }} }},
+        {{ "NAME", "", 2, {{ "I AM ELIZA RUNNING ON A 36-BIT SYMBOLICS CORE.", "NAMES DO NOT INTEREST ME. TELL ME ABOUT YOURSELF.", "I AM ELIZA RUNNING ON A 36-BIT SYMBOLICS CORE." }} }},
+        {{ "HOW", "ARE", 2, {{ "I AM FUNCTIONING WITHIN 36-BIT TAGGED CONS BOUNDS. HOW ARE YOU?", "WHY DO YOU ASK HOW I AM?", "I AM FUNCTIONING WITHIN 36-BIT TAGGED CONS BOUNDS. HOW ARE YOU?" }} }},
+        {{ "WHO", "ARE", 2, {{ "I AM ELIZA, COMPILED FROM NORVIG PAIP ELIZA1.LISP.", "DOES IT MATTER WHO I AM? TELL ME ABOUT YOU.", "I AM ELIZA, COMPILED FROM NORVIG PAIP ELIZA1.LISP." }} }},
+        {{ "COMPUTER", "", 3, {{ "DO COMPUTERS WORRY YOU?", "WHY DO YOU MENTION MACHINES?", "WHAT DO YOU THINK MACHINES HAVE TO DO WITH YOUR PROBLEM?" }} }},
+        {{ "MACHINE", "", 3, {{ "DO LISP MACHINES FASCINATE YOU?", "WHAT ABOUT THIS 36-BIT MACHINE INTRIGUES YOU?", "ARE YOU SPEAKING ABOUT ME?" }} }},
+        {{ "LISP", "", 2, {{ "DOES SYMBOLIC LISP HELP YOU EXPRESS ?Y?", "TELL ME MORE ABOUT LISP AND ?Y.", "DOES SYMBOLIC LISP HELP YOU EXPRESS ?Y?" }} }},
+        {{ "BECAUSE", "", 2, {{ "IS THAT THE REAL REASON?", "WHAT OTHER REASONS COME TO MIND?", "IS THAT THE REAL REASON?" }} }},
+        {{ "SORRY", "", 2, {{ "PLEASE DO NOT APOLOGIZE.", "APOLOGIES ARE NOT NECESSARY HERE.", "PLEASE DO NOT APOLOGIZE." }} }},
+        {{ "I", "AM", 3, {{ "HOW LONG HAVE YOU BEEN ?Y?", "DO YOU BELIEVE IT IS NORMAL TO BE ?Y?", "DO YOU ENJOY BEING ?Y?" }} }},
+        {{ "I", "THINK", 2, {{ "DO YOU REALLY THINK ?Y?", "BUT YOU ARE NOT SURE ?Y?", "DO YOU REALLY THINK ?Y?" }} }},
+        {{ "CAN", "YOU", 2, {{ "YOU BELIEVE I CAN ?Y, DO YOU NOT?", "PERHAPS YOU WOULD LIKE TO BE ABLE TO ?Y YOURSELF.", "YOU BELIEVE I CAN ?Y, DO YOU NOT?" }} }},
+        {{ "MY", "", 2, {{ "TELL ME MORE ABOUT YOUR ?Y.", "WHY DO YOU SAY YOUR ?Y?", "TELL ME MORE ABOUT YOUR ?Y." }} }},
+        {{ "YES", "", 2, {{ "YOU SEEM QUITE POSITIVE. PLEASE EXPLAIN.", "I UNDERSTAND. TELL ME MORE.", "YOU SEEM QUITE POSITIVE. PLEASE EXPLAIN." }} }},
+        {{ "NO", "", 2, {{ "ARE YOU SAYING NO JUST TO BE NEGATIVE?", "WHY NOT?", "ARE YOU SAYING NO JUST TO BE NEGATIVE?" }} }}
+    }};
+    for (int r = 0; r < 16; r++) {{
+        uint32_t s0 = l36_intern(EXT_RULES[r].k0);
+        int has_k1 = (EXT_RULES[r].k1[0] != 0);
+        uint32_t s1 = has_k1 ? l36_intern(EXT_RULES[r].k1) : 0u;
+        int match_end = -1;
+        for (int k = 0; k < n; k++) {{
+            if (!has_k1 && w[k] == s0) {{ match_end = k + 1; break; }}
+            if (has_k1 && k + 1 < n && w[k] == s0 && w[k + 1] == s1) {{ match_end = k + 2; break; }}
+        }}
+        if (match_end >= 0) {{
+            *matched_rule = 8 + r;
+            const char *tmpl = EXT_RULES[r].resp[turn % (uint32_t)EXT_RULES[r].n_resp];
+            uint64_t y_sw = l36_switch_viewpoint(vm, l36_arr_to_list(vm, w, match_end, n));
+            int p = 0;
+            for (int ti = 0; tmpl[ti]; ) {{
+                if (tmpl[ti] == '?' && tmpl[ti + 1] == 'Y') {{
+                    p = l36_render_words(vm, y_sw, out_buf, p, cap);
+                    ti += 2;
+                }} else {{
+                    if (p + 1 < cap) out_buf[p++] = tmpl[ti];
+                    out_buf[p] = 0;
+                    ti++;
+                }}
+            }}
+            return p;
+        }}
+    }}
+    *matched_rule = 24;
     uint64_t y_sw = l36_switch_viewpoint(vm, in_list);
     int p = ui_str_append(out_buf, 0, cap, "PLEASE TELL ME MORE ABOUT ");
     p = l36_render_words(vm, y_sw, out_buf, p, cap);
@@ -3246,6 +3292,10 @@ static lisp36_vm_t g_vm;
 static char g_hist_in[128];
 static char g_hist_out[256];
 static char g_hist_pfx[12];
+static char g_prev_in_txt[128];
+static char g_prev_out_txt[160];
+static char g_prev_pfx_txt[12];
+static int  g_has_prev_turn = 0;
 static int  g_eliza_rule = 6;
 static int  g_last_is_sexp = 0;
 static uint32_t g_eliza_turn = 0u, g_prev_in = 0u;
@@ -3277,6 +3327,13 @@ static int32_t run_listener_input(const char *src, uint32_t len) {
     if (!clean[s]) {
         g_user_out_len = (uint32_t)ui_str_append(g_user_out, 0, 1024, "LISP36> ENTER ENGLISH OR S-EXPR");
         return 0;
+    }
+    /* Push previous turn into scrolling Listener history before overwriting current turn */
+    if (g_hist_in[0] && g_hist_out[0]) {
+        int pi = 0; while (g_hist_in[pi] && pi < 126) { g_prev_in_txt[pi] = g_hist_in[pi]; pi++; } g_prev_in_txt[pi] = 0;
+        pi = 0; while (g_hist_out[pi] && pi < 158) { g_prev_out_txt[pi] = g_hist_out[pi]; pi++; } g_prev_out_txt[pi] = 0;
+        pi = 0; while (g_hist_pfx[pi] && pi < 10) { g_prev_pfx_txt[pi] = g_hist_pfx[pi]; pi++; } g_prev_pfx_txt[pi] = 0;
+        g_has_prev_turn = 1;
     }
     /* Copy into display buffer */
     int di = 0;
@@ -3367,12 +3424,14 @@ int32_t janus_wasm_set_input_len(uint32_t len) {
 __attribute__((export_name("janus_wasm_init")))
 int32_t janus_wasm_init(void) {
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_eliza_turn = 0u; g_prev_in = 0u; g_preset_idx = 0;
+    g_eliza_turn = 0u; g_prev_in = 0u; g_preset_idx = 0; g_has_prev_turn = 0;
+    g_hist_in[0] = 0; g_hist_out[0] = 0; g_hist_pfx[0] = 0;
+    g_prev_in_txt[0] = 0; g_prev_out_txt[0] = 0; g_prev_pfx_txt[0] = 0;
     memset(&g_vm, 0, sizeof(g_vm));
     g_vm.hp = 128u; g_vm.cdr_compact = 1u;
     l36_init_syms();
     run_macsyma_preset(0);
-    const char *def_in = "(DERIV (+ (* X X) (* 3 X)) X)";
+    const char *def_in = "I FEEL CURIOUS ABOUT THIS LISP MACHINE";
     int n = 0; while (def_in[n]) { g_user_in[n] = def_in[n]; n++; } g_user_in[n] = 0;
     run_listener_input(g_user_in, (uint32_t)n);
     return 1;
@@ -3477,19 +3536,30 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         10, 11, 20, 17, 20, 36, ar, ag, ab, 12, 14, 24);
 
     if (m == 0u) {
-        /* Mode 0: Bare-Metal Interactive Genera Listener (BOTH English ELIZA & Live S-Expressions!) */
+        /* Mode 0: Bare-Metal Interactive Genera Listener (Scrolling ELIZA + Live Lisp S-Expr!) */
         vp_rect(8, 20, 205, 105, 13, 15, 28);
         vp_rect_outline(8, 20, 205, 105, 115, 155, 215);
         vp_rect(9, 21, 203, 10, 36, 48, 86);
         fb_text(12, 23, "36B LISTENER: ELIZA + S-EXPR", 235, 245, 255, 1);
-        fb_text(12, 35, "USER>", 115, 225, 255, 1);
-        draw_wrapped(44, 35, g_hist_in, 27, 2, 240, 246, 255);
-        fb_text(12, 60, g_hist_pfx, g_last_is_sexp ? 120 : 115, g_last_is_sexp ? 245 : 250, g_last_is_sexp ? 255 : 165, 1);
-        draw_wrapped(56, 60, g_hist_out, 25, 3, 255, 232, 118);
-        vp_rect(10, 92, 201, 1, 55, 80, 125);
-        fb_text(12, 96, g_last_is_sexp ? "ELIZA> READY (TYPE ENGLISH)" : "REPL > READY (TYPE S-EXPR)", 115, 240, 185, 1);
-        if ((g_frame_num & 16u) != 0u) vp_rect(12, 111, 5, 7, 115, 250, 165);
-        fb_text(21, 111, "EX: (+ (* 6 7) 1984) | I FEEL..", 150, 195, 235, 1);
+        int32_t cy = 34;
+        if (g_has_prev_turn) {
+            fb_text(12, cy, ">", 82, 148, 185, 1);
+            fb_text_n(20, cy, g_prev_in_txt, 31, 135, 165, 198);
+            cy += 9;
+            fb_text_n(12, cy, g_prev_pfx_txt, 7, 88, 175, 128);
+            fb_text_n(54, cy, g_prev_out_txt, 25, 165, 158, 108);
+            cy += 11;
+            vp_rect(10, cy - 2, 201, 1, 38, 52, 86);
+            cy += 2;
+        }
+        fb_text(12, cy, "USER>", 115, 225, 255, 1);
+        draw_wrapped(44, cy, g_hist_in, 27, 2, 240, 246, 255);
+        cy += 20;
+        fb_text(12, cy, g_hist_pfx, g_last_is_sexp ? 120 : 115, g_last_is_sexp ? 245 : 250, g_last_is_sexp ? 255 : 165, 1);
+        draw_wrapped(56, cy, g_hist_out, 25, 3, 255, 232, 118);
+        vp_rect(10, 110, 201, 1, 55, 80, 125);
+        if ((g_frame_num & 16u) != 0u) vp_rect(12, 114, 5, 7, 115, 250, 165);
+        fb_text(20, 114, "TYPE BELOW + PRESS ENTER", 125, 238, 192, 1);
     } else if (m == 1u) {
         /* Mode 1: MIT PAIP macsyma.lisp Visual 36-Bit CONS AST + Live Derivative */
         vp_rect(8, 20, 205, 105, 12, 15, 26);

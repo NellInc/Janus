@@ -2276,6 +2276,10 @@ static void nir_step_cubalif(nir_snn_t *n, uint32_t in_mask, uint32_t tick_phase
     host_c = f'''
 static nir_snn_t g_snn;
 static uint8_t   g_raster[45][88];
+static float     g_wrec_act[38][38];
+static float     g_fc1_act[38][12];
+static float     g_pre_glow[38];
+static float     g_post_glow[38];
 static uint32_t  g_rpos = 0u, g_cls_idx = 1u, g_pred_cls = 1u, g_tick_in_trial = 0u, g_prev_in = 0u;
 static float     g_ph[2] = {{0.0f, 0.0f}};
 
@@ -2299,6 +2303,10 @@ int32_t janus_wasm_init(void) {{
     g_rpos = 0u; g_cls_idx = 6u; g_pred_cls = 6u; g_tick_in_trial = 0u; g_prev_in = 0u;
     memset(&g_snn, 0, sizeof(g_snn));
     memset(g_raster, 0, sizeof(g_raster));
+    memset(g_wrec_act, 0, sizeof(g_wrec_act));
+    memset(g_fc1_act, 0, sizeof(g_fc1_act));
+    memset(g_pre_glow, 0, sizeof(g_pre_glow));
+    memset(g_post_glow, 0, sizeof(g_post_glow));
     /* Warm up 88 ticks across letters so the 45-neuron AER raster is rich from frame 1 */
     for (int t = 0; t < 88; t++) {{
         uint32_t cls = (t < 44) ? 2u : 6u;
@@ -2332,7 +2340,39 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     int burst = (input_mask & 16u) ? 1 : 0;
     int n_steps = burst ? 4 : 2;
     for (int s = 0; s < n_steps; s++) {{
-        nir_step_cubalif(&g_snn, BRAILLE_MASK[g_cls_idx], g_tick_in_trial, burst);
+        float prev_s1[38];
+        for (int j = 0; j < 38; j++) prev_s1[j] = g_snn.s1[j];
+        uint16_t cur_mask = BRAILLE_MASK[g_cls_idx];
+        uint32_t cur_t = g_tick_in_trial;
+        nir_step_cubalif(&g_snn, cur_mask, cur_t, burst);
+        /* Update live recurrent W_REC (38x38) & FC1 (38x12) synaptic current trace matrices */
+        for (int j = 0; j < 38; j++) {{
+            g_pre_glow[j] = (prev_s1[j] > 0.5f) ? 1.0f : (g_pre_glow[j] * 0.80f);
+            g_post_glow[j] = (g_snn.s1[j] > 0.5f) ? 1.0f : (g_post_glow[j] * 0.80f);
+            int post_sp = (g_snn.s1[j] > 0.5f);
+            for (int k = 0; k < 38; k++) {{
+                float tr = g_wrec_act[j][k] * 0.84f;
+                if (prev_s1[k] > 0.5f) {{
+                    float w = NIR_WR[j * 38 + k];
+                    float mag = w >= 0.0f ? (w * 2.8f) : (-w * 1.1f);
+                    if (mag > 1.0f) mag = 1.0f;
+                    if (mag > tr) tr = mag;
+                }}
+                if (post_sp && tr < 0.42f) tr = 0.42f;
+                g_wrec_act[j][k] = tr;
+            }}
+            for (int c = 0; c < 12; c++) {{
+                float tr = g_fc1_act[j][c] * 0.84f;
+                int in_sp = (((cur_mask >> c) & 1u) != 0u) && (((cur_t + (uint32_t)c) % 3u) == 0u || burst);
+                if (in_sp) {{
+                    float w = NIR_W1[j * 12 + c];
+                    float mag = w >= 0.0f ? (w * 2.4f) : (-w * 1.1f);
+                    if (mag > 1.0f) mag = 1.0f;
+                    if (mag > tr) tr = mag;
+                }}
+                g_fc1_act[j][c] = tr;
+            }}
+        }}
         uint32_t col = g_rpos % 88u;
         for (int j = 0; j < 38; j++) g_raster[j][col] = nir_raster_code(g_snn.s1[j], g_snn.v1[j], g_snn.i1[j]);
         for (int o = 0; o < 7; o++)  g_raster[38 + o][col] = nir_raster_code(g_snn.s2[o], g_snn.v2[o], g_snn.i2[o]);
@@ -2485,38 +2525,76 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         hw_micro_text(12, 158, "OUT", 255, 224, 92);
     }} else {{
         /* ================================================================== */
-        /* MODE 2: REAL 2,166-SYNAPSE NIR WEIGHT LITHOGRAPHY + ACTIVE AXONS   */
+        /* MODE 2: LIVE 2,166-SYNAPSE NIR WEIGHT + ACTIVE CURRENT WAFER MAP   */
         /* ================================================================== */
         hw_bevel_panel(6, 18, 210, 156, 26, 30, 46, 2);
         hw_recess(10, 22, 202, 148, 8, 11, 20);
-        fb_text(14, 25, "NIR W_REC (38X38) + FC1 + FC2", 218, 204, 255, 1);
+        hw_micro_text(14, 24, "LIVE W_REC (38X38) SYNAPTIC CURRENT", 218, 216, 255);
+        /* Top presynaptic column spike bar (y=32..34) & left postsynaptic row spike bar (x=12..14) */
+        for (int c = 0; c < 38; c++) {{
+            float pg = g_pre_glow[c];
+            fb_rect(17 + c * 3, 32, 2, 3,
+                    fb_clamp8((int32_t)(28 + pg * 225.0f)),
+                    fb_clamp8((int32_t)(42 + pg * 195.0f)),
+                    fb_clamp8((int32_t)(64 + pg * 60.0f)));
+        }}
         for (int r = 0; r < 38; r++) {{
-            int r_fire = (g_snn.s1[r] > 0.5f);
+            float rg = g_post_glow[r];
+            fb_rect(12, 37 + r * 3, 3, 2,
+                    fb_clamp8((int32_t)(28 + rg * 80.0f)),
+                    fb_clamp8((int32_t)(42 + rg * 212.0f)),
+                    fb_clamp8((int32_t)(64 + rg * 190.0f)));
             for (int c = 0; c < 38; c++) {{
                 float w = NIR_WR[r * 38 + c];
+                float act = g_wrec_act[r][c];
+                float pg = g_pre_glow[c];
                 uint8_t cr, cg, cb;
                 if (w >= 0.0f) {{
-                    int32_t a = (int32_t)(w * 280.0f);
-                    cr = fb_clamp8(36 + a / 2); cg = fb_clamp8(78 + a); cb = fb_clamp8(68 + a / 2);
+                    int32_t a = (int32_t)(w * 240.0f);
+                    cr = fb_clamp8(24 + a / 3 + (int32_t)(act * 175.0f) + (int32_t)(rg * 40.0f));
+                    cg = fb_clamp8(62 + a + (int32_t)(act * 190.0f) + (int32_t)(pg * 38.0f));
+                    cb = fb_clamp8(66 + a / 2 + (int32_t)(act * 165.0f));
                 }} else {{
-                    int32_t a = (int32_t)(-w * 55.0f);
-                    cr = fb_clamp8(52 + a); cg = fb_clamp8(20 + a / 4); cb = fb_clamp8(68 + a / 2);
+                    int32_t a = (int32_t)(-w * 52.0f);
+                    cr = fb_clamp8(44 + a + (int32_t)(act * 195.0f) + (int32_t)(pg * 34.0f));
+                    cg = fb_clamp8(18 + a / 5 + (int32_t)(act * 92.0f));
+                    cb = fb_clamp8(58 + a / 2 + (int32_t)(act * 140.0f) + (int32_t)(rg * 36.0f));
                 }}
-                if (r_fire) {{ cr = fb_clamp8((int32_t)cr + 42); cg = fb_clamp8((int32_t)cg + 36); }}
-                fb_rect(14 + c * 3, 37 + r * 3, 3, 3, cr, cg, cb);
+                fb_rect(17 + c * 3, 37 + r * 3, 3, 3, cr, cg, cb);
             }}
         }}
-        hw_micro_text(134, 37, "FC1 38X12", 145, 222, 255);
+        /* Right upper: Live FC1 (38x12) Input Synapses (compact 2px rows -> y=40..116, ZERO legend overlap!) */
+        hw_micro_text(136, 32, "FC1 38X12 LIVE", 145, 226, 255);
         for (int r = 0; r < 38; r++) {{
             for (int c = 0; c < 12; c++) {{
                 float w = NIR_W1[r * 12 + c];
-                uint8_t cr = w >= 0.0f ? 62u : fb_clamp8((int32_t)(58.0f - w * 45.0f));
-                uint8_t cg = w >= 0.0f ? fb_clamp8((int32_t)(95.0f + w * 180.0f)) : 28u;
-                uint8_t cb = w >= 0.0f ? 158u : 95u;
-                fb_rect(134 + c * 6, 45 + r * 3, 5, 3, cr, cg, cb);
+                float act = g_fc1_act[r][c];
+                uint8_t cr, cg, cb;
+                if (w >= 0.0f) {{
+                    cr = fb_clamp8(40 + (int32_t)(act * 175.0f));
+                    cg = fb_clamp8(88 + (int32_t)(w * 150.0f + act * 165.0f));
+                    cb = fb_clamp8(142 + (int32_t)(act * 110.0f));
+                }} else {{
+                    cr = fb_clamp8(56 + (int32_t)(-w * 42.0f + act * 185.0f));
+                    cg = fb_clamp8(24 + (int32_t)(act * 86.0f));
+                    cb = fb_clamp8(88 + (int32_t)(act * 120.0f));
+                }}
+                fb_rect(136 + c * 6, 40 + r * 2, 5, 2, cr, cg, cb);
             }}
         }}
-        hw_micro_text(14, 158, "TEAL=EXCITATORY   CRIMSON=INHIBITORY", 192, 212, 238);
+        /* Right lower: Live FC2 (38->7) Class Readout Spike Bars (y=120..153) */
+        hw_micro_text(136, 120, "FC2 7-CLASS OUT", 255, 224, 112);
+        uint32_t mx2 = 1u;
+        for (int o = 0; o < 7; o++) if (g_snn.out_spikes[o] > mx2) mx2 = g_snn.out_spikes[o];
+        for (int o = 0; o < 7; o++) {{
+            int32_t bx = 136 + o * 10;
+            int32_t bh = 3 + (int32_t)((g_snn.out_spikes[o] * 21u) / mx2);
+            int win = ((uint32_t)o == g_pred_cls);
+            fb_rect(bx, 128, 8, 24, 16, 22, 34);
+            fb_rect(bx + 1, 152 - bh, 6, bh, win ? 92 : 64, win ? 248 : 162, win ? 168 : 235);
+        }}
+        /* Clean non-overlapping bottom legend at y=159 */
+        hw_micro_text(14, 159, "CYAN=EXC PULSE  MAG=INH  GOLD=PRE", 196, 218, 242);
     }}
 
     /* Right Neuromorphic Telemetry Panel */
@@ -2771,7 +2849,7 @@ static void i860_rast_tri(i860_vtx_t v0, i860_vtx_t v1, i860_vtx_t v2, int32_t y
             if (z < g_zbuf[zi]) {{
                 g_zbuf[zi] = z;
                 if (m == 0u) {{
-                    /* Mode 0: NeXTdimension Specular Chrome Environment Reflection */
+                    /* Mode 0: Balanced NeXTdimension Obsidian/Gold Specular Studio Reflection (no white clipping!) */
                     float nx = w0 * v0.nx + w1 * v1.nx + w2 * v2.nx;
                     float ny = w0 * v0.ny + w1 * v1.ny + w2 * v2.ny;
                     float nz = w0 * v0.nz + w1 * v1.nz + w2 * v2.nz;
@@ -2780,29 +2858,47 @@ static void i860_rast_tri(i860_vtx_t v0, i860_vtx_t v1, i860_vtx_t v2, int32_t y
                     float ry = 2.0f * (-nz) * ny;
                     float rx = 2.0f * (-nz) * nx;
                     float er, eg, eb;
-                    if (ry > 0.08f) {{
-                        float t = i860_clamp01((ry - 0.08f) * 1.15f);
-                        er = 0.74f - 0.30f * t + 0.10f * fb_sinf(rx * 4.5f);
-                        eg = 0.84f - 0.20f * t;
-                        eb = 0.96f;
-                    }} else if (ry > -0.05f) {{
-                        er = 1.00f; eg = 0.96f; eb = 0.88f;
+                    if (ry > 0.06f) {{
+                        float t = i860_clamp01((ry - 0.06f) * 1.25f);
+                        er = 0.44f - 0.18f * t + 0.08f * fb_sinf(rx * 4.0f);
+                        eg = 0.56f - 0.14f * t;
+                        eb = 0.78f - 0.10f * t;
+                    }} else if (ry > -0.04f) {{
+                        er = 0.82f; eg = 0.78f; eb = 0.70f;
                     }} else {{
-                        float t = i860_clamp01((-ry - 0.05f) * 1.4f);
-                        er = 0.18f + 0.32f * (1.0f - t);
-                        eg = 0.16f + 0.22f * (1.0f - t);
-                        eb = 0.24f + 0.14f * t;
+                        float t = i860_clamp01((-ry - 0.04f) * 1.5f);
+                        er = 0.14f + 0.20f * (1.0f - t);
+                        eg = 0.15f + 0.18f * (1.0f - t);
+                        eb = 0.22f + 0.14f * t;
                     }}
-                    float hdot = nx * 0.28f + ny * 0.44f - nz * 0.85f;
+                    float ldot = nx * 0.48f + ny * 0.62f - nz * 0.62f;
+                    if (ldot < 0.0f) ldot = 0.0f;
+                    float hdot = nx * 0.32f + ny * 0.48f - nz * 0.82f;
                     if (hdot < 0.0f) hdot = 0.0f;
-                    float sp2 = hdot * hdot; float spec = sp2 * sp2 * sp2 * sp2 * 0.92f;
-                    float tr = is_cube ? (0.45f * v0.r + 0.55f) : 1.04f;
-                    float tg = is_cube ? (0.45f * v0.g + 0.55f) : 0.90f;
-                    float tb = is_cube ? (0.45f * v0.b + 0.55f) : 0.68f;
-                    fb_px(x, y,
-                          fb_clamp8((int32_t)((er * tr + spec) * 255.0f)),
-                          fb_clamp8((int32_t)((eg * tg + spec) * 255.0f)),
-                          fb_clamp8((int32_t)((eb * tb + spec) * 255.0f)));
+                    float sp2 = hdot * hdot; float spec = sp2 * sp2 * sp2 * sp2 * 0.68f;
+                    float fres = 1.0f - (-nz > 0.0f ? -nz : 0.0f);
+                    float rim = fres * fres * 0.26f;
+                    if (is_cube) {{
+                        /* Sleek anodized magnesium-black NeXT Cube with crisp face color & glossy specular rim! */
+                        float edge = (w0 < w1) ? ((w0 < w2) ? w0 : w2) : ((w1 < w2) ? w1 : w2);
+                        float bevel = (edge < 0.065f) ? 0.22f : 0.0f;
+                        float base_r = 0.14f + 0.46f * v0.r * (0.28f + 0.72f * ldot) + er * 0.26f + spec * 0.62f + rim + bevel;
+                        float base_g = 0.15f + 0.46f * v0.g * (0.28f + 0.72f * ldot) + eg * 0.26f + spec * 0.62f + rim + bevel;
+                        float base_b = 0.18f + 0.46f * v0.b * (0.28f + 0.72f * ldot) + eb * 0.28f + spec * 0.68f + rim + bevel;
+                        fb_px(x, y,
+                              fb_clamp8((int32_t)(base_r * 255.0f)),
+                              fb_clamp8((int32_t)(base_g * 255.0f)),
+                              fb_clamp8((int32_t)(base_b * 255.0f)));
+                    }} else {{
+                        /* Warm sculpted brushed-gold Intel i860 Torus */
+                        float tr = 0.96f * (0.30f + 0.58f * ldot) * (0.55f + 0.65f * er) + spec * 0.82f + rim * 0.55f;
+                        float tg = 0.76f * (0.30f + 0.56f * ldot) * (0.55f + 0.65f * eg) + spec * 0.74f + rim * 0.42f;
+                        float tb = 0.36f * (0.30f + 0.52f * ldot) * (0.55f + 0.65f * eb) + spec * 0.52f + rim * 0.24f;
+                        fb_px(x, y,
+                              fb_clamp8((int32_t)(tr * 255.0f)),
+                              fb_clamp8((int32_t)(tg * 255.0f)),
+                              fb_clamp8((int32_t)(tb * 255.0f)));
+                    }}
                 }} else if (m == 1u) {{
                     /* Mode 1: Hardware faddp / faddz Gouraud Z-Buffer Shading */
                     float rr = i860_clamp01(w0 * v0.r + w1 * v1.r + w2 * v2.r);
@@ -2908,20 +3004,34 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                    ((m == 1u) ? "I860 XR GOURAUD Z-BUFFER" :
                                 "I860 64-BIT DUAL-ISSUE PIPE"), 238, 242, 248, 1);
 
-    /* Recessed NeXTSTEP 3D Studio Canvas inside window */
+    /* Recessed NeXTSTEP 3D Studio Canvas with Perspective Horizon & Reflective Grid Floor! */
     int32_t y_split = (m == 2u) ? 104 : 124;
+    int32_t y_hor = NVP_Y0 + ((y_split - NVP_Y0) * 56) / 100;
     fb_rect_outline(NVP_X0 - 1, NVP_Y0 - 1, NVP_W + 2, (y_split - NVP_Y0) + 3, 38, 42, 48);
     for (int32_t y = NVP_Y0; y <= y_split; y++) {{
         int32_t dy = y - NVP_Y0;
-        uint8_t br, bg, bb;
-        if (m == 0u) {{
-            br = fb_clamp8(22 + (dy >> 3)); bg = fb_clamp8(26 + (dy >> 3)); bb = fb_clamp8(36 + (dy >> 2));
-        }} else if (m == 1u) {{
-            br = fb_clamp8(16 + (dy >> 4)); bg = fb_clamp8(18 + (dy >> 3)); bb = fb_clamp8(30 + (dy >> 2));
-        }} else {{
-            br = 12u; bg = fb_clamp8(18 + (dy >> 3)); bb = fb_clamp8(24 + (dy >> 3));
-        }}
         for (int32_t x = NVP_X0; x <= NVP_X1; x++) {{
+            uint8_t br, bg, bb;
+            if (y <= y_hor) {{
+                int32_t t = (dy * 100) / (y_hor - NVP_Y0 + 1);
+                if (m == 0u) {{ br = fb_clamp8(16 + (t >> 2)); bg = fb_clamp8(22 + (t >> 2)); bb = fb_clamp8(38 + (t >> 1)); }}
+                else if (m == 1u) {{ br = fb_clamp8(14 + (t >> 3)); bg = fb_clamp8(18 + (t >> 2)); bb = fb_clamp8(34 + (t >> 1)); }}
+                else {{ br = 10u; bg = fb_clamp8(18 + (t >> 2)); bb = fb_clamp8(24 + (t >> 2)); }}
+            }} else {{
+                float zf = 18.0f / (float)(y - y_hor + 2);
+                float xf = ((float)(x - (NVP_X0 + NVP_W / 2)) / 62.0f) * zf;
+                int chk = (((int)(xf + 100.0f) + (int)(zf + g_yaw * 1.4f + 100.0f)) & 1);
+                float fade = 1.0f / (1.0f + zf * 0.22f);
+                if (m == 2u) {{
+                    br = fb_clamp8((int32_t)((chk ? 22.0f : 12.0f) * fade + 8.0f));
+                    bg = fb_clamp8((int32_t)((chk ? 48.0f : 22.0f) * fade + 12.0f));
+                    bb = fb_clamp8((int32_t)((chk ? 54.0f : 26.0f) * fade + 16.0f));
+                }} else {{
+                    br = fb_clamp8((int32_t)((chk ? 56.0f : 24.0f) * fade + 14.0f));
+                    bg = fb_clamp8((int32_t)((chk ? 62.0f : 28.0f) * fade + 16.0f));
+                    bb = fb_clamp8((int32_t)((chk ? 74.0f : 36.0f) * fade + 22.0f));
+                }}
+            }}
             fb_px(x, y, br, bg, bb);
             g_zbuf[(y - NVP_Y0) * NVP_W + (x - NVP_X0)] = 1e9f;
         }}
@@ -2929,53 +3039,45 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
 
     float cy = fb_cosf(g_yaw), sy = fb_sinf(g_yaw);
     float cp = fb_cosf(eff_pitch), sp = fb_sinf(eff_pitch);
-    float cx_knot = 144.0f, cx_cube = 68.0f, cy_s = (m == 2u) ? 62.0f : 72.0f;
-    float dist = 3.75f;
+    float cx_torus = 152.0f, cx_cube = 64.0f, cy_s = (m == 2u) ? 60.0f : 69.0f;
+    float dist = 3.65f;
 
-    /* 1. Render Smooth Z-Buffered 3D (2,3) Trefoil Torus Ring (28 x 8 = 448 triangles, ultra-fast!) */
-    const int NU = 28, NV = 8;
-    const float TUBE_R = 0.145f;
-    float ring_p[2][9][3], ring_n[2][9][3];
+    /* 1. Render Crisp High-Resolution Sculptural Golden-Chrome 3D Torus (36 x 14 = 1,008 smooth tris!) */
+    const int NU = 36, NV = 14;
+    const float MAJ_R = 0.62f, MIN_R = 0.22f;
+    float ring_p[2][15][3], ring_n[2][15][3];
     for (int iu = 0; iu <= NU; iu++) {{
         int cur = iu & 1, prv = cur ^ 1;
         float u = (float)iu * (6.2831853f / (float)NU);
-        float px, py, pz, px2, py2, pz2;
-        knot_point(u, &px, &py, &pz);
-        knot_point(u + 0.02f, &px2, &py2, &pz2);
-        float tx = px2 - px, ty = py2 - py, tz = pz2 - pz;
-        float tl = hw_sqrtf(tx*tx + ty*ty + tz*tz); if (tl > 1e-4f) {{ tx/=tl; ty/=tl; tz/=tl; }}
-        float bx = tz, by = 0.0f, bz = -tx;
-        float bl = hw_sqrtf(bx*bx + bz*bz);
-        if (bl < 1e-3f) {{ bx = 1.0f; by = 0.0f; bz = 0.0f; }} else {{ bx /= bl; bz /= bl; }}
-        float nx0 = ty * bz - tz * by, ny0 = tz * bx - tx * bz, nz0 = tx * by - ty * bx;
+        float cu = fb_cosf(u), su = fb_sinf(u);
         for (int iv = 0; iv <= NV; iv++) {{
             float v = (float)iv * (6.2831853f / (float)NV);
             float cv = fb_cosf(v), sv = fb_sinf(v);
-            float nrmx = nx0 * cv + bx * sv, nrmy = ny0 * cv + by * sv, nrmz = nz0 * cv + bz * sv;
+            float nrmx = cu * cv, nrmy = sv, nrmz = su * cv;
             ring_n[cur][iv][0] = nrmx; ring_n[cur][iv][1] = nrmy; ring_n[cur][iv][2] = nrmz;
-            ring_p[cur][iv][0] = px + TUBE_R * nrmx;
-            ring_p[cur][iv][1] = py + TUBE_R * nrmy;
-            ring_p[cur][iv][2] = pz + TUBE_R * nrmz;
+            ring_p[cur][iv][0] = (MAJ_R + MIN_R * cv) * cu;
+            ring_p[cur][iv][1] = MIN_R * sv;
+            ring_p[cur][iv][2] = (MAJ_R + MIN_R * cv) * su;
         }}
         if (iu > 0) {{
             for (int iv = 0; iv < NV; iv++) {{
-                float br = ((iu + iv) & 1) ? 0.94f : 0.78f;
-                float bg = ((iu + iv) & 1) ? 0.62f : 0.44f;
-                float bb = ((iu + iv) & 1) ? 0.24f : 0.28f;
-                i860_vtx_t p00 = i860_xform(ring_p[prv][iv][0], ring_p[prv][iv][1], ring_p[prv][iv][2], ring_n[prv][iv][0], ring_n[prv][iv][1], ring_n[prv][iv][2], cy, sy, cp, sp, dist, cx_knot, cy_s, br, bg, bb);
-                i860_vtx_t p10 = i860_xform(ring_p[cur][iv][0], ring_p[cur][iv][1], ring_p[cur][iv][2], ring_n[cur][iv][0], ring_n[cur][iv][1], ring_n[cur][iv][2], cy, sy, cp, sp, dist, cx_knot, cy_s, br, bg, bb);
-                i860_vtx_t p11 = i860_xform(ring_p[cur][iv+1][0], ring_p[cur][iv+1][1], ring_p[cur][iv+1][2], ring_n[cur][iv+1][0], ring_n[cur][iv+1][1], ring_n[cur][iv+1][2], cy, sy, cp, sp, dist, cx_knot, cy_s, br, bg, bb);
-                i860_vtx_t p01 = i860_xform(ring_p[prv][iv+1][0], ring_p[prv][iv+1][1], ring_p[prv][iv+1][2], ring_n[prv][iv+1][0], ring_n[prv][iv+1][1], ring_n[prv][iv+1][2], cy, sy, cp, sp, dist, cx_knot, cy_s, br, bg, bb);
+                float br = ((iu + iv) & 1) ? 0.96f : 0.84f;
+                float bg = ((iu + iv) & 1) ? 0.72f : 0.58f;
+                float bb = ((iu + iv) & 1) ? 0.26f : 0.22f;
+                i860_vtx_t p00 = i860_xform(ring_p[prv][iv][0], ring_p[prv][iv][1], ring_p[prv][iv][2], ring_n[prv][iv][0], ring_n[prv][iv][1], ring_n[prv][iv][2], cy, sy, cp, sp, dist, cx_torus, cy_s, br, bg, bb);
+                i860_vtx_t p10 = i860_xform(ring_p[cur][iv][0], ring_p[cur][iv][1], ring_p[cur][iv][2], ring_n[cur][iv][0], ring_n[cur][iv][1], ring_n[cur][iv][2], cy, sy, cp, sp, dist, cx_torus, cy_s, br, bg, bb);
+                i860_vtx_t p11 = i860_xform(ring_p[cur][iv+1][0], ring_p[cur][iv+1][1], ring_p[cur][iv+1][2], ring_n[cur][iv+1][0], ring_n[cur][iv+1][1], ring_n[cur][iv+1][2], cy, sy, cp, sp, dist, cx_torus, cy_s, br, bg, bb);
+                i860_vtx_t p01 = i860_xform(ring_p[prv][iv+1][0], ring_p[prv][iv+1][1], ring_p[prv][iv+1][2], ring_n[prv][iv+1][0], ring_n[prv][iv+1][1], ring_n[prv][iv+1][2], cy, sy, cp, sp, dist, cx_torus, cy_s, br, bg, bb);
                 i860_rast_tri(p00, p10, p11, y_split, m, 0);
                 i860_rast_tri(p00, p11, p01, y_split, m, 0);
             }}
         }}
     }}
 
-    /* 2. Render Iconic NeXT-Style Tilted Specular Chrome 3D Cube centered in foreground! */
+    /* 2. Render Iconic NeXT-Style Tilted Anodized-Magnesium & Jewel 3D Cube balanced on the left! */
     static const float CV[8][3] = {{
-        {{-0.44f,-0.44f,-0.44f}}, {{ 0.44f,-0.44f,-0.44f}}, {{ 0.44f, 0.44f,-0.44f}}, {{-0.44f, 0.44f,-0.44f}},
-        {{-0.44f,-0.44f, 0.44f}}, {{ 0.44f,-0.44f, 0.44f}}, {{ 0.44f, 0.44f, 0.44f}}, {{-0.44f, 0.44f, 0.44f}},
+        {{-0.48f,-0.48f,-0.48f}}, {{ 0.48f,-0.48f,-0.48f}}, {{ 0.48f, 0.48f,-0.48f}}, {{-0.48f, 0.48f,-0.48f}},
+        {{-0.48f,-0.48f, 0.48f}}, {{ 0.48f,-0.48f, 0.48f}}, {{ 0.48f, 0.48f, 0.48f}}, {{-0.48f, 0.48f, 0.48f}},
     }};
     static const int CF[12][3] = {{
         {{4,5,6}}, {{4,6,7}}, {{1,0,3}}, {{1,3,2}},
@@ -2986,11 +3088,11 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         {{0,0,1}}, {{0,0,-1}}, {{1,0,0}}, {{-1,0,0}}, {{0,1,0}}, {{0,-1,0}}
     }};
     static const float CC[6][3] = {{
-        {{0.24f,0.78f,0.48f}}, {{0.92f,0.76f,0.20f}}, {{0.88f,0.28f,0.48f}},
-        {{0.28f,0.68f,0.96f}}, {{0.84f,0.88f,0.94f}}, {{0.56f,0.62f,0.72f}}
+        {{0.24f,0.82f,0.48f}}, {{0.94f,0.74f,0.18f}}, {{0.90f,0.28f,0.48f}},
+        {{0.26f,0.68f,0.96f}}, {{0.74f,0.80f,0.90f}}, {{0.46f,0.52f,0.64f}}
     }};
-    float cy2 = fb_cosf(-g_yaw * 1.1f + 0.4f), sy2 = fb_sinf(-g_yaw * 1.1f + 0.4f);
-    float cube_dist = dist - 0.65f;
+    float cy2 = fb_cosf(-g_yaw * 0.95f + 0.52f), sy2 = fb_sinf(-g_yaw * 0.95f + 0.52f);
+    float cube_dist = dist - 0.15f;
     for (int f = 0; f < 12; f++) {{
         int face = f >> 1;
         int i0 = CF[f][0], i1 = CF[f][1], i2 = CF[f][2];

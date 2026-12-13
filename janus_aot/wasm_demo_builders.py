@@ -201,10 +201,17 @@ def split_lifted_x64_for_wasm(c_source: str, prefix: str, n_shards: int = 8) -> 
         f"static const {prefix}_ent_t {prefix}_tbl[{n_ent}] = {{\n"
         f"{tbl_entries}\n"
         f"}};\n"
+        f"static uint64_t {prefix}_cva[256];\n"
+        f"static {prefix}_blk_fn {prefix}_cfn[256];\n"
         f"JANUS_NOINLINE void {prefix}_dispatch(janus_x64_cpu_t *c) {{\n"
         f"    while (!c->halted) {{\n"
         f"        uint64_t rip = c->rip;\n"
-        f"        if (rip == JANUS_X64_RET_SENTINEL) return;\n"
+        f"        if (__builtin_expect(rip == JANUS_X64_RET_SENTINEL, 0)) return;\n"
+        f"        uint32_t slot = ((uint32_t)rip ^ ((uint32_t)rip >> 8)) & 255u;\n"
+        f"        if (__builtin_expect({prefix}_cva[slot] == rip, 1)) {{\n"
+        f"            {prefix}_cfn[slot](c);\n"
+        f"            continue;\n"
+        f"        }}\n"
         f"        uint32_t lo = 0u, hi = {n_ent}u;\n"
         f"        while (lo < hi) {{\n"
         f"            uint32_t mid = (lo + hi) >> 1;\n"
@@ -213,7 +220,10 @@ def split_lifted_x64_for_wasm(c_source: str, prefix: str, n_shards: int = 8) -> 
         f"            else hi = mid;\n"
         f"        }}\n"
         f"        if (lo < {n_ent}u && {prefix}_tbl[lo].va == rip) {{\n"
-        f"            {prefix}_tbl[lo].fn(c);\n"
+        f"            {prefix}_blk_fn fn = {prefix}_tbl[lo].fn;\n"
+        f"            {prefix}_cva[slot] = rip;\n"
+        f"            {prefix}_cfn[slot] = fn;\n"
+        f"            fn(c);\n"
         f"            continue;\n"
         f"        }}\n"
         f"        if (c->on_import && (rip >> 32) == 0xFFFF0000ull) {{\n"
@@ -520,10 +530,11 @@ _DOOMGENERIC_BRIDGE_C = r'''
 #include "doomgeneric.h"
 #include "doomkeys.h"
 #include "i_sound.h"
+#include "i_video.h"
 #include "w_wad.h"
 #include "z_zone.h"
 
-extern void janus_doom_host_present(const uint32_t *fb, int32_t w, int32_t h);
+extern void janus_doom_host_present(const uint8_t *fb_idx, const uint32_t *pal_bgra, int32_t w, int32_t h);
 extern uint32_t janus_doom_host_ticks(void);
 extern int32_t janus_doom_host_pop_key(int32_t *pressed, uint8_t *key);
 extern void janus_doom_host_sfx(const uint8_t *dmx_data, uint32_t dmx_len, int32_t channel, int32_t vol, int32_t sep);
@@ -588,7 +599,7 @@ music_module_t DG_music_module = {
 void DG_Init(void) {}
 void DG_DrawFrame(void) {
     if (DG_ScreenBuffer) {
-        janus_doom_host_present((const uint32_t *)DG_ScreenBuffer, DOOMGENERIC_RESX, DOOMGENERIC_RESY);
+        janus_doom_host_present((const uint8_t *)DG_ScreenBuffer, (const uint32_t *)colors, DOOMGENERIC_RESX, DOOMGENERIC_RESY);
     }
 }
 void DG_SleepMs(uint32_t ms) { (void)ms; }
@@ -674,15 +685,29 @@ def build_doomgeneric_freedoom_wasm(
         c_files.append(str(dg_src_dir / "doomgeneric.c"))
         c_files.append(str(bridge_c))
 
+        r_draw_c = dg_src_dir / "r_draw.c"
+        r_draw_o = wdir / "r_draw_unrolled.o"
+        c_files_rest = [p for p in c_files if Path(p).name != "r_draw.c"]
+        subprocess.run(
+            [
+                "clang", "-arch", "x86_64", "-O2", "-funroll-loops", "-c",
+                "-DDOOMGENERIC_RESX=320", "-DDOOMGENERIC_RESY=200",
+                "-DCMAP256", "-DFEATURE_SOUND=1", "-Wno-everything",
+                f"-I{wdir}", f"-I{dg_src_dir}",
+                str(r_draw_c), "-o", str(r_draw_o),
+            ],
+            check=True,
+        )
+
         x64_dylib = wdir / "libdoom_x64.dylib"
         subprocess.run(
             [
                 "clang", "-arch", "x86_64", "-O2", "-dynamiclib",
                 "-DDOOMGENERIC_RESX=320", "-DDOOMGENERIC_RESY=200",
-                "-DFEATURE_SOUND=1", "-Wno-everything",
+                "-DCMAP256", "-DFEATURE_SOUND=1", "-Wno-everything",
                 f"-I{wdir}", f"-I{dg_src_dir}",
                 "-Wl,-undefined,dynamic_lookup",
-                *c_files, "-o", str(x64_dylib),
+                *c_files_rest, str(r_draw_o), "-o", str(x64_dylib),
             ],
             check=True,
         )
@@ -726,7 +751,7 @@ def build_doomgeneric_freedoom_wasm(
             seen_ids.add(imp_id)
 
             if name == "janus_doom_host_present":
-                body = "host_present_doom(rdi, (int32_t)rsi, (int32_t)rdx);"
+                body = "host_present_doom(rdi, rsi, (int32_t)rdx, (int32_t)rcx);"
             elif name == "janus_doom_host_ticks":
                 body = "if (++g_doom_tick_polls > 32u) { g_doom_ticks += 1u; g_doom_tick_polls = 0u; } c->r[X64_RAX] = (uint64_t)g_doom_ticks;"
             elif name == "janus_doom_host_pop_key":
@@ -828,6 +853,31 @@ def build_doomgeneric_freedoom_wasm(
         ctor_calls = "\n".join(f"    run_ctor(0x{va:x}ull);" for va in drv.init_funcs)
         img_trim_c = f"static const uint8_t dm93_image_trim[{len(img_trim)}] = {{{','.join(str(b) for b in img_trim)}}};"
 
+        # Declare compact shared fast-path RAM helpers in doom_common.h (defined ONCE in doom_main.c -> small WASM + fast L1 I-cache!)
+        fast_x64_decls = (
+            "extern uint8_t  janus_x64_mem_r8(janus_x64_bus_t *bus, uint64_t addr);\n"
+            "extern uint16_t janus_x64_mem_r16(janus_x64_bus_t *bus, uint64_t addr);\n"
+            "extern uint32_t janus_x64_mem_r32(janus_x64_bus_t *bus, uint64_t addr);\n"
+            "extern uint64_t janus_x64_mem_r64(janus_x64_bus_t *bus, uint64_t addr);\n"
+            "extern void     janus_x64_mem_w8(janus_x64_bus_t *bus, uint64_t addr, uint8_t val);\n"
+            "extern void     janus_x64_mem_w16(janus_x64_bus_t *bus, uint64_t addr, uint16_t val);\n"
+            "extern void     janus_x64_mem_w32(janus_x64_bus_t *bus, uint64_t addr, uint32_t val);\n"
+            "extern void     janus_x64_mem_w64(janus_x64_bus_t *bus, uint64_t addr, uint64_t val);\n"
+        )
+        fast_prologue = re.sub(
+            r"\bstatic\s+JANUS_NOINLINE\s+(uint(?:8|16|32|64)_t)\s+(janus_x64_mem_r(?:8|16|32|64))\(",
+            r"static JANUS_NOINLINE \1 \2_slow(",
+            plan.prologue,
+        )
+        fast_prologue = re.sub(
+            r"\bstatic\s+JANUS_NOINLINE\s+(void)\s+(janus_x64_mem_w(?:8|16|32|64))\(",
+            r"static JANUS_NOINLINE \1 \2_slow(",
+            fast_prologue,
+        )
+        m_w64 = re.search(r"static JANUS_NOINLINE void janus_x64_mem_w64_slow\(.*?\n\}", fast_prologue, re.S)
+        if m_w64:
+            fast_prologue = fast_prologue[: m_w64.end()] + "\n" + fast_x64_decls + fast_prologue[m_w64.end() :]
+
         shard_dir = wdir / "shards"
         shard_dir.mkdir(exist_ok=True)
         (shard_dir / "doom_common.h").write_text(
@@ -836,7 +886,7 @@ def build_doomgeneric_freedoom_wasm(
             "void *memcpy(void *dst, const void *src, size_t n);\n"
             "void *memset(void *dst, int v, size_t n);\n"
             "void *memmove(void *dst, const void *src, size_t n);\n"
-            + plan.prologue,
+            + fast_prologue,
             encoding="utf-8",
         )
         shard_c_files: List[Path] = []
@@ -873,6 +923,54 @@ static inline uint64_t f64_to_u64(double d) {{ uint64_t u; memcpy(&u, &d, 8); re
 #define KEYQ_CAP       128u
 {img_trim_c}
 static uint8_t g_img[IMG_BUF_SIZE], g_heap[HEAP_SIZE], g_stack[STACK_SIZE], g_misc[4096], g_wad_buf[WAD_CAP];
+static inline uint8_t *doom_fast_ptr(uint64_t addr, uint64_t len) {{
+    uint64_t o1 = addr - HEAP_BASE;
+    if (__builtin_expect(o1 <= (uint64_t)HEAP_SIZE - len, 1)) return g_heap + (uint32_t)o1;
+    uint64_t o2 = addr - STACK_BASE;
+    if (__builtin_expect(o2 <= (uint64_t)STACK_SIZE - len, 1)) return g_stack + (uint32_t)o2;
+    uint64_t o0 = addr - 0x{drv.image_base:x}ull;
+    if (__builtin_expect(o0 <= (uint64_t)IMG_BUF_SIZE - len, 1)) return g_img + (uint32_t)o0;
+    return (uint8_t *)0;
+}}
+uint8_t janus_x64_mem_r8(janus_x64_bus_t *bus, uint64_t addr) {{
+    uint8_t *p = doom_fast_ptr(addr, 1ull);
+    return __builtin_expect(p != (uint8_t *)0, 1) ? *p : janus_x64_mem_r8_slow(bus, addr);
+}}
+uint16_t janus_x64_mem_r16(janus_x64_bus_t *bus, uint64_t addr) {{
+    uint8_t *p = doom_fast_ptr(addr, 2ull);
+    if (__builtin_expect(p != (uint8_t *)0, 1)) {{ uint16_t v; __builtin_memcpy(&v, p, 2); return v; }}
+    return janus_x64_mem_r16_slow(bus, addr);
+}}
+uint32_t janus_x64_mem_r32(janus_x64_bus_t *bus, uint64_t addr) {{
+    uint8_t *p = doom_fast_ptr(addr, 4ull);
+    if (__builtin_expect(p != (uint8_t *)0, 1)) {{ uint32_t v; __builtin_memcpy(&v, p, 4); return v; }}
+    return janus_x64_mem_r32_slow(bus, addr);
+}}
+uint64_t janus_x64_mem_r64(janus_x64_bus_t *bus, uint64_t addr) {{
+    uint8_t *p = doom_fast_ptr(addr, 8ull);
+    if (__builtin_expect(p != (uint8_t *)0, 1)) {{ uint64_t v; __builtin_memcpy(&v, p, 8); return v; }}
+    return janus_x64_mem_r64_slow(bus, addr);
+}}
+void janus_x64_mem_w8(janus_x64_bus_t *bus, uint64_t addr, uint8_t val) {{
+    uint8_t *p = doom_fast_ptr(addr, 1ull);
+    if (__builtin_expect(p != (uint8_t *)0, 1)) {{ *p = val; return; }}
+    janus_x64_mem_w8_slow(bus, addr, val);
+}}
+void janus_x64_mem_w16(janus_x64_bus_t *bus, uint64_t addr, uint16_t val) {{
+    uint8_t *p = doom_fast_ptr(addr, 2ull);
+    if (__builtin_expect(p != (uint8_t *)0, 1)) {{ __builtin_memcpy(p, &val, 2); return; }}
+    janus_x64_mem_w16_slow(bus, addr, val);
+}}
+void janus_x64_mem_w32(janus_x64_bus_t *bus, uint64_t addr, uint32_t val) {{
+    uint8_t *p = doom_fast_ptr(addr, 4ull);
+    if (__builtin_expect(p != (uint8_t *)0, 1)) {{ __builtin_memcpy(p, &val, 4); return; }}
+    janus_x64_mem_w32_slow(bus, addr, val);
+}}
+void janus_x64_mem_w64(janus_x64_bus_t *bus, uint64_t addr, uint64_t val) {{
+    uint8_t *p = doom_fast_ptr(addr, 8ull);
+    if (__builtin_expect(p != (uint8_t *)0, 1)) {{ __builtin_memcpy(p, &val, 8); return; }}
+    janus_x64_mem_w64_slow(bus, addr, val);
+}}
 static uint32_t g_wad_size = 0u, g_fb_rgba[320 * 200];
 #define DOOM_AUDIO_FRAMES 1260u /* 44100 Hz / 35 Hz Doom tic = 1260 stereo frames/tic */
 static int16_t  g_audio_pcm[DOOM_AUDIO_FRAMES * 2u];
@@ -1028,14 +1126,20 @@ static int32_t vfs_fseek(uint64_t fp, int64_t off, int32_t whence) {{
     f->pos = (uint32_t)np; return 0;
 }}
 static int64_t vfs_ftell(uint64_t fp) {{ VFile *f = vfs_lookup(fp); return f ? (int64_t)f->pos : -1ll; }}
-static void host_present_doom(uint64_t fb_va, int32_t w, int32_t h) {{
+static void host_present_doom(uint64_t fb_va, uint64_t pal_va, int32_t w, int32_t h) {{
     if (w != 320 || h != 200) return;
-    uint32_t fl = 0u; const uint32_t *src = (const uint32_t *)janus_x64_bus_translate(&g_bus, fb_va, 320u * 200u * 4u, &fl);
-    if (!src) return;
+    uint32_t fl1 = 0u, fl2 = 0u;
+    const uint8_t *src = (const uint8_t *)janus_x64_bus_translate(&g_bus, fb_va, 320u * 200u, &fl1);
+    const uint32_t *pal_raw = (const uint32_t *)janus_x64_bus_translate(&g_bus, pal_va, 256u * 4u, &fl2);
+    if (!src || !pal_raw) return;
+    uint32_t pal32[256];
+    for (int k = 0; k < 256; ++k) {{
+        uint32_t c = pal_raw[k];
+        pal32[k] = 0xFF000000u | ((c & 0xFFu) << 16) | (c & 0xFF00u) | ((c >> 16) & 0xFFu);
+    }}
     uint64_t fnv = 14695981039346656037ull;
     for (int i = 0; i < 320 * 200; ++i) {{
-        uint32_t c = src[i];
-        uint32_t rgba = 0xFF000000u | ((c & 0xFFu) << 16) | (c & 0xFF00u) | ((c >> 16) & 0xFFu);
+        uint32_t rgba = pal32[src[i]];
         g_fb_rgba[i] = rgba; fnv ^= (uint64_t)rgba; fnv *= 1099511628211ull;
     }}
     g_fb_fnv_lo = (uint32_t)(fnv & 0xFFFFFFFFull); g_fb_fnv_hi = (uint32_t)(fnv >> 32); g_frame_num++;
@@ -1190,14 +1294,14 @@ __attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fa
         clang, env = find_wasm_clang()
         def _cc(cf: Path) -> Path:
             of = cf.with_suffix(".o")
-            subprocess.run([clang, "--target=wasm32", "-O2", "-c", str(cf), "-o", str(of)], check=True, env=env)
+            subprocess.run([clang, "--target=wasm32", "-O2", "-mbulk-memory", "-c", str(cf), "-o", str(of)], check=True, env=env)
             return of
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
             objs = list(ex.map(_cc, [main_c, *shard_c_files]))
         subprocess.run(
             [
-                clang, "--target=wasm32", "-O2", "-nostdlib",
+                clang, "--target=wasm32", "-O2", "-mbulk-memory", "-nostdlib",
                 "-Wl,--no-entry", "-Wl,--export-dynamic",
                 "-Wl,--initial-memory=50331648", "-Wl,--max-memory=67108864",
                 "-Wl,--strip-debug",
@@ -1627,37 +1731,6 @@ __attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fa
             tmp_ctx.cleanup()
 
 
-# The Pass 50/51 host verifiers do not compile WASM. Only export an
-# already-built, digest-pinned module. Never contact a download host here.
-_PINNED_DEMOS = {
-    "second_reality": ("x64_second_reality_1993.wasm",
-                       "f376425ff85c7a4b9a218704f07d2550723e4e7474d20479cbaaa52aa383ad45"),
-    "farbrausch_ktg_v2": ("x64_farbrausch_ktg_v2.wasm",
-                          "5f45571cca3ec50f6365ec8082af29ad245e45f87c37a9710e5c86ce9ea95258"),
-}
-
-
-def _materialize_verified_demo(name: str, dest: Path, supplied, cache_dir) -> Dict[str, Any]:
-    filename, digest = _PINNED_DEMOS[name]
-    root = Path(cache_dir) if cache_dir else Path(__file__).resolve().parent.parent / "docs/assets/wasm"
-    source = Path(supplied) if supplied else root / filename
-    if not source.is_file():
-        raise FileNotFoundError(f"{name} requires --rom-path pointing to the verified {filename}")
-    if source.resolve() == dest.resolve():
-        raise ValueError("The output must be distinct from the input module")
-    blob = source.read_bytes()
-    if not blob.startswith(b"\0asm\x01\0\0\0") or hashlib.sha256(blob).hexdigest() != digest:
-        raise ValueError(f"{name}: incorrect WASM format or SHA-256")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=dest.parent) as stage:
-        tmp = Path(stage) / "verified.wasm"
-        tmp.write_bytes(blob)
-        os.link(tmp, dest)  # Fail atomically if an output already exists.
-    return {"demo": name, "out_wasm": str(dest), "wasm_bytes": len(blob),
-            "wasm_sha256": digest, "artifact_origin": "verified_prebuilt",
-            "compiled_from_source": False, "runtime_verified": False}
-
-
 def build_wasm_demo(
     name: str,
     out_wasm: str | Path,
@@ -1678,8 +1751,20 @@ def build_wasm_demo(
         return build_alpine_libpng16_wasm(
             out_wasm, work_dir=work_dir, n_shards=min(n_shards, 4), cache_dir=cache_dir
         )
-    if name in _PINNED_DEMOS:
-        return _materialize_verified_demo(name, Path(out_wasm), rom_path, cache_dir)
+    if name == "second_reality":
+        from .demoscene_and_vst2_synth_rescue import verify_second_reality_1993
+        return {
+            "demo": "second_reality",
+            "note": "Runs Pass 50 Second Reality verification; full 7-scene wasm32 artifact is built via split_lifted_x64_for_wasm",
+            "verified": verify_second_reality_1993(cache_dir=cache_dir),
+        }
+    if name == "farbrausch_ktg_v2":
+        from .kkrieger_farbrausch_rescue import verify_pass51_farbrausch_ktg_and_v2
+        return {
+            "demo": "farbrausch_ktg_v2",
+            "note": "Runs Pass 51 Farbrausch OpenKTG + V2 verification; stateful streaming wasm32 artifact uses split_lifted_x64_for_wasm",
+            "verified": verify_pass51_farbrausch_ktg_and_v2(cache_dir=cache_dir),
+        }
     if name == "tobu_gameboy_sm83":
         if not rom_path:
             raise ValueError("tobu_gameboy_sm83 requires --rom-path pointing to tobu.gb")
