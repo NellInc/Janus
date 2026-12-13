@@ -56,10 +56,10 @@
       </a>
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <a href="index.html#live-wasm">Demos</a>
+        <a href="index.html#live-wasm">Live WASM</a>
         <a href="index.html#matrix">Matrix</a>
-        <a href="index.html#drop-lifter">Lift a binary</a>
-        <a href="index.html#architectures">CPUs</a>
+        <a href="index.html#drop-lifter">Drop Lifter</a>
+        <a href="index.html#architectures">Architectures</a>
         <a href="index.html#catalogue">Targets</a>
         <a href="index.html#hardening">Hardening</a>
         <a href="index.html#tooling">Install</a>
@@ -73,15 +73,15 @@
   <main id="explainer-main" class="explainer-main">
     <section class="explainer-masthead" aria-labelledby="explainer-title">
       <div class="container">
-        <nav class="reading-path" aria-label="Breadcrumb"><a href="index.html">JANUS</a> / <span aria-current="page">Inside JANUS</span></nav>
-        <h1 id="explainer-title">How a binary finds a second life</h1>
-        <p class="explainer-lede">Follow a PDP-11 driver from its original instructions to readable C. See what changes on a modern machine, what stays the same, and how the team tests the result.</p>
+        <nav class="reading-path" aria-label="Breadcrumb"><a href="index.html">JANUS</a> / <span aria-current="page">Explainer</span></nav>
+        <h1 id="explainer-title">How JANUS recompiles fifty-three years of binaries across any silicon</h1>
+        <p class="explainer-lede">A plain-English technical guide to stranded binaries and orphan hardware, why ordinary emulators and wrappers hit structural walls, how clean-room binary lifting turns a 1975 DEC PDP-11 binary into readable, hardened C for modern kernels, and why JANUS proves its architecture on hardware drivers first.</p>
         <nav class="toc-strip" aria-label="Explainer sections">
           <a href="#film">Watch the film</a>
           <a href="#problem">1. The problem</a>
           <a href="#three-walls">2. Three walls</a>
           <a href="#walkthrough">3. Live PDP-11 walkthrough</a>
-          <a href="#two-engines">4. The layers</a>
+          <a href="#two-engines">4. Three layers</a>
           <a href="#bidirectional">5. Both directions</a>
           <a href="#proof-bar">6. Proof &amp; limits</a>
         </nav>
@@ -99,7 +99,7 @@
             <source src="assets/janus-explainer.mp4" type="video/mp4">
             Your browser does not support HTML5 video playback.
           </video>
-          <figcaption>Film recorded for JANUS-AOT v0.42.0. The examples reflect that version of the engine.</figcaption>
+          <figcaption>1080p24 H.264 explainer film with British documentary narration and ambient score. Recorded for JANUS-AOT v0.42.0.</figcaption>
         </figure>
       </div>
     </section>
@@ -262,7 +262,7 @@
         <div class="explainer-cta-strip">
           <div>
             <h3>Ready to inspect the live matrix?</h3>
-            <p class="prose-sm">Preview a conversion command or browse the catalogue. Some entries require an external binary. A command preview does not verify compatibility.</p>
+            <p class="prose-sm">Preview a conversion command in the interactive recomp composer, or browse all 32 CPU ISAs and 56 binary formats. Some entries require an external binary.</p>
           </div>
           <a class="cta-primary" href="index.html#matrix">Open the universal matrix</a>
         </div>

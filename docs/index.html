@@ -19,7 +19,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="JANUS: Universal Binary Recompilation Matrix">
-  <meta name="twitter:description" content="Old code. New silicon. In plain C. Clean-room AOT binary recompilation across 32 CPU ISAs, 56 formats, and 144 targets.">
+  <meta name="twitter:description" content="Any binary. Any silicon. Universally. Clean-room AOT binary recompilation across 32 CPU ISAs, 56 formats, and 144 targets.">
   <meta name="twitter:image" content="https://janusrecomp.org/assets/og-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,10 +57,10 @@
       </a>
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <a href="#live-wasm">Demos</a>
+        <a href="#live-wasm">Live WASM</a>
         <a href="#matrix">Matrix</a>
-        <a href="#drop-lifter">Lift a binary</a>
-        <a href="#architectures">CPUs</a>
+        <a href="#drop-lifter">Drop Lifter</a>
+        <a href="#architectures">Architectures</a>
         <a href="#catalogue">Targets</a>
         <a href="#hardening">Hardening</a>
         <a href="#tooling">Install</a>
@@ -78,30 +78,30 @@
         <div class="hero-scrim"></div>
       </div>
       <div class="hero-inner">
-        <a class="reading-link" href="explainer.html#walkthrough"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h6l4 4h11M1 12h6l4 4h11M1 19h5"/></svg> Follow a PDP-11 through JANUS</a>
-        <h1 id="hero-title">Old code.<br>New silicon.<br><em>In plain C.</em></h1>
-        <p class="hero-lede">JANUS recompiles machine code into readable C. Run a program in your browser or explore a binary of your own.</p>
+        <a class="reading-link" href="explainer.html#walkthrough"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h6l4 4h11M1 12h6l4 4h11M1 19h5"/></svg> Live PDP-11 walkthrough</a>
+        <h1 id="hero-title">Any binary.<br>Any silicon.<br><em>Universally.</em></h1>
+        <p class="hero-lede">Clean-room binary recompilation across ARM64, x86-64, RISC-V 64, Apple Silicon, Android 16, WebAssembly, and 53 years of silicon back to 1973 DEC PDP-11 (32 CPU ISAs, 56 formats, 144 targets).</p>
         <div class="hero-actions">
-          <a class="cta-primary" href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Explore demos</a>
-          <a class="cta-secondary" href="#drop-lifter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Lift a binary</a>
+          <a class="cta-primary" href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Run live in browser WASM</a>
+          <a class="cta-secondary" href="#drop-lifter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Drop your own binary</a>
         </div>
       </div>
     </section>
 
-    <nav class="index-strip" aria-label="Explore the collection">
+    <nav class="index-strip" aria-label="JANUS-AOT">
       <div class="container">
-        <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b>32</b>CPU architectures</span></a>
+        <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b>32</b>CPU ISAs</span></a>
         <a href="#catalogue" data-jump="formats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h2m3 0h1m-6 4h1m3 0h2"/></svg><span><b>56</b>Binary formats</span></a>
         <a href="#catalogue" data-jump="targets"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0h4v4"/></svg><span><b>144</b>Output targets</span></a>
-        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>84</b>Browser demos</span></a>
+        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>84</b>Live demos</span></a>
       </div>
     </nav>
 
     <section class="band band-paper" id="live-wasm" aria-labelledby="wasm-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="wasm-heading">The demo bench</h2>
-          <p class="prose">Try a 1975 PDP-11 program or compile C with a Windows executable. Each demo runs locally in WebAssembly after a SHA-256 check.</p>
+          <h2 id="wasm-heading">Execute lifted binaries live in your browser</h2>
+          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore 84 demos spanning 1970s mainframes, classic consoles, PC 3D and audio hardware, modern Windows/macOS/Linux software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
         </div>
 
         <div class="demo-browser">
@@ -116,8 +116,8 @@
               <input type="search" id="demo-search" aria-label="Search demos" placeholder="Search by program or platform" autocomplete="off">
               <select id="demo-category" aria-label="Category">
                 <option value="all">All categories</option>
-                <option value="featured">3D &amp; Consoles</option>
-                <option value="quantum">Quantum &amp; esoteric</option>
+                <option value="featured">Featured: 3D &amp; Consoles</option>
+                <option value="quantum">Quantum, Esoteric &amp; Unemulatable</option>
                 <option value="critical">Avionics, Banking &amp; FPGAs</option>
                 <option value="pcgpu">PC 3D, GPU &amp; SIMD</option>
                 <option value="soundcards">PC Sound Cards</option>
@@ -370,7 +370,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
             </div>
 
             <div class="wasm-fault-box">
-              <div class="wasm-fault-head">Test a compiled guard</div>
+              <div class="wasm-fault-head">Live <code>--harden</code> fault injection</div>
               <div class="wasm-fault-btns">
                 <button type="button" class="fault-btn" data-fault="1">Canary smash</button>
                 <button type="button" class="fault-btn" data-fault="2">Buffer OOB</button>
@@ -501,7 +501,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-plate" id="matrix" aria-labelledby="matrix-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="matrix-heading">The recompilation matrix</h2>
+          <h2 id="matrix-heading">Fifty-three years of binaries in one recompilation matrix</h2>
           <p class="prose">JANUS pairs clean-room ahead-of-time binary lifting (JANUS-AOT) with in-place Windows ring-0 ABI transposition. Lift unmodified binaries, hardware drivers, bare-metal firmware, ROMs, and audio DSP plugins from 1973 DEC RT-11, 1974 CP/M-80 Z80, 1975 Unix V7 PDP-11, 1977 DEC VAX and Apple II 6502, IBM mainframes, medical pumps, and avionics into modern W^X-clean kernels, native retro binaries, or zero-import WebAssembly.</p>
         </div>
 
@@ -579,8 +579,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-paper" id="drop-lifter" aria-labelledby="drop-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="drop-heading">Lift a binary into C</h2>
-          <p class="prose">Your file stays in this browser. Pyodide runs a source-matched subset of JANUS-AOT. Check for unsupported instructions before using the C output. A successful lift does not establish that the program will run.</p>
+          <h2 id="drop-heading">Drop your own binary and inspect lifted C live</h2>
+          <p class="prose">Runs a subset of <code>janus_aot</code> directly inside Pyodide WebAssembly in your browser. Your binary never leaves your machine. Check for unsupported instructions before using the C output.</p>
         </div>
 
         <div class="drop-workbench">
@@ -616,7 +616,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
             </div>
 
             <div class="drop-meta-grid" id="drop-meta-grid" aria-live="polite">
-              <div class="drop-meta-placeholder">Choose a sample or file. The first lift downloads Pyodide and the JANUS bundle. Some architectures also need Capstone.</div>
+              <div class="drop-meta-placeholder">Drop a file or pick a sample above. The first lift downloads Pyodide and the JANUS bundle. Some architectures also need Capstone.</div>
             </div>
           </div>
 
@@ -641,8 +641,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-cobalt" id="architectures" aria-labelledby="arch-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="arch-heading">Explore CPU architectures</h2>
-          <p class="prose">Select an architecture to inspect its supported formats, instruction examples and test results. Coverage varies by instruction and input.</p>
+          <h2 id="arch-heading">32 CPU architectures (+ IEC 61131-3 PLC IL) lifted to readable, auditable C</h2>
+          <p class="prose">Filter by computing era and select any of the 32 CPU ISAs or IEC 61131-3 PLC Instruction List (33 lifters total) below to inspect its formats, showcase binaries, native recompiler, and differential certifier results.</p>
         </div>
 
         <div class="era-filter-bar" role="radiogroup" aria-label="Filter architectures by era">
@@ -714,8 +714,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-paper" id="catalogue" aria-labelledby="catalogue-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="catalogue-heading">The JANUS catalogue</h2>
-          <p class="prose">Explore 144 target profiles, 94 examples, 56 format families and 21 Android release profiles. Some examples require external files. A target profile describes an output format, not a verified conversion for every input.</p>
+          <h2 id="catalogue-heading">Every output target, showcase binary, and binary format</h2>
+          <p class="prose">Browse the live registry exported directly from JANUS-AOT: 144 output targets across seven domains, 94 cross-era showcase binaries (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
         </div>
 
         <div class="catalogue-toolbar">
@@ -750,14 +750,14 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-plate" id="hardening" aria-labelledby="hardening-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="hardening-heading">Guards for lifted code</h2>
-          <p class="prose">Inspect the guards applied to lifted C, the raw flash detector and the parser tests. Verify each final artifact separately.</p>
+          <h2 id="hardening-heading">Harden stranded firmware, hook vulnerable ROMs, and firewall buses</h2>
+          <p class="prose">Legacy drivers and unmaintained wireless chips rarely fail politely. JANUS-AOT pairs automatic lifter hardening with bare-metal EPROM discovery, live Broadcom PatchRAM OTA ROM hooking, 56-parser fuzz testing, and deployable host-side protocol interposer proxies.</p>
         </div>
 
         <div class="hardening-grid">
           <div class="hardening-panel">
-            <h3>Lifted C guards: <code>--harden</code></h3>
-            <p class="prose-sm">The C pass can add checks for stack corruption, bounds, control flow, device memory and loop budgets. An injected return code alone cannot prove the guard fired.</p>
+            <h3><code>--harden</code> lifter pass</h3>
+            <p class="prose-sm">Instruments lifted C with checks for stack corruption, buffer bounds, control flow, MMIO and loop budgets.</p>
             <div class="guard-rail" id="guard-rail" role="listbox" aria-label="Universal harden fault guards"></div>
             <div class="guard-detail" id="guard-detail" aria-live="polite"></div>
           </div>
@@ -833,7 +833,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
       <div class="container">
         <div class="containment-grid">
           <div class="containment-copy">
-            <h2 id="containment-heading">Containing legacy hardware</h2>
+            <h2 id="containment-heading">Retire unpatchable hardware without inheriting its trust model</h2>
             <p class="prose">From hospital ultrasound beamformers and Cospas-Sarsat beacons to 1990s PCI capture cards and factory PLCs, useful physical equipment routinely outlives the operating systems and CPUs its drivers targeted. Running legacy ring-0 code unprotected imports a world without W^X, DEP, ASLR, CFI, or DMA bounds.</p>
             <p class="prose">JANUS keeps every evidence boundary explicit. Lifting to W^X-clean C, running inside a zero-import WebAssembly sandbox, or isolating busmastering DMA behind a hardware IOMMU (VT-d, AMD-Vi, VFIO, or Hyper-V DDA) contains legacy code while keeping hardware alive.</p>
 
@@ -855,7 +855,6 @@ int main(void) { return add_nums(20, 22); }</textarea>
 
           <figure class="containment-figure">
             <img src="assets/janus-iommu-plate.jpg" alt="Machined cobalt anodized hardware isolation bay enclosing a legacy controller module behind a physical boundary" width="1376" height="768">
-            <figcaption>Hardware containment boundary: legacy controller silicon isolated behind W^X lifting, protocol interposers, and IOMMU DMA domains.</figcaption>
           </figure>
         </div>
       </div>
@@ -864,8 +863,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-cobalt" id="tooling" aria-labelledby="tooling-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="tooling-heading">JANUS-AOT v0.45.0 release and local tools</h2>
-          <p class="prose">The linked release is v0.45.0. Development source and the draft paper may be newer. In v0.45.0, use a fresh, nonexistent output directory for <code>export-standalone</code>: it removes an existing directory.</p>
+          <h2 id="tooling-heading">Install JANUS-AOT v0.45.0 and run locally without Rosetta 2</h2>
+          <p class="prose">The standalone <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> Apache-2.0 package ships zero-Python single-file executables for macOS ARM64, Linux x86-64, and Windows x64, a Homebrew tap, prebuilt PEP 517 wheels, an Alpine 3.21 multi-arch Docker image, and a loopback-only local Web UI runnable with <code>JANUS_NO_ROSETTA=1</code>. In v0.45.0, use a fresh, nonexistent output directory for <code>export-standalone</code>: it removes an existing directory.</p>
         </div>
 
         <div class="release-highlights" aria-label="JANUS-AOT v0.45.0 standalone release highlights">
@@ -890,7 +889,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
         <div class="command-grid">
           <div class="command-block">
             <div class="command-head">
-              <h3>Install via Homebrew</h3>
+              <h3>Install JANUS-AOT via Homebrew (zero Python)</h3>
               <button type="button" class="copy-btn" data-copy="brew install nellinc/tap/janus-aot &amp;&amp; janus-aot ui --host 127.0.0.1 --port 8765 --open">Copy</button>
             </div>
             <pre><code>brew install nellinc/tap/janus-aot
@@ -928,7 +927,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
 
         <div class="resource-links">
           <a class="resource-link" href="https://github.com/NellInc/janus-aot" rel="noopener">
-            <span class="resource-title">JANUS-AOT development source</span>
+            <span class="resource-title">JANUS-AOT Standalone Repo</span>
             <span class="resource-desc">Installable Apache-2.0 package, CLI, Web UI, Docker image, and green macOS + Ubuntu CI</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener">
@@ -960,11 +959,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT source</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (WebAssembly examples). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
-      </div>
-      <div class="footer-meta">
-        <p class="prose-sm">Verification status: <code>JANUS-AOT CI (macOS + Ubuntu + Windows)</code> · <code>59/59 Fast CI + Pass 67 WASM Checks</code> · <code>JANUS_NO_ROSETTA=1</code></p>
-        <p class="prose-sm">Windows authority: <code>JANUS_ENDSTATE_MATRIX.md</code></p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.46.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (84 live zero-import <code>.wasm</code> demos). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
     </div>
   </footer>

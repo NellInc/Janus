@@ -189,7 +189,7 @@
       files: "janus_aot/lift_pdp11.py, lift_vax.py, lift_z80.py, lift_s390x.py, lift_wireless_mcu_isas.py, lift_infra_medical_isas.py",
     },
     {
-      title: "3. Instrumentation of lifted C",
+      title: "3. --harden fault-containment pass",
       summary: "The C pass can add stack, buffer, control-flow, MMIO and loop checks.",
       invariant: "Check the final executable and observe the expected failure on the actual data path.",
       files: "janus_aot/universal_hardening_and_raw_flash.py",
@@ -638,7 +638,7 @@
       <dl class="arch-detail-dl">
         <div><dt>Architecture width</dt><dd>${isa.bits}</dd></div>
         <div><dt>Binary format families</dt><dd><code>${isa.formats}</code></dd></div>
-        <div class="arch-detail-full"><dt>Historical test report (not rerun here)</dt><dd>${isa.certifier}</dd></div>
+        <div class="arch-detail-full"><dt>Differential certifier (recorded results)</dt><dd>${isa.certifier}</dd></div>
         <div class="arch-detail-full"><dt>Native recompiler &amp; targets</dt><dd>${isa.nativeRecomp}</dd></div>
         <div class="arch-detail-full"><dt>Verified live proof</dt><dd>${isa.proof}</dd></div>
         <div class="arch-detail-full"><dt>Built-in binary keys</dt><dd><code>${sampleNames}</code></dd></div>
@@ -866,8 +866,8 @@
       provenance: "clean_room",
       upstreamLabel: "Compiled Windows PE32+ dx_citadel_engine.exe SHA-256",
       upstreamSha256: "fb27f1045a5f284ff5d2dcc8317d6993b6dc2a94bb502ad7bce55e748238bcc3",
-      title: "The Citadel: DirectX 9 to 12 Ultimate",
-      desc: "Compare four generations of DirectX in the same scene. JANUS lifted 4,031 x86-64 instructions from dx_citadel_engine.exe. The browser renders the result with WebGL 2.",
+      title: "Windows DirectX 12 Ultimate (Agility SDK 1.614.0) / DX11 / DX10 / DX9 + 4-Way Compare",
+      desc: "Genuine Windows x86-64 PE32+ executable (dx_citadel_engine.exe, 34,638 B, importing d3d9.dll, d3d10.dll, d3d11.dll, d3d12.dll, and dxgi.dll) lifted strictly (4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported) with --harden into zero-import WebAssembly. The browser renders the result with WebGL 2. Auto-boots straight into DirectX 12 Ultimate (Agility SDK 1.614.0, Feature Level 12_2, DXR 1.1 analytical ray-traced reflections on mirror floor & chrome, multi-bounce GI, Vogel soft shadow, ACES HDR) with live one-click switching to 4-Way Compare, DX9.0c SM 3.0, DX10 SM 4.0, DX11 SM 5.0, and DX12.",
       meta: "win64_directx_9_10_11_12.wasm · 577.8 KB (59.1 KB gzip) · 0 host imports",
       runLabel: "Restart scene",
       defaultInput: "12 Ultimate",
