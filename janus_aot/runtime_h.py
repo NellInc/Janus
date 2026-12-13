@@ -1500,6 +1500,8 @@ struct janus_arm64_cpu {
     uint64_t sp;          /* Stack pointer SP */
     uint64_t pc;          /* Program counter */
     uint32_t nzcv;        /* PSTATE NZCV in bits 31..28 */
+    uint32_t fpcr;        /* Floating-point Control Register (FPCR) */
+    uint32_t fpsr;        /* Floating-point Status Register (FPSR) */
     uint64_t v_lo[32];    /* SIMD/FP V0..V31 low 64 bits */
     uint64_t v_hi[32];    /* SIMD/FP V0..V31 high 64 bits */
     uint64_t tpidr;       /* Thread/PCR register */

@@ -585,6 +585,10 @@ def _emit_arm64_insn(
             sysreg = (op0, op1, crn, crm, op2)
             if sysreg == (3, 3, 4, 2, 0):  # NZCV
                 return ok([_w64(rt, "(uint64_t)c->nzcv")])
+            if sysreg == (3, 3, 4, 4, 0):  # FPCR
+                return ok([_w64(rt, "(uint64_t)c->fpcr")])
+            if sysreg == (3, 3, 4, 4, 1):  # FPSR
+                return ok([_w64(rt, "(uint64_t)c->fpsr")])
             if sysreg in ((3, 3, 13, 0, 2), (3, 3, 13, 0, 3), (3, 0, 13, 0, 4)):  # TPIDR_EL0 / TPIDRRO_EL0 / TPIDR_EL1
                 return ok([_w64(rt, "c->tpidr")])
             if sysreg == (3, 3, 0, 0, 7):  # DCZID_EL0 (DZP=1)
@@ -595,6 +599,10 @@ def _emit_arm64_insn(
             sysreg = (op0, op1, crn, crm, op2)
             if sysreg == (3, 3, 4, 2, 0):  # NZCV
                 return ok([f"c->nzcv = (uint32_t)({_r64(rt)} & 0xF0000000ull);"])
+            if sysreg == (3, 3, 4, 4, 0):  # FPCR
+                return ok([f"c->fpcr = (uint32_t){_r64(rt)};"])
+            if sysreg == (3, 3, 4, 4, 1):  # FPSR
+                return ok([f"c->fpsr = (uint32_t){_r64(rt)};"])
             if sysreg in ((3, 3, 13, 0, 2), (3, 3, 13, 0, 3), (3, 0, 13, 0, 4)):  # TPIDR_*
                 return ok([f"c->tpidr = {_r64(rt)};"])
             return unsupported("unmodelled system register write")

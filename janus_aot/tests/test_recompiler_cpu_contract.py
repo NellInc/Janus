@@ -38,14 +38,16 @@ def test_generated_cpu_contract(tmp_path):
     for name, code in (("ld", "51e8000f"), ("st", "41e80023"), ("dmb", "bff35f8f")):
         ins = instruction(a32._make_cs_thumb(), a32.DecodedArm32Insn, code)
         function("thumb_" + name, "arm32", a32._emit_insn_arm32(ins, set(), "t"))
-    for name, word in (("ld", 0xc85f7c20), ("clear", 0xd5033f5f), ("st", 0xc8037c22)):
+    for name, word in (("ld", 0xc85f7c20), ("clear", 0xd5033f5f), ("st", 0xc8037c22),
+                       ("msr_fpcr", 0xd51b4402), ("mrs_fpcr", 0xd53b4403),
+                       ("msr_fpsr", 0xd51b4422), ("mrs_fpsr", 0xd53b4424)):
         function("a64_" + name, "arm64", a64._emit_arm64_insn(
             a64.DecodedArm64(0, word, name), "t", set(), "dispatch"))
     for name, op in (("ld", "lr.w"), ("st", "sc.w")):
         ins = rv.DecodedRv64(0, 4, 0, op, op, rd=3, rs1=1, rs2=2)
         function("rv_" + name, "rv64", rv._emit_rv64_insn(ins, "t", set(), "dispatch"))
     with pytest.raises(x86.UnsupportedInstructionError):
-        a64._emit_arm64_insn(a64.DecodedArm64(0, 0xd51b4400, "msr fpcr"), "t", set(), "d")
+        a64._emit_arm64_insn(a64.DecodedArm64(0, 0xd5181000, "msr sctlr_el1"), "t", set(), "d")
     with pytest.raises(x86.UnsupportedInstructionError):
         rv._emit_rv64_insn(rv.DecodedRv64(0, 4, 0, "csr", "csrrw"), "t", set(), "d")
 
@@ -76,6 +78,8 @@ int main(void) {
     janus_arm64_bus_map(&ab, 0, 16, buf, 0); a.x[2] = 17;
     a64_ld(&a); a64_clear(&a); a64_st(&a); assert(a.x[3] && buf[0] == 42);
     a64_ld(&a); a64_st(&a); assert(!a.x[3] && buf[0] == 17);
+    a.x[2] = 0x00400000ull; a64_msr_fpcr(&a); a64_mrs_fpcr(&a); assert(a.x[3] == 0x00400000ull);
+    a.x[2] = 0x0000001full; a64_msr_fpsr(&a); a64_mrs_fpsr(&a); assert(a.x[4] == 0x0000001full);
     janus_rv64_bus_t rb = {0}; janus_rv64_cpu_t r = {0}; r.bus = &rb;
     janus_rv64_bus_map(&rb, 0, 16, buf, 0); r.x[2] = 12;
     rv_st(&r); assert(r.x[3] && buf[0] == 17);
