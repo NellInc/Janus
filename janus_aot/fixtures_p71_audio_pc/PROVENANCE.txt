@@ -1,0 +1,61 @@
+JANUS-AOT Pass 71 Lane 2 (PC Sound Cards, 3D, MPEG & SDL2) Upstream Fixtures Provenance
+======================================================================================
+All vendored files below are unmodified permissive open-source (MIT, Zlib, Public Domain,
+CC0-1.0, or previously approved LGPL-2.1-or-later Nuked-OPL3). Zero GPL-3.0, zero
+proprietary Roland/Creative/3dfx/Sigma ROMs or BIOSes.
+
+Upstream Sources, Authors, URLs, Commits & Licenses:
+- nuked_opl3/: Alexey Khokholov (nukeykt), LGPL-2.1-or-later, https://github.com/nukeykt/Nuked-OPL3
+- opal_hsc/ (code): Bitdancer (RealBitdancer), MIT License, https://github.com/RealBitdancer/opal
+- opal_hsc/ (music): Hannes Seifert (1992 HSCDEMO3.EXE), Public Domain Mark 1.0, https://archive.org/details/HSCDEMO3.EXE
+- pocketmod/: rombankzero, MIT License, https://github.com/rombankzero/pocketmod
+- mods/: XMOD contributors & ProTracker PD Archive, CC0-1.0 / Public Domain, https://creativecommons.org/publicdomain/zero/1.0/
+- tsf/ (tsf.h): Bernhard Schelling (schellingb), MIT License, https://github.com/schellingb/TinySoundFont
+- tsf/ (tml.h): Bernhard Schelling (schellingb), Zlib License, https://github.com/schellingb/TinySoundFont
+- tsf/ (florestan-subset.sf2): Florestan / Bernhard Schelling, Public Domain, https://github.com/schellingb/TinySoundFont
+- mids/: Bach, Mozart, Beethoven, Chopin via Mutopia Project, Public Domain, https://www.mutopiaproject.org/
+- pl_mpeg/ (code): Dominic Szablewski (phoboslab), MIT License, https://github.com/phoboslab/pl_mpeg
+- pl_mpeg/ (video): NASA July 20, 1969 Apollo 11 Moonwalk & Eagle, Public Domain (U.S. Government Work), https://images-assets.nasa.gov/video/Apollo_11_moonwalk_montage_720p/
+- par_and_renderer/ (par_shapes.h): Philip Rideout (prideout), MIT License, https://github.com/prideout/par @ 68e1215a055ccbeae378dd5969e09d0c79963a4a
+- par_and_renderer/ (maths.c/h, macro.h): Zhou Le (zauonlok), MIT License, https://github.com/zauonlok/renderer @ 9ed5082f0eda453f0b2a0d5ec37cf5a60f0207f6
+- stb/ (stb_perlin.h): Sean Barrett (nothings), Public Domain / MIT dual-licensed, https://github.com/nothings/stb
+
+SHA-256 Manifest (38 files):
+c1d7e05aa4e6e2baeec2e9108402a969c16d5df302b82fd66d110634697f2e3b      5444  mids/Chop-28-4.mid                      | Public Domain | F. Chopin / Mutopia Project | https://www.mutopiaproject.org/ (Op. 28 No. 4)
+c14299cbdd34c8b2081da84dc06519ef8a52a0d589ee53c758d28b8e3d727d1c     13772  mids/KV331_3_RondoAllaTurca.mid         | Public Domain | W. A. Mozart / Mutopia Project | https://www.mutopiaproject.org/ (K. 331)
+1aabd00967aded08d6633482c211af46f679d97f01cfeaca43c83a59dfeeeb6b     30267  mids/ToccataFugue.mid                   | Public Domain | J. S. Bach / Mutopia Project | https://www.mutopiaproject.org/ (BWV 565)
+5ecc06eb04d56ea40bd4db64bfd49ac9bff523e46d134912fa5bd07aea1db1c7      3793  mids/bach-invention-04.mid              | Public Domain | J. S. Bach / Mutopia Project | https://www.mutopiaproject.org/ (BWV 775)
+1c12c21c7bbf4cf163896732672648a69d497636059837abd153c71abe50215a      7590  mids/fur_Elise_WoO59.mid                | Public Domain | L. van Beethoven / Mutopia Project | https://www.mutopiaproject.org/ (WoO 59)
+874e07d0479542971bfceaf420d6117da8d602d89d26eea4610e7dd1ef58bf26      4676  mids/wtk1-prelude1.mid                  | Public Domain | J. S. Bach / Mutopia Project | https://www.mutopiaproject.org/ (BWV 846)
+4ef12d71ee3d65b4a573ea68b0b6156fcf150781b347e38d2212ffe4ea9d11b7     10166  mods/10kdub.mod                         | Public Domain | ProTracker PD Archive | Public Domain 4-channel ProTracker MOD
+425d66d49effa4f26805df6418b3aecd3d4f01d0ae956e1470b1e5ad5fa1418c     58612  mods/8bit_castle.mod                    | Public Domain | ProTracker PD Archive | Public Domain 4-channel ProTracker MOD
+862b82595cedc177cc9e9e966e3961044c4266ce2b866c158987fa607ec3cc87       949  mods/XMOD_SONGS_README.md               | CC0-1.0 | XMOD contributors | https://creativecommons.org/publicdomain/zero/1.0/
+6fcc18e4d2bbfb677d337749b1c42e8c9e92694235f72e8b853b915afa320a04     10354  mods/amiga-days.mod                     | CC0-1.0 | XMOD contributors | https://creativecommons.org/publicdomain/zero/1.0/
+20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331     26526  nuked_opl3/LICENSE                      | LGPL-2.1-or-later | Alexey Khokholov (nukeykt) | https://github.com/nukeykt/Nuked-OPL3 (verbatim LICENSE)
+bb8b987c31760efe1a2d9da4a8815f1a66ef4567749d320f2bca0259ee5ff454     41716  nuked_opl3/opl3.c                       | LGPL-2.1-or-later | Alexey Khokholov (nukeykt) | https://github.com/nukeykt/Nuked-OPL3 (upstream opl3.c)
+a84266b8d71a4929f15f573afbe407fd24310b77757d855835dacabf68763679      4397  nuked_opl3/opl3.h                       | LGPL-2.1-or-later | Alexey Khokholov (nukeykt) | https://github.com/nukeykt/Nuked-OPL3 (upstream opl3.h)
+1f33109b7c96c21d61fcc8b3a942f2fbdb0bed814e39e77c0b415defe8af78f0     10803  opal_hsc/05_trsi_techno.hsc             | Public Domain (PDM-1.0) | Hannes Seifert (1992 HSCDEMO3.EXE) | https://archive.org/details/HSCDEMO3.EXE
+46602fba0938b7d4fc9971912a49d0e3600197a2628aba7604e76298d1381408     10803  opal_hsc/06_ad_the_lib_groove.hsc       | Public Domain (PDM-1.0) | Hannes Seifert (1992 HSCDEMO3.EXE) | https://archive.org/details/HSCDEMO3.EXE
+8cf31f4beab93f270093d2566c0452806453e6fdaa6091782c07da6e52244960      9651  opal_hsc/07_still_remember_rob.hsc      | Public Domain (PDM-1.0) | Hannes Seifert (1992 HSCDEMO3.EXE) | https://archive.org/details/HSCDEMO3.EXE
+27753122feca2389e6e26e2dd1b321cf7a3ca793e5d2918f19a1297ccb7611e4      1093  opal_hsc/LICENSE                        | MIT | Bitdancer (RealBitdancer) | https://github.com/RealBitdancer/opal (verbatim LICENSE)
+a1fad6f0cee31d44bc88f1482b61b5c3126998ae23f642b672b297b1c41d5caf      3863  opal_hsc/PUBLIC_DOMAIN_PROOF.txt        | Public Domain (PDM-1.0) | Hannes Seifert / RealBitdancer/opal | https://archive.org/details/HSCDEMO3.EXE
+25a2e37ac3f85636e3d4e61509e8df0ec3d614ca077638c667ee53319fa9b6b3     12463  opal_hsc/format_hsc.c                   | MIT | Bitdancer (RealBitdancer) | https://github.com/RealBitdancer/opal (format_hsc.c)
+28ab476e5b229bc64af8b7647c105a4a285f990e2d101e018ac77cc67601a73d       258  opal_hsc/format_hsc.h                   | MIT | Bitdancer (RealBitdancer) | https://github.com/RealBitdancer/opal (format_hsc.h)
+6f114151cbcb9fb0be2f787344afe08557f3dde11f003920e0852ec2143c23f2       335  par_and_renderer/macro.h                | MIT | Zhou Le (zauonlok) | https://github.com/zauonlok/renderer @ 9ed5082f0eda453f0b2a0d5ec37cf5a60f0207f6
+c5438109fcfebad415689ed0688e2e1e4c6bdb528d36cba1f6742778950c7189     24381  par_and_renderer/maths.c                | MIT | Zhou Le (zauonlok) | https://github.com/zauonlok/renderer @ 9ed5082f0eda453f0b2a0d5ec37cf5a60f0207f6
+18db0380b4836b3683b655688ba9204d888f65bf1ed5ee132a60fa3f40a9c6bd      4155  par_and_renderer/maths.h                | MIT | Zhou Le (zauonlok) | https://github.com/zauonlok/renderer @ 9ed5082f0eda453f0b2a0d5ec37cf5a60f0207f6
+d30d66abb6d75050f2ab6a51a21323c2e7ecdb0525d97a544ef7719547925d55      1108  par_and_renderer/par_LICENSE.txt        | MIT | Philip Rideout (prideout) | https://github.com/prideout/par @ 68e1215a055ccbeae378dd5969e09d0c79963a4a
+672cd5c0f26fbda832de8adab0a3de26eb9c3100fff7dd921163a93c44fab784     73738  par_and_renderer/par_shapes.h           | MIT | Philip Rideout (prideout) | https://github.com/prideout/par @ 68e1215a055ccbeae378dd5969e09d0c79963a4a
+b80d7a962497d7de891a76c23d472841915ed44c6215747592c68f0db606b37b      1064  par_and_renderer/zauonlok_LICENSE.txt   | MIT | Zhou Le (zauonlok) | https://github.com/zauonlok/renderer @ 9ed5082f0eda453f0b2a0d5ec37cf5a60f0207f6
+5991674e236cdcb65ff1479036e6528b1dd5c013b9ed870ed25157a9528c14e3      1227  pl_mpeg/LICENSE                         | MIT | Dominic Szablewski (phoboslab) | https://github.com/phoboslab/pl_mpeg (SPDX MIT License)
+7cf6e04ed38b7168b06787184f7870786cedf24bae421964594832881c3ba300     92702  pl_mpeg/apollo11_eagle_nasa.m1v         | Public Domain (US Gov / NASA) | NASA (July 20, 1969 Apollo 11) | https://images-assets.nasa.gov/video/Apollo_11_moonwalk_montage_720p/
+3a8cb30c83c2a1147719c30fe0c8b93da2987aa43140077c575b39aaa75fc2c9    141424  pl_mpeg/pl_mpeg.h                       | MIT | Dominic Szablewski (phoboslab) | https://github.com/phoboslab/pl_mpeg (pl_mpeg.h)
+8cc583916d13caa480d66fd458a66d2ec7cd31ec55eb93fce855b5fab4941cdf      1150  pocketmod/LICENSE                       | MIT | rombankzero | https://github.com/rombankzero/pocketmod (verbatim inline license)
+609c7c568038365af375933733bd149767e2ee8eef79fd3c07997212c4f7fa2e     33981  pocketmod/pocketmod.h                   | MIT | rombankzero | https://github.com/rombankzero/pocketmod (pocketmod.h)
+eb36e45c704dd0b59730115523e089b051852625b4db0a6fe76c991900af20e7      2588  stb/stb_LICENSE.txt                     | Public Domain / MIT | Sean Barrett (nothings) | https://github.com/nothings/stb (verbatim LICENSE)
+6dffe969cd7508ce00a29decb404d43e5122d66b14159484c97cc7f0e18238cc     21272  stb/stb_perlin.h                        | Public Domain / MIT | Sean Barrett (nothings) | https://github.com/nothings/stb (stb_perlin.h)
+ef10cb839de73fb6d5d32ea7151979e87809a6df70dc7e7ee8457ae1c9e7aa7e      1155  tsf/LICENSE                             | MIT | Bernhard Schelling (schellingb) | https://github.com/schellingb/TinySoundFont (verbatim LICENSE)
+38dcee2b86bfb77fb6a73ee9f7681546178f3f0f0096acf67558b59a76aae452       913  tsf/TML_ZLIB_LICENSE.txt                | Zlib | Bernhard Schelling (schellingb) | https://github.com/schellingb/TinySoundFont (verbatim tml.h Zlib block)
+1d890349a4bf0ae8d932000f0157633c03b81e127e479e069238ff382db44a32    531786  tsf/florestan-subset.sf2                | Public Domain | Florestan / Bernhard Schelling | https://github.com/schellingb/TinySoundFont (examples/florestan-subset.sf2)
+93257db259e0efb2ea2037d7157841bec8cb4a2d7986286e43c8090705326546     20463  tsf/tml.h                               | Zlib | Bernhard Schelling (schellingb) | https://github.com/schellingb/TinySoundFont (tml.h v0.7)
+70d55963c98f60ebb81518eaa1f25d46888d5180eb5f5289fd6b74ffc177d197     92719  tsf/tsf.h                               | MIT | Bernhard Schelling (schellingb) | https://github.com/schellingb/TinySoundFont (tsf.h)

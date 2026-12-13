@@ -1,0 +1,23 @@
+JANUS-AOT Pass 71 Lane 3 (Critical, Mainframe, FPGA & Esoteric) Upstream Provenance Manifest
+All vendored upstream files are unmodified copies verified by exact SHA-256 and byte size.
+Zero GPL-3.0, zero proprietary ROMs/BIOS/SDKs, strictly permissive or Public Domain.
+
+SHA-256                                                           BYTES  LICENSE        PATH                             AUTHOR / UPSTREAM URL / COMMIT
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1f5326e038de5b741b2f27b01ec949dbd688cf1906994e997402587c8628f40e   73728  Public-Domain  agc/Luminary099.bin              Margaret Hamilton, Don Eyles, MIT Instrumentation Lab / NASA | https://github.com/virtualagc/virtualagc (commit ef9bb9c8ac1f)
+ad587052d6264351f558c9a1fd652235495b38c85f2b306e0466b9c52c3f9cbc     398  Public-Domain  agc/LICENSE_PUBLIC_DOMAIN.txt    MIT Instrumentation Lab / NASA / Virtual AGC | https://github.com/virtualagc/virtualagc (commit ef9bb9c8ac1f)
+8fe3cfb66e84b58c51efdd86270f0ebaf0ba056c3d4a0f2b4b8937f24b327f61     764  ISC            icestorm/COPYING                 Claire Wolf & YosysHQ | https://github.com/YosysHQ/icestorm (commit 94eff778f3e7)
+6602941499b0c493117e5d12a25b71660f8896e443faadf20b660ab44d89276e     384  ISC            icestorm/example.v               Claire Wolf & YosysHQ | https://github.com/YosysHQ/icestorm/blob/master/examples/icestick/example.v (commit 94eff778f3e7)
+61dcb9f56c47c4cdca7e98beb414fb31041b8715964d49d0c0be004f443538a5    3302  ISC            icestorm/rs232demo.v             Claire Wolf & YosysHQ | https://github.com/YosysHQ/icestorm/blob/master/examples/icestick/rs232demo.v (commit 94eff778f3e7)
+1aa0ccda1d0580340088151c186d88c5651c899c1d7ada70cf9f5d5f696fbe19    1311  ISC            icestorm/checker.v               Claire Wolf & YosysHQ | https://github.com/YosysHQ/icestorm/blob/master/examples/icestick/checker.v (commit 94eff778f3e7)
+c539f52e0fb0fff9a4b05647e12723970e8dec06ca774f97e62881aff0b6459f     225  ISC            icestorm/icestick.pcf            Claire Wolf & YosysHQ | https://github.com/YosysHQ/icestorm/blob/master/examples/icestick/icestick.pcf (commit 94eff778f3e7)
+76a70791173861ec2009d52220fcf7d282057bb33a065c55cd1dec1cbf6e0614     924  ISC            iapx432/LICENSE_ISC.txt          Mark Ablovatskii | https://github.com/quasiengineer/iapx432-sbc (commit fae05966c9ef)
+bc7337f54c0bf1d4b5aaf10b87cb2552ff3ccff293e3789b6173fcf61b8f5674     278  ISC            iapx432/package.json             Mark Ablovatskii | https://github.com/quasiengineer/iapx432-sbc/blob/main/bootstrapper/package.json (commit fae05966c9ef)
+46515f6f1c509337406c07207cc39943ca66477dbdfb8d3c6baeeb235f289aa8    5114  ISC            iapx432/pi.i432                  Mark Ablovatskii | https://github.com/quasiengineer/iapx432-sbc/blob/main/bootstrapper/imageBuilder/programs/pi.i432 (commit fae05966c9ef)
+1c7e576cd7b38396d70e9630573d98ea6693c1e5640936f40e2eb950795e2bc5    1385  ISC            iapx432/perf.i432                Mark Ablovatskii | https://github.com/quasiengineer/iapx432-sbc/blob/main/bootstrapper/imageBuilder/programs/perf.i432 (commit fae05966c9ef)
+e2cf6c042c5d49a27d488183f56cf6f4f900e6577fb77c2a2a53b5ce0a360cb1     805  ISC            iapx432/hello_world.i432         Mark Ablovatskii | https://github.com/quasiengineer/iapx432-sbc/blob/main/bootstrapper/imageBuilder/programs/hello_world.i432 (commit fae05966c9ef)
+095c480d372af9f076913602b06bacda6b5618d33a5be42c40dc8e3514024123    1517  BSD-3-Clause   nir/LICENSE                      Jens E. Pedersen & Neuromorphs | https://github.com/neuromorphs/NIR (commit 99b89dfe914b)
+9e2f1f450ad6a84735fb4c17bec8c691366e114f19cf18f0609c30f2b7e2aaa4    1076  MIT            nir/SNNTORCH_LICENSE             Jason K. Eshraghian | https://github.com/jeshraghian/snntorch
+f1aab3ce74024e7feac508a03b04c58d483ee3a01e293dba4b53d0b519b8650e   34808  BSD-3-Clause   nir/braille_noDelay_bias_zero.nir  Jens E. Pedersen & Neuromorphs | https://github.com/neuromorphs/NIR/blob/main/paper/03_rnn/braille_noDelay_bias_zero.nir (commit 99b89dfe914b)
+
+Total vendored upstream files: 15

@@ -1,0 +1,24 @@
+# Pass 71 Lane 1 Consoles Vendored Upstream Fixtures (SHA-256 Provenance)
+# All files below are unmodified permissive open-source / public-domain binaries or sources.
+# Zero proprietary BIOS/ROMs, zero leaked SDKs, zero retail copyrighted games, zero GPL.
+#
+# Reused verified upstream permissive fixtures already tracked in earlier passes:
+#   - fixtures_p63/tetris26.bin [MIT] Ehud Ben-Reuven / Colin Hughes https://github.com/udibr/tetris26
+#   - fixtures_p64/tinygl/ [MIT] Fabrice Bellard / Jim Huang https://github.com/jserv/tinygl
+#   - fixtures_p65/tetris_pocketstation/built/tetris.bin [MIT + 4.4BSD] David Miles https://github.com/Davermouse/tetris-pocketstation
+#   - fixtures_p67_w2/switch2/libdrako3d.so.1 [Zlib] ouncebrew https://github.com/ouncebrew/drako3d
+#   - fixtures_p68_consoles/saturn/ [MIT] buhman https://github.com/buhman/saturn-examples
+#   - fixtures_p68_consoles/cdi/ [MIT] vs-sr-dev https://github.com/vs-sr-dev/cdinet
+#
+# Newly vendored in Pass 71:
+#   - ps3_rsxkit/: ricowp81 (https://github.com/ricowp81/rsxkit, release v0.1.0, commit 23f352420fc8b6c99c0bcd5bf8bb6393fc5df319, MIT)
+
+2432984dacb83ea38b1634f17826a8f95082ad929364627bda82d7f6d3b8d5b6      1065  ps3_rsxkit/LICENSE  [MIT]  ricowp81  https://github.com/ricowp81/rsxkit  commit:23f352420fc8b6c99c0bcd5bf8bb6393fc5df319
+f942cd909b84b6a60dd77c2a19911d518cb59c491a4c5fa9cff455f5ede4d706      2601  ps3_rsxkit/THIRD_PARTY.md  [MIT]  ricowp81  https://github.com/ricowp81/rsxkit  commit:23f352420fc8b6c99c0bcd5bf8bb6393fc5df319
+d3d42a42613af2edd382d01d493c6d376e32bc9d26b1dd877f71b17775903d3d      8509  ps3_rsxkit/examples/rsxkit-demo/main.c  [MIT]  ricowp81  https://github.com/ricowp81/rsxkit  commit:23f352420fc8b6c99c0bcd5bf8bb6393fc5df319
+9e9eada369bae25f8628529e942e6dd1e21724c3b80d40405e95a7d3d45efc4a      5013  ps3_rsxkit/include/rsxkit/fpgen.h  [MIT]  ricowp81  https://github.com/ricowp81/rsxkit  commit:23f352420fc8b6c99c0bcd5bf8bb6393fc5df319
+a77eec8892bfe0d37f14e637cabe2f3c4243ec78c7e88795e90572388b0928bf     10772  ps3_rsxkit/include/rsxkit/post.h  [MIT]  ricowp81  https://github.com/ricowp81/rsxkit  commit:23f352420fc8b6c99c0bcd5bf8bb6393fc5df319
+844a9f0e4d0200510bd7d05a4b048810c4b526c9ddcb3b6eea824ee1063d29e6     22815  ps3_rsxkit/include/rsxkit/rsxkit.h  [MIT]  ricowp81  https://github.com/ricowp81/rsxkit  commit:23f352420fc8b6c99c0bcd5bf8bb6393fc5df319
+a69f43b44fe42527c5377530db856767b144fb70bf960f6f1271f46f756fad6c      2322  ps3_rsxkit/include/rsxkit/text.h  [MIT]  ricowp81  https://github.com/ricowp81/rsxkit  commit:23f352420fc8b6c99c0bcd5bf8bb6393fc5df319
+ab7364085f903924e9d65b9dd3100a3b0cb9f5507058715293628902dced8b07      6264  ps3_rsxkit/include/rsxkit/ui.h  [MIT]  ricowp81  https://github.com/ricowp81/rsxkit  commit:23f352420fc8b6c99c0bcd5bf8bb6393fc5df319
+618b54f39702ddff610693d9a85f20c3a62ccc93b7c9ff17241d423982ea32ac    185874  ps3_rsxkit/lib/librsxkit.a  [MIT]  ricowp81  https://github.com/ricowp81/rsxkit  commit:23f352420fc8b6c99c0bcd5bf8bb6393fc5df319

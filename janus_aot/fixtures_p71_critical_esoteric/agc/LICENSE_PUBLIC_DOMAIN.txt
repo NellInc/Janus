@@ -1,0 +1,5 @@
+Apollo 11 Lunar Module Flight Software (Luminary 099 Rev 1, July 1969)
+Authors: Margaret Hamilton, Don Eyles, Allan Klumpp, Peter Adler, and MIT Instrumentation Laboratory / NASA.
+License: Public Domain (U.S. Government Work / Public Domain Mark 1.0).
+Preserved and assembled via yaYUL by Ronald Burkey and Virtual AGC contributors:
+https://github.com/virtualagc/virtualagc/tree/master/Luminary099

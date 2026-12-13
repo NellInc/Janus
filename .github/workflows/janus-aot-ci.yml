@@ -90,6 +90,7 @@ jobs:
             janus_aot/tests/test_pass68_all_upgrades.py \
             janus_aot/tests/test_pass69_all_upgrades.py \
             janus_aot/tests/test_pass70_all_upgrades.py \
+            janus_aot/tests/test_pass71_all_upgrades.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js
@@ -342,7 +343,7 @@ jobs:
             assert.strictEqual(sdlEx.janus_wasm_get_frames() >>> 0, 6);
             assert.strictEqual(sdlEx.janus_wasm_get_pcm_samples() >>> 0, 1536);
             const sdlFb1 = ((BigInt(sdlEx.janus_wasm_get_fb_fnv_hi() >>> 0) << 32n) | BigInt(sdlEx.janus_wasm_get_fb_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
-            assert.strictEqual(sdlFb1, "17b1422124ea0125");
+            assert.strictEqual(sdlFb1, "f8faaacf16897bf5");
             sdlEx.janus_wasm_run_sdl2(0x13572469, 0);
             const sdlFb2 = ((BigInt(sdlEx.janus_wasm_get_fb_fnv_hi() >>> 0) << 32n) | BigInt(sdlEx.janus_wasm_get_fb_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
             assert.notStrictEqual(sdlFb1, sdlFb2);
@@ -527,7 +528,14 @@ jobs:
             assert.strictEqual(ps3Ex.janus_wasm_ps3_step_frame(0) | 0, 1);
             assert.strictEqual(ps3Ex.janus_wasm_ps3_get_offscreen() >>> 0, 1, "PS3 Square button must toggle 640x360 offscreen target");
             assert.strictEqual(ps3Ex.janus_wasm_get_fault_count() >>> 0, 0);
-            assert.deepStrictEqual([1,2,3,4,5].map(m => ps3Ex.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => ps3Ex.janus_wasm_inject_fault(m) | 0), [-2147483647,-2147483646,-2147483645,-2147483644,-2147483643]);
+            const { exports: ps3ConEx } = await WebAssembly.instantiate(ps3Mod, {});
+            assert.strictEqual(ps3ConEx.janus_wasm_init() | 0, 1);
+            assert.strictEqual(ps3ConEx.janus_wasm_get_fb_flags() >>> 0, 1);
+            assert.strictEqual(ps3ConEx.janus_wasm_get_audio_frames() >>> 0, 735);
+            ps3ConEx.janus_wasm_step_frame(0);
+            assert.strictEqual(ps3ConEx.janus_wasm_get_fault_count() >>> 0, 0);
+            assert.strictEqual(ps3ConEx.janus_wasm_get_trap_count() >>> 0, 0);
 
             const ps4Mod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/x86_64_ps4_orbis_gnm_3d.wasm"));
             assert.strictEqual(WebAssembly.Module.imports(ps4Mod).length, 0);

@@ -1939,6 +1939,89 @@ pre {
   border: 1px solid #EBC988;
 }
 
+.wasm-credit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 10px 0 14px;
+  padding: 8px 12px;
+  background-color: var(--surface-white);
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--accent-copper);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
+.wasm-credit-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.wasm-credit-body {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.wasm-credit-link {
+  color: var(--ink-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(14, 22, 33, 0.28);
+  text-underline-offset: 2px;
+  transition: color 140ms var(--ease-out), text-decoration-color 140ms var(--ease-out);
+}
+
+.wasm-credit-link:hover,
+.wasm-credit-link:focus-visible {
+  color: var(--accent-copper);
+  text-decoration-color: var(--accent-copper);
+}
+
+.wasm-credit-text {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
+.wasm-license-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  background-color: var(--surface-plate);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-light);
+  white-space: nowrap;
+}
+
+.wasm-notices-link {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--border-light);
+  white-space: nowrap;
+  transition: color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.wasm-notices-link:hover,
+.wasm-notices-link:focus-visible {
+  color: var(--accent-copper);
+  border-bottom-color: var(--accent-copper);
+}
+
+
 .wasm-io-presets {
   display: flex;
   flex-wrap: wrap;
