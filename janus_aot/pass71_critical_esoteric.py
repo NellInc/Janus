@@ -2656,7 +2656,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         "runLabel": "Boot Neuromorphic AER Braille Core",
         "pulseLabel": "Inject Spike Volley (Space)",
         "inputLabel": "A/D switch 7 pretrained Braille letters (Space, A, E, I, O, U, Y); Space injects a tactile spike volley",
-        "modelButtons": ["Loihi Die + Braille Cell", "45-Neuron AER Raster", "2,166-Synapse Wafer Map"],
+        "modelButtons": ["Loihi Die + Braille Cell", "45-Neuron AER Raster", "38x38 Recurrent Weights"],
         "modelTags": ["NEUROMORPHIC AER (LOIHI + BRAILLE CELL)", "NEUROMORPHIC AER (45-NEURON RASTER)", "NEUROMORPHIC AER (2166 SYNAPSE MAP)"],
         "credit": "Jens E. Pedersen & Neuromorphs (NIR Braille SNN)",
         "creditUrl": "https://github.com/neuromorphs/NIR",
@@ -2879,12 +2879,13 @@ static void i860_rast_tri(i860_vtx_t v0, i860_vtx_t v1, i860_vtx_t v2, int32_t y
                     float fres = 1.0f - (-nz > 0.0f ? -nz : 0.0f);
                     float rim = fres * fres * 0.26f;
                     if (is_cube) {{
-                        /* Sleek anodized magnesium-black NeXT Cube with crisp face color & glossy specular rim! */
+                        /* Sleek anodized obsidian-magnesium NeXT Cube with subtle jewel face tint & crisp bevels! */
                         float edge = (w0 < w1) ? ((w0 < w2) ? w0 : w2) : ((w1 < w2) ? w1 : w2);
-                        float bevel = (edge < 0.065f) ? 0.22f : 0.0f;
-                        float base_r = 0.14f + 0.46f * v0.r * (0.28f + 0.72f * ldot) + er * 0.26f + spec * 0.62f + rim + bevel;
-                        float base_g = 0.15f + 0.46f * v0.g * (0.28f + 0.72f * ldot) + eg * 0.26f + spec * 0.62f + rim + bevel;
-                        float base_b = 0.18f + 0.46f * v0.b * (0.28f + 0.72f * ldot) + eb * 0.28f + spec * 0.68f + rim + bevel;
+                        float bevel = (edge < 0.055f) ? 0.18f : 0.0f;
+                        float fr = i860_clamp01(v0.r * 0.65f), fg = i860_clamp01(v0.g * 0.65f), fb = i860_clamp01(v0.b * 0.65f);
+                        float base_r = 0.05f + 0.34f * fr * (0.28f + 0.72f * ldot) + er * 0.12f + spec * 0.48f + rim * 0.32f + bevel;
+                        float base_g = 0.06f + 0.34f * fg * (0.28f + 0.72f * ldot) + eg * 0.12f + spec * 0.48f + rim * 0.34f + bevel;
+                        float base_b = 0.08f + 0.36f * fb * (0.28f + 0.72f * ldot) + eb * 0.14f + spec * 0.52f + rim * 0.42f + bevel;
                         fb_px(x, y,
                               fb_clamp8((int32_t)(base_r * 255.0f)),
                               fb_clamp8((int32_t)(base_g * 255.0f)),

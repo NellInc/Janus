@@ -2367,6 +2367,72 @@ pre {
   color: var(--signal-crossed-ink);
 }
 
+.wasm-console .wasm-console-io-dock {
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-top: 1px solid rgba(120, 168, 212, 0.24);
+  border-bottom: 1px solid rgba(120, 168, 212, 0.18);
+  border-radius: 0;
+  background-color: #0B1626;
+  color: var(--ink-on-dark);
+}
+
+.wasm-console .wasm-console-io-dock .wasm-glsl-editor-head {
+  color: #E6F0FA;
+}
+
+.wasm-console .wasm-console-io-dock .verify-btn {
+  background-color: #13253D;
+  border-color: rgba(148, 188, 226, 0.34);
+  color: #EAF3FC;
+}
+
+.wasm-console .wasm-console-io-dock .verify-btn:hover {
+  background-color: #1B3455;
+  border-color: #62C3FF;
+}
+
+.wasm-console .wasm-console-io-dock .wasm-glsl-editor {
+  background-color: #050C15;
+  border-color: rgba(98, 195, 255, 0.42);
+  color: #EAF4FF;
+}
+
+.wasm-console .wasm-console-io-dock .wasm-glsl-editor:focus {
+  outline: none;
+  border-color: #62C3FF;
+  box-shadow: 0 0 0 2px rgba(98, 195, 255, 0.24);
+}
+
+.wasm-console .wasm-console-io-dock .wasm-glsl-status {
+  color: #B4CBE0;
+}
+
+.wasm-console .wasm-console-io-dock .wasm-glsl-status.is-ok {
+  color: #7CF2B6;
+}
+
+.wasm-console .wasm-console-io-dock .wasm-glsl-status.is-err {
+  color: #FF8B7A;
+}
+
+.wasm-console .wasm-console-io-dock .wasm-io-presets {
+  margin-top: 8px;
+  margin-bottom: 0;
+}
+
+.wasm-console .wasm-console-io-dock .fault-btn {
+  background-color: #112036;
+  border-color: rgba(148, 188, 226, 0.28);
+  color: #DCEAF8;
+}
+
+.wasm-console .wasm-console-io-dock .fault-btn:hover {
+  background-color: #1A3152;
+  border-color: #62C3FF;
+}
+
 .wasm-console {
   background-color: #07101B;
   border: 1px solid var(--border-dark);

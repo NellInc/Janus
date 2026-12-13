@@ -1197,11 +1197,12 @@ static void step_showcase(RolSeqOut *out, uint32_t rev_mode, uint16_t soff) {
         release_ch_notes(out, 1u, soff);
     }
 
-    /* 4. LA32 Crystal Electric Piano / Fantasia Bell Tine (Ch 3): sparkling 16th-note counter-arps */
+    /* 4. LA32 Crystal Electric Piano / Fantasia Bell Tine (Ch 3): sparkling high 16th-note chimes */
     if ((st & 3u) == 1u || (st & 3u) == 3u) {
         uint8_t ci = HARP_ARP[st & 15u];
         uint8_t bn = (uint8_t)(root + 24 + CHORD_INT[seg][ci]);
-        play_ch_note(out, 3u, (int)(st & 3u), bn, 92u, soff);
+        if (bn > 96u) bn = (uint8_t)(bn - 12u);
+        play_ch_note(out, 3u, (int)(st & 3u), bn, (rev_mode == 1u) ? 112u : 98u, soff);
     }
 
     /* 5. Slap / Fretless Synth Bass (Ch 4): driving rhythmic groove */
@@ -1213,33 +1214,35 @@ static void step_showcase(RolSeqOut *out, uint32_t rev_mode, uint16_t soff) {
     /* 6. Concert Flute / Pan Pipe Lead Melody (Ch 5) */
     uint8_t mel = LEAD_MEL[st];
     if (mel > 0u) {
-        play_ch_note(out, 5u, 0, mel, 114u, soff);
+        play_ch_note(out, 5u, 0, mel, 116u, soff);
     } else if ((st & 3u) == 3u) {
         release_ch_notes(out, 5u, soff);
     }
 
-    /* 7. Plucked Harp / Acoustic Guitar (Ch 6): crisp Baroque/Fantasy 16th-note cascades */
+    /* 7. Plucked Harp / Acoustic Guitar (Ch 6): crisp high Baroque/Fantasy 16th-note cascades */
     {
         uint8_t hi = HARP_ARP[(st + 2u) & 15u];
-        uint8_t hn = (uint8_t)(root + 12 + CHORD_INT[seg][hi]);
-        play_ch_note(out, 6u, (int)(st & 3u), hn, 86u, soff);
+        uint8_t hn = (uint8_t)(root + 24 + CHORD_INT[seg][hi]);
+        if (hn > 96u) hn = (uint8_t)(hn - 12u);
+        play_ch_note(out, 6u, (int)(st & 3u), hn, 94u, soff);
     }
 
     /* 8. Full Acoustic / Electronic Drum Kit (MIDI Ch 10 -> ch=9):
      *    36=Kick, 38=Snare, 42=ClosedHat, 46=OpenHat, 49=Crash, 45=MidTom, 47=HiTom, 41=Timpani */
     uint32_t b16 = st & 15u;
     if (b16 == 0u || b16 == 6u || b16 == 10u) push_evt(out, 1u, 9u, 36u, 122u, soff); /* Kick */
-    if (b16 == 4u || b16 == 12u)              push_evt(out, 1u, 9u, 38u, 116u, soff); /* Snare */
-    if ((b16 & 1u) == 0u)                     push_evt(out, 1u, 9u, (b16 == 14u) ? 46u : 42u, (b16 & 3u) == 0u ? 92u : 68u, soff);
-    if (st == 0u || st == 32u)                push_evt(out, 1u, 9u, 49u, 108u, soff); /* Crash Cymbal */
-    if (st == 30u || st == 61u)               push_evt(out, 1u, 9u, 47u, 104u, soff); /* Tom fill */
-    if (st == 31u || st == 62u)               push_evt(out, 1u, 9u, 45u, 108u, soff);
-    if (st == 63u)                            push_evt(out, 1u, 9u, 41u, 118u, soff); /* Orchestral Timpani */
+    if (b16 == 4u || b16 == 12u)              push_evt(out, 1u, 9u, 38u, 118u, soff); /* Snare */
+    if ((b16 & 1u) == 0u)                     push_evt(out, 1u, 9u, (b16 == 14u) ? 46u : 42u, (b16 & 3u) == 0u ? 104u : 82u, soff);
+    if (st == 0u || st == 32u)                push_evt(out, 1u, 9u, 49u, 116u, soff); /* Crash Cymbal */
+    if (st == 30u || st == 61u)               push_evt(out, 1u, 9u, 47u, 108u, soff); /* Tom fill */
+    if (st == 31u || st == 62u)               push_evt(out, 1u, 9u, 45u, 112u, soff);
+    if (st == 63u)                            push_evt(out, 1u, 9u, 41u, 120u, soff); /* Orchestral Timpani */
 
-    /* 9. CM-32L / LAPC-I +33 Sound Effects Bank (Ch 10 -> ch=10) on bar boundaries */
-    if (st == 16u) push_evt(out, 5u, 10u, 1u, 96u, soff); /* Wind Chimes / Bell Tree */
-    if (st == 48u) push_evt(out, 5u, 10u, 2u, 92u, soff); /* Orchestral Shimmer / Swoosh */
-    if (st == 0u && g_show_step > 0u) push_evt(out, 5u, 10u, 3u, 88u, soff); /* Timpani Thunder / Chime */
+    /* 9. CM-32L / LAPC-I +33 Sound Effects Bank (Ch 10 -> ch=10): regular musical accents */
+    if ((st & 7u) == 0u) {
+        uint8_t sfx_id = (uint8_t)(((st >> 3) % 3u) + 1u);
+        push_evt(out, 5u, 10u, sfx_id, 118u, soff);
+    }
 
     g_show_step++;
 }
@@ -1439,6 +1442,8 @@ static uint32_t g_inited_seq = 0u;
 static float g_vol_knob = 0.78f;
 static float g_rev_knob = 0.52f;
 static float g_sh_l = 0.0f, g_sh_r = 0.0f, g_sh_acc = 0.0f;
+static float g_eq_lp_l = 0.0f, g_eq_lp_r = 0.0f;
+static float g_dc_xl = 0.0f, g_dc_yl = 0.0f, g_dc_xr = 0.0f, g_dc_yr = 0.0f;
 
 /* True 4-Tap Stereo BBD Chorus + Stereo Ping-Pong Delay buffers (44.1 kHz) */
 static float g_cho_l[ROL_CHORUS_LEN];
@@ -1468,7 +1473,7 @@ static inline float blep_pulse(float p, float dt, float pw) {{
     v += poly_blep(p, dt);
     float p2 = p - pw; if (p2 < 0.0f) p2 += 1.0f;
     v -= poly_blep(p2, dt);
-    return v;
+    return v - (2.0f * pw - 1.0f);
 }}
 static inline float fast_sin1(float p) {{
     return q_sinf(p * 6.28318530718f);
@@ -1502,11 +1507,13 @@ static void rol_dsp_clear_fx(void) {{
     memset(g_dly_l, 0, sizeof(g_dly_l));
     memset(g_dly_r, 0, sizeof(g_dly_r));
     g_cho_p = 0u; g_dly_p = 0u; g_sh_l = 0.0f; g_sh_r = 0.0f; g_sh_acc = 0.0f;
+    g_eq_lp_l = 0.0f; g_eq_lp_r = 0.0f;
+    g_dc_xl = 0.0f; g_dc_yl = 0.0f; g_dc_xr = 0.0f; g_dc_yr = 0.0f;
     dsp_reset_reverb();
 }}
 
 static uint32_t rol_max_voices_for_rev(uint32_t rev) {{
-    /* MT-32=32 partials, SC-55=24-28 voices, SC-88 Pro=64 dual-module voices */
+    /* MT-32=32 partials, SCC-1/SC-55=28/32 voices, SC-88 Pro=64 dual-module voices */
     if (rev == 5u) return 64u;
     if (rev == 4u) return 32u;
     if (rev == 3u) return 28u;
@@ -1516,32 +1523,45 @@ static uint32_t rol_max_voices_for_rev(uint32_t rev) {{
 static void rol_voice_alloc(uint8_t ch, uint8_t note, uint8_t vel, uint8_t fam, uint8_t drum_id, uint8_t sfx_id, uint32_t rev) {{
     uint32_t cap = rol_max_voices_for_rev(rev);
     int slot = -1;
-    uint32_t oldest = 0xFFFFFFFFu;
+    /* Prefer free slot, then quietest released voice, then quietest active voice (zero hard-steal pops) */
+    float best_rel_env = 1e9f;
+    int best_rel = -1;
+    float best_any_env = 1e9f;
+    int best_any = 0;
     for (uint32_t i = 0; i < cap; i++) {{
         if (!g_voices[i].active) {{ slot = (int)i; break; }}
         if (drum_id == 0u && sfx_id == 0u && g_voices[i].ch == ch && g_voices[i].note == note) {{ slot = (int)i; break; }}
-        if (g_voices[i].age < oldest) {{ oldest = g_voices[i].age; slot = (int)i; }}
+        if (g_voices[i].released && g_voices[i].env < best_rel_env) {{
+            best_rel_env = g_voices[i].env;
+            best_rel = (int)i;
+        }}
+        if (g_voices[i].env < best_any_env) {{
+            best_any_env = g_voices[i].env;
+            best_any = (int)i;
+        }}
     }}
-    if (slot < 0) slot = 0;
+    if (slot < 0) slot = (best_rel >= 0) ? best_rel : best_any;
     rol_voice_t *v = &g_voices[slot];
     v->active = 1u; v->released = 0u; v->ch = ch; v->note = note;
     v->family = fam; v->drum_id = drum_id; v->sfx_id = sfx_id;
     v->vel = (float)vel * (1.0f / 127.0f);
     v->p1 = 0.0f; v->p2 = 0.13f; v->p3 = 0.37f; v->p4 = 0.61f;
-    v->inc = g_note_freq[note & 127u] * (1.0f / 44100.0f);
-    v->env = (fam == 2u || fam == 8u || fam == 11u) ? 0.01f : 0.18f;
+    float detune = (rev == 5u && ch >= 12u) ? 1.0048f : ((rev == 1u && fam == 3u) ? 1.0018f : 1.0f);
+    v->inc = g_note_freq[note & 127u] * detune * (1.0f / 44100.0f);
+    /* Start every voice smoothly at 0.0 -> zero click on note-on or voice-steal */
+    v->env = 0.0f;
     v->atk = 1.0f; v->fenv = 1.0f;
     v->lp = 0.0f; v->bp = 0.0f;
     static const float CH_PAN[16] = {{
-        0.42f, 0.72f, 0.24f, 0.78f, 0.50f, 0.56f, 0.28f, 0.66f,
-        0.34f, 0.50f, 0.80f, 0.18f, 0.62f, 0.38f, 0.74f, 0.26f
+        0.38f, 0.76f, 0.22f, 0.80f, 0.50f, 0.58f, 0.24f, 0.68f,
+        0.32f, 0.50f, 0.82f, 0.16f, 0.66f, 0.34f, 0.78f, 0.22f
     }};
     float pan = CH_PAN[ch & 15u];
-    if (drum_id == 42u || drum_id == 46u) pan = 0.68f;
-    else if (drum_id == 49u) pan = 0.26f;
-    else if (drum_id == 45u || drum_id == 47u) pan = 0.36f;
+    if (drum_id == 42u || drum_id == 46u) pan = 0.72f;
+    else if (drum_id == 49u) pan = 0.22f;
+    else if (drum_id == 45u || drum_id == 47u) pan = 0.34f;
     /* MT-32 Rev 0 narrow stereo vs Rev 2/SC-55/SC-88 wide stereo field */
-    float spread = (rev == 0u) ? 0.58f : (rev == 1u ? 0.82f : (rev >= 4u ? 1.0f : 0.88f));
+    float spread = (rev == 0u) ? 0.48f : (rev == 1u ? 0.84f : (rev >= 4u ? 1.0f : 0.88f));
     float p_adj = 0.5f + (pan - 0.5f) * spread;
     v->pan_l = sqrtf(1.0f - p_adj);
     v->pan_r = sqrtf(p_adj);
@@ -1560,16 +1580,17 @@ static void rol_apply_evt(const rol_midi_evt_t *e, uint32_t rev) {{
     }}
     if (e->type == 2u) {{
         for (int i = 0; i < ROL_MAX_VOICES; i++) {{
-            if (g_voices[i].active && g_voices[i].ch == e->ch && g_voices[i].note == e->d1) {{
+            if (g_voices[i].active && (g_voices[i].ch == e->ch || (rev == 5u && g_voices[i].ch == ((e->ch + 6u) & 15u))) && g_voices[i].note == e->d1) {{
                 g_voices[i].released = 1u;
             }}
         }}
         return;
     }}
     if (e->type == 5u) {{
-        /* CM-32L / LAPC-I +33 SFX Bank (extra prominent on CM-32L/LAPC-I & SC-88 Pro) */
-        if (rev == 2u || rev == 5u || rev == 1u) {{
-            rol_voice_alloc(10u, 72u, e->d2, 10u, 0u, e->d1, rev);
+        /* Authentic CM-32L / LAPC-I +33 SFX ROM Bank (ONLY on CM-32L/LAPC-I & SC-88 Pro GS SFX, NOT MT-32 Rev 0/2!) */
+        if (rev == 2u || rev == 5u) {{
+            uint8_t svel = (rev == 2u) ? e->d2 : (uint8_t)(e->d2 * 2u / 3u);
+            rol_voice_alloc(10u, 76u, svel, 10u, 0u, e->d1, rev);
         }}
         return;
     }}
@@ -1579,9 +1600,12 @@ static void rol_apply_evt(const rol_midi_evt_t *e, uint32_t rev) {{
         }} else {{
             uint8_t fam = g_ch_fam[e->ch & 15u];
             rol_voice_alloc(e->ch, e->d1, e->d2, fam, 0u, 0u, rev);
-            /* SC-88 Pro Dual Module A+B: lush detuned doubling on lead/strings/brass */
-            if (rev == 5u && (fam == 1u || fam == 2u || fam == 5u || fam == 8u)) {{
-                rol_voice_alloc((uint8_t)((e->ch + 6u) & 15u), e->d1, (uint8_t)(e->d2 * 3u / 4u), 11u, 0u, 0u, rev);
+            /* SC-88 Pro Dual Module A+B (64-voice): lush Bank-B detuned stereo + octave orchestral doubling */
+            if (rev == 5u && fam <= 8u && fam != 4u) {{
+                uint8_t b_ch = (uint8_t)(12u + (e->ch & 3u));
+                uint8_t b_note = (fam == 2u || fam == 8u) && e->d1 <= 84u ? (uint8_t)(e->d1 + 12u) : e->d1;
+                uint8_t b_fam = (fam == 0u || fam == 6u) ? 3u : 11u;
+                rol_voice_alloc(b_ch, b_note, (uint8_t)(e->d2 * 3u / 4u), b_fam, 0u, 0u, rev);
             }}
         }}
     }}
@@ -1590,12 +1614,12 @@ static void rol_apply_evt(const rol_midi_evt_t *e, uint32_t rev) {{
 static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
     uint32_t e_idx = 0u;
     uint32_t cap = rol_max_voices_for_rev(rev);
-    float gain = 0.72f * (0.45f + 0.55f * g_vol_knob);
-    float rev_amt = ((rev == 0u) ? 0.22f : (rev == 1u ? 0.28f : (rev == 2u ? 0.30f : (rev == 3u ? 0.34f : (rev == 4u ? 0.40f : 0.48f)))))
-                  * (0.5f + 0.9f * g_rev_knob);
+    float gain = 0.88f * (0.50f + 0.50f * g_vol_knob);
+    float rev_amt = ((rev == 0u) ? 0.18f : (rev == 1u ? 0.26f : (rev == 2u ? 0.28f : (rev == 3u ? 0.30f : (rev == 4u ? 0.42f : 0.48f)))))
+                  * (0.55f + 0.85f * g_rev_knob);
     if (rev_amt > 0.62f) rev_amt = 0.62f;
-    float cho_mix = (rev == 0u) ? 0.16f : (rev == 1u ? 0.28f : (rev == 4u ? 0.36f : (rev == 5u ? 0.44f : 0.26f)));
-    float dly_mix = (rev == 5u) ? 0.26f : (rev == 4u ? 0.18f : (rev >= 1u ? 0.12f : 0.06f));
+    float cho_mix = (rev == 0u) ? 0.10f : (rev == 1u ? 0.26f : (rev == 2u ? 0.22f : (rev == 3u ? 0.20f : (rev == 4u ? 0.42f : 0.46f))));
+    float dly_mix = (rev == 5u) ? 0.34f : (rev == 4u ? 0.18f : (rev == 2u ? 0.14f : (rev == 1u ? 0.12f : (rev == 3u ? 0.10f : 0.04f))));
 
     for (uint32_t s = 0u; s < 735u; s++) {{
         while (e_idx < seq->evt_count && seq->evts[e_idx].sample_off <= s) {{
@@ -1610,190 +1634,262 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
 
             float sig = 0.0f;
             if (v->family == 9u) {{
-                /* MIDI Channel 10 Full Acoustic / Electronic Drum Kit */
+                /* MIDI Channel 10 Full Acoustic / GS Drum Kit with crisp metallic highs */
                 uint8_t d = v->drum_id;
+                v->env += (1.0f - v->env) * 0.16f;
                 v->atk *= 0.9965f;
-                if (d == 36u) {{ /* Punchy Kick Drum */
-                    float f = (48.0f + 160.0f * v->fenv * v->fenv) * (1.0f / 44100.0f);
+                if (d == 36u) {{ /* Punchy Kick Drum + beater click */
+                    float f = (46.0f + 185.0f * v->fenv * v->fenv) * (1.0f / 44100.0f);
                     v->p1 += f; if (v->p1 >= 1.0f) v->p1 -= 1.0f;
-                    v->fenv *= 0.9945f; v->env *= 0.9992f;
-                    sig = (fast_sin1(v->p1) + 0.35f * rol_noise() * v->fenv * v->fenv) * v->env * v->vel * 0.62f;
-                    if (v->env < 0.004f) v->active = 0u;
-                }} else if (d == 38u) {{ /* Crisp Snare (200 Hz shell + bandpass snare wire) */
-                    v->p1 += 195.0f * (1.0f + 0.45f * v->fenv) * (1.0f / 44100.0f);
+                    v->fenv *= 0.9940f; v->atk *= 0.9992f;
+                    float click = rol_noise() * v->fenv * v->fenv * v->fenv * 0.48f;
+                    sig = (fast_sin1(v->p1) + click) * v->env * v->atk * v->vel * 0.72f;
+                    if (v->atk < 0.004f) v->active = 0u;
+                }} else if (d == 38u) {{ /* Crisp Snare (210 Hz shell + band-shaped 2-8 kHz snare wires) */
+                    v->p1 += 210.0f * (1.0f + 0.50f * v->fenv) * (1.0f / 44100.0f);
                     if (v->p1 >= 1.0f) v->p1 -= 1.0f;
                     float nz = rol_noise();
-                    float hp = nz - v->lp - 0.65f * v->bp;
-                    v->bp += 0.32f * hp; v->lp += 0.32f * v->bp;
-                    v->fenv *= 0.992f; v->env *= 0.9990f;
-                    sig = (fast_sin1(v->p1) * 0.42f * v->fenv + v->bp * 0.85f) * v->env * v->vel * 0.50f;
-                    if (v->env < 0.004f) v->active = 0u;
-                }} else if (d == 42u || d == 46u || d == 49u) {{ /* Metallic Hi-Hat / Crash Cymbal */
-                    float r1 = 3110.0f / 44100.0f, r2 = 4680.0f / 44100.0f, r3 = 6820.0f / 44100.0f;
+                    float hp = nz - v->lp; v->lp += 0.24f * hp;
+                    v->bp += 0.52f * (hp - v->bp);
+                    v->fenv *= 0.991f; v->atk *= 0.9988f;
+                    float gs_snap = (rev >= 3u) ? 1.18f : 0.92f;
+                    sig = (fast_sin1(v->p1) * 0.42f * v->fenv + v->bp * 0.86f * gs_snap) * v->env * v->atk * v->vel * 0.58f;
+                    if (v->atk < 0.004f) v->active = 0u;
+                }} else if (d == 42u || d == 46u || d == 49u) {{ /* Bright Metallic Hi-Hat / Crash Cymbal (5-11 kHz shimmer) */
+                    float r1 = 3380.0f / 44100.0f, r2 = 5240.0f / 44100.0f, r3 = 7890.0f / 44100.0f;
                     v->p1 += r1; if (v->p1 >= 1.0f) v->p1 -= 1.0f;
                     v->p2 += r2; if (v->p2 >= 1.0f) v->p2 -= 1.0f;
                     v->p3 += r3; if (v->p3 >= 1.0f) v->p3 -= 1.0f;
-                    float met = ((v->p1 < 0.5f ? 1.0f : -1.0f) * (v->p2 < 0.5f ? 1.0f : -1.0f)
-                               + (v->p3 < 0.5f ? 0.6f : -0.6f) + rol_noise() * 0.9f) * 0.35f;
-                    float hp = met - v->lp; v->lp += 0.35f * hp;
-                    v->env *= (d == 42u ? 0.9968f : (d == 46u ? 0.9991f : 0.99972f));
-                    sig = hp * v->env * v->vel * (d == 49u ? 0.34f : 0.24f);
-                    if (v->env < 0.004f) v->active = 0u;
+                    float met = (fast_sin1(v->p1) * fast_sin1(v->p2) * 1.1f
+                               + fast_sin1(v->p3) * 0.65f + rol_noise() * 0.72f) * 0.36f;
+                    float hp = met - v->lp; v->lp += 0.42f * hp;
+                    v->bp += 0.56f * (hp - v->bp);
+                    v->atk *= (d == 42u ? 0.9962f : (d == 46u ? 0.9990f : 0.99972f));
+                    sig = v->bp * v->env * v->atk * v->vel * (d == 49u ? 0.54f : 0.40f);
+                    if (v->atk < 0.004f) v->active = 0u;
                 }} else {{ /* Tuned Tom / Orchestral Timpani */
-                    float base_f = (d == 41u ? 82.0f : (d == 45u ? 128.0f : 176.0f));
+                    float base_f = (d == 41u ? 82.0f : (d == 45u ? 132.0f : 184.0f));
                     v->p1 += (base_f * (1.0f + 0.55f * v->fenv)) * (1.0f / 44100.0f);
                     if (v->p1 >= 1.0f) v->p1 -= 1.0f;
                     v->p2 += (base_f * 1.50f) * (1.0f / 44100.0f);
                     if (v->p2 >= 1.0f) v->p2 -= 1.0f;
-                    v->fenv *= 0.9955f; v->env *= (d == 41u ? 0.99968f : 0.99935f);
-                    sig = (fast_sin1(v->p1) * 0.78f + fast_sin1(v->p2) * 0.26f * v->fenv) * v->env * v->vel * 0.56f;
-                    if (v->env < 0.004f) v->active = 0u;
+                    v->fenv *= 0.9955f; v->atk *= (d == 41u ? 0.99968f : 0.99935f);
+                    sig = (fast_sin1(v->p1) * 0.78f + fast_sin1(v->p2) * 0.32f * v->fenv) * v->env * v->atk * v->vel * 0.62f;
+                    if (v->atk < 0.004f) v->active = 0u;
                 }}
             }} else if (v->family == 10u) {{
-                /* CM-32L / LAPC-I +33 Sound Effects Bank (Wind Chime / Bell Tree / Swoosh) */
-                float base_f = (v->sfx_id == 1u ? 1760.0f : (v->sfx_id == 2u ? 880.0f : 520.0f));
-                v->p1 += (base_f * (1.0f + 0.12f * v->fenv)) * (1.0f / 44100.0f); if (v->p1 >= 1.0f) v->p1 -= 1.0f;
-                v->p2 += (base_f * 2.756f) * (1.0f / 44100.0f); if (v->p2 >= 1.0f) v->p2 -= 1.0f;
-                v->p3 += (base_f * 5.404f) * (1.0f / 44100.0f); if (v->p3 >= 1.0f) v->p3 -= 1.0f;
-                float nz = rol_noise();
-                float hp = nz - v->lp - 0.35f * v->bp;
-                v->bp += (0.04f + 0.22f * v->fenv) * hp; v->lp += (0.04f + 0.22f * v->fenv) * v->bp;
-                v->fenv *= 0.9994f; v->env *= 0.99965f;
-                sig = (fast_sin1(v->p1) * 0.42f + fast_sin1(v->p2) * 0.34f + fast_sin1(v->p3) * 0.24f + v->bp * 0.35f) * v->env * v->vel * 0.24f;
-                if (v->env < 0.003f) v->active = 0u;
+                /* Authentic CM-32L / LAPC-I +33 Sound Effects Bank: Bell Tree / Orch-Hit+Jet / Thunder-Gong */
+                v->env += (1.0f - v->env) * 0.08f;
+                v->fenv *= 0.99945f;
+                v->atk *= 0.99972f;
+                if (v->sfx_id == 1u) {{
+                    /* Shimmering cascading Bell Tree glissando (2.2 kHz - 7.8 kHz metallic chimes!) */
+                    float sweep = 1.0f + 1.45f * (1.0f - v->fenv);
+                    float f1 = 1980.0f * sweep, f2 = 3420.0f * sweep, f3 = 5610.0f * (1.25f - 0.35f * v->fenv);
+                    v->p1 += f1 * (1.0f / 44100.0f); if (v->p1 >= 1.0f) v->p1 -= 1.0f;
+                    v->p2 += f2 * (1.0f / 44100.0f); if (v->p2 >= 1.0f) v->p2 -= 1.0f;
+                    v->p3 += f3 * (1.0f / 44100.0f); if (v->p3 >= 1.0f) v->p3 -= 1.0f;
+                    float trem = 0.65f + 0.35f * fast_sin1(v->p4);
+                    v->p4 += 18.0f * (1.0f / 44100.0f); if (v->p4 >= 1.0f) v->p4 -= 1.0f;
+                    sig = (fast_sin1(v->p1) * 0.42f + fast_sin1(v->p2) * 0.36f + fast_sin1(v->p3) * 0.32f)
+                        * trem * v->env * v->atk * v->vel * 0.46f;
+                }} else if (v->sfx_id == 2u) {{
+                    /* CM-32L Dramatic Orchestral Hit + Sweeping Jet/Wind Chime */
+                    v->p1 += 293.66f * (1.0f / 44100.0f); if (v->p1 >= 1.0f) v->p1 -= 1.0f;
+                    v->p2 += 440.00f * (1.0f / 44100.0f); if (v->p2 >= 1.0f) v->p2 -= 1.0f;
+                    v->p3 += 587.33f * (1.0f / 44100.0f); if (v->p3 >= 1.0f) v->p3 -= 1.0f;
+                    float nz = rol_noise();
+                    float sfc = 0.08f + 0.56f * v->fenv;
+                    float hp = nz - v->lp - 0.22f * v->bp;
+                    v->bp += sfc * hp; v->lp += sfc * v->bp;
+                    float hit = (blep_saw(v->p1, 293.66f / 44100.0f) + blep_saw(v->p2, 440.0f / 44100.0f)
+                               + blep_saw(v->p3, 587.33f / 44100.0f)) * 0.32f * v->fenv * v->fenv;
+                    sig = (hit + v->bp * 0.58f) * v->env * v->atk * v->vel * 0.48f;
+                }} else {{
+                    /* CM-32L Bronze Temple Gong / Thunder Roll */
+                    v->p1 += 146.83f * (1.0f / 44100.0f); if (v->p1 >= 1.0f) v->p1 -= 1.0f;
+                    v->p2 += 411.00f * (1.0f / 44100.0f); if (v->p2 >= 1.0f) v->p2 -= 1.0f;
+                    v->p3 += 1185.0f * (1.0f / 44100.0f); if (v->p3 >= 1.0f) v->p3 -= 1.0f;
+                    float nz = rol_noise();
+                    v->lp += (0.04f + 0.18f * v->fenv) * (nz - v->lp);
+                    sig = (fast_sin1(v->p1) * 0.46f + fast_sin1(v->p2) * 0.34f + fast_sin1(v->p3) * 0.28f * v->fenv + v->lp * 0.65f)
+                        * v->env * v->atk * v->vel * 0.48f;
+                }}
+                if (v->atk < 0.004f) v->active = 0u;
             }} else {{
-                /* Melodic 10-Family LA32 / GS PolyBLEP + SVF TVF Synthesizer */
+                /* Melodic 10-Family LA32 / GS PolyBLEP + 2x-Oversampled Resonant TVF Synthesizer */
                 float dt = v->inc;
-                float vib = (v->family == 5u || v->family == 2u || v->family == 8u)
-                          ? (1.0f + 0.0035f * fast_sin1(v->p4)) : 1.0f;
-                v->p4 += 5.4f * (1.0f / 44100.0f); if (v->p4 >= 1.0f) v->p4 -= 1.0f;
+                float vib = (v->family == 5u || v->family == 2u || v->family == 8u || v->family == 11u)
+                          ? (1.0f + 0.0040f * fast_sin1(v->p4)) : 1.0f;
+                v->p4 += 5.6f * (1.0f / 44100.0f); if (v->p4 >= 1.0f) v->p4 -= 1.0f;
                 float dtv = dt * vib;
                 v->p1 += dtv; if (v->p1 >= 1.0f) v->p1 -= 1.0f;
-                v->p2 += dtv * ((v->family == 3u) ? 3.5f : (v->family == 2u || v->family == 11u ? 1.0055f : (v->family == 1u ? 1.0042f : 2.0012f)));
+                v->p2 += dtv * ((v->family == 3u) ? 3.5f : (v->family == 2u || v->family == 11u ? 1.0058f : (v->family == 1u ? 1.0045f : 2.0014f)));
                 if (v->p2 >= 1.0f) v->p2 -= 1.0f;
-                v->p3 += dtv * ((v->family == 3u) ? 7.0f : (v->family == 2u || v->family == 11u ? 0.9945f : (v->family == 7u ? 3.0f : 0.5f)));
+                /* Fix Pipe Organ (fam==7) to authentic 16' sub-octave 0.5*dtv! */
+                v->p3 += dtv * ((v->family == 3u) ? 7.0f : (v->family == 2u || v->family == 11u ? 0.9942f : 0.5f));
                 if (v->p3 >= 1.0f) v->p3 -= 1.0f;
 
-                /* Per-family ADSR envelope */
+                /* Per-family ADSR envelope with click-free attack */
                 if (!v->released) {{
-                    float atk_r = (v->family == 2u || v->family == 8u || v->family == 11u) ? 0.0018f
-                                : (v->family == 1u ? 0.0085f : (v->family == 5u ? 0.012f : 0.08f));
+                    float atk_r = (v->family == 2u || v->family == 8u || v->family == 11u) ? 0.0024f
+                                : (v->family == 1u ? 0.011f : (v->family == 5u ? 0.016f : 0.065f));
                     v->env += (1.0f - v->env) * atk_r;
                     float dec_r = (v->family == 0u || v->family == 6u) ? 0.99988f
-                                : (v->family == 3u ? 0.99984f : (v->family == 4u ? 0.99982f : 0.99997f));
+                                : (v->family == 3u ? 0.99986f : (v->family == 4u ? 0.99982f : 0.99997f));
                     v->env *= dec_r;
                 }} else {{
-                    float rel_r = (v->family == 2u || v->family == 8u || v->family == 11u) ? 0.99945f
-                                : (v->family == 0u || v->family == 3u ? 0.9992f : 0.9985f);
+                    float rel_r = (v->family == 2u || v->family == 8u || v->family == 11u) ? 0.99940f
+                                : (v->family == 0u || v->family == 3u ? 0.99915f : 0.9984f);
                     v->env *= rel_r;
                     if (v->env < 0.002f) {{ v->active = 0u; continue; }}
                 }}
-                v->atk *= (v->family == 3u ? 0.9986f : 0.9965f);
-                v->fenv *= (v->family == 1u ? 0.9994f : 0.9988f);
+                v->atk *= (v->family == 3u ? 0.9988f : 0.9968f);
+                v->fenv *= (v->family == 1u ? 0.99945f : 0.9989f);
 
                 float raw = 0.0f;
-                float fc = 0.25f, fq = 0.75f;
+                float fc = 0.55f, fq = 0.78f;
+                float brt = (rev == 0u) ? 0.80f : (rev == 1u ? 1.18f : (rev == 3u ? 1.24f : (rev >= 4u ? 1.14f : 1.08f)));
                 if (v->family == 0u) {{
-                    /* Acoustic Grand Piano: warm fundamental + 2nd/3rd harmonics + felt hammer transient */
-                    raw = fast_sin1(v->p1) * 0.56f + fast_sin1(v->p2) * (0.24f + 0.16f * v->fenv)
-                        + blep_saw(v->p1, dtv) * (0.16f + 0.28f * v->atk) + rol_noise() * v->atk * v->atk * 0.08f;
-                    fc = 0.14f + 0.34f * v->fenv * v->vel; fq = 0.85f;
+                    /* Acoustic Grand Piano: bright hammer strike + rich 2nd/3rd/4th string harmonics */
+                    float s3 = fast_sin1(v->p1 * 3.0f - (float)(int)(v->p1 * 3.0f));
+                    raw = fast_sin1(v->p1) * 0.44f + fast_sin1(v->p2) * (0.26f + 0.22f * v->fenv)
+                        + s3 * (0.14f + 0.16f * v->atk) + blep_saw(v->p1, dtv) * (0.24f + 0.36f * v->atk)
+                        + rol_noise() * v->atk * v->atk * 0.14f;
+                    fc = (0.30f + 0.62f * v->fenv * v->vel) * brt; fq = 0.82f;
                 }} else if (v->family == 1u) {{
-                    /* Warm Resonant SVF Brass: dual detuned PolyBLEP saws swept through resonant TVF */
-                    raw = (blep_saw(v->p1, dtv) + blep_saw(v->p2, dtv * 1.0042f)) * 0.42f + fast_sin1(v->p3) * 0.18f;
+                    /* Heroic Resonant SVF Brass: bright dual PolyBLEP saws swept through resonant Roland TVF */
+                    raw = (blep_saw(v->p1, dtv) + blep_saw(v->p2, dtv * 1.0045f)) * 0.46f + fast_sin1(v->p3) * 0.14f;
                     float swell = 1.0f - v->atk;
-                    fc = 0.09f + 0.36f * (swell * 0.55f + v->fenv * 0.45f) * v->vel;
-                    fq = (rev >= 3u) ? 0.52f : 0.62f; /* Classic Roland GS/LA32 brass resonance! */
+                    fc = (0.24f + 0.72f * (swell * 0.55f + v->fenv * 0.45f) * v->vel) * brt;
+                    fq = (rev == 3u) ? 0.42f : ((rev >= 4u) ? 0.50f : 0.58f);
                 }} else if (v->family == 2u || v->family == 11u) {{
-                    /* Lush Ensemble Strings / SC-88 Shimmer: triple detuned saws through warm formant TVF */
-                    raw = (blep_saw(v->p1, dtv) + blep_saw(v->p2, dtv * 1.0055f) + blep_saw(v->p3, dtv * 0.9945f)) * 0.28f;
-                    fc = (v->family == 11u) ? 0.30f : (0.14f + 0.14f * v->vel);
-                    fq = 0.88f;
+                    /* Lush Ensemble Strings / SC-88 Shimmer: triple detuned saws with airy bow sheen */
+                    raw = (blep_saw(v->p1, dtv) + blep_saw(v->p2, dtv * 1.0058f) + blep_saw(v->p3, dtv * 0.9942f)) * 0.31f;
+                    fc = ((v->family == 11u) ? 0.72f : (0.36f + 0.34f * v->vel)) * brt;
+                    fq = 0.84f;
                 }} else if (v->family == 3u) {{
-                    /* Iconic Roland LA32 Digital EP / Fantasia Crystal Bell Tine */
-                    float tine = fast_sin1(v->p2) * v->atk * 0.55f + fast_sin1(v->p3) * v->atk * v->atk * 0.32f;
-                    float body = fast_sin1(v->p1) * 0.68f + fast_sin1(v->p1 + tine * 0.12f) * 0.28f;
-                    raw = body + tine * (rev <= 1u ? 0.85f : 0.65f);
-                    fc = 0.48f; fq = 0.92f;
+                    /* Iconic Roland LA32 Digital EP / Fantasia Crystal Bell Tine (sparkling FM partials!) */
+                    float tine_amt = (rev == 1u) ? 1.25f : ((rev == 0u) ? 0.92f : 0.82f);
+                    float tine = fast_sin1(v->p2) * (0.25f + 0.75f * v->atk) * 0.68f
+                               + fast_sin1(v->p3) * v->atk * 0.52f;
+                    float body = fast_sin1(v->p1) * 0.54f + fast_sin1(v->p1 + tine * 0.18f) * 0.34f;
+                    raw = body + tine * tine_amt;
+                    fc = 0.92f * brt; fq = 0.88f;
                 }} else if (v->family == 4u) {{
-                    /* Slap / Fretless Synth Bass: sub fundamental + punchy resonant slap pluck */
-                    raw = fast_sin1(v->p1) * 0.58f + blep_saw(v->p1, dtv) * 0.40f + blep_pulse(v->p1, dtv, 0.28f) * 0.22f;
-                    fc = 0.07f + 0.34f * v->atk * v->vel; fq = 0.56f;
+                    /* Slap / Fretless Synth Bass: tight sub + punchy metallic slap transient */
+                    raw = fast_sin1(v->p1) * 0.52f + blep_saw(v->p1, dtv) * 0.42f + blep_pulse(v->p1, dtv, 0.24f) * 0.28f;
+                    fc = (0.16f + 0.62f * v->atk * v->vel) * brt; fq = 0.48f;
                 }} else if (v->family == 5u) {{
-                    /* Concert Flute / Pan Pipe Lead: pure breathy tone + chiff attack + delayed vibrato */
-                    raw = fast_sin1(v->p1) * 0.72f + fast_sin1(v->p2) * 0.18f + rol_noise() * (0.04f + 0.22f * v->atk);
-                    fc = 0.28f + 0.18f * v->vel; fq = 0.82f;
+                    /* Concert Flute / Pan Pipe Lead: expressive tone + crisp breath chiff + upper harmonics */
+                    raw = fast_sin1(v->p1) * 0.62f + fast_sin1(v->p2) * 0.26f
+                        + blep_pulse(v->p1, dtv, 0.32f) * 0.14f + rol_noise() * (0.06f + 0.28f * v->atk);
+                    fc = (0.56f + 0.32f * v->vel) * brt; fq = 0.80f;
                 }} else if (v->family == 6u) {{
-                    /* Harp / Plucked Acoustic Guitar: crisp bright transient into wooden resonance */
-                    raw = blep_pulse(v->p1, dtv, 0.22f) * (0.36f * v->fenv) + fast_sin1(v->p1) * 0.56f + fast_sin1(v->p2) * 0.24f * v->atk;
-                    fc = 0.16f + 0.42f * v->fenv; fq = 0.74f;
+                    /* Harp / Plucked Acoustic Guitar: sparkling bright string transient */
+                    raw = blep_pulse(v->p1, dtv, 0.18f) * (0.48f * v->fenv) + fast_sin1(v->p1) * 0.44f
+                        + fast_sin1(v->p2) * 0.34f * v->atk + blep_saw(v->p2, dtv * 2.0f) * 0.22f * v->atk;
+                    fc = (0.38f + 0.58f * v->fenv) * brt; fq = 0.72f;
                 }} else if (v->family == 7u) {{
-                    /* Pipe Organ: 16' + 8' + 4' + 2-2/3' drawbars */
-                    raw = fast_sin1(v->p3) * 0.36f + fast_sin1(v->p1) * 0.42f + fast_sin1(v->p2) * 0.24f
-                        + fast_sin1(v->p3 * 3.0f) * 0.14f;
-                    fc = 0.36f; fq = 0.90f;
+                    /* Pipe Organ: authentic 16' (0.5x) + 8' (1x) + 4' (2x) + 2-2/3' (3x) + 2' (4x) mixture */
+                    float p23 = v->p1 * 3.0f; p23 -= (float)(int)p23;
+                    float p20 = v->p2 * 2.0f; p20 -= (float)(int)p20;
+                    raw = fast_sin1(v->p3) * 0.34f + fast_sin1(v->p1) * 0.36f + fast_sin1(v->p2) * 0.24f
+                        + fast_sin1(p23) * 0.16f + fast_sin1(p20) * 0.12f;
+                    fc = 0.72f * brt; fq = 0.88f;
                 }} else {{
-                    /* Fantasia Choir Aahs Pad: formant-sculpted warm choir + subtle D-50 chime */
-                    raw = (blep_saw(v->p1, dtv) + blep_pulse(v->p2, dtv * 1.003f, 0.42f)) * 0.34f
-                        + fast_sin1(v->p1) * 0.40f + fast_sin1(v->p2 * 3.0f) * v->atk * 0.18f;
-                    fc = 0.15f + 0.12f * fast_sin1(v->p4); fq = 0.60f;
+                    /* Fantasia Choir Aahs Pad: airy formant choir + D-50 bell shimmer */
+                    float p3h = v->p2 * 1.5f; p3h -= (float)(int)p3h;
+                    raw = (blep_saw(v->p1, dtv) + blep_pulse(v->p2, dtv * 1.003f, 0.38f)) * 0.34f
+                        + fast_sin1(v->p1) * 0.36f + fast_sin1(p3h) * (0.14f + 0.24f * v->atk);
+                    fc = (0.30f + 0.24f * fast_sin1(v->p4)) * brt; fq = 0.58f;
                 }}
 
-                /* 2-Pole Resonant State-Variable Filter (Roland TVF) */
-                if (fc > 0.58f) fc = 0.58f;
-                float hp = raw - v->lp - fq * v->bp;
-                v->bp += fc * hp;
-                v->lp += fc * v->bp;
-                float vgain = (v->family == 4u) ? 0.24f : ((v->family == 5u || v->family == 1u) ? 0.18f : 0.13f);
+                /* 2x-Oversampled 2-Pole Resonant State-Variable Filter (clean bright highs, unconditionally smooth!) */
+                if (fc > 0.92f) fc = 0.92f;
+                float fc2 = fc * 0.5f;
+                float hp1 = raw - v->lp - fq * v->bp;
+                v->bp += fc2 * hp1; v->lp += fc2 * v->bp;
+                float hp2 = raw - v->lp - fq * v->bp;
+                v->bp += fc2 * hp2; v->lp += fc2 * v->bp;
+                float vgain = (v->family == 4u) ? 0.24f : ((v->family == 5u || v->family == 1u) ? 0.19f : (v->family == 3u || v->family == 6u ? 0.17f : 0.14f));
                 sig = v->lp * v->env * v->vel * vgain;
             }}
             mix_l += sig * v->pan_l;
             mix_r += sig * v->pan_r;
         }}
 
-        /* Revision-authentic DAC character:
-         * Rev 0 (1987 MT-32 Old): 32 kHz PCM54 DAC warmth & slight metallic edge
-         * Rev 1 (1988 MT-32 New Rev 2): cleaner 1988 Rev 2 DAC + wider headroom
-         * Rev 2..5 (CM-32L / SCC-1 / SC-55 / SC-88 Pro): pristine 44.1 kHz 16-18-bit GS DAC */
-        float dl = mix_l * gain, dr = mix_r * gain;
+        /* Revision-authentic DAC & output voicing + 20 Hz DC-blocking output capacitor */
+        float raw_dl = mix_l * gain, raw_dr = mix_r * gain;
+        float dl = raw_dl - g_dc_xl + 0.997f * g_dc_yl; g_dc_xl = raw_dl; g_dc_yl = dl;
+        float dr = raw_dr - g_dc_xr + 0.997f * g_dc_yr; g_dc_xr = raw_dr; g_dc_yr = dr;
+        g_eq_lp_l += 0.28f * (dl - g_eq_lp_l);
+        g_eq_lp_r += 0.28f * (dr - g_eq_lp_r);
         if (rev == 0u) {{
-            g_sh_acc += (32000.0f / 44100.0f);
-            if (g_sh_acc >= 1.0f) {{ g_sh_acc -= 1.0f; g_sh_l = dl; g_sh_r = dr; }}
+            /* Smooth warm 1987 MT-32 Rev 0 analog DAC rolloff (warm without harsh ZOH aliasing!) */
+            g_sh_l += 0.52f * (dl - g_sh_l);
+            g_sh_r += 0.52f * (dr - g_sh_r);
             dl = g_sh_l; dr = g_sh_r;
+        }} else if (rev == 1u) {{
+            /* 1988 MT-32 New Rev 2 crisp bright DAC presence */
+            dl += (dl - g_eq_lp_l) * 0.24f;
+            dr += (dr - g_eq_lp_r) * 0.24f;
+        }} else if (rev == 3u) {{
+            /* SCC-1 / LAPC-II GS punchy upper-mid/high presence shelf */
+            dl += (dl - g_eq_lp_l) * 0.28f;
+            dr += (dr - g_eq_lp_r) * 0.28f;
+        }} else if (rev >= 4u) {{
+            /* SC-55 / SC-88 Pro silky GS air shelf */
+            float air = (rev == 5u) ? 0.26f : 0.18f;
+            dl += (dl - g_eq_lp_l) * air;
+            dr += (dr - g_eq_lp_r) * air;
         }}
 
-        /* 1. True 4-Tap Modulated Stereo BBD Chorus */
+        /* 1. True Linearly-Interpolated 4-Tap Stereo BBD Chorus (ZERO zipper noise!) */
         g_cho_l[g_cho_p] = dl;
         g_cho_r[g_cho_p] = dr;
-        g_cho_lfo += 0.42f * (6.2831853f / 44100.0f);
+        g_cho_lfo += 0.46f * (6.2831853f / 44100.0f);
         if (g_cho_lfo >= 6.2831853f) g_cho_lfo -= 6.2831853f;
-        float mod1 = 220.0f + 110.0f * q_sinf(g_cho_lfo);
-        float mod2 = 280.0f + 120.0f * q_cosf(g_cho_lfo);
-        uint32_t i1 = (g_cho_p - (uint32_t)mod1) & (ROL_CHORUS_LEN - 1u);
-        uint32_t i2 = (g_cho_p - (uint32_t)mod2) & (ROL_CHORUS_LEN - 1u);
-        float c_l = g_cho_l[i1] * 0.65f + g_cho_r[i2] * 0.35f;
-        float c_r = g_cho_r[i2] * 0.65f + g_cho_l[i1] * 0.35f;
+        float s_lfo = q_sinf(g_cho_lfo), c_lfo = q_cosf(g_cho_lfo);
+        float mod1 = 210.0f + 95.0f * s_lfo;
+        float mod2 = 275.0f + 105.0f * c_lfo;
+        float mod3 = 340.0f - 85.0f * s_lfo;
+        float mod4 = 165.0f - 70.0f * c_lfo;
+        uint32_t d1 = (uint32_t)mod1; float f1 = mod1 - (float)d1;
+        uint32_t d2 = (uint32_t)mod2; float f2 = mod2 - (float)d2;
+        uint32_t d3 = (uint32_t)mod3; float f3 = mod3 - (float)d3;
+        uint32_t d4 = (uint32_t)mod4; float f4 = mod4 - (float)d4;
+        uint32_t p1a = (g_cho_p - d1) & (ROL_CHORUS_LEN - 1u), p1b = (p1a - 1u) & (ROL_CHORUS_LEN - 1u);
+        uint32_t p2a = (g_cho_p - d2) & (ROL_CHORUS_LEN - 1u), p2b = (p2a - 1u) & (ROL_CHORUS_LEN - 1u);
+        uint32_t p3a = (g_cho_p - d3) & (ROL_CHORUS_LEN - 1u), p3b = (p3a - 1u) & (ROL_CHORUS_LEN - 1u);
+        uint32_t p4a = (g_cho_p - d4) & (ROL_CHORUS_LEN - 1u), p4b = (p4a - 1u) & (ROL_CHORUS_LEN - 1u);
+        float t1 = g_cho_l[p1a] + (g_cho_l[p1b] - g_cho_l[p1a]) * f1;
+        float t2 = g_cho_r[p2a] + (g_cho_r[p2b] - g_cho_r[p2a]) * f2;
+        float t3 = g_cho_l[p3a] + (g_cho_l[p3b] - g_cho_l[p3a]) * f3;
+        float t4 = g_cho_r[p4a] + (g_cho_r[p4b] - g_cho_r[p4a]) * f4;
+        float c_l = t1 * 0.42f + t3 * 0.28f + t2 * 0.18f + t4 * 0.12f;
+        float c_r = t2 * 0.42f + t4 * 0.28f + t1 * 0.18f + t3 * 0.12f;
         g_cho_p = (g_cho_p + 1u) & (ROL_CHORUS_LEN - 1u);
 
-        float wet_l = dl * (1.0f - cho_mix * 0.35f) + c_l * cho_mix;
-        float wet_r = dr * (1.0f - cho_mix * 0.35f) + c_r * cho_mix;
+        float wet_l = dl * (1.0f - cho_mix * 0.30f) + c_l * cho_mix;
+        float wet_r = dr * (1.0f - cho_mix * 0.30f) + c_r * cho_mix;
 
         /* 2. Stereo Ping-Pong Delay (220 ms L / 330 ms R) */
         uint32_t dl_rd = (g_dly_p - 9700u) & (ROL_DELAY_LEN - 1u);
         uint32_t dr_rd = (g_dly_p - 14550u) & (ROL_DELAY_LEN - 1u);
         float pp_l = g_dly_l[dl_rd];
         float pp_r = g_dly_r[dr_rd];
-        g_dly_l[g_dly_p] = wet_l + pp_r * 0.34f;
-        g_dly_r[g_dly_p] = wet_r + pp_l * 0.34f;
+        g_dly_l[g_dly_p] = wet_l + pp_r * 0.36f;
+        g_dly_r[g_dly_p] = wet_r + pp_l * 0.36f;
         g_dly_p = (g_dly_p + 1u) & (ROL_DELAY_LEN - 1u);
 
         float out_l = wet_l + pp_l * dly_mix;
         float out_r = wet_r + pp_r * dly_mix;
 
         /* 3. Concert Hall Reverb + Stereo Width & Soft Limiter */
-        float damp = (rev == 0u) ? 0.78f : (rev == 1u ? 0.84f : 0.88f);
-        float fb   = (rev == 0u) ? 0.26f : (rev == 1u ? 0.32f : (rev >= 4u ? 0.44f : 0.36f));
-        dsp_write_sample(s, out_l * 1.15f, out_r * 1.15f, rev_amt, fb, damp);
+        float damp = (rev == 0u) ? 0.72f : (rev == 1u ? 0.86f : 0.90f);
+        float fb   = (rev == 0u) ? 0.24f : (rev == 1u ? 0.32f : (rev >= 4u ? 0.46f : 0.36f));
+        dsp_write_sample(s, out_l * 1.25f, out_r * 1.25f, rev_amt, fb, damp);
     }}
 }}
 
@@ -1902,8 +1998,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     char clk[10];
     clk[0] = (char)('0' + (mm / 10u)); clk[1] = (char)('0' + (mm % 10u)); clk[2] = ':';
     clk[3] = (char)('0' + (ss / 10u)); clk[4] = (char)('0' + (ss % 10u)); clk[5] = '.';
-    clk[6] = (char)('0' + ds); clk[7] = ' ';
-    clk[8] = "|-/+"[(g_frame_num >> 2) & 3u]; clk[9] = 0;
+    clk[6] = (char)('0' + ds); clk[7] = "|-/+"[(g_frame_num >> 2) & 3u]; clk[8] = 0;
 
     static const char *ROL_SCORES[4] = {{
         "LA/GS 10-CH ORCHESTRA",
@@ -1913,7 +2008,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     }};
     static const char *HDR_SUB[6] = {{
         "MT-32 OLD (1987 REV 0) LA32",
-        "MT-32 NEW (1988 REV 2) HEADPHN",
+        "MT-32 NEW (1988 REV 2) +PHONES",
         "CM-32L / LAPC-I (+33 SFX BANK)",
         "LAPC-II / SCC-1 (GS ISA CARD)",
         "SC-55 SOUND CANVAS (GS 1991)",
@@ -1969,7 +2064,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         if (mode == 0u) hw_lcd_screen(14, 26, 201, 54, 10, 38, 18, 4, 16, 8);
         else            hw_lcd_screen(14, 26, 201, 54, 10, 48, 44, 4, 22, 20);
         fb_text(18, 29, mode == 0u ? "MT-32 1987 REV0 LA32" : "MT-32 1988 REV2 +HP ", ar, ag, ab, 1);
-        fb_text(152, 29, clk, 186, 255, 218, 1);
+        fb_text(160, 29, clk, 186, 255, 218, 1);
         fb_hline(16, 213, 38, 20, 84, 56);
         fb_text(18, 41, ROL_SCORES[song], ar, ag, ab, 1);
         /* Live 10-instrument multi-timbral bar graph */
@@ -2007,8 +2102,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     }} else if (mode == 2u) {{
         /* MODE 2: Roland CM-32L / LAPC-I Desktop + ISA Module with +33 SFX Bank */
         hw_lcd_screen(14, 26, 201, 54, 48, 38, 16, 22, 18, 8);
-        fb_text(18, 29, "CM-32L / LAPC-I +33SFX", 255, 212, 104, 1);
-        fb_text(152, 29, clk, 255, 236, 164, 1);
+        fb_text(18, 29, "CM-32L +33SFX BANK", 255, 212, 104, 1);
+        fb_text(160, 29, clk, 255, 236, 164, 1);
         fb_hline(16, 213, 38, 118, 88, 34);
         fb_text(18, 41, ROL_SCORES[song], 248, 218, 134, 1);
         for (int p = 0; p < 12; p++) {{
@@ -2033,8 +2128,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     }} else if (mode == 3u) {{
         /* MODE 3: Roland LAPC-II / SCC-1 GS ISA Sound Card */
         hw_lcd_screen(14, 26, 201, 54, 42, 14, 18, 18, 6, 9);
-        fb_text(18, 29, "SCC-1 / LAPC-II GS ISA", 255, 128, 102, 1);
-        fb_text(152, 29, clk, 255, 210, 168, 1);
+        fb_text(18, 29, "SCC-1 / LAPC-II GS", 255, 128, 102, 1);
+        fb_text(160, 29, clk, 255, 210, 168, 1);
         fb_hline(16, 213, 38, 122, 42, 46);
         for (int ch = 0; ch < 16; ch++) {{
             int32_t bx = 18 + ch * 12;
@@ -2055,7 +2150,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         /* MODE 4: Iconic Warm Amber-Orange Backlit SC-55 Sound Canvas LCD */
         hw_lcd_screen(14, 26, 201, 54, 246, 148, 34, 186, 96, 16);
         fb_text(18, 29, "SC-55 SOUND CANVAS", 38, 18, 4, 1);
-        fb_text(152, 29, clk, 38, 18, 4, 1);
+        fb_text(160, 29, clk, 38, 18, 4, 1);
         fb_hline(16, 213, 38, 144, 72, 12);
         for (int ch = 0; ch < 16; ch++) {{
             int32_t bx = 18 + ch * 8;
@@ -2092,7 +2187,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         /* MODE 5: Iconic Cool Ice-Blue SC-88 Pro Dual-Module 64-Voice LCD */
         hw_lcd_screen(14, 26, 201, 54, 14, 52, 84, 6, 24, 42);
         fb_text(18, 29, "SC-88PRO  64V A+B", 132, 238, 255, 1);
-        fb_text(152, 29, clk, 196, 246, 255, 1);
+        fb_text(160, 29, clk, 196, 246, 255, 1);
         fb_hline(16, 213, 38, 34, 96, 142);
         for (int ch = 0; ch < 16; ch++) {{
             int32_t bx = 18 + ch * 8;
@@ -2516,6 +2611,7 @@ static uint32_t g_user_picked_ch = 0u;
 static float g_surround_w = 0.85f;
 static float g_ch_smooth[9];
 static float g_prev_l = 0.0f;
+static float g_dc_xl = 0.0f, g_dc_yl = 0.0f, g_dc_xr = 0.0f, g_dc_yr = 0.0f;
 static float g_haas_r[16];
 static uint32_t g_haas_p = 0u;
 static uint8_t g_proll[48][48];
@@ -2528,6 +2624,8 @@ static const uint8_t OPL3_MIRROR_PAN[9] = {{ 0x30, 0x20, 0x10, 0x30, 0x20, 0x10,
 
 static void hw_opl_reset(uint32_t mode) {{
     memset(g_reg_shadow, 0, sizeof(g_reg_shadow));
+    g_prev_l = 0.0f;
+    g_dc_xl = 0.0f; g_dc_yl = 0.0f; g_dc_xr = 0.0f; g_dc_yr = 0.0f;
     OPL3_Reset(&g_chip, 44100u);
     /* Enable OPL3 waveform select (reg 0x01 bit 5) and OPL3 18-ch mode (reg 0x105 bit 0) when mode != 0 */
     OPL3_WriteReg(&g_chip, 0x01u, 0x20u);
@@ -2539,38 +2637,45 @@ static void hw_opl_reset(uint32_t mode) {{
 static void hw_opl_write(uint16_t r, uint8_t val, uint32_t mode) {{
     r &= 0x1FFu;
     g_reg_shadow[r] = val;
+    /* Always use OPL3_WriteRegBuffered so same-row Key-Off (0xB0=0) + Key-On (0xB0=0x30|...)
+     * receive authentic OPL write-bus spacing and retrigger Attack in Nuked-OPL3! */
     if (mode == 0u) {{
-        /* Authentic 1987 AdLib YM3812 OPL2: direct unmodified register writes, zero pitch hacks! */
-        OPL3_WriteReg(&g_chip, r, val);
+        /* Authentic 1987 AdLib YM3812 OPL2: direct buffered register writes, zero pitch hacks! */
+        OPL3_WriteRegBuffered(&g_chip, r, val);
     }} else {{
         /* 1992 AdLib Gold 1000 YMF262 OPL3: stereo panning + subtle detuned 2nd bank chorus! */
         if (r >= 0xC0u && r <= 0xC8u) {{
             uint8_t ch = (uint8_t)(r - 0xC0u);
-            OPL3_WriteReg(&g_chip, r, (uint8_t)((val & 0x0Fu) | OPL3_PAN_BITS[ch]));
-            OPL3_WriteReg(&g_chip, (uint16_t)(0x100u + r), (uint8_t)((val & 0x0Fu) | OPL3_MIRROR_PAN[ch]));
+            OPL3_WriteRegBuffered(&g_chip, r, (uint8_t)((val & 0x0Fu) | OPL3_PAN_BITS[ch]));
+            OPL3_WriteRegBuffered(&g_chip, (uint16_t)(0x100u + r), (uint8_t)((val & 0x0Fu) | OPL3_MIRROR_PAN[ch]));
         }} else if (r >= 0xA0u && r <= 0xA8u) {{
             uint8_t ch = (uint8_t)(r - 0xA0u);
-            OPL3_WriteReg(&g_chip, r, val);
-            uint32_t fnum = (uint32_t)val | (((uint32_t)(g_reg_shadow[0xB0u + ch] & 3u)) << 8);
+            OPL3_WriteRegBuffered(&g_chip, r, val);
+            uint32_t b0 = g_reg_shadow[0xB0u + ch];
+            uint32_t fnum = (uint32_t)val | ((b0 & 3u) << 8);
             uint32_t mf = (fnum + 2u <= 1023u) ? (fnum + 2u) : fnum;
-            OPL3_WriteReg(&g_chip, (uint16_t)(0x1A0u + ch), (uint8_t)(mf & 0xFFu));
+            OPL3_WriteRegBuffered(&g_chip, (uint16_t)(0x1A0u + ch), (uint8_t)(mf & 0xFFu));
+            if (((mf >> 8) & 3u) != ((fnum >> 8) & 3u)) {{
+                OPL3_WriteRegBuffered(&g_chip, (uint16_t)(0x1B0u + ch), (uint8_t)((b0 & 0xFCu) | ((mf >> 8) & 3u)));
+            }}
         }} else if (r >= 0xB0u && r <= 0xB8u) {{
             uint8_t ch = (uint8_t)(r - 0xB0u);
-            OPL3_WriteReg(&g_chip, r, val);
+            OPL3_WriteRegBuffered(&g_chip, r, val);
             uint32_t fnum = (uint32_t)g_reg_shadow[0xA0u + ch] | (((uint32_t)(val & 3u)) << 8);
             uint32_t mf = (fnum + 2u <= 1023u) ? (fnum + 2u) : fnum;
-            OPL3_WriteReg(&g_chip, (uint16_t)(0x1A0u + ch), (uint8_t)(mf & 0xFFu));
-            OPL3_WriteReg(&g_chip, (uint16_t)(0x1B0u + ch), (uint8_t)((val & 0xFCu) | ((mf >> 8) & 3u)));
+            OPL3_WriteRegBuffered(&g_chip, (uint16_t)(0x1A0u + ch), (uint8_t)(mf & 0xFFu));
+            OPL3_WriteRegBuffered(&g_chip, (uint16_t)(0x1B0u + ch), (uint8_t)((val & 0xFCu) | ((mf >> 8) & 3u)));
         }} else {{
-            OPL3_WriteReg(&g_chip, r, val);
+            OPL3_WriteRegBuffered(&g_chip, r, val);
             if (r >= 0x20u && r <= 0xF5u && r != 0xBDu) {{
                 uint8_t mv = val;
-                if (r >= 0x40u && r <= 0x55u) {{
+                /* Attenuate ONLY Bank-2 carrier slots ((r-0x40)&7 >= 3), preserving full FM modulator index! */
+                if (r >= 0x40u && r <= 0x55u && (((r - 0x40u) & 7u) >= 3u)) {{
                     uint8_t tl = (uint8_t)(val & 0x3Fu);
-                    tl = (tl + 8u > 63u) ? 63u : (uint8_t)(tl + 8u);
+                    tl = (tl + 5u > 63u) ? 63u : (uint8_t)(tl + 5u);
                     mv = (uint8_t)((val & 0xC0u) | tl);
                 }}
-                OPL3_WriteReg(&g_chip, (uint16_t)(0x100u + r), mv);
+                OPL3_WriteRegBuffered(&g_chip, (uint16_t)(0x100u + r), mv);
             }}
         }}
     }}
@@ -2689,21 +2794,26 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         }}
         int16_t lr[2];
         OPL3_GenerateResampled(&g_chip, lr);
-        float raw_l = (float)lr[0] * (0.72f / 16384.0f);
-        float raw_r = (float)lr[1] * (0.72f / 16384.0f);
+        float in_l = (float)lr[0] * (1.25f / 16384.0f);
+        float in_r = (float)lr[1] * (1.25f / 16384.0f);
+        /* Authentic analog coupling capacitor (~20 Hz DC-blocking HPF) removing rectified OPL wf=1..3 DC bias */
+        float raw_l = in_l - g_dc_xl + 0.997f * g_dc_yl;
+        g_dc_xl = in_l; g_dc_yl = raw_l;
+        float raw_r = in_r - g_dc_xr + 0.997f * g_dc_yr;
+        g_dc_xr = in_r; g_dc_yr = raw_r;
         if (mode == 0u) {{
             /* Clean authentic 1987 AdLib YM3812 + YM3014B + warm analog LM324 output (STRICT MONO L==R, zero bitcrush!) */
-            float m = (raw_l + raw_r) * 0.56f;
-            g_prev_l += 0.78f * (m - g_prev_l);
-            int32_t iv = (int32_t)(dsp_softclip(g_prev_l) * 19500.0f);
-            if (iv > 28000) iv = 28000; if (iv < -28000) iv = -28000;
+            float m = (raw_l + raw_r) * 0.62f;
+            g_prev_l += 0.84f * (m - g_prev_l);
+            int32_t iv = (int32_t)(dsp_softclip(g_prev_l) * 23500.0f);
+            if (iv > 29000) iv = 29000; if (iv < -29000) iv = -29000;
             g_audio_pcm[i * 2u] = (int16_t)iv;
             g_audio_pcm[i * 2u + 1u] = (int16_t)iv;
         }} else if (mode == 1u) {{
             /* 1992 AdLib Gold 1000 YMF262 OPL3 crisp stereo + light studio room air */
             float mid = (raw_l + raw_r) * 0.5f;
             float side = (raw_l - raw_r) * g_surround_w;
-            dsp_write_sample(i, (mid + side) * 0.90f, (mid - side) * 0.90f, 0.16f, 0.28f, 0.86f);
+            dsp_write_sample(i, (mid + side) * 1.05f, (mid - side) * 1.05f, 0.14f, 0.26f, 0.88f);
         }} else {{
             /* TDA8425 Pseudo-Stereo Surround Matrix with 11-sample Haas phase decorrelation */
             float dr = g_haas_r[(g_haas_p + 5u) & 15u];
@@ -2711,7 +2821,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             g_haas_p = (g_haas_p + 1u) & 15u;
             float mid = (raw_l + dr) * 0.5f;
             float side = (raw_l - dr) * (g_surround_w * 1.25f);
-            dsp_write_sample(i, (mid + side) * 0.92f, (mid - side) * 0.92f, 0.24f, 0.34f, 0.88f);
+            dsp_write_sample(i, (mid + side) * 1.08f, (mid - side) * 1.08f, 0.22f, 0.32f, 0.88f);
         }}
     }}
 

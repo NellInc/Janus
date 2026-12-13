@@ -201,13 +201,13 @@ def split_lifted_x64_for_wasm(c_source: str, prefix: str, n_shards: int = 8) -> 
         f"static const {prefix}_ent_t {prefix}_tbl[{n_ent}] = {{\n"
         f"{tbl_entries}\n"
         f"}};\n"
-        f"static uint64_t {prefix}_cva[256];\n"
-        f"static {prefix}_blk_fn {prefix}_cfn[256];\n"
+        f"static uint64_t {prefix}_cva[4096];\n"
+        f"static {prefix}_blk_fn {prefix}_cfn[4096];\n"
         f"JANUS_NOINLINE void {prefix}_dispatch(janus_x64_cpu_t *c) {{\n"
         f"    while (!c->halted) {{\n"
         f"        uint64_t rip = c->rip;\n"
         f"        if (__builtin_expect(rip == JANUS_X64_RET_SENTINEL, 0)) return;\n"
-        f"        uint32_t slot = ((uint32_t)rip ^ ((uint32_t)rip >> 8)) & 255u;\n"
+        f"        uint32_t slot = ((uint32_t)rip ^ ((uint32_t)rip >> 5) ^ ((uint32_t)rip >> 12)) & 4095u;\n"
         f"        if (__builtin_expect({prefix}_cva[slot] == rip, 1)) {{\n"
         f"            {prefix}_cfn[slot](c);\n"
         f"            continue;\n"
@@ -685,19 +685,25 @@ def build_doomgeneric_freedoom_wasm(
         c_files.append(str(dg_src_dir / "doomgeneric.c"))
         c_files.append(str(bridge_c))
 
-        r_draw_c = dg_src_dir / "r_draw.c"
-        r_draw_o = wdir / "r_draw_unrolled.o"
-        c_files_rest = [p for p in c_files if Path(p).name != "r_draw.c"]
-        subprocess.run(
-            [
-                "clang", "-arch", "x86_64", "-O2", "-funroll-loops", "-c",
-                "-DDOOMGENERIC_RESX=320", "-DDOOMGENERIC_RESY=200",
-                "-DCMAP256", "-DFEATURE_SOUND=1", "-Wno-everything",
-                f"-I{wdir}", f"-I{dg_src_dir}",
-                str(r_draw_c), "-o", str(r_draw_o),
-            ],
-            check=True,
-        )
+        hot_render_names = {"r_draw.c", "r_segs.c", "r_plane.c", "r_things.c", "v_video.c"}
+        hot_render_objs: List[str] = []
+        c_files_rest: List[str] = []
+        for p in c_files:
+            if Path(p).name in hot_render_names:
+                obj = wdir / (Path(p).stem + "_unrolled.o")
+                subprocess.run(
+                    [
+                        "clang", "-arch", "x86_64", "-O2", "-funroll-loops", "-c",
+                        "-DDOOMGENERIC_RESX=320", "-DDOOMGENERIC_RESY=200",
+                        "-DCMAP256", "-DFEATURE_SOUND=1", "-Wno-everything",
+                        f"-I{wdir}", f"-I{dg_src_dir}",
+                        p, "-o", str(obj),
+                    ],
+                    check=True,
+                )
+                hot_render_objs.append(str(obj))
+            else:
+                c_files_rest.append(p)
 
         x64_dylib = wdir / "libdoom_x64.dylib"
         subprocess.run(
@@ -707,7 +713,7 @@ def build_doomgeneric_freedoom_wasm(
                 "-DCMAP256", "-DFEATURE_SOUND=1", "-Wno-everything",
                 f"-I{wdir}", f"-I{dg_src_dir}",
                 "-Wl,-undefined,dynamic_lookup",
-                *c_files_rest, str(r_draw_o), "-o", str(x64_dylib),
+                *c_files_rest, *hot_render_objs, "-o", str(x64_dylib),
             ],
             check=True,
         )
@@ -932,6 +938,15 @@ static inline uint8_t *doom_fast_ptr(uint64_t addr, uint64_t len) {{
     if (__builtin_expect(o0 <= (uint64_t)IMG_BUF_SIZE - len, 1)) return g_img + (uint32_t)o0;
     return (uint8_t *)0;
 }}
+static inline uint8_t *doom_fast_ptr_stk(uint64_t addr, uint64_t len) {{
+    uint64_t o2 = addr - STACK_BASE;
+    if (__builtin_expect(o2 <= (uint64_t)STACK_SIZE - len, 1)) return g_stack + (uint32_t)o2;
+    uint64_t o1 = addr - HEAP_BASE;
+    if (__builtin_expect(o1 <= (uint64_t)HEAP_SIZE - len, 1)) return g_heap + (uint32_t)o1;
+    uint64_t o0 = addr - 0x{drv.image_base:x}ull;
+    if (__builtin_expect(o0 <= (uint64_t)IMG_BUF_SIZE - len, 1)) return g_img + (uint32_t)o0;
+    return (uint8_t *)0;
+}}
 uint8_t janus_x64_mem_r8(janus_x64_bus_t *bus, uint64_t addr) {{
     uint8_t *p = doom_fast_ptr(addr, 1ull);
     return __builtin_expect(p != (uint8_t *)0, 1) ? *p : janus_x64_mem_r8_slow(bus, addr);
@@ -947,7 +962,7 @@ uint32_t janus_x64_mem_r32(janus_x64_bus_t *bus, uint64_t addr) {{
     return janus_x64_mem_r32_slow(bus, addr);
 }}
 uint64_t janus_x64_mem_r64(janus_x64_bus_t *bus, uint64_t addr) {{
-    uint8_t *p = doom_fast_ptr(addr, 8ull);
+    uint8_t *p = doom_fast_ptr_stk(addr, 8ull);
     if (__builtin_expect(p != (uint8_t *)0, 1)) {{ uint64_t v; __builtin_memcpy(&v, p, 8); return v; }}
     return janus_x64_mem_r64_slow(bus, addr);
 }}
@@ -967,7 +982,7 @@ void janus_x64_mem_w32(janus_x64_bus_t *bus, uint64_t addr, uint32_t val) {{
     janus_x64_mem_w32_slow(bus, addr, val);
 }}
 void janus_x64_mem_w64(janus_x64_bus_t *bus, uint64_t addr, uint64_t val) {{
-    uint8_t *p = doom_fast_ptr(addr, 8ull);
+    uint8_t *p = doom_fast_ptr_stk(addr, 8ull);
     if (__builtin_expect(p != (uint8_t *)0, 1)) {{ __builtin_memcpy(p, &val, 8); return; }}
     janus_x64_mem_w64_slow(bus, addr, val);
 }}
@@ -1184,6 +1199,9 @@ static int32_t host_sfx_playing(int32_t ch) {{
     return (ch >= 0 && ch < 8 && g_sfx_ch[ch].active) ? 1 : 0;
 }}
 static void mix_doom_audio_tic(void) {{
+    int any_act = 0;
+    for (int ch = 0; ch < 8; ++ch) if (g_sfx_ch[ch].active) {{ any_act = 1; break; }}
+    if (!any_act) {{ memset(g_audio_pcm, 0, sizeof(g_audio_pcm)); return; }}
     for (uint32_t i = 0u; i < DOOM_AUDIO_FRAMES; ++i) {{
         int32_t ml = 0, mr = 0;
         for (int ch = 0; ch < 8; ++ch) {{

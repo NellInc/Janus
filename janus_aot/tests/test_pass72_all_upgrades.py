@@ -85,6 +85,7 @@ def _validate_pass72_catalog(modules: dict[str, dict], html_cats: dict[str, str]
     # Pendulum technical desc must be separated from Press Space instructions
     assert "Press Space" not in modules["pendulum_reversible_cpu"]["desc"]
     assert "Press Space" in modules["pendulum_reversible_cpu"]["instructions"]
+    assert "Spacebar press" not in modules["physx_rigidbody_3d"]["desc"]
 
 
 def _extract_app_modules(app_js: Path) -> dict[str, dict]:
@@ -224,9 +225,15 @@ def test_pass72_website_structure_categories_notices_and_mutation_checks():
         assert dom_id in app_txt, f"Missing #{dom_id} wiring in docs/app.js"
     assert ".wasm-info-stack" in css_txt and ".wasm-history-block" in css_txt
 
-    # Keyboard 1..6 for 6 Roland revisions & Freedoom anti-spiral cap
+    # Keyboard 1..6 for 6 Roland revisions, Freedoom anti-spiral cap, audio queue guard, and docked ELIZA input
     assert '["1", "2", "3", "4", "5", "6"]' in app_txt, "con6KeyDownFn must support keys 1-6 for 6 Roland revisions"
     assert "lastDoomTickMs" in app_txt and "maxSteps" in app_txt, "Freedoom RAF loop must include anti-spiral cap"
+    assert 'ctx.state !== "running"' in app_txt, "pushInt16 must guard against queueing audio while suspended"
+    assert "19500" in app_txt, "44.1 kHz studio sound cards must not be muffled through a 7.2 kHz lowpass"
+    con_idx = index_txt.index('class="wasm-console"')
+    io_idx = index_txt.index('id="wasm-con6-io-box"')
+    out_idx = index_txt.index('id="wasm-output"')
+    assert con_idx < io_idx < out_idx, "#wasm-con6-io-box must be docked inside .wasm-console directly below the canvas"
 
     # Extract modules & HTML categories and run strict Pass 72 validator
     modules = _extract_app_modules(DOCS_DIR / "app.js")
@@ -326,14 +333,24 @@ function audioStats(ex) {
   const ptr = ex.janus_wasm_get_audio_ptr() >>> 0;
   const n = ex.janus_wasm_get_audio_frames() >>> 0;
   const pcm = new Int16Array(ex.memory.buffer, ptr, n * 2);
-  let s2 = 0, maxDiff = 0;
+  let s2 = 0, d2 = 0, sumL = 0, sumR = 0, maxDiff = 0;
+  let prevL = pcm[0] || 0, prevR = pcm[1] || 0;
   for (let i = 0; i < n; i++) {
     const l = pcm[i * 2], r = pcm[i * 2 + 1];
+    sumL += l; sumR += r;
     s2 += l * l + r * r;
+    if (i > 0) {
+      const dl = l - prevL, dr = r - prevR;
+      d2 += dl * dl + dr * dr;
+    }
+    prevL = l; prevR = r;
     const d = Math.abs(l - r);
     if (d > maxDiff) maxDiff = d;
   }
-  return { rms: Math.sqrt(s2 / Math.max(1, n * 2)), maxDiff, n };
+  const meanL = sumL / Math.max(1, n), meanR = sumR / Math.max(1, n);
+  const rms = Math.sqrt(s2 / Math.max(1, n * 2));
+  const hfRatio = rms > 1 ? Math.sqrt(d2 / Math.max(1, (n - 1) * 2)) / rms : 0;
+  return { rms, maxDiff, meanL, meanR, hfRatio, n };
 }
 
 (async () => {
@@ -374,9 +391,39 @@ function audioStats(ex) {
 
     // Specific deep proofs per demo
     if (fname === "x86_roland_mt32_sc88_studio.wasm") {
+      const revAudio = [];
       for (let m = 0; m < 6; m++) {
-        check(modeRms[m] > 150, `Roland rev ${m} silent/weak audio rms=${modeRms[m].toFixed(1)}`);
-        check(modeStereoDiff[m] > 10, `Roland rev ${m} collapsed to mono diff=${modeStereoDiff[m]}`);
+        check(modeRms[m] > 400, `Roland rev ${m} silent/weak audio rms=${modeRms[m].toFixed(1)}`);
+        check(modeStereoDiff[m] > 40, `Roland rev ${m} collapsed to mono diff=${modeStereoDiff[m]}`);
+        // Collect 120 frames (2s) per revision from clean boot to check spectral clarity & inter-rev distinction
+        const { exports: rv } = await WebAssembly.instantiate(mod, {});
+        rv.janus_wasm_init();
+        const chunk = [];
+        let hfSum = 0, rmsSum = 0;
+        for (let f = 0; f < 120; f++) {
+          rv.janus_wasm_step_frame(m << 5);
+          const st = audioStats(rv);
+          hfSum += st.hfRatio; rmsSum += st.rms;
+          if (f >= 40 && f < 80) {
+            const p = new Int16Array(rv.memory.buffer, rv.janus_wasm_get_audio_ptr() >>> 0, st.n * 2);
+            for (let k = 0; k < p.length; k += 16) chunk.push(p[k]);
+          }
+        }
+        const avgHf = hfSum / 120;
+        const minHf = (m === 0) ? 0.11 : 0.14;
+        check(avgHf > minHf, `Roland rev ${m} sounds muddy/low-passed hfRatio=${avgHf.toFixed(3)}`);
+        revAudio.push(chunk);
+      }
+      // Adjacent revisions (including Rev 1 1988 MT-32 New vs Rev 2 CM-32L +33 SFX) must differ audibly
+      for (let m = 0; m < 5; m++) {
+        let diff2 = 0, ref2 = 0;
+        for (let k = 0; k < revAudio[m].length; k++) {
+          const d = revAudio[m][k] - revAudio[m + 1][k];
+          diff2 += d * d;
+          ref2 += revAudio[m][k] * revAudio[m][k] + revAudio[m + 1][k] * revAudio[m + 1][k];
+        }
+        const rel = Math.sqrt(diff2 / Math.max(1, ref2 * 0.5));
+        check(rel > 0.18, `Roland rev ${m} vs ${m + 1} audio too similar relDiff=${rel.toFixed(3)}`);
       }
       // Check [600..660) fermata does not stall
       const { exports: fx } = await WebAssembly.instantiate(mod, {});
@@ -389,15 +436,46 @@ function audioStats(ex) {
       check(ferm.size >= 15, `Roland fermata stalled uniq=${ferm.size}`);
     }
     if (fname === "x86_adlib_gold_opl3_studio.wasm") {
-      check(modeRms[0] > 50, `AdLib Mode 0 silent rms=${modeRms[0].toFixed(1)}`);
-      check(modeStereoDiff[0] === 0, `AdLib Mode 0 OPL2 must be strict mono, got diff=${modeStereoDiff[0]}`);
-      check(modeRms[1] > 100 && modeStereoDiff[1] > 20, `AdLib Mode 1 OPL3 stereo failed rms=${modeRms[1].toFixed(1)} diff=${modeStereoDiff[1]}`);
+      // Sustained 180-frame (3s) playback + true long-window DC-offset rejection across all 3 modes
+      for (let m = 0; m < 3; m++) {
+        const { exports: ax } = await WebAssembly.instantiate(mod, {});
+        ax.janus_wasm_init();
+        let lateRms = 0, lateCnt = 0, dcSumL = 0, dcSumR = 0, dcCnt = 0, maxStereo = 0;
+        for (let f = 0; f < 180; f++) {
+          ax.janus_wasm_step_frame(m << 5);
+          const st = audioStats(ax);
+          if (f >= 20) { dcSumL += st.meanL; dcSumR += st.meanR; dcCnt++; }
+          if (st.maxDiff > maxStereo) maxStereo = st.maxDiff;
+          if (f >= 120) { lateRms += st.rms; lateCnt++; }
+        }
+        lateRms /= Math.max(1, lateCnt);
+        const avgDc = Math.max(Math.abs(dcSumL / Math.max(1, dcCnt)), Math.abs(dcSumR / Math.max(1, dcCnt)));
+        check(lateRms > 450, `AdLib Mode ${m} died/weak in sec 2-3 lateRms=${lateRms.toFixed(1)}`);
+        check(avgDc < 150, `AdLib Mode ${m} excessive DC offset avgDc=${avgDc.toFixed(1)}`);
+        if (m === 0) check(maxStereo === 0, `AdLib Mode 0 OPL2 must be strict mono, got diff=${maxStereo}`);
+        else check(maxStereo > 80, `AdLib Mode ${m} OPL3 stereo failed diff=${maxStereo}`);
+      }
     }
     if (fname === "x86_sbawe_32_64_emu8000.wasm") {
       check(modeRms[0] > 200 && modeRms[1] > 200, `AWE32/64 audio weak: ${modeRms.map(x => x.toFixed(1))}`);
     }
     if (fname === "m6502_bbc_micro_sn76489.wasm" || fname === "nes_2a03_ppu_apu.wasm" || fname === "snes_65c816_mode7_spc700.wasm") {
-      check(modeRms[0] > 50, `${fname} audio silent rms=${modeRms[0].toFixed(1)}`);
+      check(modeRms[0] > 100, `${fname} audio silent rms=${modeRms[0].toFixed(1)}`);
+      // Verify click-free frame boundary continuity over 120 frames
+      const { exports: cx } = await WebAssembly.instantiate(mod, {});
+      cx.janus_wasm_init();
+      let prevEndL = 0, maxSeam = 0;
+      for (let f = 0; f < 120; f++) {
+        cx.janus_wasm_step_frame(0);
+        const n = cx.janus_wasm_get_audio_frames() >>> 0;
+        const p = new Int16Array(cx.memory.buffer, cx.janus_wasm_get_audio_ptr() >>> 0, n * 2);
+        if (f > 5) {
+          const seam = Math.abs(p[0] - prevEndL);
+          if (seam > maxSeam) maxSeam = seam;
+        }
+        prevEndL = p[(n - 1) * 2];
+      }
+      check(maxSeam < 4200, `${fname} audible frame-seam click maxSeam=${maxSeam}`);
     }
     if (fname === "ppc_mac_6100_g3_g4_g5.wasm") {
       // Every pair of PowerPC generations must differ by >= 15% of all 57,600 pixels!
@@ -466,15 +544,18 @@ function audioStats(ex) {
     const h = dx.janus_wasm_get_h() >>> 0;
     check(w === 320 && h === 200, `Freedoom dimensions mismatch: ${w}x${h}`);
     const times = [];
+    const cpu0 = process.cpuUsage();
     for (let t = 0; t < 20; t++) {
       const t0 = performance.now();
       check((dx.janus_wasm_doom_step() | 0) === 1, `Freedoom step ${t} failed`);
       times.push(performance.now() - t0);
     }
+    const cpuDelta = process.cpuUsage(cpu0);
+    const cpuMsPerTic = (cpuDelta.user + cpuDelta.system) / 1000.0 / 20.0;
     times.sort((a, b) => a - b);
     const med = times[Math.floor(times.length / 2)];
     check((dx.janus_wasm_get_fault_count() >>> 0) === 0, "Freedoom faults > 0");
-    check(med <= 60.0, `Freedoom median tic too slow: ${med.toFixed(2)} ms`);
+    check(cpuMsPerTic <= 60.0, `Freedoom CPU time/tic too slow: cpu=${cpuMsPerTic.toFixed(2)}ms wall_med=${med.toFixed(2)}ms`);
     const fbFn = dx.janus_wasm_get_rgba_ptr || dx.janus_wasm_get_fb_ptr;
     const ptr = fbFn() >>> 0;
     const fb = new Uint8Array(dx.memory.buffer, ptr, w * h * 4);

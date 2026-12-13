@@ -5240,8 +5240,8 @@ static void draw_g3_bw_pavilion(float yaw, float pulse) {
     for (int ix = -2; ix < 2; ix++) {
         for (int iz = -2; iz < 2; iz++) {
             int chk = (ix + iz) & 1;
-            if (chk) mat_rgb(0.18f, 0.82f, 0.90f);
-            else     mat_rgb(0.88f, 0.94f, 0.98f);
+            if (chk) mat_rgb(0.06f, 0.36f, 0.46f);
+            else     mat_rgb(0.24f, 0.30f, 0.38f);
             float x0 = (float)ix * 2.4f, x1 = x0 + 2.4f;
             float z0 = (float)iz * 2.4f, z1 = z0 + 2.4f;
             glVertex3f(x0, -1.65f, z1); glVertex3f(x1, -1.65f, z1);
@@ -5249,23 +5249,23 @@ static void draw_g3_bw_pavilion(float yaw, float pulse) {
         }
     }
     glEnd();
-    /* Translucent Ice-White & Bondi Corner Towers */
+    /* Translucent Ice-White & Bondi Corner Towers (balanced luminance, zero white glare) */
     const float px[4] = { -3.4f, 3.4f, -3.4f, 3.4f };
     const float pz[4] = { -3.4f, -3.4f, 3.4f, 3.4f };
     for (int i = 0; i < 4; i++) {
-        mat_rgb(0.92f, 0.96f, 1.00f);
+        mat_rgb(0.42f, 0.50f, 0.58f);
         tgl_box(px[i], 0.55f, pz[i], 0.80f, 4.2f, 0.80f);
-        mat_rgb(0.08f, 0.68f, 0.88f);
+        mat_rgb(0.04f, 0.44f, 0.64f);
         tgl_box(px[i], 2.75f, pz[i], 1.15f, 0.42f, 1.15f);
     }
     /* Central Floating Bondi-Blue Crystal Spire */
     glPushMatrix();
     glTranslatef(0.0f, 0.95f + 0.30f * sinf(yaw * 0.07f) + pulse * 0.45f, 0.0f);
     glRotatef(yaw * 1.5f, 0.0f, 1.0f, 0.0f);
-    mat_rgb(0.10f, 0.78f, 0.94f);
+    mat_rgb(0.05f, 0.52f, 0.74f);
     tgl_octa(1.55f, 2.45f);
     glRotatef(45.0f, 0.0f, 1.0f, 0.0f);
-    mat_rgb(0.96f, 0.98f, 1.00f);
+    mat_rgb(0.54f, 0.64f, 0.74f);
     tgl_box(0.0f, 0.0f, 0.0f, 2.35f, 0.34f, 2.35f);
     glPopMatrix();
 }

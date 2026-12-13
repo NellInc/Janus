@@ -371,19 +371,6 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <div class="wasm-glsl-status" id="wasm-dx-glsl-status">Ready to hot-recompile main pass fragment shader.</div>
             </div>
 
-            <div class="wasm-glsl-editor-box" id="wasm-con6-io-box" hidden>
-              <div class="wasm-glsl-editor-head">
-                <label for="wasm-con6-io-input" id="wasm-con6-io-label">Interactive guest input (executed inside lifted zero-import WASM)</label>
-                <div class="wasm-glsl-editor-actions">
-                  <button type="button" class="verify-btn" id="wasm-con6-io-run-btn">Run in Lifted Core</button>
-                  <button type="button" class="verify-btn" id="wasm-con6-io-reset-btn">Reset</button>
-                </div>
-              </div>
-              <div class="wasm-io-presets" id="wasm-con6-io-presets" hidden></div>
-              <textarea id="wasm-con6-io-input" class="wasm-glsl-editor" rows="4" spellcheck="false"></textarea>
-              <div class="wasm-glsl-status" id="wasm-con6-io-status">Ready for live guest input.</div>
-            </div>
-
             <div class="wasm-fault-box">
               <div class="wasm-fault-head">Live <code>--harden</code> fault injection</div>
               <div class="wasm-fault-btns">
@@ -494,6 +481,18 @@ int main(void) { return add_nums(20, 22); }</textarea>
                   </div>
                 </div>
                 <div class="wasm-sdl-caption" id="wasm-sdl-caption">Live 160x120 ARGB8888 3D demoscene rendered from lifted x86-64 SDL2 machine code + 1,536-sample 16-bit PCM synth</div>
+              </div>
+              <div class="wasm-glsl-editor-box wasm-console-io-dock" id="wasm-con6-io-box" hidden>
+                <div class="wasm-glsl-editor-head">
+                  <label for="wasm-con6-io-input" id="wasm-con6-io-label">Interactive guest input (executed inside lifted zero-import WASM)</label>
+                  <div class="wasm-glsl-editor-actions">
+                    <button type="button" class="verify-btn" id="wasm-con6-io-run-btn">Run in Lifted Core</button>
+                    <button type="button" class="verify-btn" id="wasm-con6-io-reset-btn">Reset</button>
+                  </div>
+                </div>
+                <textarea id="wasm-con6-io-input" class="wasm-glsl-editor" rows="2" spellcheck="false"></textarea>
+                <div class="wasm-glsl-status" id="wasm-con6-io-status">Ready for live guest input.</div>
+                <div class="wasm-io-presets" id="wasm-con6-io-presets" hidden></div>
               </div>
               <pre class="wasm-output" id="wasm-output">Waiting for WebAssembly.instantiate() with zero host imports...</pre>
             </div>

@@ -869,7 +869,7 @@
       upstreamLabel: "Compiled Windows PE32+ dx_citadel_engine.exe SHA-256",
       upstreamSha256: "fb27f1045a5f284ff5d2dcc8317d6993b6dc2a94bb502ad7bce55e748238bcc3",
       title: "Windows DirectX 12 Ultimate (Agility SDK 1.614.0) / DX11 / DX10 / DX9 + 4-Way Compare",
-      desc: "Genuine Windows x86-64 PE32+ executable (dx_citadel_engine.exe, 34,638 B, importing d3d9.dll, d3d10.dll, d3d11.dll, d3d12.dll, and dxgi.dll) lifted strictly (4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported) with --harden into zero-import WebAssembly. The browser renders the result with WebGL 2. Auto-boots straight into DirectX 12 Ultimate (Agility SDK 1.614.0, Feature Level 12_2, DXR 1.1 analytical ray-traced reflections on mirror floor & chrome, multi-bounce GI, Vogel soft shadow, ACES HDR) with live one-click switching to 4-Way Compare, DX9.0c SM 3.0, DX10 SM 4.0, DX11 SM 5.0, and DX12.",
+      desc: "Genuine Windows x86-64 PE32+ executable (dx_citadel_engine.exe, 34,638 B, importing d3d9.dll, d3d10.dll, d3d11.dll, d3d12.dll, and dxgi.dll) lifted strictly (4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported) with --harden into zero-import WebAssembly. The browser renders the result with WebGL 2. Auto-boots straight into DirectX 12 Ultimate (Agility SDK 1.614.0, Feature Level 12_2, DXR 1.1 analytical ray-traced reflections on mirror floor & chrome, multi-bounce GI, Vogel soft shadow, ACES HDR), supporting live switching across 4-Way Compare, DX9.0c SM 3.0, DX10 SM 4.0, DX11 SM 5.0, and DX12.",
       meta: "win64_directx_9_10_11_12.wasm · 581.8 KB (60.0 KB gzip) · 0 host imports",
       runLabel: "Restart scene",
       defaultInput: "12 Ultimate",
@@ -1158,7 +1158,7 @@
     snes_65c816_mode7_spc700: {
       url: "assets/wasm/snes_65c816_mode7_spc700.wasm",
       file: "snes_65c816_mode7_spc700.wasm",
-      sha256: "3d6c9caca0f4c28a805a0b9e9c4f718d787609694a7d36c7d709bb24f4a434e7",
+      sha256: "71327dec353fa7b32e63db5b3b069e063cdad0f57db83c13e10771653612916c",
       provenance: "clean_room",
       upstreamLabel: "Clean-room bare-metal WDC 65C816 SNES LoROM binary (lift_65c816_driver, zero Nintendo ROMs)",
       upstreamSha256: "3d6c9caca0f4c28a805a0b9e9c4f718d787609694a7d36c7d709bb24f4a434e7",
@@ -1166,7 +1166,7 @@
       history: "Launched in Japan as the Super Famicom in November 1990 and as the Super Nintendo Entertainment System in 1991, Nintendo's 16-bit flagship paired a 16-bit WDC 65C816-derived Ricoh 5A22 CPU with the versatile S-PPU and Ken Kutaragi's Sony SPC700/S-DSP sampled sound chip. Its Mode 7 hardware scaling and rotation plus rich 8-channel echoed audio defined 16-bit console artistry.",
       desc: "Clean-room bare-metal Super Nintendo / Super Famicom LoROM binary assembled into native 16-bit WDC 65C816 (Ricoh 5A22) machine code (141 instructions, 21 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) and lifted strictly via clean-room lift_65c816_driver supporting CLC; XCE native mode and dynamic REP/SEP 8/16-bit register widths. Drives live S-PPU Mode 7 affine matrix registers ($211B-$2120), HDMA twilight gradients, BGR555 CGRAM palettes, and Sony SPC700 / S-DSP 8-channel audio with 8-tap stereo FIR hardware echo ($2140-$2143).",
       instructions: "Steer the Mode 7 hover-racer with Left/Right or A/D, fire plasma boost with Up/W or Space, and press keys 1-3 (or click the buttons below) to switch between 1991 SNES Mode 7 GP, 1990 Super Famicom HDMA Matrix Inspector, and the Sony SPC700 / S-DSP 8-Ch Echo Studio.",
-      meta: "snes_65c816_mode7_spc700.wasm · 41.0 KB (12.8 KB gzip) · 0 host imports",
+      meta: "snes_65c816_mode7_spc700.wasm · 41.1 KB (12.8 KB gzip) · 0 host imports",
       runLabel: "Boot Super Nintendo 65C816 Mode 7",
       pulseLabel: "Plasma Boost (Space)",
       defaultInput: "SNES_65C816",
@@ -1184,7 +1184,7 @@
     nes_2a03_ppu_apu: {
       url: "assets/wasm/nes_2a03_ppu_apu.wasm",
       file: "nes_2a03_ppu_apu.wasm",
-      sha256: "4de21e0573b1268551f76b79b86d42f5ae4d0f242685006fd0bf868ba38789d5",
+      sha256: "74d56826bfb96a1426972241de6ff6262f6577d85be3ddfd4ca71ec276a0f5c9",
       provenance: "clean_room",
       upstreamLabel: "Clean-room bare-metal Ricoh 2A03 MOS 6502 NES cartridge (lift_6502_driver, zero Nintendo ROMs)",
       upstreamSha256: "4de21e0573b1268551f76b79b86d42f5ae4d0f242685006fd0bf868ba38789d5",
@@ -1192,7 +1192,7 @@
       history: "Released in Japan as the Family Computer (Famicom) in July 1983 and in North America as the Nintendo Entertainment System in October 1985, the NES revived the home video game industry after the 1983 crash. Engineered around a custom Ricoh 2A03 MOS 6502 CPU with an integrated 5-channel audio unit and the 2C02 Picture Processing Unit, it established the blueprint for modern console hardware.",
       desc: "Clean-room bare-metal Nintendo NES / Famicom cartridge assembled into native Ricoh 2A03 (MOS 6502) machine code (232 instructions, 37 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) and lifted strictly via lift_6502_driver. Executes live $4016 serial joypad reads, $2005 hardware scrolling, $4014 64-sprite OAM DMA, and a 5-channel Ricoh 2A03 APU sequencer ($4000-$4015: two variable-duty Pulse channels, 32-step Triangle bass, 15-bit LFSR Noise, and 7-bit DMC percussion).",
       instructions: "Run left and right with Arrows or A/D, jump and fire starbolts with Up/W or Space, and press keys 1-3 (or click the buttons below) to switch between the 1985 NES Front-Loader playable platformer, the 2C02 PPU OAM/Palette Inspector, and the 1983 Famicom 5-Channel APU Studio.",
-      meta: "nes_2a03_ppu_apu.wasm · 48.4 KB (16.0 KB gzip) · 0 host imports",
+      meta: "nes_2a03_ppu_apu.wasm · 49.9 KB (16.7 KB gzip) · 0 host imports",
       runLabel: "Boot Nintendo NES 2A03 6502",
       pulseLabel: "Jump / Starbolt (Space)",
       defaultInput: "NES_2A03",
@@ -1392,13 +1392,13 @@
     roland_mt32_sc88_studio: {
       url: "assets/wasm/x86_roland_mt32_sc88_studio.wasm",
       file: "x86_roland_mt32_sc88_studio.wasm",
-      sha256: "6f8fcd7efe4999ad7144ebce4f1014654ced7e5cca62708aa92e3eaaad2678d8",
+      sha256: "b790ca8fde174e53502397fa228f0242f420e2cf5ab986003c1fa7f7e2528977",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified Zlib schellingb/TinySoundFont tml.h SHA-256",
       upstreamSha256: "93257db259e0efb2ea2037d7157841bec8cb4a2d7986286e43c8090705326546",
       title: "Roland MT-32 (1987 Rev 0 & 1988 Rev 2) / CM-32L / SCC-1 / SC-55 / SC-88 Pro",
       desc: "Unmodified Zlib TinyMidiLoader (tml.h by Bernhard Schelling) streaming 3 Public-Domain classical .mid scores into a lifted x86-32 12-family clean-room LA32/GS synthesizer at 44.1 kHz (zero proprietary Roland ROMs) with PolyBLEP anti-aliased waveforms, resonant SVF TVF brass/strings/organ/harpsichord/choir/synth patches, full Ch 10 drum kit, CM-32L +33 SFX, 4-tap stereo BBD chorus, stereo ping-pong delay, and concert hall reverb across all 6 authentic Roland hardware revisions (including restored 1988 MT-32 Rev 2 with headphone jack).",
-      meta: "x86_roland_mt32_sc88_studio.wasm · 284.3 KB (51.7 KB gzip) · 0 host imports",
+      meta: "x86_roland_mt32_sc88_studio.wasm · 285.0 KB (52.5 KB gzip) · 0 host imports",
       runLabel: "Boot Roland MT-32 / SC-55 / SC-88 Pro",
       pulseLabel: "Next .mid Score (Space)",
       defaultInput: "MPU-401",
@@ -1418,13 +1418,13 @@
     adlib_gold_opl3_studio: {
       url: "assets/wasm/x86_adlib_gold_opl3_studio.wasm",
       file: "x86_adlib_gold_opl3_studio.wasm",
-      sha256: "f945cdd29da22d9b36bdcee921985d44c778b181504a503b09edbae9d42ac828",
+      sha256: "0f129508c6511c28f699e99efffa6ecde52ab5b456d5f9df5816d85f7351c0f6",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified LGPL-2.1 nukeykt/Nuked-OPL3 opl3.c SHA-256",
       upstreamSha256: "bb8b987c31760efe1a2d9da4a8815f1a66ef4567749d320f2bca0259ee5ff454",
       title: "AdLib 1987 OPL2 vs AdLib Gold 1000 OPL3 (Native 49.7 kHz Nuked-OPL3 + 1992 HSC)",
       desc: "Unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (opl3.c by Alexey Khokholov) running at true native 49,716 Hz with linear resampling to 44,100 Hz (eliminating 8.3 kHz aliasing and quantization distortion), driven by lifted x86-32 MIT opal format_hsc.c playing 3 Public-Domain 1992 HSCDEMO3 .hsc FM tracks. Renders strict mono 1987 AdLib YM3812 OPL2 with ADSR operator scopes, 1992 AdLib Gold 1000 stereo 18-channel YMF262 OPL3 matrix, and Philips TDA8425 surround-sound FM lab.",
-      meta: "x86_adlib_gold_opl3_studio.wasm · 152.0 KB (33.9 KB gzip) · 0 host imports",
+      meta: "x86_adlib_gold_opl3_studio.wasm · 152.4 KB (34.1 KB gzip) · 0 host imports",
       runLabel: "Boot AdLib OPL2 vs AdLib Gold 1000",
       pulseLabel: "Next .hsc Track (Space)",
       defaultInput: "OPL3",
@@ -1600,7 +1600,7 @@
     ppc_mac_6100_g3_g4_g5: {
       url: "assets/wasm/ppc_mac_6100_g3_g4_g5.wasm",
       file: "ppc_mac_6100_g3_g4_g5.wasm",
-      sha256: "c5647c4882cf7e858da1a1890b98c7e25212dfdffe981528c2633fc5bdf87bbe",
+      sha256: "0fe413448d941693c2d9f41f27214d6bee612386fe54bc3b44f22d0004547930",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT jserv/tinygl src/api.c SHA-256",
       upstreamSha256: "88cd705a9bb60b17ccc3f619e86a8a2213f87fc1f7748d146ba7fa025d28c196",
@@ -1652,13 +1652,13 @@
     bbc_micro_sn76489: {
       url: "assets/wasm/m6502_bbc_micro_sn76489.wasm",
       file: "m6502_bbc_micro_sn76489.wasm",
-      sha256: "b2618a43582501ac68ff62b66c11c031c5cc94a5a01037f0c207b1cf3c8996c5",
+      sha256: "95c24d13af0edd1157ff2a2bfd52edb70c8cf6f3c9989ed8483209ad1a5104ce",
       provenance: "clean_room",
       upstreamLabel: "Clean-room bare-metal MOS 6502 BBC Micro Model B binary (lift_6502_driver, zero Acorn MOS ROM)",
       upstreamSha256: "b2618a43582501ac68ff62b66c11c031c5cc94a5a01037f0c207b1cf3c8996c5",
       title: "Acorn BBC Micro Model B (Lifted MOS 6502 Mode 2 3D Cockpit + 1983 CEEFAX + SN76489)",
       desc: "Clean-room bare-metal Acorn BBC Micro Model B MOS 6502 machine code (172 MOS 6502 instructions, 30 basic blocks, 0 unsupported, zero proprietary Acorn MOS/BASIC ROMs) lifted strictly via lift_6502_driver. Framed inside a 1981 BBC Micro Model B chassis with its 10 iconic crimson f0..f9 function keys and glowing LEDs across 3 modes: Mode 2 3D wireframe spaceflight cockpit with 3D green perspective scanner dish, 1983 Mode 7 SAA5050 CEEFAX Teletext with UK mosaic weather map and FASTEXT bar, and BBC BASIC VDU vector plotter with 4-channel TI SN76489 scopes.",
-      meta: "m6502_bbc_micro_sn76489.wasm · 43.1 KB (14.2 KB gzip) · 0 host imports",
+      meta: "m6502_bbc_micro_sn76489.wasm · 44.3 KB (14.7 KB gzip) · 0 host imports",
       runLabel: "Boot BBC Micro 1993 Onslaught",
       pulseLabel: "Jump / Start (Space)",
       defaultInput: "BBC B",
@@ -2098,7 +2098,7 @@
       upstreamLabel: "Apache-2.0 NVIDIA-Omniverse/PhysX 5.x (physx/ component, 9 unmodified upstream C++ solver files) compiled to x86-64 ELF64 (12,381 insns, 1,066 blks, 0 unsup)",
       upstreamSha256: "8dfffe30b0700a622538195ac57becefce283da928f5be5630d3a995da2a83de",
       title: "NVIDIA PhysX 5.x (Real Unmodified Upstream Apache-2.0 C++ 3D Solver Lifted from 12,381 x86-64 Insns)",
-      desc: "Genuine unmodified upstream NVIDIA PhysX 5.x (NVIDIA-Omniverse/PhysX physx/ component commit f87feb8a, Apache-2.0): 9 upstream C++ narrow-phase contact and PGS iterative constraint solver translation units (GuContactBoxBox, GuContactPlaneBox, GuContactSphereBox, GuContactSpherePlane, GuContactSphereSphere, DyRigidBodyToSolverBody, DyFrictionCorrelation, DyContactPrep, DySolverConstraints) compiled to freestanding x86-64 ELF64 (12,381 real x86-64 instructions, 1,066 basic blocks, 0 unsupported) and lifted strictly via lift_x64_driver into zero-import WebAssembly. Every boot, reset, scene switch, and Spacebar press injects live WebCrypto random entropy into the 3D rigid-body layout, launch trajectories, and palette.",
+      desc: "Genuine unmodified upstream NVIDIA PhysX 5.x (NVIDIA-Omniverse/PhysX physx/ component commit f87feb8a, Apache-2.0): 9 upstream C++ narrow-phase contact and PGS iterative constraint solver translation units (GuContactBoxBox, GuContactPlaneBox, GuContactSphereBox, GuContactSpherePlane, GuContactSphereSphere, DyRigidBodyToSolverBody, DyFrictionCorrelation, DyContactPrep, DySolverConstraints) compiled to freestanding x86-64 ELF64 (12,381 real x86-64 instructions, 1,066 basic blocks, 0 unsupported) and lifted strictly via lift_x64_driver into zero-import WebAssembly. Live WebCrypto random entropy seeds the 3D rigid-body layout, launch trajectories, and palette.",
       meta: "x64_physx_rigidbody_3d.wasm · 783.3 KB (128.9 KB gzip) · 0 host imports",
       runLabel: "Boot Real NVIDIA PhysX 5.x (Randomized)",
       pulseLabel: "Randomize Drop (Space)",
@@ -2408,13 +2408,13 @@
     i860_1989_dual_issue_pipeline: {
       url: "assets/wasm/i860_1989_dual_issue_pipeline.wasm",
       file: "i860_1989_dual_issue_pipeline.wasm",
-      sha256: "35843551cc66205f6416bef445e7e4d33239498a3cab9bd1e438813033676478",
+      sha256: "20e193bc43bb67cf81cfd918a0c578f88e71891d7efd2fa0c98addc8effdc485",
       provenance: "clean_room",
       upstreamLabel: "Clean-room 1989 Intel i860 XR/XP Dual-Issue Graphics Microcode (bare-metal)",
       upstreamSha256: "fc061a959e4f6d3281f9b6327b55196d510c47676296ee1ae5ae142fd55db16b",
       title: "1989 NeXTdimension / Intel i860 XR (Gold-Ceramic PGA, Specular 3D & Dual-Issue)",
       desc: "Standalone clean-room 1989 Intel i860 XR/XP 32-bit dual-issue graphics microcode (48 words across 24 64-bit D-bit pairs exercising d.pfadd.ss+ixfr, d.pfmul.ss, d.pfam.ss, d.faddz, d.faddp MERGE, and d.fzchks with zero proprietary NeXTSTEP/ROM bytes). Framed in NeXTdimension studio chrome with a dark-anodized rotating NeXT Cube and smooth brushed-gold specular 3D Torus over a perspective checkered studio floor, paired with a live 3-stage exposed floating-point pipeline display.",
-      meta: "i860_1989_dual_issue_pipeline.wasm · 31.5 KB (11.6 KB gzip) · 0 host imports",
+      meta: "i860_1989_dual_issue_pipeline.wasm · 31.6 KB (11.6 KB gzip) · 0 host imports",
       runLabel: "Boot 1989 NeXTdimension i860 XR",
       pulseLabel: "Pipeline Surge (Space)",
       defaultInput: "I860_XR",
@@ -2666,11 +2666,11 @@
     doomgeneric_freedoom: {
       url: "assets/wasm/x64_doomgeneric_freedoom.wasm",
       file: "x64_doomgeneric_freedoom.wasm",
-      sha256: "9e5c1e3319c17e4b8cb4808c6574528346b6fae630cfd204db5ca14737e44266",
+      sha256: "1725956fa81a21ced226cbf4602580beb5083acc7906e6b29de709e1494cef7e",
       provenance: "upstream_source",
       title: "Playable 1993 Freedoom (Unmodified Pure-C ozkl/doomgeneric + Digital WAD SFX)",
       desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled with native 8-bit indexed palette output (-DCMAP256) and unrolled column/span rasterizers (-funroll-loops on r_draw.c) to x86-64 (65,644 instructions, 13,840 basic blocks, 0 unsupported) and recompiled by JANUS-AOT with --harden and a 256-entry direct-mapped hot block cache into zero-import WebAssembly. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 with 36 DMX digital PCM SFX lumps and runs smoothly at real-time 35 Hz Doom tic pacing with zero multi-tic stall spirals.",
-      meta: "x64_doomgeneric_freedoom.wasm · 6.08 MB (693.9 KB gzip) · 0 host imports",
+      meta: "x64_doomgeneric_freedoom.wasm · 6.08 MB (693.7 KB gzip) · 0 host imports",
       runLabel: "Boot Playable Freedoom E1M1 in WASM",
       defaultInput: "E1M1",
       inputLabel: "WASD/Arrows = move/turn, Ctrl or F = fire, Space = use/open door, 1-7 = switch weapons, Esc = menu, or use the touch pad",
@@ -3417,7 +3417,11 @@
       nextT: ctx.currentTime + 0.04,
       pushInt16(pcm16, frameCount) {
         if (!pcm16 || frameCount <= 0) return;
-        if (ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
+        if (ctx.state !== "running") {
+          try { ctx.resume(); } catch (_) {}
+          this.nextT = ctx.currentTime + 0.035;
+          return;
+        }
         const buf = ctx.createBuffer(channels, frameCount, sampleRate);
         if (channels === 2) {
           const chL = buf.getChannelData(0), chR = buf.getChannelData(1);
@@ -3433,7 +3437,7 @@
         src.buffer = buf;
         src.connect(lpf);
         const now = ctx.currentTime;
-        if (this.nextT < now + 0.008) this.nextT = now + 0.035;
+        if (this.nextT < now + 0.008 || this.nextT > now + 0.18) this.nextT = now + 0.035;
         src.start(this.nextT);
         this.nextT += frameCount / sampleRate;
       },
@@ -4113,9 +4117,15 @@
           b.className = "fault-btn";
           b.textContent = pr.label;
           b.addEventListener("click", () => {
-            if (wasmCon6IoInput) wasmCon6IoInput.value = pr.text;
-            if (con6ExRef) sendCon6InteractiveInput(pr.text);
-            else executeActiveWasm(false);
+            const sendPreset = () => {
+              sendCon6InteractiveInput(pr.text);
+              if (wasmCon6IoInput) {
+                wasmCon6IoInput.value = io.clearOnSubmit ? "" : pr.text;
+                if (io.singleLine) wasmCon6IoInput.focus({ preventScroll: true });
+              }
+            };
+            if (con6ExRef) sendPreset();
+            else executeActiveWasm(false).then(sendPreset);
           });
           wasmCon6IoPresets.appendChild(b);
         });
@@ -5048,6 +5058,7 @@
           wasmOutputEl.textContent = `janus_wasm_doom_start returned ${bootRc}, faults=${ex.janus_wasm_get_fault_count() >>> 0}, harden_err=${ex.janus_wasm_get_last_harden_err() | 0}`;
           return;
         }
+        let doomImgData = null;
         const blitDoom = (dtMs, fpsEst) => {
           const w = ex.janus_wasm_get_w() >>> 0;
           const h = ex.janus_wasm_get_h() >>> 0;
@@ -5055,10 +5066,15 @@
             if (wasmSdlCanvas.width !== w || wasmSdlCanvas.height !== h) {
               wasmSdlCanvas.width = w;
               wasmSdlCanvas.height = h;
+              doomImgData = null;
             }
             const ctx = wasmSdlCanvas.getContext("2d");
+            if (!doomImgData || doomImgData.width !== w || doomImgData.height !== h) {
+              doomImgData = ctx.createImageData(w, h);
+            }
             const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
-            ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+            doomImgData.data.set(rgba);
+            ctx.putImageData(doomImgData, 0, 0);
           }
           const frameNum = ex.janus_wasm_get_frame_num() >>> 0;
           const blocks = ex.janus_wasm_get_block_count() >>> 0;
@@ -6808,7 +6824,9 @@
         const aRate = typeof ex.janus_wasm_get_audio_rate === "function" ? (ex.janus_wasm_get_audio_rate() >>> 0) : 48000;
         const ensureCon6Audio = () => {
           if (con6Audio || con6AudioMuted) return;
-          con6Audio = createJanusAudioStream(aRate, 2, 7200, 0.42);
+          const aLpf = aRate >= 44100 ? (spec.audioLowpassHz || 19500) : 7200;
+          const aGain = spec.audioGain || 0.72;
+          con6Audio = createJanusAudioStream(aRate, 2, aLpf, aGain);
           if (con6Audio && wasmCon6AudioBtn) wasmCon6AudioBtn.textContent = "Mute Console Audio";
         };
         if (actionMode === "con6_pause_toggle" && con6ExRef) {
@@ -6957,7 +6975,12 @@
             if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key && e.key.length === 1 && !["1", "2", "3", "4", "5", "6"].includes(e.key)) {
               const t = e.target;
               if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) {
+                e.preventDefault();
                 wasmCon6IoInput.focus({ preventScroll: true });
+                const start = wasmCon6IoInput.selectionStart ?? wasmCon6IoInput.value.length;
+                const end = wasmCon6IoInput.selectionEnd ?? wasmCon6IoInput.value.length;
+                wasmCon6IoInput.value = wasmCon6IoInput.value.slice(0, start) + e.key + wasmCon6IoInput.value.slice(end);
+                wasmCon6IoInput.setSelectionRange(start + 1, start + 1);
                 return;
               }
             }

@@ -435,24 +435,46 @@ static void bbc_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
     if (a < 0xFE00u) g_ram[a] = b8;
 }}
 
+static float g_sn_cur[4];
+static float g_las_ph = 0.0f, g_las_env = 0.0f, g_bbc_lp_l = 0.0f, g_bbc_lp_r = 0.0f;
+
+static inline float bbc_poly_blep(float t, float dt) {{
+    if (t < dt) {{ t /= dt; return t + t - t * t - 1.0f; }}
+    if (t > 1.0f - dt) {{ t = (t - 1.0f) / dt; return t * t + t + t + 1.0f; }}
+    return 0.0f;
+}}
+static inline float bbc_blep_pulse(float p, float dt, float pw) {{
+    float v = (p < pw) ? 1.0f : -1.0f;
+    v += bbc_poly_blep(p, dt);
+    float p2 = p - pw; if (p2 < 0.0f) p2 += 1.0f;
+    v -= bbc_poly_blep(p2, dt);
+    return v - (2.0f * pw - 1.0f);
+}}
+
 static void bbc_render_sn76489(uint8_t laser) {{
     float f0 = BBC_FREQ_TBL[g_sn_note[0] % 48u] * 2.0f;
     float f1 = BBC_FREQ_TBL[g_sn_note[1] % 48u] * 2.0f;
     float f2 = BBC_FREQ_TBL[g_sn_note[2] % 48u];
-    float las_f = laser > 0u ? (420.0f + (float)laser * 95.0f) : 0.0f;
+    float dt0 = f0 * (1.0f / 44100.0f), dt1 = f1 * (1.0f / 44100.0f), dt2 = f2 * (1.0f / 44100.0f);
+    float las_f = laser > 0u ? (420.0f + (float)laser * 95.0f) : 420.0f;
+    float las_tgt = laser > 0u ? 0.24f : 0.0f;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_sn_ph[0] += f0 * (1.0f / 44100.0f); if (g_sn_ph[0] >= 1.0f) g_sn_ph[0] -= 1.0f;
-        g_sn_ph[1] += f1 * (1.0f / 44100.0f); if (g_sn_ph[1] >= 1.0f) g_sn_ph[1] -= 1.0f;
-        g_sn_ph[2] += f2 * (1.0f / 44100.0f); if (g_sn_ph[2] >= 1.0f) g_sn_ph[2] -= 1.0f;
+        g_sn_ph[0] += dt0; if (g_sn_ph[0] >= 1.0f) g_sn_ph[0] -= 1.0f;
+        g_sn_ph[1] += dt1; if (g_sn_ph[1] >= 1.0f) g_sn_ph[1] -= 1.0f;
+        g_sn_ph[2] += dt2; if (g_sn_ph[2] >= 1.0f) g_sn_ph[2] -= 1.0f;
+        g_las_ph += las_f * (1.0f / 44100.0f); if (g_las_ph >= 1.0f) g_las_ph -= 1.0f;
         if ((i & 3u) == 0u) {{
             uint32_t bit = ((g_sn_lfsr ^ (g_sn_lfsr >> 1)) & 1u);
             g_sn_lfsr = (g_sn_lfsr >> 1) | (bit << 14);
         }}
-        float s0 = (g_sn_ph[0] < 0.5f ? 1.0f : -1.0f) * g_sn_env[0] * 0.24f;
-        float s1 = (g_sn_ph[1] < 0.35f ? 1.0f : -1.0f) * g_sn_env[1] * 0.16f;
-        float s2 = (g_sn_ph[2] < 0.5f ? 1.0f : -1.0f) * g_sn_env[2] * 0.22f;
-        float nz = ((g_sn_lfsr & 1u) ? 1.0f : -1.0f) * g_sn_env[3] * 0.18f;
-        float las = (laser > 0u) ? (q_sinf((float)i * las_f * (6.283185f / 44100.0f)) * 0.24f) : 0.0f;
+        /* Click-free 1.5 ms envelope smoothing prevents step discontinuities on $FE41 writes */
+        for (int c = 0; c < 4; c++) g_sn_cur[c] += (g_sn_env[c] - g_sn_cur[c]) * 0.06f;
+        g_las_env += (las_tgt - g_las_env) * 0.04f;
+        float s0 = bbc_blep_pulse(g_sn_ph[0], dt0, 0.50f) * g_sn_cur[0] * 0.24f;
+        float s1 = bbc_blep_pulse(g_sn_ph[1], dt1, 0.35f) * g_sn_cur[1] * 0.16f;
+        float s2 = bbc_blep_pulse(g_sn_ph[2], dt2, 0.50f) * g_sn_cur[2] * 0.22f;
+        float nz = ((g_sn_lfsr & 1u) ? 1.0f : -1.0f) * g_sn_cur[3] * 0.18f;
+        float las = q_sinf(g_las_ph * 6.283185f) * g_las_env;
         if ((i % 15u) == 0u && (i / 15u) < 48u) {{
             uint32_t k = i / 15u;
             g_sn_trace[0][k] = s0 * 3.5f;
@@ -462,7 +484,10 @@ static void bbc_render_sn76489(uint8_t laser) {{
         }}
         float mix_l = s0 * 0.90f + s1 * 1.10f + s2 + nz * 0.85f + las;
         float mix_r = s0 * 1.10f + s1 * 0.85f + s2 + nz * 1.10f + las;
-        dsp_write_sample(i, mix_l * 0.72f, mix_r * 0.72f, 0.18f, 0.24f, 0.76f);
+        /* Warm BBC Micro internal speaker analog LPF (~7 kHz) eliminates square-edge pops */
+        g_bbc_lp_l += 0.65f * (mix_l - g_bbc_lp_l);
+        g_bbc_lp_r += 0.65f * (mix_r - g_bbc_lp_r);
+        dsp_write_sample(i, g_bbc_lp_l * 0.84f, g_bbc_lp_r * 0.84f, 0.18f, 0.24f, 0.76f);
         g_sn_env[0] *= 0.99985f;
         g_sn_env[1] *= 0.99972f;
         g_sn_env[2] *= 0.99982f;
@@ -519,6 +544,8 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_sn_writes = 0u; g_key_mask = 0u; g_sn_lfsr = 0x4000u;
     memset(g_ram, 0, sizeof(g_ram));
     memset(g_sn_trace, 0, sizeof(g_sn_trace));
+    memset(g_sn_cur, 0, sizeof(g_sn_cur));
+    g_las_ph = 0.0f; g_las_env = 0.0f; g_bbc_lp_l = 0.0f; g_bbc_lp_r = 0.0f;
     memcpy(g_ram + BBC72_IMAGE_BASE, bbc72_image_bytes, BBC72_IMAGE_SIZE);
     memset(&g_bus, 0, sizeof(g_bus));
     memset(&g_cpu, 0, sizeof(g_cpu));
@@ -666,7 +693,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         /* Right gauges: Laser Temp / SN76489 / Roll */
         fb_text(224, 136, "LAS", 255, 112, 92, 1); fb_rect(246, 137, 62, 5, 24, 14, 16); fb_rect(246, 137, 14 + (int32_t)las_b * 2, 5, 255, 86, 62);
         fb_text(224, 145, "SN4", 118, 240, 255, 1); fb_rect(246, 146, 62, 5, 16, 24, 34); fb_rect(246, 146, (int32_t)(g_sn_env[0] * 60.0f), 5, 118, 240, 255);
-        fb_text(224, 155, "PC:$", 174, 198, 224, 1); fb_hex16(249, 155, g_cpu.pc, 255, 224, 96);
+        fb_text(224, 155, "A:$", 174, 198, 224, 1); fb_hex8(242, 155, g_cpu.a, 255, 224, 96);
+        fb_text(262, 155, "X:$", 174, 198, 224, 1); fb_hex8(280, 155, g_cpu.x, 118, 242, 255);
         fb_text(224, 164, "SPC:FIRE", 128, 246, 162, 1);
     }} else if (mode == 1u) {{
         /* MODE 1: Authentic 1983 BBC Mode 7 SAA5050 CEEFAX Teletext! */
@@ -1308,35 +1336,60 @@ static void nes_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
     if (a < 0x8000u) g_ram[a] = b8;
 }}
 
+static float g_apu_cur[5];
+static float g_sfx_jmp_ph = 0.0f, g_sfx_coin_ph = 0.0f, g_sfx_jmp_e = 0.0f, g_sfx_coin_e = 0.0f;
+
+static inline float nes_poly_blep(float t, float dt) {{
+    if (t < dt) {{ t /= dt; return t + t - t * t - 1.0f; }}
+    if (t > 1.0f - dt) {{ t = (t - 1.0f) / dt; return t * t + t + t + 1.0f; }}
+    return 0.0f;
+}}
+static inline float nes_blep_pulse(float p, float dt, float pw) {{
+    float v = (p < pw) ? 1.0f : -1.0f;
+    v += nes_poly_blep(p, dt);
+    float p2 = p - pw; if (p2 < 0.0f) p2 += 1.0f;
+    v -= nes_poly_blep(p2, dt);
+    return v - (2.0f * pw - 1.0f);
+}}
+
 static void nes_synth_2a03(void) {{
     static const float DUTY_W[4] = {{ 0.125f, 0.25f, 0.50f, 0.75f }};
     float d0 = DUTY_W[g_apu_duty[0] & 3u], d1 = DUTY_W[g_apu_duty[1] & 3u];
     float f0 = g_apu_note[0] ? NES_FREQ[g_apu_note[0] % 40u] * 2.0f : 0.0f;
     float f1 = g_apu_note[1] ? NES_FREQ[g_apu_note[1] % 40u] * 2.0f : 0.0f;
     float f2 = g_apu_note[2] ? NES_FREQ[g_apu_note[2] % 40u] : 0.0f;
+    float dt0 = f0 * (1.0f / 44100.0f), dt1 = f1 * (1.0f / 44100.0f), dt2 = f2 * (1.0f / 44100.0f);
     uint8_t sfx_jmp = g_ram[0x23];
     uint8_t sfx_coin = g_ram[0x24];
+    float jf = 300.0f + (12.0f - (float)sfx_jmp) * 55.0f;
+    float cf = (sfx_coin > 6u) ? 987.8f : 1318.5f;
+    float j_tgt = sfx_jmp > 0u ? 0.15f : 0.0f;
+    float c_tgt = sfx_coin > 0u ? 0.17f : 0.0f;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_apu_ph[0] += f0 * (1.0f / 44100.0f); if (g_apu_ph[0] >= 1.0f) g_apu_ph[0] -= 1.0f;
-        g_apu_ph[1] += f1 * (1.0f / 44100.0f); if (g_apu_ph[1] >= 1.0f) g_apu_ph[1] -= 1.0f;
-        g_apu_ph[2] += f2 * (1.0f / 44100.0f); if (g_apu_ph[2] >= 1.0f) g_apu_ph[2] -= 1.0f;
+        g_apu_ph[0] += dt0; if (g_apu_ph[0] >= 1.0f) g_apu_ph[0] -= 1.0f;
+        g_apu_ph[1] += dt1; if (g_apu_ph[1] >= 1.0f) g_apu_ph[1] -= 1.0f;
+        g_apu_ph[2] += dt2; if (g_apu_ph[2] >= 1.0f) g_apu_ph[2] -= 1.0f;
         g_apu_ph[3] += (56.0f + 130.0f * g_apu_env[4]) * (1.0f / 44100.0f); if (g_apu_ph[3] >= 1.0f) g_apu_ph[3] -= 1.0f;
+        g_sfx_jmp_ph += jf * (1.0f / 44100.0f); if (g_sfx_jmp_ph >= 1.0f) g_sfx_jmp_ph -= 1.0f;
+        g_sfx_coin_ph += cf * (1.0f / 44100.0f); if (g_sfx_coin_ph >= 1.0f) g_sfx_coin_ph -= 1.0f;
         if ((i & 3u) == 0u) {{
             uint32_t fb = ((g_apu_lfsr ^ (g_apu_lfsr >> 1)) & 1u);
             g_apu_lfsr = (g_apu_lfsr >> 1) | (fb << 14);
         }}
-        float p1 = (g_apu_ph[0] < d0 ? 1.0f : -1.0f) * g_apu_env[0] * 0.22f;
-        float p2 = (g_apu_ph[1] < d1 ? 1.0f : -1.0f) * g_apu_env[1] * 0.16f;
+        for (int c = 0; c < 5; c++) g_apu_cur[c] += (g_apu_env[c] - g_apu_cur[c]) * 0.06f;
+        g_sfx_jmp_e += (j_tgt - g_sfx_jmp_e) * 0.05f;
+        g_sfx_coin_e += (c_tgt - g_sfx_coin_e) * 0.05f;
+        float p1 = nes_blep_pulse(g_apu_ph[0], dt0, d0) * g_apu_cur[0] * 0.22f;
+        float p2 = nes_blep_pulse(g_apu_ph[1], dt1, d1) * g_apu_cur[1] * 0.16f;
         /* Authentic 32-step quantized NES Triangle channel */
         int32_t tri_idx = (int32_t)(g_apu_ph[2] * 32.0f) & 31;
         int32_t tri_lvl = (tri_idx < 16) ? (15 - tri_idx) : (tri_idx - 16);
-        float tri = (((float)tri_lvl / 7.5f) - 1.0f) * g_apu_env[2] * 0.26f;
-        float noi = ((g_apu_lfsr & 1u) ? 1.0f : -1.0f) * g_apu_env[3] * 0.16f;
+        float tri = (((float)tri_lvl / 7.5f) - 1.0f) * g_apu_cur[2] * 0.26f;
+        float noi = ((g_apu_lfsr & 1u) ? 1.0f : -1.0f) * g_apu_cur[3] * 0.16f;
         /* Authentic 7-bit DMC bass kick punch */
-        float dmc = q_sinf(g_apu_ph[3] * 6.283185f) * g_apu_env[4] * 0.24f;
-        float sfx = 0.0f;
-        if (sfx_jmp > 0u) sfx += (q_sinf((float)i * (300.0f + (12.0f - (float)sfx_jmp) * 55.0f) * (6.283185f / 44100.0f)) > 0.0f ? 0.16f : -0.16f);
-        if (sfx_coin > 0u) sfx += (q_sinf((float)i * (sfx_coin > 6u ? 987.8f : 1318.5f) * (6.283185f / 44100.0f)) > 0.0f ? 0.18f : -0.18f);
+        float dmc = q_sinf(g_apu_ph[3] * 6.283185f) * g_apu_cur[4] * 0.24f;
+        float sfx = nes_blep_pulse(g_sfx_jmp_ph, jf * (1.0f / 44100.0f), 0.50f) * g_sfx_jmp_e
+                  + nes_blep_pulse(g_sfx_coin_ph, cf * (1.0f / 44100.0f), 0.25f) * g_sfx_coin_e;
         if ((i % 15u) == 0u && (i / 15u) < 48u) {{
             uint32_t k = i / 15u;
             g_apu_scope[0][k] = p1 * 3.8f;
@@ -1347,7 +1400,7 @@ static void nes_synth_2a03(void) {{
         }}
         float l = p1 * 0.92f + p2 * 1.08f + tri + noi * 0.90f + dmc + sfx;
         float r = p1 * 1.08f + p2 * 0.92f + tri + noi * 1.10f + dmc + sfx;
-        dsp_write_sample(i, l * 0.72f, r * 0.72f, 0.16f, 0.22f, 0.80f);
+        dsp_write_sample(i, l * 0.78f, r * 0.78f, 0.16f, 0.22f, 0.80f);
         g_apu_env[0] *= 0.99985f;
         g_apu_env[1] *= 0.99972f;
         g_apu_env[2] *= 0.99992f;
@@ -1449,12 +1502,18 @@ static void draw_nes_world(int32_t vx, int32_t vy, int32_t vw, int32_t vh) {{
             fb_px(bx + 2, by + 2, 255, 255, 255);
         }}
     }}
-    /* Classic top-of-screen NES HUD */
-    fb_text(vx + 6, vy + 4, "STAR-1", 255, 255, 255, 1);
+    /* Classic top-of-screen NES HUD (compact layout in narrow Famicom mini-viewport) */
     uint16_t sc = (uint16_t)g_ram[0x18] | ((uint16_t)g_ram[0x19] << 8);
-    fb_num(vx + 48, vy + 4, (int32_t)sc + (int32_t)(g_frame_num >> 2), 255, 232, 112, 1);
-    fb_text(vx + vw - 52, vy + 4, "COINS:", 255, 212, 76, 1);
-    fb_num(vx + vw - 16, vy + 4, (int32_t)g_ram[0x1A], 255, 255, 255, 1);
+    if (vw >= 140) {{
+        fb_text(vx + 6, vy + 4, "STAR-1", 255, 255, 255, 1);
+        fb_num(vx + 48, vy + 4, (int32_t)sc + (int32_t)(g_frame_num >> 2), 255, 232, 112, 1);
+        fb_text(vx + vw - 52, vy + 4, "COINS:", 255, 212, 76, 1);
+        fb_num(vx + vw - 16, vy + 4, (int32_t)g_ram[0x1A], 255, 255, 255, 1);
+    }} else {{
+        fb_text(vx + 4, vy + 4, "STAR-1", 255, 255, 255, 1);
+        fb_text(vx + vw - 26, vy + 4, "C:", 255, 212, 76, 1);
+        fb_num(vx + vw - 14, vy + 4, (int32_t)g_ram[0x1A], 255, 255, 255, 1);
+    }}
 }}
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
@@ -1463,6 +1522,8 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     memset(g_ram, 0, sizeof(g_ram));
     memset(g_oam, 0, sizeof(g_oam));
     memset(g_apu_scope, 0, sizeof(g_apu_scope));
+    memset(g_apu_cur, 0, sizeof(g_apu_cur));
+    g_sfx_jmp_ph = 0.0f; g_sfx_coin_ph = 0.0f; g_sfx_jmp_e = 0.0f; g_sfx_coin_e = 0.0f;
     memcpy(g_ram + NES72_IMAGE_BASE, nes72_image_bytes, NES72_IMAGE_SIZE);
     memset(&g_bus, 0, sizeof(g_bus));
     memset(&g_cpu, 0, sizeof(g_cpu));
@@ -1542,7 +1603,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         draw_nes_world(8, 21, 154, 104);
         /* Bottom-left: Live 32-entry 2C02 Palette RAM ($3F00-$3F1F) */
         hw_metal_panel(4, 132, 162, 44, 34, 36, 44, 20, 22, 28);
-        fb_text(9, 136, "2C02 PALETTE RAM $3F00-$3F1F", 255, 220, 96, 1);
+        fb_text(9, 136, "2C02 PALETTE $3F00-$3F1F", 255, 220, 96, 1);
         for (int p = 0; p < 32; p++) {{
             int32_t px = 10 + (p & 15) * 9;
             int32_t py = 148 + (p >> 4) * 12;
@@ -1551,7 +1612,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         }}
         /* Right Panel: Live $0200-$02FF OAM Sprite Table + 2C02 Registers */
         hw_metal_panel(170, 17, 146, 159, 32, 34, 42, 18, 20, 26);
-        fb_text(176, 22, "2C02 OAM SPRITE RAM $0200", 112, 236, 255, 1);
+        fb_text(176, 22, "2C02 OAM SPRITES $0200", 112, 236, 255, 1);
         fb_text(176, 34, "ID  Y   TILE ATT  X", 174, 192, 214, 1);
         for (int sp = 0; sp < 4; sp++) {{
             int32_t ry = 46 + sp * 11;
@@ -2591,20 +2652,24 @@ static void snes_w8(uint32_t a, uint8_t v) {{
     if (lo < 0x8000u) g_wram[lo] = v;
 }}
 
+static float g_dsp_cur[8];
+
 static void snes_synth_sdsp(void) {{
     static const float CH_PAN[8] = {{ 0.56f, 0.28f, 0.72f, 0.50f, 0.78f, 0.22f, 0.66f, 0.48f }};
     for (uint32_t i = 0u; i < 735u; i++) {{
         float dry_l = 0.0f, dry_r = 0.0f;
         for (int ch = 0; ch < 8; ch++) {{
+            g_dsp_cur[ch] += (g_dsp_env[ch] - g_dsp_cur[ch]) * (ch == 7 ? 0.12f : 0.05f);
+            float e = g_dsp_cur[ch];
             float s = 0.0f;
             if (ch < 7) {{
                 float inc = g_dsp_freq[ch] * (1.0f / 44100.0f);
                 g_dsp_ph[ch] += inc; if (g_dsp_ph[ch] >= 1.0f) g_dsp_ph[ch] -= 1.0f;
                 float p = g_dsp_ph[ch] * 6.2831853f;
-                if (ch == 0) s = (q_sinf(p) * 0.52f + q_sinf(p * 2.0f) * 0.30f + q_sinf(p * 3.0f) * 0.18f) * g_dsp_env[ch] * 0.24f;
-                else if (ch == 3) s = (q_sinf(p) * 0.68f + q_sinf(p * 2.0f) * 0.28f * g_dsp_env[ch]) * g_dsp_env[ch] * 0.30f;
-                else if (ch == 6) s = (q_sinf(p) * 0.60f + q_sinf(p * 3.0f) * 0.24f * g_dsp_env[ch]) * g_dsp_env[ch] * 0.16f;
-                else s = (q_sinf(p) * 0.56f + q_sinf(p * 2.0f + 0.4f) * 0.26f + q_sinf(p * 3.0f) * 0.12f) * g_dsp_env[ch] * 0.16f;
+                if (ch == 0) s = (q_sinf(p) * 0.52f + q_sinf(p * 2.0f) * 0.30f + q_sinf(p * 3.0f) * 0.18f) * e * 0.24f;
+                else if (ch == 3) s = (q_sinf(p) * 0.68f + q_sinf(p * 2.0f) * 0.28f * e) * e * 0.30f;
+                else if (ch == 6) s = (q_sinf(p) * 0.60f + q_sinf(p * 3.0f) * 0.24f * e) * e * 0.16f;
+                else s = (q_sinf(p) * 0.56f + q_sinf(p * 2.0f + 0.4f) * 0.26f + q_sinf(p * 3.0f) * 0.12f) * e * 0.16f;
                 g_dsp_env[ch] *= (ch == 3 || ch == 6) ? 0.99972f : 0.99990f;
             }} else {{
                 int d = (int)g_dsp_freq[7];
@@ -2612,14 +2677,14 @@ static void snes_synth_sdsp(void) {{
                 float nz = ((float)((int32_t)(g_spc_rng >> 16) - 32768)) * (1.0f / 32768.0f);
                 if (d == 1) {{
                     g_dsp_ph[7] += (52.0f + 150.0f * g_dsp_env[7] * g_dsp_env[7]) * (1.0f / 44100.0f);
-                    s = q_sinf(g_dsp_ph[7] * 6.2831853f) * g_dsp_env[7] * 0.34f;
+                    s = q_sinf(g_dsp_ph[7] * 6.2831853f) * e * 0.34f;
                     g_dsp_env[7] *= 0.9988f;
                 }} else if (d == 3) {{
                     g_dsp_ph[7] += 188.0f * (1.0f / 44100.0f);
-                    s = (q_sinf(g_dsp_ph[7] * 6.2831853f) * 0.40f + nz * 0.65f) * g_dsp_env[7] * 0.26f;
+                    s = (q_sinf(g_dsp_ph[7] * 6.2831853f) * 0.40f + nz * 0.65f) * e * 0.26f;
                     g_dsp_env[7] *= 0.9985f;
                 }} else {{
-                    s = nz * g_dsp_env[7] * 0.16f;
+                    s = nz * e * 0.16f;
                     g_dsp_env[7] *= 0.9968f;
                 }}
             }}
@@ -2733,6 +2798,7 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     memset(g_m7_reg, 0, sizeof(g_m7_reg));
     memset(g_m7_tog, 0, sizeof(g_m7_tog));
     memset(g_dsp_env, 0, sizeof(g_dsp_env));
+    memset(g_dsp_cur, 0, sizeof(g_dsp_cur));
     memset(g_dsp_ph, 0, sizeof(g_dsp_ph));
     memset(g_dsp_scope, 0, sizeof(g_dsp_scope));
     memset(g_echo_l, 0, sizeof(g_echo_l));
@@ -2812,7 +2878,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         draw_snes_mode7_view(8, 21, 160, 108);
         /* Bottom-left: Live HDMA Twilight Gradient Ramp + BGR555 CGRAM Strip */
         hw_metal_panel(4, 136, 168, 40, 34, 36, 48, 18, 20, 28);
-        fb_text(9, 140, "HDMA SKY RAMP + BGR555 CGRAM", 255, 220, 96, 1);
+        fb_text(9, 140, "HDMA SKY + BGR555 CGRAM", 255, 220, 96, 1);
         for (int i = 0; i < 156; i++) {{
             float t = (float)i / 155.0f;
             fb_rect(10 + i, 151, 1, 8, fb_clamp8((int32_t)(16.0f + t * 210.0f)), fb_clamp8((int32_t)(24.0f + t * 140.0f)), fb_clamp8((int32_t)(92.0f + (1.0f - t) * 140.0f)));
