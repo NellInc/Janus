@@ -522,7 +522,7 @@
             drivers: detail.drivers,
             carrier: `${carrier} (${detail.shim})`,
             sentinel: crossed ? detail.sentinel : openReason || "Not yet crossed on this OS tier.",
-            note: tier.note || "Verified in JANUS_ENDSTATE_MATRIX.md under conjunctive N>=2 ceremony.",
+            note: tier.note,
           };
 
           btn.addEventListener("click", () => {
@@ -7459,8 +7459,9 @@
       const probeFn = ex.janus_wasm_inject_fault || ex.janus_harden_probe;
       const errFn = ex.janus_wasm_get_last_harden_err || ex.janus_harden_error;
       if (!probeFn) throw new Error("This demo has no guard probe.");
-      // In the pinned set the framebuffer-flags ABI encodes the mode as INT_MIN + mode.
-      const expected = typeof ex.janus_wasm_get_fb_flags === "function" ? -2147483648 + mode : -10 - mode;
+      // The SDL2 demo exports framebuffer flags but keeps the legacy probe codes.
+      const frameProbe = typeof ex.janus_wasm_get_fb_flags === "function" && typeof ex.janus_wasm_run_sdl2 !== "function";
+      const expected = frameProbe ? -2147483648 + mode : -10 - mode;
       const t0 = performance.now();
       const rc = probeFn(mode) | 0;
       const t1 = performance.now();
