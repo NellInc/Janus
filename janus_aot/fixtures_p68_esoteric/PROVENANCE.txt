@@ -1,0 +1,21 @@
+JANUS-AOT Pass 68 Quantum & Esoteric Upstream Provenance Manifest
+All vendored upstream files are unmodified copies verified by SHA-256 and byte size.
+Strictly permissive licenses only (Apache-2.0, MIT). Zero GPL-3.0, zero proprietary code.
+
+SHA-256                                                              BYTES  LICENSE         PATH                                            UPSTREAM
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0     10175  Apache-2.0      transputer/LICENSE.txt                          devzendo/transputer-emulator
+078b0783a7a574dece3822bd3b41f161ebf0c5def0ecb3578dfb233631af7665       410  Apache-2.0      transputer/hello.bin                            devzendo/transputer-emulator (IServer/client-examples/hello-world-secondary-iserver/hello.bin)
+00f81ece9183ddc672f18e2642bfa61b8658445717e81fae38f38d6628d04e05      5979  Apache-2.0      transputer/hello.asm                            devzendo/transputer-emulator (IServer/client-examples/hello-world-secondary-iserver/hello.asm)
+abb5ae3954dd68769784cb0a1f26c8c5e4e7a657239cf729fb93ed5bc96caf40     29010  Apache-2.0      transputer/hello.lst                            devzendo/transputer-emulator (IServer/client-examples/hello-world-secondary-iserver/hello.lst)
+2fad28d8a429d47b5daa320de39d0a0ac3e047b9cc14d7074d9cfbe2de7812cf      1078  MIT             qec/BACKLOG_LICENSE                             jcedrik/backlog
+ef8d8cf8b92ae56627efded451f5f396407ed90bad9fecf60e8ec9ac7c4603c4      5170  MIT             qec/reference.cpp                               jcedrik/backlog (cpp/src/reference.cpp)
+9626e9dcbc614356d6a0c88ee4a85d8c0066ae80f4e7b306e69031d2b7bc4630     15646  MIT             qec/decoder.hpp                                 jcedrik/backlog (cpp/include/backlog/decoder.hpp)
+ebca3d5b9c004bebbfc45792c33ac3d58ee8988b9f68996c167f73437bdce475     13228  MIT             qec/uf.js                                       jcedrik/backlog (docs/demo/uf.js)
+c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4     11357  Apache-2.0      qec/PYMATCHING_LICENSE                          oscarhiggott/PyMatching
+205562fcd5bdf9de9ec513fd72742c132deb624011b0daf6cd28053ad147a381      6810  Apache-2.0      qec/surface_code_rotated_memory_x_5_0.005.stim  oscarhiggott/PyMatching (d=5 rotated surface code .stim)
+ddf0880a08053ca8538a657afc41d9b9320097b9ef9174fd0c383798ed5a564f      1069  MIT             paip/LICENSE                                    norvig/paip-lisp
+c7301b40b7f4f57a4efaab6e3a9d9e0307dad94db2e33464f5d09888e22258cc      6026  MIT             paip/eliza1.lisp                                norvig/paip-lisp (lisp/eliza1.lisp)
+3968903ed6f8c957e1d4f2417ae7880754db661ff81a8e57ef97531f03e43b87      9895  MIT             paip/macsyma.lisp                               norvig/paip-lisp (lisp/macsyma.lisp)
+
+Total vendored upstream files: 13

@@ -1,0 +1,34 @@
+# Pass 68 Consoles Vendored Upstream Fixtures (SHA-256 Provenance)
+# All files below are unmodified permissive open-source / public-domain binaries or sources.
+# Zero proprietary BIOS/ROMs, zero leaked SDKs, zero retail copyrighted games, zero GPL.
+# Additional reused fixtures already verified in fixtures_p67_w2/PROVENANCE.txt and fixtures_p64/PROVENANCE.txt:
+#   - fixtures_p67_w2/dreamcast/chroma-circuit.elf [MIT] https://github.com/richstokes/dreamcast-homebrew
+#   - fixtures_p67_w2/pce/pce_test2.pce [MIT] https://github.com/yhzmr442/jspce
+#   - fixtures_p67_w2/xbox_orig/default.xbe [MIT] https://github.com/joypad-ai/joypad-tester
+#   - fixtures_p67_w2/gc/crater_crackdown.dol [MIT] https://github.com/nxs8739/crater-crackdown
+#   - fixtures_p64/tinygl/ [MIT] https://github.com/jserv/tinygl
+
+9e7f7de2a561df8e60e5b2bb34b8d6693c60613c1ac4ecb42a2e5ad13250de10      1273  jaguar/LICENSE  [Unlicense/PD]  https://github.com/42Bastian/JaguarDemos
+194f33f9f55c80c2167723ce686353c1f3b264298a6f703d15617c351594b53c      4336  jaguar/jag_ball.cof  [Unlicense/PD]  https://github.com/42Bastian/JaguarDemos
+a7cf493d1cb1e2262f50ea94d5c8e8ac66b02ba3aa7843d432596fd5988490ff     14014  jaguar/jag_ball_68k.S  [Unlicense/PD]  https://github.com/42Bastian/JaguarDemos
+d3ac9b9dd8238e6dda5df76b56620564422428633d8d115fb4489f4f2cbf1bd8      1068  superfx/LICENSE  [MIT]  https://github.com/keithadler/superfx-navier-stokes
+0e2d09bad044590a19d2d9ea3d260acb3ca41b67573fd43d0cb5e1f03e0c6a95     26185  superfx/ns.gsu  [MIT]  https://github.com/keithadler/superfx-navier-stokes
+23c5d2f4e1c355c029f5afd439bad3a0eb15e259a5c78517ef3704198aa48994      6813  superfx/cube.gsu  [MIT]  https://github.com/keithadler/superfx-navier-stokes
+02e68d3ff9c8543ac43391617d92485ba7c12d9a3e67e4824143d5c4410db86a     55830  superfx/ns_tables.inc  [MIT]  https://github.com/keithadler/superfx-navier-stokes
+fe5759d0ca72f340968e4d98529c75c012195bf531eb41b2c093f46a1ca00923      6723  superfx/tables.inc  [MIT]  https://github.com/keithadler/superfx-navier-stokes
+f30fb22038852bb988f9bc035341b77b326f4af059c994fafd749b9b0e3ae9d7      7218  superfx/gsuasm.py  [MIT]  https://github.com/keithadler/superfx-navier-stokes
+7179683e8000e6bdc9bbc60d85edf0a4ac8e76f951857f54fcb775d5886f1309      7049  small3dlib/LICENSE  [CC0-1.0]  https://github.com/viteo/small3dlib
+0e3575da112327b6de14330803e586b83457dd52035a2d2c7c02d9e76b15c648     85200  small3dlib/small3dlib.h  [CC0-1.0]  https://github.com/viteo/small3dlib
+4d6882291c43a997b828b6a2b0293a8e942f845904bc8fe24785f926af0c502b     32499  small3dlib/cityModel.h  [CC0-1.0]  https://github.com/viteo/small3dlib
+549d85b0435a7368f40a40d20bb0a22d1b1ac0ea533614dc6fb5b46814f876e8    847669  small3dlib/cityTexture.h  [CC0-1.0]  https://github.com/viteo/small3dlib
+8492b19ee8385bdd2059694f628fb2e6db6a9a1bb82c6be05be8c3572ad3c1df      3070  small3dlib/carModel.h  [CC0-1.0]  https://github.com/viteo/small3dlib
+e4f02cc0bdbc1cc3fc6bee86579e16e15550cd4c0b594de8ba40ba94fcba5c55     25386  small3dlib/houseModel.h  [CC0-1.0]  https://github.com/viteo/small3dlib
+5dceb91e24150b0d15f32ae874f0b25b7ad729bf400dd73b871d3d9ed7d6b378    212188  small3dlib/houseTexture.h  [CC0-1.0]  https://github.com/viteo/small3dlib
+1a48b88dd73b924895cae440a8e7b73fa4c4ddb1564602e8564065fa3e233303      1085  saturn/LICENSE  [MIT]  https://github.com/buhman/saturn-examples
+2ca5e67c107aefe8295cb09372a0d264e76df46af1dcb256f291582c48da6220      5073  saturn/cube.cpp  [MIT]  https://github.com/buhman/saturn-examples
+4782c8305f92a2a78c38b8fa74aee2c9dff0e49b1708a039c2b3862b00fd3abb      5922  saturn/cos.hpp  [MIT]  https://github.com/buhman/saturn-examples
+d90e4d3d32a5f82daa0d05ca632380dc56db60d360e4fe7390d3e86f889ca9d7      6465  saturn/raytracing.cpp  [MIT]  https://github.com/buhman/saturn-examples
+43e86cda77fdfbae61e09ea0076a55205aee1e5d2589d5b3ed0d4277b065857d      1071  cdi/LICENSE  [MIT]  https://github.com/vs-sr-dev/cdinet
+104f5fca8d0d08251ebfdbd92afd3a34e333cf575c89015da1491960589d132f      4775  cdi/video.c  [MIT]  https://github.com/vs-sr-dev/cdinet
+9b1947b4ab892c70b5ee7ae0c572bc540d64a0232ecb75413596d1f3cfe642f5      1961  cdi/draw.c  [MIT]  https://github.com/vs-sr-dev/cdinet
+6d7e8224d4a887162a76fac510766eecaf4c554324313e4da1986665f4602681     16770  cdi/font.c  [MIT]  https://github.com/vs-sr-dev/cdinet

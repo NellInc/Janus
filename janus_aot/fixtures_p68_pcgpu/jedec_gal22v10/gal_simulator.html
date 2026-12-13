@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GAL JED Simulator</title>
+<style>
+:root{
+  --bg:#f2f3f5; --panel:#ffffff; --panel2:#eef1f3; --line:#dde1e5;
+  --text:#1b1f22; --muted:#667079; --green:#62e36e; --red:#ff5d62;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.35 system-ui,Segoe UI,Arial,sans-serif}
+header{padding:18px 22px;border-bottom:1px solid var(--line);background:#ffffff}
+h1{margin:0 0 5px;font-size:22px}
+h2{font-size:16px;margin:0 0 12px}
+.sub{color:var(--muted)}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.filebox,.btn{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:8px 11px;color:var(--text)}
+.btn{cursor:pointer}
+.btn:hover{border-color:#aab2b9}
+input[type=file]{max-width:250px}
+main{padding:18px;max-width:1450px;margin:auto}
+.grid{display:grid;grid-template-columns:minmax(680px,1.25fr) minmax(360px,.75fr);gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.status{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-bottom:14px}
+.status b{color:var(--text)}
+.board{position:relative;background:#171a1c;border:1px solid #30363a;border-radius:10px;min-height:720px;padding:28px 18px}
+.dip{width:600px;margin:20px auto;position:relative}
+.chipname{text-align:center;font-weight:700;letter-spacing:1px;margin:5px 0 16px;color:#e8edf0}
+.chipwrap{position:relative}
+.chipbody-svg{position:absolute;left:50%;top:0;transform:translateX(-50%);z-index:0;pointer-events:none}
+.pinrows{position:relative;z-index:1}
+.pinrow{display:grid;grid-template-columns:1fr 200px 1fr;align-items:stretch;height:49px}
+.pinleft,.pinright{display:flex;align-items:center;gap:7px}
+.pinleft{justify-content:flex-end}
+.pinright{justify-content:flex-start}
+.chipslice{display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.pinno{color:#9aa4a8;font-size:11px}
+.pinlabel{font-weight:600;white-space:nowrap;color:#e8edf0}
+.leg{height:3px;background:#aaa;min-width:18px}
+.switch{width:30px;height:18px;border-radius:9px;background:#333;border:1px solid #555;position:relative;cursor:pointer;flex:none}
+.switch:after{content:"";width:12px;height:12px;border-radius:50%;background:#aaa;position:absolute;top:2px;left:2px;transition:.12s}
+.switch.on{background:#275d30}.switch.on:after{left:15px;background:var(--green)}
+.led{width:17px;height:17px;border-radius:50%;background:#202427;border:1px solid #4b555a;box-shadow:inset 0 0 5px #000;flex:none}
+.led.on{background:var(--red);box-shadow:0 0 13px #ff5d62aa}
+.legend{display:flex;gap:14px;justify-content:center;margin-top:18px;color:#93a0a6;font-size:12px}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.eq{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
+.notice{background:#fdf3d7;border:1px solid #e8cf8a;padding:10px;border-radius:7px;color:#6b5510;margin-bottom:12px}
+dialog#aboutModal{border:1px solid var(--line);border-radius:10px;padding:0;width:min(520px,90vw);background:var(--panel);color:var(--text);box-shadow:0 20px 50px #0003}
+dialog#aboutModal::backdrop{background:rgba(20,22,24,.45)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.modal-header h2{margin:0}
+.modal-close{background:none;border:none;font-size:20px;line-height:1;cursor:pointer;color:var(--muted);padding:4px 9px;border-radius:6px}
+.modal-close:hover{background:var(--panel2);color:var(--text)}
+.modal-body{padding:16px 18px;white-space:normal}
+.modal-body p{margin:0 0 12px}
+.modal-body p:last-child{margin-bottom:0}
+.modal-body a{color:var(--text)}
+.modal-body .modal-meta{color:var(--muted);font-size:12px}
+@media(max-width:1050px){.grid{grid-template-columns:1fr}.board{min-height:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>GAL JED Simulator</h1>
+  <div class="sub">Upload a GAL16V8 / GAL20V8 / GAL22V10 (or ATF-compatible) JED and interact with the decoded logic as if it were on a breadboard. The JED supplies the logic; an optional .pin file supplies human-readable pin names.</div>
+  <div class="toolbar">
+    <label class="filebox">JED <input id="jedFile" type="file" accept=".jed,.JED,.txt"></label>
+    <label class="filebox">Optional pin map <input id="pinFile" type="file" accept=".pin,.PIN,.txt"></label>
+    <label class="filebox">Device
+      <select id="deviceSelect">
+        <option value="auto" selected>Auto-detect</option>
+        <option value="GAL16V8">GAL16V8</option>
+        <option value="GAL20V8">GAL20V8</option>
+        <option value="GAL22V10">GAL22V10</option>
+      </select>
+    </label>
+    <button class="btn" id="exampleBtn">Load example</button>
+    <button class="btn" id="resetBtn">Reset switches</button>
+    <button class="btn" id="aboutBtn">About</button>
+  </div>
+</header>
+
+<dialog id="aboutModal">
+  <div class="modal-header">
+    <h2>About</h2>
+    <button class="modal-close" id="aboutCloseBtn" aria-label="Close">&times;</button>
+  </div>
+  <div class="modal-body">
+    <p>This tool simulates GAL16V8, GAL20V8, and GAL22V10 fuse maps (JED files) interactively, letting you toggle inputs and pulse the clock to see how the decoded logic drives each output pin. Created to help validate PAL/GAL logic before you programme the chip.</p>
+    <p>Load a JED file (with an optional .pin file for readable pin names), or click "Load example" to try a built-in demo. Tip: press Space to pulse the clock.</p>
+    <p>Everything runs locally in your browser - nothing you upload is sent anywhere.</p>
+    <p>Fuse-map details for GAL16V8, GAL20V8, and GAL22V10 verified using GALasm as reference, cross-checked against the Lattice/Atmel datasheets.</p>
+    <p>Created by Derek Robson.<br>Support me at <a href="https://ko-fi.com/asininelabs" target="_blank" rel="noopener">ko-fi</a><br>Open source - <a href="https://www.github.com/robsonde/gal_sim" target="_blank" rel="noopener">github.com/robsonde/gal_sim</a><br>Another Asinine Project from <a href="https://www.asinine-labs.org" target="_blank" rel="noopener">asinine-labs.org</a></p>
+    <p class="modal-meta">Version 1.0 - 18/08/2026</p>
+  </div>
+</dialog>
+
+<main>
+  <div class="status">
+    <span>Device: <b id="device">—</b></span>
+    <span>Fuses: <b id="fuses">—</b></span>
+    <span>Signature: <b id="signature">—</b></span>
+    <span>Logic terms: <b id="terms">—</b></span>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Virtual breadboard</h2>
+      <div class="controls">
+        <button class="btn" id="pulseBtn">Pulse CLOCK ↑</button>
+        <button class="btn" id="clearAllBtn">All inputs LOW</button>
+        <button class="btn" id="setAllBtn">All inputs HIGH</button>
+      </div>
+      <div id="notice" class="notice" style="display:none"></div>
+      <div class="board">
+        <div class="dip" id="dip"></div>
+        <div class="legend">
+          <span>● LED = pin output</span>
+          <span>◉ switch = external input</span>
+          <span>CLK switch (low→high) or Pulse button updates registered outputs</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Decoded logic</h2>
+      <div id="summary" class="eq">Load a JED file.</div>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+
+// ============================================================================
+// GAL Simulator - overview
+//
+// Supports three device families:
+// GAL16V8, GAL20V8, GAL22V10 (plus their Microchip/Atmel ATF-series equivalents, fuse-map-identical).
+//
+// parseJed() turns raw JED text into a `model` object with a uniform shape regardless of device:
+//   { deviceKey, spec, q, signature, macrocells, ar, sp, mode, colToPin, inputPins }
+//
+// Each entry in `macrocells` describes one output pin's behavior:
+//   { pin, registered, activeLow, oeRow, oeHardwired, useGlobalOE, logicRows }
+// - oeRow: a product-term row that gates the output (GAL22V10 always has one, GAL16V8/20V8 only in modes 2-3 for non-registered outputs)
+// - oeHardwired: true/false/null - GAL16V8/20V8 mode 1 has no PT-controlled OE, the output is simply always-on or always-off.
+// - useGlobalOE: true for GAL16V8/20V8 mode-3 registered outputs, which share one external /OE pin instead of having their own OE product term.
+// Every row (oeRow and each logicRows entry) has the shape {bits, enabled}
+//   `enabled` reflects the product-term-disable (PTD) fuse on 16V8/20V8, and is always true on the 22V10 (which has no PTD fuses).
+//
+// calculate()/clockRise() then operate purely on this uniform `model` shape, so the two "fixed 8-PT-per-macrocell + SYN/AC0/AC1 mode" devices (16V8, 20V8) and the "variable-size OLMC + per-macrocell S0/S1" device (22V10) share the same evaluation code once parsed.
+// ============================================================================
+
+const DEFAULT_JED = `\x02
+GAL-Assembler:  Galette 0.3.0
+Device:         GAL22V10
+
+*F0
+*G0
+*QF5892
+*L1496 11111111111111111111111111111111111111111111
+*L1540 10110111101110111111111111111111111111111111
+*L1584 01110111101110111111111111111111111111111111
+*L1628 10111011011110111111111111111111111111111111
+*L1672 01111011011110111111111111111111111111111111
+*L1716 10110111011110111111111111111111111111111111
+*L1760 10111011101101111111111111111111111111111111
+*L1804 01111011101101111111111111111111111111111111
+*L2156 11111111111111111111111111111111111111111111
+*L2200 10111011101110111111111111111111111111111111
+*L2244 10111011011110111111111111111111111111111111
+*L2288 01111011011110111111111111111111111111111111
+*L2332 10110111011110111111111111111111111111111111
+*L2376 10111011101101111111111111111111111111111111
+*L2420 01111011101101111111111111111111111111111111
+*L2904 11111111111111111111111111111111111111111111
+*L2948 10111011101110111111111111111111111111111111
+*L2992 10110111101110111111111111111111111111111111
+*L3036 10110111011110111111111111111111111111111111
+*L3080 10111011101101111111111111111111111111111111
+*L3652 11111111111111111111111111111111111111111111
+*L3696 10111011101110111111111111111111111111111111
+*L3740 10110111101110111111111111111111111111111111
+*L3784 01110111101110111111111111111111111111111111
+*L3828 01111011011110111111111111111111111111111111
+*L3872 10110111011110111111111111111111111111111111
+*L3916 10111011101101111111111111111111111111111111
+*L3960 01111011101101111111111111111111111111111111
+*L4312 11111111111111111111111111111111111111111111
+*L4356 10111011101110111111111111111111111111111111
+*L4400 01111011101110111111111111111111111111111111
+*L4444 01110111101110111111111111111111111111111111
+*L4488 10111011011110111111111111111111111111111111
+*L4532 01111011011110111111111111111111111111111111
+*L4576 10110111011110111111111111111111111111111111
+*L4620 01110111011110111111111111111111111111111111
+*L4664 10111011101101111111111111111111111111111111
+*L4708 01111011101101111111111111111111111111111111
+*L4884 11111111111111111111111111111111111111111111
+*L4928 10111011101110111111111111111111111111111111
+*L4972 01111011101110111111111111111111111111111111
+*L5016 10110111101110111111111111111111111111111111
+*L5060 01110111101110111111111111111111111111111111
+*L5104 10111011011110111111111111111111111111111111
+*L5148 01110111011110111111111111111111111111111111
+*L5192 10111011101101111111111111111111111111111111
+*L5236 01111011101101111111111111111111111111111111
+*L5368 11111111111111111111111111111111111111111111
+*L5412 10111011101110111111111111111111111111111111
+*L5456 10110111101110111111111111111111111111111111
+*L5500 01110111101110111111111111111111111111111111
+*L5544 01111011011110111111111111111111111111111111
+*L5588 10110111011110111111111111111111111111111111
+*L5632 01110111011110111111111111111111111111111111
+*L5676 10111011101101111111111111111111111111111111
+*L5720 01111011101101111111111111111111111111111111
+*L5808 11111111111111111111
+*C0000
+*
+\x03c3cb`;
+
+const DEFAULT_PINMAP = {
+  1:"A",2:"B",3:"C",4:"D",5:"NC",6:"NC",7:"NC",8:"NC",9:"NC",
+  10:"NC",11:"NC",12:"GND",13:"NC",14:"SEG-A",15:"SEG-B",16:"SEG-C",
+  17:"SEG-D",18:"SEG-E",19:"SEG-F",20:"SEG-G",21:"NC",22:"NC",23:"NC",24:"VCC"
+};
+
+// A 4-bit synchronous binary up-counter (Q0-Q3, toggle-style D logic, all registered/active-high) plus a combinational active-high CARRY output asserted at count=15 - demonstrates GAL16V8 mode 3 (registered), including a registered output and a tri-state combinatorial output coexisting.
+
+const DEFAULT_JED_16V8 = `
+GAL-Assembler: example
+Device: GAL16V8
+
+*F0
+*G0
+*QF2194
+*L768 11111111111111111111111111111111
+*L800 11111111111111111101110111011101
+*L1024 11111111111111111101111011111111
+*L1056 11111111111111111101111111101111
+*L1088 11111111111111111101111111111110
+*L1120 11111111111111111110110111011101
+*L1280 11111111111111111111110111101111
+*L1312 11111111111111111111110111111110
+*L1344 11111111111111111111111011011101
+*L1536 11111111111111111111111111011110
+*L1568 11111111111111111111111111101101
+*L1792 11111111111111111111111111111110
+*L2048 00011111
+*L2120 00010000
+*L2128 1111111111111111111111111111111111111111111111111111111111111111
+*L2192 0
+*L2193 1
+*C0000
+*
+`;
+
+const DEFAULT_PINMAP_16V8 = {
+  1:"CLK",2:"NC",3:"NC",4:"NC",5:"NC",6:"NC",7:"NC",8:"NC",9:"NC",10:"GND",
+  11:"/OE",12:"Q0",13:"Q1",14:"Q2",15:"Q3",16:"CARRY",17:"NC",18:"NC",19:"NC",20:"VCC"
+};
+
+// A classic 74138-style 3-to-8 line decoder (combinational, active-low outputs) - demonstrates GAL20V8 mode 1 (simple architecture, no product-term-controlled OE). A=LSB..C=MSB. G is an active-high enable folded directly into each product term.
+
+const DEFAULT_JED_20V8 = `
+GAL-Assembler: example
+Device: GAL20V8
+
+*F0
+*G0
+*QF2706
+*L0 0111011101110111111111111111111111111111
+*L320 1011011101110111111111111111111111111111
+*L640 0111101101110111111111111111111111111111
+*L960 1011101101110111111111111111111111111111
+*L1280 0111011110110111111111111111111111111111
+*L1600 1011011110110111111111111111111111111111
+*L1920 0111101110110111111111111111111111111111
+*L2240 1011101110110111111111111111111111111111
+*L2640 1111111111111111111111111111111111111111111111111111111111111111
+*L2704 1
+*C0000
+*
+`;
+
+const DEFAULT_PINMAP_20V8 = {
+  1:"NC",2:"A",3:"B",4:"C",5:"G",6:"NC",7:"NC",8:"NC",9:"NC",10:"NC",11:"NC",
+  12:"GND",13:"NC",14:"NC",15:"/Y0",16:"/Y1",17:"/Y2",18:"/Y3",19:"/Y4",
+  20:"/Y5",21:"/Y6",22:"/Y7",23:"NC",24:"VCC"
+};
+
+// One example per supported device, keyed by DEVICE_SPECS key. Looked up by the "Load example" button (for whichever device is selected) and by the device-selector dropdown when the currently-loaded content is itself one of these bundled examples (see loadText()/the dropdown change handler).
+
+const DEVICE_EXAMPLES = {
+  GAL16V8:  {jed: DEFAULT_JED_16V8,  pinmap: DEFAULT_PINMAP_16V8,  label:"4-bit counter + carry"},
+  GAL20V8:  {jed: DEFAULT_JED_20V8,  pinmap: DEFAULT_PINMAP_20V8,  label:"3-to-8 line decoder"},
+  GAL22V10: {jed: DEFAULT_JED,       pinmap: DEFAULT_PINMAP,       label:"BCD-to-7-segment decoder"}
+};
+
+// Verified pin-to-column tables
+// Sourced from: GALasm 2.1 galasm.cpp, cross-checked against Lattice GAL16V8/GAL20V8 datasheets
+// -1 = pin not wired into the AND array in that mode (dedicated CLK/OE in mode3, or no-feedback in modes 1/2).
+
+const PIN16_MODE1 = [ 2, 0, 4, 8,12,16,20,24,28,-1,30,26,22,18,-1,-1,14,10, 6,-1];
+const PIN16_MODE2 = [ 2, 0, 4, 8,12,16,20,24,28,-1,30,-1,26,22,18,14,10, 6,-1,-1];
+const PIN16_MODE3 = [-1, 0, 4, 8,12,16,20,24,28,-1,-1,30,26,22,18,14,10, 6, 2,-1];
+
+const PIN20_MODE1 = [ 2, 0, 4, 8,12,16,20,24,28,32,36,-1,38,34,30,26,22,-1,-1,18,14,10, 6,-1];
+const PIN20_MODE2 = [ 2, 0, 4, 8,12,16,20,24,28,32,36,-1,38,34,-1,30,26,22,18,14,10,-1, 6,-1];
+const PIN20_MODE3 = [-1, 0, 4, 8,12,16,20,24,28,32,36,-1,-1,38,34,30,26,22,18,14,10, 6, 2,-1];
+
+// Exact GAL22V10 fuse-array column mapping (pin -> first of its true/complement column pair).
+// pin1->0 ... pin11->40, pin13->42; OLMC feedback pins 23->2 ... 14->38.
+
+const GAL22V10_PIN_COL = {
+  1:0, 2:4, 3:8, 4:12, 5:16, 6:20, 7:24, 8:28, 9:32, 10:36, 11:40, 13:42,
+  23:2, 22:6, 21:10, 20:14, 19:18, 18:22, 17:26, 16:30, 15:34, 14:38
+};
+
+// Per-device constants driving parseJed()/calculate().
+// Field notes:
+//   qf          - expected *QF fuse count; used for auto-detection.
+//   outPins     - physical pin numbers of the output macrocells, in order.
+//   clkPin      - shared clock pin (used by all three devices).
+//   oePin       - shared /OE pin.
+//   toOlmcRow   - row index each OLMC's block starts at.
+//   xorAddr/ac1Addr/ptdAddr/synAddr/ac0Addr - fuse addresses of the architecture-control bits (16V8/20V8 only).
+//   colArrays   - per-mode pin->column tables.
+//   registeredFeedbackComplement - true only for GAL22V10.
+
+const DEVICE_SPECS = {
+  GAL16V8: {
+    label:"GAL16V8", qf:2194, numPins:20, gndPin:10, vccPin:20,
+    outPins:[12,13,14,15,16,17,18,19], clkPin:1, oePin:11,
+    numCols:32, toOlmcRow:[56,48,40,32,24,16,8,0],
+    xorAddr:2048, ac1Addr:2120, ptdAddr:2128, sigAddr:2056, sigLen:64,
+    synAddr:2192, ac0Addr:2193,
+    colArrays:{1:PIN16_MODE1,2:PIN16_MODE2,3:PIN16_MODE3},
+    registeredFeedbackComplement:false
+  },
+  GAL20V8: {
+    label:"GAL20V8", qf:2706, numPins:24, gndPin:12, vccPin:24,
+    outPins:[15,16,17,18,19,20,21,22], clkPin:1, oePin:13,
+    numCols:40, toOlmcRow:[56,48,40,32,24,16,8,0],
+    xorAddr:2560, ac1Addr:2632, ptdAddr:2640, sigAddr:2568, sigLen:64,
+    synAddr:2704, ac0Addr:2705,
+    colArrays:{1:PIN20_MODE1,2:PIN20_MODE2,3:PIN20_MODE3},
+    registeredFeedbackComplement:false
+  },
+  GAL22V10: {
+    label:"GAL22V10", qf:5892, numPins:24, gndPin:12, vccPin:24,
+    outPins:[14,15,16,17,18,19,20,21,22,23], clkPin:1, oePin:null,
+    numCols:44,
+    sigAddr:5828, sigLen:64,
+    qfNoSig:5828,
+    registeredFeedbackComplement:true
+  }
+};
+
+let model = null;
+let pinNames = {...DEFAULT_PINMAP};
+let external = {};
+let qState = {};
+let lastJedText = null;
+
+// lastJedIsExample is true when the loaded content is one of DEVICE_EXAMPLES, as opposed to a real file the user uploaded
+let lastJedIsExample = false;
+
+// Figures out which device a JED belongs to. an explicit dropdown choice wins, otherwise the *QF fuse count is matched against each spec, falling back to the "Device:" header text if that fails.
+
+function detectDevice(clean, forcedDevice){
+  if(forcedDevice && forcedDevice !== "auto") return forcedDevice;
+  const q = +(clean.match(/\*QF(\d+)/)?.[1] || 0);
+  for(const key of Object.keys(DEVICE_SPECS)){
+    const spec = DEVICE_SPECS[key];
+    if(spec.qf === q || spec.qfNoSig === q) return key;
+  }
+  const devText = (clean.match(/Device\s*:?\s*([^\s*]+)/i)?.[1] || "").toUpperCase();
+  for(const key of Object.keys(DEVICE_SPECS)){
+    const bare = key.replace("GAL","");
+    if(devText.includes(key) || devText.includes(bare)) return key;
+  }
+  throw new Error(`Can't auto-detect the device from *QF${q||"?"}. Pick a device from the dropdown and try again.`);
+}
+
+// Builds a column-index -> {pin, inv} lookup table for the AND array. For GAL22V10 this is fixed; for GAL16V8/20V8 it depends on the architecture mode, since pins 1/11(or 13) swap between being array inputs (modes 1-2) and dedicated CLK//OE pins (mode 3), and the two outermost OLMC pins loose their feedback column in whichever mode doesn't give them tri-state control.
+
+function buildColToPin(spec, deviceKey, mode){
+  const colToPin = new Array(spec.numCols).fill(null);
+  if(deviceKey === "GAL22V10"){
+    for(const [pinText, base] of Object.entries(GAL22V10_PIN_COL)){
+      const pin = +pinText;
+      colToPin[base] = {pin, inv:false};
+      colToPin[base+1] = {pin, inv:true};
+    }
+  } else {
+    const arr = spec.colArrays[mode];
+    arr.forEach((base, idx) => {
+      if(base < 0) return;
+      const pin = idx + 1;
+      colToPin[base] = {pin, inv:false};
+      colToPin[base+1] = {pin, inv:true};
+    });
+  }
+  return colToPin;
+}
+
+// Parses raw JED text into a device-agnostic `model`
+// Throws error if the device can't be identified or its fuse count doesn't match the (detected or forced) device.
+
+function parseJed(text, forcedDevice){
+  const clean = text.replace(/\r/g, "");
+  const deviceKey = detectDevice(clean, forcedDevice);
+  const spec = DEVICE_SPECS[deviceKey];
+  const q = +(clean.match(/\*QF(\d+)/)?.[1] || spec.qf);
+  const fDefault = +(clean.match(/\*F([01])/i)?.[1] || 0);
+  const fuseLen = Math.max(q, spec.qf);
+  const fuse = new Array(fuseLen).fill(!!fDefault);
+  for(const m of clean.matchAll(/\*L(\d+)\s+([01]+)/g)){
+    const start = +m[1], bits = m[2];
+    for(let i=0;i<bits.length && start+i<fuse.length;i++) fuse[start+i] = bits[i] === "1";
+  }
+  const qOk = q === spec.qf || q === spec.qfNoSig;
+  if(!qOk) throw new Error(`Fuse count *QF${q} doesn't match ${spec.label} (expects *QF${spec.qf}${spec.qfNoSig?` or *QF${spec.qfNoSig} without the signature field`:""}). If this is a different device, pick it from the dropdown, or leave it on Auto-detect.`);
+
+  const sigBits = fuse.slice(spec.sigAddr, spec.sigAddr + spec.sigLen);
+  let signature = "";
+  for(let i=0;i<spec.sigLen/8;i++){
+    const s = sigBits.slice(i*8, i*8+8).map(b=>b?"1":"0").join("");
+    const n = parseInt(s,2);
+    signature += n>=32 && n<127 ? String.fromCharCode(n) : ".";
+  }
+
+  let macrocells, ar=null, sp=null, mode=null;
+
+  if(deviceKey === "GAL22V10"){
+    // GAL22V10 OLMCs are ordered by physical output pin 14..23 in the fuse
+    // array, while the S0/S1 configuration bits are stored 23..14.
+    const olmcPins  = [14,15,16,17,18,19,20,21,22,23];
+    const olmcRows  = [122,111,98,83,66,49,34,21,10,1];
+    const olmcSizes = [9,11,13,15,17,17,15,13,11,9];
+    macrocells = olmcPins.map((pin,i)=>{
+      const sIndex = 9 - i;
+      const s0 = fuse[5808 + sIndex*2] ? 1 : 0;
+      const s1 = fuse[5809 + sIndex*2] ? 1 : 0;
+      const registered = s1 === 0;
+      const activeLow = s0 === 0;
+      const rows = [];
+      for(let r=0;r<olmcSizes[i];r++){
+        const addr = (olmcRows[i]+r) * 44;
+        rows.push({bits: fuse.slice(addr,addr+44), enabled:true});
+      }
+      // First row of each OLMC block is its OE product term.
+      const oeRow = rows[0];
+      const logicRows = rows.slice(1);
+      return {pin, registered, activeLow, oeRow, oeHardwired:null, useGlobalOE:false, logicRows};
+    });
+    ar = {bits: fuse.slice(0,44), enabled:true};
+    sp = {bits: fuse.slice(131*44,132*44), enabled:true};
+  } else {
+    // GAL16V8 / GAL20V8: architecture mode comes from SYN/AC0, and each OLMC has a fixed 8 product-term rows (no variable OLMC sizes like the 22V10).
+    // Mode 1 (simple): no PT-controlled OE; AC1(n) hardwires output vs input.
+    // Mode 2 (complex): row0 of each OLMC block is a PT-controlled OE row.
+    // Mode 3 (registered): AC1(n)=0 -> registered. AC1(n)=1 -> combinatorial I/O within mode 3, same row0=OE layout as mode 2.
+    const syn = fuse[spec.synAddr] ? 1 : 0;
+    const ac0 = fuse[spec.ac0Addr] ? 1 : 0;
+    mode = (syn===1 && ac0===0) ? 1 : (syn===1 && ac0===1) ? 2 : (syn===0 && ac0===1) ? 3 : 1;
+    macrocells = spec.outPins.map((pin,n)=>{
+      const ac1 = fuse[spec.ac1Addr + (7-n)] ? 1 : 0;
+      const xorBit = fuse[spec.xorAddr + (7-n)] ? 1 : 0;
+      const activeLow = xorBit === 0;
+      const registered = (mode===3) && (ac1===0);
+      const rowStart = spec.toOlmcRow[n];
+      const rows = [];
+      for(let r=0;r<8;r++){
+        const rowIndex = rowStart + r;
+        const addr = rowIndex * spec.numCols;
+        const bits = fuse.slice(addr, addr+spec.numCols);
+        const enabled = !!fuse[spec.ptdAddr + rowIndex]; // product-term disable fuse
+        rows.push({bits, enabled});
+      }
+      let oeRow=null, oeHardwired=null, useGlobalOE=false, logicRows;
+      if(mode === 1){
+        oeHardwired = (ac1 === 0); // AC1=0: always-driven output; AC1=1: pure input
+        logicRows = rows;
+      } else if(mode === 2){
+        oeRow = rows[0];
+        logicRows = rows.slice(1);
+      } else {
+        if(registered){
+          useGlobalOE = true; // gated by the shared external /OE pin
+          logicRows = rows;
+        } else {
+          oeRow = rows[0];
+          logicRows = rows.slice(1);
+        }
+      }
+      return {pin, registered, activeLow, oeRow, oeHardwired, useGlobalOE, logicRows};
+    });
+  }
+
+  const colToPin = buildColToPin(spec, deviceKey, mode);
+  const inputPins = [];
+  for(let p=1;p<=spec.numPins;p++){
+    if(p===spec.gndPin || p===spec.vccPin) continue;
+    if(spec.outPins.includes(p)) continue;
+    inputPins.push(p);
+  }
+
+  return {deviceKey, spec, q, signature, macrocells, ar, sp, mode, colToPin, inputPins};
+}
+
+function colDescriptor(c){
+  const d = model.colToPin[c];
+  return d ? {kind:"signal",pin:d.pin,inv:d.inv} : {kind:"unused",pin:0,inv:false};
+}
+
+// Resolves a pin's display name the same way everywhere (breadboard labels and the "Decoded logic" panel)
+// .pin file's name wins if present, otherwise pins are named from the device spec.
+
+function pinDisplayName(pin){
+  const defaultName = pin===model.spec.gndPin ? "GND" : pin===model.spec.vccPin ? "VCC" : ("P"+pin);
+  return pinNames[pin] || defaultName;
+}
+
+function literalText(d){
+  if(d.kind === "unused") return "—";
+  return d.inv ? "!"+pinDisplayName(d.pin) : pinDisplayName(d.pin);
+}
+
+// isRowUnusable is True if `row` can never be satisfied - either its PTD fuse explicitly disables it, or it's structurally impossible because some pin's true AND complement literals are BOTH present (X & !X is always false) - which is exactly the fuse pattern an unprogrammed/unused row defaults to.
+function isRowUnusable(row){
+  if(!row.enabled) return true;
+  const seen=new Set();
+  for(let c=0;c<model.spec.numCols;c++){
+    if(!row.bits[c]){
+      const d=colDescriptor(c);
+      if(d.kind!=="signal") continue;
+      const opposite=d.pin+(d.inv?"":"!");
+      if(seen.has(opposite)) return true;
+      seen.add(d.pin+(d.inv?"!":""));
+    }
+  }
+  return false;
+}
+
+// Renders one row's literals, e.g. "A & !B". Caller should skip rows where isRowUnusable() is true, or use decodeTerm()/decodeLogic() below instead, which handle that automatically.
+function decodeRowLiterals(row){
+  const lits=[];
+  for(let c=0;c<model.spec.numCols;c++){
+    if(!row.bits[c]) lits.push(literalText(colDescriptor(c)));
+  }
+  return lits.length ? lits.join(" & ") : "1";
+}
+
+// Renders a single row (used for AR/SP and OE terms, which are always one product term, never OR'd across multiple rows).
+function decodeTerm(row){
+  return isRowUnusable(row) ? "0 (unused)" : decodeRowLiterals(row);
+}
+
+// Renders the full sum-of-products across a macrocell's OR'd logic rows, e.g. "(A & !B) | (C & D)" - skipping any row that can never be satisfied, and collapsing to "0 (unused)" if none of them can.
+function decodeLogic(rows){
+  const used = rows.filter(r=>!isRowUnusable(r));
+  if(!used.length) return "0 (unused)";
+  if(used.length===1) return decodeRowLiterals(used[0]);
+  return used.map(r=>"("+decodeRowLiterals(r)+")").join(" | ");
+}
+
+// True if a macrocell's output driver can NEVER turn on, under any input combination.
+function isPermanentlyUndriven(mc){
+  if(mc.oeHardwired === false) return true;
+  if(mc.oeRow) return isRowUnusable(mc.oeRow);
+  return false;
+}
+
+// Every pin that should behave like an input in the UI.
+function effectiveInputPins(){
+  const undriven = model.macrocells.filter(isPermanentlyUndriven).map(mc=>mc.pin);
+  return [...model.inputPins, ...undriven];
+}
+
+// Evaluates one AND-array row against the current signal values. A fuse bit of 0 means that literal's fuse is intact, i.e. the literal is present in the term; a blown fuse means it's absent from the calculation.
+function evalTerm(row, values){
+  if(!row.enabled) return false;
+  for(let c=0;c<model.spec.numCols;c++){
+    if(!row.bits[c]){
+      const d = model.colToPin[c];
+      if(!d) continue; // column has no mapped signal in this device/mode
+      const v = !!values[d.pin];
+      if((!d.inv && !v) || (d.inv && v)) return false;
+    }
+  }
+  return true;
+}
+
+// Returns the current electrical value of any pin - an output's driven/tri-stated pin value if it's a macrocell, otherwise the external switch.
+function getPinValue(pin){
+  if(model){
+    const mc = model.macrocells.find(m=>m.pin===pin);
+    if(mc) return !!mc._pinValue;
+  }
+  return external[pin] ?? false;
+}
+
+// Snapshots every AND-array input signal for one evaluation pass. Named "NoRecursion" because feedback uses each macrocell's *previous* computed value (mc._pinValue) rather than recursively re-evaluating - calculate() iterates this to a fixed point.
+function buildValuesNoRecursion(){
+  const values={};
+  for(const p of model.inputPins) values[p]=!!external[p];
+  for(const mc of model.macrocells){
+    if(model.spec.registeredFeedbackComplement && mc.registered){
+      // GAL22V10 registered feedback is from /Q, regardless of output polarity.
+      values[mc.pin] = !qState[mc.pin];
+    }else{
+      values[mc.pin] = mc._pinValue ?? external[mc.pin] ?? true;
+    }
+  }
+  return values;
+}
+
+function calculate(){
+  if(!model) return;
+  // Iterate combinatorial feedback to a fixed point. Most GAL logic settles in one pass; iteration also handles simple feedback designs.
+  for(let pass=0;pass<8;pass++){
+    let changed=false;
+    const values=buildValuesNoRecursion();
+    for(const mc of model.macrocells){
+      let logic=false;
+      for(const row of mc.logicRows) if(evalTerm(row,values)){ logic=true; break; }
+      mc._logic = logic;
+      // OE resolution differs by device/mode: hardwired (16V8/20V8 mode1), shared external pin (16V8/20V8 mode3 registered), or a normal product-term row (everything else, including all of GAL22V10).
+      let oe;
+      if(mc.oeHardwired !== null) oe = mc.oeHardwired;
+      else if(mc.useGlobalOE) oe = !external[model.spec.oePin]; // shared /OE, active low
+      else oe = evalTerm(mc.oeRow,values);
+      mc._oe = oe;
+      const driven = mc.registered ? !!qState[mc.pin] : logic;
+      const pinVal = oe ? (driven ^ mc.activeLow) : (external[mc.pin] ?? true);
+      if(mc._pinValue !== pinVal){mc._pinValue=pinVal; changed=true;}
+    }
+    if(!changed) break;
+  }
+  render();
+}
+
+// Handles a rising clock edge: latches new D values into every registered macrocell. GAL22V10 additionally has async reset (AR) / preset (SP) terms that when active override the clocked update entirely.
+function clockRise(){
+  if(!model) return;
+  calculate();
+  const values=buildValuesNoRecursion();
+
+  if(model.deviceKey === "GAL22V10"){
+    const arActive=evalTerm(model.ar,values);
+    const spActive=evalTerm(model.sp,values);
+    if(arActive){
+      for(const mc of model.macrocells) if(mc.registered) qState[mc.pin]=false;
+      calculate();
+      return;
+    }else if(spActive){
+      for(const mc of model.macrocells) if(mc.registered) qState[mc.pin]=true;
+      calculate();
+      return;
+    }
+  }
+
+  const next={};
+  for(const mc of model.macrocells){
+    if(mc.registered){
+      let d=false;
+      for(const row of mc.logicRows){
+        if(evalTerm(row,values)){ d=true; break; }
+      }
+      // qState represents the internal Q before output polarity inversion.
+      next[mc.pin]=d;
+    }
+  }
+  for(const p of Object.keys(next)) qState[p]=next[p];
+  calculate();
+}
+
+// Builds one pin's DOM element (switch for an input, LED for an output, or a plain label for GND/VCC/NC) for the given side of the DIP package outline. A pin explicitly named "NC" never gets a switch or LED.
+function makePinElement(pin,side){
+  const wrap=document.createElement("div");
+  wrap.className=side==="left" ? "pinleft" : "pinright";
+
+  // GND/VCC location is fixed by the device itself, so label them correctly even before any .pin file is loaded; a .pin file can still override these if it names them something else. Shared with the "Decoded logic" panel (pinDisplayName) so pin names are resolved identically everywhere.
+  const name=pinDisplayName(pin);
+  const isNC=/^n\/?c\.?$/i.test(name.trim());
+  const mc=model.macrocells.find(m=>m.pin===pin);
+  // An output-capable pin whose driver can never turn on behaves exactly like an input pin.
+  const undrivenOutput = mc && isPermanentlyUndriven(mc);
+  const isInput=!isNC && (model.inputPins.includes(pin) || undrivenOutput);
+  const isOutput=!isNC && model.spec.outPins.includes(pin) && !undrivenOutput;
+
+  const label=document.createElement("span");
+  label.className="pinlabel";
+  label.textContent=name;
+
+  const leg=document.createElement("span");
+  leg.className="leg";
+
+  if(isInput){
+    const sw=document.createElement("div");
+    sw.className="switch";
+    sw.dataset.pin=pin;
+    const isClk=pin===model.spec.clkPin;
+    sw.title=isClk ? "Toggle "+name+" (low-to-high pulses the clock)"
+      : undrivenOutput ? "Toggle "+name+" (an output-capable pin, but this design never enables its driver - it's used as a plain input here)"
+      : "Toggle "+name;
+    sw.onclick=()=>{
+      const wasLow=!external[pin];
+      external[pin]=!external[pin];
+      if(isClk && wasLow && external[pin]) clockRise();
+      else calculate();
+    };
+
+    if(side==="left") wrap.append(label,sw,leg);
+    else wrap.append(leg,sw,label);
+    return wrap;
+  }
+
+  if(isOutput){
+    const led=document.createElement("div");
+    led.className="led";
+    led.dataset.led=pin;
+    led.title=name+" output";
+
+    if(side==="left") wrap.append(label,led,leg);
+    else wrap.append(leg,led,label);
+    return wrap;
+  }
+
+  // Power/ground pins, and any pin explicitly named NC.
+  const fixed=document.createElement("span");
+  fixed.className="pinlabel";
+  fixed.textContent=name;
+  if(side==="left") wrap.append(fixed,leg);
+  else wrap.append(leg,fixed);
+  return wrap;
+}
+
+// The pin-number badge that sits inside the package outline itself.
+function makeChipSliceNo(pin){
+  const no=document.createElement("span");
+  no.className="pinno";
+  no.textContent=pin;
+  return no;
+}
+
+// Chip package body, drawn once as a single SVG shape. Sized in JS to exactly match the row stack's real height.
+const CHIP_W = 200, ROW_H = 49, NOTCH_R = 22;
+function buildChipBodySvg(rowCount){
+  const h = rowCount * ROW_H;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("class","chipbody-svg");
+  svg.setAttribute("width",CHIP_W);
+  svg.setAttribute("height",h);
+  svg.setAttribute("viewBox",`0 0 ${CHIP_W} ${h}`);
+
+  const body=document.createElementNS(svg.namespaceURI,"rect");
+  body.setAttribute("x",1.5); body.setAttribute("y",1.5);
+  body.setAttribute("width",CHIP_W-3); body.setAttribute("height",h-3);
+  body.setAttribute("rx",14);
+  body.setAttribute("fill","#111");
+  body.setAttribute("stroke","#555");
+  body.setAttribute("stroke-width",3);
+  svg.append(body);
+
+  const cx=CHIP_W/2;
+  const notch=document.createElementNS(svg.namespaceURI,"path");
+  notch.setAttribute("d",`M ${cx-NOTCH_R} 0 A ${NOTCH_R} ${NOTCH_R} 0 0 0 ${cx+NOTCH_R} 0 Z`);
+  notch.setAttribute("fill","#171a1c");
+  svg.append(notch);
+
+  const notchRim=document.createElementNS(svg.namespaceURI,"path");
+  notchRim.setAttribute("d",`M ${cx-NOTCH_R} 0 A ${NOTCH_R} ${NOTCH_R} 0 0 0 ${cx+NOTCH_R} 0`);
+  notchRim.setAttribute("fill","none");
+  notchRim.setAttribute("stroke","#555");
+  notchRim.setAttribute("stroke-width",2);
+  svg.append(notchRim);
+
+  return svg;
+}
+
+// Rebuilds the whole DIP package, then syncs switch/LED visual state and the status bar.
+// This is the single "repaint everything" entry point, called after any state change (switch toggle, clock pulse, new file, device override).
+function render(){
+  const dip=document.getElementById("dip");
+  dip.innerHTML="";
+  const title=document.createElement("div");
+  title.className="chipname";
+  const numPins = model?.spec?.numPins || 24;
+  title.textContent=(model?.deviceKey||"—")+" • "+numPins+" PIN";
+  dip.append(title);
+
+  const half = numPins/2;
+  const rightPins = [];
+  for(let i=numPins;i>half;i--) rightPins.push(i);
+
+  const wrap=document.createElement("div");
+  wrap.className="chipwrap";
+  wrap.append(buildChipBodySvg(half));
+
+  const rowsList=document.createElement("div");
+  rowsList.className="pinrows";
+
+  for(let i=0;i<half;i++){
+    const row=document.createElement("div");
+    row.className="pinrow";
+
+    const lpin=i+1;
+    const rpin=rightPins[i];
+
+    const slice=document.createElement("div");
+    slice.className="chipslice";
+    slice.append(makeChipSliceNo(lpin), makeChipSliceNo(rpin));
+
+    row.append(makePinElement(lpin,"left"));
+    row.append(slice);
+    row.append(makePinElement(rpin,"right"));
+
+    rowsList.append(row);
+  }
+  wrap.append(rowsList);
+  dip.append(wrap);
+
+  for(const sw of document.querySelectorAll(".switch")){
+    const p=+sw.dataset.pin;
+    if(Number.isFinite(p)) sw.classList.toggle("on",!!external[p]);
+  }
+
+  for(const led of document.querySelectorAll(".led")){
+    const p=+led.dataset.led;
+    const v=getPinValue(p);
+    led.classList.toggle("on",v);
+  }
+
+  document.getElementById("device").textContent=model?.deviceKey||"—";
+  document.getElementById("fuses").textContent=model?.q||"—";
+  document.getElementById("signature").textContent=model?.signature||"(none)";
+  document.getElementById("terms").textContent=model
+    ? model.macrocells.reduce((a,m)=>a+m.logicRows.length,0)
+    : "—";
+  renderEquations();
+}
+
+// Fills the "Decoded logic" text panel: signature, device-specific extras.
+// Describes how a macrocell's output-enable is actually determined, for the "Decoded logic" panel. Mirrors the same oeHardwired/useGlobalOE/oeRow branching calculate() uses, just rendered as text instead of evaluated.
+function describeOE(mc){
+  if(mc.oeHardwired === true) return "active";
+  if(mc.oeHardwired === false) return "always off (used as a plain input, not driven)";
+  if(mc.useGlobalOE) return `shared /OE pin (${pinDisplayName(model.spec.oePin)}, active low)`;
+  const term = decodeTerm(mc.oeRow);
+  return term === "1" ? "active" : term;
+}
+
+function renderEquations(){
+  if(!model) return;
+  let html="";
+  for(const mc of model.macrocells){
+    const name = pinDisplayName(mc.pin);
+    const kind = mc.registered ? "registered" : "combinatorial";
+    const polarity = mc.activeLow ? "active low" : "active high";
+    const usedAsInput = isPermanentlyUndriven(mc) ? " (driver never enabled - used as a plain input)" : "";
+    html += `P${mc.pin} ${name} - ${kind}, ${polarity}${usedAsInput}\n`;
+    html += `  OE = ${describeOE(mc)}\n`;
+    html += `  ${mc.registered ? "D" : "OUT"} = ${decodeLogic(mc.logicRows)}\n\n`;
+  }
+  let extra = "";
+  if(model.deviceKey === "GAL22V10"){
+    extra = `AR: ${decodeTerm(model.ar)}\nSP: ${decodeTerm(model.sp)}\n\n`;
+  } else if(model.mode){
+    extra = `Architecture mode: ${model.mode} (${{1:"simple",2:"complex/tri-state",3:"registered"}[model.mode]})\n\n`;
+  }
+  document.getElementById("summary").textContent =
+    `Electronic signature: ${model.signature || "(none)"}\n`+
+    extra + html;
+}
+
+// Parses and loads a JED as the active model, resetting all switches/registers to their power-up default
+function loadText(text, isExample){
+  lastJedText = text;
+  lastJedIsExample = !!isExample;
+  try{
+    const forced = document.getElementById("deviceSelect")?.value || "auto";
+    model=parseJed(text, forced);
+    external={};
+    qState={};
+    for(const p of effectiveInputPins()) external[p]=false;
+    for(const mc of model.macrocells) if(!isPermanentlyUndriven(mc)) external[mc.pin]=true;
+    for(const mc of model.macrocells) if(mc.registered) qState[mc.pin]=false;
+    document.getElementById("notice").style.display="none";
+    calculate();
+  }catch(e){
+    document.getElementById("notice").style.display="block";
+    document.getElementById("notice").textContent=e.message;
+  }
+}
+
+// Loads the bundled example for one device.
+function loadExample(deviceKey){
+  const ex = DEVICE_EXAMPLES[deviceKey];
+  if(!ex) return;
+  pinNames = {...ex.pinmap};
+  loadText(ex.jed, true);
+}
+
+// Keeps the "Load example" button's label in sync with whichever device is currently selected.
+function updateExampleBtnLabel(){
+  const sel = document.getElementById("deviceSelect").value;
+  const deviceKey = DEVICE_EXAMPLES[sel] ? sel : "GAL22V10";
+  document.getElementById("exampleBtn").textContent = "Load example: "+DEVICE_EXAMPLES[deviceKey].label;
+}
+
+// Parses an optional "pin map" text file (lines like "14 | /RAMCS | Output") into the pinNames lookup used throughout the UI.
+function parsePinMap(text){
+  const map={};
+  for(const line of text.split(/\r?\n/)){
+    const m=line.match(/^\s*(\d+)\s*\|\s*([^|]+?)\s*\|/);
+    if(m) map[+m[1]]=m[2].trim();
+  }
+  if(Object.keys(map).length) pinNames=map;
+  if(model) calculate();
+}
+
+document.getElementById("jedFile").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader(); r.onload=()=>{pinNames={}; loadText(r.result, false);}; r.readAsText(f);
+});
+document.getElementById("pinFile").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader(); r.onload=()=>parsePinMap(r.result); r.readAsText(f);
+});
+document.getElementById("deviceSelect").addEventListener("change",()=>{
+  updateExampleBtnLabel();
+  const sel = document.getElementById("deviceSelect").value;
+  if(lastJedIsExample && DEVICE_EXAMPLES[sel]){
+    loadExample(sel);
+  } else if(lastJedText){
+    loadText(lastJedText, lastJedIsExample);
+  }
+});
+document.getElementById("exampleBtn").onclick=()=>{
+  const sel = document.getElementById("deviceSelect").value;
+  loadExample(DEVICE_EXAMPLES[sel] ? sel : "GAL22V10");
+};
+document.getElementById("resetBtn").onclick=()=>{
+  if(!model) return;
+  for(const p of effectiveInputPins()) external[p]=false;
+  for(const mc of model.macrocells) if(!isPermanentlyUndriven(mc)) external[mc.pin]=true;
+  for(const mc of model.macrocells) if(mc.registered) qState[mc.pin]=false;
+  calculate();
+};
+
+// About modal: <dialog> gives focus-trapping, a backdrop, and Escape-to-close.
+const aboutModal = document.getElementById("aboutModal");
+document.getElementById("aboutBtn").onclick=()=>aboutModal.showModal();
+document.getElementById("aboutCloseBtn").onclick=()=>aboutModal.close();
+aboutModal.addEventListener("click",(e)=>{
+  const r = aboutModal.getBoundingClientRect();
+  const insideContent = e.clientX>=r.left && e.clientX<=r.right && e.clientY>=r.top && e.clientY<=r.bottom;
+  if(!insideContent) aboutModal.close();
+});
+document.getElementById("clearAllBtn").onclick=()=>{
+  if(!model) return;
+  for(const p of effectiveInputPins()) external[p]=false; calculate();
+};
+document.getElementById("setAllBtn").onclick=()=>{
+  if(!model) return;
+  for(const p of effectiveInputPins()) external[p]=true; calculate();
+};
+document.getElementById("pulseBtn").onclick=()=>{
+  clockRise();
+};
+
+// Keyboard: space = clock pulse
+document.addEventListener("keydown",e=>{
+  if(e.code==="Space" && !["INPUT","BUTTON","SELECT"].includes(document.activeElement.tagName)){
+    e.preventDefault(); clockRise();
+  }
+});
+
+loadExample("GAL22V10");
+updateExampleBtnLabel();
+
+</script>
+</body>
+</html>

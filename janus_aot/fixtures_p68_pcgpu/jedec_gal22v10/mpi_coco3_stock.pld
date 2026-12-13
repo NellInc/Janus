@@ -1,0 +1,30 @@
+GAL16V8
+GCC-3024
+
+/FFXX  A7    A6    A5    A4    A3    A2    A1    A0    GND
+RW     E     Q     /DBEN /IOR  /IOW  NC    /CTS  /SLENB VCC
+
+; Port of Coco3-GAL-WinCUPL.PLD (GIMEchip / hexbus stock CoCo 3 MPI GAL).
+; Pin map matches CUPL: 1=/FFXX, 2-9=A7..A0, 11=RW, 12=E, 13=Q,
+; 14=/DBEN (ENBUS*), 15=/IOR, 16=/IOW, 18=/CTS, 19=/SLENB.
+;
+; GALasm polarity: pin list uses /NAME for active-low silk; equations use
+; NAME = ... (no leading slash) so XOR matches WinCUPL active-low outputs.
+;
+; Latch @ $FF7F: A[7:0] == 0x7F  =>  /A7 * A6 * A5 * A4 * A3 * A2 * A1 * A0
+; $FF40-$FF7F:   A[7:0] in 0x40..0x7F  =>  /A7 * A6
+
+IOR = /A7 * A6 * A5 * A4 * A3 * A2 * A1 * A0 * FFXX * E * RW
+
+IOW = /A7 * A6 * A5 * A4 * A3 * A2 * A1 * A0 * FFXX * E * /RW * /Q
+
+; Stock DBEN/ENBUS*: ($FF40-$FF7F & FFxx) | SLENB | CTS
+DBEN = /A7 * A6 * FFXX
+     + SLENB
+     + CTS
+
+DESCRIPTION
+
+26-3024 U8 CoCo 3 MPI GAL (stock). GALasm/galette port of
+Coco3-GAL-WinCUPL.PLD from hexbus/Coco3-MPI-GAL / GIMEchip.
+Signature line GCC-3024 matches upstream JEDEC UES.

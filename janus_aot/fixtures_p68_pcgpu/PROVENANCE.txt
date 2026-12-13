@@ -1,0 +1,32 @@
+JANUS-AOT Pass 68 PC GPU & Critical/Industrial/ASIC Legal Fixtures Provenance
+All files below are strictly permissive MIT or Apache-2.0 open-source works
+(zero proprietary BIOS/ROMs, zero leaked SDKs, zero GPL-3.0).
+
+Upstream Repositories (pinned commits):
+  - https://github.com/prideout/par @ 68e1215a055ccbeae378dd5969e09d0c79963a4a
+  - https://github.com/zauonlok/renderer @ 9ed5082f0eda453f0b2a0d5ec37cf5a60f0207f6
+  - https://github.com/1337leets/PMDC-Motor-PID-Control-Modbus-HMI-OpenPLC @ 1b67b94163652f7dcef015688bb3bc21882034eb
+  - https://github.com/joyautomation/nautilus @ 4f9b91996f6b4a1be778403b04e388d59c77179c
+  - https://github.com/simon-frankau/galette @ af529870729b1da8794b002cd522f5bf2d53f230
+  - https://github.com/bcg1976/coco_multipak_galette @ 7a262674dca960fd913b4a20e9c30ffd57a888ca
+  - https://github.com/robsonde/gal_sim @ 31737f0cb57f1c9cf605ee4cc2f05c4b9de4820a
+
+SHA-256 Manifest:
+6f114151cbcb9fb0be2f787344afe08557f3dde11f003920e0852ec2143c23f2       335  MIT         creative_3dblaster/macro.h  (zauonlok/renderer@9ed5082f0eda:renderer/core/macro.h)
+c5438109fcfebad415689ed0688e2e1e4c6bdb528d36cba1f6742778950c7189     24381  MIT         creative_3dblaster/maths.c  (zauonlok/renderer@9ed5082f0eda:renderer/core/maths.c)
+18db0380b4836b3683b655688ba9204d888f65bf1ed5ee132a60fa3f40a9c6bd      4155  MIT         creative_3dblaster/maths.h  (zauonlok/renderer@9ed5082f0eda:renderer/core/maths.h)
+d30d66abb6d75050f2ab6a51a21323c2e7ecdb0525d97a544ef7719547925d55      1108  MIT         creative_3dblaster/par_LICENSE.txt  (prideout/par@68e1215a055c:par_shapes.h (verbatim license footer))
+672cd5c0f26fbda832de8adab0a3de26eb9c3100fff7dd921163a93c44fab784     73738  MIT         creative_3dblaster/par_shapes.h  (prideout/par@68e1215a055c:par_shapes.h)
+b80d7a962497d7de891a76c23d472841915ed44c6215747592c68f0db606b37b      1064  MIT         creative_3dblaster/zauonlok_LICENSE.txt  (zauonlok/renderer@9ed5082f0eda:LICENSE)
+a17297e111dfa3857a095a7bfbd365e7f1f6e8eb5950e78df28632551a2c44d2      1437  MIT         jedec_gal22v10/GAL22V10_combinatorial.jed  (simon-frankau/galette@af529870729b:testcases/success/GAL22V10_combinatorial.jed)
+94f8636598418098433dbcdca8b0cb60bb556f0b664cd2bcec77b44ecdbe8097       364  MIT         jedec_gal22v10/GAL22V10_combinatorial.pld  (simon-frankau/galette@af529870729b:testcases/success/GAL22V10_combinatorial.pld, reference equations for lifted .jed)
+5a936a5415b6c6493c7aac4ddf041095390773d30a20353630f979f8734f2184      1067  MIT         jedec_gal22v10/coco_mpi_LICENSE.txt  (bcg1976/coco_multipak_galette@7a262674dca9:LICENSE.hexbus)
+c60335f0a417f86db11bcc8e2b70381ffa7bbb9de86d94d966e952782504ee63      1069  MIT         jedec_gal22v10/gal_sim_LICENSE.txt  (robsonde/gal_sim@31737f0cb57f:LICENSE)
+c755c43508b346bae5dcb7a94ad587ae3344198fa8d103e2dd03b0778ed5a21a     43130  MIT         jedec_gal22v10/gal_simulator.html  (robsonde/gal_sim@31737f0cb57f:gal_simulator.html)
+351649c7869c4172c67b2861c6d2612408500b75d8b0e8567c51275ad0d20023      1080  MIT         jedec_gal22v10/galette_LICENSE.txt  (simon-frankau/galette@af529870729b:LICENSE)
+5646a2c9a1c56230ffc69e939746376278fb4821f8863762bd83f9758d8cd5ff       482  MIT         jedec_gal22v10/mpi_coco3_stock.jed  (bcg1976/coco_multipak_galette@7a262674dca9:mpi_coco3_stock.jed)
+33421c3644c577e51ce07b67fd6dfbe7300961006fcd734833860b2678327f67      1034  MIT         jedec_gal22v10/mpi_coco3_stock.pld  (bcg1976/coco_multipak_galette@7a262674dca9:mpi_coco3_stock.pld, reference equations for lifted .jed)
+eb671847de49e1649258f77082ebc48586c1240cf9f3fc414d26022d137b5576     11344  Apache-2.0  plc_iec61131/Nautilus_LICENSE.txt  (joyautomation/nautilus@4f9b91996f6b:LICENSE)
+9f3bb0877724de688814052fb3abee15debc0464c9039132ab27600034e13c58     11339  Apache-2.0  plc_iec61131/PMDC_LICENSE.txt  (1337leets/PMDC-Motor-PID-Control-Modbus-HMI-OpenPLC@1b67b9416365:LICENSE)
+614241db6b0e6d7bb2060201c762d3ae85a87f971c206e559969d014f987da2e      5490  Apache-2.0  plc_iec61131/motor_control.st  (1337leets/PMDC-Motor-PID-Control-Modbus-HMI-OpenPLC@1b67b9416365:plc/motor_control.st)
+ac54707b55dbcecaf31c7c4afc0695a5ac2d5e55edfd477ffed1b40ca974c8fb      2386  Apache-2.0  plc_iec61131/physics.st  (joyautomation/nautilus@4f9b91996f6b:examples/batch-skid/lib/physics.st)
