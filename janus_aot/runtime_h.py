@@ -45,6 +45,95 @@ RUNTIME_HEADER = r'''/* JANUS-AOT Portable Ring-0 Lifted Driver Runtime Header (
 
 #define JANUS_MAX_MEM_REGIONS 32
 
+
+/* All mapped RAM writers for this bus participate. DMA/backing changes outside
+ * the bus must invalidate the monitor before resuming guest execution. */
+typedef struct {
+    unsigned busy;
+    const void *owner;
+    uint8_t *host;
+    uint32_t width;
+    uint64_t token;
+} janus_monitor_t;
+JANUS_INLINE void janus_mon_lock(janus_monitor_t *m) {
+    while (__atomic_exchange_n(&m->busy, 1u, __ATOMIC_ACQUIRE)) {}
+}
+JANUS_INLINE void janus_mon_unlock(janus_monitor_t *m) {
+    __atomic_store_n(&m->busy, 0u, __ATOMIC_RELEASE);
+}
+JANUS_INLINE void janus_mon_invalidate_locked(janus_monitor_t *m, uint8_t *p, unsigned n) {
+    if (m->owner && ((uintptr_t)p - (uintptr_t)m->host < m->width ||
+                     (uintptr_t)m->host - (uintptr_t)p < n)) m->owner = 0;
+}
+JANUS_INLINE void janus_mon_write(janus_monitor_t *m, uint8_t *p, unsigned n) {
+    janus_mon_lock(m);
+    janus_mon_invalidate_locked(m, p, n);
+}
+JANUS_INLINE uint64_t janus_mon_load_locked(const uint8_t *p, unsigned n) {
+    uint64_t v = 0;
+    for (unsigned i = 0; i < n; ++i) v |= (uint64_t)p[i] << (8*i);
+    return v;
+}
+JANUS_INLINE uint64_t janus_mon_read(janus_monitor_t *m, const uint8_t *p, unsigned n) {
+    if (!p) return 0;
+    janus_mon_lock(m);
+    uint64_t v = janus_mon_load_locked(p, n);
+    janus_mon_unlock(m);
+    return v;
+}
+typedef enum {
+    JANUS_RMW_ADD, JANUS_RMW_CLR, JANUS_RMW_XOR, JANUS_RMW_OR, JANUS_RMW_SMAX,
+    JANUS_RMW_SMIN, JANUS_RMW_UMAX, JANUS_RMW_UMIN, JANUS_RMW_SWAP,
+    JANUS_RMW_AND, JANUS_RMW_CAS
+} janus_rmw_op_t;
+/* One critical section with ordinary RAM accesses and exclusives. Use
+ * stronger ordering for all variants, including acquire/release encodings. */
+JANUS_INLINE uint64_t janus_mon_rmw(janus_monitor_t *m, uint8_t *p, unsigned n,
+                                   janus_rmw_op_t op, uint64_t v, uint64_t expected) {
+    uint64_t sign = 1ull << (8*n - 1), mask = sign | (sign - 1);
+    v &= mask;
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    janus_mon_lock(m);
+    uint64_t old = janus_mon_load_locked(p, n), next = v;
+    switch (op) {
+    case JANUS_RMW_ADD: next = old + v; break;
+    case JANUS_RMW_CLR: next = old & ~v; break;
+    case JANUS_RMW_XOR: next = old ^ v; break;
+    case JANUS_RMW_OR: next = old | v; break;
+    case JANUS_RMW_AND: next = old & v; break;
+    case JANUS_RMW_SMAX: next = (old ^ sign) > (v ^ sign) ? old : v; break;
+    case JANUS_RMW_SMIN: next = (old ^ sign) < (v ^ sign) ? old : v; break;
+    case JANUS_RMW_UMAX: next = old > v ? old : v; break;
+    case JANUS_RMW_UMIN: next = old < v ? old : v; break;
+    case JANUS_RMW_SWAP: case JANUS_RMW_CAS: break;
+    }
+    if (op != JANUS_RMW_CAS || old == (expected & mask)) {
+        janus_mon_invalidate_locked(m, p, n);
+        for (unsigned i = 0; i < n; ++i) p[i] = (uint8_t)(next >> (8*i));
+    }
+    janus_mon_unlock(m);
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    return old;
+}
+JANUS_INLINE uint64_t janus_mon_access(janus_monitor_t *m, const void *cpu, uint64_t *token,
+                                      uint8_t *p, unsigned n, int store, uint64_t v) {
+    janus_mon_lock(m);
+    uint64_t result = 0;
+    if (!store) {
+        result = janus_mon_load_locked(p, n);
+        m->owner = cpu; m->host = p; m->width = n;
+        if (!++m->token) ++m->token;
+        *token = m->token;
+    } else {
+        result = !(m->owner == cpu && m->host == p && m->width == n && *token == m->token);
+        if (!result) for (unsigned i = 0; i < n; ++i) p[i] = (uint8_t)(v >> (8*i));
+        if (m->owner == cpu) m->owner = 0;
+        *token = 0;
+    }
+    janus_mon_unlock(m);
+    return result;
+}
+
 typedef struct janus_mem_region {
     uint32_t base;
     uint32_t size;
@@ -71,6 +160,7 @@ struct janus_bus {
     uint32_t last_fault_addr;
     uint32_t trap_count;
     uint32_t last_trap_target;
+    janus_monitor_t monitor;
 };
 
 static inline int janus_bus_map(janus_bus_t *bus, uint32_t base, uint32_t size,
@@ -149,7 +239,9 @@ static JANUS_NOINLINE void janus_mem_w8(janus_bus_t *bus, uint32_t addr, uint8_t
         return;
     }
     if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(&bus->monitor, p, 1);
     *p = val;
+    janus_mon_unlock(&bus->monitor);
 }
 
 static JANUS_NOINLINE void janus_mem_w16(janus_bus_t *bus, uint32_t addr, uint16_t val) {
@@ -161,8 +253,10 @@ static JANUS_NOINLINE void janus_mem_w16(janus_bus_t *bus, uint32_t addr, uint16
         return;
     }
     if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(&bus->monitor, p, 2);
     p[0] = (uint8_t)(val & 0xFFu);
     p[1] = (uint8_t)((val >> 8) & 0xFFu);
+    janus_mon_unlock(&bus->monitor);
 }
 
 static JANUS_NOINLINE void janus_mem_w32(janus_bus_t *bus, uint32_t addr, uint32_t val) {
@@ -174,10 +268,12 @@ static JANUS_NOINLINE void janus_mem_w32(janus_bus_t *bus, uint32_t addr, uint32
         return;
     }
     if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(&bus->monitor, p, 4);
     p[0] = (uint8_t)(val & 0xFFu);
     p[1] = (uint8_t)((val >> 8) & 0xFFu);
     p[2] = (uint8_t)((val >> 16) & 0xFFu);
     p[3] = (uint8_t)((val >> 24) & 0xFFu);
+    janus_mon_unlock(&bus->monitor);
 }
 
 static JANUS_NOINLINE void janus_mem_w64(janus_bus_t *bus, uint32_t addr, uint64_t val) {
@@ -222,6 +318,14 @@ struct janus_x86_cpu {
     janus_x86_vmm_fn    on_vmm;
     int halted;
     uint64_t block_count;
+    uint64_t fp_xmm_lo[8];
+    uint64_t fp_xmm_hi[8];
+    double fp_fpu_st[8];
+    int fp_fpu_top;
+    uint16_t fp_fpu_cw;
+    uint16_t fp_fpu_sw;
+    uint32_t mxcsr_flags;
+    unsigned fp_cw_set;
 };
 
 /* Register accessors */
@@ -782,6 +886,15 @@ struct janus_x64_cpu {
     uint64_t block_count;
     uint64_t fs_base;
     uint64_t gs_base;
+    uint64_t fp_xmm_lo[16];
+    uint64_t fp_xmm_hi[16];
+    uint64_t fp_ymm_hi_lo[16];
+    uint64_t fp_ymm_hi_hi[16];
+    double fp_st[8];
+    unsigned fp_ftop;
+    uint16_t fp_fcw;
+    uint32_t mxcsr_flags;
+    unsigned fp_cw_set;
 };
 
 JANUS_INLINE uint64_t x64_r64(const janus_x64_cpu_t *c, int idx) { return c->r[idx]; }
@@ -1265,7 +1378,14 @@ struct janus_arm64_bus {
     uint64_t last_fault_addr;
     uint32_t trap_count;
     uint64_t last_trap_target;
+    janus_monitor_t monitor;
+    /* Set before execution when multiple buses alias the same host RAM.
+     * All participating buses must use one zero-initialized monitor. */
+    janus_monitor_t *shared_monitor;
 };
+JANUS_INLINE janus_monitor_t *janus_arm64_monitor(janus_arm64_bus_t *bus) {
+    return bus->shared_monitor ? bus->shared_monitor : &bus->monitor;
+}
 
 static inline int janus_arm64_bus_map(janus_arm64_bus_t *bus, uint64_t base, uint64_t size,
                                       uint8_t *host, uint32_t flags) {
@@ -1297,7 +1417,7 @@ static JANUS_NOINLINE uint8_t janus_arm64_mem_r8(janus_arm64_bus_t *bus, uint64_
         if (bus->mmio_read) return (uint8_t)bus->mmio_read(bus, addr, 1);
         return p ? *(volatile uint8_t *)p : 0;
     }
-    return p ? *p : 0;
+    return (uint8_t)janus_mon_read(janus_arm64_monitor(bus), p, 1);
 }
 static JANUS_NOINLINE uint16_t janus_arm64_mem_r16(janus_arm64_bus_t *bus, uint64_t addr) {
     uint32_t fl = 0; uint8_t *p = janus_arm64_bus_translate(bus, addr, 2, &fl);
@@ -1305,8 +1425,7 @@ static JANUS_NOINLINE uint16_t janus_arm64_mem_r16(janus_arm64_bus_t *bus, uint6
         if (bus->mmio_read) return (uint16_t)bus->mmio_read(bus, addr, 2);
         return p ? *(volatile uint16_t *)p : 0;
     }
-    if (!p) return 0;
-    return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
+    return (uint16_t)janus_mon_read(janus_arm64_monitor(bus), p, 2);
 }
 static JANUS_NOINLINE uint32_t janus_arm64_mem_r32(janus_arm64_bus_t *bus, uint64_t addr) {
     uint32_t fl = 0; uint8_t *p = janus_arm64_bus_translate(bus, addr, 4, &fl);
@@ -1314,8 +1433,7 @@ static JANUS_NOINLINE uint32_t janus_arm64_mem_r32(janus_arm64_bus_t *bus, uint6
         if (bus->mmio_read) return (uint32_t)bus->mmio_read(bus, addr, 4);
         return p ? *(volatile uint32_t *)p : 0;
     }
-    if (!p) return 0;
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+    return (uint32_t)janus_mon_read(janus_arm64_monitor(bus), p, 4);
 }
 static JANUS_NOINLINE uint64_t janus_arm64_mem_r64(janus_arm64_bus_t *bus, uint64_t addr) {
     uint32_t fl = 0; uint8_t *p = janus_arm64_bus_translate(bus, addr, 8, &fl);
@@ -1323,10 +1441,7 @@ static JANUS_NOINLINE uint64_t janus_arm64_mem_r64(janus_arm64_bus_t *bus, uint6
         if (bus->mmio_read) return bus->mmio_read(bus, addr, 8);
         return p ? *(volatile uint64_t *)p : 0;
     }
-    if (!p) return 0;
-    uint64_t lo = (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-    uint64_t hi = (uint32_t)p[4] | ((uint32_t)p[5] << 8) | ((uint32_t)p[6] << 16) | ((uint32_t)p[7] << 24);
-    return lo | (hi << 32);
+    return (uint64_t)janus_mon_read(janus_arm64_monitor(bus), p, 8);
 }
 static JANUS_NOINLINE void janus_arm64_mem_w8(janus_arm64_bus_t *bus, uint64_t addr, uint8_t v) {
     uint32_t fl = 0; uint8_t *p = janus_arm64_bus_translate(bus, addr, 1, &fl);
@@ -1336,7 +1451,9 @@ static JANUS_NOINLINE void janus_arm64_mem_w8(janus_arm64_bus_t *bus, uint64_t a
         return;
     }
     if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(janus_arm64_monitor(bus), p, 1);
     *p = v;
+    janus_mon_unlock(janus_arm64_monitor(bus));
 }
 static JANUS_NOINLINE void janus_arm64_mem_w16(janus_arm64_bus_t *bus, uint64_t addr, uint16_t v) {
     uint32_t fl = 0; uint8_t *p = janus_arm64_bus_translate(bus, addr, 2, &fl);
@@ -1346,7 +1463,9 @@ static JANUS_NOINLINE void janus_arm64_mem_w16(janus_arm64_bus_t *bus, uint64_t 
         return;
     }
     if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(janus_arm64_monitor(bus), p, 2);
     p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8);
+    janus_mon_unlock(janus_arm64_monitor(bus));
 }
 static JANUS_NOINLINE void janus_arm64_mem_w32(janus_arm64_bus_t *bus, uint64_t addr, uint32_t v) {
     uint32_t fl = 0; uint8_t *p = janus_arm64_bus_translate(bus, addr, 4, &fl);
@@ -1356,7 +1475,9 @@ static JANUS_NOINLINE void janus_arm64_mem_w32(janus_arm64_bus_t *bus, uint64_t 
         return;
     }
     if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(janus_arm64_monitor(bus), p, 4);
     p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
+    janus_mon_unlock(janus_arm64_monitor(bus));
 }
 static JANUS_NOINLINE void janus_arm64_mem_w64(janus_arm64_bus_t *bus, uint64_t addr, uint64_t v) {
     uint32_t fl = 0; uint8_t *p = janus_arm64_bus_translate(bus, addr, 8, &fl);
@@ -1366,7 +1487,9 @@ static JANUS_NOINLINE void janus_arm64_mem_w64(janus_arm64_bus_t *bus, uint64_t 
         return;
     }
     if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(janus_arm64_monitor(bus), p, 8);
     for (int i = 0; i < 8; ++i) p[i] = (uint8_t)(v >> (i * 8));
+    janus_mon_unlock(janus_arm64_monitor(bus));
 }
 
 typedef struct janus_arm64_cpu janus_arm64_cpu_t;
@@ -1384,7 +1507,33 @@ struct janus_arm64_cpu {
     janus_arm64_import_fn on_import;
     int halted;
     uint64_t block_count;
+    uint64_t reservation;
 };
+JANUS_INLINE uint8_t *janus_arm64_atomic_ptr(janus_arm64_cpu_t *c, uint64_t addr, unsigned n,
+                                          int store) {
+    uint32_t flags = 0;
+    uint8_t *p = janus_arm64_bus_translate(c->bus, addr, n, &flags);
+    if (!p || (addr & (n-1u)) || (flags & JANUS_MEM_MMIO) || (store && (flags & JANUS_MEM_RO))) {
+        c->reservation = 0;
+        c->halted = 1;
+        c->bus->trap_count++;
+        c->bus->last_trap_target = addr;
+        return 0;
+    }
+    return p;
+}
+JANUS_INLINE uint64_t janus_arm64_rmw(janus_arm64_cpu_t *c, uint64_t addr, unsigned n,
+                                 janus_rmw_op_t op, uint64_t v, uint64_t expected) {
+    uint8_t *p = janus_arm64_atomic_ptr(c, addr, n, 1);
+    return p ? janus_mon_rmw(janus_arm64_monitor(c->bus), p, n, op, v, expected) : 0;
+}
+JANUS_INLINE uint64_t janus_arm64_exclusive(janus_arm64_cpu_t *c, uint64_t addr, unsigned n,
+                                          int store, uint64_t value) {
+    uint8_t *p = janus_arm64_atomic_ptr(c, addr, n, store);
+    if (!p) return 1;
+    return janus_mon_access(janus_arm64_monitor(c->bus), c, &c->reservation, p, n, store, value);
+}
+
 
 JANUS_INLINE uint64_t a64_r(const janus_arm64_cpu_t *c, int idx) {
     return (idx == 31) ? 0ull : c->x[idx];
@@ -1569,7 +1718,22 @@ struct janus_arm32_cpu {
     janus_arm32_import_fn on_import;
     int halted;
     uint64_t block_count;
+    uint64_t reservation;
 };
+JANUS_INLINE uint64_t janus_arm32_exclusive(janus_arm32_cpu_t *c, uint64_t addr, unsigned n,
+                                          int store, uint64_t value) {
+    uint32_t flags = 0;
+    uint8_t *p = janus_bus_translate(c->bus, addr, n, &flags);
+    if (!p || (addr & (n-1u)) || (flags & JANUS_MEM_MMIO) || (store && (flags & JANUS_MEM_RO))) {
+        c->reservation = 0;
+        c->halted = 1;
+        c->bus->trap_count++;
+        c->bus->last_trap_target = addr;
+        return 1;
+    }
+    return janus_mon_access(&c->bus->monitor, c, &c->reservation, p, n, store, value);
+}
+
 
 JANUS_INLINE uint32_t a32_add_flags(janus_arm32_cpu_t *c, uint32_t a, uint32_t b, uint32_t cin) {
     uint64_t sum = (uint64_t)a + (uint64_t)b + (uint64_t)(cin & 1u);
@@ -2091,7 +2255,14 @@ struct janus_rv64_bus {
     uint64_t last_fault_addr;
     uint32_t trap_count;
     uint64_t last_trap_target;
+    janus_monitor_t monitor;
+    /* Set before execution when multiple buses alias the same host RAM.
+     * All participating buses must use one zero-initialized monitor. */
+    janus_monitor_t *shared_monitor;
 };
+JANUS_INLINE janus_monitor_t *janus_rv64_monitor(janus_rv64_bus_t *bus) {
+    return bus->shared_monitor ? bus->shared_monitor : &bus->monitor;
+}
 
 static inline int janus_rv64_bus_map(janus_rv64_bus_t *bus, uint64_t base, uint64_t size,
                                      uint8_t *host, uint32_t flags) {
@@ -2117,45 +2288,54 @@ static JANUS_NOINLINE uint8_t *janus_rv64_bus_translate(janus_rv64_bus_t *bus, u
 static JANUS_NOINLINE uint8_t janus_rv64_mem_r8(janus_rv64_bus_t *bus, uint64_t addr) {
     uint32_t fl = 0; uint8_t *p = janus_rv64_bus_translate(bus, addr, 1, &fl);
     if (fl & JANUS_MEM_MMIO) { if (bus->mmio_read) return (uint8_t)bus->mmio_read(bus, addr, 1); return p ? *(volatile uint8_t *)p : 0; }
-    return p ? *p : 0;
+    return (uint8_t)janus_mon_read(janus_rv64_monitor(bus), p, 1);
 }
 static JANUS_NOINLINE uint16_t janus_rv64_mem_r16(janus_rv64_bus_t *bus, uint64_t addr) {
     uint32_t fl = 0; uint8_t *p = janus_rv64_bus_translate(bus, addr, 2, &fl);
     if (fl & JANUS_MEM_MMIO) { if (bus->mmio_read) return (uint16_t)bus->mmio_read(bus, addr, 2); return p ? *(volatile uint16_t *)p : 0; }
-    return p ? ((uint16_t)p[0] | ((uint16_t)p[1] << 8)) : 0;
+    return (uint16_t)janus_mon_read(janus_rv64_monitor(bus), p, 2);
 }
 static JANUS_NOINLINE uint32_t janus_rv64_mem_r32(janus_rv64_bus_t *bus, uint64_t addr) {
     uint32_t fl = 0; uint8_t *p = janus_rv64_bus_translate(bus, addr, 4, &fl);
     if (fl & JANUS_MEM_MMIO) { if (bus->mmio_read) return (uint32_t)bus->mmio_read(bus, addr, 4); return p ? *(volatile uint32_t *)p : 0; }
-    return p ? ((uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24)) : 0;
+    return (uint32_t)janus_mon_read(janus_rv64_monitor(bus), p, 4);
 }
 static JANUS_NOINLINE uint64_t janus_rv64_mem_r64(janus_rv64_bus_t *bus, uint64_t addr) {
     uint32_t fl = 0; uint8_t *p = janus_rv64_bus_translate(bus, addr, 8, &fl);
     if (fl & JANUS_MEM_MMIO) { if (bus->mmio_read) return bus->mmio_read(bus, addr, 8); return p ? *(volatile uint64_t *)p : 0; }
-    if (!p) return 0;
-    uint64_t r = 0; for (int i = 0; i < 8; ++i) r |= ((uint64_t)p[i] << (i * 8)); return r;
+    return (uint64_t)janus_mon_read(janus_rv64_monitor(bus), p, 8);
 }
 static JANUS_NOINLINE void janus_rv64_mem_w8(janus_rv64_bus_t *bus, uint64_t addr, uint8_t v) {
     uint32_t fl = 0; uint8_t *p = janus_rv64_bus_translate(bus, addr, 1, &fl);
     if (fl & JANUS_MEM_MMIO) { if (bus->mmio_write) { bus->mmio_write(bus, addr, v, 1); return; } if (p) *(volatile uint8_t *)p = v; return; }
-    if (!p || (fl & JANUS_MEM_RO)) return; *p = v;
+    if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(janus_rv64_monitor(bus), p, 1);
+    *p = v;
+    janus_mon_unlock(janus_rv64_monitor(bus));
 }
 static JANUS_NOINLINE void janus_rv64_mem_w16(janus_rv64_bus_t *bus, uint64_t addr, uint16_t v) {
     uint32_t fl = 0; uint8_t *p = janus_rv64_bus_translate(bus, addr, 2, &fl);
     if (fl & JANUS_MEM_MMIO) { if (bus->mmio_write) { bus->mmio_write(bus, addr, v, 2); return; } if (p) *(volatile uint16_t *)p = v; return; }
-    if (!p || (fl & JANUS_MEM_RO)) return; p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8);
+    if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(janus_rv64_monitor(bus), p, 2);
+    p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8);
+    janus_mon_unlock(janus_rv64_monitor(bus));
 }
 static JANUS_NOINLINE void janus_rv64_mem_w32(janus_rv64_bus_t *bus, uint64_t addr, uint32_t v) {
     uint32_t fl = 0; uint8_t *p = janus_rv64_bus_translate(bus, addr, 4, &fl);
     if (fl & JANUS_MEM_MMIO) { if (bus->mmio_write) { bus->mmio_write(bus, addr, v, 4); return; } if (p) *(volatile uint32_t *)p = v; return; }
     if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(janus_rv64_monitor(bus), p, 4);
     p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
+    janus_mon_unlock(janus_rv64_monitor(bus));
 }
 static JANUS_NOINLINE void janus_rv64_mem_w64(janus_rv64_bus_t *bus, uint64_t addr, uint64_t v) {
     uint32_t fl = 0; uint8_t *p = janus_rv64_bus_translate(bus, addr, 8, &fl);
     if (fl & JANUS_MEM_MMIO) { if (bus->mmio_write) { bus->mmio_write(bus, addr, v, 8); return; } if (p) *(volatile uint64_t *)p = v; return; }
     if (!p || (fl & JANUS_MEM_RO)) return;
+    janus_mon_write(janus_rv64_monitor(bus), p, 8);
     for (int i = 0; i < 8; ++i) p[i] = (uint8_t)(v >> (i * 8));
+    janus_mon_unlock(janus_rv64_monitor(bus));
 }
 
 typedef struct janus_rv64_cpu janus_rv64_cpu_t;
@@ -2168,7 +2348,33 @@ struct janus_rv64_cpu {
     janus_rv64_import_fn on_import;
     int halted;
     uint64_t block_count;
+    uint64_t reservation;
 };
+JANUS_INLINE uint8_t *janus_rv64_atomic_ptr(janus_rv64_cpu_t *c, uint64_t addr, unsigned n,
+                                          int store) {
+    uint32_t flags = 0;
+    uint8_t *p = janus_rv64_bus_translate(c->bus, addr, n, &flags);
+    if (!p || (addr & (n-1u)) || (flags & JANUS_MEM_MMIO) || (store && (flags & JANUS_MEM_RO))) {
+        c->reservation = 0;
+        c->halted = 1;
+        c->bus->trap_count++;
+        c->bus->last_trap_target = addr;
+        return 0;
+    }
+    return p;
+}
+JANUS_INLINE uint64_t janus_rv64_rmw(janus_rv64_cpu_t *c, uint64_t addr, unsigned n,
+                                 janus_rmw_op_t op, uint64_t v, uint64_t expected) {
+    uint8_t *p = janus_rv64_atomic_ptr(c, addr, n, 1);
+    return p ? janus_mon_rmw(janus_rv64_monitor(c->bus), p, n, op, v, expected) : 0;
+}
+JANUS_INLINE uint64_t janus_rv64_exclusive(janus_rv64_cpu_t *c, uint64_t addr, unsigned n,
+                                          int store, uint64_t value) {
+    uint8_t *p = janus_rv64_atomic_ptr(c, addr, n, store);
+    if (!p) return 1;
+    return janus_mon_access(janus_rv64_monitor(c->bus), c, &c->reservation, p, n, store, value);
+}
+
 
 JANUS_INLINE uint64_t rv64_r(const janus_rv64_cpu_t *c, int idx) { return (idx == 0) ? 0ull : c->x[idx & 31]; }
 JANUS_INLINE void rv64_w(janus_rv64_cpu_t *c, int idx, uint64_t v) { if (idx & 31) c->x[idx & 31] = v; }

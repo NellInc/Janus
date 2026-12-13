@@ -1,24 +1,6 @@
 (function () {
   "use strict";
 
-  // Mobile nav toggle
-  const navToggle = document.getElementById("nav-toggle");
-  const siteNav = document.getElementById("site-nav");
-  if (navToggle && siteNav) {
-    navToggle.addEventListener("click", () => {
-      const open = siteNav.classList.toggle("is-open");
-      navToggle.setAttribute("aria-expanded", String(open));
-      navToggle.textContent = open ? "Close" : "Menu";
-    });
-    siteNav.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        siteNav.classList.remove("is-open");
-        navToggle.setAttribute("aria-expanded", "false");
-        navToggle.textContent = "Menu";
-      });
-    });
-  }
-
   const WALKTHROUGH_STEPS = [
     {
       title: "Step 1: Unmodified 1975 PDP-11 machine code enters",

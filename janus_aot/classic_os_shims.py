@@ -49,8 +49,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import hashlib
 from pathlib import Path
-import re
-import shutil
 import struct
 import subprocess
 import tempfile
@@ -1115,8 +1113,10 @@ uint32_t janus_aix_config(uint32_t mmio_base) {{
                 "-mno-altivec", "-mno-vsx", "-O2", "-fno-jump-tables",
                 "-ffreestanding", "-fno-builtin", "-fno-stack-protector",
                 "-fno-ident", "-g0", "-fno-asynchronous-unwind-tables", "-fno-unwind-tables",
-                "-c", str(c_p), "-o", str(o_p),
+                "-c", c_p.name, "-o", o_p.name,
             ],
+            # XCOFF stores the source filename, including any random temporary path.
+            cwd=p,
             capture_output=True,
             text=True,
         )

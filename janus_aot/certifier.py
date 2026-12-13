@@ -1,6 +1,6 @@
 """19-ISA hardware-faithful differential & semantic certifier for JANUS-AOT.
 
-Certifies ALL 19 JANUS-AOT CPU architecture lifters across Windows, Apple, Linux, Unix, and Big Iron:
+Runs 19 JANUS-AOT CPU architecture suites across Windows, Apple, Linux, Unix, and Big Iron:
   1. x86-32 (`lift_x86`): 313 NASM-assembled forms x 16 states (Rosetta 2) or 55 forms (Rosetta-free QEMU TCG)
      vs `clang -arch arm64 -O2` lifted C + 1-bit CF mutation control.
   2. x86-64 (`lift_x64`): 347 NASM-assembled [BITS 64] forms x 16 states (Rosetta 2) or 55 forms (QEMU TCG)
@@ -12,6 +12,9 @@ Certifies ALL 19 JANUS-AOT CPU architecture lifters across Windows, Apple, Linux
      `arm32` (8), `x86_16` (8), `m68k` (6), `ppc_be` (8), `riscv64` (8), `mos6502` (8),
      `sparc` V8 (8), `sparc64` V9 (8), `pdp11` 1975 Unix V7 (8), `z80` 1974 CP/M-80 (8),
      `mips_be` SGI IRIX (8), and `s390x` IBM z/Architecture (8).
+
+The semantic runners check each case, including the exact machine values
+affected by each mutation. A case-name match alone earns no mutation credit.
 
 Clean-room Apache-2.0 implementation.
 """
@@ -374,12 +377,44 @@ class CertReport:
     mutation_caught: bool
 
 
+def _control_forms(forms, states, mutant, target):
+    names = {f.name for f in forms}
+    if states < 1 or len(names) != len(forms) or target not in names:
+        raise ValueError("Missing or ambiguous certification coverage")
+    return [f for f in forms if f.name == target] if mutant else forms
+
+
+def _forms_passed(report, count, states):
+    return (states > 0 and report.forms_tested == report.forms_identical == count > 0
+            and report.states_per_form == states and report.total_runs == states * count
+            and not report.forms_differ and not report.diffs)
+
+
+def _carry_control_passed(clean, mutant, count, states, target):
+    # A mutant run covers exactly one ADD and checks *each* state in its runner.
+    import re
+    if len(mutant.diffs) != 1:
+        return False
+    if target == "adds_x_reg":
+        hit = re.fullmatch(r"adds_x_reg:state=0:nz_nat=0x([0-9a-f]+):nz_lif=0x([0-9a-f]+):x0_nat=0x([0-9a-f]+):x0_lif=0x([0-9a-f]+)", mutant.diffs[0])
+        if not hit or int(hit[1], 16) ^ int(hit[2], 16) != 1 << 29 or hit[3] != hit[4]:
+            return False
+    else:
+        hit = re.fullmatch(re.escape(target) + r"\[s=0\]: regs_arm=(\[.*?\]) regs_x(?:86|64)=(\[.*?\]) fl_arm=0x([0-9a-f]+) fl_x(?:86|64)=0x([0-9a-f]+) mem_eq=True", mutant.diffs[0])
+        if not hit or hit[1] != hit[2] or int(hit[3], 16) ^ int(hit[4], 16) != 1:
+            return False
+    return (_forms_passed(clean, count, states)
+            and mutant.forms_tested == mutant.forms_differ == len(mutant.diffs) == 1
+            and mutant.forms_identical == 0 and mutant.mutation_caught
+            and mutant.states_per_form == mutant.total_runs == min(states, 4))
+
+
 def run_rosetta_certification(
     states_per_form: int = 16,
     inject_bug_for_mutation_test: bool = False,
 ) -> CertReport:
     """Certify all cataloged x86-32 forms against native Rosetta x86-64 execution."""
-    forms = build_form_catalog()
+    forms = _control_forms(build_form_catalog(), states_per_form, inject_bug_for_mutation_test, "add_r32_r32")
     states = _generate_states(states_per_form)
 
     # Assemble both 32-bit (for lifter) and 64-bit (for Rosetta) machine code
@@ -395,7 +430,8 @@ def run_rosetta_certification(
     img = bytearray(stride * len(forms))
     seeds: List[int] = []
     for i, c32 in enumerate(code32_list):
-        assert len(c32) <= stride
+        if not (len(c32) <= stride):
+            raise RuntimeError('Invalid certification input: len(c32) <= stride')
         off = i * stride
         img[off : off + len(c32)] = c32
         seeds.append(base_va + off)
@@ -417,7 +453,8 @@ def run_rosetta_certification(
     if inject_bug_for_mutation_test:
         # Deliberate 1-bit defect: invert CF on add_flags to prove the certifier bites!
         mutated_c = lifted_c.replace("if (full > mask) fl |= X86_CF;", "if (full <= mask) fl |= X86_CF;", 1)
-        assert mutated_c != lifted_c, "Certifier mutation control replacement did not match!"
+        if not (mutated_c != lifted_c):
+            raise RuntimeError("Certifier mutation control replacement did not match!")
         lifted_c = mutated_c
 
     with tempfile.TemporaryDirectory(prefix="janus_cert_") as td:
@@ -612,7 +649,9 @@ int main(int argc, char **argv) {
         arm_bytes = out_arm.read_bytes()
         x86_bytes = out_x86.read_bytes()
         rec_size = 6 * 4 + 4 + 256
-        assert len(arm_bytes) == len(x86_bytes) == len(forms) * states_per_form * rec_size
+        if not (len(arm_bytes) == len(x86_bytes) == len(forms) * states_per_form * rec_size):
+            raise RuntimeError("Incomplete Rosetta certification output")
+        exact_cf = inject_bug_for_mutation_test
 
         diffs: List[str] = []
         identical = 0
@@ -628,13 +667,16 @@ int main(int argc, char **argv) {
                 reg_eq = (ar[:6] == xr[:6])
                 fl_eq = ((ar[6] & f.flag_mask) == (xr[6] & f.flag_mask))
                 mem_eq = (am == xm)
-                if not (reg_eq and fl_eq and mem_eq):
+                if inject_bug_for_mutation_test:
+                    exact_cf &= reg_eq and mem_eq and ((ar[6] ^ xr[6]) & f.flag_mask) == 1
+                if form_ok and not (reg_eq and fl_eq and mem_eq):
                     form_ok = False
                     diffs.append(
                         f"{f.name}[s={si}]: regs_arm={[hex(x) for x in ar[:6]]} regs_x86={[hex(x) for x in xr[:6]]} "
                         f"fl_arm=0x{ar[6] & f.flag_mask:04x} fl_x86=0x{xr[6] & f.flag_mask:04x} mem_eq={mem_eq}"
                     )
-                    break
+                    if not inject_bug_for_mutation_test:
+                        break
             if form_ok:
                 identical += 1
             else:
@@ -647,15 +689,15 @@ int main(int argc, char **argv) {
         forms_identical=identical,
         forms_differ=differ,
         diffs=diffs,
-        mutation_caught=False,
+        mutation_caught=exact_cf,
     )
 
 
 def certify_with_mutation_control(states_per_form: int = 16) -> CertReport:
     """Run full certification AND prove mutation sensitivity by injecting a 1-bit defect."""
     rep = run_rosetta_certification(states_per_form=states_per_form, inject_bug_for_mutation_test=False)
-    mut = run_rosetta_certification(states_per_form=4, inject_bug_for_mutation_test=True)
-    rep.mutation_caught = (mut.forms_differ > 0)
+    mut = run_rosetta_certification(states_per_form=min(states_per_form, 4), inject_bug_for_mutation_test=True)
+    rep.mutation_caught = _carry_control_passed(rep, mut, len(build_form_catalog()), states_per_form, "add_r32_r32")
     return rep
 
 
@@ -931,7 +973,7 @@ def run_rosetta_x64_certification(
     inject_bug_for_mutation_test: bool = False,
 ) -> CertReport:
     """Certify all cataloged x86-64 forms (exact same machine code bytes) against Rosetta 2."""
-    forms = build_x64_form_catalog()
+    forms = _control_forms(build_x64_form_catalog(), states_per_form, inject_bug_for_mutation_test, "add_r64_r64")
     states = _generate_x64_states(states_per_form)
 
     code64_list: List[bytes] = [_assemble_nasm(64, f.asm) for f in forms]
@@ -941,7 +983,8 @@ def run_rosetta_x64_certification(
     img = bytearray(stride * len(forms))
     seeds: List[int] = []
     for i, c64 in enumerate(code64_list):
-        assert len(c64) <= stride, f"x64 form {forms[i].name} too large ({len(c64)} > {stride})"
+        if not (len(c64) <= stride):
+            raise RuntimeError(f"x64 form {forms[i].name} too large ({len(c64)} > {stride})")
         off = i * stride
         img[off : off + len(c64)] = c64
         seeds.append(base_va + off)
@@ -963,7 +1006,8 @@ def run_rosetta_x64_certification(
     if inject_bug_for_mutation_test:
         # Deliberate 1-bit defect: invert CF on 64-bit x64_add_flags!
         mutated_c = lifted_c.replace("if (cf) fl |= X86_CF;", "if (!cf) fl |= X86_CF;", 1)
-        assert mutated_c != lifted_c, "x64 certifier mutation control replacement did not match!"
+        if not (mutated_c != lifted_c):
+            raise RuntimeError("x64 certifier mutation control replacement did not match!")
         lifted_c = mutated_c
 
     with tempfile.TemporaryDirectory(prefix="janus_cert64_") as td:
@@ -1154,7 +1198,9 @@ int main(int argc, char **argv) {
         arm_bytes = out_arm.read_bytes()
         x64_bytes = out_x64.read_bytes()
         rec_size = 8 * 8 + 8 + 256
-        assert len(arm_bytes) == len(x64_bytes) == len(forms) * states_per_form * rec_size
+        if not (len(arm_bytes) == len(x64_bytes) == len(forms) * states_per_form * rec_size):
+            raise RuntimeError("Incomplete Rosetta certification output")
+        exact_cf = inject_bug_for_mutation_test
 
         diffs: List[str] = []
         identical = 0
@@ -1170,13 +1216,16 @@ int main(int argc, char **argv) {
                 reg_eq = (ar[:8] == xr[:8])
                 fl_eq = ((ar[8] & f.flag_mask) == (xr[8] & f.flag_mask))
                 mem_eq = (am == xm)
-                if not (reg_eq and fl_eq and mem_eq):
+                if inject_bug_for_mutation_test:
+                    exact_cf &= reg_eq and mem_eq and ((ar[8] ^ xr[8]) & f.flag_mask) == 1
+                if form_ok and not (reg_eq and fl_eq and mem_eq):
                     form_ok = False
                     diffs.append(
                         f"{f.name}[s={si}]: regs_arm={[hex(x) for x in ar[:8]]} regs_x64={[hex(x) for x in xr[:8]]} "
                         f"fl_arm=0x{ar[8] & f.flag_mask:04x} fl_x64=0x{xr[8] & f.flag_mask:04x} mem_eq={mem_eq}"
                     )
-                    break
+                    if not inject_bug_for_mutation_test:
+                        break
             if form_ok:
                 identical += 1
             else:
@@ -1189,15 +1238,15 @@ int main(int argc, char **argv) {
         forms_identical=identical,
         forms_differ=differ,
         diffs=diffs,
-        mutation_caught=False,
+        mutation_caught=exact_cf,
     )
 
 
 def certify_x64_with_mutation_control(states_per_form: int = 16) -> CertReport:
     """Run full x86-64 Rosetta certification AND prove 1-bit CF mutation sensitivity."""
     rep = run_rosetta_x64_certification(states_per_form=states_per_form, inject_bug_for_mutation_test=False)
-    mut = run_rosetta_x64_certification(states_per_form=4, inject_bug_for_mutation_test=True)
-    rep.mutation_caught = (mut.forms_differ > 0)
+    mut = run_rosetta_x64_certification(states_per_form=min(states_per_form, 4), inject_bug_for_mutation_test=True)
+    rep.mutation_caught = _carry_control_passed(rep, mut, len(build_x64_form_catalog()), states_per_form, "add_r64_r64")
     return rep
 
 
@@ -1213,6 +1262,254 @@ class RiscCertReport:
     cases_failed: int
     failures: List[str]
     mutation_caught: bool
+    observed_values: tuple = ()
+    mutation_values: tuple = ()
+    case_control_caught: bool = False
+
+
+def _checked_cases(run, expected):
+    """Accept only one result per scheduled case, in order, and a normal exit."""
+    names = list(expected)
+    rows = run.stdout.splitlines()
+    if (not names or len(set(names)) != len(names) or len(rows) != len(names) + 1
+            or rows[-1] != "DONE" or run.stderr):
+        raise RuntimeError(f"Incomplete certification transcript (exit {run.returncode})")
+    failures = []
+    for name, row in zip(names, rows):
+        if row == "FAIL:" + name:
+            failures.append(name)
+        elif row != "PASS:" + name:
+            raise RuntimeError(f"Invalid certification result for {name}")
+    if run.returncode != int(bool(failures)):
+        raise RuntimeError(f"Certification exit {run.returncode} disagrees with results")
+    return failures
+
+
+def case_control_detected(reference, mutant):
+    """A transport failure or an unrelated semantic change is not a control."""
+    expected = _MUTATION_FAILURES.get(reference.arch)
+    return bool(expected and reference.arch == mutant.arch
+                and reference.cases_tested == mutant.cases_tested == _CASE_COUNTS[reference.arch]
+                and reference.cases_passed == reference.cases_tested
+                and not reference.failures and not reference.cases_failed
+                and mutant.cases_failed == len(expected)
+                and mutant.cases_passed == mutant.cases_tested - len(expected)
+                and mutant.failures == expected)
+
+
+_MUTATION_FAILURES = {'alpha_le': ['inta_cmps_and_cmpbge'],
+ 'arm32': ['bitops_clz_rev'],
+ 'ia64': ['alu_addl_adds_shladd_r0_sink'],
+ 'm68k': ['drvr_prime_tx60', 'absent_nic_guard'],
+ 'mips_be': ['shifts_sra', 'nested_calls'],
+ 'mips_le': ['addu_subu_sext32_zero_sink'],
+ 'mos6502': ['binary_adc_sbc_v_c', 'jsr_rts_php_plp'],
+ 'pdp11': ['alu_flags_add_sub_cmp', 'sob_and_branches', 'jsr_rts_stack_cc'],
+ 'ppc_be': ['alu_basic', 'nested_call'],
+ 'ppc_le': ['alu_li_lis_add_subf'],
+ 'riscv64': ['shifts_sra'],
+ 's390x': ['shifts_sra'],
+ 'sparc': ['shifts_sra', 'sext_loads'],
+ 'sparc64': ['shifts_sra'],
+ 'x86_16': ['alu16_add_sub_adc_sbb'],
+ 'z80': ['alu_flags_binary',
+         'daa_bcd',
+         'ix_iy_indexed_memory',
+         'djnz_branches_calls',
+         'cpm80_z80_dp8390_bdos']}
+
+
+_RISC_COUNTS = {"mips_le": 10, "alpha_le": 8, "ppc_le": 5, "ia64": 8}
+_CASE_COUNTS = dict.fromkeys(_MUTATION_FAILURES, 8)
+_CASE_COUNTS.update(_RISC_COUNTS, m68k=6)
+
+
+def _ppc_alu(a, b, factor):
+    return ((a + b) ^ (a - b) ^ (a * factor)) & 0xffffffff
+
+
+def _shift_vector(x, width, logical, shift=13):
+    # The fixture XORs LSL, LSR and ASR. Substituting LSR for ASR
+    # cancels both right shifts. Otherwise their XOR is the sign fill.
+    mask = (1 << width) - 1
+    left = (x << shift) & mask
+    if logical or not x & (1 << (width - 1)):
+        return left
+    return left ^ (mask ^ (mask >> shift))
+
+
+def _mips_nested(logical):
+    a, b, mask = 0x1234, 0x5678, 0xffffffff
+    x = (((a + b) ^ (a - b)) + (a & ~b) + ~(a | b) + 0x2222) & mask
+    # Signed x is negative and unsigned x exceeds b.
+    y = (((0x100 + (x ^ 0x1234)) ^ 0x55aa55aa) + 19) & mask
+    bits = ((x << 7) | (x >> 25)) ^ ((y >> 8) & 255) ^ (x * 11)
+    return (bits + _shift_vector(y, 32, logical, a & 31)) & mask
+
+
+def _mixed_shift(logical_width):
+    x = 0x80001234fedcba98
+    return _shift_vector(x, 64, logical_width == 64) ^ _shift_vector(x, 32, logical_width == 32)
+
+
+_CLEAN_VALUES = {
+    "mips_be": (_shift_vector(0x8000fedc, 32, False), _mips_nested(False)),
+    "s390x": (_mixed_shift(None),),
+    "sparc64": (_mixed_shift(None),),
+    "sparc": (_shift_vector(0x8000fedc, 32, False),
+              (-123 + 0xf1 + (0x8012 - 0x10000) + 0xfedcba98) & 0xffffffff),
+    "m68k": (60, 0),
+    "mos6502": (0x80, 0x42),
+    "pdp11": (0x8000, 55, 30),
+    "z80": (0x80, 0x42, 0, 55, 0xff),
+    "mips_le": (0xffffffff80000000,),
+    "alpha_le": (0x6a,),
+    "ppc_le": (70,),
+    "ia64": (33,),
+    "arm32": (0x78563412 ^ (0x56 * 17) ^ 3,),
+    "x86_16": (0x102,),
+    "ppc_be": (_ppc_alu(0x12345678, 0xabcdef, 37),
+               _ppc_alu(80, 32, 37) + ((32 + 0x200) ^ 0x55aa)),
+    "riscv64": (((0x8000123456789abc << 13) & 0xffffffffffffffff) ^ (0x1fff << 51),),
+}
+
+
+# Independent fixture results, in the order of _MUTATION_FAILURES.
+_EXPECTED_VALUES = {
+    "mips_be": (_shift_vector(0x8000fedc, 32, True), _mips_nested(True)),
+    "s390x": (_mixed_shift(64),),
+    "sparc64": (_mixed_shift(32),),
+    "sparc": (_shift_vector(0x8000fedc, 32, True),
+              (-123 + 0xf1 + 0x8012 + 0xfedcba98) & 0xffffffff),
+    "m68k": (0, 60),  # inverted BEQ swaps success and missing-card paths
+    "mos6502": (0x81, 0x43),
+    "pdp11": (0x8001, 55 + 10, (10 + 5 + 1) * 2 + 1),
+    "z80": (0x81, 0x43, 4, 55 + 10, 0),
+    "mips_le": (0x7fffffff - 1,),
+    "alpha_le": (0x6a ^ 1,),
+    "ppc_le": ((30 - 100) & 0xffffffff,),
+    "ia64": ((7 << 1) + 5,),
+    "arm32": (0x78563412 ^ (0x56 * 19) ^ 3,),
+    "x86_16": (0x100 + 1,),  # inverted carry into ADC
+    "ppc_be": (_ppc_alu(0x12345678, 0xabcdef, 39),
+               _ppc_alu(80, 32, 39) + ((32 + 0x200) ^ 0x55aa)),
+    # Replacing SRA by SRL cancels both right-shift terms.
+    "riscv64": ((0x8000123456789abc << 13) & 0xffffffffffffffff,),
+}
+
+
+def _machine_guard(arch, case, registers, memory, base, injected):
+    """Require the full reference register/RAM snapshot plus only intended deltas.
+
+    Independently predict the ADD(+1) fixture results, including carry-on
+    effects in loops, saved flags, BCD adjustment and memory stores.
+    """
+    if case not in _MUTATION_FAILURES[arch]:
+        return ""
+    ram = bytearray(memory)
+    if len(ram) != 32:
+        raise ValueError("Short reference memory window")
+    regs = dict(registers)
+    if arch == "mos6502":
+        offset = 0 if case == "binary_adc_sbc_v_c" else 0x15
+        witness = f"ram[{base + offset}]"
+        if injected:
+            ram[offset] += 1
+            if offset:
+                regs["a"] += 1
+    elif arch == "pdp11":
+        witness = "cpu.r[0]"
+        if injected:
+            # SOB runs ten ADDs. In the JSR case, 16 is doubled with
+            # another +1, leaving 33 rather than 30.
+            if case == "jsr_rts_stack_cc":
+                ram[0], ram[2] = 16, 33
+                regs["r[0]"] = 33
+            else:
+                delta = 10 if case == "sob_and_branches" else 1
+                ram[0] += delta
+                regs["r[0]"] += delta
+    elif arch == "z80":
+        witness = f"ram[{base}]"
+        if case == "alu_flags_binary":
+            witness = f"ram[{base + 1}]"
+            if injected:
+                ram[1], ram[4] = 0x81, 0x11  # ADD, ADC
+        elif case == "daa_bcd":
+            if injected:
+                # BCD 43, 01 (carry), 07. Saved AF values are little-endian.
+                ram[:7] = bytes([0x43, 0x10, 0x43, 1, 0x11, 1, 7])
+                regs.update(d=1, e=0x11)
+        elif case == "ix_iy_indexed_memory":
+            witness = "cpu.f"
+            if injected:
+                regs["f"] = 4  # SRL 0x8e yields 0x47 with even parity.
+        elif case == "djnz_branches_calls" and injected:
+            # 55 + ten extra ones. Only CALL NZ executes; its ADD adds 11.
+            ram[:3] = bytes([65, 76, 76])
+    else:
+        raise ValueError(f"Unknown fixture family {arch}")
+    checks = " || ".join(f"cpu.{key} != {value}u" for key, value in regs.items())
+    data = ", ".join(map(str, ram))
+    return (f"static const uint8_t expected[32] = {{{data}}};\n"
+            f"    if ({checks} || memcmp(ram + {base}, expected, 32)) return 2;\n"
+            f'    printf("VALUE:{case}:%x\\n", (unsigned){witness});')
+
+
+def _semantic_report(arch, run, names):
+    """Bind each reported output to the case that produced it."""
+    names = list(names)
+    rows = iter(run.stdout.splitlines())
+    statuses, values = [], []
+    for name in names:
+        if name in _MUTATION_FAILURES[arch]:
+            row = next(rows, "")
+            prefix = "VALUE:" + name + ":"
+            value = row[len(prefix):]
+            if (not row.startswith(prefix) or not 1 <= len(value) <= 16
+                    or any(ch not in "0123456789abcdef" for ch in value)):
+                raise RuntimeError(f"Missing or malformed {arch} witness for {name}")
+            values.append(int(value, 16))
+        statuses.append(next(rows, ""))
+    transcript = subprocess.CompletedProcess(run.args, run.returncode,
+                                             "\n".join([*statuses, *rows]), run.stderr)
+    fails = _checked_cases(transcript, names)
+    return RiscCertReport(arch, len(names), len(names) - len(fails), len(fails),
+                          fails, False, tuple(values))
+
+
+def _delegated_report(arch, run, names, injected):
+    # Older bilateral callers also inspect the mutant directly.
+    report = _semantic_report(arch, run, names)
+    expected = _EXPECTED_VALUES[arch] if injected else _CLEAN_VALUES[arch]
+    if report.cases_tested != _CASE_COUNTS[arch] or report.observed_values != expected:
+        raise RuntimeError(f"Unexpected {arch} outputs: {report.observed_values!r}, expected {expected!r}")
+    report.mutation_caught = injected and report.failures == _MUTATION_FAILURES[arch]
+    return report
+
+
+def mutation_detected(reference, mutant):
+    """A case-only mismatch is diagnostic; certification requires exact values."""
+    reference.case_control_caught = case_control_detected(reference, mutant)
+    reference.mutation_values = mutant.observed_values
+    return (reference.case_control_caught and reference.arch in _EXPECTED_VALUES
+            and reference.observed_values == _CLEAN_VALUES[reference.arch]
+            and mutant.observed_values == _EXPECTED_VALUES[reference.arch])
+
+
+def _suite_passed(reports, required):
+    return set(reports) == set(required) and all(
+        arch == rep.arch and rep.cases_tested == rep.cases_passed == _CASE_COUNTS[arch]
+        and not rep.cases_failed and not rep.failures and rep.mutation_caught
+        and arch in _EXPECTED_VALUES and rep.case_control_caught
+        and rep.observed_values == _CLEAN_VALUES[arch]
+        and rep.mutation_values == _EXPECTED_VALUES[arch]
+        for arch, rep in reports.items()
+    )
+
+
+def risc_suite_passed(reports):
+    return _suite_passed(reports, _RISC_COUNTS)
 
 
 def _pack_words_le(words: List[int]) -> bytes:
@@ -1352,7 +1649,8 @@ def certify_mips_semantics(inject_mutation: bool = False) -> RiscCertReport:
     vas: List[int] = []
     for i, (_name, words, _ic, _cc) in enumerate(stubs):
         raw = _pack_words_le(words)
-        assert len(raw) <= stride
+        if not (len(raw) <= stride):
+            raise RuntimeError('Invalid certification input: len(raw) <= stride')
         off = i * stride
         img[off : off + len(raw)] = raw
         va = base_va + off
@@ -1371,19 +1669,23 @@ def certify_mips_semantics(inject_mutation: bool = False) -> RiscCertReport:
     if inject_mutation:
         mut = c_src.replace("c->gpr[2] = ((uint64_t)(int64_t)(int32_t)((uint32_t)c->gpr[4] + (uint32_t)c->gpr[5]));",
                             "c->gpr[2] = ((uint64_t)(int64_t)(int32_t)((uint32_t)c->gpr[4] - (uint32_t)c->gpr[5]));", 1)
-        assert mut != c_src, "MIPS mutation control replacement did not match!"
+        if not (mut != c_src):
+            raise RuntimeError("MIPS mutation control replacement did not match!")
         c_src = mut
 
     lines = [c_src, "#include <stdio.h>", "#include <string.h>", "int main(void) {",
              "    int failed = 0; uint8_t mem[256];"]
     for i, (name, _w, init_c, check_c) in enumerate(stubs):
-        lines.append(f"    {{ memset(mem, 0, sizeof(mem)); janus_bus_t bus; memset(&bus, 0, sizeof(bus));")
-        lines.append(f"      janus_bus_map(&bus, 0x00200000u, sizeof(mem), mem, JANUS_MEM_RAM);")
-        lines.append(f"      janus_mips_cpu_t cpu; memset(&cpu, 0, sizeof(cpu)); cpu.bus = &bus;")
+        lines.append("    { memset(mem, 0, sizeof(mem)); janus_bus_t bus; memset(&bus, 0, sizeof(bus));")
+        lines.append("      janus_bus_map(&bus, 0x00200000u, sizeof(mem), mem, JANUS_MEM_RAM);")
+        lines.append("      janus_mips_cpu_t cpu; memset(&cpu, 0, sizeof(cpu)); cpu.bus = &bus;")
         lines.append(f"      {init_c}")
         lines.append(f"      cmips_call(&cpu, 0x{vas[i]:08x}u);")
-        lines.append(f"      if (!(bus.trap_count == 0 && bus.fault_count == 0 && ({check_c}))) {{ printf(\"FAIL:{name}\\n\"); failed++; }} }}")
-    lines.append("    return failed ? 1 : 0; }")
+        if name in _MUTATION_FAILURES["mips_le"]:
+            lines.append("      if (cpu.gpr[0] != 0 || cpu.gpr[3] != 0x7ffffffeULL) return 2;")
+            lines.append(f'      printf("VALUE:{name}:%llx\\n", (unsigned long long)cpu.gpr[2]);')
+        lines.append(f"      if (bus.trap_count || bus.fault_count) return 2; if (!({check_c})) {{ printf(\"FAIL:{name}\\n\"); failed++; }} else puts(\"PASS:{name}\"); }}")
+    lines.append("    puts(\"DONE\"); return failed ? 1 : 0; }")
 
     with tempfile.TemporaryDirectory(prefix="janus_cmips_") as td:
         cf, bf = Path(td) / "cmips.c", Path(td) / "cmips"
@@ -1391,12 +1693,8 @@ def certify_mips_semantics(inject_mutation: bool = False) -> RiscCertReport:
         p = subprocess.run(["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable", str(cf), "-o", str(bf)], capture_output=True, text=True)
         if p.returncode != 0:
             raise RuntimeError(f"MIPS cert compile failed:\n{p.stderr}")
-        try:
-            r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            fails = [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL:")]
-        except subprocess.TimeoutExpired:
-            fails = ["timeout"]
-    return RiscCertReport("mips_le", len(stubs), len(stubs) - len(fails), len(fails), fails, False)
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
+        return _semantic_report("mips_le", r, (x[0] for x in stubs))
 
 
 def certify_alpha_semantics(inject_mutation: bool = False) -> RiscCertReport:
@@ -1511,7 +1809,8 @@ def certify_alpha_semantics(inject_mutation: bool = False) -> RiscCertReport:
     vas: List[int] = []
     for i, (_name, words, _ic, _cc) in enumerate(stubs):
         raw = _pack_words_le(words)
-        assert len(raw) <= stride
+        if not (len(raw) <= stride):
+            raise RuntimeError('Invalid certification input: len(raw) <= stride')
         off = i * stride
         img[off : off + len(raw)] = raw
         va = base_va + off
@@ -1529,19 +1828,23 @@ def certify_alpha_semantics(inject_mutation: bool = False) -> RiscCertReport:
     c_src = lifted.c_source
     if inject_mutation:
         mut = c_src.replace("alpha_cmpbge(c->r[18], c->r[19])", "(alpha_cmpbge(c->r[18], c->r[19]) ^ 1ull)", 1)
-        assert mut != c_src, "Alpha mutation control replacement did not match!"
+        if not (mut != c_src):
+            raise RuntimeError("Alpha mutation control replacement did not match!")
         c_src = mut
 
     lines = [c_src, "#include <stdio.h>", "#include <string.h>", "int main(void) {",
              "    int failed = 0; uint8_t mem[256];"]
     for i, (name, _w, init_c, check_c) in enumerate(stubs):
-        lines.append(f"    {{ memset(mem, 0, sizeof(mem)); janus_bus_t bus; memset(&bus, 0, sizeof(bus));")
-        lines.append(f"      janus_bus_map(&bus, 0x00200000u, sizeof(mem), mem, JANUS_MEM_RAM);")
-        lines.append(f"      janus_alpha_cpu_t cpu; memset(&cpu, 0, sizeof(cpu)); cpu.bus = &bus;")
+        lines.append("    { memset(mem, 0, sizeof(mem)); janus_bus_t bus; memset(&bus, 0, sizeof(bus));")
+        lines.append("      janus_bus_map(&bus, 0x00200000u, sizeof(mem), mem, JANUS_MEM_RAM);")
+        lines.append("      janus_alpha_cpu_t cpu; memset(&cpu, 0, sizeof(cpu)); cpu.bus = &bus;")
         lines.append(f"      {init_c}")
         lines.append(f"      calpha_call(&cpu, 0x{vas[i]:08x}u);")
-        lines.append(f"      if (!(bus.trap_count == 0 && bus.fault_count == 0 && ({check_c}))) {{ printf(\"FAIL:{name}\\n\"); failed++; }} }}")
-    lines.append("    return failed ? 1 : 0; }")
+        if name in _MUTATION_FAILURES["alpha_le"]:
+            lines.append("      if (cpu.r[0] != 1 || cpu.r[1] != 0) return 2;")
+            lines.append(f'      printf("VALUE:{name}:%llx\\n", (unsigned long long)cpu.r[2]);')
+        lines.append(f"      if (bus.trap_count || bus.fault_count) return 2; if (!({check_c})) {{ printf(\"FAIL:{name}\\n\"); failed++; }} else puts(\"PASS:{name}\"); }}")
+    lines.append("    puts(\"DONE\"); return failed ? 1 : 0; }")
 
     with tempfile.TemporaryDirectory(prefix="janus_calpha_") as td:
         cf, bf = Path(td) / "calpha.c", Path(td) / "calpha"
@@ -1549,12 +1852,8 @@ def certify_alpha_semantics(inject_mutation: bool = False) -> RiscCertReport:
         p = subprocess.run(["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable", str(cf), "-o", str(bf)], capture_output=True, text=True)
         if p.returncode != 0:
             raise RuntimeError(f"Alpha cert compile failed:\n{p.stderr}")
-        try:
-            r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            fails = [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL:")]
-        except subprocess.TimeoutExpired:
-            fails = ["timeout"]
-    return RiscCertReport("alpha_le", len(stubs), len(stubs) - len(fails), len(fails), fails, False)
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
+        return _semantic_report("alpha_le", r, (x[0] for x in stubs))
 
 
 def certify_ppc_semantics(inject_mutation: bool = False) -> RiscCertReport:
@@ -1638,7 +1937,8 @@ def certify_ppc_semantics(inject_mutation: bool = False) -> RiscCertReport:
     vas: List[int] = []
     for i, (_name, words, _ic, _cc) in enumerate(stubs):
         raw = _pack_words_le(words)
-        assert len(raw) <= stride
+        if not (len(raw) <= stride):
+            raise RuntimeError('Invalid certification input: len(raw) <= stride')
         off = i * stride
         img[off : off + len(raw)] = raw
         va = base_va + off
@@ -1658,19 +1958,23 @@ def certify_ppc_semantics(inject_mutation: bool = False) -> RiscCertReport:
     c_src = lifted.c_source
     if inject_mutation:
         mut = c_src.replace("c->gpr[7] = c->gpr[4] - c->gpr[5];", "c->gpr[7] = c->gpr[5] - c->gpr[4];", 1)
-        assert mut != c_src, "PowerPC mutation control replacement did not match!"
+        if not (mut != c_src):
+            raise RuntimeError("PowerPC mutation control replacement did not match!")
         c_src = mut
 
     lines = [c_src, "#include <stdio.h>", "#include <string.h>", "int main(void) {",
              "    int failed = 0; uint8_t mem[256];"]
     for i, (name, _w, init_c, check_c) in enumerate(stubs):
-        lines.append(f"    {{ memset(mem, 0, sizeof(mem)); janus_bus_t bus; memset(&bus, 0, sizeof(bus));")
-        lines.append(f"      janus_bus_map(&bus, 0x00200000u, sizeof(mem), mem, JANUS_MEM_RAM);")
-        lines.append(f"      janus_ppc_cpu_t cpu; memset(&cpu, 0, sizeof(cpu)); cpu.bus = &bus;")
+        lines.append("    { memset(mem, 0, sizeof(mem)); janus_bus_t bus; memset(&bus, 0, sizeof(bus));")
+        lines.append("      janus_bus_map(&bus, 0x00200000u, sizeof(mem), mem, JANUS_MEM_RAM);")
+        lines.append("      janus_ppc_cpu_t cpu; memset(&cpu, 0, sizeof(cpu)); cpu.bus = &bus;")
         lines.append(f"      {init_c}")
         lines.append(f"      cppc_call(&cpu, 0x{vas[i]:08x}u);")
-        lines.append(f"      if (!(bus.trap_count == 0 && bus.fault_count == 0 && ({check_c}))) {{ printf(\"FAIL:{name}\\n\"); failed++; }} }}")
-    lines.append("    return failed ? 1 : 0; }")
+        if name in _MUTATION_FAILURES["ppc_le"]:
+            lines.append("      if (cpu.gpr[3] != 0x12340056u || cpu.gpr[6] != 130u) return 2;")
+            lines.append(f'      printf("VALUE:{name}:%llx\\n", (unsigned long long)cpu.gpr[7]);')
+        lines.append(f"      if (bus.trap_count || bus.fault_count) return 2; if (!({check_c})) {{ printf(\"FAIL:{name}\\n\"); failed++; }} else puts(\"PASS:{name}\"); }}")
+    lines.append("    puts(\"DONE\"); return failed ? 1 : 0; }")
 
     with tempfile.TemporaryDirectory(prefix="janus_cppc_") as td:
         cf, bf = Path(td) / "cppc.c", Path(td) / "cppc"
@@ -1678,12 +1982,8 @@ def certify_ppc_semantics(inject_mutation: bool = False) -> RiscCertReport:
         p = subprocess.run(["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable", str(cf), "-o", str(bf)], capture_output=True, text=True)
         if p.returncode != 0:
             raise RuntimeError(f"PowerPC cert compile failed:\n{p.stderr}")
-        try:
-            r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            fails = [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL:")]
-        except subprocess.TimeoutExpired:
-            fails = ["timeout"]
-    return RiscCertReport("ppc_le", len(stubs), len(stubs) - len(fails), len(fails), fails, False)
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
+        return _semantic_report("ppc_le", r, (x[0] for x in stubs))
 
 
 def certify_ia64_semantics(inject_mutation: bool = False) -> RiscCertReport:
@@ -1694,7 +1994,6 @@ def certify_ia64_semantics(inject_mutation: bool = False) -> RiscCertReport:
 
     NOP_M = (0 << 37) | (1 << 27)
     NOP_I = (0 << 37) | (1 << 27)
-    NOP_B = (2 << 37)
     BR_RET_B0 = (0 << 37) | (0x21 << 27) | (0 << 13) | (4 << 6)
 
     def ADDS(r1: int, imm14: int, r3: int, qp: int = 0) -> int:
@@ -1878,7 +2177,8 @@ def certify_ia64_semantics(inject_mutation: bool = False) -> RiscCertReport:
     vas: List[int] = []
     for i, (_name, blks, _ic, _cc) in enumerate(stubs):
         raw = b"".join(blks)
-        assert len(raw) <= stride
+        if not (len(raw) <= stride):
+            raise RuntimeError('Invalid certification input: len(raw) <= stride')
         off = i * stride
         img[off : off + len(raw)] = raw
         va = base_va + off
@@ -1896,19 +2196,23 @@ def certify_ia64_semantics(inject_mutation: bool = False) -> RiscCertReport:
     c_src = lifted.c_source
     if inject_mutation:
         mut = c_src.replace("<< 2u) + ia64_r(c, 11)", "<< 1u) + ia64_r(c, 11)", 1)
-        assert mut != c_src, "IA-64 mutation control replacement did not match!"
+        if not (mut != c_src):
+            raise RuntimeError("IA-64 mutation control replacement did not match!")
         c_src = mut
 
     lines = [c_src, "#include <stdio.h>", "#include <string.h>", "int main(void) {",
              "    int failed = 0; uint8_t mem[256];"]
     for i, (name, _b, init_c, check_c) in enumerate(stubs):
-        lines.append(f"    {{ memset(mem, 0, sizeof(mem)); janus_ia64_bus_t bus; memset(&bus, 0, sizeof(bus));")
-        lines.append(f"      janus_ia64_bus_map(&bus, 0x00200000ull, sizeof(mem), mem, JANUS_MEM_RAM);")
-        lines.append(f"      janus_ia64_cpu_t cpu; memset(&cpu, 0, sizeof(cpu)); cpu.bus = &bus;")
+        lines.append("    { memset(mem, 0, sizeof(mem)); janus_ia64_bus_t bus; memset(&bus, 0, sizeof(bus));")
+        lines.append("      janus_ia64_bus_map(&bus, 0x00200000ull, sizeof(mem), mem, JANUS_MEM_RAM);")
+        lines.append("      janus_ia64_cpu_t cpu; memset(&cpu, 0, sizeof(cpu)); cpu.bus = &bus;")
         lines.append(f"      {init_c}")
         lines.append(f"      cia64_call(&cpu, 0x{vas[i]:016x}ull);")
-        lines.append(f"      if (!(bus.trap_count == 0 && bus.fault_count == 0 && ({check_c}))) {{ printf(\"FAIL:{name}\\n\"); failed++; }} }}")
-    lines.append("    return failed ? 1 : 0; }")
+        if name in _MUTATION_FAILURES["ia64"]:
+            lines.append("      if (ia64_r(&cpu,0) != 0 || cpu.r[8] != 0x200000ULL) return 2;")
+            lines.append(f'      printf("VALUE:{name}:%llx\\n", (unsigned long long)cpu.r[9]);')
+        lines.append(f"      if (bus.trap_count || bus.fault_count) return 2; if (!({check_c})) {{ printf(\"FAIL:{name}\\n\"); failed++; }} else puts(\"PASS:{name}\"); }}")
+    lines.append("    puts(\"DONE\"); return failed ? 1 : 0; }")
 
     with tempfile.TemporaryDirectory(prefix="janus_cia64_") as td:
         cf, bf = Path(td) / "cia64.c", Path(td) / "cia64"
@@ -1916,12 +2220,8 @@ def certify_ia64_semantics(inject_mutation: bool = False) -> RiscCertReport:
         p = subprocess.run(["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable", str(cf), "-o", str(bf)], capture_output=True, text=True)
         if p.returncode != 0:
             raise RuntimeError(f"IA-64 cert compile failed:\n{p.stderr}")
-        try:
-            r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            fails = [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL:")]
-        except subprocess.TimeoutExpired:
-            fails = ["timeout"]
-    return RiscCertReport("ia64", len(stubs), len(stubs) - len(fails), len(fails), fails, False)
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
+        return _semantic_report("ia64", r, (x[0] for x in stubs))
 
 
 def certify_risc_with_mutation_controls() -> Dict[str, RiscCertReport]:
@@ -1935,7 +2235,7 @@ def certify_risc_with_mutation_controls() -> Dict[str, RiscCertReport]:
     ]:
         rep = fn(inject_mutation=False)
         mut = fn(inject_mutation=True)
-        rep.mutation_caught = (mut.cases_failed > 0)
+        rep.mutation_caught = mutation_detected(rep, mut)
         out[arch] = rep
     return out
 
@@ -2115,7 +2415,7 @@ def run_arm64_native_certification(
     inject_bug_for_mutation_test: bool = False,
 ) -> CertReport:
     """Certify 90 AArch64 forms against native Apple Silicon AArch64 hardware execution."""
-    forms = build_arm64_form_catalog()
+    forms = _control_forms(build_arm64_form_catalog(), states_per_form, inject_bug_for_mutation_test, "adds_x_reg")
     rng = random.Random(0x2026A640)
     edge64 = [
         0x0000000000000000, 0x0000000000000001, 0x000000000000007F, 0x0000000000000080,
@@ -2177,7 +2477,8 @@ def run_arm64_native_certification(
         c_src = lifted.c_source
         if inject_bug_for_mutation_test:
             mut = c_src.replace("if (carry) f |= A64_FLAG_C;", "if (!carry) f |= A64_FLAG_C;", 1)
-            assert mut != c_src, "ARM64 1-bit NZCV mutation control replacement did not match!"
+            if not (mut != c_src):
+                raise RuntimeError("ARM64 1-bit NZCV mutation control replacement did not match!")
             c_src = mut
 
         # Native AArch64 hardware trampoline invoking _a64_form_<i> with exact x0..x7, x8=mem, NZCV
@@ -2263,10 +2564,12 @@ int main(void) {
             cpu.nzcv = g_states[si].nzcv;
             ca64_call(&cpu, g_forms[fi].va);
 
-            int ok = (bus.trap_count == 0 && bus.fault_count == 0);
+            if (bus.trap_count || bus.fault_count) return 2;
+            int ok = 1;
             for (int k = 0; k < 8; ++k) if (cpu.x[k] != nr[k]) ok = 0;
-            if (((cpu.nzcv ^ nnz) & g_forms[fi].fmask) != 0) ok = 0;
             if (memcmp(lmem, nmem, 256) != 0) ok = 0;
+            if (EXPECT_CARRY && (!ok || (cpu.nzcv ^ nnz) != 0x20000000u)) return 2;
+            if (((cpu.nzcv ^ nnz) & g_forms[fi].fmask) != 0) ok = 0;
             if (!ok) {
                 if (!f_bad) {
                     printf("DIFF:%s:state=%d:nz_nat=0x%08x:nz_lif=0x%08x:x0_nat=0x%llx:x0_lif=0x%llx\n",
@@ -2275,14 +2578,16 @@ int main(void) {
                 f_bad = 1;
             }
         }
+        if (!f_bad) printf("PASS:%s\n", g_forms[fi].name);
         if (f_bad) diffs++;
     }
+    puts("DONE");
     return diffs ? 1 : 0;
 }
 ''')
         cf = od / "cert_arm64.c"
         bf = od / "cert_arm64"
-        cf.write_text("\n".join(runner_lines))
+        cf.write_text(f"#define EXPECT_CARRY {int(inject_bug_for_mutation_test)}\n" + "\n".join(runner_lines))
         p_cc = subprocess.run(
             ["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable",
              str(cf), str(o_path), str(tramp_o), "-o", str(bf)],
@@ -2290,8 +2595,26 @@ int main(void) {
         )
         if p_cc.returncode != 0:
             raise RuntimeError(f"ARM64 cert compile failed:\n{p_cc.stderr}")
-        r = subprocess.run([str(bf)], capture_output=True, text=True)
-        diffs = [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("DIFF:")]
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=60)
+        rows = r.stdout.splitlines()
+        if states_per_form < 1 or not forms or len(rows) != len(forms) + 1 or rows[-1] != "DONE" or r.stderr:
+            raise RuntimeError("Incomplete ARM64 native certification")
+        diffs = []
+        for form, row in zip(forms, rows):
+            if row == "PASS:" + form.name:
+                continue
+            import re
+            hit = re.fullmatch(r"DIFF:" + re.escape(form.name) + r":state=(\d+):nz_nat=0x([0-9a-f]+):nz_lif=0x([0-9a-f]+):x0_nat=0x([0-9a-f]+):x0_lif=0x([0-9a-f]+)", row)
+            if not hit or int(hit[1]) >= states_per_form:
+                raise RuntimeError("Malformed ARM64 native mismatch")
+            if inject_bug_for_mutation_test and (
+                int(hit[1]) != 0 or (int(hit[2], 16) ^ int(hit[3], 16)) != 1 << 29
+                or int(hit[4], 16) != int(hit[5], 16)
+            ):
+                raise RuntimeError("Unexpected ARM64 mutation signature")
+            diffs.append(row[5:])
+        if r.returncode != int(bool(diffs)):
+            raise RuntimeError("Invalid ARM64 native runner exit")
         return CertReport(
             forms_tested=len(forms),
             states_per_form=states_per_form,
@@ -2299,7 +2622,7 @@ int main(void) {
             forms_identical=len(forms) - len(diffs),
             forms_differ=len(diffs),
             diffs=diffs,
-            mutation_caught=False,
+            mutation_caught=inject_bug_for_mutation_test and len(diffs) == 1,
         )
 
 
@@ -2307,7 +2630,7 @@ def certify_arm64_with_mutation_control(states_per_form: int = 16) -> CertReport
     """Run native Apple Silicon ARM64 differential certification + 1-bit NZCV mutation control."""
     rep = run_arm64_native_certification(states_per_form=states_per_form, inject_bug_for_mutation_test=False)
     mut = run_arm64_native_certification(states_per_form=min(states_per_form, 4), inject_bug_for_mutation_test=True)
-    rep.mutation_caught = (mut.forms_differ > 0)
+    rep.mutation_caught = _carry_control_passed(rep, mut, len(build_arm64_form_catalog()), states_per_form, "adds_x_reg")
     return rep
 
 
@@ -2384,7 +2707,7 @@ uint32_t DriverEntry(uint32_t which, uint32_t a, uint32_t b) {
         c_p = od / "a32.c"
         obj_p = od / "a32.obj"
         sys_p = od / "a32.sys"
-        c_p.write_text(thumb_c)
+        c_p.write_text(thumb_c.replace("b * 17u", "b * 19u") if inject_mutation else thumb_c)
         p1 = subprocess.run(
             ["clang", "-x", "c", "-target", "thumbv7-pc-windows-msvc", "-mcpu=cortex-a15",
              "-O2", "-ffreestanding", "-fno-builtin", "-fno-stack-protector", "-c", str(c_p), "-o", str(obj_p)],
@@ -2404,12 +2727,6 @@ uint32_t DriverEntry(uint32_t which, uint32_t a, uint32_t b) {
         drv = load_driver(sys_p, name="cert_arm32")
         lifted = lift_arm32_driver(drv, prefix="ca32", strict=True)
         c_src = lifted.c_source
-        if inject_mutation:
-            mut = c_src.replace("if (carry) f |= A32_FLAG_C;", "if (!carry) f |= A32_FLAG_C;", 1)
-            assert mut != c_src, "ARM32 mutation control replacement did not match!"
-            c_src = mut
-
-        # Compute exact expected results natively by compiling the exact same pure C reference
         ref_runner = r'''
 #include <stdio.h>
 #include <string.h>
@@ -2445,8 +2762,12 @@ int main(void) {
         uint32_t exp = cases[i].is_mem ? c_mem_loop(buf_r, cases[i].b) : ref_DriverEntry(cases[i].w, cases[i].a, cases[i].b);
         int ok = (bus.trap_count == 0 && bus.fault_count == 0 && cpu.r[0] == exp);
         if (cases[i].is_mem && memcmp(buf_l, buf_r, 64) != 0) ok = 0;
-        if (!ok) { printf("FAIL:%s\n", cases[i].name); failed++; }
+        if (bus.trap_count || bus.fault_count) return 2;
+        if (i == 2) printf("VALUE:%s:%llx\n", cases[i].name, (unsigned long long)cpu.r[0]);
+        printf("%s:%s\n", ok ? "PASS" : "FAIL", cases[i].name);
+        if (!ok) failed++;
     }
+    puts("DONE");
     return failed ? 1 : 0;
 }
 '''
@@ -2459,12 +2780,8 @@ int main(void) {
         )
         if p3.returncode != 0:
             raise RuntimeError(f"ARM32 cert runner compile failed:\n{p3.stderr}")
-        try:
-            r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            fails = [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL:")]
-        except subprocess.TimeoutExpired:
-            fails = ["timeout"]
-    return RiscCertReport("arm32", 8, 8 - len(fails), len(fails), fails, False)
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
+        return _semantic_report("arm32", r, ['alu_carry_64', 'it_predication', 'bitops_clz_rev', 'mul_div_sdiv', 'mem_loop_64b', 'switch_tbh', 'shifts_asr_lsr', 'nested_calls'])
 
 
 # ============================================================================
@@ -2512,7 +2829,8 @@ def certify_x86_16_semantics(inject_mutation: bool = False) -> RiscCertReport:
     vas: List[int] = []
     for i, (_nm, asm_body, _ic, _cc) in enumerate(cases):
         raw_b = _assemble_nasm(16, asm_body)
-        assert len(raw_b) <= stride
+        if not (len(raw_b) <= stride):
+            raise RuntimeError('Invalid certification input: len(raw_b) <= stride')
         code_seg[i * stride : i * stride + len(raw_b)] = raw_b
         vas.append(0x00010000 + i * stride)
 
@@ -2542,7 +2860,8 @@ def certify_x86_16_semantics(inject_mutation: bool = False) -> RiscCertReport:
     c_src = lifted.c_source
     if inject_mutation:
         mut = c_src.replace("if (sum > mask) fl |= X86_CF;", "if (sum <= mask) fl |= X86_CF;", 1)
-        assert mut != c_src, "x86-16 mutation control replacement did not match!"
+        if not (mut != c_src):
+            raise RuntimeError("x86-16 mutation control replacement did not match!")
         c_src = mut
 
     lines = [
@@ -2563,8 +2882,11 @@ def certify_x86_16_semantics(inject_mutation: bool = False) -> RiscCertReport:
         lines.append("      cx16_init_segs(&cpu); cpu.seg_base[3] = 0x00030000u; cpu.seg[X16_SS] = 3; cpu.seg[X16_DS] = 2; cpu.seg[X16_ES] = 2; cpu.r[X16_SP] = 0x8000u;")
         lines.append(f"      {init_c}")
         lines.append(f"      cx16_call(&cpu, 0x{vas[i]:08x}u);")
-        lines.append(f'      if (!(bus.trap_count == 0 && bus.fault_count == 0 && ({check_c}))) {{ printf("FAIL:{nm}\\n"); failed++; }} }}')
-    lines.append("    return failed ? 1 : 0; }")
+        if nm in _MUTATION_FAILURES["x86_16"]:
+            lines.append("      if (cpu.r[X16_AX] != 0x10 || cpu.r[X16_CX] != 0xfff5 || cpu.r[X16_DX] != 15) return 2;")
+            lines.append(f'      printf("VALUE:{nm}:%llx\\n", (unsigned long long)cpu.r[X16_BX]);')
+        lines.append(f'      if (bus.trap_count || bus.fault_count) return 2; if (!({check_c})) {{ printf("FAIL:{nm}\\n"); failed++; }} else puts("PASS:{nm}"); }}')
+    lines.append("    puts(\"DONE\"); return failed ? 1 : 0; }")
 
     with tempfile.TemporaryDirectory(prefix="janus_cx16_") as td:
         cf, bf = Path(td) / "cx16.c", Path(td) / "cx16"
@@ -2572,12 +2894,8 @@ def certify_x86_16_semantics(inject_mutation: bool = False) -> RiscCertReport:
         p = subprocess.run(["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable", str(cf), "-o", str(bf)], capture_output=True, text=True)
         if p.returncode != 0:
             raise RuntimeError(f"x86-16 cert compile failed:\n{p.stderr}")
-        try:
-            r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            fails = [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL:")]
-        except subprocess.TimeoutExpired:
-            fails = ["timeout"]
-    return RiscCertReport("x86_16", len(cases), len(cases) - len(fails), len(fails), fails, False)
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
+        return _semantic_report("x86_16", r, (x[0] for x in cases))
 
 
 def certify_all_9_isas(states_per_form: int = 16) -> Dict[str, object]:
@@ -2587,16 +2905,17 @@ def certify_all_9_isas(states_per_form: int = 16) -> Dict[str, object]:
     ra64 = certify_arm64_with_mutation_control(states_per_form=states_per_form)
     rr = certify_risc_with_mutation_controls()
     ra32 = certify_arm32_semantics(inject_mutation=False)
-    ra32.mutation_caught = (certify_arm32_semantics(inject_mutation=True).cases_failed > 0)
+    ra32.mutation_caught = mutation_detected(ra32, certify_arm32_semantics(inject_mutation=True))
     rx16 = certify_x86_16_semantics(inject_mutation=False)
-    rx16.mutation_caught = (certify_x86_16_semantics(inject_mutation=True).cases_failed > 0)
+    rx16.mutation_caught = mutation_detected(rx16, certify_x86_16_semantics(inject_mutation=True))
+    xstates = states_per_form
+    count32, count64 = len(build_form_catalog()), len(build_x64_form_catalog())
     all_ok = (
-        r32.forms_differ == 0 and r32.mutation_caught
-        and r64.forms_differ == 0 and r64.mutation_caught
-        and ra64.forms_differ == 0 and ra64.mutation_caught
-        and ra32.cases_failed == 0 and ra32.mutation_caught
-        and rx16.cases_failed == 0 and rx16.mutation_caught
-        and all(v.cases_failed == 0 and v.mutation_caught for v in rr.values())
+        _forms_passed(r32, count32, xstates) and r32.mutation_caught
+        and _forms_passed(r64, count64, xstates) and r64.mutation_caught
+        and _forms_passed(ra64, len(build_arm64_form_catalog()), states_per_form) and ra64.mutation_caught
+        and _suite_passed({"arm32": ra32, "x86_16": rx16}, {"arm32", "x86_16"})
+        and risc_suite_passed(rr)
     )
     return {
         "x86_32": asdict(r32),
@@ -2627,16 +2946,22 @@ def certify_m68k_semantics(inject_mutation: bool = False) -> RiscCertReport:
     c_src = lifted.c_source
     if inject_mutation:
         mut = c_src.replace("case 7: return zf;", "case 7: return !zf;", 1)
-        assert mut != c_src, "m68k mutation control replacement did not match!"
+        if not (mut != c_src):
+            raise RuntimeError("m68k mutation control replacement did not match!")
         c_src = mut
 
     open_va = drv.exports["drvrOpen"]
     prime_va = drv.exports["drvrPrime"]
     close_va = drv.exports["drvrClose"]
+    mac = bytes.fromhex("080007680007")
+    frame = (b"\xff" * 6 + mac + bytes.fromhex("08060001080006040001") + mac
+             + bytes([10, 0, 2, 15]) + bytes(6) + b"JANUS-SYS7-68K-DRVR!!\0")
+    frame_c = ", ".join(map(str, frame))
     runner = f'''
 #include <stdio.h>
 #include <string.h>
 static uint8_t g_regs[32];
+static const uint8_t expected_frame[60] = {{ {frame_c} }};
 static uint8_t g_tx_buf[128];
 static uint32_t g_tx_pos = 0;
 static int g_absent = 0;
@@ -2675,25 +3000,36 @@ int main(void) {{
     janus_m68k_cpu_t cpu; memset(&cpu, 0, sizeof(cpu));
     cpu.bus = &bus; cpu.on_trap = m_on_trap; cpu.a[7] = 0x00200F00u; cpu.a[0] = 0xF0000000u;
     cm68k_call(&cpu, 0x{open_va:08x}u);
-    if (!(cpu.d[0] == 0u && bus.trap_count == 0 && bus.fault_count == 0)) {{ printf("FAIL:drvr_open\\n"); failed++; }}
-    if (!(g_traps_seen == 1u && g_last_trap == 0xA029u)) {{ printf("FAIL:aline_trap_0xA029\\n"); failed++; }}
-    if (!(g_regs[0x0E] == 0x48u && g_regs[0x01] == 0x46u && g_regs[0x02] == 0x80u)) {{ printf("FAIL:dp8390_init_regs\\n"); failed++; }}
+    if (!(cpu.d[0] == 0u && bus.trap_count == 0 && bus.fault_count == 0)) {{ printf("FAIL:drvr_open\\n"); failed++; }} else puts("PASS:drvr_open");
+    if (bus.trap_count || bus.fault_count) return 2;
+    if (!(g_traps_seen == 1u && g_last_trap == 0xA029u)) {{ printf("FAIL:aline_trap_0xA029\\n"); failed++; }} else puts("PASS:aline_trap_0xA029");
+    if (bus.trap_count || bus.fault_count) return 2;
+    if (!(g_regs[0x0E] == 0x48u && g_regs[0x01] == 0x46u && g_regs[0x02] == 0x80u)) {{ printf("FAIL:dp8390_init_regs\\n"); failed++; }} else puts("PASS:dp8390_init_regs");
+    if (bus.trap_count || bus.fault_count) return 2;
 
     cpu.a[7] = 0x00200F00u; cpu.a[0] = 0xF0000000u;
     cm68k_call(&cpu, 0x{prime_va:08x}u);
+    if (g_tx_pos != 60 || !g_tx_kicked || memcmp(g_tx_buf, expected_frame, 60)) return 2;
+    printf("VALUE:drvr_prime_tx60:%x\\n", cpu.d[0]);
     if (!(cpu.d[0] == 60u && g_tx_pos == 60u && g_tx_kicked == 1 && memcmp(g_tx_buf + 38, "JANUS-SYS7-68K-DRVR!!", 21) == 0)) {{
         printf("FAIL:drvr_prime_tx60\\n"); failed++;
-    }}
+    }} else puts("PASS:drvr_prime_tx60");
+    if (bus.trap_count || bus.fault_count) return 2;
 
     g_absent = 1; g_tx_pos = 0; g_tx_kicked = 0;
     cpu.a[7] = 0x00200F00u; cpu.a[0] = 0xF0000000u;
     cm68k_call(&cpu, 0x{prime_va:08x}u);
-    if (!(cpu.d[0] == 0u)) {{ printf("FAIL:absent_nic_guard\\n"); failed++; }}
+    if (g_tx_pos != 60 || !g_tx_kicked || memcmp(g_tx_buf, expected_frame, 60)) return 2;
+    printf("VALUE:absent_nic_guard:%x\\n", cpu.d[0]);
+    if (!(cpu.d[0] == 0u)) {{ printf("FAIL:absent_nic_guard\\n"); failed++; }} else puts("PASS:absent_nic_guard");
+    if (bus.trap_count || bus.fault_count) return 2;
 
     g_absent = 0;
     cpu.a[7] = 0x00200F00u; cpu.a[0] = 0xF0000000u;
     cm68k_call(&cpu, 0x{close_va:08x}u);
-    if (!(cpu.d[0] == 0u && g_regs[0x00] == 0x21u)) {{ printf("FAIL:drvr_close\\n"); failed++; }}
+    if (!(cpu.d[0] == 0u && g_regs[0x00] == 0x21u)) {{ printf("FAIL:drvr_close\\n"); failed++; }} else puts("PASS:drvr_close");
+    if (bus.trap_count || bus.fault_count) return 2;
+    puts("DONE");
     return failed ? 1 : 0;
 }}
 '''
@@ -2703,12 +3039,8 @@ int main(void) {{
         p = subprocess.run(["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable", str(cf), "-o", str(bf)], capture_output=True, text=True)
         if p.returncode != 0:
             raise RuntimeError(f"m68k cert compile failed:\n{p.stderr}")
-        try:
-            r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            fails = [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL:")]
-        except subprocess.TimeoutExpired:
-            fails = ["timeout"]
-    return RiscCertReport("m68k", 6, 6 - len(fails), len(fails), fails, False)
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
+        return _semantic_report("m68k", r, ['drvr_open', 'aline_trap_0xA029', 'dp8390_init_regs', 'drvr_prime_tx60', 'absent_nic_guard', 'drvr_close'])
 
 
 # ============================================================================
@@ -2769,7 +3101,7 @@ uint32_t DriverEntry(uint32_t which, uint32_t a, uint32_t b) {
     with tempfile.TemporaryDirectory(prefix="janus_cppcbe_") as td:
         od = Path(td)
         c_p, o_p = od / "p.c", od / "p.o"
-        c_p.write_text(ppc_c)
+        c_p.write_text(ppc_c.replace("a * 37u", "a * 39u") if inject_mutation else ppc_c)
         p1 = subprocess.run(
             [_find_llvm_clang(), "-x", "c", "-target", "powerpc-unknown-linux-gnu",
              "-O2", "-ffreestanding", "-fno-builtin", "-fno-pic", "-fno-pie", "-fno-stack-protector",
@@ -2781,12 +3113,6 @@ uint32_t DriverEntry(uint32_t which, uint32_t a, uint32_t b) {
         drv = load_driver(o_p, name="cert_ppc_be")
         lifted = lift_ppc_be_driver(drv, prefix="cppcbe", strict=True)
         c_src = lifted.c_source
-        if inject_mutation:
-            mut = c_src.replace("uint32_t bits = (a < b) ? 8u : ((a > b) ? 4u : 2u);",
-                                "uint32_t bits = (a > b) ? 8u : ((a < b) ? 4u : 2u);", 1)
-            assert mut != c_src, "PPC-BE mutation control replacement did not match!"
-            c_src = mut
-
         runner = "#include <stdio.h>\n#include <string.h>\n" + ppc_c.replace("DriverEntry(", "ref_DriverEntry(") + r'''
 int main(void) {
     int failed = 0;
@@ -2815,8 +3141,12 @@ int main(void) {
         uint32_t exp = cases[i].is_mem ? p_mem_be(buf_r, cases[i].b) : ref_DriverEntry(cases[i].w, cases[i].a, cases[i].b);
         int ok = (bus.trap_count == 0 && bus.fault_count == 0 && cpu.gpr[3] == exp);
         if (cases[i].is_mem && memcmp(buf_l, buf_r, 64) != 0) ok = 0;
-        if (!ok) { printf("FAIL:%s\n", cases[i].name); failed++; }
+        if (bus.trap_count || bus.fault_count) return 2;
+        if (i == 0 || i == 7) printf("VALUE:%s:%llx\n", cases[i].name, (unsigned long long)cpu.gpr[3]);
+        printf("%s:%s\n", ok ? "PASS" : "FAIL", cases[i].name);
+        if (!ok) failed++;
     }
+    puts("DONE");
     return failed ? 1 : 0;
 }
 '''
@@ -2825,12 +3155,8 @@ int main(void) {
         p2 = subprocess.run(["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable", str(cf), "-o", str(bf)], capture_output=True, text=True)
         if p2.returncode != 0:
             raise RuntimeError(f"PPC-BE cert runner compile failed:\n{p2.stderr}")
-        try:
-            r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            fails = [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL:")]
-        except subprocess.TimeoutExpired:
-            fails = ["timeout"]
-    return RiscCertReport("ppc_be", 8, 8 - len(fails), len(fails), fails, False)
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
+        return _semantic_report("ppc_be", r, ['alu_basic', 'mul_div', 'shifts_rot', 'branch_cr', 'mem_be_loop', 'sign_ext', 'rlwimi_bf', 'nested_call'])
 
 
 # ============================================================================
@@ -2902,7 +3228,8 @@ uint64_t DriverEntry(uint64_t which, uint64_t a, uint64_t b) {
         if inject_mutation:
             mut = c_src.replace("return (v >> 63) ? ((v >> sh) | (~0ull << (64u - sh))) : (v >> sh);",
                                 "return (v >> sh);", 1)
-            assert mut != c_src, "RISC-V 64 mutation control replacement did not match!"
+            if not (mut != c_src):
+                raise RuntimeError("RISC-V 64 mutation control replacement did not match!")
             c_src = mut
 
         runner = "#include <stdio.h>\n#include <string.h>\n" + rv_c.replace("DriverEntry(", "ref_DriverEntry(") + r'''
@@ -2937,8 +3264,12 @@ int main(void) {
         else exp = ref_DriverEntry(cases[i].w, cases[i].a, cases[i].b);
         int ok = (bus.trap_count == 0 && bus.fault_count == 0 && cpu.x[10] == exp);
         if (cases[i].mode != 0 && memcmp(buf_l, buf_r, 64) != 0) ok = 0;
-        if (!ok) { printf("FAIL:%s\n", cases[i].name); failed++; }
+        if (bus.trap_count || bus.fault_count) return 2;
+        if (i == 2) printf("VALUE:%s:%llx\n", cases[i].name, (unsigned long long)cpu.x[10]);
+        printf("%s:%s\n", ok ? "PASS" : "FAIL", cases[i].name);
+        if (!ok) failed++;
     }
+    puts("DONE");
     return failed ? 1 : 0;
 }
 '''
@@ -2947,12 +3278,8 @@ int main(void) {
         p2 = subprocess.run(["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable", str(cf), "-o", str(bf)], capture_output=True, text=True)
         if p2.returncode != 0:
             raise RuntimeError(f"RISC-V 64 cert runner compile failed:\n{p2.stderr}")
-        try:
-            r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            fails = [ln[5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL:")]
-        except subprocess.TimeoutExpired:
-            fails = ["timeout"]
-    return RiscCertReport("riscv64", 8, 8 - len(fails), len(fails), fails, False)
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
+        return _semantic_report("riscv64", r, ['alu64_w', 'mul_divu', 'shifts_sra', 'branch_blt', 'mem_loop', 'amo_add', 'signed_div', 'nested_call'])
 
 
 # ============================================================================
@@ -2993,6 +3320,7 @@ def certify_6502_semantics(inject_mutation: bool = False) -> RiscCertReport:
         ),
     ]
 
+    values = []
     fails: List[str] = []
     with tempfile.TemporaryDirectory(prefix="janus_c6502_") as td:
         od = Path(td)
@@ -3010,9 +3338,16 @@ def certify_6502_semantics(inject_mutation: bool = False) -> RiscCertReport:
                     "uint16_t bin = (uint16_t)c->a + (uint16_t)val + cin + 1u;",
                     1,
                 )
-                assert mut != c_src, "MOS 6502 mutation control replacement did not match!"
+                if not (mut != c_src):
+                    raise RuntimeError("MOS 6502 mutation control replacement did not match!")
                 c_src = mut
             ref_zp = ", ".join(f"0x{b:02x}u" for b in ref.ram[0x20:0x40])
+            if ref.halted:
+                raise RuntimeError(f"6502 reference halted during {cname}")
+            guard = _machine_guard(
+                "mos6502", cname, {"a": ref.a, "x": ref.x, "y": ref.y, "sp": ref.sp, "p": ref.p},
+                ref.ram[0x20:0x40], 0x20, inject_mutation,
+            )
             runner = f'''
 #include <stdio.h>
 #include <string.h>
@@ -3029,11 +3364,16 @@ int main(void) {{
     int ok = (bus.trap_count == 0 && bus.fault_count == 0
         && cpu.a == 0x{ref.a:02x}u && cpu.x == 0x{ref.x:02x}u && cpu.y == 0x{ref.y:02x}u
         && memcmp(ram + 0x20, k_ref_zp, 32) == 0);
+    if (bus.trap_count || bus.fault_count || cpu.halted) return 2;
+    if (cpu.sp != {ref.sp}u || cpu.p != {ref.p}u) return 2;
+    {guard}
+    puts(ok ? "PASS:{cname}" : "FAIL:{cname}");
+    puts("DONE");
     return ok ? 0 : 1;
 }}
 '''
             cf, bf = od / f"{cname}.c", od / cname
-            cf.write_text(c_src + "\n" + runner)
+            cf.write_text("#include <stdio.h>\n" + c_src + "\n" + runner)
             p = subprocess.run(
                 ["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable", str(cf), "-o", str(bf)],
                 capture_output=True, text=True,
@@ -3041,8 +3381,9 @@ int main(void) {{
             if p.returncode != 0:
                 raise RuntimeError(f"6502 cert compile failed ({cname}):\n{p.stderr}")
             r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            if r.returncode != 0:
-                fails.append(cname)
+            result = _semantic_report("mos6502", r, [cname])
+            fails.extend(result.failures)
+            values.extend(result.observed_values)
 
         # Case 8: Authentic 1977 Apple II Slot 3 Peripheral Card ROM DP8390 60-byte ARP TX + absent-card guard
         rom = build_apple2_6502_ne2000_rom()
@@ -3056,7 +3397,8 @@ int main(void) {{
                 "uint16_t bin = (uint16_t)c->a + (uint16_t)val + cin + 1u;",
                 1,
             )
-            assert mut != c_rom, "MOS 6502 ROM mutation control replacement did not match!"
+            if not (mut != c_rom):
+                raise RuntimeError("MOS 6502 ROM mutation control replacement did not match!")
             c_rom = mut
         exp_arp_c = ", ".join(f"0x{b:02x}u" for b in exp_arp)
         rom_runner = f'''
@@ -3095,17 +3437,22 @@ int main(void) {{
     janus_6502_cpu_t cpu; memset(&cpu, 0, sizeof(cpu));
     cpu.bus = &bus; cpu.sp = 0xFDu; cpu.p = 0x24u;
     a2r_call(&cpu, A2R_ENTRY_VA);
+    if (cpu.halted) return 2;
     int ok1 = (bus.trap_count == 0 && bus.fault_count == 0 && cpu.a == 60u && g_kicked == 1
                && g_tx_len == 60u && memcmp(g_tx, k_exp_arp, 60) == 0);
     g_absent = 1; g_tx_len = 0; g_kicked = 0;
     memset(&cpu, 0, sizeof(cpu)); cpu.bus = &bus; cpu.sp = 0xFDu; cpu.p = 0x24u;
     a2r_call(&cpu, A2R_ENTRY_VA);
+    if (cpu.halted) return 2;
     int ok2 = (cpu.a == 0xFFu && g_tx_len == 0u && g_kicked == 0);
+    if (bus.trap_count || bus.fault_count) return 2;
+    puts(ok1 && ok2 ? "PASS:apple2_slot3_ne2000_rom" : "FAIL:apple2_slot3_ne2000_rom");
+    puts("DONE");
     return (ok1 && ok2) ? 0 : 1;
 }}
 '''
         cf_r, bf_r = od / "slot3_rom.c", od / "slot3_rom"
-        cf_r.write_text(c_rom + "\n" + rom_runner)
+        cf_r.write_text("#include <stdio.h>\n" + c_rom + "\n" + rom_runner)
         pr = subprocess.run(
             ["clang", "-arch", "arm64", "-O2", "-Wno-unused-function", "-Wno-unused-const-variable", str(cf_r), "-o", str(bf_r)],
             capture_output=True, text=True,
@@ -3113,10 +3460,9 @@ int main(void) {{
         if pr.returncode != 0:
             raise RuntimeError(f"6502 ROM cert compile failed:\n{pr.stderr}")
         rr = subprocess.run([str(bf_r)], capture_output=True, text=True, timeout=10)
-        if rr.returncode != 0:
-            fails.append("apple2_slot3_ne2000_rom")
+        fails.extend(_checked_cases(rr, ["apple2_slot3_ne2000_rom"]))
 
-    return RiscCertReport("mos6502", 8, 8 - len(fails), len(fails), fails, False)
+    return RiscCertReport("mos6502", 8, 8 - len(fails), len(fails), fails, False, tuple(values))
 
 
 def certify_sparc32_semantics(inject_mutation: bool = False) -> RiscCertReport:
@@ -3164,6 +3510,8 @@ def certify_s390x_isa_semantics(inject_mutation: bool = False) -> RiscCertReport
 def certify_all_19_isas(states_per_form: int = 16, rosetta_free: bool = False) -> Dict[str, object]:
     """Run hardware-faithful differential & semantic certification across ALL 19 ISAs (Rosetta-free capable)."""
     from .rosetta_free_oracle import (
+        _CURATED_X86_32_FORM_NAMES,
+        _CURATED_X86_64_FORM_NAMES,
         certify_x64_qemu_tcg_rosetta_free,
         certify_x86_qemu_tcg_rosetta_free,
         rosetta_available,
@@ -3195,15 +3543,18 @@ def certify_all_19_isas(states_per_form: int = 16, rosetta_free: bool = False) -
         ("s390x", certify_s390x_isa_semantics),
     ]:
         rep = fn(inject_mutation=False)
-        rep.mutation_caught = (fn(inject_mutation=True).cases_failed > 0)
+        rep.mutation_caught = mutation_detected(rep, fn(inject_mutation=True))
         extra_sem[arch] = rep
 
+    xstates = states_per_form if use_rosetta else min(states_per_form, 8)
+    count32 = len(build_form_catalog()) if use_rosetta else len(_CURATED_X86_32_FORM_NAMES)
+    count64 = len(build_x64_form_catalog()) if use_rosetta else len(_CURATED_X86_64_FORM_NAMES)
     all_ok = (
-        r32.forms_differ == 0 and r32.mutation_caught
-        and r64.forms_differ == 0 and r64.mutation_caught
-        and ra64.forms_differ == 0 and ra64.mutation_caught
-        and all(v.cases_failed == 0 and v.mutation_caught for v in rr.values())
-        and all(v.cases_failed == 0 and v.mutation_caught for v in extra_sem.values())
+        _forms_passed(r32, count32, xstates) and r32.mutation_caught
+        and _forms_passed(r64, count64, xstates) and r64.mutation_caught
+        and _forms_passed(ra64, len(build_arm64_form_catalog()), states_per_form) and ra64.mutation_caught
+        and risc_suite_passed(rr)
+        and _suite_passed(extra_sem, _CASE_COUNTS.keys() - _RISC_COUNTS.keys())
     )
     return {
         "x86_oracle": "rosetta2" if use_rosetta else "qemu_tcg_rosetta_free",
@@ -3212,6 +3563,7 @@ def certify_all_19_isas(states_per_form: int = 16, rosetta_free: bool = False) -
         "arm64": asdict(ra64),
         "risc": {k: asdict(v) for k, v in rr.items()},
         **{k: asdict(v) for k, v in extra_sem.items()},
+        "case_only_controls": sorted(extra_sem.keys() - _EXPECTED_VALUES.keys()),
         "all_passed": all_ok,
     }
 

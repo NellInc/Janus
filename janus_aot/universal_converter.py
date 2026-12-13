@@ -45,7 +45,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from .android_shims import (
     ANDROID_ALL_HAL_TARGETS,
     ANDROID_KO_TARGETS,
-    ANDROID_VERSION_IDS,
+    ANDROID_VERSION_IDS as ANDROID_VERSION_IDS,
     build_android_hal_so_shim,
     build_android_ko_shim,
     build_sample_android_1_0_armv5_ko,
@@ -189,7 +189,7 @@ from .lift_vax import (
     lift_vax_driver,
 )
 from .lift_x64 import lift_x64_driver
-from .lift_x86 import LiftResult, UnsupportedInstructionError, lift_x86_driver
+from .lift_x86 import LiftResult, UnsupportedInstructionError as UnsupportedInstructionError, lift_x86_driver
 from .lift_x86_16 import build_win31_ne_ne2000_drv, lift_x86_16_driver
 from .lift_z80 import build_cpm80_z80_ne2000_com, lift_z80_driver
 from .linux_shims import build_linux_ko_shim, build_sample_linux_ne2000_ko
@@ -1865,7 +1865,7 @@ _BUILTIN_LIST: Tuple[_BuiltinDriverEntry, ...] = (
         arch="x86_32",
         format="LE",
         framework="scsi",
-        notes="Windows 98 LE VxD IOS port driver ESDI_506.PDR (uses strict=False fallback for 1 x87 FILD)",
+        notes="Windows 98 LE VxD IOS port driver ESDI_506.PDR (requires explicit non-strict mode for x87 FILD)",
         loader=_load_esdi_506,
     ),
     _BuiltinDriverEntry(
@@ -3065,7 +3065,16 @@ _BUILTIN_REGISTRY: Dict[str, _BuiltinDriverEntry] = {entry.key: entry for entry 
 
 
 def list_builtin_drivers() -> List[Dict[str, str]]:
-    """Return metadata for all 94 instant one-click built-in drivers spanning all 32 CPU ISAs (+ IEC 61131-3 PLC IL) and 50 of 56 format families (OPENVMS_ALPHA_EXE, DEC_RSX11_TSK, SUNOS4_AOUT, OPENBMC_FIT, INTEL_HEX, and MOTOROLA_SREC are parsed in formats.py and verified via target/roundtrip/raw-flash tests)."""
+    """Describe catalogue inputs without invoking loaders."""
+    external = {
+        "win98_le_esdi506": _WIN98_ESDI_PATH,
+        "winnt_mips_aha154x": _EMBEDDED_SOURCE_DIR / "AHA154X_MIPS_EMBEDDED.H",
+        "winnt_alpha_aha154x": _EMBEDDED_SOURCE_DIR / "AHA154X_ALPHA_EMBEDDED.H",
+        "winnt_ppc_joyport": _EMBEDDED_SOURCE_DIR / "JOYPORT_PPC_EMBEDDED.H",
+        "winxp_x86_ne2000": _EMBEDDED_SOURCE_DIR / "NE2000_XP_EMBEDDED.H",
+        "win7_x64_vgapnp": _EMBEDDED_SOURCE_DIR / "VGAPNP64_EMBEDDED.H",
+        "win_ia64_ne2000": _EMBEDDED_SOURCE_DIR / "NE2000_IA64_EMBEDDED.H",
+    }
     return [
         {
             "key": entry.key,
@@ -3076,6 +3085,9 @@ def list_builtin_drivers() -> List[Dict[str, str]]:
             "format": entry.format,
             "framework": entry.framework,
             "notes": entry.notes,
+            "availability": ("bundled" if entry.key not in external else
+                             "external" if external[entry.key].is_file() else "missing"),
+            "required_input": external[entry.key].name if entry.key in external else "",
         }
         for entry in _BUILTIN_LIST
     ]
@@ -3631,15 +3643,16 @@ def convert_driver(
     drv = _resolve_source_driver(source, name=name, slice_arch=slice_arch)
     canonical_fw, builder_fw = _resolve_target_framework(target, framework, drv)
 
-    used_non_strict_fallback = False
-    try:
-        lift = lift_any_driver(drv, prefix=prefix, strict=strict)
-    except UnsupportedInstructionError:
-        if strict and drv.fmt == "LE":
-            lift = lift_any_driver(drv, prefix=prefix, strict=False)
-            used_non_strict_fallback = True
-        else:
-            raise
+    lift = lift_any_driver(drv, prefix=prefix, strict=strict)
+    if strict and lift.unsupported:
+        raise ValueError(f"Strict lift rejected: {lift.unsupported[0]}")
+    native_key = {
+        **dict.fromkeys(_VAX_TARGETS, "native_vax_recompiled"),
+        "tricore_ecu_elf": "native_tricore_recompiled",
+        "msp430_pump_elf": "native_msp430_recompiled",
+    }.get(target)
+    if harden and (native_key or lift.arch == "plc_iec61131"):
+        raise ValueError(f"Cannot apply C-level guards to this {target} artifact.")
 
     hardened_applied = False
     hardening_guards: List[str] = []
@@ -4267,16 +4280,23 @@ def convert_driver(
     else:
         raise ValueError(f"Unhandled target: {target!r}")
 
-    if used_non_strict_fallback:
-        evidence_note += (
-            f" Lifted via strict=False fallback for Windows 9x LE VxD "
-            f"({len(lift.unsupported)} unsupported opcode(s) emitted as explicit trap stubs)."
-        )
+    if native_key and not audit_details.get(native_key):
+        audit_details["container_valid"] = valid
+        valid = False
+        errors.append("Container only: this backend produced no native translation.")
+        evidence_note = "Only the container and companion C are available."
+    if lift.unsupported:
+        evidence_note += f" Non-strict lift: {len(lift.unsupported)} unsupported operation(s)."
     if hardened_applied:
-        evidence_note += (
-            f" Auto-hardened (--harden) with {', '.join(hardening_guards)} "
-            f"({hardening_cfi_targets} CFI target(s))."
-        )
+        evidence_note += f" Guards added to lifted C: {', '.join(hardening_guards)}."
+    audit_details.update({
+        "strict_requested": strict,
+        "hardening_scope": "lifted_c_only" if hardened_applied else "none",
+        "artifact_hardening_verified": False,
+        "execution_verified_by_converter": False,
+    })
+    if spec.family in ("windows", "linux"):
+        evidence_note += " Structural build only. No device operation verified."
 
     receipt_path = od / f"{lift.prefix}_conversion_receipt.json"
     receipt = ConversionReceipt(

@@ -563,10 +563,14 @@ def _emit_arm64_insn(
             return ok([])
         # Barriers (CLREX, DSB, DMB, ISB, SB)
         if l_bit == 0 and op0 == 0 and op1 == 3 and crn == 3 and rt == 31:
-            return ok([])
+            if op2 == 2:
+                return ok(["c->reservation = 0;"])
+            if op2 in (4, 5, 6, 7):
+                return ok(["__atomic_thread_fence(__ATOMIC_SEQ_CST);"])
+            return unsupported("reserved barrier")
         # MSR (immediate) to PSTATE
         if l_bit == 0 and op0 == 0 and crn == 4 and rt == 31:
-            return ok([])
+            return unsupported("PSTATE write")
         # SYS (e.g. DC ZVA)
         if l_bit == 0 and op0 == 1:
             if op1 == 3 and crn == 7 and crm == 4 and op2 == 1:  # DC ZVA
@@ -585,7 +589,7 @@ def _emit_arm64_insn(
                 return ok([_w64(rt, "c->tpidr")])
             if sysreg == (3, 3, 0, 0, 7):  # DCZID_EL0 (DZP=1)
                 return ok([_w64(rt, "0x10ull")])
-            return ok([_w64(rt, "0ull")])
+            return unsupported("unmodelled system register read")
         # MSR (register)
         if l_bit == 0 and op0 in (2, 3):
             sysreg = (op0, op1, crn, crm, op2)
@@ -593,7 +597,7 @@ def _emit_arm64_insn(
                 return ok([f"c->nzcv = (uint32_t)({_r64(rt)} & 0xF0000000ull);"])
             if sysreg in ((3, 3, 13, 0, 2), (3, 3, 13, 0, 3), (3, 0, 13, 0, 4)):  # TPIDR_*
                 return ok([f"c->tpidr = {_r64(rt)};"])
-            return ok([])
+            return unsupported("unmodelled system register write")
         return unsupported("system instruction")
 
     # =========================================================================
@@ -819,65 +823,27 @@ def _emit_arm64_insn(
             base = _r64(rn, sp_ok=True)
             # CAS / CASA / CASL / CASAL: o2=1, o1=1 (bits [23:21] = 1x1)
             if o2 == 1 and o1 == 1:
-                if size == 3:
-                    return ok(
-                        [
-                            f"{{ uint64_t _ea = {base}; uint64_t _old = janus_arm64_mem_r64(c->bus, _ea); "
-                            f"if (_old == {_r64(rs)}) janus_arm64_mem_w64(c->bus, _ea, {_r64(rt)}); {_w64(rs, '_old')} }}"
-                        ]
-                    )
-                return ok(
-                    [
-                        f"{{ uint64_t _ea = {base}; uint32_t _old = (uint32_t){rd_fn}(c->bus, _ea); "
-                        f"if (_old == ({ct}){_r32(rs)}) {wr_fn}(c->bus, _ea, ({ct}){_r32(rt)}); {_w32(rs, '_old')} }}"
-                    ]
-                )
-            # CASP (o2=0, o1=1, bit31=0 -> actually bit[30] selects 32/64; check exact encoding: [29:24]=0x08, o2=0, L, o1=1 -> LDXP/STXP/CASP)
-            if o2 == 0 and o1 == 1 and (word & 0x3FC00000) in (0x08200000, 0x08600000):
-                # LDXP/LDAXP/STXP/STLXP only have size in (2, 3) (bits 31:30 = 10 or 11)
-                if size == 2:
-                    if l_bit:
-                        return ok(
-                            [
-                                f"{{ uint64_t _ea = {base}; uint32_t _v1 = janus_arm64_mem_r32(c->bus, _ea); "
-                                f"uint32_t _v2 = janus_arm64_mem_r32(c->bus, _ea + 4ull); "
-                                f"{_w32(rt, '_v1')} {_w32(rt2, '_v2')} }}"
-                            ]
-                        )
-                    return ok(
-                        [
-                            f"{{ uint64_t _ea = {base}; janus_arm64_mem_w32(c->bus, _ea, {_r32(rt)}); "
-                            f"janus_arm64_mem_w32(c->bus, _ea + 4ull, {_r32(rt2)}); {_w32(rs, '0u')} }}"
-                        ]
-                    )
-                if size == 3:
-                    if l_bit:
-                        return ok(
-                            [
-                                f"{{ uint64_t _ea = {base}; uint64_t _v1 = janus_arm64_mem_r64(c->bus, _ea); "
-                                f"uint64_t _v2 = janus_arm64_mem_r64(c->bus, _ea + 8ull); "
-                                f"{_w64(rt, '_v1')} {_w64(rt2, '_v2')} }}"
-                            ]
-                        )
-                    return ok(
-                        [
-                            f"{{ uint64_t _ea = {base}; janus_arm64_mem_w64(c->bus, _ea, {_r64(rt)}); "
-                            f"janus_arm64_mem_w64(c->bus, _ea + 8ull, {_r64(rt2)}); {_w32(rs, '0u')} }}"
-                        ]
-                    )
-                return unsupported("exclusive pair with invalid size")
-            # Single-register exclusive or acquire/release: LDXR/LDAXR/STXR/STLXR/LDAR/STLR/LDLAR/STLLR
-            if o1 == 0:
-                if l_bit:
-                    if size == 3:
-                        return ok([_w64(rt, f"janus_arm64_mem_r64(c->bus, {base})")])
-                    return ok([_w32(rt, f"(uint32_t){rd_fn}(c->bus, {base})")])
-                val = _r64(rt) if size == 3 else f"({ct}){_r32(rt)}"
-                if o2 == 0:  # STXR / STLXR — returns 0 (success) in Ws
-                    return ok([f"{wr_fn}(c->bus, {base}, {val});", _w32(rs, "0u")])
-                # STLR / STLLR
-                return ok([f"{wr_fn}(c->bus, {base}, {val});"])
-            return unsupported("load/store exclusive variant")
+                if rt2 != 31:
+                    return unsupported("reserved CAS encoding")
+                write = _w64 if size == 3 else _w32
+                return ok([f"{{ uint64_t _old = janus_arm64_rmw(c, {base}, {1 << size}, "
+                           f"JANUS_RMW_CAS, {_r64(rt)}, {_r64(rs)}); "
+                           f"if (c->halted) return; {write(rs, '_old')} }}"])
+            if o1:
+                return unsupported("paired exclusive access")
+            width = 1 << size
+            write = _w64 if size == 3 else _w32
+            val = _r64(rt) if size == 3 else f"({ct}){_r32(rt)}"
+            fence = "__atomic_thread_fence(__ATOMIC_SEQ_CST);"
+            if o2 == 0:
+                target = rt if l_bit else rs
+                expr = f"janus_arm64_exclusive(c, {base}, {width}, {1-l_bit}, {'0' if l_bit else val})"
+                stmt = (write if l_bit else _w32)(target, "_result")
+                return ok([f"{{ {fence} uint64_t _result = {expr}; if (c->halted) return; "
+                           f"(void)_result; {stmt} {fence} }}"])
+            if l_bit:
+                return ok([f"{{ uint64_t _v = {rd_fn}(c->bus, {base}); (void)_v; {write(rt, '_v')} {fence} }}"])
+            return ok([fence, f"{wr_fn}(c->bus, {base}, {val});"])
 
         # 3b. Load Register (PC-relative literal)
         if (word & 0x3B000000) == 0x18000000:
@@ -927,7 +893,6 @@ def _emit_arm64_insn(
                 if opc == 3:
                     return unsupported("SIMD pair opc=3")
                 scale = 2 + opc
-            step = 1 << scale
             off = imm7 << scale
             base = _r64(rn, sp_ok=True)
             wb_stmt = ""
@@ -1051,43 +1016,13 @@ def _emit_arm64_insn(
                 rs = (word >> 16) & 0x1F
                 o3 = (word >> 15) & 1
                 aop = (word >> 12) & 0x7
-                rd_fn = ("janus_arm64_mem_r8", "janus_arm64_mem_r16", "janus_arm64_mem_r32", "janus_arm64_mem_r64")[size]
-                wr_fn = ("janus_arm64_mem_w8", "janus_arm64_mem_w16", "janus_arm64_mem_w32", "janus_arm64_mem_w64")[size]
-                ct = ("uint8_t", "uint16_t", "uint32_t", "uint64_t")[size]
-                val_rs = _r64(rs) if size == 3 else f"({ct}){_r32(rs)}"
-                wt = _w64(rt, "_old") if size == 3 else _w32(rt, "(uint32_t)_old")
-                if o3 == 1 and aop == 0:  # SWP
-                    return ok(
-                        [
-                            f"{{ uint64_t _ea = {base}; {ct} _old = {rd_fn}(c->bus, _ea); "
-                            f"{wr_fn}(c->bus, _ea, {val_rs}); {wt} }}"
-                        ]
-                    )
-                if o3 == 0:
-                    s_ct = ("int8_t", "int16_t", "int32_t", "int64_t")[size]
-                    if aop == 0:  # LDADD
-                        nv = f"({ct})(_old + _v)"
-                    elif aop == 1:  # LDCLR
-                        nv = f"({ct})(_old & ({ct})~_v)"
-                    elif aop == 2:  # LDEOR
-                        nv = f"({ct})(_old ^ _v)"
-                    elif aop == 3:  # LDSET
-                        nv = f"({ct})(_old | _v)"
-                    elif aop == 4:  # LDSMAX
-                        nv = f"((({s_ct})_old > ({s_ct})_v) ? _old : _v)"
-                    elif aop == 5:  # LDSMIN
-                        nv = f"((({s_ct})_old < ({s_ct})_v) ? _old : _v)"
-                    elif aop == 6:  # LDUMAX
-                        nv = f"((_old > _v) ? _old : _v)"
-                    else:  # 7: LDUMIN
-                        nv = f"((_old < _v) ? _old : _v)"
-                    return ok(
-                        [
-                            f"{{ uint64_t _ea = {base}; {ct} _v = {val_rs}; {ct} _old = {rd_fn}(c->bus, _ea); "
-                            f"{wr_fn}(c->bus, _ea, {nv}); {wt} }}"
-                        ]
-                    )
-                return unsupported(f"LSE atomic o3={o3} aop={aop}")
+                if o3 and aop:
+                    return unsupported(f"LSE atomic o3={o3} aop={aop}")
+                op = "SWAP" if o3 else ("ADD", "CLR", "XOR", "OR", "SMAX", "SMIN", "UMAX", "UMIN")[aop]
+                write = _w64 if size == 3 else _w32
+                return ok([f"{{ uint64_t _old = janus_arm64_rmw(c, {base}, {1 << size}, "
+                           f"JANUS_RMW_{op}, {_r64(rs)}, 0); "
+                           f"if (c->halted) return; {write(rt, '_old')} }}"])
 
             wb_stmt = ""
             if is_uimm:
@@ -1858,12 +1793,6 @@ def _emit_arm64_insn(
             rn = (word >> 5) & 0x1F
             rd = word & 0x1F
             if not (sz_bit == 1 and q_bit == 0):
-                # Map (u_bit, opcode) -> operation
-                vec_fp_op = {
-                    (0, 0x1A): "+",     # FADD
-                    (0, 0x1A | 0x20): "-",
-                    (0, 0x1B): "*",     # FMUL (u=1) handled below
-                }
                 op_kind = None
                 if u_bit == 0 and opcode == 0x1A:
                     op_kind = "add" if ((word >> 23) & 1) == 0 else "sub"
@@ -2476,9 +2405,9 @@ def _emit_arm64_insn(
                     + f" for (int _j = 0; _j < 8; ++_j) {{ _idx[_j] = (uint8_t)(c->v_lo[{rm}] >> (_j * 8)); "
                     + f"_idx[8 + _j] = (uint8_t)(c->v_hi[{rm}] >> (_j * 8)); "
                     + f"_dst[_j] = (uint8_t)(c->v_lo[{rd}] >> (_j * 8)); _dst[8 + _j] = (uint8_t)(c->v_hi[{rd}] >> (_j * 8)); }} "
-                    + f"uint64_t _rlo = 0ull, _rhi = 0ull; "
+                    + "uint64_t _rlo = 0ull, _rhi = 0ull; "
                     + f"for (int _i = 0; _i < {nbytes}; ++_i) {{ uint8_t _v = (_idx[_i] < {tlen * 16}u) ? _tbl[_idx[_i]] : {fallback_expr}; "
-                    + f"if (_i < 8) _rlo |= ((uint64_t)_v << (_i * 8)); else _rhi |= ((uint64_t)_v << ((_i - 8) * 8)); }} "
+                    + "if (_i < 8) _rlo |= ((uint64_t)_v << (_i * 8)); else _rhi |= ((uint64_t)_v << ((_i - 8) * 8)); } "
                     + f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = _rhi; }}"
                 ]
             )
@@ -2834,7 +2763,7 @@ def _emit_arm64_insn(
                 d_per_64 = 64 // dbits
                 src_w = f"c->v_hi[{rn}]" if q_bit else f"c->v_lo[{rn}]"
                 sty = {8: "int8_t", 16: "int16_t", 32: "int32_t"}[sbits]
-                ext_e = f"(uint64_t)_s" if u_bit else f"(uint64_t)(int64_t)({sty})_s"
+                ext_e = "(uint64_t)_s" if u_bit else f"(uint64_t)(int64_t)({sty})_s"
                 return ok([
                     f"{{ uint64_t _src = {src_w}, _rlo = 0ull, _rhi = 0ull; "
                     f"for (int _i = 0; _i < {nelem}; ++_i) {{ "
@@ -3034,7 +2963,7 @@ def _emit_arm64_insn(
                 d_per_64 = 64 // dbits
                 src_m = f"c->v_hi[{rm}]" if q_bit else f"c->v_lo[{rm}]"
                 sty = {8: "int8_t", 16: "int16_t", 32: "int32_t"}[sbits]
-                ext_e = f"(uint64_t)_m" if u_bit else f"(uint64_t)(int64_t)({sty})_m"
+                ext_e = "(uint64_t)_m" if u_bit else f"(uint64_t)(int64_t)({sty})_m"
                 op_c = "-" if op_w == 3 else "+"
                 return ok([
                     f"{{ uint64_t _sm = {src_m}, _rlo = 0ull, _rhi = 0ull; "

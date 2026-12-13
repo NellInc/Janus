@@ -104,12 +104,8 @@ _HINT_NOOP_IDS: Set[int] = {
     A.ARM_INS_WFI,
     A.ARM_INS_SEV,
     A.ARM_INS_HINT,
-    A.ARM_INS_DMB,
-    A.ARM_INS_DSB,
-    A.ARM_INS_ISB,
     A.ARM_INS_PLD,
     A.ARM_INS_PLI,
-    A.ARM_INS_CPS,
 }
 
 _SINGLE_LOAD_INFO: Dict[int, Tuple[str, Optional[str]]] = {
@@ -678,6 +674,8 @@ def _emit_insn_arm32(
         return ["(void)0;"], False
 
     # Hints, barriers, NOPs
+    if iid == A.ARM_INS_CPS:
+        raise UnsupportedInstructionError(f"CPS requires a privileged interrupt model at 0x{va:x}")
     if iid in _HINT_NOOP_IDS:
         return ["(void)0;"], False
 
@@ -1154,13 +1152,22 @@ def _emit_insn_arm32(
     # ------------------------------------------------------------------
     # Memory Loads & Stores
     # ------------------------------------------------------------------
+    elif iid in (A.ARM_INS_DMB, A.ARM_INS_DSB, A.ARM_INS_ISB):
+        body.append("__atomic_thread_fence(__ATOMIC_SEQ_CST);")
+    elif iid == A.ARM_INS_CLREX:
+        body.append("c->reservation = 0;")
     elif iid in _SINGLE_LOAD_INFO:
         rt = _reg_idx(ops[0].reg)
         fn, cast = _SINGLE_LOAD_INFO[iid]
         ea_stmts, ea_e, wb_stmt = _mem_ea_and_wb(cs, 1, va)
         body.extend(ea_stmts)
         read_e = f"{cast}{fn}(c->bus, {ea_e})" if cast else f"{fn}(c->bus, {ea_e})"
-        body.append(f"uint32_t _val = {read_e};")
+        if iid in (A.ARM_INS_LDREX, A.ARM_INS_LDREXB, A.ARM_INS_LDREXH):
+            width = {A.ARM_INS_LDREX: 4, A.ARM_INS_LDREXB: 1, A.ARM_INS_LDREXH: 2}[iid]
+            read_e = f"(uint32_t)janus_arm32_exclusive(c, {ea_e}, {width}, 0, 0)"
+            body.append(f"uint32_t _val = {read_e}; if (c->halted) return;")
+        else:
+            body.append(f"uint32_t _val = {read_e};")
         if wb_stmt:
             body.append(wb_stmt)
         w_stmts, is_branch = _emit_store_rd_or_branch(rt, "_val", pfx)
@@ -1177,16 +1184,12 @@ def _emit_insn_arm32(
             body.append(wb_stmt)
 
     elif iid in _STREX_INFO:
-        # STREX Rd, Rt, [Rn{, #imm}] -> status Rd = 0 (success)
-        rd = _reg_idx(ops[0].reg)
-        rt = _reg_idx(ops[1].reg)
-        fn, cast = _STREX_INFO[iid]
-        ea_stmts, ea_e, wb_stmt = _mem_ea_and_wb(cs, 2, va)
+        rd, rt = _reg_idx(ops[0].reg), _reg_idx(ops[1].reg)
+        width = {A.ARM_INS_STREX: 4, A.ARM_INS_STREXB: 1, A.ARM_INS_STREXH: 2}[iid]
+        ea_stmts, ea_e, _ = _mem_ea_and_wb(cs, 2, va)
         body.extend(ea_stmts)
-        body.append(f"{fn}(c->bus, {ea_e}, {cast}{_read_reg_expr(rt, va)});")
-        if wb_stmt:
-            body.append(wb_stmt)
-        body.append(f"c->r[{rd}] = 0u;")
+        body.append(f"uint32_t _sc = (uint32_t)janus_arm32_exclusive(c, {ea_e}, {width}, 1, "
+                    f"{_read_reg_expr(rt, va)}); if (c->halted) return; c->r[{rd}] = _sc;")
 
     elif iid == A.ARM_INS_LDRD:
         rt = _reg_idx(ops[0].reg)

@@ -2077,14 +2077,13 @@ int main(void) {{
         else exp = ref_DriverEntry(cases[i].w, cases[i].a, cases[i].b);
 
         int ok = (bus.trap_count == 0u && bus.fault_count == 0u && cpu.halted == 0 && got == exp);
-        if (cases[i].mode == 1 && memcmp(buf_l, buf_r, 64) != 0) ok = 0;
-        if (!ok) {{
-            printf("FAIL:%s got=0x%llx exp=0x%llx traps=%u faults=%u halted=%d\\n",
-                   cases[i].name, (unsigned long long)got, (unsigned long long)exp,
-                   bus.trap_count, bus.fault_count, cpu.halted);
-            failed++;
-        }}
+        if (cases[i].mode != 0 && memcmp(buf_l, buf_r, 64) != 0) return 2;
+        if (bus.trap_count || bus.fault_count || cpu.halted) return 2;
+        if (i == 2) printf("VALUE:%s:%llx\\n", cases[i].name, (unsigned long long)got);
+        printf("%s:%s\\n", ok ? "PASS" : "FAIL", cases[i].name);
+        if (!ok) failed++;
     }}
+    puts("DONE");
     return failed ? 1 : 0;
 }}
 '''
@@ -2103,19 +2102,6 @@ int main(void) {{
         if p2.returncode != 0:
             raise RuntimeError(f"s390x ARM64 cert runner compile failed:\n{p2.stderr}")
 
-        try:
-            r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            fails = [ln.split()[0][5:] for ln in r.stdout.splitlines() if ln.startswith("FAIL:")]
-            if r.returncode != 0 and not fails:
-                fails = [f"exit_{r.returncode}"]
-        except subprocess.TimeoutExpired:
-            fails = ["timeout"]
-
-    return RiscCertReport(
-        arch="s390x",
-        cases_tested=8,
-        cases_passed=8 - len(fails),
-        cases_failed=len(fails),
-        failures=fails,
-        mutation_caught=bool(inject_mutation and len(fails) > 0),
-    )
+        from .certifier import _delegated_report
+        r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
+        return _delegated_report("s390x", r, ['alu64', 'alu32_ext', 'shifts_sra', 'mul_div', 'branches_tm', 'be_mem_loop', 'sext_loads', 'nested_calls'], inject_mutation)

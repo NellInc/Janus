@@ -19,7 +19,6 @@ from pathlib import Path
 import re
 import secrets
 import shutil
-import sys
 import tempfile
 import threading
 from typing import Any
@@ -620,11 +619,12 @@ class ConverterRequestHandler(BaseHTTPRequestHandler):
             receipt_download_url = f"/api/download/{receipt_token}"
 
             # Generate target-ready install package (.zip: DKMS / INF / FreeBSD Makefile / WASM runner)
+            package_error = ""
             install_pkg_url: str | None = None
             install_pkg_filename: str | None = None
             install_pkg_kind: str | None = None
             lifted_c_file = receipt_dict.get("lifted_c_path")
-            if isinstance(lifted_c_file, str) and lifted_c_file and Path(lifted_c_file).is_file():
+            if receipt_dict.get("valid") and isinstance(lifted_c_file, str) and lifted_c_file and Path(lifted_c_file).is_file():
                 try:
                     from .lift_x86 import LiftResult
                     from .wasm_and_packaging import generate_install_package
@@ -649,7 +649,7 @@ class ConverterRequestHandler(BaseHTTPRequestHandler):
                         mini_lift,
                         target=target,
                         framework=str(receipt_dict.get("framework") or framework),
-                        artifact_path=artifact_candidate if (artifact_candidate and artifact_candidate.is_file()) else None,
+                        artifact_path=artifact_candidate,
                         out_dir=job_dir / "install_pkg",
                         receipt_dict=receipt_dict,
                     )
@@ -657,10 +657,13 @@ class ConverterRequestHandler(BaseHTTPRequestHandler):
                         pkg_tok, install_pkg_filename = self.server.register_download(Path(pkg_audit.zip_path))
                         install_pkg_url = f"/api/download/{pkg_tok}"
                         install_pkg_kind = pkg_audit.package_kind
-                except Exception:
-                    pass
+                    else:
+                        package_error = "; ".join(pkg_audit.errors) or "No valid package produced."
+                except Exception as exc:
+                    package_error = f"Packaging failed: {exc}"
 
             response_payload = dict(receipt_dict)
+            response_payload["install_package_error"] = package_error
             harden_diff_preview = (
                 _extract_hardening_diff_preview(receipt_dict.get("lifted_c_path"))
                 if receipt_dict.get("hardened")
@@ -716,13 +719,11 @@ class ConverterRequestHandler(BaseHTTPRequestHandler):
                 drv = conv._resolve_source_driver(in_path, name=name)
             else:
                 drv = conv._resolve_source_driver(source, name=name)
-            try:
-                lifted = conv.lift_any_driver(drv, strict=strict)
-            except Exception:
-                if strict and drv.fmt == "LE":
-                    lifted = conv.lift_any_driver(drv, strict=False)
-                else:
-                    raise
+            lifted = conv.lift_any_driver(drv, strict=strict)
+            if strict and lifted.unsupported:
+                raise ValueError(f"Strict lift rejected: {lifted.unsupported[0]}")
+            if harden and lifted.arch == "plc_iec61131":
+                raise ValueError("PLC IL hardening is unavailable.")
             if harden and lifted.arch != "plc_iec61131":
                 from .universal_hardening_and_raw_flash import harden_lifted_c
                 lifted = harden_lifted_c(lifted).lift
@@ -1002,749 +1003,295 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
   <title>JANUS-AOT // Universal Driver Converter</title>
   <style>
     :root {
-      --bg: #0b0f14;
-      --surface: #111720;
-      --surface-2: #161f2b;
-      --surface-3: #1c2736;
-      --border: #243244;
-      --border-strong: #354962;
-      --ink: #e6edf5;
-      --ink-muted: #93a4b8;
-      --ink-dim: #66788e;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.12);
-      --accent-border: rgba(56, 189, 248, 0.45);
-      --ok: #34d399;
-      --ok-soft: rgba(52, 211, 153, 0.12);
-      --ok-border: rgba(52, 211, 153, 0.42);
-      --warn: #fbbf24;
-      --warn-soft: rgba(251, 191, 36, 0.12);
-      --warn-border: rgba(251, 191, 36, 0.42);
-      --err: #f87171;
-      --err-soft: rgba(248, 113, 113, 0.12);
-      --err-border: rgba(248, 113, 113, 0.45);
-      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
-      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --radius: 8px;
-    }
-
-    * { box-sizing: border-box; }
-
-    ::selection {
-      background: rgba(56, 189, 248, 0.28);
-      color: var(--ink);
-    }
-
-    :focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: var(--sans);
-      font-size: 14px;
-      line-height: 1.45;
-      caret-color: var(--accent);
-      scrollbar-color: var(--border-strong) var(--surface);
-      scrollbar-width: thin;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: var(--surface);
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: var(--border-strong);
-      border-radius: 4px;
-    }
-
-    .kv-val,
-    .pill {
-      font-variant-numeric: tabular-nums;
-    }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 12px 20px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      background: linear-gradient(135deg, #16324f, #0c1f33);
-      border: 1px solid var(--accent-border);
-      display: grid;
-      place-items: center;
-      color: var(--accent);
-      font-family: var(--mono);
-      font-weight: 700;
-      font-size: 12px;
-      letter-spacing: 0.04em;
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-family: var(--mono);
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      color: var(--ink);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .brand-sep {
-      color: var(--ink-dim);
-      margin: 0 6px;
-    }
-
-    .topbar-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--ink-muted);
-    }
-
-    .pill.ok {
-      border-color: var(--ok-border);
-      background: var(--ok-soft);
-      color: var(--ok);
-    }
-
-    .pill.warn {
-      border-color: var(--warn-border);
-      background: var(--warn-soft);
-      color: var(--warn);
-    }
-
-    .pill.err {
-      border-color: var(--err-border);
-      background: var(--err-soft);
-      color: var(--err);
-    }
-
-    .pill.accent {
-      border-color: var(--accent-border);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    .studio {
-      max-width: 1480px;
-      margin: 0 auto;
-      padding: 18px 20px 32px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-      gap: 18px;
-      align-items: start;
-    }
-
-    @media (max-width: 980px) {
-      .studio {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-    .col {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      min-width: 0;
-    }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-
-    .panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 15px;
-      background: var(--surface-2);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .panel-title {
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--ink);
-    }
-
-    .panel-body {
-      padding: 15px;
-    }
-
-    .dropzone {
-      border: 1px dashed var(--border-strong);
-      border-radius: 7px;
-      padding: 16px;
-      background: rgba(22, 31, 43, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      cursor: pointer;
-      transition: border-color 120ms ease, background-color 120ms ease;
-    }
-
-    .dropzone:hover,
-    .dropzone.dragover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .dropzone-main {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .dropzone-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 6px;
-      background: var(--surface-3);
-      border: 1px solid var(--border);
-      display: grid;
-      place-items: center;
-      color: var(--accent);
-      flex-shrink: 0;
-    }
-
-    .dropzone-text {
-      min-width: 0;
-    }
-
-    .dropzone-label {
-      font-weight: 600;
-      color: var(--ink);
-      font-size: 13px;
-    }
-
-    .dropzone-exts {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--ink-dim);
-      margin-top: 2px;
-      word-break: break-word;
-    }
-
-    .btn-ghost {
-      background: var(--surface-3);
-      color: var(--ink);
-      border: 1px solid var(--border-strong);
-      border-radius: 6px;
-      padding: 6px 11px;
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn-ghost:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .btn-ghost:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .filter-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin: 14px 0 10px;
-    }
-
-    .filter-input {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 7px 10px;
-      color: var(--ink);
-      font-family: var(--mono);
-      font-size: 12px;
-      outline: none;
-    }
-
-    .filter-input:focus {
-      border-color: var(--accent);
-    }
-
-    .builtin-groups {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      max-height: 410px;
-      overflow-y: auto;
-      padding-right: 4px;
-    }
-
-    .group-label {
-      font-family: var(--mono);
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--ink-muted);
-      margin: 0 0 6px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .driver-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 7px;
-    }
-
-    .driver-card,
-    .target-card {
-      text-align: left;
-      width: 100%;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 10px;
-      cursor: pointer;
-      color: var(--ink);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      transition: border-color 100ms ease, background-color 100ms ease;
-    }
-
-    .driver-card:hover,
-    .target-card:hover {
-      border-color: var(--border-strong);
-      background: var(--surface-3);
-    }
-
-    .driver-card.selected,
-    .target-card.selected {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .card-name {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--ink);
-      line-height: 1.25;
-    }
-
-    .card-meta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      font-family: var(--mono);
-      font-size: 10.5px;
-      color: var(--ink-muted);
-    }
-
-    .tag {
-      background: rgba(11, 15, 20, 0.65);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 1px 5px;
-      color: var(--ink-muted);
-    }
-
-    .driver-card.selected .tag,
-    .target-card.selected .tag {
-      border-color: var(--accent-border);
-      color: var(--ink);
-    }
-
-    .kv-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    @media (max-width: 640px) {
-      .kv-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    .kv {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 10px;
-      min-width: 0;
-    }
-
-    .kv-wide {
-      grid-column: 1 / -1;
-    }
-
-    .kv-label {
-      font-family: var(--mono);
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--ink-dim);
-      margin-bottom: 3px;
-    }
-
-    .kv-val {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink);
-      word-break: break-all;
-    }
-
-    .seg-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .seg-btn {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      cursor: pointer;
-    }
-
-    .seg-btn:hover {
-      border-color: var(--border-strong);
-      color: var(--ink);
-    }
-
-    .seg-btn.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .target-groups {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-top: 12px;
-      max-height: 330px;
-      overflow-y: auto;
-      padding-right: 4px;
-    }
-
-    .target-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 7px;
-    }
-
-    .target-note {
-      margin-top: 10px;
-      padding: 8px 10px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--accent);
-      border-radius: 5px;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      color: var(--ink-muted);
-    }
-
-    .controls-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-
-    .control-block {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .control-label {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--ink-muted);
-    }
-
-    .check-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-muted);
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .action-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .btn-primary {
-      background: linear-gradient(180deg, #38bdf8, #0ea5e9);
-      color: #06131f;
-      border: 1px solid #7dd3fc;
-      border-radius: 7px;
-      padding: 10px 20px;
-      font-family: var(--mono);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      transition: filter 100ms ease, transform 80ms ease;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      filter: brightness(1.08);
-    }
-
-    .btn-primary:active:not(:disabled) {
-      transform: translateY(1px);
-    }
-
-    .btn-primary:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      filter: grayscale(0.4);
-    }
-
-    .status-line {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-muted);
-      flex: 1;
-      min-width: 180px;
-    }
-
-    .status-line.ok { color: var(--ok); }
-    .status-line.err { color: var(--err); }
-    .status-line.busy { color: var(--accent); }
-
-    .badge-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .evidence-box {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 6px;
-      border: 1px solid var(--warn-border);
-      background: var(--warn-soft);
-      color: #fde68a;
-      font-size: 12.5px;
-      line-height: 1.45;
-    }
-
-    .evidence-title {
-      font-family: var(--mono);
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.07em;
-      color: var(--warn);
-      margin-bottom: 4px;
-    }
-
-    .error-box {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 6px;
-      border: 1px solid var(--err-border);
-      background: var(--err-soft);
-      color: #fecaca;
-      font-family: var(--mono);
-      font-size: 12px;
-    }
-
-    .download-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-    }
-
-    .btn-download {
-      background: var(--ok-soft);
-      color: var(--ok);
-      border: 1px solid var(--ok-border);
-      border-radius: 6px;
-      padding: 8px 14px;
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 700;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .btn-download:hover {
-      background: rgba(52, 211, 153, 0.2);
-    }
-
-    details.c-preview {
-      margin-top: 14px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--bg);
-      overflow: hidden;
-    }
-
-    details.c-preview summary {
-      padding: 9px 12px;
-      cursor: pointer;
-      font-family: var(--mono);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--ink);
-      background: var(--surface-2);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      list-style: none;
-    }
-
-    details.c-preview summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .code-wrap {
-      margin: 0;
-      padding: 12px;
-      max-height: 420px;
-      overflow: auto;
-      font-family: var(--mono);
-      font-size: 11.5px;
-      line-height: 1.5;
-      color: #c9d7e6;
-      white-space: pre;
-      tab-size: 4;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .empty-note {
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--ink-dim);
-      padding: 6px 0;
+      color-scheme: dark;
+      --ink:#0a101b; --plate:#111b2b; --line:#2b3b53; --paper:#f6f1e8;
+      --sub:#abbcd3; --hot:#ffab73; --blue:#9abdff; --cool:#7de3c0;
+      --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    }
+    * { box-sizing:border-box; min-width:0; }
+    body { margin:0; color:var(--paper); background:var(--ink); font:15px/1.45 system-ui,sans-serif; overflow-wrap:anywhere; }
+    main,.mast { width:min(94%,1240px); margin:auto; }
+    main { padding:24px 0 56px; }
+    h1,h2,p { margin:0; }
+    button,input,select,a { font:inherit; color:inherit; max-width:100%; }
+    button,summary,select,.check-label,[role=button] { cursor:pointer; }
+    button { border:0; background:none; padding:0; }
+    button:disabled { cursor:default; color:#8fa2bb; }
+    :focus-visible { outline:3px solid #ffd2af; outline-offset:3px; }
+    .hidden,[hidden] { display:none!important; }
+    .topbar { border-bottom:1px solid var(--line); }
+    .mast,nav,.brand,.panel-head,.action-bar,.filter-row,.dropzone,.dropzone-main,.controls-row,.seg-bar,.badge-strip,.download-row,.check-label {
+      display:flex; align-items:center; gap:12px;
+    }
+    .mast,.panel-head,.dropzone { justify-content:space-between; }
+    .brand { font-size:20px; letter-spacing:.11em; font-weight:750; }
+    .brand b { color:var(--hot); font-weight:500; }
+    nav { gap:22px; }
+    nav button { padding:21px 0 18px; border-bottom:3px solid transparent; color:var(--sub); font-weight:560; }
+    nav button[aria-pressed=true] { color:var(--paper); border-color:var(--hot); }
+    nav button:hover { color:var(--hot); }
+    .pill,.kv-label,.control-label,.group-label,.station label,.step { font:600 11.5px/1.4 var(--mono); letter-spacing:.065em; text-transform:uppercase; color:var(--sub); }
+    .accent,.step { color:var(--blue); }
+    .ok { color:var(--cool); }
+    .err,.error-box { color:#ffaaa1; }
+    .warn { color:var(--hot); }
+    .route {
+      display:grid; grid-template-columns:1fr 18% 1fr; align-items:center; gap:18px; padding:22px 26px;
+      background:radial-gradient(#293f61 .7px,transparent .9px) center / 12px 12px,#111f35;
+      border:1px solid #324766; border-radius:12px 12px 0 0;
+    }
+    .station:last-child { text-align:right; }
+    .station label { color:var(--hot); }
+    .station:last-child label { color:var(--blue); }
+    .station output { display:block; font-size:clamp(20px,2.05vw,29px); font-weight:630; line-height:1.2; letter-spacing:-.035em; margin:6px 0 8px; text-wrap:balance; }
+    .station small,.card-meta,.kv-val,.dropzone-exts { font:12px/1.5 var(--mono); color:var(--sub); }
+    .trace { width:100%; }
+    .panel { background:var(--plate); border:1px solid var(--line); border-radius:10px; }
+    .panel-head { padding:17px 20px 0; gap:8px; }
+    .panel-body { padding:16px 20px 20px; }
+    .panel-title { font-size:19px; line-height:1.25; letter-spacing:-.025em; font-weight:620; }
+    .panel-title small { margin-right:10px; }
+    .selectors { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:18px 0; }
+    .selectors .panel { display:flex; flex-direction:column; }
+    .selectors .panel-body { display:flex; flex-direction:column; flex:1; }
+    .selectors .panel-head { min-height:48px; }
+    .filter-row { margin-bottom:12px; gap:8px; }
+    .filter-input { padding:8px 12px; border:1px solid #506682; background:#0b1422; border-radius:6px; width:100%; min-height:41px; }
+    .filter-input::placeholder { color:#9cacc2; }
+    .filter-input:hover,.btn-ghost:hover:not(:disabled) { border-color:var(--blue); }
+    select.filter-input { appearance:none; padding-right:32px; background-image:linear-gradient(45deg,transparent 50%,var(--blue) 50%),linear-gradient(135deg,var(--blue) 50%,transparent 50%); background-size:6px 6px; background-position:calc(100% - 18px) center,calc(100% - 12px) center; background-repeat:no-repeat; }
+    #family-tabs { width:auto; flex-shrink:0; }
+    @media (forced-colors:active) { select.filter-input { appearance:auto; } }
+    .builtin-groups,.target-groups { height:clamp(245px,33vh,410px); overflow:auto; scrollbar-color:#4d678a var(--ink); scroll-padding-top:36px; }
+    .group-label { display:flex; justify-content:space-between; gap:10px; position:sticky; top:0; z-index:1; padding:7px 12px; color:var(--blue); background:#1a2a42; }
+    .driver-card,.target-card { position:relative; text-align:left; display:block; width:100%; padding:10px 39px 10px 12px; border-bottom:1px solid var(--line); }
+    .driver-card:focus-visible,.target-card:focus-visible { outline-offset:-3px; }
+    .driver-card:hover:enabled,.target-card:hover:enabled { background:#20314c; }
+    .driver-card.selected,.target-card.selected { background:#1b3766; box-shadow:inset 3px 0 0 var(--blue); }
+    .driver-card.selected { background:#342a2a; box-shadow:inset 3px 0 0 var(--hot); }
+    .selected::after { position:absolute; content:""; top:43%; right:17px; width:6px; height:11px; border:solid var(--blue); border-width:0 2px 2px 0; transform:rotate(45deg); }
+    .driver-card.selected::after { border-color:var(--hot); }
+    .card-name,.dropzone-label { font-weight:570; line-height:1.35; }
+    .card-meta { display:flex; flex-wrap:wrap; margin-top:4px; gap:0 13px; }
+    .dropzone { border:1px dashed #5b7190; border-radius:6px; padding:12px 14px; margin-top:16px; }
+    .dropzone:hover,.dropzone.dragover { background:#1d3351; border-color:var(--blue); }
+    .dropzone-icon { color:var(--hot); }
+    .dropzone-icon svg { width:23px; height:23px; }
+    .target-note,.empty-note,.status-line,.intro { color:var(--sub); font-size:14px; }
+    .target-note,.empty-note,.error-box,.evidence-box,details,.download-row { margin-top:12px; }
+    .action-bar,.seg-bar,.controls-row,.badge-strip,.download-row { flex-wrap:wrap; }
+    .controls-row { gap:12px 20px; margin-top:12px; }
+    .control-block { flex:1; min-width:min(195px,100%); }
+    .control-label { display:block; margin-bottom:5px; }
+    .check-label { gap:7px; font-size:14px; min-height:36px; }
+    input[type=checkbox] { margin:0; width:17px; height:17px; accent-color:var(--blue); }
+    .btn-primary,.btn-ghost,.btn-download { display:inline-flex; justify-content:center; align-items:center; padding:10px 16px; border:1px solid #536a89; border-radius:7px; font-size:14px; font-weight:600; text-decoration:none; }
+    .btn-primary,.btn-download { background:var(--hot); border-color:transparent; color:#1b1715; font-weight:680; }
+    .btn-download { background:var(--blue); }
+    .btn-primary:hover:enabled,.btn-download:hover { background:var(--paper); }
+    .btn-primary:disabled { background:#2c3d55; }
+    .btn-ghost:hover:not(:disabled) { background:#223652; }
+    #clear-upload-btn { padding:5px 10px; }
+    .build { border-radius:0 0 12px 12px; border-top:0; }
+    .build .panel-body { padding:15px 24px; }
+    .build .action-bar { gap:10px; }
+    #convert-btn::after { content:"→"; margin-left:15px; }
+    .status-line { flex:1 0 150px; }
+    .status-line.err { color:#ffaaa1; }
+    .busy { color:var(--hot); }
+    .error-box,.evidence-box { padding:12px; background:#321f2a; white-space:pre-wrap; border-left:3px solid; }
+    .evidence-box { color:#ffc79a; background:#32291f; }
+    .kv-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); gap:14px; }
+    .kv-wide { grid-column:1/-1; }
+    .kv-val { color:var(--paper); margin-top:4px; font-size:13px; }
+    .badge-strip,.intro { margin-bottom:16px; }
+    summary { padding:11px 0; border-top:1px solid var(--line); color:var(--blue); }
+    .code-wrap { background:var(--ink); padding:16px; overflow:auto; max-height:50vh; font:13px/1.6 var(--mono); }
+    #apps,#services { max-width:950px; margin:24px auto; }
+    #apps .panel-title,#services .panel-title { font-size:25px; }
+    @media (max-width:1000px) {
+      .mast { flex-wrap:wrap; padding-top:14px; gap:0; }
+      nav { order:3; width:100%; }
+      nav button { padding:12px 0; }
+      .panel-head { padding:14px 14px 0; }
+      .panel-body,.build .panel-body { padding:14px; }
+      .check-label { flex:auto; }
+      .selectors { gap:12px; }
+    }
+    @media (max-width:780px) {
+      .selectors { grid-template-columns:1fr; }
+      .route { grid-template-columns:1fr; padding:16px; gap:10px; }
+      .trace { display:none; }
+      .station:last-child { text-align:left; border-top:1px solid #405370; padding-top:9px; }
+      .station output { margin:3px 0; }
+      .action-bar>* { flex:1 1 auto; }
+      .action-bar .status-line { flex-basis:100%; }
+      .selectors .panel-body { display:block; }
+      .builtin-groups,.target-groups { height:260px; }
+      .filter-input { font-size:16px; }
+      #catalog-pill { max-width:43%; font-size:10px; text-align:right; }
+      nav { gap:16px; font-size:14px; }
+      .brand { gap:7px; font-size:16px; }
+      #convert-btn { width:100%; }
+    }
+    @media (max-width:480px) {
+      .filter-row,.dropzone { flex-wrap:wrap; }
+      #family-tabs { width:100%; }
+      .dropzone .btn-ghost { display:none; }
+      .panel-head { flex-wrap:wrap; }
+      .build .action-bar { gap:8px; }
+      .build .btn-ghost { padding:9px 6px; font-size:13px; }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-mark">JA</div>
-      <div class="brand-title">JANUS-AOT<span class="brand-sep">//</span>Universal Driver Converter</div>
-    </div>
-    <div class="topbar-meta">
-      <span id="rosetta-pill" class="pill ok"><span class="dot"></span>ROSETTA-FREE</span>
-      <span id="catalog-pill" class="pill">LOADING CATALOG...</span>
+    <div class="mast">
+      <h1 class="brand">
+        <svg width="38" height="34" viewBox="0 0 38 34" fill="none" stroke-width="3" aria-hidden="true">
+          <path stroke="currentColor" d="M14 5 3 17l11 12M24 5l11 12-11 12"/>
+          <path stroke="#ffab73" d="M19 1v32"/>
+        </svg>
+        <span>JANUS<b>-AOT</b></span>
+      </h1>
+      <nav aria-label="Workspace">
+        <button data-view="drivers" aria-pressed="true">Drivers</button>
+        <button data-view="services" aria-pressed="false">Services</button>
+      </nav>
+      <span id="catalog-pill" class="pill" role="status">Loading catalog...</span>
     </div>
   </header>
-
   <main class="studio">
-    <section class="col">
+    <section id="drivers" aria-label="Driver converter">
+      <div class="route">
+        <div class="station">
+          <label for="source-name">Source driver</label>
+          <output id="source-name">Choose a source</output>
+          <small id="source-meta"></small>
+        </div>
+        <svg class="trace" viewBox="0 0 204 88" fill="none" aria-hidden="true">
+          <g stroke="#ffab73">
+            <path d="M4 44h70M12 26h28l10 10h24M24 8h21l20 20h9M12 62h28l10-10h24M24 80h21l20-20h9"/>
+            <circle cx="4" cy="44" r="3"/><circle cx="12" cy="26" r="2"/><circle cx="12" cy="62" r="2"/>
+            <circle cx="24" cy="8" r="2"/><circle cx="24" cy="80" r="2"/>
+          </g>
+          <g stroke="#8cb7ff">
+            <path d="M130 28h9l20-20h21M130 36h24l10-10h28M130 44h70M130 52h24l10 10h28M130 60h9l20 20h21"/>
+            <circle cx="200" cy="44" r="3"/><circle cx="192" cy="26" r="2"/><circle cx="192" cy="62" r="2"/>
+            <circle cx="180" cy="8" r="2"/><circle cx="180" cy="80" r="2"/>
+          </g>
+          <rect x="74" y="16" width="56" height="56" rx="8" fill="#172943" stroke="#739ad6"/>
+          <rect x="79" y="21" width="46" height="46" rx="5" fill="#183d81" stroke="#3964ab"/>
+          <path stroke="#f6f1e8" stroke-width="3" d="M88 44h27m-10-10 10 10-10 10"/>
+        </svg>
+        <div class="station">
+          <label for="target-name">Target platform</label>
+          <output id="target-name">Choose a target</output>
+          <small id="target-meta"></small>
+        </div>
+      </div>
+      <div class="panel build">
+        <div class="panel-body">
+          <div class="action-bar">
+            <button id="convert-btn" type="button" class="btn-primary" disabled>Convert driver</button>
+            <button id="test-run-btn" type="button" class="btn-ghost" disabled>Test in WASM</button>
+            <button id="batch-modern-btn" type="button" class="btn-ghost" disabled>Batch · 4 ARM64 targets</button>
+            <span id="convert-badge" class="pill"></span>
+            <div role="status" id="status-line" class="status-line">Select a source driver and target architecture.</div>
+          </div>
+
+          <div id="batch-results" class="hidden"></div>
+          <div id="convert-error" role="alert" class="error-box hidden"></div>
+
+          <div id="sandbox-area" class="hidden" style="margin-top: 14px;">
+            <div id="sandbox-badges" class="badge-strip"></div>
+            <div class="kv-grid">
+              <div class="kv">
+                <div class="kv-label">Sandbox Engine</div>
+                <div id="sb-engine" class="kv-val"></div>
+              </div>
+              <div class="kv">
+                <div class="kv-label">Guest Ret / I/O Ops</div>
+                <div id="sb-io" class="kv-val"></div>
+              </div>
+              <div class="kv kv-wide">
+                <div class="kv-label">Captured Frame / Sentinel</div>
+                <div id="sb-frame" class="kv-val"></div>
+              </div>
+            </div>
+            <details id="sbs-details" class="c-preview hidden">
+              <summary>
+                <span id="sbs-title">Side-by-Side Original Disassembly vs Lifted C</span>
+                </summary>
+              <pre class="code-wrap"><code id="sbs-code"></code></pre>
+            </details>
+          </div>
+
+          <div id="results-area" class="hidden" style="margin-top: 14px;">
+            <div id="result-badges" class="badge-strip"></div>
+
+            <div class="kv-grid">
+              <div class="kv">
+                <div class="kv-label">Pipeline</div>
+                <div id="res-pipeline" class="kv-val"></div>
+              </div>
+              <div class="kv">
+                <div class="kv-label">Lifted IR</div>
+                <div id="res-lifted" class="kv-val"></div>
+              </div>
+              <div class="kv">
+                <div class="kv-label">Output Size</div>
+                <div id="res-size" class="kv-val"></div>
+              </div>
+              <div class="kv kv-wide">
+                <div class="kv-label">Source -> Target SHA-256</div>
+                <div id="res-hashes" class="kv-val"></div>
+              </div>
+            </div>
+
+            <div id="res-evidence" class="evidence-box hidden">
+              <div class="evidence-title">Build evidence</div>
+              <div id="res-evidence-text"></div>
+            </div>
+
+            <div id="res-errors" role="alert" class="error-box hidden"></div>
+
+            <div class="download-row">
+              <a id="download-output-btn" class="btn-download hidden" href="#" download>Download Output</a>
+              <a id="download-install-btn" class="btn-download hidden" href="#" download>Download Install Package</a>
+              <a id="download-receipt-btn" class="btn-ghost hidden" href="#" download>Download Receipt JSON</a>
+            </div>
+
+            <details id="harden-diff-details" class="c-preview hidden">
+              <summary>
+                <span id="harden-diff-title">--harden Injected Guard Diff</span>
+                </summary>
+              <pre class="code-wrap"><code id="harden-diff-code"></code></pre>
+            </details>
+
+            <details id="c-preview-details" class="c-preview hidden">
+              <summary>
+                <span id="c-preview-title">Lifted C Preview</span>
+                </summary>
+              <pre class="code-wrap"><code id="c-preview-code"></code></pre>
+            </details>
+          </div>
+        </div>
+      </div>
+      <div class="selectors">
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title">Source Driver</div>
+          <h2 class="panel-title">Driver library</h2>
           <button id="clear-upload-btn" type="button" class="btn-ghost hidden">Clear Upload</button>
         </div>
         <div class="panel-body">
+          <div class="filter-row">
+            <input id="builtin-filter" class="filter-input" type="search" aria-label="Search drivers" placeholder="Search drivers, architectures or eras">
+          </div>
+
+          <div id="builtin-groups" class="builtin-groups">
+            <div class="empty-note">Loading built-in drivers...</div>
+          </div>
           <input
             id="file-input"
             type="file"
@@ -1759,26 +1306,65 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
                 </svg>
               </div>
               <div class="dropzone-text">
-                <div id="dropzone-label" class="dropzone-label">Drop driver binary or click to select</div>
-                <div id="dropzone-sub" class="dropzone-exts">.sys .drv .dll .ko .so .gb .rom .tap .ffa .prc .nlm .vst .vst3 .clap .exe .out .som .sav .tsk .goff .cld .mod .hcd .sfi .fw .aout .com .h Mach-O (max 32 MiB)</div>
+                <div id="dropzone-label" class="dropzone-label">Drop a binary or browse</div>
+                <div id="dropzone-sub" class="dropzone-exts">Up to 32 MiB</div>
               </div>
             </div>
             <span class="btn-ghost">Browse</span>
           </div>
-
-          <div class="filter-row">
-            <input id="builtin-filter" class="filter-input" type="search" placeholder="Filter built-in drivers by OS, era, arch, or format...">
-          </div>
-
-          <div id="builtin-groups" class="builtin-groups">
-            <div class="empty-note">Loading built-in drivers...</div>
-          </div>
         </div>
       </div>
-
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title">Source Inspection</div>
+          <h2 class="panel-title">Target catalog</h2>
+
+        </div>
+        <div class="panel-body">
+          <div class="filter-row">
+            <input type="search" class="filter-input" id="target-filter" aria-label="Search targets" placeholder="Search targets">
+            <select id="family-tabs" class="filter-input" aria-label="Target family">
+              <option value="all">All families</option>
+              <option value="windows">Windows</option>
+              <option value="macos">macOS</option>
+              <option value="linux">Linux</option>
+              <option value="android">Android</option>
+              <option value="audio">Audio VST</option>
+              <option value="embedded">RTOS / Emb</option>
+              <option value="unix">Unix / Retro</option>
+            </select>
+          </div>
+          <div id="target-groups" class="target-groups">
+            <div class="empty-note">Loading target catalog...</div>
+          </div>
+
+
+          <div class="controls-row">
+            <div class="control-block">
+              <select id="framework-bar" class="filter-input" aria-label="Target driver framework">
+              <option value="auto">Framework: auto</option>
+              <option value="network">Network</option>
+              <option value="scsi">SCSI / Storage</option>
+              <option value="video">Video</option>
+              <option value="pci">PCI</option>
+              <option value="freestanding">Freestanding</option>
+            </select>
+            </div>
+            <label class="check-label">
+              <input id="strict-toggle" type="checkbox" checked>
+              Strict lifting
+            </label>
+            <label class="check-label">
+              <input id="harden-toggle" type="checkbox">
+              Auto-Harden (--harden)
+            </label>
+          </div>
+          <div id="target-note" class="target-note hidden"></div>
+        </div>
+      </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">Source Inspection</h2>
           <span id="inspect-status" class="pill">IDLE</span>
         </div>
         <div class="panel-body">
@@ -1813,10 +1399,11 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
               <div id="insp-sha" class="kv-val"></div>
             </div>
           </div>
-          <div id="inspect-error" class="error-box hidden"></div>
+          <div id="inspect-error" role="alert" class="error-box hidden"></div>
           <div style="margin-top: 10px; display: flex; gap: 8px; align-items: center;">
-            <button id="raw-flash-btn" type="button" class="btn-ghost" disabled>Raw-Flash Auto-Discover (.hex/.srec/.bin)</button>
+            <button id="raw-flash-btn" type="button" class="btn-ghost" disabled>Inspect raw flash (.hex, .srec, .bin)</button>
           </div>
+          <div id="raw-flash-error" role="alert" class="error-box hidden"></div>
           <div id="raw-flash-area" class="hidden" style="margin-top: 10px;">
             <div class="kv-grid">
               <div class="kv">
@@ -1836,152 +1423,15 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
         </div>
       </div>
     </section>
-
-    <section class="col">
+    <section id="services" hidden aria-label="Host services">
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title">Target &amp; Framework</div>
-          <div id="family-tabs" class="seg-bar" role="tablist" aria-label="Target OS family">
-            <button type="button" class="seg-btn active" data-family="all">All</button>
-            <button type="button" class="seg-btn" data-family="windows">Windows</button>
-            <button type="button" class="seg-btn" data-family="macos">macOS</button>
-            <button type="button" class="seg-btn" data-family="linux">Linux</button>
-            <button type="button" class="seg-btn" data-family="android">Android</button>
-            <button type="button" class="seg-btn" data-family="audio">Audio VST</button>
-            <button type="button" class="seg-btn" data-family="embedded">RTOS / Emb</button>
-            <button type="button" class="seg-btn" data-family="unix">Unix / Retro</button>
-          </div>
+          <h2 class="panel-title">Host Interposer &amp; Service Export</h2>
+          <span id="proxy-svc-badge" role="status" class="pill accent">5 PROTOCOLS</span>
         </div>
         <div class="panel-body">
-          <div id="target-groups" class="target-groups">
-            <div class="empty-note">Loading target catalog...</div>
-          </div>
-          <div id="target-note" class="target-note hidden"></div>
-
-          <div class="controls-row">
-            <div class="control-block">
-              <span class="control-label">Framework Shim</span>
-              <div id="framework-bar" class="seg-bar" role="radiogroup" aria-label="Target driver framework">
-                <button type="button" class="seg-btn active" data-fw="auto">Auto</button>
-                <button type="button" class="seg-btn" data-fw="network">Network</button>
-                <button type="button" class="seg-btn" data-fw="scsi">SCSI / Storage</button>
-                <button type="button" class="seg-btn" data-fw="video">Video</button>
-                <button type="button" class="seg-btn" data-fw="pci">PCI</button>
-                <button type="button" class="seg-btn" data-fw="freestanding">Freestanding</button>
-              </div>
-            </div>
-            <label class="check-label">
-              <input id="strict-toggle" type="checkbox" checked>
-              Strict lifting
-            </label>
-            <label class="check-label">
-              <input id="harden-toggle" type="checkbox">
-              Auto-Harden (--harden)
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div class="panel-title">Convert &amp; Output</div>
-          <span id="convert-badge" class="pill">READY</span>
-        </div>
-        <div class="panel-body">
-          <div class="action-bar">
-            <button id="convert-btn" type="button" class="btn-primary" disabled>Convert Driver</button>
-            <button id="test-run-btn" type="button" class="btn-ghost" disabled>Test Run Live (WASM)</button>
-            <button id="batch-modern-btn" type="button" class="btn-ghost" disabled>Batch: Modern 4-OS (.zip)</button>
-            <div id="status-line" class="status-line">Select a source driver and target architecture.</div>
-          </div>
-
-          <div id="convert-error" class="error-box hidden"></div>
-
-          <div id="sandbox-area" class="hidden" style="margin-top: 14px;">
-            <div id="sandbox-badges" class="badge-strip"></div>
-            <div class="kv-grid">
-              <div class="kv">
-                <div class="kv-label">Sandbox Engine</div>
-                <div id="sb-engine" class="kv-val"></div>
-              </div>
-              <div class="kv">
-                <div class="kv-label">Guest Ret / I/O Ops</div>
-                <div id="sb-io" class="kv-val"></div>
-              </div>
-              <div class="kv kv-wide">
-                <div class="kv-label">Captured Frame / Sentinel</div>
-                <div id="sb-frame" class="kv-val"></div>
-              </div>
-            </div>
-            <details id="sbs-details" class="c-preview hidden">
-              <summary>
-                <span id="sbs-title">Side-by-Side Original Disassembly vs Lifted C</span>
-                <span class="pill">EXPAND / COLLAPSE</span>
-              </summary>
-              <pre class="code-wrap"><code id="sbs-code"></code></pre>
-            </details>
-          </div>
-
-          <div id="results-area" class="hidden" style="margin-top: 14px;">
-            <div id="result-badges" class="badge-strip"></div>
-
-            <div class="kv-grid">
-              <div class="kv">
-                <div class="kv-label">Pipeline</div>
-                <div id="res-pipeline" class="kv-val"></div>
-              </div>
-              <div class="kv">
-                <div class="kv-label">Lifted IR</div>
-                <div id="res-lifted" class="kv-val"></div>
-              </div>
-              <div class="kv">
-                <div class="kv-label">Output Size</div>
-                <div id="res-size" class="kv-val"></div>
-              </div>
-              <div class="kv kv-wide">
-                <div class="kv-label">Source -> Target SHA-256</div>
-                <div id="res-hashes" class="kv-val"></div>
-              </div>
-            </div>
-
-            <div id="res-evidence" class="evidence-box hidden">
-              <div class="evidence-title">Signing &amp; Entitlement Note</div>
-              <div id="res-evidence-text"></div>
-            </div>
-
-            <div id="res-errors" class="error-box hidden"></div>
-
-            <div class="download-row">
-              <a id="download-output-btn" class="btn-download hidden" href="#" download>Download Output</a>
-              <a id="download-install-btn" class="btn-download hidden" href="#" download>Download Install Package</a>
-              <a id="download-receipt-btn" class="btn-ghost hidden" href="#" download>Download Receipt JSON</a>
-            </div>
-
-            <details id="harden-diff-details" class="c-preview hidden">
-              <summary>
-                <span id="harden-diff-title">--harden Injected Guard Diff</span>
-                <span class="pill">EXPAND / COLLAPSE</span>
-              </summary>
-              <pre class="code-wrap"><code id="harden-diff-code"></code></pre>
-            </details>
-
-            <details id="c-preview-details" class="c-preview hidden">
-              <summary>
-                <span id="c-preview-title">Lifted C Preview</span>
-                <span class="pill">EXPAND / COLLAPSE</span>
-              </summary>
-              <pre class="code-wrap"><code id="c-preview-code"></code></pre>
-            </details>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-head">
-          <div class="panel-title">Host Interposer &amp; Service Export</div>
-          <span id="proxy-svc-badge" class="pill accent">5 PROTOCOLS</span>
-        </div>
-        <div class="panel-body">
+          <p class="intro">Choose a protocol and a host. Preview the service definition before downloading it. This does not install or start a service.</p>
+          <div id="service-error" role="alert" class="error-box hidden"></div>
           <div class="controls-row" style="margin-top: 0;">
             <label class="control-block" style="flex: 1;">
               <span class="control-label">Protocol Filter</span>
@@ -2002,13 +1452,12 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
             </label>
           </div>
           <div class="action-bar" style="margin-top: 10px;">
-            <button id="proxy-svc-btn" type="button" class="btn-ghost">Generate Hardened Service</button>
+            <button id="proxy-svc-btn" type="button" class="btn-primary">Generate service file</button>
             <a id="proxy-svc-download" class="btn-download hidden" href="#" download>Download Service Unit</a>
           </div>
           <details id="proxy-svc-details" class="c-preview hidden" style="margin-top: 10px;">
             <summary>
               <span id="proxy-svc-title">Service Definition</span>
-              <span class="pill">EXPAND / COLLAPSE</span>
             </summary>
             <pre class="code-wrap"><code id="proxy-svc-code"></code></pre>
           </details>
@@ -2016,7 +1465,6 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
       </div>
     </section>
   </main>
-
   <script>
     (function () {
       "use strict";
@@ -2044,7 +1492,6 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
       };
 
       const el = {
-        rosettaPill: document.getElementById("rosetta-pill"),
         catalogPill: document.getElementById("catalog-pill"),
         fileInput: document.getElementById("file-input"),
         dropzone: document.getElementById("dropzone"),
@@ -2065,6 +1512,7 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
         inspSize: document.getElementById("insp-size"),
         inspSha: document.getElementById("insp-sha"),
         rawFlashBtn: document.getElementById("raw-flash-btn"),
+        rawFlashError: document.getElementById("raw-flash-error"),
         rawFlashArea: document.getElementById("raw-flash-area"),
         rfArch: document.getElementById("rf-arch"),
         rfMeta: document.getElementById("rf-meta"),
@@ -2192,22 +1640,73 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
         return "Other";
       }
 
+      const byId = (id) => document.getElementById(id);
+      const spaces = document.querySelectorAll("[data-view]");
+      for (const button of spaces) {
+        button.addEventListener("click", () => {
+          for (const other of spaces) {
+            other.setAttribute("aria-pressed", String(other === button));
+            byId(other.dataset.view).hidden = other !== button;
+          }
+        });
+      }
+
+      function resetOutput() {
+        for (const node of [el.resultsArea, el.sandboxArea, el.convertError, byId("batch-results")]) {
+          node.classList.add("hidden");
+        }
+        el.convertBadge.textContent = "";
+        el.convertBadge.className = "pill";
+        setStatus("", "");
+      }
+
       function updateActionState() {
-        const hasSource = Boolean(state.selectedBuiltin || state.uploadedFile);
-        const hasTarget = Boolean(state.selectedTarget);
-        el.convertBtn.disabled = state.busy || !hasSource || !hasTarget;
+        const source = state.builtins.find((item) => item.key === state.selectedBuiltin);
+        const target = state.targets.find((item) => item.id === state.selectedTarget);
+        const hasSource = Boolean(source || state.uploadedFile);
+        const meta = (item) => item ? [item.arch, item.format, item.era].filter(Boolean).join(" · ") : "";
+        byId("source-name").textContent = state.uploadedFile ? state.uploadedFile.filename :
+          source ? source.label || source.key : "Choose a source";
+        byId("source-meta").textContent = state.uploadedFile ? fmtBytes(state.uploadedFile.size) : meta(source);
+        byId("target-name").textContent = target ? target.label || target.id : "Choose a target";
+        byId("target-meta").textContent = meta(target);
+        document.querySelector(".selectors").inert = state.busy;
+        el.convertBtn.disabled = state.busy || !hasSource || !target;
         el.testRunBtn.disabled = state.busy || !hasSource;
         el.batchModernBtn.disabled = state.busy || !hasSource;
-        if (el.rawFlashBtn) el.rawFlashBtn.disabled = state.busy || !state.uploadedFile;
-        if (!state.busy) {
-          if (!hasSource && !hasTarget) {
-            setStatus("Select a source driver and target architecture.", "");
-          } else if (!hasSource) {
-            setStatus("Select a source driver or drop a binary.", "");
-          } else if (!hasTarget) {
-            setStatus("Select a target platform to convert.", "");
-          }
+        el.rawFlashBtn.disabled = state.busy || !state.uploadedFile;
+        if (!state.busy && !el.convertBadge.textContent && !el.statusLine.classList.contains("err")) {
+          setStatus(!hasSource ? "Choose a driver or drop a binary below." :
+            !target ? "Choose a target platform below." :
+            "Ready · " + (el.strictToggle.checked ? "Strict" : "Relaxed") +
+            " lifting · " + el.frameworkBar.value + " framework" +
+            (el.hardenToggle.checked ? " · Hardening on" : ""), "");
         }
+      }
+
+      function markSelection(list, key, value) {
+        const rows = list.querySelectorAll("button:enabled");
+        let active = rows[0];
+        for (const row of rows) {
+          const selected = row.dataset[key] === value;
+          row.classList.toggle("selected", selected);
+          row.setAttribute("aria-pressed", String(selected));
+          row.tabIndex = -1;
+          if (selected) active = row;
+        }
+        if (active) active.tabIndex = 0;
+      }
+
+      for (const list of [el.builtinGroups, el.targetGroups]) {
+        list.addEventListener("keydown", (event) => {
+          const rows = Array.from(list.querySelectorAll("button:enabled"));
+          const i = rows.indexOf(event.target);
+          if (i < 0) return;
+          const index = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: rows.length - 1 }[event.key];
+          if (index === undefined) return;
+          event.preventDefault();
+          if (rows[index]) rows[index].focus();
+        });
       }
 
       function setStatus(msg, tone) {
@@ -2231,6 +1730,8 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
             item.format,
             item.framework,
             item.notes,
+            item.availability,
+            item.required_input,
           ]
             .join(" ")
             .toLowerCase();
@@ -2251,11 +1752,13 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
                 (selected ? " selected" : "") +
                 '" data-builtin="' +
                 esc(item.key) +
-                '">' +
+                (item.availability === "missing" ? '" disabled>' : '">') +
                 '<div class="card-name">' +
                 esc(item.label || item.key) +
+                (item.availability === "missing" ? " (requires " + esc(item.required_input) + ")" : "") +
                 "</div>" +
                 '<div class="card-meta">' +
+                (item.availability ? '<span class="tag">' + esc(item.availability) + "</span>" : "") +
                 (item.os ? '<span class="tag">' + esc(item.os) + "</span>" : "") +
                 (item.era ? '<span class="tag">' + esc(item.era) + "</span>" : "") +
                 (item.arch ? '<span class="tag">' + esc(item.arch) + "</span>" : "") +
@@ -2281,10 +1784,12 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
 
         el.builtinGroups.innerHTML = parts.length
           ? parts.join("")
-          : '<div class="empty-note">No built-in drivers match the current filter.</div>';
+          : '<div class="empty-note">No matching drivers. Try a shorter search or drop a binary below.</div>';
+        markSelection(el.builtinGroups, 'builtin', state.selectedBuiltin);
       }
 
       function renderTargets() {
+        const query = byId("target-filter").value.trim().toLowerCase();
         const familyMeta = [
           { id: "windows", label: "Windows" },
           { id: "macos", label: "macOS" },
@@ -2299,7 +1804,8 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
 
         for (const fam of familyMeta) {
           if (state.selectedFamily !== "all" && state.selectedFamily !== fam.id) continue;
-          const items = state.targets.filter((t) => String(t.family || "").toLowerCase() === fam.id);
+          const items = state.targets.filter((t) => String(t.family || "").toLowerCase() === fam.id &&
+            [t.id, t.label, t.family, t.arch, t.format, t.era, t.notes].join(" ").toLowerCase().includes(query));
           if (!items.length) continue;
           const cards = items
             .map((t) => {
@@ -2339,20 +1845,30 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
 
         el.targetGroups.innerHTML = parts.length
           ? parts.join("")
-          : '<div class="empty-note">No targets available for this family.</div>';
+          : '<div class="empty-note">No matching targets. Try another family or clear the search.</div>';
 
+        markSelection(el.targetGroups, "target", state.selectedTarget);
         if (!selectedObj && state.selectedTarget) {
           selectedObj = state.targets.find((t) => t.id === state.selectedTarget) || null;
         }
         if (selectedObj && selectedObj.notes) {
-          el.targetNote.textContent = selectedObj.label + ": " + selectedObj.notes;
+          el.targetNote.textContent = selectedObj.notes;
           el.targetNote.classList.remove("hidden");
         } else {
           el.targetNote.classList.add("hidden");
         }
       }
 
+      let flashRequest = 0;
+      let revision = 0;
       async function runInspect() {
+        const request = ++revision;
+        el.inspectEmpty.classList.add("hidden");
+        state.inspectData = null;
+        el.inspectGrid.classList.add("hidden");
+        el.rawFlashArea.classList.add("hidden");
+        el.rawFlashError.classList.add("hidden");
+        flashRequest++;
         const body = state.uploadedFile
           ? { filename: state.uploadedFile.filename, data_b64: state.uploadedFile.data_b64 }
           : state.selectedBuiltin
@@ -2371,6 +1887,7 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
             body: JSON.stringify(body),
           });
           const data = await resp.json();
+          if (request !== revision) return;
           if (!resp.ok) {
             throw new Error(data.error || "Inspect failed (" + resp.status + ")");
           }
@@ -2390,6 +1907,7 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
           el.inspectStatus.textContent = "INSPECTED";
           el.inspectStatus.className = "pill ok";
         } catch (err) {
+          if (request !== revision) return;
           state.inspectData = null;
           el.inspectGrid.classList.add("hidden");
           el.inspectEmpty.classList.add("hidden");
@@ -2402,6 +1920,10 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
 
       function readFileAsBase64(file) {
         return new Promise((resolve, reject) => {
+          if (!file.size) {
+            reject(new Error("The selected file is empty. Choose a binary with content."));
+            return;
+          }
           if (file.size > MAX_UPLOAD_BYTES) {
             reject(new Error("File exceeds 32 MiB upload limit."));
             return;
@@ -2422,9 +1944,13 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
       }
 
       async function handleFileSelection(file) {
-        if (!file) return;
+        if (!file || state.busy) return;
+        state.busy = true;
+        updateActionState();
+        setStatus("Reading " + file.name + "...", "busy");
         try {
           const data_b64 = await readFileAsBase64(file);
+          resetOutput();
           state.uploadedFile = { filename: file.name, size: file.size, data_b64 };
           state.selectedBuiltin = null;
           el.dropzoneLabel.textContent = file.name;
@@ -2434,20 +1960,26 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
           updateActionState();
           await runInspect();
         } catch (err) {
-          el.inspectError.textContent = String(err.message || err);
-          el.inspectError.classList.remove("hidden");
-          el.inspectStatus.textContent = "ERROR";
-          el.inspectStatus.className = "pill err";
+          el.fileInput.value = "";
+          setStatus("File not loaded. " + String(err.message || err), "err");
+        } finally {
+          state.busy = false;
+          updateActionState();
         }
       }
 
       function clearUpload() {
+        revision++;
+        resetOutput();
+        el.inspectError.classList.add("hidden");
         state.uploadedFile = null;
         el.fileInput.value = "";
-        el.dropzoneLabel.textContent = "Drop driver binary or click to select";
-        el.dropzoneSub.textContent = ".sys .drv .dll .ko .so .gb .rom .tap .ffa .prc .nlm .vst .vst3 .clap .exe .out .som .sav .tsk .goff .cld .mod .hcd .sfi .fw .aout .com .h Mach-O (max 32 MiB)";
+        el.dropzoneLabel.textContent = "Drop a binary or browse";
+        el.dropzoneSub.textContent = "Up to 32 MiB";
         el.clearUploadBtn.classList.add("hidden");
-        if (el.rawFlashArea) el.rawFlashArea.classList.add("hidden");
+        el.rawFlashArea.classList.add("hidden");
+        el.rawFlashError.classList.add("hidden");
+        flashRequest++;
         el.inspectGrid.classList.add("hidden");
         el.inspectEmpty.classList.remove("hidden");
         el.inspectStatus.textContent = "IDLE";
@@ -2464,7 +1996,6 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
           badges.push('<span class="pill ' + cls + '"><span class="dot"></span>' + esc(text) + "</span>");
         };
         addBadge(data.wx_clean ? "W^X CLEAN" : "W^X FAILED", data.wx_clean ? "ok" : "err");
-        addBadge(data.rosetta_free ? "ROSETTA-FREE" : "ROSETTA USED", data.rosetta_free ? "ok" : "warn");
         const unsup = Number(data.unsupported_count || 0);
         addBadge(
           unsup === 0 ? "ZERO UNSUPPORTED" : unsup + " UNSUPPORTED",
@@ -2499,8 +2030,10 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
           el.resEvidence.classList.add("hidden");
         }
 
-        if (Array.isArray(data.errors) && data.errors.length > 0) {
-          el.resErrors.textContent = data.errors.join("\n");
+        const errors = Array.isArray(data.errors) ? data.errors.slice() : [];
+        if (data.install_package_error) errors.push("Install package: " + data.install_package_error);
+        if (errors.length) {
+          el.resErrors.textContent = errors.join("\n");
           el.resErrors.classList.remove("hidden");
         } else {
           el.resErrors.classList.add("hidden");
@@ -2581,13 +2114,14 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
           return;
         }
 
+        resetOutput();
         state.busy = true;
         updateActionState();
         el.convertError.classList.add("hidden");
         el.convertBadge.textContent = "BUILDING...";
         el.convertBadge.className = "pill accent";
         const t0 = performance.now();
-        setStatus("Lifting source driver and compiling native target...", "busy");
+        setStatus("Lifting the driver and building the target...", "busy");
 
         try {
           const resp = await fetch(API_CONVERT, {
@@ -2601,7 +2135,7 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
           }
           const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
           renderResult(data);
-          el.convertBadge.textContent = data.valid ? "COMPLETE" : "CHECK ERRORS";
+          el.convertBadge.textContent = data.valid ? "BUILT" : "CHECK ERRORS";
           el.convertBadge.className = data.valid ? "pill ok" : "pill warn";
           setStatus("Conversion finished in " + elapsed + "s.", data.valid ? "ok" : "err");
         } catch (err) {
@@ -2617,29 +2151,30 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
       }
 
       async function loadCatalog() {
+        resetOutput();
+        el.builtinFilter.disabled = byId("target-filter").disabled = el.familyTabs.disabled = true;
+        el.catalogPill.textContent = "Loading catalog...";
         try {
           const resp = await fetch(API_CATALOG);
           const data = await resp.json();
           if (!resp.ok) {
             throw new Error(data.error || "Catalog unavailable");
           }
+          el.builtinFilter.disabled = byId("target-filter").disabled = el.familyTabs.disabled = false;
           state.targets = Array.isArray(data.targets) ? data.targets : [];
           state.builtins = Array.isArray(data.builtins) ? data.builtins : [];
+          const available = state.builtins.filter((item) => item.availability !== "missing");
           el.catalogPill.textContent =
-            state.builtins.length + " DRIVERS / " + state.targets.length + " TARGETS";
+            available.length + " drivers · " + state.targets.length + " targets";
           el.catalogPill.className = "pill accent";
-          if (data.rosetta_free === false) {
-            el.rosettaPill.textContent = "ROSETTA ENABLED";
-            el.rosettaPill.className = "pill warn";
-          }
           if (state.targets.length > 0 && !state.selectedTarget) {
             state.selectedTarget = state.targets[0].id;
           }
           renderBuiltins();
           renderTargets();
           updateActionState();
-          if (state.builtins.length > 0 && !state.selectedBuiltin && !state.uploadedFile) {
-            state.selectedBuiltin = state.builtins[0].key;
+          if (available.length > 0 && !state.busy && !state.selectedBuiltin && !state.uploadedFile) {
+            state.selectedBuiltin = available[0].key;
             renderBuiltins();
             updateActionState();
             await runInspect();
@@ -2648,7 +2183,9 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
           el.catalogPill.textContent = "CATALOG ERROR";
           el.catalogPill.className = "pill err";
           el.builtinGroups.innerHTML = '<div class="error-box">' + esc(err.message || err) + "</div>";
-          el.targetGroups.innerHTML = "";
+          el.targetGroups.innerHTML = '<button class="btn-ghost" type="button">Retry catalog</button>';
+          el.targetGroups.firstElementChild.addEventListener("click", loadCatalog, {once: true});
+          setStatus("Catalog unavailable. Retry below.", "err");
         }
       }
 
@@ -2680,6 +2217,10 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
       if (el.rawFlashBtn) {
         el.rawFlashBtn.addEventListener("click", async () => {
           if (!state.uploadedFile) return;
+          const request = ++flashRequest;
+          const upload = state.uploadedFile;
+          el.rawFlashError.classList.add("hidden");
+          el.rawFlashArea.classList.add("hidden");
           try {
             const resp = await fetch(API_INSPECT_RAW_FLASH, {
               method: "POST",
@@ -2690,6 +2231,7 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
               }),
             });
             const data = await resp.json();
+            if (request !== flashRequest || upload !== state.uploadedFile) return;
             if (!resp.ok) throw new Error(data.error || "Raw-flash discovery failed");
             el.rfArch.textContent = data.container + " / " + data.detected_arch + " (" + data.endianness + ")";
             el.rfMeta.textContent =
@@ -2699,56 +2241,65 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
             el.rfEvidence.textContent = (data.evidence || []).join(" | ") || (data.warnings || []).join(" | ");
             el.rawFlashArea.classList.remove("hidden");
           } catch (err) {
-            el.inspectError.textContent = String(err.message || err);
-            el.inspectError.classList.remove("hidden");
+            if (request !== flashRequest || upload !== state.uploadedFile) return;
+            el.rawFlashError.textContent = String(err.message || err);
+            el.rawFlashError.classList.remove("hidden");
           }
         });
       }
-      el.builtinFilter.addEventListener("input", renderBuiltins);
+      el.builtinFilter.addEventListener("input", () => {
+        renderBuiltins();
+        el.builtinGroups.scrollTop = 0;
+      });
 
       el.builtinGroups.addEventListener("click", async (e) => {
         const btn = e.target.closest("[data-builtin]");
         if (!btn) return;
-        state.uploadedFile = null;
-        el.clearUploadBtn.classList.add("hidden");
-        el.dropzoneLabel.textContent = "Drop driver binary or click to select";
-        el.dropzoneSub.textContent = ".sys .drv .dll .ko .so .gb .rom .tap .ffa .prc .nlm .vst .vst3 .clap .exe .out .som .sav .tsk .goff .cld .mod .hcd .sfi .fw .aout .com .h Mach-O (max 32 MiB)";
-        state.selectedBuiltin = btn.getAttribute("data-builtin");
-        renderBuiltins();
+        clearUpload();
+        state.selectedBuiltin = btn.dataset.builtin;
+        markSelection(el.builtinGroups, "builtin", state.selectedBuiltin);
+        el.builtinGroups.querySelector(".selected").focus({ preventScroll: true });
         updateActionState();
         await runInspect();
       });
 
-      el.familyTabs.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-family]");
-        if (!btn) return;
-        state.selectedFamily = btn.getAttribute("data-family");
-        for (const tab of el.familyTabs.querySelectorAll("[data-family]")) {
-          tab.classList.toggle("active", tab === btn);
+      byId("target-filter").addEventListener("input", () => {
+        renderTargets();
+        el.targetGroups.scrollTop = 0;
+      });
+      el.familyTabs.addEventListener("change", () => {
+        state.selectedFamily = el.familyTabs.value;
+        const target = state.targets.find((item) => item.id === state.selectedTarget);
+        if (state.selectedFamily !== "all" && (!target || target.family !== state.selectedFamily)) {
+          state.selectedTarget = null;
+          resetOutput();
         }
         renderTargets();
-      });
-
-      el.targetGroups.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-target]");
-        if (!btn) return;
-        state.selectedTarget = btn.getAttribute("data-target");
-        renderTargets();
+        el.targetGroups.scrollTop = 0;
         updateActionState();
       });
 
-      el.frameworkBar.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-fw]");
+      el.targetGroups.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-target]");
         if (!btn) return;
-        state.selectedFramework = btn.getAttribute("data-fw");
-        for (const item of el.frameworkBar.querySelectorAll("[data-fw]")) {
-          item.classList.toggle("active", item === btn);
-        }
+        state.selectedTarget = btn.dataset.target;
+        resetOutput();
+        renderTargets();
+        el.targetGroups.querySelector(".selected").focus({ preventScroll: true });
+        updateActionState();
       });
+
+      for (const field of [el.frameworkBar, el.strictToggle, el.hardenToggle]) {
+        field.addEventListener("change", () => {
+          state.selectedFramework = el.frameworkBar.value;
+          resetOutput();
+          updateActionState();
+        });
+      }
 
       async function runTestSandbox() {
         if (state.busy) return;
-        const payload = { strict: Boolean(el.strictToggle.checked) };
+        const payload = { strict: Boolean(el.strictToggle.checked), harden: Boolean(el.hardenToggle.checked) };
         if (state.uploadedFile) {
           payload.filename = state.uploadedFile.filename;
           payload.data_b64 = state.uploadedFile.data_b64;
@@ -2757,6 +2308,7 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
         } else {
           return;
         }
+        resetOutput();
         state.busy = true;
         updateActionState();
         el.convertError.classList.add("hidden");
@@ -2825,6 +2377,7 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
         } else {
           return;
         }
+        resetOutput();
         state.busy = true;
         updateActionState();
         el.convertError.classList.add("hidden");
@@ -2839,11 +2392,24 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
           });
           const data = await resp.json();
           if (!resp.ok) throw new Error(data.error || "Batch conversion failed (" + resp.status + ")");
-          el.resultsArea.classList.remove("hidden");
-          el.downloadOutputBtn.href = data.download_url;
-          el.downloadOutputBtn.download = data.download_filename || "batch.zip";
-          el.downloadOutputBtn.textContent = "Download Batch Archive (" + (data.download_filename || "zip") + ")";
-          el.downloadOutputBtn.classList.remove("hidden");
+          const batch = byId("batch-results");
+          batch.replaceChildren();
+          for (const item of data.results) {
+            const row = document.createElement("p");
+            row.className = item.valid ? "ok" : "warn";
+            row.textContent = item.target + " · " + (item.valid ? "Checks passed" : "Check errors") +
+              " · " + fmtBytes(item.output_size_bytes || 0) + " " + (item.errors || []).join(" ");
+            batch.append(row);
+          }
+          if (String(data.download_url).startsWith(API_DOWNLOAD_PREFIX)) {
+            const archive = document.createElement("a");
+            archive.href = data.download_url;
+            archive.download = data.download_filename || "batch.zip";
+            archive.className = "btn-download";
+            archive.textContent = "Download batch archive (.zip)";
+            batch.append(archive);
+          }
+          batch.classList.remove("hidden");
           el.convertBadge.textContent = data.all_valid ? "BATCH OK" : "BATCH WARN";
           el.convertBadge.className = data.all_valid ? "pill ok" : "pill warn";
           setStatus("Batch converted " + data.results.length + " targets (" + fmtBytes(data.zip_size_bytes || 0) + ").", data.all_valid ? "ok" : "err");
@@ -2859,7 +2425,18 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
         }
       }
 
+      function clearService() {
+        byId("service-error").classList.add("hidden");
+        el.proxySvcDetails.classList.add("hidden");
+        el.proxySvcDownload.classList.add("hidden");
+        el.proxySvcBadge.textContent = "";
+      }
+      el.proxyOsSelect.addEventListener("change", clearService);
+      el.proxyProtoSelect.addEventListener("change", clearService);
+
       async function generateProxyService() {
+        clearService();
+        el.proxySvcBtn.disabled = el.proxyOsSelect.disabled = el.proxyProtoSelect.disabled = true;
         el.proxySvcBadge.textContent = "GENERATING...";
         el.proxySvcBadge.className = "pill accent";
         try {
@@ -2877,6 +2454,7 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
           el.proxySvcCode.textContent = data.content || "";
           el.proxySvcDetails.classList.remove("hidden");
           el.proxySvcDetails.open = true;
+          if (!String(data.download_url).startsWith(API_DOWNLOAD_PREFIX)) throw new Error("No local download was returned.");
           el.proxySvcDownload.href = data.download_url;
           el.proxySvcDownload.download = data.filename;
           el.proxySvcDownload.textContent = "Download " + data.filename;
@@ -2886,6 +2464,10 @@ _CONVERTER_HTML = r"""<!DOCTYPE html>
         } catch (err) {
           el.proxySvcBadge.textContent = "ERROR";
           el.proxySvcBadge.className = "pill err";
+          byId("service-error").textContent = String(err.message || err);
+          byId("service-error").classList.remove("hidden");
+        } finally {
+          el.proxySvcBtn.disabled = el.proxyOsSelect.disabled = el.proxyProtoSelect.disabled = false;
         }
       }
 

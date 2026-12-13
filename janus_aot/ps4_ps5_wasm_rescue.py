@@ -1151,7 +1151,7 @@ static uint32_t g_pad_buttons = 0u;
 static uint8_t  g_pad_lx = 128u, g_pad_ly = 128u, g_pad_rx = 128u, g_pad_ry = 128u;
 
 static inline uint32_t arena_r32(uint64_t gva) {{
-    if (gva + 4ull > (uint64_t)ARENA_SIZE) return 0u;
+    if (gva > (uint64_t)ARENA_SIZE - 4ull) return 0u;
     uint32_t v = 0u;
     memcpy(&v, g_arena + gva, 4u);
     return v;
@@ -1160,7 +1160,7 @@ static inline uint64_t arena_r64(uint64_t gva) {{
     return (uint64_t)arena_r32(gva) | ((uint64_t)arena_r32(gva + 4ull) << 32);
 }}
 static inline void arena_w64(uint64_t gva, uint64_t v) {{
-    if (gva + 8ull > (uint64_t)ARENA_SIZE) return;
+    if (gva > (uint64_t)ARENA_SIZE - 8ull) return;
     memcpy(g_arena + gva, &v, 8u);
 }}
 static inline float u32_f32(uint32_t u) {{ union {{ uint32_t i; float f; }} v; v.i = u; return v.f; }}
@@ -1234,26 +1234,35 @@ static void ps5_exec_rdna2_vs_vertex(
 }}
 
 /* Decode & verify REAL AMD RDNA 2 (GFX10.3) Binary Pixel Shader words in WC_GARLIC! */
-static void ps5_inspect_rdna2_ps(uint64_t ps_va) {{
-    uint32_t ops = 0u, shimmer = 0u;
-    uint64_t pc = ps_va;
+static int ps5_inspect_rdna2_ps(uint64_t pc) {{
+    uint32_t shimmer = 0u;
+    g_rdna2_ps_ops_decoded = 0u;
+    g_rdna2_ps_shimmer = 0u;
+    if ((pc & 3ull) != 0ull) return 0;
     for (uint32_t step = 0u; step < 64u; step++) {{
+        if (pc > (uint64_t)ARENA_SIZE - 4ull) return 0;
         uint32_t dw0 = arena_r32(pc);
         pc += 4ull;
-        ops++;
-        if (dw0 == 0xBF810000u) break;           /* S_ENDPGM */
-        if (dw0 == 0xBF8C0000u) continue;        /* S_WAITCNT */
-        if ((dw0 & 0xFC000000u) == 0xF0000000u || (dw0 & 0xFC000000u) == 0xF8000000u ||
-            (dw0 & 0xFC000000u) == 0xD5000000u) {{
-            pc += 4ull; /* 64-bit MIMG / EXP / VOP3 (V_MAD_F32) */
-            if ((dw0 & 0xFC000000u) == 0xD5000000u) shimmer = 1u;
-        }} else if ((dw0 & 0xFE000000u) == 0x7E000000u) {{ /* VOP1 V_SIN_F32 / V_COS_F32 */
-            uint32_t op1 = (dw0 >> 9) & 0xFFu;
-            if (op1 == 0x35u || op1 == 0x36u) shimmer = 1u;
+        if (dw0 == 0xBF810000u) {{ /* S_ENDPGM */
+            if (!step) return 0;
+            g_rdna2_ps_ops_decoded = step + 1u;
+            g_rdna2_ps_shimmer = shimmer;
+            return 1;
         }}
+        if (dw0 == 0xBF8C0000u) continue;
+        int vop3 = (dw0 & 0xFF000000u) == 0xD5000000u;
+        if ((dw0 & 0xFC000000u) == 0xF0000000u ||
+            (dw0 & 0xFC000000u) == 0xF8000000u || vop3) {{
+            if (pc > (uint64_t)ARENA_SIZE - 4ull) return 0;
+            pc += 4ull;
+            if (vop3) shimmer = 1u;
+        }} else if ((dw0 & 0xFE000000u) == 0x7E000000u) {{
+            uint32_t op1 = (dw0 >> 9) & 0xFFu;
+            if (op1 != 0x35u && op1 != 0x36u) return 0;
+            shimmer = 1u;
+        }} else return 0;
     }}
-    g_rdna2_ps_ops_decoded = ops;
-    g_rdna2_ps_shimmer = shimmer;
+    return 0;
 }}
 
 /* Parse REAL AMD PM4 Type-3 AGC DrawCommandBuffer submitted via SYS_agc_submit (681) */
@@ -1301,6 +1310,12 @@ static void ps5_execute_agc_dcb(uint64_t dcb_va, uint32_t dwords) {{
             uint64_t vdesc_va = (uint64_t)vs_sgpr[16] | ((uint64_t)vs_sgpr[17] << 32);
             uint64_t tdesc_va = (uint64_t)ps_sgpr[0] | ((uint64_t)ps_sgpr[1] << 32);
 
+            if (!ps_va || !ps5_inspect_rdna2_ps(ps_va) ||
+                icnt > PS5_MAX_VERTS - g_out_vert_count ||
+                ib_va > ARENA_SIZE || (uint64_t)icnt * 4ull > ARENA_SIZE - ib_va) {{
+                g_bus.fault_count++;
+                return;
+            }}
             uint64_t vd0 = arena_r64(vdesc_va);
             uint64_t vb_va = vd0 & 0xFFFFFFFFFFFFull;
             uint32_t vb_stride = (uint32_t)((vd0 >> 48) & 0x3FFFu);
@@ -1313,8 +1328,6 @@ static void ps5_execute_agc_dcb(uint64_t dcb_va, uint32_t dwords) {{
                 g_tex_uploaded = 1u;
             }}
 
-            if (ps_va) ps5_inspect_rdna2_ps(ps_va);
-            if (icnt > PS5_MAX_VERTS) icnt = PS5_MAX_VERTS;
             for (uint32_t k = 0u; k < icnt; k++) {{
                 uint32_t vidx = arena_r32(ib_va + (uint64_t)k * 4ull);
                 ps5_exec_rdna2_vs_vertex(vs_va, vs_sgpr, vb_va, vb_stride, vidx, &g_out_verts[g_out_vert_count * 10u]);
@@ -1347,6 +1360,7 @@ static void ps5_on_import(janus_x64_cpu_t *c, uint32_t import_id) {{
         c->r[X64_RAX] = 0ull;
     }} else if (sys == 681u) {{ /* SYS_agc_submit */
         ps5_execute_agc_dcb(c->r[X64_RDI], (uint32_t)c->r[X64_RSI]);
+        if (g_bus.fault_count) {{ c->halted = 1; return; }}
         g_frame_num++;
         c->r[X64_RAX] = 0ull;
     }} else if (sys == 682u) {{ /* SYS_pad_open */

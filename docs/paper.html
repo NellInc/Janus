@@ -25,6 +25,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="navigation.js" defer></script>
 </head>
 <body class="page-explainer">
   <a class="skip-link" href="#paper-main">Skip to paper</a>
@@ -52,13 +53,18 @@
         </svg>
         <span class="brand-wordmark">JANUS</span>
       </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="index.html#live-wasm">Demos</a>
         <a href="index.html#matrix">Matrix</a>
-        <a href="index.html#live-wasm">Live WASM</a>
-        <a href="index.html#architectures">Architectures</a>
+        <a href="index.html#drop-lifter">Lift a binary</a>
+        <a href="index.html#architectures">CPUs</a>
         <a href="index.html#catalogue">Targets</a>
+        <a href="index.html#hardening">Hardening</a>
+        <a href="index.html#tooling">Install</a>
         <a href="explainer.html">Explainer</a>
         <a href="paper.html" aria-current="page">Paper</a>
+        <a class="nav-source" href="https://github.com/NellInc/janus-aot" rel="noopener">Source <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       </nav>
     </div>
   </header>
@@ -66,6 +72,7 @@
   <main id="paper-main" class="explainer-main">
     <section class="explainer-masthead" aria-labelledby="paper-title">
       <div class="container">
+        <nav class="reading-path" aria-label="Breadcrumb"><a href="index.html">JANUS</a> / <span aria-current="page">Technical preprint</span></nav>
         <h1 id="paper-title">JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 32 CPU Architectures (1973 to 2026+)</h1>
         <p class="explainer-lede">Eleanor 'Nell' Watson (Creed Space, EURAIO, University of Gloucestershire) · Draft Technical Preprint · December 2026 · Engine <code>JANUS-AOT v0.46.0</code> (Apache-2.0)</p>
         <nav class="toc-strip" aria-label="Paper sections">

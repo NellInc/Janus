@@ -53,22 +53,42 @@ _X86_SSE_HELPERS = r'''#ifndef JANUS_X86_SSE_HELPERS_DEFINED
 #else
 #define JANUS_X86_UNUSED
 #endif
-static JANUS_X86_UNUSED uint64_t janus_x86_xmm_lo[8] = {0};
-static JANUS_X86_UNUSED uint64_t janus_x86_xmm_hi[8] = {0};
-static JANUS_X86_UNUSED double janus_x86_fpu_st[8] = {0.0};
-static JANUS_X86_UNUSED int janus_x86_fpu_top = 0;
-static JANUS_X86_UNUSED uint16_t janus_x86_fpu_cw = 0x037Fu;
-static JANUS_X86_UNUSED uint16_t janus_x86_fpu_sw = 0u;
-static JANUS_X86_UNUSED void x86_fpu_push(double v) {
+#define janus_x86_xmm_lo (c->fp_xmm_lo)
+#define janus_x86_xmm_hi (c->fp_xmm_hi)
+#define janus_x86_fpu_st (c->fp_fpu_st)
+#define janus_x86_fpu_top (c->fp_fpu_top)
+#define janus_x86_fpu_cw (c->fp_fpu_cw)
+#define janus_x86_fpu_sw (c->fp_fpu_sw)
+
+/* CVT uses default nearest-even; CVTT truncates. No out-of-range C casts. */
+static JANUS_X86_UNUSED uint64_t x86_cvt_int(janus_x86_cpu_t *c, double v, int bits, int truncate) {
+    const double bound = bits == 64 ? 0x1p63 : 0x1p31;
+    if (v >= -0x1p63 && v < 0x1p63) {
+        int64_t n = (int64_t)v;
+        double rem = v - (double)n;
+        if (!truncate && (rem > 0.5 || (rem == 0.5 && (n & 1)))) ++n;
+        if (!truncate && (rem < -0.5 || (rem == -0.5 && (n & 1)))) --n;
+        if ((double)n >= -bound && (double)n < bound) {
+            if (rem != 0.0) c->mxcsr_flags |= 32u;
+            return (uint64_t)n;
+        }
+    }
+    c->mxcsr_flags |= 1u;
+    return 1ull << (bits - 1);
+}
+#define x86_fpu_push(...) x86_fpu_push_ctx(c, __VA_ARGS__)
+static JANUS_X86_UNUSED void x86_fpu_push_ctx(janus_x86_cpu_t *c, double v) {
     janus_x86_fpu_top = (janus_x86_fpu_top - 1) & 7;
     janus_x86_fpu_st[janus_x86_fpu_top] = v;
 }
-static JANUS_X86_UNUSED double x86_fpu_pop(void) {
+#define x86_fpu_pop() x86_fpu_pop_ctx(c)
+static JANUS_X86_UNUSED double x86_fpu_pop_ctx(janus_x86_cpu_t *c) {
     double v = janus_x86_fpu_st[janus_x86_fpu_top];
     janus_x86_fpu_top = (janus_x86_fpu_top + 1) & 7;
     return v;
 }
-static JANUS_X86_UNUSED double *x86_fpu_reg(int i) {
+#define x86_fpu_reg(...) x86_fpu_reg_ctx(c, __VA_ARGS__)
+static JANUS_X86_UNUSED double *x86_fpu_reg_ctx(janus_x86_cpu_t *c, int i) {
     return &janus_x86_fpu_st[(janus_x86_fpu_top + (i & 7)) & 7];
 }
 static JANUS_X86_UNUSED double x86_read_f80(janus_bus_t *bus, uint32_t ea) {
@@ -136,11 +156,13 @@ static JANUS_X86_UNUSED void x86_ucomi_flags(janus_x86_cpu_t *c, double a, doubl
         c->eflags |= X86_CF;
     }
 }
-static JANUS_X86_UNUSED uint32_t x86_xmm_r32(unsigned i, unsigned lane) {
+#define x86_xmm_r32(...) x86_xmm_r32_ctx(c, __VA_ARGS__)
+static JANUS_X86_UNUSED uint32_t x86_xmm_r32_ctx(janus_x86_cpu_t *c, unsigned i, unsigned lane) {
     uint64_t w = (lane < 2u) ? janus_x86_xmm_lo[i & 7u] : janus_x86_xmm_hi[i & 7u];
     return (uint32_t)(w >> ((lane & 1u) * 32u));
 }
-static JANUS_X86_UNUSED void x86_xmm_w32(unsigned i, unsigned lane, uint32_t v) {
+#define x86_xmm_w32(...) x86_xmm_w32_ctx(c, __VA_ARGS__)
+static JANUS_X86_UNUSED void x86_xmm_w32_ctx(janus_x86_cpu_t *c, unsigned i, unsigned lane, uint32_t v) {
     uint64_t *p = (lane < 2u) ? &janus_x86_xmm_lo[i & 7u] : &janus_x86_xmm_hi[i & 7u];
     unsigned sh = (lane & 1u) * 32u;
     *p = (*p & ~(0xFFFFFFFFull << sh)) | ((uint64_t)v << sh);
@@ -940,30 +962,28 @@ def _emit_insn_x86(
                              f"if (_p != (int64_t)(int32_t)_p) c->eflags |= (X86_CF | X86_OF); else c->eflags &= ~(X86_CF | X86_OF); }}")
         return lines, False
 
-    if mn == "div":
+    if mn in ("div", "idiv"):
         src_e, bits = _op_read(ops[0])
+        # Divide unsigned magnitudes so even MIN / -1 cannot overflow host C.
+        wide = "uint64_t"
+        n = ("x86_r16(c, X86_EAX)" if bits == 8 else
+             f"((({wide})x86_r{bits}(c, X86_EDX) << {bits}) | x86_r{bits}(c, X86_EAX))")
+        sign = int(mn == "idiv")
+        lines.append(
+            f"    {{ {wide} _n = {n}, _d = (uint{bits}_t)({src_e}); "
+            f"int _ns = {sign} && (_n >> {bits*2-1}), _ds = {sign} && (_d >> {bits-1}); "
+            f"if (_ns) _n = ({wide})(0 - _n) & (((~({wide})0) >> (sizeof({wide})*8 - {2*bits}))); "
+            f"if (_ds) _d = (uint{bits}_t)(0 - _d); "
+            f"{wide} _limit = (({wide})1 << {bits-sign}) - 1 + (_ns != _ds); "
+            f"if (!_d || _n / _d > _limit) {{ c->eip = 0x{ins.address:x}ull; c->halted = 1; "
+            f"if (c->bus) {{ c->bus->trap_count++; c->bus->last_trap_target = c->eip; }} return; }} "
+            f"uint{bits}_t _q = (uint{bits}_t)(_n / _d), _rem = (uint{bits}_t)(_n % _d); "
+            f"if (_ns != _ds) _q = -_q; if (_ns) _rem = -_rem; "
+        )
         if bits == 8:
-            lines.append(f"    {{ uint16_t _n = x86_r16(c, X86_EAX); uint8_t _d = (uint8_t)({src_e}); "
-                         f"if (_d) {{ x86_w8l(c, X86_EAX, (uint8_t)(_n / _d)); x86_w8h(c, X86_EAX, (uint8_t)(_n % _d)); }} }}")
-        elif bits == 16:
-            lines.append(f"    {{ uint32_t _n = ((uint32_t)x86_r16(c, X86_EDX) << 16) | x86_r16(c, X86_EAX); uint16_t _d = (uint16_t)({src_e}); "
-                         f"if (_d) {{ x86_w16(c, X86_EAX, (uint16_t)(_n / _d)); x86_w16(c, X86_EDX, (uint16_t)(_n % _d)); }} }}")
+            lines.append("    x86_w8l(c, X86_EAX, _q); x86_w8h(c, X86_EAX, _rem); }")
         else:
-            lines.append(f"    {{ uint64_t _n = ((uint64_t)x86_r32(c, X86_EDX) << 32) | x86_r32(c, X86_EAX); uint32_t _d = (uint32_t)({src_e}); "
-                         f"if (_d) {{ x86_w32(c, X86_EAX, (uint32_t)(_n / _d)); x86_w32(c, X86_EDX, (uint32_t)(_n % _d)); }} }}")
-        return lines, False
-
-    if mn == "idiv":
-        src_e, bits = _op_read(ops[0])
-        if bits == 8:
-            lines.append(f"    {{ int16_t _n = (int16_t)x86_r16(c, X86_EAX); int8_t _d = (int8_t)({src_e}); "
-                         f"if (_d) {{ x86_w8l(c, X86_EAX, (uint8_t)(int8_t)(_n / _d)); x86_w8h(c, X86_EAX, (uint8_t)(int8_t)(_n % _d)); }} }}")
-        elif bits == 16:
-            lines.append(f"    {{ int32_t _n = (int32_t)(((uint32_t)x86_r16(c, X86_EDX) << 16) | x86_r16(c, X86_EAX)); int16_t _d = (int16_t)({src_e}); "
-                         f"if (_d) {{ x86_w16(c, X86_EAX, (uint16_t)(int16_t)(_n / _d)); x86_w16(c, X86_EDX, (uint16_t)(int16_t)(_n % _d)); }} }}")
-        else:
-            lines.append(f"    {{ int64_t _n = (int64_t)(((uint64_t)x86_r32(c, X86_EDX) << 32) | x86_r32(c, X86_EAX)); int32_t _d = (int32_t)({src_e}); "
-                         f"if (_d) {{ x86_w32(c, X86_EAX, (uint32_t)(int32_t)(_n / _d)); x86_w32(c, X86_EDX, (uint32_t)(int32_t)(_n % _d)); }} }}")
+            lines.append(f"    x86_w{bits}(c, X86_EAX, _q); x86_w{bits}(c, X86_EDX, _rem); }}")
         return lines, False
 
     # Bit test / scan / atomic ops
@@ -1415,7 +1435,7 @@ def _emit_insn_x86(
     if mn in ("cvttss2si", "cvtss2si", "cvttsd2si", "cvtsd2si") and len(ops) == 2:
         is_d = mn in ("cvttsd2si", "cvtsd2si")
         src_f = f"x86_u64_f64({_x32_read_sse64(ops[1])})" if is_d else f"(double)x86_u32_f32({_x32_read_sse32(ops[1])})"
-        lines.append("    " + _op_write(ops[0], f"(uint32_t)(int32_t)({src_f})", force_bits=32))
+        lines.append("    " + _op_write(ops[0], f"(uint32_t)x86_cvt_int(c, ({src_f}), 32, {int('cvtt' in mn)})", force_bits=32))
         return lines, False
 
     if mn == "cvtss2sd" and len(ops) == 2:
@@ -1623,7 +1643,7 @@ def _emit_insn_x86(
 
     if mn in ("fwait", "wait", "fnop", "fnclex", "fclex", "fninit", "finit", "emms"):
         if mn in ("fninit", "finit"):
-            lines.append("    janus_x86_fpu_top = 0; janus_x86_fpu_cw = 0x037Fu; janus_x86_fpu_sw = 0u;")
+            lines.append("    janus_x86_fpu_top = 0; c->fp_cw_set = 1; janus_x86_fpu_cw = 0x037Fu; janus_x86_fpu_sw = 0u;")
         return lines, False
     if mn == "fldz":
         lines.append("    x86_fpu_push(0.0);")
@@ -1716,10 +1736,10 @@ def _emit_insn_x86(
             lines.append("    (void)x86_fpu_pop();")
         return lines, False
     if mn in ("fnstcw", "fstcw") and len(ops) == 1:
-        lines.append(f"    janus_mem_w16(c->bus, {_ea_expr(ops[0])}, janus_x86_fpu_cw);")
+        lines.append(f"    janus_mem_w16(c->bus, {_ea_expr(ops[0])}, (c->fp_cw_set ? janus_x86_fpu_cw : 0x037Fu));")
         return lines, False
     if mn == "fldcw" and len(ops) == 1:
-        lines.append(f"    janus_x86_fpu_cw = janus_mem_r16(c->bus, {_ea_expr(ops[0])});")
+        lines.append(f"    c->fp_cw_set = 1; janus_x86_fpu_cw = janus_mem_r16(c->bus, {_ea_expr(ops[0])});")
         return lines, False
     if mn in ("fnstsw", "fstsw") and len(ops) == 1:
         if ops[0].type == X.X86_OP_REG:

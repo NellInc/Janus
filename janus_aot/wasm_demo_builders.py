@@ -1627,6 +1627,37 @@ __attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fa
             tmp_ctx.cleanup()
 
 
+# The Pass 50/51 host verifiers do not compile WASM. Only export an
+# already-built, digest-pinned module. Never contact a download host here.
+_PINNED_DEMOS = {
+    "second_reality": ("x64_second_reality_1993.wasm",
+                       "f376425ff85c7a4b9a218704f07d2550723e4e7474d20479cbaaa52aa383ad45"),
+    "farbrausch_ktg_v2": ("x64_farbrausch_ktg_v2.wasm",
+                          "5f45571cca3ec50f6365ec8082af29ad245e45f87c37a9710e5c86ce9ea95258"),
+}
+
+
+def _materialize_verified_demo(name: str, dest: Path, supplied, cache_dir) -> Dict[str, Any]:
+    filename, digest = _PINNED_DEMOS[name]
+    root = Path(cache_dir) if cache_dir else Path(__file__).resolve().parent.parent / "docs/assets/wasm"
+    source = Path(supplied) if supplied else root / filename
+    if not source.is_file():
+        raise FileNotFoundError(f"{name} requires --rom-path pointing to the verified {filename}")
+    if source.resolve() == dest.resolve():
+        raise ValueError("The output must be distinct from the input module")
+    blob = source.read_bytes()
+    if not blob.startswith(b"\0asm\x01\0\0\0") or hashlib.sha256(blob).hexdigest() != digest:
+        raise ValueError(f"{name}: incorrect WASM format or SHA-256")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as stage:
+        tmp = Path(stage) / "verified.wasm"
+        tmp.write_bytes(blob)
+        os.link(tmp, dest)  # Fail atomically if an output already exists.
+    return {"demo": name, "out_wasm": str(dest), "wasm_bytes": len(blob),
+            "wasm_sha256": digest, "artifact_origin": "verified_prebuilt",
+            "compiled_from_source": False, "runtime_verified": False}
+
+
 def build_wasm_demo(
     name: str,
     out_wasm: str | Path,
@@ -1647,20 +1678,8 @@ def build_wasm_demo(
         return build_alpine_libpng16_wasm(
             out_wasm, work_dir=work_dir, n_shards=min(n_shards, 4), cache_dir=cache_dir
         )
-    if name == "second_reality":
-        from .demoscene_and_vst2_synth_rescue import verify_second_reality_1993
-        return {
-            "demo": "second_reality",
-            "note": "Runs Pass 50 Second Reality verification; full 7-scene wasm32 artifact is built via split_lifted_x64_for_wasm",
-            "verified": verify_second_reality_1993(cache_dir=cache_dir),
-        }
-    if name == "farbrausch_ktg_v2":
-        from .kkrieger_farbrausch_rescue import verify_pass51_farbrausch_ktg_and_v2
-        return {
-            "demo": "farbrausch_ktg_v2",
-            "note": "Runs Pass 51 Farbrausch OpenKTG + V2 verification; stateful streaming wasm32 artifact uses split_lifted_x64_for_wasm",
-            "verified": verify_pass51_farbrausch_ktg_and_v2(cache_dir=cache_dir),
-        }
+    if name in _PINNED_DEMOS:
+        return _materialize_verified_demo(name, Path(out_wasm), rom_path, cache_dir)
     if name == "tobu_gameboy_sm83":
         if not rom_path:
             raise ValueError("tobu_gameboy_sm83 requires --rom-path pointing to tobu.gb")

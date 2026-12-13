@@ -26,7 +26,7 @@ import hashlib
 from pathlib import Path
 import struct
 import subprocess
-from typing import Dict, List, Optional
+from typing import List
 
 import pefile
 
@@ -193,7 +193,12 @@ def _freestanding_sys_wrapper(lift: LiftResult) -> str:
     else:
         bus_type, bus_map = "janus_bus_t", "janus_bus_map"
         cpu_type, ret_expr = "janus_x86_cpu_t", "(int32_t)cpu.r[X86_EAX]"
-        extra_init = ""
+        extra_init = """    static uint8_t guest_stack[65536];
+    janus_bus_map(&bus, 0x00800000u, sizeof(guest_stack), guest_stack, JANUS_MEM_RAM);
+    cpu.r[X86_ESP] = 0x0080F000u;
+    x86_push32(&cpu, 0u);
+    x86_push32(&cpu, 0u);
+"""
     return f'''
 {lift.c_source}
 {WIN32_I386_RT_HELPERS_C}
@@ -202,8 +207,9 @@ def _freestanding_sys_wrapper(lift: LiftResult) -> str:
 static uint8_t {pfx}_ram_copy[{pfx.upper()}_IMAGE_SIZE];
 
 int32_t DriverEntry(void *driver_object, void *registry_path) {{
-    (void)driver_object;
-    (void)registry_path;
+    /* Only synthetic no-argument probes are supported without a WDM bridge.
+       Do not treat opaque kernel pointers as guest virtual addresses. */
+    if (driver_object || registry_path || {len(lift.import_names)}u) return (int32_t)0xC00000BBu;
     for (size_t i = 0; i < {pfx.upper()}_IMAGE_SIZE; ++i) {{
         {pfx}_ram_copy[i] = {pfx}_image_bytes[i];
     }}
@@ -217,6 +223,7 @@ int32_t DriverEntry(void *driver_object, void *registry_path) {{
     for (size_t i = 0; i < sizeof(cpu); ++i) cp[i] = 0;
     cpu.bus = &bus;
 {extra_init}    {pfx}_call(&cpu, {pfx.upper()}_ENTRY_VA);
+    if (bus.trap_count || bus.fault_count || !cpu.block_count) return (int32_t)0xC0000001u;
     return {ret_expr};
 }}
 '''

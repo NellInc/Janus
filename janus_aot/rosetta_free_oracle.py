@@ -626,7 +626,8 @@ def _launch_qemu_x86_32_oracle(
     base_mem = bytearray()
     for st in states:
         m = st["mem"]
-        assert isinstance(m, (bytes, bytearray)) and len(m) == 256
+        if not (isinstance(m, (bytes, bytearray)) and len(m) == 256):
+            raise RuntimeError('Invalid certification input: isinstance(m, (bytes, bytearray)) and len(m) == 256')
         base_mem.extend(m)
     (td_p / "base_mem.bin").write_bytes(base_mem)
 
@@ -816,7 +817,8 @@ def _run_lifted_x86_32_arm64(
 
     raw = arm_out.read_bytes()
     rec_sz = 6 * 4 + 4 + 256
-    assert len(raw) == n_forms * n_states * rec_sz
+    if len(raw) != n_forms * n_states * rec_sz:
+        raise RuntimeError("Invalid lifted record count")
     out: List[Tuple[Tuple[int, ...], int, int]] = []
     for k in range(n_forms * n_states):
         off = k * rec_sz
@@ -825,6 +827,21 @@ def _run_lifted_x86_32_arm64(
         crc = zlib.crc32(mem) & 0xFFFFFFFF
         out.append((unpacked[:6], unpacked[6], crc))
     return out
+
+
+def _exact_cf_mutation(forms, states, mutant, oracle, clean, target):
+    """Only a carry inversion on all ADD vectors earns mutation credit."""
+    count = states * len(forms)
+    if (states < 1 or not forms or forms[0].name != target
+            or len({f.name for f in forms}) != len(forms)
+            or len(oracle) != count or len(clean) != count or len(mutant) != states):
+        return False
+    mask = forms[0].flag_mask
+    for (mr, mf, mc), (qr, qf, qc), (cr, cf, cc) in zip(mutant, oracle, clean):
+        if (mr != qr or qr != cr or mc != qc or qc != cc
+                or ((mf ^ qf) & mask) != 1 or ((cf ^ qf) & mask) != 0):
+            return False
+    return True
 
 
 def _compare_x86_32_results(
@@ -870,6 +887,8 @@ def certify_x86_qemu_tcg_rosetta_free(
     Includes an assertion-guarded 1-bit CF mutation control against the same QEMU TCG trace.
     """
     selected_forms = list(forms) if forms is not None else _select_x86_32_forms()
+    if states_per_form < 1 or not selected_forms or len({f.name for f in selected_forms}) != len(selected_forms):
+        raise ValueError("Missing or ambiguous QEMU certification coverage")
     states = _generate_states(states_per_form)
 
     sanitized_inputs: List[Tuple[List[int], int]] = []
@@ -908,14 +927,16 @@ def certify_x86_qemu_tcg_rosetta_free(
             clean_c = lifted.c_source
 
             # Assertion-guarded 1-bit CF mutation control (invert CF in x86_add_flags)
-            # Compile a compact 2-form slice from the same driver for fast sub-3s total latency
-            mut_forms = selected_forms[:2]
-            mut_seeds = seeds[:2]
+            # Recompile just ADD to isolate the carry inversion.
+            mut_forms = selected_forms[:1]
+            mut_seeds = seeds[:1]
             mut_lifted = lift_x86_driver(drv, prefix="qcert32", extra_seeds=mut_seeds, embed_image=False, strict=True)
             mut_clean = mut_lifted.c_source
             mutated_c = mut_clean.replace("if (full > mask) fl |= X86_CF;", "if (full <= mask) fl |= X86_CF;", 1)
-            assert mutated_c != mut_clean, "x86-32 Rosetta-free certifier CF mutation control did not match!"
-            assert "if (full > mask) fl |= X86_CF;" in clean_c, "x86-32 clean_c missing CF anchor!"
+            if not (mutated_c != mut_clean):
+                raise RuntimeError("x86-32 Rosetta-free certifier CF mutation control did not match!")
+            if not ("if (full > mask) fl |= X86_CF;" in clean_c):
+                raise RuntimeError("x86-32 clean_c missing CF anchor!")
 
             arm_clean = _run_lifted_x86_32_arm64(selected_forms, clean_c, seeds, states, sanitized_inputs, td_p, "clean")
             arm_mut = _run_lifted_x86_32_arm64(
@@ -929,10 +950,9 @@ def certify_x86_qemu_tcg_rosetta_free(
             raise
 
     identical, differ, diffs = _compare_x86_32_results(selected_forms, states_per_form, arm_clean, qemu_res)
-    _, mut_differ, _ = _compare_x86_32_results(
-        mut_forms, states_per_form, arm_mut, qemu_res[: len(mut_forms) * states_per_form]
+    caught = differ == 0 and _exact_cf_mutation(
+        selected_forms, states_per_form, arm_mut, qemu_res, arm_clean, "add_r32_r32"
     )
-
     return CertReport(
         forms_tested=len(selected_forms),
         states_per_form=states_per_form,
@@ -940,7 +960,7 @@ def certify_x86_qemu_tcg_rosetta_free(
         forms_identical=identical,
         forms_differ=differ,
         diffs=diffs,
-        mutation_caught=(mut_differ > 0),
+        mutation_caught=caught,
     )
 
 
@@ -1421,7 +1441,8 @@ def _launch_qemu_x86_64_oracle(
     base_mem = bytearray()
     for st in states:
         m = st["mem"]
-        assert isinstance(m, (bytes, bytearray)) and len(m) == 256
+        if not (isinstance(m, (bytes, bytearray)) and len(m) == 256):
+            raise RuntimeError('Invalid certification input: isinstance(m, (bytes, bytearray)) and len(m) == 256')
         base_mem.extend(m)
     (td_p / "base_mem64.bin").write_bytes(base_mem)
 
@@ -1613,7 +1634,8 @@ def _run_lifted_x86_64_arm64(
 
     raw = arm_out.read_bytes()
     rec_sz = 8 * 8 + 8 + 256
-    assert len(raw) == n_forms * n_states * rec_sz
+    if len(raw) != n_forms * n_states * rec_sz:
+        raise RuntimeError("Invalid lifted record count")
     out: List[Tuple[Tuple[int, ...], int, int]] = []
     for k in range(n_forms * n_states):
         off = k * rec_sz
@@ -1668,6 +1690,8 @@ def certify_x64_qemu_tcg_rosetta_free(
     assertion-guarded 1-bit CF mutation control against the same QEMU TCG trace.
     """
     selected_forms = list(forms) if forms is not None else _select_x86_64_forms()
+    if states_per_form < 1 or not selected_forms or len({f.name for f in selected_forms}) != len(selected_forms):
+        raise ValueError("Missing or ambiguous QEMU certification coverage")
     states = _generate_x64_states(states_per_form)
 
     sanitized_inputs: List[Tuple[List[int], int]] = []
@@ -1706,13 +1730,15 @@ def certify_x64_qemu_tcg_rosetta_free(
             clean_c = lifted.c_source
 
             # Assertion-guarded 1-bit CF mutation control (invert CF in x64_add_flags)
-            mut_forms = selected_forms[:2]
-            mut_seeds = seeds[:2]
+            mut_forms = selected_forms[:1]
+            mut_seeds = seeds[:1]
             mut_lifted = lift_x64_driver(drv, prefix="qcert64", extra_seeds=mut_seeds, embed_image=True, strict=True)
             mut_clean = mut_lifted.c_source
             mutated_c = mut_clean.replace("if (cf) fl |= X86_CF;", "if (!cf) fl |= X86_CF;", 1)
-            assert mutated_c != mut_clean, "x86-64 Rosetta-free certifier CF mutation control did not match!"
-            assert "if (cf) fl |= X86_CF;" in clean_c, "x86-64 clean_c missing CF anchor!"
+            if not (mutated_c != mut_clean):
+                raise RuntimeError("x86-64 Rosetta-free certifier CF mutation control did not match!")
+            if not ("if (cf) fl |= X86_CF;" in clean_c):
+                raise RuntimeError("x86-64 clean_c missing CF anchor!")
 
             arm_clean = _run_lifted_x86_64_arm64(selected_forms, clean_c, seeds, states, sanitized_inputs, td_p, "clean")
             arm_mut = _run_lifted_x86_64_arm64(
@@ -1726,10 +1752,9 @@ def certify_x64_qemu_tcg_rosetta_free(
             raise
 
     identical, differ, diffs = _compare_x86_64_results(selected_forms, states_per_form, arm_clean, qemu_res)
-    _, mut_differ, _ = _compare_x86_64_results(
-        mut_forms, states_per_form, arm_mut, qemu_res[: len(mut_forms) * states_per_form]
+    caught = differ == 0 and _exact_cf_mutation(
+        selected_forms, states_per_form, arm_mut, qemu_res, arm_clean, "add_r64_r64"
     )
-
     return CertReport(
         forms_tested=len(selected_forms),
         states_per_form=states_per_form,
@@ -1737,7 +1762,7 @@ def certify_x64_qemu_tcg_rosetta_free(
         forms_identical=identical,
         forms_differ=differ,
         diffs=diffs,
-        mutation_caught=(mut_differ > 0),
+        mutation_caught=caught,
     )
 
 

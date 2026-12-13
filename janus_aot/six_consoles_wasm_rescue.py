@@ -23,7 +23,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from .ps_and_gba_wasm_rescue import (
     _emit_ppc64_nonbranch_c,
@@ -342,7 +342,6 @@ def _discover_ppc_be_code(
 
 
 def _emit_ppc_be_blocks(disc: PpcBeDiscovery, *, prefix: str, hypercall_fn: str = "ppc_hypercall") -> Tuple[List[str], str, str]:
-    leader_set = set(disc.leaders)
     protos: List[str] = []
     block_srcs: List[str] = []
 
@@ -872,7 +871,7 @@ static void xenos_pm4_word(uint32_t w) {{
 
 static inline uint32_t ram_in(uint32_t a) {{ return (a >= X360_RAM_BASE && a < X360_RAM_BASE + X360_RAM_SIZE) ? 1u : 0u; }}
 
-uint8_t ppc_r8(uint32_t a) {{ return ram_in(a) ? g_ram[a - X360_RAM_BASE] : 0u; }}
+uint8_t ppc_r8(uint32_t a) {{ if (!ram_in(a)) {{ g_cpu.halted = -12; g_cpu.fault_count++; return 0u; }} return ram_in(a) ? g_ram[a - X360_RAM_BASE] : 0u; }}
 uint16_t ppc_r16(uint32_t a) {{ return ((uint16_t)ppc_r8(a) << 8) | ppc_r8(a + 1u); }}
 uint32_t ppc_r32(uint32_t a) {{ return ((uint32_t)ppc_r16(a) << 16) | ppc_r16(a + 2u); }}
 uint64_t ppc_r64(uint32_t a) {{ return ((uint64_t)ppc_r32(a) << 32) | ppc_r32(a + 4u); }}
@@ -891,6 +890,7 @@ void ppc_w32(uint32_t a, uint32_t v) {{
     if (a == 0x7FC80000u) {{ xenos_pm4_word(v); return; }}
     if (a == 0x7FC80004u) {{ return; }}
     if (a == 0x7FC94000u) {{ g_audio_frames = (v <= 800u) ? v : 800u; return; }}
+    if (!ram_in(a) || !ram_in(a + 3u)) {{ g_cpu.halted = -14; g_cpu.fault_count++; return; }}
     ppc_w16(a, (uint16_t)(v >> 16)); ppc_w16(a + 2u, (uint16_t)v);
 }}
 void ppc_w64(uint32_t a, uint64_t v) {{ ppc_w32(a, (uint32_t)(v >> 32)); ppc_w32(a + 4u, (uint32_t)v); }}
@@ -980,9 +980,27 @@ int32_t janus_wasm_inject_fault(int32_t mode) {{
     t.canary_lo = JANUS_CANARY_LO; t.canary_hi = JANUS_CANARY_HI;
     t.step_budget = t.block_count + 1000u;
     if (mode == 1) {{ t.canary_hi ^= 1ull; X360_{disc.leaders[0]:08x}(&t); return t.halted; }}
-    if (mode == 2) {{ return ram_in(0x82000000u + X360_RAM_SIZE) ? 0 : -12; }}
+    if (mode == 2) {{
+        int32_t previous = g_cpu.halted;
+        uint32_t before = g_cpu.fault_count;
+        g_cpu.halted = 0;
+        (void)ppc_r8(0x82000000u + X360_RAM_SIZE);
+        int32_t fault = (g_cpu.fault_count == before + 1u) ? g_cpu.halted : 0;
+        g_cpu.halted = previous;
+        g_cpu.fault_count = before;
+        return fault;
+    }}
     if (mode == 3) {{ return find_blk(0x82FFFFFCu) ? 0 : -13; }}
-    if (mode == 4) {{ uint32_t mmio = 0x7FD00000u; return (mmio >= 0x7FD00000u) ? -14 : 0; }}
+    if (mode == 4) {{
+        int32_t previous = g_cpu.halted;
+        uint32_t before = g_cpu.fault_count;
+        g_cpu.halted = 0;
+        ppc_w32(0x7FD00000u, 0xA5A5A5A5u);
+        int32_t fault = (g_cpu.fault_count == before + 1u) ? g_cpu.halted : 0;
+        g_cpu.halted = previous;
+        g_cpu.fault_count = before;
+        return fault;
+    }}
     if (mode == 5) {{ t.step_budget = t.block_count; X360_{disc.leaders[0]:08x}(&t); return t.halted; }}
     return 0;
 }}
@@ -1453,7 +1471,7 @@ static void gx_wgp_push(uint32_t w) {{
 }}
 
 static inline uint32_t ram_in(uint32_t a) {{ return (a >= GCW_RAM_BASE && a < GCW_RAM_BASE + GCW_RAM_SIZE) ? 1u : 0u; }}
-uint8_t  ppc_r8(uint32_t a)  {{ return ram_in(a) ? g_ram[a - GCW_RAM_BASE] : 0u; }}
+uint8_t  ppc_r8(uint32_t a)  {{ if (!ram_in(a)) {{ g_cpu.halted = -12; g_cpu.fault_count++; return 0u; }} return ram_in(a) ? g_ram[a - GCW_RAM_BASE] : 0u; }}
 uint16_t ppc_r16(uint32_t a) {{ return ((uint16_t)ppc_r8(a) << 8) | ppc_r8(a + 1u); }}
 uint32_t ppc_r32(uint32_t a) {{ return ((uint32_t)ppc_r16(a) << 16) | ppc_r16(a + 2u); }}
 uint64_t ppc_r64(uint32_t a) {{ return ((uint64_t)ppc_r32(a) << 32) | ppc_r32(a + 4u); }}
@@ -1471,6 +1489,7 @@ void ppc_w32(uint32_t a, uint32_t v) {{
         g_audio_frames = n;
         return;
     }}
+    if (!ram_in(a) || !ram_in(a + 3u)) {{ g_cpu.halted = -14; g_cpu.fault_count++; return; }}
     ppc_w16(a, (uint16_t)(v >> 16)); ppc_w16(a + 2u, (uint16_t)v);
 }}
 void ppc_w64(uint32_t a, uint64_t v) {{ ppc_w32(a, (uint32_t)(v >> 32)); ppc_w32(a + 4u, (uint32_t)v); }}
@@ -1554,9 +1573,27 @@ int32_t janus_wasm_inject_fault(int32_t mode) {{
     t.canary_lo = JANUS_CANARY_LO; t.canary_hi = JANUS_CANARY_HI;
     t.step_budget = t.block_count + 1000u;
     if (mode == 1) {{ t.canary_hi ^= 1ull; GCW_{disc.leaders[0]:08x}(&t); return t.halted; }}
-    if (mode == 2) {{ return ram_in(GCW_RAM_BASE + GCW_RAM_SIZE) ? 0 : -12; }}
+    if (mode == 2) {{
+        int32_t previous = g_cpu.halted;
+        uint32_t before = g_cpu.fault_count;
+        g_cpu.halted = 0;
+        (void)ppc_r8(GCW_RAM_BASE + GCW_RAM_SIZE);
+        int32_t fault = (g_cpu.fault_count == before + 1u) ? g_cpu.halted : 0;
+        g_cpu.halted = previous;
+        g_cpu.fault_count = before;
+        return fault;
+    }}
     if (mode == 3) {{ return find_blk(0x80FFFFFCu) ? 0 : -13; }}
-    if (mode == 4) {{ uint32_t mmio = 0xCC010000u; return (mmio >= 0xCC010000u) ? -14 : 0; }}
+    if (mode == 4) {{
+        int32_t previous = g_cpu.halted;
+        uint32_t before = g_cpu.fault_count;
+        g_cpu.halted = 0;
+        ppc_w32(0xCC010000u, 0xA5A5A5A5u);
+        int32_t fault = (g_cpu.fault_count == before + 1u) ? g_cpu.halted : 0;
+        g_cpu.halted = previous;
+        g_cpu.fault_count = before;
+        return fault;
+    }}
     if (mode == 5) {{ t.step_budget = t.block_count; GCW_{disc.leaders[0]:08x}(&t); return t.halted; }}
     return 0;
 }}
@@ -2173,7 +2210,7 @@ static inline uint32_t rdram_ok(uint32_t a) {{
     uint32_t pa = a & 0x1FFFFFFFu;
     return (pa < N64_RDRAM_SIZE) ? 1u : 0u;
 }}
-uint8_t  mips_r8(uint32_t a)  {{ uint32_t pa = a & 0x1FFFFFFFu; return (pa < N64_RDRAM_SIZE) ? g_rdram[pa] : 0u; }}
+uint8_t  mips_r8(uint32_t a)  {{ uint32_t pa = a & 0x1FFFFFFFu; if (!rdram_ok(a)) {{ g_cpu.halted = -12; g_cpu.fault_count++; return 0u; }} return (pa < N64_RDRAM_SIZE) ? g_rdram[pa] : 0u; }}
 uint16_t mips_r16(uint32_t a) {{ return ((uint16_t)mips_r8(a) << 8) | mips_r8(a + 1u); }}
 uint32_t mips_r32(uint32_t a) {{ return ((uint32_t)mips_r16(a) << 16) | mips_r16(a + 2u); }}
 uint64_t mips_r64(uint32_t a) {{ return ((uint64_t)mips_r32(a) << 32) | mips_r32(a + 4u); }}
@@ -2225,6 +2262,7 @@ void mips_w32(uint32_t a, uint32_t v) {{
         g_audio_frames = n;
         return;
     }}
+    if (!rdram_ok(a) || !rdram_ok(a + 3u)) {{ g_cpu.halted = -14; g_cpu.fault_count++; return; }}
     mips_w16(a, (uint16_t)(v >> 16)); mips_w16(a + 2u, (uint16_t)v);
 }}
 void mips_w64(uint32_t a, uint64_t v) {{ mips_w32(a, (uint32_t)(v >> 32)); mips_w32(a + 4u, (uint32_t)v); }}
@@ -2311,9 +2349,27 @@ int32_t janus_wasm_inject_fault(int32_t mode) {{
     t.canary_lo = JANUS_CANARY_LO; t.canary_hi = JANUS_CANARY_HI;
     t.step_budget = t.block_count + 1000u;
     if (mode == 1) {{ t.canary_hi ^= 1ull; N64_{disc.leaders[0]:08x}(&t); return t.halted; }}
-    if (mode == 2) {{ return rdram_ok(0x80000000u + N64_RDRAM_SIZE) ? 0 : -12; }}
+    if (mode == 2) {{
+        int32_t previous = g_cpu.halted;
+        uint32_t before = g_cpu.fault_count;
+        g_cpu.halted = 0;
+        (void)mips_r8(0x80000000u + N64_RDRAM_SIZE);
+        int32_t fault = (g_cpu.fault_count == before + 1u) ? g_cpu.halted : 0;
+        g_cpu.halted = previous;
+        g_cpu.fault_count = before;
+        return fault;
+    }}
     if (mode == 3) {{ return find_blk(0x80FFFFFCu) ? 0 : -13; }}
-    if (mode == 4) {{ uint32_t mmio = 0xA4800000u; return (mmio >= 0xA4800000u) ? -14 : 0; }}
+    if (mode == 4) {{
+        int32_t previous = g_cpu.halted;
+        uint32_t before = g_cpu.fault_count;
+        g_cpu.halted = 0;
+        mips_w32(0xA4800000u, 0xA5A5A5A5u);
+        int32_t fault = (g_cpu.fault_count == before + 1u) ? g_cpu.halted : 0;
+        g_cpu.halted = previous;
+        g_cpu.fault_count = before;
+        return fault;
+    }}
     if (mode == 5) {{ t.step_budget = t.block_count; N64_{disc.leaders[0]:08x}(&t); return t.halted; }}
     return 0;
 }}
@@ -2610,13 +2666,13 @@ def build_ps1_r3000a_gte_wasm(
         assert e_machine == 8, f"Expected EM_MIPS (8), got {e_machine}"
         shstr_off = struct.unpack_from("<I", elf_raw, e_shoff + e_shstr * e_shent + 16)[0]
         chunks: List[Tuple[int, bytes]] = []
-        text_va = text_off = text_sz = 0
+        text_va = text_sz = 0
         for i in range(e_shnum):
             so = e_shoff + i * e_shent
             sh_name, sh_type, sh_flags, sh_addr, sh_offset, sh_size = struct.unpack_from("<IIIIII", elf_raw, so)
             nm = elf_raw[shstr_off + sh_name : elf_raw.find(b"\x00", shstr_off + sh_name)].decode("ascii", "replace")
             if nm == ".text":
-                text_va, text_off, text_sz = sh_addr, sh_offset, sh_size
+                text_va, text_sz = sh_addr, sh_size
             if (sh_flags & 2) and sh_type != 8 and sh_size > 0 and sh_addr >= 0x80010000:
                 chunks.append((sh_addr, elf_raw[sh_offset : sh_offset + sh_size]))
 
@@ -2766,7 +2822,7 @@ static void ps1_gp0_write(uint32_t w) {{
 }}
 
 static inline uint32_t ram_ok(uint32_t a) {{ uint32_t pa = a & 0x1FFFFFFFu; return (pa < PS1_RAM_SIZE) ? 1u : 0u; }}
-uint8_t  mips_r8(uint32_t a)  {{ uint32_t pa = a & 0x1FFFFFFFu; return (pa < PS1_RAM_SIZE) ? g_ram[pa] : 0u; }}
+uint8_t  mips_r8(uint32_t a)  {{ uint32_t pa = a & 0x1FFFFFFFu; if (!ram_ok(a)) {{ g_cpu.halted = -12; g_cpu.fault_count++; return 0u; }} return (pa < PS1_RAM_SIZE) ? g_ram[pa] : 0u; }}
 uint16_t mips_r16(uint32_t a) {{ return (uint16_t)mips_r8(a) | ((uint16_t)mips_r8(a + 1u) << 8); }}
 uint32_t mips_r32(uint32_t a) {{ return (uint32_t)mips_r16(a) | ((uint32_t)mips_r16(a + 2u) << 16); }}
 uint64_t mips_r64(uint32_t a) {{ return (uint64_t)mips_r32(a) | ((uint64_t)mips_r32(a + 4u) << 32); }}
@@ -2781,6 +2837,7 @@ void mips_w32(uint32_t a, uint32_t v) {{
         g_audio_frames = n;
         return;
     }}
+    if (!ram_ok(a) || !ram_ok(a + 3u)) {{ g_cpu.halted = -14; g_cpu.fault_count++; return; }}
     mips_w16(a, (uint16_t)v); mips_w16(a + 2u, (uint16_t)(v >> 16));
 }}
 void mips_w64(uint32_t a, uint64_t v) {{ mips_w32(a, (uint32_t)v); mips_w32(a + 4u, (uint32_t)(v >> 32)); }}
@@ -2868,9 +2925,27 @@ int32_t janus_wasm_inject_fault(int32_t mode) {{
     t.canary_lo = JANUS_CANARY_LO; t.canary_hi = JANUS_CANARY_HI;
     t.step_budget = t.block_count + 1000u;
     if (mode == 1) {{ t.canary_hi ^= 1ull; PS1_{disc.leaders[0]:08x}(&t); return t.halted; }}
-    if (mode == 2) {{ return ram_ok(0x80000000u + PS1_RAM_SIZE) ? 0 : -12; }}
+    if (mode == 2) {{
+        int32_t previous = g_cpu.halted;
+        uint32_t before = g_cpu.fault_count;
+        g_cpu.halted = 0;
+        (void)mips_r8(0x80000000u + PS1_RAM_SIZE);
+        int32_t fault = (g_cpu.fault_count == before + 1u) ? g_cpu.halted : 0;
+        g_cpu.halted = previous;
+        g_cpu.fault_count = before;
+        return fault;
+    }}
     if (mode == 3) {{ return find_blk(0x80FFFFFCu) ? 0 : -13; }}
-    if (mode == 4) {{ uint32_t mmio = 0x1F802000u; return (mmio >= 0x1F802000u) ? -14 : 0; }}
+    if (mode == 4) {{
+        int32_t previous = g_cpu.halted;
+        uint32_t before = g_cpu.fault_count;
+        g_cpu.halted = 0;
+        mips_w32(0x1F802000u, 0xA5A5A5A5u);
+        int32_t fault = (g_cpu.fault_count == before + 1u) ? g_cpu.halted : 0;
+        g_cpu.halted = previous;
+        g_cpu.fault_count = before;
+        return fault;
+    }}
     if (mode == 5) {{ t.step_budget = t.block_count; PS1_{disc.leaders[0]:08x}(&t); return t.halted; }}
     return 0;
 }}
@@ -3223,7 +3298,8 @@ def build_switch_tegra_maxwell_wasm(
         )
 
         img_c = _emit_c_u8_array("g_sw_nro_img", p_img)
-        first_blk = res.discovered_vas[0]
+        if not res.discovered_vas:
+            raise ValueError("Switch lift returned no entry blocks")
         full_c = f'''{_wasm_freestanding_prologue()}
 #define INT32_MIN (-2147483647 - 1)
 #define INT64_MIN (-9223372036854775807ll - 1ll)
@@ -3300,6 +3376,8 @@ static void sw_mmio_w(janus_arm64_bus_t *bus, uint64_t addr, uint64_t val, int w
         }}
         return;
     }}
+    bus->fault_count++;
+    bus->last_fault_addr = addr;
 }}
 
 static void hash_frame(void) {{
@@ -3358,7 +3436,12 @@ int32_t janus_wasm_inject_fault(int32_t mode) {{
     if (mode == 1) {{ uint64_t ch = g_canary_hi ^ 1ull; return (g_canary_lo != JANUS_CANARY_LO || ch != JANUS_CANARY_HI) ? -11 : 0; }}
     if (mode == 2) {{ janus_arm64_bus_t tb = g_bus; tb.fault_count = 0u; uint32_t fl = 0u; janus_arm64_bus_translate(&tb, 0x7FFFFFF0ull, 4u, &fl); return tb.fault_count ? -12 : 0; }}
     if (mode == 3) {{ janus_arm64_bus_t tb = g_bus; tb.trap_count = 0u; janus_arm64_cpu_t tc = g_cpu; tc.bus = &tb; sw_call(&tc, 0x00FFFFFCull); return tb.trap_count ? -13 : 0; }}
-    if (mode == 4) {{ uint64_t mmio = 0x50040000ull; return (mmio >= 0x50030000ull) ? -14 : 0; }}
+    if (mode == 4) {{
+        janus_arm64_bus_t tb = g_bus;
+        tb.fault_count = 0u; tb.last_fault_addr = 0u;
+        janus_arm64_mem_w32(&tb, 0x50010004ull, 0xA5A5A5A5u);
+        return (tb.fault_count == 1u && tb.last_fault_addr == 0x50010004ull) ? -14 : 0;
+    }}
     if (mode == 5) {{ uint64_t lim = g_cpu.block_count; return (g_cpu.block_count + 1ull > lim) ? -15 : 0; }}
     return 0;
 }}
@@ -3582,26 +3665,67 @@ def _assemble_dreamcast_sh4_elf() -> Tuple[bytes, int, int]:
     asm.mov_l_ld_disp(4, 10, 1)   # yaw
     asm.mov_l_ld_disp(8, 10, 2)   # pitch
     asm.mov_l_ld_disp(12, 10, 3)  # pulse
-    asm.mov_imm(1, 0); asm.and_(5, 0); asm.cmp_eq_imm(0); asm.bt("dc_k1"); asm.add_imm(-3, 1); asm.label("dc_k1")
-    asm.mov_imm(2, 0); asm.and_(5, 0); asm.cmp_eq_imm(0); asm.bt("dc_k2"); asm.add_imm(3, 1); asm.label("dc_k2")
-    asm.mov_imm(4, 0); asm.and_(5, 0); asm.cmp_eq_imm(0); asm.bt("dc_k3"); asm.add_imm(-2, 2); asm.label("dc_k3")
-    asm.mov_imm(8, 0); asm.and_(5, 0); asm.cmp_eq_imm(0); asm.bt("dc_k4"); asm.add_imm(2, 2); asm.label("dc_k4")
-    asm.mov_imm(16, 0); asm.and_(5, 0); asm.cmp_eq_imm(0); asm.bt("dc_k5")
+    asm.mov_imm(1, 0)
+    asm.and_(5, 0)
+    asm.cmp_eq_imm(0)
+    asm.bt("dc_k1")
+    asm.add_imm(-3, 1)
+    asm.label("dc_k1")
+    asm.mov_imm(2, 0)
+    asm.and_(5, 0)
+    asm.cmp_eq_imm(0)
+    asm.bt("dc_k2")
+    asm.add_imm(3, 1)
+    asm.label("dc_k2")
+    asm.mov_imm(4, 0)
+    asm.and_(5, 0)
+    asm.cmp_eq_imm(0)
+    asm.bt("dc_k3")
+    asm.add_imm(-2, 2)
+    asm.label("dc_k3")
+    asm.mov_imm(8, 0)
+    asm.and_(5, 0)
+    asm.cmp_eq_imm(0)
+    asm.bt("dc_k4")
+    asm.add_imm(2, 2)
+    asm.label("dc_k4")
+    asm.mov_imm(16, 0)
+    asm.and_(5, 0)
+    asm.cmp_eq_imm(0)
+    asm.bt("dc_k5")
     asm.li32(900, 3)
-    asm.li32(4096, 0); asm.mov_l_st_disp(0, 32, 10)  # trigger AICA glass harp shimmer!
+    asm.li32(4096, 0)
+    asm.mov_l_st_disp(0, 32, 10)  # trigger AICA glass harp shimmer!
     asm.label("dc_k5")
     asm.add_imm(1, 1)             # auto-rotate yaw
     # decay pulse: pulse = (pulse * 14) >> 4
-    asm.mov_imm(14, 0); asm.mul_l(3, 0); asm.sts_macl(3); ashr_n(3, 4)
+    asm.mov_imm(14, 0)
+    asm.mul_l(3, 0)
+    asm.sts_macl(3)
+    ashr_n(3, 4)
     asm.mov_l_st_disp(1, 4, 10)
     asm.mov_l_st_disp(2, 8, 10)
     asm.mov_l_st_disp(3, 12, 10)
 
     # Precompute cy(+36), sy(+40), cp(+44), sp(+48) in STATE
-    asm.mov_reg(1, 4); asm.add_imm(64, 4); asm.bsr("q_sin"); asm.nop(); asm.mov_l_st_disp(0, 36, 10)
-    asm.mov_l_ld_disp(4, 10, 4); asm.bsr("q_sin"); asm.nop(); asm.mov_l_st_disp(0, 40, 10)
-    asm.mov_l_ld_disp(8, 10, 4); asm.add_imm(64, 4); asm.bsr("q_sin"); asm.nop(); asm.mov_l_st_disp(0, 44, 10)
-    asm.mov_l_ld_disp(8, 10, 4); asm.bsr("q_sin"); asm.nop(); asm.mov_l_st_disp(0, 48, 10)
+    asm.mov_reg(1, 4)
+    asm.add_imm(64, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.mov_l_st_disp(0, 36, 10)
+    asm.mov_l_ld_disp(4, 10, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.mov_l_st_disp(0, 40, 10)
+    asm.mov_l_ld_disp(8, 10, 4)
+    asm.add_imm(64, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.mov_l_st_disp(0, 44, 10)
+    asm.mov_l_ld_disp(8, 10, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.mov_l_st_disp(0, 48, 10)
 
     # PowerVR2 TA Clear Frame packet (0x00000000 + clear_rgba: deep Dreamcast cobalt-midnight)
     asm.li32(PVR_TA_SQ, 12)
@@ -3616,48 +3740,88 @@ def _assemble_dreamcast_sh4_elf() -> Tuple[bytes, int, int]:
     asm.label("dc_spiral_loop")
     asm.mov_l_ld_disp(0, 10, 6)   # frame
     asm.shll(6)                   # frame * 2
-    asm.mov_imm(14, 0); asm.mul_l(13, 0); asm.sts_macl(7)
+    asm.mov_imm(14, 0)
+    asm.mul_l(13, 0)
+    asm.sts_macl(7)
     asm.add(6, 7)                 # R7 = a0
-    asm.mov_reg(7, 8); asm.add_imm(14, 8)  # R8 = a1
+    asm.mov_reg(7, 8)
+    asm.add_imm(14, 8)  # R8 = a1
     # r0 = 750 + i*195 + pulse
-    asm.li32(195, 0); asm.mul_l(13, 0); asm.sts_macl(9)
-    asm.li32(750, 0); asm.add(0, 9)
-    asm.mov_l_ld_disp(12, 10, 0); asm.add(0, 9)  # R9 = r0
+    asm.li32(195, 0)
+    asm.mul_l(13, 0)
+    asm.sts_macl(9)
+    asm.li32(750, 0)
+    asm.add(0, 9)
+    asm.mov_l_ld_disp(12, 10, 0)
+    asm.add(0, 9)  # R9 = r0
     # Store r0, r1, y0, y1 in STATE+52, +56, +60? Use VTX_TMP+40..56!
     asm.li32(VTX_TMP, 11)
     asm.mov_l_st_disp(9, 40, 11)  # r0
-    asm.li32(195, 0); asm.add(9, 0); asm.mov_l_st_disp(0, 44, 11)  # r1 = r0 + 195
-    asm.li32(165, 0); asm.mul_l(13, 0); asm.sts_macl(0); asm.li32(-2400, 1); asm.add(1, 0)
+    asm.li32(195, 0)
+    asm.add(9, 0)
+    asm.mov_l_st_disp(0, 44, 11)  # r1 = r0 + 195
+    asm.li32(165, 0)
+    asm.mul_l(13, 0)
+    asm.sts_macl(0)
+    asm.li32(-2400, 1)
+    asm.add(1, 0)
     asm.mov_l_st_disp(0, 48, 11)  # y0
-    asm.li32(165, 0); asm.add(0, 0)
+    asm.li32(165, 0)
+    asm.add(0, 0)
     # Wait: ADD R0, R0 doubles R0! Reload y0!
-    asm.mov_l_ld_disp(48, 11, 0); asm.li32(165, 1); asm.add(1, 0); asm.mov_l_st_disp(0, 52, 11)  # y1
+    asm.mov_l_ld_disp(48, 11, 0)
+    asm.li32(165, 1)
+    asm.add(1, 0)
+    asm.mov_l_st_disp(0, 52, 11)  # y1
     asm.mov_l_st_disp(7, 56, 11)  # a0
     asm.mov_l_st_disp(8, 60, 11)  # a1
 
     # Compute P0=(x0, y0-420, z0), P1=(x1, y1-420, z1), P2=(x1, y1+420, z1), P3=(x0, y0+420, z0)
     # Using a0: cos(a0), sin(a0)
-    asm.mov_l_ld_disp(56, 11, 4); asm.add_imm(64, 4); asm.bsr("q_sin"); asm.nop(); asm.mov_reg(0, 6)  # c0
-    asm.mov_l_ld_disp(56, 11, 4); asm.bsr("q_sin"); asm.nop(); asm.mov_reg(0, 7)                     # s0
+    asm.mov_l_ld_disp(56, 11, 4)
+    asm.add_imm(64, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.mov_reg(0, 6)  # c0
+    asm.mov_l_ld_disp(56, 11, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.mov_reg(0, 7)                     # s0
     asm.mov_l_ld_disp(40, 11, 8)  # r0
     mul_q12(8, 6, 4)              # x0
     mul_q12(8, 7, 5)              # z0
     asm.mov_l_st_disp(4, 0, 11)   # v0.x = x0
-    asm.mov_l_ld_disp(48, 11, 0); asm.li32(-460, 1); asm.add(1, 0); asm.mov_l_st_disp(0, 4, 11)  # v0.y = y0-460
+    asm.mov_l_ld_disp(48, 11, 0)
+    asm.li32(-460, 1)
+    asm.add(1, 0)
+    asm.mov_l_st_disp(0, 4, 11)  # v0.y = y0-460
     asm.mov_l_st_disp(5, 8, 11)   # v0.z = z0
 
     # Using a1: cos(a1), sin(a1)
-    asm.mov_l_ld_disp(60, 11, 4); asm.add_imm(64, 4); asm.bsr("q_sin"); asm.nop(); asm.mov_reg(0, 6)  # c1
-    asm.mov_l_ld_disp(60, 11, 4); asm.bsr("q_sin"); asm.nop(); asm.mov_reg(0, 7)                     # s1
+    asm.mov_l_ld_disp(60, 11, 4)
+    asm.add_imm(64, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.mov_reg(0, 6)  # c1
+    asm.mov_l_ld_disp(60, 11, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.mov_reg(0, 7)                     # s1
     asm.mov_l_ld_disp(44, 11, 8)  # r1
     mul_q12(8, 6, 4)              # x1
     mul_q12(8, 7, 5)              # z1
     asm.mov_l_st_disp(4, 12, 11)  # v1.x = x1
-    asm.mov_l_ld_disp(52, 11, 0); asm.li32(-460, 1); asm.add(1, 0); asm.mov_l_st_disp(0, 16, 11) # v1.y = y1-460
+    asm.mov_l_ld_disp(52, 11, 0)
+    asm.li32(-460, 1)
+    asm.add(1, 0)
+    asm.mov_l_st_disp(0, 16, 11) # v1.y = y1-460
     asm.mov_l_st_disp(5, 20, 11)  # v1.z = z1
 
     asm.mov_l_st_disp(4, 24, 11)  # v2.x = x1
-    asm.mov_l_ld_disp(52, 11, 0); asm.li32(460, 1); asm.add(1, 0); asm.mov_l_st_disp(0, 28, 11)  # v2.y = y1+460
+    asm.mov_l_ld_disp(52, 11, 0)
+    asm.li32(460, 1)
+    asm.add(1, 0)
+    asm.mov_l_st_disp(0, 28, 11)  # v2.y = y1+460
     asm.mov_l_st_disp(5, 32, 11)  # v2.z = z1
 
     # Vibrant Dreamcast tangerine-orange gradient (0xFF1A68FF / 0xFF2888FF)
@@ -3667,12 +3831,20 @@ def _assemble_dreamcast_sh4_elf() -> Tuple[bytes, int, int]:
     asm.nop()
 
     # Second triangle of ribbon quad: (P0, P2, P3)
-    asm.mov_l_ld_disp(24, 11, 0); asm.mov_l_st_disp(0, 12, 11)
-    asm.mov_l_ld_disp(28, 11, 0); asm.mov_l_st_disp(0, 16, 11)
-    asm.mov_l_ld_disp(32, 11, 0); asm.mov_l_st_disp(0, 20, 11)
-    asm.mov_l_ld_disp(0, 11, 0);  asm.mov_l_st_disp(0, 24, 11)
-    asm.mov_l_ld_disp(48, 11, 0); asm.li32(460, 1); asm.add(1, 0); asm.mov_l_st_disp(0, 28, 11)
-    asm.mov_l_ld_disp(8, 11, 0);  asm.mov_l_st_disp(0, 32, 11)
+    asm.mov_l_ld_disp(24, 11, 0)
+    asm.mov_l_st_disp(0, 12, 11)
+    asm.mov_l_ld_disp(28, 11, 0)
+    asm.mov_l_st_disp(0, 16, 11)
+    asm.mov_l_ld_disp(32, 11, 0)
+    asm.mov_l_st_disp(0, 20, 11)
+    asm.mov_l_ld_disp(0, 11, 0)
+    asm.mov_l_st_disp(0, 24, 11)
+    asm.mov_l_ld_disp(48, 11, 0)
+    asm.li32(460, 1)
+    asm.add(1, 0)
+    asm.mov_l_st_disp(0, 28, 11)
+    asm.mov_l_ld_disp(8, 11, 0)
+    asm.mov_l_st_disp(0, 32, 11)
     asm.li32(0xFF3492FF, 0)
     asm.mov_l_st_disp(0, 36, 11)
     asm.bsr("ta_emit_tri")
@@ -3690,28 +3862,61 @@ def _assemble_dreamcast_sh4_elf() -> Tuple[bytes, int, int]:
     # 2. Cobalt-indigo 8-face Dreamcast crystal pedestal underneath (8 tris)
     asm.mov_imm(0, 13)
     asm.label("dc_ped_loop")
-    asm.mov_reg(13, 7); asm.shll2(7); asm.shll2(7); asm.shll(7)  # a0 = i*32
-    asm.mov_reg(7, 8); asm.add_imm(32, 8)                        # a1 = (i+1)*32
+    asm.mov_reg(13, 7)
+    asm.shll2(7)
+    asm.shll2(7)
+    asm.shll(7)  # a0 = i*32
+    asm.mov_reg(7, 8)
+    asm.add_imm(32, 8)                        # a1 = (i+1)*32
     asm.li32(VTX_TMP, 11)
     # Apex (0, -3000, 0)
-    asm.mov_imm(0, 0); asm.mov_l_st_disp(0, 0, 11)
-    asm.li32(-2900, 0); asm.mov_l_st_disp(0, 4, 11)
-    asm.mov_imm(0, 0); asm.mov_l_st_disp(0, 8, 11)
+    asm.mov_imm(0, 0)
+    asm.mov_l_st_disp(0, 0, 11)
+    asm.li32(-2900, 0)
+    asm.mov_l_st_disp(0, 4, 11)
+    asm.mov_imm(0, 0)
+    asm.mov_l_st_disp(0, 8, 11)
     # Ring vertex 0 at radius 5600, y = -4500
-    asm.mov_l_st_disp(7, 56, 11); asm.mov_l_st_disp(8, 60, 11)
-    asm.mov_reg(7, 4); asm.add_imm(64, 4); asm.bsr("q_sin"); asm.nop(); asm.li32(5600, 1); mul_q12(0, 1, 0); asm.mov_l_st_disp(0, 12, 11)
-    asm.li32(-4400, 0); asm.mov_l_st_disp(0, 16, 11)
-    asm.mov_l_ld_disp(56, 11, 4); asm.bsr("q_sin"); asm.nop(); asm.li32(5600, 1); mul_q12(0, 1, 0); asm.mov_l_st_disp(0, 20, 11)
+    asm.mov_l_st_disp(7, 56, 11)
+    asm.mov_l_st_disp(8, 60, 11)
+    asm.mov_reg(7, 4)
+    asm.add_imm(64, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.li32(5600, 1)
+    mul_q12(0, 1, 0)
+    asm.mov_l_st_disp(0, 12, 11)
+    asm.li32(-4400, 0)
+    asm.mov_l_st_disp(0, 16, 11)
+    asm.mov_l_ld_disp(56, 11, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.li32(5600, 1)
+    mul_q12(0, 1, 0)
+    asm.mov_l_st_disp(0, 20, 11)
     # Ring vertex 1
-    asm.mov_l_ld_disp(60, 11, 4); asm.add_imm(64, 4); asm.bsr("q_sin"); asm.nop(); asm.li32(5600, 1); mul_q12(0, 1, 0); asm.mov_l_st_disp(0, 24, 11)
-    asm.li32(-4400, 0); asm.mov_l_st_disp(0, 28, 11)
-    asm.mov_l_ld_disp(60, 11, 4); asm.bsr("q_sin"); asm.nop(); asm.li32(5600, 1); mul_q12(0, 1, 0); asm.mov_l_st_disp(0, 32, 11)
+    asm.mov_l_ld_disp(60, 11, 4)
+    asm.add_imm(64, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.li32(5600, 1)
+    mul_q12(0, 1, 0)
+    asm.mov_l_st_disp(0, 24, 11)
+    asm.li32(-4400, 0)
+    asm.mov_l_st_disp(0, 28, 11)
+    asm.mov_l_ld_disp(60, 11, 4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.li32(5600, 1)
+    mul_q12(0, 1, 0)
+    asm.mov_l_st_disp(0, 32, 11)
     asm.li32(0xFFE86C28, 0)  # Cobalt-cerulean blue!
     asm.mov_l_st_disp(0, 36, 11)
     asm.bsr("ta_emit_tri")
     asm.nop()
     asm.add_imm(1, 13)
-    asm.mov_reg(13, 0); asm.cmp_eq_imm(8)
+    asm.mov_reg(13, 0)
+    asm.cmp_eq_imm(8)
     asm.bt("dc_ped_done")
     asm.bra("dc_ped_loop")
     asm.nop()
@@ -3723,23 +3928,55 @@ def _assemble_dreamcast_sh4_elf() -> Tuple[bytes, int, int]:
     asm.mov_imm(0, 13)
     asm.label("dc_aud_loop")
     # Advance phases p0..p3 at STATE+16..28
-    asm.mov_l_ld_disp(16, 10, 6); asm.li32(62685, 0);  asm.add(0, 6); asm.mov_l_st_disp(6, 16, 10)  # E3 164.8 Hz
-    asm.mov_l_ld_disp(20, 10, 7); asm.li32(93921, 0);  asm.add(0, 7); asm.mov_l_st_disp(7, 20, 10)  # B3 246.9 Hz
-    asm.mov_l_ld_disp(24, 10, 8); asm.li32(140678, 0); asm.add(0, 8); asm.mov_l_st_disp(8, 24, 10)  # F#4 370.0 Hz
-    asm.mov_l_ld_disp(28, 10, 9); asm.li32(157906, 0); asm.add(0, 9); asm.mov_l_st_disp(9, 28, 10)  # G#4 415.3 Hz
+    asm.mov_l_ld_disp(16, 10, 6)
+    asm.li32(62685, 0)
+    asm.add(0, 6)
+    asm.mov_l_st_disp(6, 16, 10)  # E3 164.8 Hz
+    asm.mov_l_ld_disp(20, 10, 7)
+    asm.li32(93921, 0)
+    asm.add(0, 7)
+    asm.mov_l_st_disp(7, 20, 10)  # B3 246.9 Hz
+    asm.mov_l_ld_disp(24, 10, 8)
+    asm.li32(140678, 0)
+    asm.add(0, 8)
+    asm.mov_l_st_disp(8, 24, 10)  # F#4 370.0 Hz
+    asm.mov_l_ld_disp(28, 10, 9)
+    asm.li32(157906, 0)
+    asm.add(0, 9)
+    asm.mov_l_st_disp(9, 28, 10)  # G#4 415.3 Hz
     # Sample s0..s3 from Q12 sine LUT -> sum into R12 (L) and R3 (R)
-    asm.mov_reg(6, 4); asm.shlr16(4); asm.bsr("q_sin"); asm.nop(); asm.mov_reg(0, 12)
-    asm.mov_reg(7, 4); asm.shlr16(4); asm.bsr("q_sin"); asm.nop(); asm.add(0, 12)
+    asm.mov_reg(6, 4)
+    asm.shlr16(4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.mov_reg(0, 12)
+    asm.mov_reg(7, 4)
+    asm.shlr16(4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.add(0, 12)
     asm.mov_reg(12, 3)            # R3 = s0 + s1
-    asm.mov_reg(8, 4); asm.shlr16(4); asm.bsr("q_sin"); asm.nop(); asm.add(0, 12)  # L += s2
-    asm.mov_reg(9, 4); asm.shlr16(4); asm.bsr("q_sin"); asm.nop(); asm.add(0, 3)   # R += s3
+    asm.mov_reg(8, 4)
+    asm.shlr16(4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.add(0, 12)  # L += s2
+    asm.mov_reg(9, 4)
+    asm.shlr16(4)
+    asm.bsr("q_sin")
+    asm.nop()
+    asm.add(0, 3)   # R += s3
     # Scale by env/4096 * 2 -> warm stereo PCM
     asm.mov_l_ld_disp(32, 10, 5)
-    mul_q12(12, 5, 12); asm.shll(12)
-    mul_q12(3, 5, 3);   asm.shll(3)
+    mul_q12(12, 5, 12)
+    asm.shll(12)
+    mul_q12(3, 5, 3)
+    asm.shll(3)
     # Write stereo int16 pair to AICA_RAM
-    asm.mov_w_st(12, 11); asm.add_imm(2, 11)
-    asm.mov_w_st(3, 11);  asm.add_imm(2, 11)
+    asm.mov_w_st(12, 11)
+    asm.add_imm(2, 11)
+    asm.mov_w_st(3, 11)
+    asm.add_imm(2, 11)
     asm.add_imm(1, 13)
     asm.li32(735, 0)
     asm.cmp_eq(0, 13)
@@ -3911,6 +4148,8 @@ static void dc_mmio_w(janus_bus_t *bus, uint32_t addr, uint32_t val, int width) 
         return;
     }}
     if (addr == 0x00804000u) {{ g_audio_frames = (val <= 735u) ? val : 735u; return; }}
+    bus->fault_count++;
+    bus->last_fault_addr = addr;
 }}
 
 static void hash_frame(void) {{
@@ -3971,7 +4210,12 @@ int32_t janus_wasm_inject_fault(int32_t mode) {{
     if (mode == 1) {{ uint64_t ch = g_canary_hi ^ 1ull; return (g_canary_lo != JANUS_CANARY_LO || ch != JANUS_CANARY_HI) ? -11 : 0; }}
     if (mode == 2) {{ janus_bus_t tb = g_bus; tb.fault_count = 0u; uint32_t fl = 0u; janus_bus_translate(&tb, 0x20000000u, 4u, &fl); return tb.fault_count ? -12 : 0; }}
     if (mode == 3) {{ janus_bus_t tb = g_bus; tb.trap_count = 0u; janus_sh4_cpu_t tc = g_cpu; tc.bus = &tb; dc_call(&tc, 0x00FFFFFEu); return tb.trap_count ? -13 : 0; }}
-    if (mode == 4) {{ uint32_t mmio = 0x10020000u; return (mmio >= 0x10010000u) ? -14 : 0; }}
+    if (mode == 4) {{
+        janus_bus_t tb = g_bus;
+        tb.fault_count = 0u; tb.last_fault_addr = 0u;
+        janus_mem_w32(&tb, 0x10000004u, 0xA5A5A5A5u);
+        return (tb.fault_count == 1u && tb.last_fault_addr == 0x10000004u) ? -14 : 0;
+    }}
     if (mode == 5) {{ uint64_t lim = g_cpu.block_count; return (g_cpu.block_count + 1ull > lim) ? -15 : 0; }}
     return 0;
 }}

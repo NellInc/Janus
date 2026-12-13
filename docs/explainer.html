@@ -25,6 +25,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="navigation.js" defer></script>
   <script src="explainer.js" defer></script>
 </head>
 <body class="page-explainer">
@@ -55,12 +56,16 @@
       </a>
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="index.html#live-wasm">Demos</a>
         <a href="index.html#matrix">Matrix</a>
-        <a href="index.html#live-wasm">Live WASM</a>
-        <a href="index.html#architectures">Architectures</a>
+        <a href="index.html#drop-lifter">Lift a binary</a>
+        <a href="index.html#architectures">CPUs</a>
         <a href="index.html#catalogue">Targets</a>
+        <a href="index.html#hardening">Hardening</a>
+        <a href="index.html#tooling">Install</a>
         <a href="explainer.html" aria-current="page">Explainer</a>
         <a href="paper.html">Paper</a>
+        <a class="nav-source" href="https://github.com/NellInc/janus-aot" rel="noopener">Source <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       </nav>
     </div>
   </header>
@@ -68,14 +73,15 @@
   <main id="explainer-main" class="explainer-main">
     <section class="explainer-masthead" aria-labelledby="explainer-title">
       <div class="container">
-        <h1 id="explainer-title">How JANUS recompiles fifty-three years of binaries across any silicon</h1>
-        <p class="explainer-lede">A plain-English technical guide to stranded binaries and orphan hardware, why ordinary emulators and wrappers hit structural walls, how clean-room binary lifting turns a 1975 DEC PDP-11 binary into readable, hardened C for modern kernels, and why JANUS proves its architecture on hardware drivers first.</p>
+        <nav class="reading-path" aria-label="Breadcrumb"><a href="index.html">JANUS</a> / <span aria-current="page">Inside JANUS</span></nav>
+        <h1 id="explainer-title">How a binary finds a second life</h1>
+        <p class="explainer-lede">Follow a PDP-11 driver from its original instructions to readable C. See what changes on a modern machine, what stays the same, and how the team tests the result.</p>
         <nav class="toc-strip" aria-label="Explainer sections">
           <a href="#film">Watch the film</a>
           <a href="#problem">1. The problem</a>
           <a href="#three-walls">2. Three walls</a>
           <a href="#walkthrough">3. Live PDP-11 walkthrough</a>
-          <a href="#two-engines">4. Three layers</a>
+          <a href="#two-engines">4. The layers</a>
           <a href="#bidirectional">5. Both directions</a>
           <a href="#proof-bar">6. Proof &amp; limits</a>
         </nav>
@@ -93,7 +99,7 @@
             <source src="assets/janus-explainer.mp4" type="video/mp4">
             Your browser does not support HTML5 video playback.
           </video>
-          <figcaption>1080p24 H.264 explainer film with British documentary narration and ambient score. Every code excerpt and target proof shown comes from verified JANUS-AOT runs (current engine: v0.42.0).</figcaption>
+          <figcaption>Film recorded for JANUS-AOT v0.42.0. The examples reflect that version of the engine.</figcaption>
         </figure>
       </div>
     </section>
@@ -108,7 +114,7 @@
         </div>
 
         <aside class="reading-margin" aria-label="Scope at a glance">
-          <h3>Current scope (v0.42.0)</h3>
+          <h3>Scope at the time of filming (v0.42.0)</h3>
           <dl class="margin-dl">
             <div><dt>Time span</dt><dd>1973 DEC RT-11 to 2026+ Android 16 &amp; Apple Silicon</dd></div>
             <div><dt>CPU lifters</dt><dd>32 CPU ISAs plus IEC 61131-3 PLC Instruction List</dd></div>
@@ -256,7 +262,7 @@
         <div class="explainer-cta-strip">
           <div>
             <h3>Ready to inspect the live matrix?</h3>
-            <p class="prose-sm">Try all 94 built-in binaries against all 144 targets in the interactive recomp composer, or browse all 32 CPU ISAs and 56 binary formats.</p>
+            <p class="prose-sm">Preview a conversion command or browse the catalogue. Some entries require an external binary. A command preview does not verify compatibility.</p>
           </div>
           <a class="cta-primary" href="index.html#matrix">Open the universal matrix</a>
         </div>
@@ -271,8 +277,8 @@
         <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson.</p>
       </div>
       <div class="footer-meta">
-        <p class="prose-sm">Return to <a class="footer-link" href="index.html">Universal Matrix Home</a> · <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener">JANUS-AOT v0.44.0 on GitHub</a></p>
-        <p class="prose-sm">Engine: <code>JANUS-AOT v0.44.0</code> standalone · <code>v0.42.0</code> browser WASM showcase</p>
+        <p class="prose-sm">Return to <a class="footer-link" href="index.html">Universal Matrix Home</a> · <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener">JANUS-AOT on GitHub</a></p>
+        <p class="prose-sm">See the <a class="footer-link" href="index.html#tooling">installation guide</a> for the engine and local tools.</p>
       </div>
     </div>
   </footer>

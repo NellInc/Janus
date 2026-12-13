@@ -62,7 +62,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Union
 import capstone
 from capstone import arm64_const as A64
 
-from .certifier import RiscCertReport
+from .certifier import RiscCertReport, _machine_guard, _semantic_report, mutation_detected
 from .formats import (
     LoadedDriver,
     _looks_like_cpm_z80,
@@ -2391,6 +2391,7 @@ def certify_z80_semantics(inject_mutation: bool = False) -> RiscCertReport:
         ),
     ]
 
+    values = []
     fails: List[str] = []
     with tempfile.TemporaryDirectory(prefix="janus_cz80_") as td:
         od = Path(td)
@@ -2427,6 +2428,10 @@ def certify_z80_semantics(inject_mutation: bool = False) -> RiscCertReport:
                 c_src = mut
 
             ref_mem = ", ".join(f"0x{b:02x}u" for b in ref.ram[0x2000:0x2020])
+            guard = _machine_guard(
+                "z80", cname, {k: getattr(ref, k) for k in ("a", "f", "b", "c", "d", "e", "h", "l", "ix", "iy", "sp")},
+                ref.ram[0x2000:0x2020], 0x2000, inject_mutation,
+            )
             runner = f'''
 #include <stdio.h>
 #include <string.h>
@@ -2460,11 +2465,16 @@ int main(void) {{
         && cpu.ix == 0x{ref.ix:04x}u && cpu.iy == 0x{ref.iy:04x}u
         && cpu.sp == 0x{ref.sp:04x}u
         && memcmp(ram + 0x2000, k_ref_mem, 32) == 0);
+    if (bus.trap_count || bus.fault_count) return 2;
+    if (cpu.halted) return 2;
+    {guard}
+    puts(ok ? "PASS:{cname}" : "FAIL:{cname}");
+    puts("DONE");
     return ok ? 0 : 1;
 }}
 '''
             cf, bf = od / f"{cname}.c", od / cname
-            cf.write_text(c_src + "\n" + runner, encoding="utf-8")
+            cf.write_text("#include <stdio.h>\n" + c_src + "\n" + runner, encoding="utf-8")
             p = subprocess.run(
                 [
                     "clang", "-arch", "arm64", "-O2",
@@ -2477,8 +2487,9 @@ int main(void) {{
             if p.returncode != 0:
                 raise RuntimeError(f"Z80 cert compile failed ({cname}):\n{p.stderr}")
             r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            if r.returncode != 0:
-                fails.append(cname)
+            result = _semantic_report("z80", r, [cname])
+            fails.extend(result.failures)
+            values.extend(result.observed_values)
 
         # Case 8: Authentic 1974 CP/M-80 Z80 DP8390 + BDOS .COM + absent-card guard
         cpm_com = build_cpm80_z80_ne2000_com()
@@ -2517,20 +2528,31 @@ int main(void) {{
             and live_present["a"] == ref_cpm["a"]
             and live_present["init_regs_match"]
             and live_present["tx_kicked"]
-            and live_present["tx_frame_raw"] == exp_arp
+            and live_present["tx_count"] == 1
+            and live_present["dma_bytes_written"] == 60
+            and live_present["tx_len"] == 60
             and ref_cpm["tx_frames_raw"] == [exp_arp]
             and live_present["bdos_count"] == 1
             and ref_cpm["bdos_count"] == 1
-            and "JANUS CP/M-80 Z80 NE2000 TX OK" in live_present["bdos_output"]
+            and live_present["bdos_output"] == "JANUS CP/M-80 Z80 NE2000 TX OK"
             and not live_absent["halted"]
             and live_absent["a"] == 0xFF
             and not live_absent["tx_kicked"]
             and live_absent["tx_count"] == 0
         )
-        if not ok8:
+        frame = live_present["tx_frame_raw"]
+        # Only OUT (C),A streams the payload. Neither NIC setup nor the
+        # absent-card and BDOS paths should change.
+        expected = bytes(b ^ 0xff for b in exp_arp) if inject_mutation else exp_arp
+        if (not ok8 or frame != expected or len(frame) != 60
+                or live_absent["trap_count"] or live_absent["fault_count"]
+                or live_absent["bdos_count"] or live_absent["dma_bytes_written"]):
+            raise RuntimeError("Unexpected CP/M Z80 transmit or absent-card state")
+        values.append(frame[0])
+        if frame != exp_arp:
             fails.append("cpm80_z80_dp8390_bdos")
 
-    return RiscCertReport("z80", 8, 8 - len(fails), len(fails), fails, False)
+    return RiscCertReport("z80", 8, 8 - len(fails), len(fails), fails, False, tuple(values))
 
 
 # ============================================================================
@@ -2691,7 +2713,7 @@ def verify_modern_cpm_z80_reversibility() -> Dict[str, Any]:
         # ------------------------------------------------------------------
         cert_rep = certify_z80_semantics(inject_mutation=False)
         cert_mut = certify_z80_semantics(inject_mutation=True)
-        cert_rep.mutation_caught = (cert_mut.cases_failed > 0)
+        cert_rep.mutation_caught = mutation_detected(cert_rep, cert_mut)
         leg4_ok = (cert_rep.cases_passed == 8 and cert_rep.cases_failed == 0 and cert_rep.mutation_caught)
 
         return {
@@ -2764,6 +2786,7 @@ def verify_modern_cpm_z80_reversibility() -> Dict[str, Any]:
                 "passed": leg4_ok,
                 **asdict(cert_rep),
                 "mutation_cases_failed": cert_mut.cases_failed,
+                "mutation_evidence": "case_set_and_machine_values",
             },
         }
 

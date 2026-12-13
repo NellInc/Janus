@@ -449,11 +449,12 @@ static uint32_t janus_scsi_find(void *DeviceExtension, void *HwContext, void *Bu
 }}
 
 static uint8_t janus_scsi_init(void *DeviceExtension) {{ (void)DeviceExtension; return 1u; }}
-static uint8_t janus_scsi_startio(void *DeviceExtension, void *Srb) {{ (void)DeviceExtension; (void)Srb; return 1u; }}
+static uint8_t janus_scsi_startio(void *DeviceExtension, void *Srb) {{ (void)DeviceExtension; (void)Srb; return 0u; }}
 static uint8_t janus_scsi_isr(void *DeviceExtension) {{ (void)DeviceExtension; return 0u; }}
 static uint8_t janus_scsi_reset(void *DeviceExtension, uint32_t PathId) {{ (void)DeviceExtension; (void)PathId; return 1u; }}
 
 NTSTATUS DriverEntry(void *DriverObject, void *RegistryPath) {{
+    if (DriverObject || RegistryPath) return (NTSTATUS)0xC00000BBu;
     JA_HW_INIT_DATA hw;
     uint8_t *p = (uint8_t *)&hw;
     for (size_t i = 0; i < sizeof(hw); ++i) p[i] = 0;
@@ -501,11 +502,14 @@ static uint32_t janus_stor_find(void *DeviceExtension, void *HwContext, void *Bu
 }}
 
 static uint8_t janus_stor_init(void *DeviceExtension) {{ (void)DeviceExtension; return 1u; }}
-static uint8_t janus_stor_startio(void *DeviceExtension, void *Srb) {{ (void)DeviceExtension; (void)Srb; return 1u; }}
+static uint8_t janus_stor_startio(void *DeviceExtension, void *Srb) {{ (void)DeviceExtension; (void)Srb; return 0u; }}
 static uint8_t janus_stor_isr(void *DeviceExtension) {{ (void)DeviceExtension; return 0u; }}
 static uint8_t janus_stor_reset(void *DeviceExtension, uint32_t PathId) {{ (void)DeviceExtension; (void)PathId; return 1u; }}
 
 NTSTATUS DriverEntry(void *DriverObject, void *RegistryPath) {{
+    /* No guest SRB adapter exists. Refuse live registration, preserving
+       the import surface for structural audits and host fixtures. */
+    if (DriverObject || RegistryPath) return (NTSTATUS)0xC00000BBu;
     JA_STOR_INIT_DATA hw;
     uint8_t *p = (uint8_t *)&hw;
     for (size_t i = 0; i < sizeof(hw); ++i) p[i] = 0;

@@ -80,9 +80,9 @@
         body: "Compiled a standalone janus-wc CLI filter issuing real inline SYS_read, SYS_write, and SYS_exit instructions across x86-64, ARM64, and RISC-V 64. All 3 lift with 0 unsupported opcodes, pass denied-SYS_write negative controls and executable mutation controls, and run live in the browser WASM playground below.",
       },
       {
-        metric: "5/5 --harden FAULT TRAPS + MUTATION CAUGHT",
+        metric: "FIVE FAULT-CODE PROBES",
         title: "Stack canary (-11), OOB (-12), CFI (-13), MMIO (-14), and loop tripwire (-15)",
-        body: "Every user-space and upstream suite verifies zero runtime faults on valid inputs alongside all five deterministic fail-closed --harden fault traps and executable single-bit mutation controls.",
+        body: "Probe results describe the selected fixture. A synthetic error code alone cannot establish that a real invalid memory access was blocked.",
       },
     ],
     uefi: [
@@ -184,20 +184,20 @@
     },
     {
       title: "2. Strict clean-room ISA lifting to readable C",
-      summary: "Every basic block across all 32 CPU ISAs (+ IEC 61131-3 PLC IL) emits portable, auditable C with original guest address, raw opcode bytes, and disassembly beside every line. Zero opaque rewriting.",
-      invariant: "Strict fail-closed mode rejects any unsupported opcode at lift time; runtime indirect dispatch fails closed on any unknown jump target.",
+      summary: "The catalogue covers 32 CPU architectures plus PLC IL. Review the emitted C and any unsupported operations for the selected input.",
+      invariant: "Strict mode requests rejection of unsupported operations. Test the resulting code against a reference execution.",
       files: "janus_aot/lift_pdp11.py, lift_vax.py, lift_z80.py, lift_s390x.py, lift_wireless_mcu_isas.py, lift_infra_medical_isas.py",
     },
     {
-      title: "3. Universal --harden fault-containment pass",
-      summary: "Idempotently wraps lifted C across all 32 ISAs with stack canaries (-11), checked buffer bounds (-12), basic-block CFI target allowlists (-13), MMIO/DMA bounds guards (-14), and loop-budget tripwires (-15).",
-      invariant: "100% fail-closed catch rate on all injected canary, OOB, CFI, MMIO, and infinite-loop mutations while preserving bit-exact normal outputs.",
+      title: "3. Instrumentation of lifted C",
+      summary: "The C pass can add stack, buffer, control-flow, MMIO and loop checks.",
+      invariant: "Check the final executable and observe the expected failure on the actual data path.",
       files: "janus_aot/universal_hardening_and_raw_flash.py",
     },
     {
       title: "4. Target-native W^X shim or native retro codegen",
-      summary: "Compiles into 144 output targets: W^X-clean modern kernel modules (.sys, .ko, .dext, .kext, HAL .so, VST/AU/CLAP, UEFI DXE), zero-import wasm32 sandboxes, or native machine code for Z80, PDP-11, 6502, 8088, 68k, Alpha, and VAX.",
-      invariant: "Zero RWX memory sections on modern OS targets, zero Rosetta 2 dependency (JANUS_NO_ROSETTA=1), and target-ready DKMS / INF / Kleaf / bsd.kmod.mk packages.",
+      summary: "Output profiles include kernel modules, WASM sandboxes and retro formats. Some paths only produce an envelope and companion C.",
+      invariant: "Header checks, successful loading and device operation are separate results.",
       files: "janus_aot/universal_converter.py, retro_native_emitters.py, wasm_and_packaging.py, android_shims.py",
     },
     {
@@ -240,31 +240,6 @@
     { cls: "BUS", driver: "VPICD.VXD", chipset: "8259A PIC", effect: "Init-reachable operations perform shared-port IMR writes only.", note: "Excluded outright by the REV shared-port write prohibition.", status: "walled" },
     { cls: "NIC", driver: "NE100I.VXD / E100ISA / rtsnd.386", chipset: "NDIS 3.x VxD Miniports", effect: "69 of 71 INT 20h sites call device 0x0028 high ordinals (0x8000+ NDIS wrapper dispatch).", note: "Structural class wall: am1500t's low-ordinal path does not generalize to full NDIS 3.x VxD wrapper tables.", status: "walled" },
   ];
-
-  // 1. Header scroll & mobile menu
-  const header = document.getElementById("site-header");
-  const navToggle = document.getElementById("nav-toggle");
-  const siteNav = document.getElementById("site-nav");
-  function syncHeader() {
-    if (header) header.classList.toggle("is-scrolled", window.scrollY > 36);
-  }
-  window.addEventListener("scroll", syncHeader, { passive: true });
-  syncHeader();
-
-  if (navToggle && siteNav) {
-    navToggle.addEventListener("click", () => {
-      const open = siteNav.classList.toggle("is-open");
-      navToggle.setAttribute("aria-expanded", String(open));
-      navToggle.textContent = open ? "Close" : "Menu";
-    });
-    siteNav.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        siteNav.classList.remove("is-open");
-        navToggle.setAttribute("aria-expanded", "false");
-        navToggle.textContent = "Menu";
-      });
-    });
-  }
 
   // 2. Main Matrix Tabs
   const mainTabs = [
@@ -663,7 +638,7 @@
       <dl class="arch-detail-dl">
         <div><dt>Architecture width</dt><dd>${isa.bits}</dd></div>
         <div><dt>Binary format families</dt><dd><code>${isa.formats}</code></dd></div>
-        <div class="arch-detail-full"><dt>Differential certifier</dt><dd>${isa.certifier}</dd></div>
+        <div class="arch-detail-full"><dt>Historical test report (not rerun here)</dt><dd>${isa.certifier}</dd></div>
         <div class="arch-detail-full"><dt>Native recompiler &amp; targets</dt><dd>${isa.nativeRecomp}</dd></div>
         <div class="arch-detail-full"><dt>Verified live proof</dt><dd>${isa.proof}</dd></div>
         <div class="arch-detail-full"><dt>Built-in binary keys</dt><dd><code>${sampleNames}</code></dd></div>
@@ -833,6 +808,11 @@
   if (catFamily) catFamily.addEventListener("change", renderCatalogue);
   if (catFilter) catFilter.addEventListener("input", renderCatalogue);
   renderCatalogue();
+  document.querySelectorAll("[data-jump]").forEach(link => {
+    link.addEventListener("click", () => {
+      catTabs.find(tab => tab.dataset.cat === link.dataset.jump)?.click();
+    });
+  });
 
   // 9. Universal --harden 5-guard inspector
   const guardRail = document.getElementById("guard-rail");
@@ -883,12 +863,12 @@
       provenance: "clean_room",
       upstreamLabel: "Compiled Windows PE32+ dx_citadel_engine.exe SHA-256",
       upstreamSha256: "fb27f1045a5f284ff5d2dcc8317d6993b6dc2a94bb502ad7bce55e748238bcc3",
-      title: "Windows DirectX 12 Ultimate (Agility SDK 1.614.0) / DX11 / DX10 / DX9 + 4-Way Compare",
-      desc: "Genuine Windows x86-64 PE32+ executable (dx_citadel_engine.exe, 34,638 B, importing d3d9.dll, d3d10.dll, d3d11.dll, d3d12.dll, and dxgi.dll) lifted strictly (4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported) with --harden into zero-import WebAssembly. Auto-boots straight into DirectX 12 Ultimate (Agility SDK 1.614.0, Feature Level 12_2, DXR 1.1 analytical ray-traced reflections on mirror floor & chrome, multi-bounce GI, Vogel soft shadow, ACES HDR) with live one-click switching to 4-Way Compare, DX9.0c SM 3.0, DX10 SM 4.0, DX11 SM 5.0, and DX12.",
+      title: "The Citadel: DirectX 9 to 12 Ultimate",
+      desc: "Compare four generations of DirectX in the same scene. JANUS lifted 4,031 x86-64 instructions from dx_citadel_engine.exe. The browser renders the result with WebGL 2.",
       meta: "win64_directx_9_10_11_12.wasm · 577.8 KB (59.1 KB gzip) · 0 host imports",
-      runLabel: "Boot DirectX 12 Ultimate (Agility SDK)",
+      runLabel: "Restart scene",
       defaultInput: "12 Ultimate",
-      inputLabel: "Auto-boots straight into DirectX 12 Ultimate (Agility SDK 1.614.0, FL 12_2). Drag to orbit, scroll to zoom, or switch to 4-Way Compare, DX9, DX10, DX11, or DX12 below",
+      inputLabel: "Drag to orbit or scroll to zoom. Focus the scene to use the arrow keys.",
       mode: "directx_9_10_11_12",
     },
     neogeo_skylance: {
@@ -2627,8 +2607,6 @@
     return syms;
   }
 
-  const wasmCatPills = Array.from(document.querySelectorAll(".wasm-cat-pill"));
-  const wasmProvBar = document.getElementById("wasm-prov-bar");
   const wasmTabs = Array.from(document.querySelectorAll(".wasm-tab"));
   const wasmTitleEl = document.getElementById("wasm-module-title");
   const wasmProvBadge = document.getElementById("wasm-prov-badge");
@@ -2806,8 +2784,15 @@
   let pngCustomName = null;
   let pngLastReencoded = null;
   let dxRafId = 0;
+  let dxInView = true;
+  if (wasmWebglCanvas && "IntersectionObserver" in window) {
+    new IntersectionObserver(entries => {
+      dxInView = entries[entries.length - 1].isIntersecting;
+    }).observe(wasmWebglCanvas);
+  }
   let dxPaused = false;
   let dxShowGlsl = false;
+  let dxInspectFrame = null;
   let dxWireframe = false;
   let dxShowShadowMap = false;
   let dxGlslEditorOpen = false;
@@ -2969,6 +2954,14 @@
   function stopDxAnim() {
     if (dxRafId) { cancelAnimationFrame(dxRafId); dxRafId = 0; }
     dxPaused = false;
+    dxExRef = null;
+    dxRedrawFrameFn = null;
+    dxInspectFrame = null;
+    dxShowGlsl = false;
+    if (wasmDxGlslBtn) {
+      wasmDxGlslBtn.disabled = true;
+      wasmDxGlslBtn.textContent = "Inspect DXBC to GLSL";
+    }
     if (dxKeyDownFn) { window.removeEventListener("keydown", dxKeyDownFn); dxKeyDownFn = null; }
     if (wasmDxPauseBtn) wasmDxPauseBtn.textContent = "Pause 3D";
     if (wasmDxQuadOverlay) wasmDxQuadOverlay.hidden = true;
@@ -2992,7 +2985,7 @@
     ps5Keys.clear();
     stopPs5Audio();
     if (ps5KeyDownFn) { window.removeEventListener("keydown", ps5KeyDownFn); ps5KeyDownFn = null; }
-    if (ps5KeyUpFn) { window.removeEventListener("keyup", ps5KeyUpFn); ps5KeyUpFn = null; }
+    ps5KeyUpFn = null;
     if (wasmPs5PauseBtn) wasmPs5PauseBtn.textContent = "Pause PS5";
   }
 
@@ -3007,7 +3000,7 @@
     ps4Keys.clear();
     stopPs4Audio();
     if (ps4KeyDownFn) { window.removeEventListener("keydown", ps4KeyDownFn); ps4KeyDownFn = null; }
-    if (ps4KeyUpFn) { window.removeEventListener("keyup", ps4KeyUpFn); ps4KeyUpFn = null; }
+    ps4KeyUpFn = null;
     if (wasmPs4PauseBtn) wasmPs4PauseBtn.textContent = "Pause PS4";
   }
 
@@ -3038,7 +3031,7 @@
     con6Keys.clear();
     stopCon6Audio();
     if (con6KeyDownFn) { window.removeEventListener("keydown", con6KeyDownFn, true); con6KeyDownFn = null; }
-    if (con6KeyUpFn) { window.removeEventListener("keyup", con6KeyUpFn, true); con6KeyUpFn = null; }
+    con6KeyUpFn = null;
     if (wasmCon6PauseBtn) wasmCon6PauseBtn.textContent = "Pause Console";
   }
 
@@ -3053,7 +3046,7 @@
     gbaInputMask = 0;
     stopGbaAudio();
     if (gbaKeyDownFn) { window.removeEventListener("keydown", gbaKeyDownFn); gbaKeyDownFn = null; }
-    if (gbaKeyUpFn) { window.removeEventListener("keyup", gbaKeyUpFn); gbaKeyUpFn = null; }
+    gbaKeyUpFn = null;
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.textContent = "Pause GBA";
   }
 
@@ -3068,7 +3061,7 @@
     ngInputMask = 0;
     stopNgAudio();
     if (ngKeyDownFn) { window.removeEventListener("keydown", ngKeyDownFn); ngKeyDownFn = null; }
-    if (ngKeyUpFn) { window.removeEventListener("keyup", ngKeyUpFn); ngKeyUpFn = null; }
+    ngKeyUpFn = null;
     if (wasmNgPauseBtn) wasmNgPauseBtn.textContent = "Pause Neo Geo";
   }
 
@@ -3083,7 +3076,7 @@
     gbInputMask = 0;
     stopGbAudio();
     if (gbKeyDownFn) { window.removeEventListener("keydown", gbKeyDownFn); gbKeyDownFn = null; }
-    if (gbKeyUpFn) { window.removeEventListener("keyup", gbKeyUpFn); gbKeyUpFn = null; }
+    gbKeyUpFn = null;
     if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = "Pause GB";
   }
 
@@ -3100,7 +3093,7 @@
     doomPaused = false;
     stopDoomAudio();
     if (doomKeyDownFn) { window.removeEventListener("keydown", doomKeyDownFn); doomKeyDownFn = null; }
-    if (doomKeyUpFn) { window.removeEventListener("keyup", doomKeyUpFn); doomKeyUpFn = null; }
+    doomKeyUpFn = null;
     if (wasmDoomPauseBtn) wasmDoomPauseBtn.textContent = "Pause Doom";
   }
 
@@ -3173,10 +3166,15 @@
     if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${spec.url}`);
     const bytes = await resp.arrayBuffer();
     const [mod, shaHex] = await Promise.all([WebAssembly.compile(bytes), sha256Hex(bytes)]);
+    if (!window.crypto?.subtle) throw new Error("SHA-256 verification requires HTTPS or localhost.");
+    if (shaHex !== spec.sha256) throw new Error("SHA-256 mismatch. This demo was not started.");
     const imports = WebAssembly.Module.imports(mod);
+    if (imports.length) throw new Error("Unexpected host imports. This demo was not started.");
     const exportsList = WebAssembly.Module.exports(mod).map((e) => `${e.name}(${e.kind})`);
     const instance = await WebAssembly.instantiate(mod, {});
     const entry = { mod, instance, byteLength: bytes.byteLength, importCount: imports.length, exportsList, shaHex };
+    // A second request can finish first. Keep the instance the active controls already use.
+    if (wasmCache.has(key)) return wasmCache.get(key);
     wasmCache.set(key, entry);
     return entry;
   }
@@ -3184,12 +3182,11 @@
   function renderVerifyStrip(spec, loaded) {
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
     if (wasmVerifyMeta && loaded) {
-      const match = loaded.shaHex === spec.sha256;
       const upstreamLine = spec.upstreamSha256
         ? `\n${spec.upstreamLabel || "Upstream binary SHA-256"}: ${spec.upstreamSha256}`
         : "";
       wasmVerifyMeta.textContent =
-        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} ${match ? "[MATCHES SHA256SUMS.txt]" : ""}` +
+        `SHA-256 (live browser WebCrypto): ${loaded.shaHex} [matches pinned digest]` +
         upstreamLine +
         `\nWebAssembly.Module.imports(): ${loaded.importCount} (zero host imports)  |  exports (${loaded.exportsList.length}): ${loaded.exportsList.slice(0, 6).join(", ")}`;
     }
@@ -3243,78 +3240,41 @@
     return "clean_room";
   }
 
-  let activeWasmCat = "featured";
-  let activeWasmProv = "all";
-
-  function applyWasmFilters() {
-    wasmCatPills.forEach((p) => {
-      p.setAttribute("aria-checked", String(p.dataset.wasmCat === activeWasmCat));
-    });
-    if (wasmProvBar) {
-      wasmProvBar.querySelectorAll(".wasm-prov-pill").forEach((p) => {
-        p.setAttribute("aria-checked", String(p.dataset.wasmProv === activeWasmProv));
-      });
-    }
-    let activeVisible = false;
-    let firstVisibleKey = null;
-    wasmTabs.forEach((t) => {
-      const catOk = activeWasmCat === "all" || t.dataset.wasmCat === activeWasmCat;
-      const provOk = activeWasmProv === "all" || t.dataset.prov === activeWasmProv;
-      const show = catOk && provOk;
-      t.classList.toggle("is-cat-hidden", !show);
-      if (show && !firstVisibleKey) firstVisibleKey = t.dataset.wasm;
-      if (show && t.dataset.wasm === activeWasmKey) activeVisible = true;
-    });
-    if (!firstVisibleKey && activeWasmCat !== "all" && activeWasmProv !== "all") {
-      activeWasmCat = "all";
-      applyWasmFilters();
-      return;
-    }
-    if (!activeVisible && firstVisibleKey) {
-      syncWasmSpec(firstVisibleKey);
-    }
-  }
-
   function initWasmProvenanceUi() {
-    const counts = { all: 0, upstream_binary: 0, upstream_source: 0, clean_room: 0 };
-    wasmTabs.forEach((tab) => {
+    wasmTabs.forEach(tab => {
       const key = tab.dataset.wasm;
       const prov = inferModuleProvenance(key, WASM_MODULES[key]);
       tab.dataset.prov = prov;
-      const info = PROVENANCE_INFO[prov];
-      tab.title = `${info.label}: ${info.title}`;
-      counts.all++;
-      if (counts[prov] !== undefined) counts[prov]++;
-    });
-    if (!wasmProvBar) return;
-    const pills = [
-      { id: "all", label: `All (${counts.all})`, dot: null },
-      { id: "upstream_binary", label: `Upstream Binary (${counts.upstream_binary})`, dot: "upstream_binary" },
-      { id: "upstream_source", label: `Upstream Source (${counts.upstream_source})`, dot: "upstream_source" },
-      { id: "clean_room", label: `Clean-Room Guest (${counts.clean_room})`, dot: "clean_room" },
-    ];
-    wasmProvBar.innerHTML = "";
-    pills.forEach((item) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "wasm-prov-pill";
-      btn.setAttribute("role", "radio");
-      btn.setAttribute("aria-checked", String(item.id === activeWasmProv));
-      btn.dataset.wasmProv = item.id;
-      if (item.dot) {
-        const dot = document.createElement("span");
-        dot.className = `prov-dot prov-dot-${item.dot}`;
-        dot.setAttribute("aria-hidden", "true");
-        btn.appendChild(dot);
-      }
-      btn.appendChild(document.createTextNode(item.label));
-      btn.addEventListener("click", () => {
-        activeWasmProv = item.id;
-        applyWasmFilters();
-      });
-      wasmProvBar.appendChild(btn);
+      tab.title = PROVENANCE_INFO[prov].label;
     });
   }
+
+  // Keep browser shortcuts, text editing and page navigation outside the player.
+  const heldKeys = new Map();
+  function playerKey(event) {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
+        event.target !== wasmSdlStage || wasmSdlStage.hidden) return false;
+    heldKeys.set(event.code || event.key, event);
+    return true;
+  }
+  function releaseKey(event) {
+    const code = event.code || event.key;
+    const down = heldKeys.get(code);
+    if (!down) return;
+    heldKeys.delete(code);
+    for (const up of [doomKeyUpFn, ps5KeyUpFn, ps4KeyUpFn, con6KeyUpFn, gbaKeyUpFn, ngKeyUpFn, gbKeyUpFn]) {
+      if (up) up(down);
+    }
+  }
+  function releaseKeys() {
+    for (const event of heldKeys.values()) releaseKey(event);
+  }
+  window.addEventListener("keyup", releaseKey, true);
+  window.addEventListener("blur", releaseKeys);
+  wasmSdlStage?.addEventListener("blur", releaseKeys);
+  wasmSdlStage?.addEventListener("pointerdown", e => {
+    if (e.target.tagName === "CANVAS") wasmSdlStage.focus({ preventScroll: true });
+  });
 
   function sendCon6InteractiveInput(text) {
     if (!con6ExRef) return false;
@@ -3360,17 +3320,102 @@
     return true;
   }
 
+  // The drawer previews matches without changing or running the selected program.
+  function setupDemoBrowser() {
+    const browse = document.getElementById("demo-browse");
+    const drawer = document.getElementById("demo-drawer");
+    const search = document.getElementById("demo-search");
+    const category = document.getElementById("demo-category");
+    const source = document.getElementById("demo-source");
+    const results = drawer.querySelector(".wasm-tabs");
+    const count = document.getElementById("demo-count");
+    let matches;
+    function filter() {
+      const query = search.value.trim().toLowerCase().split(/\s+/);
+      matches = wasmTabs.filter(tab => {
+        const key = tab.dataset.wasm;
+        const keywords = [key, tab.textContent, WASM_MODULES[key].title].join(" ").toLowerCase();
+        const show = (!category || category.value === "all" || category.value === tab.dataset.wasmCat)
+          && (!source || source.value === "all" || source.value === tab.dataset.prov)
+          && query.every(word => keywords.includes(word));
+        tab.hidden = !show;
+        tab.tabIndex = -1;
+        return show;
+      });
+      count.textContent = matches.length ? matches.length + (matches.length === 1 ? " demo" : " demos")
+        : "No matches. Try another name or reset the filters.";
+      if (matches.length) matches[0].tabIndex = 0;
+      results.scrollTop = 0;
+    }
+    function show(open) {
+      drawer.hidden = !open;
+      browse.setAttribute("aria-expanded", String(open));
+      if (open) {
+        filter();
+        search.focus({ preventScroll: true });
+      } else {
+        browse.focus({ preventScroll: true });
+        if (browse.getBoundingClientRect().top < 80) browse.scrollIntoView({ block: "center" });
+      }
+    }
+    browse.addEventListener("click", () => show(drawer.hidden));
+    search.addEventListener("input", filter);
+    category?.addEventListener("change", filter);
+    source?.addEventListener("change", filter);
+    document.getElementById("demo-clear").addEventListener("click", () => {
+      search.value = "";
+      if (category) category.value = "all";
+      if (source) source.value = "all";
+      filter();
+      search.focus();
+    });
+    drawer.addEventListener("keydown", e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        show(false);
+        return;
+      }
+      if (!matches.length) return;
+      if (e.target === search && e.key === "Enter") {
+        e.preventDefault();
+        matches[0].click();
+        return;
+      }
+      const index = matches.indexOf(e.target);
+      if (index < 0 && !(e.target === search && e.key === "ArrowDown")) return;
+      const step = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -index, End: matches.length - 1 - index}[e.key];
+      if (step === undefined) return;
+      e.preventDefault();
+      const next = matches[(index + step + matches.length) % matches.length];
+      matches.forEach(tab => { tab.tabIndex = tab === next ? 0 : -1; });
+      next.focus();
+    });
+    function choose(tab) {
+      if (!drawer.hidden) show(false);
+      syncWasmSpec(tab.dataset.wasm);
+      executeActiveWasm(false);
+    }
+    wasmTabs.forEach(tab => tab.addEventListener("click", () => choose(tab)));
+    function move(step) {
+      const current = wasmTabs.findIndex(tab => tab.dataset.wasm === activeWasmKey);
+      choose(wasmTabs[(current + step + wasmTabs.length) % wasmTabs.length]);
+    }
+    document.getElementById("demo-prev").addEventListener("click", () => move(-1));
+    document.getElementById("demo-next").addEventListener("click", () => move(1));
+  }
+
   function syncWasmSpec(key) {
     wasmExecToken++;
+    lastCompiledObjBytes = null;
     const prevKey = activeWasmKey;
     const prevMode = WASM_MODULES[prevKey] ? WASM_MODULES[prevKey].mode : "";
     activeWasmKey = key;
     const spec = WASM_MODULES[key];
-    wasmTabs.forEach((t) => {
-      const sel = t.dataset.wasm === key;
-      t.setAttribute("aria-selected", String(sel));
-      t.tabIndex = sel ? 0 : -1;
-    });
+    if (wasmVerifyMeta) wasmVerifyMeta.textContent = "";
+    wasmTabs.forEach(tab => tab.setAttribute("aria-pressed", String(tab.dataset.wasm === key)));
+    const current = wasmTabs.findIndex(tab => tab.dataset.wasm === key) + 1;
+    document.getElementById("demo-position").textContent = current + " / " + wasmTabs.length;
     if (wasmTitleEl) wasmTitleEl.textContent = spec.title;
     if (wasmProvBadge) {
       const prov = inferModuleProvenance(key, spec);
@@ -3384,7 +3429,7 @@
     if (wasmMetaEl) wasmMetaEl.textContent = spec.meta;
     if (wasmRunBtn) wasmRunBtn.textContent = spec.runLabel || "Run binary in browser WASM";
     if (wasmInputRow) wasmInputRow.hidden = spec.mode === "nic";
-    if (wasmUserInput) wasmUserInput.hidden = spec.mode === "six_console_3d";
+    if (wasmUserInput) wasmUserInput.hidden = spec.mode === "six_console_3d" || spec.mode === "directx_9_10_11_12";
     if (wasmJqFilterRow) wasmJqFilterRow.hidden = spec.mode !== "alpine_jq18";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
     if (wasmUserInput && (prevMode !== spec.mode || ((spec.mode === "alpine_zlib_so" || spec.mode === "six_console_3d") && prevKey !== key))) {
@@ -3405,6 +3450,7 @@
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
     }
+    releaseKeys();
     stopSrAnim();
     stopSdlAnim();
     stopFrAnim();
@@ -3603,13 +3649,20 @@
   }
 
   async function executeActiveWasm(actionMode) {
+    if (wasmStatusPill) wasmStatusPill.ariaLive = "off";
     if (!wasmOutputEl || !wasmStatusPill || !wasmTimingEl) return;
     const isCorrupt = actionMode === true || actionMode === "corrupt";
     const reqKey = activeWasmKey;
     const reqToken = ++wasmExecToken;
     const spec = WASM_MODULES[reqKey];
-    wasmStatusPill.className = "wasm-pill";
-    wasmStatusPill.textContent = "Running...";
+    const liveControl = spec.mode === "directx_9_10_11_12" && dxExRef &&
+      (String(actionMode).endsWith("_toggle") || String(actionMode).startsWith("dx_glsl_"));
+    if (!liveControl) {
+      wasmStatusPill.className = "wasm-pill";
+      wasmStatusPill.textContent = "Running...";
+      wasmOutputEl.textContent = "";
+      wasmTimingEl.textContent = "";
+    }
     try {
       const t0 = performance.now();
       const loaded = await loadWasmModule(reqKey);
@@ -3619,6 +3672,8 @@
       const tExec0 = performance.now();
 
       if (spec.mode === "win64_tcc") {
+        lastCompiledObjBytes = null;
+        if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = true;
         const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
         if (actionMode === "tcc_version") {
           const tRun0 = performance.now();
@@ -3661,10 +3716,12 @@
 
           if (rc === 0 && objLen >= 52) {
             const objCopy = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_obj_ptr() >>> 0, objLen).slice();
-            lastCompiledObjBytes = objCopy;
-            if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = false;
             const syms = parseElf32Symbols(objCopy);
             const isElf = objCopy[0] === 0x7f && objCopy[1] === 0x45 && objCopy[2] === 0x4c && objCopy[3] === 0x46;
+            if (isElf) {
+              lastCompiledObjBytes = objCopy;
+              if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = false;
+            }
             wasmStatusPill.className = isElf ? "wasm-pill is-ok" : "wasm-pill is-trap";
             wasmStatusPill.textContent = isElf ? `COMPILED ${objLen} B ELF32 .o · WIN64 .EXE WASM` : `EXIT ${rc}`;
             wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms compile (${(tExec1 - t0).toFixed(1)} ms total)`;
@@ -4079,6 +4136,7 @@
           registerJanusAudioCtx(actx);
           if (actx.state === "suspended") {
             try { await actx.resume(); } catch (_) {}
+            if (!frAudioActive || sessId !== frAudioSessionId) return;
           }
           const SR = 44100;
           const BAR_FRAMES = 65536; // Exact 1 bar (4/4 at 161.499 BPM = 1486.076ms = 65535.95 frames)
@@ -4417,6 +4475,7 @@
             if (typeof DecompressionStream === "function" && resp.body) {
               const ds = new DecompressionStream("gzip");
               const ab = await new Response(resp.body.pipeThrough(ds)).arrayBuffer();
+              if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
               doomCachedDefaultWad = new Uint8Array(ab);
             } else {
               throw new Error("Browser DecompressionStream('gzip') is required to inflate freedoom_e1m1.wad.gz");
@@ -4473,9 +4532,8 @@
           }
         };
         doomKeyDownFn = (e) => {
+          if (!playerKey(e)) return;
           if (activeWasmKey !== "doomgeneric_freedoom") return;
-          const tag = (document.activeElement && document.activeElement.tagName) || "";
-          if (tag === "TEXTAREA" || tag === "INPUT") return;
           const dk = mapBrowserKeyToDoom(e);
           if (dk) {
             e.preventDefault();
@@ -4489,7 +4547,6 @@
           if (dk) ex.janus_wasm_doom_push_key(0, dk);
         };
         window.addEventListener("keydown", doomKeyDownFn);
-        window.addEventListener("keyup", doomKeyUpFn);
         let doomFps = 35.0;
         let doomLastTs = 0;
         let doomAccumMs = 0;
@@ -4616,19 +4673,6 @@
           }
           return;
         }
-        if (actionMode === "dx_glsl_toggle") {
-          dxShowGlsl = !dxShowGlsl;
-          if (wasmDxGlslBtn) wasmDxGlslBtn.textContent = dxShowGlsl ? "Show Telemetry" : "Inspect DXBC to GLSL";
-          const inspectEx = (dxCompare4Way && dx4ExMap && dx4ExMap[dxActiveApi]) ? dx4ExMap[dxActiveApi] : dxExRef;
-          if (inspectEx) {
-            const mem = new Uint8Array(inspectEx.memory.buffer);
-            const p = inspectEx.janus_wasm_dx_get_glsl_ptr() >>> 0;
-            let s = "";
-            for (let i = p; i < mem.length && mem[i]; i++) s += String.fromCharCode(mem[i]);
-            if (dxShowGlsl) wasmOutputEl.textContent = s;
-          }
-          return;
-        }
         if (actionMode === "dx_compare_4way") {
           dxCompare4Way = true;
           dxActiveApi = 12;
@@ -4666,9 +4710,17 @@
         }
         [9, 10, 11, 12].forEach((n) => {
           const b = document.getElementById(`wasm-dx-${n}-btn`);
-          if (b) b.classList.toggle("is-active", !dxCompare4Way && dxActiveApi === n && !(n === 12 && dxUltimateAgility));
+          if (b) {
+            const active = !dxCompare4Way && dxActiveApi === n && !(n === 12 && dxUltimateAgility);
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+          }
         });
-        if (wasmDx12uBtn) wasmDx12uBtn.classList.toggle("is-active", !dxCompare4Way && dxActiveApi === 12 && dxUltimateAgility);
+        if (wasmDx12uBtn) {
+          const active = !dxCompare4Way && dxActiveApi === 12 && dxUltimateAgility;
+          wasmDx12uBtn.classList.toggle("is-active", active);
+          wasmDx12uBtn.setAttribute("aria-pressed", String(active));
+        }
         stopDxAnim();
         dxExRef = ex;
         if (!wasmWebglCanvas) throw new Error("WebGL2 canvas missing");
@@ -4969,18 +5021,18 @@
           replayCmdRing(ex, dxActiveApi, null, false);
         }
         const initMs = performance.now() - tInit0;
-        let dxFps = 60.0;
+        let dxFps = 0;
         let dxLastTs = 0;
         let dxFrameCounter = 0;
         dxKeyDownFn = (e) => {
+          if (!playerKey(e)) return;
           if (activeWasmKey !== "directx_9_10_11_12") return;
-          const tag = (document.activeElement && document.activeElement.tagName) || "";
-          if (tag === "TEXTAREA" || tag === "INPUT") return;
           const k = (e.key || "").toLowerCase();
           if (k === "a" || e.code === "ArrowLeft") { dxYaw -= 0.08; e.preventDefault(); }
           else if (k === "d" || e.code === "ArrowRight") { dxYaw += 0.08; e.preventDefault(); }
           else if (k === "w" || e.code === "ArrowUp") { dxDist = Math.max(4.5, dxDist - 0.35); e.preventDefault(); }
           else if (k === "s" || e.code === "ArrowDown") { dxDist = Math.min(16.0, dxDist + 0.35); e.preventDefault(); }
+          if (dxPaused && e.defaultPrevented) dxRedrawFrameFn?.();
         };
         window.addEventListener("keydown", dxKeyDownFn);
         const drawCurrentDxFrame = () => {
@@ -5015,15 +5067,25 @@
         dxRedrawFrameFn = drawCurrentDxFrame;
         const stepDx = (ts) => {
           if (activeWasmKey !== "directx_9_10_11_12" || !dxRafId) return;
-          if (!dxPaused) {
-            const dtWall = dxLastTs ? Math.min(60, ts - dxLastTs) : 16.6;
+          // Render a still first. Suspend scene work outside the viewport.
+          if (dxFrameCounter && (dxPaused || !dxInView || document.hidden)) {
+            dxLastTs = 0;
+            dxFps = 0;
+          } else {
+            const interval = dxLastTs ? ts - dxLastTs : 0;
+            const dtWall = interval ? Math.min(60, interval) : 0;
             dxLastTs = ts;
             dxTimeMs += dtWall;
             dxYaw += dtWall * 0.00022;
             const tr0 = performance.now();
             const ok = drawCurrentDxFrame();
             const dtCpu = performance.now() - tr0;
-            dxFps = dxFps * 0.9 + (1000 / Math.max(8, dtWall)) * 0.1;
+            // Only simulation time is clamped. Measure real elapsed time for the readout.
+            if (interval > 0) dxFps = dxFps ? dxFps * 0.9 + 100 / interval : 1000 / interval;
+            if (!dxFrameCounter && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              dxPaused = true;
+              if (wasmDxPauseBtn) wasmDxPauseBtn.textContent = "Resume 3D";
+            }
             dxFrameCounter++;
             if (dxFrameCounter <= 2 || (dxFrameCounter % 12) === 0) {
               const activeEx = (dxCompare4Way && dx4ExMap) ? dx4ExMap[12] : ex;
@@ -5042,42 +5104,48 @@
                 ? "4-WAY DIRECTX 9 / 10 / 11 / 12 ULTIMATE"
                 : ((dxActiveApi === 12 && dxUltimateAgility) ? "DIRECTX 12 ULTIMATE (AGILITY SDK)" : `DIRECTX ${dxActiveApi}`);
               wasmStatusPill.className = (ok === 1 && faults === 0) ? "wasm-pill is-ok" : "wasm-pill is-trap";
-              wasmStatusPill.textContent = `${dxLabel} LIVE · ${dxFps.toFixed(0)} FPS`;
+              const cadence = dxPaused ? "Paused" : dxFps ? dxFps.toFixed(0) + " FPS" : "Ready";
+              wasmStatusPill.textContent = dxLabel + " · " + cadence;
               const totalTris = dxCompare4Way ? tris * 4 : tris;
               wasmTimingEl.textContent = `init ${initMs.toFixed(1)} ms · ${dtCpu.toFixed(2)} ms/frame · ${totalTris.toLocaleString()} tris`;
               if (wasmSdlCaption) {
                 wasmSdlCaption.textContent = dxCompare4Way
-                  ? `4 synchronized lifted Windows PE32+ pipelines (DX9 SM3 | DX10 SM4 | DX11 SM5 | DX12 Ultimate DXR 1.1) -> WebGL2 (${dxFps.toFixed(0)} FPS, ${totalTris.toLocaleString()} tris/fr) · Drag to orbit all 4 or click a quadrant label to zoom`
-                  : `Windows PE32+ ${dxLabel} -> WebGL2 (${dxFps.toFixed(0)} FPS, ${draws} draws, ${tris.toLocaleString()} tris${dxActiveApi === 12 ? `, ${barriers} DX12 barriers` : ""}${dxUltimateAgility ? ", FL 12_2 Agility 1.614" : ""}) · Drag to orbit`;
+                  ? `4 synchronized lifted Windows PE32+ pipelines (DX9 SM3 | DX10 SM4 | DX11 SM5 | DX12 Ultimate DXR 1.1) -> WebGL2 (${totalTris.toLocaleString()} tris/fr) · Drag to orbit all 4 or click a quadrant label to zoom`
+                  : `Windows PE32+ ${dxLabel} -> WebGL2 (${draws} draws, ${tris.toLocaleString()} tris${dxActiveApi === 12 ? `, ${barriers} DX12 barriers` : ""}${dxUltimateAgility ? ", FL 12_2 Agility 1.614" : ""}) · Drag to orbit`;
               }
-              if (dxShowGlsl) {
-                wasmOutputEl.textContent = readCStrFrom(activeEx, activeEx.janus_wasm_dx_get_glsl_ptr());
-              } else if (dxCompare4Way) {
-                wasmOutputEl.textContent = [
-                  `pe32_binary:    dx_citadel_engine.exe (34,638 B, imports d3d9/d3d10/d3d11/d3d12/dxgi.dll, 4 live WASM instances)`,
-                  `quad_tl_dx9:    DirectX 9.0c (SM 3.0, 2004)  -> flat faceted normals, blocky 1-tap 144px shadow, linear gray fog, 8-bit LDR`,
-                  `quad_tr_dx10:   DirectX 10   (SM 4.0, 2006)  -> geometry-extruded crystal spikes, 3x3 PCF, tangent normal map, god rays, Reinhard`,
-                  `quad_bl_dx11:   DirectX 11   (SM 5.0, 2009)  -> Hull/Domain tessellation, 4-step POM parallax, 12-tap Poisson, SSAO, GGX PBR`,
-                  `quad_br_dx12u:  DirectX 12 Ultimate (DXR 1.1)-> analytical ray-traced floor & chrome reflections, multi-bounce GI, Vogel shadow, ACES`,
-                  `live_frame:     4x ${tris.toLocaleString()} = ${totalTris.toLocaleString()} tris/frame, ${barriers} DX12 barriers, ${execs} ExecuteCommandLists, faults=${faults}, host_imports=0`,
-                ].join("\n");
-              } else {
-                const apiDesc = (dxActiveApi === 12 && dxUltimateAgility)
-                  ? "DirectX 12 Ultimate (FL 12_2 + Agility SDK 1.614.0 D3D12SDKVersion=614, DXR 1.1 Analytical Ray-Traced Reflections + GI + ACES HDR)"
-                  : {
-                      9:  "DirectX 9.0c (IDirect3DDevice9 + SM 3.0: flat faceted normals, blocky 1-tap shadow, linear fog, 8-bit LDR)",
-                      10: "DirectX 10 (ID3D10Device + DXBC SM 4.0: geometry-shader crystal spikes, 3x3 PCF, normal mapping, volumetric god rays)",
-                      11: "DirectX 11 (ID3D11Device + DXBC SM 5.0: Hull/Domain tessellation, POM parallax tiles, 12-tap Poisson, SSAO, GGX PBR)",
-                      12: "DirectX 12 (ID3D12Device + CommandQueue + ResourceBarrier + DXBC SM 5.1: DXR reflections, multi-bounce GI, ACES HDR)",
-                    }[dxActiveApi];
-                wasmOutputEl.textContent = [
-                  `pe32_binary:    dx_citadel_engine.exe (34,638 B, imports d3d9/d3d10/d3d11/d3d12/dxgi.dll)`,
-                  `active_api:     ${apiDesc}`,
-                  `lifted_x86_64:  4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported, --harden active`,
-                  `live_frame:     ${comCalls} COM vtable calls, ${draws} indexed draws, ${tris.toLocaleString()} tris, ${shaders} translated shaders${dxActiveApi === 12 ? `, ${barriers} barriers, ${execs} ExecuteCommandLists` : ""}`,
-                  `gpu_ring_hash:  fnv1a=0x${fnvHex}, ${blks.toLocaleString()} hardened blocks/frame, faults=${faults}, host_imports=0`,
-                ].join("\n");
-              }
+              // Inspect this frame without issuing another run or advancing a paused scene.
+              dxInspectFrame = () => {
+                if (dxShowGlsl) {
+                  wasmOutputEl.textContent = readCStrFrom(activeEx, activeEx.janus_wasm_dx_get_glsl_ptr());
+                } else if (dxCompare4Way) {
+                  wasmOutputEl.textContent = [
+                    `pe32_binary:    dx_citadel_engine.exe (34,638 B, imports d3d9/d3d10/d3d11/d3d12/dxgi.dll, 4 live WASM instances)`,
+                    `quad_tl_dx9:    DirectX 9.0c (SM 3.0, 2004)  -> flat faceted normals, blocky 1-tap 144px shadow, linear gray fog, 8-bit LDR`,
+                    `quad_tr_dx10:   DirectX 10   (SM 4.0, 2006)  -> geometry-extruded crystal spikes, 3x3 PCF, tangent normal map, god rays, Reinhard`,
+                    `quad_bl_dx11:   DirectX 11   (SM 5.0, 2009)  -> Hull/Domain tessellation, 4-step POM parallax, 12-tap Poisson, SSAO, GGX PBR`,
+                    `quad_br_dx12u:  DirectX 12 Ultimate (DXR 1.1)-> analytical ray-traced floor & chrome reflections, multi-bounce GI, Vogel shadow, ACES`,
+                    `live_frame:     4x ${tris.toLocaleString()} = ${totalTris.toLocaleString()} tris/frame, ${barriers} DX12 barriers, ${execs} ExecuteCommandLists, faults=${faults}, host_imports=0`,
+                  ].join("\n");
+                } else {
+                  const apiDesc = (dxActiveApi === 12 && dxUltimateAgility)
+                    ? "DirectX 12 Ultimate (FL 12_2 + Agility SDK 1.614.0 D3D12SDKVersion=614, DXR 1.1 Analytical Ray-Traced Reflections + GI + ACES HDR)"
+                    : {
+                        9:  "DirectX 9.0c (IDirect3DDevice9 + SM 3.0: flat faceted normals, blocky 1-tap shadow, linear fog, 8-bit LDR)",
+                        10: "DirectX 10 (ID3D10Device + DXBC SM 4.0: geometry-shader crystal spikes, 3x3 PCF, normal mapping, volumetric god rays)",
+                        11: "DirectX 11 (ID3D11Device + DXBC SM 5.0: Hull/Domain tessellation, POM parallax tiles, 12-tap Poisson, SSAO, GGX PBR)",
+                        12: "DirectX 12 (ID3D12Device + CommandQueue + ResourceBarrier + DXBC SM 5.1: DXR reflections, multi-bounce GI, ACES HDR)",
+                      }[dxActiveApi];
+                  wasmOutputEl.textContent = [
+                    `pe32_binary:    dx_citadel_engine.exe (34,638 B, imports d3d9/d3d10/d3d11/d3d12/dxgi.dll)`,
+                    `active_api:     ${apiDesc}`,
+                    `lifted_x86_64:  4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported, --harden active`,
+                    `live_frame:     ${comCalls} COM vtable calls, ${draws} indexed draws, ${tris.toLocaleString()} tris, ${shaders} translated shaders${dxActiveApi === 12 ? `, ${barriers} barriers, ${execs} ExecuteCommandLists` : ""}`,
+                    `gpu_ring_hash:  fnv1a=0x${fnvHex}, ${blks.toLocaleString()} hardened blocks/frame, faults=${faults}, host_imports=0`,
+                  ].join("\n");
+                }
+              };
+              if (wasmDxGlslBtn) wasmDxGlslBtn.disabled = false;
+              dxInspectFrame();
             }
           }
           dxRafId = requestAnimationFrame(stepDx);
@@ -5185,9 +5253,8 @@
         const initMs = performance.now() - tInit0;
         let texUp = false;
         ps5KeyDownFn = (e) => {
+          if (!playerKey(e)) return;
           if (activeWasmKey !== "ps5_prospero_3d") return;
-          const tag = (document.activeElement && document.activeElement.tagName) || "";
-          if (tag === "TEXTAREA" || tag === "INPUT") return;
           const k = (e.key || "").toLowerCase();
           if (["w", "a", "s", "d", "arrowleft", "arrowright", "arrowup", "arrowdown", "x", "c", "t", "q", "e", " "].includes(k)) {
             e.preventDefault();
@@ -5196,7 +5263,6 @@
         };
         ps5KeyUpFn = (e) => { ps5Keys.delete((e.key || "").toLowerCase()); };
         window.addEventListener("keydown", ps5KeyDownFn);
-        window.addEventListener("keyup", ps5KeyUpFn);
 
         let ps5Fps = 60.0, ps5LastTs = 0, ps5Cnt = 0, ps5AccumMs = 0;
         const pumpPs5Audio = () => {
@@ -5388,9 +5454,8 @@
         const initMs = performance.now() - tInit0;
         let texUp = false;
         ps4KeyDownFn = (e) => {
+          if (!playerKey(e)) return;
           if (activeWasmKey !== "ps4_orbis_gnm_3d") return;
-          const tag = (document.activeElement && document.activeElement.tagName) || "";
-          if (tag === "TEXTAREA" || tag === "INPUT") return;
           const k = (e.key || "").toLowerCase();
           if (["w", "s", "arrowleft", "arrowright", "arrowup", "arrowdown"].includes(k)) {
             e.preventDefault();
@@ -5399,7 +5464,6 @@
         };
         ps4KeyUpFn = (e) => { ps4Keys.delete((e.key || "").toLowerCase()); };
         window.addEventListener("keydown", ps4KeyDownFn);
-        window.addEventListener("keyup", ps4KeyUpFn);
 
         let ps4Fps = 60.0, ps4LastTs = 0, ps4Cnt = 0;
         const renderPs4 = (dtCpu) => {
@@ -5587,9 +5651,8 @@
         };
         uploadTextures();
         ps3KeyDownFn = (e) => {
+          if (!playerKey(e)) return;
           if (activeWasmKey !== "ps3_rsxkit_3d") return;
-          const tag = (document.activeElement && document.activeElement.tagName) || "";
-          if (tag === "TEXTAREA" || tag === "INPUT") return;
           if ((e.key || "").toLowerCase() === "q" || e.code === "Space") { e.preventDefault(); ps3SquarePulse = 2; }
         };
         window.addEventListener("keydown", ps3KeyDownFn);
@@ -5866,9 +5929,8 @@
           return -1;
         };
         gbaKeyDownFn = (e) => {
+          if (!playerKey(e)) return;
           if (activeWasmKey !== "gba_arkanoid") return;
-          const tag = (document.activeElement && document.activeElement.tagName) || "";
-          if (tag === "TEXTAREA" || tag === "INPUT") return;
           const bit = mapGbaBit(e);
           if (bit >= 0) { e.preventDefault(); ensureGbaAudio(); gbaInputMask |= (1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask); }
         };
@@ -5878,7 +5940,6 @@
           if (bit >= 0) { gbaInputMask &= ~(1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask); }
         };
         window.addEventListener("keydown", gbaKeyDownFn);
-        window.addEventListener("keyup", gbaKeyUpFn);
         let gbaFps = 60.0, gbaLastTs = 0, gbaAccumMs = 0, gbaCnt = 0;
         const gbaAudioLen = typeof ex.janus_wasm_get_audio_len === "function" ? (ex.janus_wasm_get_audio_len() >>> 0) : 735;
         const blitGba = (dtMs) => {
@@ -5982,6 +6043,7 @@
           if (!resp.ok) throw new Error(`HTTP ${resp.status} loading skylance_gfx.bin.gz`);
           if (typeof DecompressionStream === "function" && resp.body) {
             const ab = await new Response(resp.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+            if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
             ngCachedGfx = new Uint8Array(ab);
           } else {
             throw new Error("Browser DecompressionStream('gzip') is required to inflate skylance_gfx.bin.gz");
@@ -6007,9 +6069,8 @@
           return -1;
         };
         ngKeyDownFn = (e) => {
+          if (!playerKey(e)) return;
           if (activeWasmKey !== "neogeo_skylance") return;
-          const tag = (document.activeElement && document.activeElement.tagName) || "";
-          if (tag === "TEXTAREA" || tag === "INPUT") return;
           const bit = mapNgBit(e);
           if (bit >= 0) { e.preventDefault(); ensureNgAudio(); ngInputMask |= (1 << bit); ex.janus_wasm_neogeo_set_input(ngInputMask); }
         };
@@ -6019,7 +6080,6 @@
           if (bit >= 0) { ngInputMask &= ~(1 << bit); ex.janus_wasm_neogeo_set_input(ngInputMask); }
         };
         window.addEventListener("keydown", ngKeyDownFn);
-        window.addEventListener("keyup", ngKeyUpFn);
         let ngFps = 60.0, ngLastTs = 0, ngAccumMs = 0;
         const ngAudioLen = typeof ex.janus_wasm_get_audio_len === "function" ? (ex.janus_wasm_get_audio_len() >>> 0) : 735;
         const blitNg = (dtMs) => {
@@ -6118,9 +6178,8 @@
           return -1;
         };
         gbKeyDownFn = (e) => {
+          if (!playerKey(e)) return;
           if (activeWasmKey !== "tobu_gameboy") return;
-          const tag = (document.activeElement && document.activeElement.tagName) || "";
-          if (tag === "TEXTAREA" || tag === "INPUT") return;
           const bit = mapGbBit(e);
           if (bit >= 0) { e.preventDefault(); ensureGbAudio(); gbInputMask |= (1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); }
         };
@@ -6130,7 +6189,6 @@
           if (bit >= 0) { gbInputMask &= ~(1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); }
         };
         window.addEventListener("keydown", gbKeyDownFn);
-        window.addEventListener("keyup", gbKeyUpFn);
         let gbFps = 60.0, gbLastTs = 0, gbAccumMs = 0;
         const gbAudioLen = ex.janus_wasm_get_audio_len() >>> 0;
         const blitGb = (dtMs) => {
@@ -6338,9 +6396,8 @@
           return "";
         };
         con6KeyDownFn = (e) => {
+          if (!playerKey(e)) return;
           if (activeWasmKey !== myKey) return;
-          const tag = (document.activeElement && document.activeElement.tagName) || "";
-          if (tag === "TEXTAREA" || tag === "INPUT") return;
           const k = (e.key || "").toLowerCase();
           if (spec.modelButtons && ["1", "2", "3", "4"].includes(k)) {
             const idx = Number(k) - 1;
@@ -6372,7 +6429,6 @@
           if (mapped) con6Keys.delete(mapped);
         };
         window.addEventListener("keydown", con6KeyDownFn, true);
-        window.addEventListener("keyup", con6KeyUpFn, true);
         let con6Fps = 60.0, con6LastTs = 0, con6AccumMs = 0, con6Cnt = 0;
         const renderCon6 = (dtMs) => {
           const vc = ex.janus_wasm_get_vert_count() >>> 0;
@@ -6507,6 +6563,7 @@
           const resp = await fetch("assets/apple-touch-icon.png");
           if (!resp.ok) throw new Error(`HTTP ${resp.status} loading assets/apple-touch-icon.png`);
           pngBytes = new Uint8Array(await resp.arrayBuffer());
+          if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
         }
         const inCap = ex.janus_wasm_get_png_in_cap() >>> 0;
         if (pngBytes.length > inCap) {
@@ -6895,6 +6952,7 @@
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
         const plainBytes = new TextEncoder().encode(text);
         const gzBytes = await browserGzipCompress(plainBytes);
+        if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
         if (isCorrupt && gzBytes.length >= 8) {
           gzBytes[gzBytes.length - 6] ^= 0xff;
         }
@@ -7081,48 +7139,53 @@
     stopGbaAnim();
     stopNgAnim();
     stopGbAnim();
-    const spec = WASM_MODULES[activeWasmKey];
+    const reqKey = activeWasmKey;
+    const reqToken = ++wasmExecToken;
+    const spec = WASM_MODULES[reqKey];
+    wasmStatusPill.className = "wasm-pill";
+    wasmStatusPill.ariaLive = "polite";
+    wasmStatusPill.textContent = "Checking guard...";
+    wasmTimingEl.textContent = "";
+    wasmOutputEl.textContent = "";
     try {
-      const loaded = await loadWasmModule(activeWasmKey);
+      if (!Number.isInteger(mode) || !FAULT_NAMES[mode]) throw new Error("Unknown guard mode.");
+      const loaded = await loadWasmModule(reqKey);
+      if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
+      renderVerifyStrip(spec, loaded);
       const ex = loaded.instance.exports;
-      const t0 = performance.now();
       const probeFn = ex.janus_wasm_inject_fault || ex.janus_harden_probe;
       const errFn = ex.janus_wasm_get_last_harden_err || ex.janus_harden_error;
+      if (!probeFn) throw new Error("This demo has no guard probe.");
+      // In the pinned set the framebuffer-flags ABI encodes the mode as INT_MIN + mode.
+      const expected = typeof ex.janus_wasm_get_fb_flags === "function" ? -2147483648 + mode : -10 - mode;
+      const t0 = performance.now();
       const rc = probeFn(mode) | 0;
       const t1 = performance.now();
-      const lastErr = errFn ? (errFn() | 0) : rc;
-      wasmStatusPill.className = "wasm-pill is-trap";
-      wasmStatusPill.textContent = `TRAPPED FAIL-CLOSED (${rc})`;
-      wasmTimingEl.textContent = `${(t1 - t0).toFixed(2)} ms guard trap`;
+      const lastErr = errFn ? errFn() | 0 : null;
+      const mismatch = lastErr !== null && lastErr !== expected;
+      wasmStatusPill.className = rc === expected && !mismatch ? "wasm-pill is-ok" : "wasm-pill is-trap";
+      wasmStatusPill.textContent = rc !== expected ? "UNEXPECTED RETURN"
+        : mismatch ? "STATE MISMATCH"
+        : lastErr === null ? "RETURN MATCH" : "RETURN AND STATE MATCH";
+      wasmTimingEl.textContent = `${(t1 - t0).toFixed(2)} ms guard probe`;
       wasmOutputEl.textContent = [
         `module:        ${spec.url} (${loaded.importCount} host imports)`,
-        `fault_mode:    ${FAULT_NAMES[mode] || mode}`,
-        `guard_return:  ${rc}`,
-        `harden_state:  g_janus_harden.last_error = ${lastErr}`,
-        `verdict:       FAIL-CLOSED TRAP FIRED INSIDE BROWSER WEBASSEMBLY`,
+        `fault_mode:    ${FAULT_NAMES[mode]}`,
+        `guard_return:  ${rc} (expected ${expected})`,
+        `harden_state:  ${lastErr ?? "unavailable"}`,
       ].join("\n");
     } catch (err) {
+      if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
       wasmStatusPill.className = "wasm-pill is-trap";
       wasmStatusPill.textContent = "ERROR";
       wasmOutputEl.textContent = String(err);
     }
   }
 
-  function filterWasmCategory(cat) {
-    activeWasmCat = cat;
-    applyWasmFilters();
-  }
-
   if (wasmTabs.length && wasmRunBtn) {
     initWasmProvenanceUi();
     syncWasmSpec("directx_9_10_11_12");
-    filterWasmCategory("featured");
     Promise.resolve(executeActiveWasm("dx_api_12u")).catch(() => {});
-    wasmCatPills.forEach((pill) => {
-      pill.addEventListener("click", () => {
-        filterWasmCategory(pill.dataset.wasmCat || "featured");
-      });
-    });
     if (wasmFullscreenBtn && wasmSdlStage) {
       const syncFsBtn = () => {
         const active = document.fullscreenElement === wasmSdlStage;
@@ -7166,12 +7229,7 @@
         }
       });
     }
-    wasmTabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        syncWasmSpec(tab.dataset.wasm);
-        executeActiveWasm(false);
-      });
-    });
+    setupDemoBrowser();
     wasmRunBtn.addEventListener("click", () => executeActiveWasm(false));
     if (wasmTccVerBtn) {
       wasmTccVerBtn.addEventListener("click", () => executeActiveWasm("tcc_version"));
@@ -7184,7 +7242,7 @@
         if (!lastCompiledObjBytes) return;
         const dropEl = document.getElementById("drop-lifter");
         if (dropEl) dropEl.scrollIntoView({ behavior: "smooth", block: "start" });
-        runBrowserLift(new Uint8Array(lastCompiledObjBytes), "hello_from_win64_tcc.o");
+        runBrowserLift(() => lastCompiledObjBytes, "hello_from_win64_tcc.o");
       });
     }
     if (wasmMsTamperBtn) {
@@ -7261,11 +7319,25 @@
       wasmDoomWadInput.addEventListener("change", async (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
-        let ab = await f.arrayBuffer();
-        if (f.name.toLowerCase().endsWith(".gz") && typeof DecompressionStream === "function") {
-          const ds = new DecompressionStream("gzip");
-          ab = await new Response(new Blob([ab]).stream().pipeThrough(ds)).arrayBuffer();
+        const reqToken = ++wasmExecToken;
+        const reqKey = activeWasmKey;
+        let ab;
+        try {
+          ab = await f.arrayBuffer();
+          if (f.name.toLowerCase().endsWith(".gz")) {
+            if (typeof DecompressionStream !== "function") throw new Error("Choose an uncompressed WAD in this browser.");
+            const ds = new DecompressionStream("gzip");
+            ab = await new Response(new Blob([ab]).stream().pipeThrough(ds)).arrayBuffer();
+          }
+        } catch (err) {
+          if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = "FILE ERROR";
+          wasmTimingEl.textContent = "";
+          wasmOutputEl.textContent = String(err);
+          return;
         }
+        if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
         doomCustomWadBytes = new Uint8Array(ab);
         doomCustomWadName = f.name;
         if (wasmUserInput) wasmUserInput.value = f.name;
@@ -7309,7 +7381,12 @@
     if (wasmDxWireBtn) wasmDxWireBtn.addEventListener("click", () => executeActiveWasm("dx_wire_toggle"));
     if (wasmDxShadowBtn) wasmDxShadowBtn.addEventListener("click", () => executeActiveWasm("dx_shadow_toggle"));
     if (wasmDxPauseBtn) wasmDxPauseBtn.addEventListener("click", () => executeActiveWasm("dx_pause_toggle"));
-    if (wasmDxGlslBtn) wasmDxGlslBtn.addEventListener("click", () => executeActiveWasm("dx_glsl_toggle"));
+    if (wasmDxGlslBtn) wasmDxGlslBtn.addEventListener("click", () => {
+      if (!dxInspectFrame) return;
+      dxShowGlsl = !dxShowGlsl;
+      wasmDxGlslBtn.textContent = dxShowGlsl ? "Show Telemetry" : "Inspect DXBC to GLSL";
+      dxInspectFrame();
+    });
     if (wasmDxGlslEditBtn) wasmDxGlslEditBtn.addEventListener("click", () => executeActiveWasm("dx_glsl_edit_toggle"));
     if (wasmDxGlslApplyBtn) wasmDxGlslApplyBtn.addEventListener("click", () => executeActiveWasm("dx_glsl_apply"));
     if (wasmDxGlslResetBtn) wasmDxGlslResetBtn.addEventListener("click", () => executeActiveWasm("dx_glsl_reset"));
@@ -7354,10 +7431,11 @@
       let dragging = false, lx = 0, ly = 0;
       wasmWebglCanvas.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; wasmWebglCanvas.setPointerCapture(e.pointerId); });
       wasmWebglCanvas.addEventListener("pointermove", (e) => {
-        if (!dragging) return;
+        if (!dragging || activeWasmKey !== "directx_9_10_11_12") return;
         dxYaw += (e.clientX - lx) * 0.008;
         dxPitch = Math.max(0.08, Math.min(1.15, dxPitch + (e.clientY - ly) * 0.006));
         lx = e.clientX; ly = e.clientY;
+        if (dxPaused) dxRedrawFrameFn?.();
       });
       wasmWebglCanvas.addEventListener("pointerup", () => { dragging = false; });
       wasmWebglCanvas.addEventListener("pointercancel", () => { dragging = false; });
@@ -7365,6 +7443,7 @@
         if (activeWasmKey !== "directx_9_10_11_12") return;
         e.preventDefault();
         dxDist = Math.max(4.5, Math.min(16.0, dxDist + e.deltaY * 0.006));
+        if (dxPaused) dxRedrawFrameFn?.();
       }, { passive: false });
     }
     if (wasmNgPauseBtn) wasmNgPauseBtn.addEventListener("click", () => executeActiveWasm("ng_pause_toggle"));
@@ -7407,7 +7486,21 @@
       wasmPngFileInput.addEventListener("change", async (e) => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
-        pngCustomBytes = new Uint8Array(await f.arrayBuffer());
+        const reqToken = ++wasmExecToken;
+        const reqKey = activeWasmKey;
+        let ab;
+        try {
+          ab = await f.arrayBuffer();
+        } catch (err) {
+          if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = "FILE ERROR";
+          wasmTimingEl.textContent = "";
+          wasmOutputEl.textContent = String(err);
+          return;
+        }
+        if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
+        pngCustomBytes = new Uint8Array(ab);
         pngCustomName = f.name;
         if (wasmUserInput) wasmUserInput.value = f.name;
         executeActiveWasm(false);
@@ -7431,11 +7524,18 @@
     if (wasmCopyVerifyBtn) {
       wasmCopyVerifyBtn.addEventListener("click", () => {
         const spec = WASM_MODULES[activeWasmKey];
-        const cmd = `curl -sLO https://janusrecomp.org/${spec.url} && shasum -a 256 ${spec.file} && node -e 'const fs=require("fs");WebAssembly.compile(fs.readFileSync("${spec.file}")).then(m=>console.log({imports:WebAssembly.Module.imports(m),exports:WebAssembly.Module.exports(m)}))'`;
-        copyText(cmd, wasmCopyVerifyBtn, "Copy offline verify cmd");
+        // Verify an existing download offline. Never overwrite or fetch another build.
+        if (!/^[\w.-]+\.wasm$/.test(spec.file) || !/^[a-f0-9]{64}$/.test(spec.sha256)) return;
+        const cmd = `node -e 'const b=require("node:fs").readFileSync(process.argv[1]);const hash=require("node:crypto").createHash("sha256").update(b).digest("hex");if(hash!=="${spec.sha256}")throw Error("SHA-256 mismatch");const m=new WebAssembly.Module(b);if(WebAssembly.Module.imports(m).length)throw Error("Unexpected imports");console.log(hash,"verified, zero imports")' ./${spec.file}`;
+        copyText(cmd, wasmCopyVerifyBtn, "Copy Node verification command");
       });
     }
     if (wasmUserInput) {
+      wasmUserInput.addEventListener("input", () => {
+        if (activeWasmKey !== "win64_tcc") return;
+        lastCompiledObjBytes = null;
+        if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = true;
+      });
       wasmUserInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
@@ -7548,10 +7648,14 @@ install_browser_capstone(_js_capstone_cb, force=True)
       const pyodide = await window.loadPyodide({
         indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/",
       });
-      if (dropStatusPill) dropStatusPill.textContent = "Unpacking 32-ISA JANUS bundle (645 KB)...";
-      const resp = await fetch("assets/janus_browser_lifter.zip");
+      const manifest = await fetch("assets/janus_browser_lifter.sha256", { cache: "no-cache" });
+      if (!manifest.ok) throw new Error("Browser bundle checksum unavailable");
+      const expected = (await manifest.text()).trim();
+      if (!/^[a-f0-9]{64}$/.test(expected)) throw new Error("Invalid browser bundle checksum");
+      const resp = await fetch("assets/janus_browser_lifter.zip?v=" + expected);
       if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching janus_browser_lifter.zip`);
       const zipBuf = await resp.arrayBuffer();
+      if (await sha256Hex(zipBuf) !== expected) throw new Error("Cannot verify browser bundle. Check HTTPS and reload.");
       pyodide.unpackArchive(zipBuf, "zip", { extractDir: "/janus_pkg" });
       await pyodide.runPythonAsync(`
 import sys, json
@@ -7619,7 +7723,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
   function renderDropMetaGrid(res, elapsedMs) {
     if (!dropMetaGrid) return;
     if (!res.ok) {
-      dropMetaGrid.innerHTML = `<div class="drop-meta-placeholder">Parse failed: ${String(res.error || "unknown error").replace(/</g, "&lt;")}</div>`;
+      dropMetaGrid.innerHTML = `<div class="drop-meta-placeholder">Conversion stopped: ${String(res.error || "unknown error").replace(/</g, "&lt;")}</div>`;
       return;
     }
     const items = [
@@ -7639,23 +7743,46 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       .join("");
   }
 
-  async function runBrowserLift(bytes, filename) {
+  let dropRequest = 0;
+  async function runBrowserLift(read, filename) {
     if (!dropStatusPill || !dropOutput) return;
+    const request = ++dropRequest;
+    const harden = dropOptHarden ? dropOptHarden.checked : true;
+    const strict = dropOptStrict ? dropOptStrict.checked : true;
+    lastDropResult = null;
+    if (dropMetaGrid) dropMetaGrid.replaceChildren();
+    if (dropCopyCBtn) dropCopyCBtn.disabled = true;
+    if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+    dropStatusPill.className = "wasm-pill";
+    dropStatusPill.textContent = "Reading " + filename;
+    dropOutput.textContent = "";
     const t0 = performance.now();
     try {
+      const bytes = new Uint8Array(await read());
+      if (request !== dropRequest) return;
+      if (bytes.byteLength > 16 * 1024 * 1024) throw new Error("Files must be 16 MiB or smaller.");
+      dropStatusPill.textContent = "Preparing lifter for " + filename;
       const pyodide = await ensurePyodideLifter();
+      if (request !== dropRequest) return;
       const probeFn = pyodide.globals.get("_janus_needs_capstone");
-      const probe = JSON.parse(probeFn(bytes, filename));
+      let probe;
+      try {
+        probe = JSON.parse(probeFn(bytes, filename));
+      } finally {
+        probeFn.destroy();
+      }
       if (probe && probe.needs_capstone) {
         await ensureCapstoneWasm(pyodide);
+        if (request !== dropRequest) return;
       }
-      dropStatusPill.className = "wasm-pill";
-      dropStatusPill.textContent = `Lifting ${filename}...`;
-      const harden = dropOptHarden ? dropOptHarden.checked : true;
-      const strict = dropOptStrict ? dropOptStrict.checked : false;
+      dropStatusPill.textContent = "Lifting " + filename;
       const liftFn = pyodide.globals.get("_janus_browser_lift");
-      const jsonStr = liftFn(bytes, filename, harden, strict);
-      const res = JSON.parse(jsonStr);
+      let res;
+      try {
+        res = JSON.parse(liftFn(bytes, filename, harden, strict));
+      } finally {
+        liftFn.destroy();
+      }
       const elapsedMs = performance.now() - t0;
       lastDropResult = res;
       renderDropMetaGrid(res, elapsedMs);
@@ -7664,7 +7791,10 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
 
       if (!res.ok) {
         dropStatusPill.className = "wasm-pill is-trap";
-        dropStatusPill.textContent = "PARSE FAILED";
+        dropStatusPill.textContent = "CONVERSION STOPPED";
+      } else if (res.lifted && res.unsupported_count > 0) {
+        dropStatusPill.className = "wasm-pill is-trap";
+        dropStatusPill.textContent = "PARTIAL C · " + res.unsupported_count + " UNSUPPORTED";
       } else if (res.lifted) {
         dropStatusPill.className = "wasm-pill is-ok";
         dropStatusPill.textContent = `LIFTED ${res.arch.toUpperCase()} · ${res.insn_count} INSNS · ${res.c_lines.toLocaleString()} LINES C`;
@@ -7672,22 +7802,31 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
         dropStatusPill.className = "wasm-pill";
         dropStatusPill.textContent = `PARSED ${res.format} (${res.arch})`;
       }
-      const hasC = Boolean(res.lifted && res.c_source);
+      const hasC = Boolean(res.ok && res.lifted && res.c_source);
       if (dropCopyCBtn) dropCopyCBtn.disabled = !hasC;
       if (dropDownloadCBtn) dropDownloadCBtn.disabled = !hasC;
     } catch (err) {
+      if (request !== dropRequest) return;
+      lastDropResult = null;
       dropStatusPill.className = "wasm-pill is-trap";
       dropStatusPill.textContent = "LIFTER ERROR";
       dropOutput.textContent = String(err);
     }
   }
 
+  function liftFile(file) {
+    return runBrowserLift(() => {
+      if (file.size > 16 * 1024 * 1024) throw new Error("Files must be 16 MiB or smaller.");
+      return file.arrayBuffer();
+    }, file.name);
+  }
+
   if (dropFileInput && dropZone) {
     dropFileInput.addEventListener("change", async () => {
       const file = dropFileInput.files && dropFileInput.files[0];
+      dropFileInput.value = "";
       if (!file) return;
-      const buf = new Uint8Array(await file.arrayBuffer());
-      await runBrowserLift(buf, file.name);
+      await liftFile(file);
     });
 
     dropZone.addEventListener("dragover", (e) => {
@@ -7702,8 +7841,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       dropZone.classList.remove("is-dragover");
       const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (!file) return;
-      const buf = new Uint8Array(await file.arrayBuffer());
-      await runBrowserLift(buf, file.name);
+      await liftFile(file);
     });
 
     dropSampleBtns.forEach((btn) => {
@@ -7711,10 +7849,11 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
         const url = btn.dataset.sample;
         const name = btn.dataset.name || "sample.bin";
         if (!url) return;
-        const resp = await fetch(url);
-        if (!resp.ok) return;
-        const buf = new Uint8Array(await resp.arrayBuffer());
-        await runBrowserLift(buf, name);
+        await runBrowserLift(async () => {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error("Sample unavailable: HTTP " + resp.status);
+          return resp.arrayBuffer();
+        }, name);
       });
     });
 

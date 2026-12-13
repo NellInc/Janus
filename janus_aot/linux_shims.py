@@ -48,7 +48,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from .lift_x86 import LiftResult
 
@@ -813,7 +813,7 @@ static int janus_ndo_stop(void *dev) {{
 static int janus_ndo_start_xmit(void *skb, void *dev) {{
     (void)skb;
     (void)dev;
-    return (int)janus_run_lifted_guest();
+    return 0x10; /* NETDEV_TX_BUSY: skb still belongs to the caller. */
 }}
 
 static const ja_net_device_ops_t g_janus_netdev_ops = {{
@@ -831,6 +831,10 @@ int init_module(void) {{
     ja_net_priv_t *priv = (ja_net_priv_t *)dev;
     priv->ops = &g_janus_netdev_ops;
     priv->last_guest_rc = janus_run_lifted_guest();
+    if (priv->last_guest_rc != 0) {{
+        free_netdev(dev);
+        return -5;
+    }}
     int err = register_netdev(dev);
     if (err != 0) {{
         free_netdev(dev);

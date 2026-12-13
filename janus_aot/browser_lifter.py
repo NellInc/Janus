@@ -16,6 +16,7 @@ Clean-room Apache-2.0 implementation.
 from __future__ import annotations
 
 import hashlib
+import shlex
 from typing import Any, Callable, Dict, List, Optional
 
 from .formats import (
@@ -59,6 +60,7 @@ from .lift_wireless_mcu_isas import (
 from .lift_z80 import lift_z80_driver
 from .universal_hardening_and_raw_flash import (
     discover_raw_flash,
+    load_raw_flash_driver,
     harden_lifted_c,
 )
 
@@ -141,7 +143,7 @@ def detect_needed_capstone(raw: bytes, filename: str = "input.bin") -> Dict[str,
         arch = drv.arch
     except Exception:
         try:
-            arch = discover_raw_flash(data, name=filename).arch
+            arch = discover_raw_flash(data).detected_arch
         except Exception:
             arch = ""
     return {"arch": arch, "needs_capstone": arch in CAPSTONE_ARCHS}
@@ -164,7 +166,7 @@ def inspect_and_lift_bytes(
     filename: str = "input.bin",
     *,
     harden: bool = True,
-    strict: bool = False,
+    strict: bool = True,
     embed_image: bool = False,
 ) -> Dict[str, Any]:
     """Parse and (when pure-Python ISA is supported) lift + harden arbitrary binary bytes."""
@@ -186,15 +188,15 @@ def inspect_and_lift_bytes(
     except Exception as parse_err:
         # Fall back to bare-metal raw flash/EPROM auto-discovery
         try:
-            disc = discover_raw_flash(data, name=filename)
-            drv = disc.driver
+            disc = discover_raw_flash(data)
+            drv = load_raw_flash_driver(data, source_name=filename)
             parse_mode = "raw_flash_autodiscovery"
             raw_flash_info = {
-                "detected_isa": disc.arch,
+                "detected_isa": disc.detected_arch,
                 "confidence": round(float(disc.confidence), 3),
-                "base_va": f"0x{disc.base_va:x}",
-                "entry_va": f"0x{disc.entry_va:x}",
-                "rationale": disc.rationale,
+                "base_va": f"0x{disc.base_address:x}",
+                "entry_va": f"0x{disc.entry_point:x}",
+                "rationale": disc.evidence,
             }
         except Exception as flash_err:
             return {
@@ -205,7 +207,8 @@ def inspect_and_lift_bytes(
                 "error": f"Could not parse container ({parse_err}) or auto-discover raw flash ({flash_err})",
             }
 
-    assert drv is not None
+    if drv is None:
+        return {"ok": False, "lifted": False, "error": "No driver was decoded"}
     sections = [
         {
             "name": s.name or "(unnamed)",
@@ -248,6 +251,7 @@ def inspect_and_lift_bytes(
         "exports": exports,
         "raw_flash": raw_flash_info,
         "lifted": False,
+        "strict_requested": strict,
         "hardened": False,
         "block_count": 0,
         "insn_count": 0,
@@ -258,7 +262,9 @@ def inspect_and_lift_bytes(
         "c_source": "",
         "c_lines": 0,
         "note": "",
-        "cli_command": f"janus-aot lift {filename} --out {_safe_prefix(filename)}_lifted.c" + (" --harden" if harden else ""),
+        "cli_command": f"janus-aot lift --out {_safe_prefix(filename)}_lifted.c"
+                       + (" --harden" if harden else "") + ("" if strict else " --non-strict")
+                       + " -- " + shlex.quote(str(filename)),
     }
 
     lifter = PURE_PYTHON_LIFTERS.get(drv.arch) or _get_capstone_lifter(drv.arch)
@@ -283,7 +289,22 @@ def inspect_and_lift_bytes(
         if "prefix" not in sig.parameters:
             kwargs.pop("prefix", None)
 
+        if drv.arch == "plc_iec61131":
+            il = bytes(drv.image)
+            c_out = lifter(il, prefix=pfx)
+            result.update(lifted=True, block_count=1, c_source=c_out,
+                          c_lines=len(c_out.splitlines()),
+                          insn_count=sum(bool(line.strip()) and not line.strip().startswith(b"(*")
+                                         for line in il.splitlines()))
+            if harden:
+                result.update(ok=False, error="PLC IL hardening unavailable; C is unguarded.")
+            return result
         lift = lifter(drv, **kwargs)
+        unsupported = list(getattr(lift, "unsupported", []))
+        if strict and unsupported:
+            result.update(ok=False, unsupported_count=len(unsupported), unsupported=unsupported[:32],
+                          error=f"Strict lift rejected: {unsupported[0]}")
+            return result
         c_out = lift.c_source
         applied_guards: List[str] = []
         cfi_count = 0
@@ -297,7 +318,7 @@ def inspect_and_lift_bytes(
         result["lifted"] = True
         result["block_count"] = int(getattr(lift, "block_count", 0))
         result["insn_count"] = int(getattr(lift, "insn_count", 0))
-        unsup = list(getattr(lift, "unsupported", []))
+        unsup = unsupported
         result["unsupported_count"] = len(unsup)
         result["unsupported"] = unsup[:32]
         result["applied_guards"] = applied_guards
@@ -305,6 +326,7 @@ def inspect_and_lift_bytes(
         result["c_source"] = c_out
         result["c_lines"] = c_out.count("\n") + 1
     except Exception as lift_err:
+        result.update(ok=False, error=str(lift_err))
         result["note"] = f"Parsed {drv.fmt} ({drv.arch}) cleanly; lifting stopped: {lift_err}"
 
     return result

@@ -19,12 +19,13 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="JANUS: Universal Binary Recompilation Matrix">
-  <meta name="twitter:description" content="Any binary. Any silicon. Universally. Clean-room AOT binary recompilation across 32 CPU ISAs, 56 formats, and 144 targets.">
+  <meta name="twitter:description" content="Old code. New silicon. In plain C. Clean-room AOT binary recompilation across 32 CPU ISAs, 56 formats, and 144 targets.">
   <meta name="twitter:image" content="https://janusrecomp.org/assets/og-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="navigation.js" defer></script>
   <script src="data/janus-data.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -56,15 +57,16 @@
       </a>
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <a href="#live-wasm">Live WASM</a>
+        <a href="#live-wasm">Demos</a>
         <a href="#matrix">Matrix</a>
-        <a href="#drop-lifter">Drop Lifter</a>
-        <a href="#architectures">Architectures</a>
+        <a href="#drop-lifter">Lift a binary</a>
+        <a href="#architectures">CPUs</a>
         <a href="#catalogue">Targets</a>
         <a href="#hardening">Hardening</a>
         <a href="#tooling">Install</a>
         <a href="explainer.html">Explainer</a>
         <a href="paper.html">Paper</a>
+        <a class="nav-source" href="https://github.com/NellInc/janus-aot" rel="noopener">Source <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
       </nav>
     </div>
   </header>
@@ -76,127 +78,155 @@
         <div class="hero-scrim"></div>
       </div>
       <div class="hero-inner">
-        <h1 id="hero-title">Any binary.<br>Any silicon.<br>Universally.</h1>
-        <p class="hero-lede">Clean-room binary recompilation across ARM64, x86-64, RISC-V 64, Apple Silicon, Android 16, WebAssembly, and 53 years of silicon back to 1973 DEC PDP-11 (32 CPU ISAs, 56 formats, 144 targets).</p>
+        <a class="reading-link" href="explainer.html#walkthrough"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h6l4 4h11M1 12h6l4 4h11M1 19h5"/></svg> Follow a PDP-11 through JANUS</a>
+        <h1 id="hero-title">Old code.<br>New silicon.<br><em>In plain C.</em></h1>
+        <p class="hero-lede">JANUS recompiles machine code into readable C. Run a program in your browser or explore a binary of your own.</p>
         <div class="hero-actions">
-          <a class="cta-primary" href="#live-wasm">Run live in browser WASM</a>
-          <a class="cta-secondary" href="#drop-lifter">Drop your own binary</a>
-          <a class="cta-secondary" href="https://github.com/NellInc/janus-aot" rel="noopener">Get JANUS-AOT v0.46.0 on GitHub</a>
+          <a class="cta-primary" href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Explore demos</a>
+          <a class="cta-secondary" href="#drop-lifter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Lift a binary</a>
         </div>
       </div>
     </section>
 
+    <nav class="index-strip" aria-label="Explore the collection">
+      <div class="container">
+        <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b>32</b>CPU architectures</span></a>
+        <a href="#catalogue" data-jump="formats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h2m3 0h1m-6 4h1m3 0h2"/></svg><span><b>56</b>Binary formats</span></a>
+        <a href="#catalogue" data-jump="targets"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0h4v4"/></svg><span><b>144</b>Output targets</span></a>
+        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>84</b>Browser demos</span></a>
+      </div>
+    </nav>
+
     <section class="band band-paper" id="live-wasm" aria-labelledby="wasm-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="wasm-heading">Execute lifted binaries live in your browser</h2>
-          <p class="prose">Every demo below is a zero-import WebAssembly binary compiled from JANUS-AOT lifted C with universal <code>--harden</code> guards enabled. Explore 84 architectures spanning 1970s mainframes, classic consoles, PC 3D and audio hardware, modern Windows/macOS/Linux software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
-          <div class="wasm-prov-bar" id="wasm-prov-bar" role="radiogroup" aria-label="Filter live WebAssembly binaries by software provenance"></div>
+          <h2 id="wasm-heading">The demo bench</h2>
+          <p class="prose">Try a 1975 PDP-11 program or compile C with a Windows executable. Each demo runs locally in WebAssembly after a SHA-256 check.</p>
         </div>
 
-        <div class="wasm-cat-bar" role="radiogroup" aria-label="Filter live WebAssembly binaries by category">
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="true" data-wasm-cat="featured">Featured: 3D &amp; Consoles (33)</button>
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="quantum">Quantum, Esoteric &amp; Unemulatable (16)</button>
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="critical">Avionics, Banking &amp; FPGAs (8)</button>
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="pcgpu">PC 3D, GPU &amp; SIMD (6)</button>
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="soundcards">PC Sound Cards (4)</button>
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="demoscene">Demoscene &amp; Audio (4)</button>
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="upstream">Upstream Win/Mac/Linux (10)</button>
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="historical">Historical &amp; Systems (3)</button>
-          <button type="button" class="wasm-cat-pill" role="radio" aria-checked="false" data-wasm-cat="all">All 84 Live Demos</button>
-        </div>
-
-        <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
-          <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="directx_9_10_11_12" data-wasm-cat="featured">DirectX 12 Ultimate / 9 / 10 / 11 (Live + 4-Way)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps5_prospero_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 5 RDNA2 (MIT Prospero 3D Cathedral)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps4_orbis_gnm_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 4 Orbis GNM (MIT OpenGNM 3D PBR)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps3_rsxkit_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 3 Cell PPC64 (RSX 3D)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps2_cubes_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 2 R5900+VU0 (MIT 3D Lit Cubes)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps1_r3000a_gte_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 1 R3000A (MIT ps1-bare-metal GTE)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox_one_series_xs_3d" data-wasm-cat="featured" tabindex="-1">Xbox One &amp; Series X|S (MIT ATG SimpleLighting12)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox360_xenon_xenos_3d" data-wasm-cat="featured" tabindex="-1">Xbox 360 Xenon PPC (MIT xsdk + Xenos 3D)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox_orig_nv2a_3d" data-wasm-cat="featured" tabindex="-1">Original Xbox x86-32 (MIT default.xbe)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="switch2_ampere_3d" data-wasm-cat="featured" tabindex="-1">Nintendo Switch 2 ARM64 (Zlib libdrako3d.so.1)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="switch_tegra_maxwell_3d" data-wasm-cat="featured" tabindex="-1">Nintendo Switch ARM64 (MIT TinyGL 3D)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="gamecube_wii_gx_3d" data-wasm-cat="featured" tabindex="-1">GameCube / Wii PPC32 (MIT crater_crackdown.dol)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="n64_r4300i_rdp_3d" data-wasm-cat="featured" tabindex="-1">Nintendo 64 MIPS-BE (TinyGL 3D Castle)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="dreamcast_sh4_pvr2_3d" data-wasm-cat="featured" tabindex="-1">Sega Dreamcast SH-4A (MIT chroma-circuit.elf)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="saturn_sh2_vdp1_3d" data-wasm-cat="featured" tabindex="-1">Sega Saturn SH-2 BE (VDP1 Quads + MIT Tables)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="genesis_ym2612_vdp_stress" data-wasm-cat="featured" tabindex="-1">Sega Genesis 68k (MIT battle-4tris.bin)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="3do_arm60_madam_3d" data-wasm-cat="featured" tabindex="-1">3DO ARM60 (CC0 small3dlib 3D City)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="jaguar_m68k_tom_jerry_3d" data-wasm-cat="featured" tabindex="-1">Atari Jaguar 68k (PD jag_ball.cof)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="philips_cdi_mcd212" data-wasm-cat="featured" tabindex="-1">Philips CD-i 68070 (M68k CLUT7 + MIT cdiNet)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="pocketstation_arm7_lcd" data-wasm-cat="featured" tabindex="-1">Sony PocketStation ARM7 (MIT tetris.bin)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="apple_pippin_ppc603_qd3d" data-wasm-cat="featured" tabindex="-1">Apple Bandai Pippin PPC603 (CC0 small3dlib Villa)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ppc_mac_6100_g3_g4_g5" data-wasm-cat="featured" tabindex="-1">PowerPC Macs (MIT TinyGL OpenFW 3D)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="amiga_1000_4000_ocs_aga" data-wasm-cat="featured" tabindex="-1">Amiga 68k (Unlicense CopperPlasma Hunk)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="msx2_z80_v9938_ay8910" data-wasm-cat="featured" tabindex="-1">MSX / MSX2 Z80 (Unlicense c0man.rom)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="pce_huc6280_vdc_psg" data-wasm-cat="featured" tabindex="-1">PC Engine HuC6280 (MIT pce_test2.pce)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="bbc_micro_sn76489" data-wasm-cat="featured" tabindex="-1">BBC Micro 6502 (MIT 1993 Onslaught Game.bin)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="c64_vic2_sid_6581_8580" data-wasm-cat="featured" tabindex="-1">Commodore 64 (MIT Invaders + 6581/8580 SID)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ibm_sys360_2250_crt" data-wasm-cat="featured" tabindex="-1">IBM s390x Mainframe (LINPACK LU)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="pc88_cga_composite_pwm" data-wasm-cat="featured" tabindex="-1">IBM PC 8088 DOS (MIT CGA-Demo DEMO.COM)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="gba_arkanoid" data-wasm-cat="featured" tabindex="-1">Game Boy Advance ARM7 (@rkanoid)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="neogeo_skylance" data-wasm-cat="featured" tabindex="-1">SNK Neo Geo 68k (Sky Lance)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="tobu_gameboy" data-wasm-cat="featured" tabindex="-1">Game Boy SM83 (Tobu Tobu Girl)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="doomgeneric_freedoom" data-wasm-cat="featured" tabindex="-1">Playable Freedoom 1993 Doom</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="quantum_openqasm3_statevector" data-wasm-cat="quantum" tabindex="-1">OpenQASM 3.0 Quantum (Apache-2.0 Circuits + 3D Bloch)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="quantum_surface_code_qec" data-wasm-cat="quantum" tabindex="-1">Surface-Code QEC (PyMatching d=5 + Union-Find)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="turing_1940_bletchley_bombe" data-wasm-cat="quantum" tabindex="-1">1940 Turing Bombe (36-Drum Bank + Live Enigma I)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="setun_1958_balanced_ternary" data-wasm-cat="quantum" tabindex="-1">1958 Soviet Setun (Chebyshev + Ferrite Drum)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="pendulum_reversible_cpu" data-wasm-cat="quantum" tabindex="-1">MIT Pendulum CPU (MIT PyJanus2PISA Time-Arrow)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="neuromorphic_snn_aer_core" data-wasm-cat="quantum" tabindex="-1">Neuromorphic AER SNN (BSD-3 NIR Braille)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="agc_1966_apollo_dsky" data-wasm-cat="quantum" tabindex="-1">1969 Apollo 11 AGC (Real Luminary099.bin)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="babbage_1837_analytical_engine" data-wasm-cat="quantum" tabindex="-1">1837 Babbage Engine (Brass Mill + Ada Note G)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="iapx432_1981_capability_cpu" data-wasm-cat="quantum" tabindex="-1">1981 Intel iAPX 432 (ISC Silicon pi.i432)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="symbolics_3600_lisp_machine" data-wasm-cat="quantum" tabindex="-1">Symbolics 3600 (MIT PAIP ELIZA + S-Expr REPL)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="transputer_t800_occam_mesh" data-wasm-cat="quantum" tabindex="-1">1985 INMOS Transputer T800 (Apache hello.bin + Farm)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="i860_1989_dual_issue_pipeline" data-wasm-cat="quantum" tabindex="-1">1989 Intel i860 (Dual-Issue 3D + Pipeline)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="atari2600_tia_beam_racing" data-wasm-cat="quantum" tabindex="-1">Atari 2600 6507 (Real MIT tetris26.bin)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="snes_superfx_gsu2_3d" data-wasm-cat="quantum" tabindex="-1">SNES Super FX 2 (MIT Navier-Stokes GSU-2)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="cm2_1987_hypercube_simd" data-wasm-cat="quantum" tabindex="-1">1987 CM-2 Hypercube (3D 512-LED Monolith + 12D)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="virtualboy_v810_stereo_3d" data-wasm-cat="quantum" tabindex="-1">Virtual Boy NEC V810 (BSD-3 VBeat16k.vb)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="mil1750a_avionics_hud" data-wasm-cat="critical" tabindex="-1">MIL-STD-1750A Avionics (Flight-Stick PFD + 1553B)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="vax_openvms_banking_3d" data-wasm-cat="critical" tabindex="-1">DEC VAX-11/780 (NetBSD EM_VAX libbz2 Microscope)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="ia64_epic_nonstop_3d" data-wasm-cat="critical" tabindex="-1">Intel Itanium 2 IA-64 (Debian EM_IA_64 EPIC libz)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="plc_iec61131_scada_grid" data-wasm-cat="critical" tabindex="-1">IEC 61131-3 PLC (Apache OpenPLC + Nautilus)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="m6809_vectrex_vector_crt" data-wasm-cat="critical" tabindex="-1">GCE Vectrex 6809 (MIT AniFace CC 2024)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="m68k_classic_mac_aline_traps" data-wasm-cat="critical" tabindex="-1">Classic 68k Mac (MIT Minesweeper DA DRVR)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="fpga_ice40_lut4_bitstream" data-wasm-cat="critical" tabindex="-1">Lattice iCE40 FPGA (ISC IceStorm .asc)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="asic_jedec_gal22v10_pld" data-wasm-cat="critical" tabindex="-1">JEDEC GAL22V10 / GAL16V8 (3 MIT .jed Chips)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="avx2_f16c_neural_sr_mfg" data-wasm-cat="pcgpu" tabindex="-1">x86-64 4x Super-Res &amp; MFG (PD stb_image_resize)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="voodoo_glide_3dfx" data-wasm-cat="pcgpu" tabindex="-1">3dfx Voodoo 2 SLI / 1 (Shiny Glide 2.x FX)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="creative_3dblaster_verite" data-wasm-cat="pcgpu" tabindex="-1">Creative 3D Blaster (MIT par_shapes + Verite/Glint)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="reelmagic_dxr3_mpeg2" data-wasm-cat="pcgpu" tabindex="-1">ReelMagic / DXR3 (MIT pl_mpeg + NASA Apollo 11)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="cuda_ptx_compute_3d" data-wasm-cat="pcgpu" tabindex="-1">NVIDIA CUDA sm_89 PTX (Raytracer + MIT SGEMM)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="physx_rigidbody_3d" data-wasm-cat="pcgpu" tabindex="-1">NVIDIA PhysX 5.x (Real Apache-2.0 C++ 3D Solver)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="roland_mt32_sc88_studio" data-wasm-cat="soundcards" tabindex="-1">Roland MT-32 / SC-88 (Zlib tml.h + PD MIDI)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="adlib_gold_opl3_studio" data-wasm-cat="soundcards" tabindex="-1">AdLib OPL2/Gold OPL3 (Nuked-OPL3 + 1992 HSC)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="gravis_gus_max_extreme" data-wasm-cat="soundcards" tabindex="-1">Gravis UltraSound (MIT pocketmod + CC0 MOD)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="sbawe_32_64_emu8000" data-wasm-cat="soundcards" tabindex="-1">SB AWE32 / AWE64 Gold (MIT TinySoundFont SF2)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="second_reality" data-wasm-cat="demoscene" tabindex="-1">1993 Second Reality (7-Scene Demo)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="farbrausch_ktg_v2" data-wasm-cat="demoscene" tabindex="-1">Farbrausch .kkrieger (OpenKTG + V2)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="mda_jx10" data-wasm-cat="demoscene" tabindex="-1">1999 mdaJX10 MIT Synth (WebAudio)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="x64_sdl2" data-wasm-cat="demoscene" tabindex="-1">x86-64 SDL2 Graphics + Audio</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="win64_tcc" data-wasm-cat="upstream" tabindex="-1">Upstream Win64 TCC (.exe compiler)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="macos_minisign" data-wasm-cat="upstream" tabindex="-1">Upstream macOS minisign (Mach-O Ed25519)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="alpine_libpng16" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine libpng 1.6.59 (.so PNG)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="alpine_zstd16" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine libzstd 1.6 (.so 140.7K)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="alpine_lua54" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine Lua 5.4 (.so REPL)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="alpine_jq18" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine JQ 1.8 (.so JSON)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="alpine_sqlite3" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine SQLite 3.54.1 (.so SQL)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="alpine_riscv64_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine RISC-V 64 libz (.so)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="alpine_s390x_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine IBM s390x libz (.so)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="alpine_gzip" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine gzip.static (ARM64 ELF)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="linux_x64" data-wasm-cat="historical" tabindex="-1">Linux x86-64 CLI (POSIX syscalls)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="arm64" data-wasm-cat="historical" tabindex="-1">ARM64 ChaCha20 (RFC 7539)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="pdp11" data-wasm-cat="historical" tabindex="-1">1975 PDP-11 (16-bit UNIBUS)</button>
+        <div class="demo-browser">
+          <div class="demo-switch">
+            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 84 demos</button>
+            <span id="demo-position"></span>
+            <button id="demo-prev" type="button" aria-label="Previous demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+            <button id="demo-next" type="button" aria-label="Next demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
+          <div id="demo-drawer" hidden>
+            <div class="demo-filters">
+              <input type="search" id="demo-search" aria-label="Search demos" placeholder="Search by program or platform" autocomplete="off">
+              <select id="demo-category" aria-label="Category">
+                <option value="all">All categories</option>
+                <option value="featured">3D &amp; Consoles</option>
+                <option value="quantum">Quantum &amp; esoteric</option>
+                <option value="critical">Avionics, Banking &amp; FPGAs</option>
+                <option value="pcgpu">PC 3D, GPU &amp; SIMD</option>
+                <option value="soundcards">PC Sound Cards</option>
+                <option value="demoscene">Demoscene &amp; Audio</option>
+                <option value="upstream">Upstream Win/Mac/Linux</option>
+                <option value="historical">Historical &amp; Systems</option>
+              </select>
+              <select id="demo-source" aria-label="Software provenance">
+                <option value="all">All sources</option>
+                <option value="upstream_binary">Upstream binary</option>
+                <option value="upstream_source">Upstream source</option>
+                <option value="clean_room">Clean-room guest</option>
+              </select>
+              <button type="button" id="demo-clear">Reset</button>
+            </div>
+            <p id="demo-count" role="status"></p>
+            <div class="wasm-tabs" role="group" aria-label="Choose a demo">
+              <button type="button" class="wasm-tab" aria-pressed="true" data-wasm="directx_9_10_11_12" data-wasm-cat="featured">DirectX 12 Ultimate / 9 / 10 / 11 (Live + 4-Way)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ps5_prospero_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 5 RDNA2 (MIT Prospero 3D Cathedral)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ps4_orbis_gnm_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 4 Orbis GNM (MIT OpenGNM 3D PBR)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ps3_rsxkit_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 3 Cell PPC64 (RSX 3D)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ps2_cubes_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 2 R5900+VU0 (MIT 3D Lit Cubes)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ps1_r3000a_gte_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 1 R3000A (MIT ps1-bare-metal GTE)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="xbox_one_series_xs_3d" data-wasm-cat="featured" tabindex="-1">Xbox One &amp; Series X|S (MIT ATG SimpleLighting12)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="xbox360_xenon_xenos_3d" data-wasm-cat="featured" tabindex="-1">Xbox 360 Xenon PPC (MIT xsdk + Xenos 3D)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="xbox_orig_nv2a_3d" data-wasm-cat="featured" tabindex="-1">Original Xbox x86-32 (MIT default.xbe)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="switch2_ampere_3d" data-wasm-cat="featured" tabindex="-1">Nintendo Switch 2 ARM64 (Zlib libdrako3d.so.1)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="switch_tegra_maxwell_3d" data-wasm-cat="featured" tabindex="-1">Nintendo Switch ARM64 (MIT TinyGL 3D)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="gamecube_wii_gx_3d" data-wasm-cat="featured" tabindex="-1">GameCube / Wii PPC32 (MIT crater_crackdown.dol)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="n64_r4300i_rdp_3d" data-wasm-cat="featured" tabindex="-1">Nintendo 64 MIPS-BE (TinyGL 3D Castle)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="dreamcast_sh4_pvr2_3d" data-wasm-cat="featured" tabindex="-1">Sega Dreamcast SH-4A (MIT chroma-circuit.elf)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="saturn_sh2_vdp1_3d" data-wasm-cat="featured" tabindex="-1">Sega Saturn SH-2 BE (VDP1 Quads + MIT Tables)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="genesis_ym2612_vdp_stress" data-wasm-cat="featured" tabindex="-1">Sega Genesis 68k (MIT battle-4tris.bin)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="3do_arm60_madam_3d" data-wasm-cat="featured" tabindex="-1">3DO ARM60 (CC0 small3dlib 3D City)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="jaguar_m68k_tom_jerry_3d" data-wasm-cat="featured" tabindex="-1">Atari Jaguar 68k (PD jag_ball.cof)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="philips_cdi_mcd212" data-wasm-cat="featured" tabindex="-1">Philips CD-i 68070 (M68k CLUT7 + MIT cdiNet)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="pocketstation_arm7_lcd" data-wasm-cat="featured" tabindex="-1">Sony PocketStation ARM7 (MIT tetris.bin)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="apple_pippin_ppc603_qd3d" data-wasm-cat="featured" tabindex="-1">Apple Bandai Pippin PPC603 (CC0 small3dlib Villa)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ppc_mac_6100_g3_g4_g5" data-wasm-cat="featured" tabindex="-1">PowerPC Macs (MIT TinyGL OpenFW 3D)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="amiga_1000_4000_ocs_aga" data-wasm-cat="featured" tabindex="-1">Amiga 68k (Unlicense CopperPlasma Hunk)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="msx2_z80_v9938_ay8910" data-wasm-cat="featured" tabindex="-1">MSX / MSX2 Z80 (Unlicense c0man.rom)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="pce_huc6280_vdc_psg" data-wasm-cat="featured" tabindex="-1">PC Engine HuC6280 (MIT pce_test2.pce)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="bbc_micro_sn76489" data-wasm-cat="featured" tabindex="-1">BBC Micro 6502 (MIT 1993 Onslaught Game.bin)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="c64_vic2_sid_6581_8580" data-wasm-cat="featured" tabindex="-1">Commodore 64 (MIT Invaders + 6581/8580 SID)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ibm_sys360_2250_crt" data-wasm-cat="featured" tabindex="-1">IBM s390x Mainframe (LINPACK LU)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="pc88_cga_composite_pwm" data-wasm-cat="featured" tabindex="-1">IBM PC 8088 DOS (MIT CGA-Demo DEMO.COM)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="gba_arkanoid" data-wasm-cat="featured" tabindex="-1">Game Boy Advance ARM7 (@rkanoid)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="neogeo_skylance" data-wasm-cat="featured" tabindex="-1">SNK Neo Geo 68k (Sky Lance)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="tobu_gameboy" data-wasm-cat="featured" tabindex="-1">Game Boy SM83 (Tobu Tobu Girl)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="doomgeneric_freedoom" data-wasm-cat="featured" tabindex="-1">Playable Freedoom 1993 Doom</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="quantum_openqasm3_statevector" data-wasm-cat="quantum" tabindex="-1">OpenQASM 3.0 Quantum (Apache-2.0 Circuits + 3D Bloch)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="quantum_surface_code_qec" data-wasm-cat="quantum" tabindex="-1">Surface-Code QEC (PyMatching d=5 + Union-Find)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="turing_1940_bletchley_bombe" data-wasm-cat="quantum" tabindex="-1">1940 Turing Bombe (36-Drum Bank + Live Enigma I)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="setun_1958_balanced_ternary" data-wasm-cat="quantum" tabindex="-1">1958 Soviet Setun (Chebyshev + Ferrite Drum)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="pendulum_reversible_cpu" data-wasm-cat="quantum" tabindex="-1">MIT Pendulum CPU (MIT PyJanus2PISA Time-Arrow)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="neuromorphic_snn_aer_core" data-wasm-cat="quantum" tabindex="-1">Neuromorphic AER SNN (BSD-3 NIR Braille)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="agc_1966_apollo_dsky" data-wasm-cat="quantum" tabindex="-1">1969 Apollo 11 AGC (Real Luminary099.bin)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="babbage_1837_analytical_engine" data-wasm-cat="quantum" tabindex="-1">1837 Babbage Engine (Brass Mill + Ada Note G)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="iapx432_1981_capability_cpu" data-wasm-cat="quantum" tabindex="-1">1981 Intel iAPX 432 (ISC Silicon pi.i432)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="symbolics_3600_lisp_machine" data-wasm-cat="quantum" tabindex="-1">Symbolics 3600 (MIT PAIP ELIZA + S-Expr REPL)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="transputer_t800_occam_mesh" data-wasm-cat="quantum" tabindex="-1">1985 INMOS Transputer T800 (Apache hello.bin + Farm)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="i860_1989_dual_issue_pipeline" data-wasm-cat="quantum" tabindex="-1">1989 Intel i860 (Dual-Issue 3D + Pipeline)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="atari2600_tia_beam_racing" data-wasm-cat="quantum" tabindex="-1">Atari 2600 6507 (Real MIT tetris26.bin)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="snes_superfx_gsu2_3d" data-wasm-cat="quantum" tabindex="-1">SNES Super FX 2 (MIT Navier-Stokes GSU-2)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="cm2_1987_hypercube_simd" data-wasm-cat="quantum" tabindex="-1">1987 CM-2 Hypercube (3D 512-LED Monolith + 12D)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="virtualboy_v810_stereo_3d" data-wasm-cat="quantum" tabindex="-1">Virtual Boy NEC V810 (BSD-3 VBeat16k.vb)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="mil1750a_avionics_hud" data-wasm-cat="critical" tabindex="-1">MIL-STD-1750A Avionics (Flight-Stick PFD + 1553B)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="vax_openvms_banking_3d" data-wasm-cat="critical" tabindex="-1">DEC VAX-11/780 (NetBSD EM_VAX libbz2 Microscope)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ia64_epic_nonstop_3d" data-wasm-cat="critical" tabindex="-1">Intel Itanium 2 IA-64 (Debian EM_IA_64 EPIC libz)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="plc_iec61131_scada_grid" data-wasm-cat="critical" tabindex="-1">IEC 61131-3 PLC (Apache OpenPLC + Nautilus)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="m6809_vectrex_vector_crt" data-wasm-cat="critical" tabindex="-1">GCE Vectrex 6809 (MIT AniFace CC 2024)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="m68k_classic_mac_aline_traps" data-wasm-cat="critical" tabindex="-1">Classic 68k Mac (MIT Minesweeper DA DRVR)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="fpga_ice40_lut4_bitstream" data-wasm-cat="critical" tabindex="-1">Lattice iCE40 FPGA (ISC IceStorm .asc)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="asic_jedec_gal22v10_pld" data-wasm-cat="critical" tabindex="-1">JEDEC GAL22V10 / GAL16V8 (3 MIT .jed Chips)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="avx2_f16c_neural_sr_mfg" data-wasm-cat="pcgpu" tabindex="-1">x86-64 4x Super-Res &amp; MFG (PD stb_image_resize)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="voodoo_glide_3dfx" data-wasm-cat="pcgpu" tabindex="-1">3dfx Voodoo 2 SLI / 1 (Shiny Glide 2.x FX)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="creative_3dblaster_verite" data-wasm-cat="pcgpu" tabindex="-1">Creative 3D Blaster (MIT par_shapes + Verite/Glint)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="reelmagic_dxr3_mpeg2" data-wasm-cat="pcgpu" tabindex="-1">ReelMagic / DXR3 (MIT pl_mpeg + NASA Apollo 11)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="cuda_ptx_compute_3d" data-wasm-cat="pcgpu" tabindex="-1">NVIDIA CUDA sm_89 PTX (Raytracer + MIT SGEMM)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="physx_rigidbody_3d" data-wasm-cat="pcgpu" tabindex="-1">NVIDIA PhysX 5.x (Real Apache-2.0 C++ 3D Solver)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="roland_mt32_sc88_studio" data-wasm-cat="soundcards" tabindex="-1">Roland MT-32 / SC-88 (Zlib tml.h + PD MIDI)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="adlib_gold_opl3_studio" data-wasm-cat="soundcards" tabindex="-1">AdLib OPL2/Gold OPL3 (Nuked-OPL3 + 1992 HSC)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="gravis_gus_max_extreme" data-wasm-cat="soundcards" tabindex="-1">Gravis UltraSound (MIT pocketmod + CC0 MOD)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sbawe_32_64_emu8000" data-wasm-cat="soundcards" tabindex="-1">SB AWE32 / AWE64 Gold (MIT TinySoundFont SF2)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="second_reality" data-wasm-cat="demoscene" tabindex="-1">1993 Second Reality (7-Scene Demo)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="farbrausch_ktg_v2" data-wasm-cat="demoscene" tabindex="-1">Farbrausch .kkrieger (OpenKTG + V2)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="mda_jx10" data-wasm-cat="demoscene" tabindex="-1">1999 mdaJX10 MIT Synth (WebAudio)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="x64_sdl2" data-wasm-cat="demoscene" tabindex="-1">x86-64 SDL2 Graphics + Audio</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="win64_tcc" data-wasm-cat="upstream" tabindex="-1">Upstream Win64 TCC (.exe compiler)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="macos_minisign" data-wasm-cat="upstream" tabindex="-1">Upstream macOS minisign (Mach-O Ed25519)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_libpng16" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine libpng 1.6.59 (.so PNG)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_zstd16" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine libzstd 1.6 (.so 140.7K)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_lua54" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine Lua 5.4 (.so REPL)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_jq18" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine JQ 1.8 (.so JSON)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_sqlite3" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine SQLite 3.54.1 (.so SQL)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_riscv64_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine RISC-V 64 libz (.so)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_s390x_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine IBM s390x libz (.so)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_gzip" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine gzip.static (ARM64 ELF)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="linux_x64" data-wasm-cat="historical" tabindex="-1">Linux x86-64 CLI (POSIX syscalls)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="arm64" data-wasm-cat="historical" tabindex="-1">ARM64 ChaCha20 (RFC 7539)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="pdp11" data-wasm-cat="historical" tabindex="-1">1975 PDP-11 (16-bit UNIBUS)</button>
+            </div>
+          </div>
         </div>
 
         <div class="wasm-workbench">
           <div class="wasm-controls">
             <div class="wasm-title-row">
-              <h3 id="wasm-module-title">Unmodified Upstream Windows PE32+ Tiny C Compiler (i386-win32-tcc.exe)</h3>
+              <h3 id="wasm-module-title" aria-live="polite">Unmodified Upstream Windows PE32+ Tiny C Compiler (i386-win32-tcc.exe)</h3>
               <span class="prov-badge" id="wasm-prov-badge" hidden></span>
             </div>
             <p class="prose-sm" id="wasm-module-desc"></p>
@@ -331,19 +361,19 @@ int main(void) { return add_nums(20, 22); }</textarea>
             </div>
 
             <div class="wasm-fault-box">
-              <div class="wasm-fault-head">Live <code>--harden</code> fault injection (runs compiled C guards inside WASM)</div>
+              <div class="wasm-fault-head">Test a compiled guard</div>
               <div class="wasm-fault-btns">
-                <button type="button" class="fault-btn" data-fault="1">Canary smash (-11)</button>
-                <button type="button" class="fault-btn" data-fault="2">Buffer OOB (-12)</button>
-                <button type="button" class="fault-btn" data-fault="3">Illegal CFI jump (-13)</button>
-                <button type="button" class="fault-btn" data-fault="4">MMIO wrap (-14)</button>
-                <button type="button" class="fault-btn" data-fault="5">Loop tripwire (-15)</button>
+                <button type="button" class="fault-btn" data-fault="1">Canary smash</button>
+                <button type="button" class="fault-btn" data-fault="2">Buffer OOB</button>
+                <button type="button" class="fault-btn" data-fault="3">Illegal CFI jump</button>
+                <button type="button" class="fault-btn" data-fault="4">MMIO wrap</button>
+                <button type="button" class="fault-btn" data-fault="5">Loop tripwire</button>
               </div>
             </div>
           </div>
 
           <div class="wasm-console-col">
-            <div class="wasm-console" aria-live="polite">
+            <div class="wasm-console">
               <div class="wasm-console-bar">
                 <span id="wasm-status-pill" class="wasm-pill">Ready</span>
                 <div class="wasm-console-bar-right">
@@ -351,10 +381,10 @@ int main(void) { return add_nums(20, 22); }</textarea>
                   <button type="button" class="wasm-fs-btn" id="wasm-fullscreen-btn" hidden aria-label="Toggle full-screen stage">Fullscreen</button>
                 </div>
               </div>
-              <div class="wasm-sdl-stage" id="wasm-sdl-stage" hidden>
+              <div class="wasm-sdl-stage" id="wasm-sdl-stage" role="group" tabindex="0" aria-label="Demo display. Focus here to use keyboard controls." hidden>
                 <canvas id="wasm-sdl-canvas" width="64" height="48" aria-label="Live framebuffer rendered by lifted WebAssembly"></canvas>
                 <div class="wasm-webgl-wrap" id="wasm-webgl-wrap" hidden>
-                  <canvas id="wasm-webgl-canvas" width="640" height="400" hidden aria-label="Live 60 FPS WebGL2 3D viewport driven by lifted Windows DirectX 9-12 PE32+ WebAssembly"></canvas>
+                  <canvas id="wasm-webgl-canvas" width="640" height="400" hidden aria-label="Interactive WebGL 2 display for the selected demo"></canvas>
                   <div class="wasm-dx-quad-overlay" id="wasm-dx-quad-overlay" hidden aria-label="DirectX 9, 10, 11, and 12 Ultimate 4-way split-screen comparison">
                     <div class="dx-quad-cell dx-quad-9"><button type="button" class="dx-quad-badge" data-dx-quad="dx_api_9"><strong>DX9.0c · SM 3.0 (2004)</strong><span>Flat faceted · 1-tap blocky shadow · Linear fog · LDR</span></button></div>
                     <div class="dx-quad-cell dx-quad-10"><button type="button" class="dx-quad-badge" data-dx-quad="dx_api_10"><strong>DX10 · SM 4.0 (2006)</strong><span>Crystal extrusion · 3x3 PCF · Normal map · God rays</span></button></div>
@@ -449,7 +479,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
                 <strong>Zero-trust verification (computed live by your browser)</strong>
                 <div class="wasm-verify-actions">
                   <a class="verify-link" id="wasm-download-link" href="assets/wasm/win64_tcc_upstream.wasm" download>Download .wasm</a>
-                  <button type="button" class="verify-btn" id="wasm-copy-verify">Copy offline verify cmd</button>
+                  <button type="button" class="verify-btn" id="wasm-copy-verify" title="Run in the folder containing the downloaded .wasm file">Copy Node verification command</button>
                 </div>
               </div>
               <div class="wasm-verify-meta" id="wasm-verify-meta">Click Run to compute live WebCrypto SHA-256 and inspect WebAssembly.Module imports/exports.</div>
@@ -462,7 +492,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-plate" id="matrix" aria-labelledby="matrix-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="matrix-heading">Fifty-three years of binaries in one recompilation matrix</h2>
+          <h2 id="matrix-heading">The recompilation matrix</h2>
           <p class="prose">JANUS pairs clean-room ahead-of-time binary lifting (JANUS-AOT) with in-place Windows ring-0 ABI transposition. Lift unmodified binaries, hardware drivers, bare-metal firmware, ROMs, and audio DSP plugins from 1973 DEC RT-11, 1974 CP/M-80 Z80, 1975 Unix V7 PDP-11, 1977 DEC VAX and Apple II 6502, IBM mainframes, medical pumps, and avionics into modern W^X-clean kernels, native retro binaries, or zero-import WebAssembly.</p>
         </div>
 
@@ -481,7 +511,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
           <div class="composer-shell">
             <div class="composer-controls">
               <div class="field-group">
-                <label for="src-driver">Source binary, driver, or firmware (94 built-ins across 32 ISAs + PLC IL)</label>
+                <label for="src-driver">Source binary, driver, or firmware (94 catalogue entries, some require local files)</label>
                 <select id="src-driver"></select>
               </div>
               <div class="field-group">
@@ -540,8 +570,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-paper" id="drop-lifter" aria-labelledby="drop-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="drop-heading">Drop your own binary and inspect lifted C live</h2>
-          <p class="prose">Runs the real <code>janus_aot</code> engine directly inside Pyodide WebAssembly in your browser. No server is involved and your binary never leaves your machine. Parses all 56 format families (<code>.elf</code>, <code>.o</code>, <code>.sys</code>, <code>.dll</code>, <code>.exe</code>, <code>.hex</code>, <code>.srec</code>, <code>.aout</code>, <code>.com</code>, <code>.gb</code>, and raw flash <code>.bin</code>) and lifts all 32 CPU ISAs live to readable, <code>--harden</code> instrumented C99 (25 pure-Python ISAs instantaneously, plus x86-64, x86-32, x86-16, ARM32, MIPS, and s390x via lazy Capstone WASM).</p>
+          <h2 id="drop-heading">Lift a binary into C</h2>
+          <p class="prose">Your file stays in this browser. Pyodide runs a source-matched subset of JANUS-AOT. Check for unsupported instructions before using the C output. A successful lift does not establish that the program will run.</p>
         </div>
 
         <div class="drop-workbench">
@@ -558,7 +588,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
                 <span>Apply universal <code>--harden</code> guards</span>
               </label>
               <label class="toggle-check">
-                <input type="checkbox" id="drop-opt-strict">
+                <input type="checkbox" id="drop-opt-strict" checked>
                 <span>Strict fail-closed mode</span>
               </label>
             </div>
@@ -577,14 +607,14 @@ int main(void) { return add_nums(20, 22); }</textarea>
             </div>
 
             <div class="drop-meta-grid" id="drop-meta-grid" aria-live="polite">
-              <div class="drop-meta-placeholder">Drop a file or pick a sample above. Pyodide loads lazily on first run (624 KB 32-ISA JANUS bundle; Capstone WASM loads only for x86/ARM32/MIPS/s390x).</div>
+              <div class="drop-meta-placeholder">Choose a sample or file. The first lift downloads Pyodide and the JANUS bundle. Some architectures also need Capstone.</div>
             </div>
           </div>
 
           <div class="drop-output-col">
-            <div class="wasm-console" aria-live="polite">
+            <div class="wasm-console">
               <div class="wasm-console-bar">
-                <span id="drop-status-pill" class="wasm-pill">Idle (Pyodide lazy)</span>
+                <span id="drop-status-pill" class="wasm-pill">Ready for a binary</span>
                 <div class="drop-console-actions">
                   <button type="button" class="verify-btn drop-tab-btn is-active" id="drop-view-c" data-view="c">Lifted C99</button>
                   <button type="button" class="verify-btn drop-tab-btn" id="drop-view-meta" data-view="meta">Sections &amp; Symbols</button>
@@ -602,8 +632,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-cobalt" id="architectures" aria-labelledby="arch-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="arch-heading">32 CPU architectures (+ IEC 61131-3 PLC IL) lifted to readable, auditable C</h2>
-          <p class="prose">Every lifter translates raw machine code deterministically into human-readable C with the original guest address, raw instruction bytes, and disassembly beside every statement. Filter by computing era and select any of the 32 CPU ISAs or IEC 61131-3 PLC Instruction List (33 lifters total) below to inspect its formats, built-in showcase binaries, native recompiler, and differential certifier.</p>
+          <h2 id="arch-heading">Explore CPU architectures</h2>
+          <p class="prose">Select an architecture to inspect its supported formats, instruction examples and test results. Coverage varies by instruction and input.</p>
         </div>
 
         <div class="era-filter-bar" role="radiogroup" aria-label="Filter architectures by era">
@@ -675,8 +705,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-paper" id="catalogue" aria-labelledby="catalogue-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="catalogue-heading">Every output target, showcase binary, and binary format</h2>
-          <p class="prose">Browse the live registry exported directly from JANUS-AOT: 144 output targets across seven domains, 94 built-in cross-era showcase binaries, all 56 fuzzed binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
+          <h2 id="catalogue-heading">The JANUS catalogue</h2>
+          <p class="prose">Explore 144 target profiles, 94 examples, 56 format families and 21 Android release profiles. Some examples require external files. A target profile describes an output format, not a verified conversion for every input.</p>
         </div>
 
         <div class="catalogue-toolbar">
@@ -711,14 +741,14 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-plate" id="hardening" aria-labelledby="hardening-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="hardening-heading">Harden stranded firmware, hook vulnerable ROMs, and firewall buses</h2>
-          <p class="prose">Legacy drivers and unmaintained wireless chips rarely fail politely. JANUS-AOT pairs automatic lifter hardening across all 32 CPU ISAs with bare-metal EPROM discovery, live Broadcom PatchRAM OTA ROM hooking, 56-parser fuzz resilience, and deployable host-side protocol interposer proxies.</p>
+          <h2 id="hardening-heading">Guards for lifted code</h2>
+          <p class="prose">Inspect the guards applied to lifted C, the raw flash detector and the parser tests. Verify each final artifact separately.</p>
         </div>
 
         <div class="hardening-grid">
           <div class="hardening-panel">
-            <h3>Universal <code>--harden</code> lifter pass (all 32 ISAs)</h3>
-            <p class="prose-sm">Idempotently instruments lifted C code with five deterministic fail-closed traps, verified live on Apple Silicon ARM64 with 100% catch rate on injected fault mutations.</p>
+            <h3>Lifted C guards: <code>--harden</code></h3>
+            <p class="prose-sm">The C pass can add checks for stack corruption, bounds, control flow, device memory and loop budgets. An injected return code alone cannot prove the guard fired.</p>
             <div class="guard-rail" id="guard-rail" role="listbox" aria-label="Universal harden fault guards"></div>
             <div class="guard-detail" id="guard-detail" aria-live="polite"></div>
           </div>
@@ -794,7 +824,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
       <div class="container">
         <div class="containment-grid">
           <div class="containment-copy">
-            <h2 id="containment-heading">Retire unpatchable hardware without inheriting its trust model</h2>
+            <h2 id="containment-heading">Containing legacy hardware</h2>
             <p class="prose">From hospital ultrasound beamformers and Cospas-Sarsat beacons to 1990s PCI capture cards and factory PLCs, useful physical equipment routinely outlives the operating systems and CPUs its drivers targeted. Running legacy ring-0 code unprotected imports a world without W^X, DEP, ASLR, CFI, or DMA bounds.</p>
             <p class="prose">JANUS keeps every evidence boundary explicit. Lifting to W^X-clean C, running inside a zero-import WebAssembly sandbox, or isolating busmastering DMA behind a hardware IOMMU (VT-d, AMD-Vi, VFIO, or Hyper-V DDA) contains legacy code while keeping hardware alive.</p>
 
@@ -825,8 +855,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-cobalt" id="tooling" aria-labelledby="tooling-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="tooling-heading">Install JANUS-AOT v0.45.0 and run locally without Rosetta 2</h2>
-          <p class="prose">The standalone <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> Apache-2.0 package ships zero-Python single-file executables for macOS ARM64, Linux x86-64, and Windows x64, a Homebrew tap, prebuilt PEP 517 wheels, an Alpine 3.21 multi-arch Docker image, and a loopback-only local Web UI runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
+          <h2 id="tooling-heading">JANUS-AOT v0.45.0 release and local tools</h2>
+          <p class="prose">The linked release is v0.45.0. Development source and the draft paper may be newer. In v0.45.0, use a fresh, nonexistent output directory for <code>export-standalone</code>: it removes an existing directory.</p>
         </div>
 
         <div class="release-highlights" aria-label="JANUS-AOT v0.45.0 standalone release highlights">
@@ -851,7 +881,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
         <div class="command-grid">
           <div class="command-block">
             <div class="command-head">
-              <h3>Install JANUS-AOT v0.45.0 via Homebrew (zero Python)</h3>
+              <h3>Install via Homebrew</h3>
               <button type="button" class="copy-btn" data-copy="brew install nellinc/tap/janus-aot &amp;&amp; janus-aot ui --host 127.0.0.1 --port 8765 --open">Copy</button>
             </div>
             <pre><code>brew install nellinc/tap/janus-aot
@@ -889,7 +919,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
 
         <div class="resource-links">
           <a class="resource-link" href="https://github.com/NellInc/janus-aot" rel="noopener">
-            <span class="resource-title">JANUS-AOT Standalone Repo (v0.45.0)</span>
+            <span class="resource-title">JANUS-AOT development source</span>
             <span class="resource-desc">Installable Apache-2.0 package, CLI, Web UI, Docker image, and green macOS + Ubuntu CI</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener">
@@ -921,7 +951,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.46.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (84 live zero-import <code>.wasm</code> modules). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT source</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (WebAssembly examples). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
       <div class="footer-meta">
         <p class="prose-sm">Verification status: <code>JANUS-AOT CI (macOS + Ubuntu + Windows)</code> · <code>59/59 Fast CI + Pass 67 WASM Checks</code> · <code>JANUS_NO_ROSETTA=1</code></p>

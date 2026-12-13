@@ -58,12 +58,12 @@ import shutil
 import struct
 import subprocess
 import tempfile
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 import capstone
 from capstone import arm64_const as A64
 
-from .certifier import RiscCertReport
+from .certifier import RiscCertReport, _machine_guard, _semantic_report, mutation_detected
 from .formats import (
     LoadedDriver,
     _looks_like_pdp11_aout,
@@ -72,7 +72,7 @@ from .formats import (
 from .lift_arm64 import lift_arm64_driver
 from .lift_pdp11 import (
     PDP11_AOUT_OMAGIC,
-    PDP11_UNIBUS_BASE,
+    PDP11_UNIBUS_BASE as PDP11_UNIBUS_BASE,
     PDP11_UNIBUS_NE2K_BASE,
     UNIX_V7_ARP_SENTINEL,
     assemble_pdp11,
@@ -2129,6 +2129,7 @@ def certify_pdp11_semantics(inject_mutation: bool = False) -> RiscCertReport:
         ),
     ]
 
+    values = []
     fails: List[str] = []
     with tempfile.TemporaryDirectory(prefix="janus_cpdp11_") as td:
         od = Path(td)
@@ -2149,6 +2150,10 @@ def certify_pdp11_semantics(inject_mutation: bool = False) -> RiscCertReport:
                 assert mut != c_src, "PDP-11 mutation control replacement did not match!"
                 c_src = mut
             ref_mem = ", ".join(f"0x{b:02x}u" for b in ref.ram[0x0800:0x0820])
+            guard = _machine_guard(
+                "pdp11", cname, {**{f"r[{i}]": ref.r[i] for i in range(7)}, "psw": ref.psw},
+                ref.ram[0x800:0x820], 0x800, inject_mutation,
+            )
             runner = f'''
 #include <stdio.h>
 #include <string.h>
@@ -2168,11 +2173,16 @@ int main(void) {{
         && cpu.r[4] == 0x{ref.r[4]:04x}u && cpu.r[5] == 0x{ref.r[5]:04x}u
         && cpu.r[6] == 0x{ref.r[6]:04x}u && (cpu.psw & 0x0Fu) == 0x{ref.psw & 0x0F:02x}u
         && memcmp(ram + 0x0800, k_ref_mem, 32) == 0);
+    if (bus.trap_count || bus.fault_count) return 2;
+    if (cpu.halted) return 2;
+    {guard}
+    puts(ok ? "PASS:{cname}" : "FAIL:{cname}");
+    puts("DONE");
     return ok ? 0 : 1;
 }}
 '''
             cf, bf = od / f"{cname}.c", od / cname
-            cf.write_text(c_src + "\n" + runner, encoding="utf-8")
+            cf.write_text("#include <stdio.h>\n" + c_src + "\n" + runner, encoding="utf-8")
             p = subprocess.run(
                 [
                     "clang", "-arch", "arm64", "-O2",
@@ -2185,8 +2195,9 @@ int main(void) {{
             if p.returncode != 0:
                 raise RuntimeError(f"PDP-11 cert compile failed ({cname}):\n{p.stderr}")
             r = subprocess.run([str(bf)], capture_output=True, text=True, timeout=10)
-            if r.returncode != 0:
-                fails.append(cname)
+            result = _semantic_report("pdp11", r, [cname])
+            fails.extend(result.failures)
+            values.extend(result.observed_values)
 
         # Case 8: Authentic 1975 Research Unix V7 UNIBUS DP8390 a.out + absent-card guard
         v7_aout = build_unix_v7_pdp11_ne2000_aout()
@@ -2228,6 +2239,9 @@ int main(void) {{
             and live_present["tx_frame_raw"] == exp_arp
             and ref_v7["tx_frames_raw"] == [exp_arp]
             and not live_absent["halted"]
+            and not live_absent["fault_count"] and not live_absent["trap_count"]
+            and live_present["tx_count"] == 1 and live_present["dma_bytes_written"] == 60
+            and not live_absent["dma_bytes_written"]
             and live_absent["r0"] == 0xFFFF
             and not live_absent["tx_kicked"]
             and live_absent["tx_count"] == 0
@@ -2235,7 +2249,7 @@ int main(void) {{
         if not ok8:
             fails.append("unix_v7_pdp11_unibus_aout")
 
-    return RiscCertReport("pdp11", 8, 8 - len(fails), len(fails), fails, False)
+    return RiscCertReport("pdp11", 8, 8 - len(fails), len(fails), fails, False, tuple(values))
 
 
 # ============================================================================
@@ -2393,7 +2407,7 @@ def verify_modern_pdp11_unix_reversibility() -> Dict[str, Any]:
         # ------------------------------------------------------------------
         cert_rep = certify_pdp11_semantics(inject_mutation=False)
         cert_mut = certify_pdp11_semantics(inject_mutation=True)
-        cert_rep.mutation_caught = (cert_mut.cases_failed > 0)
+        cert_rep.mutation_caught = mutation_detected(cert_rep, cert_mut)
         leg4_ok = (cert_rep.cases_passed == 8 and cert_rep.cases_failed == 0 and cert_rep.mutation_caught)
 
         return {
@@ -2466,6 +2480,7 @@ def verify_modern_pdp11_unix_reversibility() -> Dict[str, Any]:
                 "passed": leg4_ok,
                 **asdict(cert_rep),
                 "mutation_cases_failed": cert_mut.cases_failed,
+                "mutation_evidence": "case_set_and_machine_values",
             },
         }
 

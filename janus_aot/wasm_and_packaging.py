@@ -47,7 +47,7 @@ Clean-room Apache-2.0 implementation.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 import hashlib
 import json
 from pathlib import Path
@@ -1141,7 +1141,7 @@ typedef struct janus_wasm_dp8390 {{
 
 static janus_wasm_dp8390_t g_wasm_nic;
 static uint8_t g_wasm_img_ram[{upfx}_IMAGE_SIZE];
-static uint8_t g_wasm_stack_ram[0x10000];
+static uint8_t g_wasm_stack_ram[{spec["stack_size"]}];
 static uint8_t g_wasm_scratch_ram[0x4000];
 static uint32_t g_wasm_fault_count = 0u;
 static uint32_t g_wasm_trap_count = 0u;
@@ -1693,7 +1693,8 @@ def _kernel_guest_runner_snippet(lift: LiftResult) -> str:
     upfx = pfx.upper()
     return f'''
 static uint8_t g_janus_pkg_ram[{upfx}_IMAGE_SIZE];
-static uint8_t g_janus_pkg_stack[0x10000];
+static uint8_t g_janus_pkg_stack[{spec["stack_size"]}];
+static uint8_t g_janus_pkg_scratch[{spec["scratch_size"]}];
 
 static int32_t janus_pkg_run_guest(void) {{
     size_t i;
@@ -1705,12 +1706,15 @@ static int32_t janus_pkg_run_guest(void) {{
     for (i = 0; i < sizeof(bus); ++i) bp[i] = 0u;
     {spec["bus_map"]}(&bus, {upfx}_IMAGE_BASE, {upfx}_IMAGE_SIZE, g_janus_pkg_ram, JANUS_MEM_RAM);
     {spec["bus_map"]}(&bus, {spec["stack_base"]}, {spec["stack_size"]}, g_janus_pkg_stack, JANUS_MEM_RAM);
+    for (i = 0; i < sizeof(g_janus_pkg_scratch); ++i) g_janus_pkg_scratch[i] = 0u;
+    {spec["bus_map"]}(&bus, {spec["scratch_base"]}, {spec["scratch_size"]}, g_janus_pkg_scratch, JANUS_MEM_RAM);
 
     {spec["cpu_type"]} cpu;
     uint8_t *cp = (uint8_t *)&cpu;
     for (i = 0; i < sizeof(cpu); ++i) cp[i] = 0u;
     cpu.bus = &bus;
 {spec["extra_init"]}    {pfx}_call(&cpu, {upfx}_ENTRY_VA);
+    if (bus.fault_count || bus.trap_count || !cpu.block_count) return -5;
     return {spec["ret_expr"]};
 }}
 '''
@@ -1744,6 +1748,7 @@ def _build_linux_dkms_files(
 
 static int __init janus_dkms_init(void) {{
     int32_t rc = janus_pkg_run_guest();
+    if (rc != 0) return -5;
     pr_info("{mod_name}: loaded JANUS-AOT lifted {lift.arch} driver ({framework}), guest_rc=%d\\n", (int)rc);
     return 0;
 }}
@@ -1761,11 +1766,12 @@ MODULE_DESCRIPTION("JANUS-AOT DKMS lifted {lift.arch} {framework} driver ({drv_i
 MODULE_VERSION("1.0.0");
 '''
 
+    version = "1.0.0+" + hashlib.sha256(dkms_c.encode()).hexdigest()[:16]
     dkms_conf = f'''PACKAGE_NAME="{pkg_slug}"
-PACKAGE_VERSION="1.0.0"
+PACKAGE_VERSION="{version}"
 BUILT_MODULE_NAME[0]="{mod_name}"
 DEST_MODULE_LOCATION[0]="/updates/dkms"
-AUTOINSTALL="yes"
+AUTOINSTALL="no"
 MAKE[0]="make -C ${{kernel_source_dir}} M=${{dkms_tree}}/${{PACKAGE_NAME}}/${{PACKAGE_VERSION}}/build modules"
 CLEAN="make -C ${{kernel_source_dir}} M=${{dkms_tree}}/${{PACKAGE_NAME}}/${{PACKAGE_VERSION}}/build clean"
 '''
@@ -1786,26 +1792,35 @@ clean:
 set -euo pipefail
 
 PKG_NAME="{pkg_slug}"
-PKG_VER="1.0.0"
+PKG_VER="{version}"
 MOD_NAME="{mod_name}"
 SRC_DIR="/usr/src/${{PKG_NAME}}-${{PKG_VER}}"
-
-if [[ "${{EUID}}" -ne 0 ]]; then
-  echo "Run as root (e.g., sudo ./install_dkms.sh)" >&2
-  exit 1
+if [[ -n "${{JANUS_DKMS_SRC_ROOT:-}}" ]]; then
+  if [[ "${{JANUS_DKMS_SRC_ROOT%/}}" == "/usr/src" || "${{JANUS_DKMS_SRC_ROOT}}" == /usr/src/* ]]; then
+    SRC_DIR="/usr/src/${{PKG_NAME}}-${{PKG_VER}}"
+  else
+    SRC_ROOT="$(cd -- "${{JANUS_DKMS_SRC_ROOT}}" && pwd -P)"
+    SRC_DIR="${{SRC_ROOT%/}}/${{PKG_NAME}}-${{PKG_VER}}"
+  fi
 fi
 
-echo "[JANUS-AOT] Installing DKMS source tree to ${{SRC_DIR}} for kernel $(uname -r)..."
-rm -rf "${{SRC_DIR}}"
-mkdir -p "${{SRC_DIR}}"
-cp -f dkms.conf Makefile "{mod_name}.c" "${{SRC_DIR}}/"
+if [[ "${{EUID}}" -ne 0 ]]; then
+  if [[ "${{JANUS_DKMS_ALLOW_NONROOT_TEST:-0}}" != "1" || -z "${{JANUS_DKMS_SRC_ROOT:-}}" || "${{SRC_DIR}}" == /usr/src/* ]]; then
+    echo "Run as root (e.g., sudo ./install_dkms.sh)" >&2
+    exit 1
+  fi
+fi
 
-dkms remove "${{PKG_NAME}}/${{PKG_VER}}" --all >/dev/null 2>&1 || true
+cd -- "$(dirname -- "$0")"
+umask 022
+kernel="$(uname -r)"
+# Never replace an existing version or alter the running kernel.
+mkdir -- "${{SRC_DIR}}" || exit 1
+install -m 0644 dkms.conf Makefile "{mod_name}.c" "${{SRC_DIR}}/"
 dkms add -m "${{PKG_NAME}}" -v "${{PKG_VER}}"
-dkms build -m "${{PKG_NAME}}" -v "${{PKG_VER}}" -k "$(uname -r)"
-dkms install -m "${{PKG_NAME}}" -v "${{PKG_VER}}" -k "$(uname -r)"
-modprobe "${{MOD_NAME}}"
-echo "[JANUS-AOT] Installed and loaded ${{MOD_NAME}} against vermagic $(uname -r)."
+dkms build -m "${{PKG_NAME}}" -v "${{PKG_VER}}" -k "$kernel"
+echo "Built $PKG_NAME/$PKG_VER for $kernel. Existing installations unchanged."
+echo "Undo staging: dkms remove -m $PKG_NAME -v $PKG_VER -k $kernel"
 '''
 
     readme = f'''JANUS-AOT Linux DKMS Install Bundle
@@ -1823,7 +1838,9 @@ Why DKMS?
 Install steps (Ubuntu/Debian/Fedora/RHEL/s390x Linux):
   1. Ensure `dkms` and `linux-headers-$(uname -r)` (or `kernel-devel`) are installed.
   2. Run: sudo ./install_dkms.sh
-  3. Verify with: lsmod | grep {mod_name} && dmesg | tail -n 10
+  3. Inspect the build and retain the prior module/version for rollback.
+  4. Only after review: sudo dkms install -m {pkg_slug} -v {version} -k "$(uname -r)"
+  5. Loading is separate and requires explicit operator approval.
 '''
 
     return {
@@ -1984,6 +2001,7 @@ janus_freebsd_modevent(module_t mod __unused, int what, void *arg __unused)
     switch (what) {{
     case MOD_LOAD:
         rc = janus_pkg_run_guest();
+        if (rc != 0) return EIO;
         uprintf("{kmod_name}: loaded JANUS-AOT lifted {lift.arch} driver ({framework}), guest_rc=%d\\n", (int)rc);
         return 0;
     case MOD_UNLOAD:
@@ -2081,6 +2099,7 @@ static int janus_sol_attach(dev_info_t *dip, ddi_attach_cmd_t cmd) {{
     (void)dip;
     if (cmd != DDI_ATTACH) return DDI_FAILURE;
     rc = janus_pkg_run_guest();
+    if (rc != 0) return DDI_FAILURE;
     cmn_err(CE_NOTE, "{sol_name}: attached lifted {lift.arch} ({framework}) guest_rc=%d", (int)rc);
     return DDI_SUCCESS;
 }}
@@ -2381,6 +2400,7 @@ def _build_android_gki_kleaf_files(
 
 static int __init janus_android_gki_init(void) {{
     int32_t rc = janus_pkg_run_guest();
+    if (rc != 0) return -5;
     pr_info("{mod_name}: loaded JANUS-AOT lifted {lift.arch} Android GKI driver ({framework}), guest_rc=%d\\n", (int)rc);
     return 0;
 }}
@@ -2474,6 +2494,7 @@ def _build_android_legacy_ko_files(
 
 static int __init janus_android_mod_init(void) {{
     int32_t rc = janus_pkg_run_guest();
+    if (rc != 0) return -5;
     printk(KERN_INFO "{mod_name}: loaded JANUS-AOT lifted {lift.arch} {era_label} driver ({framework}), guest_rc=%d\\n", (int)rc);
     return 0;
 }}
@@ -2798,6 +2819,11 @@ def generate_install_package(
     drv_ident = _sanitize_ident(lift.prefix or lift.driver_name)
     tgt = target.strip()
     art_p = Path(artifact_path) if artifact_path else None
+    if art_p is not None and (art_p.is_symlink() or not art_p.exists()):
+        raise ValueError("Artifact must exist and cannot be a symlink")
+    if tgt.startswith("win_") or tgt == "wasm32_sandbox":
+        if art_p is None or not art_p.is_file() or not art_p.stat().st_size:
+            raise ValueError(f"{tgt} requires a nonempty executable artifact")
 
     entries: Dict[str, Tuple[bytes, int]] = {}
     required_files: List[str] = []
@@ -2810,7 +2836,7 @@ def generate_install_package(
             entries.update(_collect_artifact_entries(art_p))
         notes = (
             f"Linux DKMS install package for {tgt} ({framework}). Builds {drv_ident}_dkms.ko "
-            "cleanly against any target host kernel uname -r vermagic."
+            "against local kernel headers. Staging does not install or load the module."
         )
     elif tgt.startswith("win_"):
         package_kind = "windows_inf"
@@ -2898,11 +2924,24 @@ def generate_install_package(
         )
     else:
         package_kind = "macos_bundle" if tgt.startswith("macos_") else "retro_bundle"
-        art_name = art_p.name if art_p else f"{drv_ident}_{tgt}.bin"
-        entries.update(_build_generic_runner_files(lift, drv_ident, tgt, framework, art_name))
-        required_files = ["README_INSTALL.txt", "run_helper.sh"]
-        if art_p and art_p.exists():
-            entries.update(_collect_artifact_entries(art_p))
+        if art_p is None:
+            raise ValueError(f"{tgt} requires an artifact")
+        payload = _collect_artifact_entries(art_p)
+        if not payload or not any(data for data, _ in payload.values()):
+            raise ValueError("Empty artifact")
+        if tgt.startswith("macos_dext"):
+            import plistlib
+            info = plistlib.loads((art_p / "Contents/Info.plist").read_bytes())
+            executable = info.get("CFBundleExecutable", "")
+            path = f"{art_p.name}/Contents/MacOS/{executable}"
+            data, mode = payload.get(path, (b"", 0))
+            if not data or not mode & 0o111:
+                raise ValueError("DriverKit bundle lacks its declared executable")
+        entries.update(_build_generic_runner_files(lift, drv_ident, tgt, framework, art_p.name))
+        if payload.keys() & (entries.keys() | {"receipt.json"}):
+            raise ValueError("Artifact conflicts with generated package files")
+        entries.update(payload)
+        required_files = ["README_INSTALL.txt", "run_helper.sh", *payload]
         notes = f"Target-ready {package_kind} launcher and manifest bundle for {tgt} ({framework})."
 
     if receipt_dict is not None:
@@ -2924,6 +2963,12 @@ def generate_install_package(
             if bad is not None:
                 errors.append(f"Corrupt ZIP entry: {bad}")
             present = set(zf.namelist())
+            if present != set(entries) or len(present) != len(zf.namelist()):
+                errors.append("Archive manifest mismatch")
+            for path in present & entries.keys():
+                data, mode = entries[path]
+                if zf.read(path) != data or (zf.getinfo(path).external_attr >> 16) & 0o777 != mode:
+                    errors.append(f"Content or mode mismatch: {path}")
             for req in required_files:
                 if req not in present:
                     errors.append(f"Missing required bundle file '{req}'")

@@ -724,6 +724,8 @@ def _decode_rv32word(va: int, word: int, cs_disasm: str) -> DecodedRv64:
             0x18: "amominu",
             0x1C: "amomaxu",
         }
+        if funct5 == 2 and rs2 != 0:
+            return unsup("LR requires rs2=0")
         aop = amo_map.get(funct5)
         if aop is None:
             return unsup(f"amo funct5=0x{funct5:02x}")
@@ -967,7 +969,9 @@ def _emit_rv64_insn(
         return lines, term
 
     # --- NOP / barriers / hints ---
-    if op in ("nop", "fence", "fence.i", "wfi", "sfence.vma"):
+    if op in ("fence", "fence.i"):
+        return ok("__atomic_thread_fence(__ATOMIC_SEQ_CST);")
+    if op == "nop":
         return ok(f"/* {op} */")
 
     # --- U-type ---
@@ -1138,51 +1142,27 @@ def _emit_rv64_insn(
         return ok(_w(rd, f"rv64_remuw((uint32_t){_r(rs1)}, (uint32_t){_r(rs2)})"))
 
     # --- A extension (LR / SC / AMO .w and .d) ---
-    if op == "lr.w":
-        return ok(_w(rd, f"(uint64_t)(int64_t)(int32_t)janus_rv64_mem_r32(c->bus, {_r(rs1)})"))
-    if op == "lr.d":
-        return ok(_w(rd, f"janus_rv64_mem_r64(c->bus, {_r(rs1)})"))
-    if op == "sc.w":
-        return ok(f"{{ janus_rv64_mem_w32(c->bus, {_r(rs1)}, (uint32_t){_r(rs2)}); {_w(rd, '0ull')} }}")
-    if op == "sc.d":
-        return ok(f"{{ janus_rv64_mem_w64(c->bus, {_r(rs1)}, {_r(rs2)}); {_w(rd, '0ull')} }}")
+    if op in ("lr.w", "lr.d", "sc.w", "sc.d"):
+        width = 4 if op.endswith(".w") else 8
+        store = int(op.startswith("sc."))
+        value = "(uint64_t)(int64_t)(int32_t)_v" if op == "lr.w" else "_v"
+        return ok(f"{{ __atomic_thread_fence(__ATOMIC_SEQ_CST); uint64_t _v = "
+                  f"janus_rv64_exclusive(c, {_r(rs1)}, {width}, {store}, {_r(rs2)}); "
+                  f"if (c->halted) return; (void)_v; {_w(rd, value)} __atomic_thread_fence(__ATOMIC_SEQ_CST); }}")
     if op.startswith("amo") and op.endswith((".w", ".d")):
         base_op, suf = op.rsplit(".", 1)
-        if suf == "w":
-            calc_map = {
-                "amoswap": "_s",
-                "amoadd":  "(_o + _s)",
-                "amoxor":  "(_o ^ _s)",
-                "amoand":  "(_o & _s)",
-                "amoor":   "(_o | _s)",
-                "amomin":  "(((int32_t)_o < (int32_t)_s) ? _o : _s)",
-                "amomax":  "(((int32_t)_o > (int32_t)_s) ? _o : _s)",
-                "amominu": "((_o < _s) ? _o : _s)",
-                "amomaxu": "((_o > _s) ? _o : _s)",
-            }
-            return ok(
-                f"{{ uint64_t _a = {_r(rs1)}; uint32_t _s = (uint32_t){_r(rs2)}; "
-                f"uint32_t _o = janus_rv64_mem_r32(c->bus, _a); "
-                f"janus_rv64_mem_w32(c->bus, _a, (uint32_t){calc_map[base_op]}); "
-                f"{_w(rd, '(uint64_t)(int64_t)(int32_t)_o')} }}"
-            )
-        calc_map = {
-            "amoswap": "_s",
-            "amoadd":  "(_o + _s)",
-            "amoxor":  "(_o ^ _s)",
-            "amoand":  "(_o & _s)",
-            "amoor":   "(_o | _s)",
-            "amomin":  "(((int64_t)_o < (int64_t)_s) ? _o : _s)",
-            "amomax":  "(((int64_t)_o > (int64_t)_s) ? _o : _s)",
-            "amominu": "((_o < _s) ? _o : _s)",
-            "amomaxu": "((_o > _s) ? _o : _s)",
-        }
-        return ok(
-            f"{{ uint64_t _a = {_r(rs1)}; uint64_t _s = {_r(rs2)}; "
-            f"uint64_t _o = janus_rv64_mem_r64(c->bus, _a); "
-            f"janus_rv64_mem_w64(c->bus, _a, {calc_map[base_op]}); "
-            f"{_w(rd, '_o')} }}"
-        )
+        action = {
+            "amoswap": "SWAP", "amoadd": "ADD", "amoxor": "XOR",
+            "amoand": "AND", "amoor": "OR", "amomin": "SMIN",
+            "amomax": "SMAX", "amominu": "UMIN", "amomaxu": "UMAX",
+        }.get(base_op)
+        if action is None:
+            raise UnsupportedInstructionError(f"Unsupported atomic operation {op}")
+        width = 4 if suf == "w" else 8
+        value = "(uint64_t)(int64_t)(int32_t)_old" if suf == "w" else "_old"
+        return ok(f"{{ uint64_t _old = janus_rv64_rmw(c, {_r(rs1)}, {width}, "
+                  f"JANUS_RMW_{action}, {_r(rs2)}, 0); "
+                  f"if (c->halted) return; (void)_old; {_w(rd, value)} }}")
 
     # --- Zba (Address Generation) ---
     if op == "add.uw":
@@ -1290,13 +1270,6 @@ def _emit_rv64_insn(
             f"c->pc = {_u64(d.va)}; c->halted = 1; return;",
             term=True,
         )
-    if op in ("csrrw", "csrrs", "csrrc", "csrrwi", "csrrsi", "csrrci"):
-        # Safe CSR stub: expose monotonic block_count for cycle/time/instret, 0 for others.
-        if rd == 0:
-            return ok(f"/* {op} csr=0x{imm:03x} (stub) */")
-        csr_val = "c->block_count" if imm in (0xC00, 0xC01, 0xC02) else "0ull"
-        return ok(_w(rd, csr_val))
-
     raise UnsupportedInstructionError(
         f"Unsupported RV64 instruction at 0x{d.va:016x}: 0x{d.hex_str} ({d.disasm}) [op={op}]"
     )

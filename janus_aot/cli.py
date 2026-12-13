@@ -16,7 +16,7 @@ Usage:
   python3.14 -m janus_aot.cli benchmark [--markdown]
   python3.14 -m janus_aot.cli verify-reversible [--which apple2|ibm5150|pdp11|cpm_z80|solaris|freebsd_oglinux|dec_gem|big_iron|native_68k_alpha|hw_ring0|wasm_pkg|android|android_all|vax|marooned_micros|audio_vst|industrial_embedded|obscure_isas|dsp_avionics|rtos_bigiron|bluetooth|bt_hid_pqc|ios_interposers|wireless_mcu|infra_medical|harden_raw_flash|wild_binary|stock_vm|fuzz_proxies|fp_depth|stock_linux_ko|bench|userland_recomp|userland_scale|fallback_bench|wild_userland|win_userland|release_pkg|userland_mt|userland_lib|triage|heavyweight_wild|docker_release|wild_dlopen|wild_linux_signals|heavyweight_win64|wild_32bit|codec_sdl2|mega_doom|demoscene_vst2|farbrausch_kkrieger|both|all]
   python3.14 -m janus_aot.cli ui [--host 127.0.0.1] [--port 8765] [--open]
-  python3.14 -m janus_aot.cli build <driver_path> --out-dir <dir> [--arch x86_64|arm64|arm32|x86_32|macos_arm64|macos_x86_64|macos_universal|linux_x86_64|linux_arm64|both|all]
+  python3.14 -m janus_aot.cli build <driver_path> --out-dir <dir> [--arch x86_64|arm64|arm32|x86_32|macos_arm64|macos_x86_64|macos_universal|linux_x86_64|linux_arm64|linux_x86_32|linux_arm32|linux_riscv64|linux_ppc_be|both|all]
   python3.14 -m janus_aot.cli build-win-shim <driver_path> --framework ndis|scsiport|storport|videoprt --out-dir <dir> [--arch x86_64|arm64|arm32|x86_32|all]
   python3.14 -m janus_aot.cli build-macos-dext <driver_path> --framework network|scsi|video|pci --out-dir <dir> [--target macos_arm64|macos_x86_64|macos_universal]
   python3.14 -m janus_aot.cli build-macos-legacy <driver_path> --target macos_classic_68k|macos_classic_ppc_pef|macos_kext_ppc|macos_kext_i386|macos_kext_x86_64|macos_kext_arm64|macos_kext_universal --out-dir <dir>
@@ -33,6 +33,7 @@ import json
 from pathlib import Path
 import sys
 
+from . import certifier as c
 from .builder import build_driver_target
 from .certifier import (
     certify_6502_semantics,
@@ -55,9 +56,9 @@ from .certifier import (
     certify_z80_isa_semantics,
 )
 from .formats import load_driver
-from .linux_shims import build_linux_ko_shim
+from .linux_shims import LINUX_TARGETS, build_linux_ko_shim
 from .macos_legacy_shims import build_macos_legacy_driver
-from .macos_shims import build_macos_driverkit_dext
+from .macos_shims import MACOS_TARGETS, build_macos_driverkit_dext
 from .universal_converter import (
     SUPPORTED_TARGETS,
     convert_driver,
@@ -80,8 +81,72 @@ from .win64_vioscsi import build_vioscsi_sys
 from .win_os_shims import build_win_os_shim_sys
 
 
+# Targets accepted by builder.build_driver_target. Other converter backends
+# (e.g. MIPS big-endian) are separate commands, outside the .ko shim registry.
+WINDOWS_TARGETS = ("x86_64", "arm64", "arm32", "x86_32")
+BUILD_TARGETS = (*WINDOWS_TARGETS, *MACOS_TARGETS, *LINUX_TARGETS)
+
+
+def _build_selected(args) -> int:
+    linux = args.cmd == "build-linux-ko"
+    if args.arch == "all":
+        targets = LINUX_TARGETS if linux else BUILD_TARGETS
+    elif args.arch == "both":
+        targets = ("x86_64", "arm64")
+    else:
+        targets = (args.arch,)
+    report = {"driver": args.driver, "audits": [], "results": []}
+    if linux:
+        report["framework"] = args.framework
+    try:
+        source = load_driver(args.driver)
+        lifted = _lift_by_arch(source, prefix=args.prefix, strict=not args.non_strict)
+    except Exception as exc:
+        reason = f"Source preparation failed: {type(exc).__name__}: {exc}"
+        report["results"] = [dict(target=t, status="skipped", reason=reason) for t in targets]
+    else:
+        report["driver"] = lifted.driver_name
+        if not linux:
+            report["input_sha256"] = lifted.input_sha256
+        for target in targets:
+            try:
+                audit = (build_linux_ko_shim(lifted, framework=args.framework, out_dir=args.out_dir,
+                                             target_arch=target) if linux else
+                         build_driver_target(lifted, args.out_dir, target=target))
+                data = asdict(audit)
+                report["audits"].append(data)
+                if data.get("valid") is True:
+                    result = dict(target=target, status="passed")
+                else:
+                    reason = "; ".join(map(str, data.get("errors") or [])) or "Artifact audit failed"
+                    result = dict(target=target, status="failed", reason=reason)
+            except (FileNotFoundError, NotImplementedError) as exc:
+                result = dict(target=target, status="skipped", reason=f"{type(exc).__name__}: {exc}")
+            except Exception as exc:
+                result = dict(target=target, status="failed", reason=f"{type(exc).__name__}: {exc}")
+            report["results"].append(result)
+    report["complete"] = bool(targets) and all(r["status"] == "passed" for r in report["results"])
+    print(json.dumps(report, indent=2))
+    return 0 if report["complete"] else 1
+
+
 def _lift_by_arch(driver, prefix: str | None, strict: bool):
     return lift_any_driver(driver, prefix=prefix, strict=strict)
+
+
+def _import_release_packager(command: str):
+    import importlib
+
+    target = f"{__package__}.release_packager" if __package__ else "release_packager"
+    try:
+        return importlib.import_module(".release_packager", __package__)
+    except ModuleNotFoundError as exc:
+        if exc.name in {target, "janus_aot.release_packager", "release_packager"}:
+            raise RuntimeError(
+                f"'{command}' requires janus_aot.release_packager, which is only shipped "
+                "in the standalone janus-aot packaging checkout (not this Janus checkout)"
+            ) from None
+        raise
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -117,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:
     p_tr.add_argument("source", help="Driver path or built-in key")
     p_tr.add_argument("--non-strict", action="store_true")
 
-    p_cat = sub.add_parser("catalog", help="List all 144 supported targets and 94 built-in cross-era showcase drivers")
+    sub.add_parser("catalog", help="List all 144 supported targets and 94 built-in cross-era showcase drivers")
 
     p_vrev = sub.add_parser("verify-reversible", help="Run live bilateral, reversible, VAX, Game Boy/Micros, VST/Audio, Industrial/RTOS, Obscure Lab/DSP/Avionics/SAR/Big Iron, Bluetooth, PatchRAM/Interposers/iOS, Wireless MCU, Infra/Medical/Pre-Boot, Universal Harden/Raw-Flash, Wild-Binary, EDK2 UEFI/OS Packages, Parser Fuzz/Proxies, Android (1.0-16+), ring-0 QEMU, and WASM verification suites")
     p_vrev.add_argument(
@@ -182,16 +247,7 @@ def main(argv: list[str] | None = None) -> int:
     p_bld = sub.add_parser("build", help="Lift and compile static PE32/PE32+ .sys, macOS Mach-O, or Linux .ko artifact")
     p_bld.add_argument("driver")
     p_bld.add_argument("--out-dir", required=True)
-    p_bld.add_argument(
-        "--arch",
-        choices=(
-            "x86_64", "arm64", "arm32", "x86_32",
-            "macos_arm64", "macos_x86_64", "macos_universal",
-            "linux_x86_64", "linux_arm64", "linux_x86_32", "linux_arm32", "linux_riscv64", "linux_ppc_be",
-            "both", "all",
-        ),
-        default="both",
-    )
+    p_bld.add_argument("--arch", choices=(*BUILD_TARGETS, "both", "all"), default="both")
     p_bld.add_argument("--prefix", default=None)
     p_bld.add_argument("--non-strict", action="store_true")
 
@@ -226,15 +282,11 @@ def main(argv: list[str] | None = None) -> int:
     p_mleg.add_argument("--prefix", default=None)
     p_mleg.add_argument("--non-strict", action="store_true")
 
-    p_lko = sub.add_parser("build-linux-ko", help="Build Linux ELF kernel module (.ko) across 6 ISAs")
+    p_lko = sub.add_parser("build-linux-ko", help="Build Linux ELF kernel module (.ko) for a registered architecture")
     p_lko.add_argument("driver")
     p_lko.add_argument("--framework", choices=("network", "scsi", "video", "pci", "generic"), default="pci")
     p_lko.add_argument("--out-dir", required=True)
-    p_lko.add_argument(
-        "--arch",
-        choices=("linux_x86_64", "linux_arm64", "linux_x86_32", "linux_arm32", "linux_riscv64", "linux_ppc_be", "all"),
-        default="linux_x86_64",
-    )
+    p_lko.add_argument("--arch", choices=(*LINUX_TARGETS, "all"), default="linux_x86_64")
     p_lko.add_argument("--prefix", default=None)
     p_lko.add_argument("--non-strict", action="store_true")
 
@@ -429,8 +481,15 @@ def main(argv: list[str] | None = None) -> int:
             from .win_userland_recompiler import verify_pass38_windows_pe_userland
             out_rev["win_userland"] = verify_pass38_windows_pe_userland()
         if args.which in ("release_pkg", "all"):
-            from .release_packager import verify_pass39_release_packaging
-            out_rev["release_pkg"] = verify_pass39_release_packaging()
+            try:
+                rp = _import_release_packager("verify-reversible --which release_pkg")
+            except RuntimeError as exc:
+                if args.which == "release_pkg":
+                    print(f"error: {exc}", file=sys.stderr)
+                    return 2
+                out_rev["release_pkg"] = {"passed": False, "error": str(exc)}
+            else:
+                out_rev["release_pkg"] = rp.verify_pass39_release_packaging()
         if args.which in ("userland_mt", "all"):
             from .userland_mt_and_atomics import verify_pass40_multithreaded_pthreads_and_atomics
             out_rev["userland_mt"] = verify_pass40_multithreaded_pthreads_and_atomics()
@@ -444,8 +503,15 @@ def main(argv: list[str] | None = None) -> int:
             from .heavyweight_wild_rescue import verify_pass43_heavyweight_wild_rescue
             out_rev["heavyweight_wild"] = verify_pass43_heavyweight_wild_rescue()
         if args.which in ("docker_release", "all"):
-            from .release_packager import verify_pass44_docker_and_standalone_release
-            out_rev["docker_release"] = verify_pass44_docker_and_standalone_release()
+            try:
+                rp = _import_release_packager("verify-reversible --which docker_release")
+            except RuntimeError as exc:
+                if args.which == "docker_release":
+                    print(f"error: {exc}", file=sys.stderr)
+                    return 2
+                out_rev["docker_release"] = {"passed": False, "error": str(exc)}
+            else:
+                out_rev["docker_release"] = rp.verify_pass44_docker_and_standalone_release()
         if args.which in ("wild_dlopen", "all"):
             from .wild_compression_and_chained_dlopen import verify_pass45_wild_compression_and_chained_dlopen
             out_rev["wild_dlopen"] = verify_pass45_wild_compression_and_chained_dlopen()
@@ -549,14 +615,22 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if res.passed else 1
 
     if args.cmd == "package-release":
-        from .release_packager import build_release_bundle
-        rep = build_release_bundle(args.out_dir, verify_venv=bool(args.verify))
+        try:
+            rp = _import_release_packager("package-release")
+        except RuntimeError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        rep = rp.build_release_bundle(args.out_dir, verify_venv=bool(args.verify))
         print(json.dumps(rep, indent=2))
         return 0 if rep.get("passed") else 1
 
     if args.cmd == "export-standalone":
-        from .release_packager import export_standalone_repo
-        rep = export_standalone_repo(args.out_dir)
+        try:
+            rp = _import_release_packager("export-standalone")
+        except RuntimeError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        rep = rp.export_standalone_repo(args.out_dir)
         print(json.dumps(rep, indent=2))
         return 0 if rep.get("passed") else 1
 
@@ -654,7 +728,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "lift":
-        d = load_driver(args.driver)
+        from .universal_converter import load_builtin_driver
+        d = load_driver(args.driver) if Path(args.driver).is_file() else load_builtin_driver(args.driver)
         strict = not args.non_strict
         res = _lift_by_arch(d, prefix=args.prefix, strict=strict)
         hardened = False
@@ -680,19 +755,8 @@ def main(argv: list[str] | None = None) -> int:
         }, indent=2))
         return 0
 
-    if args.cmd == "build":
-        d = load_driver(args.driver)
-        strict = not args.non_strict
-        res = _lift_by_arch(d, prefix=args.prefix, strict=strict)
-        if args.arch == "both":
-            arches = ("x86_64", "arm64")
-        elif args.arch == "all":
-            arches = ("x86_64", "arm64", "arm32", "x86_32", "macos_arm64", "macos_x86_64", "macos_universal", "linux_x86_64", "linux_arm64")
-        else:
-            arches = (args.arch,)
-        audits = [asdict(build_driver_target(res, args.out_dir, target=a)) for a in arches]
-        print(json.dumps({"driver": res.driver_name, "input_sha256": res.input_sha256, "audits": audits}, indent=2))
-        return 0 if all(a["valid"] for a in audits) else 1
+    if args.cmd in ("build", "build-linux-ko"):
+        return _build_selected(args)
 
     if args.cmd == "build-win-shim":
         d = load_driver(args.driver)
@@ -715,14 +779,6 @@ def main(argv: list[str] | None = None) -> int:
         au = build_macos_legacy_driver(res, target=args.target, framework=args.framework, out_dir=args.out_dir)
         print(json.dumps(asdict(au), indent=2))
         return 0 if au.valid else 1
-
-    if args.cmd == "build-linux-ko":
-        d = load_driver(args.driver)
-        res = _lift_by_arch(d, prefix=args.prefix, strict=(not args.non_strict))
-        arches = ("linux_x86_64", "linux_arm64", "linux_x86_32", "linux_arm32", "linux_riscv64", "linux_ppc_be") if args.arch == "all" else (args.arch,)
-        audits = [asdict(build_linux_ko_shim(res, framework=args.framework, out_dir=args.out_dir, target_arch=a)) for a in arches]
-        print(json.dumps({"driver": res.driver_name, "framework": args.framework, "audits": audits}, indent=2))
-        return 0 if all(a["valid"] for a in audits) else 1
 
     if args.cmd == "certify":
         if args.arch == "x86_32":
@@ -763,13 +819,14 @@ def main(argv: list[str] | None = None) -> int:
             }
             rep = fn_map[args.arch](inject_mutation=False)
             mut = fn_map[args.arch](inject_mutation=True)
-            rep.mutation_caught = (mut.cases_failed > 0)
+            from .certifier import mutation_detected
+            rep.mutation_caught = mutation_detected(rep, mut)
             print(json.dumps(asdict(rep), indent=2))
             return 0 if (rep.cases_failed == 0 and rep.mutation_caught) else 1
         if args.arch == "risc":
             reps = certify_risc_with_mutation_controls()
             print(json.dumps({k: asdict(v) for k, v in reps.items()}, indent=2))
-            ok = all(v.cases_failed == 0 and v.mutation_caught for v in reps.values())
+            ok = c.risc_suite_passed(reps)
             return 0 if ok else 1
         out = certify_all_19_isas(states_per_form=args.states, rosetta_free=args.rosetta_free)
         print(json.dumps(out, indent=2))
