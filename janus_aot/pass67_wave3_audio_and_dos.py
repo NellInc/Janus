@@ -2584,6 +2584,7 @@ def _rewrite_x86_16_realmode_trampoline(lifted_c: str, pfx: str, discovered_vas:
     cases = "\n".join(f"            case 0x{va:08x}u: {pfx}_bb_{va:08x}(c); break;" for va in discovered_vas)
     return out[:idx] + (
         "static uint32_t g_cga_yield = 0u;\n"
+        "static uint32_t g_cga_restarted = 0u;\n"
         "static uint32_t g_cga_exec_blks = 0u;\n"
         f"static void {pfx}_dispatch_ip(janus_x86_16_cpu_t *c) {{\n"
         "    for (uint32_t _st = 0u; _st < 250000u && !c->halted && !g_cga_yield; _st++) {\n"
@@ -2594,6 +2595,19 @@ def _rewrite_x86_16_realmode_trampoline(lifted_c: str, pfx: str, discovered_vas:
         "                if (c->bus) { c->bus->trap_count++; c->bus->last_trap_target = target; }\n"
         "                c->halted = -2; g_cga_exec_blks = _st; return;\n"
         "        }\n"
+        "        if (g_cga_restarted) {\n"
+        "            g_cga_restarted = 0u;\n"
+        "            c->seg[X16_CS] = 0x1000u;\n"
+        "            c->ip = 0x0100u;\n"
+        "            c->halted = 0;\n"
+        "            _st = 0u;\n"
+        "        }\n"
+        "    }\n"
+        "    if (g_cga_restarted) {\n"
+        "        g_cga_restarted = 0u;\n"
+        "        c->seg[X16_CS] = 0x1000u;\n"
+        "        c->ip = 0x0100u;\n"
+        "        c->halted = 0;\n"
         "    }\n"
         "    g_cga_exec_blks++;\n"
         "}\n"
@@ -2734,6 +2748,7 @@ static void pc88_reset_cpu(void) {{
     g_cur_row = 0u; g_cur_col = 0u;
     g_copper_line = 0u; g_has_copper = 0u; g_in_copper = 0u;
     g_vsync_toggle = 0u; g_vsync_seen = 0u;
+    g_key_queue = 0u;
     g_scene_num = 0u;
     memset(g_line_bg, 0x30, sizeof(g_line_bg));
 }}
@@ -2837,13 +2852,12 @@ static void pc88_on_int(janus_x86_16_cpu_t *c, uint8_t vec) {{
             c->r[X16_CX] = 0u;
             x16_w8l(c, X16_AX, 0u);
         }}
-    }} else if (vec == 0x21u) {{
-        if (ah == 0x4Cu) {{
-            /* DOS Terminate -> seamlessly restart DEMO.COM from Part 1 */
-            pc88_reset_cpu();
-            g_cpu.on_int = pc88_on_int;
-            g_cga_yield = 1u;
-        }}
+    }} else if (vec == 0x20u || (vec == 0x21u && (ah == 0x4Cu || ah == 0x00u))) {{
+        /* DOS Terminate (INT 20h, INT 21h AH=4Ch/00h) -> seamlessly restart DEMO.COM from Part 1 */
+        pc88_reset_cpu();
+        g_cpu.on_int = pc88_on_int;
+        g_cga_restarted = 1u;
+        g_cga_yield = 0u;
     }}
 }}
 
@@ -3056,7 +3070,7 @@ static void render_cga_vram_to_rgb(uint32_t disp_mode) {{
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_key_queue = 0u; g_prev_spc = 0u; g_io_writes = 0u;
+    g_key_queue = 0u; g_prev_spc = 0u; g_io_writes = 0u; g_cga_restarted = 0u;
     g_spk_ph[0] = g_spk_ph[1] = g_spk_ph[2] = 0.0f;
     memset(&g_bus, 0, sizeof(g_bus));
     g_bus.port_in = pc88_port_in;

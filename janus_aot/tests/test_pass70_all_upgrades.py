@@ -34,10 +34,11 @@ PASS70_BUILDER_FILES = [
     "console_and_directx_wasm_rescue.py",
 ]
 
-# All 18 rebuilt / perf-tuned Pass 70 modules (must satisfy <= 16.0 ms/f steady-state)
+# All 19 rebuilt / perf-tuned Pass 70 modules (must satisfy <= 16.0 ms/f steady-state)
 PASS70_REBUILT_WASMS = [
     "arm32_3do_madam_cel_3d.wasm",
     "m68k_genesis_ym2612_vdp_stress.wasm",
+    "x86_16_8088_cga_composite_pwm.wasm",
     "m68k_amiga_1000_4000_ocs_aga.wasm",
     "m68k_classic_mac_aline_traps.wasm",
     "m6809_vectrex_vector_crt.wasm",
@@ -174,12 +175,45 @@ def _validate_genesis_builder_source(src: str) -> None:
     )
 
 
+def _validate_8088_builder_source(src: str) -> None:
+    """Enforce Pass 70 R2 8088 CGA warm-restart invariants on _rewrite_x86_16_realmode_trampoline
+    and build_pc88_cga_demo_wasm."""
+    m_tr = re.search(r"def _rewrite_x86_16_realmode_trampoline\b.*?(?=\ndef |\Z)", src, re.S)
+    assert m_tr, "_rewrite_x86_16_realmode_trampoline not found"
+    tr = m_tr.group(0)
+    assert "g_cga_restarted" in tr, "8088 trampoline must check g_cga_restarted after block dispatch"
+    assert "_st = 0u" in tr and "c->ip = 0x0100u" in tr, (
+        "8088 trampoline warm-restart must reset _st = 0u and c->ip = 0x0100u"
+    )
+
+    m_bld = re.search(r"def build_pc88_cga_demo_wasm\b.*?(?=\ndef |\Z)", src, re.S)
+    assert m_bld, "build_pc88_cga_demo_wasm not found"
+    bld = m_bld.group(0)
+    assert "g_cga_restarted" in bld, "8088 builder must set and reset g_cga_restarted"
+    assert re.search(r"vec\s*==\s*0x20u", bld), "8088 pc88_on_int must handle DOS INT 20h terminate"
+    assert re.search(r"vec\s*==\s*0x21u[^\n]*0x4Cu[^\n]*0x00u", bld), (
+        "8088 pc88_on_int must handle DOS INT 21h AH=4Ch and AH=00h terminate"
+    )
+
+
 def _check_3do_frame_metrics(sky_dark: int, car_center: int, car_left: int, upper_red: int) -> None:
     """Fail-closed invariant checker for 3DO perspective and car framing."""
     assert sky_dark == 0, f"3DO sky corner shard/tearing detected (sky_dark={sky_dark})"
     assert car_center >= 40, f"3DO red car not visible in center road viewport (car_center={car_center})"
     assert car_center > car_left, f"3DO red car clipped to left edge ({car_center} <= {car_left})"
     assert upper_red < 1200, f"3DO upper-viewport red polygon shard wraparound overflow (upper_red={upper_red})"
+
+
+def _check_3do_r2_mode12_metrics(wireframe_px: int, depth_shades: int, diag_yellow_px: int) -> None:
+    """Fail-closed invariant checker for 3DO Mode 1 crisp wireframe and Mode 2 smooth Z-depth."""
+    assert wireframe_px >= 150, f"3DO Mode 1 wireframe lines invisible/missing (wireframe_px={wireframe_px})"
+    assert wireframe_px < 7100, (
+        f"3DO Mode 1 wireframe spiderweb overflow (>= 22% of viewport): wireframe_px={wireframe_px}"
+    )
+    assert depth_shades >= 40, f"3DO Mode 2 Z-depth shading too quantized (depth_shades={depth_shades})"
+    assert diag_yellow_px < 1500, (
+        f"3DO Mode 2 chunky diagonal edge block overflow (diag_yellow_px={diag_yellow_px})"
+    )
 
 
 def _check_genesis_metrics(pkts60: int, pkts120: int, distinct_colors: int, cyan_playfield_px: int, sidebar_cram_dots: int, traps: int) -> None:
@@ -191,6 +225,56 @@ def _check_genesis_metrics(pkts60: int, pkts120: int, distinct_colors: int, cyan
     assert distinct_colors >= 3, f"Genesis playfield palette too sparse ({distinct_colors})"
     assert cyan_playfield_px >= 200, f"Genesis Battle 4Tris cyan playfield missing ({cyan_playfield_px})"
     assert sidebar_cram_dots == 0, f"Genesis Mode 1 CRAM dots bled into sidebar ({sidebar_cram_dots})"
+
+
+def _check_genesis_r2_metrics(
+    well_counts: dict[int, int],
+    distinct_well_hashes: int,
+    distinct_hud_hashes: int,
+    hud_overlap_cram_dots: int,
+) -> None:
+    """Fail-closed invariant checker for Genesis Battle 4Tris interior well, progression, and Mode 1 HUD safety."""
+    for fnum, cnt in sorted(well_counts.items()):
+        assert cnt >= 100, (
+            f"Genesis interior playfield well empty at f={fnum} (interior_cyan_px={cnt} < 100)"
+        )
+    assert distinct_well_hashes >= 4, (
+        f"Genesis playfield well stalled across f=40..1500 (distinct_well_hashes={distinct_well_hashes})"
+    )
+    assert distinct_hud_hashes >= 3, (
+        f"Genesis HUD SCORE/LINES/LVL static across f=40..1500 (distinct_hud_hashes={distinct_hud_hashes})"
+    )
+    assert hud_overlap_cram_dots == 0, (
+        f"Genesis Mode 1 CRAM dots overlapped HUD/playfield text area (hud_overlap_cram_dots={hud_overlap_cram_dots})"
+    )
+
+
+def _check_8088_r2_metrics(
+    traps: int,
+    faults: int,
+    min_vp_non_zero: int,
+    buckets600: list[int],
+    spc_traps: int,
+    spc_faults: int,
+    spc_vp_non_zero: int,
+) -> None:
+    """Fail-closed invariant checker for 8088 CGA >= 6,000-frame multi-cycle loop & Space restart."""
+    assert traps == 0 and faults == 0, f"8088 CGA trapped/faulted over 6000f (trp={traps}, flt={faults})"
+    assert min_vp_non_zero >= 100, (
+        f"8088 CGA black-screen freeze detected across [3990..6000) (min_vp_non_zero={min_vp_non_zero})"
+    )
+    assert len(buckets600) == 10, f"8088 CGA expected ten 600f buckets, got {len(buckets600)}"
+    for idx, cnt in enumerate(buckets600):
+        assert cnt >= 10, (
+            f"8088 CGA stalled in 600f bucket #{idx} [{idx * 600}..{(idx + 1) * 600}): "
+            f"unique={cnt} < 10 (buckets600={buckets600})"
+        )
+    assert spc_traps == 0 and spc_faults == 0, (
+        f"8088 CGA Space advance trapped/faulted (trp={spc_traps}, flt={spc_faults})"
+    )
+    assert spc_vp_non_zero >= 200, (
+        f"8088 CGA Space advance stalled/blanked viewport (spc_vp_non_zero={spc_vp_non_zero})"
+    )
 
 
 def _check_loop_buckets(name: str, buckets: list[int], min_unique: int) -> None:
@@ -355,8 +439,9 @@ def test_pass70_universal_runtime_looping_domain_and_perf():
     """Run universal Node.js v24 checks across all 85 WASM_MODULES: 0 imports, --harden 5/5,
     fb_flags==1, 44100/735 audio, N/N mode divergence (including early-tick Atari 2600),
     2,400-frame continuous looping (including GBA + NeoGeo with skylance_gfx.bin.gz + Roland
-    fermata window), 3DO perspective & Genesis Battle 4Tris domain invariants, and <= 16 ms/f
-    perf on all 18 Pass 70 modules (< 12 ms/f median & max on Xbox Series X|S and Neural SR)."""
+    fermata window), 8088 CGA 6,000-frame multi-cycle warm restart + Space advance,
+    3DO perspective & Mode 1/2 polish, Genesis Battle 4Tris interior well & Mode 1 HUD checks,
+    and <= 16 ms/f perf on all 19 Pass 70 modules (< 12 ms/f median & max on Xbox Series X|S and Neural SR)."""
     node_bin = shutil.which("node")
     assert node_bin is not None
 
@@ -433,6 +518,7 @@ function measurePerf(stepFn, warmup, sample) {
     "m68k_neogeo_skylance.wasm",
     "arm32_3do_madam_cel_3d.wasm",
     "m68k_genesis_ym2612_vdp_stress.wasm",
+    "x86_16_8088_cga_composite_pwm.wasm",
     ...loop2400Specs.map(([f]) => f),
   ]);
   const compiledCache = new Map();
@@ -644,22 +730,104 @@ function measurePerf(stepFn, warmup, sample) {
     check(maxSkyDark === 0, `3DO sky corner shard/tearing across f=0..30: maxSkyDark=${maxSkyDark}`);
     check(carCtr30 >= 40, `3DO red car missing from center viewport at f=30 (carCtr=${carCtr30})`);
     check(carCtr30 > carLeft30, `3DO red car clipped to left edge at f=30 (carCtr=${carCtr30} <= carLeft=${carLeft30})`);
+
+    // Mode 1: general bright-wireframe pixel predicate (< 22% of 208x156 viewport = < 7100 px, >= 150 px)
+    const { exports: ex1 } = await WebAssembly.instantiate(mod, {});
+    check((ex1.janus_wasm_init() | 0) === 1, "3DO Mode 1 init failed");
+    for (let f = 0; f < 30; f++) ex1.janus_wasm_step_frame(1 << 5);
+    const fb1 = new Uint8Array(ex1.memory.buffer, ex1.janus_wasm_get_fb_ptr() >>> 0, 320 * 180 * 4);
+    let wfBright = 0;
+    for (let y = 18; y < 163; y++) {
+      for (let x = 6; x < 214; x++) {
+        const o = (y * 320 + x) * 4;
+        const r = fb1[o], g = fb1[o + 1], b = fb1[o + 2];
+        const maxc = Math.max(r, g, b);
+        const minc = Math.min(r, g, b);
+        if (maxc >= 120 && (maxc - minc >= 40 || maxc >= 180)) wfBright++;
+      }
+    }
+    check(wfBright >= 150 && wfBright < 7100, `3DO Mode 1 wireframe out of [150..7100): wfBright=${wfBright}`);
+
+    // Mode 2: smooth Z-depth (>= 40 distinct depth shades, < 1500 chunky yellow/white diagonal pixels)
+    const { exports: ex2 } = await WebAssembly.instantiate(mod, {});
+    check((ex2.janus_wasm_init() | 0) === 1, "3DO Mode 2 init failed");
+    for (let f = 0; f < 30; f++) ex2.janus_wasm_step_frame(2 << 5);
+    const fb2 = new Uint8Array(ex2.memory.buffer, ex2.janus_wasm_get_fb_ptr() >>> 0, 320 * 180 * 4);
+    const depthShades = new Set();
+    let diagYellow = 0;
+    for (let y = 18; y < 163; y++) {
+      for (let x = 6; x < 214; x++) {
+        const o = (y * 320 + x) * 4;
+        const r = fb2[o], g = fb2[o + 1], b = fb2[o + 2];
+        depthShades.add((r << 16) | (g << 8) | b);
+        if (r >= 200 && g >= 200 && b >= 140) diagYellow++;
+      }
+    }
+    check(depthShades.size >= 40, `3DO Mode 2 depth shades too sparse: ${depthShades.size} < 40`);
+    check(diagYellow < 1500, `3DO Mode 2 diagonal yellow block overflow: diagYellow=${diagYellow} >= 1500`);
   }
 
-  // 4. Domain Proof B: Genesis Battle 4Tris active gameplay, live VDP packets, clean Mode 1 sidebar
+  // 4. Domain Proof B: Genesis Battle 4Tris active interior gameplay (f=1..1500), live HUD, clean Mode 1/2
   {
     const mod = compiledCache.get("m68k_genesis_ym2612_vdp_stress.wasm");
     const { exports: ex } = await WebAssembly.instantiate(mod, {});
     check((ex.janus_wasm_init() | 0) === 1, "Genesis init failed");
-    for (let f = 0; f < 60; f++) ex.janus_wasm_step_frame(0);
-    const pkts60 = ex.janus_wasm_get_gpu_packets() >>> 0;
-    for (let f = 0; f < 60; f++) ex.janus_wasm_step_frame(0);
-    const pkts120 = ex.janus_wasm_get_gpu_packets() >>> 0;
+    const ptr = ex.janus_wasm_get_fb_ptr() >>> 0;
+    let pkts60 = 0, pkts120 = 0;
+    const wellHashes = new Set();
+    const hudHashes = new Set();
+    const interiorWell = {};
+    for (let f = 1; f <= 1500; f++) {
+      ex.janus_wasm_step_frame(0);
+      if (f === 60) pkts60 = ex.janus_wasm_get_gpu_packets() >>> 0;
+      if (f === 120) pkts120 = ex.janus_wasm_get_gpu_packets() >>> 0;
+      if (f === 40 || f === 120 || f === 300 || f === 600 || f === 900 || f === 1500) {
+        const fb = new Uint8Array(ex.memory.buffer, ptr, 320 * 180 * 4);
+        // Interior playfield well strictly excluding walls, floor, R1 wall (x=66..71), and NEXT box
+        let interiorCyan = 0;
+        for (let y = 36; y <= 138; y++) {
+          for (let x = 20; x <= 62; x++) {
+            const o = (y * 320 + x) * 4;
+            if (fb[o] < 30 && fb[o + 1] > 200 && fb[o + 2] > 200) interiorCyan++;
+          }
+          if (y >= 50) {
+            for (let x = 74; x <= 92; x++) {
+              const o = (y * 320 + x) * 4;
+              if (fb[o] < 30 && fb[o + 1] > 200 && fb[o + 2] > 200) interiorCyan++;
+            }
+          }
+        }
+        if (f === 120 || f === 300 || f === 600 || f === 900) {
+          interiorWell[f] = interiorCyan;
+          check(interiorCyan >= 100, `Genesis interior well empty at f=${f}: interiorCyan=${interiorCyan}`);
+        }
+        if (f === 40 || f === 300 || f === 900 || f === 1500) {
+          let hW = 2166136261 >>> 0, hH = 2166136261 >>> 0;
+          for (let y = 36; y <= 146; y++) {
+            for (let x = 20; x <= 92; x++) {
+              const o = (y * 320 + x) * 4;
+              hW = Math.imul(hW ^ ((fb[o] << 16) | (fb[o + 1] << 8) | fb[o + 2]), 16777619) >>> 0;
+            }
+          }
+          for (let y = 55; y <= 95; y++) {
+            for (let x = 115; x <= 205; x++) {
+              const o = (y * 320 + x) * 4;
+              hH = Math.imul(hH ^ ((fb[o] << 16) | (fb[o + 1] << 8) | fb[o + 2]), 16777619) >>> 0;
+            }
+          }
+          wellHashes.add(hW >>> 0);
+          hudHashes.add(hH >>> 0);
+        }
+      }
+    }
     check(pkts60 > 4000 && pkts120 > pkts60, `Genesis VDP packets stalled (${pkts60} -> ${pkts120})`);
     check((ex.janus_wasm_get_trap_count() >>> 0) === 0, "Genesis trapped in gameplay");
+    check((ex.janus_wasm_get_fault_count() >>> 0) === 0, "Genesis faulted in gameplay");
+    check(wellHashes.size >= 4, `Genesis playfield did not progress across f=40,300,900,1500 (unique=${wellHashes.size})`);
+    check(hudHashes.size >= 3, `Genesis HUD SCORE/LINES/LVL did not progress across f=40,300,900,1500 (unique=${hudHashes.size})`);
 
-    const ptr = ex.janus_wasm_get_fb_ptr() >>> 0;
     const fb0 = new Uint8Array(ex.memory.buffer, ptr, 320 * 180 * 4);
+    const sig0 = fnvFb({ buf: null, u8: null }, ex, ptr, 320 * 180 * 4);
     const colors = new Set();
     let cyanPlayfieldPx = 0;
     for (let y = 18; y < 174; y += 2) {
@@ -672,17 +840,89 @@ function measurePerf(stepFn, warmup, sample) {
     check(colors.size >= 3, `Genesis playfield palette too sparse (${colors.size} colors)`);
     check(cyanPlayfieldPx >= 200, `Genesis Battle 4Tris cyan playfield missing (${cyanPlayfieldPx} px)`);
 
-    // Mode 1 CRAM dots must stay clipped inside x < 216
+    // Mode 1 CRAM dots must stay clipped inside x < 216 AND outside HUD/text area (x < 210)
     for (let f = 0; f < 6; f++) ex.janus_wasm_step_frame(1 << 5);
     const fb1 = new Uint8Array(ex.memory.buffer, ptr, 320 * 180 * 4);
+    const sig1 = fnvFb({ buf: null, u8: null }, ex, ptr, 320 * 180 * 4);
     let sidebarBleed = 0;
+    let hudOverlapDots = 0;
     for (let y = 18; y < 174; y++) {
-      for (let x = 216; x < 320; x++) {
+      for (let x = 6; x < 320; x++) {
         const o = (y * 320 + x) * 4;
-        if (fb1[o] === 252 && fb1[o + 1] === 186 && fb1[o + 2] === 64) sidebarBleed++;
+        if (fb1[o] === 252 && fb1[o + 1] === 186 && fb1[o + 2] === 64) {
+          if (x >= 216) sidebarBleed++;
+          else if (x < 210) hudOverlapDots++;
+        }
       }
     }
     check(sidebarBleed === 0, `Genesis Mode 1 CRAM dots bled into sidebar (${sidebarBleed})`);
+    check(hudOverlapDots === 0, `Genesis Mode 1 CRAM dots overlapped HUD/text x < 210 (${hudOverlapDots})`);
+
+    // Mode 2 Composite step must stay trap/fault free and distinct from Modes 0 and 1
+    for (let f = 0; f < 6; f++) ex.janus_wasm_step_frame(2 << 5);
+    const sig2 = fnvFb({ buf: null, u8: null }, ex, ptr, 320 * 180 * 4);
+    check(sig2 !== sig0 && sig2 !== sig1, "Genesis Mode 2 did not diverge from Modes 0 and 1");
+    check((ex.janus_wasm_get_trap_count() >>> 0) === 0, "Genesis trapped across Modes 0/1/2");
+    check((ex.janus_wasm_get_fault_count() >>> 0) === 0, "Genesis faulted across Modes 0/1/2");
+  }
+
+  // 5. Domain Proof C: 8088 CGA >= 6,000-frame warm-restart loop (past frame 3,997) + Space manual advance
+  {
+    const mod = compiledCache.get("x86_16_8088_cga_composite_pwm.wasm");
+    const { exports: ex } = await WebAssembly.instantiate(mod, {});
+    check((ex.janus_wasm_init() | 0) === 1, "8088 CGA init failed");
+    const ptr = ex.janus_wasm_get_fb_ptr() >>> 0;
+    const memRef = { buf: null, u8: null };
+    const buckets600 = [];
+    let cur = new Set();
+    let minVp = 1e9, minVpF = -1;
+    for (let f = 0; f < 6000; f++) {
+      ex.janus_wasm_step_frame(0);
+      cur.add(fnvFb(memRef, ex, ptr, 320 * 180 * 4));
+      if (f >= 3990) {
+        const fb = new Uint8Array(ex.memory.buffer, ptr, 320 * 180 * 4);
+        let nz = 0;
+        for (let y = 18; y < 174; y++) {
+          for (let x = 5; x < 223; x++) {
+            const o = (y * 320 + x) * 4;
+            if (fb[o] > 8 || fb[o + 1] > 8 || fb[o + 2] > 8) nz++;
+          }
+        }
+        if (nz < minVp) { minVp = nz; minVpF = f; }
+      }
+      if ((f % 600) === 599) {
+        buckets600.push(cur.size);
+        cur = new Set();
+      }
+    }
+    check((ex.janus_wasm_get_trap_count() >>> 0) === 0, "8088 CGA trapped during 6000f loop");
+    check((ex.janus_wasm_get_fault_count() >>> 0) === 0, "8088 CGA faulted during 6000f loop");
+    check(minVp >= 100, `8088 CGA black-screen freeze at f=${minVpF}: vpNonZero=${minVp} < 100`);
+    for (let i = 0; i < 10; i++) {
+      check(
+        buckets600[i] >= 10,
+        `8088 CGA stalled in 600f bucket #${i} [${i * 600}..${(i + 1) * 600}): unique=${buckets600[i]} < 10 (buckets600=${JSON.stringify(buckets600)})`
+      );
+    }
+
+    // Space (input_mask = 16) manual advance past Part 5 must warm-restart cleanly to Part 1
+    const { exports: exSpc } = await WebAssembly.instantiate(mod, {});
+    check((exSpc.janus_wasm_init() | 0) === 1, "8088 CGA Space init failed");
+    const ptrS = exSpc.janus_wasm_get_fb_ptr() >>> 0;
+    for (let f = 0; f < 400; f++) {
+      exSpc.janus_wasm_step_frame((f % 40) === 10 ? 16 : 0);
+    }
+    const fbS = new Uint8Array(exSpc.memory.buffer, ptrS, 320 * 180 * 4);
+    let nzS = 0;
+    for (let y = 18; y < 174; y++) {
+      for (let x = 5; x < 223; x++) {
+        const o = (y * 320 + x) * 4;
+        if (fbS[o] > 8 || fbS[o + 1] > 8 || fbS[o + 2] > 8) nzS++;
+      }
+    }
+    check((exSpc.janus_wasm_get_trap_count() >>> 0) === 0, "8088 CGA Space advance trapped past Part 5");
+    check((exSpc.janus_wasm_get_fault_count() >>> 0) === 0, "8088 CGA Space advance faulted past Part 5");
+    check(nzS >= 200, `8088 CGA Space advance left viewport blank: vpNonZero=${nzS}`);
   }
 
   if (failures.length > 0) {
@@ -744,16 +984,72 @@ def test_pass70_mutation_sensitivity(tmp_path: Path):
             _validate_genesis_builder_source(mut_src)
         assert mut_name
 
+    p67_w3_src = (PKG_DIR / "pass67_wave3_audio_and_dos.py").read_text(encoding="utf-8")
+    _validate_8088_builder_source(p67_w3_src)
+
+    # Reintroduce each 8088 warm-restart defect in scratch copy and verify validator fails closed
+    for mut_name, mut_src in [
+        ("drop_restarted_flag", p67_w3_src.replace("g_cga_restarted", "g_cga_unused")),
+        ("drop_st_reset", p67_w3_src.replace("_st = 0u;", "/* no reset */")),
+        ("drop_int20_handler", p67_w3_src.replace("vec == 0x20u", "vec == 0xFFu")),
+        ("drop_int21_4c", p67_w3_src.replace("0x4Cu", "0xFEu")),
+        ("drop_int21_00", p67_w3_src.replace("ah == 0x00u", "ah == 0xFDu")),
+    ]:
+        with pytest.raises(AssertionError):
+            _validate_8088_builder_source(mut_src)
+        assert mut_name
+
     # Runtime metric checker mutation sensitivity (healthy passes, injected defect fails)
     _check_3do_frame_metrics(sky_dark=0, car_center=2800, car_left=0, upper_red=884)
     for bad_3do in [(137, 2800, 0, 884), (0, 20, 40, 884), (0, 143, 347, 496), (0, 200, 0, 2406)]:
         with pytest.raises(AssertionError):
             _check_3do_frame_metrics(*bad_3do)
 
+    _check_3do_r2_mode12_metrics(wireframe_px=2700, depth_shades=176, diag_yellow_px=0)
+    for mut_name, bad_3do_r2 in [
+        ("3do_mode1_spiderweb", (11374, 176, 0)),
+        ("3do_mode1_empty", (0, 176, 0)),
+        ("3do_mode2_yellow_blocks", (2700, 108, 8244)),
+        ("3do_mode2_flat_depth", (2700, 8, 0)),
+    ]:
+        with pytest.raises(AssertionError):
+            _check_3do_r2_mode12_metrics(*bad_3do_r2)
+        assert mut_name
+
     _check_genesis_metrics(pkts60=2041318, pkts120=3176350, distinct_colors=3, cyan_playfield_px=1200, sidebar_cram_dots=0, traps=0)
     for bad_gen in [(3160, 3160, 3, 0, 0, 0), (5200, 5200, 3, 1200, 0, 0), (5200, 8400, 2, 1200, 0, 0), (5200, 8400, 3, 0, 0, 0), (5200, 8400, 3, 1200, 12, 0), (5200, 8400, 3, 1200, 0, 1)]:
         with pytest.raises(AssertionError):
             _check_genesis_metrics(*bad_gen)
+
+    _check_genesis_r2_metrics({120: 605, 300: 293, 600: 733, 900: 1307}, distinct_well_hashes=4, distinct_hud_hashes=4, hud_overlap_cram_dots=0)
+    for mut_name, bad_gen_r2 in [
+        ("genesis_empty_well_300_900", ({120: 0, 300: 0, 600: 0, 900: 0}, 4, 1, 484)),
+        ("genesis_static_well", ({120: 605, 300: 293, 600: 733, 900: 1307}, 1, 4, 0)),
+        ("genesis_static_hud", ({120: 605, 300: 293, 600: 733, 900: 1307}, 4, 1, 0)),
+        ("genesis_hud_cram_overlap", ({120: 605, 300: 293, 600: 733, 900: 1307}, 4, 4, 484)),
+    ]:
+        with pytest.raises(AssertionError):
+            _check_genesis_r2_metrics(*bad_gen_r2)
+        assert mut_name
+
+    _check_8088_r2_metrics(
+        traps=0,
+        faults=0,
+        min_vp_non_zero=170,
+        buckets600=[571, 600, 599, 600, 600, 587, 323, 584, 600, 599],
+        spc_traps=0,
+        spc_faults=0,
+        spc_vp_non_zero=2822,
+    )
+    for mut_name, bad_8088_r2 in [
+        ("8088_cga_3997_trap", (1, 0, 0, [571, 600, 599, 600, 600, 587, 127, 1, 1, 1], 1, 0, 0)),
+        ("8088_cga_tail_stall", (0, 0, 170, [571, 600, 599, 600, 600, 587, 127, 1, 1, 1], 0, 0, 2822)),
+        ("8088_cga_black_freeze", (0, 0, 0, [571, 600, 599, 600, 600, 587, 323, 584, 600, 599], 0, 0, 2822)),
+        ("8088_cga_space_trap", (0, 0, 170, [571, 600, 599, 600, 600, 587, 323, 584, 600, 599], 1, 0, 0)),
+    ]:
+        with pytest.raises(AssertionError):
+            _check_8088_r2_metrics(*bad_8088_r2)
+        assert mut_name
 
     _check_loop_buckets("healthy", [60] * 8, 25)
     with pytest.raises(AssertionError):

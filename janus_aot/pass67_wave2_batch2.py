@@ -1102,6 +1102,8 @@ static uint8_t  g_vdp_code = 0u;
 static uint16_t g_vdp_addr = 0u;
 static uint8_t  g_dma_fill_pend = 0u;
 static uint16_t g_vdp_st_latched = 0x3400u;
+static uint16_t g_hv_latched = 0u;
+static uint32_t g_hv_line = 0u;
 static uint32_t g_vdp_writes = 0u;
 static uint32_t g_cram_writes = 0u;
 static uint32_t g_dma_ops = 0u;
@@ -1243,11 +1245,27 @@ static uint32_t md_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
         return r;
     }}
     if (a == 0xA11100u || a == 0xA11101u) return 0x00u; /* Z80 bus granted */
+    if (a == 0xC00008u || a == 0xC00009u) {{
+        if (a == 0xC00008u) {{
+            uint32_t v = (g_hv_line <= 234u) ? g_hv_line : (g_hv_line - 6u);
+            uint32_t h = ((g_hv_line * 29u + g_status_polls * 31u) & 0xFFu);
+            g_hv_latched = (uint16_t)(((v & 0xFFu) << 8) | h);
+            g_hv_line = (g_hv_line + 11u) % 262u;
+            return g_hv_latched >> 8;
+        }}
+        return g_hv_latched & 0xFFu;
+    }}
     if (a >= 0xC00004u && a <= 0xC00007u) {{
         if ((a & 1u) == 0u) {{
             g_status_polls++;
-            if (g_status_polls > 12u) {{ g_status_polls = 0u; g_md4t_yield = 1u; }}
-            g_vdp_st_latched = 0x3400u | ((g_status_polls & 1u) ? 0x0008u : 0x0000u);
+            g_hv_line = (g_hv_line + 40u) % 262u;
+            if (g_status_polls > 6u && !g_vdp_latch) {{
+                g_status_polls = 0u;
+                if (g_hv_line < 224u) g_hv_line = 228u;
+                g_md4t_yield = 1u;
+            }}
+            uint16_t vb = (g_hv_line >= 224u) ? 0x0008u : 0x0000u;
+            g_vdp_st_latched = 0x3400u | vb;
             return g_vdp_st_latched >> 8;
         }}
         return g_vdp_st_latched & 0xFFu;
@@ -1277,6 +1295,9 @@ static void md_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
 static void md_trigger_vblank(void) {{
     if ((g_vdp_reg[1] & 0x20u) == 0u) return;
     if (((g_cpu.sr >> 8) & 7u) >= 6u) return;
+    uint8_t sv_latch = g_vdp_latch, sv_code = g_vdp_code;
+    uint16_t sv_hi = g_vdp_cmd_hi, sv_addr = g_vdp_addr, sv_hib = g_hi_byte;
+    g_vdp_latch = 0u;
     uint32_t saved_pc = g_cpu.pc;
     uint16_t saved_sr = g_cpu.sr;
     m68k_push32(&g_cpu, saved_pc);
@@ -1289,6 +1310,50 @@ static void md_trigger_vblank(void) {{
     g_md4t_yield = 0u;
     md4t_dispatch_pc(&g_cpu);
     if (g_cpu.halted) {{ g_cpu.pc = saved_pc; g_cpu.sr = saved_sr; g_cpu.halted = 0; }}
+    if (sv_latch) {{
+        g_vdp_latch = sv_latch; g_vdp_cmd_hi = sv_hi;
+        g_vdp_code = sv_code; g_vdp_addr = sv_addr; g_hi_byte = sv_hib;
+    }}
+}}
+
+static int md_plane_has_title_or_gameover(void) {{
+    uint32_t pa = ((uint32_t)(g_vdp_reg[2] & 0x38u)) << 10;
+    uint32_t pw_bits = g_vdp_reg[16] & 3u;
+    uint32_t plane_w = (pw_bits == 0u) ? 32u : ((pw_bits == 1u) ? 64u : 128u);
+    for (uint32_t ty = 0u; ty < 28u; ty++) {{
+        for (uint32_t tx = 0u; tx + 9u <= 40u; tx++) {{
+            uint16_t t[9];
+            for (uint32_t k = 0u; k < 9u; k++) {{
+                uint32_t off = (pa + (ty * plane_w + tx + k) * 2u) & 0xFFFFu;
+                t[k] = (uint16_t)((((uint16_t)g_vram[off] << 8) | g_vram[(off + 1u) & 0xFFFFu]) & 0x7FFu);
+            }}
+            /* Match "GAME OVER" via relative SGDK ASCII font offsets */
+            if (t[0] >= 0x41u &&
+                t[1] == (uint16_t)(t[0] - 6u) &&
+                t[2] == (uint16_t)(t[0] + 6u) &&
+                t[3] == (uint16_t)(t[0] - 2u) &&
+                t[4] == (uint16_t)(t[0] - 39u) &&
+                t[5] == (uint16_t)(t[0] + 8u) &&
+                t[6] == (uint16_t)(t[0] + 15u) &&
+                t[7] == (uint16_t)(t[0] - 2u) &&
+                t[8] == (uint16_t)(t[0] + 11u)) {{
+                return 1;
+            }}
+            /* Match "START - 1" via relative SGDK ASCII font offsets */
+            if (t[0] >= 0x41u &&
+                t[1] == (uint16_t)(t[0] + 1u) &&
+                t[2] == (uint16_t)(t[0] - 18u) &&
+                t[3] == (uint16_t)(t[0] - 1u) &&
+                t[4] == (uint16_t)(t[0] + 1u) &&
+                t[5] == (uint16_t)(t[0] - 51u) &&
+                t[6] == (uint16_t)(t[0] - 38u) &&
+                t[7] == (uint16_t)(t[0] - 51u) &&
+                t[8] == (uint16_t)(t[0] - 34u)) {{
+                return 1;
+            }}
+        }}
+    }}
+    return 0;
 }}
 
 static uint32_t md_vram_hash(void) {{
@@ -1310,6 +1375,7 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_vdp_writes = 0u; g_cram_writes = 0u; g_dma_ops = 0u; g_ym_writes = 0u; g_status_polls = 0u;
     g_vdp_latch = 0u; g_vdp_addr = 0u; g_vdp_code = 0u; g_dma_fill_pend = 0u; g_vdp_st_latched = 0x3400u;
+    g_hv_latched = 0u; g_hv_line = 0u;
     g_md_last_hash = 0u; g_md_same_cnt = 0u;
     memset(g_md_wram, 0, sizeof(g_md_wram));
     memset(g_vram, 0, sizeof(g_vram));
@@ -1326,6 +1392,8 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_cpu.a[7] = 0x00FFFE00u;
     g_cpu.pc = 0x{entry_va:08x}u;
     for (int f = 0; f < 48; f++) {{
+        g_status_polls = 0u;
+        g_hv_line = 16u;
         g_joy_mask = (f >= 24 && f <= 30) ? 16u : 0u;
         g_md4t_yield = 0u;
         g_cpu.halted = 0;
@@ -1338,27 +1406,45 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
 
 __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     g_frame_num++;
+    g_status_polls = 0u;
+    g_hv_line = 16u;
     g_mode = (input_mask >> 5) & 7u;
     uint32_t m = g_mode % 3u;
+    int title_or_go = md_plane_has_title_or_gameover();
     if (input_mask & 31u) {{
         uint32_t um = input_mask & 15u;
         if (input_mask & 16u) {{
-            /* Space rotates (A/B) in gameplay and pulses Start if stuck on title/Game-Over */
-            um |= (g_md_same_cnt > 20u) ? 16u : (32u | 128u);
+            /* Space rotates (A/B) in gameplay and pulses Start on title/Game-Over */
+            um |= (title_or_go || g_md_same_cnt > 180u) ? 16u : (32u | 128u);
         }}
         g_joy_mask = um;
     }} else {{
-        /* Continuous auto-play & attract recovery: pulse Start on title/Game-Over, steer+rotate pieces gently */
+        /* Active auto-play & attract recovery: pulse Start ONLY on Title/Game-Over, never pause mid-game */
         uint32_t um = 0u;
-        if (g_md_same_cnt > 45u && (g_frame_num % 16u) < 5u) {{
-            um = 16u; /* Start */
+        if (title_or_go || g_md_same_cnt > 180u) {{
+            if ((g_frame_num % 12u) < 4u) um = 16u; /* Start */
         }} else {{
-            uint32_t ph = g_frame_num % 120u;
-            if (ph == 8u || ph == 68u) um = 128u; /* A rotate */
-            else if (ph == 38u || ph == 98u) um = 32u; /* B rotate */
-            else if (ph >= 16u && ph < 28u && (ph & 3u) == 0u) um = ((g_frame_num / 120u) & 1u) ? 1u : 2u;
-            else if (ph >= 52u && ph < 60u && (ph & 3u) == 0u) um = ((g_frame_num / 120u) & 2u) ? 2u : 1u;
-            else if ((g_frame_num % 8u) == 0u) um = 8u; /* brisk Down drop */
+            uint32_t cyc = 22u;
+            uint32_t piece_idx = g_frame_num / cyc;
+            uint32_t ph = g_frame_num % cyc;
+            uint32_t k = piece_idx % 12u;
+            /* Mix vertical (rot=1, cols 0..9) and horizontal (rot=0) placements to stack, clear lines, and vary silhouettes */
+            int do_rot = (k < 10u);
+            int32_t target_x = do_rot ? ((int32_t)k - 2) : ((k == 10u) ? 0 : 4);
+            int32_t dx = target_x - 3;
+            uint32_t adx = (uint32_t)(dx < 0 ? -dx : dx);
+            if (ph == 1u) {{
+                if (do_rot) um = 128u; /* A rotate vertical for column alignment */
+            }} else if (ph >= 3u && ph <= 12u) {{
+                uint32_t step = (ph - 3u) >> 1;
+                if (((ph - 3u) & 1u) == 0u && step < adx) {{
+                    um = (dx < 0) ? 1u : 2u; /* Left / Right tap */
+                }}
+            }} else if (ph >= 14u && ph <= 17u) {{
+                um = 8u; /* Down soft drop */
+            }} else if (ph == 19u) {{
+                um = 64u; /* C hard drop */
+            }}
         }}
         g_joy_mask = um;
     }}
@@ -1388,8 +1474,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     uint32_t plane_a = ((uint32_t)(g_vdp_reg[2] & 0x38u)) << 10;
     uint32_t plane_b = ((uint32_t)(g_vdp_reg[4] & 0x07u)) << 13;
     uint32_t sat_base = ((uint32_t)(g_vdp_reg[5] & 0x7Fu)) << 9;
+    uint32_t hsc_base = ((uint32_t)(g_vdp_reg[13] & 0x3Fu)) << 10;
+    uint32_t hsc_mode = g_vdp_reg[11] & 3u;
     uint32_t pw_bits = g_vdp_reg[16] & 3u;
+    uint32_t ph_bits = (g_vdp_reg[16] >> 4) & 3u;
     uint32_t plane_w = (pw_bits == 0u) ? 32u : ((pw_bits == 1u) ? 64u : 128u);
+    uint32_t plane_h = (ph_bits == 0u) ? 32u : ((ph_bits == 1u) ? 64u : 128u);
+    uint32_t p_w_mask = plane_w * 8u - 1u;
+    uint32_t p_h_mask = plane_h * 8u - 1u;
     uint8_t bg_idx = g_vdp_reg[7] & 63u;
     static uint8_t vdp_fb[320u * 224u];
     memset(vdp_fb, bg_idx, sizeof(vdp_fb));
@@ -1397,26 +1489,32 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 
     for (int layer = 0; layer < 2; layer++) {{
         uint32_t nt = (layer == 0) ? plane_b : plane_a;
-        for (uint32_t ty = 0u; ty < 28u; ty++) {{
-            for (uint32_t tx = 0u; tx < 40u; tx++) {{
+        int32_t vscroll = (int32_t)(int16_t)((g_vsram[(layer == 0) ? 1u : 0u] & 0x3FFu) << 6) >> 6;
+        for (uint32_t py = 0u; py < 224u; py++) {{
+            uint32_t h_off = (hsc_mode == 3u) ? (py * 4u) : ((hsc_mode == 2u) ? ((py & ~7u) * 4u) : 0u);
+            uint32_t ha = (hsc_base + h_off + ((layer == 0) ? 2u : 0u)) & 0xFFFFu;
+            int32_t hscroll = (int32_t)(int16_t)(((uint16_t)g_vram[ha] << 8) | g_vram[(ha + 1u) & 0xFFFFu]);
+            uint32_t sy_p = (uint32_t)((int32_t)py + vscroll) & p_h_mask;
+            uint32_t ty = sy_p >> 3;
+            uint32_t ry = sy_p & 7u;
+            for (uint32_t px = 0u; px < 320u; px++) {{
+                uint32_t sx_p = (uint32_t)((int32_t)px - hscroll) & p_w_mask;
+                uint32_t tx = sx_p >> 3;
+                uint32_t rx = sx_p & 7u;
                 uint32_t off = (nt + (ty * plane_w + tx) * 2u) & 0xFFFFu;
                 uint16_t entry = ((uint16_t)g_vram[off] << 8) | g_vram[(off + 1u) & 0xFFFFu];
                 uint32_t tile = entry & 0x7FFu;
                 uint8_t pal = (uint8_t)((entry >> 9) & 0x30u);
                 int hflip = (entry >> 11) & 1;
                 int vflip = (entry >> 12) & 1;
-                for (uint32_t ry = 0u; ry < 8u; ry++) {{
-                    uint32_t sy = vflip ? (7u - ry) : ry;
-                    uint32_t tbase = (tile * 32u + sy * 4u) & 0xFFFFu;
-                    for (uint32_t rx = 0u; rx < 8u; rx++) {{
-                        uint32_t sx = hflip ? (7u - rx) : rx;
-                        uint8_t byte = g_vram[(tbase + (sx >> 1)) & 0xFFFFu];
-                        uint8_t px4 = (sx & 1u) ? (byte & 0xFu) : (byte >> 4);
-                        if (px4 != 0u) {{
-                            vdp_fb[(ty * 8u + ry) * 320u + (tx * 8u + rx)] = (uint8_t)(pal | px4);
-                            non_bg++;
-                        }}
-                    }}
+                uint32_t sy_t = vflip ? (7u - ry) : ry;
+                uint32_t sx_t = hflip ? (7u - rx) : rx;
+                uint32_t tbase = (tile * 32u + sy_t * 4u) & 0xFFFFu;
+                uint8_t byte = g_vram[(tbase + (sx_t >> 1)) & 0xFFFFu];
+                uint8_t px4 = (sx_t & 1u) ? (byte & 0xFu) : (byte >> 4);
+                if (px4 != 0u) {{
+                    vdp_fb[py * 320u + px] = (uint8_t)(pal | px4);
+                    non_bg++;
                 }}
             }}
         }}
@@ -1476,19 +1574,63 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         0x084Eu, 0x04AEu, 0x06C6u, 0x0A2Eu, 0x028Eu, 0x08CEu, 0x0EA4u, 0x0CCCu
     }};
 
-    /* Render real Genesis VDP Plane A/B + SAT Sprites into 208x156 viewport (x=6..214 < 216!) */
+    /* Detect if right side tx >= 28 (x >= 224) is active (Title / Game Over) vs 1P gameplay (x=8..215, y=8..215) */
+    int right_active = 0;
+    for (int32_t sy = 0; sy < 224 && !right_active; sy++) {{
+        for (int32_t sx = 224; sx < 320; sx++) {{
+            if (vdp_fb[(uint32_t)sy * 320u + (uint32_t)sx] != bg_idx) {{
+                right_active = 1;
+                break;
+            }}
+        }}
+    }}
+    int32_t src_x0 = right_active ? 0 : 4;
+    int32_t src_w  = right_active ? 320 : 216;
+    int32_t src_y0 = right_active ? 0 : 4;
+    int32_t src_h  = right_active ? 224 : 216;
+
+    /* Render real Genesis VDP Plane A/B + SAT Sprites into 208x156 viewport (VX=6, VY=18, VW=208, VH=156) */
     fb_rect_outline(5, 17, 210, 158, 62, 102, 164);
     for (int32_t py = 0; py < 156; py++) {{
-        int32_t sy = (py * 224) / 156;
+        int32_t sy_a = src_y0 + (py * src_h) / 156;
+        int32_t sy_b = src_y0 + ((py + 1) * src_h) / 156;
+        if (sy_b <= sy_a) sy_b = sy_a + 1;
+        if (sy_b > 224) sy_b = 224;
         for (int32_t px = 0; px < 208; px++) {{
-            int32_t sx = (px * 320) / 208;
-            uint8_t ci = vdp_fb[(uint32_t)sy * 320u + (uint32_t)sx] & 63u;
-            uint16_t cram = (cram_lit >= 2u) ? g_cram[ci] : MD_FALLBACK_CRAM[ci & 15u];
-            uint8_t r = (uint8_t)(((cram >> 1) & 7u) * 36u);
-            uint8_t g = (uint8_t)(((cram >> 5) & 7u) * 36u);
-            uint8_t b = (uint8_t)(((cram >> 9) & 7u) * 36u);
-            if (m == 1u && ((py + (int32_t)g_frame_num) % 14 == 0) && px >= 160 && (6 + px) < 216) {{
-                /* Authentic Mega Drive mid-scanline CRAM dot artifact strictly clipped inside x < 216 */
+            int32_t sx_a = src_x0 + (px * src_w) / 208;
+            int32_t sx_b = src_x0 + ((px + 1) * src_w) / 208;
+            if (sx_b <= sx_a) sx_b = sx_a + 1;
+            if (sx_b > 320) sx_b = 320;
+
+            uint32_t sr = 0u, sg = 0u, sb = 0u, cnt = 0u;
+            uint32_t pr = 0u, pg = 0u, pb = 0u, max_luma = 0u;
+            uint32_t non_bg_px = 0u;
+            for (int32_t sy = sy_a; sy < sy_b; sy++) {{
+                for (int32_t sx = sx_a; sx < sx_b; sx++) {{
+                    uint8_t ci = vdp_fb[(uint32_t)sy * 320u + (uint32_t)sx] & 63u;
+                    if (ci != bg_idx) non_bg_px++;
+                    uint16_t cram = (cram_lit >= 2u) ? g_cram[ci] : MD_FALLBACK_CRAM[ci & 15u];
+                    uint32_t cr = ((cram >> 1) & 7u) * 36u;
+                    uint32_t cg = ((cram >> 5) & 7u) * 36u;
+                    uint32_t cb = ((cram >> 9) & 7u) * 36u;
+                    sr += cr; sg += cg; sb += cb; cnt++;
+                    uint32_t luma = cr * 3u + cg * 6u + cb;
+                    if (luma >= max_luma) {{
+                        max_luma = luma;
+                        pr = cr; pg = cg; pb = cb;
+                    }}
+                }}
+            }}
+            uint32_t ar = sr / cnt, ag = sg / cnt, ab = sb / cnt;
+            uint32_t avg_luma = ar * 3u + ag * 6u + ab;
+            /* Stroke-preserving blend: keep 1px horizontal/vertical font strokes crisp without losing shading */
+            uint8_t r = (uint8_t)((max_luma > avg_luma + 160u) ? ((ar + pr * 2u) / 3u) : ar);
+            uint8_t g = (uint8_t)((max_luma > avg_luma + 160u) ? ((ag + pg * 2u) / 3u) : ag);
+            uint8_t b = (uint8_t)((max_luma > avg_luma + 160u) ? ((ab + pb * 2u) / 3u) : ab);
+
+            if (m == 1u && non_bg_px == 0u && px >= 204 && px < 208 && (6 + px) < 216 &&
+                ((py + (int32_t)g_frame_num) % 14 == 0) && (((px + py + (int32_t)g_frame_num) & 3) < 2)) {{
+                /* Authentic Mega Drive mid-scanline CRAM dot sparkles on background-only far-right margin */
                 r = 252; g = 186; b = 64;
             }} else if (m == 2u) {{
                 /* Warm NTSC composite chroma bleed + scanline shade */

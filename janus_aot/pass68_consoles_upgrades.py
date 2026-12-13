@@ -2924,7 +2924,7 @@ __attribute__((naked)) void __aeabi_ldivmod(void) {
 #define S3L_NEAR_CROSS_STRATEGY 2
 #define S3L_NEAR 180
 #define S3L_PERSPECTIVE_CORRECTION 2
-#define S3L_PC_APPROX_LENGTH 16
+#define S3L_PC_APPROX_LENGTH 8
 #define S3L_SORT 0
 #define S3L_STENCIL_BUFFER 0
 #define S3L_Z_BUFFER 1
@@ -2942,6 +2942,10 @@ __attribute__((naked)) void __aeabi_ldivmod(void) {
 
 static uint32_t g_prev_tri = 0xFFFFFFFFu;
 static S3L_Vec4 g_uv0, g_uv1, g_uv2;
+static S3L_Mat4 g_mv[2];
+static S3L_Unit g_tri_z[3];
+static int32_t  g_tri_clipped = 0;
+static int32_t  g_enx[3], g_eny[3], g_ec[3], g_ediag = -1;
 static uint32_t g_render_mode = 0u;
 static uint32_t g_cel_pixels = 0u;
 static S3L_Model3D g_models[2];
@@ -2952,40 +2956,131 @@ static int32_t g_orbit_r = 1080, g_cam_h = 540, g_focal = 380;
 
 void opera_cel_px(S3L_PixelInfo *p) {
     if (p->triangleID != g_prev_tri) {
-        const S3L_Index *uvi = (p->modelIndex == 0) ? cityUVIndices : carUVIndices;
-        const S3L_Unit *uvs  = (p->modelIndex == 0) ? cityUVs : carUVs;
-        S3L_getIndexedTriangleValues(p->triangleIndex, uvi, uvs, 2, &g_uv0, &g_uv1, &g_uv2);
+        if (g_render_mode != 2u) {
+            const S3L_Index *uvi = (p->modelIndex == 0) ? cityUVIndices : carUVIndices;
+            const S3L_Unit *uvs  = (p->modelIndex == 0) ? cityUVs : carUVs;
+            S3L_getIndexedTriangleValues(p->triangleIndex, uvi, uvs, 2, &g_uv0, &g_uv1, &g_uv2);
+        }
+        if (g_render_mode != 0u) {
+            const S3L_Index *tris = (p->modelIndex == 0) ? cityTriangleIndices : carTriangleIndices;
+            const S3L_Unit *verts = (p->modelIndex == 0) ? cityVertices : carVertices;
+            S3L_Vec4 tv[3];
+            S3L_ScreenCoord sx[3], sy[3];
+            int32_t clip = 0;
+            for (int32_t k = 0; k < 3; k++) {
+                uint32_t vi = (uint32_t)tris[p->triangleIndex * 3u + (uint32_t)k] * 3u;
+                tv[k].x = verts[vi];
+                tv[k].y = verts[vi + 1u];
+                tv[k].z = verts[vi + 2u];
+                tv[k].w = S3L_F;
+                S3L_vec3Xmat4(&tv[k], g_mv[p->modelIndex]);
+                g_tri_z[k] = tv[k].z;
+                if (tv[k].z < S3L_NEAR) clip = 1;
+            }
+            g_tri_clipped = clip;
+            if (g_render_mode == 1u && !clip) {
+                for (int32_t k = 0; k < 3; k++) {
+                    S3L_Vec4 pv = tv[k];
+                    S3L_perspectiveDivide(&pv, g_focal);
+                    S3L_mapProjectionPlaneToScreen(pv, &sx[k], &sy[k]);
+                }
+                int64_t best3d = -1;
+                g_ediag = -1;
+                for (int32_t e = 0; e < 3; e++) {
+                    int32_t a = e, b = (e == 2) ? 0 : (e + 1);
+                    int32_t dx = sx[b] - sx[a];
+                    int32_t dy = sy[b] - sy[a];
+                    int32_t len = (int32_t)S3L_sqrt((S3L_Unit)(dx * dx + dy * dy));
+                    if (len < 1) len = 1;
+                    g_enx[e] = (dy * 256) / len;
+                    g_eny[e] = (-dx * 256) / len;
+                    g_ec[e]  = (int32_t)sx[a] * g_enx[e] + (int32_t)sy[a] * g_eny[e];
+                    int64_t ux = (int64_t)(tv[b].x - tv[a].x);
+                    int64_t uy = (int64_t)(tv[b].y - tv[a].y);
+                    int64_t uz = (int64_t)(tv[b].z - tv[a].z);
+                    int64_t d3 = ux * ux + uy * uy + uz * uz;
+                    if (d3 > best3d) { best3d = d3; g_ediag = e; }
+                }
+            }
+        }
         g_prev_tri = p->triangleID;
     }
     g_cel_pixels++;
-    S3L_Unit u = S3L_interpolateBarycentric(g_uv0.x, g_uv1.x, g_uv2.x, p->barycentric) >> 1;
-    S3L_Unit v = S3L_interpolateBarycentric(g_uv0.y, g_uv1.y, g_uv2.y, p->barycentric) >> 1;
-    uint32_t idx = (((uint32_t)v & 255u) * 256u + ((uint32_t)u & 255u)) * 4u;
-    int32_t r = (int32_t)cityTexture[idx];
-    int32_t g = (int32_t)cityTexture[idx + 1u];
-    int32_t b = (int32_t)cityTexture[idx + 2u];
-    int32_t fog = (int32_t)(p->depth >> 4);
+    int32_t r = 0, g = 0, b = 0;
     if (g_render_mode == 1u) {
-        /* 3DO MADAM Cel Wireframe + Sunset Edge Mode */
-        int32_t edge = (p->barycentric[0] < 38 || p->barycentric[1] < 38 || p->barycentric[2] < 38);
-        if (edge) {
-            r = (p->modelIndex == 1u) ? 255 : 252;
-            g = (p->modelIndex == 1u) ? 112 : 196;
-            b = (p->modelIndex == 1u) ? 72  : 84;
+        /* 3DO MADAM Crisp 1px Architectural Blueprint Wireframe */
+        S3L_Unit u = S3L_interpolateBarycentric(g_uv0.x, g_uv1.x, g_uv2.x, p->barycentric) >> 1;
+        S3L_Unit v = S3L_interpolateBarycentric(g_uv0.y, g_uv1.y, g_uv2.y, p->barycentric) >> 1;
+        uint32_t idx = (((uint32_t)v & 255u) * 256u + ((uint32_t)u & 255u)) * 4u;
+        int32_t tr = (int32_t)cityTexture[idx];
+        int32_t tg = (int32_t)cityTexture[idx + 1u];
+        int32_t tb = (int32_t)cityTexture[idx + 2u];
+        int32_t dmin = 4096, is_diag = 0;
+        if (!g_tri_clipped) {
+            for (int32_t e = 0; e < 3; e++) {
+                int32_t d = (int32_t)p->x * g_enx[e] + (int32_t)p->y * g_eny[e] - g_ec[e];
+                if (d < 0) d = -d;
+                if (d < dmin) { dmin = d; is_diag = (e == g_ediag); }
+            }
         } else {
-            r = (r >> 2) + 12;
-            g = (g >> 2) + 14;
-            b = (b >> 2) + 26;
+            int32_t bmin = (int32_t)p->barycentric[0];
+            if ((int32_t)p->barycentric[1] < bmin) bmin = (int32_t)p->barycentric[1];
+            if ((int32_t)p->barycentric[2] < bmin) bmin = (int32_t)p->barycentric[2];
+            dmin = (bmin < 12) ? (bmin * 16) : 512;
+        }
+        int32_t z_cam = g_tri_clipped
+            ? (int32_t)p->depth
+            : (int32_t)S3L_interpolateBarycentric(g_tri_z[0], g_tri_z[1], g_tri_z[2], p->barycentric);
+        if (z_cam < S3L_NEAR) z_cam = S3L_NEAR;
+        int32_t atten = 256 - ((z_cam - 500) >> 4);
+        if (atten < 105) atten = 105;
+        if (atten > 256) atten = 256;
+        /* Subtle blueprint shaded interior face */
+        int32_t lum = (tr * 3 + tg * 6 + tb) / 10;
+        int32_t br = 8 + (lum >> 5);
+        int32_t bg = 18 + (lum >> 4);
+        int32_t bb = 40 + (lum >> 3);
+        int32_t edge_cut = (p->modelIndex == 1u) ? 115 : 145;
+        int32_t edge_lim = (p->modelIndex == 1u) ? 145 : 175;
+        if (p->modelIndex == 1u) {
+            br = 54 + (tr >> 3);
+            bg = 22 + (tg >> 4);
+            bb = 18;
+        }
+        if (dmin <= edge_lim) {
+            int32_t alpha = (dmin <= edge_cut) ? 256 : (((edge_lim - dmin) * 256) / (edge_lim - edge_cut));
+            if (is_diag && p->modelIndex == 0u) alpha = (alpha * 44) >> 8;
+            if (p->modelIndex == 0u) alpha = (alpha * atten) >> 8;
+            int32_t er = (p->modelIndex == 1u) ? 255 : 96;
+            int32_t eg = (p->modelIndex == 1u) ? 136 : 228;
+            int32_t eb = (p->modelIndex == 1u) ? 72  : 255;
+            r = (br * (256 - alpha) + er * alpha) >> 8;
+            g = (bg * (256 - alpha) + eg * alpha) >> 8;
+            b = (bb * (256 - alpha) + eb * alpha) >> 8;
+        } else {
+            r = br; g = bg; b = bb;
         }
     } else if (g_render_mode == 2u) {
-        /* MADAM Cel Z-Depth Analyzer */
-        int32_t d = 255 - (int32_t)(p->depth >> 4);
-        if (d < 20) d = 20; if (d > 255) d = 255;
-        int32_t edge = (p->barycentric[0] < 24 || p->barycentric[1] < 24 || p->barycentric[2] < 24);
-        r = edge ? 250 : (d >> 2);
-        g = edge ? 245 : ((d * 7) >> 3);
-        b = edge ? 190 : d;
+        /* 3DO MADAM Smooth True Near-to-Far Z-Depth Shading */
+        int32_t z_cam = g_tri_clipped
+            ? (int32_t)p->depth
+            : (int32_t)S3L_interpolateBarycentric(g_tri_z[0], g_tri_z[1], g_tri_z[2], p->barycentric);
+        if (z_cam < S3L_NEAR) z_cam = S3L_NEAR;
+        int32_t u_z = ((z_cam - S3L_NEAR) * 310) / (z_cam + 800);
+        if (u_z < 0) u_z = 0;
+        if (u_z > 232) u_z = 232;
+        int32_t d = 255 - u_z;
+        r = (d > 120) ? (18 + ((d - 120) * 192) / 135) : 18;
+        g = 32 + ((d * 213) >> 8);
+        b = 72 + ((d * 183) >> 8);
     } else {
+        S3L_Unit u = S3L_interpolateBarycentric(g_uv0.x, g_uv1.x, g_uv2.x, p->barycentric) >> 1;
+        S3L_Unit v = S3L_interpolateBarycentric(g_uv0.y, g_uv1.y, g_uv2.y, p->barycentric) >> 1;
+        uint32_t idx = (((uint32_t)v & 255u) * 256u + ((uint32_t)u & 255u)) * 4u;
+        r = (int32_t)cityTexture[idx];
+        g = (int32_t)cityTexture[idx + 1u];
+        b = (int32_t)cityTexture[idx + 2u];
+        int32_t fog = (int32_t)(p->depth >> 4);
         /* Crisp 3DO daylight sky-haze distance cue */
         if (fog > 96) fog = 96;
         r = (r * (256 - fog) + 168 * fog) >> 8;
@@ -3063,6 +3158,15 @@ void opera_step(void) {
     look_tgt.w = 0;
     S3L_lookAt(look_tgt, &g_scene.camera.transform);
 
+    if (mode != 0u) {
+        S3L_Mat4 mat_cam;
+        S3L_makeCameraMatrix(g_scene.camera.transform, mat_cam);
+        for (int32_t mi = 0; mi < 2; mi++) {
+            S3L_makeWorldMatrix(g_models[mi].transform, g_mv[mi]);
+            S3L_mat4Xmat4(g_mv[mi], mat_cam);
+        }
+    }
+
     /* Smooth seamless sky-to-horizon atmospheric backdrop (zero harsh horizon seam!) */
     for (int32_t y = 0; y < 78; y++) {
         uint32_t col;
@@ -3080,12 +3184,15 @@ void opera_step(void) {
                 col = (r << 16) | (g << 8) | b;
             }
         } else if (mode == 1u) {
-            uint32_t r = 24u + (uint32_t)((y * 36) / 78);
-            uint32_t g = 14u + (uint32_t)((y * 18) / 78);
-            uint32_t b = 38u + (uint32_t)((y * 24) / 78);
+            uint32_t r = 6u + (uint32_t)((y * 4) / 78);
+            uint32_t g = 14u + (uint32_t)((y * 6) / 78);
+            uint32_t b = 32u + (uint32_t)((y * 10) / 78);
             col = (r << 16) | (g << 8) | b;
         } else {
-            col = (10u << 16) | (16u << 8) | 28u;
+            uint32_t r = 6u + (uint32_t)((y * 4) / 78);
+            uint32_t g = 12u + (uint32_t)((y * 6) / 78);
+            uint32_t b = 26u + (uint32_t)((y * 12) / 78);
+            col = (r << 16) | (g << 8) | b;
         }
         uint32_t *row = OPERA_FB + (uint32_t)y * 104u;
         for (int32_t x = 0; x < 104; x++) row[x] = col;
@@ -3414,9 +3521,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         "upstreamSha256": s3l_sha,
         "runLabel": "Boot 3DO ARM60 small3dlib 3D City",
         "pulseLabel": "Turbo Cruise (Space)",
-        "inputLabel": "Steer and drive the 3D city cruiser with WASD/Arrows, Space for turbo, or switch MADAM 3D City / Sunset Cel Fog / Cel Z-Depth",
-        "modelButtons": ["MADAM 3D City", "Sunset Cel Fog", "Cel Z-Depth"],
-        "modelTags": ["3DO ARM60 (SMALL3DLIB CITY)", "3DO ARM60 (SMALL3DLIB SUNSET)", "3DO ARM60 (SMALL3DLIB DEPTH)"],
+        "inputLabel": "Steer and drive the 3D city cruiser with WASD/Arrows, Space for turbo, or switch MADAM 3D City / Cel Wireframe / Cel Z-Depth",
+        "modelButtons": ["MADAM 3D City", "Cel Wireframe", "Cel Z-Depth"],
+        "modelTags": ["3DO ARM60 (SMALL3DLIB CITY)", "3DO ARM60 (SMALL3DLIB WIREFRAME)", "3DO ARM60 (SMALL3DLIB DEPTH)"],
         "blocks": len(disc.leaders),
         "insns": total_insns,
         "wasm_size": sz,
