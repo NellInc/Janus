@@ -1,0 +1,17 @@
+JANUS-AOT Pass 69 Lane 3 (Quantum, Cryptanalysis & Esoteric) Upstream Provenance Manifest
+All vendored upstream files are unmodified copies verified by SHA-256 and byte size.
+Strictly permissive licenses only (Apache-2.0, MIT). Zero GPL, zero proprietary code.
+
+SHA-256                                                              BYTES  LICENSE       PATH                          UPSTREAM
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ebc659bca13f3e21142b73c1da286a2cb7db57879c7d2a068e48f62612f1fd5c     11358  Apache-2.0    openqasm/LICENSE              openqasm/openqasm (LICENSE)
+b2b60afcbc0c2195bd3cb3ec0347c4c9f7447fd22efb28b36b5ab7ee721c11c0      2413  Apache-2.0    openqasm/stdgates.inc         openqasm/openqasm (examples/stdgates.inc)
+42053dea2eb817e3da4ca9e337765084e864ddc4dc3a77f85dac0fe5b58b4e84       320  Apache-2.0    openqasm/qft.qasm             openqasm/openqasm (examples/qft.qasm)
+c5d1efdf255a2b2467f9585913393482195ade36cd2493e2dd618192522888f1       227  Apache-2.0    openqasm/rb.qasm              openqasm/openqasm (examples/rb.qasm)
+f9aa8882e6b1c0cde997b819dc2be4333e6c3bbeeb4c71be703fcc9a51a6f26d       467  Apache-2.0    openqasm/teleport.qasm        openqasm/openqasm (examples/teleport.qasm)
+e3e82a7ed610f3b045025f50562a67037528f702c2c316533ded680cc246dde9      1072  MIT           pendulum/LICENSE              yokoyama-lab/PyJanus2PISA (LICENSE)
+486c3d7ef1da58d25c5fef97391742d173157021500259511e4228d4b8829caa       440  MIT           pendulum/j1-fib.janus         yokoyama-lab/PyJanus2PISA (tests/difftest_corpus/j1-fib.janus)
+0c71d82a1601628ad4542db7f850ebfa9a6c53702a1d7a3099b8ed8b867294eb       431  MIT           pendulum/j1-fib-bwd.janus     yokoyama-lab/PyJanus2PISA (tests/difftest_corpus/j1-fib-bwd.janus)
+966101f83d54bb7636551774ad347276477ec2570f05bf19f949add9ea40cd9a       326  MIT           pendulum/s6-uncall.janus      yokoyama-lab/PyJanus2PISA (tests/difftest_corpus/s6-uncall.janus)
+
+Total vendored upstream files: 9

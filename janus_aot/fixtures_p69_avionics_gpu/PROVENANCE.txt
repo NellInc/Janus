@@ -1,0 +1,19 @@
+JANUS-AOT Pass 69 Lane 2 (Avionics / CUDA PTX / Super-Res / VAX / IA-64) Upstream Provenance
+All vendored upstream files are unmodified copies verified by SHA-256 and exact byte size.
+Strictly permissive licenses only (MIT, Public-Domain/MIT, zlib, bzip2-1.0.6). Zero GPL, zero proprietary ROMs.
+
+Upstream Sources:
+  - https://github.com/siboehm/SGEMM_CUDA @ 5a7dcc513d951ba764d51bc9d587b3163f3a894d
+  - https://github.com/nothings/stb (stb_image_resize.h v0.97)
+  - NetBSD 10.x pkgsrc archivers/bzip2 (EM_VAX ELF32 libbz2.so.0.0.0)
+  - Debian Wheezy zlib1g 1.2.7 (EM_IA_64 ELF64 libz.so.1.2.7)
+
+SHA-256 Manifest:
+19dea69f082f74f0de397093da92e1b8ac18a1c41e02dd5a32ab5b29f7623a59      685  MIT                 cuda_ptx/1_naive.cuh                (siboehm/SGEMM_CUDA@5a7dcc513d95:src/kernels/1_naive.cuh)
+be5865dec13d1443896a1df590a720b36e7dc944c16e517c3cce0a358b432ed8     1068  MIT                 cuda_ptx/SGEMM_CUDA_LICENSE.txt     (siboehm/SGEMM_CUDA@5a7dcc513d95:LICENSE)
+6a0e75adbabb48df9031c2e39ccd97437bb226fe31e7d4a01c7bf70a18d32ec6   116516  Public-Domain/MIT   stb/stb_image_resize.h              (nothings/stb (stb_image_resize.h v0.97))
+eb36e45c704dd0b59730115523e089b051852625b4db0a6fe76c991900af20e7     2588  Public-Domain/MIT   stb/stb_LICENSE.txt                 (nothings/stb (LICENSE))
+9b794be5141853d6cd1649c5572a11e939f0887dc379cbe7f1ff4f3594d2780f     2821  zlib/bzip2-1.0.6    vax/+BUILD_INFO                     (NetBSD 10.x pkgsrc archivers/bzip2 (vax))
+e759438ba0e764f19b577c2b06e4eec19167cd8ec462cb171118ddecff27994f    62248  zlib/bzip2-1.0.6    vax/libbz2.so.0.0.0                 (NetBSD 10.x EM_VAX (e_machine=75) ELF32 libbz2 1.0.8)
+bcf07f8f2414e28405b35fee95fb14569e926a7d4e99cc4a5db2fe1a0d1aca56     1606  zlib                ia64/copyright                      (Debian Wheezy zlib1g 1.2.7 (ia64))
+6c98956a135a010e9e21cc30553c1c1acf4bd7dfeb6937d887a86c2681946fcc   179064  zlib                ia64/libz.so.1.2.7                  (Debian Wheezy EM_IA_64 (e_machine=50) ELF64 libz 1.2.7)

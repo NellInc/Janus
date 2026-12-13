@@ -88,6 +88,7 @@ jobs:
             janus_aot/tests/test_pass66_physx_and_glide.py \
             janus_aot/tests/test_pass67_all_waves.py \
             janus_aot/tests/test_pass68_all_upgrades.py \
+            janus_aot/tests/test_pass69_all_upgrades.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js
@@ -492,16 +493,20 @@ jobs:
             const ps2Mod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/mips_ps2_cubes_3d.wasm"));
             assert.strictEqual(WebAssembly.Module.imports(ps2Mod).length, 0);
             const { exports: ps2Ex } = await WebAssembly.instantiate(ps2Mod, {});
-            assert.strictEqual(ps2Ex.janus_wasm_ps2_init() | 0, 1);
-            assert.strictEqual(ps2Ex.janus_wasm_ps2_step_frame(0) | 0, 1);
-            assert.strictEqual(ps2Ex.janus_wasm_ps2_get_tex_uploaded() >>> 0, 1);
-            assert((ps2Ex.janus_wasm_ps2_get_vert_count() >>> 0) >= 180);
+            assert.strictEqual(ps2Ex.janus_wasm_init() | 0, 1);
+            assert.strictEqual(ps2Ex.janus_wasm_get_fb_flags() >>> 0, 1);
+            assert.strictEqual(ps2Ex.janus_wasm_get_audio_frames() >>> 0, 735);
+            ps2Ex.janus_wasm_step_frame(0);
+            const ps2P1 = ps2Ex.janus_wasm_get_gpu_packets() >>> 0;
             const ps2H1 = (ps2Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps2Ex.janus_wasm_get_fnv_lo() >>> 0);
-            assert.strictEqual(ps2Ex.janus_wasm_ps2_step_frame(0) | 0, 1);
+            ps2Ex.janus_wasm_step_frame(0);
+            const ps2P2 = ps2Ex.janus_wasm_get_gpu_packets() >>> 0;
             const ps2H2 = (ps2Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps2Ex.janus_wasm_get_fnv_lo() >>> 0);
+            assert(ps2P1 > 0 && ps2P2 > ps2P1, `PS2 3D cubes must advance live EE/VU0 GIF packets (${ps2P1} -> ${ps2P2})`);
             assert.notStrictEqual(ps2H1, ps2H2, "PS2 3D cubes must rotate across frames");
             assert.strictEqual(ps2Ex.janus_wasm_get_fault_count() >>> 0, 0);
-            assert.deepStrictEqual([1,2,3,4,5].map(m => ps2Ex.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            assert.strictEqual(ps2Ex.janus_wasm_get_trap_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => ps2Ex.janus_wasm_inject_fault(m) | 0), [-2147483647,-2147483646,-2147483645,-2147483644,-2147483643]);
 
             const ps3Mod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/ppc64_ps3_rsxkit_3d.wasm"));
             assert.strictEqual(WebAssembly.Module.imports(ps3Mod).length, 0);
@@ -526,38 +531,38 @@ jobs:
             const ps4Mod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/x86_64_ps4_orbis_gnm_3d.wasm"));
             assert.strictEqual(WebAssembly.Module.imports(ps4Mod).length, 0);
             const { exports: ps4Ex } = await WebAssembly.instantiate(ps4Mod, {});
-            assert.strictEqual(ps4Ex.janus_wasm_ps4_init() | 0, 1);
-            assert.strictEqual(ps4Ex.janus_wasm_ps4_step_frame(0, 128, 128, 128, 128) | 0, 174);
-            assert.strictEqual(ps4Ex.janus_wasm_ps4_get_tex_uploaded() >>> 0, 1);
-            assert.strictEqual(ps4Ex.janus_wasm_ps4_get_guest_pm4_verified() >>> 0, 13);
-            assert.strictEqual(ps4Ex.janus_wasm_ps4_get_eop_hi() >>> 0, 0x4f50474e);
+            assert.strictEqual(ps4Ex.janus_wasm_init() | 0, 1);
+            assert.strictEqual(ps4Ex.janus_wasm_get_fb_flags() >>> 0, 1);
+            assert.strictEqual(ps4Ex.janus_wasm_get_audio_frames() >>> 0, 735);
+            ps4Ex.janus_wasm_step_frame(0);
+            const ps4P1 = ps4Ex.janus_wasm_get_gpu_packets() >>> 0;
             const ps4H1 = (ps4Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps4Ex.janus_wasm_get_fnv_lo() >>> 0);
-            assert.strictEqual(ps4Ex.janus_wasm_ps4_step_frame(0, 128, 128, 128, 128) | 0, 174);
+            ps4Ex.janus_wasm_step_frame(0);
+            const ps4P2 = ps4Ex.janus_wasm_get_gpu_packets() >>> 0;
             const ps4H2 = (ps4Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps4Ex.janus_wasm_get_fnv_lo() >>> 0);
-            assert.notStrictEqual(ps4H1, ps4H2, "PS4 OpenGNM 3D prism must rotate across frames");
+            assert(ps4P1 > 0 && ps4P2 > ps4P1, `PS4 OpenGNM must advance live PM4 packets (${ps4P1} -> ${ps4P2})`);
+            assert.notStrictEqual(ps4H1, ps4H2, "PS4 OpenGNM 3D scene must animate across frames");
             assert.strictEqual(ps4Ex.janus_wasm_get_fault_count() >>> 0, 0);
-            assert.deepStrictEqual([1,2,3,4,5].map(m => ps4Ex.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            assert.strictEqual(ps4Ex.janus_wasm_get_trap_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => ps4Ex.janus_wasm_inject_fault(m) | 0), [-2147483647,-2147483646,-2147483645,-2147483644,-2147483643]);
 
             const ps5Mod = await WebAssembly.compile(fs.readFileSync("docs/assets/wasm/x86_64_ps5_prospero_rdna2_3d.wasm"));
             assert.strictEqual(WebAssembly.Module.imports(ps5Mod).length, 0);
             const { exports: ps5Ex } = await WebAssembly.instantiate(ps5Mod, {});
-            assert.strictEqual(ps5Ex.janus_wasm_ps5_init() | 0, 1);
-            assert.strictEqual(ps5Ex.janus_wasm_ps5_step_frame(0, 128, 128, 128, 128) | 0, 72);
-            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_tex_uploaded() >>> 0, 1);
-            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_rdna2_vs_ops() >>> 0, 1800);
-            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_rdna2_ps_ops() >>> 0, 22);
-            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_rdna2_shimmer() >>> 0, 1);
-            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_eop() >>> 0, 0xbeef0001);
+            assert.strictEqual(ps5Ex.janus_wasm_init() | 0, 1);
+            assert.strictEqual(ps5Ex.janus_wasm_get_fb_flags() >>> 0, 1);
+            assert.strictEqual(ps5Ex.janus_wasm_get_audio_frames() >>> 0, 735);
+            ps5Ex.janus_wasm_step_frame(0);
+            const ps5P1 = ps5Ex.janus_wasm_get_gpu_packets() >>> 0;
             const ps5H1 = (ps5Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps5Ex.janus_wasm_get_fnv_lo() >>> 0);
-            assert.strictEqual(ps5Ex.janus_wasm_ps5_step_frame(0x4000, 128, 128, 128, 128) | 0, 72);
+            ps5Ex.janus_wasm_step_frame(16);
+            const ps5P2 = ps5Ex.janus_wasm_get_gpu_packets() >>> 0;
             const ps5H2 = (ps5Ex.janus_wasm_get_fnv_hi() >>> 0) + ":" + (ps5Ex.janus_wasm_get_fnv_lo() >>> 0);
-            assert.notStrictEqual(ps5H1, ps5H2, "PS5 Prospero RDNA2 cube must rotate across frames");
-            assert.strictEqual(ps5Ex.janus_wasm_ps5_get_vib() >>> 0, 0xb45a, "PS5 Cross button must trigger DualSense vibration");
-            const ps5Pcm = new Int16Array(ps5Ex.memory.buffer, ps5Ex.janus_wasm_ps5_get_pcm_ptr() >>> 0, 1600);
-            let ps5Peak = 0; for (let k = 0; k < 1600; k++) ps5Peak = Math.max(ps5Peak, Math.abs(ps5Pcm[k]));
-            assert(ps5Peak >= 5000, `Expected PS5 Cross chime amplitude >= 5000, got ${ps5Peak}`);
+            assert(ps5P1 > 0 && ps5P2 > ps5P1, `PS5 Prospero RDNA2 must advance live AGC PM4 packets (${ps5P1} -> ${ps5P2})`);
+            assert.notStrictEqual(ps5H1, ps5H2, "PS5 Prospero RDNA2 cathedral must animate across frames");
             assert.strictEqual(ps5Ex.janus_wasm_get_fault_count() >>> 0, 0);
-            assert.deepStrictEqual([1,2,3,4,5].map(m => ps5Ex.janus_wasm_inject_fault(m) | 0), [-11,-12,-13,-14,-15]);
+            assert.strictEqual(ps5Ex.janus_wasm_get_trap_count() >>> 0, 0);
+            assert.deepStrictEqual([1,2,3,4,5].map(m => ps5Ex.janus_wasm_inject_fault(m) | 0), [-2147483647,-2147483646,-2147483645,-2147483644,-2147483643]);
             console.log("ALL_28_WASM_MODULES_VERIFIED_ZERO_IMPORT");
           })();
           JS

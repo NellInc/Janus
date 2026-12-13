@@ -29,7 +29,7 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#matrix">Skip to the universal matrix</a>
+  <a class="skip-link" href="#live-wasm">Skip to live WebAssembly demos</a>
 
   <header class="site-header" id="site-header">
     <div class="header-inner">
@@ -56,8 +56,8 @@
       </a>
       <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <a href="#matrix">Matrix</a>
         <a href="#live-wasm">Live WASM</a>
+        <a href="#matrix">Matrix</a>
         <a href="#drop-lifter">Drop Lifter</a>
         <a href="#architectures">Architectures</a>
         <a href="#catalogue">Targets</a>
@@ -86,85 +86,7 @@
       </div>
     </section>
 
-    <section class="band band-paper" id="matrix" aria-labelledby="matrix-heading">
-      <div class="container">
-        <div class="section-intro">
-          <h2 id="matrix-heading">Fifty-three years of binaries in one recompilation matrix</h2>
-          <p class="prose">JANUS pairs clean-room ahead-of-time binary lifting (JANUS-AOT) with in-place Windows ring-0 ABI transposition. Lift unmodified binaries, hardware drivers, bare-metal firmware, ROMs, and audio DSP plugins from 1973 DEC RT-11, 1974 CP/M-80 Z80, 1975 Unix V7 PDP-11, 1977 DEC VAX and Apple II 6502, IBM mainframes, medical pumps, and avionics into modern W^X-clean kernels, native retro binaries, or zero-import WebAssembly.</p>
-        </div>
-
-        <div class="matrix-controls" role="tablist" aria-label="Matrix views">
-          <button type="button" class="seg-tab" id="tab-composer" role="tab" aria-selected="true" aria-controls="panel-composer">Recomp composer (94 x 144)</button>
-          <button type="button" class="seg-tab" id="tab-proofs" role="tab" aria-selected="false" aria-controls="panel-proofs" tabindex="-1">Live proofs &amp; wild firmware</button>
-          <button type="button" class="seg-tab" id="tab-inplace" role="tab" aria-selected="false" aria-controls="panel-inplace" tabindex="-1">Windows in-place (146 crossings)</button>
-        </div>
-
-        <div id="panel-composer" role="tabpanel" aria-labelledby="tab-composer">
-          <div class="preset-bar" aria-label="Featured cross-era recompilation routes">
-            <span class="preset-label">Cross-era presets:</span>
-            <div class="preset-links" id="preset-links"></div>
-          </div>
-
-          <div class="composer-shell">
-            <div class="composer-controls">
-              <div class="field-group">
-                <label for="src-driver">Source binary, driver, or firmware (94 built-ins across 32 ISAs + PLC IL)</label>
-                <select id="src-driver"></select>
-              </div>
-              <div class="field-group">
-                <label for="tgt-platform">Output target (144 targets across 7 ecosystems)</label>
-                <select id="tgt-platform"></select>
-              </div>
-              <div class="composer-options">
-                <label class="toggle-check">
-                  <input type="checkbox" id="opt-harden" checked>
-                  <span>Enable universal <code>--harden</code> (canaries, bounds, CFI, MMIO/DMA, loop tripwire)</span>
-                </label>
-                <label class="toggle-check">
-                  <input type="checkbox" id="opt-strict" checked>
-                  <span>Strict fail-closed lifting (0 unsupported opcodes)</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="composer-readout" id="composer-readout" aria-live="polite"></div>
-          </div>
-        </div>
-
-        <div id="panel-proofs" role="tabpanel" aria-labelledby="tab-proofs" hidden>
-          <div class="proof-subtabs" role="radiogroup" aria-label="Verification suites">
-            <button type="button" class="axis-btn" role="radio" aria-checked="true" data-suite="uefi">Live EDK2 UEFI &amp; Ring-0 QEMU</button>
-            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="userspace">Upstream &amp; User-Space ELFs</button>
-            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="wild">13-ISA LLVM-23 &amp; Wild QEMU Firmware</button>
-            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="retro">Bidirectional Retro Native Recompilers</button>
-            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="domain">Audio DSP, Android 1.0 to 16 &amp; Lab/SAR</button>
-          </div>
-          <div id="proof-suite-container" aria-live="polite"></div>
-        </div>
-
-        <div id="panel-inplace" role="tabpanel" aria-labelledby="tab-inplace" hidden>
-          <div class="axis-bar">
-            <div class="axis-switch" role="radiogroup" aria-label="Windows in-place crossing direction">
-              <button type="button" class="axis-btn inplace-axis" role="radio" aria-checked="true" data-axis="fwd">Forward (15 OS tiers, 106 crossings)</button>
-              <button type="button" class="axis-btn inplace-axis" role="radio" aria-checked="false" data-axis="bwd">Backward (7 of 8 classes, 38 crossings)</button>
-              <button type="button" class="axis-btn inplace-axis" role="radio" aria-checked="false" data-axis="rev">Reverse VxD (2 crossed, 16 walled)</button>
-            </div>
-            <div class="matrix-legend" aria-label="Cell status key">
-              <span class="legend-item"><i class="swatch swatch-crossed" aria-hidden="true"></i>Proven crossing</span>
-              <span class="legend-item"><i class="swatch swatch-gated" aria-hidden="true"></i>Open or gated</span>
-              <span class="legend-item"><i class="swatch swatch-wall" aria-hidden="true"></i>Named wall</span>
-            </div>
-          </div>
-
-          <div class="matrix-layout">
-            <div class="matrix-stage" id="matrix-grid-container" aria-live="polite"></div>
-            <aside class="dossier" id="cell-dossier" aria-live="polite" aria-label="Selected cell dossier"></aside>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="band band-plate" id="live-wasm" aria-labelledby="wasm-heading">
+    <section class="band band-paper" id="live-wasm" aria-labelledby="wasm-heading">
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute lifted binaries live in your browser</h2>
@@ -185,14 +107,14 @@
         </div>
 
         <div class="wasm-tabs" role="tablist" aria-label="Live WebAssembly binaries">
-          <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="directx_9_10_11_12" data-wasm-cat="featured">DirectX 9 / 10 / 11 / 12 Ultimate (4-Way Compare)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps5_prospero_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 5 RDNA2 (Prospero 3D)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps4_orbis_gnm_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 4 Orbis GNM (3D Prism)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="true" data-wasm="directx_9_10_11_12" data-wasm-cat="featured">DirectX 12 Ultimate / 9 / 10 / 11 (Live + 4-Way)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps5_prospero_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 5 RDNA2 (MIT Prospero 3D Cathedral)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps4_orbis_gnm_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 4 Orbis GNM (MIT OpenGNM 3D PBR)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps3_rsxkit_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 3 Cell PPC64 (RSX 3D)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps2_cubes_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 2 R5900+VU0 (3D Cubes)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps2_cubes_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 2 R5900+VU0 (MIT 3D Lit Cubes)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="ps1_r3000a_gte_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 1 R3000A (MIT ps1-bare-metal GTE)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox_one_series_xs_3d" data-wasm-cat="featured" tabindex="-1">Xbox One &amp; Series X|S (MIT ATG SimpleLighting12)</button>
-          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox360_xenon_xenos_3d" data-wasm-cat="featured" tabindex="-1">Xbox 360 Xenon PPC (MIT xsdk 3D Cube)</button>
+          <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox360_xenon_xenos_3d" data-wasm-cat="featured" tabindex="-1">Xbox 360 Xenon PPC (MIT xsdk + Xenos 3D)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="xbox_orig_nv2a_3d" data-wasm-cat="featured" tabindex="-1">Original Xbox x86-32 (MIT default.xbe)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="switch2_ampere_3d" data-wasm-cat="featured" tabindex="-1">Nintendo Switch 2 ARM64 (Zlib libdrako3d.so.1)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="switch_tegra_maxwell_3d" data-wasm-cat="featured" tabindex="-1">Nintendo Switch ARM64 (MIT TinyGL 3D)</button>
@@ -218,35 +140,35 @@
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="neogeo_skylance" data-wasm-cat="featured" tabindex="-1">SNK Neo Geo 68k (Sky Lance)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="tobu_gameboy" data-wasm-cat="featured" tabindex="-1">Game Boy SM83 (Tobu Tobu Girl)</button>
           <button type="button" class="wasm-tab" role="tab" aria-selected="false" data-wasm="doomgeneric_freedoom" data-wasm-cat="featured" tabindex="-1">Playable Freedoom 1993 Doom</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="quantum_openqasm3_statevector" data-wasm-cat="quantum" tabindex="-1">OpenQASM 3.0 Quantum (Live Circuit Editor)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="quantum_openqasm3_statevector" data-wasm-cat="quantum" tabindex="-1">OpenQASM 3.0 Quantum (Apache-2.0 Circuits + 3D Bloch)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="quantum_surface_code_qec" data-wasm-cat="quantum" tabindex="-1">Surface-Code QEC (PyMatching d=5 + Union-Find)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="turing_1940_bletchley_bombe" data-wasm-cat="quantum" tabindex="-1">1940 Turing Bombe (1941 Barbarossa + Live Crack)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="turing_1940_bletchley_bombe" data-wasm-cat="quantum" tabindex="-1">1940 Turing Bombe (36-Drum Bank + Live Enigma I)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="setun_1958_balanced_ternary" data-wasm-cat="quantum" tabindex="-1">1958 Soviet Setun (Chebyshev + Ferrite Drum)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="pendulum_reversible_cpu" data-wasm-cat="quantum" tabindex="-1">MIT Pendulum CPU (MIT PyJanus2PISA j1-fib)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="pendulum_reversible_cpu" data-wasm-cat="quantum" tabindex="-1">MIT Pendulum CPU (MIT PyJanus2PISA Time-Arrow)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="neuromorphic_snn_aer_core" data-wasm-cat="quantum" tabindex="-1">Neuromorphic AER SNN (BSD-3 NIR Braille)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="agc_1966_apollo_dsky" data-wasm-cat="quantum" tabindex="-1">1969 Apollo 11 AGC (Real Luminary099.bin)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="babbage_1837_analytical_engine" data-wasm-cat="quantum" tabindex="-1">1837 Babbage Engine (Exact Ada 1843 Note G)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="babbage_1837_analytical_engine" data-wasm-cat="quantum" tabindex="-1">1837 Babbage Engine (Brass Mill + Ada Note G)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="iapx432_1981_capability_cpu" data-wasm-cat="quantum" tabindex="-1">1981 Intel iAPX 432 (ISC Silicon pi.i432)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="symbolics_3600_lisp_machine" data-wasm-cat="quantum" tabindex="-1">Symbolics 3600 (MIT PAIP ELIZA + S-Expr REPL)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="transputer_t800_occam_mesh" data-wasm-cat="quantum" tabindex="-1">1985 INMOS Transputer T800 (Apache hello.bin + Farm)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="i860_1989_dual_issue_pipeline" data-wasm-cat="quantum" tabindex="-1">1989 Intel i860 (Dual-Issue 3D + Pipeline)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="atari2600_tia_beam_racing" data-wasm-cat="quantum" tabindex="-1">Atari 2600 6507 (Real MIT tetris26.bin)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="snes_superfx_gsu2_3d" data-wasm-cat="quantum" tabindex="-1">SNES Super FX 2 (MIT Navier-Stokes GSU-2)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="cm2_1987_hypercube_simd" data-wasm-cat="quantum" tabindex="-1">1987 CM-2 Hypercube (*Lisp + Blelloch scan.c)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="cm2_1987_hypercube_simd" data-wasm-cat="quantum" tabindex="-1">1987 CM-2 Hypercube (3D 512-LED Monolith + 12D)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="virtualboy_v810_stereo_3d" data-wasm-cat="quantum" tabindex="-1">Virtual Boy NEC V810 (BSD-3 VBeat16k.vb)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="mil1750a_avionics_hud" data-wasm-cat="critical" tabindex="-1">MIL-STD-1750A Avionics Flight Computer</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="vax_openvms_banking_3d" data-wasm-cat="critical" tabindex="-1">DEC VAX-11/780 (NetBSD EM_VAX libbz2.so)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="ia64_epic_nonstop_3d" data-wasm-cat="critical" tabindex="-1">Intel Itanium IA-64 (Debian EM_IA_64 libz.so)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="mil1750a_avionics_hud" data-wasm-cat="critical" tabindex="-1">MIL-STD-1750A Avionics (Flight-Stick PFD + 1553B)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="vax_openvms_banking_3d" data-wasm-cat="critical" tabindex="-1">DEC VAX-11/780 (NetBSD EM_VAX libbz2 Microscope)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="ia64_epic_nonstop_3d" data-wasm-cat="critical" tabindex="-1">Intel Itanium 2 IA-64 (Debian EM_IA_64 EPIC libz)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="plc_iec61131_scada_grid" data-wasm-cat="critical" tabindex="-1">IEC 61131-3 PLC (Apache OpenPLC + Nautilus)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="m6809_vectrex_vector_crt" data-wasm-cat="critical" tabindex="-1">GCE Vectrex 6809 (MIT AniFace CC 2024)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="m68k_classic_mac_aline_traps" data-wasm-cat="critical" tabindex="-1">Classic 68k Mac (MIT Minesweeper DA DRVR)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="fpga_ice40_lut4_bitstream" data-wasm-cat="critical" tabindex="-1">Lattice iCE40 FPGA (ISC IceStorm .asc)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="asic_jedec_gal22v10_pld" data-wasm-cat="critical" tabindex="-1">JEDEC GAL22V10 / GAL16V8 (3 MIT .jed Chips)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="avx2_f16c_neural_sr_mfg" data-wasm-cat="pcgpu" tabindex="-1">x86-64 Super-Res (stb_image_resize 4x)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="avx2_f16c_neural_sr_mfg" data-wasm-cat="pcgpu" tabindex="-1">x86-64 4x Super-Res &amp; MFG (PD stb_image_resize)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="voodoo_glide_3dfx" data-wasm-cat="pcgpu" tabindex="-1">3dfx Voodoo 2 SLI / 1 (Shiny Glide 2.x FX)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="creative_3dblaster_verite" data-wasm-cat="pcgpu" tabindex="-1">Creative 3D Blaster (MIT par_shapes + Verite/Glint)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="reelmagic_dxr3_mpeg2" data-wasm-cat="pcgpu" tabindex="-1">ReelMagic / DXR3 (MIT pl_mpeg + NASA Apollo 11)</button>
-          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="cuda_ptx_compute_3d" data-wasm-cat="pcgpu" tabindex="-1">NVIDIA CUDA PTX (LLVM sm_89 SGEMM &amp; Sobel)</button>
+          <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="cuda_ptx_compute_3d" data-wasm-cat="pcgpu" tabindex="-1">NVIDIA CUDA sm_89 PTX (Raytracer + MIT SGEMM)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="physx_rigidbody_3d" data-wasm-cat="pcgpu" tabindex="-1">NVIDIA PhysX 5.x (Real Apache-2.0 C++ 3D Solver)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="roland_mt32_sc88_studio" data-wasm-cat="soundcards" tabindex="-1">Roland MT-32 / SC-88 (Zlib tml.h + PD MIDI)</button>
           <button type="button" class="wasm-tab is-cat-hidden" role="tab" aria-selected="false" data-wasm="adlib_gold_opl3_studio" data-wasm-cat="soundcards" tabindex="-1">AdLib OPL2/Gold OPL3 (Nuked-OPL3 + 1992 HSC)</button>
@@ -532,6 +454,84 @@ int main(void) { return add_nums(20, 22); }</textarea>
               </div>
               <div class="wasm-verify-meta" id="wasm-verify-meta">Click Run to compute live WebCrypto SHA-256 and inspect WebAssembly.Module imports/exports.</div>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-plate" id="matrix" aria-labelledby="matrix-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="matrix-heading">Fifty-three years of binaries in one recompilation matrix</h2>
+          <p class="prose">JANUS pairs clean-room ahead-of-time binary lifting (JANUS-AOT) with in-place Windows ring-0 ABI transposition. Lift unmodified binaries, hardware drivers, bare-metal firmware, ROMs, and audio DSP plugins from 1973 DEC RT-11, 1974 CP/M-80 Z80, 1975 Unix V7 PDP-11, 1977 DEC VAX and Apple II 6502, IBM mainframes, medical pumps, and avionics into modern W^X-clean kernels, native retro binaries, or zero-import WebAssembly.</p>
+        </div>
+
+        <div class="matrix-controls" role="tablist" aria-label="Matrix views">
+          <button type="button" class="seg-tab" id="tab-composer" role="tab" aria-selected="true" aria-controls="panel-composer">Recomp composer (94 x 144)</button>
+          <button type="button" class="seg-tab" id="tab-proofs" role="tab" aria-selected="false" aria-controls="panel-proofs" tabindex="-1">Live proofs &amp; wild firmware</button>
+          <button type="button" class="seg-tab" id="tab-inplace" role="tab" aria-selected="false" aria-controls="panel-inplace" tabindex="-1">Windows in-place (146 crossings)</button>
+        </div>
+
+        <div id="panel-composer" role="tabpanel" aria-labelledby="tab-composer">
+          <div class="preset-bar" aria-label="Featured cross-era recompilation routes">
+            <span class="preset-label">Cross-era presets:</span>
+            <div class="preset-links" id="preset-links"></div>
+          </div>
+
+          <div class="composer-shell">
+            <div class="composer-controls">
+              <div class="field-group">
+                <label for="src-driver">Source binary, driver, or firmware (94 built-ins across 32 ISAs + PLC IL)</label>
+                <select id="src-driver"></select>
+              </div>
+              <div class="field-group">
+                <label for="tgt-platform">Output target (144 targets across 7 ecosystems)</label>
+                <select id="tgt-platform"></select>
+              </div>
+              <div class="composer-options">
+                <label class="toggle-check">
+                  <input type="checkbox" id="opt-harden" checked>
+                  <span>Enable universal <code>--harden</code> (canaries, bounds, CFI, MMIO/DMA, loop tripwire)</span>
+                </label>
+                <label class="toggle-check">
+                  <input type="checkbox" id="opt-strict" checked>
+                  <span>Strict fail-closed lifting (0 unsupported opcodes)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="composer-readout" id="composer-readout" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div id="panel-proofs" role="tabpanel" aria-labelledby="tab-proofs" hidden>
+          <div class="proof-subtabs" role="radiogroup" aria-label="Verification suites">
+            <button type="button" class="axis-btn" role="radio" aria-checked="true" data-suite="uefi">Live EDK2 UEFI &amp; Ring-0 QEMU</button>
+            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="userspace">Upstream &amp; User-Space ELFs</button>
+            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="wild">13-ISA LLVM-23 &amp; Wild QEMU Firmware</button>
+            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="retro">Bidirectional Retro Native Recompilers</button>
+            <button type="button" class="axis-btn" role="radio" aria-checked="false" data-suite="domain">Audio DSP, Android 1.0 to 16 &amp; Lab/SAR</button>
+          </div>
+          <div id="proof-suite-container" aria-live="polite"></div>
+        </div>
+
+        <div id="panel-inplace" role="tabpanel" aria-labelledby="tab-inplace" hidden>
+          <div class="axis-bar">
+            <div class="axis-switch" role="radiogroup" aria-label="Windows in-place crossing direction">
+              <button type="button" class="axis-btn inplace-axis" role="radio" aria-checked="true" data-axis="fwd">Forward (15 OS tiers, 106 crossings)</button>
+              <button type="button" class="axis-btn inplace-axis" role="radio" aria-checked="false" data-axis="bwd">Backward (7 of 8 classes, 38 crossings)</button>
+              <button type="button" class="axis-btn inplace-axis" role="radio" aria-checked="false" data-axis="rev">Reverse VxD (2 crossed, 16 walled)</button>
+            </div>
+            <div class="matrix-legend" aria-label="Cell status key">
+              <span class="legend-item"><i class="swatch swatch-crossed" aria-hidden="true"></i>Proven crossing</span>
+              <span class="legend-item"><i class="swatch swatch-gated" aria-hidden="true"></i>Open or gated</span>
+              <span class="legend-item"><i class="swatch swatch-wall" aria-hidden="true"></i>Named wall</span>
+            </div>
+          </div>
+
+          <div class="matrix-layout">
+            <div class="matrix-stage" id="matrix-grid-container" aria-live="polite"></div>
+            <aside class="dossier" id="cell-dossier" aria-live="polite" aria-label="Selected cell dossier"></aside>
           </div>
         </div>
       </div>
