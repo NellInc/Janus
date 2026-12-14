@@ -72,8 +72,8 @@ def _validate_pass74_frontend(
         f"extra_tabs={sorted(set(html_cats) - set(modules))}"
     )
 
-    for asset in ("styles.css?v=74", "navigation.js?v=74", "data/janus-data.js?v=74", "app.js?v=74"):
-        assert asset in index_txt, f"Missing Pass 74 cache-busting query string for {asset}"
+    for asset in ("styles.css?v=74r2", "navigation.js?v=74r2", "data/janus-data.js?v=74r2", "app.js?v=74r2"):
+        assert asset in index_txt, f"Missing Pass 74r2 cache-busting query string for {asset}"
 
     # 1. 4-Way DirectX Compare default on page load
     assert "let dxCompare4Way = true;" in app_txt, "dxCompare4Way must default to true"
@@ -94,15 +94,28 @@ def _validate_pass74_frontend(
         "Rewritten iAPX 432 history must retain concrete historical comparison and CHERI lineage"
     )
 
-    # 3. MIL-STD-1750A Afterburner continuous-hold & non-flashing liveControl wiring
+    # 3. MIL-STD-1750A Afterburner continuous-hold, pointer capture, zero double-fire & stage focus preservation
     assert modules["mil1750a_avionics_hud"].get("holdPulse") is True, (
         "mil1750a_avionics_hud must enable holdPulse: true for continuous Space/button hold"
     )
     assert "let con6BtnPulseHeld = false;" in app_txt, "Missing con6BtnPulseHeld state"
+    assert "let con6PulseFromPointer = false;" in app_txt, "Missing con6PulseFromPointer double-fire guard"
     assert 'con6Keys.has(" ")' in app_txt, "stepCon6 must honor held Space key"
     assert 'actStr === "con6_pulse"' in app_txt, "liveControl must include con6_pulse to avoid flashing Running..."
     assert 'wasmCon6PulseBtn.addEventListener("pointerdown"' in app_txt, (
         "Afterburner button must support press-and-hold pointerdown"
+    )
+    assert "wasmCon6PulseBtn.setPointerCapture(e.pointerId)" in app_txt, (
+        "Afterburner button must capture pointer so hold releases cleanly even if cursor drifts"
+    )
+    assert "const refocusCon6Stage = (e) => {" in app_txt, (
+        "Stage control buttons must restore stage focus on pointer clicks so Space/WASD never break"
+    )
+    assert "isClockStalled()" in app_txt, (
+        "createJanusAudioStream must fall back to wall-clock pacing if AudioContext.currentTime stalls"
+    )
+    assert "Unmodified Upstream Windows PE32+ Tiny C Compiler" not in index_txt, (
+        "docs/index.html fallback h3 must announce 4-Way DirectX Compare, not stale TCC title"
     )
 
     # 4. New Pass 74 workstation tabs & restored s390x tab
@@ -299,9 +312,27 @@ def test_pass74_website_defaults_copy_afterburner_notices_and_mutation():
             index_txt, app_txt.replace("let dxCompare4Way = true;", "let dxCompare4Way = false;"),
             modules, html_cats,
         )
-    with pytest.raises(AssertionError, match="app.js\\?v=74"):
+    with pytest.raises(AssertionError, match="app.js\\?v=74r2"):
         _validate_pass74_frontend(
-            index_txt.replace("app.js?v=74", "app.js"), app_txt, modules, html_cats,
+            index_txt.replace("app.js?v=74r2", "app.js"), app_txt, modules, html_cats,
+        )
+    with pytest.raises(AssertionError, match="setPointerCapture"):
+        _validate_pass74_frontend(
+            index_txt,
+            app_txt.replace("wasmCon6PulseBtn.setPointerCapture(e.pointerId)", "/* stripped */"),
+            modules, html_cats,
+        )
+    with pytest.raises(AssertionError, match="refocusCon6Stage"):
+        _validate_pass74_frontend(
+            index_txt,
+            app_txt.replace("const refocusCon6Stage = (e) => {", "const noop = (e) => {"),
+            modules, html_cats,
+        )
+    with pytest.raises(AssertionError, match="isClockStalled"):
+        _validate_pass74_frontend(
+            index_txt,
+            app_txt.replace("isClockStalled()", "false"),
+            modules, html_cats,
         )
     mut_mods = json.loads(json.dumps(modules))
     mut_mods["iapx432_1981_capability_cpu"]["history"] = (
@@ -457,7 +488,7 @@ function diffPixels(a, b) {
       check((hold.janus_wasm_get_mach() | 0) >= 130, `1750A hold Mach < 1.30: ${hold.janus_wasm_get_mach() | 0}`);
       check(abSeam < 2500, `1750A afterburner audio seam too high: ${abSeam}`);
 
-      // Mode 1 ILS TOGA go-around surge check
+      // Mode 1 ILS TOGA go-around surge check AND unobstructed ILS localizer diamond at y=126..132!
       const { exports: ilsA } = await WebAssembly.instantiate(mod, {});
       const { exports: ilsB } = await WebAssembly.instantiate(mod, {});
       ilsA.janus_wasm_init(); ilsB.janus_wasm_init();
@@ -465,6 +496,26 @@ function diffPixels(a, b) {
       const iasBase = ilsA.janus_wasm_get_ias() | 0;
       const iasToga = ilsB.janus_wasm_get_ias() | 0;
       check(iasToga > iasBase + 40, `1750A ILS TOGA surge too weak: ${iasBase} -> ${iasToga}`);
+      const ilsFb = new Uint8Array(ilsB.memory.buffer, ilsB.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+      let magDiamond = 0;
+      for (let y = 126; y <= 132; y++) for (let x = 78; x <= 142; x++) {
+        const o = (y * w + x) * 4;
+        if (ilsFb[o] > 200 && ilsFb[o+2] > 200 && ilsFb[o+1] < 160) magDiamond++;
+      }
+      check(magDiamond >= 15, `1750A Mode 1 ILS localizer diamond obscured by TOGA pill: magPx=${magDiamond}`);
+
+      // Mode 2 Shuttle Reentry OMS burn must NOT violently snap attitude to flat +2 deg (preserve reentry autopilot!)
+      const { exports: shA } = await WebAssembly.instantiate(mod, {});
+      const { exports: shB } = await WebAssembly.instantiate(mod, {});
+      shA.janus_wasm_init(); shB.janus_wasm_init();
+      for (let f = 0; f < 25; f++) { shA.janus_wasm_step_frame(2 << 5); shB.janus_wasm_step_frame(2 << 5); }
+      shA.janus_wasm_step_frame(2 << 5);
+      shB.janus_wasm_step_frame((2 << 5) | 16);
+      for (let f = 0; f < 10; f++) { shA.janus_wasm_step_frame(2 << 5); shB.janus_wasm_step_frame(2 << 5); }
+      // Check fiery horizon stays low in lower third (y=105..130), not snapped up to midline (y=80)!
+      const shFb = new Uint8Array(shB.memory.buffer, shB.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+      const midO = (80 * w + 110) * 4;
+      check(shFb[midO + 2] >= shFb[midO], `1750A Mode 2 Shuttle OMS burn snapped nose down onto horizon at y=80: rgb=(${shFb[midO]},${shFb[midO+1]},${shFb[midO+2]})`);
     }
 
     if (key === "pocketstation_arm7_lcd") {
@@ -483,18 +534,55 @@ function diffPixels(a, b) {
 
     if (key === "sgi_indy_mips_iris_gl" || key === "nextcube_m68k_dps_www" || key === "sun_sparcstation_gx_v8") {
       check(uniqM0.size >= 55, `${fname} Mode 0 not smoothly animated: uniq=${uniqM0.size}/60`);
+      // Mode 0 Space action must visibly change screen on ALL 3 workstations (including NeXTcube Mode 0 spin boost!)
       const { exports: a } = await WebAssembly.instantiate(mod, {});
       const { exports: b } = await WebAssembly.instantiate(mod, {});
       a.janus_wasm_init(); b.janus_wasm_init();
-      const testMode = key === "nextcube_m68k_dps_www" ? 1 : 0;
       for (let f = 0; f < 10; f++) {
-        a.janus_wasm_step_frame(testMode << 5);
-        b.janus_wasm_step_frame((testMode << 5) | (f === 4 ? 16 : 0));
+        a.janus_wasm_step_frame(0);
+        b.janus_wasm_step_frame(f === 4 ? 16 : 0);
       }
       const fba = new Uint8Array(a.memory.buffer, a.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
       const fbb = new Uint8Array(b.memory.buffer, b.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
       const dp = diffPixels(fba, fbb);
-      check(dp > 500, `${fname} Space action did not change screen meaningfully: diffPx=${dp}`);
+      check(dp > 500, `${fname} Mode 0 Space action did not change screen meaningfully: diffPx=${dp}`);
+
+      if (key === "nextcube_m68k_dps_www") {
+        // Mode 1 CERN WorldWideWeb link navigation check + Mode 0 clean titlebar (zero 3D cube bleed!)
+        const { exports: nx } = await WebAssembly.instantiate(mod, {});
+        nx.janus_wasm_init();
+        for (let f = 0; f < 15; f++) nx.janus_wasm_step_frame(0);
+        const fb0 = new Uint8Array(nx.memory.buffer, nx.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+        // Title bar bottom row y=38 (wy+12), x=40..140 must remain pure black titlebar (no bright 2-bit cube bleed)
+        let titleBleed = 0;
+        for (let x = 40; x <= 140; x++) {
+          const o = (38 * w + x) * 4;
+          if (fb0[o] > 40 || fb0[o+1] > 40 || fb0[o+2] > 45) titleBleed++;
+        }
+        check(titleBleed === 0, `NeXTcube Mode 0 3D cube bled into black titlebar: bleedPx=${titleBleed}`);
+        for (let f = 0; f < 5; f++) nx.janus_wasm_step_frame(1 << 5);
+        const p1 = Buffer.from(new Uint8Array(nx.memory.buffer, nx.janus_wasm_get_fb_ptr() >>> 0, w * h * 4));
+        nx.janus_wasm_step_frame((1 << 5) | 16);
+        nx.janus_wasm_step_frame(1 << 5);
+        const p2 = Buffer.from(new Uint8Array(nx.memory.buffer, nx.janus_wasm_get_fb_ptr() >>> 0, w * h * 4));
+        check(diffPixels(p1, p2) > 400, "NeXTcube Mode 1 CERN WWW Space did not navigate pages");
+      }
+
+      if (key === "sun_sparcstation_gx_v8") {
+        // Releasing arrow keys on OPEN LOOK XEYES must NOT snap pupils back on the next frame!
+        const { exports: sx } = await WebAssembly.instantiate(mod, {});
+        sx.janus_wasm_init();
+        for (let f = 0; f < 15; f++) sx.janus_wasm_step_frame((1 << 5) | 1 | 4);
+        const h1 = Buffer.from(new Uint8Array(sx.memory.buffer, sx.janus_wasm_get_fb_ptr() >>> 0, w * h * 4));
+        sx.janus_wasm_step_frame(1 << 5);
+        const h2 = Buffer.from(new Uint8Array(sx.memory.buffer, sx.janus_wasm_get_fb_ptr() >>> 0, w * h * 4));
+        let eyeJump = 0;
+        for (let y = 30; y < 95; y++) for (let x = 130; x < 195; x++) {
+          const o = (y * w + x) * 4;
+          if (h1[o] !== h2[o] || h1[o+1] !== h2[o+1] || h1[o+2] !== h2[o+2]) eyeJump++;
+        }
+        check(eyeJump === 0, `Sun SPARCstation XEYES snapped back on arrow key release: jumpPx=${eyeJump}`);
+      }
     }
   }
 

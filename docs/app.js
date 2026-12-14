@@ -1833,13 +1833,13 @@
     mil1750a_avionics_hud: {
       url: "assets/wasm/mil1750a_avionics_hud.wasm",
       file: "mil1750a_avionics_hud.wasm",
-      sha256: "8b0bfa3958ac3af8e810a2530155ba176d8eb1031bc039e0cafb740afea330b9",
+      sha256: "7561ad570a63960852807eda6adea799867a7fb6dc661fcb125ce0edb17f5b8b",
       provenance: "clean_room",
       upstreamLabel: "Clean-room MIL-STD-1750A 16-bit Big-Endian Avionics Flight Computer binary",
-      upstreamSha256: "18d566663cab464ab9f39b3e23d35fa9c7c4698db6ff6f4baf260f31a670b91f",
+      upstreamSha256: "2e556b4820de248077391fa27845fe5d7a91fa35a09f391bbef2b17f7770dad7",
       title: "MIL-STD-1750A Avionics Flight Computer (True Flight-Stick PFD + MIL-STD-1553B)",
-      desc: "Bare-metal clean-room 16-bit big-endian MIL-STD-1750A fly-by-wire avionics binary (89 basic blocks, 287 instructions including XIO MIL-STD-1553B RT3 SA5 11-word transfers, latched 5-stage F100/F110 afterburner thrust schedule, live Mach and G-load computation, 0 unsupported) lifted strictly via lift_mil1750a_driver with --harden into zero-import WebAssembly. Features true aircraft flight-stick pitch controls (Down/S pulls nose up, Up/W pushes nose down), corrected horizon bank tilt, supersonic MACH+ dash with glowing nozzle stage gauge and jet roar audio, ILS TOGA go-around surge, and Shuttle reentry OMS thermal burn.",
-      meta: "mil1750a_avionics_hud.wasm · 91.6 KB (25.9 KB gzip) · 0 host imports",
+      desc: "Bare-metal clean-room 16-bit big-endian MIL-STD-1750A fly-by-wire avionics binary (91 basic blocks, 292 instructions including XIO MIL-STD-1553B RT3 SA5 11-word transfers, latched 5-stage F100/F110 afterburner thrust schedule, live Mach and G-load computation, 0 unsupported) lifted strictly via lift_mil1750a_driver with --harden into zero-import WebAssembly. Features true aircraft flight-stick pitch controls (Down/S pulls nose up, Up/W pushes nose down), corrected horizon bank tilt, supersonic MACH+ dash with glowing nozzle stage gauge and jet roar audio, ILS TOGA go-around surge, and Shuttle reentry OMS thermal burn.",
+      meta: "mil1750a_avionics_hud.wasm · 92.2 KB (25.9 KB gzip) · 0 host imports",
       runLabel: "Boot MIL-STD-1750A Avionics HUD",
       pulseLabel: "Afterburner (Space)",
       holdPulse: true,
@@ -3020,13 +3020,13 @@
     sgi_indy_mips_iris_gl: {
       url: "assets/wasm/mips_be_sgi_indy_iris_gl.wasm",
       file: "mips_be_sgi_indy_iris_gl.wasm",
-      sha256: "f3c151f3d305c6cd7782455e11528739d0d65de560ab5546888473f78d0f75ad",
+      sha256: "fab6ec6db01d6c65179444891b8998db1928c5c8f2bce006aad278886654d220",
       provenance: "clean_room",
-      upstreamLabel: "Clean-room MIPS32 BE SGI Indy R4400 ELF32 (2010 insns, 252 blks)",
-      upstreamSha256: "7a6a5c6030455cc73553d2368a3db32ed04f36719a1289090dde983b0cfad361",
+      upstreamLabel: "Clean-room MIPS32 BE SGI Indy R4400 ELF32 (2108 insns, 261 blks)",
+      upstreamSha256: "742fbcb2cc0bdbdb6c7b5fc1073c4826dcf46bc101787398507b015a4cee6776",
       title: "1993 Silicon Graphics Indy (MIPS R4400 Big-Endian + IRIS GL 3D & IRIX 4Dwm)",
-      desc: "Bare-metal clean-room 32-bit big-endian MIPS R4400 ELF32 (2,010 MIPS32 BE instructions, 252 basic blocks, 0 unsupported, zero IRIX ROM) lifted strictly via lift_mips_be_driver with O(1) LUT trampoline dispatch into zero-import WebAssembly. Computes fixed-point 3D Torus & Crystal projection, backface culling, Blinn-Phong lighting, and IRIX gr_osview telemetry inside a sculpted cobalt-indigo SGI Indy chassis with perched IndyCam.",
-      meta: "mips_be_sgi_indy_iris_gl.wasm · 79.0 KB (24.7 KB gzip) · 0 host imports",
+      desc: "Bare-metal clean-room 32-bit big-endian MIPS R4400 ELF32 (2,108 MIPS32 BE instructions, 261 basic blocks, 0 unsupported, zero IRIX ROM) lifted strictly via lift_mips_be_driver with O(1) LUT trampoline dispatch into zero-import WebAssembly. Computes fixed-point 3D Torus & Crystal projection, backface culling, Blinn-Phong lighting, and IRIX gr_osview telemetry inside a sculpted cobalt-indigo SGI Indy chassis with perched IndyCam.",
+      meta: "mips_be_sgi_indy_iris_gl.wasm · 82.5 KB (25.8 KB gzip) · 0 host imports",
       runLabel: "Boot SGI Indy MIPS R4400",
       pulseLabel: "Cycle Material / Chime (Space)",
       defaultInput: "SGI_INDY",
@@ -3046,13 +3046,13 @@
     nextcube_m68k_dps_www: {
       url: "assets/wasm/m68k_nextcube_dps_dsp56k.wasm",
       file: "m68k_nextcube_dps_dsp56k.wasm",
-      sha256: "d4bef64eb09a486df55258889cd03e85735e76389c65488c080e025205c382d7",
+      sha256: "9bc3ee4441b1831e4acea18a19610da4d27920ef40ed7e09f7ec18c60c8d3a27",
       provenance: "clean_room",
-      upstreamLabel: "Clean-room Motorola 68030 BE NeXTcube bare-metal binary (115 insns, 35 blks)",
-      upstreamSha256: "4f5efdad208eeeee2a808792e6c8fbc4b5ac1b20058417054539f8b259453276",
+      upstreamLabel: "Clean-room Motorola 68030 BE NeXTcube bare-metal binary (123 insns, 38 blks)",
+      upstreamSha256: "b85cdd76279123852adbb2f05408c063f9aaabc90d4031a1503b27efc5c5e1c3",
       title: "1988 NeXTcube (Motorola 68030 + 2-Bit MegaPixel DPS + 1990 CERN WorldWideWeb)",
-      desc: "Bare-metal clean-room Motorola 68000/68030 big-endian binary (115 M68k instructions including MULS.W, 35 basic blocks, 0 unsupported, zero NeXTSTEP ROM) lifted strictly via lift_m68k_driver into zero-import WebAssembly. Drives MegaPixel 2-bit 4-shade Display PostScript registers ($0B000000), a navigable 1990 CERN WorldWideWeb homage, and Motorola DSP56001 24-bit audio registers ($02008000) inside a matte-black magnesium NeXTcube.",
-      meta: "m68k_nextcube_dps_dsp56k.wasm · 32.2 KB (11.1 KB gzip) · 0 host imports",
+      desc: "Bare-metal clean-room Motorola 68000/68030 big-endian binary (123 M68k instructions including MULS.W, 38 basic blocks, 0 unsupported, zero NeXTSTEP ROM) lifted strictly via lift_m68k_driver into zero-import WebAssembly. Drives MegaPixel 2-bit 4-shade Display PostScript registers ($0B000000), a navigable 1990 CERN WorldWideWeb homage, and Motorola DSP56001 24-bit audio registers ($02008000) inside a matte-black magnesium NeXTcube.",
+      meta: "m68k_nextcube_dps_dsp56k.wasm · 32.9 KB (11.3 KB gzip) · 0 host imports",
       runLabel: "Boot 1988 NeXTcube 68030",
       pulseLabel: "Follow Link / DSP Pluck (Space)",
       defaultInput: "NEXTCUBE",
@@ -3072,13 +3072,13 @@
     sun_sparcstation_gx_v8: {
       url: "assets/wasm/sparc_sun_sparcstation_gx.wasm",
       file: "sparc_sun_sparcstation_gx.wasm",
-      sha256: "117d6f837e8e3f6dfa88ac3f700aea08084986d42ef1ddde062bd5673032b372",
+      sha256: "e2acce06f60d9f39c9778aab148cd6428d4f49a39bff1ebdf3d3cf1ea73abbe8",
       provenance: "clean_room",
-      upstreamLabel: "Clean-room Sun SPARC V8 32-bit BE ELF32 (1069 insns, 249 blks)",
-      upstreamSha256: "084bc5b63a5d7bd4539b3c84e10681763db2b260a2db425e850709e2dc884af0",
+      upstreamLabel: "Clean-room Sun SPARC V8 32-bit BE ELF32 (1144 insns, 275 blks)",
+      upstreamSha256: "952a6ae33ec8c9b1b6d29b4af813e2e9f8590084e7bb36b6f06966a72c22dc45",
       title: "1989 Sun SPARCstation 1 / 20 (32-Bit Big-Endian SPARC V8 + GX & OPEN LOOK)",
-      desc: "Bare-metal clean-room 32-bit big-endian Sun SPARC V8 ELF32 (1,069 SPARC V8 instructions with hardware SAVE/RESTORE register windows and exact branch delay slots, 249 basic blocks, 0 unsupported, zero SunOS/OpenBoot ROM) lifted strictly via lift_sparc_driver with O(1) LUT trampoline dispatch into zero-import WebAssembly.",
-      meta: "sparc_sun_sparcstation_gx.wasm · 94.7 KB (22.2 KB gzip) · 0 host imports",
+      desc: "Bare-metal clean-room 32-bit big-endian Sun SPARC V8 ELF32 (1,144 SPARC V8 instructions with hardware SAVE/RESTORE register windows and exact branch delay slots, 275 basic blocks, 0 unsupported, zero SunOS/OpenBoot ROM) lifted strictly via lift_sparc_driver with O(1) LUT trampoline dispatch into zero-import WebAssembly.",
+      meta: "sparc_sun_sparcstation_gx.wasm · 99.3 KB (23.4 KB gzip) · 0 host imports",
       runLabel: "Boot Sun SPARCstation V8",
       pulseLabel: "Cycle Julia / GX Burst (Space)",
       defaultInput: "SPARC_GX",
@@ -3535,6 +3535,7 @@
   let con6Keys = new Set();
   let con6PulseFrames = 0;
   let con6BtnPulseHeld = false;
+  let con6PulseFromPointer = false;
   let con6KeyDownFn = null;
   let con6KeyUpFn = null;
   const wasmCache = new Map();
@@ -3578,6 +3579,18 @@
       sampleRate,
       channels,
       nextT: ctx.currentTime + 0.04,
+      lastCtxT: ctx.currentTime,
+      lastWallMs: performance.now(),
+      isClockStalled() {
+        const now = ctx.currentTime;
+        const wall = performance.now();
+        if (now > this.lastCtxT + 0.0005) {
+          this.lastCtxT = now;
+          this.lastWallMs = wall;
+          return false;
+        }
+        return (wall - this.lastWallMs) > 120;
+      },
       pushInt16(pcm16, frameCount) {
         if (!pcm16 || frameCount <= 0) return;
         if (ctx.state !== "running") {
@@ -3585,6 +3598,7 @@
           this.nextT = ctx.currentTime + 0.035;
           return;
         }
+        if (this.isClockStalled()) return;
         const buf = ctx.createBuffer(channels, frameCount, sampleRate);
         if (channels === 2) {
           const chL = buf.getChannelData(0), chR = buf.getChannelData(1);
@@ -3605,7 +3619,8 @@
         this.nextT += frameCount / sampleRate;
       },
       stepsNeeded(frameCount, maxSteps) {
-        if (ctx.state !== "running") { try { ctx.resume(); } catch (_) {} return 1; }
+        if (ctx.state !== "running") { try { ctx.resume(); } catch (_) {} return -1; }
+        if (this.isClockStalled()) return -1;
         const now = ctx.currentTime;
         if (this.nextT < now + 0.008) this.nextT = now + 0.035;
         const targetT = now + 0.085;
@@ -3696,6 +3711,7 @@
     con6RenderFn = null;
     con6PulseFrames = 0;
     con6BtnPulseHeld = false;
+    con6PulseFromPointer = false;
     con6Keys.clear();
     if (wasmCon6PulseBtn) wasmCon6PulseBtn.classList.remove("is-active");
     stopCon6Audio();
@@ -3938,6 +3954,7 @@
   function releaseKeys() {
     for (const event of heldKeys.values()) releaseKey(event);
     con6BtnPulseHeld = false;
+    con6PulseFromPointer = false;
     if (wasmCon6PulseBtn) wasmCon6PulseBtn.classList.remove("is-active");
   }
   window.addEventListener("keyup", releaseKey, true);
@@ -4074,9 +4091,20 @@
       next.focus();
     });
     function choose(tab) {
-      if (!drawer.hidden) show(false);
-      syncWasmSpec(tab.dataset.wasm);
+      const wasOpen = !drawer.hidden;
+      if (wasOpen) {
+        drawer.hidden = true;
+        browse.setAttribute("aria-expanded", "false");
+      }
+      const key = tab.dataset.wasm;
+      syncWasmSpec(key);
       executeActiveWasm(false);
+      const spec = WASM_MODULES[key];
+      if (wasmSdlStage && !wasmSdlStage.hidden && !(spec && spec.interactive && spec.interactive.singleLine)) {
+        wasmSdlStage.focus({ preventScroll: true });
+      } else if (wasOpen) {
+        browse.focus({ preventScroll: true });
+      }
     }
     wasmTabs.forEach(tab => tab.addEventListener("click", () => choose(tab)));
     function move(step) {
@@ -6275,8 +6303,9 @@
             const dtWall = ps4LastTs ? Math.min(60, ts - ps4LastTs) : 16.6667;
             ps4LastTs = ts;
             let steps = 0;
-            if (ps4Audio && ps4Audio.ctx.state === "running") {
-              steps = ps4Audio.stepsNeeded(ps4AudioLen, 3);
+            const ps4AudSteps = (ps4Audio && ps4Audio.ctx.state === "running") ? ps4Audio.stepsNeeded(ps4AudioLen, 3) : -1;
+            if (ps4AudSteps >= 0) {
+              steps = ps4AudSteps;
             } else {
               ps4AccumMs += dtWall;
               while (ps4AccumMs >= 16.6667 && steps < 2) { ps4AccumMs -= 16.6667; steps++; }
@@ -6723,8 +6752,9 @@
             const dtWall = gbaLastTs ? Math.min(60, ts - gbaLastTs) : 16.6667;
             gbaLastTs = ts;
             let steps = 0;
-            if (gbaAudio && gbaAudio.ctx.state === "running") {
-              steps = gbaAudio.stepsNeeded(gbaAudioLen, 3);
+            const gbaAudSteps = (gbaAudio && gbaAudio.ctx.state === "running") ? gbaAudio.stepsNeeded(gbaAudioLen, 3) : -1;
+            if (gbaAudSteps >= 0) {
+              steps = gbaAudSteps;
             } else {
               gbaAccumMs += dtWall;
               while (gbaAccumMs >= 16.6667 && steps < 2) { gbaAccumMs -= 16.6667; steps++; }
@@ -6861,8 +6891,9 @@
             const dtWall = ngLastTs ? Math.min(60, ts - ngLastTs) : 16.6667;
             ngLastTs = ts;
             let steps = 0;
-            if (ngAudio && ngAudio.ctx.state === "running") {
-              steps = ngAudio.stepsNeeded(ngAudioLen, 3);
+            const ngAudSteps = (ngAudio && ngAudio.ctx.state === "running") ? ngAudio.stepsNeeded(ngAudioLen, 3) : -1;
+            if (ngAudSteps >= 0) {
+              steps = ngAudSteps;
             } else {
               ngAccumMs += dtWall;
               while (ngAccumMs >= 16.6667 && steps < 2) { ngAccumMs -= 16.6667; steps++; }
@@ -6969,8 +7000,9 @@
             const dtWall = gbLastTs ? Math.min(60, ts - gbLastTs) : 16.6667;
             gbLastTs = ts;
             let steps = 0;
-            if (gbAudio && gbAudio.ctx.state === "running") {
-              steps = gbAudio.stepsNeeded(gbAudioLen, 3);
+            const gbAudSteps = (gbAudio && gbAudio.ctx.state === "running") ? gbAudio.stepsNeeded(gbAudioLen, 3) : -1;
+            if (gbAudSteps >= 0) {
+              steps = gbAudSteps;
             } else {
               gbAccumMs += dtWall;
               while (gbAccumMs >= 16.6667 && steps < 2) { gbAccumMs -= 16.6667; steps++; }
@@ -7294,8 +7326,9 @@
             if (spec.modelButtons) mask |= (((activeModelByDemo[myKey] || 0) & 7) << 5);
             const afEst = aRate === 44100 ? 735 : 800;
             let steps = 0;
-            if (con6Audio && con6Audio.ctx.state === "running") {
-              steps = con6Audio.stepsNeeded(afEst, 2);
+            const con6AudSteps = (con6Audio && con6Audio.ctx.state === "running") ? con6Audio.stepsNeeded(afEst, 2) : -1;
+            if (con6AudSteps >= 0) {
+              steps = con6AudSteps;
             } else {
               con6AccumMs += dtWall;
               while (con6AccumMs >= 16.6667 && steps < 2) { con6AccumMs -= 16.6667; steps++; }
@@ -8177,29 +8210,46 @@
     if (wasmPs3ResetBtn) wasmPs3ResetBtn.addEventListener("click", () => executeActiveWasm(false));
     if (wasmPs2PauseBtn) wasmPs2PauseBtn.addEventListener("click", () => executeActiveWasm("ps2_pause_toggle"));
     if (wasmPs2ResetBtn) wasmPs2ResetBtn.addEventListener("click", () => executeActiveWasm(false));
-    if (wasmCon6PauseBtn) wasmCon6PauseBtn.addEventListener("click", () => executeActiveWasm("con6_pause_toggle"));
-    if (wasmCon6AudioBtn) wasmCon6AudioBtn.addEventListener("click", () => executeActiveWasm("con6_audio_toggle"));
+    const refocusCon6Stage = (e) => {
+      if (e && e.detail > 0 && wasmSdlStage && !wasmSdlStage.hidden) {
+        wasmSdlStage.focus({ preventScroll: true });
+      }
+    };
+    if (wasmCon6PauseBtn) wasmCon6PauseBtn.addEventListener("click", (e) => { executeActiveWasm("con6_pause_toggle"); refocusCon6Stage(e); });
+    if (wasmCon6AudioBtn) wasmCon6AudioBtn.addEventListener("click", (e) => { executeActiveWasm("con6_audio_toggle"); refocusCon6Stage(e); });
     if (wasmCon6PulseBtn) {
-      const releaseCon6Pulse = () => {
+      const releaseCon6Pulse = (e) => {
+        if (e && e.pointerId != null && wasmCon6PulseBtn.hasPointerCapture?.(e.pointerId)) {
+          try { wasmCon6PulseBtn.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
         con6BtnPulseHeld = false;
         wasmCon6PulseBtn.classList.remove("is-active");
+        setTimeout(() => { con6PulseFromPointer = false; }, 0);
       };
-      wasmCon6PulseBtn.addEventListener("pointerdown", () => {
+      wasmCon6PulseBtn.addEventListener("pointerdown", (e) => {
         const curSpec = WASM_MODULES[activeWasmKey];
         if (curSpec && curSpec.holdPulse && con6RafId && con6ExRef) {
+          e.preventDefault();
+          con6PulseFromPointer = true;
           con6BtnPulseHeld = true;
           wasmCon6PulseBtn.classList.add("is-active");
+          if (wasmSdlStage && !wasmSdlStage.hidden) wasmSdlStage.focus({ preventScroll: true });
+          try { wasmCon6PulseBtn.setPointerCapture(e.pointerId); } catch (_) {}
           executeActiveWasm("con6_pulse");
         }
       });
       wasmCon6PulseBtn.addEventListener("pointerup", releaseCon6Pulse);
-      wasmCon6PulseBtn.addEventListener("pointerleave", releaseCon6Pulse);
+      wasmCon6PulseBtn.addEventListener("lostpointercapture", releaseCon6Pulse);
       wasmCon6PulseBtn.addEventListener("pointercancel", releaseCon6Pulse);
-      wasmCon6PulseBtn.addEventListener("click", () => executeActiveWasm("con6_pulse"));
+      wasmCon6PulseBtn.addEventListener("click", (e) => {
+        if (e.detail > 0 && con6PulseFromPointer) { con6PulseFromPointer = false; return; }
+        executeActiveWasm("con6_pulse");
+        refocusCon6Stage(e);
+      });
     }
-    if (wasmCon6ResetBtn) wasmCon6ResetBtn.addEventListener("click", () => executeActiveWasm(false));
+    if (wasmCon6ResetBtn) wasmCon6ResetBtn.addEventListener("click", (e) => { executeActiveWasm(false); refocusCon6Stage(e); });
     wasmModelBtns.forEach((btn, idx) => {
-      if (btn) btn.addEventListener("click", () => executeActiveWasm(`hw_model_${idx}`));
+      if (btn) btn.addEventListener("click", (e) => { executeActiveWasm(`hw_model_${idx}`); refocusCon6Stage(e); });
     });
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.addEventListener("click", () => executeActiveWasm("gba_pause_toggle"));
     if (wasmGbaAudioBtn) wasmGbaAudioBtn.addEventListener("click", () => executeActiveWasm("gba_audio_toggle"));

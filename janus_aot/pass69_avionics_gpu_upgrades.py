@@ -432,8 +432,9 @@ def build_mil1750a_avionics_hud_wasm(
         asm.l(3, VAR_ROLL); asm.l(4, VAR_PITCH); asm.l(5, VAR_ALT)
         asm.l(6, VAR_IAS);  asm.l(7, VAR_HDG);   asm.l(8, VAR_AB); asm.l(12, VAR_MAN)
 
-        # Latch pilot FBW manual control on any stick/afterburner input (bits 0..4)
-        asm.lr(1, 2); asm.lim(9, 31); asm.andr(1, 9); asm.bez("no_latch")
+        # Latch pilot FBW manual control ONLY on flight-stick Roll/Pitch inputs (bits 0..3, mask 15)
+        # so igniting Afterburner / TOGA / OMS (bit4) preserves Shuttle reentry (+14 deg) and ILS (-3 deg) attitude.
+        asm.lr(1, 2); asm.lim(9, 15); asm.andr(1, 9); asm.bez("no_latch")
         asm.lim(12, 1); asm.st(12, VAR_MAN)
         asm.label("no_latch")
 
@@ -481,9 +482,12 @@ def build_mil1750a_avionics_hud_wasm(
         asm.aim(6, 7)
         asm.cim(6, 760); asm.blt("ab_stage"); asm.lim(6, 760); asm.br("ab_stage")
         asm.label("ab_taper")
-        asm.cim(6, 640); asm.bgt("ab_stage"); asm.bez("ab_stage")
+        asm.cim(6, 640); asm.bgt("ab_bleed"); asm.bez("ab_stage")
         asm.aim(6, 3)
         asm.cim(6, 640); asm.blt("ab_stage"); asm.lim(6, 640); asm.br("ab_stage")
+        asm.label("ab_bleed")
+        asm.sim(6, 1)
+        asm.cim(6, 640); asm.bgt("ab_stage"); asm.lim(6, 640); asm.br("ab_stage")
         asm.label("ias_cool")
         asm.cim(6, 420); asm.blt("ias_up"); asm.bez("ab_stage")
         asm.sim(6, 2)
@@ -592,7 +596,7 @@ def build_mil1750a_avionics_hud_wasm(
         # Pack manual flag + active stick bits into R13 = (R2 & 31) << 1 | R12
         asm.lr(13, 2); asm.lim(9, 31); asm.andr(13, 9); asm.sll(13, 1); asm.orr(13, 12)
 
-        # Transmit MIL-STD-1553B RT3 SA5 (11 telemetry words -> PFD Bus, command 0x18AB)
+        # Transmit MIL-STD-1553B RT3 SA5 (11 telemetry words -> PFD Bus, command 0x18AA)
         asm.lim(1, 0x18AA); asm.xio(1, 0x0100)
         asm.l(1, VAR_FRAME); asm.xio(1, 0x0101)
         asm.xio(3, 0x0101)      # [1] Roll (signed deg -60..+60)
@@ -925,13 +929,15 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     }}
     fb_text(154, 38, gbuf, (disp_g10 >= 25) ? 255 : hr, (disp_g10 >= 25) ? 165 : hg, (disp_g10 >= 25) ? 75 : hb, 1);
     if (ab_raw > 0u) {{
-        /* Glowing PFD Afterburner Annunciator Pill (bottom center, clear of horizon scan at y=121..133) */
-        const char *ab_lbl = (m == 2u) ? "OMS BURN" : ((m == 1u) ? "TOGA A/B" : "MAX A/B ");
+        /* Glowing PFD Afterburner Annunciator Pill: raised in Mode 1 (y=110) so ILS localizer bar at y=129 stays 100% unobstructed */
+        const char *ab_lbl = (m == 2u) ? "OMS BURN"
+                           : ((m == 1u) ? "TOGA A/B" : ((ab_stg >= 5u) ? "MAX A/B " : "A/B STG "));
+        int32_t pill_y = (m == 1u) ? 110 : 121;
         int pulse = ((g_frame_num >> 2) & 1u) ? 1 : 0;
-        vp_rect(73, 121, 74, 12, pulse ? 68 : 48, pulse ? 26 : 18, 8);
-        vp_rect_outline(73, 121, 74, 12, 255, pulse ? 175 : 130, 48);
-        fb_text(78, 124, ab_lbl, 255, pulse ? 235 : 195, 92, 1);
-        fb_num(134, 124, (int32_t)ab_stg, 255, 245, 140, 1);
+        vp_rect(73, pill_y, 74, 12, pulse ? 68 : 48, pulse ? 26 : 18, 8);
+        vp_rect_outline(73, pill_y, 74, 12, 255, pulse ? 175 : 130, 48);
+        fb_text(78, pill_y + 3, ab_lbl, 255, pulse ? 235 : 195, 92, 1);
+        fb_num(134, pill_y + 3, (int32_t)ab_stg, 255, 245, 140, 1);
     }}
     vp_rect_outline(36, 34, 149, 103, ab_raw ? 220 : (hr >> 1), ab_raw ? 128 : (hg >> 1), ab_raw ? 42 : (hb >> 1));
 
@@ -1041,7 +1047,8 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         uint8_t sb = lit ? ((s < 2u) ? 255u : ((s == 2u) ? 75u : 38u)) : 34u;
         fb_rect(244 + (int32_t)s * 9, 116, 7, 7, sr, sg, sb);
     }}
-    fb_text(292, 116, ab_raw ? "MAX" : "OFF", ab_raw ? 255 : 130, ab_raw ? 148 : 175, ab_raw ? 54 : 165, 1);
+    static const char *const AB_TAG[6] = {{ "OFF", "ST1", "ST2", "ST3", "ST4", "MAX" }};
+    fb_text(292, 116, AB_TAG[ab_stg], ab_raw ? 255 : 130, ab_raw ? ((ab_stg >= 5u) ? 148 : 196) : 175, ab_raw ? 54 : 165, 1);
     rp_str(126, man_on ? "FBW : PILOT" : "FBW : AUTO", man_on ? 115 : 150, man_on ? 250 : 185, man_on ? 170 : 210);
 
     /* Live stick + afterburner indicator boxes [L][R][DN][UP][AB] */

@@ -284,6 +284,7 @@ typedef struct {
     int32_t os_mem;
     int32_t synth_note;
     int32_t prev_spc;
+    int32_t man_pitch; /* countdown >0 holds manual pitch after arrow release */
 } sgi_state_t;
 
 typedef struct {
@@ -368,6 +369,7 @@ uint32_t sgi_indy_init(void) {
     G_ST->os_mem = 38;
     G_ST->synth_note = 0;
     G_ST->prev_spc = 0;
+    G_ST->man_pitch = 0;
     return 1u;
 }
 
@@ -393,9 +395,16 @@ uint32_t sgi_indy_step(uint32_t input_mask) {
     if (input_mask & 1u) yaw -= 4;
     else if (input_mask & 2u) yaw += 4;
     else yaw += (pulse > 0) ? 5 : 2;
-    if (input_mask & 4u) pitch -= 3;
-    else if (input_mask & 8u) pitch += 3;
-    else pitch = 20 + (qsin(f * 2) >> 6);
+    int32_t mp = G_ST->man_pitch;
+    if (input_mask & 4u) { pitch -= 3; mp = 180; }
+    else if (input_mask & 8u) { pitch += 3; mp = 180; }
+    else if (mp > 0) { mp--; }
+    else {
+        int32_t tgt_p = 20 + (qsin(f * 2) >> 6);
+        if (pitch < tgt_p) pitch++;
+        else if (pitch > tgt_p) pitch--;
+    }
+    G_ST->man_pitch = mp;
     if (pitch < -48) pitch = -48;
     if (pitch > 48) pitch = 48;
     yaw &= 255;
@@ -485,6 +494,10 @@ uint32_t sgi_indy_step(uint32_t input_mask) {
     static const uint8_t OF[8][3] = {
         {0,2,4}, {0,4,3}, {0,3,5}, {0,5,2}, {1,4,2}, {1,3,4}, {1,5,3}, {1,2,5}
     };
+    static const int8_t ON[8][3] = {
+        { 59,  59,  59}, {-59,  59,  59}, {-59,  59, -59}, { 59,  59, -59},
+        { 59, -59,  59}, {-59, -59,  59}, {-59, -59, -59}, { 59, -59, -59}
+    };
     int32_t cy2 = qcos((yaw * 2) & 255), sy2 = qsin((yaw * 2) & 255);
     for (int32_t fi = 0; fi < 8 && qc < SGI_MAX_QUADS; fi++) {
         int32_t a = OF[fi][0], b = OF[fi][1], c = OF[fi][2];
@@ -492,13 +505,25 @@ uint32_t sgi_indy_step(uint32_t input_mask) {
         proj_pt(OV[a][0] + ocx, OV[a][1] + ocy, OV[a][2], cy2, sy2, cp, sp, &px0, &py0, &pz0);
         proj_pt(OV[b][0] + ocx, OV[b][1] + ocy, OV[b][2], cy2, sy2, cp, sp, &px1, &py1, &pz1);
         proj_pt(OV[c][0] + ocx, OV[c][1] + ocy, OV[c][2], cy2, sy2, cp, sp, &px2, &py2, &pz2);
+        int32_t ccr = (px1 - px0) * (py2 - py0) - (py1 - py0) * (px2 - px0);
+        if (ccr <= 0 && m != 1) continue;
+        int32_t fnx = ((int32_t)ON[fi][0] * cy2 + (int32_t)ON[fi][2] * sy2) >> 10;
+        int32_t fnz = (-(int32_t)ON[fi][0] * sy2 + (int32_t)ON[fi][2] * cy2) >> 10;
+        int32_t fny = ((int32_t)ON[fi][1] * cp - fnz * sp) >> 10;
+        int32_t fnz2 = ((int32_t)ON[fi][1] * sp + fnz * cp) >> 10;
+        int32_t fdot = (-460 * fnx + 738 * fny - 532 * fnz2) >> 6;
+        if (fdot < 0) fdot = -fdot >> 2;
+        int32_t clum = 72 + (fdot >> 3) + ((fi & 1) ? 26 : 0);
+        if (clum > 245) clum = 245;
+        int32_t cspec = (fdot > 480) ? ((fdot - 480) >> 3) : 0;
+        if (cspec > 110) cspec = 110;
         G_QD[qc].x0 = (int16_t)px0; G_QD[qc].y0 = (int16_t)py0;
         G_QD[qc].x1 = (int16_t)px1; G_QD[qc].y1 = (int16_t)py1;
         G_QD[qc].x2 = (int16_t)px2; G_QD[qc].y2 = (int16_t)py2;
         G_QD[qc].x3 = (int16_t)px2; G_QD[qc].y3 = (int16_t)py2;
         G_QD[qc].zavg = (int16_t)((pz0 + pz1 + pz2) / 3);
-        G_QD[qc].lum = (uint16_t)(160 + ((fi & 3) * 28));
-        G_QD[qc].spec = (uint16_t)(140 + ((pulse > 0) ? 90 : 0));
+        G_QD[qc].lum = (uint16_t)clum;
+        G_QD[qc].spec = (uint16_t)(cspec + ((pulse > 0) ? 28 : 0));
         G_QD[qc].kind = 1u;
         qc++;
     }
@@ -713,7 +738,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_rect(vx + 2, vy - 10, 8, 7, 132, 172, 202);
     fb_rect(vx + 4, vy - 7, 4, 1, 24, 38, 54);
     fb_text(vx + 14, vy - 10, (m == 0u) ? "IRIS GL 3D" : ((m == 1u) ? "REALITY Z-BUF" : "GR_OSVIEW"), 238, 248, 255, 1);
-    fb_text(vx + 118, vy - 10, (mat_id == 0) ? "JADE" : ((mat_id == 1) ? "SAPPHIRE" : ((mat_id == 2) ? "GOLD" : "RUBY")), 160, 248, 224, 1);
+    fb_text(vx + 118, vy - 10, (m == 2u) ? "IRIX 5.3" : ((mat_id == 0) ? "JADE" : ((mat_id == 1) ? "SAPPHIRE" : ((mat_id == 2) ? "GOLD" : "RUBY"))), 160, 248, 224, 1);
     fb_rect(vx + vw - 10, vy - 10, 8, 7, 132, 172, 202);
     fb_rect_outline(vx + vw - 9, vy - 9, 6, 5, 24, 38, 54);
 
@@ -781,10 +806,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             if (m == 0u) {{
                 uint8_t cr, cg, cb;
                 if (kind == 1) {{
-                    /* Inner Glowing Crystal Jewel in Complementary Gold/Cyan */
-                    cr = fb_clamp8((255 * lboost) / 255 + (spec >> 1));
-                    cg = fb_clamp8((224 * lboost) / 255 + (spec >> 1));
-                    cb = fb_clamp8((132 * lboost) / 255 + spec);
+                    /* Inner Faceted Glowing Crystal Jewel in Rich Amber-Gold (distinct facet contrast, zero white blowout) */
+                    cr = fb_clamp8((242 * lum) / 255 + (spec >> 1));
+                    cg = fb_clamp8((166 * lum) / 255 + (spec >> 1));
+                    cb = fb_clamp8((54 * lum) / 255 + spec);
                     sgi_fill_tri(vx, vy, vx + vw - 1, vy + vh - 1, x0, y0, x1, y1, x2, y2, cr, cg, cb);
                 }} else {{
                     cr = fb_clamp8((br * lboost) / 255 + spec);
@@ -811,7 +836,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             }}
         }}
         if (m == 1u) {{
-            fb_text(vx + 5, vy + 4, "Z-BUFFER DEPTH + BACKFACE OFF", 120, 240, 255, 1);
+            fb_rect(vx + 3, vy + vh - 12, 134, 10, 10, 18, 32);
+            fb_text(vx + 6, vy + vh - 10, "Z-BUF DEPTH + WIRE", 120, 240, 255, 1);
         }}
     }}
 
@@ -851,13 +877,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     float tf0 = SGI_CHORD[s_note][0] * (m == 1u ? 1.122f : 1.0f);
     float tf1 = SGI_CHORD[s_note][1] * (m == 1u ? 1.122f : 1.0f);
     float tf2 = SGI_CHORD[s_note][2] * (m == 2u ? 1.25f : 1.0f);
-    if (pulse > 30) g_sgi_chime_env = 1.0f;
     for (uint32_t i = 0u; i < 735u; i++) {{
         g_sgi_fcur[0] += (tf0 - g_sgi_fcur[0]) * 0.0025f;
         g_sgi_fcur[1] += (tf1 - g_sgi_fcur[1]) * 0.0025f;
         g_sgi_fcur[2] += (tf2 - g_sgi_fcur[2]) * 0.0025f;
-        g_sgi_chime_env *= 0.99993f;
-        if (g_sgi_chime_env < 0.25f) g_sgi_chime_env = 0.25f;
+        if (pulse > 30) {{
+            g_sgi_chime_env += 0.006f;
+            if (g_sgi_chime_env > 1.0f) g_sgi_chime_env = 1.0f;
+        }} else {{
+            g_sgi_chime_env *= 0.99993f;
+            if (g_sgi_chime_env < 0.25f) g_sgi_chime_env = 0.25f;
+        }}
         g_sgi_ph[0] += g_sgi_fcur[0] / 44100.0f; if (g_sgi_ph[0] >= 1.0f) g_sgi_ph[0] -= 1.0f;
         g_sgi_ph[1] += g_sgi_fcur[1] / 44100.0f; if (g_sgi_ph[1] >= 1.0f) g_sgi_ph[1] -= 1.0f;
         g_sgi_ph[2] += g_sgi_fcur[2] / 44100.0f; if (g_sgi_ph[2] >= 1.0f) g_sgi_ph[2] -= 1.0f;
@@ -950,7 +980,7 @@ def _assemble_nextcube_m68k() -> bytes:
     a.movel_disp_d(24, 5, 7)
     a.movel_d_disp(0, 24, 5)       # store current input_mask as prev_in
 
-    # 1. Update 3D Paul Rand Cube yaw/pitch ([0], [4])
+    # 1. Update 3D Paul Rand Cube yaw/pitch ([0], [4]); Space pluck gives spin boost in Mode 0!
     a.movel_disp_d(0, 5, 3)
     a.movel_disp_d(4, 5, 4)
     a.movel_d_d(0, 6); a.andl_imm_d(1, 6); a.beq_w("nx_no_l"); a.addl_imm_d(-4 & 0xFFFFFFFF, 3); a.bra_w("nx_yaw_ok")
@@ -958,6 +988,8 @@ def _assemble_nextcube_m68k() -> bytes:
     a.movel_d_d(0, 6); a.andl_imm_d(2, 6); a.beq_w("nx_yaw_auto"); a.addl_imm_d(4, 3); a.bra_w("nx_yaw_ok")
     a.label("nx_yaw_auto")
     a.addl_imm_d(2, 3)
+    a.movel_disp_d(20, 5, 6); a.cmpl_imm_d(0, 6); a.beq_w("nx_yaw_ok")
+    a.addl_imm_d(5, 3)
     a.label("nx_yaw_ok")
     a.andl_imm_d(255, 3)
     a.movel_d_disp(3, 0, 5)
@@ -968,8 +1000,9 @@ def _assemble_nextcube_m68k() -> bytes:
     a.cmpl_imm_d(45, 4); a.bcc_w(0xF, "nx_p_hi"); a.movel_imm_d(45, 4); a.label("nx_p_hi")
     a.movel_d_disp(4, 4, 5)
 
-    # 2. Mode 1: 1990 CERN WorldWideWeb Hypertext Link Selection & Follow (Arrows + Space)
+    # 2. Mode 1 only: 1990 CERN WorldWideWeb Hypertext Link Selection & Follow (Arrows + Space)
     a.movel_disp_d(12, 5, 3)       # D3 = www_link (0..3)
+    a.cmpl_imm_d(1, 2); a.bne_w("nx_w_spc")
     # Rising edge on Up (bit2) -> link--
     a.movel_d_d(0, 6); a.andl_imm_d(4, 6); a.beq_w("nx_w_dn")
     a.movel_d_d(7, 6); a.andl_imm_d(4, 6); a.bne_w("nx_w_dn")
@@ -982,20 +1015,21 @@ def _assemble_nextcube_m68k() -> bytes:
     a.label("nx_w_spc")
     a.movel_d_disp(3, 12, 5)
 
-    # Rising edge on Space (bit4) -> follow link (www_page = www_link) & trigger DSP56001 pluck!
+    # Rising edge on Space (bit4) -> trigger DSP56001 pluck & Mode 0 cube spin boost; in Mode 1 follow WWW link!
     a.movel_disp_d(20, 5, 4)       # D4 = pluck_ttl
     a.cmpl_imm_d(0, 4); a.beq_w("nx_chk_spc")
     a.addl_imm_d(-1 & 0xFFFFFFFF, 4)
     a.label("nx_chk_spc")
     a.movel_d_d(0, 6); a.andl_imm_d(16, 6); a.beq_w("nx_no_spc")
     a.movel_d_d(7, 6); a.andl_imm_d(16, 6); a.bne_w("nx_no_spc")
-    # Advance www_page: if already on www_link, cycle to next page so every click visibly navigates!
+    a.moveq(28, 4)                 # pluck_ttl = 28 frames (also boosts Mode 0 3D cube spin!)
+    a.cmpl_imm_d(1, 2); a.bne_w("nx_no_spc")
+    # Mode 1: Advance www_page (if already on www_link, cycle to next page so every click visibly navigates!)
     a.movel_disp_d(8, 5, 6)
     a.subl_d_d(3, 6); a.bne_w("nx_go_lnk")
     a.addl_imm_d(1, 3); a.andl_imm_d(3, 3); a.movel_d_disp(3, 12, 5)
     a.label("nx_go_lnk")
     a.movel_d_disp(3, 8, 5)        # www_page = selected link
-    a.moveq(28, 4)                 # pluck_ttl = 28 frames
     a.label("nx_no_spc")
     a.movel_d_disp(4, 20, 5)
 
@@ -1131,14 +1165,31 @@ static void nx_fill_tri_2bit(
     }}
 }}
 
+static void nx_line_clip(
+    int32_t vx0, int32_t vy0, int32_t vx1, int32_t vy1,
+    int32_t x0, int32_t y0, int32_t x1, int32_t y1,
+    uint8_t r, uint8_t g, uint8_t b
+) {{
+    int32_t dx = x1 > x0 ? (x1 - x0) : (x0 - x1), sx = x0 < x1 ? 1 : -1;
+    int32_t dy = -(y1 > y0 ? (y1 - y0) : (y0 - y1)), sy = y0 < y1 ? 1 : -1;
+    int32_t err = dx + dy;
+    for (int32_t st = 0; st < 220; st++) {{
+        if (x0 >= vx0 && x0 <= vx1 && y0 >= vy0 && y0 <= vy1) fb_px(x0, y0, r, g, b);
+        if (x0 == x1 && y0 == y1) break;
+        int32_t e2 = 2 * err;
+        if (e2 >= dy) {{ err += dy; x0 += sx; }}
+        if (e2 <= dx) {{ err += dx; y0 += sy; }}
+    }}
+}}
+
 /* Iconic Paul Rand 4-Color NeXT Emblem (black square with green N, gold e, magenta X, crimson T) */
 static void nx_draw_paul_rand_badge(int32_t bx, int32_t by) {{
-    fb_rect(bx, by, 18, 18, 10, 10, 14);
-    fb_rect_outline(bx, by, 18, 18, 76, 80, 90);
+    fb_rect(bx, by, 20, 18, 10, 10, 14);
+    fb_rect_outline(bx, by, 20, 18, 76, 80, 90);
     fb_text(bx + 3,  by + 2,  "N", 84, 224, 118, 1);
-    fb_text(bx + 10, by + 2,  "E", 252, 212, 68, 1);
+    fb_text(bx + 11, by + 2,  "E", 252, 212, 68, 1);
     fb_text(bx + 3,  by + 10, "X", 222, 106, 226, 1);
-    fb_text(bx + 10, by + 10, "T", 244, 78, 86, 1);
+    fb_text(bx + 11, by + 10, "T", 244, 78, 86, 1);
 }}
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
@@ -1236,8 +1287,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_text(wx + 20, wy + 4, wtitle, 242, 244, 248, 1);
 
     if (m == 0u) {{
-        /* Mode 0: Rotating 2-Bit Bayer-Dithered 3D Magnesium Cube inside Display PostScript Canvas */
-        int32_t cx = wx + ww / 2, cy = wy + 64;
+        /* Mode 0: Rotating 2-Bit Bayer-Dithered 3D Magnesium Cube cleanly framed inside Display PostScript Canvas */
+        int32_t cx = wx + ww / 2, cy = wy + 60;
         float ay = (float)yaw * 0.0245437f;
         float ap = (float)pitch * 0.020f;
         float cyf = fb_cosf(ay), syf = fb_sinf(ay), cpf = fb_cosf(ap), spf = fb_sinf(ap);
@@ -1254,22 +1305,23 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             float z1 = -CV[i][0] * syf + CV[i][2] * cyf;
             float y2 = CV[i][1] * cpf - z1 * spf;
             float z2 = CV[i][1] * spf + z1 * cpf;
-            float sc = 135.0f / (z2 + 4.0f);
+            float sc = 92.0f / (z2 + 4.0f);
             px[i] = cx + (int32_t)(x1 * sc);
             py[i] = cy - (int32_t)(y2 * sc);
         }}
+        int32_t cvx0 = wx + 2, cvy0 = wy + 14, cvx1 = wx + ww - 3, cvy1 = wy + wh - 14;
         for (int f = 0; f < 6; f++) {{
             int a = CF[f][0], b = CF[f][1], c = CF[f][2], d = CF[f][3];
             int32_t cr = (px[b] - px[a]) * (py[c] - py[a]) - (py[b] - py[a]) * (px[c] - px[a]);
             if (cr <= 0) continue;
-            int32_t lum = 68 + ((f * 31 + (cr / 18)) & 159);
+            int32_t lum = 68 + ((f * 31 + (cr / 12)) & 159);
             if (lum > 240) lum = 240;
-            nx_fill_tri_2bit(wx + 2, wy + 14, wx + ww - 3, wy + wh - 14, px[a], py[a], px[b], py[b], px[c], py[c], lum);
-            nx_fill_tri_2bit(wx + 2, wy + 14, wx + ww - 3, wy + wh - 14, px[a], py[a], px[c], py[c], px[d], py[d], lum);
-            fb_line(px[a], py[a], px[b], py[b], 18, 20, 24, 0);
-            fb_line(px[b], py[b], px[c], py[c], 18, 20, 24, 0);
-            fb_line(px[c], py[c], px[d], py[d], 18, 20, 24, 0);
-            fb_line(px[d], py[d], px[a], py[a], 18, 20, 24, 0);
+            nx_fill_tri_2bit(cvx0, cvy0, cvx1, cvy1, px[a], py[a], px[b], py[b], px[c], py[c], lum);
+            nx_fill_tri_2bit(cvx0, cvy0, cvx1, cvy1, px[a], py[a], px[c], py[c], px[d], py[d], lum);
+            nx_line_clip(cvx0, cvy0, cvx1, cvy1, px[a], py[a], px[b], py[b], 18, 20, 24);
+            nx_line_clip(cvx0, cvy0, cvx1, cvy1, px[b], py[b], px[c], py[c], 18, 20, 24);
+            nx_line_clip(cvx0, cvy0, cvx1, cvy1, px[c], py[c], px[d], py[d], 18, 20, 24);
+            nx_line_clip(cvx0, cvy0, cvx1, cvy1, px[d], py[d], px[a], py[a], 18, 20, 24);
         }}
         fb_rect(wx + 2, wy + wh - 12, ww - 4, 10, 168, 172, 178);
         fb_text(wx + 6, wy + wh - 10, "2-BIT 4-SHADE DPS BEZIER", 18, 20, 24, 1);
@@ -1282,10 +1334,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             "NEXTCUBE: DO NOT POWER!"
         }};
         static const char *PG_BODY[4][3] = {{
-            {{ "TIM BERNERS-LEE BUILT", "THE FIRST WEB BROWSER", "ON THIS NEXTCUBE AT CERN." }},
+            {{ "TIM BERNERS-LEE BUILT", "THE FIRST WEB BROWSER", "ON A NEXTCUBE AT CERN." }},
             {{ "SELECT LINKS WITH UP/DN", "AND PRESS SPACE TO JUMP", "ACROSS HYPERTEXT NODES." }},
             {{ "GET /INDEX.HTML SENT", "OVER TCP PORT 80 IN 1990", "RETURNING PLAIN HTML." }},
-            {{ "STICKER ON CERN SERVER:", "THIS MACHINE IS A SERVER.", "DO NOT POWER IT DOWN!!" }}
+            {{ "STICKER ON CERN SERVER:", "THIS MACHINE IS A SERVER.", "DO NOT POWER IT DOWN!" }}
         }};
         static const char *LINKS[4] = {{
             "[1] WORLDWIDEWEB HOME",
@@ -1330,7 +1382,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_rect_outline(10, 151, 188, 21, 56, 60, 68);
     nx_draw_paul_rand_badge(13, 153);
     /* Iconic Hartmut Esslinger Slotted Magnesium Acoustic Grille */
-    for (int gx = 36; gx <= 122; gx += 4) {{
+    for (int gx = 38; gx <= 122; gx += 4) {{
         fb_rect(gx, 155, 2, 13, 32, 34, 40);
     }}
     p74_led(134, 161, 2, 72, 248, 136, (g_frame_num & 31u) < 22u);
@@ -1357,12 +1409,16 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 
     /* Motorola DSP56001 24-Bit Acoustic Harp & Warm Pad (driven by $02008000 writes, zero seam) */
     float tgt_f = (float)dsp_hz10 * 0.1f;
-    if (pluck_t >= 26u) g_nx_pluck = 1.0f;
     float bright = (float)dsp_cut / 120.0f;
     for (uint32_t i = 0u; i < 735u; i++) {{
         g_nx_fcur += (tgt_f - g_nx_fcur) * 0.0022f;
-        g_nx_pluck *= 0.99975f;
-        if (g_nx_pluck < 0.18f) g_nx_pluck = 0.18f;
+        if (pluck_t >= 26u) {{
+            g_nx_pluck += 0.008f;
+            if (g_nx_pluck > 1.0f) g_nx_pluck = 1.0f;
+        }} else {{
+            g_nx_pluck *= 0.99975f;
+            if (g_nx_pluck < 0.18f) g_nx_pluck = 0.18f;
+        }}
         g_nx_ph[0] += g_nx_fcur / 44100.0f; if (g_nx_ph[0] >= 1.0f) g_nx_ph[0] -= 1.0f;
         g_nx_ph[1] += (g_nx_fcur * 1.4983f) / 44100.0f; if (g_nx_ph[1] >= 1.0f) g_nx_ph[1] -= 1.0f;
         g_nx_ph[2] += (g_nx_fcur * 2.0f) / 44100.0f; if (g_nx_ph[2] >= 1.0f) g_nx_ph[2] -= 1.0f;
@@ -1462,6 +1518,7 @@ typedef struct {
     int32_t win_depth;
     int32_t seg_cnt;
     int32_t audio_step;
+    int32_t man_steer; /* countdown >0 preserves steered torus pitch & xeyes after arrow release */
 } sun_state_t;
 
 typedef struct {
@@ -1599,6 +1656,7 @@ uint32_t sun_sparc_entry(uint32_t cmd, uint32_t input_mask) {
         G_SUN->win_depth = 5;
         G_SUN->seg_cnt = 0;
         G_SUN->audio_step = 0;
+        G_SUN->man_steer = 0;
         return 1u;
     }
 
@@ -1620,12 +1678,31 @@ uint32_t sun_sparc_entry(uint32_t cmd, uint32_t input_mask) {
     int32_t yaw = G_SUN->yaw;
     int32_t pitch = G_SUN->pitch;
     int32_t ex = G_SUN->eye_x, ey = G_SUN->eye_y;
+    int32_t ms = G_SUN->man_steer;
+    if (input_mask & 15u) ms = 180;
+    else if (ms > 0) ms--;
+    G_SUN->man_steer = ms;
+
     if (input_mask & 1u) { yaw -= 4; ex -= 4; }
     else if (input_mask & 2u) { yaw += 4; ex += 4; }
-    else { yaw += (burst > 0 ? 5 : 2); ex = 94 + (sp_cos(f * 3) >> 4); }
+    else {
+        yaw += (burst > 0 ? 5 : 2);
+        if (ms == 0) {
+            int32_t tx = 94 + (sp_cos(f * 3) >> 4);
+            if (ex < tx) ex += (tx - ex > 2) ? 2 : 1;
+            else if (ex > tx) ex -= (ex - tx > 2) ? 2 : 1;
+        }
+    }
     if (input_mask & 4u) { pitch -= 3; ey -= 4; }
     else if (input_mask & 8u) { pitch += 3; ey += 4; }
-    else { pitch = 24 + (sp_sin(f * 2) >> 6); ey = 62 + (sp_sin(f * 4) >> 5); }
+    else if (ms == 0) {
+        int32_t tp = 24 + (sp_sin(f * 2) >> 6);
+        int32_t ty = 62 + (sp_sin(f * 4) >> 5);
+        if (pitch < tp) pitch++;
+        else if (pitch > tp) pitch--;
+        if (ey < ty) ey += (ty - ey > 2) ? 2 : 1;
+        else if (ey > ty) ey -= (ey - ty > 2) ? 2 : 1;
+    }
     if (pitch < -48) pitch = -48; if (pitch > 48) pitch = 48;
     if (ex < 16) ex = 16; if (ex > 172) ex = 172;
     if (ey < 14) ey = 14; if (ey > 106) ey = 106;
@@ -1908,7 +1985,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             uint8_t cg = is_cwp ? 198u : (is_in ? 236u : (is_out ? 126u : 54u));
             uint8_t cb = is_cwp ? 72u  : (is_in ? 184u : (is_out ? 255u : 82u));
             fb_circle(wx, wy, is_cwp ? 8 : 6, cr, cg, cb, 1);
-            fb_num(wx - 2, wy - 3, (int32_t)w, 16, 16, 24, 1);
+            int lit_w = is_cwp || is_in || is_out;
+            fb_num(wx - 2, wy - 3, (int32_t)w, lit_w ? 16 : 204, lit_w ? 16 : 200, lit_w ? 24 : 238, 1);
         }}
         fb_text(rcx - 10, rcy - 4, "CWP", 255, 224, 112, 1);
         fb_text(vx + 114, vy + 24, "GOLD: LOCAL", 255, 206, 86, 1);
@@ -1956,11 +2034,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     }};
     float f0 = SUN_ARP[a_step][0] * (m == 2u ? 1.122f : 1.0f);
     float f1 = SUN_ARP[a_step][1] * (m == 1u ? 0.75f : 1.0f);
-    if (burst >= 26) g_sp_chime = 1.0f;
     for (uint32_t i = 0u; i < 735u; i++) {{
         g_sp_fcur[0] += (f0 - g_sp_fcur[0]) * 0.0028f;
         g_sp_fcur[1] += (f1 - g_sp_fcur[1]) * 0.0028f;
-        g_sp_chime *= 0.99982f;
+        if (burst >= 26) {{
+            g_sp_chime += 0.008f;
+            if (g_sp_chime > 1.0f) g_sp_chime = 1.0f;
+        }} else {{
+            g_sp_chime *= 0.99982f;
+        }}
         g_sp_ph[0] += g_sp_fcur[0] / 44100.0f; if (g_sp_ph[0] >= 1.0f) g_sp_ph[0] -= 1.0f;
         g_sp_ph[1] += g_sp_fcur[1] / 44100.0f; if (g_sp_ph[1] >= 1.0f) g_sp_ph[1] -= 1.0f;
         g_sp_ph[2] += (g_sp_fcur[1] * 1.5f) / 44100.0f; if (g_sp_ph[2] >= 1.0f) g_sp_ph[2] -= 1.0f;
