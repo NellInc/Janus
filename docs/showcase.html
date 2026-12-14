@@ -570,6 +570,63 @@
       z-index: 2;
     }
 
+    .v39-stage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .v39-stage-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    .v39-status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .v39-status-pill.is-pass {
+      background: var(--signal-crossed-bg);
+      color: var(--signal-crossed-ink);
+      border: 1px solid #B7E4D5;
+    }
+
+    .v39-status-pill.is-diag {
+      background: var(--signal-gated-bg);
+      color: var(--signal-gated-ink);
+      border: 1px solid #EBD3A3;
+    }
+
+    .v39-audit-strip {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      background: var(--surface-paper);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      font-size: 0.84rem;
+    }
+
+    .v39-audit-strip strong {
+      color: var(--ink-primary);
+    }
+
     @media (max-width: 1024px) {
       .ledger-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .deck-grid { grid-template-columns: 1fr; }
@@ -668,6 +725,121 @@
               <span class="tier-badge is-gated">Zero Escalation</span>
             </div>
             <div class="pill-cloud" id="creditPills"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper" id="v39-win11-bridge" aria-labelledby="v39-bridge-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="v39-bridge-heading">Win11 26H2 ARM64 Additive ABI Bridges &amp; Live Ring-0 Evidence (V38 / V39)</h2>
+          <p class="prose">Additive zero-mutation bridges built against real Windows 11 26H2 ARM64 kernel exports raise ABI-111 complete import coverage from 29/111 to 108/111 (97.3%) with HVCI-compliant PE outputs and verified checksums, paired with live QEMU aarch64 HVF Ring-0 runs and a 17-region AWS zero-resource audit.</p>
+        </div>
+
+        <div class="deck-grid">
+          <div class="instrument-panel">
+            <div class="panel-head">
+              <h2>ABI-111 Complete Coverage Progression</h2>
+              <span class="tier-badge">108 / 111 (97.3%)</span>
+            </div>
+            <div class="v39-stage-list">
+              <div class="gauge-row">
+                <div class="gauge-lbl">Baseline Direct</div>
+                <div class="gauge-track" role="progressbar" aria-valuenow="29" aria-valuemin="0" aria-valuemax="111" aria-label="Baseline direct ABI-111 coverage"><div class="gauge-fill" style="width:26%"></div></div>
+                <div class="gauge-num">29 / 111</div>
+              </div>
+              <div class="gauge-row">
+                <div class="gauge-lbl">+ ScsiPort Bridge (V38)</div>
+                <div class="gauge-track" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="111" aria-label="Coverage after ScsiPort bridge"><div class="gauge-fill" style="width:54%"></div></div>
+                <div class="gauge-num">60 / 111</div>
+              </div>
+              <div class="gauge-row">
+                <div class="gauge-lbl">+ HAL / NTOS Bridge (V39)</div>
+                <div class="gauge-track" role="progressbar" aria-valuenow="78" aria-valuemin="0" aria-valuemax="111" aria-label="Coverage after HAL and NTOS bridge"><div class="gauge-fill" style="width:70%"></div></div>
+                <div class="gauge-num">78 / 111</div>
+              </div>
+              <div class="gauge-row">
+                <div class="gauge-lbl">+ NDIS 5.x to 6.x (V39)</div>
+                <div class="gauge-track" role="progressbar" aria-valuenow="108" aria-valuemin="0" aria-valuemax="111" aria-label="Coverage after NDIS bridge"><div class="gauge-fill is-full" style="width:97%"></div></div>
+                <div class="gauge-num">108 / 111</div>
+              </div>
+            </div>
+            <div class="v39-stage-meta">
+              <strong>79 bridged drivers verified HVCI-compliant</strong> (31 i386 ScsiPort, 18 HAL/NTOS across 17 i386 + 1 IA-64, 30 NDIS across 21 i386 + 8 amd64 + 1 IA-64) with zero guest PE binary mutation. Only 3 single-driver legacy modules remain unbridged: <code>USB8023_EMBEDDED.H</code> (<code>rndismp.sys</code>), <code>USBAUDIO_EMBEDDED.H</code> (<code>stream.sys</code>), and <code>ndiswan.sys</code> (<code>ndistapi.sys</code>).
+            </div>
+            <div class="v39-audit-strip">
+              <span><strong>AWS Live Audit (V38):</strong> 17/17 regions verified on account <code>705060958487</code>, 0 errors, 0 JANUS compute or storage resources.</span>
+              <span class="v39-status-pill is-pass">ZERO RESOURCES</span>
+            </div>
+          </div>
+
+          <div class="instrument-panel">
+            <div class="panel-head">
+              <h2>Live Win11 26H2 ARM64 Ring-0 Runs</h2>
+              <span class="tier-badge">15 Live Pass + 4 Diagnosed</span>
+            </div>
+            <div class="ledger-card-table">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Target</th>
+                    <th scope="col">ISA / Bridge</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Observed Ring-0 Outcome</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>14-Target Re-Sweep</code></td>
+                    <td>i386 / amd64 / RISC</td>
+                    <td><span class="v39-status-pill is-pass">14/14 PASS</span></td>
+                    <td>Post-V37 regression sweep including <code>fullos_verifier</code> and <code>e1i</code> live net.</td>
+                  </tr>
+                  <tr>
+                    <td><code>PVSCSI32</code></td>
+                    <td>i386 ScsiPort</td>
+                    <td><span class="v39-status-pill is-pass">LIVE PASS</span></td>
+                    <td><code>PhysicalDrive2</code> online, 4096 B DMA read/write + host LBA8-15 persistence verified.</td>
+                  </tr>
+                  <tr>
+                    <td><code>NETKVM64</code></td>
+                    <td>amd64 NDIS 6.30</td>
+                    <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
+                    <td><code>NdisMQueueDpcEx</code> bridged; <code>DriverEntry=0x0</code>, <code>NdisMRegisterMiniportDriver=0x0</code>; Win11 ARM64 <code>pci.sys</code> omits legacy PCI I/O BAR0 (<code>0xc001001e</code>).</td>
+                  </tr>
+                  <tr>
+                    <td><code>MEGASAS32</code></td>
+                    <td>i386 ScsiPort</td>
+                    <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
+                    <td><code>HwFindAdapter</code> finishes <code>MFI_CMD_INIT</code> (<code>SP_RETURN_FOUND</code>); QEMU rejects unmodified 2005 <code>MFI_DCMD_LD_GET_LIST</code> length 9556 &gt; 1032.</td>
+                  </tr>
+                  <tr>
+                    <td><code>STORNVME32</code></td>
+                    <td>i386 StorPort Ext</td>
+                    <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
+                    <td><code>ExtFunctionAcquireSpinLock</code> (<code>0x5d</code>) crash eliminated (<code>warm_serial_bytes=0</code>); <code>HwFindAdapter</code> returns <code>0x2</code> (<code>SP_RETURN_ERROR</code>).</td>
+                  </tr>
+                  <tr>
+                    <td><code>VGA_IA64</code></td>
+                    <td>IA-64 VideoPort</td>
+                    <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
+                    <td>Unsigned negative control passed (<code>err=577</code>); <code>JanusGuestIsa=0x200</code>, <code>DriverEntry=0xc0000001</code>.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="authority-divider">
+              <h3>V38 / V39 External Credit Boundaries</h3>
+              <span class="tier-badge is-gated">All 5 Closed</span>
+            </div>
+            <div class="pill-cloud">
+              <span class="credit-pill">matrix_credit: false</span>
+              <span class="credit-pill">signing_credit: false</span>
+              <span class="credit-pill">whql_credit: false</span>
+              <span class="credit-pill">hardware_credit: false</span>
+              <span class="credit-pill">publication_credit: false</span>
+            </div>
           </div>
         </div>
       </div>
