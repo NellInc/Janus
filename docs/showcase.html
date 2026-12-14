@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JANUS Programme Ledger (B372 Final Master Closure)</title>
+  <meta name="description" content="Sealed two-lens cleared wave ledger, 20-class B295 T5 Windows driver compatibility matrix, and explicit external authority boundaries for JANUS." />
+  <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="canonical" href="https://janusrecomp.org/showcase.html">
+  <meta property="og:title" content="JANUS Programme Ledger (B372 Final Master Closure)">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://janusrecomp.org/showcase.html">
+  <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
+  <link rel="stylesheet" href="styles.css?v=74">
+  <script src="navigation.js?v=74" defer></script>
+  <style>
+    :root {
+      --surface-paper: #F9F8F4;
+      --surface-plate: #EEF1F3;
+      --surface-white: #FFFFFF;
+      --surface-cobalt: #0B1726;
+      --surface-cobalt-elev: #122236;
+      --ink-primary: #0E1621;
+      --ink-secondary: #3E4F63;
+      --ink-on-dark: #F3F6FA;
+      --ink-on-dark-muted: #AFC2D9;
+      --border-light: #CFD8E3;
+      --border-dark: #223852;
+      --accent-copper: #AD401B;
+      --accent-copper-warm: #FFAD7B;
+      --signal-crossed-bg: #DFF4ED;
+      --signal-crossed-ink: #0A5C46;
+      --signal-gated-bg: #FCF0D8;
+      --signal-gated-ink: #8A4F08;
+      --signal-wall-bg: #E2E8F0;
+      --signal-wall-ink: #3B4959;
+      --font-sans: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --radius-sm: 4px;
+      --max-width: 1220px;
+    }
+
+    body.page-ledger {
+      background-color: var(--surface-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      margin: 0;
+    }
+
+    .ledger-masthead {
+      position: relative;
+      background-color: var(--surface-cobalt);
+      background-image: radial-gradient(ellipse 72% 85% at 88% 14%, rgba(201, 74, 30, 0.15), transparent 65%);
+      color: var(--ink-on-dark);
+      padding: 120px 0 48px;
+      border-bottom: 1px solid var(--border-dark);
+    }
+
+    .ledger-masthead h1 {
+      margin: 0;
+      font-size: clamp(2.25rem, 4.6vw, 3.65rem);
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.034em;
+      max-width: 22ch;
+      text-wrap: balance;
+    }
+
+    .ledger-masthead h1 em {
+      color: var(--accent-copper-warm);
+      font-style: normal;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .ledger-seal-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-dark);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--ink-on-dark-muted);
+    }
+
+    .seal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: 3px;
+      border: 1px solid var(--border-dark);
+      background: rgba(18, 34, 54, 0.88);
+      color: var(--ink-on-dark);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seal-chip-btn {
+      appearance: none;
+      cursor: pointer;
+      transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+    }
+
+    .seal-chip-btn:hover {
+      border-color: var(--accent-copper-warm);
+      background: #182C45;
+    }
+
+    .seal-chip-btn.is-copied {
+      border-color: #5ED1AC;
+      background: #0E4D3B;
+      color: #D7FFF0;
+    }
+
+    .seal-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #5ED1AC;
+      flex-shrink: 0;
+    }
+
+    .ledger-kpi-strip {
+      background: #FFFCF5;
+      border-bottom: 1px solid #DEDBD3;
+    }
+
+    .ledger-kpi-grid {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: 0 32px;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .ledger-kpi {
+      position: relative;
+      padding: 24px 16px 24px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-kpi + .ledger-kpi {
+      padding-left: 20px;
+    }
+
+    .ledger-kpi + .ledger-kpi::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 22%;
+      bottom: 22%;
+      width: 1px;
+      background: #DDD9D1;
+    }
+
+    .ledger-kpi::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 16px;
+      top: 0;
+      height: 2px;
+      background: var(--accent-copper);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 220ms var(--ease-out);
+    }
+
+    .ledger-kpi:hover::after {
+      transform: scaleX(1);
+    }
+
+    .ledger-kpi-val {
+      font-size: clamp(1.5rem, 2.3vw, 2.05rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--ink-primary);
+    }
+
+    .ledger-kpi-val.is-verdigris {
+      color: var(--signal-crossed-ink);
+    }
+
+    .ledger-kpi-val.is-copper {
+      color: var(--accent-copper);
+    }
+
+    .ledger-masthead .explainer-lede {
+      max-width: 76ch;
+      text-wrap: pretty;
+    }
+
+    .ledger-kpi-lbl {
+      margin-top: 6px;
+      font-size: 0.8125rem;
+      line-height: 1.38;
+      color: var(--ink-secondary);
+      text-wrap: balance;
+    }
+
+    .deck-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .instrument-panel {
+      background: var(--surface-white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 26px 28px;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--signal-crossed-bg);
+      color: var(--signal-crossed-ink);
+    }
+
+    .tier-badge.is-gated {
+      background: var(--signal-gated-bg);
+      color: var(--signal-gated-ink);
+    }
+
+    .gauge-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .gauge-row {
+      display: grid;
+      grid-template-columns: minmax(145px, 180px) minmax(0, 1fr) 74px;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.875rem;
+    }
+
+    .gauge-lbl {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .gauge-track {
+      position: relative;
+      height: 11px;
+      border-radius: 2px;
+      background: var(--surface-plate);
+      border: 1px solid var(--border-light);
+      overflow: hidden;
+    }
+
+    .gauge-track::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(to right, transparent 24.5%, rgba(14, 22, 33, 0.12) 25%, transparent 25.5%, transparent 49.5%, rgba(14, 22, 33, 0.12) 50%, transparent 50.5%, transparent 74.5%, rgba(14, 22, 33, 0.12) 75%, transparent 75.5%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0B1726 0%, #AD401B 100%);
+      transition: width 420ms var(--ease-out);
+    }
+
+    .gauge-fill.is-full {
+      background: linear-gradient(90deg, #0A5C46 0%, #158062 100%);
+    }
+
+    .gauge-num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .xisa-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--signal-crossed-bg);
+      color: var(--signal-crossed-ink);
+      border: 1px solid #B7E4D5;
+    }
+
+    .authority-divider {
+      margin: 22px 0 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .authority-divider h3 {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .credit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--signal-gated-bg);
+      color: var(--signal-gated-ink);
+      border: 1px solid #EBD3A3;
+    }
+
+    .matrix-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 280px;
+      max-width: 420px;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      padding: 10px 42px 10px 14px;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      color: var(--ink-primary);
+      background: var(--surface-white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--border-light);
+      background: var(--surface-paper);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-secondary);
+      pointer-events: none;
+    }
+
+    .arch-filter-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface-white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+    }
+
+    .arch-filter-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+    }
+
+    .arch-filter-btn[aria-pressed="true"] {
+      background: var(--surface-cobalt);
+      color: var(--ink-on-dark);
+    }
+
+    .arch-filter-btn:hover:not([aria-pressed="true"]) {
+      background: var(--surface-plate);
+      color: var(--ink-primary);
+    }
+
+    .table-meta {
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      color: var(--ink-secondary);
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-card-table {
+      background: var(--surface-white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      overflow-x: auto;
+    }
+
+    .ledger-card-table table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ledger-card-table thead th {
+      text-align: left;
+      padding: 12px 14px;
+      background: var(--surface-paper);
+      border-bottom: 1px solid var(--border-light);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .ledger-card-table tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: top;
+      color: var(--ink-primary);
+    }
+
+    .ledger-card-table tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .class-row {
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-out);
+    }
+
+    .class-row:hover td {
+      background: #FCF7F2;
+    }
+
+    .class-row.is-expanded td {
+      background: #F9F4EE;
+    }
+
+    .class-toggle-indicator {
+      display: inline-block;
+      width: 16px;
+      color: var(--accent-copper);
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .class-detail-row td {
+      background: var(--surface-paper);
+      padding: 14px 18px 16px 34px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px 24px;
+      font-size: 0.8125rem;
+    }
+
+    .detail-grid dt {
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-bottom: 3px;
+    }
+
+    .detail-grid dd {
+      margin: 0;
+      color: var(--ink-primary);
+      word-break: break-word;
+    }
+
+    .sha-copy-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--border-light);
+      background: var(--surface-paper);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+    }
+
+    .sha-copy-btn:hover {
+      border-color: var(--accent-copper);
+      background: #FDF3EF;
+    }
+
+    .sha-copy-btn.is-copied {
+      border-color: var(--signal-crossed-ink);
+      background: var(--signal-crossed-bg);
+      color: var(--signal-crossed-ink);
+    }
+
+    .wave-scroll {
+      max-height: 520px;
+      overflow-y: auto;
+    }
+
+    .wave-scroll thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    @media (max-width: 1024px) {
+      .ledger-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .deck-grid { grid-template-columns: 1fr; }
+      .ledger-kpi:nth-child(4)::before { display: none; }
+      .ledger-kpi:nth-child(n+4) { border-top: 1px solid #DDD9D1; padding-left: 0; }
+      .ledger-kpi:nth-child(5), .ledger-kpi:nth-child(6) { padding-left: 20px; }
+    }
+
+    @media (max-width: 720px) {
+      .ledger-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 20px; }
+      .ledger-kpi:nth-child(odd) { padding-left: 0; }
+      .ledger-kpi:nth-child(odd)::before { display: none; }
+      .ledger-kpi:nth-child(even) { padding-left: 16px; }
+      .ledger-kpi:nth-child(n+3) { border-top: 1px solid #DDD9D1; }
+      .gauge-row { grid-template-columns: minmax(110px, 130px) minmax(0, 1fr) 58px; }
+      .instrument-panel { padding: 20px; }
+    }
+  </style>
+</head>
+<body class="page-ledger">
+  <a class="skip-link" href="#ledger-main">Skip to programme ledger</a>
+
+  <header class="site-header is-scrolled" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="JANUS home">
+        <svg class="brand-mark" width="38" height="25" viewBox="16 28 68 44" fill="none" aria-hidden="true">
+          <defs>
+            <clipPath id="jseam-nav"><path d="M 50 32 C 55 40 55 60 50 68 C 45 60 45 40 50 32 Z"/></clipPath>
+          </defs>
+          <path d="M 43 34 L 35 50 L 43 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 30 37 L 22 50 L 30 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 57 34 L 65 50 L 57 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 70 37 L 78 50 L 70 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <g clip-path="url(#jseam-nav)">
+            <g stroke="#C94A1E" stroke-width="2.8" stroke-linecap="round">
+              <line x1="42" y1="38" x2="58" y2="38"/>
+              <line x1="42" y1="44" x2="58" y2="44"/>
+              <line x1="42" y1="50" x2="58" y2="50"/>
+              <line x1="42" y1="56" x2="58" y2="56"/>
+              <line x1="42" y1="62" x2="58" y2="62"/>
+            </g>
+          </g>
+        </svg>
+        <span class="brand-wordmark">JANUS</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="index.html#live-wasm">Live WASM</a>
+        <a href="index.html#matrix">Matrix</a>
+        <a href="index.html#drop-lifter">Drop Lifter</a>
+        <a href="index.html#architectures">Architectures</a>
+        <a href="index.html#catalogue">Targets</a>
+        <a href="index.html#hardening">Hardening</a>
+        <a href="index.html#tooling">Install</a>
+        <a href="explainer.html">Explainer</a>
+        <a href="paper.html">Paper</a>
+        <a href="showcase.html" aria-current="page">Ledger</a>
+        <a class="nav-source" href="https://github.com/NellInc/janus-aot" rel="noopener">Source <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="ledger-main">
+    <section class="ledger-masthead" aria-labelledby="ledger-title">
+      <div class="container">
+        <nav class="reading-path" aria-label="Breadcrumb"><a href="index.html">JANUS</a> / <span aria-current="page">Programme closure ledger</span></nav>
+        <h1 id="ledger-title">Universal Windows Driver Compatibility<br><em>Programme Ledger</em></h1>
+        <p class="explainer-lede" id="hdrSub">Loading sealed Wave 37 B372 master ledger...</p>
+        <div class="ledger-seal-row" id="sealRow"></div>
+      </div>
+    </section>
+
+    <section class="ledger-kpi-strip" aria-label="Sealed programme counts">
+      <div class="ledger-kpi-grid" id="kpis"></div>
+    </section>
+
+    <section class="band band-paper" aria-labelledby="coverage-heading">
+      <div class="container">
+        <div class="deck-grid">
+          <div class="instrument-panel">
+            <div class="panel-head">
+              <h2 id="coverage-heading">Architecture &amp; OS Coverage</h2>
+              <span class="tier-badge">L5 Default Config</span>
+            </div>
+            <div class="gauge-list" id="archBars"></div>
+          </div>
+
+          <div class="instrument-panel">
+            <div class="panel-head">
+              <h2>Cross-ISA Matrix &amp; Boundaries</h2>
+              <span class="tier-badge" id="xisaCountBadge">13 Live Pairs</span>
+            </div>
+            <div class="pill-cloud" id="xisaPills"></div>
+            <div class="authority-divider">
+              <h3>External Authority Credits (Strictly Unclaimed)</h3>
+              <span class="tier-badge is-gated">Zero Escalation</span>
+            </div>
+            <div class="pill-cloud" id="creditPills"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-plate" id="class-matrix" aria-labelledby="matrix-classes-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="matrix-classes-heading">20-Class Standalone B295 T5 Matrix</h2>
+          <p class="prose">Every Windows device class verified under conjunctive host-observed predicates. Select any row to inspect its foreign driver set, direction ceiling, and clearing waves.</p>
+        </div>
+
+        <div class="matrix-toolbar">
+          <div class="search-wrap">
+            <label for="clsSearch" class="sr-only">Filter device class, driver, architecture, or OS</label>
+            <input id="clsSearch" type="search" placeholder="Filter class, driver, OS, or substrate..." autocomplete="off" />
+            <span class="search-kbd" aria-hidden="true">/</span>
+          </div>
+          <div class="arch-filter-group" id="archFilterGroup" role="group" aria-label="Filter by target architecture">
+            <button type="button" class="arch-filter-btn" data-arch="" aria-pressed="true">All</button>
+            <button type="button" class="arch-filter-btn" data-arch="x86" aria-pressed="false">x86</button>
+            <button type="button" class="arch-filter-btn" data-arch="amd64" aria-pressed="false">amd64</button>
+            <button type="button" class="arch-filter-btn" data-arch="arm64" aria-pressed="false">arm64</button>
+            <button type="button" class="arch-filter-btn" data-arch="x86_16_pm" aria-pressed="false">Win16 PM</button>
+            <button type="button" class="arch-filter-btn" data-arch="x86_16_real" aria-pressed="false">DOS16 RM</button>
+          </div>
+        </div>
+
+        <div class="table-meta" id="clsCount" role="status"></div>
+        <div class="ledger-card-table">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Device Class</th>
+                <th scope="col">L5</th>
+                <th scope="col">L6</th>
+                <th scope="col">Architectures</th>
+                <th scope="col">Target OSes</th>
+                <th scope="col">Substrates</th>
+              </tr>
+            </thead>
+            <tbody id="clsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper" id="wave-provenance" aria-labelledby="wave-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="wave-heading">Cleared Wave Provenance</h2>
+          <p class="prose">All 33 two-lens cleared waves in reverse chronological order. Click any ledger digest to copy its full SHA-256.</p>
+        </div>
+
+        <div class="matrix-toolbar">
+          <div class="search-wrap">
+            <label for="waveSearch" class="sr-only">Filter waves by ID, tier, substrate, or hash</label>
+            <input id="waveSearch" type="search" placeholder="Filter wave (e.g. B371), tier, or substrate..." autocomplete="off" />
+          </div>
+          <div class="table-meta" id="waveCount" style="margin:0;"></div>
+        </div>
+
+        <div class="ledger-card-table wave-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Wave</th>
+                <th scope="col">L5</th>
+                <th scope="col">L6</th>
+                <th scope="col">Evidence Tier</th>
+                <th scope="col">Substrate</th>
+                <th scope="col">Ledger SHA-256</th>
+              </tr>
+            </thead>
+            <tbody id="waveBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-wordmark">JANUS</span>
+        <p class="prose-sm">Local programme pass complete. Universal runtime compatibility remains incomplete.</p>
+      </div>
+      <div class="footer-meta">
+        <p class="prose-sm" id="footMeta"></p>
+        <p class="prose-sm"><a class="footer-link" href="index.html">Universal Matrix Home</a> · <a class="footer-link" href="explainer.html">Explainer</a> · <a class="footer-link" href="paper.html">Paper</a></p>
+      </div>
+    </div>
+  </footer>
+
+<script>
+const D = {"schema": "janus.b372.final_master_programme_closure.v1", "ledger_name": "B372-FINAL-MASTER-LEDGER-v1.json", "timestamp_utc": "2026-12-13T09:06:31Z", "evaluator_sha256": "c8d1f3834688bef0e1f0c74f0b64dd5e69d16c5517ab0a45607ce52e88ab55a2", "shasums_total": 4918, "totals": {"all_20_b295_classes_proven_pct": 100.0, "all_32bit_and_64bit_catalog_kernel_isas_represented_in_cross_isa": true, "amd64_combined_l5_plus_l6_device_classes": ["audio", "bluetooth", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "kernel_service", "network", "power_battery", "printer", "sensor", "serial_parallel", "smartcard_security", "storage", "usb", "virtualization", "wireless"], "amd64_combined_l5_plus_l6_device_classes_count": 20, "amd64_l5_all_20_of_20_parity": true, "amd64_l5_device_classes": ["audio", "bluetooth", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "kernel_service", "network", "power_battery", "printer", "sensor", "serial_parallel", "smartcard_security", "storage", "usb", "virtualization", "wireless"], "amd64_l5_device_classes_count": 20, "amd64_l5_target_oses": ["srv2003_x64", "srv2003r2_x64", "win11_x64", "win7_sp1_x64", "xp_x64"], "amd64_l5_target_oses_count": 5, "arm64_l5_device_classes": ["audio", "camera_imaging", "filesystem", "filter", "human_interface", "kernel_service", "network", "printer", "smartcard_security", "storage", "usb", "virtualization"], "arm64_l5_device_classes_count": 12, "arm64_l5_target_oses": ["win11_arm64"], "arm64_l5_target_oses_count": 1, "arm64_l6_lab_relaxed_device_classes": ["storage"], "arm64_l6_lab_relaxed_device_classes_count": 1, "arm64_path_b_ring3_runtime_verified": true, "arm64_ring0_l5_default_config_credit": false, "arm64_ring0_l6_lab_relaxed_verified": true, "catalog_architectures_proven_live": ["alpha_axp_nt32", "amd64", "arm32", "arm64", "ia64", "mips_nt32", "ppc_nt32", "x86", "x86_16_pm", "x86_16_real"], "catalog_architectures_proven_live_count": 10, "cleared_waves_count": 33, "combined_b295_t5_accepted_pairs_l5_plus_l6": 288, "cross_isa_l5_accepted_pairs": 44, "cross_isa_pairs_proven_live": ["alpha_axp_nt32->amd64", "alpha_axp_nt32->arm64", "amd64->arm64", "arm32->amd64", "arm32->arm64", "ia64->amd64", "ia64->arm64", "mips_nt32->amd64", "mips_nt32->arm64", "ppc_nt32->amd64", "ppc_nt32->arm64", "x86->amd64", "x86->arm64"], "cross_isa_pairs_proven_live_count": 13, "cross_isa_source_isas_proven_live": ["alpha_axp_nt32", "amd64", "arm32", "ia64", "mips_nt32", "ppc_nt32", "x86"], "cross_isa_source_isas_proven_live_count": 7, "custom_qemu_822_added_device_classes": ["bluetooth", "power_battery", "sensor", "wireless"], "custom_qemu_822_added_device_classes_count": 4, "deep_causal_lifted_io_cross_isa_arm64_pairs": ["alpha_axp_nt32->arm64", "arm32->arm64", "ia64->arm64", "mips_nt32->arm64", "ppc_nt32->arm64"], "deep_causal_lifted_io_cross_isa_arm64_pairs_count": 5, "dos16_real_mode_x86_16_real_proven_live": true, "e12_pmemsave_oracle_added_device_classes": ["kernel_service"], "e12_pmemsave_oracle_added_device_classes_count": 1, "full_b295_t5_l5_default_config_accepted_pairs": 262, "full_b295_t5_l6_lab_relaxed_accepted_pairs": 26, "hardware_credit": false, "hardware_device_classes_proven": ["audio", "bluetooth", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "network", "power_battery", "printer", "sensor", "serial_parallel", "smartcard_security", "storage", "usb", "virtualization", "wireless"], "hardware_device_classes_proven_count": 19, "hardware_device_classes_proven_pct": 100.0, "historical_isa_lifters_zero_unsupported_drivers_count": 13, "kernel_families_proven_l5": ["microsoft_nt", "reactos_clean_room_nt", "windows_9x_vmm_vxd"], "kernel_families_proven_l5_count": 3, "l5_multi_os_verified_classes": ["audio", "bluetooth", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "kernel_service", "network", "power_battery", "printer", "sensor", "serial_parallel", "smartcard_security", "storage", "usb", "virtualization", "wireless"], "l5_multi_os_verified_classes_count": 20, "l5_multi_os_verified_pct": 100.0, "l5_proven_device_classes": ["audio", "bluetooth", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "kernel_service", "network", "power_battery", "printer", "sensor", "serial_parallel", "smartcard_security", "storage", "usb", "virtualization", "wireless"], "l5_proven_device_classes_count": 20, "l6_lab_relaxed_target_oses": ["win11_arm64", "win7_sp1_x64"], "l6_lab_relaxed_target_oses_count": 2, "legal_credit": false, "max_verified_cross_era_span_years": 27, "microsoft_historical_os_boot_credit": false, "modal_compute_usd": 0.0, "native_historical_isa_emulators_proven": ["mips_r4000_qemu_magnum", "alpha_21264_qemu_clipper", "ppc_604_qemu_40p", "arm32_thumb2_qemu_virt_uefi", "ia64_itanium_hpe_ski_forceuser"], "native_historical_isa_emulators_proven_count": 5, "native_historical_isa_full_system_qemu_proven": ["mips_r4000_qemu_magnum", "alpha_21264_qemu_clipper", "ppc_604_qemu_40p", "arm32_thumb2_qemu_virt_uefi"], "native_historical_isa_full_system_qemu_proven_count": 4, "native_historical_isa_user_mode_simulator_proven": ["ia64_itanium_hpe_ski_forceuser"], "native_historical_isa_user_mode_simulator_proven_count": 1, "non_walled_b295_classes_proven": ["audio", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "network", "power_battery", "printer", "serial_parallel", "smartcard_security", "storage", "usb", "virtualization"], "non_walled_b295_classes_proven_count": 16, "non_walled_b295_classes_proven_pct": 100.0, "non_walled_b295_classes_total": 16, "official_ms_arm32_pe32_drivers_acquired_count": 5, "path_a_hvci_gate_and_cab_verified": true, "path_b_ring3_l5_classes": ["human_interface", "network", "usb"], "path_b_ring3_l5_classes_count": 3, "path_b_ring3_target_oses": ["win11_arm64", "win11_x64", "win7_sp1_x64"], "path_b_ring3_target_oses_count": 3, "public_repo_pushed": false, "publication_credit": false, "reactos_x86_l5_device_classes": ["bus_system", "display", "filesystem", "filter", "human_interface", "input", "network", "serial_parallel", "storage", "usb", "virtualization"], "reactos_x86_l5_device_classes_count": 11, "remaining_walled_b295_classes_count": 0, "reopened_walled_b295_classes_proven": ["bluetooth", "kernel_service", "sensor", "wireless"], "reopened_walled_b295_classes_proven_count": 4, "signing_credit": false, "stock_qemu_822_emulatable_b295_classes_count": 15, "stock_qemu_822_emulatable_b295_classes_proven_pct": 100.0, "stock_qemu_822_l5_proven_device_classes": ["audio", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "network", "printer", "serial_parallel", "smartcard_security", "storage", "usb", "virtualization"], "stock_qemu_822_l5_proven_device_classes_count": 15, "t20_kmdf_closed_l5": true, "t20_ndis6_closed_l5": true, "total_default_config_l5_target_os_skus": 21, "unique_target_os_skus_total": 21, "unmodified_official_ms_arm32_wdm_proven_live": true, "wall_e4_cross_isa_broken_live": true, "win10_x86_l5_device_classes": ["audio", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "network", "printer", "serial_parallel", "smartcard_security", "storage", "usb", "virtualization"], "win10_x86_l5_device_classes_count": 15, "win11_arm64_l5_device_classes": ["audio", "camera_imaging", "filesystem", "filter", "human_interface", "kernel_service", "network", "printer", "smartcard_security", "storage", "usb", "virtualization"], "win11_arm64_l5_device_classes_count": 12, "win11_arm64_uefi_secure_boot_verified_in_guest": true, "win11_x64_l5_device_classes": ["audio", "camera_imaging", "filesystem", "filter", "human_interface", "input", "kernel_service", "network", "printer", "serial_parallel", "smartcard_security", "storage", "usb", "virtualization"], "win11_x64_l5_device_classes_count": 14, "win11_x64_uefi_secure_boot_verified_in_guest": true, "win11_x64_vbs_hvci_live_hypervisor": true, "win16_ne_x86_16_pm_proven_live": true, "win7_sp1_x64_combined_l5_plus_l6_device_classes": ["audio", "bluetooth", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "kernel_service", "network", "power_battery", "printer", "sensor", "serial_parallel", "storage", "usb", "virtualization", "wireless"], "win7_sp1_x64_combined_l5_plus_l6_device_classes_count": 19, "win7_sp1_x64_l5_device_classes": ["audio", "bluetooth", "camera_imaging", "human_interface", "kernel_service", "power_battery", "printer", "sensor", "usb", "wireless"], "win7_sp1_x64_l5_device_classes_count": 10, "win7_sp1_x64_l6_device_classes": ["bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "network", "serial_parallel", "storage", "usb", "virtualization"], "win7_sp1_x64_l6_device_classes_count": 12, "win7_x86_l5_device_classes": ["audio", "bluetooth", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "kernel_service", "network", "power_battery", "printer", "sensor", "serial_parallel", "storage", "usb", "virtualization", "wireless"], "win7_x86_l5_device_classes_count": 19, "win81_x86_l5_device_classes": ["network", "smartcard_security"], "win81_x86_l5_device_classes_count": 2, "win9x_l5_target_oses": ["win95_x86", "win98_x86", "winme_x86"], "win9x_l5_target_oses_count": 3, "x86_l5_device_classes": ["audio", "bluetooth", "bus_system", "camera_imaging", "display", "filesystem", "filter", "human_interface", "input", "kernel_service", "network", "power_battery", "printer", "sensor", "serial_parallel", "smartcard_security", "storage", "usb", "virtualization", "wireless"], "x86_l5_device_classes_count": 20, "x86_l5_target_oses": ["nt4_x86", "reactos_x86", "srv2003_x86", "srv2008_x86", "vista_x86", "win10_x86", "win2000_x86", "win7_x86", "win81_x86", "win8_x86", "win95_x86", "win98_x86", "winme_x86", "winxp_x86"], "x86_l5_target_oses_count": 14}, "waves": [{"accepted_count": 4, "directory": "work/b319-track3-t5-and-nt4-xp-20261205-v1", "evidence_tier": "L5-default-config", "ledger_file": "B319-MASTER-LEDGER-v1.json", "ledger_sha256": "3d4d38f4755d7decd560ced88776ba49faa96749ea4c53481e6e5168250a1afa", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B319"}, {"accepted_count": 4, "directory": "work/b320-track3-t5-wave6-colab-20261205-v1", "evidence_tier": "L5-default-config", "ledger_file": "B320-MASTER-LEDGER-v1.json", "ledger_sha256": "c52810eebae7717dcf9676c8f9638c1a8461d5aedc080bdfd49f1b0e02ccce8d", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B320"}, {"accepted_count": 6, "directory": "work/b321-track3-t5-wave7-colab-20261205-v1", "evidence_tier": "L5-default-config", "ledger_file": "B321-LEDGER-v1.json", "ledger_sha256": "56a8d5d973f4ca541e39a8035046597020e99c3c4997b6977b50664e8c2540a1", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B321"}, {"accepted_count": 4, "directory": "work/b322-track3-wave8-input-xp-mips-colab-20261205-v1", "evidence_tier": "L5-default-config", "ledger_file": "B322-LEDGER-v1.json", "ledger_sha256": "720a47642da838491d6e1e39f51f685b6df7eb50bee9f7b96ae05fa3eb78baa9", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B322"}, {"accepted_count": 6, "directory": "work/b323-track3-wave9-t5-expansion-colab-20261206-v1", "evidence_tier": "L5-default-config", "ledger_file": "B323-LEDGER-v1.json", "ledger_sha256": "32a4355bc4c4d3a3cd46eebba0201e734bbf3acbbb59a9932b28be1766243d94", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B323"}, {"accepted_count": 12, "directory": "work/b324-track3-wave10-multios-nt50-to-nt63-colab-20261206-v1", "evidence_tier": "L5-default-config", "ledger_file": "B324-LEDGER-v1.json", "ledger_sha256": "fe79c0301a671fe85860ecf049e1afeafaed4e7bca479fe3d88e37862f13c0bf", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B324"}, {"accepted_count": 8, "directory": "work/b325-track3-wave11-amd64-x64-and-t21-link-colab-20261206-v1", "evidence_tier": "L5-default-config", "ledger_file": "B325-LEDGER-v1.json", "ledger_sha256": "a5b60351b6847f40d010f198ac0d7cab09d49f28d6c7ed658454cfb262c88ef1", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B325"}, {"accepted_count": 8, "directory": "work/b327-track3-wave12-amd64-classes-and-nt4-colab-20261206-v1", "evidence_tier": "L5-default-config", "ledger_file": "B327-LEDGER-v1.json", "ledger_sha256": "26bf4b676feaa078cc988908d28cce902ae5f74c62c8841bfa8043c3d6fb5f82", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B327"}, {"accepted_count": 2, "directory": "work/b328-track3-wave13-amd64-hid-win7x64-l6-and-probe-colab-20261206-v1", "evidence_tier": "L5-default-config", "ledger_file": "B328-LEDGER-v1.json", "ledger_sha256": "8da1005722c4857bee0d10db586553b1e172c8d080c7efa30358876ee4d2aa96", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B328"}, {"accepted_count": 12, "accepted_count_l5": 12, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b330-track3-wave14-amd64-surge-ndis6-and-reactos-colab-20261206-v1", "evidence_tier": "L5-default-config", "ledger_file": "B330-LEDGER-v1.json", "ledger_sha256": "8adfa4774cdd87ab0e04081c1e565c78aaad7cd5e65d23cef68788c3d9cbe340", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B330"}, {"accepted_count": 20, "accepted_count_l5": 20, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b331-track3-wave15-win10-9class-nt35-27yr-and-new-classes-colab-20261206-v1", "evidence_tier": "L5-default-config", "ledger_file": "B331-LEDGER-v1.json", "ledger_sha256": "697a6f30a65e96b59ffb574d5182ec0c05b174e8e3d9e88b5fd4d8ffe42d4c40", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B331"}, {"accepted_count": 2, "accepted_count_l5": 0, "accepted_count_l6_lab_relaxed": 2, "directory": "work/b332-track3-wave16-win7x64-l6-kmcs-colab-20261206-v1", "evidence_tier": "L6-lab-relaxed", "ledger_file": "B332-LEDGER-v1.json", "ledger_sha256": "cd2e4542769de08414c26af67c08a51786644b86d21badff7be4dba9e4886b46", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B332"}, {"accepted_count": 14, "accepted_count_l5": 14, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b334-track3-wave17-reactos-10class-sweep-colab-20261206-v1", "evidence_tier": "L5-default-config", "ledger_file": "B334-LEDGER-v1.json", "ledger_sha256": "cc053e9ccd309e62a450ec7454378a9f92426ee046351533f4fcddf28dd315ea", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B334"}, {"accepted_count": 14, "accepted_count_l5": 0, "accepted_count_l6_lab_relaxed": 14, "directory": "work/b335-track3-wave18-win7x64-l6-8class-sweep-colab-20261206-v1", "evidence_tier": "L6-lab-relaxed", "ledger_file": "B335-LEDGER-v1.json", "ledger_sha256": "aa384b4dbc0bd7fea7e842608a472a04f11e5cb08af92ffcf34b0191f16566ee", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B335"}, {"accepted_count": 4, "accepted_count_l5": 4, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b336-track3-wave19-filesystem-amd64filter-and-t21-colab-20261206-v1", "evidence_tier": "L5-default-config", "ledger_file": "B336-LEDGER-v1.json", "ledger_sha256": "7b0a14d369a25821c00519e5657db1aca4efa53fa4445fadc2212c5f3474f68b", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B336"}, {"accepted_count": 14, "accepted_count_l5": 10, "accepted_count_l6_lab_relaxed": 4, "directory": "work/b338-track3-wave20-filesystem-amd64-and-10class-win7x64-colab-20261206-v1", "evidence_tier": "L5-default-config + L6-lab-relaxed", "ledger_file": "B338-LEDGER-v1.json", "ledger_sha256": "da3e3508beec196646be36626e14cd54a86412fbe51debb0ff83e122ea409246", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B338"}, {"accepted_count": 4, "accepted_count_l5": 2, "accepted_count_l6_lab_relaxed": 2, "directory": "work/b339-track3-wave21-frontier-classes-tpm2-and-bus-colab-20261206-v1", "evidence_tier": "L5-default-config + L6-lab-relaxed", "ledger_file": "B339-LEDGER-v1.json", "ledger_sha256": "ebc3328db864abdf32c11236d2fa6bd4796549051721b3a3a2f6006d4a3c16cb", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B339"}, {"accepted_count": 8, "accepted_count_l5": 8, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b341-track3-wave22-tpm2-kmdf-and-x86-bus-colab-20261206-v1", "evidence_tier": "L5-default-config", "ledger_file": "B341-LEDGER-v1.json", "ledger_sha256": "505f90196db672b0614a61e6529d4cf30be07549bf49c43b58d17cf011c23c67", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B341"}, {"accepted_count": 4, "accepted_count_l5": 4, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b343-track3-wave23-camera-mtp-and-printer-spooler-colab-20261207-v1", "evidence_tier": "L5-default-config", "ledger_file": "B343-LEDGER-v1.json", "ledger_sha256": "1c19981795ab1a5eabd4bdaeac8f53f3bd209bb7bcc21947d75b140c6b154e41", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B343"}, {"accepted_count": 8, "accepted_count_l5": 6, "accepted_count_l6_lab_relaxed": 2, "directory": "work/b345-track3-wave24-cross-os-printer-and-camera-x64-colab-20261207-v1", "evidence_tier": "L5-default-config + L6-lab-relaxed", "ledger_file": "B345-LEDGER-v1.json", "ledger_sha256": "a03e58cca7128fce256943a3b9a23298891d003d034340e08071d63afa695b2b", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B345"}, {"accepted_count": 4, "accepted_count_l5": 4, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b347-track3-wave25-amd64-audio-and-win81-tpm2-colab-20261207-v1", "evidence_tier": "L5-default-config", "ledger_file": "B347-LEDGER-v1.json", "ledger_sha256": "d21c72a20bf6c3eba967fc9b70f29c4823ab8c2f8f3f88942a817e8952991e61", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B347"}, {"accepted_count": 8, "accepted_count_l5": 8, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b349-track3-wave26-win9x-kernel-family-and-amd64-cam-l5-colab-20261207-v1", "evidence_tier": "L5-default-config", "ledger_file": "B349-LEDGER-v1.json", "ledger_sha256": "cc64ded1bc1b5a488c33d4025df6d2e68e3787979396d47166d4fc1a3f189637", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B349"}, {"accepted_count": 4, "accepted_count_l5": 4, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b351-track3-wave27-custom-qemu-power-bt-sensor-colab-20261207-v1", "evidence_tier": "L5-default-config", "ledger_file": "B351-LEDGER-v1.json", "ledger_sha256": "4aa002c3899af341ec5200370ddc4ba16a43e7b43ddb8e17f3fae6aa31915394", "modal_compute_usd": 0.0, "qemu_substrate": "custom_qemu_822_plus_extern_bmc", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B351"}, {"accepted_count": 2, "accepted_count_l5": 2, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b353-path-b-umdf-winusb-and-path-a-hvci-20261208-v1", "evidence_tier": "L5-default-config", "ledger_file": "B353-LEDGER-v1.json", "ledger_sha256": "b765dcaf0888491398e8a72e3c6a2005cb927862ef30e8a444dc338933cb22f6", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B353"}, {"accepted_count": 8, "accepted_count_l5": 8, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b355-wave29-bt-hci-and-amd64-l5-expansion-20261208-v1", "evidence_tier": "L5-default-config", "ledger_file": "B355-LEDGER-v1.json", "ledger_sha256": "b0f013db521f5d6e59f15612385f350e1fb5f17fd4809b641b75bb2db094cbae", "modal_compute_usd": 0.0, "qemu_substrate": "custom_qemu_822_plus_extern_bmc", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B355"}, {"accepted_count": 10, "accepted_count_l5": 10, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b357-wave30-path-b-hid-and-wireless-80211-20261208-v1", "evidence_tier": "L5-default-config", "ledger_file": "B357-LEDGER-v1.json", "ledger_sha256": "55d9d11c0ace52377fa6575438f909ae8fee99d754bbe90275a875793c713e82", "modal_compute_usd": 0.0, "qemu_substrate": "stock_and_custom_qemu_822_plus_e12_pmemsave", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B357"}, {"accepted_count": 8, "accepted_count_l5": 8, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b359-wave31-cross-isa-aot-and-win10x64-uefi-sb-20261208-v1", "evidence_tier": "L5-default-config", "ledger_file": "B359-LEDGER-v1.json", "ledger_sha256": "3f12c70dbec3eab67ad0eacfef303c8e41e529c37bd4d5e6321c095ff677419a", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B359"}, {"accepted_count": 10, "accepted_count_l5": 10, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b361-wave32-win11x64-multi-class-arm64-and-live-kvm-hvci-20261209-v1", "evidence_tier": "L5-default-config", "ledger_file": "B361-LEDGER-v1.json", "ledger_sha256": "fd62231286288b16f6e14fe446c3c307240ad04ba7b1a57953aeedbe186a90cb", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822_tcg_and_nested_kvm", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B361"}, {"accepted_count": 6, "accepted_count_l5": 6, "accepted_count_l6_lab_relaxed": 0, "directory": "work/b363-wave33-win11arm64-4class-and-xisa-usbstor-20261211-v1", "evidence_tier": "L5-default-config", "ledger_file": "B363-LEDGER-v1.json", "ledger_sha256": "5649184a2b24f7e4360609ab4415ca51c9904950ddbf3eda219808e33894d792", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B363"}, {"accepted_count": 24, "accepted_count_l5": 22, "accepted_count_l6_lab_relaxed": 2, "amd64_closes_20_of_20_classes": true, "arm64_ring0_l5_default_config_credit": false, "arm64_ring0_l6_lab_relaxed_verified": true, "cross_isa_pairs_proven_live_in_b365": ["amd64->arm64"], "directory": "work/b365-wave34-win11-amd64-20of20-arm64-surge-and-x64-to-arm64-20261212-v1", "evidence_tier": "L5-default-config + L6-lab-relaxed", "ledger_file": "B365-LEDGER-v1.json", "ledger_sha256": "56a40376774daae921acbb36ff7a666f2536e9c191ce071928cd1d267832eb81", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822_plus_e12_pmemsave", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B365", "win11_arm64_new_l5_classes_added": ["filesystem", "kernel_service", "smartcard_security", "storage"], "win11_x64_new_l5_classes_added": ["audio", "filesystem", "kernel_service", "serial_parallel", "smartcard_security", "storage"]}, {"accepted_count": 10, "accepted_count_l5": 10, "accepted_count_l6_lab_relaxed": 0, "cross_isa_pairs_proven_live_in_b367": ["alpha_axp_nt32->amd64", "arm32->amd64", "ia64->amd64", "mips_nt32->amd64", "ppc_nt32->amd64"], "directory": "work/b367-wave35-historical-isas-20261212-v1", "evidence_tier": "L5-default-config + native_historical_isa_cleanroom_nt_executive", "ledger_file": "B367-LEDGER-v1.json", "ledger_sha256": "4881bb5390680fad4c7c69894e1f8cdb1358005fe6b5332079034bf81de3814d", "microsoft_historical_os_boot_credit": false, "modal_compute_usd": 0.0, "native_historical_isa_emulators_proven": ["mips_r4000_qemu_magnum", "alpha_21264_qemu_clipper", "ppc_604_qemu_40p", "arm32_thumb2_qemu_virt_uefi", "ia64_itanium_hpe_ski_forceuser"], "qemu_substrate": "stock_and_custom_qemu_822_aha1542_plus_native_qemu11_and_ski", "two_lens_clearance_present": true, "two_lens_cleared": true, "wave": "B367"}, {"accepted_count": 14, "accepted_count_l5": 14, "accepted_count_l6_lab_relaxed": 0, "cross_isa_pairs_proven_live_in_b369": ["alpha_axp_nt32->arm64", "arm32->amd64", "arm32->arm64", "mips_nt32->arm64"], "directory": "work/b369-wave36-arm64-surge-ms-arm32-and-win16-ne-20261212-v1", "evidence_tier": "L5-default-config", "ledger_file": "B369-LEDGER-v1.json", "ledger_sha256": "9e9028e9652fff5c4179e9bcce9be4872d77ee737a3bd9a4856bb65420d6e925", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822", "two_lens_clearance_present": true, "two_lens_cleared": true, "unmodified_official_ms_arm32_wdm_proven_live": true, "wave": "B369", "win11_arm64_classes_exercised_in_b369": ["audio", "filter", "usb"], "win11_arm64_classes_newly_added_in_b369": ["audio", "filter"], "win16_ne_x86_16_pm_proven_live": true}, {"accepted_count": 22, "accepted_count_l5": 22, "accepted_count_l6_lab_relaxed": 0, "cross_isa_pairs_proven_live_in_b371": ["alpha_axp_nt32->arm64", "arm32->arm64", "ia64->arm64", "mips_nt32->arm64", "ppc_nt32->arm64"], "deep_causal_lifted_io_cross_isa_arm64_pairs": ["alpha_axp_nt32->arm64", "arm32->arm64", "ia64->arm64", "mips_nt32->arm64", "ppc_nt32->arm64"], "directory": "work/b371-wave37-10of10-isas-win11-surge-and-deep-arm64-xisa-20261213-v1", "dos16_real_mode_x86_16_real_proven_live": true, "evidence_tier": "L5-default-config", "ledger_file": "B371-LEDGER-v1.json", "ledger_sha256": "7198db9216eb023b286eccac5ff3233a6c4880290dffbc06a461e493c3129bf9", "modal_compute_usd": 0.0, "qemu_substrate": "stock_qemu_822_and_macos_1114", "two_lens_clearance_present": true, "two_lens_cleared": true, "ubicloud_compute_usd": 0.0, "wave": "B371", "win11_arm64_classes_newly_added_in_b371": ["network", "virtualization"], "win11_x64_classes_newly_added_in_b371": ["filter", "input", "network", "virtualization"]}], "classes": [{"accepted_pairs_l5": 24, "device_class": "storage", "direction_ceiling": "write-arrival-plus-post-seal-host-nonce", "foreign_drivers": ["aha154x_alpha.sys", "aha154x_mips.sys", "lsi_sas.sys", "pvscsi.sys", "storahci.sys", "stornvme.sys", "viostor.sys", "viostor64.sys"], "l6_lab_relaxed_oses": ["win11_arm64", "win7_sp1_x64"], "l6_lab_relaxed_pairs": 4, "l6_lab_relaxed_waves": ["B332", "B365"], "qemu_substrates": ["custom_qemu_822_aha1542", "stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["reactos_x86", "srv2003_x64", "srv2003r2_x64", "win10_x86", "win11_arm64", "win11_x64", "win7_x86", "xp_x64"], "target_oses_count": 8, "waves": ["B319", "B323", "B325", "B330", "B334", "B365", "B367"]}, {"accepted_pairs_l5": 50, "device_class": "network", "direction_ceiling": "transmit-only (E11: receive direction unproven anywhere)", "foreign_drivers": ["b369_win16_ne_ne2000_pos.exe", "b371_dos16_rm_ne2000_pos.exe", "e100b.sys", "e100bnt5.sys", "ne2000.sys", "ne2000_arm32.sys", "ne2000_ia64.sys", "ne2000_ppc.sys", "netkvm.sys", "rtl8029.sys", "winusb.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B335"], "qemu_substrates": ["stock_qemu_1114_macos", "stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86", "x86_16_pm", "x86_16_real"], "target_oses": ["nt4_x86", "reactos_x86", "srv2003_x86", "srv2008_x86", "vista_x86", "win10_x86", "win11_arm64", "win11_x64", "win2000_x86", "win7_x86", "win81_x86", "win8_x86", "win95_x86", "win98_dos71_realmode", "win98_x86", "winme_x86", "winxp_x86", "xp_x64"], "target_oses_count": 18, "waves": ["B319", "B322", "B323", "B324", "B327", "B330", "B331", "B349", "B359", "B367", "B369", "B371"]}, {"accepted_pairs_l5": 10, "device_class": "display", "direction_ceiling": "register-programmed-palette-only (E8)", "foreign_drivers": ["vga.sys", "vga_ia64.sys", "vgapnp.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B335"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "x86"], "target_oses": ["reactos_x86", "win10_x86", "win7_x86", "xp_x64"], "target_oses_count": 4, "waves": ["B320", "B327", "B331", "B334", "B367"]}, {"accepted_pairs_l5": 10, "device_class": "audio", "direction_ceiling": "lower-register-converter-edge-only (P3 gates streaming upper edge)", "foreign_drivers": ["HdAudio.sys", "es1370mp.sys"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["win10_x86", "win11_arm64", "win11_x64", "win7_sp1_x64", "win7_x86"], "target_oses_count": 5, "waves": ["B321", "B331", "B347", "B365", "B369"]}, {"accepted_pairs_l5": 10, "device_class": "input", "direction_ceiling": "emulated-ps2-host-trace (E8)", "foreign_drivers": ["i8042prt.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B335"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "x86"], "target_oses": ["reactos_x86", "win10_x86", "win11_x64", "win7_x86", "xp_x64"], "target_oses_count": 5, "waves": ["B322", "B330", "B331", "B338", "B371"]}, {"accepted_pairs_l5": 30, "device_class": "usb", "direction_ceiling": "emulated-ehci-single-outstanding-request", "foreign_drivers": ["aha154x_alpha.sys", "aha154x_mips.sys", "ftdibus.sys", "ftser2k_arm32.sys", "usbstor.sys", "vga_ia64.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B335"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["reactos_x86", "win10_x86", "win11_arm64", "win11_x64", "win7_sp1_x64", "win7_x86", "xp_x64"], "target_oses_count": 7, "waves": ["B320", "B327", "B331", "B334", "B353", "B361", "B363", "B365", "B369", "B371"]}, {"accepted_pairs_l5": 12, "device_class": "serial_parallel", "direction_ceiling": "cross-backend-com2-rbr-to-lpt-file", "foreign_drivers": ["ftser2k.sys", "serial.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B335"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "x86"], "target_oses": ["reactos_x86", "win10_x86", "win11_x64", "win7_x86", "xp_x64"], "target_oses_count": 5, "waves": ["B321", "B330", "B331", "B334", "B365", "B369"]}, {"accepted_pairs_l5": 14, "device_class": "filesystem", "direction_ceiling": "host-observed-volume-mutation (T13 filesystem currently zero-substrate-wall)", "foreign_drivers": ["fastfat.SYS", "fastfat.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B338"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["reactos_x86", "win10_x86", "win11_arm64", "win11_x64", "win2000_x86", "win7_x86", "xp_x64"], "target_oses_count": 7, "waves": ["B336", "B338", "B365"]}, {"accepted_pairs_l5": 8, "device_class": "bus_system", "direction_ceiling": "", "foreign_drivers": ["pci.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B339"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "x86"], "target_oses": ["reactos_x86", "win10_x86", "win7_x86", "xp_x64"], "target_oses_count": 4, "waves": ["B339", "B341"]}, {"accepted_pairs_l5": 10, "device_class": "printer", "direction_ceiling": "spooler-framed-capture-only (T13 printer_driver currently zero-substrate-wall)", "foreign_drivers": ["PSCRIPT5.DLL"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["win10_x86", "win11_arm64", "win11_x64", "win7_sp1_x64", "win7_x86"], "target_oses_count": 5, "waves": ["B343", "B345", "B361", "B363"]}, {"accepted_pairs_l5": 10, "device_class": "camera_imaging", "direction_ceiling": "", "foreign_drivers": ["winusb.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B345"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["win10_x86", "win11_arm64", "win11_x64", "win7_sp1_x64", "win7_x86"], "target_oses_count": 5, "waves": ["B343", "B345", "B349", "B361", "B363"]}, {"accepted_pairs_l5": 4, "device_class": "bluetooth", "direction_ceiling": "", "foreign_drivers": ["BTHUSB.SYS"], "qemu_substrates": ["custom_qemu_822_plus_extern_bmc"], "status": "PROVEN_L5_B295_T5_CUSTOM_QEMU_REOPENED", "target_arches": ["amd64", "x86"], "target_oses": ["win7_sp1_x64", "win7_x86"], "target_oses_count": 2, "waves": ["B355"]}, {"accepted_pairs_l5": 4, "device_class": "wireless", "direction_ceiling": "", "foreign_drivers": ["RTL85n64.sys", "RTL85n86.sys"], "qemu_substrates": ["custom_qemu_822_plus_extern_bmc"], "status": "PROVEN_L5_B295_T5_CUSTOM_QEMU_REOPENED", "target_arches": ["amd64", "x86"], "target_oses": ["win7_sp1_x64", "win7_x86"], "target_oses_count": 2, "waves": ["B357"]}, {"accepted_pairs_l5": 4, "device_class": "power_battery", "direction_ceiling": "", "foreign_drivers": ["CmBatt.sys"], "qemu_substrates": ["custom_qemu_822_plus_extern_bmc"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "x86"], "target_oses": ["win7_sp1_x64", "win7_x86"], "target_oses_count": 2, "waves": ["B351", "B355"]}, {"accepted_pairs_l5": 4, "device_class": "sensor", "direction_ceiling": "", "foreign_drivers": ["ipmidrv.sys"], "qemu_substrates": ["custom_qemu_822_plus_extern_bmc"], "status": "PROVEN_L5_B295_T5_CUSTOM_QEMU_REOPENED", "target_arches": ["amd64", "x86"], "target_oses": ["win7_sp1_x64", "win7_x86"], "target_oses_count": 2, "waves": ["B351", "B355"]}, {"accepted_pairs_l5": 8, "device_class": "smartcard_security", "direction_ceiling": "", "foreign_drivers": ["tpm.sys"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["win10_x86", "win11_arm64", "win11_x64", "win81_x86"], "target_oses_count": 4, "waves": ["B341", "B347", "B365"]}, {"accepted_pairs_l5": 12, "device_class": "virtualization", "direction_ceiling": "host-observed-virtio-backend-effect", "foreign_drivers": ["vioscsi.sys", "vioscsi64.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B335"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["reactos_x86", "win10_x86", "win11_arm64", "win11_x64", "win7_x86", "xp_x64"], "target_oses_count": 6, "waves": ["B323", "B325", "B331", "B334", "B371"]}, {"accepted_pairs_l5": 18, "device_class": "human_interface", "direction_ceiling": "host-observed-hid-report-roundtrip", "foreign_drivers": ["hidusb.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B335"], "qemu_substrates": ["stock_qemu_822", "stock_qemu_822_nested_kvm"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["reactos_x86", "win10_x86", "win11_arm64", "win11_x64", "win7_sp1_x64", "win7_x86", "xp_x64"], "target_oses_count": 7, "waves": ["B321", "B328", "B331", "B334", "B357", "B359", "B361"]}, {"accepted_pairs_l5": 8, "device_class": "kernel_service", "direction_ceiling": "", "foreign_drivers": ["ksecdd.sys"], "qemu_substrates": ["stock_qemu_822_e12_pmemsave_oracle"], "status": "PROVEN_L5_B295_T5_E12_PMEMSAVE_ORACLE_REOPENED", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["win11_arm64", "win11_x64", "win7_sp1_x64", "win7_x86"], "target_oses_count": 4, "waves": ["B357", "B365"]}, {"accepted_pairs_l5": 12, "device_class": "filter", "direction_ceiling": "host-observed-filter-transform-on-lower-device", "foreign_drivers": ["diskperf.sys", "partmgr.sys"], "l6_lab_relaxed_oses": ["win7_sp1_x64"], "l6_lab_relaxed_pairs": 2, "l6_lab_relaxed_waves": ["B338"], "qemu_substrates": ["stock_qemu_822"], "status": "PROVEN_L5_B295_T5", "target_arches": ["amd64", "arm64", "x86"], "target_oses": ["reactos_x86", "win10_x86", "win11_arm64", "win11_x64", "win7_x86", "xp_x64"], "target_oses_count": 6, "waves": ["B331", "B334", "B336", "B369", "B371"]}], "private_ci": {"repo": "https://github.com/NellInc/janus-engine", "commit": "f8d6b5f7098cb0bfb1adb22cbc0cfd530325b2a3", "aot_run": 49025412061, "engine_run": 49025412024, "offline_disk_verified": false}};
+const T = D.totals;
+let activeArch = "";
+const expandedClasses = new Set();
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
+}
+
+function copyWithFeedback(btn, text, origLabel) {
+  const done = () => {
+    btn.classList.add("is-copied");
+    btn.textContent = "Copied";
+    window.clearTimeout(btn._t);
+    btn._t = window.setTimeout(() => {
+      btn.classList.remove("is-copied");
+      btn.textContent = origLabel;
+    }, 1500);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, done);
+  } else {
+    done();
+  }
+}
+
+document.getElementById("hdrSub").textContent =
+  `Sealed snapshot ${D.ledger_name} (${D.timestamp_utc}) · Private CI ${D.private_ci.commit.slice(0, 10)} · offline_disk_verified=${D.private_ci.offline_disk_verified}`;
+
+const sealRow = document.getElementById("sealRow");
+sealRow.innerHTML =
+  `<span class="seal-chip"><span class="seal-dot" aria-hidden="true"></span>Two-Lens Cleared: ${T.cleared_waves_count}/${T.cleared_waves_count}</span>` +
+  `<button type="button" class="seal-chip seal-chip-btn" id="copyEvalBtn" title="Copy full standalone T5 evaluator SHA-256">Evaluator SHA-256: ${D.evaluator_sha256.slice(0, 16)}...</button>` +
+  `<span class="seal-chip">Modal Spend (Waves 5+): $${(T.modal_compute_usd || 0).toFixed(2)}</span>`;
+
+document.getElementById("copyEvalBtn").addEventListener("click", function () {
+  copyWithFeedback(this, D.evaluator_sha256, `Evaluator SHA-256: ${D.evaluator_sha256.slice(0, 16)}...`);
+});
+
+const kpiList = [
+  [`${T.cleared_waves_count} / ${T.cleared_waves_count}`, "Two-Lens Cleared Waves", "is-verdigris"],
+  [String(T.combined_b295_t5_accepted_pairs_l5_plus_l6), `B295 T5 Pairs (${T.full_b295_t5_l5_default_config_accepted_pairs}\u00A0L5, ${T.full_b295_t5_l6_lab_relaxed_accepted_pairs}\u00A0L6)`, ""],
+  [`${T.catalog_architectures_proven_live_count} / 10`, "Catalog ISAs Live", "is-verdigris"],
+  [String(T.cross_isa_pairs_proven_live_count), `Cross-ISA Pairs (${T.cross_isa_l5_accepted_pairs}\u00A0L5)`, "is-copper"],
+  [String(T.total_default_config_l5_target_os_skus), "Default-Config L5\u00A0SKUs", ""],
+  [D.shasums_total.toLocaleString(), "SHA256SUMS Verified", "is-verdigris"],
+];
+document.getElementById("kpis").innerHTML = kpiList.map(([v, l, c]) =>
+  `<div class="ledger-kpi"><div class="ledger-kpi-val ${c}">${esc(v)}</div><div class="ledger-kpi-lbl">${esc(l)}</div></div>`
+).join("");
+
+const bars = [
+  ["Catalog ISAs Live", T.catalog_architectures_proven_live_count, 10],
+  ["x86 (14 OS SKUs)", T.x86_l5_device_classes_count, 20],
+  ["amd64 (5 OS SKUs)", T.amd64_l5_device_classes_count, 20],
+  ["win11_x64 (SB+TPM)", T.win11_x64_l5_device_classes_count, 20],
+  ["win11_arm64 (SB+TPM)", T.win11_arm64_l5_device_classes_count, 20],
+  ["Stock QEMU 8.2.2", T.stock_qemu_822_l5_proven_device_classes_count, 15],
+  ["Hardware Classes", T.hardware_device_classes_proven_count, 19],
+];
+document.getElementById("archBars").innerHTML = bars.map(([lbl, cur, tot]) => {
+  const pct = Math.round((cur / tot) * 100);
+  const full = cur >= tot ? "is-full" : "";
+  return `<div class="gauge-row"><div class="gauge-lbl">${esc(lbl)}</div><div class="gauge-track" role="progressbar" aria-valuenow="${cur}" aria-valuemin="0" aria-valuemax="${tot}" aria-label="${esc(lbl)}"><div class="gauge-fill ${full}" style="width:${pct}%"></div></div><div class="gauge-num">${cur} / ${tot}</div></div>`;
+}).join("");
+
+document.getElementById("xisaCountBadge").textContent = `${(T.cross_isa_pairs_proven_live || []).length} Live Pairs`;
+document.getElementById("xisaPills").innerHTML = (T.cross_isa_pairs_proven_live || []).map(p =>
+  `<span class="xisa-pill">${esc(p)}</span>`
+).join("");
+
+const creditKeys = [
+  ["hardware_credit", T.hardware_credit],
+  ["signing_credit", T.signing_credit],
+  ["legal_credit", T.legal_credit],
+  ["publication_credit", T.publication_credit],
+  ["public_repo_pushed", T.public_repo_pushed],
+  ["arm64_ring0_l5_credit", T.arm64_ring0_l5_default_config_credit],
+  ["ms_hist_os_boot_credit", T.microsoft_historical_os_boot_credit],
+];
+document.getElementById("creditPills").innerHTML = creditKeys.map(([k, v]) =>
+  `<span class="credit-pill">${esc(k)}: ${esc(String(v))}</span>`
+).join("");
+
+function renderClasses() {
+  const q = document.getElementById("clsSearch").value.trim().toLowerCase();
+  const rows = D.classes.filter(c => {
+    if (activeArch && !(c.target_arches || []).includes(activeArch)) return false;
+    if (!q) return true;
+    return JSON.stringify(c).toLowerCase().includes(q);
+  });
+  document.getElementById("clsCount").textContent =
+    `Showing ${rows.length} of ${D.classes.length} device classes${activeArch ? ` · arch=${activeArch}` : ""} · click a row for drivers and ceiling`;
+
+  const tbody = document.getElementById("clsBody");
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="padding:20px;color:var(--ink-secondary);">No device classes match this filter.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(c => {
+    const open = expandedClasses.has(c.device_class);
+    const mainRow = `<tr class="class-row ${open ? "is-expanded" : ""}" data-cls="${esc(c.device_class)}" tabindex="0" aria-expanded="${open}">` +
+      `<td><span class="class-toggle-indicator" aria-hidden="true">${open ? "-" : "+"}</span><code>${esc(c.device_class)}</code></td>` +
+      `<td><strong>${c.accepted_pairs_l5}</strong></td>` +
+      `<td>${c.l6_lab_relaxed_pairs || 0}</td>` +
+      `<td>${esc((c.target_arches || []).join(", "))}</td>` +
+      `<td>${c.target_oses_count} (${esc((c.target_oses || []).slice(0, 5).join(", "))}${(c.target_oses || []).length > 5 ? ", ..." : ""})</td>` +
+      `<td><code>${esc((c.qemu_substrates || []).join(", "))}</code></td>` +
+      `</tr>`;
+    if (!open) return mainRow;
+    const detailRow = `<tr class="class-detail-row"><td colspan="6"><dl class="detail-grid">` +
+      `<div><dt>Foreign Drivers (${(c.foreign_drivers || []).length})</dt><dd><code>${esc((c.foreign_drivers || []).join(", "))}</code></dd></div>` +
+      `<div><dt>Direction / Scope Ceiling</dt><dd>${esc(c.direction_ceiling || "B295 T5 host-observed predicate")}</dd></div>` +
+      `<div><dt>All Target OSes (${c.target_oses_count})</dt><dd>${esc((c.target_oses || []).join(", "))}</dd></div>` +
+      `<div><dt>Clearing Waves</dt><dd><code>${esc((c.waves || []).join(", "))}</code></dd></div>` +
+      `</dl></td></tr>`;
+    return mainRow + detailRow;
+  }).join("");
+}
+
+document.getElementById("clsBody").addEventListener("click", e => {
+  const row = e.target.closest("tr.class-row");
+  if (!row) return;
+  const cls = row.dataset.cls;
+  if (expandedClasses.has(cls)) expandedClasses.delete(cls);
+  else expandedClasses.add(cls);
+  renderClasses();
+});
+
+document.getElementById("clsBody").addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const row = e.target.closest("tr.class-row");
+  if (!row) return;
+  e.preventDefault();
+  const cls = row.dataset.cls;
+  if (expandedClasses.has(cls)) expandedClasses.delete(cls);
+  else expandedClasses.add(cls);
+  renderClasses();
+});
+
+document.getElementById("archFilterGroup").addEventListener("click", e => {
+  const btn = e.target.closest("button.arch-filter-btn");
+  if (!btn) return;
+  activeArch = btn.dataset.arch || "";
+  document.querySelectorAll("#archFilterGroup .arch-filter-btn").forEach(b =>
+    b.setAttribute("aria-pressed", String(b === btn))
+  );
+  renderClasses();
+});
+
+document.getElementById("clsSearch").addEventListener("input", renderClasses);
+renderClasses();
+
+function renderWaves() {
+  const q = document.getElementById("waveSearch").value.trim().toLowerCase();
+  const waves = D.waves.slice().reverse().filter(w =>
+    !q || JSON.stringify(w).toLowerCase().includes(q)
+  );
+  document.getElementById("waveCount").textContent = `Showing ${waves.length} of ${D.waves.length} cleared waves`;
+  document.getElementById("waveBody").innerHTML = waves.map(w => {
+    const shortSha = w.ledger_sha256.slice(0, 16);
+    const l5 = w.accepted_count_l5 ?? w.accepted_count ?? 0;
+    const l6 = w.accepted_count_l6_lab_relaxed ?? 0;
+    return `<tr>` +
+      `<td><code><strong>${esc(w.wave)}</strong></code></td>` +
+      `<td>${l5}</td>` +
+      `<td>${l6}</td>` +
+      `<td>${esc(w.evidence_tier)}</td>` +
+      `<td><code>${esc(w.qemu_substrate)}</code></td>` +
+      `<td><button type="button" class="sha-copy-btn" data-sha="${esc(w.ledger_sha256)}" data-label="${esc(shortSha)}" title="Copy full SHA-256">${esc(shortSha)}</button></td>` +
+      `</tr>`;
+  }).join("");
+}
+
+document.getElementById("waveBody").addEventListener("click", e => {
+  const btn = e.target.closest("button.sha-copy-btn");
+  if (!btn) return;
+  copyWithFeedback(btn, btn.dataset.sha, btn.dataset.label);
+});
+
+document.getElementById("waveSearch").addEventListener("input", renderWaves);
+renderWaves();
+
+document.getElementById("footMeta").textContent = `Schema: ${D.schema} · Modal compute (Waves 5+): $${(T.modal_compute_usd || 0).toFixed(2)}`;
+</script>
+</body>
+</html>
