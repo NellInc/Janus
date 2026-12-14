@@ -226,6 +226,8 @@ double sin(double x){
     const double P = 3.14159265358979323846;
     while (x > P) x -= 2.0 * P;
     while (x < -P) x += 2.0 * P;
+    if (x > 1.5707963267948966) x = P - x;
+    else if (x < -1.5707963267948966) x = -P - x;
     double x2 = x * x;
     return x * (1.0 - x2 / 6.0 * (1.0 - x2 / 20.0 * (1.0 - x2 / 42.0 * (1.0 - x2 / 72.0))));
 }

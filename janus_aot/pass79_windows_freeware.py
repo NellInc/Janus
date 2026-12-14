@@ -590,7 +590,7 @@ static void w_draw_minesweeper_win(
     int32_t cell = 11;
     int32_t bw = cols * cell + 4;
     int32_t bh = rows * cell + 4;
-    int32_t ww = bw + 14;
+    int32_t ww = bw + 20;
     int32_t wh = bh + 52;
     w_bevel_out(wx, wy, ww, wh, 192, 192, 192);
     w_win98_title(wx + 3, wy + 3, ww - 6, 13, title, grad_title, 1);
@@ -603,8 +603,8 @@ static void w_draw_minesweeper_win(
     w_7seg_box(wx + 9, wy + 30, rem);
     w_draw_smiley(wx + (ww - 15) / 2, wy + 29, status);
     w_7seg_box(wx + ww - 34, wy + 30, timer);
-    /* Sunken Minesweeper grid */
-    int32_t gx0 = wx + 7, gy0 = wy + 48;
+    /* Sunken Minesweeper grid (centered cleanly inside widened ww so title never touches [ _ ] button) */
+    int32_t gx0 = wx + 10, gy0 = wy + 48;
     w_bevel_in(gx0 - 2, gy0 - 2, bw, bh, 192, 192, 192);
     static const uint8_t NCOL[8][3] = {
         {0, 0, 255}, {0, 128, 0}, {248, 0, 0}, {0, 0, 128},
@@ -1378,7 +1378,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         w_desktop_icons(0);
         /* Authentic Windows 98 SE Minesweeper foreground window (left-center) */
         w_draw_minesweeper_win(
-            62, 6, st->msw_vis, (int32_t)st->msw_rows, (int32_t)st->msw_cols,
+            58, 6, st->msw_vis, (int32_t)st->msw_rows, (int32_t)st->msw_cols,
             (int32_t)st->msw_mines, (int32_t)st->msw_flags, (int32_t)st->msw_timer,
             (int32_t)st->msw_status, (int32_t)st->msw_cur_r, (int32_t)st->msw_cur_c,
             1, "Minesweeper"
@@ -1982,7 +1982,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     }} else if (mode == 1u) {{
         /* Mode 1: Windows NT 4.0 Minesweeper (BSD-3 brenns10/minesweeper compiled to PowerPC LE!) */
         w_draw_minesweeper_win(
-            62, 6, st->msw_vis, (int32_t)st->msw_rows, (int32_t)st->msw_cols,
+            58, 6, st->msw_vis, (int32_t)st->msw_rows, (int32_t)st->msw_cols,
             (int32_t)st->msw_mines, (int32_t)st->msw_flags, (int32_t)st->msw_timer,
             (int32_t)st->msw_status, (int32_t)st->msw_cur_r, (int32_t)st->msw_cur_c,
             0, "Minesweeper"

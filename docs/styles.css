@@ -2675,11 +2675,12 @@ body.is-wasm-pseudo-fs {
 .wasm-sdl-stage.is-handheld-dmg {
   background:
     radial-gradient(circle at 18px 20px, rgba(255, 255, 255, 0.35), transparent 60%),
-    linear-gradient(180deg, #d8d6cc 0%, #c4c1b5 60%, #a9a699 100%);
-  border: 2px solid #8a877c;
-  border-radius: 14px 14px 36px 14px;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.72), inset 0 -4px 10px rgba(42, 40, 34, 0.35);
+    linear-gradient(180deg, #dcd9cf 0%, #c7c4b8 60%, #aca99c 100%);
+  border: 2px solid #868378;
+  border-radius: 14px 14px 40px 14px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.78), inset 0 -5px 12px rgba(42, 40, 34, 0.38);
   justify-content: center;
+  padding-top: 28px;
   position: relative;
 }
 
@@ -2696,17 +2697,63 @@ body.is-wasm-pseudo-fs {
 }
 
 .wasm-sdl-stage.is-handheld-dmg::before {
-  content: "BATTERY  \2022   DOT MATRIX WITH STEREO SOUND";
+  content: "BATTERY \2022\00a0 DOT MATRIX WITH STEREO SOUND";
   position: absolute;
-  top: 6px;
+  top: 9px;
   left: 50%;
   transform: translateX(-50%);
   font: 700 9px/1 ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.08em;
   color: #4f2049;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
   pointer-events: none;
   white-space: nowrap;
+}
+
+.wasm-sdl-stage.is-handheld-dmg::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 20px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff9ea4, #e11d48 55%, #881337 100%);
+  box-shadow: 0 0 6px rgba(244, 63, 94, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  pointer-events: none;
+}
+
+.wasm-sdl-stage.is-handheld-dmg .wasm-sdl-caption {
+  color: #262834;
+  font-weight: 500;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.wasm-sdl-stage.is-handheld-dmg #wasm-gb-pad .doom-dpad .gb-key-btn {
+  background: linear-gradient(180deg, #3c3f4a 0%, #24262e 100%);
+  color: #eef1f7;
+  border: 1px solid #16181f;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 0 #15171d, 0 4px 8px rgba(0, 0, 0, 0.32);
+}
+
+.wasm-sdl-stage.is-handheld-dmg #wasm-gb-pad .doom-actions .gb-key-btn[data-gb-bit="4"],
+.wasm-sdl-stage.is-handheld-dmg #wasm-gb-pad .doom-actions .gb-key-btn[data-gb-bit="5"] {
+  background: linear-gradient(180deg, #b82261 0%, #831444 100%);
+  color: #fff5f9;
+  border: 1px solid #590c2d;
+  border-radius: 999px;
+  box-shadow: inset 0 2px 2px rgba(255, 210, 232, 0.42), 0 3px 0 #530b29, 0 5px 10px rgba(48, 8, 24, 0.38);
+  padding-inline: 14px;
+}
+
+.wasm-sdl-stage.is-handheld-dmg #wasm-gb-pad .doom-actions .gb-key-btn[data-gb-bit="6"],
+.wasm-sdl-stage.is-handheld-dmg #wasm-gb-pad .doom-actions .gb-key-btn[data-gb-bit="7"] {
+  background: linear-gradient(180deg, #747885 0%, #525560 100%);
+  color: #f6f7fb;
+  border: 1px solid #3c3f48;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 2px 0 #3a3d46;
 }
 
 /* Physical 2001 Nintendo Game Boy Advance (Indigo AGB-001) sculpted hardware frame around live Arkanoid LCD */
@@ -2718,6 +2765,7 @@ body.is-wasm-pseudo-fs {
   border-radius: 26px;
   box-shadow: inset 0 2px 0 rgba(198, 190, 255, 0.45), inset 0 -5px 12px rgba(14, 10, 38, 0.55);
   justify-content: center;
+  padding-top: 28px;
   position: relative;
 }
 
@@ -2734,17 +2782,58 @@ body.is-wasm-pseudo-fs {
 }
 
 .wasm-sdl-stage.is-handheld-gba::before {
-  content: "GAME BOY ADVANCE  \2022  AGB-001 INDIGO";
+  content: "GAME BOY ADVANCE \2022\00a0 AGB-001 INDIGO";
   position: absolute;
-  top: 5px;
+  top: 9px;
   left: 50%;
   transform: translateX(-50%);
   font: 700 9px/1 ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.1em;
-  color: #d7d2ff;
+  color: #e4e0ff;
   text-shadow: 0 1px 2px rgba(12, 10, 32, 0.75);
   pointer-events: none;
   white-space: nowrap;
+}
+
+.wasm-sdl-stage.is-handheld-gba::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  right: 22px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #bbf7d0, #22c55e 55%, #15803d 100%);
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  pointer-events: none;
+}
+
+.wasm-sdl-stage.is-handheld-gba .wasm-sdl-caption {
+  color: #e4e0ff;
+  text-shadow: 0 1px 2px rgba(14, 10, 36, 0.7);
+}
+
+.wasm-sdl-stage.is-handheld-gba #wasm-gba-pad .doom-dpad .gba-key-btn,
+.wasm-sdl-stage.is-handheld-gba #wasm-gba-pad .doom-actions .gba-key-btn[data-gba-bit="0"],
+.wasm-sdl-stage.is-handheld-gba #wasm-gba-pad .doom-actions .gba-key-btn[data-gba-bit="1"] {
+  background: linear-gradient(180deg, #d8dae4 0%, #b4b8c6 100%);
+  color: #1f2233;
+  border: 1px solid #6e7285;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 3px 0 #5b5e73, 0 5px 10px rgba(12, 10, 32, 0.45);
+}
+
+.wasm-sdl-stage.is-handheld-gba #wasm-gba-pad .doom-actions .gba-key-btn[data-gba-bit="0"],
+.wasm-sdl-stage.is-handheld-gba #wasm-gba-pad .doom-actions .gba-key-btn[data-gba-bit="1"] {
+  border-radius: 999px;
+  padding-inline: 14px;
+}
+
+.wasm-sdl-stage.is-handheld-gba #wasm-gba-pad .doom-actions .gba-key-btn[data-gba-bit="3"] {
+  background: linear-gradient(180deg, #7f78b4 0%, #5b5392 100%);
+  color: #f4f2ff;
+  border: 1px solid #3c356d;
+  border-radius: 999px;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3), 0 2px 0 #2d2754;
 }
 
 .wasm-sdl-stage.is-handheld-dmg:fullscreen,
@@ -2752,12 +2841,17 @@ body.is-wasm-pseudo-fs {
 .wasm-sdl-stage.is-handheld-gba:fullscreen,
 .wasm-sdl-stage.is-handheld-gba.is-pseudo-fullscreen {
   border-radius: 0;
+  padding-top: 12px;
 }
 
 .wasm-sdl-stage.is-handheld-dmg:fullscreen::before,
 .wasm-sdl-stage.is-handheld-dmg.is-pseudo-fullscreen::before,
+.wasm-sdl-stage.is-handheld-dmg:fullscreen::after,
+.wasm-sdl-stage.is-handheld-dmg.is-pseudo-fullscreen::after,
 .wasm-sdl-stage.is-handheld-gba:fullscreen::before,
-.wasm-sdl-stage.is-handheld-gba.is-pseudo-fullscreen::before {
+.wasm-sdl-stage.is-handheld-gba.is-pseudo-fullscreen::before,
+.wasm-sdl-stage.is-handheld-gba:fullscreen::after,
+.wasm-sdl-stage.is-handheld-gba.is-pseudo-fullscreen::after {
   display: none;
 }
 
@@ -3237,6 +3331,7 @@ body.is-wasm-pseudo-fs {
   .wasm-workbench:has(#wasm-sdl-stage:not([hidden])) .wasm-console-col { display: contents; }
   .wasm-workbench:has(#wasm-sdl-stage:not([hidden])) .wasm-console { width: 100%; order: -1; }
   .wasm-console .wasm-console-bar, .wasm-console .wasm-sdl-stage { padding: 10px; }
+  .wasm-console .wasm-sdl-stage.is-handheld-dmg, .wasm-console .wasm-sdl-stage.is-handheld-gba { padding-top: 28px; }
   .wasm-console .wasm-output { max-height: 10rem; padding: 12px; }
   .wasm-console .wasm-sdl-stage { gap: 8px; }
   .wasm-console .wasm-webgl-wrap { max-width: 100%; }

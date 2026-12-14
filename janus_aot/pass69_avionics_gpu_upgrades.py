@@ -3140,8 +3140,8 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         float hum = fb_sinf(g_ph[0] * 6.2831853f) * 0.055f
                   + fb_sinf(g_ph[0] * 12.5663706f) * 0.032f
                   + g_vax_lp * 0.036f;
-        float bell = fb_sinf(g_ph[1] * 6.2831853f) * 0.11f * g_vax_bell;
-        float cl = (tick_ev && i < 42u) ? (wn * 0.075f * (1.0f - (float)i / 42.0f)) : 0.0f;
+        float bell = fb_sinf(g_ph[1] * 6.2831853f) * 0.11f * g_vax_bell * ((i < 6u) ? ((float)i * (1.0f / 6.0f)) : 1.0f);
+        float cl = (tick_ev && i < 42u) ? (wn * 0.075f * ((i < 4u) ? ((float)i * 0.25f) : 1.0f) * (1.0f - (float)i / 42.0f)) : 0.0f;
         g_vax_bell *= 0.9991f;
         float s = hum + bell + cl;
         dsp_write_sample(i, s, s * 0.96f, 0.16f, 0.20f, 0.40f);

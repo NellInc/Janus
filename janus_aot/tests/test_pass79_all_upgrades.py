@@ -114,6 +114,9 @@ def _check_monochrome_rect(
                 ok = (max(r, g, b) - min(r, g, b)) <= 18
             elif kind == "red":
                 ok = (r + 4 >= g) and (r + 4 >= b) and g <= 48 and b <= 48
+            elif kind == "red_led":
+                # Physical red-LED monolith (warm red LED bloom/cores + matte-black chassis; zero green/blue/cyan/yellow/magenta)
+                ok = (r + 6 >= g) and (r + 6 >= b) and (g <= b + 80) and (b <= g + 24)
             elif kind == "olive":
                 ok = (g + 8 >= r) and (g + 8 >= b) and abs(r - g) <= 50
             else:
@@ -173,35 +176,52 @@ async function runSmoothCheck(file, frames, modeMask) {
   const fbPtr = e.janus_wasm_get_fb_ptr();
   const mem = new Uint8Array(e.memory.buffer);
   const prev = new Uint8Array(320 * 180 * 4);
+  const audPtr = e.janus_wasm_get_audio_ptr();
+  const audN = e.janus_wasm_get_audio_frames();
   const times = [];
+  const deltas = [];
   let maxDelta = 0, maxDeltaF = -1;
+  let maxAudSeam = 0, lastL = 0, lastR = 0;
   for (let f = 0; f < frames; f++) {
     const t0 = performance.now();
     e.janus_wasm_step_frame(modeMask);
     times.push(performance.now() - t0);
     const cur = mem.subarray(fbPtr, fbPtr + 320 * 180 * 4);
-    if (f > 3) {
+    if (f > 5) {
       let diff = 0;
       for (let i = 0; i < cur.length; i += 4) {
         if (Math.abs(cur[i] - prev[i]) + Math.abs(cur[i + 1] - prev[i + 1]) + Math.abs(cur[i + 2] - prev[i + 2]) > 24) {
           diff++;
         }
       }
+      deltas.push(diff);
       if (diff > maxDelta) { maxDelta = diff; maxDeltaF = f; }
     }
     prev.set(cur);
+    const pcm = new Int16Array(e.memory.buffer, audPtr, audN * 2);
+    if (f > 2) {
+      const sm = Math.max(Math.abs(pcm[0] - lastL), Math.abs(pcm[1] - lastR));
+      if (sm > maxAudSeam) maxAudSeam = sm;
+    }
+    lastL = pcm[(audN - 1) * 2];
+    lastR = pcm[(audN - 1) * 2 + 1];
   }
   times.sort((a, b) => a - b);
+  deltas.sort((a, b) => a - b);
   const avgMs = times.reduce((a, b) => a + b, 0) / times.length;
   const p95Ms = times[Math.floor(times.length * 0.95)];
+  const p95Delta = deltas[Math.floor(deltas.length * 0.95)] || 0;
   return {
     file,
     frames,
     mode: modeMask >> 5,
     avgMs: Number(avgMs.toFixed(2)),
     p95Ms: Number(p95Ms.toFixed(2)),
+    p95Delta,
     maxDelta,
     maxDeltaF,
+    jumpRatio: Number((maxDelta / Math.max(p95Delta, 50)).toFixed(2)),
+    maxAudSeam,
     fbFlags: e.janus_wasm_get_fb_flags(),
     faults: e.janus_wasm_get_fault_count(),
     traps: e.janus_wasm_get_trap_count(),
@@ -211,8 +231,8 @@ async function runSmoothCheck(file, frames, modeMask) {
 (async () => {
   const results = [];
   results.push(await runSmoothCheck('z80_msx2_v9938_ay8910.wasm', 3000, 0));
-  results.push(await runSmoothCheck('z80_msx2_v9938_ay8910.wasm', 600, 1 << 5));
-  results.push(await runSmoothCheck('z80_msx2_v9938_ay8910.wasm', 600, 2 << 5));
+  results.push(await runSmoothCheck('z80_msx2_v9938_ay8910.wasm', 1200, 1 << 5));
+  results.push(await runSmoothCheck('z80_msx2_v9938_ay8910.wasm', 1200, 2 << 5));
   results.push(await runSmoothCheck('riscv64_cray1_vector_supercomputer.wasm', 1200, 0));
   results.push(await runSmoothCheck('ppc32_gamecube_wii_gx_3d.wasm', 600, 0));
   results.push(await runSmoothCheck('z80_amstrad_cpc_emu2149_ay.wasm', 600, 0));
@@ -222,21 +242,69 @@ async function runSmoothCheck(file, frames, modeMask) {
   results.push(await runSmoothCheck('arm32_symbian_psion_epoc_e32.wasm', 600, 0));
   results.push(await runSmoothCheck('x86_xerox_alto_parc_gui.wasm', 600, 0));
   results.push(await runSmoothCheck('mips_psp_allegrex_gu_3d.wasm', 600, 0));
+  results.push(await runSmoothCheck('nes_2a03_ppu_apu.wasm', 1200, 0));
+  results.push(await runSmoothCheck('turing_1940_bletchley_bombe.wasm', 900, 0));
+  results.push(await runSmoothCheck('pendulum_reversible_cpu.wasm', 600, 0));
+  results.push(await runSmoothCheck('ptx_cuda_compute_3d.wasm', 900, 0));
+  results.push(await runSmoothCheck('x86_64_ps5_prospero_rdna2_3d.wasm', 400, 0));
+  results.push(await runSmoothCheck('x86_64_ps4_orbis_gnm_3d.wasm', 400, 0));
+  results.push(await runSmoothCheck('x64_xbox_one_series_xs_3d.wasm', 400, 0));
+  results.push(await runSmoothCheck('ppc64_xbox360_xenon_xenos_3d.wasm', 400, 0));
+  results.push(await runSmoothCheck('x86_creative_3dblaster_verite.wasm', 400, 0));
+  results.push(await runSmoothCheck('x64_physx_rigidbody_3d.wasm', 600, 0));
+  results.push(await runSmoothCheck('pdp11_70_unix_v7_rt11.wasm', 400, 0));
+  results.push(await runSmoothCheck('iapx432_1981_capability_cpu.wasm', 400, 0));
+  results.push(await runSmoothCheck('s390x_ibm_sys360_2250_crt.wasm', 400, 0));
+  results.push(await runSmoothCheck('setun_1958_balanced_ternary.wasm', 400, 0));
+  results.push(await runSmoothCheck('symbolics_3600_lisp_machine.wasm', 400, 0));
+  results.push(await runSmoothCheck('vax_openvms_banking_3d.wasm', 400, 0));
   process.stdout.write(JSON.stringify(results));
 })().catch((err) => { console.error(err); process.exit(1); });
 """
     r = subprocess.run(["node", "-e", js, str(WASM_DIR)], capture_output=True, text=True, check=True)
     results = json.loads(r.stdout)
+    quadrant_3d = {
+        "x86_64_ps5_prospero_rdna2_3d.wasm",
+        "x86_64_ps4_orbis_gnm_3d.wasm",
+        "x64_xbox_one_series_xs_3d.wasm",
+        "ppc64_xbox360_xenon_xenos_3d.wasm",
+        "x86_creative_3dblaster_verite.wasm",
+    }
+    smooth_audio_seams = {
+        "x64_physx_rigidbody_3d.wasm": 1400,
+        "pdp11_70_unix_v7_rt11.wasm": 600,
+        "iapx432_1981_capability_cpu.wasm": 600,
+        "s390x_ibm_sys360_2250_crt.wasm": 600,
+        "setun_1958_balanced_ternary.wasm": 600,
+        "symbolics_3600_lisp_machine.wasm": 600,
+        "vax_openvms_banking_3d.wasm": 600,
+        "turing_1940_bletchley_bombe.wasm": 600,
+    }
     for item in results:
         assert item["fbFlags"] == 1, f"{item['file']} fb_flags != 1: {item}"
         assert item["faults"] == 0, f"{item['file']} faults != 0: {item}"
         assert item["traps"] == 0, f"{item['file']} traps != 0: {item}"
-        if item["file"] == "z80_msx2_v9938_ay8910.wasm":
+        f = item["file"]
+        if f in smooth_audio_seams:
+            assert item["maxAudSeam"] < smooth_audio_seams[f], f"Audio click seam regression: {item}"
+        if f == "z80_msx2_v9938_ay8910.wasm":
             assert item["avgMs"] < 5.0, f"MSX2 avgMs stall regression: {item}"
             assert item["p95Ms"] < 15.0, f"MSX2 p95Ms stall regression: {item}"
             assert item["maxDelta"] < 1800, f"MSX2 smooth-loop jump regression: {item}"
-        elif item["file"] == "riscv64_cray1_vector_supercomputer.wasm":
+        elif f == "riscv64_cray1_vector_supercomputer.wasm":
             assert item["maxDelta"] < 2400, f"Cray-1 smooth-loop jump regression: {item}"
+        elif f == "nes_2a03_ppu_apu.wasm":
+            assert item["maxDelta"] < 2400, f"NES full-screen Start flash regression: {item}"
+        elif f == "turing_1940_bletchley_bombe.wasm":
+            assert item["maxDelta"] < 6000, f"Bombe STOP snap regression: {item}"
+        elif f == "pendulum_reversible_cpu.wasm":
+            assert item["jumpRatio"] < 1.6, f"Pendulum reverse snap regression: {item}"
+        elif f in quadrant_3d:
+            assert item["jumpRatio"] < 1.6, f"3D sinf quadrant-wrap camera snap regression: {item}"
+        elif f == "ptx_cuda_compute_3d.wasm":
+            assert item["maxDelta"] < 1800, f"CUDA sinf wrap jump regression: {item}"
+        elif f in ("x64_physx_rigidbody_3d.wasm", "pdp11_70_unix_v7_rt11.wasm", "iapx432_1981_capability_cpu.wasm", "s390x_ibm_sys360_2250_crt.wasm", "setun_1958_balanced_ternary.wasm", "symbolics_3600_lisp_machine.wasm", "vax_openvms_banking_3d.wasm"):
+            pass
         else:
             assert item["maxDelta"] <= 3200, f"Loop jump regression on {item}"
 
@@ -397,6 +465,13 @@ def test_pass79_historical_monochrome_crt_purity_and_handhelds_node():
         ("symbolics_3600_lisp_machine.wasm", 1, 14, 28, 208, 158, "bw"),
         ("symbolics_3600_lisp_machine.wasm", 2, 14, 28, 208, 158, "bw"),
         ("m68k_classic_mac_aline_traps.wasm", 0, 14, 24, 206, 168, "bw"),
+        ("m68k_classic_mac_aline_traps.wasm", 1, 14, 24, 206, 168, "bw"),
+        ("m68k_classic_mac_aline_traps.wasm", 2, 14, 24, 206, 168, "bw"),
+        ("m68k_nextcube_dps_dsp56k.wasm", 0, 14, 34, 178, 134, "bw"),
+        ("m68k_nextcube_dps_dsp56k.wasm", 1, 14, 34, 178, 134, "bw"),
+        ("m68k_nextcube_dps_dsp56k.wasm", 2, 14, 34, 178, 134, "bw"),
+        ("agc_1966_apollo_dsky.wasm", 0, 132, 34, 224, 162, "green"),
+        ("cm2_1987_hypercube_simd.wasm", 0, 12, 34, 206, 152, "red_led"),
         ("virtualboy_v810_stereo_3d.wasm", 0, 14, 24, 208, 166, "red"),
         ("s390x_ibm_sys360_2250_crt.wasm", 0, 10, 34, 212, 148, "green"),
         ("s390x_ibm_sys360_2250_crt.wasm", 2, 10, 34, 212, 148, "amber"),
@@ -551,6 +626,8 @@ def test_pass79_docs_parity_bezels_notices_and_zero_dashes():
 
     # Game Boy DMG-01 & GBA physical bezel hooks + P31 monochrome PDP-11 NIC visualizer
     assert ".is-handheld-dmg" in css_text and ".is-handheld-gba" in css_text
+    assert ".is-handheld-dmg .wasm-sdl-caption" in css_text and ".is-handheld-dmg #wasm-gb-pad" in css_text
+    assert ".is-handheld-gba #wasm-gba-pad" in css_text
     assert "is-handheld-dmg" in app_text and "is-handheld-gba" in app_text
     assert "1975 VT52 P31 GREEN PHOSPHOR MONITOR" in app_text
 

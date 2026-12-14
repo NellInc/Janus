@@ -1577,24 +1577,33 @@ int32_t janus_wasm_init(void) {
     return 1;
 }
 
-static void draw_letchworth_drum(int32_t cx, int32_t cy, int rot, int bank, int locked, int show_ch) {
+static void draw_letchworth_drum(int32_t cx, int32_t cy, int rot, int bank, float lock_bl, int show_ch) {
     /* Authentic Bletchley Park color-coded Letchworth Enigma drum:
        Row 0: Crimson Lacquer (Fast V), Row 1: Burnished Brass (Mid IV), Row 2: Olive Green (Slow II)
-       When locked on STOP, outer brass bezel glows bright emerald while preserving authentic drum colors! */
+       Outer brass bezel smoothly blends to bright emerald on STOP using lock_bl! */
     uint8_t dr = (bank == 0) ? 196u : ((bank == 1) ? 204u : 72u);
     uint8_t dg = (bank == 0) ? 46u  : ((bank == 1) ? 152u : 154u);
     uint8_t db = (bank == 0) ? 44u  : ((bank == 1) ? 44u  : 82u);
     vp_circle(cx, cy, 7, dr, dg, db, 1);
-    vp_circle(cx, cy, 7, locked ? 95 : 235, locked ? 255 : 200, locked ? 155 : 118, 0);
+    uint8_t br = (uint8_t)(235.0f + (95.0f - 235.0f) * lock_bl);
+    uint8_t bg = (uint8_t)(200.0f + (255.0f - 200.0f) * lock_bl);
+    uint8_t bb = (uint8_t)(118.0f + (155.0f - 118.0f) * lock_bl);
+    vp_circle(cx, cy, 7, br, bg, bb, 0);
     /* Rotating brass contact notch tick on drum rim */
     float ang = (float)rot * 0.24166097f;
     int32_t nx = cx + (int32_t)(ui_cosf(ang) * 6.0f);
     int32_t ny = cy + (int32_t)(ui_sinf(ang) * 6.0f);
     vp_px(nx, ny, 255, 248, 175);
     vp_px(nx + 1, ny, 255, 248, 175);
-    vp_circle(cx, cy, 4, locked ? 16 : 22, locked ? 34 : 16, locked ? 22 : 13, 1);
+    uint8_t ir = (uint8_t)(22.0f + (16.0f - 22.0f) * lock_bl);
+    uint8_t ig = (uint8_t)(16.0f + (34.0f - 16.0f) * lock_bl);
+    uint8_t ib = (uint8_t)(13.0f + (22.0f - 13.0f) * lock_bl);
+    vp_circle(cx, cy, 4, ir, ig, ib, 1);
     if (show_ch) {
-        fb_glyph(cx - 2, cy - 3, (char)('A' + rot), locked ? 130 : 255, locked ? 255 : 240, locked ? 175 : 178, 1);
+        uint8_t cr = (uint8_t)(255.0f + (130.0f - 255.0f) * lock_bl);
+        uint8_t cg = (uint8_t)(240.0f + (255.0f - 240.0f) * lock_bl);
+        uint8_t cb = (uint8_t)(178.0f + (175.0f - 178.0f) * lock_bl);
+        fb_glyph(cx - 2, cy - 3, (char)('A' + rot), cr, cg, cb, 1);
     } else {
         vp_px(cx, cy, 225, 190, 110);
     }
@@ -1661,7 +1670,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
             for (int col = 0; col < 12; col++) {
                 int32_t cx = 18 + col * 16;
                 int rot = (rot_base + (bank == 0 ? col : 0)) % 26;
-                draw_letchworth_drum(cx, cy, rot, bank, locked, (col & 1) == 0);
+                draw_letchworth_drum(cx, cy, rot, bank, g_lock_bl, (col & 1) == 0);
             }
         }
         /* Middle: Gleaming Brass Rotor Window Readout [ W ] [ X ] [ Y ] + Mechanical STOP Lamp */
@@ -1669,20 +1678,32 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         vp_rect_outline(7, 88, 207, 30, 185, 142, 65);
         static const char *RLBL[3] = { "II", "IV", "V " };
         int rvals[3] = { p0, p1, p2 };
+        uint8_t wr = (uint8_t)(255.0f + (115.0f - 255.0f) * g_lock_bl);
+        uint8_t wg = (uint8_t)(235.0f + (255.0f - 235.0f) * g_lock_bl);
+        uint8_t wb = (uint8_t)(120.0f + (160.0f - 120.0f) * g_lock_bl);
         for (int r = 0; r < 3; r++) {
             int32_t wx = 14 + r * 26;
             fb_text(wx + 4, 90, RLBL[r], 225, 188, 112, 1);
             vp_rect(wx, 99, 19, 16, 14, 11, 9);
             vp_rect_outline(wx, 99, 19, 16, 235, 195, 95);
-            fb_glyph(wx + 5, 100, (char)('A' + rvals[r]), locked ? 115 : 255, locked ? 255 : 235, locked ? 160 : 120, 2);
+            fb_glyph(wx + 5, 100, (char)('A' + rvals[r]), wr, wg, wb, 2);
         }
-        /* Status Lamp Badge */
-        vp_rect(98, 93, 111, 21, locked ? 18 : 54, locked ? 68 : 26, locked ? 34 : 16);
+        /* Status Lamp Badge (smoothly blended with g_lock_bl for zero single-frame flash!) */
+        uint8_t slr = (uint8_t)(54.0f + (18.0f - 54.0f) * g_lock_bl);
+        uint8_t slg = (uint8_t)(26.0f + (68.0f - 26.0f) * g_lock_bl);
+        uint8_t slb = (uint8_t)(16.0f + (34.0f - 16.0f) * g_lock_bl);
+        vp_rect(98, 93, 111, 21, slr, slg, slb);
         vp_rect_outline(98, 93, 111, 21, ar, ag, ab);
-        fb_text(104, 100, locked ? "STOP! KEY LOCKED" : "SWEEPING 17576..", locked ? 120 : 255, locked ? 255 : 210, locked ? 165 : 95, 1);
+        fb_text(104, 100, locked ? "STOP! KEY LOCKED" : "SWEEPING 17576..",
+                (uint8_t)(255.0f + (120.0f - 255.0f) * g_lock_bl),
+                (uint8_t)(210.0f + (255.0f - 210.0f) * g_lock_bl),
+                (uint8_t)(95.0f + (165.0f - 95.0f) * g_lock_bl), 1);
 
-        /* Bottom: Live Progressive Bletchley Park Hut 6 Teleprinter Transcription Tape */
-        vp_rect(7, 122, 207, 49, locked ? 14 : 26, locked ? 36 : 20, locked ? 20 : 14);
+        /* Bottom: Live Progressive Bletchley Park Hut 6 Teleprinter Transcription Tape (smooth background blend!) */
+        uint8_t tbr = (uint8_t)(26.0f + (14.0f - 26.0f) * g_lock_bl);
+        uint8_t tbg = (uint8_t)(20.0f + (36.0f - 20.0f) * g_lock_bl);
+        uint8_t tbb = (uint8_t)(14.0f + (20.0f - 14.0f) * g_lock_bl);
+        vp_rect(7, 122, 207, 49, tbr, tbg, tbb);
         vp_rect_outline(7, 122, 207, 49, ar, ag, ab);
         if (!use_usr) {
             int tot_c = (int)tx_chars;
@@ -1741,9 +1762,12 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
             for (int c = 0; c < 26; c++) {
                 int live = (mask >> c) & 1;
                 int is_tr = (locked && r == (int)cur->test_reg && c == (int)cur->recovered_stk);
-                uint8_t cr = is_tr ? 70u  : (live ? (locked ? 245u : 230u) : ((r == c) ? 55u : 20u));
-                uint8_t cg = is_tr ? 255u : (live ? (locked ? 195u : 78u)  : ((r == c) ? 45u : 17u));
-                uint8_t cb = is_tr ? 135u : (live ? (locked ? 55u  : 42u)  : ((r == c) ? 28u : 22u));
+                uint8_t lr = (uint8_t)(230.0f + (245.0f - 230.0f) * g_lock_bl);
+                uint8_t lg = (uint8_t)(78.0f + (195.0f - 78.0f) * g_lock_bl);
+                uint8_t lb = (uint8_t)(42.0f + (55.0f - 42.0f) * g_lock_bl);
+                uint8_t cr = is_tr ? 70u  : (live ? lr : ((r == c) ? 55u : 20u));
+                uint8_t cg = is_tr ? 255u : (live ? lg : ((r == c) ? 45u : 17u));
+                uint8_t cb = is_tr ? 135u : (live ? lb : ((r == c) ? 28u : 22u));
                 vp_rect(11 + c * 4, 36 + r * 5, 3, 4, cr, cg, cb);
             }
         }
@@ -1885,10 +1909,12 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         float motor = ui_sinf(g_ph[0] * 6.2831853f) * 0.072f + ui_sinf(g_ph[1] * 6.2831853f) * 0.036f + g_bmb_lp * (locked ? 0.025f : 0.055f);
         float click = 0.0f;
         if (!locked && i < 55u) {
-            float env = (float)(55u - i) / 55.0f;
+            float att = (i < 4u) ? ((float)i * 0.25f) : 1.0f;
+            float env = att * (float)(55u - i) / 55.0f;
             click = g_bmb_lp * env * 0.14f;
         }
-        float sol = ui_sinf((float)i * 0.24f) * g_bmb_sol * 0.11f;
+        float sol_att = (i < 6u) ? ((float)i * (1.0f / 6.0f)) : 1.0f;
+        float sol = ui_sinf((float)i * 0.24f) * g_bmb_sol * sol_att * 0.11f;
         g_bmb_sol *= 0.994f;
         dsp_write_sample(i, motor + click + sol, motor * 0.96f + click * 0.88f + sol, 0.22f, 0.28f, 0.42f);
     }
@@ -2746,8 +2772,11 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         ar, ag, ab, 11, 13, 24);
 
     if (m == 0u) {{
-        /* Mode 0: Reversible Register Timeline + Live Time-Arrow + PISA Inverse Op Strip */
-        vp_rect(7, 20, 207, 17, is_rev ? 46 : 12, is_rev ? 16 : 36, is_rev ? 54 : 52);
+        /* Mode 0: Reversible Register Timeline + Live Time-Arrow + PISA Inverse Op Strip (smooth g_rev_bl blend!) */
+        uint8_t bnr = (uint8_t)(12.0f + (46.0f - 12.0f) * g_rev_bl);
+        uint8_t bng = (uint8_t)(36.0f + (16.0f - 36.0f) * g_rev_bl);
+        uint8_t bnb = (uint8_t)(52.0f + (54.0f - 52.0f) * g_rev_bl);
+        vp_rect(7, 20, 207, 17, bnr, bng, bnb);
         vp_rect_outline(7, 20, 207, 17, ar, ag, ab);
         fb_text(11, 25, is_rev ? "<<< DIR=-1 REV (-T) UNCOMPUTE <<<" : ">>> DIR=+1 FWD (+T) COMPUTE   >>>", ar, ag, ab, 1);
 
@@ -2755,13 +2784,15 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         vp_rect(7, 40, 207, 84, 9, 12, 24);
         vp_rect_outline(7, 40, 207, 84, ar >> 1, ag >> 1, ab >> 1);
         fb_text(11, 43, is_rev ? "PISA: EXCH; SUB R1,R2; ADDI R0,+1" : "PISA: ADDI R0,-1; ADD R1,R2; EXCH", 185, 215, 245, 1);
+        uint8_t fbr = (uint8_t)(62.0f + (245.0f - 62.0f) * g_rev_bl);
+        uint8_t fbg = (uint8_t)(218.0f + (92.0f - 218.0f) * g_rev_bl);
         for (int k = 0; k <= 10; k++) {{
             int32_t bx = 13 + k * 18;
             int act = (k <= g_fib_step);
             uint32_t v = act ? g_fib_x2[k] : 0u;
             int32_t bh = act ? (4 + (int32_t)((v * 52u) / 144u)) : 2;
             if (bh > 54) bh = 54;
-            vp_rect(bx, 111 - bh, 13, bh, act ? (is_rev ? 245 : 62) : 22, act ? (is_rev ? 92 : 218) : 28, act ? 235 : 44);
+            vp_rect(bx, 111 - bh, 13, bh, act ? fbr : 22, act ? fbg : 28, act ? 235 : 44);
             if (k == g_fib_step) vp_rect_outline(bx - 1, 111 - bh - 1, 15, bh + 2, 255, 240, 100);
             fb_glyph(bx + 4, 114, (k < 10) ? (char)('0' + k) : 'A', act ? 195 : 85, act ? 225 : 105, act ? 248 : 125, 1);
         }}
@@ -2786,8 +2817,8 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         /* Golden origin marker */
         vp_circle(g_orb_x[0], g_orb_y[0], 4, 255, 225, 85, 0);
         for (int32_t k = 1; k <= g_orb_step && k < 96; k++) {{
-            uint8_t lr = is_rev ? 245u : 68u;
-            uint8_t lg = is_rev ? 105u : 225u;
+            uint8_t lr = (uint8_t)(68.0f + (245.0f - 68.0f) * g_rev_bl);
+            uint8_t lg = (uint8_t)(225.0f + (105.0f - 225.0f) * g_rev_bl);
             uint8_t lb = 255u;
             vp_line(g_orb_x[k - 1], g_orb_y[k - 1], g_orb_x[k], g_orb_y[k], lr, lg, lb, (k == g_orb_step));
         }}

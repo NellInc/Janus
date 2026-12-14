@@ -1776,6 +1776,7 @@ static uint8_t      g_storm_x[25], g_storm_z[25];
 static uint8_t      g_corr_x[25], g_corr_z[25];
 static uint8_t      g_grown_z[25], g_grown_x[25];
 static uint8_t      g_syn_z[12], g_syn_x[12];
+static float        g_syn_z_vis[12], g_syn_x_vis[12];
 static uint8_t      g_ler_hist[60];
 static int32_t      g_cur_r = 2, g_cur_c = 2;
 static int32_t      g_pt_idx = 6; /* Default threshold curve probe at p_phys = 10.0% */
@@ -1872,20 +1873,30 @@ int32_t janus_wasm_init(void) {
     g_man_x[2 * 5 + 3] = 1u;  /* Pauli Y on (2,3) -> lights BOTH X & Z plaquettes! */
     g_man_z[2 * 5 + 3] = 1u;
     qec_eval_lattice(g_man_x, g_man_z);
+    for (int i = 0; i < 12; i++) {
+        g_syn_z_vis[i] = (float)g_syn_z[i];
+        g_syn_x_vis[i] = (float)g_syn_x[i];
+    }
     /* Pre-populate smooth, accurate d=3 vs d=5 Monte Carlo Threshold Phase Diagram (320 shots/pt) */
     qec_run_mc_batch(320u);
     return 1;
 }
 
-static void draw_stab_plaquette(int32_t ox, int32_t oy, int32_t step, const stab_viz_t *st, int is_x, uint8_t syn) {
+static void draw_stab_plaquette(int32_t ox, int32_t oy, int32_t step, const stab_viz_t *st, int is_x, float syn_f) {
     int32_t cx = ox + ((st->sx - 1) * step) / 2;
     int32_t cy = oy + ((st->sy - 1) * step) / 2;
-    uint8_t pr = is_x ? (syn ? 70u : 20u)  : (syn ? 255u : 82u);
-    uint8_t pg = is_x ? (syn ? 195u : 52u) : (syn ? 185u : 54u);
-    uint8_t pb = is_x ? (syn ? 255u : 112u): (syn ? 55u  : 18u);
+    if (syn_f < 0.0f) syn_f = 0.0f;
+    if (syn_f > 1.0f) syn_f = 1.0f;
+    int syn = (syn_f >= 0.45f);
+    uint8_t pr = is_x ? (uint8_t)(20.0f + 50.0f * syn_f)  : (uint8_t)(82.0f + 173.0f * syn_f);
+    uint8_t pg = is_x ? (uint8_t)(52.0f + 143.0f * syn_f) : (uint8_t)(54.0f + 131.0f * syn_f);
+    uint8_t pb = is_x ? (uint8_t)(112.0f + 143.0f * syn_f): (uint8_t)(18.0f + 37.0f * syn_f);
+    uint8_t br = (uint8_t)(80.0f + 175.0f * syn_f);
+    uint8_t bg = (uint8_t)(95.0f + 160.0f * syn_f);
+    uint8_t bb = (uint8_t)(110.0f + 145.0f * syn_f);
     if (st->w == 4) {
         vp_rect(cx - step / 2 + 2, cy - step / 2 + 2, step - 3, step - 3, pr, pg, pb);
-        if (syn) vp_rect_outline(cx - step / 2 + 2, cy - step / 2 + 2, step - 3, step - 3, 255, 255, 255);
+        if (syn_f > 0.15f) vp_rect_outline(cx - step / 2 + 2, cy - step / 2 + 2, step - 3, step - 3, br, bg, bb);
     } else {
         /* Authentic weight-2 boundary semi-plaquette cap */
         int32_t rw = (st->sx == 0 || st->sx == 10) ? 10 : (step - 4);
@@ -1893,7 +1904,7 @@ static void draw_stab_plaquette(int32_t ox, int32_t oy, int32_t step, const stab
         int32_t rx = (st->sx == 0) ? (cx + 3) : ((st->sx == 10) ? (cx - 12) : (cx - rw / 2));
         int32_t ry = (st->sy == 0) ? (cy + 3) : ((st->sy == 10) ? (cy - 12) : (cy - rh / 2));
         vp_rect(rx, ry, rw, rh, pr, pg, pb);
-        if (syn) vp_rect_outline(rx, ry, rw, rh, 255, 255, 255);
+        if (syn_f > 0.15f) vp_rect_outline(rx, ry, rw, rh, br, bg, bb);
     }
     int32_t lx = cx - 2, ly = cy - 3;
     if (st->sx == 0) lx = cx + 6; else if (st->sx == 10) lx = cx - 9;
@@ -2011,13 +2022,17 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         if (cur_ez[i]) cnt_z++;
         if (g_corr_x[i] || g_corr_z[i]) cnt_cor++;
     }
-    for (int i = 0; i < 12; i++) cnt_syn += (int)g_syn_z[i] + (int)g_syn_x[i];
+    for (int i = 0; i < 12; i++) {
+        cnt_syn += (int)g_syn_z[i] + (int)g_syn_x[i];
+        g_syn_z_vis[i] += ((float)g_syn_z[i] - g_syn_z_vis[i]) * 0.25f;
+        g_syn_x_vis[i] += ((float)g_syn_x[i] - g_syn_x_vis[i]) * 0.25f;
+    }
 
     if (m < 2u) {
         /* Rotated Distance-5 Surface Code Lattice (25 data + 12 X-stabs + 12 Z-stabs) */
         int32_t ox = 43, oy = (m == 1u) ? 31 : 35, step = (m == 1u) ? 26 : 29;
-        for (int s = 0; s < 12; s++) draw_stab_plaquette(ox, oy, step, &D5_Z_VIZ[s], 0, g_syn_z[s]);
-        for (int s = 0; s < 12; s++) draw_stab_plaquette(ox, oy, step, &D5_X_VIZ[s], 1, g_syn_x[s]);
+        for (int s = 0; s < 12; s++) draw_stab_plaquette(ox, oy, step, &D5_Z_VIZ[s], 0, g_syn_z_vis[s]);
+        for (int s = 0; s < 12; s++) draw_stab_plaquette(ox, oy, step, &D5_X_VIZ[s], 1, g_syn_x_vis[s]);
 
         /* Draw Union-Find Emerald Healing Chains connecting paired defects across healed data qubits */
         for (int q = 0; q < 25; q++) {
@@ -3628,7 +3643,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         float wn = ((float)((int32_t)(s_sym_rng >> 16) - 32768) / 32768.0f);
         s_sym_lp += (wn - s_sym_lp) * 0.055f;
         float hum = fb_sinf(g_ph[0] * 6.2831853f) * 0.055f + fb_sinf(g_ph[1] * 6.2831853f) * 0.028f + s_sym_lp * 0.032f;
-        float cl = (key_ev && i < 30u) ? (wn * 0.075f * (1.0f - (float)i / 30.0f)) : 0.0f;
+        float cl = (key_ev && i < 30u) ? (wn * 0.075f * ((i < 4u) ? ((float)i * 0.25f) : 1.0f) * (1.0f - (float)i / 30.0f)) : 0.0f;
         float s = hum + cl;
         dsp_write_sample(i, s, s * 0.95f, 0.16f, 0.22f, 0.36f);
     }

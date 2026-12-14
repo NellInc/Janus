@@ -1835,6 +1835,8 @@ double sqrt(double x) { return (double)sqrtf((float)x); }
 float sinf(float x) {
     const float TWO_PI = 6.28318530718f, PI_F = 3.14159265359f;
     x -= floorf((x + PI_F) * (1.0f / TWO_PI)) * TWO_PI;
+    if (x > 1.57079632679f) x = PI_F - x;
+    else if (x < -1.57079632679f) x = -PI_F - x;
     float x2 = x * x;
     return x * (1.0f - x2 * (0.16666667f - x2 * (0.0083333338f - x2 * 0.0001984127f)));
 }

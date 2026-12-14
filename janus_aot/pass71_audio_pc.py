@@ -750,6 +750,8 @@ static float q_sinf(float x) {
     const float TWO_PI = 6.28318530718f;
     const float PI = 3.14159265359f;
     x -= floorf((x + PI) * (1.0f / TWO_PI)) * TWO_PI;
+    if (x > 1.57079632679f) x = PI - x;
+    else if (x < -1.57079632679f) x = -PI - x;
     float x2 = x * x;
     return x * (1.0f - x2 * (0.16666667f - x2 * (0.00833333f - x2 * 0.00019841f)));
 }
@@ -5748,6 +5750,7 @@ static uint8_t g_elf_ram[2u * 1024u * 1024u];
 static uint8_t g_stack_ram[64u * 1024u];
 static uint8_t g_m1v_ram[128u * 1024u];
 static uint8_t g_dec_rgba[160u * 112u * 4u];
+static uint8_t g_first_rgba[160u * 112u * 4u];
 static uint8_t g_prev_luma[10u * 7u];
 static uint8_t g_mb_delta[10u * 7u];
 static janus_bus_t g_bus;
@@ -5755,11 +5758,13 @@ static janus_x86_cpu_t g_cpu;
 static uint32_t g_mmio[8];
 static uint32_t g_dec_frames = 0u, g_last_dim = 0u;
 static uint32_t g_pic_type = 1u, g_frame_bytes = 1200u, g_quant = 8u;
+static uint32_t g_first_dim = 0u, g_first_pic_type = 1u, g_first_frame_bytes = 1200u, g_first_quant = 8u;
 static uint16_t g_br_hist[64];
 static uint8_t  g_pt_hist[64];
 static uint32_t g_br_head = 0u;
 static int32_t  g_wipe_off = 0;
 static uint32_t g_chime_ttl = 0u;
+static uint32_t g_plm_rewinding = 0u;
 static float    g_ph[2] = {{0.0f, 0.0f}};
 
 static uint32_t plm_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
@@ -5805,7 +5810,7 @@ static void update_mb_motion(void) {{
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_dec_frames = 0u; g_last_dim = 0u; g_pic_type = 1u; g_frame_bytes = 1200u; g_quant = 8u;
-    g_br_head = 0u; g_wipe_off = 0; g_chime_ttl = 0u;
+    g_br_head = 0u; g_wipe_off = 0; g_chime_ttl = 0u; g_plm_rewinding = 0u;
     memset(g_br_hist, 0, sizeof(g_br_hist)); memset(g_pt_hist, 0, sizeof(g_pt_hist));
     memset(g_prev_luma, 0, sizeof(g_prev_luma)); memset(g_mb_delta, 0, sizeof(g_mb_delta));
     memset(g_elf_ram, 0, sizeof(g_elf_ram)); memset(g_stack_ram, 0, sizeof(g_stack_ram));
@@ -5828,6 +5833,11 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
         g_pic_type = g_mmio[4] ? g_mmio[4] : 1u;
         g_frame_bytes = g_mmio[5] ? g_mmio[5] : 1400u;
         g_quant = g_mmio[6] ? g_mmio[6] : 8u;
+        memcpy(g_first_rgba, g_dec_rgba, sizeof(g_dec_rgba));
+        g_first_dim = g_last_dim;
+        g_first_pic_type = g_pic_type;
+        g_first_frame_bytes = g_frame_bytes;
+        g_first_quant = g_quant;
         g_br_hist[0] = (uint16_t)(g_frame_bytes > 65535u ? 65535u : g_frame_bytes);
         g_pt_hist[0] = (uint8_t)g_pic_type;
         update_mb_motion();
@@ -5846,15 +5856,31 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     if (input_mask & 16u) g_chime_ttl = 14u;
     if (g_chime_ttl > 0u) g_chime_ttl--;
 
-    /* Exact 15 fps MPEG-1 decode cadence (every 4th 60 Hz tick) preserving test_pass64 loop proof! */
-    if ((g_frame_num % 4u) == 0u) {{
+    /* Exact 15 fps MPEG-1 decode cadence (every 4th 60 Hz tick) with zero-stall async idle-tick rewind */
+    if (g_plm_rewinding == 1u) {{
+        memcpy(g_m1v_ram, NASA_APOLLO11_M1V, sizeof(NASA_APOLLO11_M1V));
+        plm_run_cmd(1u, 0x02000000u, (uint32_t)sizeof(NASA_APOLLO11_M1V));
+        g_plm_rewinding = 2u;
+    }} else if (g_plm_rewinding == 2u) {{
+        /* Advance pl_mpeg past frame 1 on idle tick (identical RGBA already shown from g_first_rgba) */
+        plm_run_cmd(2u, 0x03000000u, 160u * 4u);
+        g_plm_rewinding = 0u;
+    }} else if ((g_frame_num % 4u) == 0u) {{
         plm_run_cmd(2u, 0x03000000u, 160u * 4u);
         if (g_mmio[3] == 0u) {{
-            memcpy(g_m1v_ram, NASA_APOLLO11_M1V, sizeof(NASA_APOLLO11_M1V));
-            plm_run_cmd(1u, 0x02000000u, (uint32_t)sizeof(NASA_APOLLO11_M1V));
-            plm_run_cmd(2u, 0x03000000u, 160u * 4u);
-        }}
-        if (g_mmio[3] != 0u) {{
+            /* Instant O(1) restore of cached frame 1 so exact 4-tick cadence & counter never skip! */
+            memcpy(g_dec_rgba, g_first_rgba, sizeof(g_dec_rgba));
+            g_last_dim = g_first_dim;
+            g_dec_frames++;
+            g_pic_type = g_first_pic_type;
+            g_frame_bytes = g_first_frame_bytes;
+            g_quant = g_first_quant;
+            g_br_head = (g_br_head + 1u) & 63u;
+            g_br_hist[g_br_head] = (uint16_t)(g_frame_bytes > 65535u ? 65535u : g_frame_bytes);
+            g_pt_hist[g_br_head] = (uint8_t)g_pic_type;
+            update_mb_motion();
+            g_plm_rewinding = 1u;
+        }} else {{
             g_last_dim = g_mmio[3];
             g_dec_frames++;
             g_pic_type = g_mmio[4] ? g_mmio[4] : 2u;

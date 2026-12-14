@@ -584,6 +584,8 @@ static float q_sinf(float x) {
     const float TWO_PI = 6.28318530718f;
     const float PI = 3.14159265359f;
     x -= floorf((x + PI) * (1.0f / TWO_PI)) * TWO_PI;
+    if (x > 1.57079632679f) x = PI - x;
+    else if (x < -1.57079632679f) x = -PI - x;
     float x2 = x * x;
     return x * (1.0f - x2 * (0.16666667f - x2 * (0.00833333f - x2 * 0.00019841f)));
 }

@@ -153,6 +153,8 @@ static float q_sinf(float x) {
     const float TWO_PI = 6.28318530718f;
     const float PI = 3.14159265359f;
     x -= floorf((x + PI) * (1.0f / TWO_PI)) * TWO_PI;
+    if (x > 1.57079632679f) x = PI - x;
+    else if (x < -1.57079632679f) x = -PI - x;
     float x2 = x * x;
     return x * (1.0f - x2 * (0.16666667f - x2 * (0.00833333f - x2 * 0.00019841f)));
 }
@@ -411,6 +413,8 @@ float sinf(float x) {
     const float TWO_PI = 6.28318530718f;
     const float PI = 3.14159265359f;
     x -= floorf((x + PI) * (1.0f / TWO_PI)) * TWO_PI;
+    if (x > 1.57079632679f) x = PI - x;
+    else if (x < -1.57079632679f) x = -PI - x;
     float x2 = x * x;
     return x * (1.0f - x2 * (0.16666667f - x2 * (0.00833333f - x2 * 0.00019841f)));
 }
@@ -1570,18 +1574,20 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(232, 154, "SPC:RAND!", 255, 220, 105, 1);
     fb_text(232, 164, "1-3:SCENE", 160, 185, 205, 1);
 
-    // Subtle collision-driven studio impact synth (44.1 kHz stereo)
+    // Subtle collision-driven studio impact synth (44.1 kHz stereo, click-free slewed envelope & pitch)
+    static float g_px_f2 = 220.245f;
     float target_env = hdr->impact_energy * 0.045f;
     if (target_env > 0.65f) target_env = 0.65f;
-    if (target_env > g_hit_env) g_hit_env = target_env;
     float base_f = (scene == 0u) ? 146.83f : ((scene == 1u) ? 196.0f : 110.0f);
-    float f2 = base_f * (1.5f + (float)(nc & 7u) * 0.08f);
+    float f2_tgt = base_f * (1.5f + (float)(nc & 7u) * 0.08f);
     for (uint32_t i = 0; i < 735u; ++i) {{
+        g_px_f2 += (f2_tgt - g_px_f2) * 0.015f;
+        if (target_env > g_hit_env) g_hit_env += (target_env - g_hit_env) * 0.018f;
+        else g_hit_env *= 0.9992f;
         g_ph[0] += base_f * (6.2831853f / 44100.0f);
-        g_ph[1] += f2 * (6.2831853f / 44100.0f);
+        g_ph[1] += g_px_f2 * (6.2831853f / 44100.0f);
         if (g_ph[0] > 6.2831853f) g_ph[0] -= 6.2831853f;
         if (g_ph[1] > 6.2831853f) g_ph[1] -= 6.2831853f;
-        g_hit_env *= 0.9992f;
         float s0 = q_sinf(g_ph[0]) * (0.045f + g_hit_env * 0.16f);
         float s1 = q_sinf(g_ph[1]) * (0.025f + g_hit_env * 0.11f);
         float l = s0 + s1 * 0.6f, r = s0 * 0.85f + s1;

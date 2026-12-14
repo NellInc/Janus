@@ -604,7 +604,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
                   + q_sinf(g_ph0 * 12.56637f) * 0.048f
                   + s_pdp_lp * 0.045f;
         float bell = q_sinf(g_ph1 * 6.2831853f) * (0.14f * g_chime);
-        float cl = (tty_tick && i < 36u) ? (wn * 0.085f * (1.0f - (float)i / 36.0f)) : 0.0f;
+        float cl = (tty_tick && i < 36u) ? (wn * 0.085f * ((i < 4u) ? ((float)i * 0.25f) : 1.0f) * (1.0f - (float)i / 36.0f)) : 0.0f;
         g_chime *= 0.9991f;
         float s = hum + bell + cl;
         dsp_write_sample(i, s, s * 0.96f, 0.14f, 0.18f, 0.48f);

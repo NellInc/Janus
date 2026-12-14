@@ -1313,6 +1313,9 @@ static uint32_t g_mcd[8];
 static uint32_t g_mcd_writes = 0u;
 static janus_bus_t g_bus;
 static janus_m68k_cpu_t g_cpu;
+static uint8_t  g_cdi_prev_vp[202u * 144u * 3u];
+static uint8_t  g_cdi_cur_vp[202u * 144u * 3u];
+static uint32_t g_cdi_last_page = 99u, g_cdi_last_sel = 99u, g_cdi_xf = 0u;
 static float    g_ph[3] = {{0.0f, 0.0f, 0.0f}};
 
 static const uint8_t CDI_CLUT[17][3] = {{ {clut_c} }};
@@ -1343,6 +1346,9 @@ static void cdi_w32_ram(uint32_t a, uint32_t v) {{
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u; g_mcd_writes = 0u;
+    g_cdi_last_page = 99u; g_cdi_last_sel = 99u; g_cdi_xf = 0u;
+    memset(g_cdi_prev_vp, 0, sizeof(g_cdi_prev_vp));
+    memset(g_cdi_cur_vp, 0, sizeof(g_cdi_cur_vp));
     memset(g_cdi_ram, 0, sizeof(g_cdi_ram));
     memset(g_cdi_vram, 0, sizeof(g_cdi_vram));
     memset(g_mcd, 0, sizeof(g_mcd));
@@ -1506,6 +1512,40 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         }}
     }}
     fb_text(14, 168, "PHILIPS COMPACT DISC INTERACTIVE", 188, 198, 214, 1);
+    /* Smooth 24-frame staggered crossfade on CD-i page or menu link switches (eliminates 9,000 px snap!) */
+    if (g_cdi_last_page == 99u) {{
+        g_cdi_last_page = page_id; g_cdi_last_sel = sel_link;
+    }} else if (page_id != g_cdi_last_page || sel_link != g_cdi_last_sel) {{
+        g_cdi_last_page = page_id; g_cdi_last_sel = sel_link;
+        memcpy(g_cdi_prev_vp, g_cdi_cur_vp, sizeof(g_cdi_prev_vp));
+        g_cdi_xf = 24u;
+    }}
+    uint32_t cxf = g_cdi_xf;
+    if (g_cdi_xf > 0u) g_cdi_xf--;
+    uint32_t cstep = (cxf > 0u) ? (25u - cxf) : 24u;
+    for (int32_t py = 0; py < VH; py++) {{
+        uint32_t r0 = (uint32_t)((py * 20) / VH);
+        uint32_t alpha = 4u;
+        if (cxf > 0u) {{
+            if (cstep <= r0) alpha = 0u;
+            else if (cstep >= r0 + 4u) alpha = 4u;
+            else alpha = cstep - r0;
+        }}
+        for (int32_t px = 0; px < VW; px++) {{
+            uint32_t fbo = ((uint32_t)(VY + py) * 320u + (uint32_t)(VX + px)) * 4u;
+            uint32_t co = ((uint32_t)py * (uint32_t)VW + (uint32_t)px) * 3u;
+            uint8_t nr = g_fb[fbo], ng = g_fb[fbo + 1u], nb = g_fb[fbo + 2u];
+            if (alpha == 0u) {{ nr = g_cdi_prev_vp[co]; ng = g_cdi_prev_vp[co + 1u]; nb = g_cdi_prev_vp[co + 2u]; }}
+            else if (alpha < 4u) {{
+                uint32_t oa = 4u - alpha;
+                nr = (uint8_t)((nr * alpha + g_cdi_prev_vp[co] * oa) >> 2);
+                ng = (uint8_t)((ng * alpha + g_cdi_prev_vp[co + 1u] * oa) >> 2);
+                nb = (uint8_t)((nb * alpha + g_cdi_prev_vp[co + 2u] * oa) >> 2);
+            }}
+            g_cdi_cur_vp[co] = nr; g_cdi_cur_vp[co + 1u] = ng; g_cdi_cur_vp[co + 2u] = nb;
+            g_fb[fbo] = nr; g_fb[fbo + 1u] = ng; g_fb[fbo + 2u] = nb;
+        }}
+    }}
 
     /* Right panel: 1991 Philips CD-i 210 Front Hi-Fi Panel with Mint-Green VFD & Spinning Disc! */
     p71_brushed_panel(222, 18, 94, 158, 24, 27, 36, 90, 108, 138);

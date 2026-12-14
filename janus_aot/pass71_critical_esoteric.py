@@ -2117,9 +2117,9 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_micro_text(227, 150, "SPC:FORGE PROBE", 248, 192, 112);
     fb_text(227, 160, "0 UNSUP 0 FLT", 115, 248, 158, 1);
 
-    /* Authentic 1981 Intel iAPX 432 Multibus SBC fan hum + UART click + capability-trap alert beep */
+    /* Authentic 1981 Intel iAPX 432 Multibus SBC fan hum + UART click + capability-trap alert beep (click-free attack!) */
     static uint32_t s_432_rng = 0x43201u;
-    static float s_432_lp = 0.0f, s_432_beep = 0.0f;
+    static float s_432_lp = 0.0f, s_432_beep = 0.0f, s_432_env = 0.0f;
     if (g_forge_flash == 19u) s_432_beep = 0.72f;
     int uart_ev = ((g_frame_num % 15u) == 0u) ? 1 : 0;
     for (uint32_t i = 0u; i < 735u; i++) {{
@@ -2128,9 +2128,11 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         s_432_rng = s_432_rng * 1664525u + 1013904223u;
         float wn = ((float)((int32_t)(s_432_rng >> 16) - 32768) / 32768.0f);
         s_432_lp += (wn - s_432_lp) * 0.055f;
+        s_432_env += (s_432_beep - s_432_env) * 0.025f;
         float hum = fb_sinf(g_ph[0] * 6.2831853f) * 0.055f + fb_sinf(g_ph[0] * 12.56637f) * 0.028f + s_432_lp * 0.032f;
-        float alert = fb_sinf(g_ph[1] * 6.2831853f) * (0.095f * s_432_beep);
-        float cl = (uart_ev && i < 30u) ? (wn * 0.068f * (1.0f - (float)i / 30.0f)) : 0.0f;
+        float alert = fb_sinf(g_ph[1] * 6.2831853f) * (0.095f * s_432_env);
+        float att = (i < 4u) ? ((float)i * 0.25f) : 1.0f;
+        float cl = (uart_ev && i < 30u) ? (wn * 0.068f * att * (1.0f - (float)i / 30.0f)) : 0.0f;
         s_432_beep *= 0.9988f;
         float s = hum + alert + cl;
         dsp_write_sample(i, s, s * 0.95f, 0.16f, 0.20f, 0.40f);
@@ -3577,7 +3579,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                    + fb_sinf(g_ph[1] * 6.2831853f) * 0.032f
                    + fb_sinf(g_ph[2] * 6.2831853f) * 0.014f
                    + s_set_lp * 0.032f;
-        float cl = (rel_ev && i < 38u) ? (wn * 0.075f * (1.0f - (float)i / 38.0f)) : 0.0f;
+        float cl = (rel_ev && i < 38u) ? (wn * 0.075f * ((i < 4u) ? ((float)i * 0.25f) : 1.0f) * (1.0f - (float)i / 38.0f)) : 0.0f;
         float s = drum + cl;
         dsp_write_sample(i, s, s * 0.95f, 0.16f, 0.20f, 0.36f);
     }}
@@ -4007,7 +4009,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         float hum = fb_sinf(g_ph[0] * 6.2831853f) * 0.058f
                   + fb_sinf(g_ph[1] * 6.2831853f) * 0.032f
                   + s_360_lp * 0.036f;
-        float cl = (prt_ev && i < 34u) ? (wn * 0.080f * (1.0f - (float)i / 34.0f)) : 0.0f;
+        float cl = (prt_ev && i < 34u) ? (wn * 0.080f * ((i < 4u) ? ((float)i * 0.25f) : 1.0f) * (1.0f - (float)i / 34.0f)) : 0.0f;
         float s = hum + cl;
         dsp_write_sample(i, s, s * 0.95f, 0.14f, 0.18f, 0.40f);
     }}

@@ -679,13 +679,57 @@ static void nes_render_2c02_frame(void) {{
 }}
 
 static void blit_nes_2c02(int32_t vx, int32_t vy, int32_t vw, int32_t vh) {{
+    /* Smooth 24-frame staggered phosphor dissolve on rare Game-Over full-screen clears so loop never flashes */
+    static uint8_t s_prev_raw[256u * 240u * 3u];
+    static uint8_t s_from_fb[256u * 240u * 3u];
+    static uint8_t s_disp_fb[256u * 240u * 3u];
+    static uint32_t s_raw_ok = 0u, s_xf = 0u;
+    if (g_frame_num <= 1u) {{ s_raw_ok = 0u; s_xf = 0u; }}
+    uint32_t big_diff = 0u;
+    if (s_raw_ok) {{
+        for (uint32_t i = 0u; i < 256u * 240u * 3u; i += 12u) {{
+            int32_t d = (int32_t)g_nes_fb[i] - (int32_t)s_prev_raw[i]; if (d < 0) d = -d;
+            int32_t d1 = (int32_t)g_nes_fb[i+1u] - (int32_t)s_prev_raw[i+1u]; if (d1 < 0) d1 = -d1;
+            int32_t d2 = (int32_t)g_nes_fb[i+2u] - (int32_t)s_prev_raw[i+2u]; if (d2 < 0) d2 = -d2;
+            if (d + d1 + d2 > 48) big_diff++;
+        }}
+        if (big_diff > 1800u) {{
+            memcpy(s_from_fb, s_disp_fb, sizeof(s_from_fb));
+            s_xf = 24u;
+        }}
+    }} else {{
+        memcpy(s_disp_fb, g_nes_fb, sizeof(s_disp_fb));
+        s_raw_ok = 1u;
+    }}
+    memcpy(s_prev_raw, g_nes_fb, sizeof(s_prev_raw));
+    uint32_t xf = s_xf;
+    if (s_xf > 0u) s_xf--;
+    uint32_t step = (xf > 0u) ? (25u - xf) : 24u;
     for (int32_t y = 0; y < vh; y++) {{
         uint32_t sy = ((uint32_t)y * 240u) / (uint32_t)vh;
+        uint32_t r0 = ((uint32_t)y * 20u) / (uint32_t)vh;
+        uint32_t alpha = 4u;
+        if (xf > 0u) {{
+            if (step <= r0) alpha = 0u;
+            else if (step >= r0 + 4u) alpha = 4u;
+            else alpha = step - r0;
+        }}
         const uint8_t *row = g_nes_fb + sy * 256u * 3u;
+        const uint8_t *frow = s_from_fb + sy * 256u * 3u;
+        uint8_t *drow = s_disp_fb + sy * 256u * 3u;
         for (int32_t x = 0; x < vw; x++) {{
             uint32_t sx = ((uint32_t)x * 256u) / (uint32_t)vw;
-            const uint8_t *p = row + sx * 3u;
-            fb_px(vx + x, vy + y, p[0], p[1], p[2]);
+            uint32_t off = sx * 3u;
+            uint8_t r = row[off], g = row[off + 1u], b = row[off + 2u];
+            if (alpha == 0u) {{ r = frow[off]; g = frow[off + 1u]; b = frow[off + 2u]; }}
+            else if (alpha < 4u) {{
+                uint32_t oa = 4u - alpha;
+                r = (uint8_t)((r * alpha + frow[off] * oa) >> 2);
+                g = (uint8_t)((g * alpha + frow[off + 1u] * oa) >> 2);
+                b = (uint8_t)((b * alpha + frow[off + 2u] * oa) >> 2);
+            }}
+            drow[off] = r; drow[off + 1u] = g; drow[off + 2u] = b;
+            fb_px(vx + x, vy + y, r, g, b);
         }}
     }}
 }}
@@ -743,10 +787,16 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         if (input_mask & 2u)  j |= 0x01u;
         g_joy_latch = j;
     }} else {{
-        /* Gentle auto-pilot steer + periodic Start recovery if on Game Over/Title so gameplay loops live */
+        /* Gentle auto-pilot steer + stall-only Start recovery (never pause live scrolling gameplay!) */
+        static uint8_t s_last_sy = 0xFFu;
+        static uint32_t s_stall_f = 0u;
+        if (g_frame_num <= 1u) {{ s_last_sy = g_scroll_y; s_stall_f = 0u; }}
+        if (g_scroll_y == s_last_sy) s_stall_f++;
+        else {{ s_last_sy = g_scroll_y; s_stall_f = 0u; }}
         uint32_t ph = (g_frame_num / 24u) & 3u;
         uint8_t j = (ph == 0u) ? 0x01u : ((ph == 2u) ? 0x02u : 0x00u);
-        if ((g_frame_num % 480u) >= 474u) j |= 0x10u;
+        if (s_stall_f >= 75u && s_stall_f < 81u) j |= 0x10u;
+        if (s_stall_f >= 96u) s_stall_f = 0u;
         g_joy_latch = j;
     }}
 

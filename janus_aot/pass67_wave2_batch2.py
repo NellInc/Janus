@@ -378,19 +378,19 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         }}
     }}
 
-    /* Three authentic Mac hardware modes: 0=Mac Plus 1-bit, 1=SE/30 Paper-White, 2=Classic II Phosphor */
-    uint8_t ink_r = (m == 0u) ? 10  : ((m == 1u) ? 34  : 108);
-    uint8_t ink_g = (m == 0u) ? 10  : ((m == 1u) ? 28  : 248);
-    uint8_t ink_b = (m == 0u) ? 10  : ((m == 1u) ? 24  : 158);
-    uint8_t pap_r = (m == 0u) ? 250 : ((m == 1u) ? 246 : 12);
-    uint8_t pap_g = (m == 0u) ? 250 : ((m == 1u) ? 238 : 30);
-    uint8_t pap_b = (m == 0u) ? 250 : ((m == 1u) ? 222 : 18);
-    uint8_t bev_r = (m == 0u) ? 234 : ((m == 1u) ? 226 : 22);
-    uint8_t bev_g = (m == 0u) ? 234 : ((m == 1u) ? 216 : 62);
-    uint8_t bev_b = (m == 0u) ? 234 : ((m == 1u) ? 198 : 38);
-    uint8_t shd_r = (m == 0u) ? 90  : ((m == 1u) ? 132 : 42);
-    uint8_t shd_g = (m == 0u) ? 90  : ((m == 1u) ? 124 : 118);
-    uint8_t shd_b = (m == 0u) ? 90  : ((m == 1u) ? 112 : 72);
+    /* Three authentic 1-bit monochrome Mac CRT modes: 0=Mac Plus 1-bit, 1=SE/30 Paper-White, 2=Classic II 1-Bit Inverted (strictly B&W, zero anachronistic green!) */
+    uint8_t ink_r = (m == 0u) ? 10  : ((m == 1u) ? 26  : 242);
+    uint8_t ink_g = (m == 0u) ? 10  : ((m == 1u) ? 24  : 244);
+    uint8_t ink_b = (m == 0u) ? 10  : ((m == 1u) ? 22  : 248);
+    uint8_t pap_r = (m == 0u) ? 250 : ((m == 1u) ? 244 : 16);
+    uint8_t pap_g = (m == 0u) ? 250 : ((m == 1u) ? 240 : 18);
+    uint8_t pap_b = (m == 0u) ? 250 : ((m == 1u) ? 232 : 22);
+    uint8_t bev_r = (m == 0u) ? 234 : ((m == 1u) ? 226 : 44);
+    uint8_t bev_g = (m == 0u) ? 234 : ((m == 1u) ? 222 : 46);
+    uint8_t bev_b = (m == 0u) ? 234 : ((m == 1u) ? 214 : 52);
+    uint8_t shd_r = (m == 0u) ? 90  : ((m == 1u) ? 128 : 148);
+    uint8_t shd_g = (m == 0u) ? 90  : ((m == 1u) ? 124 : 152);
+    uint8_t shd_b = (m == 0u) ? 90  : ((m == 1u) ? 118 : 158);
 
     fb_clear(14, 16, 22);
     fb_rect(0, 0, 320, 14, 240, 242, 246);
@@ -399,7 +399,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         ? "MAC PLUS 68000 (MIT MINESWEEPER DA): 1-BIT QD"
         : ((m == 1u)
             ? "MAC SE/30 68030 (MIT MINESWEEPER DA): PAPER-WHITE"
-            : "CLASSIC II 68030 (MIT MINESWEEPER DA): PHOSPHOR");
+            : "CLASSIC II 68030 (MIT MINESWEEPER DA): 1-BIT INV");
     fb_text(6, 4, hdr, 16, 18, 24, 1);
 
     /* Authentic System 7 50% dither stipple desktop inside 208x156 viewport */
@@ -411,10 +411,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
                 uint8_t v = d ? 238 : 28;
                 fb_px(VX + px, VY + py, v, v, v);
             }} else if (m == 1u) {{
-                uint8_t r = d ? 236 : 148, g = d ? 228 : 140, b = d ? 210 : 126;
+                uint8_t r = d ? 236 : 146, g = d ? 232 : 142, b = d ? 224 : 136;
                 fb_px(VX + px, VY + py, r, g, b);
             }} else {{
-                uint8_t r = d ? 16 : 8, g = d ? 52 : 24, b = d ? 32 : 14;
+                uint8_t r = d ? 46 : 18, g = d ? 48 : 20, b = d ? 52 : 24;
                 fb_px(VX + px, VY + py, r, g, b);
             }}
         }}
