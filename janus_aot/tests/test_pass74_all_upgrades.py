@@ -72,8 +72,10 @@ def _validate_pass74_frontend(
         f"extra_tabs={sorted(set(html_cats) - set(modules))}"
     )
 
-    for asset in ("styles.css?v=74r2", "navigation.js?v=74r2", "data/janus-data.js?v=74r2", "app.js?v=74r2"):
-        assert asset in index_txt, f"Missing Pass 74r2 cache-busting query string for {asset}"
+    for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
+        assert re.search(rf"{re.escape(asset)}\?v=(7[4-9]|[89]\d)", index_txt), (
+            f"Missing Pass 74+ cache-busting query string (?v>=74) for {asset}"
+        )
 
     # 1. 4-Way DirectX Compare default on page load
     assert "let dxCompare4Way = true;" in app_txt, "dxCompare4Way must default to true"
@@ -312,9 +314,9 @@ def test_pass74_website_defaults_copy_afterburner_notices_and_mutation():
             index_txt, app_txt.replace("let dxCompare4Way = true;", "let dxCompare4Way = false;"),
             modules, html_cats,
         )
-    with pytest.raises(AssertionError, match="app.js\\?v=74r2"):
+    with pytest.raises(AssertionError, match=r"app\.js"):
         _validate_pass74_frontend(
-            index_txt.replace("app.js?v=74r2", "app.js"), app_txt, modules, html_cats,
+            re.sub(r"app\.js\?v=[^\"]+", "app.js", index_txt), app_txt, modules, html_cats,
         )
     with pytest.raises(AssertionError, match="setPointerCapture"):
         _validate_pass74_frontend(

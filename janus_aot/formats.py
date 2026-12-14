@@ -1802,7 +1802,7 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
         8: "mips_be" if ei_data == 2 else "mips_le",
         15: "parisc",
         18: "sparc",
-        20: "ppc_be",
+        20: "ppc_be" if ei_data == 2 else "ppc_le",
         22: "s390x",
         40: "arm32",
         42: "sh4",
