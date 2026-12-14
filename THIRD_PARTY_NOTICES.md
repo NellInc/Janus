@@ -459,7 +459,35 @@ Pass 76 closes every remaining binary format family and platform gap across the 
 
 ---
 
-## 19. Trademarks & Licensing Notes
+## 19. Pass 79 (v0.47.0 / Wave 41): Eight New Unmodified Upstream Third-Party OS Binaries Across 9 CPU ISAs (132 Live Browser Demos / 133 `.wasm` Modules)
+
+Eight additional unmodified pre-compiled upstream third-party binaries were lifted strictly with zero unsupported instructions and packaged as zero-import WebAssembly browser demos (zero proprietary vendor binaries, zero closed-source SDKs):
+
+- **Alpine Linux v3.25 ARMv7 Thumb-2 `libz.so.1.4` (`alpine_armv7_libz_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Alpine Linux `zlib-1.4-r0.apk` (`armv7`, `libz.so.1.4`, 66,892 B, SHA-256 `da5dd062f7bb2334452e6da0fffccdd691a4a478a502c4bdadbb3c29bca0bca1`, https://www.zlib.net/).
+  - **License:** zlib License (Jean-loup Gailly and Mark Adler).
+- **Debian Ports PowerPC 32-bit Big-Endian `libz.so.1.3.2` (`debian_ppc_be_libz_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Debian Ports `zlib1g` 1.3.2-4 (`powerpc`, `libz.so.1.3.2`, 132,760 B, SHA-256 `64cf07aa2501f62c6ab6cfc2a0b77d8ca8ee986dd220cec42ae23afecd33e6b3`, https://www.zlib.net/).
+  - **License:** zlib License.
+- **Debian Ports Motorola 68000 (`m68k`) Big-Endian `libz.so.1.3.2` (`debian_m68k_libz_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Debian Ports `zlib1g` 1.3.2-4 (`m68k`, `libz.so.1.3.2`, 92,080 B, SHA-256 `cb342fb5e810445bf764c05f284d9d1d43aeaa7540fc9ddef9b3461e669da5c2`, https://www.zlib.net/).
+  - **License:** zlib License.
+- **Debian 10 Archive MIPS32 Big-Endian `libz.so.1.2.11` (`debian_mips_be_libz_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Debian 10 `zlib1g` 1.2.11 (`mips`, `libz.so.1.2.11`, 112,208 B, SHA-256 `edc1634f99faae31c08e13b11595afd0a4f06599c25a87ca653aba47b0bfcaac`, https://www.zlib.net/).
+  - **License:** zlib License.
+- **Debian 12 MIPS32 Little-Endian `libz.so.1.2.13` (`debian_mips_le_libz_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Debian 12 `zlib1g` 1.2.13 (`mipsel`, `libz.so.1.2.13`, 136,860 B, SHA-256 `49da5f1f94c7fc39334eeb91a76999afb2e41fd074e2f73057278d99b32df1b6`, https://www.zlib.net/).
+  - **License:** zlib License.
+- **Alpine Linux v3.25 x86-64 GNU `bc 1.08.2` (`alpine_bc_cli_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Alpine Linux `bc-1.08.2-r1.apk` (`x86_64`, `/usr/bin/bc`, 76,392 B, SHA-256 `c54c0af2f77bf09ba8c88e7951f73be1b895021bff6f1c6262445027299b82ee`, https://www.gnu.org/software/bc/).
+  - **License & corresponding source:** GNU General Public License v3.0 or later (GPL-3.0-or-later, Philip A. Nelson / GNU Project); corresponding upstream source tarball at https://ftp.gnu.org/gnu/bc/bc-1.08.2.tar.gz and reproducible Apache-2.0 lifter script `janus_aot/upstream_linux_bc_cli_exec.py`.
+- **Windows x86-64 & Windows ARM64 PE32+ `minisign.exe 2.0.1` (`win64_minisign_x64_upstream.wasm`, `win64_minisign_arm64_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binaries:** Official `jedisct1/minisign` 2.0.1 release archive (`minisign-2.0.1-win64.zip`, https://github.com/jedisct1/minisign): `x86_64/minisign.exe` (775,680 B, SHA-256 `6a77aa1044fcb96f507263baeca5e895193e41608de759ef8e8f7e6d210bf438`) and `arm64/minisign.exe` (653,312 B, SHA-256 `8d0475baa27cb2dd58cca996b25e9f21f13fb1e0e8647e0f66d83f45999d05e2`).
+  - **License:** ISC License (Frank Denis).
+
+---
+
+## 20. Trademarks & Licensing Notes
 
 - **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
 - **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes. `arm32_gba_arkanoid.wasm`, `mips_ps2_cubes_3d.wasm`, `ppc64_ps3_rsxkit_3d.wasm`, `x86_64_ps4_orbis_gnm_3d.wasm`, and `x86_64_ps5_prospero_rdna2_3d.wasm` lift strictly MIT-licensed open-source homebrew binaries and sources (`benoror/gbadev`, `glampert/ps2-homebrew`, `ricowp81/rsxkit`, `PS4-OpenGNM/opengnm`, and `badrrx/ProsperoCore`) against clean-room hardware bridges with zero proprietary Nintendo or Sony BIOS, firmware, keys, or SDK bytes.

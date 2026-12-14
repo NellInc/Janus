@@ -1,0 +1,281 @@
+import http from "http";
+import fs from "fs";
+import path from "path";
+import { createRequire } from "module";
+
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require("playwright-core"));
+} catch (_) {
+  ({ chromium } = require("playwright"));
+}
+
+const DOCS_DIR = path.resolve(process.argv[2] || "docs");
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".wasm": "application/wasm",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".ico": "image/x-icon",
+  ".pdf": "application/pdf",
+  ".gz": "application/gzip",
+  ".zip": "application/zip",
+  ".sha256": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".mp4": "video/mp4",
+};
+
+function startServer() {
+  return new Promise((resolve) => {
+    const srv = http.createServer((req, res) => {
+      const cleanUrl = (req.url || "/").split("?")[0];
+      const rel = cleanUrl === "/" ? "/index.html" : cleanUrl;
+      const fp = path.join(DOCS_DIR, path.normalize(rel));
+      if (!fp.startsWith(DOCS_DIR) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
+        res.writeHead(404);
+        res.end("Not found");
+        return;
+      }
+      const ext = path.extname(fp).toLowerCase();
+      res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+      fs.createReadStream(fp).pipe(res);
+    });
+    srv.listen(0, "127.0.0.1", () => resolve(srv));
+  });
+}
+
+async function isCanvasNonBlank(page, selector) {
+  return page.evaluate((sel) => {
+    const c = document.querySelector(sel);
+    if (!c || c.hidden || c.width === 0 || c.height === 0) return { ok: false, reason: "hidden_or_zero" };
+    const ctx = c.getContext("2d");
+    if (!ctx) return { ok: false, reason: "no_2d_ctx" };
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    let nonZero = 0;
+    const distinct = new Set();
+    for (let i = 0; i < data.length; i += 64) {
+      const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+      if (a > 0 && (r > 10 || g > 10 || b > 10)) nonZero++;
+      if (distinct.size < 20) distinct.add(`${r >> 4},${g >> 4},${b >> 4}`);
+    }
+    return { ok: nonZero > 50 && distinct.size >= 4, nonZero, distinct: distinct.size, w: c.width, h: c.height };
+  }, selector);
+}
+
+async function waitForPill(page, expectedSubstr, timeoutMs = 25000) {
+  await page.waitForFunction(
+    (sub) => {
+      const el = document.getElementById("wasm-status-pill");
+      return el && el.textContent && el.textContent.includes(sub) && el.textContent !== "Running...";
+    },
+    expectedSubstr,
+    { timeout: timeoutMs }
+  );
+  return page.textContent("#wasm-status-pill");
+}
+
+function findChromeExecutable() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ].filter(Boolean);
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return undefined;
+}
+
+async function main() {
+  const srv = await startServer();
+  const port = srv.address().port;
+  const baseUrl = `http://127.0.0.1:${port}`;
+  let browser;
+  const errors = [];
+  const report = { pages: {}, demos: {}, showcase: {} };
+
+  try {
+    const execPath = findChromeExecutable();
+    browser = await chromium.launch({
+      headless: true,
+      ...(execPath ? { executablePath: execPath } : {}),
+      args: ["--no-sandbox", "--disable-dev-shm-usage"],
+    });
+
+    // 1. Desktop (1440x900) and Mobile (390x844) layout/error checks across all 4 pages
+    for (const vp of [
+      { name: "desktop", width: 1440, height: 900 },
+      { name: "mobile", width: 390, height: 844 },
+    ]) {
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      const page = await ctx.newPage();
+      const pageErrs = [];
+      page.on("pageerror", (e) => pageErrs.push(`pageerror: ${e.message}`));
+      page.on("console", (msg) => {
+        if (msg.type() === "error") pageErrs.push(`console.error: ${msg.text()}`);
+      });
+      page.on("response", (res) => {
+        if (res.url().startsWith(baseUrl) && res.status() >= 400) {
+          pageErrs.push(`HTTP ${res.status()} ${res.url()}`);
+        }
+      });
+
+      for (const pg of ["index.html", "explainer.html", "paper.html", "showcase.html"]) {
+        const beforeCount = pageErrs.length;
+        await page.goto(`${baseUrl}/${pg}`, { waitUntil: "domcontentloaded", timeout: 30000 });
+        await page.waitForTimeout(700);
+        const geom = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+          title: document.title,
+        }));
+        const newErrs = pageErrs.slice(beforeCount);
+        const overflow = geom.scrollWidth > geom.clientWidth + 1;
+        report.pages[`${vp.name}:${pg}`] = { ...geom, overflow, errors: newErrs };
+        if (overflow) errors.push(`Horizontal overflow on ${vp.name}:${pg} (${geom.scrollWidth} > ${geom.clientWidth})`);
+        if (newErrs.length) errors.push(`Errors on ${vp.name}:${pg}: ${newErrs.join("; ")}`);
+
+        if (vp.name === "desktop" && pg === "showcase.html") {
+          const sc = await page.evaluate(() => ({
+            hdrSub: document.getElementById("hdrSub")?.textContent || "",
+            sealRow: document.getElementById("sealRow")?.textContent || "",
+            kpis: document.getElementById("kpis")?.textContent || "",
+            archBars: document.getElementById("archBars")?.textContent || "",
+            v39: document.getElementById("v39-win11-bridge")?.textContent || "",
+            waveCount: document.getElementById("waveCount")?.textContent || "",
+          }));
+          report.showcase = {
+            hasB380: sc.hdrSub.includes("B380-FINAL-MASTER-LEDGER-v1.json"),
+            has37Waves: sc.kpis.includes("37 / 37") && sc.waveCount.includes("37"),
+            has406Pairs: sc.kpis.includes("406"),
+            hasWallE11Chip: sc.sealRow.includes("Wall E11: Broken"),
+            hasPathBChip: sc.sealRow.includes("Path B Ring-3: 20/20 L5"),
+            hasPathBBars: sc.archBars.includes("Path B Ring-3 (Win11)") && sc.archBars.includes("Path B Foreign .sys I/O"),
+            hasV40Abi111: sc.v39.includes("111 / 111") && sc.v39.includes("SYMMPI32"),
+          };
+          for (const [k, v] of Object.entries(report.showcase)) {
+            if (!v) errors.push(`showcase.html assertion failed: ${k}=false`);
+          }
+        }
+      }
+      await ctx.close();
+    }
+
+    // 2. Interactive Desktop Click-Through on index.html for ALL 8 new demos + existing macos_minisign
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    const intErrs = [];
+    page.on("pageerror", (e) => intErrs.push(`pageerror: ${e.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") intErrs.push(`console.error: ${msg.text()}`);
+    });
+    page.on("response", (res) => {
+      if (res.url().startsWith(baseUrl) && res.status() >= 400) {
+        intErrs.push(`HTTP ${res.status()} ${res.url()}`);
+      }
+    });
+
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.waitForTimeout(800);
+
+    const browserStats = await page.evaluate(() => ({
+      tabCount: document.querySelectorAll(".wasm-tab").length,
+      pills: Array.from(document.querySelectorAll("#demo-prov-pills .prov-pill")).map((b) => b.textContent.trim()),
+    }));
+    report.demoBrowser = browserStats;
+    if (browserStats.tabCount !== 132) errors.push(`Expected 132 tabs, got ${browserStats.tabCount}`);
+
+    async function selectDemo(key) {
+      const drawerHidden = await page.evaluate(() => document.getElementById("demo-drawer").hidden);
+      if (drawerHidden) await page.click("#demo-browse");
+      await page.click(`.wasm-tab[data-wasm="${key}"]`);
+    }
+
+    // A. Win64 x64 & ARM64 minisign.exe + existing macos_minisign
+    for (const [key, expectedOk, expectedVer] of [
+      ["win64_minisign_x64", "ED25519 VERIFIED", "WIN64 X64"],
+      ["win64_minisign_arm64", "ED25519 VERIFIED", "WIN64 ARM64"],
+      ["macos_minisign", "ED25519 VERIFIED", "MACOS MACH-O"],
+    ]) {
+      await selectDemo(key);
+      const pillOk = await waitForPill(page, expectedOk, 30000);
+      await page.waitForTimeout(200);
+      const vis = await isCanvasNonBlank(page, "#wasm-sdl-canvas");
+      await page.click("#wasm-ms-tamper-btn");
+      const pillTamper = await waitForPill(page, "TAMPER REJECTED", 20000);
+      await page.click("#wasm-ms-ver-btn");
+      const pillVer = await waitForPill(page, expectedVer, 20000);
+      await page.click('.fault-btn[data-fault="1"]');
+      const pillFault = await waitForPill(page, "RETURN AND STATE MATCH", 15000);
+      report.demos[key] = { pillOk, vis, pillTamper, pillVer, pillFault };
+      if (!vis.ok) errors.push(`${key} canvas blank: ${JSON.stringify(vis)}`);
+    }
+
+    // B. Alpine GNU bc 1.08.2
+    await selectDemo("alpine_bc");
+    const bcOk = await waitForPill(page, "GNU BC 1.08.2 OK", 30000);
+    await page.waitForTimeout(200);
+    const bcOut = await page.textContent("#wasm-output");
+    const bcVis = await isCanvasNonBlank(page, "#wasm-sdl-canvas");
+    await page.click("#wasm-bc-syn-btn");
+    const bcSyn = await waitForPill(page, "BC SYNTAX ERROR CAUGHT", 15000);
+    await page.click("#wasm-bc-ver-btn");
+    const bcVer = await waitForPill(page, "UPSTREAM GNU BC 1.08.2", 15000);
+    await page.click('.fault-btn[data-fault="1"]');
+    const bcFault = await waitForPill(page, "RETURN AND STATE MATCH", 15000);
+    report.demos.alpine_bc = {
+      bcOk,
+      hasBigInts: bcOut.includes("340282366920938463463374607431768211456") && bcOut.includes("3.1415926535897932384626433832795028841968"),
+      bcVis,
+      bcSyn,
+      bcVer,
+      bcFault,
+    };
+    if (!report.demos.alpine_bc.hasBigInts) errors.push("alpine_bc missing expected arbitrary-precision math output");
+    if (!bcVis.ok) errors.push(`alpine_bc canvas blank: ${JSON.stringify(bcVis)}`);
+
+    // C. All 5 Classic-ISA libz.so demos
+    for (const key of [
+      "alpine_armv7_libz",
+      "debian_ppc_be_libz",
+      "debian_m68k_libz",
+      "debian_mips_be_libz",
+      "debian_mips_le_libz",
+    ]) {
+      await selectDemo(key);
+      const pillOk = await waitForPill(page, "ROUNDTRIP OK", 30000);
+      await page.waitForTimeout(150);
+      const vis = await isCanvasNonBlank(page, "#wasm-sdl-canvas");
+      await page.click("#wasm-rvz-vec-btn");
+      const pillVec = await waitForPill(page, "RFC VECTORS EXACT", 20000);
+      await page.click("#wasm-rvz-corrupt-btn");
+      const pillCorrupt = await waitForPill(page, "Z_DATA_ERROR (-3) CAUGHT", 20000);
+      await page.click('.fault-btn[data-fault="1"]');
+      const pillFault = await waitForPill(page, "RETURN AND STATE MATCH", 15000);
+      report.demos[key] = { pillOk, vis, pillVec, pillCorrupt, pillFault };
+      if (!vis.ok) errors.push(`${key} canvas blank: ${JSON.stringify(vis)}`);
+    }
+
+    if (intErrs.length) errors.push(`Interactive console/network errors: ${intErrs.join("; ")}`);
+    await ctx.close();
+  } finally {
+    if (browser) await browser.close();
+    srv.close();
+  }
+
+  console.log(JSON.stringify({ ok: errors.length === 0, errorCount: errors.length, errors, report }, null, 2));
+  if (errors.length > 0) process.exit(1);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

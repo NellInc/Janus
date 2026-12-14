@@ -24,10 +24,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=78r2">
-  <script src="navigation.js?v=78r2" defer></script>
-  <script src="data/janus-data.js?v=78r2" defer></script>
-  <script src="app.js?v=78r2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=79">
+  <script src="navigation.js?v=79" defer></script>
+  <script src="data/janus-data.js?v=79" defer></script>
+  <script src="app.js?v=79" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#live-wasm">Skip to live WebAssembly demos</a>
@@ -94,7 +94,7 @@
         <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b>32</b>CPU ISAs</span></a>
         <a href="#catalogue" data-jump="formats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h2m3 0h1m-6 4h1m3 0h2"/></svg><span><b>56</b>Binary formats</span></a>
         <a href="#catalogue" data-jump="targets"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0h4v4"/></svg><span><b>144</b>Output targets</span></a>
-        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>124</b>Live demos</span></a>
+        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>132</b>Live demos</span></a>
       </div>
     </nav>
 
@@ -102,12 +102,12 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute lifted binaries live in your browser</h2>
-          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore 124 demos covering all 32 CPU ISAs + PLC IL (33/33 lifters) and all 56/56 binary format families across 1970s minicomputers and supercomputers, classic consoles, handhelds and microcomputers, legendary UNIX 3D workstations, embedded MCUs, DSPs, Bluetooth and pre-boot security, PC 3D and audio hardware, modern Windows/macOS/Linux/mobile software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
+          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore 132 demos covering all 32 CPU ISAs + PLC IL (33/33 lifters) and all 56/56 binary format families across 1970s minicomputers and supercomputers, classic consoles, handhelds and microcomputers, legendary UNIX 3D workstations, embedded MCUs, DSPs, Bluetooth and pre-boot security, PC 3D and audio hardware, modern Windows/macOS/Linux/mobile software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
         </div>
 
         <div class="demo-browser">
           <div class="demo-switch">
-            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 124 demos</button>
+            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 132 demos</button>
             <span id="demo-position"></span>
             <button id="demo-prev" type="button" aria-label="Previous demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <button id="demo-next" type="button" aria-label="Next demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -135,8 +135,8 @@
               <button type="button" id="demo-clear">Reset</button>
             </div>
             <div class="demo-prov-pills" id="demo-prov-pills" role="group" aria-label="Filter by software provenance">
-              <button type="button" class="prov-pill is-active" data-prov-filter="all" aria-pressed="true">All <span class="prov-pill-count">124</span></button>
-              <button type="button" class="prov-pill prov-pill-upstream_binary" data-prov-filter="upstream_binary" aria-pressed="false">Upstream Binary <span class="prov-pill-count">38</span></button>
+              <button type="button" class="prov-pill is-active" data-prov-filter="all" aria-pressed="true">All <span class="prov-pill-count">132</span></button>
+              <button type="button" class="prov-pill prov-pill-upstream_binary" data-prov-filter="upstream_binary" aria-pressed="false">Upstream Binary <span class="prov-pill-count">46</span></button>
               <button type="button" class="prov-pill prov-pill-upstream_source" data-prov-filter="upstream_source" aria-pressed="false">Upstream Source <span class="prov-pill-count">47</span></button>
               <button type="button" class="prov-pill prov-pill-clean_room" data-prov-filter="clean_room" aria-pressed="false">Clean-Room <span class="prov-pill-count">39</span></button>
             </div>
@@ -235,6 +235,9 @@
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="x64_sdl2" data-wasm-cat="demoscene" tabindex="-1">x86-64 SDL2 3D Demoscene (MIT Perlin + Trefoil)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="win64_tcc" data-wasm-cat="upstream" tabindex="-1">Upstream Win64 TCC (.exe compiler)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="macos_minisign" data-wasm-cat="upstream" tabindex="-1">Upstream macOS minisign (Mach-O Ed25519)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="win64_minisign_x64" data-wasm-cat="upstream" tabindex="-1">Upstream Win64 x64 minisign.exe (PE32+ Ed25519)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="win64_minisign_arm64" data-wasm-cat="upstream" tabindex="-1">Upstream Win64 ARM64 minisign.exe (PE32+ Ed25519)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_bc" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine GNU bc 1.08.2 (x86-64 PIE CLI)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_libpng16" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine libpng 1.6.59 (.so PNG)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_zstd16" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine libzstd 1.6 (.so 140.7K)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_lua54" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine Lua 5.4 (.so REPL)</button>
@@ -242,6 +245,11 @@
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_sqlite3" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine SQLite 3.54.1 (.so SQL)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_riscv64_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine RISC-V 64 libz (.so)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_s390x_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine IBM s390x libz (.so)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_armv7_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine ARM32 Thumb-2 libz (.so)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="debian_ppc_be_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Debian PowerPC 32 BE libz (.so)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="debian_m68k_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Debian Motorola 68k libz (.so)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="debian_mips_be_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Debian MIPS32 BE libz (.so)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="debian_mips_le_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Debian MIPS32 LE libz (.so)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_gzip" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine gzip.static (ARM64 ELF)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sgi_indy_mips_iris_gl" data-wasm-cat="historical" tabindex="-1">1993 SGI Indy MIPS R4400 (IRIS GL 3D + IRIX 4Dwm)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="nextcube_m68k_dps_www" data-wasm-cat="historical" tabindex="-1">1988 NeXTcube 68030 (MegaPixel DPS + 1990 CERN WWW)</button>
@@ -319,6 +327,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
               <button type="button" class="fault-btn" id="wasm-tcc-lift-btn" hidden>Lift compiled .o in #drop-lifter</button>
               <button type="button" class="fault-btn" id="wasm-ms-tamper-btn" hidden>Flip 1 bit (tamper test)</button>
               <button type="button" class="fault-btn" id="wasm-ms-ver-btn" hidden>Run -v</button>
+              <button type="button" class="fault-btn" id="wasm-bc-ver-btn" hidden>Run --version</button>
+              <button type="button" class="fault-btn" id="wasm-bc-syn-btn" hidden>Test syntax error</button>
               <button type="button" class="fault-btn" id="wasm-lua-syn-btn" hidden>Test syntax error</button>
               <button type="button" class="fault-btn" id="wasm-lua-err-btn" hidden>Test _longjmp error()</button>
               <button type="button" class="fault-btn" id="wasm-jq-syn-btn" hidden>Test jq syntax error</button>
@@ -776,7 +786,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
       <div class="container">
         <div class="section-intro">
           <h2 id="catalogue-heading">Every output target, CLI fixture, and binary format</h2>
-          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the 124 live browser WebAssembly showcases above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
+          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the 132 live browser WebAssembly showcases above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
         </div>
 
         <div class="catalogue-toolbar">
@@ -1000,8 +1010,8 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
             <span class="resource-desc">97-second overview film plus step-by-step 1975 PDP-11 to lifted C walkthrough</span>
           </a>
           <a class="resource-link" href="paper.html">
-            <span class="resource-title">Draft Technical Paper &amp; PDF (v0.46.0)</span>
-            <span class="resource-desc">Updated v0.46.0 systems paper, evaluation tables, downloadable PDF, arXiv LaTeX source &amp; CITATION.cff</span>
+            <span class="resource-title">Draft Technical Paper &amp; PDF (v0.47.0)</span>
+            <span class="resource-desc">Updated v0.47.0 systems paper, Wave 41 B380 evaluation tables, downloadable PDF, arXiv LaTeX source &amp; CITATION.cff</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
             <span class="resource-title">Live Browser WASM &amp; In-Place Repo</span>
@@ -1020,7 +1030,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.46.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (124 live zero-import <code>.wasm</code> demos). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.47.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (132 live zero-import <code>.wasm</code> demos). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
     </div>
   </footer>

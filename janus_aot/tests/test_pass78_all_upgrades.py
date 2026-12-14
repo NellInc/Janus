@@ -165,17 +165,17 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
         assert "\u2014" not in txt, f"Found em dash in {path}"
         assert "\u2013" not in txt, f"Found en dash in {path}"
 
-    # Cache-busters bumped to ?v=78r2
+    # Cache-busters bumped to ?v=78r2 or newer (?v=79+)
     for html_name in ("index.html", "explainer.html", "paper.html", "showcase.html"):
         p = DOCS_DIR / html_name
         if p.is_file():
-            assert "?v=78r2" in p.read_text(encoding="utf-8"), f"Missing ?v=78r2 in {html_name}"
+            assert re.search(r"\?v=(78r2|79|[89]\d)", p.read_text(encoding="utf-8")), f"Missing ?v>=78r2 in {html_name}"
 
-    # 124 WASM_MODULES + 124 HTML tabs + exact provenance distribution (38/47/39)
+    # >= 124 WASM_MODULES == HTML tabs + exact Pass 78 baseline provenance counts (or superset)
     modules = _extract_js_object(app_js, "WASM_MODULES")
-    assert len(modules) == 124, f"Expected 124 WASM_MODULES, got {len(modules)}"
+    assert len(modules) >= 124, f"Expected >= 124 WASM_MODULES, got {len(modules)}"
     tabs = re.findall(r'data-wasm="([^"]+)"\s+data-wasm-cat="([^"]+)"', html_txt)
-    assert len(tabs) == 124, f"Expected 124 HTML tabs, got {len(tabs)}"
+    assert len(tabs) == len(modules), f"Expected {len(modules)} HTML tabs, got {len(tabs)}"
 
     prov_counts: dict[str, int] = {"upstream_binary": 0, "upstream_source": 0, "clean_room": 0}
     for key, spec in modules.items():
@@ -187,15 +187,15 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
         disk_sha = hashlib.sha256(disk_path.read_bytes()).hexdigest()
         assert spec["sha256"] == disk_sha, f"SHA-256 drift on {key}: {spec['sha256']} != {disk_sha}"
 
-    assert prov_counts == {"upstream_binary": 38, "upstream_source": 47, "clean_room": 39}, (
-        f"Unexpected Pass 78 provenance counts: {prov_counts}"
+    assert prov_counts["upstream_binary"] >= 38 and prov_counts["upstream_source"] >= 47 and prov_counts["clean_room"] >= 39, (
+        f"Unexpected provenance counts: {prov_counts}"
     )
 
     for key, fname, prov in PASS78_9_RETRO:
         assert modules[key]["file"] == fname
         assert modules[key]["provenance"] == prov
 
-    # SHA256SUMS.txt 100% disk parity (125 .wasm entries)
+    # SHA256SUMS.txt 100% disk parity (>= 125 .wasm entries)
     sums_txt = (WASM_DIR / "SHA256SUMS.txt").read_text(encoding="utf-8")
     sums_map = {}
     for line in sums_txt.splitlines():
@@ -203,7 +203,7 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
             h, fn = line.split(None, 1)
             sums_map[fn.strip()] = h.strip()
     disk_wasms = sorted(p.name for p in WASM_DIR.glob("*.wasm"))
-    assert len(disk_wasms) == 125
+    assert len(disk_wasms) >= 125
     assert sorted(sums_map.keys()) == disk_wasms
     for fn in disk_wasms:
         assert sums_map[fn] == hashlib.sha256((WASM_DIR / fn).read_bytes()).hexdigest()
@@ -246,7 +246,7 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
     assert 'id="demo-prov-pills"' in html_txt
     assert 'id="wasm-share-btn"' in html_txt
     assert 'id="wasm-fs-exit-btn"' in html_txt
-    assert "124 live browser WebAssembly showcases above" in html_txt
+    assert re.search(r"1(2[4-9]|[3-9]\d) live browser WebAssembly showcases above", html_txt)
     assert "CLI fixtures (94)" in html_txt
     assert ".demo-prov-pills" in css_txt
     assert "#wasm-sdl-canvas.is-datavis" in css_txt

@@ -2215,6 +2215,10 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
         # 1) Parse SHT_DYNSYM (both external imports and defined .so exports) & DT_NEEDED
         dyn_needed: List[str] = []
         dynsym_info: Dict[int, Tuple[str, int, int, int]] = {}  # idx -> (name, st_value, st_shndx, st_type)
+        mips_pltgot = 0
+        mips_local_gotno = 0
+        mips_symtabno = 0
+        mips_gotsym = 0
         for sh in shdrs:
             if sh["type"] == 11 and sh["size"] > 0 and 0 <= sh["link"] < len(shdrs):  # SHT_DYNSYM
                 dstr_sh = shdrs[sh["link"]]
@@ -2245,6 +2249,14 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                         end_i = dstr.find(b"\x00", d_val)
                         if end_i != -1:
                             dyn_needed.append(dstr[d_val:end_i].decode("latin-1", errors="replace"))
+                    elif d_tag == 3:  # DT_PLTGOT
+                        mips_pltgot = d_val
+                    elif (d_tag & 0xFFFFFFFF) == 0x7000000A:  # DT_MIPS_LOCAL_GOTNO
+                        mips_local_gotno = d_val
+                    elif (d_tag & 0xFFFFFFFF) == 0x70000011:  # DT_MIPS_SYMTABNO
+                        mips_symtabno = d_val
+                    elif (d_tag & 0xFFFFFFFF) == 0x70000013:  # DT_MIPS_GOTSYM
+                        mips_gotsym = d_val
         dyn_lib = dyn_needed[0] if dyn_needed else "libc.so.6"
         imp_base_elf = 0xFFFF000000000000 if is64 else 0xFF000000
         ptr_sz = 8 if is64 else 4
@@ -2310,6 +2322,141 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                             imports.append(ie)
                             iat_by_va[slot_va] = ie
                             if 0 <= slot_off <= len(img) - ptr_sz:
+                                struct.pack_into(ptr_fmt, img, slot_off, imp_base_elf | imp_idx)
+                            imp_idx += 1
+        elif (not is64) and dynsym_info:
+            # 32-bit ELF dynamic .so / PIE relocation & import resolution (ARM32, PPC32 BE, M68K, MIPS BE/LE)
+            dyn32_imp = {
+                "arm32": {21, 22},       # R_ARM_GLOB_DAT, R_ARM_JUMP_SLOT
+                "ppc_be": {20, 21},      # R_PPC_GLOB_DAT, R_PPC_JMP_SLOT
+                "m68k": {20, 21},        # R_68K_GLOB_DAT, R_68K_JMP_SLOT
+                "x86_32": {6, 7},        # R_386_GLOB_DAT, R_386_JMP_SLOT
+            }.get(arch, set())
+            dyn32_rel = {
+                "arm32": {23},           # R_ARM_RELATIVE
+                "ppc_be": {22},          # R_PPC_RELATIVE
+                "m68k": {22},            # R_68K_RELATIVE
+                "x86_32": {8},           # R_386_RELATIVE
+            }.get(arch, set())
+            dyn32_abs = {
+                "arm32": {2},            # R_ARM_ABS32
+                "ppc_be": {1},           # R_PPC_ADDR32
+                "m68k": {1},             # R_68K_32
+                "x86_32": {1},           # R_386_32
+            }.get(arch, set())
+            dyn32_copy = {
+                "arm32": {20}, "ppc_be": {19}, "m68k": {19}, "x86_32": {5},
+            }.get(arch, set())
+            imp_idx = len(imports)
+            if dyn32_imp or dyn32_rel:
+                for sh in shdrs:
+                    if sh["type"] not in (4, 9) or sh["size"] <= 0:  # SHT_RELA (4) or SHT_REL (9)
+                        continue
+                    is_rela = sh["type"] == 4
+                    entsz = sh["entsize"] or (12 if is_rela else 8)
+                    for ri in range(sh["size"] // entsz):
+                        roff = sh["offset"] + ri * entsz
+                        if roff + (12 if is_rela else 8) > len(raw):
+                            break
+                        if is_rela:
+                            r_offset, r_info, r_addend = struct.unpack_from(f"{endian}IIi", raw, roff)
+                        else:
+                            r_offset, r_info = struct.unpack_from(f"{endian}II", raw, roff)
+                            r_addend = 0
+                        r_sym, r_type = r_info >> 8, r_info & 0xFF
+                        slot_va = r_offset
+                        slot_off = slot_va - image_base
+                        in_img = 0 <= slot_off <= len(img) - 4
+                        in_place = struct.unpack_from(ptr_fmt, img, slot_off)[0] if in_img else 0
+                        if r_type in dyn32_rel:
+                            val = (image_base + (r_addend if is_rela else in_place)) & 0xFFFFFFFF
+                            if in_img:
+                                struct.pack_into(ptr_fmt, img, slot_off, val)
+                            if val:
+                                reloc_targets.add(val)
+                            continue
+                        if r_sym not in dynsym_info:
+                            continue
+                        sname, st_value, st_shndx, _st_type = dynsym_info[r_sym]
+                        if r_type in dyn32_copy:
+                            exports[f"__copy_reloc_{sname}"] = r_offset
+                            continue
+                        if r_type in dyn32_abs and st_shndx != 0 and st_value != 0:
+                            val = (st_value + (r_addend if is_rela else in_place)) & 0xFFFFFFFF
+                            if in_img:
+                                struct.pack_into(ptr_fmt, img, slot_off, val)
+                            continue
+                        if r_type not in dyn32_imp:
+                            continue
+                        if st_shndx != 0 and st_value != 0:
+                            val = (st_value + (r_addend if is_rela else 0)) & 0xFFFFFFFF
+                            if in_img:
+                                struct.pack_into(ptr_fmt, img, slot_off, val)
+                            reloc_targets.add(val)
+                            continue
+                        if slot_va not in iat_by_va:
+                            ie = ImportEntry(index=imp_idx, iat_va=slot_va, dll=dyn_lib, name=sname)
+                            imports.append(ie)
+                            iat_by_va[slot_va] = ie
+                            if in_img:
+                                struct.pack_into(ptr_fmt, img, slot_off, imp_base_elf | imp_idx)
+                            imp_idx += 1
+            elif arch in ("mips_be", "mips_le"):
+                # MIPS ELF32 PIC ABI: R_MIPS_REL32 (3) + implicit global GOT via DT_PLTGOT / DT_MIPS_GOTSYM
+                for sh in shdrs:
+                    if sh["type"] != 9 or sh["size"] <= 0:
+                        continue
+                    entsz = sh["entsize"] or 8
+                    for ri in range(sh["size"] // entsz):
+                        roff = sh["offset"] + ri * entsz
+                        if roff + 8 > len(raw):
+                            break
+                        r_offset, r_info = struct.unpack_from(f"{endian}II", raw, roff)
+                        r_sym, r_type = r_info >> 8, r_info & 0xFF
+                        if r_type != 3:  # R_MIPS_REL32
+                            continue
+                        slot_off = r_offset - image_base
+                        if not (0 <= slot_off <= len(img) - 4):
+                            continue
+                        in_place = struct.unpack_from(ptr_fmt, img, slot_off)[0]
+                        if r_sym == 0:
+                            val = (image_base + in_place) & 0xFFFFFFFF
+                            struct.pack_into(ptr_fmt, img, slot_off, val)
+                            if val:
+                                reloc_targets.add(val)
+                        elif r_sym in dynsym_info:
+                            sname, st_value, st_shndx, _st_type = dynsym_info[r_sym]
+                            if st_shndx != 0 and st_value != 0:
+                                val = (st_value + in_place) & 0xFFFFFFFF
+                                struct.pack_into(ptr_fmt, img, slot_off, val)
+                                reloc_targets.add(val)
+                if mips_pltgot and mips_symtabno > mips_gotsym >= 0:
+                    # Relocate local GOT entries (2..mips_local_gotno-1) if image_base != 0
+                    if image_base != 0:
+                        for li in range(2, mips_local_gotno):
+                            l_off = (mips_pltgot + li * 4) - image_base
+                            if 0 <= l_off <= len(img) - 4:
+                                v = struct.unpack_from(ptr_fmt, img, l_off)[0]
+                                if v:
+                                    struct.pack_into(ptr_fmt, img, l_off, (image_base + v) & 0xFFFFFFFF)
+                    # Bind global GOT entries [mips_local_gotno + k] -> dynsym[mips_gotsym + k]
+                    for k in range(mips_symtabno - mips_gotsym):
+                        sym_i = mips_gotsym + k
+                        slot_va = mips_pltgot + (mips_local_gotno + k) * 4
+                        slot_off = slot_va - image_base
+                        in_img = 0 <= slot_off <= len(img) - 4
+                        if sym_i not in dynsym_info:
+                            continue
+                        sname, st_value, st_shndx, _st_type = dynsym_info[sym_i]
+                        if st_shndx != 0 and st_value != 0:
+                            if in_img:
+                                struct.pack_into(ptr_fmt, img, slot_off, st_value & 0xFFFFFFFF)
+                            reloc_targets.add(st_value & 0xFFFFFFFF)
+                        elif slot_va not in iat_by_va:
+                            ie = ImportEntry(index=imp_idx, iat_va=slot_va, dll=dyn_lib, name=sname)
+                            imports.append(ie)
+                            iat_by_va[slot_va] = ie
+                            if in_img:
                                 struct.pack_into(ptr_fmt, img, slot_off, imp_base_elf | imp_idx)
                             imp_idx += 1
 

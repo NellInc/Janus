@@ -216,6 +216,69 @@ JANUS_INLINE void m68k_divs16(janus_m68k_cpu_t *c, int reg, int16_t divisor) {
     c->d[reg] = (((uint32_t)(uint16_t)(int16_t)r) << 16) | (uint32_t)(uint16_t)(int16_t)q;
     m68k_set_nz(c, (uint32_t)(uint16_t)(int16_t)q, 16);
 }
+JANUS_INLINE void m68k_bf_op(janus_m68k_cpu_t *c, int is_reg, uint32_t loc, int btype, int dreg, int32_t off, uint32_t width) {
+    if (width == 0u || width > 32u) width = 32u;
+    uint32_t val = 0u;
+    if (is_reg) {
+        uint32_t src = c->d[loc & 7u];
+        uint32_t o = (uint32_t)off & 31u;
+        for (uint32_t i = 0u; i < width; ++i) {
+            uint32_t bpos = 31u - ((o + i) & 31u);
+            val = (val << 1) | ((src >> bpos) & 1u);
+        }
+    } else {
+        int32_t byte_off = (off >= 0) ? (off >> 3) : -(((-off) + 7) >> 3);
+        uint32_t bit_in = (uint32_t)(off - byte_off * 8);
+        uint32_t base = loc + (uint32_t)byte_off;
+        for (uint32_t i = 0u; i < width; ++i) {
+            uint32_t bi = bit_in + i;
+            uint8_t byte = janus_mem_r8(c->bus, base + (bi >> 3));
+            uint32_t bit = (byte >> (7u - (bi & 7u))) & 1u;
+            val = (val << 1) | bit;
+        }
+    }
+    uint32_t flag_val = val;
+    if (btype == 1) { /* BFEXTU */
+        c->d[dreg] = val;
+    } else if (btype == 3) { /* BFEXTS */
+        if (width < 32u && (val & (1u << (width - 1u)))) val |= (~0u << width);
+        c->d[dreg] = val;
+    } else if (btype == 5) { /* BFFFO */
+        uint32_t k = 0u;
+        while (k < width && !((val >> (width - 1u - k)) & 1u)) ++k;
+        c->d[dreg] = (uint32_t)(off + (int32_t)k);
+    } else if (btype == 2 || btype == 4 || btype == 6 || btype == 7) {
+        uint32_t nval = (btype == 2) ? (~val) : (btype == 4 ? 0u : (btype == 6 ? 0xFFFFFFFFu : c->d[dreg]));
+        if (btype == 7) flag_val = (width == 32u) ? nval : (nval & ((1u << width) - 1u));
+        if (is_reg) {
+            uint32_t dst = c->d[loc & 7u];
+            uint32_t o = (uint32_t)off & 31u;
+            for (uint32_t i = 0u; i < width; ++i) {
+                uint32_t bpos = 31u - ((o + i) & 31u);
+                uint32_t nb = (nval >> (width - 1u - i)) & 1u;
+                dst = (dst & ~(1u << bpos)) | (nb << bpos);
+            }
+            c->d[loc & 7u] = dst;
+        } else {
+            int32_t byte_off = (off >= 0) ? (off >> 3) : -(((-off) + 7) >> 3);
+            uint32_t bit_in = (uint32_t)(off - byte_off * 8);
+            uint32_t base = loc + (uint32_t)byte_off;
+            for (uint32_t i = 0u; i < width; ++i) {
+                uint32_t bi = bit_in + i;
+                uint32_t addr = base + (bi >> 3);
+                uint8_t byte = janus_mem_r8(c->bus, addr);
+                uint32_t nb = (nval >> (width - 1u - i)) & 1u;
+                uint8_t mask = (uint8_t)(1u << (7u - (bi & 7u)));
+                byte = nb ? (uint8_t)(byte | mask) : (uint8_t)(byte & ~mask);
+                janus_mem_w8(c->bus, addr, byte);
+            }
+        }
+    }
+    uint16_t f = (c->sr & (uint16_t)~0x0Fu);
+    if (flag_val & (1u << (width - 1u))) f |= M68K_CCR_N;
+    if (flag_val == 0u) f |= M68K_CCR_Z;
+    c->sr = f;
+}
 """
 
 
@@ -1555,7 +1618,27 @@ def _decode_one_m68k(
                 mn = (("asr", "asl"), ("lsr", "lsl"), ("roxr", "roxl"), ("ror", "rol"))[skind][dr]
                 stmts = _ea_rmw_wrap(ea, 16, lambda o: ([], f"m68k_shift_op(c, {o}, 1u, 16, {skind}, {dr})"))
                 return mk(2 + ea.ext_bytes, f"{mn}.w {ea.asm}", mn, stmts)
-            return unsup("68020 bitfield op")
+            # 68020+ Bitfield instructions: BFTST(0), BFEXTU(1), BFCHG(2), BFEXTS(3), BFCLR(4), BFFFO(5), BFSET(6), BFINS(7)
+            btype = (op >> 8) & 7
+            ext = _read_be16(drv, va + 2)
+            if ext is None:
+                return unsup("truncated 68020 bitfield ext")
+            dreg = (ext >> 12) & 7
+            do_reg = (ext >> 11) & 1
+            off_f = (ext >> 6) & 31
+            dw_reg = (ext >> 5) & 1
+            wid_f = ext & 31
+            ea = _decode_ea(drv, va + 4, ea_mode, ea_reg, 32)
+            if ea is None or ea.is_an or ea.is_imm:
+                return unsup("bad 68020 bitfield EA")
+            off_e = f"(int32_t)c->d[{off_f & 7}]" if do_reg else f"{off_f}"
+            wid_e = f"(c->d[{wid_f & 7}] & 31u)" if dw_reg else f"{32 if wid_f == 0 else wid_f}u"
+            bname = ("bftst", "bfextu", "bfchg", "bfexts", "bfclr", "bfffo", "bfset", "bfins")[btype]
+            if ea.is_dn:
+                stmt = f"m68k_bf_op(c, 1, {ea_reg}u, {btype}, {dreg}, {off_e}, {wid_e});"
+            else:
+                stmt = f"m68k_bf_op(c, 0, {ea.addr_expr}, {btype}, {dreg}, {off_e}, {wid_e});"
+            return mk(4 + ea.ext_bytes, f"{bname} {ea.asm}{{{off_f}:{wid_f}}}", bname, [stmt])
         # Register shift/rotate
         bits = (8, 16, 32)[sz_bits]
         ir = (op >> 5) & 1
@@ -1593,28 +1676,117 @@ def discover_m68k_blocks(
             leaders.add(va)
             queue.append(va)
 
+    def _discover_pc_switch_tables() -> Tuple[Set[int], List[Tuple[int, int]]]:
+        """Find GCC m68k PC-relative 16-bit switch tables right after `jmp d8(pc, dN.w)`."""
+        found_targets: Set[int] = set()
+        jt_ranges: List[Tuple[int, int]] = []
+        for va, ins in list(insns.items()):
+            # Match `jmp d8(pc, dN.w)` (opcode 0x4EFB, brief ext word: bit8=0, wl=0, d8 == 2 -> table at va+4)
+            if ins.opcode == 0x4EFB and ins.size == 4:
+                ext = _read_be16(drv, va + 2)
+                if ext is not None and (ext & 0x0900) == 0 and _sext(ext & 0xFF, 8) == 2:
+                    tbase = va + 4
+                    # Scan preceding instructions in this block for a switch bound `cmpi.{b,w,l} #N, dX` or `cmp`
+                    max_entries = 256
+                    for back in range(2, 24, 2):
+                        pva = va - back
+                        pins = insns.get(pva)
+                        if pins is not None and pins.kind == "cmpi" and pins.size >= 4:
+                            # cmpi.b/w/l #imm, dX -> bound is imm + 1
+                            pop = pins.opcode
+                            szb = (pop >> 6) & 3
+                            if szb == 0:
+                                imm_v = (_read_be16(drv, pva + 2) or 0) & 0xFF
+                            elif szb == 1:
+                                imm_v = _read_be16(drv, pva + 2) or 0
+                            else:
+                                imm_v = _read_be32(drv, pva + 2) or 0
+                            if 1 <= imm_v < 256:
+                                max_entries = imm_v + 1
+                            break
+                    # Collect signed 16-bit entries starting at tbase; stop at earliest positive case target
+                    min_pos_tgt = 0xFFFFFFFF
+                    entries: List[int] = []
+                    for idx in range(max_entries):
+                        eva = tbase + idx * 2
+                        if eva >= min_pos_tgt:
+                            break
+                        w = _read_be16(drv, eva)
+                        if w is None:
+                            break
+                        off = _sext(w, 16)
+                        tgt = (tbase + off) & 0xFFFFFFFF
+                        if (tgt & 1) != 0 or not drv.is_code_va(tgt) or tgt == tbase:
+                            break
+                        if tgt > tbase and tgt < min_pos_tgt:
+                            min_pos_tgt = tgt
+                        entries.append(tgt)
+                    if len(entries) >= 2:
+                        tend = tbase + len(entries) * 2
+                        jt_ranges.append((tbase, tend))
+                        for t in entries:
+                            if not (tbase <= t < tend):
+                                found_targets.add(t)
+        return found_targets, jt_ranges
+
+    # Pass 1: discover from entry + exports + extra_roots FIRST (before reloc_targets which can point to switch tables)
     add_seed(drv.entry_va)
     for exp_va in drv.exports.values():
         add_seed(exp_va)
-    for rt in drv.reloc_targets:
-        add_seed(rt)
     if extra_roots:
         for r in extra_roots:
             add_seed(int(r))
 
     dummy_leaders: Set[int] = set()
-    while queue:
-        va = queue.pop()
-        while va not in insns and (va & 1) == 0 and drv.is_code_va(va):
-            ins = _decode_one_m68k(drv, va, "_tmp", dummy_leaders, md=md)
-            if ins is None:
-                break
-            insns[va] = ins
-            for tgt in ins.branch_targets:
-                add_seed(tgt)
-            if ins.terminates:
-                break
-            va = (va + ins.size) & 0xFFFFFFFF
+    jt_ranges_all: List[Tuple[int, int]] = []
+
+    def _in_jt(va: int) -> bool:
+        return any(lo <= va < hi for lo, hi in jt_ranges_all)
+
+    def _drain() -> None:
+        while queue:
+            va = queue.pop()
+            if _in_jt(va):
+                continue
+            while va not in insns and (va & 1) == 0 and drv.is_code_va(va) and not _in_jt(va):
+                ins = _decode_one_m68k(drv, va, "_tmp", dummy_leaders, md=md)
+                if ins is None:
+                    break
+                insns[va] = ins
+                for tgt in ins.branch_targets:
+                    if not _in_jt(tgt):
+                        add_seed(tgt)
+                if ins.terminates:
+                    break
+                va = (va + ins.size) & 0xFFFFFFFF
+
+    _drain()
+    # Discover PC-relative switch tables & exclude their table bytes before seeding reloc_targets
+    for _round in range(6):
+        st_tgts, jt_ranges = _discover_pc_switch_tables()
+        changed = False
+        for lo, hi in jt_ranges:
+            if (lo, hi) not in jt_ranges_all:
+                jt_ranges_all.append((lo, hi))
+                changed = True
+        for t in st_tgts:
+            if not _in_jt(t) and t not in leaders:
+                add_seed(t)
+                changed = True
+        if _round == 0:
+            for rt in drv.reloc_targets:
+                if not _in_jt(rt) and rt not in leaders:
+                    add_seed(rt)
+                    changed = True
+        if not changed:
+            break
+        _drain()
+
+    # Purge any accidentally decoded bytes inside discovered switch-table ranges
+    if jt_ranges_all:
+        for va in [v for v in insns if _in_jt(v)]:
+            del insns[va]
+        leaders = {v for v in leaders if not _in_jt(v)}
 
     sorted_leaders = sorted(v for v in leaders if v in insns)
     return insns, sorted_leaders

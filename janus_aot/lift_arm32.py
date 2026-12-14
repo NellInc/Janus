@@ -15,6 +15,7 @@ Clean-room Apache-2.0 implementation.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 import struct
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
@@ -155,6 +156,54 @@ _STM_IDS: Set[int] = {
     A.ARM_INS_STMIB,
 }
 
+_TRAP_IDS: Set[int] = {
+    A.ARM_INS_UDF,
+    A.ARM_INS_BKPT,
+    A.ARM_INS_SVC,
+    *(({A.ARM_INS_TRAP} if hasattr(A, "ARM_INS_TRAP") else set())),
+}
+
+_BX_IDS: Set[int] = {
+    A.ARM_INS_BX,
+    *(({A.ARM_INS_BXNS} if hasattr(A, "ARM_INS_BXNS") else set())),
+}
+
+_NEON_VLD_IDS: Dict[int, int] = {
+    k: v
+    for name, v in (("ARM_INS_VLD1", 1), ("ARM_INS_VLD2", 2), ("ARM_INS_VLD3", 3), ("ARM_INS_VLD4", 4))
+    if (k := getattr(A, name, None)) is not None
+}
+
+_NEON_VST_IDS: Dict[int, int] = {
+    k: v
+    for name, v in (("ARM_INS_VST1", 1), ("ARM_INS_VST2", 2), ("ARM_INS_VST3", 3), ("ARM_INS_VST4", 4))
+    if (k := getattr(A, name, None)) is not None
+}
+
+_DREG_MAP: Dict[int, int] = {
+    getattr(A, f"ARM_REG_D{i}"): i for i in range(32) if hasattr(A, f"ARM_REG_D{i}")
+}
+_SREG_MAP: Dict[int, int] = {
+    getattr(A, f"ARM_REG_S{i}"): i for i in range(32) if hasattr(A, f"ARM_REG_S{i}")
+}
+_VLDR_ID: Optional[int] = getattr(A, "ARM_INS_VLDR", None)
+_VSTR_ID: Optional[int] = getattr(A, "ARM_INS_VSTR", None)
+
+
+def _match_arm_elf_plt_veneer(drv: LoadedDriver, va: int) -> Optional[int]:
+    """Match a standard 12-byte ARM-mode ELF32 .plt veneer (add ip,pc,#i0; add ip,ip,#i1; ldr pc,[ip,#i2]!) -> GOT VA."""
+    if (va & 3) != 0 or not drv.va_in_image(va) or not drv.va_in_image(va + 11):
+        return None
+    w0, w1, w2 = struct.unpack_from("<III", drv.image, va - drv.image_base)
+    if (w0 & 0xFFFFF000) == 0xE28FC000 and (w1 & 0xFFFFF000) == 0xE28CC000 and (w2 & 0xFFFFF000) == 0xE5BCF000:
+        r0 = ((w0 >> 8) & 0xF) * 2
+        i0 = (((w0 & 0xFF) >> r0) | ((w0 & 0xFF) << ((32 - r0) & 31))) & 0xFFFFFFFF if r0 else (w0 & 0xFF)
+        r1 = ((w1 >> 8) & 0xF) * 2
+        i1 = (((w1 & 0xFF) >> r1) | ((w1 & 0xFF) << ((32 - r1) & 31))) & 0xFFFFFFFF if r1 else (w1 & 0xFF)
+        i2 = w2 & 0xFFF
+        return (va + 8 + i0 + i1 + i2) & 0xFFFFFFFF
+    return None
+
 
 @dataclass
 class DecodedArm32Insn:
@@ -244,6 +293,8 @@ def _thumb32_imm_carry(raw: bytes, imm: int) -> Optional[int]:
 
 def _should_update_flags(ins: DecodedArm32Insn) -> bool:
     """Determine whether an instruction updates APSR NZCV flags under Thumb-2 IT rules."""
+    if ins.cs_insn is None:
+        return False
     cs = ins.cs_insn
     if cs.id in _ALWAYS_SET_FLAGS_IDS:
         return True
@@ -277,20 +328,18 @@ def _writes_pc(cs: capstone.CsInsn) -> bool:
 
 
 def _is_terminator(ins: DecodedArm32Insn) -> bool:
+    if ins.cs_insn is None:
+        return True
     iid = ins.cs_insn.id
     if iid in (
         A.ARM_INS_B,
         A.ARM_INS_BL,
-        A.ARM_INS_BX,
         A.ARM_INS_BLX,
         A.ARM_INS_CBZ,
         A.ARM_INS_CBNZ,
         A.ARM_INS_TBB,
         A.ARM_INS_TBH,
-        A.ARM_INS_UDF,
-        A.ARM_INS_BKPT,
-        A.ARM_INS_SVC,
-    ):
+    ) or iid in _BX_IDS or iid in _TRAP_IDS:
         return True
     return _writes_pc(ins.cs_insn)
 
@@ -373,10 +422,26 @@ def _discover_cfg(
         if sec_end is None or start_va >= sec_end:
             continue
 
+        # Standard 12-byte ARM-mode ELF32 .plt veneer reached via blx or bx pc
+        plt_got = _match_arm_elf_plt_veneer(drv, start_va)
+        if plt_got is not None:
+            decoded[start_va] = DecodedArm32Insn(
+                address=start_va,
+                size=12,
+                raw=drv.read_bytes(start_va, 12),
+                mnemonic="janus_arm_plt",
+                op_str=f"[0x{plt_got:08x}]",
+                cs_insn=None,  # type: ignore[arg-type]
+                pred_cc=plt_got,
+                in_it=False,
+            )
+            continue
+
         # Disassemble sequentially from start_va so Capstone tracks IT blocks natively too.
         # Bound slice size per trace to keep memory modest; continue if trace runs longer.
         cur_va = start_va
         it_queue: List[Tuple[int, bool]] = []
+        pc_lit_regs: Dict[int, int] = {}
         done_trace = False
 
         while not done_trace and cur_va < sec_end:
@@ -391,6 +456,25 @@ def _discover_cfg(
                 if va in decoded and not it_queue:
                     done_trace = True
                     break
+
+                # Track Thumb-2 PIC `ldr rD, [pc, #imm]` + `add rD, pc` indirect Thumb function pointers
+                if cs_ins.id == A.ARM_INS_LDR and len(cs_ins.operands) == 2 and cs_ins.operands[0].type == A.ARM_OP_REG and cs_ins.operands[1].type == A.ARM_OP_MEM:
+                    rd_t = REG_MAP.get(cs_ins.operands[0].reg)
+                    if rd_t is not None and REG_MAP.get(cs_ins.operands[1].mem.base) == 15:
+                        lit_va = (_pc_align4(va) + cs_ins.operands[1].mem.disp) & 0xFFFFFFFF
+                        if drv.va_in_image(lit_va) and drv.va_in_image(lit_va + 3):
+                            pc_lit_regs[rd_t] = drv.read_u32(lit_va)
+                elif cs_ins.id == A.ARM_INS_ADD and len(cs_ins.operands) >= 2 and cs_ins.operands[0].type == A.ARM_OP_REG:
+                    rd_t = REG_MAP.get(cs_ins.operands[0].reg)
+                    src_pc = any(o.type == A.ARM_OP_REG and REG_MAP.get(o.reg) == 15 for o in cs_ins.operands[1:])
+                    if src_pc and rd_t in pc_lit_regs:
+                        cand = (pc_lit_regs.pop(rd_t) + _pc_raw(va)) & 0xFFFFFFFF
+                        if (cand & 1) == 1 and drv.is_code_va(cand & ~1):
+                            _add_leader(cand & ~1)
+                elif cs_ins.operands and cs_ins.operands[0].type == A.ARM_OP_REG:
+                    rd_t = REG_MAP.get(cs_ins.operands[0].reg)
+                    if rd_t in pc_lit_regs and cs_ins.id not in (A.ARM_INS_CMP, A.ARM_INS_TST, A.ARM_INS_STR):
+                        pc_lit_regs.pop(rd_t, None)
 
                 pred_cc: Optional[int] = None
                 in_it = False
@@ -445,7 +529,9 @@ def _discover_cfg(
                     _add_leader(fall_va)
                     done_trace = True
                     break
-                if iid == A.ARM_INS_BX:
+                if iid in _BX_IDS:
+                    if cs_ins.operands and cs_ins.operands[0].type == A.ARM_OP_REG and REG_MAP.get(cs_ins.operands[0].reg) == 15:
+                        _add_leader(_pc_align4(va))
                     if in_it:
                         _add_leader(fall_va)
                     done_trace = True
@@ -457,7 +543,7 @@ def _discover_cfg(
                         _add_leader(fall_va)
                     done_trace = True
                     break
-                if iid in (A.ARM_INS_UDF, A.ARM_INS_BKPT, A.ARM_INS_SVC) or _writes_pc(cs_ins):
+                if iid in _TRAP_IDS or _writes_pc(cs_ins):
                     if in_it:
                         _add_leader(fall_va)
                     done_trace = True
@@ -661,6 +747,13 @@ def _emit_insn_arm32(
 
     Returns (lines_without_comment, terminated_block).
     """
+    if ins.mnemonic == "janus_arm_plt" and ins.pred_cc is not None:
+        got_va = ins.pred_cc
+        return [
+            f"c->r[12] = 0x{got_va:08x}u; c->r[15] = janus_mem_r32(c->bus, 0x{got_va:08x}u); "
+            f"JANUS_MUSTTAIL return {pfx}_dispatch_pc(c);"
+        ], True
+
     cs = ins.cs_insn
     va = ins.address
     fall_va = (va + ins.size) & 0xFFFFFFFF
@@ -749,9 +842,9 @@ def _emit_insn_arm32(
             ], True
         return [f"{{ {call_code} }}"], True
 
-    if iid == A.ARM_INS_BX:
+    if iid in _BX_IDS:
         rm = _reg_idx(ops[0].reg)
-        bx_code = f"c->r[15] = {_read_reg_expr(rm, va)}; JANUS_MUSTTAIL return {pfx}_dispatch_pc(c);"
+        bx_code = f"c->r[15] = {_read_reg_expr(rm, va, align4_pc=(rm == 15))}; JANUS_MUSTTAIL return {pfx}_dispatch_pc(c);"
         if ins.in_it:
             return [
                 f"if (a32_cond(c, {ins.pred_cc})) {{ {bx_code} }}",
@@ -787,7 +880,7 @@ def _emit_insn_arm32(
             ], True
         return [f"{{ {tb_code} }}"], True
 
-    if iid in (A.ARM_INS_BKPT, A.ARM_INS_UDF, A.ARM_INS_SVC):
+    if iid in _TRAP_IDS:
         trap_code = (
             f"if (c->bus) {{ c->bus->trap_count++; c->bus->last_trap_target = 0x{va:08x}u; }} "
             f"c->r[15] = 0x{va:08x}u; c->halted = 1; return;"
@@ -1295,22 +1388,156 @@ def _emit_insn_arm32(
             body.append(f"c->r[{base_r}] = {wb_e};")
 
     # ------------------------------------------------------------------
-    # Coprocessor & System Registers
+    # NEON Vector Structure Loads & Stores (vld1/2/3/4, vst1/2/3/4)
+    # ------------------------------------------------------------------
+    elif iid in _NEON_VLD_IDS or iid in _NEON_VST_IDS:
+        is_load = iid in _NEON_VLD_IDS
+        n_struct = _NEON_VLD_IDS[iid] if is_load else _NEON_VST_IDS[iid]
+        # Parse element width from mnemonic suffix (.8/.16/.32/.64)
+        elem_bits = 8
+        for sfx, bits in ((".64", 64), (".32", 32), (".16", 16), (".8", 8)):
+            if sfx in mn:
+                elem_bits = bits
+                break
+        elem_bytes = elem_bits // 8
+        r_fn = {1: "janus_mem_r8", 2: "janus_mem_r16", 4: "janus_mem_r32", 8: "janus_mem_r64"}[elem_bytes]
+        w_fn = {1: "janus_mem_w8", 2: "janus_mem_w16", 4: "janus_mem_w32", 8: "janus_mem_w64"}[elem_bytes]
+        e_mask = (1 << elem_bits) - 1 if elem_bits < 64 else 0xFFFFFFFFFFFFFFFF
+        e_cast = {1: "(uint8_t)", 2: "(uint16_t)", 4: "(uint32_t)", 8: "(uint64_t)"}[elem_bytes]
+
+        mem_idx = next((i for i, o in enumerate(ops) if o.type == A.ARM_OP_MEM), None)
+        if mem_idx is None:
+            raise UnsupportedInstructionError(f"NEON load/store missing MEM op at 0x{va:08x}: {cs.mnemonic} {cs.op_str}")
+        d_regs = [_DREG_MAP[o.reg] for o in ops[:mem_idx] if o.type == A.ARM_OP_REG and o.reg in _DREG_MAP]
+        if not d_regs:
+            raise UnsupportedInstructionError(f"NEON load/store missing D regs at 0x{va:08x}: {cs.mnemonic} {cs.op_str}")
+        base_r = _reg_idx(ops[mem_idx].mem.base)
+        body.append(f"uint32_t _ea = c->r[{base_r}];")
+
+        # Detect single-lane syntax `{d0[k], d1[k], ...}` vs whole-register `{d0, d1, ...}`
+        lane_m = re.search(r"d\d+\[(\d+)\]", cs.op_str)
+        if lane_m is not None:
+            lane = int(lane_m.group(1))
+            sh = lane * elem_bits
+            clr = (~(e_mask << sh)) & 0xFFFFFFFFFFFFFFFF
+            for idx_d, dreg in enumerate(d_regs):
+                off = idx_d * elem_bytes
+                if is_load:
+                    body.append(
+                        f"c->d[{dreg}] = (c->d[{dreg}] & 0x{clr:016x}ull) | "
+                        f"(((uint64_t){r_fn}(c->bus, _ea + {off}u) & 0x{e_mask:x}ull) << {sh}u);"
+                    )
+                else:
+                    body.append(
+                        f"{w_fn}(c->bus, _ea + {off}u, {e_cast}((c->d[{dreg}] >> {sh}u) & 0x{e_mask:x}ull));"
+                    )
+            total_bytes = len(d_regs) * elem_bytes
+        elif n_struct == 1:
+            for idx_d, dreg in enumerate(d_regs):
+                off = idx_d * 8
+                if is_load:
+                    body.append(f"c->d[{dreg}] = janus_mem_r64(c->bus, _ea + {off}u);")
+                else:
+                    body.append(f"janus_mem_w64(c->bus, _ea + {off}u, c->d[{dreg}]);")
+            total_bytes = len(d_regs) * 8
+        else:
+            # Whole-register interleaved structure load/store (vld2/3/4, vst2/3/4)
+            lanes_per_d = 64 // elem_bits
+            off = 0
+            for lane in range(lanes_per_d):
+                sh = lane * elem_bits
+                clr = (~(e_mask << sh)) & 0xFFFFFFFFFFFFFFFF
+                for dreg in d_regs:
+                    if is_load:
+                        body.append(
+                            f"c->d[{dreg}] = (c->d[{dreg}] & 0x{clr:016x}ull) | "
+                            f"(((uint64_t){r_fn}(c->bus, _ea + {off}u) & 0x{e_mask:x}ull) << {sh}u);"
+                        )
+                    else:
+                        body.append(
+                            f"{w_fn}(c->bus, _ea + {off}u, {e_cast}((c->d[{dreg}] >> {sh}u) & 0x{e_mask:x}ull));"
+                        )
+                    off += elem_bytes
+            total_bytes = len(d_regs) * 8
+
+        if len(ops) > mem_idx + 1 and ops[mem_idx + 1].type == A.ARM_OP_REG:
+            rm = _reg_idx(ops[mem_idx + 1].reg)
+            body.append(f"c->r[{base_r}] = _ea + c->r[{rm}];")
+        elif cs.writeback or "!" in cs.op_str:
+            body.append(f"c->r[{base_r}] = _ea + {total_bytes}u;")
+
+    # ------------------------------------------------------------------
+    # VFP Single / Double Loads & Stores (vldr / vstr)
+    # ------------------------------------------------------------------
+    elif iid in (_VLDR_ID, _VSTR_ID) and len(ops) == 2 and ops[1].type == A.ARM_OP_MEM:
+        is_load = iid == _VLDR_ID
+        reg_id = ops[0].reg
+        mem = ops[1].mem
+        base_r = _reg_idx(mem.base)
+        base_e = _read_reg_expr(base_r, va, align4_pc=(base_r == 15))
+        disp = mem.disp
+        ea_e = f"(uint32_t)({base_e} + (uint32_t)(int32_t)({disp}))" if disp else base_e
+        if reg_id in _DREG_MAP:
+            dreg = _DREG_MAP[reg_id]
+            if is_load:
+                body.append(f"c->d[{dreg}] = janus_mem_r64(c->bus, {ea_e});")
+            else:
+                body.append(f"janus_mem_w64(c->bus, {ea_e}, c->d[{dreg}]);")
+        elif reg_id in _SREG_MAP:
+            sreg = _SREG_MAP[reg_id]
+            dreg = sreg >> 1
+            hi = (sreg & 1) * 32
+            if is_load:
+                clr = 0x00000000FFFFFFFF if hi else 0xFFFFFFFF00000000
+                body.append(f"c->d[{dreg}] = (c->d[{dreg}] & 0x{clr:016x}ull) | ((uint64_t)janus_mem_r32(c->bus, {ea_e}) << {hi}u);")
+            else:
+                body.append(f"janus_mem_w32(c->bus, {ea_e}, (uint32_t)(c->d[{dreg}] >> {hi}u));")
+        else:
+            raise UnsupportedInstructionError(f"Unsupported VLDR/VSTR reg at 0x{va:08x}: {cs.mnemonic} {cs.op_str}")
+
+    # ------------------------------------------------------------------
+    # Coprocessor & System Registers (CP15 Thread ID / KPCR / Cycle Counter)
     # ------------------------------------------------------------------
     elif iid == A.ARM_INS_MRC:
-        # Safe stub returning 0 for coprocessor reads (e.g. TPIDRURW/TPIDRURO/cycle counter)
+        # Decode CP15 architectural register target from Thumb-2 MRC encoding or op_str
         rt = None
         for o in ops:
             if o.type == A.ARM_OP_REG and o.reg in REG_MAP:
                 rt = REG_MAP[o.reg]
                 break
         if rt is not None and rt != 15:
-            body.append(f"c->r[{rt}] = 0u;")
+            op_s = cs.op_str.lower().replace(" ", "")
+            if "p15" in op_s and "c13,c0,#2" in op_s:
+                body.append(f"c->r[{rt}] = c->tpidrurw;")
+            elif "p15" in op_s and "c13,c0,#3" in op_s:
+                body.append(f"c->r[{rt}] = c->tpidruro;")
+            elif "p15" in op_s and "c13,c0,#4" in op_s:
+                body.append(f"c->r[{rt}] = c->tpidrprw;")
+            elif "p15" in op_s and "c9,c13,#0" in op_s:
+                body.append(f"c->r[{rt}] = (uint32_t)c->block_count;")
+            else:
+                body.append(f"c->r[{rt}] = c->cp15_misc;")
         else:
             body.append("(void)0;")
 
     elif iid == A.ARM_INS_MCR:
-        body.append("(void)0;")
+        rt = None
+        for o in ops:
+            if o.type == A.ARM_OP_REG and o.reg in REG_MAP:
+                rt = REG_MAP[o.reg]
+                break
+        if rt is not None and rt != 15:
+            op_s = cs.op_str.lower().replace(" ", "")
+            if "p15" in op_s and "c13,c0,#2" in op_s:
+                body.append(f"c->tpidrurw = c->r[{rt}];")
+            elif "p15" in op_s and "c13,c0,#3" in op_s:
+                body.append(f"c->tpidruro = c->r[{rt}];")
+            elif "p15" in op_s and "c13,c0,#4" in op_s:
+                body.append(f"c->tpidrprw = c->r[{rt}];")
+            else:
+                body.append(f"c->cp15_misc = c->r[{rt}];")
+        else:
+            body.append("(void)0;")
 
     elif iid == A.ARM_INS_MRS:
         rd = _reg_idx(ops[0].reg)

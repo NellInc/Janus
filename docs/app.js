@@ -2841,11 +2841,101 @@
       defaultInput: "JANUS-AOT lifts unmodified macOS Mach-O binaries with Ed25519 verification.\n",
       inputLabel: "Signed message verified live by unmodified macOS Mach-O minisign 2.0.0 (edit any character or flip 1 bit to test cryptographic rejection)",
       mode: "macos_minisign",
+      expectedVersion: "minisign 2.0.0",
+      binaryLine: "jedisct1/minisign 2.0.0 macOS Universal Fat Mach-O (402,592 B, x86-64 slice)",
+      liftedStats: "1,812 basic blocks, 32,818 x86-64 instructions, 0 unsupported",
+      bridgeName: "/usr/lib/libSystem.B.dylib",
+      pillTag: "MACOS MACH-O WASM",
+      cmdName: "minisign",
+      visTitle: "MINISIGN 2.0.0 MACOS MACH-O ED25519 VERIFIER",
+      visBridgeHeader: "DARWIN LIBSYSTEM.B.DYLIB TELEMETRY",
+      visBridgeLabel: "Darwin Bridge Calls",
+      visIsaLabel: "Lifted x86-64 Blocks",
       credit: "Frank Denis (jedisct1/minisign 2.0.0)",
       creditUrl: "https://github.com/jedisct1/minisign",
       creditLicense: "ISC",
       history: "Created by cryptographer Frank Denis in 2015, minisign is a dead-simple, high-assurance file signing tool built on modern Ed25519 digital signatures and BLAKE2b hashing. Shipped as a compact macOS Universal Fat Mach-O binary, it verifies software releases without the complexity of legacy PGP toolchains.",
       instructions: "Signed message verified live by unmodified macOS Mach-O minisign 2.0.0 (edit any character or flip 1 bit to test cryptographic rejection)",
+    },
+    win64_minisign_x64: {
+      url: "assets/wasm/win64_minisign_x64_upstream.wasm",
+      file: "win64_minisign_x64_upstream.wasm",
+      sha256: "4b087cb420187aab45eba86abe64b8862500ba8d286f4f9a41492d658c7ef3a2",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Win64 x86-64 PE32+ minisign.exe 2.0.1 SHA-256",
+      upstreamSha256: "6a77aa1044fcb96f507263baeca5e895193e41608de759ef8e8f7e6d210bf438",
+      title: "Unmodified Upstream Windows x86-64 PE32+ minisign.exe 2.0.1 (Ed25519 + BLAKE2b)",
+      desc: "Pre-compiled upstream Windows x86-64 PE32+ CLI executable (minisign-2.0.1-win64.zip, 775,680 B, 132 UCRT/Win32/ntdll imports, ISC license) downloaded straight from GitHub Releases, never compiled by us. All 80,617 x86-64 instructions (13,400 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly. Zero Wine, zero Rosetta.",
+      meta: "win64_minisign_x64_upstream.wasm · 4.63 MB · 0 host imports",
+      runLabel: "Verify Ed25519 with lifted Win64 x64 .exe",
+      defaultInput: "JANUS-AOT lifts unmodified macOS Mach-O binaries with Ed25519 verification.\n",
+      inputLabel: "Signed message verified live by unmodified Windows x86-64 PE32+ minisign.exe 2.0.1 (edit any character or flip 1 bit to test rejection)",
+      mode: "macos_minisign",
+      expectedVersion: "minisign 2.0.1",
+      binaryLine: "jedisct1/minisign 2.0.1 Windows x86-64 PE32+ minisign.exe (775,680 B, 132 Win32/UCRT imports)",
+      liftedStats: "13,400 basic blocks, 80,617 x86-64 instructions, 0 unsupported",
+      bridgeName: "Win32/UCRT IAT",
+      pillTag: "WIN64 X64 .EXE WASM",
+      cmdName: "minisign.exe",
+      visTitle: "MINISIGN 2.0.1 WIN64 X86-64 PE32+ ED25519 VERIFIER",
+      visBridgeHeader: "WINDOWS KERNEL32 / UCRT IAT BRIDGE TELEMETRY",
+      visBridgeLabel: "Win32/UCRT IAT Calls",
+      visIsaLabel: "Lifted x86-64 Blocks",
+      credit: "Frank Denis (jedisct1/minisign 2.0.1 Win64 x86-64)",
+      creditUrl: "https://github.com/jedisct1/minisign",
+      creditLicense: "ISC",
+      history: "Published as an official pre-built Windows x86-64 PE32+ executable alongside the macOS Universal binary, minisign 2.0.1 links 132 Win32, UCRT, and ntdll APIs to perform cryptographic Ed25519 signature verification and BLAKE2b hashing on Windows hosts.",
+      instructions: "Signed message verified live by unmodified Windows x86-64 PE32+ minisign.exe 2.0.1 (edit any character or flip 1 bit to test rejection)",
+    },
+    win64_minisign_arm64: {
+      url: "assets/wasm/win64_minisign_arm64_upstream.wasm",
+      file: "win64_minisign_arm64_upstream.wasm",
+      sha256: "628e153794a45b0e3490a714ef39338d5702f6948451b5d4c379d0528e9b23b9",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Win64 ARM64 PE32+ minisign.exe 2.0.1 SHA-256",
+      upstreamSha256: "8d0475baa27cb2dd58cca996b25e9f21f13fb1e0e8647e0f66d83f45999d05e2",
+      title: "Unmodified Upstream Windows ARM64 PE32+ minisign.exe 2.0.1 (Ed25519 + BLAKE2b)",
+      desc: "Pre-compiled upstream Windows ARM64 PE32+ CLI executable (minisign-2.0.1-win64.zip, 653,312 B, 133 UCRT/Win32/ntdll imports, ISC license) downloaded straight from GitHub Releases, never compiled by us. All 73,723 ARM64 AArch64 instructions (14,049 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly. Zero Wine, zero emulation.",
+      meta: "win64_minisign_arm64_upstream.wasm · 4.92 MB · 0 host imports",
+      runLabel: "Verify Ed25519 with lifted Win64 ARM64 .exe",
+      defaultInput: "JANUS-AOT lifts unmodified macOS Mach-O binaries with Ed25519 verification.\n",
+      inputLabel: "Signed message verified live by unmodified Windows ARM64 PE32+ minisign.exe 2.0.1 (edit any character or flip 1 bit to test rejection)",
+      mode: "macos_minisign",
+      expectedVersion: "minisign 2.0.1",
+      binaryLine: "jedisct1/minisign 2.0.1 Windows ARM64 PE32+ minisign.exe (653,312 B, 133 Win32/UCRT imports)",
+      liftedStats: "14,049 basic blocks, 73,723 ARM64 instructions, 0 unsupported",
+      bridgeName: "Win32/UCRT IAT",
+      pillTag: "WIN64 ARM64 .EXE WASM",
+      cmdName: "minisign.exe",
+      visTitle: "MINISIGN 2.0.1 WIN64 ARM64 PE32+ ED25519 VERIFIER",
+      visBridgeHeader: "WINDOWS ARM64 KERNEL32 / UCRT IAT BRIDGE TELEMETRY",
+      visBridgeLabel: "Win32/UCRT IAT Calls",
+      visIsaLabel: "Lifted ARM64 Blocks",
+      credit: "Frank Denis (jedisct1/minisign 2.0.1 Win64 ARM64)",
+      creditUrl: "https://github.com/jedisct1/minisign",
+      creditLicense: "ISC",
+      history: "Compiled natively for Windows 11 on ARM64 (PE32+ Machine 0xAA64), the upstream ARM64 minisign.exe 2.0.1 binary exercises AArch64 NEON SIMD reductions and shifts across 73,723 instructions while keeping the identical cryptographic Ed25519 + BLAKE2b contract.",
+      instructions: "Signed message verified live by unmodified Windows ARM64 PE32+ minisign.exe 2.0.1 (edit any character or flip 1 bit to test rejection)",
+    },
+    alpine_bc: {
+      url: "assets/wasm/alpine_bc_cli_upstream.wasm",
+      file: "alpine_bc_cli_upstream.wasm",
+      sha256: "de59112afd475f65363ca69bbfaa82ec1aa9f28e97f428249a1f2a9d80a81412",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Alpine v3.25 x86-64 GNU bc 1.08.2 ELF64 PIE SHA-256",
+      upstreamSha256: "c54c0af2f77bf09ba8c88e7951f73be1b895021bff6f1c6262445027299b82ee",
+      title: "Unmodified Upstream Alpine Linux GNU bc 1.08.2 (x86-64 ELF64 PIE CLI)",
+      desc: "Pre-compiled upstream Alpine Linux v3.25 x86-64 ELF64 PIE arbitrary-precision calculator (bc-1.08.2-r1.apk, 76,392 B, 49 libc.musl-x86_64 imports, GPL-3.0-or-later) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 8,610 x86-64 instructions (2,606 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "alpine_bc_cli_upstream.wasm · 649.8 KB · 0 host imports",
+      runLabel: "Evaluate math in lifted Linux GNU bc",
+      defaultInput: "2^128\ndefine f(n) { if (n <= 1) return (1); return (n * f(n - 1)); }\nf(30)\nscale=40\n4*a(1)",
+      inputLabel: "Edit arbitrary-precision GNU bc program evaluated live by unmodified Alpine x86-64 /usr/bin/bc (-q -l) inside zero-import WebAssembly",
+      mode: "alpine_bc",
+      credit: "Philip A. Nelson / GNU Project (bc 1.08.2) & Alpine Linux (x86_64)",
+      creditUrl: "https://www.gnu.org/software/bc/",
+      creditLicense: "GPL-3.0-or-later",
+      history: "Originally written by Lorinda Cherry and Robert Morris at Bell Labs in 1975 for Unix Version 6, bc (basic calculator) provides an interactive arbitrary-precision numeric programming language. GNU bc 1.08.2 compiles expressions into stack bytecode and evaluates multi-hundred-digit arithmetic and transcendental math functions.",
+      instructions: "Edit arbitrary-precision GNU bc program evaluated live by unmodified Alpine x86-64 /usr/bin/bc (-q -l) inside zero-import WebAssembly",
     },
     second_reality: {
       url: "assets/wasm/x64_second_reality_1993.wasm",
@@ -3089,6 +3179,136 @@
       creditLicense: "zlib",
       history: "IBM's 64-bit big-endian z/Architecture (s390x), introduced in 2000 as the direct descendant of the 1964 System/360, runs Linux alongside z/OS on modern IBM Z mainframes powering global banking and airline reservations. Running Alpine Linux's unmodified s390x libz demonstrates binary compatibility spanning six decades of mainframe lineage.",
       instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed (crc32 + adler32) live by unmodified big-endian IBM mainframe s390x libz.so.1.4 in WebAssembly",
+    },
+    alpine_armv7_libz: {
+      url: "assets/wasm/alpine_armv7_libz_upstream.wasm",
+      file: "alpine_armv7_libz_upstream.wasm",
+      sha256: "3600fc8768b7b98d2b60989a2125ce9ebfb52fe2d686a9cec9ec9518565a53d6",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Alpine v3.25 ARMv7 Thumb-2 libz.so.1.4 SHA-256",
+      upstreamSha256: "da5dd062f7bb2334452e6da0fffccdd691a4a478a502c4bdadbb3c29bca0bca1",
+      title: "Unmodified Upstream Alpine Linux ARM32 Thumb-2 libz.so.1.4 (ELF32 .so)",
+      desc: "Pre-compiled upstream Alpine Linux v3.25 armv7 ELF32 shared library (zlib-1.4-r0.apk, 66,892 B, zlib license, Thumb-2 + ARM PLT) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 15,141 ARM32/Thumb-2 instructions (3,397 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "alpine_armv7_libz_upstream.wasm · 991 KB · 0 host imports",
+      runLabel: "Compress & inflate in lifted ARM32 Thumb-2 .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream Alpine Linux ARMv7 Thumb-2 libz.so.1.4 into zero-import WebAssembly! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-ARM32-ZLIB-PROOF JANUS-ARM32-ZLIB-PROOF JANUS-ARM32-ZLIB-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified ARMv7 Thumb-2 libz.so.1.4 in WebAssembly",
+      mode: "alpine_zlib_so",
+      distroBadge: "ALPINE",
+      archBadge: "ARM32",
+      archName: "ARMv7 Thumb-2 (ELF32)",
+      soLine: "Alpine v3.25 zlib-1.4-r0 libz.so.1.4 (66,892 B, armv7 Thumb-2 ELF32 .so)",
+      liftedStats: "3,397 basic blocks, 15,141 ARM32/Thumb-2 instructions, 0 unsupported",
+      libName: "libc.musl-armv7",
+      credit: "Jean-loup Gailly, Mark Adler (zlib 1.4), & Alpine Linux (armv7)",
+      creditUrl: "https://www.zlib.net/",
+      creditLicense: "zlib",
+      history: "ARMv7-A with variable-length 16/32-bit Thumb-2 instructions powered billions of 32-bit smartphones, Raspberry Pis, routers, and embedded Linux controllers before the transition to 64-bit AArch64. Lifting Alpine's unmodified armv7 libz.so exercises mixed Thumb-2 IT blocks, ARM-mode ELF PLT veneers, and VFP loads.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified ARMv7 Thumb-2 libz.so.1.4 in WebAssembly",
+    },
+    debian_ppc_be_libz: {
+      url: "assets/wasm/debian_ppc_be_libz_upstream.wasm",
+      file: "debian_ppc_be_libz_upstream.wasm",
+      sha256: "85556e14986323b7aabcd4e377c5eb63c5a7f698846e74c3a064065685370f75",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Debian Ports PowerPC 32 BE libz.so.1.3.2 SHA-256",
+      upstreamSha256: "64cf07aa2501f62c6ab6cfc2a0b77d8ca8ee986dd220cec42ae23afecd33e6b3",
+      title: "Unmodified Upstream Debian PowerPC 32-bit Big-Endian libz.so.1.3.2",
+      desc: "Pre-compiled upstream Debian Ports powerpc ELF32 big-endian shared library (zlib1g 1.3.2-4, 132,760 B, Secure-PLT) downloaded straight from deb.debian.org, never compiled by us. All 22,348 PowerPC big-endian instructions (4,945 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "debian_ppc_be_libz_upstream.wasm · 1.37 MB · 0 host imports",
+      runLabel: "Compress & inflate in lifted PowerPC BE .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream big-endian PowerPC 32-bit Debian libz.so.1.3.2 into zero-import WebAssembly! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-PPC-BE-ZLIB-PROOF JANUS-PPC-BE-ZLIB-PROOF JANUS-PPC-BE-ZLIB-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified PowerPC 32-bit big-endian libz.so.1.3.2 in WebAssembly",
+      mode: "alpine_zlib_so",
+      distroBadge: "DEBIAN",
+      archBadge: "PowerPC BE",
+      archName: "PowerPC 32-bit (big-endian)",
+      soLine: "Debian Ports zlib1g 1.3.2-4 libz.so.1.3.2 (132,760 B, PowerPC BE ELF32 .so)",
+      liftedStats: "4,945 basic blocks, 22,348 PowerPC BE instructions, 0 unsupported",
+      libName: "libc.so.6 (powerpc)",
+      credit: "Jean-loup Gailly, Mark Adler (zlib 1.3.2), & Debian Ports (powerpc)",
+      creditUrl: "https://www.zlib.net/",
+      creditLicense: "zlib",
+      history: "Created by the AIM alliance (Apple, IBM, Motorola) in 1991, big-endian 32-bit PowerPC powered Power Macintosh desktops, IBM RS/6000 workstations, GameCube and Wii consoles, and carrier routers. Debian Ports still compiles unmodified Secure-PLT powerpc shared libraries like zlib1g.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified PowerPC 32-bit big-endian libz.so.1.3.2 in WebAssembly",
+    },
+    debian_m68k_libz: {
+      url: "assets/wasm/debian_m68k_libz_upstream.wasm",
+      file: "debian_m68k_libz_upstream.wasm",
+      sha256: "83b8aad28e5465a771e6820e422cb3eef2d934be9d437d507aa42be455d6f03d",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Debian Ports Motorola 68k libz.so.1.3.2 SHA-256",
+      upstreamSha256: "cb342fb5e810445bf764c05f284d9d1d43aeaa7540fc9ddef9b3461e669da5c2",
+      title: "Unmodified Upstream Debian Motorola 68000 (m68k) Big-Endian libz.so.1.3.2",
+      desc: "Pre-compiled upstream Debian Ports m68k ELF32 big-endian shared library (zlib1g 1.3.2-4, 92,080 B, Motorola 68020+ CISC) downloaded straight from deb.debian.org, never compiled by us. All 21,429 Motorola 68k instructions (4,543 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "debian_m68k_libz_upstream.wasm · 1.56 MB · 0 host imports",
+      runLabel: "Compress & inflate in lifted Motorola 68k .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream big-endian Motorola 68000 (m68k) Debian libz.so.1.3.2 into zero-import WebAssembly! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-M68K-ZLIB-PROOF JANUS-M68K-ZLIB-PROOF JANUS-M68K-ZLIB-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified Motorola 68k big-endian libz.so.1.3.2 in WebAssembly",
+      mode: "alpine_zlib_so",
+      distroBadge: "DEBIAN",
+      archBadge: "Motorola 68k",
+      archName: "Motorola 68000 (big-endian)",
+      soLine: "Debian Ports zlib1g 1.3.2-4 libz.so.1.3.2 (92,080 B, Motorola 68k ELF32 .so)",
+      liftedStats: "4,543 basic blocks, 21,429 Motorola 68k instructions, 0 unsupported",
+      libName: "libc.so.6 (m68k)",
+      credit: "Jean-loup Gailly, Mark Adler (zlib 1.3.2), & Debian Ports (m68k)",
+      creditUrl: "https://www.zlib.net/",
+      creditLicense: "zlib",
+      history: "Introduced in 1979 and extended with 32-bit bitfield and scaled-index addressing in the 68020 (1984), Motorola's 68000 family powered the original Macintosh, Amiga, Atari ST, Sun-3, and NeXTcube. Lifting Debian Ports m68k libz.so executes 21,429 genuine big-endian 68020+ CISC instructions live in the browser.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified Motorola 68k big-endian libz.so.1.3.2 in WebAssembly",
+    },
+    debian_mips_be_libz: {
+      url: "assets/wasm/debian_mips_be_libz_upstream.wasm",
+      file: "debian_mips_be_libz_upstream.wasm",
+      sha256: "d7299c38c73bf65f23b5b0841b62c2eabed955909b9ce6e222ad1264675d2650",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Debian 10 MIPS32 Big-Endian libz.so.1.2.11 SHA-256",
+      upstreamSha256: "edc1634f99faae31c08e13b11595afd0a4f06599c25a87ca653aba47b0bfcaac",
+      title: "Unmodified Upstream Debian MIPS32 Big-Endian libz.so.1.2.11 (O32 PIC)",
+      desc: "Pre-compiled upstream Debian 10 Archive mips ELF32 big-endian shared library (zlib1g 1.2.11, 112,208 B, MIPS32 O32 PIC with delay slots) downloaded straight from archive.debian.org, never compiled by us. All 17,582 MIPS32 BE instructions (3,509 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "debian_mips_be_libz_upstream.wasm · 1.10 MB · 0 host imports",
+      runLabel: "Compress & inflate in lifted MIPS32 BE .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream big-endian MIPS32 O32 PIC Debian libz.so.1.2.11 into zero-import WebAssembly! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-MIPS-BE-ZLIB-PROOF JANUS-MIPS-BE-ZLIB-PROOF JANUS-MIPS-BE-ZLIB-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified MIPS32 big-endian libz.so.1.2.11 in WebAssembly",
+      mode: "alpine_zlib_so",
+      distroBadge: "DEBIAN",
+      archBadge: "MIPS32 BE",
+      archName: "MIPS32 O32 (big-endian)",
+      soLine: "Debian 10 zlib1g 1.2.11 libz.so.1.2.11 (112,208 B, MIPS32 BE ELF32 .so)",
+      liftedStats: "3,509 basic blocks, 17,582 MIPS32 BE instructions, 0 unsupported",
+      libName: "libc.so.6 (mips)",
+      credit: "Jean-loup Gailly, Mark Adler (zlib 1.2.11), & Debian Archive (mips)",
+      creditUrl: "https://www.zlib.net/",
+      creditLicense: "zlib",
+      history: "Big-endian MIPS RISC processors anchored Silicon Graphics IRIX workstations, Nintendo 64 consoles, and millions of enterprise network routers. Debian 10's archived mips O32 PIC shared library exercises implicit MIPS GOT dispatch, branch delay slots, and unaligned lwl/lwr loads.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified MIPS32 big-endian libz.so.1.2.11 in WebAssembly",
+    },
+    debian_mips_le_libz: {
+      url: "assets/wasm/debian_mips_le_libz_upstream.wasm",
+      file: "debian_mips_le_libz_upstream.wasm",
+      sha256: "535164a2114e138be8df89c6c93dcf62328ae289b3d14aa717ac5fef2759d62f",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Debian 12 MIPS32 Little-Endian libz.so.1.2.13 SHA-256",
+      upstreamSha256: "49da5f1f94c7fc39334eeb91a76999afb2e41fd074e2f73057278d99b32df1b6",
+      title: "Unmodified Upstream Debian MIPS32 Little-Endian libz.so.1.2.13 (O32 PIC)",
+      desc: "Pre-compiled upstream Debian 12 mipsel ELF32 little-endian shared library (zlib1g 1.2.13, 136,860 B, MIPS32 O32 PIC with delay slots) downloaded straight from deb.debian.org, never compiled by us. All 20,060 MIPS32 LE instructions (4,196 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "debian_mips_le_libz_upstream.wasm · 1.12 MB · 0 host imports",
+      runLabel: "Compress & inflate in lifted MIPS32 LE .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream little-endian MIPS32 O32 PIC Debian libz.so.1.2.13 into zero-import WebAssembly! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-MIPS-LE-ZLIB-PROOF JANUS-MIPS-LE-ZLIB-PROOF JANUS-MIPS-LE-ZLIB-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified MIPS32 little-endian libz.so.1.2.13 in WebAssembly",
+      mode: "alpine_zlib_so",
+      distroBadge: "DEBIAN",
+      archBadge: "MIPS32 LE",
+      archName: "MIPS32 O32 (little-endian)",
+      soLine: "Debian 12 zlib1g 1.2.13 libz.so.1.2.13 (136,860 B, MIPS32 LE ELF32 .so)",
+      liftedStats: "4,196 basic blocks, 20,060 MIPS32 LE instructions, 0 unsupported",
+      libName: "libc.so.6 (mipsel)",
+      credit: "Jean-loup Gailly, Mark Adler (zlib 1.2.13), & Debian 12 (mipsel)",
+      creditUrl: "https://www.zlib.net/",
+      creditLicense: "zlib",
+      history: "Little-endian MIPS (mipsel) powered DECstation workstations, Windows NT ARC MIPS systems, PlayStation 1/2/PSP consoles, and embedded gateways. Lifting Debian 12's unmodified mipsel libz.so exercises MIPS32r2 bitfield ext/ins, rotr, wsbh, and delay-slot branches in zero-import WebAssembly.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified MIPS32 little-endian libz.so.1.2.13 in WebAssembly",
     },
     alpine_gzip: {
       url: "assets/wasm/alpine_gzip_upstream.wasm",
@@ -4227,6 +4447,8 @@
   const wasmTccLiftBtn = document.getElementById("wasm-tcc-lift-btn");
   const wasmMsTamperBtn = document.getElementById("wasm-ms-tamper-btn");
   const wasmMsVerBtn = document.getElementById("wasm-ms-ver-btn");
+  const wasmBcVerBtn = document.getElementById("wasm-bc-ver-btn");
+  const wasmBcSynBtn = document.getElementById("wasm-bc-syn-btn");
   const wasmLuaSynBtn = document.getElementById("wasm-lua-syn-btn");
   const wasmLuaErrBtn = document.getElementById("wasm-lua-err-btn");
   const wasmJqSynBtn = document.getElementById("wasm-jq-syn-btn");
@@ -4727,9 +4949,9 @@
     if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = "Pause GB";
   }
 
-  /* Live HiDPI visual telemetry canvases for every uplifted CLI / crypto / compression / DB / compiler / mainframe demo (100% visual coverage across all 124 showcases) */
+  /* Live HiDPI visual telemetry canvases for every uplifted CLI / crypto / compression / DB / compiler / mainframe demo (100% visual coverage across all 132 showcases) */
   const DATA_VIS_MODES = new Set([
-    "win64_tcc", "macos_minisign", "alpine_zstd16", "alpine_lua54",
+    "win64_tcc", "macos_minisign", "alpine_bc", "alpine_zstd16", "alpine_lua54",
     "alpine_jq18", "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip",
     "nic", "chacha20", "crc32", "posix_cli", "cli"
   ]);
@@ -5152,9 +5374,16 @@
 
   function renderMinisignDataVis(st) {
     const bytes = st.payload || new Uint8Array(0);
+    const visTitle = st.title || "MINISIGN 2.0.0 MACOS MACH-O ED25519 VERIFIER";
+    const verBadge = st.verBadge || "MACOS MACH-O -v";
+    const verText = st.verText || "minisign 2.0.0";
+    const bridgeHeader = st.bridgeHeader || "DARWIN LIBSYSTEM.B.DYLIB TELEMETRY";
+    const bridgeLabel = st.bridgeLabel || "Darwin Bridge Calls";
+    const isaLabel = st.isaLabel || "Lifted x86-64 Blocks";
+    const caption = st.caption || `Live macOS Mach-O minisign 2.0.0 Ed25519 visualizer (${st.calls || 0} Darwin calls)`;
     startDataVisLoop((ctx, W, H, t) => {
-      const badge = st.isVersion ? "MACOS MACH-O -v" : (st.ok ? "ED25519 VERIFIED" : "TAMPER REJECTED");
-      dvBackdrop(ctx, W, H, "MINISIGN 2.0.0 MACOS MACH-O ED25519 VERIFIER", badge, "#34d399", !st.ok && !st.isVersion);
+      const badge = st.isVersion ? verBadge : (st.ok ? "ED25519 VERIFIED" : "TAMPER REJECTED");
+      dvBackdrop(ctx, W, H, visTitle, badge, "#34d399", !st.ok && !st.isVersion);
       dvPanel(ctx, 16, 50, 292, 200, "ED25519 / BLAKE2B 16x8 STATE MATRIX", st.ok ? "#34d399" : "#f43f5e");
       let seed = 0x811c9dc5;
       for (let i = 0; i < bytes.length; i++) seed = Math.imul(seed ^ bytes[i], 0x01000193) >>> 0;
@@ -5195,17 +5424,17 @@
       ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillStyle = st.ok || st.isVersion ? "#6ee7b7" : "#fda4af";
       ctx.textAlign = "center";
-      ctx.fillText(st.ok ? "RWRL83Sy...ZKu OK" : (st.isVersion ? "minisign 2.0.0" : "SIGNATURE MISMATCH"), cx, 232);
+      ctx.fillText(st.ok ? "RWRL83Sy...ZKu OK" : (st.isVersion ? verText : "SIGNATURE MISMATCH"), cx, 232);
       ctx.textAlign = "left";
 
-      dvPanel(ctx, 16, 260, W - 32, 86, "DARWIN LIBSYSTEM.B.DYLIB TELEMETRY", "#fbbf24");
+      dvPanel(ctx, 16, 260, W - 32, 86, bridgeHeader, "#fbbf24");
       ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillStyle = "#f8fafc";
-      ctx.fillText(`Darwin Bridge Calls: ${st.calls}   |   Lifted x86-64 Blocks: ${(st.blocks || 0).toLocaleString()}   |   Payload: ${bytes.length} B`, 28, 286);
+      ctx.fillText(`${bridgeLabel}: ${st.calls}   |   ${isaLabel}: ${(st.blocks || 0).toLocaleString()}   |   Payload: ${bytes.length} B`, 28, 286);
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillStyle = st.ok || st.isVersion ? "#6ee7b7" : "#fda4af";
       ctx.fillText(dvClipText(st.detail || "", 82), 28, 312);
-    }, `Live macOS Mach-O minisign 2.0.0 Ed25519 visualizer (${st.calls || 0} Darwin calls)`);
+    }, caption);
   }
 
   function renderCompressionDataVis(st) {
@@ -5333,6 +5562,58 @@
       ctx.fillStyle = st.ok ? "#6ee7b7" : "#fda4af";
       ctx.fillText(st.ok ? "Edit Lua code on the left and click Run to update plot & waveform live." : dvClipText(st.errStr || "Lua error", 82), 28, 320);
     }, `Live Alpine liblua-5.4.so visualizer (${(st.blocks || 0).toLocaleString()} executed blocks)`);
+  }
+
+  function renderBcDataVis(st) {
+    const outStr = String(st.outStr || "");
+    const digitCounts = new Array(10).fill(0);
+    let totalDigits = 0;
+    for (let i = 0; i < outStr.length; i++) {
+      const code = outStr.charCodeAt(i) - 48;
+      if (code >= 0 && code <= 9) {
+        digitCounts[code]++;
+        totalDigits++;
+      }
+    }
+    const maxCnt = Math.max(1, ...digitCounts);
+    const lines = dvWrapText(st.ok ? (outStr || "(no output)") : (st.errStr || outStr || "bc syntax error"), 28, 6);
+    startDataVisLoop((ctx, W, H, t) => {
+      const badge = st.isVersion ? "GNU BC 1.08.2 -v" : (st.ok ? "GNU BC 1.08.2 OK" : "BC SYNTAX ERROR");
+      dvBackdrop(ctx, W, H, "ALPINE LINUX GNU BC 1.08.2 x86-64 ELF64 PIE IN WASM", badge, "#38bdf8", !st.ok);
+      dvPanel(ctx, 16, 50, 360, 212, "ARBITRARY-PRECISION DIGIT SPECTRUM (0..9)", "#38bdf8");
+      const plotW = 328, plotH = 142, x0 = 32, y0 = 232;
+      const step = plotW / 10;
+      for (let d = 0; d < 10; d++) {
+        const cnt = digitCounts[d];
+        const frac = totalDigits > 0 ? cnt / maxCnt : 0.15;
+        const bh = Math.max(8, frac * plotH * (0.94 + 0.06 * Math.sin(t * 2.6 + d * 0.7)));
+        const bx = x0 + d * step + 4;
+        const bw = step - 8;
+        ctx.fillStyle = st.ok ? `hsl(${196 + d * 14}, 82%, 58%)` : "#f43f5e";
+        ctx.fillRect(bx, y0 - bh, bw, bh);
+        ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fillText(String(d), bx + 6, y0 + 12);
+        if (cnt > 0) {
+          ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.fillStyle = "#bae6fd";
+          ctx.fillText(String(cnt), bx + 4, y0 - bh - 12);
+        }
+      }
+      dvPanel(ctx, 386, 50, 238, 212, "GNU BC STDOUT / RESULT", "#34d399");
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      lines.forEach((ln, i) => {
+        ctx.fillStyle = st.ok ? "#e2e8f0" : "#fda4af";
+        ctx.fillText(dvFitText(ctx, ln, 214), 398, 78 + i * 26);
+      });
+      dvPanel(ctx, 16, 272, W - 32, 74, "UNMODIFIED /USR/BIN/BC MUSL BRIDGE METRICS", "#fbbf24");
+      ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(`musl calls: ${(st.calls || 0).toLocaleString()}   |   executed blocks: ${(st.blocks || 0).toLocaleString()}   |   digits computed: ${totalDigits}`, 28, 298);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = st.ok ? "#6ee7b7" : "#fda4af";
+      ctx.fillText(st.ok ? "Edit arbitrary-precision bc expressions on the left and click Evaluate live." : dvClipText(st.errStr || "bc syntax error", 82), 28, 320);
+    }, `Live Alpine GNU bc 1.08.2 visualizer (${totalDigits} output digits, ${(st.blocks || 0).toLocaleString()} executed blocks)`);
   }
 
   function renderJqDataVis(st) {
@@ -5897,7 +6178,7 @@
       key === "gba_arkanoid" || key === "neogeo_skylance" || key === "tobu_gameboy" ||
       key === "pocketstation_arm7_lcd" || key === "c64_vic2_sid_6581_8580" ||
       key === "atari2600_tia_beam_racing" || key === "agc_1966_apollo_dsky" ||
-      key === "win64_tcc" || key === "macos_minisign" || key.startsWith("alpine_")
+      key === "win64_tcc" || key === "macos_minisign" || key.startsWith("win64_minisign_") || key.startsWith("alpine_") || key.startsWith("debian_")
     ) {
       return "upstream_binary";
     }
@@ -6230,8 +6511,8 @@
     if (wasmUserInput) wasmUserInput.hidden = hideGenericInput;
     if (wasmJqFilterRow) wasmJqFilterRow.hidden = spec.mode !== "alpine_jq18";
     if (wasmInputLabel && spec.inputLabel) wasmInputLabel.textContent = spec.inputLabel;
-    if (wasmUserInput && (prevMode !== spec.mode || ((spec.mode === "alpine_zlib_so" || spec.mode === "six_console_3d") && prevKey !== key))) {
-      if (spec.mode === "win64_tcc" || spec.mode === "alpine_lua54" || spec.mode === "alpine_jq18" || spec.mode === "alpine_sqlite3") {
+    if (wasmUserInput && (prevMode !== spec.mode || ((spec.mode === "alpine_zlib_so" || spec.mode === "macos_minisign" || spec.mode === "six_console_3d") && prevKey !== key))) {
+      if (spec.mode === "win64_tcc" || spec.mode === "alpine_lua54" || spec.mode === "alpine_jq18" || spec.mode === "alpine_sqlite3" || spec.mode === "alpine_bc") {
         wasmUserInput.rows = spec.mode === "alpine_jq18" ? 6 : 4;
         wasmUserInput.value = spec.defaultInput;
         if (spec.mode === "alpine_jq18" && wasmJqFilterInput && spec.defaultFilter) {
@@ -6243,7 +6524,7 @@
       } else if (spec.mode === "x64_sdl2" || spec.mode === "second_reality" || spec.mode === "farbrausch_ktg_v2" || spec.mode === "mda_jx10" || spec.mode === "doomgeneric_freedoom" || spec.mode === "alpine_libpng16" || spec.mode === "directx_9_10_11_12" || spec.mode === "neogeo_skylance" || spec.mode === "tobu_gameboy" || spec.mode === "ps5_prospero_3d" || spec.mode === "ps4_orbis_gnm_3d" || spec.mode === "ps3_rsxkit_3d" || spec.mode === "ps2_cubes_3d" || spec.mode === "six_console_3d" || spec.mode === "gba_arkanoid") {
         wasmUserInput.rows = 1;
         wasmUserInput.value = spec.defaultInput;
-      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10" || prevMode === "doomgeneric_freedoom" || prevMode === "alpine_libpng16" || prevMode === "directx_9_10_11_12" || prevMode === "neogeo_skylance" || prevMode === "tobu_gameboy" || prevMode === "ps5_prospero_3d" || prevMode === "ps4_orbis_gnm_3d" || prevMode === "ps3_rsxkit_3d" || prevMode === "ps2_cubes_3d" || prevMode === "six_console_3d" || prevMode === "gba_arkanoid") {
+      } else if (prevMode === "win64_tcc" || prevMode === "macos_minisign" || prevMode === "alpine_bc" || prevMode === "alpine_lua54" || prevMode === "alpine_jq18" || prevMode === "alpine_sqlite3" || prevMode === "alpine_zlib_so" || prevMode === "alpine_zstd16" || prevMode === "x64_sdl2" || prevMode === "second_reality" || prevMode === "farbrausch_ktg_v2" || prevMode === "mda_jx10" || prevMode === "doomgeneric_freedoom" || prevMode === "alpine_libpng16" || prevMode === "directx_9_10_11_12" || prevMode === "neogeo_skylance" || prevMode === "tobu_gameboy" || prevMode === "ps5_prospero_3d" || prevMode === "ps4_orbis_gnm_3d" || prevMode === "ps3_rsxkit_3d" || prevMode === "ps2_cubes_3d" || prevMode === "six_console_3d" || prevMode === "gba_arkanoid") {
         wasmUserInput.rows = 2;
         wasmUserInput.value = spec.defaultInput || DEFAULT_TEXT_INPUT;
       }
@@ -6265,6 +6546,7 @@
     stopDataVisAnim();
     const isTcc = spec.mode === "win64_tcc";
     const isMs = spec.mode === "macos_minisign";
+    const isBc = spec.mode === "alpine_bc";
     const isLua = spec.mode === "alpine_lua54";
     const isJq = spec.mode === "alpine_jq18";
     const isSq3 = spec.mode === "alpine_sqlite3";
@@ -6290,6 +6572,8 @@
     if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
     if (wasmMsTamperBtn) wasmMsTamperBtn.hidden = !isMs;
     if (wasmMsVerBtn) wasmMsVerBtn.hidden = !isMs;
+    if (wasmBcVerBtn) wasmBcVerBtn.hidden = !isBc;
+    if (wasmBcSynBtn) wasmBcSynBtn.hidden = !isBc;
     if (wasmLuaSynBtn) wasmLuaSynBtn.hidden = !isLua;
     if (wasmLuaErrBtn) wasmLuaErrBtn.hidden = !isLua;
     if (wasmJqSynBtn) wasmJqSynBtn.hidden = !isJq;
@@ -6569,32 +6853,52 @@
         }
       } else if (spec.mode === "macos_minisign") {
         const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        const expectedVer = spec.expectedVersion || "minisign 2.0.0";
+        const binLine = spec.binaryLine || "jedisct1/minisign 2.0.0 macOS Universal Fat Mach-O (402,592 B, x86-64 slice)";
+        const statsLine = spec.liftedStats || "1,812 basic blocks, 32,818 x86-64 instructions, 0 unsupported";
+        const bridgeName = spec.bridgeName || "/usr/lib/libSystem.B.dylib";
+        const pillTag = spec.pillTag || "MACOS MACH-O WASM";
+        const cmdName = spec.cmdName || "minisign";
+        const getBlocks = () => (ex.janus_wasm_get_block_count ? ex.janus_wasm_get_block_count() : (ex.janus_wasm_get_blocks ? ex.janus_wasm_get_blocks() : 0)) >>> 0;
+        const getCalls = () => (ex.janus_wasm_get_libsystem_calls ? ex.janus_wasm_get_libsystem_calls() : (ex.janus_wasm_get_imports ? ex.janus_wasm_get_imports() : 0)) >>> 0;
+        const getFaults = () => (ex.janus_wasm_get_fault_count ? ex.janus_wasm_get_fault_count() : 0) >>> 0;
+        const getHardenErr = () => (ex.janus_wasm_get_last_harden_err ? ex.janus_wasm_get_last_harden_err() : 0) | 0;
+        const visCommon = (calls) => ({
+          title: spec.visTitle || "MINISIGN 2.0.0 MACOS MACH-O ED25519 VERIFIER",
+          verBadge: `${pillTag.replace(/ WASM$/, "")} -v`,
+          verText: expectedVer,
+          bridgeHeader: spec.visBridgeHeader || "DARWIN LIBSYSTEM.B.DYLIB TELEMETRY",
+          bridgeLabel: spec.visBridgeLabel || "Darwin Bridge Calls",
+          isaLabel: spec.visIsaLabel || "Lifted x86-64 Blocks",
+          caption: `Live ${expectedVer} (${pillTag}) Ed25519 visualizer (${calls} ${bridgeName} calls)`,
+        });
         if (actionMode === "ms_version") {
           const tRun0 = performance.now();
           const rc = ex.janus_wasm_run_version() | 0;
           const tExec1 = performance.now();
           const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
-          const blocks = ex.janus_wasm_get_block_count() >>> 0;
-          const calls = ex.janus_wasm_get_libsystem_calls() >>> 0;
-          const faults = ex.janus_wasm_get_fault_count() >>> 0;
-          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-          const ok = rc === 0 && outStr === "minisign 2.0.0" && faults === 0 && hErr === 0;
+          const blocks = getBlocks();
+          const calls = getCalls();
+          const faults = getFaults();
+          const hErr = getHardenErr();
+          const ok = rc === 0 && outStr === expectedVer && faults === 0 && hErr === 0;
           wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = ok ? "EXIT 0 · UPSTREAM MACOS MACH-O WASM" : `EXIT ${rc}`;
+          wasmStatusPill.textContent = ok ? `EXIT 0 · UPSTREAM ${pillTag}` : `EXIT ${rc}`;
           wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
           wasmOutputEl.textContent = [
-            `upstream_macho: jedisct1/minisign 2.0.0 macOS Universal Fat Mach-O (402,592 B, x86-64 slice)`,
-            `command:        minisign -v`,
-            `lifted_stats:   1,812 basic blocks, 32,818 x86-64 instructions, 0 unsupported`,
-            `darwin_bridge:  ${calls} /usr/lib/libSystem.B.dylib calls, ${blocks.toLocaleString()} executed blocks`,
+            `upstream_bin:   ${binLine}`,
+            `command:        ${cmdName} -v`,
+            `lifted_stats:   ${statsLine}`,
+            `import_bridge:  ${calls} ${bridgeName} calls, ${blocks.toLocaleString()} executed blocks`,
             `guest_stdout:   ${outStr}`,
-            `verdict:        ${ok ? "EXACT UPSTREAM MACOS MACH-O OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
+            `verdict:        ${ok ? `EXACT UPSTREAM ${pillTag} OUTPUT IN ZERO-IMPORT WASM` : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
-          renderMinisignDataVis({ isVersion: true, ok, calls, blocks, payload: new TextEncoder().encode(outStr), detail: outStr });
+          renderMinisignDataVis({ ...visCommon(calls), isVersion: true, ok, calls, blocks, payload: new TextEncoder().encode(outStr), detail: outStr });
         } else {
           let msgText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
           const msgBytes = new TextEncoder().encode(msgText);
-          const payload = msgBytes.slice(0, ex.janus_wasm_get_msg_cap() >>> 0);
+          const msgCap = ex.janus_wasm_get_msg_cap ? (ex.janus_wasm_get_msg_cap() >>> 0) : 32768;
+          const payload = msgBytes.slice(0, msgCap);
           const isTamper = actionMode === "ms_tamper";
           if (isTamper && payload.length > 0) {
             payload[0] ^= 0x01;
@@ -6605,36 +6909,104 @@
           const tExec1 = performance.now();
           const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
           const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
-          const blocks = ex.janus_wasm_get_block_count() >>> 0;
-          const calls = ex.janus_wasm_get_libsystem_calls() >>> 0;
-          const faults = ex.janus_wasm_get_fault_count() >>> 0;
-          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+          const blocks = getBlocks();
+          const calls = getCalls();
+          const faults = getFaults();
+          const hErr = getHardenErr();
 
           if (rc === 0 && outStr.includes("Signature and comment signature verified")) {
             wasmStatusPill.className = "wasm-pill is-ok";
-            wasmStatusPill.textContent = "ED25519 VERIFIED · MACOS MACH-O WASM";
+            wasmStatusPill.textContent = `ED25519 VERIFIED · ${pillTag}`;
             wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms verify (${(tExec1 - t0).toFixed(1)} ms total)`;
             wasmOutputEl.textContent = [
-              `upstream_macho: jedisct1/minisign 2.0.0 macOS Universal Fat Mach-O (402,592 B, x86-64 slice)`,
-              `command:        minisign -V -P RWRL83Sy...ZKu -m msg.txt -x msg.minisig (${payload.length} B msg)`,
-              `darwin_bridge:  ${calls} /usr/lib/libSystem.B.dylib calls, ${blocks.toLocaleString()} executed blocks`,
+              `upstream_bin:   ${binLine}`,
+              `command:        ${cmdName} -V -P RWRL83Sy...ZKu -m msg.txt -x msg.minisig (${payload.length} B msg)`,
+              `import_bridge:  ${calls} ${bridgeName} calls, ${blocks.toLocaleString()} executed blocks`,
               `guest_stdout:   ${outStr.replace(/\n/g, "  |  ")}`,
               `verdict:        REAL ED25519 + BLAKE2B SIGNATURE VERIFIED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
             ].join("\n");
-            renderMinisignDataVis({ isVersion: false, ok: true, calls, blocks, payload, detail: outStr.replace(/\n/g, " | ") });
+            renderMinisignDataVis({ ...visCommon(calls), isVersion: false, ok: true, calls, blocks, payload, detail: outStr.replace(/\n/g, " | ") });
           } else {
             const rejected = rc !== 0 && (errStr.toLowerCase().includes("verification failed") || outStr.toLowerCase().includes("verification failed"));
             wasmStatusPill.className = "wasm-pill is-trap";
             wasmStatusPill.textContent = rejected ? "TAMPER REJECTED · ED25519 FAIL" : `EXIT ${rc}`;
             wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms verify (${(tExec1 - t0).toFixed(1)} ms total)`;
             wasmOutputEl.textContent = [
-              `upstream_macho: jedisct1/minisign 2.0.0 macOS Universal Fat Mach-O (402,592 B, x86-64 slice)`,
+              `upstream_bin:   ${binLine}`,
               `test_mode:      ${isTamper ? "flipped 1 bit in message byte 0" : "custom edited message text"} (${payload.length} B)`,
-              `darwin_bridge:  ${calls} /usr/lib/libSystem.B.dylib calls, ${blocks.toLocaleString()} executed blocks`,
+              `import_bridge:  ${calls} ${bridgeName} calls, ${blocks.toLocaleString()} executed blocks`,
               `guest_stderr:   ${errStr || outStr || "(no output)"}`,
-              `verdict:        ${rejected ? "UNMODIFIED MACOS MACH-O REJECTED TAMPERED MESSAGE" : "NON-ZERO EXIT"} (harden_err=${hErr}, faults=${faults})`,
+              `verdict:        ${rejected ? `UNMODIFIED ${pillTag} REJECTED TAMPERED MESSAGE` : "NON-ZERO EXIT"} (harden_err=${hErr}, faults=${faults})`,
             ].join("\n");
-            renderMinisignDataVis({ isVersion: false, ok: false, calls, blocks, payload, detail: errStr || outStr || "Signature verification failed" });
+            renderMinisignDataVis({ ...visCommon(calls), isVersion: false, ok: false, calls, blocks, payload, detail: errStr || outStr || "Signature verification failed" });
+          }
+        }
+      } else if (spec.mode === "alpine_bc") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        const getBlocks = () => (ex.janus_wasm_get_blocks ? ex.janus_wasm_get_blocks() : 0) >>> 0;
+        const getCalls = () => (ex.janus_wasm_get_imports ? ex.janus_wasm_get_imports() : 0) >>> 0;
+        const getHardenErr = () => (ex.janus_wasm_get_last_harden_err ? ex.janus_wasm_get_last_harden_err() : 0) | 0;
+        if (actionMode === "bc_version") {
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_run_version() | 0;
+          const tExec1 = performance.now();
+          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+          const blocks = getBlocks();
+          const calls = getCalls();
+          const hErr = getHardenErr();
+          const ok = rc === 0 && outStr.includes("bc 1.08.2") && hErr === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? "EXIT 0 · UPSTREAM GNU BC 1.08.2" : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_elf:   Alpine Linux v3.25 bc-1.08.2-r1 /usr/bin/bc (76,392 B, x86-64 ELF64 PIE)`,
+            `command:        bc --version`,
+            `lifted_stats:   2,606 basic blocks, 8,610 x86-64 instructions, 49 libc.musl imports, 0 unsupported`,
+            `musl_bridge:    ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `guest_stdout:   ${outStr.replace(/\n/g, "  |  ")}`,
+            `verdict:        ${ok ? "EXACT UPSTREAM ALPINE x86-64 GNU BC OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr})`,
+          ].join("\n");
+          renderBcDataVis({ isVersion: true, ok, outStr, errStr: "", calls, blocks });
+        } else {
+          const exprText = actionMode === "bc_syntax_err"
+            ? "1 + * 2\n"
+            : (wasmUserInput ? wasmUserInput.value : spec.defaultInput);
+          const exprBytes = new TextEncoder().encode(exprText);
+          const slice = exprBytes.slice(0, 16380);
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_expr_ptr() >>> 0, slice.length).set(slice);
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_run_bc(slice.length) | 0;
+          const tExec1 = performance.now();
+          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+          const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+          const blocks = getBlocks();
+          const calls = getCalls();
+          const hErr = getHardenErr();
+          if (rc === 0 && !errStr && hErr === 0) {
+            wasmStatusPill.className = "wasm-pill is-ok";
+            wasmStatusPill.textContent = "GNU BC 1.08.2 OK · LINUX x64 WASM";
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_elf:   Alpine Linux v3.25 bc-1.08.2-r1 /usr/bin/bc (76,392 B, x86-64 ELF64 PIE)`,
+              `command:        bc -q -l  (${slice.length} B input)`,
+              `musl_bridge:    ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+              `bc_stdout:`,
+              outStr || "(no output)",
+              `verdict:        ARBITRARY-PRECISION MATH EXECUTED BY LIFTED ALPINE x86-64 GNU BC (harden_err=${hErr})`,
+            ].join("\n");
+            renderBcDataVis({ isVersion: false, ok: true, outStr, errStr: "", calls, blocks });
+          } else {
+            const caught = errStr.toLowerCase().includes("syntax error") || rc !== 0;
+            wasmStatusPill.className = "wasm-pill is-trap";
+            wasmStatusPill.textContent = caught ? "BC SYNTAX ERROR CAUGHT" : `EXIT ${rc}`;
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_elf:   Alpine Linux v3.25 bc-1.08.2-r1 /usr/bin/bc (76,392 B, x86-64 ELF64 PIE)`,
+              `musl_bridge:    ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+              `bc_stderr:      ${errStr || "(no diagnostic)"}`,
+              `verdict:        UNMODIFIED ALPINE x86-64 GNU BC REJECTED INVALID INPUT CLEANLY (harden_err=${hErr})`,
+            ].join("\n");
+            renderBcDataVis({ isVersion: false, ok: false, outStr, errStr: errStr || outStr || "bc syntax error", calls, blocks });
           }
         }
       } else if (spec.mode === "alpine_zstd16") {
@@ -9762,9 +10134,10 @@
         }
       } else if (spec.mode === "alpine_zlib_so") {
         const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        const distroBadge = (spec.distroBadge || "ALPINE").toUpperCase();
         const runRvz = (str, corruptFlag) => {
           const bytes = new TextEncoder().encode(str);
-          const cap = ex.janus_wasm_get_input_cap() >>> 0;
+          const cap = ex.janus_wasm_get_input_cap ? (ex.janus_wasm_get_input_cap() >>> 0) : 32768;
           const slice = bytes.slice(0, cap);
           new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr() >>> 0, slice.length).set(slice);
           const tRun0 = performance.now();
@@ -9784,10 +10157,10 @@
             outStr,
             crc32: ex.janus_wasm_get_crc32() >>> 0,
             adler32: ex.janus_wasm_get_adler32() >>> 0,
-            blocks: ex.janus_wasm_get_block_count() >>> 0,
-            calls: ex.janus_wasm_get_libc_calls() >>> 0,
-            faults: ex.janus_wasm_get_fault_count() >>> 0,
-            hErr: ex.janus_wasm_get_last_harden_err() | 0,
+            blocks: (ex.janus_wasm_get_block_count ? ex.janus_wasm_get_block_count() : (ex.janus_wasm_get_blocks ? ex.janus_wasm_get_blocks() : 0)) >>> 0,
+            calls: (ex.janus_wasm_get_libc_calls ? ex.janus_wasm_get_libc_calls() : (ex.janus_wasm_get_imports ? ex.janus_wasm_get_imports() : 0)) >>> 0,
+            faults: (ex.janus_wasm_get_fault_count ? ex.janus_wasm_get_fault_count() : 0) >>> 0,
+            hErr: (ex.janus_wasm_get_last_harden_err ? ex.janus_wasm_get_last_harden_err() : 0) | 0,
           };
         };
 
@@ -9809,7 +10182,7 @@
             `verdict:       ${ok ? `EXACT RFC 1950 & IEEE CHECKSUM MATCH IN LIFTED ${spec.archName.toUpperCase()} WASM` : "DIVERGED"} (harden_err=${rAdl.hErr}, faults=${rAdl.faults})`,
           ].join("\n");
           renderCompressionDataVis({
-            title: `ALPINE ${spec.archBadge.toUpperCase()} LIBZ ${rCrc.ver} RFC VECTORS`,
+            title: `${distroBadge} ${spec.archBadge.toUpperCase()} LIBZ ${rCrc.ver} RFC VECTORS`,
             badge: ok ? "RFC 1950 + IEEE OK" : "MISMATCH",
             accent: "#2dd4bf",
             isErr: !ok,
@@ -9840,12 +10213,12 @@
             wasmOutputEl.textContent = [
               `upstream_so:    ${spec.soLine}`,
               `injected_fault: flipped 1 byte inside RFC 1950 DEFLATE stream (offset ${Math.floor(r.cmpBytes.length / 2)})`,
-              `musl_bridge:    ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
+              `libc_bridge:    ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
               `uncompress_rc:  ${r.rc} (Z_DATA_ERROR = -3)`,
-              `verdict:        ${caught ? `UNMODIFIED ${spec.archName.toUpperCase()} libz.so.1.4 REJECTED CORRUPTED STREAM CLEANLY` : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
+              `verdict:        ${caught ? `UNMODIFIED ${spec.archName.toUpperCase()} libz.so.${r.ver} REJECTED CORRUPTED STREAM CLEANLY` : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
             ].join("\n");
             renderCompressionDataVis({
-              title: `ALPINE ${spec.archBadge.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
+              title: `${distroBadge} ${spec.archBadge.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
               badge: caught ? "Z_DATA_ERROR (-3)" : `RC ${r.rc}`,
               accent: "#2dd4bf",
               isErr: true,
@@ -9867,12 +10240,12 @@
               `lifted_stats:  ${spec.liftedStats}`,
               `compress2():   ${r.slice.length} B -> ${r.cmpBytes.length} B RFC 1950 DEFLATE (${ratio}% saved) [${cmpHex} ...]`,
               `checksums:     crc32=${crcHex} (JS ref match=${r.crc32 === refCrc})  |  adler32=${adlHex} (JS ref match=${r.adler32 === refAdl})`,
-              `musl_bridge:   ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
+              `libc_bridge:   ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
               `uncompress():  "${r.outStr.slice(0, 110)}${r.outStr.length > 110 ? "..." : ""}"`,
               `verdict:       ${ok ? `EXACT RFC 1950 COMPRESS + INFLATE + CHECKSUM MATCH IN ${spec.archName.toUpperCase()} WASM` : "MISMATCH"} (harden_err=${r.hErr}, faults=${r.faults})`,
             ].join("\n");
             renderCompressionDataVis({
-              title: `ALPINE ${spec.archBadge.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
+              title: `${distroBadge} ${spec.archBadge.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
               badge: ok ? `${spec.archBadge} ROUNDTRIP OK` : `RC ${r.rc}`,
               accent: "#2dd4bf",
               isErr: !ok,
@@ -10327,6 +10700,12 @@
     }
     if (wasmMsVerBtn) {
       wasmMsVerBtn.addEventListener("click", () => executeActiveWasm("ms_version"));
+    }
+    if (wasmBcVerBtn) {
+      wasmBcVerBtn.addEventListener("click", () => executeActiveWasm("bc_version"));
+    }
+    if (wasmBcSynBtn) {
+      wasmBcSynBtn.addEventListener("click", () => executeActiveWasm("bc_syntax_err"));
     }
     if (wasmLuaSynBtn) {
       wasmLuaSynBtn.addEventListener("click", () => executeActiveWasm("lua_syntax_err"));

@@ -886,6 +886,7 @@ struct janus_x64_cpu {
     uint64_t block_count;
     uint64_t fs_base;
     uint64_t gs_base;
+    uint64_t cr8;
     uint64_t fp_xmm_lo[16];
     uint64_t fp_xmm_hi[16];
     uint64_t fp_ymm_hi_lo[16];
@@ -1716,6 +1717,11 @@ typedef void (*janus_arm32_import_fn)(janus_arm32_cpu_t *cpu, uint32_t import_in
 struct janus_arm32_cpu {
     uint32_t r[16];       /* r0..r12, r13=SP, r14=LR, r15=PC */
     uint32_t nzcv;        /* APSR NZCV in bits 31..28 */
+    uint64_t d[32];       /* VFP/NEON 64-bit D0..D31 registers */
+    uint32_t tpidrurw;    /* CP15 c13, c0, 2 (User RW Thread ID) */
+    uint32_t tpidruro;    /* CP15 c13, c0, 3 (User RO Thread ID / TEB) */
+    uint32_t tpidrprw;    /* CP15 c13, c0, 4 (PL1 RW Thread ID / KPCR) */
+    uint32_t cp15_misc;   /* Fallback architectural CP15 state register */
     janus_bus_t *bus;
     janus_arm32_import_fn on_import;
     int halted;

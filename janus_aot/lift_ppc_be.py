@@ -162,6 +162,21 @@ def _discover_cfg(
     for rva in sorted(drv.reloc_targets):
         if _is_valid_code_va(drv, rva):
             seeds.append(rva)
+        elif drv.fmt == "ELF32" and (rva & 3) == 0 and drv.va_in_image(rva):
+            # GCC PowerPC32 PIC switch tables in .rodata: int32_t offsets relative to table_base
+            cand_tgts: List[int] = []
+            for ti in range(256):
+                eva = (rva + ti * 4) & 0xFFFFFFFF
+                if not (drv.va_in_image(eva) and drv.va_in_image(eva + 3)):
+                    break
+                off = _sext(_read_be32(drv, eva), 32)
+                tgt = (rva + off) & 0xFFFFFFFF
+                if off != 0 and abs(off) < 0x100000 and _is_valid_code_va(drv, tgt):
+                    cand_tgts.append(tgt)
+                else:
+                    break
+            if len(cand_tgts) >= 3:
+                seeds.extend(cand_tgts)
     if extra_roots:
         for xva in extra_roots:
             if _is_valid_code_va(drv, xva):
@@ -197,6 +212,12 @@ def _discover_cfg(
                 _enqueue(tgt)
                 if lk:
                     _enqueue(next_va)
+                elif drv.fmt == "ELF32":
+                    skip = next_va
+                    while _is_valid_code_va(drv, skip) and _read_be32(drv, skip) == 0x60000000:
+                        skip = (skip + 4) & 0xFFFFFFFF
+                    if _is_valid_code_va(drv, skip) and _read_be32(drv, skip) != 0:
+                        _enqueue(skip)
                 break
 
             if op == 16:  # bc / bcl / bca / bcla
@@ -220,6 +241,12 @@ def _discover_cfg(
                     uncond = ((bo & 0x10) != 0) and ((not allow_ctr) or ((bo & 0x04) != 0))
                     if (not uncond) or lk:
                         _enqueue(next_va)
+                    elif drv.fmt == "ELF32":
+                        skip = next_va
+                        while _is_valid_code_va(drv, skip) and _read_be32(drv, skip) == 0x60000000:
+                            skip = (skip + 4) & 0xFFFFFFFF
+                        if _is_valid_code_va(drv, skip) and _read_be32(drv, skip) != 0:
+                            _enqueue(skip)
                     break
 
             if op == 17:  # sc

@@ -3025,6 +3025,134 @@ def _emit_arm64_insn(
                         f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = _rhi; }}"
                     ])
 
+        # 5aj. Advanced SIMD Across Lanes: UMINV/SMINV/UMAXV/SMAXV/ADDV (0 Q U 01110 size 11000 opcode[4:0] 10 Rn Rd)
+        if (word & 0x9F3E0C00) == 0x0E300800:
+            q_bit = (word >> 30) & 1
+            u_bit = (word >> 29) & 1
+            size = (word >> 22) & 0x3
+            op_a = (word >> 12) & 0x1F
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if size in (0, 1, 2) and op_a in (0x0A, 0x1A, 0x1B):
+                ebits = 8 << size
+                nlanes = (128 if q_bit else 64) // ebits
+                emask = (1 << ebits) - 1
+                per64 = 64 // ebits
+                sty = {8: "int8_t", 16: "int16_t", 32: "int32_t"}[ebits]
+                if op_a == 0x1B:  # ADDV
+                    body = (
+                        f"{{ uint64_t _acc = 0ull; for (int _i = 0; _i < {nlanes}; ++_i) {{ "
+                        f"uint64_t _w = (_i < {per64}) ? c->v_lo[{rn}] : c->v_hi[{rn}]; "
+                        f"_acc += (_w >> ((_i % {per64}) * {ebits})) & 0x{emask:x}ull; }} "
+                        f"c->v_lo[{rd}] = _acc & 0x{emask:x}ull; c->v_hi[{rd}] = 0ull; }}"
+                    )
+                else:
+                    is_min = (op_a == 0x1A)
+                    cmp_s = "<" if is_min else ">"
+                    if u_bit:
+                        body = (
+                            f"{{ uint64_t _best = c->v_lo[{rn}] & 0x{emask:x}ull; "
+                            f"for (int _i = 1; _i < {nlanes}; ++_i) {{ "
+                            f"uint64_t _w = (_i < {per64}) ? c->v_lo[{rn}] : c->v_hi[{rn}]; "
+                            f"uint64_t _v = (_w >> ((_i % {per64}) * {ebits})) & 0x{emask:x}ull; "
+                            f"if (_v {cmp_s} _best) _best = _v; }} "
+                            f"c->v_lo[{rd}] = _best; c->v_hi[{rd}] = 0ull; }}"
+                        )
+                    else:
+                        body = (
+                            f"{{ int64_t _best = (int64_t)({sty})(c->v_lo[{rn}] & 0x{emask:x}ull); "
+                            f"for (int _i = 1; _i < {nlanes}; ++_i) {{ "
+                            f"uint64_t _w = (_i < {per64}) ? c->v_lo[{rn}] : c->v_hi[{rn}]; "
+                            f"int64_t _v = (int64_t)({sty})((_w >> ((_i % {per64}) * {ebits})) & 0x{emask:x}ull); "
+                            f"if (_v {cmp_s} _best) _best = _v; }} "
+                            f"c->v_lo[{rd}] = ((uint64_t)_best) & 0x{emask:x}ull; c->v_hi[{rd}] = 0ull; }}"
+                        )
+                return ok([body])
+
+        # 5ak. Advanced SIMD Two-Register Misc: CMGT/CMGE/CMEQ/CMLE/CMLT (#0) & ABS/NEG
+        if (word & 0x9F3E0C00) == 0x0E200800:
+            q_bit = (word >> 30) & 1
+            u_bit = (word >> 29) & 1
+            size = (word >> 22) & 0x3
+            op_m = (word >> 12) & 0x1F
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if (u_bit, op_m) in ((0, 0x08), (1, 0x08), (0, 0x09), (1, 0x09), (0, 0x0A), (0, 0x0B), (1, 0x0B)):
+                ebits = 8 << size
+                nlanes = (128 if q_bit else 64) // ebits
+                emask = (1 << ebits) - 1 if ebits < 64 else 0xFFFFFFFFFFFFFFFF
+                per64 = 64 // ebits
+                sty = {8: "int8_t", 16: "int16_t", 32: "int32_t", 64: "int64_t"}[ebits]
+                if op_m == 0x0B:  # ABS (u=0) or NEG (u=1)
+                    if u_bit == 1:
+                        lane_e = f"((uint64_t)(0ull - _v)) & 0x{emask:x}ull"
+                    else:
+                        lane_e = f"((_sv < 0) ? ((uint64_t)(0ull - _v)) : _v) & 0x{emask:x}ull"
+                else:
+                    cmp_map = {
+                        (0, 0x08): "_sv > 0",   # CMGT #0
+                        (1, 0x08): "_sv >= 0",  # CMGE #0
+                        (0, 0x09): "_v == 0ull",  # CMEQ #0
+                        (1, 0x09): "_sv <= 0",  # CMLE #0
+                        (0, 0x0A): "_sv < 0",   # CMLT #0
+                    }[(u_bit, op_m)]
+                    lane_e = f"(({cmp_map}) ? 0x{emask:x}ull : 0ull)"
+                return ok([
+                    f"{{ uint64_t _rlo = 0ull, _rhi = 0ull; "
+                    f"for (int _i = 0; _i < {nlanes}; ++_i) {{ "
+                    f"uint64_t _w = (_i < {per64}) ? c->v_lo[{rn}] : c->v_hi[{rn}]; "
+                    f"uint64_t _v = (_w >> ((_i % {per64}) * {ebits})) & 0x{emask:x}ull; "
+                    f"int64_t _sv = (int64_t)({sty})_v; (void)_sv; "
+                    f"uint64_t _o = {lane_e}; "
+                    f"if (_i < {per64}) _rlo |= (_o << ((_i % {per64}) * {ebits})); else _rhi |= (_o << ((_i % {per64}) * {ebits})); }} "
+                    f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = {('_rhi' if q_bit else '0ull')}; }}"
+                ])
+
+        # 5al. Advanced SIMD Shift Left / Shift Right & Accumulate Immediate: SHL / SSRA / USRA
+        if (word & 0x9F80FC00) in (0x0F005400, 0x0F001400):
+            q_bit = (word >> 30) & 1
+            u_bit = (word >> 29) & 1
+            op_s = (word >> 11) & 0x1F
+            immh = (word >> 19) & 0xF
+            immb = (word >> 16) & 0x7
+            rn = (word >> 5) & 0x1F
+            rd = word & 0x1F
+            if immh != 0 and ((op_s == 0x0A and u_bit == 0) or op_s == 0x02):
+                ebits = 64 if immh >= 8 else (32 if immh >= 4 else (16 if immh >= 2 else 8))
+                nlanes = (128 if q_bit else 64) // ebits
+                emask = (1 << ebits) - 1 if ebits < 64 else 0xFFFFFFFFFFFFFFFF
+                per64 = 64 // ebits
+                if op_s == 0x0A:  # SHL
+                    sh = ((immh << 3) | immb) - ebits
+                    lane_e = f"(_v << {sh}u) & 0x{emask:x}ull"
+                    return ok([
+                        f"{{ uint64_t _rlo = 0ull, _rhi = 0ull; "
+                        f"for (int _i = 0; _i < {nlanes}; ++_i) {{ "
+                        f"uint64_t _w = (_i < {per64}) ? c->v_lo[{rn}] : c->v_hi[{rn}]; "
+                        f"uint64_t _v = (_w >> ((_i % {per64}) * {ebits})) & 0x{emask:x}ull; "
+                        f"uint64_t _o = {lane_e}; "
+                        f"if (_i < {per64}) _rlo |= (_o << ((_i % {per64}) * {ebits})); else _rhi |= (_o << ((_i % {per64}) * {ebits})); }} "
+                        f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = {('_rhi' if q_bit else '0ull')}; }}"
+                    ])
+                else:  # SSRA (u=0) / USRA (u=1)
+                    sh = (2 * ebits) - ((immh << 3) | immb)
+                    sty = {8: "int8_t", 16: "int16_t", 32: "int32_t", 64: "int64_t"}[ebits]
+                    if u_bit:
+                        shr_e = f"({sh}u >= {ebits}u ? 0ull : (_v >> {sh}u))"
+                    else:
+                        shr_e = f"((uint64_t)((int64_t)({sty})_v >> ({sh}u >= {ebits}u ? {ebits - 1}u : {sh}u)))"
+                    return ok([
+                        f"{{ uint64_t _rlo = 0ull, _rhi = 0ull; "
+                        f"for (int _i = 0; _i < {nlanes}; ++_i) {{ "
+                        f"uint64_t _wn = (_i < {per64}) ? c->v_lo[{rn}] : c->v_hi[{rn}]; "
+                        f"uint64_t _wd = (_i < {per64}) ? c->v_lo[{rd}] : c->v_hi[{rd}]; "
+                        f"uint64_t _v = (_wn >> ((_i % {per64}) * {ebits})) & 0x{emask:x}ull; "
+                        f"uint64_t _dv = (_wd >> ((_i % {per64}) * {ebits})) & 0x{emask:x}ull; "
+                        f"uint64_t _o = (_dv + {shr_e}) & 0x{emask:x}ull; "
+                        f"if (_i < {per64}) _rlo |= (_o << ((_i % {per64}) * {ebits})); else _rhi |= (_o << ((_i % {per64}) * {ebits})); }} "
+                        f"c->v_lo[{rd}] = _rlo; c->v_hi[{rd}] = {('_rhi' if q_bit else '0ull')}; }}"
+                    ])
+
         return unsupported("SIMD/FP subgroup")
 
     return unsupported("unrecognized AArch64 encoding")

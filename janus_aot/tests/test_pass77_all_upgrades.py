@@ -388,7 +388,7 @@ def test_pass77_headers_polish_invariants_notices_and_frontend_parity():
     # Frontend validator mutation sensitivity
     with pytest.raises(AssertionError, match="Stale 24/21"):
         _validate_pass77_frontend(
-            index_txt, paper_txt.replace("124 live WASM tabs", "24 live WASM tabs"),
+            index_txt, re.sub(r"\b1\d\d live WASM tabs", "24 live WASM tabs", paper_txt),
             showcase_txt, explainer_txt, modules, html_cats,
         )
     with pytest.raises(AssertionError, match="cache-busting"):

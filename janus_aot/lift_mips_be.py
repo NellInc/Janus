@@ -633,7 +633,7 @@ def _discover_mips_be_cfg(
                 if tgt is not None:
                     add_leader(tgt)
                 has_fall = not (ins.mnemonic in ("b", "j", "jr"))
-                if has_fall:
+                if has_fall or drv.pdata_funcs:
                     add_leader((va + 8) & 0xFFFFFFFF)
                 break
             va = (va + 4) & 0xFFFFFFFF

@@ -611,6 +611,10 @@ def _reg_read64(reg: int) -> Tuple[str, int]:
         return f"(uint64_t)x64_r8h(c, {REG8H_MAP[reg]})", 8
     if reg in SEG_REGS:
         return "0ull", 16
+    if reg == getattr(X, "X86_REG_CR8", -1):
+        return "(c->cr8 & 0xFull)", 64
+    if reg in (getattr(X, "X86_REG_RIZ", -1), getattr(X, "X86_REG_EIZ", -1)):
+        return "0ull", 64
     raise UnsupportedInstructionError(f"Unsupported x86-64 register id {reg}")
 
 
@@ -811,7 +815,7 @@ def _emit_insn_x64(
     if mn in ("nop", "fnop", "pause", "mfence", "lfence", "sfence",
               "prefetch", "prefetchw", "prefetchnta", "prefetcht0", "prefetcht1", "prefetcht2"):
         return lines, False
-    if mn in ("int3", "ud2", "hlt"):
+    if mn in ("int3", "int", "ud2", "hlt"):
         lines.append(f"    c->rip = 0x{ins.address:x}ull; c->halted = 1; return;")
         return lines, True
     if mn == "syscall":
@@ -1080,12 +1084,42 @@ def _emit_insn_x64(
                 lines.append(f"    {{ uint64_t _a = {dst_r}; uint32_t _bi = (uint32_t)({bit_e}) & {bits - 1}u; if ((_a >> _bi) & 1ull) c->rflags |= X86_CF; else c->rflags &= ~(uint64_t)X86_CF; {wb} }}")
         return lines, False
 
-    if mn in ("bsf", "bsr"):
+    if mn in ("bsf", "bsr", "tzcnt", "lzcnt"):
         bits = _op_bits64(ops[0])
         src_e, _ = _op_read64(ins, ops[1], force_bits=bits)
         wb = _op_write64(ins, ops[0], "(uint64_t)_i", force_bits=bits)
-        loop = f"for (int _i = 0; _i < {bits}; ++_i) if ((_v >> _i) & 1ull) {{ {wb} break; }}" if mn == "bsf" else f"for (int _i = {bits - 1}; _i >= 0; --_i) if ((_v >> _i) & 1ull) {{ {wb} break; }}"
-        lines.append(f"    {{ uint64_t _v = ({src_e}) & x64_mask({bits}); if (_v == 0ull) {{ c->rflags |= X86_ZF; }} else {{ c->rflags &= ~(uint64_t)X86_ZF; {loop} }} }}")
+        if mn == "tzcnt":
+            wb_z = _op_write64(ins, ops[0], f"{bits}ull", force_bits=bits)
+            lines.append(
+                f"    {{ uint64_t _v = ({src_e}) & x64_mask({bits}); "
+                f"if (_v == 0ull) {{ {wb_z} c->rflags = (c->rflags | X86_CF) & ~(uint64_t)X86_ZF; }} "
+                f"else {{ int _i = 0; while (_i < {bits} && !((_v >> _i) & 1ull)) ++_i; {wb} "
+                f"c->rflags = (c->rflags & ~(uint64_t)(X86_CF | X86_ZF)) | ((_i == 0) ? X86_ZF : 0u); }} }}"
+            )
+        elif mn == "lzcnt":
+            wb_z = _op_write64(ins, ops[0], f"{bits}ull", force_bits=bits)
+            lines.append(
+                f"    {{ uint64_t _v = ({src_e}) & x64_mask({bits}); "
+                f"if (_v == 0ull) {{ {wb_z} c->rflags = (c->rflags | X86_CF) & ~(uint64_t)X86_ZF; }} "
+                f"else {{ int _i = 0; while (_i < {bits} && !((_v >> ({bits - 1} - _i)) & 1ull)) ++_i; {wb} "
+                f"c->rflags = (c->rflags & ~(uint64_t)(X86_CF | X86_ZF)) | ((_i == 0) ? X86_ZF : 0u); }} }}"
+            )
+        else:
+            loop = f"for (int _i = 0; _i < {bits}; ++_i) if ((_v >> _i) & 1ull) {{ {wb} break; }}" if mn == "bsf" else f"for (int _i = {bits - 1}; _i >= 0; --_i) if ((_v >> _i) & 1ull) {{ {wb} break; }}"
+            lines.append(f"    {{ uint64_t _v = ({src_e}) & x64_mask({bits}); if (_v == 0ull) {{ c->rflags |= X86_ZF; }} else {{ c->rflags &= ~(uint64_t)X86_ZF; {loop} }} }}")
+        return lines, False
+
+    if mn == "xgetbv":
+        lines.append("    x64_w32(c, X64_RAX, 3u); x64_w32(c, X64_RDX, 0u);")
+        return lines, False
+    if mn == "cpuid":
+        # Clean deterministic baseline x86-64 CPUID (SSE2/SSSE3/SSE4.1/SSE4.2/POPCNT/AES, no AVX2/SHA-NI)
+        lines.append(
+            "    { uint32_t _leaf = (uint32_t)c->r[X64_RAX]; "
+            "if (_leaf == 0u) { c->r[X64_RAX] = 7ull; c->r[X64_RBX] = 0x756e6547ull; c->r[X64_RDX] = 0x49656e69ull; c->r[X64_RCX] = 0x6c65746eull; } "
+            "else if (_leaf == 1u) { c->r[X64_RAX] = 0x000306c3ull; c->r[X64_RBX] = 0x00010800ull; c->r[X64_RCX] = 0x02980201ull; c->r[X64_RDX] = 0x078bfbffull; } "
+            "else { c->r[X64_RAX] = 0ull; c->r[X64_RBX] = 0ull; c->r[X64_RCX] = 0ull; c->r[X64_RDX] = 0ull; } }"
+        )
         return lines, False
 
     if mn == "bswap":
@@ -1279,7 +1313,7 @@ def _emit_insn_x64(
             lines.append(f"    janus_x64_mem_w64(c->bus, {_ea_expr64(ins, ops[0])}, janus_x64_xmm_lo[{s}]);")
         return lines, False
 
-    if mn in ("movaps", "movups", "movapd", "movupd", "movdqa", "movdqu") and len(ops) == 2:
+    if mn in ("movaps", "movups", "movapd", "movupd", "movdqa", "movdqu", "movntdq", "movntps", "movntpd") and len(ops) == 2:
         if ops[0].type == X.X86_OP_REG and ops[0].reg in XMM_REG_MAP:
             d = XMM_REG_MAP[ops[0].reg]
             lo_e, hi_e = _read_xmm128(ops[1])
@@ -1946,6 +1980,86 @@ def _emit_insn_x64(
         )
         return lines, False
 
+    if mn in ("pshuflw", "pshufhw") and len(ops) == 3:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        imm = ops[2].imm & 0xFF
+        if mn == "pshuflw":
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ unsigned _sel = ({imm}u >> (_i * 2u)) & 3u; "
+                f"_rlo |= ((_slo >> (_sel * 16u)) & 0xFFFFull) << (_i * 16u); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _shi; }}"
+            )
+        else:
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ unsigned _sel = ({imm}u >> (_i * 2u)) & 3u; "
+                f"_rhi |= ((_shi >> (_sel * 16u)) & 0xFFFFull) << (_i * 16u); }} "
+                f"janus_x64_xmm_lo[{d}] = _slo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        return lines, False
+
+    if mn in ("psubusb", "psubusw", "paddusb", "paddusw") and len(ops) == 2:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        eb = 8 if mn.endswith("b") else 16
+        em = 0xFF if eb == 8 else 0xFFFF
+        n = 64 // eb
+        is_sub = mn.startswith("psub")
+        op_body = "(_a > _b) ? (_a - _b) : 0u" if is_sub else f"((_a + _b) > {em}u) ? {em}u : (_a + _b)"
+        lines.append(
+            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+            f"for (unsigned _i = 0u; _i < {n}u; ++_i) {{ "
+            f"uint32_t _a = (uint32_t)((_dlo >> (_i * {eb}u)) & 0x{em:x}u), _b = (uint32_t)((_slo >> (_i * {eb}u)) & 0x{em:x}u); "
+            f"_rlo |= ((uint64_t)({op_body})) << (_i * {eb}u); "
+            f"_a = (uint32_t)((_dhi >> (_i * {eb}u)) & 0x{em:x}u); _b = (uint32_t)((_shi >> (_i * {eb}u)) & 0x{em:x}u); "
+            f"_rhi |= ((uint64_t)({op_body})) << (_i * {eb}u); }} "
+            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+        )
+        return lines, False
+
+    if mn in ("sha256rnds2", "sha256msg1", "sha256msg2") and len(ops) in (2, 3):
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        if mn == "sha256rnds2":
+            wk_idx = _xmm_idx(ops[2]) if len(ops) == 3 else 0
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _wlo = janus_x64_xmm_lo[{wk_idx}]; "
+                f"uint32_t _A = (uint32_t)(_shi >> 32), _B = (uint32_t)_shi, _E = (uint32_t)(_slo >> 32), _F = (uint32_t)_slo; "
+                f"uint32_t _C = x64_xmm_r32({d}u, 3u), _D = x64_xmm_r32({d}u, 2u), _G = x64_xmm_r32({d}u, 1u), _H = x64_xmm_r32({d}u, 0u); "
+                f"for (int _r = 0; _r < 2; ++_r) {{ uint32_t _wk = (uint32_t)(_wlo >> (_r * 32)); "
+                f"uint32_t _ch = (_E & _F) ^ ((~_E) & _G), _maj = (_A & _B) ^ (_A & _C) ^ (_B & _C); "
+                f"uint32_t _s0 = ((_A >> 2) | (_A << 30)) ^ ((_A >> 13) | (_A << 19)) ^ ((_A >> 22) | (_A << 10)); "
+                f"uint32_t _s1 = ((_E >> 6) | (_E << 26)) ^ ((_E >> 11) | (_E << 21)) ^ ((_E >> 25) | (_E << 7)); "
+                f"uint32_t _t1 = _H + _s1 + _ch + _wk, _t2 = _s0 + _maj; "
+                f"_H = _G; _G = _F; _F = _E; _E = _D + _t1; _D = _C; _C = _B; _B = _A; _A = _t1 + _t2; }} "
+                f"janus_x64_xmm_hi[{d}] = ((uint64_t)_A << 32) | (uint64_t)_B; "
+                f"janus_x64_xmm_lo[{d}] = ((uint64_t)_E << 32) | (uint64_t)_F; }}"
+            )
+        elif mn == "sha256msg1":
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}; uint32_t _w[5] = {{ x64_xmm_r32({d}u, 0u), x64_xmm_r32({d}u, 1u), x64_xmm_r32({d}u, 2u), x64_xmm_r32({d}u, 3u), (uint32_t)_slo }}; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ uint32_t _x = _w[_i + 1u]; "
+                f"uint32_t _s0 = ((_x >> 7) | (_x << 25)) ^ ((_x >> 18) | (_x << 14)) ^ (_x >> 3); "
+                f"x64_xmm_w32({d}u, _i, _w[_i] + _s0); }} }}"
+            )
+        else:  # sha256msg2
+            lines.append(
+                f"    {{ uint64_t _shi = {hi_e}; uint32_t _w14 = (uint32_t)_shi, _w15 = (uint32_t)(_shi >> 32); "
+                f"uint32_t _s0 = ((_w14 >> 17) | (_w14 << 15)) ^ ((_w14 >> 19) | (_w14 << 13)) ^ (_w14 >> 10); "
+                f"uint32_t _w16 = x64_xmm_r32({d}u, 0u) + _s0; "
+                f"uint32_t _s1 = ((_w15 >> 17) | (_w15 << 15)) ^ ((_w15 >> 19) | (_w15 << 13)) ^ (_w15 >> 10); "
+                f"uint32_t _w17 = x64_xmm_r32({d}u, 1u) + _s1; "
+                f"uint32_t _s2 = ((_w16 >> 17) | (_w16 << 15)) ^ ((_w16 >> 19) | (_w16 << 13)) ^ (_w16 >> 10); "
+                f"uint32_t _w18 = x64_xmm_r32({d}u, 2u) + _s2; "
+                f"uint32_t _s3 = ((_w17 >> 17) | (_w17 << 15)) ^ ((_w17 >> 19) | (_w17 << 13)) ^ (_w17 >> 10); "
+                f"uint32_t _w19 = x64_xmm_r32({d}u, 3u) + _s3; "
+                f"janus_x64_xmm_lo[{d}] = ((uint64_t)_w17 << 32) | (uint64_t)_w16; "
+                f"janus_x64_xmm_hi[{d}] = ((uint64_t)_w19 << 32) | (uint64_t)_w18; }}"
+            )
+        return lines, False
+
     if mn in ("paddd", "psubd", "paddq", "psubq", "pmulld") and len(ops) == 2:
         d = _xmm_idx(ops[0])
         lo_e, hi_e = _read_xmm128(ops[1])
@@ -2005,27 +2119,35 @@ def _emit_insn_x64(
             )
         return lines, False
 
+    _CMP_CC_ALIAS = {
+        "eq": 0, "lt": 1, "le": 2, "unord": 3, "neq": 4, "nlt": 5, "nle": 6, "ord": 7,
+    }
+    _cmp_base, _cmp_imm = None, None
     if mn in ("cmpps", "cmppd", "cmpss", "cmpsd") and len(ops) == 3:
+        _cmp_base, _cmp_imm = mn, ops[2].imm & 7
+    elif mn.startswith("cmp") and len(ops) == 2 and mn[-2:] in ("ps", "pd", "ss", "sd") and mn[3:-2] in _CMP_CC_ALIAS:
+        _cmp_base, _cmp_imm = "cmp" + mn[-2:], _CMP_CC_ALIAS[mn[3:-2]]
+    if _cmp_base is not None:
         d = _xmm_idx(ops[0])
-        imm = ops[2].imm & 7
+        imm = _cmp_imm
         cmp_ops = {
             0: "(_a == _b)", 1: "(_a < _b)", 2: "(_a <= _b)", 3: "(_a != _a || _b != _b)",
             4: "(_a != _b)", 5: "!(_a < _b)", 6: "!(_a <= _b)", 7: "(_a == _a && _b == _b)",
         }[imm]
-        if mn == "cmpss":
+        if _cmp_base == "cmpss":
             sb = _read_sse32(ops[1])
             lines.append(
                 f"    {{ float _a = x64_u32_f32((uint32_t)janus_x64_xmm_lo[{d}]), _b = x64_u32_f32({sb}); "
                 f"uint32_t _m = ({cmp_ops}) ? 0xFFFFFFFFu : 0u; "
                 f"janus_x64_xmm_lo[{d}] = (janus_x64_xmm_lo[{d}] & 0xFFFFFFFF00000000ull) | (uint64_t)_m; }}"
             )
-        elif mn == "cmpsd":
+        elif _cmp_base == "cmpsd":
             sb = _read_sse64(ops[1])
             lines.append(
                 f"    {{ double _a = x64_u64_f64(janus_x64_xmm_lo[{d}]), _b = x64_u64_f64({sb}); "
                 f"janus_x64_xmm_lo[{d}] = ({cmp_ops}) ? 0xFFFFFFFFFFFFFFFFull : 0ull; }}"
             )
-        elif mn == "cmpps":
+        elif _cmp_base == "cmpps":
             lo_e, hi_e = _read_xmm128(ops[1])
             lines.append(
                 f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
@@ -2068,6 +2190,13 @@ def _emit_insn_x64(
         return lines, False
     if mn in ("fnstcw", "fstcw") and len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
         lines.append(f"    janus_x64_mem_w16(c->bus, {_ea_expr64(ins, ops[0])}, (c->fp_cw_set ? janus_x64_fcw : 0x037Fu));")
+        return lines, False
+    if mn in ("fnstenv", "fstenv") and len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
+        ea = _ea_expr64(ins, ops[0])
+        lines.append(
+            f"    {{ uint64_t _ea = {ea}; for (uint64_t _i = 0u; _i < 28u; _i += 4u) janus_x64_mem_w32(c->bus, _ea + _i, 0u); "
+            f"janus_x64_mem_w16(c->bus, _ea, (c->fp_cw_set ? janus_x64_fcw : 0x037Fu)); janus_x64_mem_w16(c->bus, _ea + 8u, 0xFFFFu); }}"
+        )
         return lines, False
     if mn == "fldcw" and len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
         lines.append(f"    c->fp_cw_set = 1; janus_x64_fcw = janus_x64_mem_r16(c->bus, {_ea_expr64(ins, ops[0])});")
