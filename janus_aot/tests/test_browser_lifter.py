@@ -119,3 +119,122 @@ def test_browser_capstone_shim_all_7_capstone_isas() -> None:
         parsed = list(BrowserCs(arch, mode).disasm(code, 0x1000))
         assert len(parsed) == 1 and len(parsed[0].operands) >= 1
     assert uc.lift_any_driver is not None
+
+
+@pytest.mark.fast
+def test_browser_lifter_zip_imports_and_lifts_without_capstone_or_pefile() -> None:
+    """Verify docs/assets/janus_browser_lifter.zip imports and lifts PPC32 LE ELF32, ARM64 PE32+,
+    and lazy-bound x86-32 PE32 inside a clean Python subprocess with capstone and pefile blocked
+    (exact Pyodide browser startup environment before lazy capstone-js hydration)."""
+    import subprocess
+    import sys
+    import tempfile
+    import zipfile
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parents[2]
+    zip_path = repo_root / "docs" / "assets" / "janus_browser_lifter.zip"
+    if not zip_path.exists():
+        pytest.skip("Browser lifter zip not present in standalone checkout")
+
+    with tempfile.TemporaryDirectory(prefix="janus_pyodide_sim_") as td:
+        with zipfile.ZipFile(zip_path) as zf:
+            zf.extractall(td)
+        script = f"""
+import struct, sys
+
+class _BlockNativeDeps:
+    def find_spec(self, name, path, target=None):
+        if name in ("capstone", "pefile") or name.startswith("capstone."):
+            raise ModuleNotFoundError(f"Blocked {{name}} in Pyodide simulation")
+
+sys.meta_path.insert(0, _BlockNativeDeps())
+sys.path.insert(0, {td!r})
+
+from janus_aot.browser_lifter import detect_needed_capstone, inspect_and_lift_bytes, PURE_PYTHON_LIFTERS
+assert "ppc_le" in PURE_PYTHON_LIFTERS and len(PURE_PYTHON_LIFTERS) >= 25
+
+# 1. PPC32 LE ELF32 (EM_PPC=20, ei_data=1) lifts purely in Python with zero capstone/pefile
+code = struct.pack("<IIII",
+    (14 << 26) | (3 << 21) | (3 << 16) | 7,
+    (31 << 26) | (4 << 21) | (3 << 16) | (5 << 11) | (534 << 1),
+    (21 << 26) | (4 << 21) | (3 << 16) | (1 << 11) | (0 << 6) | (30 << 1),
+    (19 << 26) | (20 << 21) | (16 << 1),
+)
+shstr = b"\\x00.text\\x00.shstrtab\\x00"
+code_off = 84
+shstr_off = code_off + len(code)
+pad = (-(shstr_off + len(shstr))) & 3
+shoff = shstr_off + len(shstr) + pad
+e_ident = bytes([0x7F, 69, 76, 70, 1, 1, 1, 0]) + b"\\x00" * 8
+ehdr = e_ident + struct.pack("<HHIIIIIHHHHHH", 2, 20, 1, 0x10000, 52, shoff, 0, 52, 32, 1, 40, 3, 2)
+phdr = struct.pack("<IIIIIIII", 1, code_off, 0x10000, 0x10000, len(code), len(code), 5, 0x1000)
+sh = (
+    struct.pack("<IIIIIIIIII", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+    + struct.pack("<IIIIIIIIII", 1, 1, 6, 0x10000, code_off, len(code), 0, 0, 4, 0)
+    + struct.pack("<IIIIIIIIII", 7, 3, 0, 0, shstr_off, len(shstr), 0, 0, 1, 0)
+)
+elf = ehdr + phdr + code + shstr + b"\\x00" * pad + sh
+det = detect_needed_capstone(elf, "prep_le.elf")
+assert det == {{"arch": "ppc_le", "needs_capstone": False}}, det
+res_ppc = inspect_and_lift_bytes(elf, "prep_le.elf", harden=True, strict=True)
+assert res_ppc["ok"] and res_ppc["lifted"] and res_ppc["hardened"] and res_ppc["arch"] == "ppc_le", res_ppc
+assert res_ppc["insn_count"] == 4 and res_ppc["unsupported_count"] == 0, res_ppc
+assert "ppc_le_bswap32" in res_ppc["c_source"] and "JANUS_HARDEN_APPLIED_V1" in res_ppc["c_source"]
+
+# 2. Pure-Python PE32+ ARM64 parser works with pefile blocked
+pe = bytearray(0x400)
+pe[0:2] = b"MZ"
+struct.pack_into("<I", pe, 0x3C, 0x80)
+pe[0x80:0x84] = b"PE\\x00\\x00"
+struct.pack_into("<HHIIIHH", pe, 0x84, 0xAA64, 1, 0, 0, 0, 0xF0, 0x22)
+struct.pack_into("<H", pe, 0x98, 0x20B)
+struct.pack_into("<I", pe, 0x98 + 16, 0x200)
+struct.pack_into("<Q", pe, 0x98 + 24, 0x140000000)
+struct.pack_into("<I", pe, 0x98 + 56, 0x400)
+struct.pack_into("<I", pe, 0x98 + 60, 0x200)
+sec = 0x98 + 0xF0
+pe[sec : sec + 8] = b".text\\x00\\x00\\x00"
+struct.pack_into("<IIIIIIHHI", pe, sec + 8, 8, 0x200, 8, 0x200, 0, 0, 0, 0, 0x60000020)
+struct.pack_into("<II", pe, 0x200, 0x52800540, 0xD65F03C0)
+res_arm = inspect_and_lift_bytes(bytes(pe), "mini_arm64.sys", harden=True, strict=True)
+assert res_arm["ok"] and res_arm["lifted"] and res_arm["arch"] == "arm64" and res_arm["insn_count"] == 2, res_arm
+
+# 3. Deferred install_browser_capstone dynamically binds already-imported lift_x86 for x86-32 PE32
+from janus_aot._browser_capstone_shim import install_browser_capstone
+def _mini_x86_cb(arch, mode, data, addr, count):
+    out, off = [], 0
+    while off < len(data) and (count == 0 or len(out) < count):
+        if data[off] == 0xB8 and off + 5 <= len(data):
+            imm = struct.unpack_from("<I", data, off + 1)[0]
+            out.append({{"id": 0, "address": addr + off, "size": 5, "bytes": data[off : off + 5], "mnemonic": "mov", "op_str": f"eax, 0x{{imm:x}}"}})
+            off += 5
+        elif data[off] == 0xC3:
+            out.append({{"id": 0, "address": addr + off, "size": 1, "bytes": data[off : off + 1], "mnemonic": "ret", "op_str": ""}})
+            off += 1
+        else:
+            break
+    return out
+install_browser_capstone(_mini_x86_cb, force=True)
+
+pe32 = bytearray(0x400)
+pe32[0:2] = b"MZ"
+struct.pack_into("<I", pe32, 0x3C, 0x80)
+pe32[0x80:0x84] = b"PE\\x00\\x00"
+struct.pack_into("<HHIIIHH", pe32, 0x84, 0x014C, 1, 0, 0, 0, 0xE0, 0x22)
+struct.pack_into("<H", pe32, 0x98, 0x10B)
+struct.pack_into("<I", pe32, 0x98 + 16, 0x200)
+struct.pack_into("<I", pe32, 0x98 + 28, 0x10000)
+struct.pack_into("<I", pe32, 0x98 + 56, 0x400)
+struct.pack_into("<I", pe32, 0x98 + 60, 0x200)
+sec32 = 0x98 + 0xE0
+pe32[sec32 : sec32 + 8] = b".text\\x00\\x00\\x00"
+struct.pack_into("<IIIIIIHHI", pe32, sec32 + 8, 6, 0x200, 6, 0x200, 0, 0, 0, 0, 0x60000020)
+pe32[0x200:0x206] = bytes([0xB8, 0x2A, 0x00, 0x00, 0x00, 0xC3])
+res_x86 = inspect_and_lift_bytes(bytes(pe32), "mini_x86.sys", harden=True, strict=True)
+assert res_x86["ok"] and res_x86["lifted"] and res_x86["arch"] == "x86_32" and res_x86["insn_count"] == 2, res_x86
+print("PYODIDE_ISOLATED_OK")
+"""
+        r = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=False)
+        assert r.returncode == 0, f"Pyodide-isolated browser lifter failed:\nSTDOUT:\n{r.stdout}\nSTDERR:\n{r.stderr}"
+        assert "PYODIDE_ISOLATED_OK" in r.stdout

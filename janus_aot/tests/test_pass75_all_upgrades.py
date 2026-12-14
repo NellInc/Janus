@@ -95,6 +95,7 @@ def _validate_pass75_frontend(
     assert "<b>104</b>Live demos" in index_txt, "Hero metric must advertise 104 live demos"
     assert "Browse 104 demos" in index_txt, "Demo browser button must advertise Browse 104 demos"
     assert "1998 Sun Ultra 60" in index_txt, "Sun Ultra 60 HTML tab must use accurate 1998 release year"
+    assert "HP-UX VUE + Starbase CAD" in index_txt, "HP 9000 Gecko HTML tab must match Starbase CAD renderer"
 
     for key, fname, expected_cat in PASS75_11_WASMS:
         assert key in modules, f"Missing Pass 75 WASM_MODULES entry: {key}"
@@ -134,6 +135,12 @@ def _validate_roland_source_invariants(pass71_src: str) -> None:
     )
     assert "uint8_t env_stage;" in src, (
         "rol_voice_t must use explicit 3-stage Attack -> Decay/Sustain -> Release env_stage"
+    )
+    assert "g_voices[i].env_stage = 3u;" in src, (
+        "AllNotesOff (e->type == 4u) must use click-free fast release (env_stage = 3u), not hard memset"
+    )
+    assert "fam == 0u || fam == 3u || fam == 6u || fam == 7u" in src, (
+        "SC-88 Pro Bank-B mapping must route Crystal Bell (fam == 3) to bell family 3, not triple-saw 11"
     )
 
 
@@ -306,6 +313,10 @@ def test_pass75_roland_source_invariants_notices_and_frontend_parity():
     and demonstrated mutation sensitivity on _validate_pass75_frontend."""
     p71_src = (PKG_DIR / "pass71_audio_pc.py").read_text(encoding="utf-8")
     _validate_roland_source_invariants(p71_src)
+    x86_src = (PKG_DIR / "lift_x86.py").read_text(encoding="utf-8")
+    assert "def _ensure_x86_capstone()" in x86_src, (
+        "lift_x86.py must lazily bind capstone via _ensure_x86_capstone() so Pyodide boots without capstone"
+    )
 
     # Demonstrated mutation sensitivity on Roland SC-55/SC-88 source validator:
     with pytest.raises(AssertionError, match="src_ch"):
@@ -314,6 +325,10 @@ def test_pass75_roland_source_invariants_notices_and_frontend_parity():
         _validate_roland_source_invariants(p71_src + "\n/* regression: ((e->ch + 6u) & 15u) */\n")
     with pytest.raises(AssertionError, match="Mode transitions"):
         _validate_roland_source_invariants(p71_src.replace("if (g_prev_mode != 99u && g_prev_mode != mode)", "if (0)"))
+    with pytest.raises(AssertionError, match="AllNotesOff"):
+        _validate_roland_source_invariants(p71_src.replace("g_voices[i].env_stage = 3u;", "memset(g_voices, 0, sizeof(g_voices));"))
+    with pytest.raises(AssertionError, match="Crystal Bell"):
+        _validate_roland_source_invariants(p71_src.replace("fam == 0u || fam == 3u || fam == 6u || fam == 7u", "fam == 0u || fam == 6u || fam == 7u"))
 
     for src_path in (
         PKG_DIR / "pass75_workstations_and_ppc_le.py",
@@ -569,13 +584,60 @@ function audioStats(ex) {
     check(m.maxSeam < 2500, `Roland Song 1 switch ${label} seam click: ${m.maxSeam}`);
   }
 
-  // Song 0 (Showcase): dynamic breathing contrast + spectral clarity + inter-revision distinction
+  // Song 1 max-reverb knob (g_rev_knob = 0.96) on SC-55 and SC-88 Pro must stay clean during rests
+  for (const rev of [4, 5]) {
+    const { exports: e } = await WebAssembly.instantiate(rolMod, {});
+    e.janus_wasm_init();
+    e.janus_wasm_step_frame((rev << 5) | 16);
+    e.janus_wasm_step_frame(rev << 5);
+    let min60 = 1e9, s11 = 0, s11c = 0;
+    for (let f = 0; f < 720; f++) {
+      e.janus_wasm_step_frame((rev << 5) | (f < 30 ? 2 : 0));
+      const n = e.janus_wasm_get_audio_frames() >>> 0;
+      const p = new Int16Array(e.memory.buffer, e.janus_wasm_get_audio_ptr() >>> 0, n * 2);
+      let sq = 0;
+      for (let i = 0; i < n; i++) sq += p[i*2]*p[i*2] + p[i*2+1]*p[i*2+1];
+      const rms = Math.sqrt(sq / (n * 2));
+      if (f >= 60 && rms < min60) min60 = rms;
+      if (f >= 600 && f < 660) { s11 += rms; s11c++; }
+    }
+    check(min60 < 60, `Roland Song 1 rev ${rev} maxRev minRms=${min60.toFixed(1)} >= 60`);
+    check((s11 / s11c) < 80, `Roland Song 1 rev ${rev} maxRev sec11=${(s11 / s11c).toFixed(1)} >= 80`);
+  }
+
+  // Song 2 & Song 3 on SC-55 (rev 4) and SC-88 Pro (rev 5): clean seams & DC
+  for (const song of [2, 3]) {
+    for (const rev of [4, 5]) {
+      const m = await measureRoland(song, 360, () => rev);
+      check(m.maxSeam < 2500, `Roland Song ${song} rev ${rev} seam click: ${m.maxSeam}`);
+      check(m.dc < 80, `Roland Song ${song} rev ${rev} DC offset: ${m.dc.toFixed(1)}`);
+    }
+  }
+
+  // Space song-switch click-free AllNotesOff seam verification at peak frames (previously 3544)
+  for (const rev of [4, 5]) {
+    for (const spcF of [129, 135, 141]) {
+      const { exports: e } = await WebAssembly.instantiate(rolMod, {});
+      e.janus_wasm_init();
+      let prevL = 0, prevR = 0, hasPrev = false, worst = 0;
+      for (let f = 0; f <= spcF + 2; f++) {
+        e.janus_wasm_step_frame((rev << 5) | (f === spcF ? 16 : 0));
+        const n = e.janus_wasm_get_audio_frames() >>> 0;
+        const p = new Int16Array(e.memory.buffer, e.janus_wasm_get_audio_ptr() >>> 0, n * 2);
+        if (hasPrev && f >= spcF) worst = Math.max(worst, Math.abs(p[0] - prevL), Math.abs(p[1] - prevR));
+        prevL = p[(n-1)*2]; prevR = p[(n-1)*2+1]; hasPrev = true;
+      }
+      check(worst < 2500, `Roland Space switch rev ${rev} @f${spcF} seam click: ${worst}`);
+    }
+  }
+
+  // Song 0 (Showcase, 1800f = 30s covering multi-bar seam hotspots): dynamic contrast + seams + spectral clarity
   const revAudio = [];
   for (let rev = 0; rev < 6; rev++) {
-    const m = await measureRoland(0, 480, () => rev);
+    const m = await measureRoland(0, 1800, () => rev);
     check(m.meanRms > 800, `Roland Song 0 rev ${rev} weak audio: mean=${m.meanRms.toFixed(1)}`);
     check(m.floorRatio < 0.30, `Roland Song 0 rev ${rev} drone wall: floorRatio=${m.floorRatio.toFixed(3)} >= 0.30`);
-    check(m.maxSeam < 2500, `Roland Song 0 rev ${rev} seam click: ${m.maxSeam}`);
+    check(m.maxSeam < 2500, `Roland Song 0 rev ${rev} 1800f seam click: ${m.maxSeam}`);
     check(m.dc < 80, `Roland Song 0 rev ${rev} DC offset: ${m.dc.toFixed(1)}`);
 
     const { exports: rv } = await WebAssembly.instantiate(rolMod, {});

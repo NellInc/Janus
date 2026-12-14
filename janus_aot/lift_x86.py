@@ -18,33 +18,58 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 import struct
 
-import capstone
-from capstone import x86_const as X
+try:
+    import capstone
+    from capstone import x86_const as X
+except ImportError:  # pragma: no cover - pure-Python / Pyodide mode before capstone-js loads
+    capstone = None  # type: ignore[assignment]
+    X = None  # type: ignore[assignment]
 
 from .formats import LoadedDriver, VmmCallSite
 from .runtime_h import RUNTIME_HEADER
 
 
-REG32_MAP = {
-    X.X86_REG_EAX: 0, X.X86_REG_ECX: 1, X.X86_REG_EDX: 2, X.X86_REG_EBX: 3,
-    X.X86_REG_ESP: 4, X.X86_REG_EBP: 5, X.X86_REG_ESI: 6, X.X86_REG_EDI: 7,
-}
-REG16_MAP = {
-    X.X86_REG_AX: 0, X.X86_REG_CX: 1, X.X86_REG_DX: 2, X.X86_REG_BX: 3,
-    X.X86_REG_SP: 4, X.X86_REG_BP: 5, X.X86_REG_SI: 6, X.X86_REG_DI: 7,
-}
-REG8L_MAP = {
-    X.X86_REG_AL: 0, X.X86_REG_CL: 1, X.X86_REG_DL: 2, X.X86_REG_BL: 3,
-}
-REG8H_MAP = {
-    X.X86_REG_AH: 0, X.X86_REG_CH: 1, X.X86_REG_DH: 2, X.X86_REG_BH: 3,
-}
-SEG_REGS = {
-    X.X86_REG_CS, X.X86_REG_DS, X.X86_REG_ES, X.X86_REG_FS, X.X86_REG_GS, X.X86_REG_SS,
-}
-XMM32_REG_MAP = {
-    getattr(X, f"X86_REG_XMM{i}"): i for i in range(8) if hasattr(X, f"X86_REG_XMM{i}")
-}
+REG32_MAP: Dict[int, int] = {}
+REG16_MAP: Dict[int, int] = {}
+REG8L_MAP: Dict[int, int] = {}
+REG8H_MAP: Dict[int, int] = {}
+SEG_REGS: Set[int] = set()
+XMM32_REG_MAP: Dict[int, int] = {}
+
+
+def _ensure_x86_capstone() -> None:
+    """Bind capstone / x86_const and populate register maps (supports lazy Pyodide capstone-js shim)."""
+    global capstone, X
+    if capstone is None or X is None:
+        import capstone as _cs
+        from capstone import x86_const as _xc
+        capstone = _cs
+        X = _xc
+    if not REG32_MAP:
+        REG32_MAP.update({
+            X.X86_REG_EAX: 0, X.X86_REG_ECX: 1, X.X86_REG_EDX: 2, X.X86_REG_EBX: 3,
+            X.X86_REG_ESP: 4, X.X86_REG_EBP: 5, X.X86_REG_ESI: 6, X.X86_REG_EDI: 7,
+        })
+        REG16_MAP.update({
+            X.X86_REG_AX: 0, X.X86_REG_CX: 1, X.X86_REG_DX: 2, X.X86_REG_BX: 3,
+            X.X86_REG_SP: 4, X.X86_REG_BP: 5, X.X86_REG_SI: 6, X.X86_REG_DI: 7,
+        })
+        REG8L_MAP.update({
+            X.X86_REG_AL: 0, X.X86_REG_CL: 1, X.X86_REG_DL: 2, X.X86_REG_BL: 3,
+        })
+        REG8H_MAP.update({
+            X.X86_REG_AH: 0, X.X86_REG_CH: 1, X.X86_REG_DH: 2, X.X86_REG_BH: 3,
+        })
+        SEG_REGS.update({
+            X.X86_REG_CS, X.X86_REG_DS, X.X86_REG_ES, X.X86_REG_FS, X.X86_REG_GS, X.X86_REG_SS,
+        })
+        XMM32_REG_MAP.update({
+            getattr(X, f"X86_REG_XMM{i}"): i for i in range(8) if hasattr(X, f"X86_REG_XMM{i}")
+        })
+
+
+if capstone is not None:
+    _ensure_x86_capstone()
 
 _X86_SSE_HELPERS = r'''#ifndef JANUS_X86_SSE_HELPERS_DEFINED
 #define JANUS_X86_SSE_HELPERS_DEFINED 1
@@ -233,6 +258,7 @@ def _strip_prefix_mn(mn: str) -> Tuple[str, str]:
 
 
 def _make_cs() -> capstone.Cs:
+    _ensure_x86_capstone()
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     md.detail = True
     return md

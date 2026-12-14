@@ -1633,7 +1633,13 @@ static void rol_voice_alloc(
 
 static void rol_apply_evt(const rol_midi_evt_t *e, uint32_t rev, uint32_t song_idx) {{
     if (e->type == 4u) {{
-        memset(g_voices, 0, sizeof(g_voices));
+        /* Smooth click-free fast release on AllNotesOff / song switch / loop (never hard-zero live waveforms!) */
+        for (uint32_t i = 0u; i < ROL_MAX_VOICES; i++) {{
+            if (g_voices[i].active) {{
+                g_voices[i].released = 1u;
+                g_voices[i].env_stage = 3u;
+            }}
+        }}
         return;
     }}
     if (e->type == 3u) {{
@@ -1671,7 +1677,7 @@ static void rol_apply_evt(const rol_midi_evt_t *e, uint32_t rev, uint32_t song_i
             if (rev == 5u && fam <= 8u && fam != 4u && e->ch != 8u && e->ch != 11u) {{
                 uint8_t b_ch = (uint8_t)(12u + (e->ch & 3u));
                 uint8_t b_note = (fam == 2u || fam == 8u) && e->d1 <= 84u ? (uint8_t)(e->d1 + 12u) : e->d1;
-                uint8_t b_fam = (fam == 0u || fam == 6u || fam == 7u) ? 3u : ((fam == 1u || fam == 5u) ? fam : 11u);
+                uint8_t b_fam = (fam == 0u || fam == 3u || fam == 6u || fam == 7u) ? 3u : ((fam == 1u || fam == 5u) ? fam : 11u);
                 uint8_t b_vel = (uint8_t)((e->d2 * 5u) / 12u);
                 if (b_vel > 0u) {{
                     rol_voice_alloc(b_ch, b_note, b_vel, b_fam, 0u, 0u, rev, e->ch, e->d1, 1u, 5u);
@@ -1704,15 +1710,16 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
 
             float sig = 0.0f;
             if (v->family == 9u) {{
-                /* MIDI Channel 10 Full Acoustic / GS Drum Kit with crisp metallic highs */
+                /* MIDI Channel 10 Full Acoustic / GS Drum Kit with crisp metallic highs & anti-click smoothing */
                 uint8_t d = v->drum_id;
                 v->env += (1.0f - v->env) * 0.09f;
-                v->atk *= 0.9965f;
-                if (d == 36u) {{ /* Punchy Kick Drum + beater click */
+                v->atk *= v->released ? 0.986f : 0.9965f;
+                if (d == 36u) {{ /* Punchy Kick Drum + band-limited beater click */
                     float f = (46.0f + 185.0f * v->fenv * v->fenv) * (1.0f / 44100.0f);
                     v->p1 += f; if (v->p1 >= 1.0f) v->p1 -= 1.0f;
                     v->fenv *= 0.9940f; v->atk *= 0.9992f;
-                    float click = rol_noise() * v->fenv * v->fenv * v->fenv * 0.48f;
+                    v->lp += 0.30f * (rol_noise() - v->lp);
+                    float click = v->lp * v->fenv * v->fenv * v->fenv * 0.42f;
                     sig = (fast_sin1(v->p1) + click) * v->env * v->atk * v->vel * 0.72f;
                     if (v->atk < 0.004f) v->active = 0u;
                 }} else if (d == 38u) {{ /* Crisp Snare (210 Hz shell + band-shaped 2-8 kHz snare wires) */
@@ -1720,10 +1727,10 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
                     if (v->p1 >= 1.0f) v->p1 -= 1.0f;
                     float nz = rol_noise();
                     float hp = nz - v->lp; v->lp += 0.24f * hp;
-                    v->bp += 0.52f * (hp - v->bp);
+                    v->bp += 0.36f * (hp - v->bp);
                     v->fenv *= 0.991f; v->atk *= 0.9988f;
-                    float gs_snap = (rev >= 3u) ? 1.18f : 0.92f;
-                    sig = (fast_sin1(v->p1) * 0.42f * v->fenv + v->bp * 0.86f * gs_snap) * v->env * v->atk * v->vel * 0.58f;
+                    float gs_snap = (rev >= 3u) ? 1.04f : 0.94f;
+                    sig = (fast_sin1(v->p1) * 0.42f * v->fenv + v->bp * 0.68f * gs_snap) * v->env * v->atk * v->vel * 0.56f;
                     if (v->atk < 0.004f) v->active = 0u;
                 }} else if (d == 42u || d == 46u || d == 49u) {{ /* Bright Metallic Hi-Hat / Crash Cymbal (5-11 kHz shimmer) */
                     float r1 = 3380.0f / 44100.0f, r2 = 5240.0f / 44100.0f, r3 = 7890.0f / 44100.0f;
@@ -1731,11 +1738,11 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
                     v->p2 += r2; if (v->p2 >= 1.0f) v->p2 -= 1.0f;
                     v->p3 += r3; if (v->p3 >= 1.0f) v->p3 -= 1.0f;
                     float met = (fast_sin1(v->p1) * fast_sin1(v->p2) * 1.1f
-                               + fast_sin1(v->p3) * 0.65f + rol_noise() * 0.72f) * 0.36f;
+                               + fast_sin1(v->p3) * 0.65f + rol_noise() * 0.50f) * 0.36f;
                     float hp = met - v->lp; v->lp += 0.42f * hp;
-                    v->bp += 0.56f * (hp - v->bp);
+                    v->bp += 0.42f * (hp - v->bp);
                     v->atk *= (d == 42u ? 0.9962f : (d == 46u ? 0.9990f : 0.99972f));
-                    sig = v->bp * v->env * v->atk * v->vel * (d == 49u ? 0.50f : 0.44f);
+                    sig = v->bp * v->env * v->atk * v->vel * (d == 49u ? 0.48f : 0.42f);
                     if (v->atk < 0.004f) v->active = 0u;
                 }} else {{ /* Tuned Tom / Orchestral Timpani */
                     float base_f = (d == 41u ? 82.0f : (d == 45u ? 132.0f : 184.0f));
@@ -1751,30 +1758,30 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
                 /* Authentic CM-32L / LAPC-I +33 Sound Effects Bank: Bell Tree / Orch-Hit+Jet / Thunder-Gong */
                 v->env += (1.0f - v->env) * 0.025f;
                 v->fenv *= 0.99945f;
-                v->atk *= 0.99972f;
+                v->atk *= v->released ? 0.986f : 0.99972f;
                 if (v->sfx_id == 1u) {{
-                    /* Shimmering cascading Bell Tree glissando (2.2 kHz - 7.8 kHz metallic chimes!) */
-                    float sweep = 1.0f + 1.45f * (1.0f - v->fenv);
-                    float f1 = 1980.0f * sweep, f2 = 3420.0f * sweep, f3 = 5610.0f * (1.25f - 0.35f * v->fenv);
+                    /* Shimmering cascading Bell Tree glissando (2.0 kHz - 6.4 kHz metallic chimes!) */
+                    float sweep = 1.0f + 0.90f * (1.0f - v->fenv);
+                    float f1 = 1980.0f * sweep, f2 = 3120.0f * sweep, f3 = 4480.0f * (1.18f - 0.28f * v->fenv);
                     v->p1 += f1 * (1.0f / 44100.0f); if (v->p1 >= 1.0f) v->p1 -= 1.0f;
                     v->p2 += f2 * (1.0f / 44100.0f); if (v->p2 >= 1.0f) v->p2 -= 1.0f;
                     v->p3 += f3 * (1.0f / 44100.0f); if (v->p3 >= 1.0f) v->p3 -= 1.0f;
                     float trem = 0.65f + 0.35f * fast_sin1(v->p4);
                     v->p4 += 18.0f * (1.0f / 44100.0f); if (v->p4 >= 1.0f) v->p4 -= 1.0f;
-                    sig = (fast_sin1(v->p1) * 0.42f + fast_sin1(v->p2) * 0.36f + fast_sin1(v->p3) * 0.32f)
-                        * trem * v->env * v->atk * v->vel * 0.38f;
+                    sig = (fast_sin1(v->p1) * 0.40f + fast_sin1(v->p2) * 0.32f + fast_sin1(v->p3) * 0.26f)
+                        * trem * v->env * v->atk * v->vel * 0.36f;
                 }} else if (v->sfx_id == 2u) {{
                     /* CM-32L Dramatic Orchestral Hit + Sweeping Jet/Wind Chime */
                     v->p1 += 293.66f * (1.0f / 44100.0f); if (v->p1 >= 1.0f) v->p1 -= 1.0f;
                     v->p2 += 440.00f * (1.0f / 44100.0f); if (v->p2 >= 1.0f) v->p2 -= 1.0f;
                     v->p3 += 587.33f * (1.0f / 44100.0f); if (v->p3 >= 1.0f) v->p3 -= 1.0f;
                     float nz = rol_noise();
-                    float sfc = 0.08f + 0.36f * v->fenv;
-                    float hp = nz - v->lp - 0.42f * v->bp;
+                    float sfc = 0.08f + 0.28f * v->fenv;
+                    float hp = nz - v->lp - 0.60f * v->bp;
                     v->bp += sfc * hp; v->lp += sfc * v->bp;
                     float hit = (blep_saw(v->p1, 293.66f / 44100.0f) + blep_saw(v->p2, 440.0f / 44100.0f)
-                               + blep_saw(v->p3, 587.33f / 44100.0f)) * 0.52f * v->fenv * v->fenv;
-                    sig = (hit + v->bp * 0.42f) * v->env * v->atk * v->vel * 0.52f;
+                               + blep_saw(v->p3, 587.33f / 44100.0f)) * 0.50f * v->fenv * v->fenv;
+                    sig = (hit + v->bp * 0.28f) * v->env * v->atk * v->vel * 0.48f;
                 }} else {{
                     /* CM-32L Bronze Temple Gong / Thunder Roll */
                     v->p1 += 146.83f * (1.0f / 44100.0f); if (v->p1 >= 1.0f) v->p1 -= 1.0f;
@@ -1800,10 +1807,11 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
                 v->p3 += dtv * ((v->family == 3u) ? 7.0f : (v->family == 2u || v->family == 11u ? 0.9942f : 0.5f));
                 if (v->p3 >= 1.0f) v->p3 -= 1.0f;
 
-                /* True 3-stage ADSR envelope (Attack -> Decay/Sustain -> Release) with click-free onset and clean rests */
-                if (v->released || v->env_stage == 2u) {{
-                    float rel_r = (v->family == 2u || v->family == 8u || v->family == 11u) ? 0.99915f
-                                : (v->family == 0u || v->family == 3u ? 0.99895f : 0.99820f);
+                /* True 3-stage ADSR envelope (Attack -> Decay/Sustain -> Release / Fast AllNotesOff) */
+                if (v->released || v->env_stage >= 2u) {{
+                    float rel_r = (v->env_stage == 3u) ? 0.99200f
+                                : ((v->family == 2u || v->family == 8u || v->family == 11u) ? 0.99915f
+                                : (v->family == 0u || v->family == 3u ? 0.99895f : 0.99820f));
                     v->env *= rel_r;
                     if (v->env < 0.002f) {{ v->active = 0u; continue; }}
                 }} else if (v->env_stage == 0u) {{
@@ -1834,7 +1842,7 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
 
                 float raw = 0.0f;
                 float fc = 0.55f, fq = 0.78f;
-                float brt = (rev == 0u) ? 0.92f : (rev == 1u ? 1.24f : (rev == 2u ? 1.12f : (rev == 3u ? 1.32f : (rev == 4u ? 1.20f : 1.24f))));
+                float brt = (rev == 0u) ? 0.94f : (rev == 1u ? 1.28f : (rev == 2u ? 1.26f : (rev == 3u ? 1.34f : (rev == 4u ? 1.28f : 1.28f))));
                 if (v->family == 0u) {{
                     /* Acoustic Grand Piano: bright hammer strike + rich 2nd/3rd/4th string harmonics */
                     float s3 = fast_sin1(v->p1 * 3.0f - (float)(int)(v->p1 * 3.0f));
@@ -1854,13 +1862,14 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
                     fc = ((v->family == 11u) ? 0.78f : (0.42f + 0.34f * v->vel)) * brt;
                     fq = 0.84f;
                 }} else if (v->family == 3u) {{
-                    /* Iconic Roland LA32 Digital EP / Fantasia Crystal Bell Tine (sparkling FM partials!) */
-                    float tine_amt = (rev == 1u) ? 1.25f : ((rev == 0u) ? 0.92f : 0.82f);
-                    float tine = fast_sin1(v->p2) * (0.25f + 0.75f * v->atk) * 0.68f
-                               + fast_sin1(v->p3) * v->atk * 0.52f;
-                    float body = fast_sin1(v->p1) * 0.54f + fast_sin1(v->p1 + tine * 0.18f) * 0.34f;
+                    /* Iconic Roland LA32 Digital EP / Fantasia Crystal Bell Tine (band-limited FM partials!) */
+                    float tine_amt = (rev == 1u) ? 1.15f : ((rev == 0u) ? 0.90f : 0.88f);
+                    float hi_atten = (dtv * 7.0f > 0.20f) ? 0.35f : 1.0f;
+                    float tine = fast_sin1(v->p2) * (0.25f + 0.75f * v->atk) * 0.62f
+                               + fast_sin1(v->p3) * v->atk * 0.44f * hi_atten;
+                    float body = fast_sin1(v->p1) * 0.54f + fast_sin1(v->p1 + tine * 0.16f) * 0.34f;
                     raw = body + tine * tine_amt;
-                    fc = 0.92f * brt; fq = 0.88f;
+                    fc = 0.88f * brt; fq = 0.88f;
                 }} else if (v->family == 4u) {{
                     /* Slap / Fretless Synth Bass: tight sub + punchy metallic slap transient */
                     raw = fast_sin1(v->p1) * 0.52f + blep_saw(v->p1, dtv) * 0.42f + blep_pulse(v->p1, dtv, 0.24f) * 0.28f;
@@ -1891,7 +1900,7 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
                 }}
 
                 /* 2x-Oversampled 2-Pole Resonant State-Variable Filter (clean bright highs, unconditionally smooth!) */
-                if (fc > 0.92f) fc = 0.92f;
+                if (fc > 0.96f) fc = 0.96f;
                 float fc2 = fc * 0.5f;
                 float hp1 = raw - v->lp - fq * v->bp;
                 v->bp += fc2 * hp1; v->lp += fc2 * v->bp;
@@ -1925,15 +1934,15 @@ static void rol_synth_frame(const rol_seq_out_t *seq, uint32_t rev) {{
             dr += (dr - g_eq_lp_r) * 0.36f;
         }} else if (rev == 2u) {{
             /* CM-32L / LAPC-I clean LA32 presence shelf */
-            dl += (dl - g_eq_lp_l) * 0.30f;
-            dr += (dr - g_eq_lp_r) * 0.30f;
+            dl += (dl - g_eq_lp_l) * 0.38f;
+            dr += (dr - g_eq_lp_r) * 0.38f;
         }} else if (rev == 3u) {{
             /* SCC-1 / LAPC-II GS punchy upper-mid/high presence shelf */
             dl += (dl - g_eq_lp_l) * 0.38f;
             dr += (dr - g_eq_lp_r) * 0.38f;
         }} else if (rev >= 4u) {{
             /* SC-55 / SC-88 Pro silky GS air shelf */
-            float air = (rev == 5u) ? 0.38f : 0.34f;
+            float air = (rev == 5u) ? 0.40f : 0.40f;
             dl += (dl - g_eq_lp_l) * air;
             dr += (dr - g_eq_lp_r) * air;
         }}
