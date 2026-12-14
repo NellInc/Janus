@@ -733,15 +733,15 @@
     <section class="band band-paper" id="v39-win11-bridge" aria-labelledby="v39-bridge-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="v39-bridge-heading">Win11 26H2 ARM64 Additive ABI Bridges &amp; Live Ring-0 Evidence (V38 / V39)</h2>
-          <p class="prose">Additive zero-mutation bridges built against real Windows 11 26H2 ARM64 kernel exports raise ABI-111 complete import coverage from 29/111 to 108/111 (97.3%) with HVCI-compliant PE outputs and verified checksums, paired with live QEMU aarch64 HVF Ring-0 runs and a 17-region AWS zero-resource audit.</p>
+          <h2 id="v39-bridge-heading">Win11 26H2 ARM64 Additive ABI Bridges &amp; Live Ring-0 Evidence (V38 to V40)</h2>
+          <p class="prose">Additive zero-mutation bridges built against real Windows 11 26H2 ARM64 kernel exports raise ABI-111 complete import coverage from 29/111 to 111/111 (100.0%) with HVCI-compliant PE outputs and verified checksums, paired with 16 passing live QEMU aarch64 HVF Ring-0 runs (including multi-vendor i386 ScsiPort-to-StorPort DMA on VMware PVSCSI and LSI Fusion-MPT SAS1068) and a 17-region AWS zero-resource audit.</p>
         </div>
 
         <div class="deck-grid">
           <div class="instrument-panel">
             <div class="panel-head">
               <h2>ABI-111 Complete Coverage Progression</h2>
-              <span class="tier-badge">108 / 111 (97.3%)</span>
+              <span class="tier-badge">111 / 111 (100.0%)</span>
             </div>
             <div class="v39-stage-list">
               <div class="gauge-row">
@@ -761,12 +761,17 @@
               </div>
               <div class="gauge-row">
                 <div class="gauge-lbl">+ NDIS 5.x to 6.x (V39)</div>
-                <div class="gauge-track" role="progressbar" aria-valuenow="108" aria-valuemin="0" aria-valuemax="111" aria-label="Coverage after NDIS bridge"><div class="gauge-fill is-full" style="width:97%"></div></div>
+                <div class="gauge-track" role="progressbar" aria-valuenow="108" aria-valuemin="0" aria-valuemax="111" aria-label="Coverage after NDIS bridge"><div class="gauge-fill" style="width:97%"></div></div>
                 <div class="gauge-num">108 / 111</div>
+              </div>
+              <div class="gauge-row">
+                <div class="gauge-lbl">+ Final 3 Modules (V40)</div>
+                <div class="gauge-track" role="progressbar" aria-valuenow="111" aria-valuemin="0" aria-valuemax="111" aria-label="Full 111 of 111 ABI-111 coverage after final 3 legacy modules"><div class="gauge-fill is-full" style="width:100%"></div></div>
+                <div class="gauge-num">111 / 111</div>
               </div>
             </div>
             <div class="v39-stage-meta">
-              <strong>79 bridged drivers verified HVCI-compliant</strong> (31 i386 ScsiPort, 18 HAL/NTOS across 17 i386 + 1 IA-64, 30 NDIS across 21 i386 + 8 amd64 + 1 IA-64) with zero guest PE binary mutation. Only 3 single-driver legacy modules remain unbridged: <code>USB8023_EMBEDDED.H</code> (<code>rndismp.sys</code>), <code>USBAUDIO_EMBEDDED.H</code> (<code>stream.sys</code>), and <code>ndiswan.sys</code> (<code>ndistapi.sys</code>).
+              <strong>82 bridged drivers verified HVCI-compliant</strong> (31 i386 ScsiPort, 18 HAL/NTOS across 17 i386 + 1 IA-64, 30 NDIS across 21 i386 + 8 amd64 + 1 IA-64, plus the final 3 single-driver modules in V40: <code>USB8023_EMBEDDED.H</code> via <code>rndismp.sys</code>, <code>USBAUDIO_EMBEDDED.H</code> via <code>stream.sys</code>, and <code>ndiswan.sys</code> via <code>ndistapi.sys</code>) with zero guest PE binary mutation and 0 unresolved ABI-111 imports.
             </div>
             <div class="v39-audit-strip">
               <span><strong>AWS Live Audit (V38):</strong> 17/17 regions verified on account <code>705060958487</code>, 0 errors, 0 JANUS compute or storage resources.</span>
@@ -777,7 +782,7 @@
           <div class="instrument-panel">
             <div class="panel-head">
               <h2>Live Win11 26H2 ARM64 Ring-0 Runs</h2>
-              <span class="tier-badge">15 Live Pass + 4 Diagnosed</span>
+              <span class="tier-badge">16 Live Pass + 5 Diagnosed</span>
             </div>
             <div class="ledger-card-table">
               <table>
@@ -798,9 +803,21 @@
                   </tr>
                   <tr>
                     <td><code>PVSCSI32</code></td>
-                    <td>i386 ScsiPort</td>
+                    <td>i386 ScsiPort (V38)</td>
                     <td><span class="v39-status-pill is-pass">LIVE PASS</span></td>
                     <td><code>PhysicalDrive2</code> online, 4096 B DMA read/write + host LBA8-15 persistence verified.</td>
+                  </tr>
+                  <tr>
+                    <td><code>SYMMPI32</code></td>
+                    <td>i386 ScsiPort (V40)</td>
+                    <td><span class="v39-status-pill is-pass">LIVE PASS</span></td>
+                    <td>LSI SAS1068 (<code>VEN_1000&amp;DEV_0054</code>, zero inbox driver): <code>PhysicalDrive2</code> online, 4096 B DMA read/write + host LBA8-15 persistence, <code>start_io=2101</code>, <code>hw_int=4147</code>, <code>warm_serial_bytes=0</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>USBSTOR32</code></td>
+                    <td>i386 HAL/NTOS (V40)</td>
+                    <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
+                    <td><code>DriverEntry=0x0</code>, bound to <code>JanusUsbStor32</code> (<code>dn_prob=0</code>); SHA-pinned <code>link_arm64_sys</code> restricts 32-bit WDM IRP/URB sync to HID drivers.</td>
                   </tr>
                   <tr>
                     <td><code>NETKVM64</code></td>
@@ -816,9 +833,9 @@
                   </tr>
                   <tr>
                     <td><code>STORNVME32</code></td>
-                    <td>i386 StorPort Ext</td>
+                    <td>i386 StorPort Ext (V40)</td>
                     <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
-                    <td><code>ExtFunctionAcquireSpinLock</code> (<code>0x5d</code>) crash eliminated (<code>warm_serial_bytes=0</code>); <code>HwFindAdapter</code> returns <code>0x2</code> (<code>SP_RETURN_ERROR</code>).</td>
+                    <td><code>0x5d</code> crash eliminated (<code>warm_serial_bytes=0</code>); passes NVMe reset/enable, polls 256 <code>0x5d</code> Admin Identify iterations, then logs <code>fc=0x10</code> and returns <code>0x2</code>.</td>
                   </tr>
                   <tr>
                     <td><code>VGA_IA64</code></td>
@@ -830,7 +847,7 @@
               </table>
             </div>
             <div class="authority-divider">
-              <h3>V38 / V39 External Credit Boundaries</h3>
+              <h3>V38 to V40 External Credit Boundaries</h3>
               <span class="tier-badge is-gated">All 5 Closed</span>
             </div>
             <div class="pill-cloud">
