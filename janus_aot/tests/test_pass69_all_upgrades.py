@@ -188,11 +188,11 @@ def test_pass69_zero_em_en_dashes_notices_and_dx12_first_layout():
             assert bands[i][0] != bands[i - 1][0], f"Adjacent identical band classes: {bands[i - 1]} and {bands[i]}"
 
         app_txt = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
-        assert "let dxCompare4Way = false;" in app_txt
+        assert "let dxCompare4Way = true;" in app_txt
         assert "let dxActiveApi = 12;" in app_txt
         assert "let dxUltimateAgility = true;" in app_txt
-        assert 'defaultInput: "12 Ultimate"' in app_txt
-        assert 'executeActiveWasm("dx_api_12u")' in app_txt
+        assert 'defaultInput: "4-Way Compare"' in app_txt
+        assert 'executeActiveWasm("dx_compare_4way")' in app_txt
         for key in ("ppc_mac_6100_g3_g4_g5", "apple_pippin_ppc603_qd3d"):
             m = re.search(rf"^    {key}:\s*\{{.*?^    \}},", app_txt, re.M | re.S)
             assert m, f"Missing {key} in docs/app.js"

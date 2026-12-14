@@ -24,10 +24,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=73r2">
-  <script src="navigation.js?v=73r2" defer></script>
-  <script src="data/janus-data.js?v=73r2" defer></script>
-  <script src="app.js?v=73r2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=74">
+  <script src="navigation.js?v=74" defer></script>
+  <script src="data/janus-data.js?v=74" defer></script>
+  <script src="app.js?v=74" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#live-wasm">Skip to live WebAssembly demos</a>
@@ -93,7 +93,7 @@
         <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b>32</b>CPU ISAs</span></a>
         <a href="#catalogue" data-jump="formats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h2m3 0h1m-6 4h1m3 0h2"/></svg><span><b>56</b>Binary formats</span></a>
         <a href="#catalogue" data-jump="targets"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0h4v4"/></svg><span><b>144</b>Output targets</span></a>
-        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>89</b>Live demos</span></a>
+        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>93</b>Live demos</span></a>
       </div>
     </nav>
 
@@ -101,12 +101,12 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute lifted binaries live in your browser</h2>
-          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore 89 demos spanning 1970s mainframes, classic consoles and microcomputers, PC 3D and audio hardware, modern Windows/macOS/Linux software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
+          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore 93 demos spanning 1970s mainframes, classic consoles and microcomputers, legendary UNIX 3D workstations, PC 3D and audio hardware, modern Windows/macOS/Linux software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
         </div>
 
         <div class="demo-browser">
           <div class="demo-switch">
-            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 89 demos</button>
+            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 93 demos</button>
             <span id="demo-position"></span>
             <button id="demo-prev" type="button" aria-label="Previous demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <button id="demo-next" type="button" aria-label="Next demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -135,7 +135,7 @@
             </div>
             <p id="demo-count" role="status"></p>
             <div class="wasm-tabs" role="group" aria-label="Choose a demo">
-              <button type="button" class="wasm-tab" aria-pressed="true" data-wasm="directx_9_10_11_12" data-wasm-cat="featured">DirectX 12 Ultimate / 9 / 10 / 11 (Live + 4-Way)</button>
+              <button type="button" class="wasm-tab" aria-pressed="true" data-wasm="directx_9_10_11_12" data-wasm-cat="featured">DirectX 4-Way Compare (DX9 / 10 / 11 / 12 Ultimate)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ps5_prospero_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 5 RDNA2 (MIT Prospero 3D Cathedral)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ps4_orbis_gnm_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 4 Orbis GNM (MIT OpenGNM 3D PBR)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ps3_rsxkit_3d" data-wasm-cat="featured" tabindex="-1">PlayStation 3 Cell PPC64 (MIT rsxkit + XMB)</button>
@@ -218,9 +218,13 @@
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_riscv64_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine RISC-V 64 libz (.so)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_s390x_libz" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine IBM s390x libz (.so)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_gzip" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine gzip.static (ARM64 ELF)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sgi_indy_mips_iris_gl" data-wasm-cat="historical" tabindex="-1">1993 SGI Indy MIPS R4400 (IRIS GL 3D + IRIX 4Dwm)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="nextcube_m68k_dps_www" data-wasm-cat="historical" tabindex="-1">1988 NeXTcube 68030 (MegaPixel DPS + 1990 CERN WWW)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sun_sparcstation_gx_v8" data-wasm-cat="historical" tabindex="-1">1989 Sun SPARCstation SPARC V8 (GX 3D + OPEN LOOK)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ppc_mac_6100_g3_g4_g5" data-wasm-cat="historical" tabindex="-1">PowerPC Macs 6100 / G3 / G4 Cube / G5 (MIT TinyGL)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="m68k_classic_mac_aline_traps" data-wasm-cat="historical" tabindex="-1">Classic 68k Mac (MIT Minesweeper DA DRVR)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ibm_sys360_2250_crt" data-wasm-cat="historical" tabindex="-1">1964 IBM System/360 + 2250 CRT (LINPACK LU)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="s390x" data-wasm-cat="historical" tabindex="-1">IBM s390x Mainframe CRC-32 (User-Space ELF64)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="linux_x64" data-wasm-cat="historical" tabindex="-1">Linux x86-64 CLI (POSIX syscalls)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="arm64" data-wasm-cat="historical" tabindex="-1">ARM64 ChaCha20 (RFC 7539)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="pdp11" data-wasm-cat="historical" tabindex="-1">1975 PDP-11 (16-bit UNIBUS)</button>

@@ -4755,6 +4755,8 @@ static uint32_t g_pks_stall = 0u;
 static uint32_t g_pks_restarts = 0u;
 static uint32_t g_beep_ttl = 0u;
 static float    g_beep_freq = 880.0f;
+static float    g_beep_env = 0.0f;
+static float    g_pz_lp = 0.0f;
 static float    g_piezo_ph = 0.0f;
 static float    g_amb_ph = 0.0f;
 static gba_cpu_t g_cpu;
@@ -5062,7 +5064,7 @@ static void draw_pocketstation_shell(uint32_t mode, uint32_t active_pad) {{
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_lcd_writes = 0u; g_pks_prev_crc = 0u; g_pks_stall = 0u; g_pks_restarts = 0u;
-    g_beep_ttl = 0u; g_piezo_ph = 0.0f; g_amb_ph = 0.0f;
+    g_beep_ttl = 0u; g_beep_env = 0.0f; g_pz_lp = 0.0f; g_piezo_ph = 0.0f; g_amb_ph = 0.0f;
     g_cpu.block_count = 0ull;
     pks_boot_tetris();
     g_faults = g_cpu.fault_count; g_traps = g_cpu.trap_count;
@@ -5122,19 +5124,27 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_faults = g_cpu.fault_count; g_traps = g_cpu.trap_count; g_gpu_packets = g_lcd_writes;
     draw_pocketstation_shell(mode, hw_pad);
 
-    /* Authentic 10-bit PocketStation Piezo Buzzer + Gentle Lo-Fi Tetris Pulse Bed (always RMS > 0, half-volume) */
+    /* Authentic 10-bit PocketStation Piezo Buzzer + Gentle Lo-Fi Tetris Pulse Bed (click-free envelope, half-volume) */
     static const float PKS_BG[8] = {{ 329.63f, 246.94f, 261.63f, 293.66f, 261.63f, 246.94f, 220.0f, 261.63f }};
     float bgf = PKS_BG[(g_frame_num >> 4) & 7u];
     for (uint32_t i = 0u; i < 735u; i++) {{
         g_amb_ph += bgf / 44100.0f; if (g_amb_ph >= 1.0f) g_amb_ph -= 1.0f;
         float bed = fb_sinf(g_amb_ph * 6.2831853f) * 0.044f;
-        float pz = 0.0f;
         if (g_beep_ttl > 0u) {{
+            g_beep_env += 0.012f;
+            if (g_beep_env > 1.0f) g_beep_env = 1.0f;
+        }} else {{
+            g_beep_env *= 0.988f;
+            if (g_beep_env < 0.0005f) g_beep_env = 0.0f;
+        }}
+        float raw_pz = 0.0f;
+        if (g_beep_env > 0.0f) {{
             g_piezo_ph += g_beep_freq / 44100.0f;
             if (g_piezo_ph >= 1.0f) g_piezo_ph -= 1.0f;
-            pz = (g_piezo_ph < 0.5f ? 0.095f : -0.095f);
+            raw_pz = (g_piezo_ph < 0.5f ? 0.088f : -0.088f) * g_beep_env;
         }}
-        dsp_write_sample(i, bed + pz, bed * 0.94f + pz, 0.14f, 0.18f, 0.44f);
+        g_pz_lp += 0.24f * (raw_pz - g_pz_lp);
+        dsp_write_sample(i, bed + g_pz_lp, bed * 0.94f + g_pz_lp, 0.14f, 0.18f, 0.44f);
     }}
     if (g_beep_ttl > 0u) g_beep_ttl--;
     g_audio_frames = 735u;

@@ -868,11 +868,11 @@
       provenance: "clean_room",
       upstreamLabel: "Compiled Windows PE32+ dx_citadel_engine.exe SHA-256",
       upstreamSha256: "fb27f1045a5f284ff5d2dcc8317d6993b6dc2a94bb502ad7bce55e748238bcc3",
-      title: "Windows DirectX 12 Ultimate (Agility SDK 1.614.0) / DX11 / DX10 / DX9 + 4-Way Compare",
-      desc: "Genuine Windows x86-64 PE32+ executable (dx_citadel_engine.exe, 34,638 B, importing d3d9.dll, d3d10.dll, d3d11.dll, d3d12.dll, and dxgi.dll) lifted strictly (4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported) with --harden into zero-import WebAssembly. The browser renders the result with WebGL 2. Auto-boots straight into DirectX 12 Ultimate (Agility SDK 1.614.0, Feature Level 12_2, DXR 1.1 analytical ray-traced reflections on mirror floor & chrome, multi-bounce GI, Vogel soft shadow, ACES HDR), supporting live switching across 4-Way Compare, DX9.0c SM 3.0, DX10 SM 4.0, DX11 SM 5.0, and DX12.",
+      title: "Windows DirectX 4-Way Compare (DX9 / 10 / 11 / 12 Ultimate Agility SDK)",
+      desc: "Genuine Windows x86-64 PE32+ executable (dx_citadel_engine.exe, 34,638 B, importing d3d9.dll, d3d10.dll, d3d11.dll, d3d12.dll, and dxgi.dll) lifted strictly (4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported) with --harden into zero-import WebAssembly. The browser renders the result with WebGL 2. Auto-boots straight into 4-Way Compare showing DirectX 9.0c SM 3.0, DirectX 10 SM 4.0, DirectX 11 SM 5.0, and DirectX 12 Ultimate (Agility SDK 1.614.0, Feature Level 12_2, DXR 1.1 analytical ray-traced reflections, multi-bounce GI, Vogel soft shadow, ACES HDR) side by side, with live one-click switching to any single API.",
       meta: "win64_directx_9_10_11_12.wasm · 581.8 KB (60.0 KB gzip) · 0 host imports",
       runLabel: "Restart scene",
-      defaultInput: "12 Ultimate",
+      defaultInput: "4-Way Compare",
       inputLabel: "Drag to orbit or scroll to zoom. Focus the scene to use the arrow keys.",
       mode: "directx_9_10_11_12",
       credit: "JANUS-AOT Clean-Room Implementation (DirectX 9/10/11/12 Citadel)",
@@ -1548,13 +1548,13 @@
     pocketstation_arm7_lcd: {
       url: "assets/wasm/arm32_pocketstation_lcd.wasm",
       file: "arm32_pocketstation_lcd.wasm",
-      sha256: "4e11fa04b8a22cfacd666c8927cc65b7a1dcfde4bb52dfed8e6fad591c239577",
+      sha256: "f250355dd1c5248bb568fbfba47aa65be56b0094d92f89e590eec843558ad723",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT/4.4BSD Davermouse/tetris-pocketstation tetris.bin (6,176 B, 1,133 ARM7 insns)",
       upstreamSha256: "f9d265066d0cebea152fb08d6d83ce8880d66d8d21a39903ade60a85cc18fb4e",
       title: "Sony PocketStation (Unmodified MIT/4.4BSD tetris.bin + Sculpted SCPH-4000 Shell)",
-      desc: "Unmodified open-source Sony PocketStation ARM7TDMI binary tetris.bin (Davermouse/tetris-pocketstation, 6,176 bytes, MIT + 4.4BSD NetBSD Tetris, 1,133 ARM7TDMI instructions, 249 basic blocks with 28-entry switch table recovery, 0 unsupported, zero Sony Kernel ROM) lifted strictly into zero-import WebAssembly. Drives real 0x0D000100 32x32 monochrome LCD MMIO, Timer0 VsyncCount IRQ, 0x0A000004 5-button pad, and 10-bit piezo audio inside a sculpted 1999 Pearl-White / Crystal-Clear / Indiglo PocketStation shell with live pulsing red IrDA dome, reflective STN LCD shadows, and seamless auto-looping.",
-      meta: "arm32_pocketstation_lcd.wasm · 122.7 KB (26.0 KB gzip) · 0 host imports",
+      desc: "Unmodified open-source Sony PocketStation ARM7TDMI binary tetris.bin (Davermouse/tetris-pocketstation, 6,176 bytes, MIT + 4.4BSD NetBSD Tetris, 1,133 ARM7TDMI instructions, 249 basic blocks with 28-entry switch table recovery, 0 unsupported, zero Sony Kernel ROM) lifted strictly into zero-import WebAssembly. Drives real 0x0D000100 32x32 monochrome LCD MMIO, Timer0 VsyncCount IRQ, 0x0A000004 5-button pad, and smoothed zero-click 10-bit piezo audio inside a sculpted 1999 Pearl-White / Crystal-Clear / Indiglo PocketStation shell with live pulsing red IrDA dome, reflective STN LCD shadows, and seamless auto-looping.",
+      meta: "arm32_pocketstation_lcd.wasm · 123.3 KB (26.4 KB gzip) · 0 host imports",
       runLabel: "Boot PocketStation MIT Tetris",
       defaultInput: "TETRIS_PKS",
       inputLabel: "Play real lifted PocketStation Tetris with Arrows/WASD + Space (Enter/Rotate), or switch Pearl White / Crystal Clear PCB / Indiglo Backlit",
@@ -1833,17 +1833,18 @@
     mil1750a_avionics_hud: {
       url: "assets/wasm/mil1750a_avionics_hud.wasm",
       file: "mil1750a_avionics_hud.wasm",
-      sha256: "e4d54339638f1049e6c3f67276305a3b38b1665d79c5f2ae576381d00fbacd91",
+      sha256: "8b0bfa3958ac3af8e810a2530155ba176d8eb1031bc039e0cafb740afea330b9",
       provenance: "clean_room",
       upstreamLabel: "Clean-room MIL-STD-1750A 16-bit Big-Endian Avionics Flight Computer binary",
-      upstreamSha256: "45a3cb0175d5b8d9f35d453d0cbe8f4fcef2912028d6483796550ec6c5e83e9e",
+      upstreamSha256: "18d566663cab464ab9f39b3e23d35fa9c7c4698db6ff6f4baf260f31a670b91f",
       title: "MIL-STD-1750A Avionics Flight Computer (True Flight-Stick PFD + MIL-STD-1553B)",
-      desc: "Bare-metal clean-room 16-bit big-endian MIL-STD-1750A fly-by-wire avionics binary (72 basic blocks, 242 instructions including XIO MIL-STD-1553B bus transfers, live Mach and G-load computation, 0 unsupported) lifted strictly via lift_mil1750a_driver with --harden into zero-import WebAssembly. Features true aircraft flight-stick pitch controls (Down/S pulls nose up, Up/W pushes nose down), corrected horizon bank tilt, pitch ladder numerals, ILS localizer/glideslope crosshairs, and Shuttle reentry thermal corridor with plasma glow.",
-      meta: "mil1750a_avionics_hud.wasm · 60.6 KB (18.2 KB gzip) · 0 host imports",
+      desc: "Bare-metal clean-room 16-bit big-endian MIL-STD-1750A fly-by-wire avionics binary (89 basic blocks, 287 instructions including XIO MIL-STD-1553B RT3 SA5 11-word transfers, latched 5-stage F100/F110 afterburner thrust schedule, live Mach and G-load computation, 0 unsupported) lifted strictly via lift_mil1750a_driver with --harden into zero-import WebAssembly. Features true aircraft flight-stick pitch controls (Down/S pulls nose up, Up/W pushes nose down), corrected horizon bank tilt, supersonic MACH+ dash with glowing nozzle stage gauge and jet roar audio, ILS TOGA go-around surge, and Shuttle reentry OMS thermal burn.",
+      meta: "mil1750a_avionics_hud.wasm · 91.6 KB (25.9 KB gzip) · 0 host imports",
       runLabel: "Boot MIL-STD-1750A Avionics HUD",
       pulseLabel: "Afterburner (Space)",
+      holdPulse: true,
       defaultInput: "1750A",
-      inputLabel: "Fly with WASD / Arrow keys (flight stick: Down/S pulls nose up, Up/W pushes nose down, Left/Right banks), Space for Afterburner, or switch F-16 Cruise / ILS Approach / Shuttle Reentry below",
+      inputLabel: "Fly with WASD / Arrow keys (Down/S pulls nose up, Up/W pushes nose down, Left/Right banks), tap or hold Space / Afterburner button for 5-stage supersonic dash, or switch F-16 Cruise / ILS Approach / Shuttle Reentry below",
       mode: "six_console_3d",
       consoleTag: "MIL-STD-1750A AVIONICS (16-BIT)",
       gpuTag: "MIL-STD-1553B + Flight-Stick PFD",
@@ -1854,7 +1855,7 @@
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
       history: "Standardized by the U.S. Department of Defense in 1980, MIL-STD-1750A defined a radiation-hardened 16-bit avionics Instruction Set Architecture with hardware 32-bit and 48-bit floating-point arithmetic. Paired with MIL-STD-1553B dual-redundant serial data buses, 1750A flight computers flew aboard the F-16, F-117, Apache helicopter, Hubble Space Telescope, and Cassini-Huygens.",
-      instructions: "Fly with WASD / Arrow keys (flight stick: Down/S pulls nose up, Up/W pushes nose down, Left/Right banks), Space for Afterburner, or switch F-16 Cruise / ILS Approach / Shuttle Reentry below",
+      instructions: "Fly with WASD / Arrow keys (Down/S pulls nose up, Up/W pushes nose down, Left/Right banks), tap or hold Space or the Afterburner button to ignite the 5-stage supersonic afterburner (or ILS TOGA / Shuttle OMS burn), or switch modes with keys 1-3.",
     },
     vax_openvms_banking_3d: {
       url: "assets/wasm/vax_openvms_banking_3d.wasm",
@@ -2427,7 +2428,7 @@
       credit: "Mark Ablovatskii (quasiengineer/iapx432-sbc)",
       creditUrl: "https://github.com/quasiengineer/iapx432-sbc",
       creditLicense: "ISC",
-      history: "Launched by Intel in 1981 as its visionary 'micromainframe', the iAPX 432 was a multi-chip 32-bit capability-based object-oriented processor featuring bit-aligned variable-length instructions, hardware Access Descriptors, and microcoded garbage collection. Though ahead of its time and outpaced by x86 and RISC, its hardware capability security inspired modern architectures like CHERI.",
+      history: "Launched by Intel in 1981 as its 'micromainframe', the iAPX 432 was a multi-chip 32-bit capability-based object-oriented processor featuring bit-aligned variable-length instructions, hardware Access Descriptors, and microcoded garbage collection. Heavy microcode overhead and multi-chip bus latency left it far slower than the Motorola 68000 and Intel's own 80286, cutting the product line short while leaving an enduring blueprint for hardware capability security revisited decades later by architectures such as CHERI.",
       instructions: "A/D inspect Access Descriptors; Space fires a forged capability probe caught live by the 43202 Object Table",
     },
     symbolics_3600_lisp_machine: {
@@ -3016,6 +3017,84 @@
       history: "IBM's 64-bit big-endian z/Architecture (s390x) evolved directly from the 1964 System/360 mainframe line, preserving big-endian byte order and rock-solid enterprise reliability for financial and government workloads. User-space ELF64 binaries compiled for s390x run natively on Linux on IBM Z.",
       instructions: "Arbitrary input bytes fed to lifted 64-bit big-endian IBM s390x machine code",
     },
+    sgi_indy_mips_iris_gl: {
+      url: "assets/wasm/mips_be_sgi_indy_iris_gl.wasm",
+      file: "mips_be_sgi_indy_iris_gl.wasm",
+      sha256: "f3c151f3d305c6cd7782455e11528739d0d65de560ab5546888473f78d0f75ad",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room MIPS32 BE SGI Indy R4400 ELF32 (2010 insns, 252 blks)",
+      upstreamSha256: "7a6a5c6030455cc73553d2368a3db32ed04f36719a1289090dde983b0cfad361",
+      title: "1993 Silicon Graphics Indy (MIPS R4400 Big-Endian + IRIS GL 3D & IRIX 4Dwm)",
+      desc: "Bare-metal clean-room 32-bit big-endian MIPS R4400 ELF32 (2,010 MIPS32 BE instructions, 252 basic blocks, 0 unsupported, zero IRIX ROM) lifted strictly via lift_mips_be_driver with O(1) LUT trampoline dispatch into zero-import WebAssembly. Computes fixed-point 3D Torus & Crystal projection, backface culling, Blinn-Phong lighting, and IRIX gr_osview telemetry inside a sculpted cobalt-indigo SGI Indy chassis with perched IndyCam.",
+      meta: "mips_be_sgi_indy_iris_gl.wasm · 79.0 KB (24.7 KB gzip) · 0 host imports",
+      runLabel: "Boot SGI Indy MIPS R4400",
+      pulseLabel: "Cycle Material / Chime (Space)",
+      defaultInput: "SGI_INDY",
+      inputLabel: "Arrows/WASD orbit 3D Torus, Space cycles material & chimes, keys 1-3 switch IRIS GL / RealityEngine / gr_osview",
+      mode: "six_console_3d",
+      consoleTag: "SGI INDY R4400 (MIPS32 BE)",
+      gpuTag: "IRIS GL 3D + Newport / 4Dwm",
+      audioTag: "SGI Startup Triad 44.1 kHz",
+      modelButtons: ["IRIS GL 3D Studio", "RealityEngine Wire/Z", "IRIX 4Dwm gr_osview"],
+      modelTags: ["SGI INDY (IRIS GL 3D STUDIO)", "SGI INDIGO2 (REALITYENGINE WIRE)", "SGI IRIX (4DWM GR_OSVIEW)"],
+      credit: "JANUS-AOT Clean-Room Implementation (1993 Silicon Graphics Indy R4400 MIPS BE)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Launched by Silicon Graphics in July 1993 with a MIPS R4000/R4400 big-endian RISC CPU, IndyCam video camera, and Newport graphics, the cobalt-indigo SGI Indy brought IRIS GL and early OpenGL 3D workstations into animation studios, universities, and game developers worldwide. SGI workstations hosted Jurassic Park visual effects, Toy Story production tools, and the original Nintendo 64 SDK.",
+      instructions: "Use Arrow keys or WASD to orbit the 3D Torus and Crystal, press Space to cycle Jade / Sapphire / Gold / Ruby materials and trigger the SGI startup chime, or press keys 1-3 (or click the buttons below) to switch IRIS GL 3D Studio, RealityEngine Wireframe/Z-Buf, and IRIX 4Dwm gr_osview.",
+    },
+    nextcube_m68k_dps_www: {
+      url: "assets/wasm/m68k_nextcube_dps_dsp56k.wasm",
+      file: "m68k_nextcube_dps_dsp56k.wasm",
+      sha256: "d4bef64eb09a486df55258889cd03e85735e76389c65488c080e025205c382d7",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room Motorola 68030 BE NeXTcube bare-metal binary (115 insns, 35 blks)",
+      upstreamSha256: "4f5efdad208eeeee2a808792e6c8fbc4b5ac1b20058417054539f8b259453276",
+      title: "1988 NeXTcube (Motorola 68030 + 2-Bit MegaPixel DPS + 1990 CERN WorldWideWeb)",
+      desc: "Bare-metal clean-room Motorola 68000/68030 big-endian binary (115 M68k instructions including MULS.W, 35 basic blocks, 0 unsupported, zero NeXTSTEP ROM) lifted strictly via lift_m68k_driver into zero-import WebAssembly. Drives MegaPixel 2-bit 4-shade Display PostScript registers ($0B000000), a navigable 1990 CERN WorldWideWeb homage, and Motorola DSP56001 24-bit audio registers ($02008000) inside a matte-black magnesium NeXTcube.",
+      meta: "m68k_nextcube_dps_dsp56k.wasm · 32.2 KB (11.1 KB gzip) · 0 host imports",
+      runLabel: "Boot 1988 NeXTcube 68030",
+      pulseLabel: "Follow Link / DSP Pluck (Space)",
+      defaultInput: "NEXTCUBE",
+      inputLabel: "Arrows/WASD orbit or select WWW links, Space follows link & plucks DSP56001, keys 1-3 switch modes",
+      mode: "six_console_3d",
+      consoleTag: "NEXTCUBE M68030 (1988)",
+      gpuTag: "2-Bit MegaPixel DPS + CERN WWW",
+      audioTag: "Motorola DSP56001 44.1 kHz",
+      modelButtons: ["MegaPixel 2-Bit DPS", "1990 CERN WorldWideWeb", "Motorola DSP56001 Lab"],
+      modelTags: ["NEXTCUBE (2-BIT MEGAPIXEL DPS)", "NEXTCUBE (1990 CERN WWW)", "NEXTCUBE (DSP56001 SYNTH)"],
+      credit: "JANUS-AOT Clean-Room Implementation (1988 NeXTcube M68030 + 1990 CERN WWW Homage)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Unveiled by Steve Jobs and NeXT in October 1988 inside Hartmut Esslinger's matte-black one-foot magnesium cube with Paul Rand's four-color logo, the NeXTcube paired a 25 MHz Motorola 68030, Motorola DSP56001 signal processor, and a razor-sharp 2-bit 4-shade MegaPixel Display PostScript screen. In December 1990 at CERN, Tim Berners-Lee wrote the world's first web browser and HTTP server on a NeXTcube.",
+      instructions: "Use Arrow keys or WASD to orbit the 2-bit Display PostScript cube, select links in the 1990 CERN WorldWideWeb browser, or sweep the DSP56001 filter; press Space to follow links or pluck the DSP56001 synth; press keys 1-3 (or click below) to switch modes.",
+    },
+    sun_sparcstation_gx_v8: {
+      url: "assets/wasm/sparc_sun_sparcstation_gx.wasm",
+      file: "sparc_sun_sparcstation_gx.wasm",
+      sha256: "117d6f837e8e3f6dfa88ac3f700aea08084986d42ef1ddde062bd5673032b372",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room Sun SPARC V8 32-bit BE ELF32 (1069 insns, 249 blks)",
+      upstreamSha256: "084bc5b63a5d7bd4539b3c84e10681763db2b260a2db425e850709e2dc884af0",
+      title: "1989 Sun SPARCstation 1 / 20 (32-Bit Big-Endian SPARC V8 + GX & OPEN LOOK)",
+      desc: "Bare-metal clean-room 32-bit big-endian Sun SPARC V8 ELF32 (1,069 SPARC V8 instructions with hardware SAVE/RESTORE register windows and exact branch delay slots, 249 basic blocks, 0 unsupported, zero SunOS/OpenBoot ROM) lifted strictly via lift_sparc_driver with O(1) LUT trampoline dispatch into zero-import WebAssembly.",
+      meta: "sparc_sun_sparcstation_gx.wasm · 94.7 KB (22.2 KB gzip) · 0 host imports",
+      runLabel: "Boot Sun SPARCstation V8",
+      pulseLabel: "Cycle Julia / GX Burst (Space)",
+      defaultInput: "SPARC_GX",
+      inputLabel: "Arrows/WASD steer 3D torus & xeyes, Space cycles Julia preset, keys 1-3 switch GX / OPEN LOOK / CWP Ring",
+      mode: "six_console_3d",
+      consoleTag: "SUN SPARCSTATION (SPARC V8)",
+      gpuTag: "Sun GX CLUT8 + CWP Reg Windows",
+      audioTag: "Sun am7930 Synth 44.1 kHz",
+      modelButtons: ["Sun GX 3D + Julia", "OPEN LOOK perfmeter", "SPARC V8 Reg Windows"],
+      modelTags: ["SUN SPARCSTATION (GX 3D + JULIA)", "SUN SPARCSTATION (OPEN LOOK)", "SUN SPARC V8 (CWP REG WINDOWS)"],
+      credit: "JANUS-AOT Clean-Room Implementation (1989 Sun SPARCstation SPARC V8)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Introduced by Sun Microsystems in April 1989 in a compact platinum-grey pizza-box enclosure, the SPARCstation 1 popularized the open 32-bit big-endian SPARC RISC ISA with circular register windows, SBus expansion, and GX 2D/3D hardware acceleration. SPARCstations anchored 1990s Unix networking, academic research labs, and the early Internet backbone.",
+      instructions: "Use Arrow keys or WASD to steer the 3D GX torus and the live OPEN LOOK tracking eyes, press Space to cycle Julia fractal presets and trigger a GX blit burst, or press keys 1-3 (or click below) to switch Sun GX 3D + Julia, OPEN LOOK perfmeter, and the animated SPARC V8 CWP Register Window Ring.",
+    },
     pdp11: {
       url: "assets/wasm/pdp11_v7_1975.wasm",
       file: "pdp11_v7_1975.wasm",
@@ -3381,7 +3460,7 @@
   let dxRedrawFrameFn = null;
   let dxActiveApi = 12;
   let dxUltimateAgility = true;
-  let dxCompare4Way = false;
+  let dxCompare4Way = true;
   let wasmExecToken = 0;
   let dx4ExMap = null;
   let dx4ModRef = null;
@@ -3455,6 +3534,7 @@
   let con6AudioMuted = false;
   let con6Keys = new Set();
   let con6PulseFrames = 0;
+  let con6BtnPulseHeld = false;
   let con6KeyDownFn = null;
   let con6KeyUpFn = null;
   const wasmCache = new Map();
@@ -3615,7 +3695,9 @@
     con6ExRef = null;
     con6RenderFn = null;
     con6PulseFrames = 0;
+    con6BtnPulseHeld = false;
     con6Keys.clear();
+    if (wasmCon6PulseBtn) wasmCon6PulseBtn.classList.remove("is-active");
     stopCon6Audio();
     if (con6KeyDownFn) { window.removeEventListener("keydown", con6KeyDownFn, true); con6KeyDownFn = null; }
     con6KeyUpFn = null;
@@ -3855,6 +3937,8 @@
   }
   function releaseKeys() {
     for (const event of heldKeys.values()) releaseKey(event);
+    con6BtnPulseHeld = false;
+    if (wasmCon6PulseBtn) wasmCon6PulseBtn.classList.remove("is-active");
   }
   window.addEventListener("keyup", releaseKey, true);
   window.addEventListener("blur", releaseKeys);
@@ -4299,8 +4383,11 @@
     const reqKey = activeWasmKey;
     const reqToken = ++wasmExecToken;
     const spec = WASM_MODULES[reqKey];
-    const liveControl = spec.mode === "directx_9_10_11_12" && dxExRef &&
-      (String(actionMode).endsWith("_toggle") || String(actionMode).startsWith("dx_glsl_"));
+    const actStr = String(actionMode || "");
+    const liveControl = (spec.mode === "directx_9_10_11_12" && dxExRef &&
+        (actStr.endsWith("_toggle") || actStr.startsWith("dx_glsl_"))) ||
+      (spec.mode === "six_console_3d" && con6RafId && con6ExRef &&
+        (actStr === "con6_pause_toggle" || actStr === "con6_audio_toggle" || actStr === "con6_pulse" || actStr.startsWith("hw_model_")));
     if (!liveControl) {
       wasmStatusPill.className = "wasm-pill";
       wasmStatusPill.textContent = "Running...";
@@ -7091,6 +7178,7 @@
             ensureCon6Audio();
             if (mapped === " ") {
               if (typeof ex.janus_wasm_set_seed === "function") ex.janus_wasm_set_seed(nextLiveSeed());
+              if (spec.holdPulse) con6Keys.add(" ");
               con6PulseFrames = 14;
               if (con6Paused) {
                 const curM = activeModelByDemo[myKey] || 0;
@@ -7199,7 +7287,10 @@
             if (con6Keys.has("arrowright") || con6Keys.has("d")) mask |= 2;
             if (con6Keys.has("arrowup") || con6Keys.has("w")) mask |= 4;
             if (con6Keys.has("arrowdown") || con6Keys.has("s")) mask |= 8;
-            if (con6PulseFrames > 0) { mask |= 16; con6PulseFrames--; }
+            if (con6PulseFrames > 0 || con6BtnPulseHeld || con6Keys.has(" ")) {
+              mask |= 16;
+              if (con6PulseFrames > 0) con6PulseFrames--;
+            }
             if (spec.modelButtons) mask |= (((activeModelByDemo[myKey] || 0) & 7) << 5);
             const afEst = aRate === 44100 ? 735 : 800;
             let steps = 0;
@@ -7862,7 +7953,7 @@
   if (wasmTabs.length && wasmRunBtn) {
     initWasmProvenanceUi();
     syncWasmSpec("directx_9_10_11_12");
-    Promise.resolve(executeActiveWasm("dx_api_12u")).catch(() => {});
+    Promise.resolve(executeActiveWasm("dx_compare_4way")).catch(() => {});
     if (wasmFullscreenBtn && wasmSdlStage) {
       const syncFsBtn = () => {
         const active = document.fullscreenElement === wasmSdlStage;
@@ -8088,7 +8179,24 @@
     if (wasmPs2ResetBtn) wasmPs2ResetBtn.addEventListener("click", () => executeActiveWasm(false));
     if (wasmCon6PauseBtn) wasmCon6PauseBtn.addEventListener("click", () => executeActiveWasm("con6_pause_toggle"));
     if (wasmCon6AudioBtn) wasmCon6AudioBtn.addEventListener("click", () => executeActiveWasm("con6_audio_toggle"));
-    if (wasmCon6PulseBtn) wasmCon6PulseBtn.addEventListener("click", () => executeActiveWasm("con6_pulse"));
+    if (wasmCon6PulseBtn) {
+      const releaseCon6Pulse = () => {
+        con6BtnPulseHeld = false;
+        wasmCon6PulseBtn.classList.remove("is-active");
+      };
+      wasmCon6PulseBtn.addEventListener("pointerdown", () => {
+        const curSpec = WASM_MODULES[activeWasmKey];
+        if (curSpec && curSpec.holdPulse && con6RafId && con6ExRef) {
+          con6BtnPulseHeld = true;
+          wasmCon6PulseBtn.classList.add("is-active");
+          executeActiveWasm("con6_pulse");
+        }
+      });
+      wasmCon6PulseBtn.addEventListener("pointerup", releaseCon6Pulse);
+      wasmCon6PulseBtn.addEventListener("pointerleave", releaseCon6Pulse);
+      wasmCon6PulseBtn.addEventListener("pointercancel", releaseCon6Pulse);
+      wasmCon6PulseBtn.addEventListener("click", () => executeActiveWasm("con6_pulse"));
+    }
     if (wasmCon6ResetBtn) wasmCon6ResetBtn.addEventListener("click", () => executeActiveWasm(false));
     wasmModelBtns.forEach((btn, idx) => {
       if (btn) btn.addEventListener("click", () => executeActiveWasm(`hw_model_${idx}`));

@@ -396,22 +396,23 @@ def build_mil1750a_avionics_hud_wasm(
     td.mkdir(parents=True, exist_ok=True)
     try:
         asm = Mil1750aAsm(origin_word=MIL1750A_LOAD_ADDR_DEFAULT)
-        VAR_FRAME = 0x0040
-        VAR_ROLL  = 0x0041
-        VAR_PITCH = 0x0042
-        VAR_ALT   = 0x0043
-        VAR_IAS   = 0x0044
-        VAR_HDG   = 0x0045
-        VAR_AB    = 0x0046
-        VAR_MAN   = 0x0047
-        VAR_MACH  = 0x0048  # Live Mach * 100 computed in 1750A assembly
-        VAR_GLOAD = 0x0049  # Live G-load * 10 computed in 1750A assembly
+        VAR_FRAME  = 0x0040
+        VAR_ROLL   = 0x0041
+        VAR_PITCH  = 0x0042
+        VAR_ALT    = 0x0043
+        VAR_IAS    = 0x0044
+        VAR_HDG    = 0x0045
+        VAR_AB     = 0x0046
+        VAR_MAN    = 0x0047
+        VAR_MACH   = 0x0048  # Live Mach * 100 computed in 1750A assembly
+        VAR_GLOAD  = 0x0049  # Live G-load * 10 computed in 1750A assembly
+        VAR_AB_STG = 0x004A  # Live 5-stage F100/F110 afterburner stage (0..5)
 
         asm.label("av_entry")
         asm.cim(0, 0)
         asm.bnz("av_step")
 
-        # Initialize MIL-STD-1750A fly-by-wire flight state (signed deg, ft, kt, heading, Mach*100, G*10)
+        # Initialize MIL-STD-1750A fly-by-wire flight state (signed deg, ft, kt, heading, Mach*100, G*10, AB stage)
         asm.lim(1, 0);     asm.st(1, VAR_FRAME)
         asm.lim(1, 0);     asm.st(1, VAR_ROLL)
         asm.lim(1, 2);     asm.st(1, VAR_PITCH)
@@ -422,6 +423,7 @@ def build_mil1750a_avionics_hud_wasm(
         asm.lim(1, 0);     asm.st(1, VAR_MAN)
         asm.lim(1, 79);    asm.st(1, VAR_MACH)
         asm.lim(1, 10);    asm.st(1, VAR_GLOAD)
+        asm.lim(1, 0);     asm.st(1, VAR_AB_STG)
         asm.urs(15)
 
         asm.label("av_step")
@@ -462,20 +464,45 @@ def build_mil1750a_avionics_hud_wasm(
         asm.aim(4, 2)
         asm.cim(4, 35); asm.blt("k_ab"); asm.lim(4, 35)
 
-        # Afterburner (bit4 = Space) boosts airspeed toward 680 kt, then cools smoothly to 420 kt
+        # 5-Stage F100/F110 Afterburner (bit4 = Space or button click/hold):
+        #   - Any trigger latches a 110-frame sustained burn so even a single click/tap blasts supersonic (>M1.25).
+        #   - Continuous hold keeps VAR_AB topped at 110 and accelerates +9 kt/frame to 760 kt (M1.36+).
+        #   - Active latched burn (VAR_AB > 0) continues producing real thrust (+7 kt/f while >=40, tapering +3 kt/f)
+        #     before spooling cleanly back to 420 kt cruise at -2 kt/frame once extinguished.
         asm.label("k_ab")
         asm.lr(1, 2); asm.lim(9, 16); asm.andr(1, 9); asm.bez("ab_dec")
-        asm.lim(8, 30)
-        asm.aim(6, 6)
-        asm.cim(6, 680); asm.blt("kin_hdg"); asm.lim(6, 680); asm.br("kin_hdg")
+        asm.lim(8, 110)
+        asm.aim(6, 9)
+        asm.cim(6, 760); asm.blt("ab_stage"); asm.lim(6, 760); asm.br("ab_stage")
         asm.label("ab_dec")
         asm.cim(8, 0); asm.bez("ias_cool")
-        asm.sim(8, 1); asm.br("kin_hdg")
+        asm.sim(8, 1)
+        asm.cim(8, 40); asm.blt("ab_taper")
+        asm.aim(6, 7)
+        asm.cim(6, 760); asm.blt("ab_stage"); asm.lim(6, 760); asm.br("ab_stage")
+        asm.label("ab_taper")
+        asm.cim(6, 640); asm.bgt("ab_stage"); asm.bez("ab_stage")
+        asm.aim(6, 3)
+        asm.cim(6, 640); asm.blt("ab_stage"); asm.lim(6, 640); asm.br("ab_stage")
         asm.label("ias_cool")
-        asm.cim(6, 420); asm.blt("ias_up"); asm.bez("kin_hdg")
-        asm.sim(6, 1); asm.br("kin_hdg")
+        asm.cim(6, 420); asm.blt("ias_up"); asm.bez("ab_stage")
+        asm.sim(6, 2)
+        asm.cim(6, 420); asm.bgt("ab_stage"); asm.lim(6, 420); asm.br("ab_stage")
         asm.label("ias_up")
-        asm.aim(6, 1)
+        asm.aim(6, 2)
+        asm.cim(6, 420); asm.blt("ab_stage"); asm.lim(6, 420)
+
+        # Compute 5-stage afterburner nozzle setting (0..5) strictly in 1750A assembly -> VAR_AB_STG
+        asm.label("ab_stage")
+        asm.lim(14, 0)
+        asm.cim(8, 0); asm.bez("ab_stg_done")
+        asm.lim(14, 1)
+        asm.cim(8, 22); asm.blt("ab_stg_done"); asm.lim(14, 2)
+        asm.cim(8, 44); asm.blt("ab_stg_done"); asm.lim(14, 3)
+        asm.cim(8, 66); asm.blt("ab_stg_done"); asm.lim(14, 4)
+        asm.cim(8, 88); asm.blt("ab_stg_done"); asm.lim(14, 5)
+        asm.label("ab_stg_done")
+        asm.st(14, VAR_AB_STG)
 
         # Coupled kinematics: bank turns heading (R3 -> R7); autopilot slowly precesses heading if untouched
         asm.label("kin_hdg")
@@ -497,10 +524,11 @@ def build_mil1750a_avionics_hud_wasm(
         asm.cim(7, 360); asm.blt("kin_alt")
         asm.sim(7, 360)
 
-        # Coupled kinematics: pitch climbs (> +2 deg) or descends (< -2 deg) altitude, clamped [1000, 31000] ft
+        # Coupled kinematics: pitch climbs (>= +3 deg) or descends (<= -2 deg) altitude, clamped [1000, 31000] ft
+        # Level trim (+2 deg) stays steady during level supersonic afterburner dash until pilot pulls/pushes stick
         asm.label("kin_alt")
         asm.cim(12, 0); asm.bez("comp_mach")
-        asm.cim(4, 2); asm.blt("alt_chk_d")
+        asm.cim(4, 3); asm.blt("alt_chk_d")
         asm.aim(5, 22)
         asm.cim(4, 15); asm.blt("alt_hi"); asm.aim(5, 30); asm.br("alt_hi")
         asm.label("alt_chk_d")
@@ -514,7 +542,7 @@ def build_mil1750a_avionics_hud_wasm(
 
         # Live Mach * 100 computed strictly in MIL-STD-1750A assembly:
         #   MACH100 = (IAS >> 3) + (IAS >> 5) + (IAS >> 7) + (ALT >> 11)
-        #   420 kt @ 24,500 ft -> 52 + 13 + 3 + 11 = 79 (M0.79); 680 kt AB -> 122 (M1.22!)
+        #   420 kt @ 24,500 ft -> 52 + 13 + 3 + 11 = 79 (M0.79); 760 kt MAX AB -> 134 (M1.34!)
         asm.label("comp_mach")
         asm.lr(10, 6); asm.srl(10, 3)
         asm.lr(9, 6);  asm.srl(9, 5);  asm.ar(10, 9)
@@ -523,13 +551,18 @@ def build_mil1750a_avionics_hud_wasm(
         asm.st(10, VAR_MACH)
 
         # Live G-load * 10 computed strictly in MIL-STD-1750A assembly:
-        #   G_tgt = 10 (1.0G) + (|roll|>>3) + (|roll|>>4) + pull_bonus(+16) - push_delta(-9)
+        #   G_tgt = 10 (1.0G) + (|roll|>>3) + (|roll|>>4) + pull_bonus(+16) - push_delta(-9) + AB_kick(+4)
         asm.lim(11, 10)
         asm.lr(1, 3); asm.cim(1, 0); asm.bgt("abs_ok"); asm.bez("abs_ok")
         asm.lim(9, 0); asm.sr(9, 1); asm.lr(1, 9)
         asm.label("abs_ok")
         asm.lr(9, 1); asm.srl(9, 3); asm.ar(11, 9)
         asm.lr(9, 1); asm.srl(9, 4); asm.ar(11, 9)
+        # Active afterburner longitudinal acceleration kick while accelerating
+        asm.cim(14, 3); asm.blt("g_chk_up")
+        asm.cim(6, 750); asm.bgt("g_chk_up")
+        asm.aim(11, 4)
+        asm.label("g_chk_up")
         # bit3 (S/Down = pull nose UP) -> positive G pull
         asm.lr(1, 2); asm.lim(9, 8); asm.andr(1, 9); asm.bez("g_chk_dn")
         asm.aim(11, 16)
@@ -559,7 +592,7 @@ def build_mil1750a_avionics_hud_wasm(
         # Pack manual flag + active stick bits into R13 = (R2 & 31) << 1 | R12
         asm.lr(13, 2); asm.lim(9, 31); asm.andr(13, 9); asm.sll(13, 1); asm.orr(13, 12)
 
-        # Transmit MIL-STD-1553B RT3 SA5 (10 telemetry words -> PFD Bus, command 0x18AA)
+        # Transmit MIL-STD-1553B RT3 SA5 (11 telemetry words -> PFD Bus, command 0x18AB)
         asm.lim(1, 0x18AA); asm.xio(1, 0x0100)
         asm.l(1, VAR_FRAME); asm.xio(1, 0x0101)
         asm.xio(3, 0x0101)      # [1] Roll (signed deg -60..+60)
@@ -567,10 +600,11 @@ def build_mil1750a_avionics_hud_wasm(
         asm.xio(5, 0x0101)      # [3] Altitude (ft)
         asm.xio(6, 0x0101)      # [4] Airspeed (kt)
         asm.xio(7, 0x0101)      # [5] Heading (deg 0..359)
-        asm.xio(8, 0x0101)      # [6] Afterburner countdown
+        asm.xio(8, 0x0101)      # [6] Afterburner countdown (0..110)
         asm.xio(13, 0x0101)     # [7] Manual latch + live stick bits
         asm.xio(10, 0x0101)     # [8] Live Mach * 100 (computed in 1750A)
         asm.xio(11, 0x0101)     # [9] Live G-load * 10 (computed in 1750A)
+        asm.xio(14, 0x0101)     # [10] Live 5-stage Afterburner nozzle (0..5)
 
         # Transmit 16 synthetic terrain radar heights over RT4 SA2 (0x2050)
         asm.lim(1, 0x2050); asm.xio(1, 0x0100)
@@ -621,9 +655,11 @@ static uint8_t              g_ram[128u * 1024u];
 static janus_bus_t          g_bus;
 static janus_mil1750a_cpu_t g_cpu;
 static uint32_t             g_prev_bus_traps = 0u;
-static uint16_t             g_stick = 0u, g_1553_cmd = 0u, g_1553_idx = 0u, g_1553_w[10], g_rad[16], g_rad_idx = 0u;
+static uint16_t             g_stick = 0u, g_1553_cmd = 0u, g_1553_idx = 0u, g_1553_w[11], g_rad[16], g_rad_idx = 0u;
 static uint32_t             g_1553_total = 0u;
 static float                g_ph[3] = {{0.0f, 0.0f, 0.0f}};
+static float                g_ab_env = 0.0f, g_jet_lp1 = 0.0f, g_jet_lp2 = 0.0f;
+static uint32_t             g_jet_rng = 0x1750A991u;
 
 static uint32_t av_port_in(janus_bus_t *b, uint16_t p, int w) {{
     (void)b; (void)w;
@@ -634,21 +670,25 @@ static void av_port_out(janus_bus_t *b, uint16_t p, uint32_t v, int w) {{
     if (p == 0x0100u) {{ g_1553_cmd = (uint16_t)v; g_1553_idx = 0u; g_rad_idx = 0u; g_1553_total++; return; }}
     if (p == 0x0101u) {{
         g_1553_total++;
-        if (g_1553_cmd == 0x18AAu && g_1553_idx < 10u) g_1553_w[g_1553_idx++] = (uint16_t)v;
+        if (g_1553_cmd == 0x18AAu && g_1553_idx < 11u) g_1553_w[g_1553_idx++] = (uint16_t)v;
         else if (g_1553_cmd == 0x2050u && g_rad_idx < 16u) g_rad[g_rad_idx++] = (uint16_t)v;
     }}
 }}
 
 /* Export live lifted MIL-STD-1750A telemetry for deterministic verification */
-__attribute__((export_name("janus_wasm_get_pitch"))) int32_t janus_wasm_get_pitch(void) {{ return (int32_t)(int16_t)g_1553_w[2]; }}
-__attribute__((export_name("janus_wasm_get_roll")))  int32_t janus_wasm_get_roll(void)  {{ return (int32_t)(int16_t)g_1553_w[1]; }}
-__attribute__((export_name("janus_wasm_get_alt")))   int32_t janus_wasm_get_alt(void)   {{ return (int32_t)g_1553_w[3]; }}
-__attribute__((export_name("janus_wasm_get_mach")))  int32_t janus_wasm_get_mach(void)  {{ return (int32_t)g_1553_w[8]; }}
-__attribute__((export_name("janus_wasm_get_gload"))) int32_t janus_wasm_get_gload(void) {{ return (int32_t)(int16_t)g_1553_w[9]; }}
+__attribute__((export_name("janus_wasm_get_pitch")))    int32_t janus_wasm_get_pitch(void)    {{ return (int32_t)(int16_t)g_1553_w[2]; }}
+__attribute__((export_name("janus_wasm_get_roll")))     int32_t janus_wasm_get_roll(void)     {{ return (int32_t)(int16_t)g_1553_w[1]; }}
+__attribute__((export_name("janus_wasm_get_alt")))      int32_t janus_wasm_get_alt(void)      {{ return (int32_t)g_1553_w[3]; }}
+__attribute__((export_name("janus_wasm_get_ias")))      int32_t janus_wasm_get_ias(void)      {{ return (int32_t)g_1553_w[4]; }}
+__attribute__((export_name("janus_wasm_get_mach")))     int32_t janus_wasm_get_mach(void)     {{ return (int32_t)g_1553_w[8]; }}
+__attribute__((export_name("janus_wasm_get_gload")))    int32_t janus_wasm_get_gload(void)    {{ return (int32_t)(int16_t)g_1553_w[9]; }}
+__attribute__((export_name("janus_wasm_get_ab_stage"))) int32_t janus_wasm_get_ab_stage(void) {{ return (int32_t)g_1553_w[10]; }}
 
 __attribute__((export_name("janus_wasm_init")))
 int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u; g_prev_bus_traps = 0u; g_1553_total = 0u;
+    g_ab_env = 0.0f; g_jet_lp1 = 0.0f; g_jet_lp2 = 0.0f; g_jet_rng = 0x1750A991u;
+    g_ph[0] = 0.0f; g_ph[1] = 0.0f; g_ph[2] = 0.0f;
     memset(g_ram, 0, sizeof(g_ram));
     memset(g_1553_w, 0, sizeof(g_1553_w));
     for (uint32_t i = 0u; i < A1750_IMAGE_SIZE; i++) g_ram[(A1750_IMAGE_BASE << 1) + i] = a1750_image_bytes[i];
@@ -700,6 +740,8 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     uint16_t ctl_raw   = g_1553_w[7];
     int32_t  mach_100  = (int32_t)g_1553_w[8];
     int32_t  gload_10  = (int32_t)(int16_t)g_1553_w[9];
+    uint32_t ab_stg    = (uint32_t)g_1553_w[10];
+    if (ab_stg > 5u) ab_stg = 5u;
     uint32_t man_on    = ctl_raw & 1u;
     uint32_t live_k    = (ctl_raw >> 1) & 31u;
 
@@ -715,9 +757,9 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     int32_t alt_ft = (m == 0u) ? (int32_t)alt_raw
                    : ((m == 1u) ? (1800 + (int32_t)(alt_raw / 8u)) : (48000 + (int32_t)alt_raw));
     int32_t ias_kt = (m == 0u) ? (int32_t)ias_raw
-                   : ((m == 1u) ? (135 + (int32_t)((ias_raw > 180u ? ias_raw - 180u : 0u) / 6u)) : (1450 + (int32_t)ias_raw));
+                   : ((m == 1u) ? (175 + (int32_t)((ias_raw > 420u ? ias_raw - 420u : 0u) / 3u)) : (1450 + (int32_t)ias_raw));
     int32_t hdg_deg = (int32_t)(hdg_raw % 360u);
-    int32_t disp_mach = (m == 0u) ? mach_100 : ((m == 1u) ? (mach_100 / 3 + 12) : (mach_100 * 6 + 980));
+    int32_t disp_mach = (m == 0u) ? mach_100 : ((m == 1u) ? (mach_100 / 2 + 12) : (mach_100 * 6 + 980));
     int32_t disp_g10  = (m == 2u) ? (gload_10 + 18) : gload_10;
 
     uint8_t hr = (m == 2u) ? 255u : ((m == 1u) ? 80u : 72u);
@@ -767,12 +809,25 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         }}
     }}
 
-    /* Mode 2 Shuttle atmospheric plasma ionization streaks near horizon */
+    /* Mode 2 Shuttle atmospheric plasma ionization streaks near horizon (intensified during OMS burn) */
     if (m == 2u) {{
-        for (int s = 0; s < 5; s++) {{
-            int32_t sx0 = 42 + ((int32_t)(g_frame_num * 5u + (uint32_t)s * 31u) % 116);
-            int32_t sy0 = 122 + (s & 3) * 3;
-            vp_line_clip(37, 35, 183, 135, sx0, sy0, sx0 + 22, sy0 - 4, 255, 185, 80, 0);
+        int n_st = ab_raw ? 9 : 5;
+        for (int s = 0; s < n_st; s++) {{
+            int32_t sx0 = 42 + ((int32_t)(g_frame_num * (ab_raw ? 8u : 5u) + (uint32_t)s * 23u) % 116);
+            int32_t sy0 = 114 + (s & 3) * 5;
+            vp_line_clip(37, 35, 183, 135, sx0, sy0, sx0 + (ab_raw ? 28 : 22), sy0 - 4, 255, ab_raw ? 220 : 185, ab_raw ? 120 : 80, 0);
+        }}
+    }}
+
+    /* High-speed supersonic rush streaks along PFD edges during active Afterburner */
+    if (ab_raw > 0u) {{
+        for (int s = 0; s < 4; s++) {{
+            int32_t phase = (int32_t)((g_frame_num * (4u + ab_stg) + (uint32_t)s * 17u) % 44u);
+            int32_t y_l = 48 + s * 22;
+            int32_t x_l = 39 + phase / 4;
+            int32_t x_r = 181 - phase / 4;
+            vp_line_clip(37, 35, 183, 135, x_l, y_l, x_l + 8, y_l, 255, 182, 68, 0);
+            vp_line_clip(37, 35, 183, 135, x_r - 8, y_l, x_r, y_l, 255, 182, 68, 0);
         }}
     }}
 
@@ -863,9 +918,22 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     char mbuf[8], gbuf[8];
     fmt_mach(mbuf, disp_mach);
     fmt_gload(gbuf, disp_g10);
-    fb_text(40, 38, mbuf, 255, 240, 120, 1);
+    int supersonic = (m == 0u && disp_mach >= 100);
+    fb_text(40, 38, mbuf, 255, supersonic ? 168 : 240, supersonic ? 64 : 120, 1);
+    if (supersonic) {{
+        fb_text(40, 47, "MACH+", 255, 156, 52, 1);
+    }}
     fb_text(154, 38, gbuf, (disp_g10 >= 25) ? 255 : hr, (disp_g10 >= 25) ? 165 : hg, (disp_g10 >= 25) ? 75 : hb, 1);
-    vp_rect_outline(36, 34, 149, 103, hr >> 1, hg >> 1, hb >> 1);
+    if (ab_raw > 0u) {{
+        /* Glowing PFD Afterburner Annunciator Pill (bottom center, clear of horizon scan at y=121..133) */
+        const char *ab_lbl = (m == 2u) ? "OMS BURN" : ((m == 1u) ? "TOGA A/B" : "MAX A/B ");
+        int pulse = ((g_frame_num >> 2) & 1u) ? 1 : 0;
+        vp_rect(73, 121, 74, 12, pulse ? 68 : 48, pulse ? 26 : 18, 8);
+        vp_rect_outline(73, 121, 74, 12, 255, pulse ? 175 : 130, 48);
+        fb_text(78, 124, ab_lbl, 255, pulse ? 235 : 195, 92, 1);
+        fb_num(134, 124, (int32_t)ab_stg, 255, 245, 140, 1);
+    }}
+    vp_rect_outline(36, 34, 149, 103, ab_raw ? 220 : (hr >> 1), ab_raw ? 128 : (hg >> 1), ab_raw ? 42 : (hb >> 1));
 
     /* Top Heading Tape (y=19..32) */
     vp_rect(36, 19, 149, 13, 10, 18, 22);
@@ -886,16 +954,16 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     fb_text(13, 22, "KT", hr, hg, hb, 1);
     fb_text(194, 22, "FL", hr, hg, hb, 1);
 
-    /* Left Airspeed Tape (x=6..34, y=34..136) */
-    vp_rect(6, 34, 28, 103, 10, 16, 22);
-    vp_rect_outline(6, 34, 28, 103, hr >> 1, hg >> 1, hb >> 1);
+    /* Left Airspeed Tape (x=6..34, y=34..136): highlights amber-gold during active Afterburner */
+    vp_rect(6, 34, 28, 103, ab_raw ? 24 : 10, ab_raw ? 16 : 16, ab_raw ? 12 : 22);
+    vp_rect_outline(6, 34, 28, 103, ab_raw ? 255 : (hr >> 1), ab_raw ? 148 : (hg >> 1), ab_raw ? 52 : (hb >> 1));
     for (int i = -4; i <= 4; i++) {{
         int32_t ty = cy + i * 11 + (ias_kt % 10);
-        if (ty > 37 && ty < 133) vp_rect(26, ty, 7, 1, hr, hg, hb);
+        if (ty > 37 && ty < 133) vp_rect(26, ty, 7, 1, ab_raw ? 255 : hr, ab_raw ? 180 : hg, ab_raw ? 75 : hb);
     }}
-    vp_rect(7, cy - 6, 26, 12, 14, 30, 26);
-    vp_rect_outline(7, cy - 6, 26, 12, hr, hg, hb);
-    fb_num_fixed(8, cy - 3, ias_kt, 4, 240, 255, 220);
+    vp_rect(7, cy - 6, 26, 12, ab_raw ? 54 : 14, ab_raw ? 24 : 30, ab_raw ? 10 : 26);
+    vp_rect_outline(7, cy - 6, 26, 12, ab_raw ? 255 : hr, ab_raw ? 168 : hg, ab_raw ? 58 : hb);
+    fb_num_fixed(8, cy - 3, ias_kt, 4, 255, ab_raw ? 225 : 255, ab_raw ? 115 : 220);
 
     /* Right Altitude Tape (x=186..215, y=34..136) */
     vp_rect(186, 34, 29, 103, 10, 16, 22);
@@ -964,32 +1032,56 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     ui_str_append(mg_line, mp, 16, gbuf);
     rp_str(94, mg_line, 255, 235, 115);
     rp_kv(105, "1553W:", (int32_t)(g_1553_total & 0x7FFFFFFFu), 140, 175, 190, 120, 230, 255);
-    rp_str(116, ab_raw ? "A/B : ENGAGED" : "A/B : STANDBY", ab_raw ? 255 : 130, ab_raw ? 120 : 190, ab_raw ? 60 : 150);
+    /* Live 5-Stage Afterburner Nozzle & Flame Gauge (x=223..316, y=115..124) */
+    fb_text(224, 116, "AB:", ab_raw ? 255 : 140, ab_raw ? 170 : 175, ab_raw ? 65 : 190, 1);
+    for (uint32_t s = 0u; s < 5u; s++) {{
+        int lit = (s < ab_stg);
+        uint8_t sr = lit ? ((s < 2u) ? 90u : ((s == 2u) ? 245u : 255u)) : 20u;
+        uint8_t sg = lit ? ((s == 0u) ? 210u : ((s == 1u) ? 238u : ((s == 2u) ? 205u : ((s == 3u) ? 142u : 88u)))) : 28u;
+        uint8_t sb = lit ? ((s < 2u) ? 255u : ((s == 2u) ? 75u : 38u)) : 34u;
+        fb_rect(244 + (int32_t)s * 9, 116, 7, 7, sr, sg, sb);
+    }}
+    fb_text(292, 116, ab_raw ? "MAX" : "OFF", ab_raw ? 255 : 130, ab_raw ? 148 : 175, ab_raw ? 54 : 165, 1);
     rp_str(126, man_on ? "FBW : PILOT" : "FBW : AUTO", man_on ? 115 : 150, man_on ? 250 : 185, man_on ? 170 : 210);
 
-    /* Live stick indicator boxes [L][R][DN][UP]: bit0=L, bit1=R, bit2=DN (W/Up), bit3=UP (S/Down) */
-    fb_rect(225, 137, 18, 11, (live_k & 1u) ? 80 : 18, (live_k & 1u) ? 240 : 28, (live_k & 1u) ? 130 : 34);
-    fb_text(231, 139, "L", (live_k & 1u) ? 10 : 150, (live_k & 1u) ? 20 : 185, (live_k & 1u) ? 16 : 200, 1);
-    fb_rect(246, 137, 18, 11, (live_k & 2u) ? 80 : 18, (live_k & 2u) ? 240 : 28, (live_k & 2u) ? 130 : 34);
-    fb_text(252, 139, "R", (live_k & 2u) ? 10 : 150, (live_k & 2u) ? 20 : 185, (live_k & 2u) ? 16 : 200, 1);
-    fb_rect(267, 137, 22, 11, (live_k & 4u) ? 255 : 18, (live_k & 4u) ? 185 : 28, (live_k & 4u) ? 65 : 34);
-    fb_text(272, 139, "DN", (live_k & 4u) ? 16 : 150, (live_k & 4u) ? 16 : 185, (live_k & 4u) ? 12 : 200, 1);
-    fb_rect(292, 137, 22, 11, (live_k & 8u) ? 80 : 18, (live_k & 8u) ? 240 : 28, (live_k & 8u) ? 130 : 34);
-    fb_text(297, 139, "UP", (live_k & 8u) ? 10 : 150, (live_k & 8u) ? 20 : 185, (live_k & 8u) ? 16 : 200, 1);
+    /* Live stick + afterburner indicator boxes [L][R][DN][UP][AB] */
+    fb_rect(223, 137, 14, 11, (live_k & 1u) ? 80 : 18, (live_k & 1u) ? 240 : 28, (live_k & 1u) ? 130 : 34);
+    fb_text(227, 139, "L", (live_k & 1u) ? 10 : 150, (live_k & 1u) ? 20 : 185, (live_k & 1u) ? 16 : 200, 1);
+    fb_rect(239, 137, 14, 11, (live_k & 2u) ? 80 : 18, (live_k & 2u) ? 240 : 28, (live_k & 2u) ? 130 : 34);
+    fb_text(243, 139, "R", (live_k & 2u) ? 10 : 150, (live_k & 2u) ? 20 : 185, (live_k & 2u) ? 16 : 200, 1);
+    fb_rect(255, 137, 19, 11, (live_k & 4u) ? 255 : 18, (live_k & 4u) ? 185 : 28, (live_k & 4u) ? 65 : 34);
+    fb_text(258, 139, "DN", (live_k & 4u) ? 16 : 150, (live_k & 4u) ? 16 : 185, (live_k & 4u) ? 12 : 200, 1);
+    fb_rect(276, 137, 19, 11, (live_k & 8u) ? 80 : 18, (live_k & 8u) ? 240 : 28, (live_k & 8u) ? 130 : 34);
+    fb_text(279, 139, "UP", (live_k & 8u) ? 10 : 150, (live_k & 8u) ? 20 : 185, (live_k & 8u) ? 16 : 200, 1);
+    int ab_lit = (ab_raw > 0u) || ((live_k & 16u) != 0u);
+    fb_rect(297, 137, 19, 11, ab_lit ? 255 : 18, ab_lit ? 118 : 28, ab_lit ? 38 : 34);
+    fb_text(300, 139, "AB", ab_lit ? 18 : 150, ab_lit ? 12 : 185, ab_lit ? 8 : 200, 1);
 
     rp_kv(152, "INSNS:", {res.insn_count}, 140, 175, 190, 145, 240, 175);
     rp_str(163, "0 UNSUP 0 FLT", 110, 245, 155);
 
-    /* Moderate half-volume stereo 400 Hz cockpit avionics bus + Afterburner harmonic */
+    /* Moderate half-volume stereo 400 Hz cockpit avionics inverter + smooth ramped F100/F110 afterburner roar */
     float base = (m == 0u) ? 200.0f : ((m == 1u) ? 240.0f : 180.0f);
-    float f2 = ab_raw ? 520.0f : (base * 1.5f);
+    float ab_tgt = (float)ab_stg * 0.20f;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += base / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f2 / 44100.0f;   if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        g_ph[2] += (ab_raw ? 880.0f : 400.0f) / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
-        float s0 = fb_sinf(g_ph[0] * 6.2831853f) * 0.055f + fb_sinf(g_ph[1] * 6.2831853f) * (ab_raw ? 0.068f : 0.036f);
-        float s1 = fb_sinf(g_ph[2] * 6.2831853f) * (ab_raw ? 0.055f : 0.022f);
-        dsp_write_sample(i, s0 + s1, s0 * 0.90f + s1 * 1.10f, 0.28f, 0.30f, 0.42f);
+        if (g_ab_env < ab_tgt) {{ g_ab_env += 0.0020f; if (g_ab_env > ab_tgt) g_ab_env = ab_tgt; }}
+        else if (g_ab_env > ab_tgt) {{ g_ab_env -= 0.0014f; if (g_ab_env < ab_tgt) g_ab_env = ab_tgt; }}
+        float f_turb = base * (1.0f + 0.42f * g_ab_env);
+        float f_harm = base * (1.5f + 0.85f * g_ab_env);
+        g_ph[0] += f_turb / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += f_harm / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_ph[2] += 400.0f / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
+        /* Turbulent broadband jet exhaust filtered smoothly by 2-pole LPF (zero frame-boundary clicks!) */
+        g_jet_rng ^= g_jet_rng << 13; g_jet_rng ^= g_jet_rng >> 17; g_jet_rng ^= g_jet_rng << 5;
+        float wn = ((float)(int32_t)(g_jet_rng & 0xFFFFu) / 32768.0f) - 1.0f;
+        float fc = 0.035f + 0.095f * g_ab_env;
+        g_jet_lp1 += fc * (wn - g_jet_lp1);
+        g_jet_lp2 += fc * (g_jet_lp1 - g_jet_lp2);
+        float jet_roar = g_jet_lp2 * (0.28f * g_ab_env);
+        float s0 = fb_sinf(g_ph[0] * 6.2831853f) * (0.052f + 0.024f * g_ab_env)
+                 + fb_sinf(g_ph[1] * 6.2831853f) * (0.034f + 0.022f * g_ab_env);
+        float s1 = fb_sinf(g_ph[2] * 6.2831853f) * 0.022f;
+        dsp_write_sample(i, s0 + s1 + jet_roar, s0 * 0.90f + s1 * 1.10f + jet_roar * 0.96f, 0.28f, 0.30f, 0.42f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();
