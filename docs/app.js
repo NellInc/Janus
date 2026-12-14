@@ -7363,8 +7363,23 @@
           ensureCon6Audio();
           if (con6RafId && con6ExRef) {
             if (typeof con6ExRef.janus_wasm_set_seed === "function") con6ExRef.janus_wasm_set_seed(nextLiveSeed());
-            con6ExRef.janus_wasm_step_frame((mIdx & 7) << 5);
-            if (con6RenderFn) con6RenderFn();
+            const audRunning = !con6Paused && con6Audio && con6Audio.ctx.state === "running";
+            if (!audRunning || con6Audio.nextT < con6Audio.ctx.currentTime + 0.15) {
+              con6ExRef.janus_wasm_step_frame((mIdx & 7) << 5);
+              if (
+                audRunning &&
+                typeof con6ExRef.janus_wasm_get_audio_frames === "function" &&
+                typeof con6ExRef.janus_wasm_get_audio_ptr === "function"
+              ) {
+                const af = con6ExRef.janus_wasm_get_audio_frames() >>> 0;
+                const ap = con6ExRef.janus_wasm_get_audio_ptr() >>> 0;
+                if (af > 0 && ap > 0) {
+                  const pcm = new Int16Array(con6ExRef.memory.buffer, ap, af * 2);
+                  con6Audio.pushInt16(pcm, af);
+                }
+              }
+              if (con6RenderFn) con6RenderFn();
+            }
             return;
           }
         }

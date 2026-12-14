@@ -114,6 +114,19 @@ def _validate_pass75_frontend(
         blob = json.dumps(spec, ensure_ascii=False)
         assert "\u2014" not in blob and "\u2013" not in blob, f"Forbidden em/en dash in {key}"
 
+    # Verify six_console_3d hw_model_ live switch pushes stepped PCM to con6Audio (prevents 5k+ click seam on Roland/Pass 75 switches)
+    m_hw = re.search(
+        r'actionMode\.startsWith\("hw_model_"\)(.*?)stopCon6Anim\(\);',
+        app_txt,
+        re.S,
+    )
+    assert m_hw, "Could not locate six_console_3d hw_model_ handler in docs/app.js"
+    hw_blk = m_hw.group(1)
+    assert "con6Audio.pushInt16(" in hw_blk and "audRunning" in hw_blk, (
+        "six_console_3d hw_model_ switch must push stepped PCM to con6Audio when live audio is running "
+        "to avoid dropping a 16.67ms audio frame (causes Roland SC-55/SC-88 switch click)"
+    )
+
 
 def _validate_pass75_header_geometry(
     workstations_src: str, embedded_src: str, min_gap_px: int = 12
@@ -451,6 +464,14 @@ def test_pass75_roland_source_invariants_notices_and_frontend_parity():
 
     subprocess.run(["node", "--check", str(DOCS_DIR / "app.js")], check=True)
 
+    showcase_p = DOCS_DIR / "showcase.html"
+    if showcase_p.exists():
+        sc_txt = showcase_p.read_text(encoding="utf-8")
+        for asset in ("styles.css", "navigation.js"):
+            assert re.search(rf"{re.escape(asset)}\?v=(7[5-9]|[89]\d)", sc_txt), (
+                f"Missing Pass 75+ cache-busting query string (?v>=75) for {asset} in showcase.html"
+            )
+
     root_n = REPO_ROOT / "THIRD_PARTY_NOTICES.md"
     if root_n.exists():
         n_sha = hashlib.sha256(root_n.read_bytes()).hexdigest()
@@ -462,6 +483,19 @@ def test_pass75_roland_source_invariants_notices_and_frontend_parity():
     with pytest.raises(AssertionError, match=r"app\.js"):
         _validate_pass75_frontend(
             re.sub(r"app\.js\?v=[^\"]+", "app.js", index_txt), app_txt, modules, html_cats,
+        )
+    with pytest.raises(AssertionError, match="con6Audio"):
+        _validate_pass75_frontend(
+            index_txt,
+            re.sub(
+                r'(actionMode\.startsWith\("hw_model_"\).*?)con6Audio\.pushInt16\(',
+                r"\1/* dropped audio frame */ void(",
+                app_txt,
+                count=1,
+                flags=re.S,
+            ),
+            modules,
+            html_cats,
         )
     mut_cats = dict(html_cats)
     mut_cats.pop("msp430_infusion_pump_medical")
@@ -503,9 +537,7 @@ function fnvFrame(ex) {
   return hash >>> 0;
 }
 
-function checkHeaderNonOverlap(ex, fname, modeIdx) {
-  const w = ex.janus_wasm_get_fb_w() >>> 0, h = ex.janus_wasm_get_fb_h() >>> 0;
-  const fb = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+function analyzeHeaderBar(fb, w, h) {
   const bgR = fb[0], bgG = fb[1], bgB = fb[2];
   const active = new Uint8Array(w);
   for (let x = 0; x < w; x++) {
@@ -520,8 +552,6 @@ function checkHeaderNonOverlap(ex, fname, modeIdx) {
   let firstAct = 0, lastAct = w - 1;
   while (firstAct < w && !active[firstAct]) firstAct++;
   while (lastAct >= 0 && !active[lastAct]) lastAct--;
-  check(firstAct >= 6 && firstAct <= 14, `${fname} m${modeIdx} header left title start out of range: x=${firstAct}`);
-  check(lastAct >= 290 && lastAct <= 316, `${fname} m${modeIdx} header right badge end out of range: x=${lastAct}`);
   const interiorBlanks = [];
   let inBlank = false, bStart = 0;
   for (let x = firstAct; x <= lastAct; x++) {
@@ -531,10 +561,43 @@ function checkHeaderNonOverlap(ex, fname, modeIdx) {
   // A >= 12px blank column separator immediately preceding the right-side arch badge (20..62px wide)
   const sep = interiorBlanks.filter(g => g.width >= 12 && (lastAct - g.end) >= 20 && (lastAct - g.end) <= 62);
   const bestGap = interiorBlanks.reduce((mx, g) => Math.max(mx, g.width), 0);
+  const startOk = firstAct >= 6 && firstAct <= 14;
+  const endOk = lastAct >= 290 && lastAct <= 316;
+  return { ok: startOk && endOk && sep.length >= 1, startOk, endOk, firstAct, lastAct, bestGap, sep };
+}
+
+function checkHeaderNonOverlap(ex, fname, modeIdx) {
+  const w = ex.janus_wasm_get_fb_w() >>> 0, h = ex.janus_wasm_get_fb_h() >>> 0;
+  const fb = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+  const r = analyzeHeaderBar(fb, w, h);
+  check(r.startOk, `${fname} m${modeIdx} header left title start out of range: x=${r.firstAct}`);
+  check(r.endOk, `${fname} m${modeIdx} header right badge end out of range: x=${r.lastAct}`);
   check(
-    sep.length >= 1,
-    `${fname} m${modeIdx} header title/badge collision or tight gap (<12px): maxBlank=${bestGap}px, span=[${firstAct}..${lastAct}]`
+    r.sep.length >= 1,
+    `${fname} m${modeIdx} header title/badge collision or tight gap (<12px): maxBlank=${r.bestGap}px, span=[${r.firstAct}..${r.lastAct}]`
   );
+}
+
+// Demonstrated in-test mutation sensitivity on analyzeHeaderBar (rendered-pixel overlap detector)
+function verifyHeaderDetectorMutationSensitivity() {
+  const mkHeaderFb = (leftEnd, badgeStart, badgeEnd) => {
+    const w = 320, h = 180, fb = new Uint8Array(w * h * 4);
+    for (let i = 0; i < fb.length; i += 4) { fb[i] = 20; fb[i+1] = 24; fb[i+2] = 32; fb[i+3] = 255; }
+    const paint = (x0, x1) => {
+      for (let x = x0; x <= x1; x++) {
+        for (let y = 3; y <= 9; y++) {
+          const i = (y * w + x) * 4;
+          fb[i] = 220; fb[i+1] = 240; fb[i+2] = 255;
+        }
+      }
+    };
+    paint(8, leftEnd);
+    paint(badgeStart, badgeEnd);
+    return fb;
+  };
+  check(!analyzeHeaderBar(mkHeaderFb(278, 274, 308), 320, 180).ok, "analyzeHeaderBar failed to reject colliding header (0px overlap)");
+  check(!analyzeHeaderBar(mkHeaderFb(265, 274, 308), 320, 180).ok, "analyzeHeaderBar failed to reject tight header (8px gap < 12px)");
+  check(analyzeHeaderBar(mkHeaderFb(228, 274, 308), 320, 180).ok, "analyzeHeaderBar falsely rejected clean header (45px gap)");
 }
 
 function diffPixels(a, b) {
@@ -561,6 +624,7 @@ function audioStats(ex) {
 }
 
 (async () => {
+  verifyHeaderDetectorMutationSensitivity();
   // Part A: All 11 Pass 75 WASM showcases
   for (const [key, fname] of specs) {
     const raw = fs.readFileSync(path.join(wasmDir, fname));
