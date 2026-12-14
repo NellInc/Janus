@@ -5259,32 +5259,53 @@
   function renderSqliteDataVis(st) {
     const rawLines = String(st.outStr || "").split(/\r?\n/).filter((l) => l.trim().length > 0);
     const parsedRows = rawLines.map((l) => l.split("|").map((c) => c.trim()));
+    const headers = parsedRows.length > 1 && parsedRows[0].every((c) => isNaN(Number(c))) ? parsedRows[0] : [];
+    const dataRows = headers.length ? parsedRows.slice(1) : parsedRows;
     const chartPoints = [];
-    parsedRows.forEach((cols, rIdx) => {
-      if (rIdx === 0 && cols.every((c) => isNaN(Number(c)))) return;
+    if (dataRows.length === 1) {
+      const cols = dataRows[0];
       const csvNums = cols[0] && cols[0].includes(",") ? cols[0].split(",").map(Number).filter(Number.isFinite) : [];
       if (csvNums.length >= 3) {
         csvNums.slice(0, 12).forEach((n, i) => chartPoints.push({ label: `F${i}`, val: n }));
       } else {
-        const numCol = cols.find((c) => c !== "" && !isNaN(Number(c)));
-        if (numCol !== undefined) chartPoints.push({ label: cols[0] || `R${rIdx}`, val: Number(numCol) });
+        cols.forEach((c, cIdx) => {
+          if (c !== "" && !isNaN(Number(c))) {
+            chartPoints.push({ label: headers[cIdx] || `C${cIdx}`, val: Number(c) });
+          } else if (c.includes(",")) {
+            const parts = c.split(",").filter(Boolean);
+            chartPoints.push({ label: headers[cIdx] || "items", val: parts.length });
+          }
+        });
       }
-    });
+    } else {
+      dataRows.forEach((cols, rIdx) => {
+        const csvNums = cols[0] && cols[0].includes(",") ? cols[0].split(",").map(Number).filter(Number.isFinite) : [];
+        if (csvNums.length >= 3) {
+          csvNums.slice(0, 12).forEach((n, i) => chartPoints.push({ label: `F${i}`, val: n }));
+        } else {
+          const numCol = cols.find((c) => c !== "" && !isNaN(Number(c)));
+          if (numCol !== undefined) chartPoints.push({ label: cols[0] || `R${rIdx}`, val: Number(numCol) });
+        }
+      });
+    }
     startDataVisLoop((ctx, W, H, t) => {
       dvBackdrop(ctx, W, H, `ALPINE ARM64 LIBSQLITE3 ${st.verStr || "3.54"} VDBE`, st.ok ? `${st.rows || 0} ROW(S) OK` : st.errKind, "#34d399", !st.ok);
       dvPanel(ctx, 16, 50, 312, 212, "LIVE SQL RESULT CHART", "#34d399");
       if (st.ok && chartPoints.length) {
         const maxV = Math.max(1, ...chartPoints.map((p) => Math.abs(p.val)));
-        const step = 284 / Math.max(1, chartPoints.length);
-        chartPoints.slice(0, 12).forEach((p, i) => {
-          const bh = Math.max(8, (Math.abs(p.val) / maxV) * 144 * (0.95 + 0.05 * Math.sin(t * 2.2 + i)));
-          const bx = 28 + i * step + 2;
-          const bw = Math.max(8, step - 5);
-          ctx.fillStyle = `hsl(${156 + i * 14}, 76%, 52%)`;
-          ctx.fillRect(bx, 238 - bh, bw, bh);
-          ctx.font = "700 8.5px ui-monospace, SFMono-Regular, Menlo, monospace";
-          ctx.fillStyle = "#e2e8f0";
-          ctx.fillText(dvClipText(p.label, 6), bx, 244);
+        const count = Math.min(12, chartPoints.length);
+        const step = 280 / Math.max(1, count);
+        chartPoints.slice(0, count).forEach((p, i) => {
+          const bh = Math.max(10, (Math.abs(p.val) / maxV) * 126 * (0.95 + 0.05 * Math.sin(t * 2.2 + i)));
+          const bw = Math.min(64, Math.max(10, step - 10));
+          const bx = 30 + i * step + (step - bw) * 0.5;
+          ctx.fillStyle = `hsl(${156 + i * 28}, 76%, 52%)`;
+          ctx.fillRect(bx, 232 - bh, bw, bh);
+          ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillText(String(p.val).slice(0, 7), bx, 218 - bh);
+          ctx.fillStyle = "#cbd5e1";
+          ctx.fillText(dvClipText(p.label, 10), bx, 240);
         });
       } else {
         ctx.font = "11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -10019,6 +10040,12 @@
         }
       });
       if (wasmFsExitBtn) wasmFsExitBtn.addEventListener("click", exitFs);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && isFsActive()) {
+          e.preventDefault();
+          exitFs();
+        }
+      });
       document.addEventListener("fullscreenchange", syncFsBtn);
       document.addEventListener("webkitfullscreenchange", syncFsBtn);
     }
