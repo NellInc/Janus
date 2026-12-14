@@ -3190,7 +3190,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     }}
     fb_hline(232, 313, 134, 42, 66, 58);
     fb_text(233, 140, "SPC:NEXT PT", 255, 224, 108, 1);
-    fb_text(233, 150, "1:RGBI 2:NT", 170, 200, 210, 1);
+    fb_text(233, 150, "1:RGBI 2:NTSC", 170, 200, 210, 1);
     fb_text(233, 160, "3:5151 GRN", 170, 200, 210, 1);
 
     /* Authentic IBM PC 5150 8253 PIT / Port 0x61 PC Speaker zero-mean PWM 3-voice chiptune */

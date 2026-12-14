@@ -563,9 +563,16 @@ static void c64_warm_boot(void) {{
     g_c64_last_sid_w = g_sid_writes;
 }}
 
+static uint32_t g_c64_prev_mode = 99u;
+static float g_c64_last_l = 0.0f, g_c64_last_r = 0.0f;
+static float g_c64_xf_l = 0.0f, g_c64_xf_r = 0.0f;
+static uint32_t g_c64_xf_rem = 0u;
+
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_sid_writes = 0u; g_c64_last_sid_w = 0u; g_c64_quiet_frames = 0u;
+    g_c64_prev_mode = 99u; g_c64_last_l = 0.0f; g_c64_last_r = 0.0f;
+    g_c64_xf_l = 0.0f; g_c64_xf_r = 0.0f; g_c64_xf_rem = 0u;
     g_sid_env[0] = 0.0f; g_sid_env[1] = 0.0f; g_sid_env[2] = 0.0f;
     g_sid_lp = 0.0f; g_sid_bp = 0.0f;
     g_c64_bed_ph[0] = 0.0f; g_c64_bed_ph[1] = 0.0f; g_c64_bed_fcur = 110.0f;
@@ -728,6 +735,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 
     /* Live 3-voice + filter resonance meter bars driven by invaders.prg SID state */
     fb_text(229, 117, "SID RES:", 145, 165, 195, 1);
+    fb_num(280, 117, is_8580 ? 85 : (is_dual ? 92 : 68), is_8580 ? 105 : 255, is_8580 ? 235 : 205, is_8580 ? 255 : 95, 1);
+    fb_text(294, 117, "%", 145, 165, 195, 1);
     for (int v = 0; v < 3; v++) {{
         int32_t bh = (int32_t)(g_sid_env[v] * 48.0f);
         if (bh < 2) bh = 2; if (bh > 48) bh = 48;
@@ -754,6 +763,12 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     if (mvol < 0.05f) mvol = 0.6f;
     float f_cut = is_8580 ? 0.42f : (is_dual ? 0.34f : 0.22f);
     float f_q   = is_8580 ? 0.55f : (is_dual ? 0.25f : 0.34f);
+    if (g_c64_prev_mode != 99u && g_c64_prev_mode != m) {{
+        g_c64_xf_l = g_c64_last_l;
+        g_c64_xf_r = g_c64_last_r;
+        g_c64_xf_rem = 192u;
+    }}
+    g_c64_prev_mode = m;
     for (uint32_t i = 0u; i < 735u; i++) {{
         float mix = 0.0f;
         for (int v = 0; v < 3; v++) {{
@@ -804,6 +819,19 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             fb_px(6 + (int32_t)px, wy, 180, 240, 255);
         }}
         dsp_write_sample(i, out, out * 0.96f, is_8580 ? 0.16f : 0.10f, 0.20f, is_8580 ? 0.75f : 0.42f);
+        if (g_c64_xf_rem > 0u) {{
+            float w_old = (float)g_c64_xf_rem * (1.0f / 192.0f);
+            float w_new = 1.0f - w_old;
+            int32_t bl = (int32_t)(g_c64_xf_l * w_old + (float)g_audio_pcm[i * 2u] * w_new);
+            int32_t br = (int32_t)(g_c64_xf_r * w_old + (float)g_audio_pcm[i * 2u + 1u] * w_new);
+            if (bl > 29000) bl = 29000; if (bl < -29000) bl = -29000;
+            if (br > 29000) br = 29000; if (br < -29000) br = -29000;
+            g_audio_pcm[i * 2u] = (int16_t)bl;
+            g_audio_pcm[i * 2u + 1u] = (int16_t)br;
+            g_c64_xf_rem--;
+        }}
+        g_c64_last_l = (float)g_audio_pcm[i * 2u];
+        g_c64_last_r = (float)g_audio_pcm[i * 2u + 1u];
     }}
     g_audio_frames = 735u;
     fb_hash_frame();

@@ -628,13 +628,141 @@
   const eraBtns = Array.from(document.querySelectorAll(".era-btn"));
   let currentEra = "all";
 
+  // Pass 76: Direct 33/33 CPU ISA -> flagship live WASM demo map & 56/56 Binary Format -> live WASM map
+  const ISA_DEMO_MAP = {
+    pdp11: "pdp11_70_unix_v7_rt11",
+    z80: "cpm80_altair_imsai_z80",
+    mos6502: "c64_vic2_sid_6581_8580",
+    vax: "vax_openvms_banking_3d",
+    sm83: "tobu_gameboy",
+    m6809: "m6809_vectrex_vector_crt",
+    mcs51: "mcs51_8051_gpib_instrument",
+    x86_16: "pc88_cga_composite_pwm",
+    m68k: "amiga_1000_4000_ocs_aga",
+    alpha_le: "dec_alphastation_21064_3d",
+    mips_le: "ps1_r3000a_gte_3d",
+    mips_be: "sgi_indy_mips_iris_gl",
+    ppc_le: "ppc_le_prep_rs6000_nt4",
+    ppc_be: "ppc_mac_6100_g3_g4_g5",
+    sparc: "sun_sparcstation_gx_v8",
+    sparc64: "sun_ultra60_sparc64_creator3d",
+    s390x: "ibm_sys360_2250_crt",
+    parisc: "hp9000_parisc_gecko_712",
+    sh4: "dreamcast_sh4_pvr2_3d",
+    ia64: "ia64_epic_nonstop_3d",
+    x86_32: "win31_win98_os2_warp_ne_le_lx",
+    x86_64: "directx_9_10_11_12",
+    arm32: "acorn_archimedes_riscos_arm",
+    arm64: "switch2_ampere_3d",
+    riscv64: "alpine_riscv64_libz",
+    tms320: "tms320_ultrasound_doppler_dsp",
+    mil1750a: "mil1750a_avionics_hud",
+    xtensa: "xtensa_esp32_wifi_ble_devkit",
+    avr: "avr_atmega328p_arduino_uno",
+    pic18: "pic18_picdem_industrial_lab",
+    tricore: "tricore_aurix_ecu_etcs",
+    msp430: "msp430_infusion_pump_medical",
+    plc_iec61131: "plc_iec61131_scada_grid",
+  };
+
+  const FORMAT_DEMO_MAP = {
+    "PE32/PE32+": "win64_tcc",
+    "LE": "win31_win98_os2_warp_ne_le_lx",
+    "OS2_LX": "win31_win98_os2_warp_ne_le_lx",
+    "NE": "win31_win98_os2_warp_ne_le_lx",
+    "DOS_SYS": "pc88_cga_composite_pwm",
+    "IBM5150_ROM": "pc88_cga_composite_pwm",
+    "APPLE2_6502": "apple2_hires_speaker",
+    "MAC_DRVR": "m68k_classic_mac_aline_traps",
+    "PEF": "ppc_mac_6100_g3_g4_g5",
+    "MACHO": "macos_minisign",
+    "ELF32/ELF64": "alpine_gzip",
+    "AOUT_I386": "plan9_beos_haiku_oglinux",
+    "ECOFF": "dec_alphastation_21064_3d",
+    "GEMDOS_PRG": "atari_st_shifter_ym2149",
+    "PDP11_AOUT": "pdp11_70_unix_v7_rt11",
+    "CPM_Z80": "cpm80_altair_imsai_z80",
+    "AMIGA_HUNK": "amiga_1000_4000_ocs_aga",
+    "AIX_XCOFF": "ibm_aix_netware_os9_servers",
+    "PLAN9_AOUT": "plan9_beos_haiku_oglinux",
+    "VAX_AOUT": "vax_openvms_banking_3d",
+    "VMS_VAX_EXE": "vax_openvms_banking_3d",
+    "OPENVMS_ALPHA_EXE": "dec_alphastation_21064_3d",
+    "GB_ROM": "tobu_gameboy",
+    "BBC_ROM": "bbc_micro_sn76489",
+    "C64_CART": "c64_vic2_sid_6581_8580",
+    "RISCOS_RMF": "acorn_archimedes_riscos_arm",
+    "ZX_Z80": "zx_spectrum_ula_ay",
+    "MSX_ROM": "msx2_z80_v9938_ay8910",
+    "NEXTSTEP_MACHO_68K": "nextcube_m68k_dps_www",
+    "NETWARE_NLM": "ibm_aix_netware_os9_servers",
+    "PALM_PRC": "palmpilot_palmos_68k_prc",
+    "SYMBIAN_E32": "symbian_psion_epoc_e32",
+    "HPUX_SOM": "hp9000_parisc_gecko_712",
+    "SH4_ELF": "dreamcast_sh4_pvr2_3d",
+    "OS9_6809_MOD": "m6809_vectrex_vector_crt",
+    "MCS51_ROM": "mcs51_8051_gpib_instrument",
+    "TI_COFF_TMS320": "tms320_ultrasound_doppler_dsp",
+    "MIL1750A_BIN": "mil1750a_avionics_hud",
+    "OS9_68K_MOD": "ibm_aix_netware_os9_servers",
+    "DEC_RT11_SAV": "pdp11_70_unix_v7_rt11",
+    "DEC_RSX11_TSK": "pdp11_70_unix_v7_rt11",
+    "SUNOS4_AOUT": "sun_sparcstation_gx_v8",
+    "IBM_ZOS_GOFF": "ibm_sys360_2250_crt",
+    "BCM_HCD": "bluetooth_patchram_hci_firewall",
+    "INTEL_BT_SFI": "bluetooth_patchram_hci_firewall",
+    "NRF52_BLE_FW": "bluetooth_patchram_hci_firewall",
+    "IOS_ARMV7_MACHO": "ios_armv7_android_bilateral",
+    "ESP32_BIN": "xtensa_esp32_wifi_ble_devkit",
+    "AVR_FW_BIN": "avr_atmega328p_arduino_uno",
+    "PIC18_FW_BIN": "pic18_picdem_industrial_lab",
+    "TRICORE_ELF": "tricore_aurix_ecu_etcs",
+    "MSP430_ELF": "msp430_infusion_pump_medical",
+    "PLC_IEC61131": "plc_iec61131_scada_grid",
+    "OPENBMC_FIT": "openbmc_uefi_edk2_preboot",
+    "INTEL_HEX": "avr_atmega328p_arduino_uno",
+    "MOTOROLA_SREC": "m68k_classic_mac_aline_traps",
+  };
+
+  function launchLiveWasmDemo(key) {
+    if (!key) return;
+    const tab = document.querySelector(`.wasm-tab[data-wasm="${key}"]`);
+    const sec = document.getElementById("live-wasm");
+    if (tab) tab.click();
+    if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function resolveCatalogDemoKey(item) {
+    if (!item) return "directx_9_10_11_12";
+    const id = String(item.id || item.key || "").toLowerCase();
+    const fmt = String(item.format || "");
+    if (FORMAT_DEMO_MAP[fmt]) return FORMAT_DEMO_MAP[fmt];
+    if (id.includes("android") || id.includes("wince") || id.includes("ios_armv7")) return "ios_armv7_android_bilateral";
+    if (id.includes("openbmc") || id.includes("uefi") || id.includes("postscript")) return "openbmc_uefi_edk2_preboot";
+    if (id.includes("bluez") || id.includes("bt_") || id.includes("bcm_") || id.includes("nrf52")) return "bluetooth_patchram_hci_firewall";
+    if (id.includes("beos") || id.includes("haiku") || id.includes("plan9") || id.includes("og_linux")) return "plan9_beos_haiku_oglinux";
+    if (id.includes("aix") || id.includes("netware") || id.includes("os9_68k")) return "ibm_aix_netware_os9_servers";
+    if (id.includes("os2_") || id.includes("win9") || id.includes("win31")) return "win31_win98_os2_warp_ne_le_lx";
+    if (id.includes("palm")) return "palmpilot_palmos_68k_prc";
+    if (id.includes("symbian")) return "symbian_psion_epoc_e32";
+    if (id.includes("riscos")) return "acorn_archimedes_riscos_arm";
+    if (id.includes("cpm")) return "cpm80_altair_imsai_z80";
+    if (id.includes("vst") || id.includes("auv3") || id.includes("clap")) return "mda_jx10";
+    if (ISA_DEMO_MAP[item.arch]) return ISA_DEMO_MAP[item.arch];
+    return "directx_9_10_11_12";
+  }
+
   function renderArchDetail(isa) {
     if (!archDetailEl) return;
     const matchingBuiltins = DATA.builtins.filter((b) => b.arch === isa.id);
     const sampleNames = matchingBuiltins.map((b) => b.key).join(", ") || "Supported via universal lifter";
+    const demoKey = ISA_DEMO_MAP[isa.id] || "directx_9_10_11_12";
+    const demoTab = document.querySelector(`.wasm-tab[data-wasm="${demoKey}"]`);
+    const demoTitle = (demoTab && demoTab.textContent) ? demoTab.textContent.trim() : demoKey;
     archDetailEl.innerHTML = `
       <h3>${isa.name}</h3>
       <p class="prose-sm">ISA identifier <code>${isa.id}</code> (${isa.era}). ${matchingBuiltins.length} built-in showcase binar${matchingBuiltins.length === 1 ? "y" : "ies"} in the live registry.</p>
+      <button type="button" class="arch-live-launch" data-launch-wasm="${demoKey}">Launch live WASM: ${demoTitle}</button>
       <dl class="arch-detail-dl">
         <div><dt>Architecture width</dt><dd>${isa.bits}</dd></div>
         <div><dt>Binary format families</dt><dd><code>${isa.formats}</code></dd></div>
@@ -644,6 +772,10 @@
         <div class="arch-detail-full"><dt>Built-in binary keys</dt><dd><code>${sampleNames}</code></dd></div>
       </dl>
     `;
+    const launchBtn = archDetailEl.querySelector("[data-launch-wasm]");
+    if (launchBtn) {
+      launchBtn.addEventListener("click", () => launchLiveWasmDemo(launchBtn.dataset.launchWasm));
+    }
   }
 
   function renderArchList() {
@@ -743,27 +875,27 @@
       rows = DATA.targets
         .filter((t) => (fam === "all" || t.family === fam))
         .filter((t) => !q || `${t.id} ${t.label} ${t.arch} ${t.format} ${t.notes}`.toLowerCase().includes(q))
-        .map((t) => ({ id: `${t.id}  |  ${t.arch}  |  ${t.era}`, name: t.label, desc: `${t.format}. ${t.notes}` }));
+        .map((t) => ({ id: `${t.id}  |  ${t.arch}  |  ${t.era}`, name: t.label, desc: `${t.format}. ${t.notes}`, demoKey: resolveCatalogDemoKey(t) }));
     } else if (activeCat === "builtins") {
       total = DATA.builtins.length;
       rows = DATA.builtins
         .filter((b) => (fam === "all" || b.family === fam))
         .filter((b) => !q || `${b.key} ${b.label} ${b.arch} ${b.format} ${b.notes}`.toLowerCase().includes(q))
-        .map((b) => ({ id: `${b.key}  |  ${b.arch}  |  ${b.era}`, name: b.label, desc: `${b.format} (${b.framework}). ${b.notes}` }));
+        .map((b) => ({ id: `${b.key}  |  ${b.arch}  |  ${b.era}`, name: b.label, desc: `${b.format} (${b.framework}). ${b.notes}`, demoKey: resolveCatalogDemoKey(b) }));
     } else if (activeCat === "formats") {
       total = DATA.formatFamilies.length;
       rows = DATA.formatFamilies
         .filter((f) => !q || f.toLowerCase().includes(q))
-        .map((f, idx) => ({ id: `FORMAT ${String(idx + 1).padStart(2, "0")} / 56`, name: f, desc: "Parsed by janus_aot/formats.py and fuzzed fail-closed across 806 adversarial inputs." }));
+        .map((f, idx) => ({ id: `FORMAT ${String(idx + 1).padStart(2, "0")} / 56`, name: f, desc: "Parsed by janus_aot/formats.py and fuzzed fail-closed across 806 adversarial inputs.", demoKey: FORMAT_DEMO_MAP[f] || "directx_9_10_11_12" }));
     } else {
       const av = DATA.androidVersions || [];
       total = av.length;
       rows = av
         .filter((v) => !q || v.toLowerCase().includes(q))
-        .map((v, idx) => ({ id: `ANDROID PROFILE ${String(idx + 1).padStart(2, "0")} / ${av.length}`, name: `Android ${v}`, desc: "Supported via --android-version across Legacy 2.6/3.x, Treble HIDL, and GKI 2.0 + AIDL Vendor HAL targets." }));
+        .map((v, idx) => ({ id: `ANDROID PROFILE ${String(idx + 1).padStart(2, "0")} / ${av.length}`, name: `Android ${v}`, desc: "Supported via --android-version across Legacy 2.6/3.x, Treble HIDL, and GKI 2.0 + AIDL Vendor HAL targets.", demoKey: "ios_armv7_android_bilateral" }));
     }
 
-    catMeta.textContent = `Showing ${rows.length} of ${total} live registry entries.`;
+    catMeta.textContent = `Showing ${rows.length} of ${total} live registry entries (100% linked to live browser WASM demos).`;
     catGrid.innerHTML = "";
 
     if (!rows.length) {
@@ -780,6 +912,15 @@
       const div = document.createElement("div");
       div.className = "cat-row";
       div.innerHTML = `<span class="cat-id">${r.id}</span><div class="cat-name">${r.name}</div><div class="cat-desc">${r.desc}</div>`;
+      if (r.demoKey) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-live-launch";
+        btn.dataset.launchWasm = r.demoKey;
+        btn.textContent = "Launch live WASM";
+        btn.addEventListener("click", () => launchLiveWasmDemo(r.demoKey));
+        div.appendChild(btn);
+      }
       frag.appendChild(div);
     });
     catGrid.appendChild(frag);
@@ -1418,13 +1559,13 @@
     adlib_gold_opl3_studio: {
       url: "assets/wasm/x86_adlib_gold_opl3_studio.wasm",
       file: "x86_adlib_gold_opl3_studio.wasm",
-      sha256: "0f129508c6511c28f699e99efffa6ecde52ab5b456d5f9df5816d85f7351c0f6",
+      sha256: "09909547f4b5bf3f8f1674bb2349316babf32de043b0d89b3d0763c005696c74",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified LGPL-2.1 nukeykt/Nuked-OPL3 opl3.c SHA-256",
       upstreamSha256: "bb8b987c31760efe1a2d9da4a8815f1a66ef4567749d320f2bca0259ee5ff454",
       title: "AdLib 1987 OPL2 vs AdLib Gold 1000 OPL3 (Native 49.7 kHz Nuked-OPL3 + 1992 HSC)",
-      desc: "Unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (opl3.c by Alexey Khokholov) running at true native 49,716 Hz with linear resampling to 44,100 Hz (eliminating 8.3 kHz aliasing and quantization distortion), driven by lifted x86-32 MIT opal format_hsc.c playing 3 Public-Domain 1992 HSCDEMO3 .hsc FM tracks. Renders strict mono 1987 AdLib YM3812 OPL2 with ADSR operator scopes, 1992 AdLib Gold 1000 stereo 18-channel YMF262 OPL3 matrix, and Philips TDA8425 surround-sound FM lab.",
-      meta: "x86_adlib_gold_opl3_studio.wasm · 152.4 KB (34.1 KB gzip) · 0 host imports",
+      desc: "Unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (opl3.c by Alexey Khokholov) running at true native 49,716 Hz with linear resampling to 44,100 Hz (eliminating 8.3 kHz aliasing and quantization distortion), driven by lifted x86-32 MIT opal format_hsc.c playing 3 Public-Domain 1992 HSCDEMO3 .hsc FM tracks with click-free crossfaded track and revision switches. Renders strict mono 1987 AdLib YM3812 OPL2 with ADSR operator scopes, 1992 AdLib Gold 1000 stereo 18-channel YMF262 OPL3 matrix, and Philips TDA8425 surround-sound FM lab with live stereo width meter.",
+      meta: "x86_adlib_gold_opl3_studio.wasm · 154.1 KB (34.6 KB gzip) · 0 host imports",
       runLabel: "Boot AdLib OPL2 vs AdLib Gold 1000",
       pulseLabel: "Next .hsc Track (Space)",
       defaultInput: "OPL3",
@@ -1756,13 +1897,13 @@
     c64_vic2_sid_6581_8580: {
       url: "assets/wasm/m6502_c64_vic2_sid_6581_8580.wasm",
       file: "m6502_c64_vic2_sid_6581_8580.wasm",
-      sha256: "264ee22731418c1d8883b51933b19b8c33135de3a32148f247dc5e81c09fc946",
+      sha256: "1f83b4f94044861df528d645872f9a5713d64f8cfb9d29e85594b62616b55f62",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT C64 Space Invaders invaders.prg (dexmac221/C64AIToolChain, 8,993 B, 3,893 MOS 6510 insns, 1,247 blks, 0 unsup)",
       upstreamSha256: "2b94d7ab717ffe520aa273dd95571b5a7dc67ba489062549573ef62d55ecc9b9",
       title: "Commodore 64 (Unmodified MIT invaders.prg Lifted via lift_6502_driver + VIC-II + Live MOS 6581 / 8580 SID)",
-      desc: "Unmodified upstream MIT Commodore 64 Space Invaders binary (invaders.prg, 8,993 bytes, 3,893 real MOS 6510 instructions, 1,247 basic blocks, 0 unsupported, zero Commodore KERNAL/CharROM bytes) lifted strictly via lift_6502_driver into zero-import WebAssembly. Renders the game's live 40x25 VIC-II screen, custom alien charset ($3800), 8 hardware sprites ($D000-$D02E), and CIA1 joystick while feeding real $D400-$D418 SID writes into a live MOS 6581 (warm nonlinear filter), MOS 8580 (crisp linear filter), and Dual SID Resonance switcher.",
-      meta: "m6502_c64_vic2_sid_6581_8580.wasm · 354.9 KB (50.1 KB gzip) · 0 host imports",
+      desc: "Unmodified upstream MIT Commodore 64 Space Invaders binary (invaders.prg, 8,993 bytes, 3,893 real MOS 6510 instructions, 1,247 basic blocks, 0 unsupported, zero Commodore KERNAL/CharROM bytes) lifted strictly via lift_6502_driver into zero-import WebAssembly. Renders the game's live 40x25 VIC-II screen, custom alien charset ($3800), 8 hardware sprites ($D000-$D02E), and CIA1 joystick while feeding real $D400-$D418 SID writes into a click-free crossfaded MOS 6581 (warm nonlinear filter), MOS 8580 (crisp linear filter), and Dual SID Resonance switcher with numeric filter readout.",
+      meta: "m6502_c64_vic2_sid_6581_8580.wasm · 355.5 KB (50.3 KB gzip) · 0 host imports",
       runLabel: "Boot Real MIT C64 Space Invaders",
       defaultInput: "SYS 2061",
       inputLabel: "Play with Arrow keys / WASD + Space (Fire) or watch live auto-pilot; switch MOS 6581 (1982), MOS 8580 (1986), or SID Resonance EQ below",
@@ -1807,13 +1948,13 @@
     pc88_cga_composite_pwm: {
       url: "assets/wasm/x86_16_8088_cga_composite_pwm.wasm",
       file: "x86_16_8088_cga_composite_pwm.wasm",
-      sha256: "6968c2cbdc1e5338ffe2ba34ee30ffadfa65b9e7a2f752748942f96b48fabd5d",
+      sha256: "948ba5f8d595cbf9ab40cd0b210afdf08ef7cf9710e9947e432fe883a3e7aa62",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT eersoy93/CGA-Demo DEMO.COM SHA-256",
       upstreamSha256: "24fd91145f3a1cafe11208e1ceb67f1ba704e8d460e574e68cbd3628ee22fb44",
       title: "IBM PC 5150 8088 DOS (Unmodified MIT eersoy93/CGA-Demo DEMO.COM)",
       desc: "Unmodified 16-bit MS-DOS 8088 executable DEMO.COM (MIT eersoy93/CGA-Demo, 708 16-bit x86 instructions, 185 blocks, 0 unsupported) lifted strictly via lift_x86_16_driver on a clean-room 1 MiB IBM PC 5150 real-mode bridge (CGA 0xB8000 VRAM, 6845 CRTC, BIOS INT 10h/16h, 8253 PIT speaker) with seamless DOS exit warm-restart looping.",
-      meta: "x86_16_8088_cga_composite_pwm.wasm · 144.4 KB (21.4 KB gzip) · 0 host imports",
+      meta: "x86_16_8088_cga_composite_pwm.wasm · 144.5 KB (21.4 KB gzip) · 0 host imports",
       runLabel: "Boot IBM PC 8088 DEMO.COM",
       pulseLabel: "Next CGA Scene (Space)",
       defaultInput: "8088 CGA",
@@ -3395,6 +3536,318 @@
       creditLicense: "Apache-2.0",
       instructions: "Click 'Run binary in browser WASM' to execute the lifted 1975 PDP-11 Research Unix V7 a.out binary against its isolated DP8390 loopback NIC, or trigger any of the 5 live --harden fault-injection checks below.",
       history: "Introduced by Digital Equipment Corporation in 1970, the 16-bit PDP-11 minicomputer featured an orthogonal eight-register ISA and unified UNIBUS memory-mapped I/O. At Bell Labs in the early 1970s, Ken Thompson and Dennis Ritchie developed both the C programming language and Research Unix (culminating in 1975/1979 Unix V7) on PDP-11 hardware.",
+    },
+    pdp11_70_unix_v7_rt11: {
+      url: "assets/wasm/pdp11_70_unix_v7_rt11.wasm",
+      file: "pdp11_70_unix_v7_rt11.wasm",
+      sha256: "b007345f086faa05c5e36af4be76a133906ac3105fba0660e57145f5f7ede046",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room DEC PDP-11/70 16-bit UNIBUS binary (90 insns, 26 blks)",
+      upstreamSha256: "c7163084f4d43a31e02f36f7d9968740e026e53160f3c95f18e6cb99cc57c858",
+      title: "1975 DEC PDP-11/70 Front Panel (Unix V7 / RT-11 .SAV / RSX-11M .TSK)",
+      desc: "Native 16-bit DEC PDP-11 binary (90 PDP-11 instructions, 26 basic blocks, 0 unsupported) lifted strictly via lift_pdp11_driver into zero-import WebAssembly, driving an animated crimson-and-magenta PDP-11/70 UNIBUS console with live Research Unix V7 VT100 terminal, DEC RT-11 .SAV lab oscilloscope, and DEC RSX-11M .TSK UNIBUS monitor.",
+      meta: "pdp11_70_unix_v7_rt11.wasm \u00b7 29.6 KB (9.9 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot DEC PDP-11/70 Console",
+      pulseLabel: "Cycle Unix V7 Command (Space)",
+      defaultInput: "PDP11_70",
+      inputLabel: "Arrows tune octal switches / freq, Space cycles Unix V7 commands, keys 1-3 switch Unix V7 / RT-11 .SAV / RSX-11M .TSK",
+      mode: "six_console_3d",
+      consoleTag: "DEC PDP-11/70 (UNIBUS 16B)",
+      gpuTag: "PDP11_AOUT + RT-11 + RSX-11M",
+      audioTag: "PDP-11 Console Bell 44.1 kHz",
+      modelButtons: ["Unix V7 + Front Panel", "RT-11 .SAV Lab Scope", "RSX-11M .TSK Monitor"],
+      modelTags: ["DEC PDP-11/70 (UNIX V7)", "DEC RT-11 (.SAV SCOPE)", "DEC RSX-11M (.TSK UNIBUS)"],
+      credit: "JANUS-AOT Clean-Room Implementation (1975 DEC PDP-11/70 Unix V7 / RT-11 / RSX-11M)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Introduced in 1975 as the flagship UNIBUS minicomputer with 22-bit addressing and high-speed cache, the DEC PDP-11/70 ran Research Unix V7 at Bell Labs alongside real-time laboratory data acquisition under DEC RT-11 (.SAV) and multi-user industrial control under RSX-11M (.TSK).",
+      instructions: "Use Arrow keys or WASD to adjust the octal front-panel switch register and oscilloscope frequency, press Space to step Unix V7 console commands with a VT100 bell chime, or press keys 1-3 (or click below) to switch Unix V7 Front Panel, RT-11 .SAV CAMAC Scope, and RSX-11M .TSK UNIBUS Monitor.",
+    },
+    cpm80_altair_imsai_z80: {
+      url: "assets/wasm/z80_cpm80_altair_kaypro.wasm",
+      file: "z80_cpm80_altair_kaypro.wasm",
+      sha256: "0934c3fd311a2d447c40fd74f004fa51ae3a4144ee3c0ceb8f363b3507f69e0a",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room Zilog Z80 CP/M-80 .COM binary (88 insns, 16 blks)",
+      upstreamSha256: "5a923e628850d28593c98744fd32258584b4450d34a13f6e2087f1a15855e9f4",
+      title: "1974 IMSAI 8080 / CP/M-80 Z80 (BDOS 0005h + Kaypro II + S-100 Bus)",
+      desc: "Native 8-bit Zilog Z80 CP/M .COM binary loaded at ORG 0100h (88 Z80 instructions issuing real BDOS CALL 0x0005 system calls and S-100 port I/O, 16 basic blocks, 0 unsupported) lifted strictly via lift_z80_driver into zero-import WebAssembly.",
+      meta: "z80_cpm80_altair_kaypro.wasm \u00b7 26.7 KB (9.2 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot IMSAI 8080 / CP/M-80",
+      pulseLabel: "Step CP/M BDOS Command (Space)",
+      defaultInput: "CPM80_Z80",
+      inputLabel: "Arrows toggle S-100 switches, Space steps CP/M BDOS commands, keys 1-3 switch IMSAI 8080 / Kaypro II / S-100 Bus",
+      mode: "six_console_3d",
+      consoleTag: "IMSAI 8080 (CP/M-80 Z80)",
+      gpuTag: "CPM_Z80 .COM + BDOS 0005h",
+      audioTag: "S-100 Terminal Bell 44.1 kHz",
+      modelButtons: ["IMSAI 8080 + CP/M 2.2", "Kaypro II P39 CRT", "S-100 Bus & Regs"],
+      modelTags: ["IMSAI 8080 (CP/M 2.2)", "KAYPRO II (Z80 BDOS)", "Z80 S-100 (BUS & REGS)"],
+      credit: "JANUS-AOT Clean-Room Implementation (1974 CP/M-80 Z80 / IMSAI 8080 / Kaypro II)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Created by Gary Kildall at Digital Research in 1974, CP/M-80 established the first portable microcomputer operating system ABI via BDOS CALL 0005h and standard .COM programs at 0100h across S-100 machines like the Altair 8800, IMSAI 8080, and Z80 portables like the Kaypro II.",
+      instructions: "Use Arrow keys or WASD to flip S-100 address/data paddle switches and tune terminal audio pitch, press Space to issue CP/M BDOS commands (DIR, STAT, PIP, TYPE), or press keys 1-3 (or click below) to switch IMSAI 8080 Front Panel, Kaypro II P39 Green CRT, and S-100 Bus Monitor.",
+    },
+    acorn_archimedes_riscos_arm: {
+      url: "assets/wasm/arm32_acorn_archimedes_riscos.wasm",
+      file: "arm32_acorn_archimedes_riscos.wasm",
+      sha256: "202c863bcf4f776e474cd4a521331f639f904c65eee76af5f12596b38c19be6a",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room Acorn ARM32 RISC OS binary (248 insns, 24 blks)",
+      upstreamSha256: "693754cfb7273b231e1931390fb3920b9f697253e127d9cf535174f2be6a310e",
+      title: "1987 Acorn Archimedes A310 (RISC OS ARM32 + 3D Lander + VIDC 256-Color)",
+      desc: "Native ARM32 binary compiled via LLVM clang (248 ARM32 instructions, 24 basic blocks, 0 unsupported) lifted strictly via lift_arm32_driver into zero-import WebAssembly, showcasing a playable 3D shaded Lander landscape on the RISC OS Wimp iconbar, VIDC Mode 13 256-color palette studio, and 8-channel VIDC logarithmic stereo audio monitor.",
+      meta: "arm32_acorn_archimedes_riscos.wasm \u00b7 30.4 KB (9.4 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot Acorn Archimedes RISC OS",
+      pulseLabel: "Fire Lander Thruster (Space)",
+      defaultInput: "RISCOS_ARM",
+      inputLabel: "Arrows fly Lander / shift VIDC palette, Space fires thruster boost, keys 1-3 switch Lander / VIDC / ARM2-3 Audio",
+      mode: "six_console_3d",
+      consoleTag: "ACORN ARCHIMEDES (ARM32)",
+      gpuTag: "RISCOS_RMF + VIDC 8bpp",
+      audioTag: "VIDC 8-Ch Log Audio 44.1 kHz",
+      modelButtons: ["RISC OS 3D Lander", "VIDC 256-Col Palette", "ARM2/3 SWI & 8-Ch Audio"],
+      modelTags: ["ARCHIMEDES (3D LANDER)", "ARCHIMEDES (VIDC 256)", "ARM2/ARM3 (RISCOS_RMF)"],
+      credit: "JANUS-AOT Clean-Room Implementation (1987 Acorn Archimedes RISC OS ARM32)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Launched by Acorn Computers in Cambridge in June 1987, the Archimedes was the first mass-market personal computer powered by the 32-bit ARM RISC processor designed by Sophie Wilson and Steve Furber, pairing RISC OS and the VIDC video/8-channel sound chip with David Braben's 3D Zarch/Lander showcase.",
+      instructions: "Use Arrow keys or WASD to pilot the 3D Lander craft over the shaded grid terrain, hold Space to ignite the plasma booster thruster, or press keys 1-3 (or click below) to switch RISC OS 3D Lander, VIDC 256-Color Palette Studio, and ARM2/ARM3 SWI + 8-Channel Audio Monitor.",
+    },
+    palmpilot_palmos_68k_prc: {
+      url: "assets/wasm/m68k_palmpilot_palmos_prc.wasm",
+      file: "m68k_palmpilot_palmos_prc.wasm",
+      sha256: "166790350ad22f06c659c8dc8efc3ae07b7b212da6cb750b96fd333f686cb15f",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room Motorola 68000 Palm OS .PRC binary (103 insns, 23 blks)",
+      upstreamSha256: "8ef04d7db1431b530f6aa78c7aa199f2b1443a98773558b959a282c81ec11960",
+      title: "1996 PalmPilot / Palm OS 68k .PRC (DragonBall + Graffiti Recognizer)",
+      desc: "Native Motorola 68000 big-endian binary (103 M68k instructions, 23 basic blocks, 0 unsupported) lifted strictly via lift_m68k_driver into zero-import WebAssembly, driving a matte-grey 3Com Palm III PDA with 4-shade reflective green LCD, playable Pocket Brick paddle game, live Graffiti unistroke recognizer, and DragonBall MC68328 A-Trap monitor.",
+      meta: "m68k_palmpilot_palmos_prc.wasm \u00b7 25.9 KB (8.2 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot PalmPilot Palm OS 68k",
+      pulseLabel: "Step Graffiti Glyph (Space)",
+      defaultInput: "PALM_PRC",
+      inputLabel: "Left/Right steer paddle, Space cycles Graffiti strokes with piezo chirp, keys 1-3 switch Pocket Brick / Graffiti / DragonBall",
+      mode: "six_console_3d",
+      consoleTag: "PALMPILOT (M68K .PRC)",
+      gpuTag: "MC68328 160x160 4-Shade LCD",
+      audioTag: "Palm Piezo Chirp 44.1 kHz",
+      modelButtons: ["Pocket Brick LCD", "Graffiti Recognizer", "MC68328 DragonBall"],
+      modelTags: ["PALM III (POCKET BRICK)", "PALM III (GRAFFITI)", "MC68328 (PALM_PRC 68K)"],
+      credit: "JANUS-AOT Clean-Room Implementation (1996 PalmPilot / Palm OS 68k .PRC)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Introduced in 1996 on the Motorola 68328 DragonBall processor, the PalmPilot popularized pocket computing with instant-on execution, HotSync desktop integration, Graffiti unistroke handwriting input, and thousands of compact 68k .PRC resource applications.",
+      instructions: "Use Left and Right Arrow keys (or A/D) to steer the Pocket Brick paddle, press Space to advance Graffiti unistroke characters with authentic Palm piezo clicks, or press keys 1-3 (or click below) to switch Pocket Brick, Graffiti Recognizer, and DragonBall MC68328 A-Trap Inspector.",
+    },
+    symbian_psion_epoc_e32: {
+      url: "assets/wasm/arm32_symbian_psion_epoc_e32.wasm",
+      file: "arm32_symbian_psion_epoc_e32.wasm",
+      sha256: "4e446730f7dd2d48a9fc0e9c67e320c5b55d10143b85728c9a7b85ddd796f5b8",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room ARM32 Symbian E32Image binary (85 insns, 23 blks)",
+      upstreamSha256: "35224b3ce4c8e99e85915383e888fc4b2434c0949a020e373a55f51404c055b7",
+      title: "1997 Psion Series 5 / Nokia 9210 Symbian EPOC E32 (ARM32)",
+      desc: "Native ARM32 binary compiled via LLVM clang (85 ARM32 instructions, 23 basic blocks, 0 unsupported) lifted strictly via lift_arm32_driver into zero-import WebAssembly, showcasing the 1997 Psion Series 5 EPOC32 clamshell with EIKON sidebar and sliding mechanical keyboard, 2001 Nokia 9210 Communicator S80 color screen, and Symbian E32Image kernel LDD monitor.",
+      meta: "arm32_symbian_psion_epoc_e32.wasm \u00b7 28.1 KB (8.9 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot Psion Series 5 / Symbian",
+      pulseLabel: "Switch EPOC App (Space)",
+      defaultInput: "SYMBIAN_E32",
+      inputLabel: "Arrows move Psion stylus cursor, Space switches EPOC apps, keys 1-3 switch Psion Series 5 / Nokia 9210 S80 / E32Image LDD",
+      mode: "six_console_3d",
+      consoleTag: "PSION / SYMBIAN (ARM32 E32)",
+      gpuTag: "SYMBIAN_E32 EPOC + S80 UI",
+      audioTag: "EPOC Alert Chime 44.1 kHz",
+      modelButtons: ["Psion Series 5 EPOC32", "Nokia 9210 S80 Color", "Symbian E32Image LDD"],
+      modelTags: ["PSION SERIES 5 (EPOC32)", "NOKIA 9210 (SYMBIAN S80)", "SYMBIAN (E32IMAGE LDD)"],
+      credit: "JANUS-AOT Clean-Room Implementation (1997 Psion Series 5 / Nokia 9210 Symbian EPOC E32)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Built in London on the 32-bit ARM710T, Psion's 1997 Series 5 pioneered the EPOC32 microkernel and E32Image executable format with an acclaimed sliding mechanical keyboard, evolving into Symbian OS powering the Nokia 9210 Communicator and hundreds of millions of smartphones.",
+      instructions: "Use Arrow keys or WASD to steer the Psion stylus inside the ink pad, press Space to switch active EPOC apps (Agenda, Word, Sketch, Calc) with an EPOC chime, or press keys 1-3 (or click below) to switch Psion Series 5, Nokia 9210 Communicator S80, and Symbian E32Image LDD Monitor.",
+    },
+    sega_master_system_gamegear: {
+      url: "assets/wasm/z80_sega_sms_gamegear_vdp.wasm",
+      file: "z80_sega_sms_gamegear_vdp.wasm",
+      sha256: "73629ee7fccaa5cd982edd519acb3b22e7bb594c1478c6693704cf54af616f5a",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room Zilog Z80 Sega SMS/Game Gear binary (87 insns, 20 blks)",
+      upstreamSha256: "c116bb5d67477a86689897be45a468c89f96e2cb09cb68e9368bb904c24f844e",
+      title: "1985 Sega Master System / 1990 Game Gear (Z80 VDP + YM2413 FM + PSG)",
+      desc: "Native Zilog Z80 binary (87 Z80 instructions writing real SMS/GG VDP $BE/$BF, SN76489 PSG $7F, and Yamaha YM2413 FM $F0/$F1 I/O ports, 20 basic blocks, 0 unsupported) lifted strictly via lift_z80_driver into zero-import WebAssembly.",
+      meta: "z80_sega_sms_gamegear_vdp.wasm \u00b7 27.3 KB (9.9 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot Sega Master System / GG",
+      pulseLabel: "Fire Twin Plasma Laser (Space)",
+      defaultInput: "SMS_GG_Z80",
+      inputLabel: "Arrows steer Horizon Jet, Space fires twin plasma lasers, keys 1-3 switch SMS VDP / Game Gear 4096-Col / YM2413 + PSG",
+      mode: "six_console_3d",
+      consoleTag: "SEGA SMS / GG (Z80 3.58MHz)",
+      gpuTag: "315-5124 VDP + RGB444 GG",
+      audioTag: "YM2413 9-Ch FM + SN76489",
+      modelButtons: ["SMS 3D Horizon Jet", "Game Gear 4,096-Col", "YM2413 FM + CRAM Studio"],
+      modelTags: ["SEGA MASTER SYSTEM (VDP)", "SEGA GAME GEAR (RGB444)", "SEGA SMS (YM2413 + PSG)"],
+      credit: "JANUS-AOT Clean-Room Implementation (1985 Sega Master System / 1990 Game Gear Z80)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Released as the Sega Mark III in 1985 and Sega Master System worldwide in 1986, Sega's 8-bit Z80 console paired a 32-color VDP with an optional 9-channel Yamaha YM2413 FM synth chip, later miniaturized into the backlit 4,096-color Sega Game Gear handheld in 1990.",
+      instructions: "Use Arrow keys or WASD to pilot the Horizon Jet over the scrolling checkerboard horizon, press Space to fire twin plasma lasers with FM SFX, or press keys 1-3 (or click below) to switch Master System 3D Horizon Jet, Game Gear 4,096-Color Handheld, and YM2413 FM + 64-Color CRAM Studio.",
+    },
+    win31_win98_os2_warp_ne_le_lx: {
+      url: "assets/wasm/x86_win31_win98_os2_warp.wasm",
+      file: "x86_win31_win98_os2_warp.wasm",
+      sha256: "a0c38540ae7761037835cc148431680dcfbf94c7e202b62eea6894f0a036abae",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room x86-32 NE / LE / OS2_LX lineage binary (77 insns, 22 blks)",
+      upstreamSha256: "4a889a6a9d1431b58d78df3f554f1a24e929647a60b0f74a3cb3b5a1474cf40d",
+      title: "Win 3.1 NE / Win98 SE VxD LE / IBM OS/2 Warp 4 LX (x86 Format Lineage)",
+      desc: "Native x86-32 ELF32 binary compiled via LLVM clang (77 x86-32 instructions, 22 basic blocks, 0 unsupported) lifted strictly via lift_x86_driver into zero-import WebAssembly, showcasing 16-bit Windows 3.1 NE Program Manager, JANUS Win98 SE NTMINI_V5.VXD LE 8/8 device-class crossing matrix, and IBM OS/2 Warp 4 32-bit LX Workplace Shell.",
+      meta: "x86_win31_win98_os2_warp.wasm \u00b7 27.2 KB (8.9 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot Win3.1 / Win98 / OS/2 Lab",
+      pulseLabel: "Cycle Device Class (Space)",
+      defaultInput: "NE_LE_LX",
+      inputLabel: "Arrows drag window, Space cycles all 8 JANUS device classes, keys 1-3 switch Win 3.1 NE / Win98 LE VxD / OS/2 Warp 4 LX",
+      mode: "six_console_3d",
+      consoleTag: "WIN3.1 / 98 / OS2 (X86-32)",
+      gpuTag: "NE + LE VxD + OS2_LX",
+      audioTag: "PC Desktop Chime 44.1 kHz",
+      modelButtons: ["Win 3.1 NE ProgMan", "Win98 LE VxD 8/8", "IBM OS/2 Warp 4 LX"],
+      modelTags: ["WINDOWS 3.1 (16-BIT NE)", "WIN98 SE (NTMINI LE VXD)", "IBM OS/2 WARP 4 (32B LX)"],
+      credit: "JANUS-AOT Clean-Room Implementation (Win 3.1 NE / Win98 VxD LE / IBM OS/2 Warp 4 LX)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Before PE32 unified 32-bit Windows, PC operating systems evolved through 16-bit segmented New Executable (NE) drivers in Windows 3.1 and OS/2 1.x, Linear Executable (LE) Ring-0 virtual device drivers (.VxD) in Windows 95/98/ME, and 32-bit OS/2 Warp LX (.ADD) drivers.",
+      instructions: "Use Arrow keys or WASD to move the desktop window across the workspace, press Space to cycle through all 8 JANUS Win98 SE crossed device classes (STO, NIC, USB, LPT, AUD, DIS, SER, HID), or press keys 1-3 (or click below) to switch Windows 3.1 NE, Windows 98 SE VxD LE, and IBM OS/2 Warp 4 LX.",
+    },
+    plan9_beos_haiku_oglinux: {
+      url: "assets/wasm/x86_plan9_beos_oglinux.wasm",
+      file: "x86_plan9_beos_oglinux.wasm",
+      sha256: "b846de5292cc5b8ea61d4013aba094eb271219826ff1e00627565f1c2cfcc5d4",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room x86-32 Plan 9 / BeOS / a.out binary (55 insns, 12 blks)",
+      upstreamSha256: "0f7b7404e97128326a7360b3949f77a06316437cc69409e27ee4a183b62857b4",
+      title: "1992 Bell Labs Plan 9 / 1998 BeOS R5 Haiku / 1994 Linux 1.2.13 a.out",
+      desc: "Native x86-32 ELF32 binary compiled via LLVM clang (55 x86-32 instructions, 12 basic blocks, 0 unsupported) lifted strictly via lift_x86_driver into zero-import WebAssembly, showcasing Bell Labs Plan 9 rio with Glenda and 9P stats, BeOS R5 / Haiku golden-tab 3D cube, and 1994 OG Linux 1.2.13 i386 a.out insmod monitor.",
+      meta: "x86_plan9_beos_oglinux.wasm \u00b7 24.8 KB (8.2 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot Plan 9 / BeOS / Linux 1.2",
+      pulseLabel: "Cycle Desktop Theme (Space)",
+      defaultInput: "PLAN9_AOUT",
+      inputLabel: "Arrows orbit 3D cube / nudge Glenda, Space cycles desktop theme, keys 1-3 switch Plan 9 / BeOS Haiku / Linux 1.2 a.out",
+      mode: "six_console_3d",
+      consoleTag: "PLAN 9 / BEOS / A.OUT",
+      gpuTag: "PLAN9_AOUT + AOUT_I386",
+      audioTag: "MediaKit Stereo 44.1 kHz",
+      modelButtons: ["Plan 9 rio + Glenda", "BeOS R5 / Haiku 3D", "Linux 1.2.13 a.out"],
+      modelTags: ["BELL LABS PLAN 9 (9P)", "BEOS R5 / HAIKU (3D)", "LINUX 1.2.13 (AOUT_I386)"],
+      credit: "JANUS-AOT Clean-Room Implementation (Plan 9 / BeOS R5 Haiku / OG Linux 1.2.13 a.out)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "The 1990s produced visionary alternatives to mainstream desktop UNIX: Bell Labs Plan 9 unified every device and window into the 9P filesystem under rio, BeOS (preserved today by Haiku) pioneered pervasive multithreading and low-latency media kits, and early Linux 1.2.13 booted compact i386 OMAGIC/QMAGIC a.out binaries.",
+      instructions: "Use Arrow keys or WASD to orbit the BeOS 3D cube and steer Plan 9 Glenda, press Space to switch rio/BeOS color themes with a chime, or press keys 1-3 (or click below) to switch Bell Labs Plan 9 rio, BeOS R5 / Haiku, and 1994 Linux 1.2.13 i386 a.out.",
+    },
+    ibm_aix_netware_os9_servers: {
+      url: "assets/wasm/ppc_aix_netware_os9_servers.wasm",
+      file: "ppc_aix_netware_os9_servers.wasm",
+      sha256: "347e108e24665292dfb49d445a7e6d4f9468493e83c623f1a6ea88acdebc103e",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room PowerPC BE XCOFF / NLM / OS-9 binary (97 insns, 15 blks)",
+      upstreamSha256: "6bdd001757b3982297719683f821f683a2282d7d2931d63db60092a35cf0eb8c",
+      title: "IBM AIX XCOFF / Novell NetWare 3.12 NLM / Microware OS-9/68k VMEbus",
+      desc: "Native 32-bit big-endian PowerPC ELF32 binary compiled via LLVM clang (97 PPC-BE instructions, 15 basic blocks, 0 unsupported) lifted strictly via lift_ppc_be_driver into zero-import WebAssembly, showcasing IBM AIX 4.3 SMIT XCOFF32 LPAR bars, Novell NetWare 3.12 MONITOR.NLM console, and a 6-slot Microware OS-9/68k VMEbus industrial rack.",
+      meta: "ppc_aix_netware_os9_servers.wasm \u00b7 28.4 KB (8.8 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot AIX / NetWare / OS-9 Rack",
+      pulseLabel: "Step Active Slot / Menu (Space)",
+      defaultInput: "XCOFF_NLM",
+      inputLabel: "Arrows adjust server load, Space steps active AIX/NLM/VMEbus slot, keys 1-3 switch IBM AIX / NetWare NLM / OS-9 VMEbus",
+      mode: "six_console_3d",
+      consoleTag: "AIX / NETWARE / OS-9 (PPC)",
+      gpuTag: "AIX_XCOFF + NLM + OS9_68K",
+      audioTag: "Server Rack Telemetry 44.1 kHz",
+      modelButtons: ["IBM AIX 4.3 SMIT", "NetWare 3.12 NLM", "OS-9/68k VMEbus Rack"],
+      modelTags: ["IBM AIX 4.3 (XCOFF32)", "NOVELL NETWARE (NLM)", "MICROWARE OS-9 (VMEBUS)"],
+      credit: "JANUS-AOT Clean-Room Implementation (IBM AIX XCOFF / Novell NetWare NLM / Microware OS-9/68k)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Enterprise infrastructure of the 1990s relied on specialized kernel module formats engineered for years of uninterrupted uptime: IBM AIX PowerPC XCOFF32 (0x01DF) extensions, Novell NetWare Ring-0 NetWare Loadable Modules (.NLM), and Microware OS-9/68k ROMable real-time modules ($4AFC) running inside VMEbus laboratory and factory racks.",
+      instructions: "Use Arrow keys or WASD to vary server LPAR/NLM workload utilization, press Space to select the highlighted AIX subsystem or VMEbus rack slot with a telemetry tone, or press keys 1-3 (or click below) to switch IBM AIX 4.3 SMIT, Novell NetWare 3.12 MONITOR.NLM, and Microware OS-9/68k VMEbus.",
+    },
+    bluetooth_patchram_hci_firewall: {
+      url: "assets/wasm/arm32_bt_patchram_hci_firewall.wasm",
+      file: "arm32_bt_patchram_hci_firewall.wasm",
+      sha256: "422016abce466b7d15025e16dec1e8a2e3ce11e8f2072d4c1d270f9684756dbf",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room ARM32 BCM_HCD / INTEL_BT_SFI / NRF52_BLE_FW binary (194 insns, 22 blks)",
+      upstreamSha256: "90a07fc74b707827d435a301982e120f683a241553c431f82315f3802f70cfcf",
+      title: "Bluetooth PatchRAM (.hcd / .sfi / nRF52 BLE & JANUS-PQC1 HID Guard)",
+      desc: "Native ARM32 binary compiled via LLVM clang (194 ARM32 instructions, 22 basic blocks, 0 unsupported) lifted strictly via lift_arm32_driver into zero-import WebAssembly, demonstrating Broadcom 0xFC4C PatchRAM OTA ROM-slot hooks blocking SweynTooth/BrakTooth/KNOB/BlueFrag overflows, Intel .sfi + Nordic nRF52 2.4 GHz BLE channels, and JANUS-PQC1 HID velocity filtering.",
+      meta: "arm32_bt_patchram_hci_firewall.wasm \u00b7 28.4 KB (9.0 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot Bluetooth PatchRAM Lab",
+      pulseLabel: "Toggle 0xFC4C PatchRAM (Space)",
+      defaultInput: "BT_PATCHRAM",
+      inputLabel: "Left/Right tune BLE channel 0-39 & exploit row, Space toggles 0xFC4C PatchRAM hook, keys 1-3 switch Broadcom / Intel+nRF52 / HID Guard",
+      mode: "six_console_3d",
+      consoleTag: "BT PATCHRAM (ARM32 BLE)",
+      gpuTag: "BCM_HCD + SFI + NRF52_BLE",
+      audioTag: "HCI Security Tone 44.1 kHz",
+      modelButtons: ["Broadcom .hcd PatchRAM", "Intel .sfi & nRF52 BLE", "JANUS-PQC1 HID Guard"],
+      modelTags: ["BROADCOM (.HCD PATCHRAM)", "INTEL .SFI / NRF52 (BLE)", "JANUS-PQC1 (HID GUARD)"],
+      credit: "JANUS-AOT Clean-Room Implementation (Bluetooth PatchRAM .hcd / .sfi / nRF52 BLE & HID Guard)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Billions of wireless controllers embed frozen mask-ROM Bluetooth stacks patched at boot via Broadcom .hcd PatchRAM, Intel .sfi firmware, or Nordic nRF52 BLE images. JANUS parses and hardens all three firmware families and pairs them with a host HCI profile-pinning and HID keystroke-velocity firewall.",
+      instructions: "Use Left and Right Arrow keys (or A/D) to sweep 2.4 GHz BLE channels 0 to 39 and inspect exploit vectors, press Space to toggle the 0xFC4C PatchRAM ROM-slot hook on and off to observe fail-closed exploit interception, or press keys 1-3 (or click below) to switch Broadcom .hcd, Intel .sfi / nRF52 BLE, and JANUS-PQC1 HID Guard.",
+    },
+    ios_armv7_android_bilateral: {
+      url: "assets/wasm/arm32_ios_armv7_android_gki.wasm",
+      file: "arm32_ios_armv7_android_gki.wasm",
+      sha256: "5250bcedfb09559ab7ac1c3037aa533402ebb1335a22b79a73d9d8ffe814eb88",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room ARM32 iOS ARMv7 / Android GKI / WinCE binary (93 insns, 7 blks)",
+      upstreamSha256: "3fd3f115646312aa4d07549495be0c2d5c16be8f206f49e9917e64505355a93e",
+      title: "Legacy iOS ARMv7 / Android 1.0-16+ Bilateral / Pocket PC WinCE (ARM32)",
+      desc: "Native ARM32 binary compiled via LLVM clang (93 ARM32 instructions, 7 basic blocks, 0 unsupported) lifted strictly via lift_arm32_driver into zero-import WebAssembly, showcasing 32-bit iOS ARMv7 Mach-O preservation, Android 1.0 (API 1) through Android 16+ (API 36) bilateral GKI/HAL progression, and Windows CE / Pocket PC Subsystem=9 stream driver execution.",
+      meta: "arm32_ios_armv7_android_gki.wasm \u00b7 26.0 KB (8.8 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot Mobile Rescue & Android Lab",
+      pulseLabel: "Step Android API 1..36 (Space)",
+      defaultInput: "MOBILE_ARM32",
+      inputLabel: "Left/Right spin compass, Up/Down or Space step Android API 1-36, keys 1-3 switch iOS ARMv7 / Android 1-16+ / Pocket PC WinCE",
+      mode: "six_console_3d",
+      consoleTag: "IOS / ANDROID / WINCE (ARM32)",
+      gpuTag: "IOS_ARMV7 + GKI 6.12 + WINCE",
+      audioTag: "Mobile Chime 44.1 kHz",
+      modelButtons: ["iOS ARMv7 Rescue", "Android 1.0-16+ GKI", "Pocket PC WinCE .DLL"],
+      modelTags: ["IOS ARMV7 (32-BIT MACHO)", "ANDROID 1.0-16+ (GKI/HAL)", "POCKET PC (WINCE SUBSYS=9)"],
+      credit: "JANUS-AOT Clean-Room Implementation (Legacy iOS ARMv7 / Android 1.0-16+ Bilateral / WinCE)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Mobile platform transitions stranded huge software libraries: Apple's iOS 11 dropped 32-bit ARMv7 apps in 2017, Windows CE / Pocket PC Subsystem=9 drivers vanished with Windows Mobile, and Android spanned 21 major releases from 2008 ARMv5TE 2.6 kernels to 2026+ GKI 6.12 RISC-V 64 and AIDL Vendor HALs.",
+      instructions: "Use Left and Right Arrow keys to steer the iOS compass heading, Up/Down or Space to step across all Android API levels 1 through 36 (Legacy 2.6, Treble HIDL, and GKI 6.12), or press keys 1-3 (or click below) to switch Legacy iOS ARMv7, Android 1.0-16+ Bilateral, and Pocket PC WinCE.",
+    },
+    openbmc_uefi_edk2_preboot: {
+      url: "assets/wasm/arm32_openbmc_uefi_preboot.wasm",
+      file: "arm32_openbmc_uefi_preboot.wasm",
+      sha256: "3221c7f91a91347f2031519a95fde981a66e5e2e67d7a2cc12b85a1ed6273315",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-room ARM32 OpenBMC FIT / EDK2 UEFI / PostScript binary (135 insns, 8 blks)",
+      upstreamSha256: "3b04e118cc65480df1b720055794d4c3b459d37664f61717706d887e8526dc88",
+      title: "OpenBMC AST2600 FIT / TianoCore EDK2 UEFI DXE / PostScript WASM Sandbox",
+      desc: "Native ARM32 binary compiled via LLVM clang (135 ARM32 instructions, 8 basic blocks, 0 unsupported) lifted strictly via lift_arm32_driver into zero-import WebAssembly, showcasing ASPEED AST2600 OpenBMC FIT thermal & IPMI KCS lockout control, TianoCore EDK2 UEFI DXE pre-boot verification, and zero-import PostScript/PCL printer sandboxing.",
+      meta: "arm32_openbmc_uefi_preboot.wasm \u00b7 27.4 KB (8.6 KB gzip) \u00b7 0 host imports",
+      runLabel: "Boot OpenBMC / UEFI / PS Lab",
+      pulseLabel: "Toggle IPMI KCS Lockout (Space)",
+      defaultInput: "OPENBMC_FIT",
+      inputLabel: "Left/Right adjust BMC fan PWM, Space toggles IPMI KCS lockout & sandbox trap test, keys 1-3 switch OpenBMC / EDK2 UEFI / PostScript",
+      mode: "six_console_3d",
+      consoleTag: "OPENBMC / UEFI / PS (ARM32)",
+      gpuTag: "OPENBMC_FIT + EDK2 + PS/PCL",
+      audioTag: "Pre-Boot POST Tone 44.1 kHz",
+      modelButtons: ["OpenBMC AST2600 FIT", "TianoCore EDK2 UEFI", "WASM PostScript Sandbox"],
+      modelTags: ["OPENBMC (AST2600 FIT)", "TIANOCORE (EDK2 UEFI DXE)", "WASM (POSTSCRIPT/PCL)"],
+      credit: "JANUS-AOT Clean-Room Implementation (OpenBMC AST2600 FIT / TianoCore EDK2 UEFI / PostScript WASM)",
+      creditUrl: "https://github.com/NellInc/Janus",
+      creditLicense: "Apache-2.0",
+      history: "Modern servers rely on three often-overlooked firmware layers: ARM-based OpenBMC Baseboard Management Controllers (ASPEED AST2600 Flattened Image Trees), pre-boot TianoCore EDK2 UEFI DXE drivers, and Turing-complete PostScript/PCL printer interpreters that historically created network pivot surfaces.",
+      instructions: "Use Left and Right Arrow keys (or A/D) to adjust AST2600 chassis fan PWM and thermal curve, press Space to toggle IPMI KCS security lockout and inject sandboxed trap checks, or press keys 1-3 (or click below) to switch OpenBMC FIT, TianoCore EDK2 UEFI DXE, and WASM PostScript/PCL Sandbox.",
     },
   };
 

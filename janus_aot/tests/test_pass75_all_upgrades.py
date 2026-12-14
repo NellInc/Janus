@@ -92,8 +92,12 @@ def _validate_pass75_frontend(
             f"Missing Pass 75+ cache-busting query string (?v>=75) for {asset}"
         )
 
-    assert "<b>104</b>Live demos" in index_txt, "Hero metric must advertise 104 live demos"
-    assert "Browse 104 demos" in index_txt, "Demo browser button must advertise Browse 104 demos"
+    assert re.search(r"<b>(10[4-9]|1[1-9]\d|[2-9]\d\d)</b>Live demos", index_txt), (
+        "Hero metric must advertise >= 104 live demos"
+    )
+    assert re.search(r"Browse (10[4-9]|1[1-9]\d|[2-9]\d\d) demos", index_txt), (
+        "Demo browser button must advertise Browse >= 104 demos"
+    )
     assert "1998 Sun Ultra 60" in index_txt, "Sun Ultra 60 HTML tab must use accurate 1998 release year"
     assert "HP-UX VUE + Starbase CAD" in index_txt, "HP 9000 Gecko HTML tab must match Starbase CAD renderer"
 

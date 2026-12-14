@@ -24,10 +24,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=75r4">
-  <script src="navigation.js?v=75r4" defer></script>
-  <script src="data/janus-data.js?v=75r4" defer></script>
-  <script src="app.js?v=75r4" defer></script>
+  <link rel="stylesheet" href="styles.css?v=76">
+  <script src="navigation.js?v=76" defer></script>
+  <script src="data/janus-data.js?v=76" defer></script>
+  <script src="app.js?v=76" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#live-wasm">Skip to live WebAssembly demos</a>
@@ -94,7 +94,7 @@
         <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b>32</b>CPU ISAs</span></a>
         <a href="#catalogue" data-jump="formats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h2m3 0h1m-6 4h1m3 0h2"/></svg><span><b>56</b>Binary formats</span></a>
         <a href="#catalogue" data-jump="targets"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0h4v4"/></svg><span><b>144</b>Output targets</span></a>
-        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>104</b>Live demos</span></a>
+        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>116</b>Live demos</span></a>
       </div>
     </nav>
 
@@ -102,12 +102,12 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute lifted binaries live in your browser</h2>
-          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore 104 demos covering all 33/33 CPU ISAs and lifters across 1970s mainframes, classic consoles and microcomputers, legendary UNIX 3D workstations, embedded MCUs, DSPs, medical and automotive silicon, PC 3D and audio hardware, modern Windows/macOS/Linux software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
+          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore 116 demos covering all 33/33 CPU ISAs and all 56/56 binary format families across 1970s minicomputers and mainframes, classic consoles, handhelds and microcomputers, legendary UNIX 3D workstations, embedded MCUs, DSPs, Bluetooth and pre-boot security, PC 3D and audio hardware, modern Windows/macOS/Linux/mobile software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
         </div>
 
         <div class="demo-browser">
           <div class="demo-switch">
-            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 104 demos</button>
+            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 116 demos</button>
             <span id="demo-position"></span>
             <button id="demo-prev" type="button" aria-label="Previous demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <button id="demo-next" type="button" aria-label="Next demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -155,6 +155,10 @@
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="dreamcast_sh4_pvr2_3d" data-wasm-cat="featured" tabindex="-1">Sega Dreamcast SH-4A (MIT chroma-circuit.elf)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="saturn_sh2_vdp1_3d" data-wasm-cat="featured" tabindex="-1">Sega Saturn SH-2 BE (VDP2 RBG0 + VDP1 Quads)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="genesis_ym2612_vdp_stress" data-wasm-cat="featured" tabindex="-1">Sega Genesis 68k (MIT battle-4tris.bin)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sega_master_system_gamegear" data-wasm-cat="featured" tabindex="-1">1985 Sega Master System / Game Gear Z80 (VDP + YM2413 FM)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="acorn_archimedes_riscos_arm" data-wasm-cat="featured" tabindex="-1">1987 Acorn Archimedes RISC OS ARM32 (Lander 3D + VIDC)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="palmpilot_palmos_68k_prc" data-wasm-cat="featured" tabindex="-1">1996 PalmPilot / Palm OS 68k .PRC (Graffiti + DragonBall)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ios_armv7_android_bilateral" data-wasm-cat="featured" tabindex="-1">Legacy iOS ARMv7 / Android 1.0-16+ Bilateral / Pocket PC WinCE</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="3do_arm60_madam_3d" data-wasm-cat="featured" tabindex="-1">3DO ARM60 (CC0 small3dlib 3D City)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="jaguar_m68k_tom_jerry_3d" data-wasm-cat="featured" tabindex="-1">Atari Jaguar 68k (PD jag_ball.cof)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="philips_cdi_mcd212" data-wasm-cat="featured" tabindex="-1">Philips CD-i 210 68070 (DYUV + MIT cdiNet CLUT7)</button>
@@ -202,6 +206,8 @@
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="pic18_picdem_industrial_lab" data-wasm-cat="critical" tabindex="-1">Microchip PIC18F4550 PICDEM 2 Plus (LCD, Stepper &amp; ECCP)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="tricore_aurix_ecu_etcs" data-wasm-cat="critical" tabindex="-1">Infineon TriCore AURIX TC397 (Automotive ECU &amp; Rail ETCS)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="msp430_infusion_pump_medical" data-wasm-cat="critical" tabindex="-1">TI MSP430 Ultra-Low-Power (Clinical Infusion Pump &amp; ECG)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="bluetooth_patchram_hci_firewall" data-wasm-cat="critical" tabindex="-1">Bluetooth PatchRAM (.hcd / .sfi / nRF52 BLE &amp; HID Guard)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="openbmc_uefi_edk2_preboot" data-wasm-cat="critical" tabindex="-1">OpenBMC AST2600 FIT / TianoCore EDK2 UEFI / PostScript WASM</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="avx2_f16c_neural_sr_mfg" data-wasm-cat="pcgpu" tabindex="-1">x86-64 4x Super-Res &amp; MFG (PD stb_image_resize)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="voodoo_glide_3dfx" data-wasm-cat="pcgpu" tabindex="-1">3dfx Voodoo 2 SLI / 1 (MIT par_shapes Glide 2.x)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="creative_3dblaster_verite" data-wasm-cat="pcgpu" tabindex="-1">Creative 3D Blaster (MIT par_shapes + Verite/Glint)</button>
@@ -240,6 +246,12 @@
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="linux_x64" data-wasm-cat="historical" tabindex="-1">Linux x86-64 CLI (POSIX syscalls)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="arm64" data-wasm-cat="historical" tabindex="-1">ARM64 ChaCha20 (RFC 7539)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="pdp11" data-wasm-cat="historical" tabindex="-1">1975 PDP-11 (16-bit UNIBUS)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="pdp11_70_unix_v7_rt11" data-wasm-cat="historical" tabindex="-1">1975 DEC PDP-11/70 Console (Unix V7 / RT-11 .SAV / RSX-11M .TSK)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="cpm80_altair_imsai_z80" data-wasm-cat="historical" tabindex="-1">1974 IMSAI 8080 / CP/M-80 Z80 (BDOS + Kaypro II + S-100)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="symbian_psion_epoc_e32" data-wasm-cat="historical" tabindex="-1">1997 Psion Series 5 / Nokia 9210 Symbian EPOC E32 (ARM32)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="win31_win98_os2_warp_ne_le_lx" data-wasm-cat="historical" tabindex="-1">Win 3.1 NE / Win98 VxD LE / IBM OS/2 Warp 4 LX (x86 Lineage)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="plan9_beos_haiku_oglinux" data-wasm-cat="historical" tabindex="-1">1992 Plan 9 Glenda / BeOS R5 Haiku / 1994 Linux 1.2.13 a.out</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ibm_aix_netware_os9_servers" data-wasm-cat="historical" tabindex="-1">IBM AIX XCOFF / Novell NetWare NLM / Microware OS-9/68k VMEbus</button>
             </div>
           </div>
         </div>
@@ -992,7 +1004,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.46.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (86 live zero-import <code>.wasm</code> demos). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.46.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (116 live zero-import <code>.wasm</code> demos). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
     </div>
   </footer>

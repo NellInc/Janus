@@ -2728,6 +2728,9 @@ static float g_surround_w = 0.85f;
 static float g_ch_smooth[9];
 static float g_prev_l = 0.0f;
 static float g_dc_xl = 0.0f, g_dc_yl = 0.0f, g_dc_xr = 0.0f, g_dc_yr = 0.0f;
+static float g_last_out_l = 0.0f, g_last_out_r = 0.0f;
+static float g_xf_from_l = 0.0f, g_xf_from_r = 0.0f;
+static uint32_t g_xf_rem = 0u;
 static float g_haas_r[16];
 static uint32_t g_haas_p = 0u;
 static uint8_t g_proll[48][48];
@@ -2848,6 +2851,7 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_prev_mode = 99u; g_prev_spc = 0u; g_prev_ud = 0u; g_track_off = 0u;
     g_sel_ch = 0u; g_user_picked_ch = 0u; g_surround_w = 0.85f; g_prev_l = 0.0f; g_haas_p = 0u; g_proll_head = 0u;
+    g_last_out_l = 0.0f; g_last_out_r = 0.0f; g_xf_from_l = 0.0f; g_xf_from_r = 0.0f; g_xf_rem = 0u;
     memset(g_haas_r, 0, sizeof(g_haas_r));
     memset(g_ch_smooth, 0, sizeof(g_ch_smooth));
     memset(g_proll, 0, sizeof(g_proll));
@@ -2885,6 +2889,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (input_mask & 2u) {{ g_surround_w += 0.03f; if (g_surround_w > 1.25f) g_surround_w = 1.25f; }}
 
     uint32_t track = (mode + g_track_off) % 3u;
+    uint32_t mode_changed = (g_prev_mode != 99u && mode != g_prev_mode) ? 1u : 0u;
     uint32_t cmd = (mode != g_prev_mode) ? 0u : 1u;
     if (mode != g_prev_mode) {{ dsp_reset_reverb(); memset(g_proll, 0, sizeof(g_proll)); g_user_picked_ch = 0u; g_prev_mode = mode; }}
     g_mode = mode;
@@ -2897,8 +2902,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     const opl_out_t *out = (const opl_out_t *)g_out_ram;
     g_gpu_packets = out->reg_writes;
 
-    if (out->reset_chip) {{
-        hw_opl_reset(mode);
+    if (out->reset_chip || mode_changed) {{
+        if (g_frame_num > 1u) {{
+            g_xf_from_l = g_last_out_l;
+            g_xf_from_r = g_last_out_r;
+            g_xf_rem = 256u;
+        }}
+        if (out->reset_chip) {{
+            hw_opl_reset(mode);
+        }}
     }}
 
     /* Clock unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 at full native 49,716 Hz -> 44,100 Hz! */
@@ -2939,6 +2951,27 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             float side = (raw_l - dr) * (g_surround_w * 1.25f);
             dsp_write_sample(i, (mid + side) * 1.08f, (mid - side) * 1.08f, 0.22f, 0.32f, 0.88f);
         }}
+        if (g_xf_rem > 0u) {{
+            float w_old = (float)g_xf_rem * (1.0f / 256.0f);
+            float w_new = 1.0f - w_old;
+            if (mode == 0u) {{
+                float fm = (g_xf_from_l + g_xf_from_r) * 0.5f;
+                int32_t bm = (int32_t)(fm * w_old + (float)g_audio_pcm[i * 2u] * w_new);
+                if (bm > 29000) bm = 29000; if (bm < -29000) bm = -29000;
+                g_audio_pcm[i * 2u] = (int16_t)bm;
+                g_audio_pcm[i * 2u + 1u] = (int16_t)bm;
+            }} else {{
+                int32_t bl = (int32_t)(g_xf_from_l * w_old + (float)g_audio_pcm[i * 2u] * w_new);
+                int32_t br = (int32_t)(g_xf_from_r * w_old + (float)g_audio_pcm[i * 2u + 1u] * w_new);
+                if (bl > 29000) bl = 29000; if (bl < -29000) bl = -29000;
+                if (br > 29000) br = 29000; if (br < -29000) br = -29000;
+                g_audio_pcm[i * 2u] = (int16_t)bl;
+                g_audio_pcm[i * 2u + 1u] = (int16_t)br;
+            }}
+            g_xf_rem--;
+        }}
+        g_last_out_l = (float)g_audio_pcm[i * 2u];
+        g_last_out_r = (float)g_audio_pcm[i * 2u + 1u];
     }}
 
     /* Read live carrier & modulator envelopes directly from Nuked-OPL3 silicon! */
@@ -3164,9 +3197,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(233, 116, "CH:", 148, 174, 202, 1);   fb_num(253, 116, active_pick + 1, 255, 218, 88, 1);
     fb_text(266, 116, (mode == 0u) ? "MONO" : "STR", 118, 236, 255, 1);
     fb_text(233, 126, (mode == 0u) ? "2-OP 9CH" : "4-OP 18CH", 255, 194, 104, 1);
-    fb_hline(232, 313, 136, 56, 72, 98);
-    fb_text(233, 141, "1:OPL2 1987", mode == 0u ? 255 : 164, mode == 0u ? 218 : 184, mode == 0u ? 88 : 206, 1);
-    fb_text(233, 151, "2:GOLD 1000", mode == 1u ? 255 : 164, mode == 1u ? 218 : 184, mode == 1u ? 88 : 206, 1);
+    fb_text(233, 134, "WID:", 148, 174, 202, 1);
+    {{
+        int32_t sw_w = (int32_t)((g_surround_w - 0.25f) * 48.0f);
+        if (sw_w < 2) sw_w = 2; if (sw_w > 48) sw_w = 48;
+        fb_rect(259, 135, 50, 5, 12, 18, 32);
+        fb_rect(260, 136, sw_w, 3, 118, 236, 255);
+    }}
+    fb_text(233, 143, "1:OPL2 1987", mode == 0u ? 255 : 164, mode == 0u ? 218 : 184, mode == 0u ? 88 : 206, 1);
+    fb_text(233, 152, "2:GOLD 1000", mode == 1u ? 255 : 164, mode == 1u ? 218 : 184, mode == 1u ? 88 : 206, 1);
     fb_text(233, 161, "3:FM+SURR",   mode == 2u ? 118 : 164, mode == 2u ? 236 : 184, mode == 2u ? 255 : 206, 1);
 
     fb_hash_frame();

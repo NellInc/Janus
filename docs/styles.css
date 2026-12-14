@@ -1011,6 +1011,43 @@ pre {
   grid-column: 1 / -1;
 }
 
+.arch-live-launch,
+.cat-live-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px 11px;
+  border-radius: 3px;
+  border: 1px solid var(--accent-copper);
+  background: rgba(173, 64, 27, 0.14);
+  color: var(--accent-copper-warm);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+}
+
+.arch-live-launch:hover {
+  background: rgba(201, 74, 30, 0.28);
+  border-color: var(--accent-copper-warm);
+}
+
+.cat-live-launch {
+  margin-top: 8px;
+  padding: 4px 9px;
+  font-size: 0.72rem;
+  background: #FBF1EB;
+  color: var(--accent-copper);
+  border-color: rgba(173, 64, 27, 0.45);
+}
+
+.cat-live-launch:hover {
+  background: #F6DFD1;
+  border-color: var(--accent-copper);
+}
+
 /* Five-Stage SVG Pipeline */
 .pipeline-stage {
   padding-top: 48px;
