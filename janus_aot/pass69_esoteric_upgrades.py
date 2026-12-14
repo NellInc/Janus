@@ -1637,9 +1637,12 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     g_gpu_packets = g_bmbl.sweeps * 26u + g_bmbl.active_wires + g_live_view.sweeps + bmbl_stop;
 
     int p0 = (int)(disp_pos / 676u), p1 = (int)((disp_pos / 26u) % 26u), p2 = (int)(disp_pos % 26u);
-    uint8_t ar = locked ? 82u : 238u;
-    uint8_t ag = locked ? 242u : 178u;
-    uint8_t ab = locked ? 138u : 68u;
+    static float g_lock_bl = 0.0f;
+    float tgt_bl = locked ? 1.0f : 0.0f;
+    g_lock_bl += (tgt_bl - g_lock_bl) * 0.14f;
+    uint8_t ar = (uint8_t)(238.0f + (82.0f - 238.0f) * g_lock_bl);
+    uint8_t ag = (uint8_t)(178.0f + (242.0f - 178.0f) * g_lock_bl);
+    uint8_t ab = (uint8_t)(68.0f  + (138.0f - 68.0f) * g_lock_bl);
     ui_draw_chrome(
         (m == 0u) ? "1940 TURING BOMBE: 36-DRUM LETCHWORTH BANK" :
         ((m == 1u) ? "1940 TURING BOMBE: DIAGONAL CLOSURE GRAPH" :
@@ -1867,22 +1870,27 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     rp_str(151, "SPACE: RESWEEP", 185, 165, 130);
     rp_str(164, "0 UNSUP 0 FLT", 115, 245, 155);
 
-    /* Crisp mechanical Letchworth drum motor + relay click + STOP bell audio */
-    float f0 = locked ? 587.33f : (130.81f + (float)(disp_pos % 26u) * 4.5f);
-    float f1 = f0 * 1.4983f;
+    /* Historically Authentic 1940 Letchworth Bombe Acoustics: 50 Hz Motor Hum + Relay Clatter + Solenoid STOP Clack (zero musical fifths!) */
+    static uint32_t g_bmb_rng = 0x1940B03Bu;
+    static float g_bmb_lp = 0.0f, g_bmb_sol = 0.0f;
+    static int g_bmb_prev_lock = 0;
+    if (locked && !g_bmb_prev_lock) g_bmb_sol = 1.0f;
+    g_bmb_prev_lock = locked;
     for (uint32_t i = 0u; i < 735u; i++) {
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        /* Mechanical relay click impulse every drum tick when sweeping */
+        g_ph[0] += 50.0f / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += 100.0f / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_bmb_rng = g_bmb_rng * 1664525u + 1013904223u;
+        float wn = ((float)((g_bmb_rng >> 16) & 255u) / 127.5f) - 1.0f;
+        g_bmb_lp += 0.14f * (wn - g_bmb_lp);
+        float motor = ui_sinf(g_ph[0] * 6.2831853f) * 0.072f + ui_sinf(g_ph[1] * 6.2831853f) * 0.036f + g_bmb_lp * (locked ? 0.025f : 0.055f);
         float click = 0.0f;
-        if (!locked && i < 42u) {
-            float env = (float)(42u - i) / 42.0f;
-            float n = (float)(((i * 1103515245u + g_frame_num * 12345u) >> 16) & 255u) / 128.0f - 1.0f;
-            click = n * env * 0.065f;
+        if (!locked && i < 55u) {
+            float env = (float)(55u - i) / 55.0f;
+            click = g_bmb_lp * env * 0.14f;
         }
-        float sl = ui_sinf(g_ph[0] * 6.2831853f) * 0.052f + ui_sinf(g_ph[1] * 6.2831853f) * 0.028f + click;
-        float sr = ui_sinf(g_ph[0] * 6.2831853f) * 0.048f + ui_sinf(g_ph[1] * 6.2831853f) * 0.032f + click * 0.85f;
-        dsp_write_sample(i, sl, sr, 0.34f, 0.40f, 0.38f);
+        float sol = ui_sinf((float)i * 0.24f) * g_bmb_sol * 0.11f;
+        g_bmb_sol *= 0.994f;
+        dsp_write_sample(i, motor + click + sol, motor * 0.96f + click * 0.88f + sol, 0.22f, 0.28f, 0.42f);
     }
     g_audio_frames = 735u;
     fb_hash_frame();
@@ -2369,22 +2377,30 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     rp_str(150, "A/D:N  W:OP4", 180, 158, 122);
     rp_str(164, "0 UNSUP 0 FLT", 115, 245, 155);
 
-    /* Warm Victorian clockwork escapement + brass music-box harmonics */
-    static const float MBOX[6] = {{ 261.63f, 329.63f, 392.00f, 523.25f, 392.00f, 329.63f }};
-    float f0 = MBOX[(g_step_n + (int)m) % 6];
-    float f1 = f0 * (g_bug_toggle ? 0.525f : 0.5f);
+    /* Historically Authentic 1837 Victorian Brass Clockwork Acoustics: Gear Train Whir + Escapement Ticks + Jacquard Card Thump (zero synth chords!) */
+    static uint32_t g_bab_rng = 0x1837BABA;
+    static float g_bab_lp = 0.0f;
     int tick_on = ((g_frame_num % (uint32_t)(g_crank_spd == 3 ? 3 : 6)) == 0u);
+    int card_thump = ((g_frame_num % 18u) == 0u);
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        /* Subtle mechanical flywheel gear-train rumble (36 Hz / 72 Hz) */
+        g_ph[0] += 36.0f / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += 72.0f / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_bab_rng = g_bab_rng * 1664525u + 1013904223u;
+        float wn = ((float)((g_bab_rng >> 16) & 255u) / 127.5f) - 1.0f;
+        g_bab_lp += 0.16f * (wn - g_bab_lp);
+        float gear = ui_sinf(g_ph[0] * 6.2831853f) * 0.058f + ui_sinf(g_ph[1] * 6.2831853f) * 0.032f + g_bab_lp * 0.035f;
         float esc = 0.0f;
-        if (tick_on && i < 60u) {{
-            float env = (float)(60u - i) / 60.0f;
-            esc = ui_sinf((float)i * 0.42f) * env * env * 0.055f;
+        if (tick_on && i < 80u) {{
+            float env = (float)(80u - i) / 80.0f;
+            esc = (ui_sinf((float)i * 0.38f) * 0.07f + g_bab_lp * 0.09f) * env * env;
         }}
-        float sl = ui_sinf(g_ph[0] * 6.2831853f) * 0.052f + ui_sinf(g_ph[1] * 6.2831853f) * 0.038f + esc;
-        float sr = ui_sinf(g_ph[0] * 6.2831853f) * 0.048f + ui_sinf(g_ph[1] * 6.2831853f) * 0.042f + esc * 0.85f;
-        dsp_write_sample(i, sl, sr, 0.36f, 0.42f, 0.42f);
+        float thump = 0.0f;
+        if (card_thump && i < 120u) {{
+            float env = (float)(120u - i) / 120.0f;
+            thump = ui_sinf((float)i * 0.055f) * env * 0.095f;
+        }}
+        dsp_write_sample(i, gear + esc + thump, gear * 0.95f + esc * 0.88f + thump, 0.24f, 0.30f, 0.44f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();
@@ -2712,15 +2728,21 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     for (int i = 0; i < 8; i++) orb_diff += (uint32_t)__builtin_popcount(g_orb.r[i] ^ g_orb_init[i]);
 
     int is_rev = (m == 2u) ? (g_ben_stage == 2 || g_dir < 0) : (g_dir < 0);
-    uint8_t ar = is_rev ? 255u : 68u;
-    uint8_t ag = is_rev ? 105u : 232u;
+    static float g_rev_bl = 0.0f;
+    g_rev_bl += ((is_rev ? 1.0f : 0.0f) - g_rev_bl) * 0.14f;
+    uint8_t ar = (uint8_t)(68.0f  + (255.0f - 68.0f) * g_rev_bl);
+    uint8_t ag = (uint8_t)(232.0f + (105.0f - 232.0f) * g_rev_bl);
     uint8_t ab = 255u;
+    uint8_t bg0 = (uint8_t)(7.0f + 12.0f * g_rev_bl);
+    uint8_t bg2 = (uint8_t)(21.0f + 3.0f * g_rev_bl);
+    uint8_t hd0 = (uint8_t)(12.0f + 30.0f * g_rev_bl);
+    uint8_t hd2 = (uint8_t)(40.0f + 14.0f * g_rev_bl);
     ui_draw_chrome(
         (m == 0u) ? "PENDULUM PISA: J1-FIB.JANUS TIME-ARROW OBS" :
         ((m == 1u) ? "PENDULUM PISA: BIJECTIVE PHASE-SPACE ORBIT" :
                      "PENDULUM PISA: BENNETT UNCOMPUTE (S6-UNCALL)"),
-        is_rev ? 19 : 7, 9, is_rev ? 24 : 21,
-        is_rev ? 42 : 12, 16, is_rev ? 54 : 40,
+        bg0, 9, bg2,
+        hd0, 16, hd2,
         ar, ag, ab, 11, 13, 24);
 
     if (m == 0u) {{
@@ -3166,15 +3188,13 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         draw_cm2_monolith_3d(g_yaw, g_pitch, g_burst);
         fb_text(11, 162, "*LISP SIMD ACTIVE: 96 PARIS OPS", 215, 145, 155, 1);
     }} else if (m == 1u) {{
-        /* Mode 1: Blelloch O(log N) Parallel Prefix-Scan Tree Wave + Segmented ADD_SEZ Bars */
-        vp_rect(7, 20, 207, 74, 8, 7, 12);
-        vp_rect_outline(7, 20, 207, 74, 155, 78, 42);
-        int stage = (int)((g_frame_num / 10u) % 8u); /* 0..3 up-sweep, 4..7 down-sweep */
+        /* Mode 1: Authentic 1987 Thinking Machines Crimson-on-Black Front-End: Blelloch Prefix-Scan Tree */
+        vp_rect(7, 20, 207, 74, 10, 4, 5);
+        vp_rect_outline(7, 20, 207, 74, 185, 42, 48);
+        int stage = (int)((g_frame_num / 10u) % 8u);
         int is_down = (stage >= 4);
         int lv_act = is_down ? (7 - stage) : stage;
-        fb_text(11, 22, is_down ? "BLELLOCH DOWN-SWEEP (PREFIX WAVE)" : "BLELLOCH UP-SWEEP (REDUCE WAVE)",
-                is_down ? 115 : 255, is_down ? 245 : 195, is_down ? 255 : 85, 1);
-        /* Draw 4-level binary tree for 16 PEs */
+        fb_text(11, 22, is_down ? "BLELLOCH DOWN-SWEEP (PREFIX WAVE)" : "BLELLOCH UP-SWEEP (REDUCE WAVE)", 255, 118, 122, 1);
         for (int lv = 0; lv < 4; lv++) {{
             int count = 16 >> lv;
             int step_x = 12 << lv;
@@ -3185,36 +3205,28 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                 int32_t nx = 14 + k * step_x + (step_x >> 1) - 6;
                 if (lv < 3) {{
                     int32_t px = 14 + (k >> 1) * (step_x << 1) + step_x - 6;
-                    vp_line(nx, y_cur, px, y_par,
-                            hot ? (is_down ? 85 : 255) : 75,
-                            hot ? (is_down ? 235 : 165) : 45,
-                            hot ? (is_down ? 255 : 65) : 55, hot);
+                    vp_line(nx, y_cur, px, y_par, hot ? 255 : 108, hot ? 92 : 24, hot ? 96 : 28, hot);
                 }}
-                vp_circle(nx, y_cur, hot ? 3 : 2,
-                          hot ? 255 : (g_scan_seg[k & 15] ? 255 : 210),
-                          hot ? (is_down ? 245 : 195) : (g_scan_seg[k & 15] ? 215 : 60),
-                          hot ? (is_down ? 255 : 85) : 75, 1);
+                vp_circle(nx, y_cur, hot ? 3 : 2, hot ? 255 : 188, hot ? 128 : 42, hot ? 132 : 46, 1);
             }}
         }}
-        /* Bottom: 16-PE Segmented Exclusive Prefix-Scan (ADD_SEZ) Input & Output Bars */
-        vp_rect(7, 97, 207, 74, 8, 7, 11);
-        vp_rect_outline(7, 97, 207, 74, 155, 78, 42);
-        fb_text(11, 100, "CM_SCAN_WITH_ADD (3 SEGMENTS)", 255, 185, 95, 1);
+        vp_rect(7, 97, 207, 74, 10, 4, 5);
+        vp_rect_outline(7, 97, 207, 74, 185, 42, 48);
+        fb_text(11, 100, "CM_SCAN_WITH_ADD (3 SEGMENTS)", 255, 118, 122, 1);
         for (int i = 0; i < 16; i++) {{
             int32_t bx = 13 + i * 12;
-            if (g_scan_seg[i] && i > 0) vp_rect(bx - 2, 112, 1, 52, 255, 225, 85);
+            if (g_scan_seg[i] && i > 0) vp_rect(bx - 2, 112, 1, 52, 245, 92, 96);
             int32_t sh = g_scan_src[i] * 3;
             int32_t dh = g_scan_dst[i] + 3;
             if (dh > 46) dh = 46;
-            vp_rect(bx, 162 - dh, 9, dh, g_scan_seg[i] ? 255 : 235, g_scan_seg[i] ? 215 : 62, g_scan_seg[i] ? 85 : 74);
-            vp_rect(bx + 2, 162 - sh, 5, sh, 75, 210, 255);
+            vp_rect(bx, 162 - dh, 9, dh, g_scan_seg[i] ? 255 : 196, g_scan_seg[i] ? 104 : 38, g_scan_seg[i] ? 108 : 42);
+            vp_rect(bx + 2, 162 - sh, 5, sh, 255, 168, 172);
         }}
     }} else {{
-        /* Mode 2: Rotating 4D/12D Hypercube Bitonic Router Graph + Per-Dimension Traffic Bars */
-        vp_rect(7, 20, 207, 98, 8, 6, 12);
-        vp_rect_outline(7, 20, 207, 98, 165, 58, 108);
-        fb_text(11, 22, "12D HYPERCUBE BITONIC ROUTER", 255, 125, 185, 1);
-        /* Project 16 vertices of 4D hypercube (inner cube + outer cube) in 3D */
+        /* Mode 2: Authentic 1987 Thinking Machines Monochrome Crimson Front-End: 12D Hypercube Bitonic Router */
+        vp_rect(7, 20, 207, 98, 10, 4, 5);
+        vp_rect_outline(7, 20, 207, 98, 185, 42, 48);
+        fb_text(11, 22, "12D HYPERCUBE BITONIC ROUTER", 255, 118, 122, 1);
         int32_t hx[16], hy[16]; float hz[16];
         for (int v = 0; v < 16; v++) {{
             float sc = (v & 8) ? 1.05f : 0.56f;
@@ -3229,24 +3241,22 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                 int u = v ^ (1 << d);
                 if (u <= v) continue;
                 int hot = (d == act_dim);
-                vp_line(hx[v], hy[v], hx[u], hy[u],
-                        hot ? 255 : 85, hot ? (d == 3 ? 210 : 75) : 34, hot ? (d == 3 ? 85 : 135) : 52, hot);
+                vp_line(hx[v], hy[v], hx[u], hy[u], hot ? 255 : 108, hot ? 96 : 24, hot ? 100 : 28, hot);
                 if (hot) {{
                     float t = (float)(g_frame_num % 10u) * 0.1f;
                     int32_t px = hx[v] + (int32_t)((float)(hx[u] - hx[v]) * t);
                     int32_t py = hy[v] + (int32_t)((float)(hy[u] - hy[v]) * t);
-                    vp_glow_dot(px, py, 3, 255, 225, 105);
+                    vp_glow_dot(px, py, 3, 255, 148, 152);
                 }}
             }}
         }}
         for (int v = 0; v < 16; v++) {{
             uint8_t act = g_cm_route.reg_a[v * 16];
-            vp_circle(hx[v], hy[v], 3, (act >= 8u) ? 255 : 165, (act >= 8u) ? 95 : 42, (act >= 8u) ? 115 : 75, 1);
+            vp_circle(hx[v], hy[v], 3, (act >= 8u) ? 255 : 172, (act >= 8u) ? 112 : 34, (act >= 8u) ? 116 : 38, 1);
         }}
-        /* Bottom: 12-Dimension Bitonic Router Load Bars (D0..D11) */
-        vp_rect(7, 121, 207, 50, 8, 6, 11);
-        vp_rect_outline(7, 121, 207, 50, 165, 58, 108);
-        fb_text(11, 123, "XOR LINK TRAFFIC D0..D11 (PARIS)", 255, 145, 195, 1);
+        vp_rect(7, 121, 207, 50, 10, 4, 5);
+        vp_rect_outline(7, 121, 207, 50, 185, 42, 48);
+        fb_text(11, 123, "XOR LINK TRAFFIC D0..D11 (PARIS)", 255, 118, 122, 1);
         uint32_t max_dl = 1u;
         for (int d = 0; d < 12; d++) if (g_dim_load[d] > max_dl) max_dl = g_dim_load[d];
         for (int d = 0; d < 12; d++) {{
@@ -3254,8 +3264,8 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             int32_t bh = (int32_t)((g_dim_load[d] * 24u) / max_dl) + 3;
             if (bh > 27) bh = 27;
             int hot = ((d & 3) == act_dim);
-            vp_rect(bx, 160 - bh, 12, bh, hot ? 255 : 185, hot ? 185 : 48, hot ? 85 : 92);
-            fb_glyph(bx + 3, 162, (d < 10) ? (char)('0' + d) : (char)('A' + d - 10), 185, 155, 175, 1);
+            vp_rect(bx, 160 - bh, 12, bh, hot ? 255 : 185, hot ? 118 : 36, hot ? 122 : 40);
+            fb_glyph(bx + 3, 162, (d < 10) ? (char)('0' + d) : (char)('A' + d - 10), 225, 124, 128, 1);
         }}
     }}
 
@@ -3274,17 +3284,18 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     rp_str(150, "SPACE: BURST", 180, 150, 160);
     rp_str(164, "0 UNSUP 0 FLT", 115, 245, 155);
 
-    /* Majestic 1987 CM-2 cooling harmonic drone + subtle SIMD pulse (moderate stereo) */
-    float f0 = (m == 0u) ? 110.0f : ((m == 1u) ? 130.81f : 146.83f);
-    float f1 = f0 * 1.4983f;
-    float f2 = f0 * 2.0f;
+    /* Historically Authentic 1987 CM-2 Machine Room Acoustics: Cooling Blower Hum + Subtle SIMD Pulse (zero musical triad!) */
+    static uint32_t g_cm2_rng = 0x1987C2C2u;
+    static float g_cm2_air = 0.0f;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        g_ph[2] += f2 / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
-        float sl = ui_sinf(g_ph[0] * 6.2831853f) * 0.056f + ui_sinf(g_ph[1] * 6.2831853f) * 0.032f;
-        float sr = ui_sinf(g_ph[0] * 6.2831853f) * 0.050f + ui_sinf(g_ph[2] * 6.2831853f) * 0.028f;
-        dsp_write_sample(i, sl, sr, 0.38f, 0.44f, 0.36f);
+        g_ph[0] += 60.0f / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += 120.0f / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_cm2_rng = g_cm2_rng * 1664525u + 1013904223u;
+        float wn = ((float)((g_cm2_rng >> 16) & 255u) / 127.5f) - 1.0f;
+        g_cm2_air += 0.06f * (wn - g_cm2_air);
+        float hum = ui_sinf(g_ph[0] * 6.2831853f) * 0.072f + ui_sinf(g_ph[1] * 6.2831853f) * 0.028f + g_cm2_air * 0.055f;
+        float pulse = (g_burst > 0.05f && i < 160u) ? (ui_sinf((float)i * 0.09f) * g_burst * 0.06f) : 0.0f;
+        dsp_write_sample(i, hum + pulse, hum * 0.96f + pulse, 0.22f, 0.28f, 0.42f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();

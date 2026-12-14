@@ -415,18 +415,22 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     hw_text_sh(8, 3, "NINTENDO DS DUAL-SCREEN (SMALL3D)", 236, 246, 255, 1);
     fb_text(268, 3, "ARM9 3D", 122, 232, 255, 1);
 
-    /* Shell palette: Mode 0 = 2004 DS Phat Silver, Mode 1 = 2006 DS Lite White, Mode 2 = 2009 DSi Matte Black */
-    uint8_t sr0 = (mode == 0u) ? 174 : ((mode == 1u) ? 236 : 42);
-    uint8_t sg0 = (mode == 0u) ? 182 : ((mode == 1u) ? 240 : 46);
-    uint8_t sb0 = (mode == 0u) ? 194 : ((mode == 1u) ? 246 : 54);
-    uint8_t sr1 = (mode == 0u) ? 124 : ((mode == 1u) ? 196 : 22);
-    uint8_t sg1 = (mode == 0u) ? 132 : ((mode == 1u) ? 202 : 24);
-    uint8_t sb1 = (mode == 0u) ? 144 : ((mode == 1u) ? 212 : 30);
+    /* Photorealistic Sculpted Nintendo DS Clamshell (M0=DS Phat Silver, M1=DS Lite Polar White, M2=DSi Matte Black) */
+    uint8_t sr0 = (mode == 0u) ? 182 : ((mode == 1u) ? 244 : 46);
+    uint8_t sg0 = (mode == 0u) ? 190 : ((mode == 1u) ? 248 : 50);
+    uint8_t sb0 = (mode == 0u) ? 204 : ((mode == 1u) ? 252 : 58);
+    uint8_t sr1 = (mode == 0u) ? 122 : ((mode == 1u) ? 196 : 20);
+    uint8_t sg1 = (mode == 0u) ? 130 : ((mode == 1u) ? 202 : 22);
+    uint8_t sb1 = (mode == 0u) ? 142 : ((mode == 1u) ? 214 : 28);
 
-    /* Top Clamshell Lid + 96x64 3D GX Screen */
-    hw_rrect_shaded(16, 18, 192, 74, 8, sr0, sg0, sb0, sr1, sg1, sb1, 96, 108, 124);
+    /* Subtle L / R Shoulder Triggers on Top Lid Outer Corners */
+    hh_pill(18, 16, 22, 4, sr1, sg1, sb1);
+    hh_pill(184, 16, 22, 4, sr1, sg1, sb1);
+
+    /* Top Clamshell Lid + Recessed Glossy 96x64 3D GX Screen */
+    hh_shell(16, 18, 192, 74, 9, sr0, sg0, sb0, sr1, sg1, sb1);
+    hh_screen_bezel(64, 23, 96, 64, mode == 2u ? 20 : 48, mode == 2u ? 22 : 52, mode == 2u ? 28 : 62);
     fb_rect(64, 23, 96, 64, 14, 24, 48);
-    fb_rect_outline(63, 22, 98, 66, 22, 26, 36);
     static const uint8_t CAR_TINT[4][3] = {{
         {{242, 72, 68}}, {{68, 178, 255}}, {{76, 232, 134}}, {{255, 206, 68}}
     }};
@@ -434,7 +438,6 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         for (int x = 0; x < 96; x++) {{
             uint8_t v = g_fb_nds[y * 96 + x];
             if (v >= 128u) {{
-                /* Crisp DS glass windshield highlight */
                 fb_px(64 + x, 23 + y, 148, 224, 255);
             }} else if (v > 0u) {{
                 uint32_t k = 112u + ((uint32_t)v * 2u);
@@ -451,20 +454,21 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             }}
         }}
     }}
-    /* Stereo Speaker Grilles on Top Lid */
-    for (int sp = 0; sp < 4; sp++) {{
-        fb_px(32 + (sp & 1) * 6, 48 + (sp >> 1) * 6, 42, 46, 54);
-        fb_px(184 + (sp & 1) * 6, 48 + (sp >> 1) * 6, 42, 46, 54);
-    }}
-    /* Center Hinge Barrel + Green Power / Cyan Wi-Fi LEDs */
-    fb_rect(28, 92, 168, 7, sr1, sg1, sb1);
-    p74_led(186, 95, 2, 74, 248, 126, 1);
-    p74_led(176, 95, 2, 255, 196, 64, (g_frame_num >> 3) & 1u);
+    hh_glass_glare(64, 23, 96, 64);
+    /* Precision 6-Hole Stereo Speaker Grilles + Rubber Lid Bumpers on Top Lid */
+    hh_speaker_dots(30, 48, 3, 2, 5, sr0, sg0, sb0);
+    hh_speaker_dots(178, 48, 3, 2, 5, sr0, sg0, sb0);
+    fb_rect(26, 24, 5, 3, sr1, sg1, sb1);
+    fb_rect(193, 24, 5, 3, sr1, sg1, sb1);
+    /* Cylindrical Double-Knuckle Clamshell Barrel Hinge + Center Mic + Radial-Glow Power/Wi-Fi LEDs */
+    hh_hinge_barrel(24, 92, 176, 7, (uint8_t)((sr0 + sr1) >> 1), (uint8_t)((sg0 + sg1) >> 1), (uint8_t)((sb0 + sb1) >> 1));
+    hh_led_glow(190, 95, 2, 74, 248, 126, 1);
+    hh_led_glow(180, 95, 2, 255, 196, 64, (g_frame_num >> 3) & 1u);
 
-    /* Bottom Clamshell Base + Resistive Touch Screen */
-    hw_rrect_shaded(16, 99, 192, 75, 8, sr0, sg0, sb0, sr1, sg1, sb1, 96, 108, 124);
+    /* Bottom Clamshell Base + Recessed Resistive Touch Screen */
+    hh_shell(16, 99, 192, 75, 9, sr0, sg0, sb0, sr1, sg1, sb1);
+    hh_screen_bezel(64, 106, 96, 56, mode == 2u ? 20 : 52, mode == 2u ? 22 : 56, mode == 2u ? 28 : 66);
     fb_rect(64, 106, 96, 56, mode == 2u ? 14 : 232, mode == 2u ? 20 : 238, mode == 2u ? 32 : 246);
-    fb_rect_outline(63, 105, 98, 58, 32, 36, 46);
     if (mode == 0u) {{
         /* Mode 0: DS Phat Resistive Touch Pad + Grid + Live Stylus Ink */
         for (int gx = 0; gx < 96; gx += 16) fb_vline(64 + gx, 106, 162, 206, 214, 226);
@@ -498,12 +502,21 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_text(68, 134, "GX3D: CC0", 255, 224, 108, 1);
         fb_text(68, 146, "PX:", 168, 198, 226, 1); fb_num(88, 146, (int32_t)pxd, 255, 224, 108, 1);
     }}
-    /* Left D-pad + Right ABXY Buttons */
-    fb_rect(28, 128, 18, 6, 48, 52, 62); fb_rect(34, 122, 6, 18, 48, 52, 62);
-    fb_circle(184, 120, 4, 62, 74, 96, 1);
-    fb_circle(192, 128, 4, 62, 74, 96, 1);
-    fb_circle(184, 136, 4, 62, 74, 96, 1);
-    fb_circle(176, 128, 4, 62, 74, 96, 1);
+    hh_glass_glare(64, 106, 96, 56);
+    /* Sculpted Beveled Cross D-Pad + Raised Glossy A/B/X/Y Buttons + Rubber Start/Select Pills! */
+    uint8_t br = (mode == 1u) ? 214 : ((mode == 2u) ? 58 : 74);
+    uint8_t bg = (mode == 1u) ? 220 : ((mode == 2u) ? 62 : 80);
+    uint8_t bb = (mode == 1u) ? 230 : ((mode == 2u) ? 72 : 94);
+    hh_dpad_cross(38, 132, 10, 6, br, bg, bb, input_mask & 15u);
+    int sp = (input_mask & 16u) != 0u;
+    hh_button(185, 118, 4, br, bg, bb, 0);                 /* X */
+    hh_button(195, 128, 4, sp ? 102 : br, sp ? 238 : bg, sp ? 176 : bb, sp); /* A */
+    hh_button(185, 138, 4, sp ? 255 : br, sp ? 214 : bg, sp ? 98 : bb, sp);  /* B */
+    hh_button(175, 128, 4, br, bg, bb, 0);                 /* Y */
+    /* Rubber Start / Select Pills + Bottom Stylus Bay Slot */
+    hh_pill(174, 152, 11, 4, sr1, sg1, sb1);
+    hh_pill(174, 159, 11, 4, sr1, sg1, sb1);
+    fb_rect(26, 160, 22, 3, 28, 32, 40); /* Stylus ridge */
 
     /* Right telemetry sidebar */
     hw_brushed_panel(222, 18, 92, 156, 14, 20, 32, 92, 196, 246);
@@ -540,12 +553,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     return 1;
 }}
 '''
+    from .pass79_hw_primitives import HANDHELD_HW_C
     full_c = (
         _WASM_PRELUDE_C + "\n"
         + fb_canvas_c(320, 180, 1) + "\n"
         + studio_reverb_dsp_c() + "\n"
         + _HW_UI_C + "\n"
         + _P74_UI_HELPERS_C + "\n"
+        + HANDHELD_HW_C + "\n"
         + lifted + "\n"
         + host_c + "\n"
         + fb_exports_c(blks)
@@ -882,9 +897,10 @@ static uint32_t g_prev_sp = 0;
 static uint64_t g_ops = 0;
 
 void cray1_vector_step(uint32_t in_m, uint32_t mode) {
-    g_yaw = (g_yaw + 3u) & 255u;
-    if (in_m & 1u) g_yaw = (g_yaw - 10u) & 255u;
-    if (in_m & 2u) g_yaw = (g_yaw + 10u) & 255u;
+    /* Exact 512-step continuous wrap -> 2*PI periodicity with ZERO loop jump! */
+    g_yaw = (g_yaw + 2u) & 511u;
+    if (in_m & 1u) g_yaw = (g_yaw - 10u) & 511u;
+    if (in_m & 2u) g_yaw = (g_yaw + 10u) & 511u;
     if (in_m & 4u) { if (g_mflops < 160u) g_mflops += 2u; }
     if (in_m & 8u) { if (g_mflops > 40u) g_mflops -= 2u; }
     if (in_m & 16u) {
@@ -893,13 +909,16 @@ void cray1_vector_step(uint32_t in_m, uint32_t mode) {
         g_prev_sp = 0u;
     }
 
-    /* Real 64-bit SAXPY vector chaining loop executed in lifted RV64IMAC */
+    /* Real 64-bit SAXPY vector chaining loop executed in lifted RV64IMAC (smooth triangle wave!) */
     int64_t scalar = g_chain ? 3 : 2;
     int64_t acc = 0;
     for (uint32_t i = 0; i < 8u; i++) {
-        int64_t t = (g_v0[i] * scalar + g_v1[i] + (int64_t)(g_yaw & 31u)) & 511;
+        uint32_t ph = (g_yaw + i * 32u) & 255u;
+        int64_t tri = (ph < 128u) ? (int64_t)ph : (int64_t)(256u - ph);
+        int64_t t = 90 + ((tri * scalar) & 511);
+        if (t > 496) t = 496;
         g_v2[i] = t;
-        g_v0[i] = ((g_v0[i] + 7 + (int64_t)i * 3) & 255) + 40;
+        g_v0[i] = t;
         acc += t;
     }
     g_ops += g_chain ? 64u : 32u;
@@ -991,15 +1010,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(264, 3, "RV64 VEC", 255, 218, 96, 1);
 
     if (mode == 0u) {{
-        /* Mode 0: Iconic Circular C-Shaped Cray-1 Crimson Tower & 3D Aerodynamic Vector Field */
+        /* Mode 0: Iconic 1976 C-Shaped Cray-1 Crimson Tower + Monochrome Tektronix P31 Green Vector Scope! */
         hw_brushed_panel(6, 18, 212, 156, 16, 14, 20, 216, 62, 68);
-        /* Top-down / Isometric Cray-1 C-shaped 12-column tower + circular vinyl bench (painter's depth-sorted!) */
-        int32_t cx = 68, cy = 92;
+        /* Top-down / Isometric Cray-1 C-shaped 12-column tower + circular vinyl bench (exact 2*PI/512 smooth orbit!) */
+        int32_t cx = 66, cy = 92;
         int32_t col_x[12], col_y[12], col_ord[12];
         for (int col = 0; col < 12; col++) {{
-            float a = -2.2f + (float)col * 0.40f + (float)yaw * 0.012f;
-            col_x[col] = cx + (int32_t)(q_cosf(a) * 36.0f);
-            col_y[col] = cy + (int32_t)(q_sinf(a) * 18.0f);
+            float a = -2.2f + (float)col * 0.40f + (float)yaw * 0.012271846f;
+            col_x[col] = cx + (int32_t)(q_cosf(a) * 34.0f);
+            col_y[col] = cy + (int32_t)(q_sinf(a) * 17.0f);
             col_ord[col] = col;
         }}
         for (int i = 0; i < 11; i++) {{
@@ -1019,46 +1038,51 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             fb_rect(bx - 5, by - 26, 10, 37, (col & 1) ? 182 : 42, (col & 1) ? 36 : 44, (col & 1) ? 44 : 54);
             fb_rect_outline(bx - 5, by - 26, 10, 37, 232, 192, 92);
         }}
-        /* Live 3D aerodynamic vector lattice on right half of panel */
-        for (int r = 0; r < 6; r++) {{
-            int32_t py = 40 + r * 18;
+        /* Authentic Monochrome P31 Green Tektronix 4010 / Eclipse Aero Scope CRT on right half (114..212, 34..144) */
+        fb_rect(114, 34, 98, 110, 6, 18, 10);
+        fb_rect_outline(113, 33, 100, 112, 54, 126, 72);
+        for (int r = 0; r < 5; r++) {{
+            int32_t py = 48 + r * 20;
             for (int c = 0; c < 4; c++) {{
                 int32_t px = 128 + c * 22;
-                float ang = (float)yaw * 0.025f + (float)(r + c) * 0.45f;
-                int32_t vx = (int32_t)(q_cosf(ang) * 9.0f);
+                float ang = (float)yaw * 0.024543693f + (float)(r + c) * 0.45f;
+                int32_t vx = (int32_t)(q_cosf(ang) * 8.0f);
                 int32_t vy = (int32_t)(q_sinf(ang) * 7.0f);
-                fb_line(px, py, px + vx, py + vy, chain ? 96 : 255, chain ? 246 : 196, chain ? 212 : 84, 0);
-                fb_px(px + vx, py + vy, 255, 248, 168);
+                fb_line(px, py, px + vx, py + vy, 34, chain ? 236 : 172, 62, 0);
+                fb_px(px + vx, py + vy, 112, 255, 142);
             }}
         }}
         fb_text(14, 24, "CRAY-1A  80MHZ  160 MFLOPS", 255, 224, 108, 1);
         fb_text(14, 152, chain ? "VECTOR CHAINING: ON (SAXPY)" : "VECTOR CHAINING: OFF", chain ? 118 : 255, chain ? 248 : 192, chain ? 178 : 96, 1);
     }} else if (mode == 1u) {{
-        /* Mode 1: 8x64-Element Vector Registers V0..V7 Chaining Oscilloscope */
-        hw_brushed_panel(6, 18, 212, 156, 14, 16, 24, 232, 182, 72);
-        fb_text(14, 24, "8X64 VECTOR CHAINING V0..V7", 255, 220, 102, 1);
+        /* Mode 1: Strictly Monochrome P31 Green Tektronix/Eclipse V0..V7 Chaining Oscilloscope CRT! */
+        hw_brushed_panel(6, 18, 212, 156, 26, 24, 28, 168, 56, 62);
+        fb_rect(10, 22, 204, 148, 6, 20, 10);
+        fb_rect_outline(10, 22, 204, 148, 58, 152, 78);
+        fb_text(14, 26, "8X64 VECTOR CHAINING V0..V7", 118, 255, 138, 1);
         for (int v = 0; v < 8; v++) {{
-            int32_t ry = 40 + v * 14;
+            int32_t ry = 41 + v * 14;
             int32_t bw = 18 + (int32_t)((g_mmio[8 + v] * 140u) / 512u);
             if (bw > 152) bw = 152;
-            fb_text(14, ry, "V", 174, 202, 226, 1); fb_num(20, ry, v, 255, 224, 108, 1);
-            fb_rect(34, ry + 1, 164, 8, 10, 14, 22);
-            fb_rect(34, ry + 1, bw, 8, chain ? 228 : 86, chain ? 64 : 186, chain ? 76 : 246);
+            fb_text(14, ry, "V", 68, 204, 92, 1); fb_num(20, ry, v, 112, 255, 136, 1);
+            fb_rect(34, ry + 1, 164, 8, 8, 28, 12);
+            fb_rect(34, ry + 1, bw, 8, chain ? 78 : 42, chain ? 248 : 182, chain ? 104 : 68);
         }}
-        fb_text(14, 154, "64-BIT WORDS  ACC:$", 168, 204, 226, 1); hw_hex4(134, 154, acc, 122, 248, 182);
+        fb_text(14, 154, "64-BIT WORDS  ACC:$", 72, 212, 98, 1); hw_hex4(134, 154, acc, 124, 255, 144);
     }} else {{
-        /* Mode 2: Cray Operating System (COS) JCL & LINPACK Monitor */
-        fb_rect(6, 18, 212, 156, 10, 14, 18);
-        fb_rect_outline(6, 18, 212, 156, 228, 76, 84);
-        fb_text(14, 24, "CRAY OS (COS 1.17)  LINPACK", 255, 132, 136, 1);
-        fb_text(14, 42, "JOB,JN=SAXPY64,T=120.", 255, 228, 118, 1);
-        fb_text(14, 56, "CFT,I=AERO3D.F,ON=V.", 132, 246, 176, 1);
-        fb_text(14, 72, "PEAK RATE:", 164, 198, 226, 1); fb_num(82, 72, (int32_t)mflops, 255, 224, 108, 1); fb_text(108, 72, "MFLOPS", 132, 246, 176, 1);
-        fb_text(14, 88, "CHAINING :", 164, 198, 226, 1); fb_text(82, 88, chain ? "ACTIVE (2X)" : "SCALAR (1X)", 122, 236, 255, 1);
-        fb_text(14, 104, "FREON COOLING: 21C NOMINAL", 132, 246, 176, 1);
-        fb_text(14, 120, "RV64 X10:$", 164, 198, 226, 1); hw_hex4(80, 120, (uint32_t)g_cpu.x[10], 255, 214, 96);
-        fb_text(14, 138, "STRICT LIFT_RISCV64 (0-UNSUP)", 122, 236, 255, 1);
-        fb_text(14, 152, "FIRST VISUAL RV64 SHOWCASE", 255, 220, 108, 1);
+        /* Mode 2: Strictly Monochrome P3 Amber Data General Eclipse / COS 1.17 Operator Console CRT! */
+        hw_brushed_panel(6, 18, 212, 156, 26, 24, 28, 168, 56, 62);
+        fb_rect(10, 22, 204, 148, 20, 12, 4);
+        fb_rect_outline(10, 22, 204, 148, 178, 114, 24);
+        fb_text(14, 26, "CRAY OS (COS 1.17)  LINPACK", 255, 186, 46, 1);
+        fb_text(14, 42, "JOB,JN=SAXPY64,T=120.", 244, 168, 36, 1);
+        fb_text(14, 56, "CFT,I=AERO3D.F,ON=V.", 218, 142, 26, 1);
+        fb_text(14, 72, "PEAK RATE:", 198, 128, 22, 1); fb_num(82, 72, (int32_t)mflops, 255, 192, 52, 1); fb_text(108, 72, "MFLOPS", 232, 156, 32, 1);
+        fb_text(14, 88, "CHAINING :", 198, 128, 22, 1); fb_text(82, 88, chain ? "ACTIVE (2X)" : "SCALAR (1X)", 255, 192, 52, 1);
+        fb_text(14, 104, "FREON COOLING: 21C NOMINAL", 232, 156, 32, 1);
+        fb_text(14, 120, "RV64 X10:$", 198, 128, 22, 1); hw_hex4(80, 120, (uint32_t)g_cpu.x[10], 255, 192, 52);
+        fb_text(14, 138, "STRICT LIFT_RISCV64 (0-UNSUP)", 224, 148, 28, 1);
+        fb_text(14, 152, "ECLIPSE S/200 MONO CONSOLE", 255, 186, 46, 1);
     }}
 
     /* Right telemetry sidebar */
@@ -1079,18 +1103,24 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(227, 150, "ARW: VECTOR", 174, 198, 224, 1);
     fb_text(227, 160, "SPC: CHAIN", 174, 198, 224, 1);
 
-    /* Deep supercomputer room hum + smooth vector-chaining harmonic pulse */
-    static const float CRAY_N[8] = {{ 146.83f, 164.81f, 196.00f, 220.00f, 261.63f, 220.00f, 196.00f, 164.81f }};
-    float f_tgt = CRAY_N[((g_frame_num >> 4) + chain) & 7u] * (0.85f + (float)mflops * 0.002f);
+    /* Historically Authentic 1976 Cray-1 Machine Room Soundscape: Freon Cooling Compressor Hum + Eclipse Console Ticks (no synth music!) */
+    static uint32_t g_cray_rng = 0x51A7C1u;
+    static float g_cray_air = 0.0f;
+    float f_tgt = 60.0f + (float)mflops * 0.08f + (chain ? 4.0f : 0.0f);
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_fcur += (f_tgt - g_fcur) * 0.014f;
-        g_chime_env += (g_chime - g_chime_env) * 0.035f;
+        g_fcur += (f_tgt - g_fcur) * 0.010f;
+        g_chime_env += (g_chime - g_chime_env) * 0.045f;
         g_ph0 += g_fcur * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
-        g_ph1 += (g_fcur * 1.5f + 240.0f * g_chime_env) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
-        float s0 = q_sinf(g_ph0 * 6.2831853f) * 0.17f;
-        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.06f + 0.11f * g_chime_env);
-        g_chime *= 0.9992f;
-        dsp_write_sample(i, s0 + s1 * 0.85f, s0 * 0.9f + s1 * 1.15f, 0.22f, 0.30f, 0.78f);
+        g_ph1 += (g_fcur * 2.0f) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
+        /* Filtered Freon-unit blower airflow */
+        g_cray_rng = g_cray_rng * 1664525u + 1013904223u;
+        float wn = ((float)((g_cray_rng >> 16) & 255u) / 127.5f) - 1.0f;
+        g_cray_air += 0.06f * (wn - g_cray_air);
+        /* Authentic 60 Hz motor + 120 Hz transformer harmonic + soft airflow + Eclipse console tick on chaining toggle */
+        float hum = q_sinf(g_ph0 * 6.2831853f) * 0.14f + q_sinf(g_ph1 * 6.2831853f) * 0.055f + g_cray_air * 0.065f;
+        float tick = q_sinf((float)i * 0.114f) * g_chime_env * 0.12f;
+        g_chime *= 0.9965f;
+        dsp_write_sample(i, hum + tick, hum * 0.96f + tick * 0.92f, 0.16f, 0.22f, 0.80f);
     }}
     fb_hash_frame();
     return 1;
@@ -1336,20 +1366,27 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_circle(ex - 2, 88, 2, 244, 244, 242, 1);
         fb_text(14, 158, "3MBPS ETHERNET EYEBALL DUEL", 22, 22, 22, 1);
     }} else {{
-        /* Mode 2: 3 Mbps Coax Ethernet (Metcalfe 1973) & 16-Task Microcode Scope */
-        hw_brushed_panel(6, 18, 212, 156, 16, 18, 22, 196, 192, 180);
-        fb_text(14, 24, "3 MBPS ETHERNET + 16 TASKS", 242, 238, 224, 1);
+        /* Mode 2: 3 Mbps Coax Ethernet & 16-Task Microcode Scope (Strictly 1-Bit Monochrome Alto CRT!) */
+        hw_rrect_shaded(6, 18, 212, 156, 6, 198, 194, 182, 146, 142, 132, 72, 70, 64);
+        fb_rect(10, 22, 204, 148, 236, 238, 234);
+        fb_rect_outline(10, 22, 204, 148, 22, 22, 22);
+        fb_rect(10, 22, 204, 13, 20, 20, 20);
+        fb_text(14, 25, "3 MBPS ETHERNET + 16 TASKS", 244, 244, 240, 1);
         static const char *TNM[8] = {{ "EMUL", "DSK ", "ETH ", "DWT ", "DHT ", "CUR ", "MEM ", "MRT " }};
         for (int t = 0; t < 8; t++) {{
             int32_t ry = 40 + t * 12;
             int act = (t == (int)((g_frame_num >> 2) & 7u));
-            fb_text(14, ry, TNM[t], 192, 198, 212, 1);
-            int32_t bw = 24 + (((int32_t)ep + t * 29) % 120);
-            fb_rect(48, ry + 1, 156, 6, 10, 12, 16);
-            fb_rect(48, ry + 1, bw, 6, act ? 255 : 168, act ? 224 : 182, act ? 98 : 196);
+            fb_text(14, ry, TNM[t], 22, 22, 22, 1);
+            /* Smooth triangle-wave bus load (zero % 120 snap jump!) */
+            int32_t ph = ((int32_t)ep + t * 29) & 255;
+            int32_t tri = (ph < 128) ? ph : (255 - ph);
+            int32_t bw = 20 + (tri * 124) / 128;
+            fb_rect(48, ry + 1, 156, 6, 214, 216, 212);
+            fb_rect_outline(48, ry + 1, 156, 6, 28, 28, 28);
+            fb_rect(48, ry + 1, bw, 6, act ? 16 : 84, act ? 16 : 84, act ? 16 : 84);
         }}
-        fb_text(14, 140, "PUP PACKETS:", 168, 194, 216, 1); fb_num(92, 140, (int32_t)ep, 255, 224, 108, 1);
-        fb_text(14, 154, "ZERO XEROX MICROCODE BYTES", 168, 214, 192, 1);
+        fb_text(14, 140, "PUP PACKETS:", 22, 22, 22, 1); fb_num(92, 140, (int32_t)ep, 18, 18, 18, 1);
+        fb_text(14, 154, "ZERO XEROX MICROCODE BYTES", 34, 34, 34, 1);
     }}
 
     /* Right telemetry panel */
@@ -1370,18 +1407,22 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(227, 150, "ARW: MOUSE", 174, 198, 224, 1);
     fb_text(227, 160, "SPC: FOCUS", 174, 198, 224, 1);
 
-    /* Subtle PARC lab tone + smooth 3-button mouse click pulse */
-    static const float ALTO_N[8] = {{ 246.94f, 293.66f, 329.63f, 392.00f, 440.00f, 392.00f, 329.63f, 293.66f }};
-    float f_tgt = ALTO_N[((g_frame_num >> 4) + wf) & 7u];
+    /* Historically Authentic 1973 Xerox Alto Acoustics: Diablo 31 Disk Pack Whir + 3-Button Mouse Microswitch Clicks (no synth music!) */
+    static uint32_t g_alto_rng = 0x1973A170u;
+    static float g_alto_air = 0.0f;
+    if ((g_frame_num % 26u) == 0u) g_click = 0.42f;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_fcur += (f_tgt - g_fcur) * 0.015f;
-        g_click_env += (g_click - g_click_env) * 0.035f;
-        g_ph0 += g_fcur * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
-        g_ph1 += (g_fcur * 1.5f + 300.0f * g_click_env) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
-        float s0 = q_sinf(g_ph0 * 6.2831853f) * 0.16f;
-        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.05f + 0.11f * g_click_env);
-        g_click *= 0.9992f;
-        dsp_write_sample(i, s0 + s1 * 0.85f, s0 * 0.9f + s1 * 1.15f, 0.18f, 0.28f, 0.76f);
+        g_click_env += (g_click - g_click_env) * 0.08f;
+        /* Diablo Model 31 disk spindle (25 Hz / 100 Hz) + cabinet fan */
+        g_ph0 += 100.0f * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
+        g_ph1 += 1046.5f * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
+        g_alto_rng = g_alto_rng * 1664525u + 1013904223u;
+        float wn = ((float)((g_alto_rng >> 16) & 255u) / 127.5f) - 1.0f;
+        g_alto_air += 0.09f * (wn - g_alto_air);
+        float hum = q_sinf(g_ph0 * 6.2831853f) * 0.12f + g_alto_air * 0.065f;
+        float clk = (q_sinf(g_ph1 * 6.2831853f) * 0.09f + g_alto_air * 0.14f) * g_click_env;
+        g_click *= 0.992f;
+        dsp_write_sample(i, hum + clk, hum * 0.96f + clk * 0.92f, 0.12f, 0.18f, 0.80f);
     }}
     fb_hash_frame();
     return 1;

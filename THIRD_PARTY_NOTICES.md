@@ -487,7 +487,34 @@ Eight additional unmodified pre-compiled upstream third-party binaries were lift
 
 ---
 
-## 20. Trademarks & Licensing Notes
+## 20. Pass 79 R2: MSX2 Zero-Stall Fix, Smooth Continuous Loops, Photorealistic Handheld Hardware, Real Freeware Windows 3.1/98/OS/2/NT4 & Historical Display/Audio Authenticity (39 Rebuilt `.wasm` Modules)
+
+### Newly Vendored Permissive Upstream Freeware (`janus_aot/fixtures_p79/`)
+
+- **BSD-3-Clause `brenns10/minesweeper` (Stephen Brennan):**
+  - **Upstream source:** `brenns10/minesweeper` (`src/minesweeper.h`, `src/minesweeper.c`, `LICENSE.txt`, commit `c7cadf1f7ed57d950b400d965a7d3bbab5e50bed`, https://github.com/brenns10/minesweeper).
+  - **License:** BSD-3-Clause License.
+  - **Used by:** `x86_win31_win98_os2_warp.wasm` (Mode 1 Windows 98 SE Minesweeper with live constraint-group `msw_ai()` solver, compiled to native i386 ELF32 and lifted via `lift_x86_driver`) and `ppc_le_prep_rs6000_nt4.wasm` (Mode 1 Windows NT 4.0 Workstation Minesweeper, compiled natively to PowerPC 32-bit LE ELF32 and lifted via `lift_ppc_driver`).
+- **MIT `mpereira/tty-solitaire` (Marco Pereira):**
+  - **Upstream source:** `mpereira/tty-solitaire` (`src/card.h`, `src/card.c`, `src/deck.h`, `src/deck.c`, `src/frame.h`, `src/frame.c`, `src/stack.h`, `src/stack.c`, `src/game.h`, `src/game.c`, `LICENSE`, commit `8401c4d287e6e6155ec1cd8f6e183f0af42de0b3`, https://github.com/mpereira/tty-solitaire).
+  - **License:** MIT License.
+  - **Used by:** `x86_win31_win98_os2_warp.wasm` (Mode 0 1992 Windows 3.1 Program Manager + Klondike Solitaire, compiled natively to i386 ELF32 and lifted strictly via `lift_x86_driver` with 0 unsupported instructions).
+- **MIT `FlynnOwen/GOL-C` (Flynn Owen):**
+  - **Upstream source:** `FlynnOwen/GOL-C` (`GOL.c`, `LICENSE`, commit `1e12d0478993ac4697b92181bd5019e583b04176`, https://github.com/FlynnOwen/GOL-C).
+  - **License:** MIT License.
+  - **Used by:** `x86_win31_win98_os2_warp.wasm` (Mode 2 1996 IBM OS/2 Warp 4 Workplace Shell + Conway's Game of Life Gosper Glider Gun / Soup, compiled natively to i386 ELF32 and lifted strictly via `lift_x86_driver`).
+- **Windows NT 4.0 OpenGL 3D (`ppc_le_prep_rs6000_nt4.wasm`, `upstream_source`):** Reuses already-vendored unmodified CC0-1.0 `viteo/small3dlib` (`small3dlib.h` + `carModel.h`) compiled natively alongside BSD-3 `brenns10/minesweeper` into PowerPC 32-bit LE ELF32 (5,574 PPC32 LE instructions, 918 basic blocks, 0 unsupported, zero proprietary Microsoft/IBM ROM/OS bytes).
+
+### Pass 79 Reliability, Visual & Historical Authenticity Upgrades
+
+- **MSX2 zero-stall CPU fix & site-wide frame-time optimization:** Replaced MSX2's synchronous 280-frame warm-reboot loop with a post-boot RAM/VDP snapshot restore plus smooth 24-frame viewport crossfade (`z80_msx2_v9938_ay8910.wasm`), and optimized heavy frame rasterizers on Switch 1 (`arm64_switch_tegra_maxwell_3d.wasm`), N64 (`mips_n64_r4300i_rdp_3d.wasm`), Creative 3D Blaster Verite (`x86_creative_3dblaster_verite.wasm`), and 3DO (`arm32_3do_madam_cel_3d.wasm`).
+- **Smooth continuous loops & audio continuity:** Fixed the site-wide `fb_sinf(x)` quadrant-folding discontinuity in `janus_aot/pass62_fb_and_dsp.py`, eliminated periodic wrap jumps on Cray-1, MSX2, Amstrad CPC, GameCube, AVX2 Super-Res, ZX Spectrum, Turing Bombe, Pendulum, Classic Mac, PalmPilot, Psion/Nokia, Xerox Alto, and Sony PSP, and smoothed audio output seams on Dreamcast, Commodore 64, and Vectrex.
+- **Photorealistic handheld hardware & stage bezels:** Upgraded sculpted hardware housings, beveled screen lenses, subtle corner glass reflection, D-pads, glossy raised buttons, analog sticks, dot-matrix speaker grilles, hinges, and radial-glow LEDs across Nintendo DS, Sony PSP, PocketStation, Sega Game Gear, Switch 1, Switch 2, Virtual Boy, PalmPilot, Psion Series 5 / Nokia 9210, iOS ARMv7 / Compaq iPAQ (`janus_aot/pass79_hw_primitives.py`), plus physical DMG-01 Game Boy and Indigo GBA stage bezels in `docs/styles.css` & `docs/app.js`.
+- **Historical display & acoustic authenticity:** Enforced era-accurate monochrome phosphor/LCD/1-bit palettes inside CRT/LCD screens (preserving physical hardware panels, switches, lamps, and overlays) and replaced anachronistic synth melodies with authentic mechanical/acoustic hardware soundscapes on vintage mainframes, minicomputers, terminals, and calculators (1975 DEC PDP-11/70, 1974 IMSAI 8080 / CP/M-80, 1973 Xerox Alto, 1976 Cray-1, 1964 IBM System/360, 1958 Soviet Setun, 1977 DEC VAX-11/780, 1983 Symbolics 3600, 1984 Classic 68k Mac, 1987 CM-2, 1980 Intel 8051 scope, 1981 Intel iAPX 432, 1995 Virtual Boy, 1996 PalmPilot, 1997 Psion Series 5, 1999 PocketStation, 1940 Turing Bombe, and 1837 Babbage Analytical Engine).
+
+---
+
+## 21. Trademarks & Licensing Notes
 
 - **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
 - **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes. `arm32_gba_arkanoid.wasm`, `mips_ps2_cubes_3d.wasm`, `ppc64_ps3_rsxkit_3d.wasm`, `x86_64_ps4_orbis_gnm_3d.wasm`, and `x86_64_ps5_prospero_rdna2_3d.wasm` lift strictly MIT-licensed open-source homebrew binaries and sources (`benoror/gbadev`, `glampert/ps2-homebrew`, `ricowp81/rsxkit`, `PS4-OpenGNM/opengnm`, and `badrrx/ProsperoCore`) against clean-room hardware bridges with zero proprietary Nintendo or Sony BIOS, firmware, keys, or SDK bytes.

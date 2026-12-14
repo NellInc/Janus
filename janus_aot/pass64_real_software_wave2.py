@@ -810,8 +810,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         g_sid_bp += f_cut * hp;
         g_sid_lp += f_cut * g_sid_bp;
         float abs_lp = (g_sid_lp < 0.0f) ? -g_sid_lp : g_sid_lp;
-        float out = is_8580 ? (mix * 0.45f + g_sid_lp * 0.55f) : (is_dual ? (mix * 0.30f + g_sid_lp * 0.50f + g_sid_bp * 0.35f) : (g_sid_lp * 1.20f / (1.0f + abs_lp * 0.65f)));
+        static float g_c64_out_lp = 0.0f;
+        float out = is_8580 ? (mix * 0.45f + g_sid_lp * 0.55f) : (is_dual ? (mix * 0.22f + g_sid_lp * 0.54f + g_sid_bp * 0.30f) : (g_sid_lp * 1.20f / (1.0f + abs_lp * 0.65f)));
         out *= mvol * 0.56f;
+        g_c64_out_lp += 0.36f * (out - g_c64_out_lp);
+        out = g_c64_out_lp;
         if (is_dual && (i & 3u) == 0u) {{
             uint32_t px = (i * 214u) / 735u;
             int32_t wy = 165 - (int32_t)(out * 22.0f);

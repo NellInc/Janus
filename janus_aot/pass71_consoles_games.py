@@ -3046,17 +3046,18 @@ static void draw_sky_gradient(uint32_t mode) {
 }
 
 static void draw_castle_scene(float angle_deg, uint32_t mode, float star_boost) {
-    /* Shimmering 4x4 animated moat water plane (fast MIPS-BE TinyGL raster) */
-    const float m_step = 4.5f;
-    for (int mz = 0; mz < 4; mz++) {
+    /* Shimmering 2x2 animated moat water plane (ultra-fast MIPS-BE TinyGL raster, exact 360-deg loop!) */
+    const float rad1 = angle_deg * (3.14159265f / 180.0f);
+    const float m_step = 9.0f;
+    for (int mz = 0; mz < 2; mz++) {
         float z0 = -9.0f + (float)mz * m_step, z1 = z0 + m_step;
-        for (int mx = 0; mx < 4; mx++) {
+        for (int mx = 0; mx < 2; mx++) {
             float x0 = -9.0f + (float)mx * m_step, x1 = x0 + m_step;
-            float w00 = 0.08f * sinf(angle_deg * 0.14f + (float)mx * 0.9f + (float)mz * 0.7f);
-            float w10 = 0.08f * sinf(angle_deg * 0.14f + (float)(mx + 1) * 0.9f + (float)mz * 0.7f);
-            float w11 = 0.08f * sinf(angle_deg * 0.14f + (float)(mx + 1) * 0.9f + (float)(mz + 1) * 0.7f);
-            float w01 = 0.08f * sinf(angle_deg * 0.14f + (float)mx * 0.9f + (float)(mz + 1) * 0.7f);
-            float sh = 0.5f + 0.5f * sinf(angle_deg * 0.16f + (float)mx * 1.3f - (float)mz * 1.1f);
+            float w00 = 0.08f * sinf(rad1 * 4.0f + (float)mx * 0.9f + (float)mz * 0.7f);
+            float w10 = 0.08f * sinf(rad1 * 4.0f + (float)(mx + 1) * 0.9f + (float)mz * 0.7f);
+            float w11 = 0.08f * sinf(rad1 * 4.0f + (float)(mx + 1) * 0.9f + (float)(mz + 1) * 0.7f);
+            float w01 = 0.08f * sinf(rad1 * 4.0f + (float)mx * 0.9f + (float)(mz + 1) * 0.7f);
+            float sh = 0.5f + 0.5f * sinf(rad1 * 3.0f + (float)mx * 1.3f - (float)mz * 1.1f);
             if (mode == 2u) set_mat(0.08f + 0.14f * sh, 0.24f + 0.30f * sh, 0.56f + 0.36f * sh);
             else if (mode == 1u) set_mat(0.26f + 0.26f * sh, 0.38f + 0.22f * sh, 0.62f + 0.20f * sh);
             else set_mat(0.12f + 0.22f * sh, 0.52f + 0.30f * sh, 0.88f + 0.12f * sh);
@@ -3107,7 +3108,7 @@ static void draw_castle_scene(float angle_deg, uint32_t mode, float star_boost) 
     /* Four Corner Turrets + Crimson Spire Roofs + Fluttering Gold Pennants */
     const float tx[4] = { -2.7f, 2.7f, -2.7f, 2.7f };
     const float tz[4] = {  1.3f, 1.3f, -2.9f, -2.9f };
-    float wave = 0.22f * sinf(angle_deg * 0.18f);
+    float wave = 0.22f * sinf(rad1 * 6.0f);
     for (int i = 0; i < 4; i++) {
         set_mat(0.86f, 0.84f, 0.80f);
         draw_box(tx[i], 1.7f, tz[i], 1.35f, 4.4f, 1.35f);
@@ -3131,13 +3132,13 @@ static void draw_castle_scene(float angle_deg, uint32_t mode, float star_boost) 
 
     /* Soft Fluffy White 3D Clouds drifting gently in the sunlit N64 sky */
     set_mat(mode == 1u ? 1.0f : 0.96f, mode == 1u ? 0.86f : 0.98f, mode == 1u ? 0.74f : 1.0f);
-    float cd = sinf(angle_deg * 0.03f) * 1.4f;
+    float cd = sinf(rad1 * 2.0f) * 1.4f;
     draw_box(-5.5f + cd, 6.8f, -6.5f, 2.8f, 0.85f, 1.5f);
     draw_box( 5.8f - cd, 7.2f, -5.8f, 3.1f, 0.90f, 1.6f);
 
     /* Animated Floating Golden Power Star hovering above the Castle Spire! */
     glPushMatrix();
-    glTranslatef(0.0f, 7.45f + 0.35f * sinf(angle_deg * 0.08f), -0.8f);
+    glTranslatef(0.0f, 7.45f + 0.35f * sinf(rad1 * 4.0f), -0.8f);
     glRotatef(angle_deg * 3.0f, 0.0f, 1.0f, 0.0f);
     float sc = 1.0f + star_boost * 0.28f;
     glScalef(sc, sc, sc);
@@ -3151,7 +3152,7 @@ static void draw_castle_scene(float angle_deg, uint32_t mode, float star_boost) 
 void n64_castle_entry(void) {
     volatile uint32_t *m = (volatile uint32_t *)0xE0000000u;
     uint32_t mode = m[0] % 3u;
-    float angle = (float)m[1] * 1.4f;
+    float angle = (float)m[1];
     float pitch = (float)((int32_t)m[2]) * 0.25f;
     if (pitch < 10.0f) pitch = 10.0f;
     if (pitch > 36.0f) pitch = 36.0f;
@@ -3159,13 +3160,13 @@ void n64_castle_entry(void) {
     float zoom = (mode == 2u) ? -17.5f : -21.2f;
 
     if (!g_inited) {
-        g_zb = ZB_open(128, 96, ZB_MODE_RGBA, 0);
+        g_zb = ZB_open(88, 66, ZB_MODE_RGBA, 0);
         glInit(g_zb);
         glEnable(GL_DEPTH_TEST);
         glEnable(GL_LIGHTING);
         glEnable(GL_LIGHT0);
         glEnable(GL_NORMALIZE);
-        glViewport(0, 0, 128, 96);
+        glViewport(0, 0, 88, 66);
         glMatrixMode(GL_PROJECTION);
         glLoadIdentity();
         glFrustum(-1.0f, 1.0f, -0.75f, 0.75f, 2.0f, 65.0f);
@@ -3195,8 +3196,8 @@ void n64_castle_entry(void) {
     glRotatef(angle, 0.0f, 1.0f, 0.0f);
     draw_castle_scene(angle, mode, star_boost);
 
-    ZB_copyFrameBuffer(g_zb, (void *)0x02000000u, 128 * 4);
-    m[3] = 128u * 96u;
+    ZB_copyFrameBuffer(g_zb, (void *)0x02000000u, 88 * 4);
+    m[3] = 88u * 66u;
 }
 ''', encoding="utf-8")
 
@@ -3282,7 +3283,7 @@ void n64_castle_entry(void) {
     host_c = f'''
 static uint8_t g_elf_ram[4096u * 1024u];
 static uint8_t g_stk_ram[64u * 1024u];
-static uint8_t g_tgl_fb[128u * 96u * 4u];
+static uint8_t g_tgl_fb[88u * 66u * 4u];
 static janus_bus_t g_bus;
 static janus_mips_cpu_t g_cpu;
 static uint32_t g_mmio[4];
@@ -3370,22 +3371,22 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 
     static const uint8_t BAYER4[16] = {{ 0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5 }};
     for (int32_t y = 0; y < VH; y++) {{
-        int32_t fy256 = (y * 95 * 256) / (VH - 1);
+        int32_t fy256 = (y * 65 * 256) / (VH - 1);
         int32_t sy = fy256 >> 8;
         int32_t ty = fy256 & 255;
-        int32_t sy1 = (sy < 95) ? (sy + 1) : 95;
+        int32_t sy1 = (sy < 65) ? (sy + 1) : 65;
         for (int32_t x = 0; x < VW; x++) {{
-            int32_t fx256 = (x * 127 * 256) / (VW - 1);
+            int32_t fx256 = (x * 87 * 256) / (VW - 1);
             int32_t sx = fx256 >> 8;
             int32_t tx = fx256 & 255;
-            int32_t sx1 = (sx < 127) ? (sx + 1) : 127;
-            uint32_t o00 = (uint32_t)(sy * 128 + sx) * 4u;
+            int32_t sx1 = (sx < 87) ? (sx + 1) : 87;
+            uint32_t o00 = (uint32_t)(sy * 88 + sx) * 4u;
             uint8_t r, g, b;
             if (m == 0u) {{
                 /* Iconic N64 RDP 3-Point Bilinear Video Interface (VI) Filtering */
-                uint32_t o10 = (uint32_t)(sy * 128 + sx1) * 4u;
-                uint32_t o01 = (uint32_t)(sy1 * 128 + sx) * 4u;
-                uint32_t o11 = (uint32_t)(sy1 * 128 + sx1) * 4u;
+                uint32_t o10 = (uint32_t)(sy * 88 + sx1) * 4u;
+                uint32_t o01 = (uint32_t)(sy1 * 88 + sx) * 4u;
+                uint32_t o11 = (uint32_t)(sy1 * 88 + sx1) * 4u;
                 int32_t itx = 256 - tx, ity = 256 - ty;
                 int32_t w00 = itx * ity, w10 = tx * ity, w01 = itx * ty, w11 = tx * ty;
                 r = (uint8_t)((w00*g_tgl_fb[o00+1u] + w10*g_tgl_fb[o10+1u] + w01*g_tgl_fb[o01+1u] + w11*g_tgl_fb[o11+1u]) >> 16);
@@ -3399,8 +3400,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             }} else {{
                 int32_t sxl = (sx > 0) ? (sx - 1) : 0;
                 int32_t syu = (sy > 0) ? (sy - 1) : 0;
-                uint32_t ol = (uint32_t)(sy * 128 + sxl) * 4u;
-                uint32_t ou = (uint32_t)(syu * 128 + sx) * 4u;
+                uint32_t ol = (uint32_t)(sy * 88 + sxl) * 4u;
+                uint32_t ou = (uint32_t)(syu * 88 + sx) * 4u;
                 int32_t r0 = g_tgl_fb[o00 + 1u], g0 = g_tgl_fb[o00 + 2u], b0 = g_tgl_fb[o00 + 3u];
                 int32_t d1 = r0 - g_tgl_fb[ol + 1u]; if (d1 < 0) d1 = -d1;
                 int32_t d2 = g0 - g_tgl_fb[ol + 2u]; if (d2 < 0) d2 = -d2;
@@ -3647,7 +3648,7 @@ void tgl_entry(void) {
     uint32_t cmd = m[0];
     if (cmd == 1u) {
         g_hp = 0u;
-        g_zb = ZB_open(160, 120, ZB_MODE_RGBA, 0);
+        g_zb = ZB_open(92, 69, ZB_MODE_RGBA, 0);
         glInit(g_zb);
         glLightfv(GL_LIGHT0, GL_POSITION, POS_LIGHT);
         glLightfv(GL_LIGHT0, GL_AMBIENT, AMB_MAT);
@@ -3660,9 +3661,9 @@ void tgl_entry(void) {
         glLoadIdentity();
         glFrustum(-1.0, 1.0, -0.75, 0.75, 2.2, 65.0);
         glMatrixMode(GL_MODELVIEW);
-        g_g_cyan = glGenLists(1); glNewList(g_g_cyan, GL_COMPILE); glMaterialfv(GL_FRONT, GL_AMBIENT_AND_DIFFUSE, CYAN_MAT); draw_gear(0.9f, 3.0f, 0.9f, 14, 0.55f); glEndList();
-        g_g_red  = glGenLists(1); glNewList(g_g_red,  GL_COMPILE); glMaterialfv(GL_FRONT, GL_AMBIENT_AND_DIFFUSE, RED_MAT);  draw_gear(0.6f, 2.0f, 1.1f, 10, 0.55f); glEndList();
-        g_g_gold = glGenLists(1); glNewList(g_g_gold, GL_COMPILE); glMaterialfv(GL_FRONT, GL_AMBIENT_AND_DIFFUSE, GOLD_MAT); draw_gear(0.8f, 1.8f, 0.6f, 10, 0.50f); glEndList();
+        g_g_cyan = glGenLists(1); glNewList(g_g_cyan, GL_COMPILE); glMaterialfv(GL_FRONT, GL_AMBIENT_AND_DIFFUSE, CYAN_MAT); draw_gear(0.9f, 3.0f, 0.9f, 10, 0.55f); glEndList();
+        g_g_red  = glGenLists(1); glNewList(g_g_red,  GL_COMPILE); glMaterialfv(GL_FRONT, GL_AMBIENT_AND_DIFFUSE, RED_MAT);  draw_gear(0.6f, 2.0f, 1.1f, 8, 0.55f); glEndList();
+        g_g_gold = glGenLists(1); glNewList(g_g_gold, GL_COMPILE); glMaterialfv(GL_FRONT, GL_AMBIENT_AND_DIFFUSE, GOLD_MAT); draw_gear(0.8f, 1.8f, 0.6f, 8, 0.50f); glEndList();
         m[3] = g_zb ? 1u : 0u;
     } else if (cmd == 2u && g_zb) {
         float ang = (float)((int32_t)m[1]) * 1.8f;
@@ -3706,11 +3707,11 @@ void tgl_entry(void) {
         glRotatef(19.0f + pitch_off + 4.0f * sinf(ang * 0.02f), 1.0f, 0.0f, 0.0f);
         glRotatef(-26.0f + ang * 0.48f, 0.0f, 1.0f, 0.0f);
 
-        /* Gleaming Checkered Sky-Sanctuary Floor */
-        const float ts = 2.6f;
-        for (int iz = -3; iz < 3; iz++) {
+        /* Gleaming Checkered Sky-Sanctuary Floor (4x4 fast lifted ARM64 TinyGL) */
+        const float ts = 3.9f;
+        for (int iz = -2; iz < 2; iz++) {
             float z0 = (float)iz * ts, z1 = z0 + ts;
-            for (int ix = -3; ix < 3; ix++) {
+            for (int ix = -2; ix < 2; ix++) {
                 float x0 = (float)ix * ts, x1 = x0 + ts;
                 if ((ix + iz) & 1) set_mat(0.16f, 0.24f, 0.36f);
                 else               set_mat(0.68f, 0.76f, 0.86f);
@@ -3790,8 +3791,8 @@ void tgl_entry(void) {
         glPopMatrix();
 
         glPopMatrix();
-        ZB_copyFrameBuffer(g_zb, (void *)0x02000000u, 160 * 4);
-        m[3] = 160u * 120u;
+        ZB_copyFrameBuffer(g_zb, (void *)0x02000000u, 92 * 4);
+        m[3] = 92u * 69u;
     }
 }
 '''
@@ -3863,7 +3864,7 @@ void tgl_entry(void) {
     host_c = f'''
 static uint8_t g_elf_ram[2560u * 1024u];
 static uint8_t g_stk_ram[64u * 1024u];
-static uint8_t g_fb_out[160u * 120u * 4u];
+static uint8_t g_fb_out[92u * 69u * 4u];
 static uint32_t g_mmio[8];
 static uint32_t g_tgl_frames = 0u;
 static int32_t  g_sw_yaw = 0, g_sw_pitch = 0;
@@ -3890,76 +3891,78 @@ static void tgl_map_bus(void) {{
     g_cpu.bus = &g_bus;
 }}
 
-/* Draw unmistakable Nintendo Switch 1 Left & Right Joy-Con Rails (Neon Blue/Red, Docked Charcoal, or OLED White!) */
+/* Photorealistic Sculpted Nintendo Switch 1 Left & Right Joy-Con Rails + Shoulder Triggers + Concave Sticks! */
 static void draw_switch1_joycons(uint32_t m, uint32_t btns) {{
-    /* Left Joy-Con (x=6..34, y=22..170) */
+    /* Top matte-black L / R shoulder bumpers protruding above Joy-Con curves */
+    hh_pill(11, 20, 18, 4, 34, 38, 46);
+    hh_pill(211, 20, 18, 4, 34, 38, 46);
+    /* Left Joy-Con molded shell (x=6..34, y=22..170) */
     if (m == 0u) {{
-        p71_rrect_shaded(6, 22, 28, 148, 11, 20, 198, 242, 0, 142, 204, 10, 108, 152);
+        hh_shell(6, 22, 28, 148, 11, 20, 204, 248, 0, 134, 198);
     }} else if (m == 1u) {{
-        p71_rrect_shaded(6, 22, 28, 148, 11, 66, 72, 84, 38, 42, 50, 92, 100, 116);
+        hh_shell(6, 22, 28, 148, 11, 70, 76, 88, 36, 40, 48);
     }} else {{
-        p71_rrect_shaded(6, 22, 28, 148, 11, 244, 246, 250, 202, 208, 218, 154, 162, 178);
+        hh_shell(6, 22, 28, 148, 11, 246, 248, 252, 198, 204, 214);
     }}
-    /* Minus button */
-    fb_rect(22, 34, 6, 2, 36, 40, 48);
-    /* Left Analog Stick (moves slightly with Left/Right/Up/Down input!) */
-    int32_t lsx = 20 + ((btns & 2u) ? 2 : ((btns & 1u) ? -2 : 0));
-    int32_t lsy = 58 + ((btns & 8u) ? 2 : ((btns & 4u) ? -2 : 0));
-    fb_circle(20, 58, 9, 24, 28, 34, 1);
-    fb_circle(lsx, lsy, 7, 46, 52, 62, 1);
-    fb_circle(lsx, lsy, 5, 32, 36, 44, 1);
-    fb_px(lsx - 2, lsy - 2, 92, 100, 116);
-    /* 4 Directional Buttons */
-    fb_circle(20, 88, 3, (btns & 4u) ? 255 : 32, (btns & 4u) ? 220 : 36, (btns & 4u) ? 90 : 44, 1);
-    fb_circle(20, 106, 3, (btns & 8u) ? 255 : 32, (btns & 8u) ? 220 : 36, (btns & 8u) ? 90 : 44, 1);
-    fb_circle(12, 97, 3, (btns & 1u) ? 255 : 32, (btns & 1u) ? 220 : 36, (btns & 1u) ? 90 : 44, 1);
-    fb_circle(28, 97, 3, (btns & 2u) ? 255 : 32, (btns & 2u) ? 220 : 36, (btns & 2u) ? 90 : 44, 1);
-    /* Capture Square Button */
-    fb_rect(21, 122, 6, 6, 32, 36, 44);
-    fb_circle(24, 125, 1, 18, 20, 26, 1);
+    /* Black metal slide-rail seam between Joy-Con and tablet */
+    fb_rect(33, 26, 2, 140, 16, 18, 24);
+    /* Sculpted Minus button */
+    hh_pill(22, 33, 7, 3, 36, 40, 48);
+    /* Left Concave Textured Analog Stick (live thumb deflection!) */
+    int32_t ldx = (btns & 2u) ? 2 : ((btns & 1u) ? -2 : 0);
+    int32_t ldy = (btns & 8u) ? 2 : ((btns & 4u) ? -2 : 0);
+    hh_analog_stick(20, 57, 7, ldx, ldy, 24, 28, 36);
+    /* 4 Raised Glossy Directional Buttons */
+    hh_button(20, 86, 3, (btns & 4u) ? 255 : 42, (btns & 4u) ? 220 : 46, (btns & 4u) ? 90 : 54, (btns & 4u) != 0u);
+    hh_button(20, 106, 3, (btns & 8u) ? 255 : 42, (btns & 8u) ? 220 : 46, (btns & 8u) ? 90 : 54, (btns & 8u) != 0u);
+    hh_button(11, 96, 3, (btns & 1u) ? 255 : 42, (btns & 1u) ? 220 : 46, (btns & 1u) ? 90 : 54, (btns & 1u) != 0u);
+    hh_button(29, 96, 3, (btns & 2u) ? 255 : 42, (btns & 2u) ? 220 : 46, (btns & 2u) ? 90 : 54, (btns & 2u) != 0u);
+    /* Capture Square Button with recessed lens dot */
+    hh_pill(21, 121, 7, 7, 36, 40, 48);
+    fb_circle(24, 124, 2, 16, 18, 24, 1);
 
-    /* Right Joy-Con (x=206..234, y=22..170) */
+    /* Right Joy-Con molded shell (x=206..234, y=22..170) */
     if (m == 0u) {{
-        p71_rrect_shaded(206, 22, 28, 148, 11, 255, 86, 98, 212, 36, 54, 152, 28, 42);
+        hh_shell(206, 22, 28, 148, 11, 255, 92, 102, 206, 34, 52);
     }} else if (m == 1u) {{
-        p71_rrect_shaded(206, 22, 28, 148, 11, 66, 72, 84, 38, 42, 50, 92, 100, 116);
+        hh_shell(206, 22, 28, 148, 11, 70, 76, 88, 36, 40, 48);
     }} else {{
-        p71_rrect_shaded(206, 22, 28, 148, 11, 244, 246, 250, 202, 208, 218, 154, 162, 178);
+        hh_shell(206, 22, 28, 148, 11, 246, 248, 252, 198, 204, 214);
     }}
-    /* Plus button */
-    fb_rect(212, 34, 6, 2, 36, 40, 48);
-    fb_rect(214, 32, 2, 6, 36, 40, 48);
-    /* X/Y/A/B Diamond (lights up on Space pulse!) */
+    fb_rect(205, 26, 2, 140, 16, 18, 24);
+    /* Sculpted Plus button */
+    hh_pill(211, 33, 7, 3, 36, 40, 48);
+    hh_pill(213, 31, 3, 7, 36, 40, 48);
+    /* Raised Glossy X/Y/A/B Diamond */
     int sp = (btns & 16u) != 0u;
-    fb_circle(220, 50, 3, 32, 36, 44, 1);
-    fb_circle(220, 68, 3, sp ? 255 : 32, sp ? 215 : 36, sp ? 95 : 44, 1);
-    fb_circle(212, 59, 3, 32, 36, 44, 1);
-    fb_circle(228, 59, 3, sp ? 110 : 32, sp ? 245 : 36, sp ? 190 : 44, 1);
-    /* Right Analog Stick */
-    fb_circle(220, 96, 9, 24, 28, 34, 1);
-    fb_circle(220, 96, 7, 46, 52, 62, 1);
-    fb_circle(220, 96, 5, 32, 36, 44, 1);
-    fb_px(218, 94, 92, 100, 116);
-    /* Circular Home Button */
-    fb_circle(216, 124, 4, 52, 58, 70, 1);
-    fb_circle(216, 124, 2, 30, 34, 42, 1);
+    hh_button(220, 49, 3, 42, 46, 54, 0);
+    hh_button(220, 69, 3, sp ? 255 : 42, sp ? 215 : 46, sp ? 95 : 54, sp);
+    hh_button(211, 59, 3, 42, 46, 54, 0);
+    hh_button(229, 59, 3, sp ? 110 : 42, sp ? 245 : 46, sp ? 190 : 54, sp);
+    /* Right Concave Textured Analog Stick */
+    hh_analog_stick(220, 96, 7, 0, 0, 24, 28, 36);
+    /* Circular Home Button with metallic trim ring */
+    hh_button(216, 124, 4, 56, 62, 74, 0);
+    fb_circle(216, 124, 2, 24, 28, 36, 1);
 
     /* Center Glossy Black Switch Screen Tablet Bezel (x=35..205, y=22..170) */
-    p71_rrect_shaded(35, 22, 170, 148, 4, 24, 28, 36, 10, 12, 16, 58, 66, 82);
+    hh_shell(35, 22, 170, 148, 4, 26, 30, 38, 10, 12, 16);
+    hh_screen_bezel(40, 35, 160, 120, 18, 20, 26);
     /* Top Switch OS Mini Status Strip (Battery + Mode pill) */
     fb_text(41, 25, (m == 0u) ? "HANDHELD 720P" : ((m == 1u) ? "DOCKED 1080P" : "OLED VIVID"), 166, 206, 242, 1);
-    /* Cute green battery icon at top-right of Switch screen bezel */
     fb_rect_outline(182, 25, 14, 6, 175, 190, 210);
     fb_rect(184, 27, 10, 2, 86, 238, 146);
     fb_rect(196, 27, 2, 2, 175, 190, 210);
-    /* Mode 1 Docked TV Output Emerald LED at bottom-left of tablet frame */
+    /* Bottom dual stereo speaker micro-slots + Docked TV Output Emerald LED */
     if (m == 1u) {{
         fb_rect(37, 158, 166, 10, 20, 24, 30);
         fb_rect(37, 158, 166, 1, 68, 76, 92);
-        p71_led(46, 163, 2, 72, 250, 148, 1);
+        hh_led_glow(46, 163, 2, 72, 250, 148, 1);
         fb_text(54, 160, "TV OUTPUT DOCKED", 142, 232, 182, 1);
     }} else {{
-        fb_text(50, 161, "TEGRA X1 MAXWELL", 118, 134, 158, 1);
+        hh_speaker_dots(42, 161, 4, 2, 3, 52, 58, 70);
+        hh_speaker_dots(186, 161, 4, 2, 3, 52, 58, 70);
+        fb_text(64, 161, "TEGRA X1 MAXWELL", 118, 134, 158, 1);
     }}
 }}
 
@@ -4012,23 +4015,35 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 
     draw_switch1_joycons(m, btns);
 
-    /* Blit 160x120 real lifted AArch64 TinyGL framebuffer into crisp 160x120 screen inside tablet bezel (x=40, y=35) */
+    /* Blit 92x69 real lifted AArch64 TinyGL framebuffer bilinearly into crisp 160x120 screen (x=40, y=35) */
     static const uint8_t BAYER4[16] = {{ 0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5 }};
-    fb_rect_outline(39, 34, 162, 122, 54, 68, 90);
     for (int32_t py = 0; py < 120; py++) {{
+        int32_t fy256 = (py * 68 * 256) / 119;
+        int32_t sy = fy256 >> 8, ty = fy256 & 255;
+        int32_t sy1 = (sy < 68) ? (sy + 1) : 68;
         for (int32_t px = 0; px < 160; px++) {{
-            uint32_t o = ((uint32_t)py * 160u + (uint32_t)px) * 4u;
-            uint8_t b = g_fb_out[o], g = g_fb_out[o + 1u], r = g_fb_out[o + 2u];
+            int32_t fx256 = (px * 91 * 256) / 159;
+            int32_t sx = fx256 >> 8, tx = fx256 & 255;
+            int32_t sx1 = (sx < 91) ? (sx + 1) : 91;
+            uint32_t o00 = ((uint32_t)sy * 92u + (uint32_t)sx) * 4u;
+            uint32_t o10 = ((uint32_t)sy * 92u + (uint32_t)sx1) * 4u;
+            uint32_t o01 = ((uint32_t)sy1 * 92u + (uint32_t)sx) * 4u;
+            uint32_t o11 = ((uint32_t)sy1 * 92u + (uint32_t)sx1) * 4u;
+            int32_t itx = 256 - tx, ity = 256 - ty;
+            int32_t w00 = itx * ity, w10 = tx * ity, w01 = itx * ty, w11 = tx * ty;
+            uint8_t b = (uint8_t)((w00*g_fb_out[o00]    + w10*g_fb_out[o10]    + w01*g_fb_out[o01]    + w11*g_fb_out[o11])    >> 16);
+            uint8_t g = (uint8_t)((w00*g_fb_out[o00+1u] + w10*g_fb_out[o10+1u] + w01*g_fb_out[o01+1u] + w11*g_fb_out[o11+1u]) >> 16);
+            uint8_t r = (uint8_t)((w00*g_fb_out[o00+2u] + w10*g_fb_out[o10+2u] + w01*g_fb_out[o01+2u] + w11*g_fb_out[o11+2u]) >> 16);
             if (m == 0u) {{
                 int32_t d = (int32_t)BAYER4[((py & 3) << 2) | (px & 3)] - 8;
                 r = (uint8_t)(fb_clamp8((int32_t)r + (d >> 1)) & 0xF8u);
                 g = (uint8_t)(fb_clamp8((int32_t)g + (d >> 2)) & 0xFCu);
                 b = (uint8_t)(fb_clamp8((int32_t)b + (d >> 1)) & 0xF8u);
             }} else if (m == 2u) {{
-                int32_t sxl = (px > 0) ? (px - 1) : px;
-                int32_t syu = (py > 0) ? (py - 1) : py;
-                uint32_t ol = ((uint32_t)py * 160u + (uint32_t)sxl) * 4u;
-                uint32_t ou = ((uint32_t)syu * 160u + (uint32_t)px) * 4u;
+                int32_t sxl = (sx > 0) ? (sx - 1) : sx;
+                int32_t syu = (sy > 0) ? (sy - 1) : sy;
+                uint32_t ol = ((uint32_t)sy * 92u + (uint32_t)sxl) * 4u;
+                uint32_t ou = ((uint32_t)syu * 92u + (uint32_t)sx) * 4u;
                 int32_t lum = (int32_t)r + (int32_t)g + (int32_t)b;
                 int32_t ll = (int32_t)g_fb_out[ol + 2u] + (int32_t)g_fb_out[ol + 1u] + (int32_t)g_fb_out[ol];
                 int32_t lu = (int32_t)g_fb_out[ou + 2u] + (int32_t)g_fb_out[ou + 1u] + (int32_t)g_fb_out[ou];
@@ -4042,6 +4057,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             fb_px(40 + px, 35 + py, r, g, b);
         }}
     }}
+    hh_glass_glare(40, 35, 160, 120);
 
     /* Compact Right Hardware Card (x=240..315, w=76 -> <= 11 chars per line, zero clipping!) */
     p71_brushed_panel(240, 22, 76, 148, 20, 24, 34, 62, 82, 110);
@@ -4074,10 +4090,12 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     return 36u;
 }}
 '''
+    from .pass79_hw_primitives import HANDHELD_HW_C
     full_c = (
         _wasm_freestanding_prologue()
         + fb_canvas_c(320, 180, 1)
         + _p71_hardware_ui_c()
+        + HANDHELD_HW_C
         + studio_reverb_dsp_c()
         + lifted
         + host_c
@@ -4278,58 +4296,58 @@ static void dk2_exercise_cmdbuf(uint32_t mode) {{
     g_cmd_words_emitted = (pb_after >= pb_start && pb_after <= pb_end) ? (uint32_t)((pb_after - pb_start) >> 2) : 0u;
 }}
 
-/* Draw unmistakable 2025 Nintendo Switch 2 Matte-Graphite Chassis + Luminous Magnetic Cyan/Coral Joy-Con 2 Rails! */
+/* Photorealistic Sculpted 2025 Nintendo Switch 2 Matte-Graphite Chassis + Magnetic Cyan/Coral Joy-Con 2 Rails! */
 static void draw_switch2_chassis(uint32_t m, uint32_t btns) {{
+    /* Sculpted ZL/L & ZR/R shoulder bumpers */
+    hh_pill(10, 18, 18, 4, 40, 44, 54);
+    hh_pill(212, 18, 18, 4, 40, 44, 54);
     /* Left Matte-Graphite Obsidian Joy-Con 2 (x=5..33, y=20..172) */
-    p71_rrect_shaded(5, 20, 28, 152, 11, 46, 50, 58, 22, 24, 30, 74, 80, 94);
-    /* Iconic Switch 2 Luminous Cyan Magnetic Inner Rail Strip! */
+    hh_shell(5, 20, 28, 152, 11, 52, 56, 66, 22, 24, 30);
+    /* Iconic Switch 2 Luminous Cyan Magnetic Inner Rail Strip + glow! */
     fb_rect(31, 28, 3, 136, 36, 214, 255);
-    fb_rect(30, 30, 1, 132, 14, 118, 156);
-    /* Minus button */
-    fb_rect(21, 32, 6, 2, 110, 118, 132);
-    /* Left Stick with signature Switch 2 Cyan Under-Stick Collar Ring! */
-    int32_t lsx = 19 + ((btns & 2u) ? 2 : ((btns & 1u) ? -2 : 0));
-    int32_t lsy = 57 + ((btns & 8u) ? 2 : ((btns & 4u) ? -2 : 0));
-    fb_circle(19, 57, 9, 36, 214, 255, 1);  /* Signature Switch 2 Cyan Stick Collar */
-    fb_circle(lsx, lsy, 7, 36, 40, 48, 1);
-    fb_circle(lsx, lsy, 5, 24, 27, 34, 1);
-    fb_px(lsx - 2, lsy - 2, 90, 98, 114);
-    /* Directional Buttons */
-    fb_circle(19, 88, 3, (btns & 4u) ? 90 : 28, (btns & 4u) ? 235 : 31, (btns & 4u) ? 255 : 38, 1);
-    fb_circle(19, 106, 3, (btns & 8u) ? 90 : 28, (btns & 8u) ? 235 : 31, (btns & 8u) ? 255 : 38, 1);
-    fb_circle(11, 97, 3, (btns & 1u) ? 90 : 28, (btns & 1u) ? 235 : 31, (btns & 1u) ? 255 : 38, 1);
-    fb_circle(27, 97, 3, (btns & 2u) ? 90 : 28, (btns & 2u) ? 235 : 31, (btns & 2u) ? 255 : 38, 1);
-    fb_rect(20, 122, 6, 6, 28, 31, 38);
+    fb_rect(30, 30, 1, 132, 14, 128, 168);
+    /* Sculpted Minus button */
+    hh_pill(20, 31, 7, 3, 42, 46, 56);
+    /* Left Concave Textured Stick with signature Switch 2 Cyan Under-Stick Collar Ring! */
+    int32_t ldx = (btns & 2u) ? 2 : ((btns & 1u) ? -2 : 0);
+    int32_t ldy = (btns & 8u) ? 2 : ((btns & 4u) ? -2 : 0);
+    hh_analog_stick(19, 57, 7, ldx, ldy, 36, 214, 255);
+    /* Raised Glossy Directional Buttons */
+    hh_button(19, 86, 3, (btns & 4u) ? 90 : 38, (btns & 4u) ? 235 : 42, (btns & 4u) ? 255 : 50, (btns & 4u) != 0u);
+    hh_button(19, 106, 3, (btns & 8u) ? 90 : 38, (btns & 8u) ? 235 : 42, (btns & 8u) ? 255 : 50, (btns & 8u) != 0u);
+    hh_button(10, 96, 3, (btns & 1u) ? 90 : 38, (btns & 1u) ? 235 : 42, (btns & 1u) ? 255 : 50, (btns & 1u) != 0u);
+    hh_button(28, 96, 3, (btns & 2u) ? 90 : 38, (btns & 2u) ? 235 : 42, (btns & 2u) ? 255 : 50, (btns & 2u) != 0u);
+    hh_pill(20, 121, 7, 7, 36, 40, 48);
+    fb_circle(23, 124, 2, 14, 16, 20, 1);
 
     /* Right Matte-Graphite Obsidian Joy-Con 2 (x=207..235, y=20..172) */
-    p71_rrect_shaded(207, 20, 28, 152, 11, 46, 50, 58, 22, 24, 30, 74, 80, 94);
+    hh_shell(207, 20, 28, 152, 11, 52, 56, 66, 22, 24, 30);
     /* Iconic Switch 2 Luminous Warm Coral-Red Magnetic Inner Rail Strip! */
     fb_rect(206, 28, 3, 136, 255, 92, 98);
-    fb_rect(209, 30, 1, 132, 158, 46, 52);
-    /* Plus button */
-    fb_rect(213, 32, 6, 2, 110, 118, 132);
-    fb_rect(215, 30, 2, 6, 110, 118, 132);
-    /* X/Y/A/B Diamond */
+    fb_rect(209, 30, 1, 132, 168, 48, 54);
+    /* Sculpted Plus button */
+    hh_pill(212, 31, 7, 3, 42, 46, 56);
+    hh_pill(214, 29, 3, 7, 42, 46, 56);
+    /* Raised Glossy X/Y/A/B Diamond */
     int sp = (btns & 16u) != 0u;
-    fb_circle(221, 50, 3, 28, 31, 38, 1);
-    fb_circle(221, 68, 3, sp ? 255 : 28, sp ? 110 : 31, sp ? 114 : 38, 1);
-    fb_circle(213, 59, 3, 28, 31, 38, 1);
-    fb_circle(229, 59, 3, sp ? 90 : 28, sp ? 235 : 31, sp ? 255 : 38, 1);
-    /* Right Stick with signature Switch 2 Coral Under-Stick Collar Ring! */
-    fb_circle(221, 96, 9, 255, 92, 98, 1);  /* Signature Switch 2 Coral Stick Collar */
-    fb_circle(221, 96, 7, 36, 40, 48, 1);
-    fb_circle(221, 96, 5, 24, 27, 34, 1);
-    fb_px(219, 94, 90, 98, 114);
+    hh_button(221, 49, 3, 38, 42, 50, 0);
+    hh_button(221, 69, 3, sp ? 255 : 38, sp ? 110 : 42, sp ? 114 : 50, sp);
+    hh_button(212, 59, 3, 38, 42, 50, 0);
+    hh_button(230, 59, 3, sp ? 90 : 38, sp ? 235 : 42, sp ? 255 : 50, sp);
+    /* Right Concave Stick with signature Switch 2 Coral Under-Stick Collar Ring! */
+    hh_analog_stick(221, 96, 7, 0, 0, 255, 92, 98);
     /* Home Button + Iconic Switch 2 Square "C" Button directly below it! */
-    fb_circle(217, 122, 3, 52, 56, 66, 1);
-    fb_rect(214, 132, 7, 7, 46, 52, 64);
+    hh_button(217, 121, 4, 52, 56, 66, 0);
+    fb_circle(217, 121, 2, 22, 26, 34, 1);
+    hh_pill(214, 132, 7, 7, 48, 54, 66);
     fb_rect_outline(214, 132, 7, 7, 255, 114, 118);
     fb_px(217, 134, 232, 238, 248); fb_px(216, 135, 232, 238, 248); fb_px(217, 136, 232, 238, 248);
 
     /* Ultra-Slim Matte Obsidian Switch 2 Glass Screen Frame (x=35..205, y=20..172) */
-    p71_rrect_shaded(35, 20, 170, 152, 4, 20, 22, 28, 8, 10, 14, 62, 70, 86);
+    hh_shell(35, 20, 170, 152, 4, 22, 24, 30, 8, 10, 14);
+    hh_screen_bezel(39, 32, 162, 134, 16, 18, 24);
     fb_text(40, 23, (m == 0u) ? "T239 AMPERE RT" : ((m == 1u) ? "T239 RT WIRE" : "T239 DLSS HDR"), 168, 214, 248, 1);
-    p71_led(196, 26, 2, 48, 224, 255, 1);
+    hh_led_glow(196, 26, 2, 48, 224, 255, 1);
 }}
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
@@ -4572,6 +4590,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         }}
     }}
     #undef SW2_DRAW_TRI
+    hh_glass_glare(VP_X, VP_Y, VP_W, VP_H);
 
     /* Compact Live Pushbuffer Telemetry Strip along bottom inside viewport */
     fb_rect(VP_X + 3, VP_Y + VP_H - 13, VP_W - 6, 11, 10, 14, 22);
@@ -4617,10 +4636,12 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     return 36u;
 }}
 '''
+    from .pass79_hw_primitives import HANDHELD_HW_C
     full_c = (
         _wasm_freestanding_prologue()
         + fb_canvas_c(320, 180, 1)
         + _p71_hardware_ui_c()
+        + HANDHELD_HW_C
         + studio_reverb_dsp_c()
         + lifted
         + host_c
@@ -4915,14 +4936,13 @@ static void draw_pocketstation_shell(uint32_t mode, uint32_t active_pad) {{
             : "SONY POCKETSTATION: INDIGLO + LCD MMIO");
     p71_text_sh(8, 4, hdr, 234, 244, 252, 1);
 
-    /* Sculpted Rounded Clamshell Body (x=10..212, y=18..174, rad=14) */
+    /* Sculpted Photorealistic Rounded Clamshell Body (x=10..212, y=18..174, rad=14) */
     if (mode == 0u) {{
-        /* Iconic Pearl-White Polycarbonate Shell with warm directional lighting */
-        p71_rrect_shaded(10, 18, 202, 156, 14, 244, 246, 250, 198, 204, 214, 128, 136, 150);
-        fb_rect(22, 19, 178, 1, 255, 255, 255); /* Top pearl specular lip */
+        /* Iconic Pearl-White Polycarbonate Shell with molded specular rim & drop shadow */
+        hh_shell(10, 18, 202, 156, 14, 248, 250, 254, 194, 200, 212);
     }} else if (mode == 1u) {{
         /* Beloved Japan-only Crystal Clear SCPH-4000C Translucent Shell showing internal PCB! */
-        p71_rrect_shaded(10, 18, 202, 156, 14, 172, 192, 204, 122, 148, 164, 198, 220, 232);
+        hh_shell(10, 18, 202, 156, 14, 178, 198, 210, 118, 146, 162);
         /* Internal emerald-green PocketStation PCB visible under frosted clear casing */
         p71_rrect(16, 34, 190, 134, 8, 34, 92, 68);
         /* Delicate gold copper traces & ARM7TDMI IC package silkscreen on right half */
@@ -4938,26 +4958,25 @@ static void draw_pocketstation_shell(uint32_t mode, uint32_t active_pad) {{
         fb_text(167, 140, "ARM7", 172, 198, 184, 1);
     }} else {{
         /* Sleek Satin-Silver / Pearl Clamshell for Indiglo Backlit Mode */
-        p71_rrect_shaded(10, 18, 202, 156, 14, 214, 222, 234, 162, 174, 192, 108, 122, 146);
+        hh_shell(10, 18, 202, 156, 14, 218, 226, 238, 158, 170, 188);
     }}
 
     /* Translucent Ruby-Red IrDA Infrared Transceiver Dome centered at top of PocketStation! */
-    p71_rrect_shaded(78, 17, 66, 9, 4, 132, 24, 34, 78, 14, 20, 176, 46, 54);
+    hh_shell(78, 16, 66, 10, 4, 156, 24, 34, 82, 12, 18);
     int ir_lit = (active_pad != 0u) || ((g_frame_num & 15u) < 4u);
-    p71_led(111, 21, 2, 255, 58, 66, ir_lit);
+    hh_led_glow(111, 21, 2, 255, 58, 66, ir_lit);
     /* Top Fascia Plate: SONY (left) & POCKETSTATION (right) */
     fb_rect(22, 28, 178, 10, mode == 1u ? 36 : 56, mode == 1u ? 58 : 62, mode == 1u ? 62 : 74);
     fb_text(26, 30, "SONY", 224, 232, 244, 1);
     fb_text(118, 30, "POCKETSTATION", 184, 196, 214, 1);
 
     /* Bottom-right PlayStation Lanyard Strap Eyelet Cutout */
-    fb_circle(200, 163, 4, 16, 20, 28, 1);
-    fb_circle(200, 163, 5, 132, 140, 156, 0);
+    fb_circle(200, 163, 4, 14, 18, 26, 1);
+    fb_circle(200, 163, 5, 136, 144, 160, 0);
 
     /* Recessed Metallic Bezel around Genuine 32x32 Monochrome LCD (128x128 @ 4x4) */
     int32_t lx0 = 18, ly0 = 42;
-    p71_rrect(lx0 - 4, ly0 - 3, 136, 134, 4, 44, 50, 58);
-    fb_rect_outline(lx0 - 3, ly0 - 2, 134, 132, 118, 128, 144);
+    hh_screen_bezel(lx0, ly0, 128, 128, 56, 62, 72);
 
     /* Authentic STN Reflective Polarizer Gradient + Subtle LCD Pixel Drop-Shadow! */
     for (int32_t row = 0; row < 32; row++) {{
@@ -4991,11 +5010,12 @@ static void draw_pocketstation_shell(uint32_t mode, uint32_t active_pad) {{
         }}
     }}
 
-    /* Tactile Sculpted 5-Button Circular D-Pad + Enter Jewel Button (x=154..206) */
+    /* Tactile Sculpted 5-Button Circular D-Pad + Raised Glossy Enter Jewel Button (x=154..206) */
     int32_t dcx = 179, dcy = 92;
+    fb_circle(dcx + 1, dcy + 1, 24, 118, 124, 138, 1);
     fb_circle(dcx, dcy, 24, mode == 1u ? 132 : 188, mode == 1u ? 156 : 194, mode == 1u ? 168 : 206, 1);
-    fb_circle(dcx, dcy, 24, 114, 124, 140, 0);
-    fb_circle(dcx, dcy, 22, mode == 1u ? 154 : 216, mode == 1u ? 176 : 222, mode == 1u ? 188 : 232, 1);
+    fb_circle(dcx, dcy, 24, 108, 118, 134, 0);
+    fb_circle(dcx, dcy, 22, mode == 1u ? 158 : 224, mode == 1u ? 182 : 228, mode == 1u ? 194 : 238, 1);
 
     int b_act = (active_pad & 1u) != 0u;
     int b_r   = (active_pad & 2u) != 0u;
@@ -5003,21 +5023,19 @@ static void draw_pocketstation_shell(uint32_t mode, uint32_t active_pad) {{
     int b_dn  = (active_pad & 8u) != 0u;
     int b_up  = (active_pad & 16u) != 0u;
 
-    /* Sculpted directional buttons light up emerald-mint when pressed live by lifted ARM7/user! */
-    fb_circle(dcx, dcy - 14, 5, b_up ? 64 : 112, b_up ? 228 : 120, b_up ? 148 : 136, 1);
-    fb_circle(dcx, dcy + 14, 5, b_dn ? 64 : 112, b_dn ? 228 : 120, b_dn ? 148 : 136, 1);
-    fb_circle(dcx - 14, dcy, 5, b_l  ? 64 : 112, b_l  ? 228 : 120, b_l  ? 148 : 136, 1);
-    fb_circle(dcx + 14, dcy, 5, b_r  ? 64 : 112, b_r  ? 228 : 120, b_r  ? 148 : 136, 1);
+    /* Raised glossy directional dome buttons with specular highlights */
+    hh_button(dcx, dcy - 14, 5, b_up ? 64 : 118, b_up ? 228 : 126, b_up ? 148 : 142, b_up);
+    hh_button(dcx, dcy + 14, 5, b_dn ? 64 : 118, b_dn ? 228 : 126, b_dn ? 148 : 142, b_dn);
+    hh_button(dcx - 14, dcy, 5, b_l  ? 64 : 118, b_l  ? 228 : 126, b_l  ? 148 : 142, b_l);
+    hh_button(dcx + 14, dcy, 5, b_r  ? 64 : 118, b_r  ? 228 : 126, b_r  ? 148 : 142, b_r);
     /* Central Enter/Action Jewel Button (cobalt -> warm gold on rotate/press!) */
-    fb_circle(dcx, dcy, 6, b_act ? 252 : 68, b_act ? 182 : 112, b_act ? 56 : 192, 1);
-    fb_px(dcx - 2, dcy - 2, 232, 242, 255);
+    hh_button(dcx, dcy, 6, b_act ? 252 : 68, b_act ? 182 : 112, b_act ? 56 : 192, b_act);
+    if (mode == 0u) {{
+        hh_speaker_dots(164, 127, 6, 4, 5, 240, 244, 250);
+    }}
 
     /* Subtle Recessed Piezo Speaker Grill Slits (Mode 0) or Live 0x0D000100 MMIO Hex Scope (Mode 2) */
     if (mode == 0u) {{
-        for (int sy = 126; sy <= 146; sy += 4) {{
-            fb_rect(164, sy, 30, 2, 146, 154, 168);
-            fb_rect(164, sy, 30, 1, 96, 104, 118);
-        }}
         fb_text(158, 154, "ENTER", 76, 84, 98, 1);
     }} else if (mode == 1u) {{
         fb_text(158, 154, "ENTER", 200, 232, 216, 1);
@@ -5124,27 +5142,29 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_faults = g_cpu.fault_count; g_traps = g_cpu.trap_count; g_gpu_packets = g_lcd_writes;
     draw_pocketstation_shell(mode, hw_pad);
 
-    /* Authentic 10-bit PocketStation Piezo Buzzer + Gentle Lo-Fi Tetris Pulse Bed (click-free envelope, half-volume) */
-    static const float PKS_BG[8] = {{ 329.63f, 246.94f, 261.63f, 293.66f, 261.63f, 246.94f, 220.0f, 261.63f }};
-    float bgf = PKS_BG[(g_frame_num >> 4) & 7u];
+    /* Historically Authentic 1999 PocketStation 10-Bit Piezo Buzzer + Tactile Click Acoustics (no anachronistic synth bed!) */
+    if ((g_frame_num % 18u) == 0u && g_beep_ttl == 0u) {{
+        pks_trigger_beep((g_frame_num & 32u) ? 987.77f : 783.99f, 2u);
+    }}
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_amb_ph += bgf / 44100.0f; if (g_amb_ph >= 1.0f) g_amb_ph -= 1.0f;
-        float bed = fb_sinf(g_amb_ph * 6.2831853f) * 0.044f;
+        /* Ultra-quiet 60 Hz LCD bias hum + authentic crisp 10-bit piezo buzzer pulse */
+        g_amb_ph += 120.0f / 44100.0f; if (g_amb_ph >= 1.0f) g_amb_ph -= 1.0f;
+        float hum = fb_sinf(g_amb_ph * 6.2831853f) * 0.012f;
         if (g_beep_ttl > 0u) {{
-            g_beep_env += 0.012f;
+            g_beep_env += 0.014f;
             if (g_beep_env > 1.0f) g_beep_env = 1.0f;
         }} else {{
-            g_beep_env *= 0.988f;
+            g_beep_env *= 0.992f;
             if (g_beep_env < 0.0005f) g_beep_env = 0.0f;
         }}
         float raw_pz = 0.0f;
         if (g_beep_env > 0.0f) {{
             g_piezo_ph += g_beep_freq / 44100.0f;
             if (g_piezo_ph >= 1.0f) g_piezo_ph -= 1.0f;
-            raw_pz = (g_piezo_ph < 0.5f ? 0.088f : -0.088f) * g_beep_env;
+            raw_pz = (g_piezo_ph < 0.35f ? 0.115f : -0.062f) * g_beep_env;
         }}
-        g_pz_lp += 0.24f * (raw_pz - g_pz_lp);
-        dsp_write_sample(i, bed + g_pz_lp, bed * 0.94f + g_pz_lp, 0.14f, 0.18f, 0.44f);
+        g_pz_lp += 0.22f * (raw_pz - g_pz_lp);
+        dsp_write_sample(i, hum + g_pz_lp, hum + g_pz_lp * 0.96f, 0.10f, 0.14f, 0.42f);
     }}
     if (g_beep_ttl > 0u) g_beep_ttl--;
     g_audio_frames = 735u;
@@ -5152,10 +5172,12 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     return 36u;
 }}
 '''
+    from .pass79_hw_primitives import HANDHELD_HW_C
     full_c = (
         _wasm_freestanding_prologue()
         + fb_canvas_c(320, 180, 1)
         + _p71_hardware_ui_c()
+        + HANDHELD_HW_C
         + studio_reverb_dsp_c()
         + host_c
         + fb_exports_c(len(leaders))

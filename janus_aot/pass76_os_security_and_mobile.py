@@ -49,6 +49,7 @@ from .pass62_fb_and_dsp import fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
 from .pass71_audio_pc import _HW_UI_C, _WASM_PRELUDE_C, _compile_wasm
 from .pass74_workstations_and_polish import _P74_UI_HELPERS_C, _find_llvm_tools, _strip_std_includes
 from .pass76_retro_and_handhelds import _compile_and_lift_arm32_thumb
+from .pass79_hw_primitives import HANDHELD_HW_C
 
 
 def _compile_and_lift_x86_32(
@@ -1278,9 +1279,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(264, 3, "ARM32", 128, 244, 178, 1);
 
     if (mode == 0u) {{
-        /* Mode 0: 2010 Legacy 32-Bit iOS ARMv7 ("App Apocalypse" Rescue) Glass Bezel */
-        hw_rrect_shaded(42, 18, 136, 156, 12, 48, 52, 60, 22, 24, 30, 146, 154, 168);
-        fb_rect(94, 24, 32, 3, 28, 30, 36); /* earpiece */
+        /* Mode 0: Hyper-Realistic 2009 iPhone 3GS / iOS ARMv7 Chrome-Rimmed Glass Bezel */
+        hh_shell(40, 16, 140, 161, 14, 186, 194, 206, 98, 106, 118); /* polished stainless bezel rim */
+        hh_shell(43, 19, 134, 155, 11, 34, 38, 44, 12, 14, 18);     /* glossy piano-black face */
+        /* Earpiece speaker mesh + proximity sensor + front lens */
+        fb_circle(84, 25, 2, 18, 22, 34, 1);
+        fb_circle(84, 25, 1, 56, 86, 138, 1);
+        hw_rrect(94, 23, 32, 4, 2, 16, 18, 22);
+        for (int sx = 96; sx < 124; sx += 2) fb_px(sx, 25, 56, 60, 68);
+        hh_screen_bezel(50, 32, 120, 118, 8, 10, 14);
         fb_rect(50, 32, 120, 118, 24, 32, 48);
         fb_rect(50, 32, 120, 11, 14, 18, 26);
         fb_text(54, 34, "3G  iOS 9.3  ARMv7", 236, 242, 252, 1);
@@ -1305,10 +1312,12 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_text(114, 122, "MACH-O", 128, 244, 172, 1);
         fb_rect(54, 134, 112, 12, (api > 1u) ? 38 : 26, (api > 1u) ? 74 : 42, (api > 1u) ? 58 : 68);
         fb_text(58, 137, "API:", 196, 222, 244, 1); fb_num(86, 137, (int32_t)api, 255, 228, 112, 1);
-        fb_text(108, 137, "W^X OK", 128, 246, 178, 1);
-        /* Tactile Home Button */
-        fb_circle(110, 162, 8, 28, 30, 38, 1);
-        fb_rect_outline(106, 158, 8, 8, 124, 132, 146);
+        fb_text(108, 137, "W+X OK", 128, 246, 178, 1);
+        hh_glass_glare(50, 32, 120, 118);
+        /* Sculpted Concave Glossy Tactile Home Button */
+        fb_circle(110, 162, 9, 8, 10, 14, 1);
+        hh_button(110, 162, 8, 26, 30, 38, 0);
+        fb_rect_outline(107, 159, 7, 7, 148, 156, 170);
     }} else if (mode == 1u) {{
         /* Mode 1: Android 1.0 (2008 ARMv5TE) <-> Android 16+ (2026+ GKI RISC-V 64) */
         hw_brushed_panel(6, 18, 212, 156, 14, 24, 20, 86, 212, 132);
@@ -1326,21 +1335,31 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_text(14, 138, "W^X CLEAN PT_LOAD  0 RWX SECS", 255, 224, 108, 1);
         fb_text(14, 154, "U/D OR SPACE: STEP API 1..36", 174, 212, 192, 1);
     }} else {{
-        /* Mode 2: 2002 Windows CE / Pocket PC ARM32 (Compaq iPAQ Silver Bezel) */
-        hw_rrect_shaded(20, 18, 184, 156, 10, 168, 174, 184, 102, 108, 118, 62, 68, 78);
-        fb_rect(30, 28, 164, 124, 228, 236, 248);
+        /* Mode 2: Hyper-Realistic 2002 Compaq iPAQ Pocket PC Brushed-Silver Handheld */
+        hh_shell(18, 16, 188, 161, 11, 186, 192, 202, 104, 110, 122);
+        hh_speaker_dots(92, 20, 6, 2, 4, 212, 218, 226);
+        hh_led_glow(34, 22, 2, 255, 196, 58, 1);
+        hh_led_glow(190, 22, 2, 74, 244, 126, 1);
+        hh_screen_bezel(30, 28, 164, 120, 42, 46, 54);
+        fb_rect(30, 28, 164, 120, 228, 236, 248);
         fb_rect(30, 28, 164, 13, 32, 86, 178);
         fb_text(36, 31, "Start  Pocket PC 2002", 255, 255, 255, 1);
         fb_text(36, 46, "WINCE ARM32 SUBSYS=9 DLL", 22, 46, 86, 1);
         fb_text(36, 60, "JAN_INIT / JAN_IOCONTROL", 28, 96, 54, 1);
         /* Interactive stylus radar */
-        int32_t rx = 112, ry = 104;
-        fb_circle(rx, ry, 28, 22, 42, 68, 1);
-        fb_circle(rx, ry, 28, 68, 146, 224, 0);
+        int32_t rx = 112, ry = 102;
+        fb_circle(rx, ry, 26, 22, 42, 68, 1);
+        fb_circle(rx, ry, 26, 68, 146, 224, 0);
         float r2 = (float)hdg * (3.14159265f / 180.0f);
-        fb_line(rx, ry, rx + (int32_t)(q_sinf(r2) * 24.0f), ry - (int32_t)(q_cosf(r2) * 24.0f), 116, 248, 168, 0);
-        fb_text(36, 138, "IOCTLS:", 24, 42, 72, 1); fb_num(82, 138, (int32_t)ioctls, 186, 48, 42, 1);
-        fb_circle(112, 162, 6, 78, 84, 96, 1);
+        fb_line(rx, ry, rx + (int32_t)(q_sinf(r2) * 22.0f), ry - (int32_t)(q_cosf(r2) * 22.0f), 116, 248, 168, 0);
+        fb_text(36, 135, "IOCTLS:", 24, 42, 72, 1); fb_num(82, 135, (int32_t)ioctls, 186, 48, 42, 1);
+        hh_glass_glare(30, 28, 164, 120);
+        /* 4 Sculpted Metallic Quick-Launch Buttons + Sculpted Chrome 5-Way Joypad Disc */
+        hh_button(42, 162, 6, 138, 146, 158, 0); fb_glyph(40, 159, 'C', 32, 38, 48, 1);
+        hh_button(66, 162, 6, 138, 146, 158, 0); fb_glyph(64, 159, 'T', 32, 38, 48, 1);
+        hh_button(158, 162, 6, 138, 146, 158, 0); fb_glyph(156, 159, 'M', 32, 38, 48, 1);
+        hh_button(182, 162, 6, 138, 146, 158, 0); fb_glyph(180, 159, 'I', 32, 38, 48, 1);
+        hh_analog_stick(112, 162, 10, 0, 0, 142, 150, 162);
     }}
 
     /* Right telemetry sidebar */
@@ -1380,6 +1399,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + fb_canvas_c(320, 180, 1) + "\n"
         + studio_reverb_dsp_c() + "\n"
         + _HW_UI_C + "\n"
+        + HANDHELD_HW_C + "\n"
         + _P74_UI_HELPERS_C + "\n"
         + lifted + "\n"
         + host_c + "\n"

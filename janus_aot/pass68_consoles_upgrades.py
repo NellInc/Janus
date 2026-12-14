@@ -883,19 +883,20 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_num(224, 148, (int32_t)(g_aica_writes & 0x7FFFFFFFu), 255, 178, 86, 1);
     fb_text(224, 160, "ZERO SEGA BIOS", 135, 228, 175, 1);
 
-    /* Dreamcast AICA 64-ch stereo synth modulated by real lifted music_update AICA writes! */
+    /* Dreamcast AICA 64-ch stereo synth modulated by real lifted music_update AICA writes (click-free slewed + LP)! */
     static const float DC_ARP[8] = {{ 220.0f, 261.63f, 329.63f, 392.0f, 440.0f, 523.25f, 392.0f, 329.63f }};
+    static float g_dc_fc = 220.0f, g_dc_lp = 0.0f;
     uint32_t nidx = ((g_frame_num >> 3) + (g_aica_freq_word & 7u) + act_idx) & 7u;
-    float f0 = DC_ARP[nidx] * (m == 1u ? 1.122f : (m == 2u ? 0.891f : 1.0f));
-    float f1 = f0 * 0.5f;
-    float f2 = f0 * 1.5f;
+    float f_tgt = DC_ARP[nidx] * (m == 1u ? 1.122f : (m == 2u ? 0.891f : 1.0f));
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        g_ph[2] += f2 / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
-        float lead = fb_sinf(g_ph[0] * 6.2831853f) * 0.095f + fb_sinf(g_ph[2] * 6.2831853f) * 0.040f;
-        float bass = ((g_ph[1] < 0.5f) ? 0.055f : -0.055f);
-        dsp_write_sample(i, lead + bass, lead * 0.92f + bass * 1.06f, 0.28f, 0.34f, 0.44f);
+        g_dc_fc += (f_tgt - g_dc_fc) * 0.018f;
+        g_ph[0] += g_dc_fc / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += (g_dc_fc * 0.5f) / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_ph[2] += (g_dc_fc * 1.5f) / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
+        float lead = fb_sinf(g_ph[0] * 6.2831853f) * 0.092f + fb_sinf(g_ph[2] * 6.2831853f) * 0.038f;
+        float raw_b = ((g_ph[1] < 0.5f) ? 0.052f : -0.052f);
+        g_dc_lp += 0.24f * (raw_b - g_dc_lp);
+        dsp_write_sample(i, lead + g_dc_lp, lead * 0.92f + g_dc_lp * 1.06f, 0.28f, 0.34f, 0.44f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();
@@ -2952,14 +2953,14 @@ __attribute__((naked)) void __aeabi_ldivmod(void) {
 #define S3L_STENCIL_BUFFER 0
 #define S3L_Z_BUFFER 1
 #define S3L_PIXEL_FUNCTION opera_cel_px
-#define S3L_RESOLUTION_X 104
-#define S3L_RESOLUTION_Y 78
+#define S3L_RESOLUTION_X 80
+#define S3L_RESOLUTION_Y 60
 #include "small3dlib.h"
 #include "cityModel.h"
 #include "cityTexture.h"
 #include "carModel.h"
 
-/* 3DO MADAM Cel Framebuffer @ 0x02000000 (104x78 x 4 B) & Control Regs @ 0x03300000 */
+/* 3DO MADAM Cel Framebuffer @ 0x02000000 (80x60 x 4 B) & Control Regs @ 0x03300000 */
 #define OPERA_FB     ((uint32_t *)0x02000000u)
 #define MADAM_REGS   ((volatile uint32_t *)0x03300000u)
 
@@ -3113,7 +3114,7 @@ void opera_cel_px(S3L_PixelInfo *p) {
     if (r < 0) r = 0; if (r > 255) r = 255;
     if (g < 0) g = 0; if (g > 255) g = 255;
     if (b < 0) b = 0; if (b > 255) b = 255;
-    OPERA_FB[(uint32_t)p->y * 104u + (uint32_t)p->x] = ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+    OPERA_FB[(uint32_t)p->y * 80u + (uint32_t)p->x] = ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
 }
 
 void opera_init(void) {
@@ -3154,10 +3155,8 @@ void opera_step(void) {
     g_scene.camera.focalLength = g_focal;
 
     S3L_Unit sx, cx;
-    int32_t cyc = g_car_yaw & 511;
-    int32_t u = (cyc < 256) ? cyc : (512 - cyc);
-    int32_t dir = (cyc < 256) ? 1 : -1;
-    int32_t path_yaw = 342 + ((u * 62) >> 8);
+    int32_t path_yaw = 373 + ((S3L_sin(g_car_yaw) * 32) >> 9);
+    int32_t vel_c = S3L_cos(g_car_yaw);
     sx = S3L_sin(path_yaw); cx = S3L_cos(path_yaw);
     g_car_x = 1536 + ((cx * g_orbit_r) >> 9);
     g_car_z = -2460 + ((sx * g_orbit_r) >> 9);
@@ -3165,14 +3164,14 @@ void opera_step(void) {
     g_models[1].transform.translation.x = g_car_x;
     g_models[1].transform.translation.y = 75;
     g_models[1].transform.translation.z = g_car_z;
-    g_models[1].transform.rotation.y = (path_yaw + (dir > 0 ? 128 : 384)) & 511;
+    g_models[1].transform.rotation.y = (path_yaw + 128 + ((vel_c < 0) ? 0 : 0)) & 511;
     g_models[1].transform.scale.x = 460;
     g_models[1].transform.scale.y = 460;
     g_models[1].transform.scale.z = 460;
 
-    g_scene.camera.transform.translation.x = g_car_x + dir * ((sx * 520) >> 9);
+    g_scene.camera.transform.translation.x = g_car_x + ((sx * 520) >> 9);
     g_scene.camera.transform.translation.y = g_cam_h + ((S3L_sin((S3L_Unit)(frm * 3u)) * 14) >> 9);
-    g_scene.camera.transform.translation.z = g_car_z - dir * ((cx * 520) >> 9);
+    g_scene.camera.transform.translation.z = g_car_z - ((cx * 520) >> 9);
     g_scene.camera.transform.rotation.z = 0;
     S3L_Vec4 look_tgt;
     look_tgt.x = g_car_x;
@@ -3191,34 +3190,34 @@ void opera_step(void) {
     }
 
     /* Smooth seamless sky-to-horizon atmospheric backdrop (zero harsh horizon seam!) */
-    for (int32_t y = 0; y < 78; y++) {
+    for (int32_t y = 0; y < 60; y++) {
         uint32_t col;
         if (mode == 0u) {
-            if (y < 44) {
-                uint32_t r = 56u + (uint32_t)((y * 124) / 44);
-                uint32_t g = 132u + (uint32_t)((y * 84) / 44);
-                uint32_t b = 228u + (uint32_t)((y * 22) / 44);
+            if (y < 34) {
+                uint32_t r = 56u + (uint32_t)((y * 124) / 34);
+                uint32_t g = 132u + (uint32_t)((y * 84) / 34);
+                uint32_t b = 228u + (uint32_t)((y * 22) / 34);
                 col = (r << 16) | (g << 8) | b;
             } else {
-                uint32_t d = (uint32_t)(y - 44);
+                uint32_t d = (uint32_t)(y - 34);
                 uint32_t r = 68u - (d >> 1);
                 uint32_t g = 74u - (d >> 1);
                 uint32_t b = 82u - (d >> 1);
                 col = (r << 16) | (g << 8) | b;
             }
         } else if (mode == 1u) {
-            uint32_t r = 6u + (uint32_t)((y * 4) / 78);
-            uint32_t g = 14u + (uint32_t)((y * 6) / 78);
-            uint32_t b = 32u + (uint32_t)((y * 10) / 78);
+            uint32_t r = 6u + (uint32_t)((y * 4) / 60);
+            uint32_t g = 14u + (uint32_t)((y * 6) / 60);
+            uint32_t b = 32u + (uint32_t)((y * 10) / 60);
             col = (r << 16) | (g << 8) | b;
         } else {
-            uint32_t r = 6u + (uint32_t)((y * 4) / 78);
-            uint32_t g = 12u + (uint32_t)((y * 6) / 78);
-            uint32_t b = 26u + (uint32_t)((y * 12) / 78);
+            uint32_t r = 6u + (uint32_t)((y * 4) / 60);
+            uint32_t g = 12u + (uint32_t)((y * 6) / 60);
+            uint32_t b = 26u + (uint32_t)((y * 12) / 60);
             col = (r << 16) | (g << 8) | b;
         }
-        uint32_t *row = OPERA_FB + (uint32_t)y * 104u;
-        for (int32_t x = 0; x < 104; x++) row[x] = col;
+        uint32_t *row = OPERA_FB + (uint32_t)y * 80u;
+        for (int32_t x = 0; x < 80; x++) row[x] = col;
     }
 
     S3L_newFrame();
@@ -3338,7 +3337,7 @@ typedef struct {{
 {img_c}
 static uint8_t  g_3do_ram[OPERA_RAM_SIZE];
 static uint8_t  g_3do_stk[OPERA_STK_SIZE];
-static uint32_t g_3do_fb[104u * 78u];
+static uint32_t g_3do_fb[80u * 60u];
 static uint32_t g_madam[4];
 static uint32_t g_3do_last_m = 99u;
 static gba_cpu_t g_cpu;
@@ -3481,14 +3480,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             : "3DO ARM60 (CC0 SMALL3DLIB): CEL Z-DEPTH");
     fb_text(6, 4, hdr, 248, 244, 232, 1);
 
-    /* Upscale 104x78 real ARM60 small3dlib textured framebuffer cleanly into 208x156 viewport */
+    /* Upscale 80x60 real ARM60 small3dlib textured framebuffer cleanly into 208x156 viewport */
     static const int32_t VX = 6, VY = 18, VW = 208, VH = 156;
     fb_rect_outline(VX - 1, VY - 1, VW + 2, VH + 2, 212, 152, 48);
     for (int32_t py = 0; py < VH; py++) {{
-        uint32_t sy = (uint32_t)((py * 78) / VH);
+        uint32_t sy = (uint32_t)((py * 60) / VH);
         for (int32_t px = 0; px < VW; px++) {{
-            uint32_t sx = (uint32_t)((px * 104) / VW);
-            uint32_t c = g_3do_fb[sy * 104u + sx];
+            uint32_t sx = (uint32_t)((px * 80) / VW);
+            uint32_t c = g_3do_fb[sy * 80u + sx];
             fb_px(VX + px, VY + py, (uint8_t)(c >> 16), (uint8_t)(c >> 8), (uint8_t)c);
         }}
     }}
@@ -7168,13 +7167,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_num(224, 144, (int32_t)((g_vi_writes + g_si_writes) & 0x7FFFFFFFu), 255, 224, 110, 1);
     fb_text(224, 158, "ZERO GC IPL", 135, 228, 175, 1);
 
-    /* Classic GameCube playful marimba chime */
+    /* Classic GameCube playful marimba chime (click-free slewed) */
     static const float GC_NOTES[8] = {{ 329.63f, 392.0f, 493.88f, 659.25f, 587.33f, 493.88f, 440.0f, 392.0f }};
-    float f0 = GC_NOTES[(g_frame_num >> 4) & 7u];
+    static float g_gc_fc = 329.63f;
+    float f_tgt = GC_NOTES[(g_frame_num >> 4) & 7u];
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += (f0 * 2.0f) / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        g_ph[2] += (f0 * 0.5f) / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
+        g_gc_fc += (f_tgt - g_gc_fc) * 0.022f;
+        g_ph[0] += g_gc_fc / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += (g_gc_fc * 2.0f) / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_ph[2] += (g_gc_fc * 0.5f) / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
         float s = fb_sinf(g_ph[0] * 6.2831853f) * 0.085f + fb_sinf(g_ph[1] * 6.2831853f) * 0.03f + fb_sinf(g_ph[2] * 6.2831853f) * 0.045f;
         dsp_write_sample(i, s, s * 0.96f, 0.24f, 0.30f, 0.42f);
     }}

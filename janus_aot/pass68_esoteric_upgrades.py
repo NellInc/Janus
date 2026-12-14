@@ -3452,42 +3452,40 @@ static void draw_wrapped(int32_t x, int32_t y, const char *s, int cols, int max_
     }
 }
 
-/* Draw crisp 36-bit S-expression binary/unary AST tree inside Mode 1 */
+/* Draw crisp 1-bit monochrome B&W 36-bit S-expression binary/unary AST tree inside Mode 1 */
 static void draw_ast_node(uint64_t e, int32_t cx, int32_t cy, int32_t dx, int depth) {
     if (depth > 3) return;
     char lbl[8];
     uint32_t tg = l36_tag(e);
-    uint8_t br = 50, bg = 95, bb = 175;
+    int inv = 0;
     if (tg == L36_TAG_CONS) {
         uint64_t op = l36_car(&g_vm, e);
         uint64_t args = l36_cdr(&g_vm, e);
         uint64_t a = l36_car(&g_vm, args);
         uint64_t rest = l36_cdr(&g_vm, args);
         l36_fmt_sexp(&g_vm, op, lbl, 0, 7, 0);
-        br = 155; bg = 85; bb = 225;
+        inv = 1;
         if (l36_tag(rest) == L36_TAG_CONS) {
             int32_t lx = cx - dx, rx = cx + dx, ny = cy + 21;
-            vp_line(cx, cy + 5, lx, ny - 5, 110, 175, 240, 0);
-            vp_line(cx, cy + 5, rx, ny - 5, 110, 175, 240, 0);
+            vp_line(cx, cy + 5, lx, ny - 5, 196, 196, 196, 0);
+            vp_line(cx, cy + 5, rx, ny - 5, 196, 196, 196, 0);
             draw_ast_node(a, lx, ny, dx / 2, depth + 1);
             draw_ast_node(l36_car(&g_vm, rest), rx, ny, dx / 2, depth + 1);
         } else {
             int32_t ny = cy + 21;
-            vp_line(cx, cy + 5, cx, ny - 5, 110, 175, 240, 0);
+            vp_line(cx, cy + 5, cx, ny - 5, 196, 196, 196, 0);
             draw_ast_node(a, cx, ny, dx / 2, depth + 1);
         }
     } else if (tg == L36_TAG_FIXNUM) {
         l36_fmt_sexp(&g_vm, e, lbl, 0, 7, 0);
-        br = 45; bg = 165; bb = 125;
     } else {
         l36_fmt_sexp(&g_vm, e, lbl, 0, 7, 0);
-        br = 45; bg = 135; bb = 215;
     }
     int len = 0; while (lbl[len]) len++;
     int32_t bw = len * 6 + 6; if (bw < 14) bw = 14;
-    vp_rect(cx - bw / 2, cy - 5, bw, 11, br, bg, bb);
-    vp_rect_outline(cx - bw / 2, cy - 5, bw, 11, 220, 235, 255);
-    fb_text(cx - (len * 6) / 2, cy - 3, lbl, 250, 252, 255, 1);
+    vp_rect(cx - bw / 2, cy - 5, bw, 11, inv ? 236 : 22, inv ? 236 : 22, inv ? 236 : 22);
+    vp_rect_outline(cx - bw / 2, cy - 5, bw, 11, 224, 224, 224);
+    fb_text(cx - (len * 6) / 2, cy - 3, lbl, inv ? 14 : 240, inv ? 14 : 240, inv ? 14 : 240, 1);
 }
 
 __attribute__((export_name("janus_wasm_step_frame")))
@@ -3512,8 +3510,8 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         run_listener_input(p, ln);
     }
 
-    if (m == 1u && ((g_frame_num % 75u) == 0u) && !g_last_is_sexp) {
-        run_macsyma_preset((int)((g_frame_num / 75u) % 3u));
+    if (m == 1u && ((g_frame_num % 240u) == 0u) && !g_last_is_sexp) {
+        run_macsyma_preset((int)((g_frame_num / 240u) % 3u));
     } else {
         /* Allocate authentic mixed 36-bit tagged words (CONS, SYMBOL, FIXNUM, NIL) for live Heap Inspector */
         static const uint32_t LIVE_SYMS[4] = { SYM_DERIV, SYM_PLUS, SYM_MUL, SYM_X };
@@ -3526,83 +3524,82 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     }
     g_gpu_packets = g_vm.insns;
 
-    uint8_t ar = (m == 0u) ? 135u : ((m == 1u) ? 120u : 175u);
-    uint8_t ag = (m == 0u) ? 205u : ((m == 1u) ? 245u : 165u);
-    uint8_t ab = (m == 0u) ? 255u : ((m == 1u) ? 195u : 255u);
+    uint8_t ar = 224u, ag = 224u, ab = 224u;
     ui_draw_chrome(
         (m == 0u) ? "SYMBOLICS 3600: BARE-METAL ELIZA + LISP REPL" :
         ((m == 1u) ? "SYMBOLICS 3600: MACSYMA 36-BIT AST & DERIV" :
                      "SYMBOLICS 3600: 36-BIT CDR-CODED HEAP & GC"),
-        10, 11, 20, 17, 20, 36, ar, ag, ab, 12, 14, 24);
+        14, 14, 14, 24, 24, 24, ar, ag, ab, 18, 18, 18);
 
     if (m == 0u) {
-        /* Mode 0: Bare-Metal Interactive Genera Listener (Scrolling ELIZA + Live Lisp S-Expr!) */
-        vp_rect(8, 20, 205, 105, 13, 15, 28);
-        vp_rect_outline(8, 20, 205, 105, 115, 155, 215);
-        vp_rect(9, 21, 203, 10, 36, 48, 86);
-        fb_text(12, 23, "36B LISTENER: ELIZA + S-EXPR", 235, 245, 255, 1);
+        /* Mode 0: Authentic 1983 Symbolics 3600 High-Res 1-Bit Monochrome B&W Genera Listener */
+        vp_rect(8, 20, 205, 105, 14, 14, 14);
+        vp_rect_outline(8, 20, 205, 105, 224, 224, 224);
+        vp_rect(9, 21, 203, 10, 232, 232, 232);
+        fb_text(12, 23, "36B LISTENER: ELIZA + S-EXPR", 14, 14, 14, 1);
         int32_t cy = 34;
         if (g_has_prev_turn) {
-            fb_text(12, cy, ">", 82, 148, 185, 1);
-            fb_text_n(20, cy, g_prev_in_txt, 31, 135, 165, 198);
+            fb_text(12, cy, ">", 172, 172, 172, 1);
+            fb_text_n(20, cy, g_prev_in_txt, 31, 180, 180, 180);
             cy += 9;
-            fb_text_n(12, cy, g_prev_pfx_txt, 7, 88, 175, 128);
-            fb_text_n(54, cy, g_prev_out_txt, 25, 165, 158, 108);
+            fb_text_n(12, cy, g_prev_pfx_txt, 7, 172, 172, 172);
+            fb_text_n(54, cy, g_prev_out_txt, 25, 188, 188, 188);
             cy += 11;
-            vp_rect(10, cy - 2, 201, 1, 38, 52, 86);
+            vp_rect(10, cy - 2, 201, 1, 96, 96, 96);
             cy += 2;
         }
-        fb_text(12, cy, "USER>", 115, 225, 255, 1);
-        draw_wrapped(44, cy, g_hist_in, 27, 2, 240, 246, 255);
+        fb_text(12, cy, "USER>", 240, 240, 240, 1);
+        draw_wrapped(44, cy, g_hist_in, 27, 2, 236, 236, 236);
         cy += 20;
-        fb_text(12, cy, g_hist_pfx, g_last_is_sexp ? 120 : 115, g_last_is_sexp ? 245 : 250, g_last_is_sexp ? 255 : 165, 1);
-        draw_wrapped(56, cy, g_hist_out, 25, 3, 255, 232, 118);
-        vp_rect(10, 110, 201, 1, 55, 80, 125);
-        if ((g_frame_num & 16u) != 0u) vp_rect(12, 114, 5, 7, 115, 250, 165);
-        fb_text(20, 114, "TYPE BELOW + PRESS ENTER", 125, 238, 192, 1);
+        fb_text(12, cy, g_hist_pfx, 220, 220, 220, 1);
+        draw_wrapped(56, cy, g_hist_out, 25, 3, 244, 244, 244);
+        vp_rect(10, 110, 201, 1, 124, 124, 124);
+        if ((g_frame_num & 16u) != 0u) vp_rect(12, 114, 5, 7, 240, 240, 240);
+        fb_text(20, 114, "TYPE BELOW + PRESS ENTER", 216, 216, 216, 1);
     } else if (m == 1u) {
-        /* Mode 1: MIT PAIP macsyma.lisp Visual 36-Bit CONS AST + Live Derivative */
-        vp_rect(8, 20, 205, 105, 12, 15, 26);
-        vp_rect_outline(8, 20, 205, 105, 100, 195, 175);
-        vp_rect(9, 21, 203, 10, 28, 56, 70);
-        fb_text(12, 23, "MACSYMA.LISP 36B CONS TREE", 235, 250, 255, 1);
+        /* Mode 1: MIT PAIP macsyma.lisp 1-Bit Monochrome B&W 36-Bit CONS AST + Live Derivative */
+        vp_rect(8, 20, 205, 105, 14, 14, 14);
+        vp_rect_outline(8, 20, 205, 105, 224, 224, 224);
+        vp_rect(9, 21, 203, 10, 232, 232, 232);
+        fb_text(12, 23, "MACSYMA.LISP 36B CONS TREE", 14, 14, 14, 1);
         draw_ast_node(g_mac_ast, 110, 42, 46, 0);
-        vp_rect(10, 96, 201, 27, 16, 22, 36);
-        fb_text(13, 98,  "IN :", 140, 210, 255, 1); fb_text_n(37, 98,  g_mac_in,  28, 255, 230, 115);
-        fb_text(13, 111, "OUT:", 115, 250, 165, 1); fb_text_n(37, 111, g_mac_out, 28, 125, 255, 195);
+        vp_rect(10, 96, 201, 27, 24, 24, 24);
+        fb_text(13, 98,  "IN :", 180, 180, 180, 1); fb_text_n(37, 98,  g_mac_in,  28, 240, 240, 240);
+        fb_text(13, 111, "OUT:", 180, 180, 180, 1); fb_text_n(37, 111, g_mac_out, 28, 240, 240, 240);
     } else {
-        /* Mode 2: 36-Bit Tagged Word Anatomy & Live Ephemeral GC Barrier View */
-        vp_rect(8, 20, 205, 105, 11, 13, 24);
-        vp_rect_outline(8, 20, 205, 105, 125, 155, 235);
-        vp_rect(9, 21, 203, 10, 42, 44, 86);
-        fb_text(12, 23, "36-BIT TAGGED WORD & GC BARRIER", 235, 245, 255, 1);
-        fb_text(12, 35, "[35:34]CDR [33:28]TAG [27:0]PAY", 180, 215, 250, 1);
+        /* Mode 2: 1-Bit Monochrome B&W 36-Bit Tagged Word Anatomy & Live Ephemeral GC Barrier */
+        vp_rect(8, 20, 205, 105, 14, 14, 14);
+        vp_rect_outline(8, 20, 205, 105, 224, 224, 224);
+        vp_rect(9, 21, 203, 10, 232, 232, 232);
+        fb_text(12, 23, "36-BIT TAGGED WORD & GC BARRIER", 14, 14, 14, 1);
+        fb_text(12, 35, "[35:34]CDR [33:28]TAG [27:0]PAY", 204, 204, 204, 1);
         for (int row = 0; row < 6; row++) {
             uint32_t addr = (g_vm.hp - 12u + (uint32_t)row * 2u) & (L36_HEAP_SZ - 1u);
             uint64_t w = g_vm.heap[addr];
             uint32_t cc = l36_cdr_code(w), tg = l36_tag(w), py = l36_pay(w);
             int32_t ry = 47 + row * 12;
-            fb_hex(12, ry, addr, 3, 150, 180, 210);
-            vp_rect(34, ry - 1, 18, 9, (cc == 3u) ? 65 : 225, (cc == 3u) ? 225 : 170, (cc == 3u) ? 175 : 55);
-            fb_text(37, ry, (cc == 3u) ? "NX" : ((cc == 2u) ? "NL" : "NM"), 10, 14, 20, 1);
-            vp_rect(55, ry - 1, 30, 9, (tg == 2u) ? 165 : ((tg == 3u) ? 85 : 65), (tg == 2u) ? 105 : ((tg == 3u) ? 195 : 145), 245);
-            fb_text(58, ry, (tg == 2u) ? "CONS" : ((tg == 3u) ? "SYM " : ((tg == 1u) ? "FIX " : "NIL ")), 10, 12, 18, 1);
-            fb_hex(90, ry, py, 7, 235, 245, 255);
-            if (tg == L36_TAG_SYMBOL && py < 224u) fb_text_n(138, ry, g_sym_names[py], 11, 120, 245, 185);
-            else if (tg == L36_TAG_FIXNUM) fb_num_fixed(138, ry, l36_fix(w), 8, 255, 225, 110);
+            fb_hex(12, ry, addr, 3, 180, 180, 180);
+            vp_rect(34, ry - 1, 18, 9, (cc == 3u) ? 232 : 136, (cc == 3u) ? 232 : 136, (cc == 3u) ? 232 : 136);
+            fb_text(37, ry, (cc == 3u) ? "NX" : ((cc == 2u) ? "NL" : "NM"), 14, 14, 14, 1);
+            vp_rect(55, ry - 1, 30, 9, (tg == 2u) ? 212 : 168, (tg == 2u) ? 212 : 168, (tg == 2u) ? 212 : 168);
+            fb_text(58, ry, (tg == 2u) ? "CONS" : ((tg == 3u) ? "SYM " : ((tg == 1u) ? "FIX " : "NIL ")), 14, 14, 14, 1);
+            fb_hex(90, ry, py, 7, 236, 236, 236);
+            if (tg == L36_TAG_SYMBOL && py < 224u) fb_text_n(138, ry, g_sym_names[py], 11, 224, 224, 224);
+            else if (tg == L36_TAG_FIXNUM) fb_num_fixed(138, ry, l36_fix(w), 8, 236, 236, 236);
         }
     }
 
-    /* Bottom Pane: Live 36-Bit CDR-Coding Heap Activity Bar */
-    vp_rect(8, 129, 205, 42, 11, 13, 24);
-    vp_rect_outline(8, 129, 205, 42, 90, 115, 165);
-    fb_text(12, 131, g_vm.cdr_compact ? "36B HEAP (CDR-NEXT: 2X COMPACT)" : "36B HEAP (CDR-NORMAL: 2 WORDS)", 175, 215, 250, 1);
+    /* Bottom Pane: 1-Bit Monochrome B&W Live 36-Bit CDR-Coding Heap Activity Bar */
+    vp_rect(8, 129, 205, 42, 14, 14, 14);
+    vp_rect_outline(8, 129, 205, 42, 196, 196, 196);
+    fb_text(12, 131, g_vm.cdr_compact ? "36B HEAP (CDR-NEXT: 2X COMPACT)" : "36B HEAP (CDR-NORMAL: 2 WORDS)", 220, 220, 220, 1);
     for (int i = 0; i < 16; i++) {
         uint64_t cell = g_vm.heap[(g_vm.hp - 16u + (uint32_t)i) & (L36_HEAP_SZ - 1u)];
         uint32_t cdr = l36_cdr_code(cell), tag = l36_tag(cell), pay = l36_pay(cell);
         int32_t bx = 12 + i * 12, bh = 5 + (int32_t)((pay + (uint32_t)i * 3u) % 20u);
-        vp_rect(bx, 168 - bh, 10, bh, (tag == 2u) ? 175 : ((tag == 3u) ? 80 : 70), (tag == 2u) ? 110 : ((tag == 3u) ? 210 : 165), 245);
-        vp_rect(bx, 168 - bh - 3, 10, 3, (cdr == 3u) ? 80 : 245, (cdr == 3u) ? 250 : 195, (cdr == 3u) ? 195 : 65);
+        uint8_t lv = (tag == 2u) ? 192u : ((tag == 3u) ? 148u : 112u);
+        vp_rect(bx, 168 - bh, 10, bh, lv, lv, lv);
+        vp_rect(bx, 168 - bh - 3, 10, 3, (cdr == 3u) ? 240 : 168, (cdr == 3u) ? 240 : 168, (cdr == 3u) ? 240 : 168);
     }
 
     /* Right Telemetry Panel */
@@ -3620,14 +3617,20 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     rp_str(151, "SPACE: CDR-NX", 155, 185, 215);
     rp_str(164, "0 UNSUP 0 FLT", 115, 245, 155);
 
-    /* Ethereal MIT AI Lab minimalist fifths */
-    float f0 = (m == 0u) ? 261.63f : ((m == 1u) ? 293.66f : 329.63f);
-    float f1 = f0 * 1.4983f;
+    /* Authentic 1983 Symbolics 3600 workstation blower hum + Space-Cadet mechanical key clack */
+    static uint32_t s_sym_rng = 0x3600u;
+    static float s_sym_lp = 0.0f;
+    int key_ev = ((rising & 31u) != 0u || (g_frame_num % 19u) == 0u) ? 1 : 0;
     for (uint32_t i = 0u; i < 735u; i++) {
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        float s = fb_sinf(g_ph[0] * 6.2831853f) * 0.052f + fb_sinf(g_ph[1] * 6.2831853f) * 0.042f;
-        dsp_write_sample(i, s, s * 0.92f, 0.38f, 0.45f, 0.38f);
+        g_ph[0] += 60.0f / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += 120.0f / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        s_sym_rng = s_sym_rng * 1664525u + 1013904223u;
+        float wn = ((float)((int32_t)(s_sym_rng >> 16) - 32768) / 32768.0f);
+        s_sym_lp += (wn - s_sym_lp) * 0.055f;
+        float hum = fb_sinf(g_ph[0] * 6.2831853f) * 0.055f + fb_sinf(g_ph[1] * 6.2831853f) * 0.028f + s_sym_lp * 0.032f;
+        float cl = (key_ev && i < 30u) ? (wn * 0.075f * (1.0f - (float)i / 30.0f)) : 0.0f;
+        float s = hum + cl;
+        dsp_write_sample(i, s, s * 0.95f, 0.16f, 0.22f, 0.36f);
     }
     g_audio_frames = 735u;
     fb_hash_frame();

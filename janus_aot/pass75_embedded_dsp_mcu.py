@@ -394,11 +394,11 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
 
     int32_t vx = 12, vy = 23, vw = 188, vh = 122;
     if (mode == 0u) {{
-        /* Mode 0: Live Dual-Trace P31 Phosphor CRT Oscilloscope from XDATA[0..63] */
-        fb_rect(vx, vy, vw, vh, 6, 24, 14);
-        for (int32_t gx = vx + 18; gx < vx + vw; gx += 22) fb_rect(gx, vy + 2, 1, vh - 4, 18, 56, 32);
-        for (int32_t gy = vy + 18; gy < vy + vh; gy += 20) fb_rect(vx + 2, gy, vw - 4, 1, 18, 56, 32);
-        fb_rect(vx + 2, vy + 62, vw - 4, 1, 32, 96, 54);
+        /* Mode 0: Strictly Monochrome P31 Green Phosphor Dual-Trace CRT Oscilloscope from XDATA[0..63] */
+        fb_rect(vx, vy, vw, vh, 4, 18, 9);
+        for (int32_t gx = vx + 18; gx < vx + vw; gx += 22) fb_rect(gx, vy + 2, 1, vh - 4, 14, 52, 24);
+        for (int32_t gy = vy + 18; gy < vy + vh; gy += 20) fb_rect(vx + 2, gy, vw - 4, 1, 14, 52, 24);
+        fb_rect(vx + 2, vy + 62, vw - 4, 1, 24, 92, 42);
         int32_t px_prev = vx + 4, py_prev = vy + 62;
         for (int i = 0; i < 64; i++) {{
             int32_t s = (int32_t)g_m51_xdata[i] - 128;
@@ -407,19 +407,19 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             if (py < vy + 14) py = vy + 14;
             if (py > vy + vh - 14) py = vy + vh - 14;
             if (i > 0) {{
-                fb_line(px_prev, py_prev + 1, px, py + 1, 24, 118, 58, 0);
-                fb_line(px_prev, py_prev, px, py, 108, 255, 148, 0);
+                fb_line(px_prev, py_prev + 1, px, py + 1, 24, 118, 48, 0);
+                fb_line(px_prev, py_prev, px, py, 108, 255, 134, 0);
             }}
-            /* Channel B inverted reference trace in cyan */
+            /* Channel B inverted reference trace in dimmer P31 green phosphor */
             int32_t pyb = vy + 62 + ((s * (int32_t)amp) / 380);
-            if (pyb >= vy + 14 && pyb <= vy + vh - 14) fb_px(px, pyb, 86, 224, 242);
+            if (pyb >= vy + 14 && pyb <= vy + vh - 14) fb_px(px, pyb, 56, 178, 84);
             px_prev = px; py_prev = py;
         }}
-        fb_text(vx + 5, vy + 4, "CH1:", 128, 255, 168, 1);
-        fb_text(vx + 32, vy + 4, WNAMES[wave], 255, 224, 112, 1);
-        fb_text(vx + 116, vy + 4, "HZ:", 128, 255, 168, 1);
-        fb_num(vx + 136, vy + 4, (int32_t)(freq * 11u + 110u), 255, 118, 108, 1);
-        fb_text(vx + 5, vy + 111, "8051 MOVC+MOVX LIVE", 112, 238, 152, 1);
+        fb_text(vx + 5, vy + 4, "CH1:", 108, 236, 128, 1);
+        fb_text(vx + 32, vy + 4, WNAMES[wave], 168, 255, 176, 1);
+        fb_text(vx + 116, vy + 4, "HZ:", 108, 236, 128, 1);
+        fb_num(vx + 136, vy + 4, (int32_t)(freq * 11u + 110u), 168, 255, 176, 1);
+        fb_text(vx + 5, vy + 111, "8051 MOVC+MOVX LIVE", 96, 224, 116, 1);
     }} else if (mode == 1u) {{
         /* Mode 1: IEEE-488 GPIB Bus Protocol Analyzer & Red 7-Segment Counter */
         fb_rect(vx, vy, vw, vh, 12, 16, 20);
@@ -440,24 +440,24 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             }}
         }}
     }} else {{
-        /* Mode 2: Intel 8051 Harvard Core (A, B, PSW, DPTR, R0..R7, XDATA) */
-        hw_vgrad(vx, vy, vw, vh, 10, 22, 18, 16, 30, 24);
-        fb_text(vx + 6, vy + 5, "8051 HARVARD CORE", 128, 250, 172, 1);
-        fb_text(vx + 6, vy + 20, "ACC:$", 168, 212, 186, 1);  hw_hex2(vx + 38, vy + 20, g_cpu.a, 255, 224, 112);
-        fb_text(vx + 62, vy + 20, "PSW:$", 168, 212, 186, 1); hw_hex2(vx + 94, vy + 20, g_cpu.psw, 124, 242, 255);
-        fb_text(vx + 118, vy + 20, "SP:$", 168, 212, 186, 1); hw_hex2(vx + 144, vy + 20, g_cpu.sp, 130, 245, 175);
-        fb_text(vx + 6, vy + 34, "DPTR:$", 168, 212, 186, 1); hw_hex4(vx + 44, vy + 34, g_cpu.dptr, 255, 198, 96);
-        fb_text(vx + 86, vy + 34, "BANK0 R0-R7:", 168, 212, 186, 1);
+        /* Mode 2: Strictly Monochrome P31 Green Intel 8051 Harvard Core Monitor */
+        fb_rect(vx, vy, vw, vh, 4, 18, 9);
+        fb_text(vx + 6, vy + 5, "8051 HARVARD CORE", 156, 255, 168, 1);
+        fb_text(vx + 6, vy + 20, "ACC:$", 78, 198, 98, 1);  hw_hex2(vx + 38, vy + 20, g_cpu.a, 168, 255, 178);
+        fb_text(vx + 62, vy + 20, "PSW:$", 78, 198, 98, 1); hw_hex2(vx + 94, vy + 20, g_cpu.psw, 156, 250, 168);
+        fb_text(vx + 118, vy + 20, "SP:$", 78, 198, 98, 1); hw_hex2(vx + 144, vy + 20, g_cpu.sp, 144, 246, 158);
+        fb_text(vx + 6, vy + 34, "DPTR:$", 78, 198, 98, 1); hw_hex4(vx + 44, vy + 34, g_cpu.dptr, 168, 255, 178);
+        fb_text(vx + 86, vy + 34, "BANK0 R0-R7:", 78, 198, 98, 1);
         for (int r = 0; r < 8; r++) {{
             int32_t rx = vx + 6 + (r & 3) * 45, ry = vy + 48 + (r >> 2) * 14;
-            fb_text(rx, ry, "R", 142, 212, 178, 1);
-            fb_num(rx + 6, ry, r, 142, 212, 178, 1);
-            hw_hex2(rx + 18, ry, g_cpu.r[r], 232, 246, 238);
+            fb_text(rx, ry, "R", 78, 198, 98, 1);
+            fb_num(rx + 6, ry, r, 78, 198, 98, 1);
+            hw_hex2(rx + 18, ry, g_cpu.r[r], 152, 248, 164);
         }}
-        fb_text(vx + 6, vy + 80, "XDATA TRACE [00..07]:", 132, 242, 202, 1);
+        fb_text(vx + 6, vy + 80, "XDATA TRACE [00..07]:", 112, 238, 132, 1);
         for (int i = 0; i < 8; i++) {{
-            hw_hex2(vx + 6 + i * 22, vy + 94, g_m51_xdata[i], 112, 248, 162);
-            fb_rect(vx + 6 + i * 22, vy + 106, 16, 4 + (g_m51_xdata[i] >> 5), 54, 184, 108);
+            hw_hex2(vx + 6 + i * 22, vy + 94, g_m51_xdata[i], 148, 252, 162);
+            fb_rect(vx + 6 + i * 22, vy + 106, 16, 4 + (g_m51_xdata[i] >> 5), 48, 176, 78);
         }}
     }}
 
@@ -489,22 +489,22 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     fb_text(217, 153, "1-3: LAB MODE", 168, 182, 208, 1);
     fb_text(217, 165, "0 OEM ROM", 128, 238, 184, 1);
 
-    /* Benchtop Signal Generator DDS Audio (matching live wave_id & freq, DC-blocked, smooth seam) */
-    static const float ARP[8] = {{220.0f, 261.63f, 293.66f, 329.63f, 392.00f, 329.63f, 293.66f, 246.94f}};
-    float base_f = ARP[ni] * (0.65f + (float)freq * 0.008f);
+    /* Authentic 1980 Benchtop DDS Test-Signal Output (pure steady waveform matching live freq & wave + 60Hz hum) */
+    (void)ni;
+    float base_f = 150.0f + (float)freq * 3.2f;
+    if (wave == 3u) base_f += fb_sinf((float)(g_frame_num & 127u) * 0.049087385f) * 45.0f;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_fcur[0] += (base_f - g_fcur[0]) * 0.003f;
-        g_fcur[1] += (base_f * 1.5f - g_fcur[1]) * 0.003f;
+        g_fcur[0] += (base_f - g_fcur[0]) * 0.004f;
         if (burst >= 24u) {{ g_chime += 0.008f; if (g_chime > 1.0f) g_chime = 1.0f; }}
-        else g_chime *= 0.99982f;
+        else g_chime *= 0.9994f;
         g_ph[0] += g_fcur[0] / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += g_fcur[1] / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_ph[1] += 60.0f / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
         float s0 = fb_sinf(g_ph[0] * 6.2831853f);
-        if (wave == 1u) s0 = (s0 > 0.0f ? 0.65f : -0.65f) * 0.5f + s0 * 0.5f;
-        else if (wave == 2u) s0 = (g_ph[0] * 2.0f - 1.0f) * 0.45f + s0 * 0.55f;
-        float v0 = s0 * (0.045f + (float)amp * 0.00045f);
-        float v1 = fb_sinf(g_ph[1] * 6.2831853f) * (0.036f + 0.040f * g_chime);
-        dsp_write_sample(i, v0 + v1 * 0.8f, v0 * 0.85f + v1, 0.25f, 0.28f, 0.40f);
+        if (wave == 1u) s0 = (s0 > 0.0f ? 0.55f : -0.55f) * 0.45f + s0 * 0.55f;
+        else if (wave == 2u) s0 = (g_ph[0] * 2.0f - 1.0f) * 0.40f + s0 * 0.60f;
+        float v0 = s0 * (0.042f + (float)amp * 0.00042f);
+        float hum = fb_sinf(g_ph[1] * 6.2831853f) * 0.028f + g_chime * fb_sinf(g_ph[0] * 12.56637f) * 0.024f;
+        dsp_write_sample(i, v0 + hum, v0 * 0.96f + hum, 0.14f, 0.18f, 0.36f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();

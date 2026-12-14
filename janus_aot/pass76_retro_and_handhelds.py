@@ -62,6 +62,7 @@ from .pass62_fb_and_dsp import fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
 from .pass71_audio_pc import _HW_UI_C, _WASM_PRELUDE_C, _compile_wasm
 from .pass73_micros_and_polish import _adapt_lifted_z80_for_wasm
 from .pass74_workstations_and_polish import _P74_UI_HELPERS_C, _find_llvm_tools, _strip_std_includes
+from .pass79_hw_primitives import HANDHELD_HW_C
 from .victory_lap_consoles_wasm import _M68kAsm, _rewrite_m68k_to_trampoline
 
 
@@ -500,10 +501,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             fb_rect(gx + 1, up ? 59 : 63, 5, 3, is_mag ? 236 : 246, is_mag ? 116 : 94, is_mag ? 178 : 112);
         }}
 
-        /* Bottom: Research Unix V7 VT100 Amber/Green Phosphor Terminal */
-        fb_rect(10, 78, 204, 92, 6, 14, 10);
-        fb_rect_outline(10, 78, 204, 92, 54, 128, 88);
-        fb_text(15, 83, "UNIX V7 (1979) /DEV/TTY0  9600", 120, 246, 156, 1);
+        /* Bottom: 1975 Research Unix V7 Strictly Monochrome P31 Green Phosphor VT52/LA36 Terminal */
+        fb_rect(10, 78, 204, 92, 4, 14, 7);
+        fb_rect_outline(10, 78, 204, 92, 42, 148, 68);
+        fb_text(15, 83, "UNIX V7 (1975/79) /DEV/TTY0 9600", 112, 246, 134, 1);
         static const char *V7_CMDS[4] = {{
             "$ ls -l /usr/src/sys",
             "$ uname -a : V7 PDP-11/70",
@@ -522,53 +523,53 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             "KEN THOMPSON & DENNIS RITCHIE",
             "CAMAC IEEE-583 IRQ ACTIVE"
         }};
-        fb_text(15, 97, V7_CMDS[cmd_i], 255, 224, 118, 1);
-        fb_text(15, 111, V7_OUT1[cmd_i], 138, 242, 168, 1);
-        fb_text(15, 123, V7_OUT2[cmd_i], 138, 242, 168, 1);
-        fb_text(15, 138, "SWREG:$", 112, 198, 146, 1); hw_hex4(60, 138, swreg, 255, 222, 102);
-        fb_text(98, 138, "CRC:$", 112, 198, 146, 1); hw_hex4(130, 138, g_mmio[10], 112, 236, 255);
-        fb_text(15, 152, "$ _", 138, 255, 168, 1);
-        if ((g_frame_num >> 4) & 1u) fb_rect(27, 152, 5, 7, 138, 255, 168);
+        fb_text(15, 97, V7_CMDS[cmd_i], 168, 255, 178, 1);
+        fb_text(15, 111, V7_OUT1[cmd_i], 108, 232, 128, 1);
+        fb_text(15, 123, V7_OUT2[cmd_i], 108, 232, 128, 1);
+        fb_text(15, 138, "SWREG:$", 68, 182, 88, 1); hw_hex4(60, 138, swreg, 168, 255, 178);
+        fb_text(98, 138, "CRC:$", 68, 182, 88, 1); hw_hex4(130, 138, g_mmio[10], 148, 248, 162);
+        fb_text(15, 152, "$ _", 132, 255, 154, 1);
+        if ((g_frame_num >> 4) & 1u) fb_rect(27, 152, 5, 7, 132, 255, 154);
     }} else if (mode == 1u) {{
-        /* Mode 1: DEC RT-11 .SAV CAMAC / NMR Oscilloscope */
-        fb_rect(10, 22, 204, 148, 6, 16, 14);
-        fb_rect_outline(10, 22, 204, 148, 56, 148, 118);
-        fb_text(15, 26, "DEC RT-11 .SAV CAMAC LAB SCOPE", 128, 250, 178, 1);
-        for (int gx = 20; gx < 210; gx += 24) fb_vline(gx, 38, 140, 16, 46, 36);
-        for (int gy = 40; gy < 142; gy += 20) fb_hline(14, 210, gy, 16, 46, 36);
+        /* Mode 1: 1975 DEC RT-11 .SAV Strictly Monochrome P31 Green Phosphor Lab Scope */
+        fb_rect(10, 22, 204, 148, 4, 15, 8);
+        fb_rect_outline(10, 22, 204, 148, 46, 156, 74);
+        fb_text(15, 26, "DEC RT-11 .SAV CAMAC LAB SCOPE", 136, 255, 156, 1);
+        for (int gx = 20; gx < 210; gx += 24) fb_vline(gx, 38, 140, 12, 46, 22);
+        for (int gy = 40; gy < 142; gy += 20) fb_hline(14, 210, gy, 12, 46, 22);
         int32_t py_prev = 90;
         for (int i = 0; i < 32; i++) {{
             int32_t val = (int32_t)(int16_t)g_mmio[16 + i];
             int32_t x = 16 + i * 6;
             int32_t y = 132 - (val * 74) / 110;
             if (y < 40) y = 40; if (y > 136) y = 136;
-            if (i > 0) fb_line(x - 6, py_prev, x, y, 102, 255, 162, 0);
-            fb_circle(x, y, 1, 220, 255, 232, 1);
+            if (i > 0) fb_line(x - 6, py_prev, x, y, 88, 255, 124, 0);
+            fb_circle(x, y, 1, 178, 255, 188, 1);
             py_prev = y;
         }}
-        fb_text(15, 146, "FREQ:", 148, 192, 178, 1); fb_num(48, 146, freq_v, 255, 224, 108, 1);
-        fb_text(84, 146, "GAIN:", 148, 192, 178, 1); fb_num(118, 146, gain_v, 118, 238, 255, 1);
-        fb_text(15, 158, "RT-11 V4.0 REAL-TIME .SAV IMAGE", 156, 216, 194, 1);
+        fb_text(15, 146, "FREQ:", 76, 192, 98, 1); fb_num(48, 146, freq_v, 168, 255, 178, 1);
+        fb_text(84, 146, "GAIN:", 76, 192, 98, 1); fb_num(118, 146, gain_v, 148, 250, 162, 1);
+        fb_text(15, 158, "RT-11 V4.0 REAL-TIME .SAV IMAGE", 96, 218, 118, 1);
     }} else {{
-        /* Mode 2: DEC RSX-11M .TSK Multi-Tasking UNIBUS & R0..R7 Register Monitor */
-        fb_rect(10, 22, 204, 148, 12, 14, 26);
-        fb_rect_outline(10, 22, 204, 148, 122, 92, 186);
-        fb_text(15, 26, "DEC RSX-11M .TSK UNIBUS MONITOR", 196, 174, 255, 1);
+        /* Mode 2: 1975 DEC RSX-11M .TSK Strictly Monochrome P31 Green VT52 UNIBUS Monitor */
+        fb_rect(10, 22, 204, 148, 4, 15, 8);
+        fb_rect_outline(10, 22, 204, 148, 46, 156, 74);
+        fb_text(15, 26, "DEC RSX-11M .TSK UNIBUS MONITOR", 148, 255, 162, 1);
         for (int r = 0; r < 8; r++) {{
             int32_t ry = 40 + (r & 3) * 18;
             int32_t rx = (r < 4) ? 16 : 114;
-            fb_text(rx, ry, r == 6 ? "SP:" : (r == 7 ? "PC:" : "R :"), 154, 176, 212, 1);
-            if (r < 6) fb_num(rx + 6, ry, r, 154, 176, 212, 1);
-            hw_hex4(rx + 22, ry, g_cpu.r[r], 255, 224, 106);
+            fb_text(rx, ry, r == 6 ? "SP:" : (r == 7 ? "PC:" : "R :"), 82, 198, 104, 1);
+            if (r < 6) fb_num(rx + 6, ry, r, 82, 198, 104, 1);
+            hw_hex4(rx + 22, ry, g_cpu.r[r], 168, 255, 178);
             int32_t bw = (int32_t)((g_cpu.r[r] >> 10) & 63u);
-            fb_rect(rx, ry + 9, 80, 4, 24, 28, 46);
-            fb_rect(rx, ry + 9, bw + 6, 4, 138, 196, 255);
+            fb_rect(rx, ry + 9, 80, 4, 12, 40, 20);
+            fb_rect(rx, ry + 9, bw + 6, 4, 86, 232, 114);
         }}
-        fb_text(15, 118, "PSW FLAGS: N Z V C   PRIORITY:4", 148, 232, 196, 1);
-        fb_text(15, 132, "TASK: MCR.TSK  ACT:1  BLKS:", 172, 196, 234, 1);
-        fb_num(180, 132, {len(res.discovered_vas)}, 255, 216, 98, 1);
-        fb_text(15, 148, "UNIBUS IRQS:", 172, 196, 234, 1);
-        fb_num(92, 148, irq_v, 116, 246, 176, 1);
+        fb_text(15, 118, "PSW FLAGS: N Z V C   PRIORITY:4", 118, 240, 138, 1);
+        fb_text(15, 132, "TASK: MCR.TSK  ACT:1  BLKS:", 86, 208, 108, 1);
+        fb_num(180, 132, {len(res.discovered_vas)}, 168, 255, 178, 1);
+        fb_text(15, 148, "UNIBUS IRQS:", 86, 208, 108, 1);
+        fb_num(92, 148, irq_v, 148, 252, 162, 1);
     }}
 
     /* Right telemetry panel (x=222..314) */
@@ -589,17 +590,24 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(227, 150, "ARROWS: TUNE", 174, 194, 222, 1);
     fb_text(227, 160, "SPACE: CMD", 174, 194, 222, 1);
 
-    /* Smooth mainframe hum + VT100 terminal bell & teletype harmonic */
-    static const float NOTES[8] = {{ 146.83f, 164.81f, 196.00f, 220.00f, 246.94f, 220.00f, 196.00f, 164.81f }};
-    float f_tgt = NOTES[((g_frame_num >> 4) + cmd_i) & 7u] * (0.75f + (float)freq_v * 0.012f);
+    /* Authentic 1975 DEC PDP-11/70 hardware acoustics: UNIBUS blower hum + DECwriter ticks + 800Hz VT52 BEL */
+    static uint32_t s_pdp_rng = 0x1170u;
+    static float s_pdp_lp = 0.0f;
+    int tty_tick = ((g_frame_num % 14u) == 0u) ? 1 : 0;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_fcur += (f_tgt - g_fcur) * 0.015f;
-        g_ph0 += g_fcur * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
-        g_ph1 += (g_fcur * 1.5f + 880.0f * g_chime) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
-        float s0 = q_sinf(g_ph0 * 6.2831853f) * 0.16f + q_sinf(g_ph0 * 12.56637f) * 0.05f;
-        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.06f + 0.14f * g_chime);
-        g_chime *= 0.9993f;
-        dsp_write_sample(i, s0 + s1 * 0.8f, s0 * 0.9f + s1 * 1.1f, 0.18f, 0.28f, 0.72f);
+        g_ph0 += 60.0f * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
+        g_ph1 += 800.0f * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
+        s_pdp_rng = s_pdp_rng * 1664525u + 1013904223u;
+        float wn = ((float)((int32_t)(s_pdp_rng >> 16) - 32768) / 32768.0f);
+        s_pdp_lp += (wn - s_pdp_lp) * 0.055f;
+        float hum = q_sinf(g_ph0 * 6.2831853f) * 0.095f
+                  + q_sinf(g_ph0 * 12.56637f) * 0.048f
+                  + s_pdp_lp * 0.045f;
+        float bell = q_sinf(g_ph1 * 6.2831853f) * (0.14f * g_chime);
+        float cl = (tty_tick && i < 36u) ? (wn * 0.085f * (1.0f - (float)i / 36.0f)) : 0.0f;
+        g_chime *= 0.9991f;
+        float s = hum + bell + cl;
+        dsp_write_sample(i, s, s * 0.96f, 0.14f, 0.18f, 0.48f);
     }}
     fb_hash_frame();
     return 1;
@@ -890,10 +898,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             fb_rect(gx + 1, up ? 53 : 58, 5, 4, is_blue ? 104 : 252, is_blue ? 168 : 112, is_blue ? 255 : 112);
         }}
 
-        /* P39 Green Phosphor CP/M A> Terminal */
-        fb_rect(10, 78, 204, 92, 6, 16, 10);
-        fb_rect_outline(10, 78, 204, 92, 48, 168, 92);
-        fb_text(15, 83, "64K CP/M 2.2  TPA 0100H-E400H", 122, 250, 154, 1);
+        /* Strictly Monochrome P31/P39 Green Phosphor CP/M A> Terminal (1974 ADM-3A) */
+        fb_rect(10, 78, 204, 92, 4, 15, 7);
+        fb_rect_outline(10, 78, 204, 92, 44, 162, 74);
+        fb_text(15, 83, "64K CP/M 2.2  TPA 0100H-E400H", 112, 248, 134, 1);
         static const char *CPM_CMDS[4] = {{
             "A>DIR *.COM",
             "A>STAT B:DSK:",
@@ -912,26 +920,26 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             "ZERO DIGITAL RESEARCH ROM BYTES",
             "0 UNSUPPORTED Z80 OPCODES"
         }};
-        fb_text(15, 98, CPM_CMDS[g_cmd], 255, 232, 118, 1);
-        fb_text(15, 113, CPM_O1[g_cmd], 132, 246, 162, 1);
-        fb_text(15, 126, CPM_O2[g_cmd], 132, 246, 162, 1);
-        fb_text(15, 142, "BDOS CALLS:", 112, 206, 146, 1); fb_num(88, 142, (int32_t)g_bdos_calls, 255, 224, 102, 1);
-        fb_text(15, 155, "A>_", 132, 255, 164, 1);
-        if ((g_frame_num >> 4) & 1u) fb_rect(27, 155, 5, 7, 132, 255, 164);
+        fb_text(15, 98, CPM_CMDS[g_cmd], 172, 255, 182, 1);
+        fb_text(15, 113, CPM_O1[g_cmd], 108, 236, 128, 1);
+        fb_text(15, 126, CPM_O2[g_cmd], 108, 236, 128, 1);
+        fb_text(15, 142, "BDOS CALLS:", 72, 192, 92, 1); fb_num(88, 142, (int32_t)g_bdos_calls, 168, 255, 178, 1);
+        fb_text(15, 155, "A>_", 132, 255, 154, 1);
+        if ((g_frame_num >> 4) & 1u) fb_rect(27, 155, 5, 7, 132, 255, 154);
     }} else if (mode == 1u) {{
-        /* Mode 1: 1982 Kaypro II Brushed Aluminum Portable CRT + BDOS Tracer */
+        /* Mode 1: 1982 Kaypro II Brushed Aluminum Portable Strictly Monochrome P39 Green CRT */
         hw_rrect_shaded(10, 22, 204, 148, 4, 52, 62, 74, 30, 38, 46, 126, 146, 168);
-        fb_rect(18, 30, 148, 112, 6, 18, 10);
-        fb_rect_outline(18, 30, 148, 112, 64, 192, 112);
-        fb_text(24, 35, "KAYPRO II  Z80A 2.5MHZ", 128, 252, 156, 1);
-        fb_text(24, 48, "BDOS 0005H LIVE TRACE:", 248, 224, 108, 1);
+        fb_rect(18, 30, 148, 112, 4, 15, 7);
+        fb_rect_outline(18, 30, 148, 112, 48, 172, 82);
+        fb_text(24, 35, "KAYPRO II  Z80A 2.5MHZ", 132, 255, 152, 1);
+        fb_text(24, 48, "BDOS 0005H LIVE TRACE:", 168, 255, 178, 1);
         for (int row = 0; row < 5; row++) {{
             int32_t ry = 62 + row * 13;
             uint32_t fn = (row == 0) ? g_bdos_last_fn : (uint32_t)((row * 3 + g_cmd) & 15u);
-            fb_text(24, ry, "CALL 0005 FN:", 116, 228, 148, 1);
-            fb_num(104, ry, (int32_t)fn, 255, 228, 108, 1);
+            fb_text(24, ry, "CALL 0005 FN:", 84, 212, 108, 1);
+            fb_num(104, ry, (int32_t)fn, 168, 255, 178, 1);
         }}
-        fb_text(24, 129, "PITCH:", 116, 228, 148, 1); fb_num(64, 129, g_pitch, 132, 248, 255, 1);
+        fb_text(24, 129, "PITCH:", 84, 212, 108, 1); fb_num(64, 129, g_pitch, 148, 250, 162, 1);
         /* Dual 5.25" vertical floppy drive bays on right of Kaypro face */
         fb_rect(172, 34, 34, 48, 22, 26, 32); fb_rect(176, 55, 26, 3, 8, 10, 14);
         p74_led(198, 42, 2, 255, 58, 46, (g_frame_num & 16u) != 0u);
@@ -939,22 +947,22 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         p74_led(198, 98, 2, 255, 58, 46, (g_frame_num & 32u) != 0u);
         fb_text(22, 150, "DUAL 191KB 5.25 IN FLOPPIES", 198, 214, 232, 1);
     }} else {{
-        /* Mode 2: S-100 Bus Analyzer & Bidirectional ARM64 <-> Z80 Proof */
-        fb_rect(10, 22, 204, 148, 10, 14, 26);
-        fb_rect_outline(10, 22, 204, 148, 86, 152, 226);
-        fb_text(15, 26, "Z80 S-100 BUS & ARM64 ROUNDTRIP", 142, 226, 255, 1);
-        fb_text(15, 42, "AF:$", 156, 182, 212, 1); hw_hex4(40, 42, ((uint32_t)g_cpu.a << 8) | g_cpu.f, 255, 224, 106);
-        fb_text(86, 42, "BC:$", 156, 182, 212, 1); hw_hex4(111, 42, ((uint32_t)g_cpu.b << 8) | g_cpu.c, 132, 244, 168);
-        fb_text(15, 56, "DE:$", 156, 182, 212, 1); hw_hex4(40, 56, ((uint32_t)g_cpu.d << 8) | g_cpu.e, 132, 244, 168);
-        fb_text(86, 56, "HL:$", 156, 182, 212, 1); hw_hex4(111, 56, ((uint32_t)g_cpu.h << 8) | g_cpu.l, 118, 236, 255);
-        fb_text(15, 70, "SP:$", 156, 182, 212, 1); hw_hex4(40, 70, g_cpu.sp, 255, 188, 116);
-        fb_text(86, 70, "PC:$", 156, 182, 212, 1); hw_hex4(111, 70, g_cpu.pc, 255, 188, 116);
+        /* Mode 2: Strictly Monochrome P31 Green S-100 Bus Analyzer Terminal */
+        fb_rect(10, 22, 204, 148, 4, 15, 7);
+        fb_rect_outline(10, 22, 204, 148, 48, 168, 82);
+        fb_text(15, 26, "Z80 S-100 BUS & ARM64 ROUNDTRIP", 148, 255, 164, 1);
+        fb_text(15, 42, "AF:$", 78, 198, 98, 1); hw_hex4(40, 42, ((uint32_t)g_cpu.a << 8) | g_cpu.f, 168, 255, 178);
+        fb_text(86, 42, "BC:$", 78, 198, 98, 1); hw_hex4(111, 42, ((uint32_t)g_cpu.b << 8) | g_cpu.c, 132, 248, 152);
+        fb_text(15, 56, "DE:$", 78, 198, 98, 1); hw_hex4(40, 56, ((uint32_t)g_cpu.d << 8) | g_cpu.e, 132, 248, 152);
+        fb_text(86, 56, "HL:$", 78, 198, 98, 1); hw_hex4(111, 56, ((uint32_t)g_cpu.h << 8) | g_cpu.l, 152, 252, 166);
+        fb_text(15, 70, "SP:$", 78, 198, 98, 1); hw_hex4(40, 70, g_cpu.sp, 168, 255, 178);
+        fb_text(86, 70, "PC:$", 78, 198, 98, 1); hw_hex4(111, 70, g_cpu.pc, 168, 255, 178);
         for (int b = 0; b < 8; b++) {{
             int32_t y = 88 + b * 9;
             int bit = (g_led_lo >> b) & 1;
-            fb_text(16, y, "D", 148, 174, 206, 1); fb_num(22, y, b, 148, 174, 206, 1);
-            fb_rect(34, y + 1, 168, 5, 18, 26, 42);
-            fb_rect(34, y + 1, bit ? 140 : 44, 5, bit ? 112 : 68, bit ? 244 : 138, bit ? 172 : 220);
+            fb_text(16, y, "D", 78, 198, 98, 1); fb_num(22, y, b, 78, 198, 98, 1);
+            fb_rect(34, y + 1, 168, 5, 12, 38, 18);
+            fb_rect(34, y + 1, bit ? 140 : 44, 5, bit ? 116 : 48, bit ? 250 : 156, bit ? 138 : 74);
         }}
     }}
 
@@ -976,18 +984,25 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(227, 150, "ARROWS: SW", 174, 194, 222, 1);
     fb_text(227, 160, "SPACE: BDOS", 174, 194, 222, 1);
 
-    /* Authentic S-100 / Altair RF buzz & Kaypro terminal chirp */
-    static const float CPM_SEQ[8] = {{ 196.0f, 220.0f, 261.63f, 293.66f, 329.63f, 293.66f, 261.63f, 220.0f }};
-    float f_tgt = CPM_SEQ[((g_frame_num >> 4) + g_cmd) & 7u] * (0.72f + (float)g_pitch * 0.012f);
+    /* Authentic 1974 IMSAI S-100 linear transformer hum + 5.25" floppy stepper clicks + ADM-3A 880Hz BEL */
+    static uint32_t s_cpm_rng = 0x8080u;
+    static float s_cpm_lp = 0.0f;
+    int step_ev = ((g_frame_num % 16u) == 0u) ? 1 : 0;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_fcur += (f_tgt - g_fcur) * 0.016f;
         g_beep_env += (g_beep - g_beep_env) * 0.035f;
-        g_ph0 += g_fcur * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
-        g_ph1 += (g_fcur * 2.0f + 520.0f * g_beep_env) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
-        float s0 = q_sinf(g_ph0 * 6.2831853f) * 0.16f;
-        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.05f + 0.13f * g_beep_env);
-        g_beep *= 0.9992f;
-        dsp_write_sample(i, s0 + s1 * 0.85f, s0 * 0.88f + s1 * 1.15f, 0.16f, 0.25f, 0.72f);
+        g_ph0 += 60.0f * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
+        g_ph1 += 880.0f * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
+        s_cpm_rng = s_cpm_rng * 1664525u + 1013904223u;
+        float wn = ((float)((int32_t)(s_cpm_rng >> 16) - 32768) / 32768.0f);
+        s_cpm_lp += (wn - s_cpm_lp) * 0.06f;
+        float hum = q_sinf(g_ph0 * 6.2831853f) * 0.095f
+                  + q_sinf(g_ph0 * 12.56637f) * 0.046f
+                  + s_cpm_lp * 0.038f;
+        float bell = q_sinf(g_ph1 * 6.2831853f) * (0.14f * g_beep_env);
+        float cl = (step_ev && i < 44u) ? (q_sinf((float)i * 0.38f) * 0.095f * (1.0f - (float)i / 44.0f)) : 0.0f;
+        g_beep *= 0.9991f;
+        float s = hum + bell + cl;
+        dsp_write_sample(i, s, s * 0.95f, 0.14f, 0.18f, 0.48f);
     }}
     fb_hash_frame();
     return 1;
@@ -1511,13 +1526,18 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     hw_text_sh(8, 3, "PALMPILOT / PALM OS 68K (.PRC)", 236, 244, 232, 1);
     fb_text(264, 3, "M68K PRC", 162, 224, 142, 1);
 
-    /* Sculpted PDA body on left (x=28..198, y=18..176) */
-    hw_rrect_shaded(24, 18, 176, 158, 10, 128, 132, 136, 84, 88, 94, 52, 56, 62);
-    fb_text(58, 22, "3COM  PALM III", 224, 232, 222, 1);
-    /* Reflective 4-shade green-tint Palm LCD (x=42..182, y=32..140) */
-    uint8_t lcd_r = (mode == 2u) ? 42 : 142, lcd_g = (mode == 2u) ? 94 : 164, lcd_b = (mode == 2u) ? 72 : 122;
+    /* Hyper-Realistic Sculpted 1996 3Com Palm III PDA Shell on left (x=22..202, y=16..177) */
+    hh_shell(22, 16, 180, 161, 10, 126, 130, 134, 72, 76, 82);
+    /* Top molded IR window & molded right-side stylus bay ridge */
+    fb_rect(86, 16, 52, 4, 24, 18, 26);
+    fb_rect(196, 26, 5, 136, 56, 60, 66);
+    fb_vline(195, 26, 162, 152, 156, 162);
+    fb_text(66, 21, "3COM  PALM III", 232, 238, 228, 1);
+    /* Recessed molded screen hood + Reflective 4-shade green-tint Palm LCD (x=42..182, y=32..146) */
+    hh_screen_bezel(42, 32, 140, 114, 34, 38, 42);
+    uint8_t lcd_r = (mode == 2u) ? 24 : 142, lcd_g = (mode == 2u) ? 74 : 164, lcd_b = (mode == 2u) ? 54 : 122;
     fb_rect(42, 32, 140, 114, lcd_r, lcd_g, lcd_b);
-    fb_rect_outline(41, 31, 142, 116, 42, 48, 44);
+    fb_rect_outline(41, 31, 142, 116, 36, 44, 38);
 
     if (mode == 0u) {{
         /* Palm OS 3.0 Title bar + Playable Pocket Brick LCD game */
@@ -1538,16 +1558,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_text(52, 133, "ABC", 42, 58, 46, 1);
         fb_text(136, 133, "123", 42, 58, 46, 1);
     }} else if (mode == 1u) {{
-        /* Mode 1: Live Graffiti Unistroke Recognizer Studio */
+        /* Mode 1: Live Graffiti Unistroke Recognizer Studio (smooth continuous stroke cycle) */
         static const char *G_CH[8] = {{ "A", "B", "J", "N", "P", "S", "U", "Z" }};
         fb_rect(42, 32, 140, 11, 24, 38, 28);
         fb_text(46, 34, "GRAFFITI RECOGNIZER", 174, 206, 152, 1);
         fb_text(48, 48, "STROKE:", 28, 44, 32, 1);
         fb_text(96, 48, G_CH[gidx], 22, 36, 26, 2);
-        /* Draw animated unistroke ink trail inside Graffiti pad */
+        /* Draw smooth continuously cycling unistroke ink trail inside Graffiti pad */
         fb_rect_outline(52, 72, 120, 56, 48, 64, 52);
-        int32_t prog = (int32_t)(g_frame_num % 48u);
-        for (int s = 0; s < prog && s < 40; s++) {{
+        uint32_t cyc = g_frame_num & 63u;
+        int32_t prog = (cyc < 36u) ? (int32_t)cyc : ((cyc < 48u) ? 36 : (int32_t)((64u - cyc) * 36u / 16u));
+        for (int s = 0; s < prog && s < 36; s++) {{
             float t = (float)s * 0.14f + (float)gidx * 0.7f;
             int32_t px = 112 + (int32_t)(q_sinf(t) * 34.0f);
             int32_t py = 100 + (int32_t)(q_cosf(t * 1.4f) * 18.0f);
@@ -1555,24 +1576,31 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         }}
         fb_text(48, 133, "INK -> ASCII DECODED", 28, 46, 34, 1);
     }} else {{
-        /* Mode 2: Backlit Indiglo DragonBall MC68328 + A-Trap Monitor */
-        fb_text(46, 36, "MC68328 DRAGONBALL", 178, 252, 212, 1);
-        fb_text(46, 50, "D0:$", 136, 214, 176, 1); hw_hex4(72, 50, g_cpu.d[0], 228, 255, 216);
-        fb_text(46, 62, "D1:$", 136, 214, 176, 1); hw_hex4(72, 62, g_cpu.d[1], 228, 255, 216);
-        fb_text(46, 74, "A0:$", 136, 214, 176, 1); hw_hex4(72, 74, g_cpu.a[0], 178, 246, 255);
-        fb_text(46, 86, "A7:$", 136, 214, 176, 1); hw_hex4(72, 86, g_cpu.a[7], 178, 246, 255);
-        fb_text(46, 102, "SYSTRAPS (0XAXXX):", 136, 214, 176, 1);
-        fb_num(46, 114, (int32_t)atraps, 255, 244, 152, 1);
-        fb_text(46, 130, "PALM_PRC 68K CLEAN", 156, 236, 198, 1);
+        /* Mode 2: Strictly Monochrome Backlit Indiglo DragonBall MC68328 + A-Trap Monitor */
+        fb_text(46, 36, "MC68328 DRAGONBALL", 178, 250, 202, 1);
+        fb_text(46, 50, "D0:$", 112, 206, 152, 1); hw_hex4(72, 50, g_cpu.d[0], 188, 255, 210);
+        fb_text(46, 62, "D1:$", 112, 206, 152, 1); hw_hex4(72, 62, g_cpu.d[1], 188, 255, 210);
+        fb_text(46, 74, "A0:$", 112, 206, 152, 1); hw_hex4(72, 74, g_cpu.a[0], 164, 242, 188);
+        fb_text(46, 86, "A7:$", 112, 206, 152, 1); hw_hex4(72, 86, g_cpu.a[7], 164, 242, 188);
+        fb_text(46, 102, "SYSTRAPS (0XAXXX):", 112, 206, 152, 1);
+        fb_num(46, 114, (int32_t)atraps, 196, 255, 216, 1);
+        fb_text(46, 130, "PALM_PRC 68K CLEAN", 136, 228, 174, 1);
     }}
+    hh_glass_glare(42, 32, 140, 114);
 
-    /* 4 Iconic Sculpted Palm Hardware Buttons + Up/Down Rocker at bottom of PDA */
+    /* Tactile Sculpted Palm III Hardware Chin: Green Power Button + 4 Sculpted App Buttons + Scroll Rocker */
+    hh_pill(27, 157, 10, 8, 52, 146, 86);
+    static const char P_IC[4] = {{ 'D', 'A', 'T', 'M' }};
     for (int b = 0; b < 4; b++) {{
-        int32_t bx0 = (b < 2) ? (38 + b * 28) : (136 + (b - 2) * 28);
-        hw_rrect(bx0, 153, 20, 15, 4, 62, 68, 76);
-        fb_rect_outline(bx0, 153, 20, 15, 142, 148, 156);
+        int32_t bx0 = (b < 2) ? (52 + b * 24) : (144 + (b - 2) * 24);
+        hh_button(bx0, 161, 8, 68, 74, 82, (b == (int)(gidx & 3u)));
+        fb_glyph(bx0 - 2, 158, P_IC[b], 212, 218, 224, 1);
     }}
-    hw_rrect(100, 152, 24, 17, 5, 52, 58, 66);
+    /* Recessed vertical Up/Down rocker paddle between app buttons */
+    hw_rrect_shaded(101, 151, 22, 20, 5, 84, 90, 98, 48, 52, 58, 28, 32, 38);
+    fb_hline(104, 120, 161, 30, 34, 40);
+    fb_hline(109, 115, 155, 184, 192, 202);
+    fb_hline(109, 115, 166, 184, 192, 202);
 
     /* Right telemetry panel */
     hw_brushed_panel(214, 18, 100, 156, 18, 24, 22, 112, 156, 118);
@@ -1592,17 +1620,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(219, 150, "L/R: PADDLE", 174, 204, 188, 1);
     fb_text(219, 160, "SPC: GRAFFITI", 174, 204, 188, 1);
 
-    /* Classic PalmPilot piezoelectric chirp & warm ambient pulse */
-    static const float PLM_N[8] = {{ 329.63f, 392.00f, 440.00f, 523.25f, 493.88f, 440.00f, 392.00f, 329.63f }};
-    float f_tgt = PLM_N[((g_frame_num >> 4) + gidx) & 7u];
+    /* Authentic 1996 PalmPilot piezo buzzer chirp & quiet EL backlight inverter hum */
+    int tap_ev = ((g_frame_num % 24u) == 0u) ? 1 : 0;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_fcur += (f_tgt - g_fcur) * 0.016f;
-        g_ph0 += g_fcur * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
-        g_ph1 += (g_fcur * 2.0f + 900.0f * g_chirp) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
-        float s0 = q_sinf(g_ph0 * 6.2831853f) * 0.14f;
-        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.04f + 0.14f * g_chirp);
-        g_chirp *= 0.9992f;
-        dsp_write_sample(i, s0 + s1 * 0.9f, s0 * 0.92f + s1 * 1.1f, 0.14f, 0.24f, 0.72f);
+        g_ph0 += 185.0f * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
+        g_ph1 += (1760.0f + 440.0f * g_chirp) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
+        float hum = q_sinf(g_ph0 * 6.2831853f) * 0.068f + q_sinf(g_ph0 * 12.56637f) * 0.022f;
+        float pz = q_sinf(g_ph1 * 6.2831853f) * (0.14f * g_chirp);
+        float tap = (tap_ev && i < 28u) ? (q_sinf((float)i * 0.55f) * 0.08f * (1.0f - (float)i / 28.0f)) : 0.0f;
+        g_chirp *= 0.9988f;
+        float s = hum + pz + tap;
+        dsp_write_sample(i, s, s * 0.96f, 0.12f, 0.18f, 0.45f);
     }}
     fb_hash_frame();
     return 1;
@@ -1613,6 +1641,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + fb_canvas_c(320, 180, 1) + "\n"
         + studio_reverb_dsp_c() + "\n"
         + _HW_UI_C + "\n"
+        + HANDHELD_HW_C + "\n"
         + _P74_UI_HELPERS_C + "\n"
         + lifted + "\n"
         + host_c + "\n"
@@ -1750,75 +1779,106 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     hw_brushed_panel(6, 18, 212, 156, 32, 38, 46, 96, 134, 148);
     static const char *APP_NAMES[4] = {{ "AGENDA", "WORD", "SKETCH", "CALC" }};
     if (mode == 0u) {{
-        /* Mode 0: 1997 Psion Series 5 Ultrawide 640x240 Backlit LCD + Mechanical Keyboard */
-        fb_rect(12, 24, 200, 88, 152, 174, 144);
-        fb_rect_outline(11, 23, 202, 90, 48, 62, 54);
+        /* Mode 0: Hyper-Realistic 1997 Psion Series 5 Clamshell Palmtop + Sliding Mechanical QWERTY */
+        hh_shell(6, 17, 212, 95, 7, 74, 80, 88, 42, 46, 52);
+        hh_screen_bezel(12, 24, 200, 82, 24, 28, 32);
+        fb_rect(12, 24, 200, 82, 152, 174, 144);
         /* EIKON vertical sidebar */
-        fb_rect(12, 24, 28, 88, 120, 142, 114);
-        fb_vline(40, 24, 112, 52, 68, 56);
+        fb_rect(12, 24, 28, 82, 120, 142, 114);
+        fb_vline(40, 24, 106, 52, 68, 56);
         for (int a = 0; a < 4; a++) {{
-            fb_rect(14, 28 + a * 20, 24, 16, (a == (int)app) ? 32 : 136, (a == (int)app) ? 48 : 158, (a == (int)app) ? 38 : 130);
-            fb_text(16, 33 + a * 20, a == 0 ? "AGD" : (a == 1 ? "WRD" : (a == 2 ? "SKT" : "CLC")),
+            fb_rect(14, 27 + a * 19, 24, 15, (a == (int)app) ? 32 : 136, (a == (int)app) ? 48 : 158, (a == (int)app) ? 38 : 130);
+            fb_text(16, 31 + a * 19, a == 0 ? "AGD" : (a == 1 ? "WRD" : (a == 2 ? "SKT" : "CLC")),
                     (a == (int)app) ? 184 : 26, (a == (int)app) ? 214 : 42, (a == (int)app) ? 172 : 30, 1);
         }}
-        fb_text(46, 28, "EPOC32 R5 :", 26, 42, 30, 1);
-        fb_text(118, 28, APP_NAMES[app], 26, 42, 30, 1);
-        fb_hline(42, 210, 38, 58, 76, 62);
-        fb_text(46, 44, "1997 PSION SERIES 5 ARM710T", 34, 52, 38, 1);
-        fb_text(46, 56, "E32IMAGE KERNEL LDD ACTIVE", 34, 52, 38, 1);
-        fb_text(46, 70, "STYLUS INK PAD (ARROWS):", 34, 52, 38, 1);
-        fb_rect(46, 80, 162, 28, 134, 158, 128);
-        fb_rect_outline(46, 80, 162, 28, 52, 72, 56);
+        fb_text(46, 27, "EPOC32 R5 :", 26, 42, 30, 1);
+        fb_text(118, 27, APP_NAMES[app], 26, 42, 30, 1);
+        fb_hline(42, 210, 36, 58, 76, 62);
+        fb_text(46, 41, "1997 PSION SERIES 5 ARM710T", 34, 52, 38, 1);
+        fb_text(46, 52, "E32IMAGE KERNEL LDD ACTIVE", 34, 52, 38, 1);
+        fb_text(46, 64, "STYLUS INK PAD (ARROWS):", 34, 52, 38, 1);
+        fb_rect(46, 74, 162, 28, 134, 158, 128);
+        fb_rect_outline(46, 74, 162, 28, 52, 72, 56);
         int32_t sx = 54 + ((cx * 140) / 140);
-        int32_t sy = 86 + ((cy * 16) / 80);
+        int32_t sy = 80 + ((cy * 16) / 80);
         if (sx < 54) sx = 54; if (sx > 198) sx = 198;
-        if (sy < 86) sy = 86; if (sy > 102) sy = 102;
+        if (sy < 80) sy = 80; if (sy > 96) sy = 96;
         fb_rect(sx - 6, sy - 5, 13, 11, 42, 68, 48);
         fb_rect_outline(sx - 6, sy - 5, 13, 11, 20, 34, 24);
         fb_circle(sx, sy, 3, 184, 214, 172, 1);
         fb_line(sx - 8, sy, sx + 8, sy, 20, 34, 24, 0);
-        /* Signature Psion sliding mechanical keyboard below hinge */
-        fb_rect(12, 116, 200, 52, 26, 30, 36);
-        fb_hline(12, 212, 116, 98, 106, 116);
+        hh_glass_glare(12, 24, 200, 82);
+        /* Cylindrical Psion Series 5 clamshell hinge barrel + LED */
+        hh_hinge_barrel(8, 110, 208, 7, 72, 78, 86);
+        hh_led_glow(204, 113, 2, 74, 242, 126, 1);
+        /* Signature Psion sliding sculpted mechanical keyboard deck below hinge */
+        hh_shell(6, 117, 212, 58, 6, 58, 64, 72, 30, 34, 40);
+        fb_rect(12, 121, 200, 49, 18, 21, 26);
         for (int kr = 0; kr < 4; kr++) {{
             for (int kc = 0; kc < 12; kc++) {{
-                int hl = ((kr * 12 + kc) == (int)((g_frame_num >> 2) % 48u));
-                fb_rect(16 + kc * 16, 121 + kr * 11, 14, 9, hl ? 98 : 54, hl ? 164 : 60, hl ? 132 : 70);
+                if (kr == 3 && kc >= 4 && kc <= 7) {{
+                    if (kc == 4) {{
+                        /* Wide sculpted Spacebar */
+                        fb_rect(16 + 4 * 16, 124 + 3 * 11, 62, 9, 48, 54, 62);
+                        fb_hline(17 + 4 * 16, 15 + 8 * 16, 124 + 3 * 11, 108, 116, 128);
+                        fb_hline(16 + 4 * 16, 16 + 8 * 16, 132 + 3 * 11, 22, 26, 30);
+                    }}
+                    continue;
+                }}
+                int hl = ((kr * 12 + kc) == (int)((g_frame_num >> 3) % 48u));
+                int32_t kx = 16 + kc * 16, ky = 124 + kr * 11;
+                fb_rect(kx, ky, 14, 9, hl ? 78 : 48, hl ? 128 : 54, hl ? 104 : 62);
+                fb_hline(kx + 1, kx + 13, ky, hl ? 148 : 102, hl ? 210 : 110, hl ? 174 : 122);
+                fb_hline(kx, kx + 14, ky + 8, 20, 24, 28);
+                fb_vline(kx, ky, ky + 9, 82, 90, 100);
             }}
         }}
     }} else if (mode == 1u) {{
-        /* Mode 1: 2001 Nokia 9210 Communicator S80 4096-Color Display */
-        hw_rrect_shaded(12, 24, 200, 144, 6, 42, 54, 74, 24, 32, 48, 126, 152, 188);
-        fb_rect(20, 32, 152, 92, 212, 226, 242);
-        fb_rect(20, 32, 152, 14, 28, 66, 134);
-        fb_text(24, 36, "NOKIA 9210 SYMBIAN S80", 255, 255, 255, 1);
-        fb_text(26, 52, "ACTIVE APP:", 32, 48, 76, 1);
-        fb_text(98, 52, APP_NAMES[app], 186, 54, 42, 1);
+        /* Mode 1: Hyper-Realistic 2001 Nokia 9210 Communicator S80 4096-Color Clamshell */
+        hh_shell(8, 19, 208, 154, 8, 64, 78, 102, 30, 40, 58);
+        hh_speaker_dots(15, 25, 3, 2, 3, 96, 112, 138);
+        hh_led_glow(198, 25, 2, 82, 238, 152, 1);
+        hh_screen_bezel(18, 32, 152, 94, 22, 28, 38);
+        fb_rect(18, 32, 152, 94, 212, 226, 242);
+        fb_rect(18, 32, 152, 14, 28, 66, 134);
+        fb_text(22, 36, "NOKIA 9210 SYMBIAN S80", 255, 255, 255, 1);
+        fb_text(24, 52, "ACTIVE APP:", 32, 48, 76, 1);
+        fb_text(96, 52, APP_NAMES[app], 186, 54, 42, 1);
         for (int b = 0; b < 6; b++) {{
-            int32_t bw = 20 + (((int32_t)g_frame_num * 3 + b * 29 + cx) % 90);
-            fb_rect(26, 66 + b * 9, bw, 6, 44, 114, 198);
+            int32_t ph = ((int32_t)g_frame_num * 2 + b * 22 + cx) & 127;
+            int32_t tri = (ph < 64) ? ph : (128 - ph);
+            int32_t bw = 20 + (tri * 88) / 64;
+            fb_rect(24, 66 + b * 9, bw, 6, 44, 114, 198);
         }}
-        /* 4 physical Communicator CBA right-hand softkeys */
+        hh_glass_glare(18, 32, 152, 94);
+        /* 4 physical sculpted Communicator CBA right-hand chrome softkeys */
         for (int k = 0; k < 4; k++) {{
-            hw_rrect(178, 36 + k * 22, 26, 16, 3, 72, 86, 108);
-            fb_text(182, 41 + k * 22, k == 0 ? "OPEN" : (k == 1 ? "MENU" : (k == 2 ? "APP" : "EXIT")), 236, 244, 255, 1);
+            int32_t ky = 34 + k * 23;
+            hw_rrect_shaded(176, ky, 32, 18, 4, 138, 152, 174, 72, 84, 104, 32, 40, 54);
+            fb_hline(179, 205, ky + 1, 208, 220, 238);
+            fb_text(180, ky + 5, k == 0 ? "OPEN" : (k == 1 ? "MENU" : (k == 2 ? "APP" : "EXIT")), 244, 250, 255, 1);
         }}
-        fb_text(22, 134, "ARM920T  SYMBIAN OS V6.0  COLOR", 184, 212, 244, 1);
-        fb_text(22, 148, "UID1:10000079 EPOC SIG OK", 128, 236, 182, 1);
+        hh_hinge_barrel(12, 130, 200, 6, 62, 74, 94);
+        fb_text(22, 141, "ARM920T  SYMBIAN OS V6.0  COLOR", 184, 212, 244, 1);
+        fb_text(22, 155, "UID1:10000079 EPOC SIG OK", 128, 236, 182, 1);
     }} else {{
-        /* Mode 2: Symbian E32Image Header & ARM710T Kernel LDD Monitor */
-        fb_rect(10, 22, 204, 148, 10, 16, 26);
-        fb_text(15, 26, "SYMBIAN E32IMAGE KERNEL LDD", 128, 242, 204, 1);
-        fb_text(15, 42, "MAGIC: 'EPOC' (0X434F5045)", 255, 224, 108, 1);
-        fb_text(15, 56, "UID1: 0X10000079 (LDD)", 132, 244, 168, 1);
-        fb_text(15, 68, "UID2: 0X100000AF (KERN)", 132, 244, 168, 1);
-        fb_text(15, 82, "R0:$", 148, 182, 208, 1); hw_hex4(42, 82, g_cpu.r[0], 255, 224, 102);
-        fb_text(92, 82, "SP:$", 148, 182, 208, 1); hw_hex4(118, 82, g_cpu.r[13], 122, 236, 255);
-        fb_text(15, 98, "HASH:$", 148, 182, 208, 1); hw_hex4(52, 98, g_mmio[4] >> 16, 118, 236, 255);
-        hw_hex4(78, 98, g_mmio[4], 118, 236, 255);
-        fb_text(15, 116, "LDD IOCTL CALLS:", 148, 182, 208, 1); fb_num(118, 116, (int32_t)ldd, 255, 214, 98, 1);
-        fb_text(15, 134, "ZERO PSION/SYMBIAN ROM BYTES", 162, 214, 196, 1);
-        fb_text(15, 148, "STRICT ARM32 THUMB-2 LIFTED", 162, 214, 196, 1);
+        /* Mode 2: Strictly Monochrome Olive LCD Psion Series 5 E32Image Kernel LDD Monitor */
+        hh_shell(8, 19, 208, 154, 7, 68, 74, 82, 38, 42, 48);
+        hh_screen_bezel(14, 25, 196, 142, 24, 28, 30);
+        fb_rect(14, 25, 196, 142, 146, 168, 138);
+        fb_rect(14, 25, 196, 12, 32, 48, 36);
+        fb_text(18, 27, "SYMBIAN E32IMAGE KERNEL LDD", 174, 204, 164, 1);
+        fb_text(18, 43, "MAGIC: 'EPOC' (0X434F5045)", 24, 38, 28, 1);
+        fb_text(18, 56, "UID1: 0X10000079 (LDD)", 30, 48, 34, 1);
+        fb_text(18, 68, "UID2: 0X100000AF (KERN)", 30, 48, 34, 1);
+        fb_text(18, 82, "R0:$", 42, 62, 46, 1); hw_hex4(45, 82, g_cpu.r[0], 20, 34, 24);
+        fb_text(94, 82, "SP:$", 42, 62, 46, 1); hw_hex4(120, 82, g_cpu.r[13], 20, 34, 24);
+        fb_text(18, 98, "HASH:$", 42, 62, 46, 1); hw_hex4(55, 98, g_mmio[4] >> 16, 24, 40, 28);
+        hw_hex4(81, 98, g_mmio[4], 24, 40, 28);
+        fb_text(18, 116, "LDD IOCTL CALLS:", 42, 62, 46, 1); fb_num(120, 116, (int32_t)ldd, 20, 34, 24, 1);
+        fb_text(18, 134, "ZERO PSION/SYMBIAN ROM BYTES", 34, 52, 38, 1);
+        fb_text(18, 148, "STRICT ARM32 THUMB-2 LIFTED", 34, 52, 38, 1);
+        hh_glass_glare(14, 25, 196, 142);
     }}
 
     /* Right telemetry sidebar */
@@ -1839,17 +1899,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(227, 150, "ARROWS: PEN", 174, 206, 206, 1);
     fb_text(227, 160, "SPACE: APP", 174, 206, 206, 1);
 
-    /* Crisp Psion / Nokia Symbian startup chime & soft harmonic */
-    static const float SYM_N[8] = {{ 293.66f, 369.99f, 440.00f, 587.33f, 440.00f, 369.99f, 329.63f, 293.66f }};
-    float f_tgt = SYM_N[((g_frame_num >> 4) + app) & 7u];
+    /* Authentic 1997 Psion Series 5 mechanical key click + piezo alert chime + gentle LCD bias hum */
+    int key_ev = ((g_frame_num % 16u) == 0u) ? 1 : 0;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_fcur += (f_tgt - g_fcur) * 0.016f;
-        g_ph0 += g_fcur * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
-        g_ph1 += (g_fcur * 1.5f + 660.0f * g_chime) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
-        float s0 = q_sinf(g_ph0 * 6.2831853f) * 0.15f;
-        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.05f + 0.13f * g_chime);
-        g_chime *= 0.9992f;
-        dsp_write_sample(i, s0 + s1 * 0.85f, s0 * 0.9f + s1 * 1.15f, 0.16f, 0.25f, 0.74f);
+        g_ph0 += 196.0f * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
+        g_ph1 += (1320.0f + 220.0f * g_chime) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
+        float hum = q_sinf(g_ph0 * 6.2831853f) * 0.068f + q_sinf(g_ph0 * 12.56637f) * 0.022f;
+        float pz = q_sinf(g_ph1 * 6.2831853f) * (0.14f * g_chime);
+        float cl = (key_ev && i < 32u) ? (q_sinf((float)i * 0.62f) * 0.085f * (1.0f - (float)i / 32.0f)) : 0.0f;
+        g_chime *= 0.9988f;
+        float s = hum + pz + cl;
+        dsp_write_sample(i, s, s * 0.95f, 0.14f, 0.18f, 0.48f);
     }}
     fb_hash_frame();
     return 1;
@@ -1860,6 +1920,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + fb_canvas_c(320, 180, 1) + "\n"
         + studio_reverb_dsp_c() + "\n"
         + _HW_UI_C + "\n"
+        + HANDHELD_HW_C + "\n"
         + _P74_UI_HELPERS_C + "\n"
         + lifted + "\n"
         + host_c + "\n"

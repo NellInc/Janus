@@ -1994,25 +1994,25 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         hw_micro_text(137, 72, "CAPABILITY", 58, 38, 14);
         hw_led_dome(196, 39, 2, (g_forge_flash > 0u) ? 1 : 0, 255, 72, 68, 52, 22, 22);
 
-        /* Bottom Half: Live 1,285-Bit pi.i432 Spigot Pi Terminal & Non-Byte-Aligned Bit Stream */
+        /* Bottom Half: Strictly Monochrome P31 Green 1981 UART Terminal (pi.i432 Spigot Pi) */
         hw_bevel_panel(6, 108, 210, 66, 34, 28, 36, 2);
-        hw_recess(10, 112, 202, 58, 10, 14, 20);
-        fb_text(14, 115, "PI.I432 SPIGOT STREAM (AD3):", 245, 212, 105, 1);
-        hw_text_n(14, 127, g_432.pi_str, 32, 110, 255, 165);
-        if (g_432.digits_emitted > 32u) hw_text_n(14, 137, g_432.pi_str + 32, 16, 255, 228, 112);
-        else hw_micro_text(14, 139, "REF: 3.1415926535897932384626433", 150, 178, 205);
-        /* Live bit-aligned op packet bar */
+        hw_recess(10, 112, 202, 58, 4, 15, 7);
+        fb_text(14, 115, "PI.I432 SPIGOT STREAM (AD3):", 148, 255, 162, 1);
+        hw_text_n(14, 127, g_432.pi_str, 32, 116, 248, 136);
+        if (g_432.digits_emitted > 32u) hw_text_n(14, 137, g_432.pi_str + 32, 16, 168, 255, 178);
+        else hw_micro_text(14, 139, "REF: 3.1415926535897932384626433", 72, 188, 92);
+        /* Live bit-aligned op packet bar (strictly P31 green inside UART CRT) */
         int k_op = (int)((g_frame_num / 10u) & 15u);
-        fb_rect(14, 149, 194, 17, 16, 22, 32);
-        fb_rect_outline(14, 149, 194, 17, 132, 106, 48);
-        fb_text(18, 154, "AD", 248, 212, 102, 1);
-        fb_glyph(30, 154, (char)('0' + g_sel), 255, 240, 118, 1);
-        fb_text(40, 154, "B", 155, 185, 215, 1);
-        hw_num_fixed(46, 154, (int32_t)I432_PI_BITOFF[k_op], 4, 255, 225, 100);
-        fb_text(72, 154, "(", 130, 155, 180, 1);
-        hw_num_fixed(78, 154, (int32_t)I432_PI_BITW[k_op], 2, 110, 238, 255);
-        fb_text(90, 154, "B)", 130, 155, 180, 1);
-        hw_text_n(106, 154, I432_PI_MNEM[k_op], 16, 128, 252, 175);
+        fb_rect(14, 149, 194, 17, 8, 24, 12);
+        fb_rect_outline(14, 149, 194, 17, 46, 154, 72);
+        fb_text(18, 154, "AD", 112, 238, 132, 1);
+        fb_glyph(30, 154, (char)('0' + g_sel), 168, 255, 178, 1);
+        fb_text(40, 154, "B", 78, 196, 96, 1);
+        hw_num_fixed(46, 154, (int32_t)I432_PI_BITOFF[k_op], 4, 156, 252, 168);
+        fb_text(72, 154, "(", 78, 196, 96, 1);
+        hw_num_fixed(78, 154, (int32_t)I432_PI_BITW[k_op], 2, 156, 252, 168);
+        fb_text(90, 154, "B)", 78, 196, 96, 1);
+        hw_text_n(106, 154, I432_PI_MNEM[k_op], 16, 132, 248, 148);
     }} else if (m == 1u) {{
         /* ================================================================== */
         /* MODE 1: HARDWARE OBJECT TABLE / ACCESS DESCRIPTOR SECURITY RINGS   */
@@ -2094,10 +2094,10 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             fb_text(192, ry + 1, "T", 155, 185, 210, 1);
         }}
         hw_bevel_panel(6, 136, 210, 38, 32, 42, 38, 2);
-        hw_recess(10, 140, 202, 30, 10, 20, 18);
-        fb_text(14, 143, "HELLO_WORLD.I432 UART OUTPUT:", 142, 228, 188, 1);
-        hw_text_n(14, 155, g_432.uart_hw, 20, 120, 255, 165);
-        fb_text(104, 155, "CONV+MUL4:249T", 252, 208, 96, 1);
+        hw_recess(10, 140, 202, 30, 4, 15, 7);
+        fb_text(14, 143, "HELLO_WORLD.I432 UART OUTPUT:", 108, 228, 124, 1);
+        hw_text_n(14, 155, g_432.uart_hw, 20, 136, 255, 154);
+        fb_text(104, 155, "CONV+MUL4:249T", 156, 255, 168, 1);
     }}
 
     /* Right Ceramic-Gold Telemetry Bay */
@@ -2117,14 +2117,23 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_micro_text(227, 150, "SPC:FORGE PROBE", 248, 192, 112);
     fb_text(227, 160, "0 UNSUP 0 FLT", 115, 248, 158, 1);
 
-    /* Moderate half-volume stereo 1981 ceramic-gold mainframe chime */
-    float f0 = (m == 1u) ? 329.63f : ((m == 2u) ? 261.63f : 293.66f);
-    float f1 = (g_forge_flash > 16u) ? (f0 * 1.414f) : (f0 * 1.5f);
+    /* Authentic 1981 Intel iAPX 432 Multibus SBC fan hum + UART click + capability-trap alert beep */
+    static uint32_t s_432_rng = 0x43201u;
+    static float s_432_lp = 0.0f, s_432_beep = 0.0f;
+    if (g_forge_flash == 19u) s_432_beep = 0.72f;
+    int uart_ev = ((g_frame_num % 15u) == 0u) ? 1 : 0;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        float s = fb_sinf(g_ph[0] * 6.2831853f) * 0.052f + fb_sinf(g_ph[1] * 6.2831853f) * 0.036f;
-        dsp_write_sample(i, s, s * 0.94f, 0.28f, 0.32f, 0.42f);
+        g_ph[0] += 60.0f / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += 880.0f / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        s_432_rng = s_432_rng * 1664525u + 1013904223u;
+        float wn = ((float)((int32_t)(s_432_rng >> 16) - 32768) / 32768.0f);
+        s_432_lp += (wn - s_432_lp) * 0.055f;
+        float hum = fb_sinf(g_ph[0] * 6.2831853f) * 0.055f + fb_sinf(g_ph[0] * 12.56637f) * 0.028f + s_432_lp * 0.032f;
+        float alert = fb_sinf(g_ph[1] * 6.2831853f) * (0.095f * s_432_beep);
+        float cl = (uart_ev && i < 30u) ? (wn * 0.068f * (1.0f - (float)i / 30.0f)) : 0.0f;
+        s_432_beep *= 0.9988f;
+        float s = hum + alert + cl;
+        dsp_write_sample(i, s, s * 0.95f, 0.16f, 0.20f, 0.40f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();
@@ -3394,15 +3403,15 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             setun_trit_glyph(lx, 65, tv);
         }}
 
-        /* Recessed Physical Soviet P1 Green Phosphor CRT Chebyshev T2/T3 Scope */
+        /* Recessed Physical Soviet P1 Strictly Monochrome Green Phosphor CRT Chebyshev T2/T3 Scope */
         hw_bevel_panel(6, 81, 210, 93, 50, 56, 46, 2);
-        hw_recess(11, 86, 200, 83, 6, 18, 11);
+        hw_recess(11, 86, 200, 83, 4, 15, 8);
         fb_rect_outline(10, 85, 202, 85, 112, 126, 98);
-        hw_micro_text(15, 89, "P1 CRT: CHEBYSHEV T2(AMB) + T3(GRN) MAC", 142, 246, 168);
+        hw_micro_text(15, 89, "P1 CRT: CHEBYSHEV T2(DIM) + T3(BRT) MAC", 128, 250, 146);
         /* Subtle CRT graticule ticks (zero scanlines!) */
         int32_t mid_y = 126;
-        for (int x = 16; x < 206; x += 6) fb_px(x, mid_y, 32, 82, 48);
-        for (int y = 98; y < 156; y += 6) fb_px(110, y, 32, 82, 48);
+        for (int x = 16; x < 206; x += 6) fb_px(x, mid_y, 22, 74, 34);
+        for (int y = 98; y < 156; y += 6) fb_px(110, y, 22, 74, 34);
         for (int s = 1; s < 179; s++) {{
             uint32_t i0 = (g_widx + (uint32_t)s) % 180u;
             uint32_t i1 = (g_widx + (uint32_t)s + 1u) % 180u;
@@ -3412,11 +3421,11 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             if (a1 < 97) a1 = 97; if (a1 > 153) a1 = 153;
             if (b0 < 97) b0 = 97; if (b0 > 153) b0 = 153;
             if (b1 < 97) b1 = 97; if (b1 > 153) b1 = 153;
-            hw_line_clip(16 + s, a0, 17 + s, a1, 13, 95, 208, 155, 248, 192, 68, 0);
-            hw_line_clip(16 + s, b0, 17 + s, b1, 13, 95, 208, 155, 68, 252, 138, 1);
+            hw_line_clip(16 + s, a0, 17 + s, a1, 13, 95, 208, 155, 44, 168, 72, 0);
+            hw_line_clip(16 + s, b0, 17 + s, b1, 13, 95, 208, 155, 96, 255, 132, 1);
         }}
-        fb_rect(14, 157, 194, 10, 14, 28, 18);
-        fb_text(18, 159, (g_neg_flip < 0) ? "SIGN: INVERTED (+ <-> -)" : "SIGN: NORMAL  (0 CARRY)", 236, 224, 128, 1);
+        fb_rect(14, 157, 194, 10, 10, 26, 14);
+        fb_text(18, 159, (g_neg_flip < 0) ? "SIGN: INVERTED (+ <-> -)" : "SIGN: NORMAL  (0 CARRY)", 152, 252, 168, 1);
     }} else if (m == 1u) {{
         /* ================================================================== */
         /* MODE 1: 81-WORD FERRITE-CORE MAGNETIC DRUM + B-H HYSTERESIS CRT    */
@@ -3442,15 +3451,15 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             }}
         }}
 
-        /* Right: P1 Green/Amber B-H Ferromagnetic Hysteresis CRT */
+        /* Right: Strictly Monochrome P1 Green B-H Ferromagnetic Hysteresis CRT */
         hw_bevel_panel(120, 18, 96, 114, 50, 56, 46, 2);
-        hw_recess(124, 22, 88, 106, 6, 16, 11);
-        hw_micro_text(129, 25, "B-H HYSTERESIS", 142, 248, 165);
+        hw_recess(124, 22, 88, 106, 4, 15, 8);
+        hw_micro_text(129, 25, "B-H HYSTERESIS", 132, 252, 148);
         int32_t hcx = 168, hcy = 77;
-        fb_rect(128, hcy, 80, 1, 34, 78, 52);
-        fb_rect(hcx, 35, 1, 86, 34, 78, 52);
-        hw_micro_text(171, 34, "+B", 82, 252, 168);
-        hw_micro_text(171, 117, "-B", 255, 88, 82);
+        fb_rect(128, hcy, 80, 1, 22, 74, 34);
+        fb_rect(hcx, 35, 1, 86, 22, 74, 34);
+        hw_micro_text(171, 34, "+B", 132, 255, 148);
+        hw_micro_text(171, 117, "-B", 82, 208, 104);
         int32_t ppx = -1, ppy = -1;
         for (int k = 0; k <= 64; k++) {{
             float a = (float)(k & 63) * (6.2831853f / 64.0f);
@@ -3460,9 +3469,9 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             int32_t px = hcx + (int32_t)(h * 32.0f);
             int32_t py = hcy - (int32_t)(bval * 28.0f);
             if (ppx >= 0) {{
-                uint8_t cr = (bval > 0.20f) ? 68u  : ((bval < -0.20f) ? 255u : 255u);
-                uint8_t cg = (bval > 0.20f) ? 245u : ((bval < -0.20f) ? 84u  : 204u);
-                uint8_t cb = (bval > 0.20f) ? 158u : ((bval < -0.20f) ? 80u  : 64u);
+                uint8_t cr = (bval > 0.20f) ? 104u : ((bval < -0.20f) ? 46u  : 74u);
+                uint8_t cg = (bval > 0.20f) ? 255u : ((bval < -0.20f) ? 172u : 216u);
+                uint8_t cb = (bval > 0.20f) ? 136u : ((bval < -0.20f) ? 72u  : 98u);
                 hw_line_clip(ppx, ppy, px, py, 126, 30, 210, 124, cr, cg, cb, 0);
             }}
             ppx = px; ppy = py;
@@ -3470,7 +3479,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         float pa = (float)(g_frame_num % 64u) * (6.2831853f / 64.0f);
         float ph_x = fb_cosf(pa), sa = ph_x * 2.4f + 0.55f * fb_sinf(pa);
         float bv = sa / (1.0f + (sa < 0.0f ? -sa : sa) * 0.65f);
-        hw_led_dome(hcx + (int32_t)(ph_x * 32.0f), hcy - (int32_t)(bv * 27.0f), 3, 1, 255, 238, 112, 60, 50, 20);
+        fb_circle(hcx + (int32_t)(ph_x * 32.0f), hcy - (int32_t)(bv * 27.0f), 3, 176, 255, 188, 1);
 
         /* Bottom Machined Bakelite 18-Trit Magnetic Drum Sector Readout */
         hw_bevel_panel(6, 136, 210, 38, 46, 52, 42, 2);
@@ -3553,18 +3562,24 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_micro_text(228, 150, "SPC :NEGATE +-", 248, 212, 116);
     fb_text(228, 160, "0 UNSUP 0 FLT", 118, 248, 158, 1);
 
-    /* Moderate half-volume stereo warm Soviet magnetic-drum resonant triad */
-    float f0 = (acc > 0) ? 220.0f : ((acc < 0) ? 196.0f : 207.65f);
-    float f1 = f0 * ((acc >= 0) ? 1.25f : 1.1892f);
-    float f2 = f0 * 1.5f;
+    /* Authentic 1958 Soviet Setun 50Hz magnetic-drum spindle hum + ferrite-core relay ticks */
+    static uint32_t s_set_rng = 0x1958u;
+    static float s_set_lp = 0.0f;
+    int rel_ev = ((g_frame_num % 12u) == 0u) ? 1 : 0;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        g_ph[2] += f2 / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
-        float s = fb_sinf(g_ph[0] * 6.2831853f) * 0.048f
-                + fb_sinf(g_ph[1] * 6.2831853f) * 0.032f
-                + fb_sinf(g_ph[2] * 6.2831853f) * 0.022f;
-        dsp_write_sample(i, s, s * 0.94f, 0.30f, 0.34f, 0.38f);
+        g_ph[0] += 50.0f / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += 100.0f / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_ph[2] += 150.0f / 44100.0f; if (g_ph[2] >= 1.0f) g_ph[2] -= 1.0f;
+        s_set_rng = s_set_rng * 1664525u + 1013904223u;
+        float wn = ((float)((int32_t)(s_set_rng >> 16) - 32768) / 32768.0f);
+        s_set_lp += (wn - s_set_lp) * 0.055f;
+        float drum = fb_sinf(g_ph[0] * 6.2831853f) * 0.058f
+                   + fb_sinf(g_ph[1] * 6.2831853f) * 0.032f
+                   + fb_sinf(g_ph[2] * 6.2831853f) * 0.014f
+                   + s_set_lp * 0.032f;
+        float cl = (rel_ev && i < 38u) ? (wn * 0.075f * (1.0f - (float)i / 38.0f)) : 0.0f;
+        float s = drum + cl;
+        dsp_write_sample(i, s, s * 0.95f, 0.16f, 0.20f, 0.36f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();
@@ -3837,7 +3852,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     /* ===================================================================== */
     /* Heavy brushed-charcoal machined 2250 CRT surround bezel */
     hw_bevel_panel(4, 28, 214, 126, 56, 62, 70, 1);
-    hw_recess(8, 32, 206, 118, 5, 13, 9);
+    hw_recess(8, 32, 206, 118, (m == 2u) ? 15 : 5, (m == 2u) ? 10 : 13, (m == 2u) ? 4 : 9);
 
     /* Phosphor tint: Mode 0 = P31 Emerald Green, Mode 1 = P7 Ice Cyan-Green, Mode 2 = P4 Warm Amber */
     uint8_t pr = (m == 0u) ? 88u  : ((m == 1u) ? 92u  : 255u);
@@ -3884,7 +3899,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     for (int gi = 0; gi < 8; gi++) {{
         for (int gj = 0; gj < 8; gj++) {{
             if (gj < 7) hw_line_clip(vx[gi][gj], vy[gi][gj], vx[gi][gj + 1], vy[gi][gj + 1], 10, 34, 212, 132, pr, pg, pb, 1);
-            if (gi < 7) hw_line_clip(vx[gi][gj], vy[gi][gj], vx[gi + 1][gj], vy[gi + 1][gj], 10, 34, 212, 132, pr >> 1, pg, pb >> 1, 0);
+            if (gi < 7) hw_line_clip(vx[gi][gj], vy[gi][gj], vx[gi + 1][gj], vy[gi + 1][gj], 10, 34, 212, 132, (uint8_t)((pr * 3u) >> 2), (uint8_t)((pg * 3u) >> 2), (uint8_t)((pb * 3u) >> 2), 0);
         }}
     }}
 
@@ -3893,33 +3908,34 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     int32_t cell = m_sz / (int32_t)g_cur_n;
     if (cell < 2) cell = 2;
     int32_t ox = 13, oy = 37;
-    fb_rect(ox - 1, oy - 1, cell * (int32_t)g_cur_n + 2, cell * (int32_t)g_cur_n + 2, 7, 15, 11);
-    fb_rect_outline(ox - 2, oy - 2, cell * (int32_t)g_cur_n + 4, cell * (int32_t)g_cur_n + 4, pr >> 1, pg, pb >> 1);
+    fb_rect(ox - 1, oy - 1, cell * (int32_t)g_cur_n + 2, cell * (int32_t)g_cur_n + 2, (uint8_t)(pr >> 4), (uint8_t)(pg >> 4), (uint8_t)(pb >> 4));
+    fb_rect_outline(ox - 2, oy - 2, cell * (int32_t)g_cur_n + 4, cell * (int32_t)g_cur_n + 4, (uint8_t)((pr * 3u) >> 2), (uint8_t)((pg * 3u) >> 2), (uint8_t)((pb * 3u) >> 2));
     for (uint32_t i = 0u; i < g_cur_n; i++) {{
         for (uint32_t j = 0u; j < g_cur_n; j++) {{
             int64_t v = g_lu_host[i * g_cur_n + j];
             int64_t av = v < 0 ? -v : v;
-            uint8_t inten = fb_clamp8((int32_t)((av >> 10) + 36));
-            uint8_t cr = (i == j) ? 250u : (uint8_t)(inten >> 2);
-            uint8_t cg = (i == j) ? 242u : inten;
-            uint8_t cb = (i == j) ? 102u : ((i > j) ? inten : (uint8_t)(inten >> 2));
+            uint32_t inten = (uint32_t)fb_clamp8((int32_t)((av >> 10) + 42));
+            uint32_t lvl = (i == j) ? 255u : ((i > j) ? inten : ((inten * 3u) >> 2));
+            uint8_t cr = (uint8_t)((pr * lvl) >> 8);
+            uint8_t cg = (uint8_t)((pg * lvl) >> 8);
+            uint8_t cb = (uint8_t)((pb * lvl) >> 8);
             fb_rect(ox + (int32_t)j * cell, oy + (int32_t)i * cell, cell > 2 ? cell - 1 : cell, cell > 2 ? cell - 1 : cell, cr, cg, cb);
         }}
     }}
 
-    /* IBM 2250 Light-Pen Tracking Reticle & Optical Fiber Beam */
+    /* IBM 2250 Light-Pen Tracking Reticle & Optical Fiber Beam (strictly single-phosphor!) */
     uint32_t lp_idx = ((g_frame_num >> 2) + (uint32_t)(g_pen_bias * 4.0f + 64.0f)) % g_cur_n;
     int32_t lpx = vx[(lp_idx * 7u) / g_cur_n][((lp_idx * 3u) % g_cur_n * 7u) / g_cur_n];
     int32_t lpy = vy[(lp_idx * 7u) / g_cur_n][((lp_idx * 3u) % g_cur_n * 7u) / g_cur_n];
-    fb_circle(piv_x, piv_y, 5, 255, 240, 118, 0);
-    hw_line_clip(piv_x - 8, piv_y, piv_x + 8, piv_y, 10, 34, 212, 132, 255, 240, 118, 0);
-    hw_line_clip(piv_x, piv_y - 8, piv_x, piv_y + 8, 10, 34, 212, 132, 255, 240, 118, 0);
+    fb_circle(piv_x, piv_y, 5, pr, pg, pb, 0);
+    hw_line_clip(piv_x - 8, piv_y, piv_x + 8, piv_y, 10, 34, 212, 132, pr, pg, pb, 0);
+    hw_line_clip(piv_x, piv_y - 8, piv_x, piv_y + 8, 10, 34, 212, 132, pr, pg, pb, 0);
     hw_line_clip(lpx, lpy, 206, 38, 10, 34, 212, 132, pr, pg, pb, 0);
     hw_micro_text(142, 35, "2250 LIGHT-PEN", pr, pg, pb);
 
     /* Bottom Vector Solution & Residual Trace inside 2250 CRT */
-    fb_rect(11, 133, 200, 14, 6, 16, 11);
-    fb_rect_outline(11, 133, 200, 14, pr >> 2, pg >> 1, pb >> 2);
+    fb_rect(11, 133, 200, 14, (uint8_t)(pr >> 4), (uint8_t)(pg >> 4), (uint8_t)(pb >> 4));
+    fb_rect_outline(11, 133, 200, 14, (uint8_t)(pr >> 1), (uint8_t)(pg >> 1), (uint8_t)(pb >> 1));
     int32_t prev_rx = 14, prev_ry = 142;
     for (uint32_t i = 0u; i < g_cur_n; i++) {{
         int32_t sx = 14 + (int32_t)((i * 192u) / (g_cur_n > 1u ? g_cur_n - 1u : 1u));
@@ -3928,7 +3944,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         int32_t ry = 144 - sol_off + res_osc;
         if (ry < 135) ry = 135; if (ry > 145) ry = 145;
         if (i > 0u) hw_line_clip(prev_rx, prev_ry, sx, ry, 12, 134, 210, 146, pr, pg, pb, 1);
-        fb_px(sx, ry, 255, 245, 130);
+        fb_px(sx, ry, pr, pg, pb);
         prev_rx = sx; prev_ry = ry;
     }}
 
@@ -3978,14 +3994,22 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         hw_micro_text(sx + (46 - len * 4) / 2, 164, SWN[s], tr, tg, tb);
     }}
 
-    /* Moderate half-volume stereo 1964 IBM mainframe acoustic chime */
-    float f0 = 196.0f + (float)m * 32.0f;
-    float f1 = f0 * 1.5f;
+    /* Authentic 1964 IBM System/360 cooling blower hum + 1403 chain-printer / console relay pulse */
+    static uint32_t s_360_rng = 0x36065u;
+    static float s_360_lp = 0.0f;
+    int prt_ev = (g_sw_flash == 9u || (g_frame_num % 15u) == 0u) ? 1 : 0;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        float s = fb_sinf(g_ph[0] * 6.2831853f) * 0.056f + fb_sinf(g_ph[1] * 6.2831853f) * 0.026f;
-        dsp_write_sample(i, s, s * 0.94f, 0.16f, 0.20f, 0.44f);
+        g_ph[0] += 60.0f / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += 120.0f / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        s_360_rng = s_360_rng * 1664525u + 1013904223u;
+        float wn = ((float)((int32_t)(s_360_rng >> 16) - 32768) / 32768.0f);
+        s_360_lp += (wn - s_360_lp) * 0.05f;
+        float hum = fb_sinf(g_ph[0] * 6.2831853f) * 0.058f
+                  + fb_sinf(g_ph[1] * 6.2831853f) * 0.032f
+                  + s_360_lp * 0.036f;
+        float cl = (prt_ev && i < 34u) ? (wn * 0.080f * (1.0f - (float)i / 34.0f)) : 0.0f;
+        float s = hum + cl;
+        dsp_write_sample(i, s, s * 0.95f, 0.14f, 0.18f, 0.40f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();

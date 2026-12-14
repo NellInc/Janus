@@ -1949,8 +1949,10 @@ static uint8_t *g_lr_cur  = g_lr_buf1;
 static uint8_t *g_lr_next = g_lr_buf2;
 static uint8_t g_hr_buf0[320u * 180u * 3u];
 static uint8_t g_hr_buf1[320u * 180u * 3u];
+static uint8_t g_hr_prev[320u * 180u * 3u];
 static uint8_t *g_hr_front = g_hr_buf0;
 static uint8_t *g_hr_back  = g_hr_buf1;
+static uint32_t g_xf_rem   = 0u;
 static int8_t  g_flow_x[20u * 11u], g_flow_y[20u * 11u];
 
 static uint32_t g_strip_idx = 0u, g_flt_sel = 0u, g_prev_spc = 0u, g_manual_split = 0u;
@@ -2217,6 +2219,8 @@ int32_t janus_wasm_init(void) {{
     memcpy(g_x64_ram + 0x00240000u, g_lr_cur, 80u * 45u * 3u);
     for (uint32_t s = 0u; s < 45u; s++) sr_upscale_strip(s);
     {{ uint8_t *tmp = g_hr_front; g_hr_front = g_hr_back; g_hr_back = tmp; }}
+    memcpy(g_hr_prev, g_hr_front, sizeof(g_hr_prev));
+    g_xf_rem = 0u;
     g_sr_frames = 1u;
     for (int by = 0; by < 11; by++) compute_optical_flow_row(by);
     {{
@@ -2244,7 +2248,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         if (input_mask & 2u) {{ g_split_x += 4; g_manual_split = 1u; }}
         if (input_mask & 4u) g_cam_pitch_u += 0.025f;
         if (input_mask & 8u) g_cam_pitch_u -= 0.025f;
-        if (!g_manual_split) g_split_x = 110 + (int32_t)(fb_sinf((float)g_frame_num * 0.032f) * 68.0f);
+        if (!g_manual_split) g_split_x = 110 + (int32_t)(fb_sinf((float)(g_frame_num & 255u) * 0.024543693f) * 68.0f);
         if (g_split_x < 16) g_split_x = 16; if (g_split_x > 206) g_split_x = 206;
     }} else if (m == 1u) {{
         if (input_mask & 1u) g_cam_yaw_u -= 0.05f;
@@ -2257,8 +2261,8 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         if (input_mask & 4u) {{ g_loupe_y -= 3; g_manual_loupe = 1; }}
         if (input_mask & 8u) {{ g_loupe_y += 3; g_manual_loupe = 1; }}
         if (!g_manual_loupe) {{
-            g_loupe_x = 104 + (int32_t)(fb_cosf((float)g_frame_num * 0.030f) * 28.0f);
-            g_loupe_y = 84  + (int32_t)(fb_sinf((float)g_frame_num * 0.039f) * 20.0f);
+            g_loupe_x = 104 + (int32_t)(fb_cosf((float)(g_frame_num & 255u) * 0.024543693f) * 28.0f);
+            g_loupe_y = 84  + (int32_t)(fb_sinf((float)(g_frame_num & 255u) * 0.049087385f) * 20.0f);
         }}
         if (g_loupe_x < 38) g_loupe_x = 38; if (g_loupe_x > 184) g_loupe_x = 184;
         if (g_loupe_y < 42) g_loupe_y = 42; if (g_loupe_y > 144) g_loupe_y = 144;
@@ -2290,6 +2294,8 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             g_mse_sr = (uint32_t)(g_mse_acc_sr / g_mse_acc_n);
             g_mse_nn = (uint32_t)(g_mse_acc_nn / g_mse_acc_n);
         }}
+        memcpy(g_hr_prev, g_hr_front, sizeof(g_hr_prev));
+        g_xf_rem = 16u;
         {{ uint8_t *tmp = g_hr_front; g_hr_front = g_hr_back; g_hr_back = tmp; }}
         {{
             uint8_t *old_prev = g_lr_prev;
@@ -2312,8 +2318,10 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                      "X64 STB 4X DETAIL LOUPE: NEAREST VS CUBIC"),
         10, 14, 20, 16, 22, 34, 85, 225, 185, 12, 16, 24);
 
-    /* Render 212x156 viewport from the full 320x180 4x upscaled Crystal Cathedral (centered at x_off=54, y_off=12) */
+    /* Render 212x156 viewport from the full 320x180 4x upscaled Crystal Cathedral (smooth 16-frame swap dissolve) */
     const int32_t XOFF = 54, YOFF = 12;
+    uint32_t xfa = (g_xf_rem > 0u) ? (16u - g_xf_rem) : 16u;
+    uint32_t xfb = 16u - xfa;
     if (m == 0u) {{
         /* Mode 0: Interactive 4x Super-Res Split Curtain (Left = blocky 80x45 Nearest, Right = Lifted x86-64 4x) */
         for (int32_t py = 0; py < VP_H; py++) {{
@@ -2323,10 +2331,14 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                 uint8_t r, g, b;
                 if (px < g_split_x) {{
                     uint32_t ol = ((uint32_t)(sy >> 2) * 80u + (uint32_t)(sx >> 2)) * 3u;
-                    r = g_lr_cur[ol]; g = g_lr_cur[ol + 1u]; b = g_lr_cur[ol + 2u];
+                    r = (uint8_t)((g_lr_cur[ol] * xfa + g_lr_prev[ol] * xfb) >> 4);
+                    g = (uint8_t)((g_lr_cur[ol + 1u] * xfa + g_lr_prev[ol + 1u] * xfb) >> 4);
+                    b = (uint8_t)((g_lr_cur[ol + 2u] * xfa + g_lr_prev[ol + 2u] * xfb) >> 4);
                 }} else {{
                     uint32_t oh = ((uint32_t)sy * 320u + (uint32_t)sx) * 3u;
-                    r = g_hr_front[oh]; g = g_hr_front[oh + 1u]; b = g_hr_front[oh + 2u];
+                    r = (uint8_t)((g_hr_front[oh] * xfa + g_hr_prev[oh] * xfb) >> 4);
+                    g = (uint8_t)((g_hr_front[oh + 1u] * xfa + g_hr_prev[oh + 1u] * xfb) >> 4);
+                    b = (uint8_t)((g_hr_front[oh + 2u] * xfa + g_hr_prev[oh + 2u] * xfb) >> 4);
                 }}
                 fb_px(VP_X0 + px, VP_Y0 + py, r, g, b);
             }}
@@ -2355,9 +2367,15 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                 if (wy < 0) wy = 0; else if (wy > 179) wy = 179;
                 uint32_t oh0 = ((uint32_t)sy * 320u + (uint32_t)sx) * 3u;
                 uint32_t oh1 = ((uint32_t)wy * 320u + (uint32_t)wx) * 3u;
-                uint8_t r = (uint8_t)(((uint32_t)g_hr_front[oh0] + (uint32_t)g_hr_front[oh1]) >> 1);
-                uint8_t g = (uint8_t)(((uint32_t)g_hr_front[oh0 + 1u] + (uint32_t)g_hr_front[oh1 + 1u]) >> 1);
-                uint8_t b = (uint8_t)(((uint32_t)g_hr_front[oh0 + 2u] + (uint32_t)g_hr_front[oh1 + 2u]) >> 1);
+                uint32_t fr0 = (g_hr_front[oh0] * xfa + g_hr_prev[oh0] * xfb) >> 4;
+                uint32_t fg0 = (g_hr_front[oh0 + 1u] * xfa + g_hr_prev[oh0 + 1u] * xfb) >> 4;
+                uint32_t fb0 = (g_hr_front[oh0 + 2u] * xfa + g_hr_prev[oh0 + 2u] * xfb) >> 4;
+                uint32_t fr1 = (g_hr_front[oh1] * xfa + g_hr_prev[oh1] * xfb) >> 4;
+                uint32_t fg1 = (g_hr_front[oh1 + 1u] * xfa + g_hr_prev[oh1 + 1u] * xfb) >> 4;
+                uint32_t fb1 = (g_hr_front[oh1 + 2u] * xfa + g_hr_prev[oh1 + 2u] * xfb) >> 4;
+                uint8_t r = (uint8_t)((fr0 + fr1) >> 1);
+                uint8_t g = (uint8_t)((fg0 + fg1) >> 1);
+                uint8_t b = (uint8_t)((fb0 + fb1) >> 1);
                 fb_px(VP_X0 + px, VP_Y0 + py, r, g, b);
             }}
         }}
@@ -2394,7 +2412,10 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             int32_t sy = YOFF + py;
             for (int32_t px = 0; px < VP_W; px++) {{
                 uint32_t oh = ((uint32_t)sy * 320u + (uint32_t)(XOFF + px)) * 3u;
-                fb_px(VP_X0 + px, VP_Y0 + py, g_hr_front[oh], g_hr_front[oh + 1u], g_hr_front[oh + 2u]);
+                uint8_t r = (uint8_t)((g_hr_front[oh] * xfa + g_hr_prev[oh] * xfb) >> 4);
+                uint8_t g = (uint8_t)((g_hr_front[oh + 1u] * xfa + g_hr_prev[oh + 1u] * xfb) >> 4);
+                uint8_t b = (uint8_t)((g_hr_front[oh + 2u] * xfa + g_hr_prev[oh + 2u] * xfb) >> 4);
+                fb_px(VP_X0 + px, VP_Y0 + py, r, g, b);
             }}
         }}
         /* Target reticle at (g_loupe_x, g_loupe_y) inside viewport */
@@ -2411,10 +2432,14 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                 uint8_t r, g, b;
                 if (dx < lw / 2) {{
                     uint32_t ol = ((uint32_t)(sy >> 2) * 80u + (uint32_t)(sx >> 2)) * 3u;
-                    r = g_lr_cur[ol]; g = g_lr_cur[ol + 1u]; b = g_lr_cur[ol + 2u];
+                    r = (uint8_t)((g_lr_cur[ol] * xfa + g_lr_prev[ol] * xfb) >> 4);
+                    g = (uint8_t)((g_lr_cur[ol + 1u] * xfa + g_lr_prev[ol + 1u] * xfb) >> 4);
+                    b = (uint8_t)((g_lr_cur[ol + 2u] * xfa + g_lr_prev[ol + 2u] * xfb) >> 4);
                 }} else {{
                     uint32_t oh = ((uint32_t)sy * 320u + (uint32_t)sx) * 3u;
-                    r = g_hr_front[oh]; g = g_hr_front[oh + 1u]; b = g_hr_front[oh + 2u];
+                    r = (uint8_t)((g_hr_front[oh] * xfa + g_hr_prev[oh] * xfb) >> 4);
+                    g = (uint8_t)((g_hr_front[oh + 1u] * xfa + g_hr_prev[oh + 1u] * xfb) >> 4);
+                    b = (uint8_t)((g_hr_front[oh + 2u] * xfa + g_hr_prev[oh + 2u] * xfb) >> 4);
                 }}
                 fb_px(lx0 + dx, ly0 + dy, r, g, b);
             }}
@@ -2426,6 +2451,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         vp_rect(7, 19, 168, 10, 8, 12, 20);
         fb_text(10, 21, "4X DETAIL LOUPE (WASD MOVE)", 255, 235, 115, 1);
     }}
+    if (g_xf_rem > 0u) g_xf_rem--;
 
     /* Right Telemetry Panel (max 15 chars/line) */
     rp_str(22, "X86-64 STB SR", 110, 250, 195);
@@ -2459,7 +2485,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
 '''
         sz, gz_sz, sha = _assemble_p69_wasm(
             out_p, "p69_stbsr_x64", lifted, host_c, len(vas), td,
-            need_multi3=True, initial_mem=6291456, max_mem=12582912,
+            need_multi3=True, initial_mem=7340032, max_mem=12582912,
         )
         return {
             "key": "avx2_f16c_neural_sr_mfg",
@@ -2786,6 +2812,8 @@ static uint32_t        g_bz_crc = 0u, g_prev_traps = 0u;
 static uint32_t        g_pay_idx = 0u, g_prev_spc = 0u, g_sel_sym = 0u, g_scrub = 0u;
 static uint32_t        g_snap_r[16], g_snap_psl = 0u;
 static float           g_ph[2] = {{0.0f, 0.0f}};
+static float           g_vax_bell = 0.0f, g_vax_lp = 0.0f;
+static uint32_t        g_vax_rng = 0x11780u, g_vax_last_pay = 0u;
 
 static void vax_call_fn(uint32_t fn_va, const uint32_t *args, uint32_t nargs) {{
     g_vax_cpu.r[VAX_SP] = 0x2E000u;
@@ -2953,23 +2981,23 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     const char *syms = PAYLOAD_SYMS[g_pay_idx & 3u];
     uint32_t hi_sym = (g_sel_sym + ((g_frame_num / 24u) & 7u)) & 7u;
 
-    uint8_t ar = (m == 2u) ? 255u : ((m == 1u) ? 75u : 70u);
-    uint8_t ag = (m == 2u) ? 185u : ((m == 1u) ? 235u : 250u);
-    uint8_t ab = (m == 2u) ? 65u  : ((m == 1u) ? 245u : 145u);
+    uint8_t ar = (m == 2u) ? 255u : 78u;
+    uint8_t ag = (m == 2u) ? 185u : 248u;
+    uint8_t ab = (m == 2u) ? 62u  : 112u;
     ui_draw_chrome(
         (m == 0u) ? "VAX-11/780 LIBBZ2: HUFFMAN CODE-LENGTH TREE" :
         ((m == 1u) ? "VAX-11/780 LIBBZ2: BWT SUFFIX MATRIX & RANK" :
                      "VAX-11/780 FRONT-PANEL REGISTERS & CRC-32"),
-        6, 14, 11, 10, 24, 18, ar, ag, ab, 8, 17, 13);
+        6, 14, 9, 10, 22, 14, ar, ag, ab, 8, 16, 11);
 
     if (m == 0u) {{
-        /* Mode 0: Visual Canonical Binary Huffman Tree driven by lifted EM_VAX BZ2_hbAssignCodes! */
-        vp_rect(8, 20, 205, 86, 5, 13, 10);
-        vp_rect_outline(8, 20, 205, 86, 55, 175, 105);
-        fb_text(12, 22, "HUFFMAN TREE (EM_VAX HBASSIGN)", 125, 250, 170, 1);
+        /* Mode 0: Authentic 1977 VT100 P31 Monochrome Green Phosphor Huffman Tree */
+        vp_rect(8, 20, 205, 86, 4, 14, 7);
+        vp_rect_outline(8, 20, 205, 86, 46, 172, 74);
+        fb_text(12, 22, "HUFFMAN TREE (EM_VAX HBASSIGN)", 128, 255, 148, 1);
         /* Plot root at (104, 34), branch down by each bit of real lifted g_huff_codes[i] */
         int32_t rx = 104, ry = 35;
-        vp_circle(rx, ry, 3, 255, 230, 95, 1);
+        vp_circle(rx, ry, 3, 164, 255, 178, 1);
         for (int i = 0; i < 8; i++) {{
             uint32_t len = g_huff_lens[i];
             uint32_t code = g_huff_codes[i];
@@ -2980,42 +3008,42 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                 int bit = (int)((code >> (uint32_t)b) & 1u);
                 int32_t nx = cx + (bit ? span : -span);
                 int32_t ny = cy + 14;
-                vp_line(cx, cy, nx, ny, act ? 255 : (bit ? 75 : 60), act ? 235 : (bit ? 235 : 175), act ? 95 : (bit ? 155 : 225), 0);
-                vp_circle(nx, ny, (b == 0) ? 3 : 1, act ? 255 : 85, act ? 235 : 245, act ? 105 : 155, 1);
+                vp_line(cx, cy, nx, ny, act ? 156 : (bit ? 58 : 34), act ? 255 : (bit ? 215 : 148), act ? 168 : (bit ? 88 : 54), 0);
+                vp_circle(nx, ny, (b == 0) ? 3 : 1, act ? 172 : 68, act ? 255 : 228, act ? 184 : 96, 1);
                 cx = nx; cy = ny;
                 span = (span * 58) / 100;
                 if (span < 11) span = 11;
             }}
-            fb_glyph(cx - 2, cy + 5, syms[i], act ? 255 : 185, act ? 245 : 255, act ? 105 : 205, 1);
+            fb_glyph(cx - 2, cy + 5, syms[i], act ? 188 : 112, act ? 255 : 240, act ? 196 : 132, 1);
         }}
-        /* Bottom Canonical Code & Decode Table Strip (from lifted BZ2_hbAssignCodes & BZ2_hbCreateDecodeTables) */
-        vp_rect(8, 110, 205, 61, 6, 15, 11);
-        vp_rect_outline(8, 110, 205, 61, 55, 175, 105);
-        fb_text(12, 113, "PAYLOAD:", 125, 200, 155, 1);
-        fb_text_n(62, 113, msg, 24, 255, 235, 115);
+        /* Bottom Canonical Code & Decode Table Strip (strictly P31 green phosphor) */
+        vp_rect(8, 110, 205, 61, 4, 15, 7);
+        vp_rect_outline(8, 110, 205, 61, 46, 172, 74);
+        fb_text(12, 113, "PAYLOAD:", 64, 186, 88, 1);
+        fb_text_n(62, 113, msg, 24, 168, 255, 176);
         for (int i = 0; i < 8; i++) {{
             int32_t col = (i & 3) * 50 + 12;
             int32_t row = 124 + (i >> 2) * 15;
             int act = ((uint32_t)i == hi_sym);
-            fb_glyph(col, row, syms[i], act ? 255 : 130, act ? 235 : 250, act ? 95 : 170, 1);
-            fb_glyph(col + 6, row, ':', 110, 165, 130, 1);
+            fb_glyph(col, row, syms[i], act ? 186 : 102, act ? 255 : 232, act ? 192 : 122, 1);
+            fb_glyph(col + 6, row, ':', 52, 152, 72, 1);
             uint32_t len = g_huff_lens[i], code = g_huff_codes[i];
             for (uint32_t b = 0u; b < len; b++) {{
                 char ch = ((code >> (len - 1u - b)) & 1u) ? '1' : '0';
-                fb_glyph(col + 12 + (int32_t)b * 6, row, ch, act ? 255 : 115, act ? 245 : 235, act ? 120 : 255, 1);
+                fb_glyph(col + 12 + (int32_t)b * 6, row, ch, act ? 176 : 78, act ? 255 : 212, act ? 184 : 102, 1);
             }}
         }}
-        fb_text(12, 156, "PERM:", 255, 225, 115, 1);
-        for (int i = 0; i < 8; i++) fb_num_fixed(46 + i * 19, 156, (int32_t)g_huff_perm[i], 2, 135, 255, 185);
+        fb_text(12, 156, "PERM:", 138, 250, 152, 1);
+        for (int i = 0; i < 8; i++) fb_num_fixed(46 + i * 19, 156, (int32_t)g_huff_perm[i], 2, 112, 244, 132);
     }} else if (m == 1u) {{
-        /* Mode 1: Real Burrows-Wheeler Suffix Matrix (F..L) + Rank Wave + Lifted BZ2_indexIntoF! */
-        vp_rect(8, 20, 205, 92, 5, 14, 15);
-        vp_rect_outline(8, 20, 205, 92, 65, 195, 205);
-        fb_text(12, 22, "BWT ROTATIONS (F ... L) PRI:", 125, 240, 250, 1);
-        fb_num_fixed(182, 22, (int32_t)g_bwt_primary, 2, 255, 235, 105);
-        /* Highlight F (first) and L (last) columns */
-        vp_rect(28, 32, 9, 78, 28, 32, 14);
-        if (g_bwt_len > 0u) vp_rect(28 + (int32_t)(g_bwt_len - 1u) * 7, 32, 9, 78, 12, 34, 24);
+        /* Mode 1: Authentic VT100 P31 Green Phosphor BWT Matrix & Rank Wave */
+        vp_rect(8, 20, 205, 92, 4, 14, 7);
+        vp_rect_outline(8, 20, 205, 92, 46, 172, 74);
+        fb_text(12, 22, "BWT ROTATIONS (F ... L) PRI:", 112, 244, 132, 1);
+        fb_num_fixed(182, 22, (int32_t)g_bwt_primary, 2, 176, 255, 184);
+        /* Highlight F (first) and L (last) columns in dim green phosphor */
+        vp_rect(28, 32, 9, 78, 12, 42, 20);
+        if (g_bwt_len > 0u) vp_rect(28 + (int32_t)(g_bwt_len - 1u) * 7, 32, 9, 78, 12, 42, 20);
         int32_t top_r = (int32_t)((g_bwt_idx_in > 3u) ? (g_bwt_idx_in - 3u) : 0u);
         if (top_r + 7 > (int32_t)g_bwt_len) top_r = (int32_t)g_bwt_len - 7;
         if (top_r < 0) top_r = 0;
@@ -3024,64 +3052,64 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             int32_t ry = 34 + r * 11;
             uint32_t rot = g_bwt_order[idx];
             int hi = ((uint32_t)idx == g_bwt_idx_in);
-            if (hi) vp_rect(10, ry - 1, 201, 9, 20, 58, 62);
-            fb_num_fixed(11, ry, idx, 2, hi ? 255 : 115, hi ? 235 : 195, hi ? 95 : 210);
+            if (hi) vp_rect(10, ry - 1, 201, 9, 18, 62, 28);
+            fb_num_fixed(11, ry, idx, 2, hi ? 180 : 68, hi ? 255 : 184, hi ? 186 : 86);
             for (uint32_t k = 0u; k < g_bwt_len && k < 24u; k++) {{
                 char ch = msg[(rot + k) % g_bwt_len];
-                uint8_t cr = (k == 0u) ? 255u : ((k == g_bwt_len - 1u) ? 115u : (hi ? 235u : 125u));
-                uint8_t cg = (k == 0u) ? 225u : ((k == g_bwt_len - 1u) ? 255u : (hi ? 250u : 210u));
-                uint8_t cb = (k == 0u) ? 95u  : ((k == g_bwt_len - 1u) ? 160u : (hi ? 255u : 220u));
+                uint8_t cr = (k == 0u || k == g_bwt_len - 1u) ? 168u : (hi ? 156u : 74u);
+                uint8_t cg = (k == 0u || k == g_bwt_len - 1u) ? 255u : (hi ? 248u : 196u);
+                uint8_t cb = (k == 0u || k == g_bwt_len - 1u) ? 176u : (hi ? 166u : 94u);
                 fb_glyph(30 + (int32_t)k * 7, ry, ch, cr, cg, cb, 1);
             }}
         }}
-        /* Bottom: BWT Last-Column Rank Wave + Lifted EM_VAX BZ2_indexIntoF Bucket Proof */
-        vp_rect(8, 116, 205, 55, 5, 13, 14);
-        vp_rect_outline(8, 116, 205, 55, 65, 195, 205);
-        fb_text(12, 119, "EM_VAX BZ2_INDEXINTOF(", 130, 230, 240, 1);
-        fb_num_fixed(146, 119, (int32_t)g_bwt_idx_in, 2, 255, 235, 105);
-        fb_text(160, 119, ")=", 130, 230, 240, 1);
-        fb_glyph(174, 119, (g_bwt_idx_out >= 32u && g_bwt_idx_out < 127u) ? (char)g_bwt_idx_out : '?', 115, 255, 160, 1);
-        fb_num_fixed(184, 119, (int32_t)g_bwt_idx_out, 3, 115, 255, 160);
+        /* Bottom: BWT Last-Column Rank Wave + Lifted EM_VAX BZ2_indexIntoF (P31 green phosphor) */
+        vp_rect(8, 116, 205, 55, 4, 14, 7);
+        vp_rect_outline(8, 116, 205, 55, 46, 172, 74);
+        fb_text(12, 119, "EM_VAX BZ2_INDEXINTOF(", 92, 224, 112, 1);
+        fb_num_fixed(146, 119, (int32_t)g_bwt_idx_in, 2, 176, 255, 184);
+        fb_text(160, 119, ")=", 92, 224, 112, 1);
+        fb_glyph(174, 119, (g_bwt_idx_out >= 32u && g_bwt_idx_out < 127u) ? (char)g_bwt_idx_out : '?', 168, 255, 176, 1);
+        fb_num_fixed(184, 119, (int32_t)g_bwt_idx_out, 3, 148, 252, 162);
         for (uint32_t i = 0u; i < g_bwt_len && i < 24u; i++) {{
             int32_t rv = (int32_t)g_bwt_rank[i] - 44;
             if (rv < 4) rv = 4;
             if (rv > 50) rv = 50;
             int32_t bh = 5 + (rv * 30) / 50;
             int hi = (i == g_bwt_idx_in);
-            vp_rect(12 + (int32_t)i * 8, 167 - bh, 6, bh, hi ? 255 : 65, hi ? 230 : 215, hi ? 85 : 230);
+            vp_rect(12 + (int32_t)i * 8, 167 - bh, 6, bh, hi ? 168 : 42, hi ? 255 : 178, hi ? 178 : 66);
         }}
     }} else {{
-        /* Mode 2: Iconic DEC VAX-11/780 Front-Panel Register LEDs + Real 141-Insn Disassembly + CRC-32 */
+        /* Mode 2: Iconic 1977 DEC VAX-11/780 Front-Panel Hardware LEDs + P3 Amber VT100 Disasm CRT */
         vp_rect(8, 20, 205, 76, 16, 12, 8);
         vp_rect_outline(8, 20, 205, 76, 225, 165, 60);
         fb_text(12, 22, "DEC VAX-11/780 CONSOLE LED BANK", 255, 205, 85, 1);
         draw_led_row(12, 33, "CR:", g_bz_crc,         16, 255, 210, 65);
         draw_led_row(12, 43, "R0:", g_snap_r[0],      16, 255, 155, 65);
-        draw_led_row(12, 53, "AP:", g_snap_r[12],     16, 95,  245, 155);
-        draw_led_row(12, 63, "FP:", g_snap_r[13],     16, 95,  235, 255);
-        draw_led_row(12, 73, "SP:", g_snap_r[14],     16, 195, 155, 255);
+        draw_led_row(12, 53, "AP:", g_snap_r[12],     16, 255, 185, 65);
+        draw_led_row(12, 63, "FP:", g_snap_r[13],     16, 255, 165, 55);
+        draw_led_row(12, 73, "SP:", g_snap_r[14],     16, 255, 145, 55);
         fb_text(12, 85, "PSL:", 215, 175, 105, 1); fb_hex(38, 85, g_snap_psl, 4, 255, 225, 95);
         fb_text(72, 85, "NZVC:", 215, 175, 105, 1);
         for (int b = 3; b >= 0; b--) {{
             int on = (int)((g_snap_psl >> (uint32_t)b) & 1u);
             vp_rect(106 + (3 - b) * 10, 85, 7, 7, on ? 255 : 28, on ? 120 : 22, on ? 55 : 16);
         }}
-        fb_text(150, 85, "VER:1.0.8", 120, 255, 160, 1);
+        fb_text(150, 85, "VER:1.0.8", 255, 198, 78, 1);
 
-        /* Bottom: Real Lifted EM_VAX Disassembly + Unmodified BZ2_crc32Table Spectrum */
-        vp_rect(8, 100, 205, 71, 8, 14, 10);
-        vp_rect_outline(8, 100, 205, 71, 210, 155, 55);
-        fb_text(12, 103, "CRC32:", 140, 215, 165, 1); fb_hex(50, 103, g_bz_crc, 8, 255, 235, 95);
-        fb_text(106, 103, "POLY:04C11DB7", 125, 235, 170, 1);
+        /* Bottom: Strictly P3 Amber Monochrome VT100 Disassembly & CRC-32 CRT */
+        vp_rect(8, 100, 205, 71, 16, 11, 4);
+        vp_rect_outline(8, 100, 205, 71, 210, 148, 44);
+        fb_text(12, 103, "CRC32:", 215, 152, 52, 1); fb_hex(50, 103, g_bz_crc, 8, 255, 215, 88);
+        fb_text(106, 103, "POLY:04C11DB7", 235, 176, 62, 1);
         int base_d = (int)((g_frame_num / 12u) % 12u);
         for (int r = 0; r < 4; r++) {{
             fb_text_n(12, 116 + r * 10, VAX_DISASM[(base_d + r) & 15], 32,
-                      (r == 0) ? 255 : 120, (r == 0) ? 235 : 230, (r == 0) ? 105 : 155);
+                      (r == 0) ? 255 : 224, (r == 0) ? 218 : 158, (r == 0) ? 92 : 46);
         }}
         for (int i = 0; i < 24; i++) {{
             uint32_t tv = vax_read32(&g_vax_cpu, 0x1D4E4u + (((g_frame_num >> 2) + (uint32_t)i) & 255u) * 4u);
             int32_t bh = 3 + (int32_t)((tv >> 28) & 11u);
-            vp_rect(12 + i * 8, 169 - bh, 6, bh, 245, 175, 65);
+            vp_rect(12 + i * 8, 169 - bh, 6, bh, 245, 175, 58);
         }}
     }}
 
@@ -3100,15 +3128,23 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     rp_str(147, "SPC: PAYLOAD", 145, 200, 175);
     rp_str(163, "0 UNSUP 0 FLT", 115, 248, 155);
 
-    /* Crisp stereo VAX console bell / harmonic telemetry tone */
-    float f0 = (m == 0u) ? 220.0f : ((m == 1u) ? 246.94f : 261.63f);
-    float f1 = f0 * (1.25f + 0.06f * (float)(g_pay_idx & 3u));
+    /* Authentic 1977 DEC VAX-11/780 UNIBUS cabinet cooling hum + VT100 800Hz BEL & LA120 click */
+    if (g_pay_idx != g_vax_last_pay) {{ g_vax_bell = 0.85f; g_vax_last_pay = g_pay_idx; }}
+    int tick_ev = ((g_frame_num % 18u) == 0u) ? 1 : 0;
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += f1 / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        float sl = fb_sinf(g_ph[0] * 6.2831853f) * 0.055f + fb_sinf(g_ph[1] * 6.2831853f) * 0.028f;
-        float sr = fb_sinf(g_ph[0] * 6.2831853f + 0.35f) * 0.052f + fb_sinf(g_ph[1] * 6.2831853f) * 0.032f;
-        dsp_write_sample(i, sl, sr, 0.26f, 0.30f, 0.44f);
+        g_ph[0] += 60.0f / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += 800.0f / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_vax_rng = g_vax_rng * 1664525u + 1013904223u;
+        float wn = ((float)((int32_t)(g_vax_rng >> 16) - 32768) / 32768.0f);
+        g_vax_lp += (wn - g_vax_lp) * 0.055f;
+        float hum = fb_sinf(g_ph[0] * 6.2831853f) * 0.055f
+                  + fb_sinf(g_ph[0] * 12.5663706f) * 0.032f
+                  + g_vax_lp * 0.036f;
+        float bell = fb_sinf(g_ph[1] * 6.2831853f) * 0.11f * g_vax_bell;
+        float cl = (tick_ev && i < 42u) ? (wn * 0.075f * (1.0f - (float)i / 42.0f)) : 0.0f;
+        g_vax_bell *= 0.9991f;
+        float s = hum + bell + cl;
+        dsp_write_sample(i, s, s * 0.96f, 0.16f, 0.20f, 0.40f);
     }}
     g_audio_frames = 735u;
     fb_hash_frame();

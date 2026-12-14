@@ -1304,7 +1304,11 @@ static void raster_vtri(uint32_t matId, const float v[3][8], int isReflect, uint
                 r = tr * lr; g = tg * lg; b = tb * lb;
             }}
 
-            float fog = g_fog_on ? ui_expf(-z * g_fog_dens) : 1.0f;
+            float fog = 1.0f;
+            if (g_fog_on) {{
+                float fx = z * g_fog_dens;
+                if (fx > 0.0f) fog = 1.0f / (1.0f + fx * (1.0f + fx * (0.5f + fx * 0.166667f)));
+            }}
             r = g_fog_r + (r - g_fog_r) * fog;
             g = g_fog_g + (g - g_fog_g) * fog;
             b = g_fog_b + (b - g_fog_b) * fog;
@@ -1332,14 +1336,15 @@ static void draw_vflare(const v3d_flare_t *fl, uint32_t mode, int32_t splitX) {{
     if (icx >= VP_X0 && icx <= VP_X1 && icy >= VP_Y0 && icy <= VP_Y1) {{
         if (sz > g_zbuf[(uint32_t)(icy - VP_Y0) * VP_W + (uint32_t)(icx - VP_X0)] + 0.55f) return;
     }}
-    float pr = fl->rad * 160.0f / sz;
+    float pr = fl->rad * 140.0f / sz;
     int32_t ir = (int32_t)ui_ceilf(pr);
     if (ir < 6) ir = 6;
-    if (ir > 40) ir = 40;
+    if (ir > 22) ir = 22;
     for (int32_t dy = -ir; dy <= ir; ++dy) {{
         int32_t py = icy + dy;
         if (py < VP_Y0 || py > VP_Y1) continue;
         float ny = (float)dy / pr;
+        float any = ny < 0.0f ? -ny : ny;
         for (int32_t dx = -ir; dx <= ir; ++dx) {{
             int32_t px = icx + dx;
             if (px < VP_X0 || px > VP_X1) continue;
@@ -1347,10 +1352,14 @@ static void draw_vflare(const v3d_flare_t *fl, uint32_t mode, int32_t splitX) {{
             float nx = (float)dx / pr;
             float r2 = nx * nx + ny * ny;
             if (r2 > 1.0f) continue;
-            float core = ui_expf(-r2 * 14.0f);
+            float anx = nx < 0.0f ? -nx : nx;
+            float cx = r2 * 14.0f;
+            float core = 1.0f / (1.0f + cx * (1.0f + cx * 0.5f));
             float halo = (1.0f - r2) * (1.0f - r2) * 0.62f;
-            float streak = ui_expf(-ui_fabsf(ny) * 14.0f - ui_fabsf(nx) * 2.2f) * 0.55f
-                         + ui_expf(-ui_fabsf(nx) * 14.0f - ui_fabsf(ny) * 2.2f) * 0.28f;
+            float s1 = any * 14.0f + anx * 2.2f;
+            float s2 = anx * 14.0f + any * 2.2f;
+            float streak = 0.55f / (1.0f + s1 * (1.0f + s1 * 0.5f))
+                         + 0.28f / (1.0f + s2 * (1.0f + s2 * 0.5f));
             float addR = 255.0f * core + fl->r * 255.0f * (halo + streak);
             float addG = 255.0f * core + fl->g * 255.0f * (halo + streak);
             float addB = 255.0f * core + fl->b * 255.0f * (halo + streak);

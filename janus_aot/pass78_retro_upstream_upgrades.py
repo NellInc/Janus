@@ -746,7 +746,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         /* Gentle auto-pilot steer + periodic Start recovery if on Game Over/Title so gameplay loops live */
         uint32_t ph = (g_frame_num / 24u) & 3u;
         uint8_t j = (ph == 0u) ? 0x01u : ((ph == 2u) ? 0x02u : 0x00u);
-        if ((g_frame_num % 180u) >= 174u) j |= 0x10u;
+        if ((g_frame_num % 480u) >= 474u) j |= 0x10u;
         g_joy_latch = j;
     }}
 
@@ -1892,16 +1892,25 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_text(14, 25, "SMS VDP + YM2413 SCR:", 255, 236, 128, 1);
         fb_num(146, 25, score, 255, 255, 255, 1);
     }} else if (mode == 1u) {{
-        hw_rrect_shaded(8, 20, 208, 152, 14, 58, 62, 70, 34, 38, 44, 96, 102, 114);
-        fb_circle(84, 30, 3, 226, 52, 56, 1);
-        fb_circle(94, 30, 3, 52, 196, 86, 1);
-        fb_circle(104, 30, 3, 54, 126, 244, 1);
-        fb_text(114, 27, "GAME GEAR", 224, 230, 238, 1);
+        /* Photorealistic Sculpted 1990 Sega Game Gear Pebble-Graphite Handheld Shell! */
+        hh_shell(6, 20, 212, 152, 22, 64, 68, 78, 30, 34, 42);
+        /* Recessed glossy dark-slate screen hood & iconic 3-color RGB Sega Game Gear emblem */
+        hh_shell(48, 25, 128, 120, 8, 34, 38, 46, 18, 20, 26);
+        fb_circle(80, 31, 3, 226, 48, 54, 1);
+        fb_circle(89, 31, 3, 46, 198, 86, 1);
+        fb_circle(98, 31, 3, 48, 128, 246, 1);
+        fb_text(106, 28, "GAME GEAR", 224, 230, 238, 1);
+        /* Ruby Power LED + Dot-Matrix Speaker Grille on Left Grip */
+        hh_led_glow(24, 42, 2, 255, 48, 54, 1);
+        fb_text(14, 49, "PWR", 152, 162, 178, 1);
+        hh_speaker_dots(15, 118, 5, 4, 4, 78, 84, 96);
+        /* Recessed Backlit 3.2" Color TFT Screen Bezel + Live RGB444 Palette Demo */
+        hh_screen_bezel(54, 40, 116, 98, 22, 24, 30);
         fb_rect(54, 40, 116, 98, 12, 26, 52);
-        fb_rect_outline(53, 39, 118, 100, 22, 24, 30);
         for (int y = 0; y < 86; y++) {{
-            uint8_t r = (uint8_t)((((y * 3 + scroll) & 255) >> 4) * 17);
-            uint8_t g = (uint8_t)((((y * 2 + jx) & 255) >> 4) * 17);
+            float ph = (float)y * 0.048f + (float)g_frame_num * 0.045f;
+            uint8_t r = (uint8_t)((((int32_t)(127.0f + 120.0f * q_sinf(ph)) & 255) >> 4) * 17);
+            uint8_t g = (uint8_t)((((int32_t)(127.0f + 120.0f * q_sinf(ph * 0.8f + 2.1f)) & 255) >> 4) * 17);
             uint8_t b = (uint8_t)((((255 - y * 2) & 255) >> 4) * 17);
             fb_hline(56, 168, 42 + y, r, g, b);
         }}
@@ -1910,10 +1919,16 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_circle(gx, gy, 7, 255, 242, 116, 1);
         fb_circle(gx, gy, 4, 226, 48, 56, 1);
         fb_text(58, 129, "RGB444 + EMU76489", 255, 244, 168, 1);
-        fb_rect(22, 82, 20, 8, 22, 24, 28); fb_rect(28, 76, 8, 20, 22, 24, 28);
-        fb_circle(192, 66, 5, 42, 112, 224, 1);
-        fb_circle(184, 96, 6, 22, 24, 28, 1);
-        fb_circle(199, 86, 6, 22, 24, 28, 1);
+        hh_glass_glare(54, 40, 116, 98);
+        /* Sculpted Beveled 8-Way Sega D-Pad on Left Wing */
+        hh_dpad_cross(28, 88, 11, 7, 36, 38, 44, input_mask & 15u);
+        /* Iconic Angled Blue START Button + Raised Glossy 1 & 2 Buttons on Right Wing */
+        hh_button(196, 62, 5, 42, 118, 232, 0);
+        fb_text(184, 50, "START", 172, 182, 198, 1);
+        hh_button(188, 102, 6, 36, 38, 44, (input_mask & 16u) != 0u);
+        hh_button(202, 88, 6, 36, 38, 44, 0);
+        fb_text(186, 111, "1", 184, 194, 210, 1);
+        fb_text(200, 97, "2", 184, 194, 210, 1);
         fb_text(30, 150, "1990 SEGA GAME GEAR STEREO", 192, 206, 224, 1);
     }} else {{
         hw_brushed_panel(6, 18, 212, 156, 14, 16, 26, 212, 54, 62);
@@ -1956,12 +1971,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     return 1;
 }}
 '''
+    from .pass79_hw_primitives import HANDHELD_HW_C
     full_c = (
         _WASM_PRELUDE_C + "\n"
         + fb_canvas_c(320, 180, 1) + "\n"
         + studio_reverb_dsp_c() + "\n"
         + _HW_UI_C + "\n"
         + _P74_UI_HELPERS_C + "\n"
+        + HANDHELD_HW_C + "\n"
         + lifted + "\n"
         + host_c + "\n"
         + fb_exports_c(blks)
@@ -2198,7 +2215,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (mode == 0u) {{
         for (int32_t y = 17; y < 166; y++) {{
             int stripe = (((y + (int32_t)(g_frame_num >> 1)) / 5) & 1);
-            int load_band = ((y < 24 || y >= 158) && ((g_frame_num & 64u) == 0u));
+            int load_band = (y < 24 || y >= 158);
             uint8_t br = load_band ? (stripe ? 215 : 0) : 0;
             uint8_t bg = load_band ? (stripe ? 0 : 215) : (stripe ? 185 : 32);
             uint8_t bb = load_band ? (stripe ? 0 : 215) : (stripe ? 215 : 168);

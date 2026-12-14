@@ -458,16 +458,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_num(wx + 29, wy + 19, mines_left, pap_r, pap_g, pap_b, 1);
     fb_rect(wx + 104, wy + 17, 22, 10, ink_r, ink_g, ink_b);
     fb_num(wx + 106, wy + 19, (int32_t)(g_mac_timer % 1000u), pap_r, pap_g, pap_b, 1);
-    /* Smiley face button */
+    /* Smiley face button (strictly 1-bit monochrome inside Classic 68k Mac CRT!) */
     int32_t sx = wx + 70, sy = wy + 16;
     fb_rect(sx, sy, 12, 12, bev_r, bev_g, bev_b);
     fb_rect_outline(sx, sy, 12, 12, ink_r, ink_g, ink_b);
-    fb_circle(sx + 6, sy + 6, 4, m == 2u ? ink_r : 244, m == 2u ? ink_g : 210, m == 2u ? ink_b : 54, 1);
-    fb_px(sx + 4, sy + 5, pap_r, pap_g, pap_b); fb_px(sx + 8, sy + 5, pap_r, pap_g, pap_b);
-    if (g_game_state == 2u) {{ fb_rect(sx + 4, sy + 8, 5, 1, pap_r, pap_g, pap_b); }}
+    fb_circle(sx + 6, sy + 6, 4, pap_r, pap_g, pap_b, 1);
+    fb_circle(sx + 6, sy + 6, 4, ink_r, ink_g, ink_b, 0);
+    fb_px(sx + 4, sy + 5, ink_r, ink_g, ink_b); fb_px(sx + 8, sy + 5, ink_r, ink_g, ink_b);
+    if (g_game_state == 2u) {{ fb_rect(sx + 5, sy + 8, 3, 1, ink_r, ink_g, ink_b); }}
     else {{ fb_rect(sx + 4, sy + 8, 5, 1, ink_r, ink_g, ink_b); }}
 
-    /* 9x9 Minefield grid (11px cells = 99x99 px) */
+    /* 9x9 Minefield grid (11px cells = 99x99 px, strictly monochrome 1-bit Mac CRT palette!) */
     int32_t gx = wx + 26, gy = wy + 31, cs = 11;
     for (int r = 0; r < 9; r++) {{
         for (int c = 0; c < 9; c++) {{
@@ -480,23 +481,18 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
                 fb_rect(x, y + cs - 2, cs - 1, 1, shd_r, shd_g, shd_b);
                 fb_rect(x + cs - 2, y, 1, cs - 1, shd_r, shd_g, shd_b);
                 if (st == 2u) {{
-                    /* Crisp Mac flag icon */
+                    /* Crisp 1-bit Mac flag icon */
                     fb_rect(x + 5, y + 2, 1, 6, ink_r, ink_g, ink_b);
                     fb_rect(x + 3, y + 7, 5, 1, ink_r, ink_g, ink_b);
-                    uint8_t fr = (m == 1u) ? 186 : ((m == 2u) ? 170 : 210);
-                    uint8_t fg = (m == 1u) ? 46  : ((m == 2u) ? 255 : 28);
-                    uint8_t fb = (m == 1u) ? 32  : ((m == 2u) ? 190 : 32);
-                    if (m == 0u) {{ fr = ink_r; fg = ink_g; fb = ink_b; }}
-                    fb_rect(x + 2, y + 2, 3, 3, fr, fg, fb);
+                    fb_rect(x + 2, y + 2, 3, 3, ink_r, ink_g, ink_b);
                 }}
             }} else if (st == 3u) {{
-                /* Crisp exploded/revealed bomb icon */
-                fb_rect(x, y, cs - 1, cs - 1, m == 0u ? ink_r : (m == 1u ? 205 : 64), m == 0u ? ink_g : (m == 1u ? 62 : 210), m == 0u ? ink_b : (m == 1u ? 48 : 118));
-                uint8_t br = m == 0u ? pap_r : ink_r, bg = m == 0u ? pap_g : ink_g, bb = m == 0u ? pap_b : ink_b;
-                fb_rect(x + 3, y + 3, 4, 4, br, bg, bb);
-                fb_rect(x + 5, y + 1, 1, 8, br, bg, bb);
-                fb_rect(x + 1, y + 5, 8, 1, br, bg, bb);
-                fb_px(x + 4, y + 4, pap_r, pap_g, pap_b);
+                /* Crisp 1-bit Mac exploded/revealed bomb icon */
+                fb_rect(x, y, cs - 1, cs - 1, ink_r, ink_g, ink_b);
+                fb_rect(x + 3, y + 3, 4, 4, pap_r, pap_g, pap_b);
+                fb_rect(x + 5, y + 1, 1, 8, pap_r, pap_g, pap_b);
+                fb_rect(x + 1, y + 5, 8, 1, pap_r, pap_g, pap_b);
+                fb_px(x + 4, y + 4, ink_r, ink_g, ink_b);
             }} else {{
                 /* Revealed cell */
                 fb_rect(x, y, cs - 1, cs - 1, pap_r, pap_g, pap_b);
@@ -504,19 +500,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
                 uint8_t v = g_board[r][c];
                 if (v >= 1u && v <= 8u) {{
                     char dstr[2] = {{ (char)('0' + v), 0 }};
-                    uint8_t nr = ink_r, ng = ink_g, nb = ink_b;
-                    if (m == 1u) {{
-                        nr = (v == 1u) ? 32 : ((v == 2u) ? 28 : ((v == 3u) ? 156 : 78));
-                        ng = (v == 1u) ? 68 : ((v == 2u) ? 104 : ((v == 3u) ? 34 : 32));
-                        nb = (v == 1u) ? 156 : ((v == 2u) ? 42 : ((v == 3u) ? 28 : 118));
-                    }} else if (m == 2u) {{
-                        nr = (v >= 3u) ? 200 : 120; ng = 255; nb = (v == 1u) ? 220 : 140;
-                    }}
-                    fb_text(x + 3, y + 2, dstr, nr, ng, nb, 1);
+                    fb_text(x + 3, y + 2, dstr, ink_r, ink_g, ink_b, 1);
                 }}
             }}
             if ((uint32_t)c == g_cur_x && (uint32_t)r == g_cur_y) {{
-                fb_rect_outline(x, y, cs - 1, cs - 1, m == 0u ? ink_r : (m == 1u ? 190 : 210), m == 0u ? ink_g : (m == 1u ? 56 : 255), m == 0u ? ink_b : (m == 1u ? 32 : 220));
+                fb_rect_outline(x, y, cs - 1, cs - 1, ink_r, ink_g, ink_b);
             }}
         }}
     }}
@@ -544,12 +532,47 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_num(276, 144, (int32_t)((g_cpu.block_count / 10ull) & 0x7FFFFFFFull), 255, 224, 110, 1);
     fb_text(224, 158, "ZERO APPLE ROM", 150, 185, 210, 1);
 
-    /* Classic Mac 22 kHz Sony Sound Chip Sosumi / Indigo chime */
+    /* Smooth 16-frame board dissolve when Minesweeper auto-restarts so loop stays seamless! */
+    static uint8_t g_mac_prev[208u * 156u * 3u];
+    static uint32_t g_mac_xf = 0u;
+    static uint32_t g_mac_prev_st = 0u;
+    if (g_mac_prev_st != 0u && g_game_state == 0u && g_frame_num > 10u) {{
+        g_mac_xf = 16u;
+    }}
+    g_mac_prev_st = g_game_state;
+    if (g_mac_xf > 0u) {{
+        uint32_t xf = g_mac_xf;
+        uint32_t wn = 16u - xf;
+        for (int32_t py = 0; py < 156; py++) {{
+            for (int32_t px = 0; px < 208; px++) {{
+                uint32_t fbo = ((uint32_t)(VY + py) * 320u + (uint32_t)(VX + px)) * 4u;
+                uint32_t po = ((uint32_t)py * 208u + (uint32_t)px) * 3u;
+                g_fb[fbo]      = (uint8_t)((g_fb[fbo] * wn + g_mac_prev[po] * xf) >> 4);
+                g_fb[fbo + 1u] = (uint8_t)((g_fb[fbo + 1u] * wn + g_mac_prev[po + 1u] * xf) >> 4);
+                g_fb[fbo + 2u] = (uint8_t)((g_fb[fbo + 2u] * wn + g_mac_prev[po + 2u] * xf) >> 4);
+            }}
+        }}
+        g_mac_xf--;
+    }} else {{
+        for (int32_t py = 0; py < 156; py++) {{
+            for (int32_t px = 0; px < 208; px++) {{
+                uint32_t fbo = ((uint32_t)(VY + py) * 320u + (uint32_t)(VX + px)) * 4u;
+                uint32_t po = ((uint32_t)py * 208u + (uint32_t)px) * 3u;
+                g_mac_prev[po]      = g_fb[fbo];
+                g_mac_prev[po + 1u] = g_fb[fbo + 1u];
+                g_mac_prev[po + 2u] = g_fb[fbo + 2u];
+            }}
+        }}
+    }}
+
+    /* Classic Mac 22 kHz Sony Sound Chip Sosumi / Indigo chime (click-free slewed) */
     static const float MAC_NOTES[4] = {{ 261.63f, 329.63f, 392.0f, 523.25f }};
-    float f0 = MAC_NOTES[(g_frame_num >> 5) & 3u];
+    static float g_mac_fc = 261.63f;
+    float f_tgt = MAC_NOTES[(g_frame_num >> 5) & 3u];
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += (f0 * 2.0f) / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_mac_fc += (f_tgt - g_mac_fc) * 0.018f;
+        g_ph[0] += g_mac_fc / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += (g_mac_fc * 2.0f) / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
         float s = fb_sinf(g_ph[0] * 6.2831853f) * 0.08f + fb_sinf(g_ph[1] * 6.2831853f) * 0.03f;
         dsp_write_sample(i, s, s * 0.96f, 0.22f, 0.28f, 0.40f);
     }}
@@ -2651,13 +2674,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_num(224, 144, (int32_t)((g_cpu.block_count / 10ull) & 0x7FFFFFFFull), 255, 224, 110, 1);
     fb_text(224, 158, "AY-3-8912 PSG", 150, 185, 210, 1);
 
-    /* Vectrex AY-3-8912 atmospheric vector synth */
+    /* Vectrex AY-3-8912 atmospheric vector synth (1-pole speaker LP + smooth slew for click-free seam) */
     static const float VC_NOTES[4] = {{ 220.0f, 261.63f, 293.66f, 329.63f }};
-    float f0 = VC_NOTES[(g_frame_num >> 5) & 3u];
+    static float g_vc_fc = 220.0f, g_vc_lp = 0.0f;
+    float f_tgt = VC_NOTES[(g_frame_num >> 5) & 3u];
     for (uint32_t i = 0u; i < 735u; i++) {{
-        g_ph[0] += f0 / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
-        g_ph[1] += (f0 * 0.5f) / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
-        float s = ((g_ph[0] < 0.5f) ? 0.065f : -0.065f) + fb_sinf(g_ph[1] * 6.2831853f) * 0.065f;
+        g_vc_fc += (f_tgt - g_vc_fc) * 0.018f;
+        g_ph[0] += g_vc_fc / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
+        g_ph[1] += (g_vc_fc * 0.5f) / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        float sq = ((g_ph[0] < 0.5f) ? 0.064f : -0.064f);
+        g_vc_lp += 0.22f * (sq - g_vc_lp);
+        float s = g_vc_lp + fb_sinf(g_ph[1] * 6.2831853f) * 0.065f;
         dsp_write_sample(i, s, s * 0.95f, 0.24f, 0.30f, 0.42f);
     }}
     g_audio_frames = 735u;
@@ -2757,18 +2784,22 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             ? "V810 VBEAT.VB: ANAGLYPH 3D"
             : "V810 VBEAT.VB: DUAL MIRROR");
     fb_text(84, 4, hdr, 255, 224, 228, 1);
-    /* Sculpted Crimson Visor Housing around the 208x156 VIP Optical Viewport */
-    fb_rect(3, 17, 214, 159, 98, 16, 24);
-    fb_rect_outline(3, 17, 214, 159, 228, 52, 64);
-    fb_rect(6, 19, 208, 154, m == 1u ? 6 : 16, m == 1u ? 8 : 3, m == 1u ? 14 : 6);
-    /* Rich Stereoscopic Horizon Glow + Perspective Cyber-Grid Floor & Ceiling! */
+    /* Sculpted Crimson Visor Housing with Molded Ribs + Recessed Black Rubber Eye-Cup Bezel */
+    hh_shell(3, 17, 214, 159, 8, 172, 26, 36, 98, 14, 22);
+    for (int32_t rx = 14; rx <= 204; rx += 10) {{
+        fb_rect(rx, 18, 4, 2, 214, 46, 56);
+    }}
+    hh_screen_bezel(6, 19, 208, 154, 22, 16, 18);
+    /* Strictly authentic 650nm Red LED on pitch-black background in Mode 0 & Mode 2 (Mode 1 = Red/Cyan Anaglyph) */
+    fb_rect(6, 19, 208, 154, m == 1u ? 6 : 0, m == 1u ? 8 : 0, m == 1u ? 14 : 0);
+    /* Rich Stereoscopic Horizon Glow + Perspective Cyber-Grid Floor & Ceiling (Pure Red LED in M0/M2!) */
     for (int32_t gy = 0; gy < 54; gy++) {{
         int32_t y_bot = 114 + gy;
         int32_t y_top = 74 - gy;
         float glow = (float)gy / 54.0f;
-        uint8_t br = fb_clamp8((int32_t)(18.0f + glow * 64.0f));
-        if (y_bot < 164) fb_rect(7, y_bot, 206, 1, m == 1u ? (br >> 1) : br, m == 1u ? (br >> 2) : 4, m == 1u ? (br >> 1) : 8);
-        if (y_top >= 20) fb_rect(7, y_top, 206, 1, m == 1u ? (br >> 1) : (br >> 1), m == 1u ? (br >> 2) : 2, m == 1u ? (br >> 1) : 6);
+        uint8_t br = fb_clamp8((int32_t)(16.0f + glow * 62.0f));
+        if (y_bot < 164) fb_rect(7, y_bot, 206, 1, m == 1u ? (br >> 1) : br, m == 1u ? (br >> 2) : 0, m == 1u ? (br >> 1) : 0);
+        if (y_top >= 20) fb_rect(7, y_top, 206, 1, m == 1u ? (br >> 1) : (br >> 1), m == 1u ? (br >> 2) : 0, m == 1u ? (br >> 1) : 0);
     }}
     float grid_scroll = (float)(g_frame_num % 16u) / 16.0f;
     for (int r = 0; r < 6; r++) {{
@@ -2776,14 +2807,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         int32_t dy = (int32_t)(38.0f / z);
         if (dy > 2 && dy < 66) {{
             uint8_t lr = fb_clamp8((int32_t)(220.0f / (0.65f + z * 0.30f)));
-            vb_line(8, 94 + dy, 212, 94 + dy, lr, m == 1u ? (lr >> 1) : 18, m == 1u ? lr : 24, 1);
-            vb_line(8, 94 - dy, 212, 94 - dy, lr >> 1, m == 1u ? (lr >> 2) : 10, m == 1u ? (lr >> 1) : 16, 1);
+            vb_line(8, 94 + dy, 212, 94 + dy, lr, m == 1u ? (lr >> 1) : 0, m == 1u ? lr : 0, 1);
+            vb_line(8, 94 - dy, 212, 94 - dy, lr >> 1, m == 1u ? (lr >> 2) : 0, m == 1u ? (lr >> 1) : 0, 1);
         }}
     }}
     for (int rx = -4; rx <= 4; rx++) {{
         int32_t bx = 110 + rx * 28;
-        vb_line(110 + rx * 6, 114, bx, 162, 148, m == 1u ? 48 : 16, m == 1u ? 96 : 22, 1);
-        vb_line(110 + rx * 6, 74,  bx, 20,  112, m == 1u ? 42 : 12, m == 1u ? 84 : 18, 1);
+        vb_line(110 + rx * 6, 114, bx, 162, 152, m == 1u ? 48 : 0, m == 1u ? 96 : 0, 1);
+        vb_line(110 + rx * 6, 74,  bx, 20,  116, m == 1u ? 42 : 0, m == 1u ? 84 : 0, 1);
     }}
 
     /* Dual-eye VIP stereoscopic beat tunnel + central 3D V810 rotating octahedron crystal! */
@@ -2802,17 +2833,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             int32_t x0 = (int32_t)(fb_cosf(a0) * rad), y0 = (int32_t)(fb_sinf(a0) * rad * 0.78f);
             int32_t x1 = (int32_t)(fb_cosf(a1) * rad), y1 = (int32_t)(fb_sinf(a1) * rad * 0.78f);
             if (m == 0u) {{
-                vb_line((int32_t)cx + x0 - disp/2, (int32_t)cy + y0, (int32_t)cx + x1 - disp/2, (int32_t)cy + y1, br, 24, 30, 1);
-                vb_line((int32_t)cx + x0 - disp/2, (int32_t)cy + y0 + 1, (int32_t)cx + x1 - disp/2, (int32_t)cy + y1 + 1, br >> 1, 10, 14, 1);
-                vb_line((int32_t)cx + x0 + disp/2, (int32_t)cy + y0, (int32_t)cx + x1 + disp/2, (int32_t)cy + y1, (br * 3) >> 2, 12, 18, 1);
+                vb_line((int32_t)cx + x0 - disp/2, (int32_t)cy + y0, (int32_t)cx + x1 - disp/2, (int32_t)cy + y1, br, 0, 0, 1);
+                vb_line((int32_t)cx + x0 - disp/2, (int32_t)cy + y0 + 1, (int32_t)cx + x1 - disp/2, (int32_t)cy + y1 + 1, br >> 1, 0, 0, 1);
+                vb_line((int32_t)cx + x0 + disp/2, (int32_t)cy + y0, (int32_t)cx + x1 + disp/2, (int32_t)cy + y1, (br * 3) >> 2, 0, 0, 1);
             }} else if (m == 1u) {{
                 /* True Vivid Red-Cyan Stereoscopic Anaglyph (Left=Red, Right=Cyan!) */
                 vb_line((int32_t)cx + x0 - disp, (int32_t)cy + y0, (int32_t)cx + x1 - disp, (int32_t)cy + y1, br, 12, 12, 1);
                 vb_line((int32_t)cx + x0 + disp, (int32_t)cy + y0, (int32_t)cx + x1 + disp, (int32_t)cy + y1, 0, br, br, 1);
             }} else {{
-                /* Side-by-side L / R Virtual Boy optical eye mirrors */
-                vb_line(58 + (x0>>1) - (disp>>2), (int32_t)cy + (y0>>1), 58 + (x1>>1) - (disp>>2), (int32_t)cy + (y1>>1), br, 24, 28, 0);
-                vb_line(162 + (x0>>1) + (disp>>2), (int32_t)cy + (y0>>1), 162 + (x1>>1) + (disp>>2), (int32_t)cy + (y1>>1), br, 24, 28, 0);
+                /* Side-by-side L / R Virtual Boy optical eye mirrors (pure red LED) */
+                vb_line(58 + (x0>>1) - (disp>>2), (int32_t)cy + (y0>>1), 58 + (x1>>1) - (disp>>2), (int32_t)cy + (y1>>1), br, 0, 0, 0);
+                vb_line(162 + (x0>>1) + (disp>>2), (int32_t)cy + (y0>>1), 162 + (x1>>1) + (disp>>2), (int32_t)cy + (y1>>1), br, 0, 0, 0);
             }}
         }}
     }}
@@ -2835,36 +2866,35 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
             vb_line(114 + ox[k], 92 + oy[k], 114, 66, 0, 245, 255, 1);
             vb_line(114 + ox[k], 92 + oy[k], 114, 118, 0, 245, 255, 1);
         }} else if (m == 2u) {{
-            vb_line(58 + (ox[k]>>1), 92 + (oy[k]>>1), 58, 76, 255, 48, 56, 1);
-            vb_line(162 + (ox[k]>>1), 92 + (oy[k]>>1), 162, 76, 255, 48, 56, 1);
+            vb_line(58 + (ox[k]>>1), 92 + (oy[k]>>1), 58, 76, 255, 0, 0, 1);
+            vb_line(162 + (ox[k]>>1), 92 + (oy[k]>>1), 162, 76, 255, 0, 0, 1);
         }} else {{
-            vb_line(107 + ox[k], 92 + oy[k], 107 + ox[nk], 92 + oy[nk], 255, 52, 60, 1);
-            vb_line(107 + ox[k], 92 + oy[k], 107, 66, 255, 68, 74, 1);
-            vb_line(107 + ox[k], 92 + oy[k], 107, 118, 255, 52, 60, 1);
-            vb_line(113 + ox[k], 92 + oy[k], 113 + ox[nk], 92 + oy[nk], 196, 18, 24, 1);
+            vb_line(107 + ox[k], 92 + oy[k], 107 + ox[nk], 92 + oy[nk], 255, 0, 0, 1);
+            vb_line(107 + ox[k], 92 + oy[k], 107, 66, 255, 0, 0, 1);
+            vb_line(107 + ox[k], 92 + oy[k], 107, 118, 255, 0, 0, 1);
+            vb_line(113 + ox[k], 92 + oy[k], 113 + ox[nk], 92 + oy[nk], 188, 0, 0, 1);
         }}
     }}
     if (m == 2u) {{
-        fb_rect(110, 19, 1, 152, 224, 48, 58);
-        fb_circle(58, 92, 46, 232, 48, 58, 0);
-        fb_circle(162, 92, 46, 232, 48, 58, 0);
-        fb_text(18, 23, "LEFT OPTIC", 255, 86, 94, 1);
-        fb_text(122, 23, "RIGHT OPTIC", 255, 86, 94, 1);
+        fb_rect(110, 19, 1, 152, 212, 0, 0);
+        fb_circle(58, 92, 46, 224, 0, 0, 0);
+        fb_circle(162, 92, 46, 224, 0, 0, 0);
+        fb_text(18, 23, "LEFT OPTIC", 255, 0, 0, 1);
+        fb_text(122, 23, "RIGHT OPTIC", 255, 0, 0, 1);
     }}
-    /* Live 6-Channel VSU Red LED Equalizer Ribbon at bottom of viewport */
-    fb_rect(7, 155, 206, 17, 26, 6, 10);
-    fb_text(10, 160, "{rom_title}", 255, 118, 126, 1);
+    /* Live 6-Channel VSU Pure Red LED Equalizer Ribbon at bottom of viewport */
+    fb_rect(7, 155, 206, 17, 24, 0, 0);
+    fb_text(10, 160, "{rom_title}", 235, 0, 0, 1);
     for (int ch = 0; ch < 6; ch++) {{
         int32_t bx = 132 + ch * 12;
         uint32_t wv = g_vbeat_wave[(g_frame_num * 3u + (uint32_t)ch * 17u) & 255u];
         int32_t bh = 3 + (int32_t)((wv * 11u) >> 8);
-        fb_rect(bx, 170 - bh, 8, bh, 255, 42 + ch * 12, 52);
+        fb_rect(bx, 170 - bh, 8, bh, (uint8_t)(165 + ch * 15), 0, 0);
     }}
 
-    /* Right panel: Sculpted Virtual Boy Crimson Shell + Miniature Dual-D-Pad Controller Silhouette */
-    fb_rect(220, 18, 96, 156, 36, 10, 16);
-    fb_rect_outline(220, 18, 96, 156, 228, 48, 60);
-    fb_rect(221, 19, 94, 13, 146, 22, 30);
+    /* Right panel: Sculpted Virtual Boy Crimson Shell + Photorealistic Dual-D-Pad M-Shaped Controller */
+    hh_shell(220, 18, 96, 156, 6, 56, 14, 22, 26, 8, 12);
+    fb_rect(222, 20, 92, 12, 154, 22, 32);
     fb_text(225, 22, "NEC V810 20MHZ", 255, 224, 226, 1);
     fb_text(224, 35, "VBEAT 16K ROM", 255, 208, 214, 1);
     fb_text(224, 45, "ENTHUSI BSD-3", 232, 152, 162, 1);
@@ -2874,15 +2904,18 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_num(224, 88, (int32_t)(g_v810.insns & 0x7FFFFFFFu), 255, 224, 110, 1);
     fb_text(224, 100, "V810 R2:", 212, 132, 144, 1);
     fb_num(274, 100, g_v810.r[2] & 0xFFFF, 115, 225, 255, 1);
-    fb_text(224, 112, "384x224x2 50HZ", 255, 168, 174, 1);
-    /* Iconic Miniature Virtual Boy Dual-D-Pad M-Shaped Controller Silhouette */
-    fb_rect(228, 126, 80, 22, 22, 24, 28);
-    fb_rect_outline(228, 126, 80, 22, 156, 44, 54);
-    fb_rect(236, 131, 4, 12, 186, 52, 62); fb_rect(232, 135, 12, 4, 186, 52, 62); /* Left D-Pad */
-    fb_rect(292, 131, 4, 12, 186, 52, 62); fb_rect(288, 135, 12, 4, 186, 52, 62); /* Right D-Pad */
-    fb_circle(256, 136, 3, 255, 64, 72, 1); fb_circle(276, 136, 3, 255, 64, 72, 1); /* A / B */
-    fb_text(224, 154, "VSU 6-CH WAVE", 248, 154, 164, 1);
-    fb_text(224, 164, "RED LED MIRROR", 255, 112, 122, 1);
+    fb_text(224, 111, "384x224x2 50HZ", 255, 168, 174, 1);
+    /* Photorealistic Sculpted Virtual Boy M-Shaped Dual-D-Pad Controller */
+    hh_shell(225, 122, 86, 30, 8, 66, 70, 78, 34, 36, 42);
+    hh_dpad_cross(238, 136, 6, 4, 44, 46, 52, input_mask & 15u);
+    hh_dpad_cross(298, 136, 6, 4, 44, 46, 52, 0u);
+    hh_button(256, 138, 3, 222, 42, 52, (input_mask & 16u) != 0u);
+    hh_button(264, 133, 3, 222, 42, 52, 0);
+    hh_pill(272, 140, 6, 2, 162, 42, 52);
+    hh_pill(281, 140, 6, 2, 162, 42, 52);
+    hh_led_glow(276, 128, 2, 255, 36, 42, 1);
+    fb_text(224, 155, "VSU 6-CH WAVE", 248, 154, 164, 1);
+    fb_text(224, 164, "650NM RED LED", 255, 88, 96, 1);
 
     /* Virtual Boy VSU zero-mean wavetable rhythm driven directly from VBeat16k_PriorArt.vb bytes! */
     static const float VB_BASS[8] = {{ 110.0f, 110.0f, 164.81f, 110.0f, 130.81f, 146.83f, 164.81f, 196.0f }};
@@ -2907,7 +2940,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     return 36u;
 }}
 '''
-    full_c = _wasm_freestanding_prologue() + fb_canvas_c(320, 180, 1) + studio_reverb_dsp_c() + host_c + fb_exports_c(ex.block_count)
+    from .pass79_hw_primitives import HANDHELD_HW_C
+    full_c = _wasm_freestanding_prologue() + fb_canvas_c(320, 180, 1) + HANDHELD_HW_C + studio_reverb_dsp_c() + host_c + fb_exports_c(ex.block_count)
     td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p67_vb_"))
     sz, sha = _compile_wasm_sized(out_wasm, "virtualboy_vbeat", full_c, 6291456, 12582912, td)
     return {

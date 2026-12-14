@@ -26,6 +26,8 @@ static float g_cam_yaw = 0.0f, g_cam_pitch = 0.0f;
 static inline float fb_sinf(float x) {{
     while (x > 3.14159265f) x -= 6.2831853f;
     while (x < -3.14159265f) x += 6.2831853f;
+    if (x > 1.57079633f) x = 3.14159265f - x;
+    else if (x < -1.57079633f) x = -3.14159265f - x;
     float x2 = x * x;
     return x * (1.0f - x2 * (0.16666667f - x2 * (0.0083333338f - x2 * 0.0001984127f)));
 }}

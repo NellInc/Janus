@@ -958,8 +958,14 @@ static const int16_t SIN64[64] = {
     -2896, -2598, -2275, -1930, -1567, -1190, -800, -402
 };
 
-static int32_t fp_sin(int32_t a) { return (int32_t)SIN64[a & 63]; }
-static int32_t fp_cos(int32_t a) { return (int32_t)SIN64[(a + 16) & 63]; }
+static int32_t fp_sin(int32_t a) {
+    int32_t idx = (a >> 2) & 63;
+    int32_t fr = a & 3;
+    int32_t s0 = (int32_t)SIN64[idx];
+    int32_t s1 = (int32_t)SIN64[(idx + 1) & 63];
+    return (s0 * (4 - fr) + s1 * fr) >> 2;
+}
+static int32_t fp_cos(int32_t a) { return fp_sin(a + 64); }
 
 void *memset(void *d, int c, unsigned int n) {
     uint8_t *p = (uint8_t *)d;
@@ -1101,14 +1107,14 @@ void sceGumDrawArray(int prim, int vtype, int count, const void *indices, const 
 extern int main(int argc, char *argv[]);
 
 void psp_frame_entry(uint32_t in_m, uint32_t frame_num) {
-    if (in_m & 1u) g_in_yaw -= 2;
-    if (in_m & 2u) g_in_yaw += 2;
-    if (in_m & 4u) g_in_pitch -= 2;
-    if (in_m & 8u) g_in_pitch += 2;
+    if (in_m & 1u) g_in_yaw -= 5;
+    if (in_m & 2u) g_in_yaw += 5;
+    if (in_m & 4u) g_in_pitch -= 5;
+    if (in_m & 8u) g_in_pitch += 5;
     g_in_boost = (in_m & 16u) ? 1 : 0;
-    g_rx = ((int32_t)frame_num + g_in_pitch) & 63;
-    g_ry = ((int32_t)((frame_num * 3u) >> 1) + g_in_yaw + (g_in_boost ? 12 : 0)) & 63;
-    g_rz = ((int32_t)(frame_num >> 1)) & 63;
+    g_rx = ((int32_t)(frame_num * 2u) + g_in_pitch) & 255;
+    g_ry = ((int32_t)(frame_num * 3u) + g_in_yaw + (g_in_boost ? 32 : 0)) & 255;
+    g_rz = ((int32_t)frame_num) & 255;
     g_loops_left = 1u;
     (void)main(0, (char **)0);
 }
@@ -1323,15 +1329,20 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_text(274, 3, "MIPS32", 122, 224, 255, 1);
 
     if (mode == 0u || mode == 1u) {{
-        /* Iconic Sony PSP-1000 Piano Black (Mode 0) or PSP-3000 Satin Silver + XMB Wave (Mode 1) */
+        /* Photorealistic Sculpted Sony PSP-1000 Piano Black (M0) or PSP-3000 Satin Silver (M1)! */
         int sil = (mode == 1u);
-        hw_rrect_shaded(6, 28, 212, 134, 26,
-                        sil ? 176 : 36, sil ? 182 : 38, sil ? 192 : 46,
-                        sil ? 108 : 16, sil ? 114 : 18, sil ? 124 : 24,
-                        sil ? 228 : 88, sil ? 234 : 96, sil ? 244 : 114);
-        /* Glossy 16:9 480x272-aspect LCD bezel */
-        fb_rect(42, 42, 140, 84, 16, 20, 34);
-        fb_rect_outline(41, 41, 142, 86, sil ? 64 : 84, sil ? 70 : 92, sil ? 80 : 108);
+        /* Clear translucent acrylic L & R top shoulder triggers */
+        hh_pill(14, 24, 28, 5, sil ? 204 : 136, sil ? 212 : 148, sil ? 224 : 168);
+        hh_pill(182, 24, 28, 5, sil ? 204 : 136, sil ? 212 : 148, sil ? 224 : 168);
+        /* Molded glossy oblong PSP shell with metallic curved side rails */
+        hh_shell(6, 28, 212, 134, 26,
+                 sil ? 186 : 42, sil ? 192 : 44, sil ? 204 : 54,
+                 sil ? 104 : 14, sil ? 110 : 16, sil ? 122 : 22);
+        /* Signature silver/chrome side accent rims + UMD top indicator */
+        fb_vline(8, 48, 142, sil ? 234 : 142, sil ? 240 : 152, sil ? 248 : 168);
+        fb_vline(215, 48, 142, sil ? 234 : 142, sil ? 240 : 152, sil ? 248 : 168);
+        /* Recessed glossy 16:9 480x272-aspect TFT LCD bezel */
+        hh_screen_bezel(42, 42, 140, 84, sil ? 54 : 24, sil ? 58 : 26, sil ? 68 : 34);
         /* Viewport background: deep PSP cobalt or PSP-3000 XMB silk ribbon waves */
         hw_vgrad(42, 42, 140, 84, sil ? 22 : 28, sil ? 64 : 38, sil ? 132 : 76, sil ? 10 : 14, sil ? 28 : 18, sil ? 68 : 36);
         if (sil) {{
@@ -1378,7 +1389,6 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             int32_t cross = (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sy[1] - sy[0]) * (sx[2] - sx[0]);
             if (cross == 0) continue;
             uint32_t col = (uint32_t)g_out_ram[b + 3];
-            /* Closer faces (smaller tri_z) are brighter, distant faces shaded deeper */
             int shade = 178 - (tri_z[t] >> 5);
             if (shade < 84) shade = 84; if (shade > 255) shade = 255;
             uint8_t cr = (uint8_t)((((col & 0xFFu) ? 236u : 56u) * (uint32_t)shade) >> 8);
@@ -1386,19 +1396,31 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             uint8_t cb = (uint8_t)(((((col >> 16) & 0xFFu) ? 248u : 94u) * (uint32_t)shade) >> 8);
             psp_fill_tri(sx[0], sy[0], sx[1], sy[1], sx[2], sy[2], 42, 42, 181, 125, cr, cg, cb);
         }}
-        /* Left D-pad + Analog Nub */
-        fb_rect(18, 66, 16, 6, 18, 20, 26); fb_rect(23, 61, 6, 16, 18, 20, 26);
-        fb_circle(26, 108, 7, 28, 30, 38, 1); fb_circle(26, 108, 7, 92, 98, 112, 0);
-        /* Right PlayStation Face Buttons (Tri / O / X / Sq) */
-        fb_circle(198, 62, 4, 52, 212, 148, 1);
-        fb_circle(206, 70, 4, 244, 92, 92, 1);
-        fb_circle(198, 78, 4, 96, 152, 255, 1);
-        fb_circle(190, 70, 4, 236, 128, 214, 1);
-        /* Green POWER & Amber Memory Stick LEDs */
-        p74_led(204, 112, 2, 74, 248, 126, 1);
-        p74_led(16, 128, 2, 255, 178, 52, (g_frame_num >> 2) & 1u);
-        fb_text(68, 134, sil ? "PSP-3000 XMB" : "PSP-1000  GU", sil ? 24 : 212, sil ? 28 : 222, sil ? 38 : 238, 1);
-        fb_text(44, 148, "PSPSDK CUBE.C (BSD-3)", sil ? 32 : 132, sil ? 44 : 228, sil ? 64 : 255, 1);
+        hh_glass_glare(42, 42, 140, 84);
+        /* Authentic PlayStation Split 4-Arrow Acrylic D-Pad + Concave Textured Analog Nub! */
+        hh_dpad_ps(24, 68, sil ? 132 : 48, sil ? 138 : 52, sil ? 150 : 62, input_mask & 15u);
+        int32_t ndx = (input_mask & 2u) ? 2 : ((input_mask & 1u) ? -2 : 0);
+        int32_t ndy = (input_mask & 8u) ? 2 : ((input_mask & 4u) ? -2 : 0);
+        hh_analog_stick(24, 108, 7, ndx, ndy, sil ? 92 : 64, sil ? 98 : 70, sil ? 110 : 82);
+        /* Authentic Translucent Acrylic PlayStation Face Buttons (Green Tri / Red O / Blue X / Pink Sq!) */
+        hh_ps_button(199, 60, 0, 0);
+        hh_ps_button(208, 70, 1, (input_mask & 16u) != 0u);
+        hh_ps_button(199, 80, 2, (input_mask & 16u) != 0u);
+        hh_ps_button(190, 70, 3, 0);
+        /* Iconic PSP Bottom Half-Pill Function Bar: HOME | VOL- | VOL+ | DISP | SELECT | START */
+        hh_pill(44, 134, 16, 5, sil ? 142 : 44, sil ? 148 : 48, sil ? 160 : 58);
+        hh_pill(64, 134, 10, 5, sil ? 132 : 38, sil ? 138 : 42, sil ? 150 : 52);
+        hh_pill(77, 134, 10, 5, sil ? 132 : 38, sil ? 138 : 42, sil ? 150 : 52);
+        hh_pill(142, 134, 16, 5, sil ? 132 : 38, sil ? 138 : 42, sil ? 150 : 52);
+        hh_pill(162, 134, 16, 5, sil ? 142 : 44, sil ? 148 : 48, sil ? 160 : 58);
+        /* Stereo Micro-Dot Speaker Grilles below screen corners */
+        hh_speaker_dots(38, 129, 3, 2, 2, sil ? 200 : 72, sil ? 206 : 78, sil ? 216 : 90);
+        hh_speaker_dots(179, 129, 3, 2, 2, sil ? 200 : 72, sil ? 206 : 78, sil ? 216 : 90);
+        /* Glowing Green POWER & Amber Memory Stick PRO Duo LEDs */
+        hh_led_glow(206, 112, 2, 74, 248, 126, 1);
+        hh_led_glow(16, 128, 2, 255, 178, 52, (g_frame_num >> 2) & 1u);
+        fb_text(94, 133, sil ? "PSP-3000" : "PSP-1000", sil ? 24 : 212, sil ? 28 : 222, sil ? 38 : 238, 1);
+        fb_text(44, 147, "PSPSDK CUBE.C (BSD-3)", sil ? 32 : 132, sil ? 44 : 228, sil ? 64 : 255, 1);
     }} else {{
         /* Mode 2: Allegrex MIPS32R2 + VFPU Matrix & GU Display-List Telemetry */
         hw_brushed_panel(6, 18, 212, 156, 14, 18, 30, 92, 172, 255);
@@ -1451,12 +1473,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     return 1;
 }}
 '''
+    from .pass79_hw_primitives import HANDHELD_HW_C
     full_c = (
         _WASM_PRELUDE_C + "\n"
         + fb_canvas_c(320, 180, 1) + "\n"
         + studio_reverb_dsp_c() + "\n"
         + _HW_UI_C + "\n"
         + _P74_UI_HELPERS_C + "\n"
+        + HANDHELD_HW_C + "\n"
         + lifted + "\n"
         + host_c + "\n"
         + fb_exports_c(blks)
@@ -1905,7 +1929,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             {{255, 255, 0}}, {{255, 128, 0}}, {{255, 0, 128}}, {{255, 0, 255}}
         }};
         for (int b = 0; b < 6; b++) {{
-            int32_t ry = 36 + b * 12 + (int32_t)(q_sinf((float)(g_raster + (uint8_t)(b * 18)) * 0.08f) * 9.0f);
+            /* Exact 3 full cycles per 256-step wrap (zero 128-frame raster bar snap!) */
+            uint8_t phase8 = (uint8_t)(g_raster + (uint8_t)(b * 18));
+            int32_t ry = 36 + b * 12 + (int32_t)(q_sinf((float)phase8 * 0.073631078f) * 9.0f);
             int ci = (b + (int)g_bank) & 7;
             if (ry >= 26 && ry <= 114) fb_rect(16, ry, 192, 6, CPC_PAL[ci][0], CPC_PAL[ci][1], CPC_PAL[ci][2]);
         }}

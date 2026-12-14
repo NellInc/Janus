@@ -99,6 +99,9 @@ jobs:
             janus_aot/tests/test_pass74_all_upgrades.py \
             janus_aot/tests/test_pass75_all_upgrades.py \
             janus_aot/tests/test_pass76_all_upgrades.py \
+            janus_aot/tests/test_pass77_all_upgrades.py \
+            janus_aot/tests/test_pass78_all_upgrades.py \
+            janus_aot/tests/test_pass79_all_upgrades.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js
