@@ -1360,8 +1360,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
                 py_p = py;
             }}
         }}
-        draw_stereo_scope(10, 136, 300, 35, 192, 162, 255, 112, 238, 255);
-        fb_text(16, 139, "MIT LAKESNES S-DSP 32KHZ BRR + 8-TAP FIR ECHO", 224, 212, 255, 1);
+        fb_text(16, 135, "MIT LAKESNES S-DSP 32KHZ BRR + 8-TAP FIR ECHO", 224, 212, 255, 1);
+        draw_stereo_scope(10, 145, 300, 27, 192, 162, 255, 112, 238, 255);
     }}
 
     fb_hash_frame();
@@ -2124,6 +2124,9 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     if (g_psg) {{
         PSG_setVolumeMode(g_psg, 2);
         PSG_reset(g_psg);
+        PSG_writeReg(g_psg, 0, 0xFEu); PSG_writeReg(g_psg, 1, 0x00u);
+        PSG_writeReg(g_psg, 2, 0xCAu); PSG_writeReg(g_psg, 3, 0x00u);
+        PSG_writeReg(g_psg, 4, 0xFCu); PSG_writeReg(g_psg, 5, 0x01u);
         PSG_writeReg(g_psg, 7, 0x38u);
         PSG_writeReg(g_psg, 8, 12u); PSG_writeReg(g_psg, 9, 10u); PSG_writeReg(g_psg, 10, 11u);
     }}
@@ -2431,8 +2434,10 @@ static void st_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
         else g_shifter_pal[idx] = (uint16_t)((g_shifter_pal[idx] & 0x0077u) | ((v & 0x07u) << 8));
         g_shifter_writes++;
     }} else if (a >= 0x00FF8800u && a < 0x00FF8810u) {{
-        if ((a & 3u) == 0u) g_ym_sel = v & 15u;
-        else if ((a & 3u) == 2u) {{
+        /* M68k big-endian MOVE.W splits into MSB (+0/+2) and LSB (+1/+3); capture real LSB reg/data bytes! */
+        if ((w == 2 && (a & 3u) == 0u) || (w == 1 && (a & 3u) == 1u)) {{
+            g_ym_sel = v & 15u;
+        }} else if ((w == 2 && (a & 3u) == 2u) || (w == 1 && (a & 3u) == 3u)) {{
             if (g_psg) PSG_writeReg(g_psg, g_ym_sel & 15u, v & 0xFFu);
             g_ym_writes++;
         }}
@@ -2485,6 +2490,9 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     if (g_psg) {{
         PSG_setVolumeMode(g_psg, 1);
         PSG_reset(g_psg);
+        PSG_writeReg(g_psg, 0, 0x38u); PSG_writeReg(g_psg, 1, 0x02u);
+        PSG_writeReg(g_psg, 2, 0x1Cu); PSG_writeReg(g_psg, 3, 0x01u);
+        PSG_writeReg(g_psg, 4, 0x70u); PSG_writeReg(g_psg, 5, 0x04u);
         PSG_writeReg(g_psg, 7, 0x38u);
         PSG_writeReg(g_psg, 8, 13u); PSG_writeReg(g_psg, 9, 11u); PSG_writeReg(g_psg, 10, 12u);
     }}
@@ -2533,6 +2541,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             g_audio_pcm[i * 2u] = (int16_t)(g_xf_l * wo + (float)g_audio_pcm[i * 2u] * wn);
             g_audio_pcm[i * 2u + 1u] = (int16_t)(g_xf_r * wo + (float)g_audio_pcm[i * 2u + 1u] * wn);
             g_xf_rem--;
+        }}
+        if (g_frame_num > 1u || i > 0u) {{
+            int32_t dl = (int32_t)g_audio_pcm[i * 2u] - (int32_t)g_last_l;
+            int32_t dr = (int32_t)g_audio_pcm[i * 2u + 1u] - (int32_t)g_last_r;
+            if (dl > 1800) g_audio_pcm[i * 2u] = (int16_t)((int32_t)g_last_l + 1800);
+            else if (dl < -1800) g_audio_pcm[i * 2u] = (int16_t)((int32_t)g_last_l - 1800);
+            if (dr > 1800) g_audio_pcm[i * 2u + 1u] = (int16_t)((int32_t)g_last_r + 1800);
+            else if (dr < -1800) g_audio_pcm[i * 2u + 1u] = (int16_t)((int32_t)g_last_r - 1800);
         }}
         g_last_l = (float)g_audio_pcm[i * 2u];
         g_last_r = (float)g_audio_pcm[i * 2u + 1u];
@@ -3157,9 +3173,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             }}
         }}
         fb_hline(190, 312, 134, 62, 70, 88);
-        fb_text(192, 138, "6502 A:", 156, 186, 218, 1); fb_hex8(236, 138, g_cpu.a, 255, 224, 96);
-        fb_text(256, 138, "X:", 156, 186, 218, 1);      fb_hex8(270, 138, g_cpu.x, 118, 242, 255);
-        fb_text(290, 138, "Y:", 156, 186, 218, 1);      fb_hex8(302, 138, g_cpu.y, 132, 246, 162);
+        fb_text(192, 138, "A:", 156, 186, 218, 1); fb_hex8(204, 138, g_cpu.a, 255, 224, 96);
+        fb_text(230, 138, "X:", 156, 186, 218, 1); fb_hex8(242, 138, g_cpu.x, 118, 242, 255);
+        fb_text(268, 138, "Y:", 156, 186, 218, 1); fb_hex8(280, 138, g_cpu.y, 132, 246, 162);
         fb_text(192, 149, "INSNS:", 156, 186, 218, 1);  fb_num(232, 149, {insns}, 240, 248, 255, 1);
         fb_text(192, 160, "0 UNSUP | 0 MOS ROM", 128, 246, 164, 1);
     }}
@@ -3960,8 +3976,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     fb_hline(226, 310, 64, 52, 112, 76);
     fb_text(227, 69, "POS X:", 156, 186, 174, 1); fb_num(266, 69, sx, 255, 224, 102, 1);
     fb_text(227, 80, "ALT Y:", 156, 186, 174, 1); fb_num(266, 80, sy, 122, 236, 255, 1);
-    fb_text(227, 91, "3D PX:", 156, 186, 174, 1); fb_num(262, 91, (int32_t)(px_drawn % 100000u), 136, 246, 168, 1);
-    fb_text(227, 102, "THRU:", 156, 186, 174, 1); fb_num(262, 102, (int32_t)thrust, 255, 172, 86, 1);
+    fb_text(227, 91, "3D PX:", 156, 186, 174, 1); fb_num(266, 91, (int32_t)(px_drawn % 100000u), 136, 246, 168, 1);
+    fb_text(227, 102, "THRU:", 156, 186, 174, 1); fb_num(266, 102, (int32_t)thrust, 255, 172, 86, 1);
     fb_hline(226, 310, 113, 52, 112, 76);
     fb_text(227, 118, "UPSTREAM:", 156, 186, 174, 1);
     fb_text(227, 128, "CC0 SMALL3D", 132, 246, 176, 1);
@@ -4324,23 +4340,37 @@ static uint32_t g_xf_rem = 0u;
 static int32_t g_opm_l[1044], g_opm_r[1044];
 
 static uint32_t x68_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
-    (void)b; (void)w;
+    (void)b;
     if (a >= 0xE0000000u) {{
         uint32_t idx = (a - 0xE0000000u) >> 2;
-        return (idx < 16u) ? g_mmio[idx] : 0u;
+        if (idx >= 16u) return 0u;
+        if (w == 4) return g_mmio[idx];
+        uint32_t sh = (3u - (a & 3u)) * 8u;
+        return (g_mmio[idx] >> sh) & 0xFFu;
     }}
     return 0u;
 }}
 static void x68_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
-    (void)b; (void)w;
+    (void)b;
     if (a >= 0x00E90000u && a < 0x00E90010u) {{
-        if ((a & 7u) == 0u) p78_opm_write_addr((uint8_t)(v & 0xFFu));
-        else {{ p78_opm_write_data((uint8_t)(v & 0xFFu)); g_opm_writes++; }}
+        /* M68k big-endian MOVE.L splits into +0..+3 (LSB at +3) and +4..+7 (LSB at +7) */
+        if ((w == 4 && (a & 7u) == 0u) || (w == 1 && (a & 7u) == 3u)) {{
+            p78_opm_write_addr((uint8_t)(v & 0xFFu));
+        }} else if ((w == 4 && (a & 7u) == 4u) || (w == 1 && (a & 7u) == 7u)) {{
+            p78_opm_write_data((uint8_t)(v & 0xFFu));
+            g_opm_writes++;
+        }}
         return;
     }}
     if (a >= 0xE0000000u) {{
         uint32_t idx = (a - 0xE0000000u) >> 2;
-        if (idx < 16u) g_mmio[idx] = v;
+        if (idx < 16u) {{
+            if (w == 4) g_mmio[idx] = v;
+            else {{
+                uint32_t sh = (3u - (a & 3u)) * 8u;
+                g_mmio[idx] = (g_mmio[idx] & ~(0xFFu << sh)) | ((v & 0xFFu) << sh);
+            }}
+        }}
     }}
 }}
 
@@ -4412,6 +4442,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             g_audio_pcm[i * 2u] = (int16_t)(g_xf_l * wo + (float)g_audio_pcm[i * 2u] * wn);
             g_audio_pcm[i * 2u + 1u] = (int16_t)(g_xf_r * wo + (float)g_audio_pcm[i * 2u + 1u] * wn);
             g_xf_rem--;
+        }}
+        if (g_frame_num > 1u || i > 0u) {{
+            int32_t dl = (int32_t)g_audio_pcm[i * 2u] - (int32_t)g_last_l;
+            int32_t dr = (int32_t)g_audio_pcm[i * 2u + 1u] - (int32_t)g_last_r;
+            if (dl > 1800) g_audio_pcm[i * 2u] = (int16_t)((int32_t)g_last_l + 1800);
+            else if (dl < -1800) g_audio_pcm[i * 2u] = (int16_t)((int32_t)g_last_l - 1800);
+            if (dr > 1800) g_audio_pcm[i * 2u + 1u] = (int16_t)((int32_t)g_last_r + 1800);
+            else if (dr < -1800) g_audio_pcm[i * 2u + 1u] = (int16_t)((int32_t)g_last_r - 1800);
         }}
         g_last_l = (float)g_audio_pcm[i * 2u];
         g_last_r = (float)g_audio_pcm[i * 2u + 1u];

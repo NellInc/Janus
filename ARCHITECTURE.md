@@ -217,13 +217,13 @@ File-absolute: Nonresident name table
 IOS registration / late-create succeeds: the ILB is acquired from the stock port
 driver (ESDI_506) via DDB chain walking, and the calldown entry is spliced in as a
 PORT_DRIVER above it so IOS routes requests to NTMINI.VXD. The IOR handler is no
-longer a stub — it translates IOS READ/WRITE requests and serves **real file I/O**:
+longer a stub: it translates IOS READ/WRITE requests and serves **real file I/O**:
 
 - **CD-ROM**: an NT5 WDM `atapi.sys` serves ISO-9660 file reads through Win98's IFS
   layer (SREAD/WREAD read correct file content).
 - **HDD**: secondary-channel ATA sector reads complete via direct port I/O through
   the calldown chain.
-- **SCSI**: the miniport path is proven end to end — `sym_hi.sys` (LSI 53C810) does
+- **SCSI**: the miniport path is proven end to end: `sym_hi.sys` (LSI 53C810) does
   9/9 sector READ+WRITE via IOR → SRB → `HwStartIo`.
 
 DMA buffer allocation works: the Win9x page-table self-map at PDE 0x3FE resolves

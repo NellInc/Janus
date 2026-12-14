@@ -1299,7 +1299,7 @@
     snes_65c816_mode7_spc700: {
       url: "assets/wasm/snes_65c816_mode7_spc700.wasm",
       file: "snes_65c816_mode7_spc700.wasm",
-      sha256: "9920206b88815e1d9f2feccb1169a9a079ee4ce2c28688e91b990d5644c58d49",
+      sha256: "0b7574729e824846ab028a70e0acbc27453119ba6e1e4f791bb791d494fbd28b",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT angelo-wf/LakeSnes dsp.c Sony S-DSP (141 65C816 insns, 21 blks)",
       upstreamSha256: "b9ac27103a7aba446c05bd7c824ca7b488832460987b8e90e25ee44c7b175d0c",
@@ -1793,13 +1793,13 @@
     bbc_micro_sn76489: {
       url: "assets/wasm/m6502_bbc_micro_sn76489.wasm",
       file: "m6502_bbc_micro_sn76489.wasm",
-      sha256: "fee382e484ac3451dfe78fb77271fc4c98d9caa1b953387b73aeac2bda18bd69",
+      sha256: "ebc2109838ad47f5f9e77118fbd76829698b2a946dda90c9f12e662017023d7b",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT 1993 mattgodbolt/onslaught Game.bin + MIT emu76489.c (2,781 6502 insns, 663 blks)",
       upstreamSha256: "b37f58091800098e7929d3d55e1dc24471e57b932af349a5cca387094f6b00a7",
       title: "Acorn BBC Micro Model B (Unmodified MIT 1993 Onslaught Game.bin + MIT emu76489)",
       desc: "Unmodified 1993 MIT-licensed Acorn BBC Micro Model B 6502 binary Game.bin plus 5 original DFS disc assets (mattgodbolt/onslaught, 2,781 MOS 6502 instructions, 663 basic blocks, 0 unsupported, zero proprietary Acorn MOS/BASIC ROMs) lifted strictly via lift_6502_driver and linked to unmodified MIT digital-sound-antiques/emu76489 (4.0 MHz TI SN76489 PSG). Framed inside a 1981 BBC Micro Model B chassis with its 10 iconic crimson f0..f9 function keys across 3 modes: real playable Mode 5 Onslaught RGB action, 1983 Mode 7 SAA5050 CEEFAX Teletext, and green-phosphor CRT with live 4-channel emu76489 scopes.",
-      meta: "m6502_bbc_micro_sn76489.wasm · 244.2 KB (42.2 KB gzip) · 0 host imports",
+      meta: "m6502_bbc_micro_sn76489.wasm · 244.0 KB (42.2 KB gzip) · 0 host imports",
       runLabel: "Run BBC Micro Model B (MIT Onslaught)",
       pulseLabel: "Fire / Start / Flip CEEFAX (Space)",
       defaultInput: "BBC B",
@@ -1819,13 +1819,13 @@
     zx_spectrum_ula_ay: {
       url: "assets/wasm/z80_zx_spectrum_ula_ay.wasm",
       file: "z80_zx_spectrum_ula_ay.wasm",
-      sha256: "7441e773ba75c7c57624eed7de3e73d2c16b501b1360cba490b991d54982b79a",
+      sha256: "738cc9c0470c149b0d3614de1912ca2d5e315affe8a21d50662ed970ddb16198",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT digital-sound-antiques/emu2149 emu2149.c (350 Z80 insns, 59 blks)",
       upstreamSha256: "07fc71c1c43d37f36bc24e0ecddd3db3e2d25c89b8383360fcffaa12b4e82a79",
       title: "Sinclair ZX Spectrum 48K / 128K (Lifted Z80 ULA + MIT emu2149 AY-3-8912)",
       desc: "Unmodified MIT digital-sound-antiques/emu2149 (1.7734 MHz AY-3-8912 PSG) linked into zero-import WebAssembly and driven directly by lifted Zilog Z80 machine code (350 real Z80 instructions, 59 basic blocks, 0 unsupported, zero proprietary Sinclair BASIC ROMs) via lift_z80_driver. Writes real ULA border/beeper port $FE, 128K AY-3-8912 register ports $FFFD/$BFFD, Kempston joystick $1F, and 32x24 ULA attribute memory ($5800-$5AFF) inside a sculpted 1982 jet-black ZX Spectrum chassis with diagonal rainbow stripe and rubber chiclet key strip.",
-      meta: "z80_zx_spectrum_ula_ay.wasm · 41.3 KB (14.4 KB gzip) · 0 host imports",
+      meta: "z80_zx_spectrum_ula_ay.wasm · 41.4 KB (14.4 KB gzip) · 0 host imports",
       runLabel: "Boot Sinclair ZX Spectrum Z80",
       pulseLabel: "Jump / Fire (Space)",
       defaultInput: "ZX48K",
@@ -1871,13 +1871,13 @@
     atari_st_shifter_ym2149: {
       url: "assets/wasm/m68k_atari_st_shifter_ym2149.wasm",
       file: "m68k_atari_st_shifter_ym2149.wasm",
-      sha256: "a2bf6855ad4246c78e2dace837782451edc2662405fd84d0bf2689e1731c873b",
+      sha256: "3838b216888b52899ef1abc36eb9ca4a5d2747fbdf41b11e74874ef9a9321afa",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT digital-sound-antiques/emu2149 emu2149.c (191 M68k insns, 44 blks)",
       upstreamSha256: "07fc71c1c43d37f36bc24e0ecddd3db3e2d25c89b8383360fcffaa12b4e82a79",
       title: "Atari 520ST / 1040ST (Lifted M68000 Shifter + MIT emu2149 YM2149F + MIDI)",
       desc: "Unmodified MIT digital-sound-antiques/emu2149 (2.0 MHz Yamaha YM2149F GI PSG) linked into zero-import WebAssembly and driven directly by lifted 1985 Atari 1040ST Motorola 68000 Big-Endian machine code (191 real 68000 instructions including MULS.W, 44 basic blocks, 0 unsupported, zero proprietary Atari TOS or GEM ROMs) via lift_m68k_driver. Writes live 9-bit RGB333 Shifter palette registers ($FF8240-$FF825E) and real YM2149F register pairs ($FF8800/$FF8802) inside a sculpted dove-grey Atari 1040ST wedge bezel with its 10 angled F1..F10 keys.",
-      meta: "m68k_atari_st_shifter_ym2149.wasm · 37.5 KB (13.3 KB gzip) · 0 host imports",
+      meta: "m68k_atari_st_shifter_ym2149.wasm · 37.9 KB (13.4 KB gzip) · 0 host imports",
       runLabel: "Boot Atari 1040ST M68000",
       pulseLabel: "Bounce 3D Orb (Space)",
       defaultInput: "1040ST",
@@ -3592,7 +3592,7 @@
     acorn_archimedes_riscos_arm: {
       url: "assets/wasm/arm32_acorn_archimedes_riscos.wasm",
       file: "arm32_acorn_archimedes_riscos.wasm",
-      sha256: "1af9fb15cdc06c47c5136bc72e3b8a425c80eca21f77de895589684b9f74fdb2",
+      sha256: "016ff4391b59590468eaf9bd7a0efe98e6197bca79d660b48b69e8d6533bd4a0",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified CC0 viteo/small3dlib small3dlib.h (4,731 ARM32 insns, 547 blks)",
       upstreamSha256: "0e3575da112327b6de14330803e586b83457dd52035a2d2c7c02d9e76b15c648",
@@ -3982,13 +3982,13 @@
     sharp_x68000_opm_arcade: {
       url: "assets/wasm/m68k_sharp_x68000_opm_arcade.wasm",
       file: "m68k_sharp_x68000_opm_arcade.wasm",
-      sha256: "ef9e8989c8acdeca78b18abc9a232d69d014ac36023858aa28f7c5426dace04b",
+      sha256: "0c1b132059d86275e06c46eae8d490db7bf065b9cb7be822e2b162a1f478c4ac",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified BSD-3-Clause aaronsgiles/ymfm ymfm_opm.cpp (161 M68k insns, 29 blks)",
       upstreamSha256: "c0ca57d42bdd5b4761b2dc9827d23cf53b9440a0d4e426ae3564d648a204a2ee",
       title: "1987 Sharp X68000 Manhattan Twin-Tower (M68000 + BSD-3 ymfm YM2151 OPM)",
       desc: "Unmodified BSD-3-Clause aaronsgiles/ymfm (ymfm_opm.cpp, 4.0 MHz Yamaha YM2151 OPM 8-channel 4-operator arcade FM synthesizer) linked into zero-import WebAssembly and driven directly by lifted Motorola 68000 big-endian machine code (161 M68k instructions writing live $E90001/$E90003 OPM registers, 29 basic blocks, 0 unsupported) via lift_m68k_driver, showcasing a playable 65,536-color arcade starfighter, real 8-channel YM2151 OPM FM studio, and the Manhattan twin-tower Human68k workstation.",
-      meta: "m68k_sharp_x68000_opm_arcade.wasm \u00b7 47.8 KB (18.0 KB gzip) \u00b7 0 host imports",
+      meta: "m68k_sharp_x68000_opm_arcade.wasm \u00b7 48.1 KB (18.2 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Sharp X68000 Manhattan",
       pulseLabel: "Fire Twin Plasma & Cycle OPM (Space)",
       defaultInput: "X68000_M68K",
@@ -4490,15 +4490,29 @@
   const wasmCache = new Map();
   const activeJanusAudioCtxs = new Set();
 
+  function safeAudioResume(ctx) {
+    if (!ctx || ctx.state !== "suspended") return;
+    try {
+      const p = ctx.resume();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch (_) {}
+  }
+
+  function safeAudioClose(ctx) {
+    if (!ctx || ctx.state === "closed") return;
+    try {
+      const p = ctx.close();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch (_) {}
+  }
+
   function registerJanusAudioCtx(ctx) {
     if (!ctx) return;
     activeJanusAudioCtxs.add(ctx);
-    if (ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
+    safeAudioResume(ctx);
   }
   const resumeSuspendedJanusAudio = () => {
-    activeJanusAudioCtxs.forEach((ctx) => {
-      if (ctx && ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
-    });
+    activeJanusAudioCtxs.forEach((ctx) => safeAudioResume(ctx));
   };
   window.addEventListener("pointerdown", resumeSuspendedJanusAudio, { passive: true });
   window.addEventListener("keydown", resumeSuspendedJanusAudio, { passive: true });
@@ -4543,7 +4557,6 @@
       pushInt16(pcm16, frameCount) {
         if (!pcm16 || frameCount <= 0) return;
         if (ctx.state !== "running") {
-          try { ctx.resume(); } catch (_) {}
           this.nextT = ctx.currentTime + 0.035;
           return;
         }
@@ -4568,7 +4581,7 @@
         this.nextT += frameCount / sampleRate;
       },
       stepsNeeded(frameCount, maxSteps) {
-        if (ctx.state !== "running") { try { ctx.resume(); } catch (_) {} return -1; }
+        if (ctx.state !== "running") return -1;
         if (this.isClockStalled()) return -1;
         const now = ctx.currentTime;
         if (this.nextT < now + 0.008) this.nextT = now + 0.035;
@@ -4577,7 +4590,7 @@
       },
       close() {
         activeJanusAudioCtxs.delete(ctx);
-        try { ctx.close(); } catch (_) {}
+        safeAudioClose(ctx);
       },
     };
   }
@@ -4760,6 +4773,38 @@
     dataVisRafId = requestAnimationFrame(tick);
   }
 
+  function dvFitText(ctx, text, maxW) {
+    let s = String(text || "");
+    if (ctx.measureText(s).width <= maxW) return s;
+    while (s.length > 1 && ctx.measureText(s + "...").width > maxW) {
+      s = s.slice(0, -1);
+    }
+    return s.trimEnd() + "...";
+  }
+
+  function dvWrapText(str, maxChars, maxLines) {
+    const out = [];
+    const paras = String(str || "").split(/\r?\n/);
+    for (const para of paras) {
+      let rest = para.trim();
+      if (!rest) continue;
+      while (rest.length > 0 && out.length < maxLines) {
+        if (rest.length <= maxChars) {
+          out.push(rest);
+          rest = "";
+        } else {
+          let cut = rest.lastIndexOf(" ", maxChars);
+          if (cut < Math.floor(maxChars * 0.45)) cut = maxChars;
+          out.push(rest.slice(0, cut).trimEnd());
+          rest = rest.slice(cut).trimStart();
+        }
+      }
+      if (out.length >= maxLines) break;
+    }
+    if (!out.length) out.push("(empty)");
+    return out;
+  }
+
   function dvBackdrop(ctx, W, H, title, badge, accent, isErr) {
     const bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, "#081424");
@@ -4778,22 +4823,25 @@
     ctx.fillRect(0, 0, W, 38);
     ctx.fillStyle = isErr ? "#f43f5e" : accent;
     ctx.fillRect(0, 36, W, 2);
-    ctx.font = "700 13px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#f1f5f9";
     ctx.textBaseline = "middle";
-    ctx.fillText(title, 16, 19);
     const bTxt = String(badge || "");
+    let bw = 0;
     if (bTxt) {
       ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
-      const bw = Math.min(260, ctx.measureText(bTxt).width + 18);
+      const fittedBadge = dvFitText(ctx, bTxt, 224);
+      bw = Math.min(242, Math.ceil(ctx.measureText(fittedBadge).width) + 18);
       ctx.fillStyle = isErr ? "rgba(244, 63, 94, 0.25)" : "rgba(56, 189, 248, 0.18)";
       ctx.strokeStyle = isErr ? "#fb7185" : accent;
       ctx.lineWidth = 1;
       ctx.fillRect(W - bw - 14, 9, bw, 20);
       ctx.strokeRect(W - bw - 14, 9, bw, 20);
       ctx.fillStyle = isErr ? "#fecdd3" : "#e0f2fe";
-      ctx.fillText(bTxt.slice(0, 34), W - bw - 5, 19);
+      ctx.fillText(fittedBadge, W - bw - 5, 19);
     }
+    ctx.font = "700 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#f1f5f9";
+    const maxTitleW = bw ? (W - bw - 38) : (W - 32);
+    ctx.fillText(dvFitText(ctx, title, Math.max(80, maxTitleW)), 16, 19);
   }
 
   function dvPanel(ctx, x, y, w, h, label, accent) {
@@ -4876,27 +4924,32 @@
     }, `Live telemetry stage for ${spec ? spec.file : "lifted WASM"} (0 host imports)`);
   }
 
-  function renderFaultDataVis(spec, faultName, rc, expected, lastErr) {
+  function renderFaultDataVis(spec, faultMode, faultName, rc, expected, lastErr) {
+    const layers = ["Stack Canary", "Bounds Check", "CFI Allowlist", "MMIO Guard", "Loop Tripwire"];
+    const activeLayerIdx = Number.isInteger(faultMode) && faultMode >= 1 && faultMode <= layers.length ? (faultMode - 1) : -1;
+    const shortName = activeLayerIdx >= 0 ? layers[activeLayerIdx] : dvClipText(faultName, 26);
     startDataVisLoop((ctx, W, H, t) => {
-      dvBackdrop(ctx, W, H, `HARDENING GUARD TRIPPED: ${faultName}`, `RC ${rc}`, "#f43f5e", true);
+      dvBackdrop(ctx, W, H, `HARDENING GUARD: ${shortName.toUpperCase()}`, `RC ${rc}`, "#f43f5e", true);
       dvPanel(ctx, 16, 52, W - 32, H - 68, "5-LAYER FAIL-CLOSED SANDBOX TRAP", "#f43f5e");
       const pulse = 0.5 + 0.5 * Math.sin(t * 5.0);
       ctx.fillStyle = `rgba(244, 63, 94, ${0.14 + pulse * 0.14})`;
-      ctx.fillRect(36, 92, W - 72, 92);
+      ctx.fillRect(36, 86, W - 72, 108);
       ctx.strokeStyle = "#fb7185";
-      ctx.strokeRect(36, 92, W - 72, 92);
-      ctx.font = "700 16px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.strokeRect(36, 86, W - 72, 108);
+      const boxTextMaxW = W - 104;
+      ctx.font = "700 15px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillStyle = "#ffe4e6";
-      ctx.fillText(`GUARD CAUGHT: ${faultName}`, 54, 114);
-      ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(dvFitText(ctx, `GUARD CAUGHT: ${shortName}`, boxTextMaxW), 52, 104);
+      ctx.font = "11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#fecdd3";
+      ctx.fillText(dvFitText(ctx, faultName, boxTextMaxW), 52, 128);
       ctx.fillStyle = "#fda4af";
-      ctx.fillText(`module: ${spec ? spec.file : "wasm"}  |  guard_return: ${rc} (expected ${expected})`, 54, 144);
+      ctx.fillText(dvFitText(ctx, `module: ${spec ? spec.file : "wasm"}  |  guard_return: ${rc} (expected ${expected})`, boxTextMaxW), 52, 152);
       ctx.fillStyle = "#cbd5e1";
-      ctx.fillText(`harden_state: ${lastErr ?? "caught"}  |  Zero host escape, zero JS exception`, 54, 164);
-      const layers = ["Stack Canary", "Bounds Check", "CFI Allowlist", "MMIO Guard", "Loop Tripwire"];
+      ctx.fillText(dvFitText(ctx, `harden_state: ${lastErr ?? "caught"}  |  Zero host escape, zero JS exception`, boxTextMaxW), 52, 172);
       layers.forEach((lbl, idx) => {
         const bx = 36 + idx * 116;
-        const active = faultName.toLowerCase().includes(lbl.split(" ")[0].toLowerCase()) || idx === 0;
+        const active = idx === activeLayerIdx;
         ctx.fillStyle = active ? "rgba(244, 63, 94, 0.3)" : "rgba(15, 34, 58, 0.9)";
         ctx.fillRect(bx, 214, 108, 62);
         ctx.strokeStyle = active ? "#f43f5e" : "rgba(148,163,184,0.3)";
@@ -4907,7 +4960,48 @@
         ctx.fillStyle = active ? "#fda4af" : "#34d399";
         ctx.fillText(active ? "TRIPPED" : "ARMED", bx + 8, 250);
       });
-    }, `Fail-closed hardening guard verification (${faultName}, rc=${rc})`);
+    }, `Fail-closed hardening guard verification (${shortName}, rc=${rc})`);
+  }
+
+  function renderPngErrorDataVis(st) {
+    startDataVisLoop((ctx, W, H, t) => {
+      const badge = st.isTamper ? (st.caught ? `TAMPER CAUGHT (${st.rc})` : "UNEXPECTED PASS") : `DECODE ERR (${st.rc})`;
+      dvBackdrop(ctx, W, H, "ALPINE X86-64 LIBPNG16.SO INTEGRITY VERIFIER", badge, "#f43f5e", true);
+      dvPanel(ctx, 16, 52, W - 32, 146, st.isTamper ? "CRC / INFLATE TAMPER REJECTION" : "PNG STREAM REJECTION", "#f43f5e");
+      const pulse = 0.5 + 0.5 * Math.sin(t * 4.5);
+      ctx.fillStyle = `rgba(244, 63, 94, ${0.14 + pulse * 0.1})`;
+      ctx.fillRect(32, 82, W - 64, 98);
+      ctx.strokeStyle = "#fb7185";
+      ctx.strokeRect(32, 82, W - 64, 98);
+      ctx.font = "700 14px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#ffe4e6";
+      ctx.fillText(dvFitText(ctx, st.isTamper ? "CORRUPTED PNG BYTE REJECTED BY LIBPNG16" : "LIBPNG16 REJECTED INPUT STREAM", W - 92), 46, 98);
+      ctx.font = "11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#fecdd3";
+      ctx.fillText(dvFitText(ctx, `error: "${st.errStr || "CRC/inflate rejection"}"  |  rc=${st.rc}`, W - 92), 46, 126);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(dvFitText(ctx, `input: ${st.pngLabel || "png"} (${(st.byteLen || 0).toLocaleString()} B)  |  png_version=${st.ver || 0}`, W - 92), 46, 150);
+
+      dvPanel(ctx, 16, 208, W - 32, 138, "UNMODIFIED LIBPNG16.SO.16.59.0 EXECUTION METRICS", "#38bdf8");
+      const stats = [
+        { k: "LIBPNG RETURN", v: `rc=${st.rc}`, c: "#fb7185" },
+        { k: "HARDENED BLOCKS", v: (st.blocks || 0).toLocaleString(), c: "#34d399" },
+        { k: "LIBC / ZLIB CALLS", v: (st.libcCalls || 0).toLocaleString(), c: "#38bdf8" },
+        { k: "SANDBOX FAULTS", v: `${st.faults || 0} (h=${st.hErr || 0})`, c: "#fbbf24" },
+      ];
+      stats.forEach((m, i) => {
+        const mx = 28 + i * 148;
+        ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(m.k, mx, 240);
+        ctx.font = "700 14px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = m.c;
+        ctx.fillText(m.v, mx, 260);
+      });
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#6ee7b7";
+      ctx.fillText("Click 'Decode & Re-encode PNG' to restore the verified RGBA canvas.", 28, 306);
+    }, `libpng16 integrity rejection (rc=${st.rc}, ${(st.blocks || 0).toLocaleString()} blocks)`);
   }
 
   function renderTccDataVis(st) {
@@ -4919,27 +5013,26 @@
     startDataVisLoop((ctx, W, H, t) => {
       const badge = st.isErr ? "COMPILE ERROR CAUGHT" : (st.isVersion ? "PE32+ -v OK" : `ELF32 .o ${st.objLen} B`);
       dvBackdrop(ctx, W, H, "TINYCC 0.9.27 WIN64 PE32+ COMPILER IN WASM", badge, "#38bdf8", st.isErr);
-      dvPanel(ctx, 16, 50, 300, 152, "ELF32 .o SECTION & BYTECODE MAP", "#38bdf8");
+      dvPanel(ctx, 16, 50, 300, 152, st.isErr || st.isVersion ? "PE32+ GUEST DIAGNOSTIC OUTPUT" : "ELF32 .o SECTION & BYTECODE MAP", "#38bdf8");
       if (st.isErr) {
         ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.fillStyle = "#fda4af";
         ctx.fillText("Lifted i386-win32-tcc.exe rejected C:", 28, 78);
         ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.fillStyle = "#fecdd3";
-        ctx.fillText(dvClipText(st.errStr || "syntax error", 42), 28, 102);
+        const errLines = dvWrapText(st.errStr || "syntax error", 38, 3);
+        errLines.forEach((ln, idx) => ctx.fillText(ln, 28, 100 + idx * 18));
         ctx.fillStyle = "#94a3b8";
-        ctx.fillText("Guest _setjmp / longjmp unwind intact", 28, 130);
-        ctx.fillText(`Win32 IAT calls: ${st.calls}`, 28, 154);
-        ctx.fillText(`Blocks executed: ${st.blocks.toLocaleString()}`, 28, 174);
+        ctx.fillText("Guest _setjmp / longjmp unwind intact", 28, 162);
       } else if (st.isVersion) {
         ctx.font = "700 14px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.fillStyle = "#34d399";
-        ctx.fillText(dvClipText(st.outStr, 36), 28, 86);
+        ctx.fillText(dvClipText(st.outStr, 34), 28, 84);
         ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
         ctx.fillStyle = "#cbd5e1";
-        ctx.fillText("PE32+ x86-64: 9,781 blocks / 30,841 insns", 28, 118);
-        ctx.fillText(`KERNEL32 + msvcrt IAT calls: ${st.calls}`, 28, 142);
-        ctx.fillText(`Executed lifted blocks: ${st.blocks.toLocaleString()}`, 28, 166);
+        ctx.fillText("PE32+ x86-64: 9,781 blocks / 30,841 insns", 28, 114);
+        ctx.fillText(`KERNEL32 + msvcrt IAT calls: ${st.calls}`, 28, 138);
+        ctx.fillText(`Executed lifted blocks: ${st.blocks.toLocaleString()}`, 28, 162);
       } else {
         const total = Math.max(1, st.objLen || 1);
         const palette = ["#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#fb7185", "#2dd4bf"];
@@ -4968,27 +5061,49 @@
         ctx.fillText(`Symbols: ${dvClipText((st.syms || []).join(", ") || "(none)", 34)}`, 28, 174);
       }
 
-      dvPanel(ctx, 326, 50, 298, 152, "LIVE COMPILED x86 BYTECODE HEATMAP", "#ffad7b");
-      const cols = 16, rows = 6;
-      const cw = 15, ch = 15;
-      const scanIdx = Math.floor(t * 24) % Math.max(1, cols * rows);
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          const idx = r * cols + c;
-          const b = idx < textBytes.length ? textBytes[idx] : 0;
-          const hl = idx === scanIdx ? 1 : 0;
-          const l = 16 + Math.round((b / 255) * 44) + hl * 18;
-          ctx.fillStyle = idx < textBytes.length ? `hsl(${200 - (b / 255) * 155}, 82%, ${l}%)` : "rgba(30, 41, 59, 0.45)";
-          ctx.fillRect(340 + c * (cw + 2), 76 + r * (ch + 2), cw, ch);
-          if (idx < textBytes.length && b > 0) {
-            ctx.font = "700 8px ui-monospace, SFMono-Regular, Menlo, monospace";
-            ctx.fillStyle = l > 46 ? "#04101d" : "#e2e8f0";
-            ctx.fillText(b.toString(16).padStart(2, "0"), 341 + c * (cw + 2), 79 + r * (ch + 2));
+      if (st.isErr || st.isVersion) {
+        dvPanel(ctx, 326, 50, 298, 152, "PE32+ IMAGE & WIN32 BRIDGE PROFILE", st.isErr ? "#f43f5e" : "#34d399");
+        const rows = [
+          { k: "Lifted PE32+ Image", v: "9,781 blks / 30,841", pct: 1.0, c: "#38bdf8" },
+          { k: "Executed Blocks", v: (st.blocks || 0).toLocaleString(), pct: Math.min(1, (st.blocks || 0) / 50000), c: "#34d399" },
+          { k: "Win32 IAT Calls", v: String(st.calls || 0), pct: Math.min(1, (st.calls || 0) / 60), c: "#fbbf24" },
+          { k: "Guard Status", v: st.isErr ? "UNWIND SAFE (0 FAULTS)" : "EXIT 0 VERIFIED", pct: 1.0, c: st.isErr ? "#fb7185" : "#34d399" },
+        ];
+        rows.forEach((row, i) => {
+          const ry = 76 + i * 29;
+          ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.fillStyle = "#94a3b8";
+          ctx.fillText(row.k, 338, ry);
+          ctx.fillStyle = "#f1f5f9";
+          ctx.fillText(dvFitText(ctx, row.v, 148), 462, ry);
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(338, ry + 14, 272, 6);
+          ctx.fillStyle = row.c;
+          ctx.fillRect(338, ry + 14, Math.max(8, Math.round(272 * Math.max(0.06, row.pct))), 6);
+        });
+      } else {
+        dvPanel(ctx, 326, 50, 298, 152, "LIVE COMPILED x86 BYTECODE HEATMAP", "#ffad7b");
+        const cols = 16, rows = 6;
+        const cw = 15, ch = 15;
+        const scanIdx = Math.floor(t * 24) % Math.max(1, cols * rows);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            const b = idx < textBytes.length ? textBytes[idx] : 0;
+            const hl = idx === scanIdx ? 1 : 0;
+            const l = 16 + Math.round((b / 255) * 44) + hl * 18;
+            ctx.fillStyle = idx < textBytes.length ? `hsl(${200 - (b / 255) * 155}, 82%, ${l}%)` : "rgba(30, 41, 59, 0.45)";
+            ctx.fillRect(340 + c * (cw + 2), 76 + r * (ch + 2), cw, ch);
+            if (idx < textBytes.length && b > 0) {
+              ctx.font = "700 8px ui-monospace, SFMono-Regular, Menlo, monospace";
+              ctx.fillStyle = l > 46 ? "#04101d" : "#e2e8f0";
+              ctx.fillText(b.toString(16).padStart(2, "0"), 341 + c * (cw + 2), 79 + r * (ch + 2));
+            }
           }
         }
       }
 
-      dvPanel(ctx, 16, 212, W - 32, 134, "WIN32 IAT BRIDGE & COMPILED CODE WAVEFORM", "#34d399");
+      dvPanel(ctx, 16, 212, W - 32, 134, st.isErr || st.isVersion ? "WIN32 IAT BRIDGE TELEMETRY" : "WIN32 IAT BRIDGE & COMPILED CODE WAVEFORM", "#34d399");
       const metrics = [
         { k: "WIN32 IAT CALLS", v: String(st.calls || 0), c: "#38bdf8" },
         { k: "LIFTED BLOCKS", v: (st.blocks || 0).toLocaleString(), c: "#34d399" },
@@ -5004,17 +5119,34 @@
         ctx.fillStyle = m.c;
         ctx.fillText(m.v, mx, 252);
       });
-      ctx.beginPath();
-      ctx.strokeStyle = st.isErr ? "#fb7185" : "#34d399";
-      ctx.lineWidth = 2;
-      const nPlot = Math.max(16, Math.min(96, textBytes.length || 32));
-      for (let i = 0; i < nPlot; i++) {
-        const px = 28 + (i / (nPlot - 1)) * (W - 56);
-        const val = textBytes.length ? (textBytes[i % textBytes.length] / 255) : (0.5 + 0.35 * Math.sin(i * 0.4 + t * 2));
-        const py = 330 - val * 44 - Math.sin(t * 2.5 + i * 0.25) * 3;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      if (textBytes.length > 0 && !st.isErr && !st.isVersion) {
+        ctx.beginPath();
+        ctx.strokeStyle = "#34d399";
+        ctx.lineWidth = 2;
+        const nPlot = Math.max(16, Math.min(96, textBytes.length));
+        for (let i = 0; i < nPlot; i++) {
+          const px = 28 + (i / (nPlot - 1)) * (W - 56);
+          const val = textBytes[i % textBytes.length] / 255;
+          const py = 330 - val * 44 - Math.sin(t * 2.5 + i * 0.25) * 2;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      } else {
+        const barLabels = [
+          { lbl: "Guest execution blocks", val: st.blocks || 0, max: Math.max(1, st.blocks || 1, 25000), c: "#34d399" },
+          { lbl: "Win32 KERNEL32/msvcrt calls", val: st.calls || 0, max: Math.max(1, st.calls || 1, 40), c: "#38bdf8" },
+        ];
+        barLabels.forEach((b, i) => {
+          const by = 288 + i * 26;
+          ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.fillStyle = "#cbd5e1";
+          ctx.fillText(b.lbl, 28, by);
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(228, by + 2, 360, 10);
+          ctx.fillStyle = b.c;
+          ctx.fillRect(228, by + 2, Math.max(10, Math.round(360 * Math.min(1, b.val / b.max))), 10);
+        });
       }
-      ctx.stroke();
     }, `Live TinyCC 0.9.27 PE32+ visual telemetry (${st.objLen || 0} B output, ${st.calls || 0} Win32 IAT calls)`);
   }
 
@@ -5143,8 +5275,15 @@
   }
 
   function renderLuaDataVis(st) {
-    const nums = (String(st.outStr || "").match(/-?\d+(?:\.\d+)?/g) || []).map(Number).filter(Number.isFinite).slice(0, 32);
-    const lines = String(st.outStr || st.errStr || "(nil)").split(/\r?\n/).filter(Boolean).slice(0, 6);
+    const rawOut = String(st.outStr || "");
+    const cleanedOut = rawOut
+      .replace(/\bLua\s+\d+(?:\.\d+)*\b/gi, " ")
+      .replace(/\b[A-Za-z_][A-Za-z0-9_]*\d+(?=\s*[:=])/g, " ");
+    let nums = (cleanedOut.match(/-?\d+(?:\.\d+)?/g) || []).map(Number).filter(Number.isFinite).slice(0, 32);
+    if (!nums.length) {
+      nums = (rawOut.match(/-?\d+(?:\.\d+)?/g) || []).map(Number).filter(Number.isFinite).slice(0, 32);
+    }
+    const lines = dvWrapText(st.ok ? (st.outStr || "(nil)") : (st.errStr || st.outStr || "Lua error"), 28, 6);
     startDataVisLoop((ctx, W, H, t) => {
       dvBackdrop(ctx, W, H, "ALPINE LINUX LIBLUA 5.4.9 x86-64 .SO IN WASM", st.ok ? "LUA 5.4 OK" : st.errKind, "#a78bfa", !st.ok);
       dvPanel(ctx, 16, 50, 360, 212, nums.length ? "LIVE LUA NUMERIC OUTPUT PLOT" : "LIVE LUA BYTECODE HARMONIC", "#a78bfa");
@@ -5152,6 +5291,7 @@
         const maxV = Math.max(1, ...nums.map((v) => Math.abs(v)));
         const plotW = 332, plotH = 148, x0 = 30, y0 = 236;
         const step = plotW / Math.max(1, nums.length);
+        const maxLbl = Math.max(4, Math.floor((step - 2) / 5.8));
         nums.forEach((v, i) => {
           const bh = Math.max(6, (Math.abs(v) / maxV) * plotH * (0.94 + 0.06 * Math.sin(t * 2.8 + i)));
           const bx = x0 + i * step + 2;
@@ -5161,7 +5301,7 @@
           if (nums.length <= 12) {
             ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
             ctx.fillStyle = "#f1f5f9";
-            ctx.fillText(String(v).slice(0, 6), bx, y0 - bh - 12);
+            ctx.fillText(String(v).slice(0, maxLbl), bx, y0 - bh - 12);
           }
         });
       } else {
@@ -5183,7 +5323,7 @@
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
       lines.forEach((ln, i) => {
         ctx.fillStyle = st.ok ? "#e2e8f0" : "#fda4af";
-        ctx.fillText(dvClipText(ln, 29), 398, 78 + i * 26);
+        ctx.fillText(dvFitText(ctx, ln, 214), 398, 78 + i * 26);
       });
       dvPanel(ctx, 16, 272, W - 32, 74, "UNMODIFIED LIBLUA-5.4.SO EXECUTION METRICS", "#34d399");
       ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -5197,7 +5337,26 @@
 
   function renderJqDataVis(st) {
     let parsed = null;
-    try { parsed = st.ok && st.outStr ? JSON.parse(st.outStr) : null; } catch (_) {}
+    if (st.ok && st.outStr) {
+      try {
+        parsed = JSON.parse(st.outStr);
+      } catch (_) {
+        const ndLines = st.outStr.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (ndLines.length > 0) {
+          const ndItems = [];
+          let ndOk = true;
+          for (const ln of ndLines) {
+            try {
+              ndItems.push(JSON.parse(ln));
+            } catch (_e2) {
+              ndOk = false;
+              break;
+            }
+          }
+          if (ndOk && ndItems.length > 0) parsed = ndItems;
+        }
+      }
+    }
     const entries = [];
     if (parsed !== null && typeof parsed === "object") {
       if (Array.isArray(parsed)) {
@@ -5295,6 +5454,8 @@
         const maxV = Math.max(1, ...chartPoints.map((p) => Math.abs(p.val)));
         const count = Math.min(12, chartPoints.length);
         const step = 280 / Math.max(1, count);
+        const maxValChars = Math.max(3, Math.floor((step - 2) / 6.2));
+        const maxLblChars = Math.max(3, Math.floor((step - 4) / 6.2));
         chartPoints.slice(0, count).forEach((p, i) => {
           const bh = Math.max(10, (Math.abs(p.val) / maxV) * 126 * (0.95 + 0.05 * Math.sin(t * 2.2 + i)));
           const bw = Math.min(64, Math.max(10, step - 10));
@@ -5303,9 +5464,9 @@
           ctx.fillRect(bx, 232 - bh, bw, bh);
           ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
           ctx.fillStyle = "#f8fafc";
-          ctx.fillText(String(p.val).slice(0, 7), bx, 218 - bh);
+          ctx.fillText(String(p.val).slice(0, maxValChars), bx, 218 - bh);
           ctx.fillStyle = "#cbd5e1";
-          ctx.fillText(dvClipText(p.label, 10), bx, 240);
+          ctx.fillText(dvClipText(p.label, maxLblChars), bx, 240);
         });
       } else {
         ctx.font = "11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -5399,10 +5560,12 @@
   function renderChaCha20DataVis(st) {
     const pt = st.slice || new Uint8Array(0);
     const ct = st.ctBytes || new Uint8Array(0);
-    const ks = new Uint8Array(Math.max(64, ct.length));
-    for (let i = 0; i < ks.length; i++) {
-      ks[i] = i < ct.length ? (ct[i] ^ (pt[i] || 0)) : ((i * 73 + 19) & 0xff);
-    }
+    const ks = (st.ksBlock && st.ksBlock.length >= 64) ? st.ksBlock : (() => {
+      const derived = new Uint8Array(64);
+      for (let i = 0; i < Math.min(64, ct.length); i++) derived[i] = ct[i] ^ (pt[i] || 0);
+      return derived;
+    })();
+    const scopeBytes = ct.length >= 16 ? ct : ks;
     let flippedBits = 0, totalBits = Math.max(1, ct.length * 8);
     for (let i = 0; i < ct.length; i++) {
       let x = (ct[i] ^ (pt[i] || 0)) & 0xff;
@@ -5433,10 +5596,10 @@
       ctx.beginPath();
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 2;
-      const nPts = Math.min(96, Math.max(16, ct.length));
+      const nPts = Math.min(96, Math.max(16, scopeBytes.length));
       for (let i = 0; i < nPts; i++) {
         const px = 298 + (i / Math.max(1, nPts - 1)) * 314;
-        const py = 180 - ((ct[i % Math.max(1, ct.length)] || 0) / 255) * 92 - Math.sin(t * 3 + i * 0.4) * 3;
+        const py = 180 - ((scopeBytes[i % Math.max(1, scopeBytes.length)] || 0) / 255) * 92 - Math.sin(t * 3 + i * 0.4) * 3;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.stroke();
@@ -5849,14 +6012,14 @@
 
   function readDemoKeyFromUrl() {
     try {
-      const qs = new URLSearchParams(window.location.search).get("demo");
-      if (qs && WASM_MODULES[qs]) return qs;
       const hash = String(window.location.hash || "");
       const m = hash.match(/(?:^#|&)(?:demo=)([^&]+)/);
       if (m) {
         const decoded = decodeURIComponent(m[1]);
         if (WASM_MODULES[decoded]) return decoded;
       }
+      const qs = new URLSearchParams(window.location.search).get("demo");
+      if (qs && WASM_MODULES[qs]) return qs;
     } catch (_) {}
     return null;
   }
@@ -5865,8 +6028,13 @@
     if (!key || !WASM_MODULES[key]) return;
     try {
       const targetHash = `#demo=${encodeURIComponent(key)}`;
-      if (window.location.hash !== targetHash && window.history && window.history.replaceState) {
-        window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${targetHash}`);
+      const params = new URLSearchParams(window.location.search);
+      const hadDemoQuery = params.has("demo");
+      if (hadDemoQuery) params.delete("demo");
+      const qs = params.toString();
+      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${targetHash}`;
+      if ((window.location.hash !== targetHash || hadDemoQuery) && window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", nextUrl);
       }
     } catch (_) {}
   }
@@ -9331,19 +9499,24 @@
             `libpng_return:  rc=${rc}, message="${errStr || "CRC/inflate rejection"}"`,
             `execution:      ${blocks.toLocaleString()} hardened blocks, ${libcCalls.toLocaleString()} libc/zlib bridge calls, faults=${faults}, harden_err=${hErr}`,
           ].join("\n");
+          renderPngErrorDataVis({ isTamper: true, caught, rc, errStr, pngLabel, byteLen: workBytes.length, ver, blocks, libcCalls, faults, hErr });
           return;
         }
         if (rc !== 0) {
           wasmStatusPill.className = "wasm-pill is-trap";
           wasmStatusPill.textContent = `PNG DECODE ERROR (rc=${rc})`;
           wasmOutputEl.textContent = `libpng16 rejected input: rc=${rc}, message="${errStr}"`;
+          renderPngErrorDataVis({ isTamper: false, caught: true, rc, errStr, pngLabel, byteLen: workBytes.length, ver, blocks, libcCalls, faults, hErr });
           return;
         }
+        stopDataVisAnim();
         const w = ex.janus_wasm_get_w() >>> 0;
         const h = ex.janus_wasm_get_h() >>> 0;
         const fnv1 = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
         const rgbaCopy = new Uint8ClampedArray(new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_rgba_ptr() >>> 0, w * h * 4));
         if (wasmSdlCanvas && w > 0 && h > 0) {
+          wasmSdlCanvas.classList.remove("is-datavis");
+          wasmSdlCanvas.classList.add("is-png-check");
           wasmSdlCanvas.width = w;
           wasmSdlCanvas.height = h;
           wasmSdlCanvas.getContext("2d").putImageData(new ImageData(rgbaCopy, w, h), 0, 0);
@@ -9636,7 +9809,7 @@
             `verdict:       ${ok ? `EXACT RFC 1950 & IEEE CHECKSUM MATCH IN LIFTED ${spec.archName.toUpperCase()} WASM` : "DIVERGED"} (harden_err=${rAdl.hErr}, faults=${rAdl.faults})`,
           ].join("\n");
           renderCompressionDataVis({
-            title: `ALPINE ${spec.archName.toUpperCase()} LIBZ ${rCrc.ver} RFC VECTORS`,
+            title: `ALPINE ${spec.archBadge.toUpperCase()} LIBZ ${rCrc.ver} RFC VECTORS`,
             badge: ok ? "RFC 1950 + IEEE OK" : "MISMATCH",
             accent: "#2dd4bf",
             isErr: !ok,
@@ -9672,7 +9845,7 @@
               `verdict:        ${caught ? `UNMODIFIED ${spec.archName.toUpperCase()} libz.so.1.4 REJECTED CORRUPTED STREAM CLEANLY` : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
             ].join("\n");
             renderCompressionDataVis({
-              title: `ALPINE ${spec.archName.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
+              title: `ALPINE ${spec.archBadge.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
               badge: caught ? "Z_DATA_ERROR (-3)" : `RC ${r.rc}`,
               accent: "#2dd4bf",
               isErr: true,
@@ -9699,7 +9872,7 @@
               `verdict:       ${ok ? `EXACT RFC 1950 COMPRESS + INFLATE + CHECKSUM MATCH IN ${spec.archName.toUpperCase()} WASM` : "MISMATCH"} (harden_err=${r.hErr}, faults=${r.faults})`,
             ].join("\n");
             renderCompressionDataVis({
-              title: `ALPINE ${spec.archName.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
+              title: `ALPINE ${spec.archBadge.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
               badge: ok ? `${spec.archBadge} ROUNDTRIP OK` : `RC ${r.rc}`,
               accent: "#2dd4bf",
               isErr: !ok,
@@ -9762,7 +9935,7 @@
             cmpLen: gzBytes.length,
             cmpBytes: gzBytes,
             blocks: nBlocks,
-            checksumLine: `Magic: ${gzMagic.slice(0, 11)} (CRC trailer corrupted)`,
+            checksumLine: `Magic: ${gzMagic.slice(0, 11)} (CRC flipped)`,
             bridgeLine: `syscalls: openat=${nOpen} mmap=${nMmap} read=${nRead} write=${nWrite} exit(${rc})`,
             verdictLine: errStr || "CRC-32 trailer mismatch caught cleanly",
           });
@@ -9852,7 +10025,12 @@
           `roundtrip_dec:    "${rtText.slice(0, 64)}${rtText.length > 64 ? "..." : ""}"`,
           `verdict:          ${match ? "EXACT BIT-FOR-BIT CIPHER & DECRYPT MATCH" : "DIVERGED"} (blocks=${blocksEnc}, faults=${faults}, harden_err=${hErr})`,
         ].join("\n");
-        renderChaCha20DataVis({ slice, ctBytes, ctHex, rtText, blocksEnc, match });
+        // Compute the genuine 64-byte RFC 7539 block-1 keystream directly inside lifted ARM64 WASM
+        const ksLen = Math.min(64, cap);
+        new Uint8Array(ex.memory.buffer, ptr, ksLen).fill(0);
+        const ksGot = ex.janus_wasm_run_chacha20(ksLen, 1) >>> 0;
+        const ksBlock = new Uint8Array(ex.memory.buffer, ptr, ksGot).slice();
+        renderChaCha20DataVis({ slice, ctBytes, ksBlock, ctHex, rtText, blocksEnc, match });
       } else if (spec.mode === "crc32") {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
         const encoded = new TextEncoder().encode(text);
@@ -9971,8 +10149,8 @@
         `guard_return:  ${rc} (expected ${expected})`,
         `harden_state:  ${lastErr ?? "unavailable"}`,
       ].join("\n");
-      if (DATA_VIS_MODES.has(spec.mode) || !spec.mode) {
-        renderFaultDataVis(spec, FAULT_NAMES[mode], rc, expected, lastErr);
+      if (DATA_VIS_MODES.has(spec.mode) || !spec.mode || spec.mode === "alpine_libpng16" || spec.mode === "mda_jx10") {
+        renderFaultDataVis(spec, mode, FAULT_NAMES[mode], rc, expected, lastErr);
       }
     } catch (err) {
       if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
@@ -9984,7 +10162,11 @@
 
   if (wasmTabs.length && wasmRunBtn) {
     initWasmProvenanceUi();
-    const initialDemoKey = readDemoKeyFromUrl() || "directx_9_10_11_12";
+    const urlDemoKey = readDemoKeyFromUrl();
+    const initialDemoKey = urlDemoKey || "directx_9_10_11_12";
+    if (urlDemoKey && new URLSearchParams(window.location.search).has("demo")) {
+      updateDemoUrlHash(urlDemoKey);
+    }
     syncWasmSpec(initialDemoKey);
     Promise.resolve(executeActiveWasm(initialDemoKey === "directx_9_10_11_12" ? "dx_compare_4way" : false)).catch(() => {});
     if (initialDemoKey !== "directx_9_10_11_12") {
@@ -10003,20 +10185,37 @@
       wasmShareBtn.addEventListener("click", () => {
         const shareUrl = `${window.location.origin}${window.location.pathname}#demo=${encodeURIComponent(activeWasmKey)}`;
         updateDemoUrlHash(activeWasmKey);
-        const done = () => {
-          wasmShareBtn.textContent = "Link Copied";
+        const flashLabel = (label) => {
+          wasmShareBtn.textContent = label;
           if (shareResetTimer) clearTimeout(shareResetTimer);
           shareResetTimer = setTimeout(() => { wasmShareBtn.textContent = "Copy Link"; }, 1800);
         };
+        const fallbackCopy = () => {
+          let copied = false;
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = shareUrl;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            copied = Boolean(document.execCommand && document.execCommand("copy"));
+            document.body.removeChild(ta);
+          } catch (_) {}
+          flashLabel(copied ? "Link Copied" : "URL Updated");
+        };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(shareUrl).then(done).catch(done);
+          navigator.clipboard.writeText(shareUrl).then(() => flashLabel("Link Copied")).catch(fallbackCopy);
         } else {
-          done();
+          fallbackCopy();
         }
       });
     }
     if (wasmFullscreenBtn && wasmSdlStage) {
-      const isFsActive = () => (document.fullscreenElement || document.webkitFullscreenElement) === wasmSdlStage;
+      let pseudoFs = false;
+      const isNativeFs = () => (document.fullscreenElement || document.webkitFullscreenElement) === wasmSdlStage;
+      const isFsActive = () => isNativeFs() || pseudoFs;
       const syncFsBtn = () => {
         const active = isFsActive();
         wasmFullscreenBtn.textContent = active ? "Exit Fullscreen" : "Fullscreen";
@@ -10026,17 +10225,41 @@
         if (con6RenderFn) con6RenderFn();
         window.dispatchEvent(new Event("resize"));
       };
+      const enterPseudoFs = () => {
+        pseudoFs = true;
+        wasmSdlStage.classList.add("is-pseudo-fullscreen");
+        document.body.classList.add("is-wasm-pseudo-fs");
+        syncFsBtn();
+      };
+      const exitPseudoFs = () => {
+        if (!pseudoFs) return;
+        pseudoFs = false;
+        wasmSdlStage.classList.remove("is-pseudo-fullscreen");
+        document.body.classList.remove("is-wasm-pseudo-fs");
+        syncFsBtn();
+      };
       const exitFs = () => {
-        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(exitPseudoFs);
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+        exitPseudoFs();
       };
       wasmFullscreenBtn.addEventListener("click", () => {
-        if (document.fullscreenElement || document.webkitFullscreenElement) {
+        if (isFsActive()) {
           exitFs();
         } else if (wasmSdlStage.requestFullscreen) {
-          wasmSdlStage.requestFullscreen().catch(() => {});
+          const p = wasmSdlStage.requestFullscreen();
+          if (p && typeof p.catch === "function") p.catch(enterPseudoFs);
         } else if (wasmSdlStage.webkitRequestFullscreen) {
-          wasmSdlStage.webkitRequestFullscreen();
+          try {
+            wasmSdlStage.webkitRequestFullscreen();
+          } catch (_) {
+            enterPseudoFs();
+          }
+        } else {
+          enterPseudoFs();
         }
       });
       if (wasmFsExitBtn) wasmFsExitBtn.addEventListener("click", exitFs);

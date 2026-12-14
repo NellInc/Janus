@@ -2148,7 +2148,12 @@ pre {
   border-color: var(--accent-copper);
 }
 
-.wasm-sdl-stage:fullscreen {
+body.is-wasm-pseudo-fs {
+  overflow: hidden;
+}
+
+.wasm-sdl-stage:fullscreen,
+.wasm-sdl-stage.is-pseudo-fullscreen {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -2160,13 +2165,25 @@ pre {
   height: 100vh;
 }
 
+.wasm-sdl-stage.is-pseudo-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  margin: 0;
+  border-radius: 0;
+  border: 0;
+}
+
 .wasm-sdl-stage:fullscreen .wasm-webgl-wrap,
-.wasm-sdl-stage:fullscreen .wasm-webgl-wrap.is-compare-4way {
+.wasm-sdl-stage:fullscreen .wasm-webgl-wrap.is-compare-4way,
+.wasm-sdl-stage.is-pseudo-fullscreen .wasm-webgl-wrap,
+.wasm-sdl-stage.is-pseudo-fullscreen .wasm-webgl-wrap.is-compare-4way {
   max-width: min(94vw, 1520px);
   width: min(94vw, 1520px);
 }
 
-.wasm-sdl-stage:fullscreen #wasm-webgl-canvas {
+.wasm-sdl-stage:fullscreen #wasm-webgl-canvas,
+.wasm-sdl-stage.is-pseudo-fullscreen #wasm-webgl-canvas {
   max-width: 100%;
   max-height: 84vh;
   width: 100%;
@@ -2174,13 +2191,15 @@ pre {
   object-fit: contain;
 }
 
-.wasm-sdl-stage:fullscreen #wasm-sdl-canvas {
+.wasm-sdl-stage:fullscreen #wasm-sdl-canvas,
+.wasm-sdl-stage.is-pseudo-fullscreen #wasm-sdl-canvas {
   width: min(90vw, 1280px);
   max-height: 82vh;
   object-fit: contain;
 }
 
-.wasm-sdl-stage:fullscreen #wasm-sdl-canvas.is-datavis {
+.wasm-sdl-stage:fullscreen #wasm-sdl-canvas.is-datavis,
+.wasm-sdl-stage.is-pseudo-fullscreen #wasm-sdl-canvas.is-datavis {
   width: min(94vw, 1280px);
   max-width: 1280px;
   max-height: 84vh;
@@ -2191,7 +2210,7 @@ pre {
   position: fixed;
   top: 16px;
   right: 18px;
-  z-index: 40;
+  z-index: 10001;
   appearance: none;
   background-color: rgba(15, 29, 48, 0.92);
   color: #f8fafc;
@@ -2209,7 +2228,8 @@ pre {
   border-color: var(--accent-copper);
 }
 
-.wasm-sdl-stage:fullscreen .wasm-fs-exit-btn:not([hidden]) {
+.wasm-sdl-stage:fullscreen .wasm-fs-exit-btn:not([hidden]),
+.wasm-sdl-stage.is-pseudo-fullscreen .wasm-fs-exit-btn:not([hidden]) {
   display: inline-flex;
   align-items: center;
 }

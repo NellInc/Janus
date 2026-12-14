@@ -15,7 +15,7 @@ Fix: `#pragma pack(push,1)` around the DRP typedef. Result: **DRP_reg_result = R
 
 ### 2. Correct LGN Value
 ESDI_506 uses `DRP_LGN = 0x00400000` (= `1 << 0x16` = `DRP_ESDI_PD`).
-Previous attempts used 0, 0x16 (bit number not mask!), 0x80000 — all wrong.
+Previous attempts used 0, 0x16 (bit number not mask!), and 0x80000: all wrong.
 
 ### 3. ILB Acquisition via VMM DDB Chain Walk
 IOS does NOT provide ILB for late registration (after IOS init phase).

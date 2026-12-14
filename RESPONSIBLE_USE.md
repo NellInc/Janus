@@ -14,7 +14,7 @@ drivers**. Use it accordingly.
 
 ## Not for
 
-- **BYOVD / driver-based attacks** — using emitted or ported drivers to attack systems you don't
+- **BYOVD / driver-based attacks:** using emitted or ported drivers to attack systems you don't
   own or aren't authorized to test.
 - Distributing kernel drivers to **other people's machines** to bypass their protections.
 - Evading code-signing or driver-blocklist policy on **systems that are not yours**.
@@ -34,7 +34,7 @@ malware/BYOVD-as-a-service. JANUS is therefore **local-first / BYO-compute**:
 
 The shim build emits an **unsigned native PE** (patched to an older OS/subsystem version for the
 research targets here, e.g. XP-64). Loading a kernel driver on modern Windows (Vista+ x64, and
-especially with HVCI/Memory Integrity) requires a **valid signature** — Microsoft attestation/EV
+especially with HVCI/Memory Integrity) requires a **valid signature**: Microsoft attestation/EV
 signing, or test-signing mode on a machine **you control**. JANUS does **not** sign drivers and
 ships **no** signing service: signing is the user's responsibility, on the user's own systems, and
 is the intended human-in-the-loop checkpoint before any modern-target deployment.

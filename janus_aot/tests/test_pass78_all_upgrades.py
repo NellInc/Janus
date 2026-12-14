@@ -151,6 +151,10 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
         DOCS_DIR / "paper.html",
         DOCS_DIR / "showcase.html",
         PKG_DIR / "THIRD_PARTY_NOTICES.md",
+        REPO_ROOT / "ARCHITECTURE.md",
+        REPO_ROOT / "RESPONSIBLE_USE.md",
+        REPO_ROOT / "STATUS.md",
+        REPO_ROOT / "reference" / "IOS_PROGRESS.md",
     ]
     if readme_md.is_file():
         dash_targets.append(readme_md)
@@ -161,11 +165,11 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
         assert "\u2014" not in txt, f"Found em dash in {path}"
         assert "\u2013" not in txt, f"Found en dash in {path}"
 
-    # Cache-busters bumped to ?v=78
+    # Cache-busters bumped to ?v=78r2
     for html_name in ("index.html", "explainer.html", "paper.html", "showcase.html"):
         p = DOCS_DIR / html_name
         if p.is_file():
-            assert "?v=78" in p.read_text(encoding="utf-8"), f"Missing ?v=78 in {html_name}"
+            assert "?v=78r2" in p.read_text(encoding="utf-8"), f"Missing ?v=78r2 in {html_name}"
 
     # 124 WASM_MODULES + 124 HTML tabs + exact provenance distribution (38/47/39)
     modules = _extract_js_object(app_js, "WASM_MODULES")
@@ -218,8 +222,23 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
         "renderCrc32DataVis(",
         "renderPdp11NicDataVis(",
         "renderJx10DataVis(",
+        "renderPngErrorDataVis(",
     ):
         assert fn_name in app_txt, f"Missing live data visualizer {fn_name} in docs/app.js"
+
+    # Regression guards for Pass 78 R2 fixes (authentic keystream, fault layer isolation, URL hygiene, pseudo-fullscreen)
+    assert "(i * 73 + 19)" not in app_txt, "renderChaCha20DataVis must not fabricate keystream bytes"
+    assert "ksBlock" in app_txt, "arm64 ChaCha20 must extract genuine 64-byte keystream block from WASM"
+    assert "idx === activeLayerIdx" in app_txt and "|| idx === 0" not in app_txt, (
+        "renderFaultDataVis must highlight only the actually tripped guard layer"
+    )
+    assert "dvFitText(ctx," in app_txt, "dvBackdrop must clip titles against badge width via measureText"
+    assert 'params.delete("demo")' in app_txt, "updateDemoUrlHash must strip stale ?demo= query param"
+    read_fn_idx = app_txt.index("function readDemoKeyFromUrl()")
+    read_fn_body = app_txt[read_fn_idx : read_fn_idx + 450]
+    assert read_fn_body.index("window.location.hash") < read_fn_body.index("window.location.search"), (
+        "readDemoKeyFromUrl must prioritize #demo= hash over ?demo= query param"
+    )
 
     # Lane 4: Deep linking, provenance pills, fullscreen exit, CLI catalogue clarification
     assert "readDemoKeyFromUrl()" in app_txt
@@ -232,6 +251,7 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
     assert ".demo-prov-pills" in css_txt
     assert "#wasm-sdl-canvas.is-datavis" in css_txt
     assert ".wasm-fs-exit-btn" in css_txt
+    assert "is-pseudo-fullscreen" in app_txt and ".is-pseudo-fullscreen" in css_txt
 
     # THIRD_PARTY_NOTICES.md mirrors byte-identical within this repo
     pkg_notices = (PKG_DIR / "THIRD_PARTY_NOTICES.md").read_bytes()
@@ -321,7 +341,40 @@ for (const file of files) {{
   for (let i = 0; i < w * h * 4; i += 4) {{
     if (s0[i] !== s1[i] || s0[i+1] !== s1[i+1] || s0[i+2] !== s1[i+2]) intDiff++;
   }}
-  results.push({{ file, imps, flg, flt, trp, injRc, trpAfter, rms, dc, maxSt, maxSw, m0MonoDiff, msPerF, d01, d02, d12, intDiff }});
+
+  // Spectral sanity (zero-crossing rate across 12x15-frame windows catches Nyquist screech/buzz)
+  // and sustained second-5..6 RMS (catches dropped guest synth writes fading to silence).
+  const i3 = new WebAssembly.Instance(mod, {{}}).exports;
+  i3.janus_wasm_init();
+  const ap3 = i3.janus_wasm_get_audio_ptr ? i3.janus_wasm_get_audio_ptr() : 0;
+  let maxWinZcr = 0, minWinZcr = 999999;
+  let sec5Sq = 0, sec5N = 0;
+  const totalCheckFrames = (file === 'm68k_sharp_x68000_opm_arcade.wasm') ? 360 : 180;
+  for (let wIdx = 0; wIdx < totalCheckFrames / 15; wIdx++) {{
+    let zcr = 0, pL = 0;
+    for (let f = 0; f < 15; f++) {{
+      i3.janus_wasm_step_frame(0);
+      const al = i3.janus_wasm_get_audio_frames ? i3.janus_wasm_get_audio_frames() : 0;
+      if (ap3 && al > 0) {{
+        const s16 = new Int16Array(i3.memory.buffer, ap3, al * 2);
+        for (let i = 0; i < al; i++) {{
+          const L = s16[i * 2], R = s16[i * 2 + 1];
+          if (wIdx < 12 && ((L >= 0 && pL < 0) || (L < 0 && pL >= 0))) zcr++;
+          pL = L;
+          if (wIdx >= 20) {{
+            sec5Sq += L * L + R * R;
+            sec5N += 2;
+          }}
+        }}
+      }}
+    }}
+    if (wIdx < 12) {{
+      if (zcr > maxWinZcr) maxWinZcr = zcr;
+      if (zcr < minWinZcr) minWinZcr = zcr;
+    }}
+  }}
+  const sec5Rms = sec5N ? Math.sqrt(sec5Sq / sec5N) : 0;
+  results.push({{ file, imps, flg, flt, trp, injRc, trpAfter, rms, dc, maxSt, maxSw, m0MonoDiff, msPerF, d01, d02, d12, intDiff, maxWinZcr, minWinZcr, sec5Rms }});
 }}
 process.stdout.write(JSON.stringify(results));
 """
@@ -340,6 +393,13 @@ process.stdout.write(JSON.stringify(results));
         assert res["maxSw"] < 2500, f"{fn} switch seam spike {res['maxSw']} >= 2500"
         assert res["msPerF"] <= 18.0, f"{fn} slow frame time {res['msPerF']}"
         assert res["d01"] > 500 and res["d02"] > 500 and res["d12"] > 500, f"{fn} modes not distinct: {res}"
+        assert res["maxWinZcr"] < 4000, f"{fn} high-frequency Nyquist buzz maxWinZcr={res['maxWinZcr']}"
+        if fn == "m68k_atari_st_shifter_ym2149.wasm":
+            assert (res["maxWinZcr"] - res["minWinZcr"]) >= 10, (
+                f"Atari ST YM2149 frequency static across windows: {res['minWinZcr']}..{res['maxWinZcr']}"
+            )
+        if fn == "m68k_sharp_x68000_opm_arcade.wasm":
+            assert res["sec5Rms"] >= 450, f"Sharp X68000 OPM faded to silence at sec 5..6: sec5Rms={res['sec5Rms']}"
         if fn == "x86_adlib_gold_opl3_studio.wasm":
             assert res["m0MonoDiff"] == 0, f"AdLib Gold Mode 0 must remain strict mono (L === R), got {res['m0MonoDiff']}"
         if fn not in ("x86_adlib_gold_opl3_studio.wasm", "x86_gravis_gus_max_extreme.wasm"):
