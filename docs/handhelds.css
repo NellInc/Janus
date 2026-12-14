@@ -1,0 +1,3080 @@
+/* ==========================================================================
+   JANUS Pass 80: High-DPI Photorealistic Physical Handheld Hardware Shells
+   12 museum-grade interactive physical machines with pure cropped LCD output,
+   tactile 3D controls, realistic ABS/polycarbonate/aluminum materials, and
+   responsive desktop (1440x900) + mobile (390x844) scaling.
+   ========================================================================== */
+
+/* Studio plinth stage override when any Pass 80 physical handheld shell is active.
+   Preserves legacy .is-handheld-dmg / .is-handheld-gba rules in styles.css for parity. */
+.wasm-sdl-stage.is-handheld-shell-active {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px 16px 16px;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-dark);
+  background:
+    radial-gradient(ellipse 78% 55% at 50% 14%, rgba(76, 112, 162, 0.22), transparent 68%),
+    radial-gradient(ellipse 68% 42% at 50% 84%, rgba(16, 26, 44, 0.72), transparent 72%),
+    linear-gradient(180deg, #09111d 0%, #050a12 58%, #04070d 100%);
+  box-shadow: inset 0 1px 0 rgba(164, 198, 240, 0.12), inset 0 -18px 32px rgba(0, 0, 0, 0.55);
+  position: relative;
+  overflow: hidden;
+}
+
+.wasm-sdl-stage.is-handheld-shell-active::before,
+.wasm-sdl-stage.is-handheld-shell-active::after {
+  content: none !important;
+  display: none !important;
+}
+
+.wasm-sdl-stage.is-handheld-shell-active > #wasm-sdl-canvas,
+.wasm-sdl-stage.is-handheld-shell-active > #wasm-webgl-wrap,
+.wasm-sdl-stage.is-handheld-shell-active > #wasm-gb-pad,
+.wasm-sdl-stage.is-handheld-shell-active > #wasm-gba-pad {
+  display: none !important;
+}
+
+.wasm-sdl-stage.is-handheld-shell-active .wasm-sdl-caption {
+  color: #a9bfd8;
+  text-shadow: none;
+  font-size: 12px;
+  text-align: center;
+  max-width: 100%;
+  margin: 0;
+}
+
+.wasm-sdl-stage.is-handheld-shell-active:fullscreen,
+.wasm-sdl-stage.is-handheld-shell-active.is-pseudo-fullscreen {
+  padding: 24px 20px 18px;
+  justify-content: center;
+}
+
+/* Outer mount & proportional viewport scaler (zero horizontal overflow on mobile) */
+.hh-stage-root {
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  position: relative;
+}
+
+.hh-stage-root[hidden] {
+  display: none !important;
+}
+
+.hh-svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hh-viewport-scaler {
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow: visible;
+  position: relative;
+  transition: height 120ms ease-out;
+}
+
+.hh-chassis-stage {
+  position: relative;
+  flex: 0 0 auto;
+  transform-origin: top center;
+  transform: scale(var(--hh-scale, 1));
+  will-change: transform;
+  padding: 10px 12px 18px;
+}
+
+/* Shared material layers */
+.hh-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.055;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 1;
+}
+
+.hh-brushed::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.22;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.0) 1px,
+      rgba(0, 0, 0, 0.08) 2px,
+      rgba(255, 255, 255, 0.04) 3px
+    );
+  mix-blend-mode: soft-light;
+  z-index: 1;
+}
+
+.hh-clearcoat::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      132deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.08) 19%,
+      rgba(255, 255, 255, 0.0) 36%,
+      rgba(255, 255, 255, 0.0) 76%,
+      rgba(255, 255, 255, 0.06) 100%
+    );
+  z-index: 2;
+}
+
+/* Shared recessed glass screen aperture */
+.hh-screen-well {
+  position: relative;
+  border-radius: 5px;
+  background: #06090e;
+  padding: 2px;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.88),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+  z-index: 3;
+}
+
+.hh-screen-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #070b10;
+  cursor: pointer;
+}
+
+.hh-screen-glass {
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 5px 11px rgba(0, 0, 0, 0.46),
+    inset 4px 0 7px rgba(0, 0, 0, 0.28),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.07);
+  background:
+    linear-gradient(
+      126deg,
+      rgba(255, 255, 255, 0.16) 0%,
+      rgba(255, 255, 255, 0.05) 18%,
+      rgba(255, 255, 255, 0.0) 31%,
+      rgba(255, 255, 255, 0.0) 100%
+    );
+}
+
+.hh-screen-glass.is-dotmatrix::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.15;
+  background-image:
+    linear-gradient(to right, rgba(20, 34, 14, 0.55) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 34, 14, 0.55) 1px, transparent 1px);
+  background-size: 3px 3px;
+}
+
+.hh-screen-glass.is-stn-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  background-image:
+    linear-gradient(to right, rgba(24, 34, 18, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 34, 18, 0.45) 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+
+/* Shared hardware indicator LEDs */
+.hh-led {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.hh-led.is-red {
+  background: radial-gradient(circle at 34% 32%, #ffd4d8 0%, #ff3b52 46%, #990f24 100%);
+  box-shadow: 0 0 6px rgba(255, 52, 74, 0.92), 0 0 14px rgba(255, 42, 68, 0.52), inset 0 1px 1px rgba(255, 255, 255, 0.72);
+}
+
+.hh-led.is-green {
+  background: radial-gradient(circle at 34% 32%, #d8ffea 0%, #24e36d 48%, #0e7a39 100%);
+  box-shadow: 0 0 6px rgba(38, 232, 114, 0.92), 0 0 14px rgba(34, 212, 102, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.72);
+}
+
+.hh-led.is-amber {
+  background: radial-gradient(circle at 34% 32%, #fff2cc 0%, #ffaa24 48%, #a65900 100%);
+  box-shadow: 0 0 6px rgba(255, 174, 42, 0.9), 0 0 13px rgba(255, 152, 24, 0.48), inset 0 1px 1px rgba(255, 255, 255, 0.72);
+}
+
+.hh-led.is-cyan {
+  background: radial-gradient(circle at 34% 32%, #e2fbff 0%, #26d4ff 48%, #007ca8 100%);
+  box-shadow: 0 0 6px rgba(38, 212, 255, 0.92), 0 0 14px rgba(26, 196, 255, 0.52), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+}
+
+.hh-led.is-pulse {
+  animation: hhLedPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes hhLedPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* Shared tactile buttons reset */
+.hh-ctrl-btn {
+  appearance: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  white-space: nowrap !important;
+  line-height: 1;
+  position: relative;
+  outline: none;
+  touch-action: none;
+  transition: transform 55ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 55ms ease, filter 55ms ease;
+}
+
+.hh-ctrl-btn:focus-visible {
+  outline: 2px solid #78d2ff;
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Shared 3D Sculpted Cross D-Pad (with recessed thumb well + 3D directional tilt)
+   ========================================================================== */
+.hh-dpad {
+  --dpad-size: 82px;
+  --dpad-arm: 26px;
+  --dpad-bg: linear-gradient(180deg, #3c404b 0%, #252831 58%, #191b22 100%);
+  --dpad-border: #12141a;
+  --dpad-ridge: rgba(255, 255, 255, 0.13);
+  --dpad-well: rgba(0, 0, 0, 0.22);
+  width: var(--dpad-size);
+  height: var(--dpad-size);
+  position: relative;
+  border-radius: 50%;
+  background: radial-gradient(circle at 55% 58%, rgba(255, 255, 255, 0.16), var(--dpad-well) 68%, rgba(0, 0, 0, 0.34) 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.38), 0 1px 0 rgba(255, 255, 255, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+
+.hh-dpad-cross {
+  position: relative;
+  width: calc(var(--dpad-size) - 10px);
+  height: calc(var(--dpad-size) - 10px);
+  transform-style: preserve-3d;
+  transition: transform 60ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform: perspective(220px) rotateX(var(--dpad-rx, 0deg)) rotateY(var(--dpad-ry, 0deg));
+}
+
+.hh-dpad-bar-h,
+.hh-dpad-bar-v {
+  position: absolute;
+  border-radius: 4px;
+  background: var(--dpad-bg);
+  border: 1px solid var(--dpad-border);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.52),
+    0 4px 0 rgba(10, 12, 16, 0.82),
+    0 7px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.hh-dpad-bar-h {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: var(--dpad-arm);
+  transform: translateY(-50%);
+}
+
+.hh-dpad-bar-v {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: var(--dpad-arm);
+  transform: translateX(-50%);
+}
+
+/* Seamless core cover over cross intersection + concave center pivot dimple */
+.hh-dpad-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--dpad-arm) - 2px);
+  height: calc(var(--dpad-arm) - 2px);
+  transform: translate(-50%, -50%);
+  background: var(--dpad-bg);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hh-dpad-center::after {
+  content: "";
+  width: 62%;
+  height: 62%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 65% 65%, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.42) 72%);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.55);
+}
+
+/* Directional tactile hit targets + molded micro-grooves */
+.hh-dpad-hit {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hh-dpad-hit::after {
+  content: "";
+  display: block;
+  border-radius: 2px;
+  background: var(--dpad-ridge);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.55);
+  transition: background 55ms ease, box-shadow 55ms ease;
+}
+
+.hh-dpad-hit.is-up {
+  top: 0;
+  left: 50%;
+  width: var(--dpad-arm);
+  height: 36%;
+  transform: translateX(-50%);
+}
+.hh-dpad-hit.is-up::after { width: 10px; height: 3px; box-shadow: 0 4px 0 var(--dpad-ridge), inset 0 1px 1px rgba(0,0,0,0.45); }
+
+.hh-dpad-hit.is-down {
+  bottom: 0;
+  left: 50%;
+  width: var(--dpad-arm);
+  height: 36%;
+  transform: translateX(-50%);
+}
+.hh-dpad-hit.is-down::after { width: 10px; height: 3px; box-shadow: 0 -4px 0 var(--dpad-ridge), inset 0 1px 1px rgba(0,0,0,0.45); }
+
+.hh-dpad-hit.is-left {
+  left: 0;
+  top: 50%;
+  height: var(--dpad-arm);
+  width: 36%;
+  transform: translateY(-50%);
+}
+.hh-dpad-hit.is-left::after { width: 3px; height: 10px; box-shadow: 4px 0 0 var(--dpad-ridge), inset 0 1px 1px rgba(0,0,0,0.45); }
+
+.hh-dpad-hit.is-right {
+  right: 0;
+  top: 50%;
+  height: var(--dpad-arm);
+  width: 36%;
+  transform: translateY(-50%);
+}
+.hh-dpad-hit.is-right::after { width: 3px; height: 10px; box-shadow: -4px 0 0 var(--dpad-ridge), inset 0 1px 1px rgba(0,0,0,0.45); }
+
+.hh-dpad-hit.is-pressed::after {
+  background: rgba(132, 224, 255, 0.9);
+  box-shadow: 0 0 6px rgba(108, 212, 255, 0.85);
+}
+
+/* Light-colored D-pad variant (GBA / DS Lite Polar White) */
+.hh-dpad.is-light {
+  --dpad-bg: linear-gradient(180deg, #e5e8ef 0%, #c6cbd6 60%, #adb4c2 100%);
+  --dpad-border: #808796;
+  --dpad-ridge: rgba(68, 76, 92, 0.34);
+  --dpad-well: rgba(34, 40, 56, 0.14);
+}
+.hh-dpad.is-light .hh-dpad-bar-h,
+.hh-dpad.is-light .hh-dpad-bar-v {
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -2px 2px rgba(72, 80, 96, 0.32),
+    0 3px 0 #7a8192,
+    0 6px 10px rgba(12, 16, 28, 0.32);
+}
+
+/* Shared Domed Glossy Face Button */
+.hh-btn-dome {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.44),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.48),
+    0 3px 0 var(--btn-skirt, #151821),
+    0 5px 10px rgba(0, 0, 0, 0.46),
+    0 0 0 2px rgba(0, 0, 0, 0.28);
+}
+
+.hh-btn-dome::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  width: 42%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 80%);
+  transform: rotate(-22deg);
+  pointer-events: none;
+}
+
+.hh-btn-dome.is-pressed {
+  transform: translateY(2.5px) scale(0.96);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.22),
+    0 1px 0 var(--btn-skirt, #151821),
+    0 2px 4px rgba(0, 0, 0, 0.4),
+    0 0 0 2px rgba(102, 208, 255, 0.45);
+}
+
+/* Shared Rubber Pill Button (Start / Select / Power) */
+.hh-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #6d717d 0%, #4b4f5a 58%, #363942 100%);
+  border: 1px solid #23252c;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.45),
+    0 2.5px 0 #1b1d24,
+    0 4px 6px rgba(0, 0, 0, 0.36);
+}
+
+.hh-pill-btn.is-pressed {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    0 0.5px 0 #1b1d24,
+    0 0 6px rgba(108, 212, 255, 0.45);
+}
+
+/* Shared Concave Domed Rubber Analog Stick */
+.hh-stick-well {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 52%, #0a0c10 0%, #14171f 68%, #202530 100%);
+  box-shadow:
+    inset 0 3px 7px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 4;
+}
+
+.hh-stick-cap {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.16), transparent 44%),
+    radial-gradient(circle at 50% 50%, #242830 0%, #343944 58%, #474d5a 78%, #1d2028 100%);
+  border: 1px solid #161820;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.65),
+    inset 0 -1.5px 3px rgba(255, 255, 255, 0.16),
+    0 4px 8px rgba(0, 0, 0, 0.68);
+  position: relative;
+  transform: translate(calc(var(--sx, 0) * 4px), calc(var(--sy, 0) * 4px));
+  transition: transform 65ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hh-stick-cap::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  background: radial-gradient(circle at 60% 62%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.34) 76%);
+}
+
+/* Precision Drilled Speaker Dots */
+.hh-speaker-grid {
+  display: grid;
+  gap: 5px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.hh-speaker-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #101319;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.85), 0 0.8px 0 rgba(255, 255, 255, 0.42);
+}
+
+/* ==========================================================================
+   1. NINTENDO GAME BOY DMG-01 (1989)
+   ========================================================================== */
+.hh-dmg {
+  width: 356px;
+  padding: 18px 22px 24px;
+  border-radius: 16px 16px 64px 16px;
+  background:
+    radial-gradient(ellipse 85% 32% at 32% 4%, rgba(255, 255, 255, 0.56), transparent 65%),
+    linear-gradient(176deg, #e2dfd4 0%, #d2cec1 48%, #c0bcb0 86%, #b2aea1 100%);
+  border: 1.5px solid #969285;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.86),
+    inset 2px 0 4px rgba(255, 255, 255, 0.42),
+    inset -3px -6px 14px rgba(56, 52, 42, 0.35),
+    0 24px 44px rgba(0, 0, 0, 0.72),
+    0 6px 14px rgba(0, 0, 0, 0.52);
+  position: relative;
+}
+
+.hh-dmg-top-grooves {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -10px -8px 10px;
+  padding: 0 14px 6px;
+  border-bottom: 2px solid rgba(90, 86, 76, 0.24);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.58);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #6b685d;
+  position: relative;
+  z-index: 3;
+}
+
+.hh-dmg-power-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(102, 98, 88, 0.16);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.24), 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+.hh-dmg-bezel {
+  background: linear-gradient(180deg, #686b76 0%, #565964 55%, #484b55 100%);
+  border-radius: 10px 10px 36px 10px;
+  padding: 10px 22px 16px 44px;
+  border: 1px solid #353841;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.55),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.22),
+    0 2px 0 rgba(255, 255, 255, 0.58);
+  position: relative;
+  z-index: 3;
+}
+
+.hh-dmg-bezel-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  margin-left: -28px;
+  margin-right: -8px;
+}
+
+.hh-dmg-stripes {
+  flex: 1;
+  height: 7px;
+  background: linear-gradient(180deg, #8b1e5a 0%, #8b1e5a 38%, transparent 38%, transparent 62%, #282c6c 62%, #282c6c 100%);
+  border-radius: 1px;
+}
+
+.hh-dmg-stripes.is-right {
+  flex: 0 0 34px;
+}
+
+.hh-dmg-header-txt {
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #cfd3de;
+  white-space: nowrap;
+}
+
+.hh-dmg-screen-row {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+
+.hh-dmg-batt {
+  position: absolute;
+  left: -39px;
+  top: 46px;
+  width: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.hh-dmg-batt span:last-child {
+  font-size: 6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #d2d6e0;
+  white-space: nowrap;
+}
+
+.hh-dmg-screen {
+  width: 236px;
+  height: 212px;
+  background: #8b9a28;
+}
+
+.hh-dmg-wordmark {
+  margin: 10px 2px 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  color: #262e6e;
+  position: relative;
+  z-index: 3;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.58);
+}
+
+.hh-dmg-brand {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.hh-dmg-model {
+  font-size: 17px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.03em;
+}
+
+.hh-dmg-tm {
+  font-size: 8px;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.hh-dmg-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 14px;
+  position: relative;
+  z-index: 3;
+}
+
+.hh-dmg-ab-well {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(84, 80, 70, 0.22), rgba(255, 255, 255, 0.26));
+  box-shadow: inset 0 2px 5px rgba(48, 44, 36, 0.34), 0 1px 0 rgba(255, 255, 255, 0.65);
+  transform: rotate(-25deg);
+}
+
+.hh-dmg-ab-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.hh-dmg-ab-btn {
+  width: 38px;
+  height: 38px;
+  background: radial-gradient(circle at 34% 28%, #d43878 0%, #a51652 54%, #6e0a34 100%);
+  --btn-skirt: #4f0624;
+  color: transparent;
+}
+
+.hh-dmg-ab-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #262e6e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.hh-dmg-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-top: 8px;
+  position: relative;
+  z-index: 3;
+}
+
+.hh-dmg-meta-pills {
+  display: flex;
+  gap: 16px;
+  margin-left: 78px;
+  margin-bottom: 10px;
+}
+
+.hh-dmg-pill-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  transform: rotate(-26deg);
+}
+
+.hh-dmg-pill-slot {
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(58, 54, 44, 0.22);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.hh-dmg-pill-btn {
+  width: 36px;
+  height: 11px;
+}
+
+.hh-dmg-pill-lbl {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #262e6e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.hh-dmg-louvers {
+  display: flex;
+  gap: 6px;
+  transform: rotate(-28deg) translate(2px, -4px);
+}
+
+.hh-dmg-louver {
+  width: 5px;
+  height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1a1b1f 0%, #3a3d45 55%, #848176 100%);
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.8), 1px 0 0 rgba(255, 255, 255, 0.58);
+}
+
+/* ==========================================================================
+   2. NINTENDO GAME BOY ADVANCE AGB-001 INDIGO (2001)
+   ========================================================================== */
+.hh-gba-wrap {
+  position: relative;
+  width: 604px;
+  padding-top: 14px;
+}
+
+.hh-gba-shoulders {
+  position: absolute;
+  top: 2px;
+  left: 38px;
+  right: 38px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hh-gba-sh-btn {
+  pointer-events: auto;
+  width: 108px;
+  height: 24px;
+  padding-bottom: 6px;
+  border-radius: 26px 14px 4px 4px;
+  background: linear-gradient(180deg, rgba(226, 232, 246, 0.92) 0%, rgba(176, 184, 206, 0.86) 65%, rgba(132, 140, 166, 0.84) 100%);
+  border: 1px solid rgba(112, 120, 148, 0.85);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.85),
+    0 3px 6px rgba(0, 0, 0, 0.45);
+  font-size: 9px;
+  font-weight: 800;
+  color: #4a516c;
+  letter-spacing: 0.08em;
+}
+
+.hh-gba-sh-btn.is-r {
+  border-radius: 14px 26px 4px 4px;
+}
+
+.hh-gba-sh-btn.is-pressed {
+  transform: translateY(3px);
+}
+
+.hh-gba {
+  width: 604px;
+  padding: 18px 20px 22px;
+  border-radius: 56px 56px 68px 68px / 74px 74px 86px 86px;
+  background:
+    radial-gradient(ellipse 72% 40% at 50% 6%, rgba(162, 152, 244, 0.44), transparent 62%),
+    linear-gradient(180deg, #6258b2 0%, #483e95 48%, #342b74 86%, #261f59 100%);
+  border: 2px solid #221b52;
+  box-shadow:
+    inset 0 2px 1px rgba(206, 198, 255, 0.56),
+    inset 0 -8px 16px rgba(14, 10, 44, 0.68),
+    inset 12px 0 18px rgba(18, 12, 54, 0.34),
+    inset -12px 0 18px rgba(18, 12, 54, 0.34),
+    0 24px 46px rgba(0, 0, 0, 0.72),
+    0 6px 14px rgba(0, 0, 0, 0.52);
+  display: grid;
+  grid-template-columns: 118px 1fr 118px;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  z-index: 2;
+}
+
+.hh-gba-wing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 236px;
+  position: relative;
+  z-index: 3;
+}
+
+.hh-gba-left-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  align-items: flex-end;
+  width: 100%;
+  padding-right: 6px;
+}
+
+.hh-gba-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hh-gba-pill-row span {
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: rgba(212, 206, 255, 0.72);
+}
+
+.hh-gba-pill {
+  width: 24px;
+  height: 11px;
+  background: linear-gradient(180deg, #d8dce6 0%, #aeb4c4 100%);
+  border-color: #6c7288;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 2px 0 #53586d;
+}
+
+.hh-gba-lens {
+  background: linear-gradient(180deg, #252730 0%, #15171e 55%, #0e1016 100%);
+  border-radius: 16px 16px 26px 26px;
+  padding: 14px 18px 12px;
+  border: 1.5px solid #090a0e;
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.14),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.8),
+    0 2px 0 rgba(168, 160, 240, 0.35),
+    0 6px 14px rgba(10, 6, 36, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 3;
+}
+
+.hh-gba-screen {
+  width: 288px;
+  height: 192px;
+}
+
+.hh-gba-emblem {
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  background: linear-gradient(180deg, #f4f6fc 0%, #adb5c8 55%, #7c8499 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.85));
+}
+
+.hh-gba-power {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-left: 4px;
+}
+
+.hh-gba-power span:last-child {
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: rgba(212, 206, 255, 0.72);
+}
+
+.hh-gba-ab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: rotate(-16deg) translateX(-4px);
+}
+
+.hh-gba-btn {
+  width: 34px;
+  height: 34px;
+  background: radial-gradient(circle at 34% 28%, #eef0f6 0%, #c8cdd8 58%, #9fa6b8 100%);
+  --btn-skirt: #696f84;
+  color: #3e445c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.hh-gba-speaker {
+  grid-template-columns: repeat(5, 4px);
+  gap: 5px;
+  transform: rotate(-18deg);
+  margin-bottom: 6px;
+}
+
+/* ==========================================================================
+   3. NINTENDO DS LITE POLAR WHITE (2006) + DSI ONYX MODE 2
+   ========================================================================== */
+.hh-nds {
+  --nds-shell-top: linear-gradient(180deg, #ffffff 0%, #f1f4f9 54%, #dfe5ef 100%);
+  --nds-shell-bot: linear-gradient(180deg, #f8fafd 0%, #eaeff6 62%, #d4dce8 100%);
+  --nds-acrylic: rgba(255, 255, 255, 0.72);
+  --nds-border: #bcc5d4;
+  --nds-bezel: linear-gradient(180deg, #dde3ee 0%, #cbd3e0 100%);
+  --nds-hinge: linear-gradient(180deg, #c2cbd9 0%, #ffffff 30%, #e4eaf3 66%, #adb7c8 100%);
+  --nds-ink: #6a7488;
+  --nds-btn-bg: radial-gradient(circle at 34% 28%, #ffffff 0%, #e4e9f2 60%, #c8d0de 100%);
+  --nds-btn-skirt: #8c96aa;
+  --nds-btn-ink: #5a647a;
+  width: 432px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.hh-nds.is-dsi {
+  --nds-shell-top: linear-gradient(180deg, #3c404a 0%, #262932 58%, #181b22 100%);
+  --nds-shell-bot: linear-gradient(180deg, #343842 0%, #22252e 60%, #15171e 100%);
+  --nds-acrylic: rgba(124, 134, 156, 0.28);
+  --nds-border: #12141b;
+  --nds-bezel: linear-gradient(180deg, #1b1e26 0%, #11131a 100%);
+  --nds-hinge: linear-gradient(180deg, #181a22 0%, #4e5464 32%, #292d38 68%, #101218 100%);
+  --nds-ink: #9ca6bc;
+  --nds-btn-bg: radial-gradient(circle at 34% 28%, #4d5260 0%, #2c303a 60%, #1a1d24 100%);
+  --nds-btn-skirt: #0d0f14;
+  --nds-btn-ink: #d4dce9;
+}
+
+.hh-nds-lid,
+.hh-nds-base {
+  width: 424px;
+  border-radius: 22px;
+  padding: 16px 20px;
+  background: var(--nds-shell-top);
+  border: 2px solid var(--nds-border);
+  box-shadow:
+    inset 0 0 0 3px var(--nds-acrylic),
+    inset 0 3px 2px rgba(255, 255, 255, 0.82),
+    inset 0 -6px 12px rgba(32, 42, 62, 0.16),
+    0 18px 36px rgba(0, 0, 0, 0.64);
+  position: relative;
+  display: grid;
+  grid-template-columns: 68px 1fr 68px;
+  align-items: center;
+  gap: 10px;
+}
+
+.hh-nds-base {
+  background: var(--nds-shell-bot);
+  grid-template-columns: 80px 1fr 80px;
+  padding: 14px 16px 16px;
+}
+
+.hh-nds-shoulders {
+  position: absolute;
+  top: -7px;
+  left: 26px;
+  right: 26px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.hh-nds-sh {
+  pointer-events: auto;
+  width: 58px;
+  height: 12px;
+  border-radius: 10px 10px 2px 2px;
+  background: var(--nds-hinge);
+  border: 1px solid var(--nds-border);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+.hh-nds-sh.is-pressed { transform: translateY(2px); }
+
+.hh-nds-bumper {
+  position: absolute;
+  top: 10px;
+  width: 12px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(140, 150, 168, 0.45);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  z-index: 3;
+}
+.hh-nds-bumper.is-l { left: 26px; }
+.hh-nds-bumper.is-r { right: 26px; }
+
+.hh-nds-speaker {
+  grid-template-columns: repeat(3, 4px);
+  gap: 6px;
+  justify-self: center;
+}
+
+.hh-nds-top-frame {
+  padding: 7px;
+  border-radius: 10px;
+  background: var(--nds-bezel);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25), 0 1px 0 rgba(255, 255, 255, 0.65);
+  z-index: 3;
+}
+
+.hh-nds-top-screen {
+  width: 222px;
+  height: 148px;
+}
+
+.hh-nds-hinge {
+  width: 382px;
+  height: 22px;
+  margin: -3px 0;
+  border-radius: 11px;
+  background: var(--nds-hinge);
+  border: 1px solid var(--nds-border);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.72),
+    inset 0 -3px 5px rgba(18, 26, 40, 0.35),
+    0 4px 10px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  position: relative;
+  z-index: 5;
+}
+
+.hh-nds-hinge-seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(24, 30, 44, 0.42);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.6);
+}
+.hh-nds-hinge-seam.is-l { left: 54px; }
+.hh-nds-hinge-seam.is-r { right: 54px; }
+
+.hh-nds-mic {
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--nds-ink);
+}
+
+.hh-nds-mic-hole {
+  width: 10px;
+  height: 3px;
+  border-radius: 999px;
+  background: #1a1e26;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.9), 0 0.8px 0 rgba(255, 255, 255, 0.55);
+}
+
+.hh-nds-leds {
+  position: absolute;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hh-nds-led-slit {
+  width: 4px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+.hh-nds-bot-frame {
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--nds-bezel);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3), 0 1px 0 rgba(255, 255, 255, 0.65);
+  z-index: 3;
+}
+
+.hh-nds-bot-screen {
+  width: 214px;
+  height: 125px;
+}
+
+.hh-nds-abxy {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  z-index: 4;
+}
+
+.hh-nds-face-btn {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  font-size: 9.5px;
+  background: var(--nds-btn-bg);
+  --btn-skirt: var(--nds-btn-skirt);
+  color: var(--nds-btn-ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.hh-nds-face-btn.is-x { top: 0; left: 23px; }
+.hh-nds-face-btn.is-b { bottom: 0; left: 23px; }
+.hh-nds-face-btn.is-y { top: 23px; left: 0; }
+.hh-nds-face-btn.is-a { top: 23px; right: 0; }
+
+.hh-nds-right-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  z-index: 4;
+}
+
+.hh-nds-startsel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.hh-nds-dot-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--nds-ink);
+}
+
+.hh-nds-dot-btn {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--nds-btn-bg);
+  --btn-skirt: var(--nds-btn-skirt);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.75), 0 1.5px 0 var(--nds-btn-skirt), 0 2px 4px rgba(0,0,0,0.3);
+}
+.hh-nds-dot-btn.is-pressed { transform: translateY(1.5px); }
+
+.hh-nds-stylus-slot {
+  position: absolute;
+  right: -4px;
+  top: 34px;
+  width: 5px;
+  height: 46px;
+  border-radius: 0 4px 4px 0;
+  background: var(--nds-hinge);
+  border: 1px solid var(--nds-border);
+  box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.4);
+}
+
+/* ==========================================================================
+   4. SONY PSP-1000 PIANO BLACK (Mode 0) & PSP-3000 MYSTIC SILVER (Mode 1/2)
+   ========================================================================== */
+.hh-psp-wrap {
+  position: relative;
+  width: 608px;
+  padding-top: 13px;
+}
+
+.hh-psp-shoulders {
+  position: absolute;
+  top: 2px;
+  left: 44px;
+  right: 44px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hh-psp-sh {
+  pointer-events: auto;
+  width: 102px;
+  height: 22px;
+  padding-bottom: 5px;
+  border-radius: 28px 10px 4px 4px;
+  background: linear-gradient(180deg, rgba(242, 248, 255, 0.78) 0%, rgba(182, 194, 214, 0.56) 52%, rgba(124, 138, 162, 0.65) 100%);
+  border: 1px solid rgba(226, 236, 250, 0.62);
+  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.85), 0 3px 8px rgba(0, 0, 0, 0.45);
+  font-size: 8.5px;
+  font-weight: 800;
+  color: rgba(34, 42, 58, 0.78);
+}
+.hh-psp-sh.is-r { border-radius: 10px 28px 4px 4px; }
+.hh-psp-sh.is-pressed { transform: translateY(2.5px); }
+
+.hh-psp {
+  --psp-body: linear-gradient(180deg, #323640 0%, #171920 34%, #0b0d12 72%, #181b24 100%);
+  --psp-rim: linear-gradient(180deg, #b8c2d2 0%, #6f7888 45%, #d0d8e6 100%);
+  --psp-ink: #b8c2d6;
+  --psp-pill: linear-gradient(180deg, #424856 0%, #242833 65%, #161922 100%);
+  --psp-pill-ink: #d4deef;
+  width: 608px;
+  padding: 5px;
+  border-radius: 96px;
+  background: var(--psp-rim);
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.76),
+    0 6px 14px rgba(0, 0, 0, 0.58),
+    inset 0 1px 2px rgba(255, 255, 255, 0.78);
+  position: relative;
+  z-index: 2;
+}
+
+.hh-psp.is-silver {
+  --psp-body: linear-gradient(180deg, #dde2ec 0%, #b9c1cf 42%, #929bac 80%, #bcc4d2 100%);
+  --psp-rim: linear-gradient(180deg, #ffffff 0%, #98a2b4 50%, #e4eaf4 100%);
+  --psp-ink: #384154;
+  --psp-pill: linear-gradient(180deg, #eef2f8 0%, #c0c8d8 68%, #9aa3b6 100%);
+  --psp-pill-ink: #2a3242;
+}
+
+.hh-psp-inner {
+  width: 100%;
+  border-radius: 92px;
+  padding: 16px 26px 14px;
+  background: var(--psp-body);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.34),
+    inset 0 -8px 16px rgba(0, 0, 0, 0.55);
+  position: relative;
+  display: grid;
+  grid-template-columns: 96px 1fr 96px;
+  align-items: center;
+  gap: 12px;
+}
+
+.hh-psp-wing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  position: relative;
+  z-index: 4;
+}
+
+/* Segmented 4-way PlayStation acrylic D-pad */
+.hh-ps-dpad {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 52%, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.25) 64%, rgba(255, 255, 255, 0.08) 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.16);
+  position: relative;
+}
+
+.hh-ps-dir {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(232, 240, 255, 0.34) 0%, rgba(56, 62, 76, 0.88) 45%, rgba(22, 26, 36, 0.96) 100%);
+  border: 1px solid rgba(182, 194, 218, 0.34);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.48),
+    0 3px 0 #0a0c12,
+    0 4px 7px rgba(0, 0, 0, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hh-ps-dir svg { width: 10px; height: 10px; fill: rgba(224, 234, 250, 0.72); }
+.hh-ps-dir.is-up { top: 4px; left: 27px; border-radius: 5px 5px 10px 10px; }
+.hh-ps-dir.is-down { bottom: 4px; left: 27px; border-radius: 10px 10px 5px 5px; }
+.hh-ps-dir.is-left { left: 4px; top: 27px; border-radius: 5px 10px 10px 5px; }
+.hh-ps-dir.is-right { right: 4px; top: 27px; border-radius: 10px 5px 5px 10px; }
+.hh-ps-dir.is-pressed {
+  transform: translateY(2px) scale(0.95);
+  border-color: rgba(110, 214, 255, 0.9);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65), 0 0 8px rgba(102, 208, 255, 0.7);
+}
+.hh-ps-dir.is-pressed svg { fill: #90e2ff; }
+
+/* Textured dimpled PSP analog nub */
+.hh-psp-nub-well {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0b0d12 0%, #1c202a 78%, rgba(255, 255, 255, 0.14) 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hh-psp-nub {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 2px 2px, rgba(255, 255, 255, 0.24) 1px, transparent 1.2px),
+    linear-gradient(180deg, #525866 0%, #2a2e38 100%);
+  background-size: 5px 5px, 100% 100%;
+  border: 1px solid #161820;
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.38), 0 2px 5px rgba(0, 0, 0, 0.6);
+  transform: translate(calc(var(--sx, 0) * 3.5px), calc(var(--sy, 0) * 3.5px));
+  transition: transform 65ms ease-out;
+}
+
+/* PlayStation Crystal Polycarbonate Face Buttons */
+.hh-ps-diamond {
+  width: 82px;
+  height: 82px;
+  position: relative;
+}
+
+.hh-ps-btn {
+  position: absolute;
+  width: 27px;
+  height: 27px;
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.44) 0%, rgba(64, 72, 88, 0.72) 44%, rgba(18, 22, 32, 0.94) 100%);
+  border: 1px solid rgba(214, 226, 248, 0.36);
+  --btn-skirt: #0a0d14;
+}
+.hh-ps-btn svg { width: 14px; height: 14px; display: block; filter: drop-shadow(0 0 2px currentColor); }
+.hh-ps-btn.is-tri { top: 0; left: 27px; color: #38e59d; }
+.hh-ps-btn.is-cir { top: 27px; right: 0; color: #ff626a; }
+.hh-ps-btn.is-crs { bottom: 0; left: 27px; color: #65a8ff; }
+.hh-ps-btn.is-sqr { top: 27px; left: 0; color: #f486d8; }
+
+.hh-psp-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  position: relative;
+  z-index: 4;
+}
+
+.hh-psp-screen-frame {
+  padding: 5px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #1b1e26 0%, #090b10 100%);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.hh-psp-screen {
+  width: 330px;
+  height: 198px;
+}
+
+.hh-psp-bar {
+  width: 344px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  padding: 0;
+}
+
+.hh-psp-bar-grp {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hh-psp-func-btn {
+  height: 15px;
+  padding: 0 5.5px;
+  border-radius: 999px;
+  background: var(--psp-pill);
+  border: 1px solid rgba(190, 202, 224, 0.34);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 2px 3px rgba(0, 0, 0, 0.48);
+  font-size: 6.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--psp-pill-ink);
+  white-space: nowrap !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hh-psp-func-btn.is-pressed { transform: translateY(1.5px); filter: brightness(1.2); }
+
+.hh-psp-logo {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--psp-ink);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+  padding: 0 2px;
+}
+
+.hh-psp-leds-l,
+.hh-psp-leds-r {
+  position: absolute;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 6px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--psp-ink);
+  z-index: 5;
+}
+.hh-psp-leds-l { left: 32px; }
+.hh-psp-leds-r { right: 32px; }
+
+/* ==========================================================================
+   5. SONY POCKETSTATION SCPH-4000 PEARL WHITE / CRYSTAL CLEAR / INDIGLO (1999)
+   ========================================================================== */
+.hh-pks {
+  --pks-body: linear-gradient(176deg, #fafbfe 0%, #e7ebf3 52%, #ced5e4 100%);
+  --pks-border: #aab4c8;
+  --pks-fascia: linear-gradient(180deg, #4b5262 0%, #333846 100%);
+  --pks-ink: #5a647a;
+  --pks-ring: linear-gradient(180deg, #eef2f8 0%, #c8d0df 100%);
+  --pks-dir: radial-gradient(circle at 34% 28%, #ffffff 0%, #d8dfec 58%, #adb6c8 100%);
+  width: 344px;
+  padding: 0 22px 24px;
+  border-radius: 30px 30px 44px 44px;
+  background: var(--pks-body);
+  border: 2px solid var(--pks-border);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.92),
+    inset 0 -8px 16px rgba(42, 52, 74, 0.24),
+    0 24px 44px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.hh-pks.is-crystal {
+  --pks-body: linear-gradient(176deg, rgba(212, 232, 240, 0.92) 0%, rgba(154, 190, 204, 0.88) 54%, rgba(114, 154, 172, 0.92) 100%);
+  --pks-border: #76a6b8;
+  --pks-fascia: linear-gradient(180deg, #27584a 0%, #193e34 100%);
+  --pks-ink: #e4f8ef;
+  --pks-ring: linear-gradient(180deg, rgba(224, 244, 248, 0.85) 0%, rgba(150, 192, 206, 0.85) 100%);
+}
+
+.hh-pks.is-indiglo {
+  --pks-body: linear-gradient(176deg, #32415c 0%, #1d283d 56%, #121928 100%);
+  --pks-border: #385882;
+  --pks-fascia: linear-gradient(180deg, #1b2840 0%, #10182a 100%);
+  --pks-ink: #8ce2ff;
+  --pks-ring: linear-gradient(180deg, #3b4c6c 0%, #202c44 100%);
+  --pks-dir: radial-gradient(circle at 34% 28%, #7088b2 0%, #3d5074 58%, #222e46 100%);
+}
+
+.hh-pks-pcb {
+  position: absolute;
+  inset: 28px 14px 16px;
+  border-radius: 20px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+  background:
+    repeating-linear-gradient(90deg, rgba(64, 168, 114, 0.25) 0px, rgba(64, 168, 114, 0.25) 2px, transparent 2px, transparent 14px),
+    radial-gradient(circle at 82% 76%, rgba(232, 192, 74, 0.42) 0%, transparent 18%),
+    linear-gradient(180deg, rgba(26, 98, 68, 0.45) 0%, rgba(18, 72, 52, 0.55) 100%);
+}
+.hh-pks.is-crystal .hh-pks-pcb { opacity: 1; }
+
+.hh-pks-ir {
+  width: 148px;
+  height: 22px;
+  margin-top: -2px;
+  border-radius: 8px 8px 18px 18px;
+  background: linear-gradient(180deg, #6e1526 0%, #440915 58%, #28040b 100%);
+  border: 1.5px solid #2b060d;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 164, 180, 0.35),
+    0 3px 6px rgba(0, 0, 0, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+  z-index: 4;
+}
+
+.hh-pks-fascia {
+  width: 100%;
+  margin: 10px 0 10px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: var(--pks-fascia);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #e4eaf6;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.55);
+  z-index: 4;
+}
+
+.hh-pks-bezel {
+  padding: 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #6e7688 0%, #495060 100%);
+  border: 1px solid #353b48;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.52),
+    0 2px 0 rgba(255, 255, 255, 0.65);
+  z-index: 4;
+}
+
+.hh-pks-screen {
+  width: 216px;
+  height: 216px;
+}
+
+.hh-pks-deck {
+  width: 100%;
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 4;
+}
+
+.hh-pks-ring {
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: var(--pks-ring);
+  box-shadow:
+    inset 0 3px 8px rgba(32, 42, 62, 0.28),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.72),
+    0 2px 0 rgba(255, 255, 255, 0.62);
+  position: relative;
+}
+
+.hh-pks-dir {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  background: var(--pks-dir);
+  --btn-skirt: #828ca2;
+  color: #4c566c;
+  font-size: 11px;
+}
+.hh-pks-dir.is-up { top: 8px; left: 49px; }
+.hh-pks-dir.is-down { bottom: 8px; left: 49px; }
+.hh-pks-dir.is-left { left: 8px; top: 49px; }
+.hh-pks-dir.is-right { right: 8px; top: 49px; }
+
+.hh-pks-enter {
+  position: absolute;
+  top: 47px;
+  left: 47px;
+  width: 38px;
+  height: 38px;
+  background: radial-gradient(circle at 34% 28%, #82b8ff 0%, #3870d8 56%, #1d4292 100%);
+  --btn-skirt: #122962;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+.hh-pks-enter.is-pressed {
+  background: radial-gradient(circle at 34% 28%, #ffe28c 0%, #f5a623 56%, #b46a08 100%);
+}
+
+.hh-pks-speaker {
+  position: absolute;
+  left: 6px;
+  bottom: 10px;
+  grid-template-columns: repeat(4, 4px);
+  gap: 5px;
+}
+
+.hh-pks-lanyard {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #0a0f18;
+  border: 3px solid rgba(154, 164, 182, 0.85);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+/* ==========================================================================
+   6. SEGA GAME GEAR (1990) - Active ONLY on Mode 1!
+   ========================================================================== */
+.hh-gg {
+  width: 604px;
+  padding: 18px 24px 20px;
+  border-radius: 82px 82px 72px 72px / 96px 96px 86px 86px;
+  background:
+    radial-gradient(ellipse 74% 38% at 50% 8%, rgba(132, 140, 158, 0.3), transparent 64%),
+    linear-gradient(180deg, #4b4f5a 0%, #343842 46%, #24272f 84%, #1b1d24 100%);
+  border: 2px solid #16181f;
+  box-shadow:
+    inset 0 2px 2px rgba(212, 220, 238, 0.28),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.65),
+    0 24px 48px rgba(0, 0, 0, 0.76);
+  display: grid;
+  grid-template-columns: 122px 1fr 122px;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+}
+
+.hh-gg-wing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 256px;
+  position: relative;
+  z-index: 4;
+}
+
+.hh-gg-power {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #a6b0c4;
+}
+
+.hh-gg-dish {
+  padding: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, #414550 0%, #24272f 70%, #15171d 100%);
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.hh-gg-speaker {
+  grid-template-columns: repeat(6, 4px);
+  gap: 5px;
+  transform: rotate(-14deg);
+}
+
+.hh-gg-hood {
+  background: linear-gradient(180deg, #272a33 0%, #171920 62%, #111318 100%);
+  border-radius: 20px;
+  padding: 12px 18px 14px;
+  border: 1.5px solid #0d0f14;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.14),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.8),
+    0 2px 0 rgba(136, 144, 162, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 4;
+}
+
+.hh-gg-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hh-gg-ovals {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hh-gg-oval {
+  width: 11px;
+  height: 15px;
+  border-radius: 50%;
+  transform: skewX(-18deg);
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.55), 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.hh-gg-oval.is-r { background: linear-gradient(180deg, #ff545c 0%, #c81c28 100%); }
+.hh-gg-oval.is-g { background: linear-gradient(180deg, #42e078 0%, #159446 100%); }
+.hh-gg-oval.is-b { background: linear-gradient(180deg, #4fa4ff 0%, #185cc8 100%); }
+
+.hh-gg-title {
+  font-size: 13px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.14em;
+  color: #dfe6f2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.hh-gg-screen {
+  width: 244px;
+  height: 206px;
+}
+
+.hh-gg-start-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.hh-gg-start-lbl {
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #aeb8cc;
+}
+
+.hh-gg-start-btn {
+  width: 44px;
+  height: 24px;
+  border-radius: 999px;
+  transform: rotate(-18deg);
+  background: radial-gradient(circle at 34% 28%, #68b4ff 0%, #2468da 58%, #143f94 100%);
+  --btn-skirt: #0c2762;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.5),
+    0 3px 0 #0c2762,
+    0 5px 10px rgba(0, 0, 0, 0.55);
+}
+.hh-gg-start-btn.is-pressed { transform: rotate(-18deg) translateY(2px); }
+
+.hh-gg-12 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transform: rotate(-24deg);
+  margin-bottom: 24px;
+}
+
+.hh-gg-btn-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.hh-gg-12-btn {
+  width: 38px;
+  height: 38px;
+  background: radial-gradient(circle at 34% 28%, #5c616e 0%, #30343e 58%, #1b1e25 100%);
+  --btn-skirt: #0d0f14;
+}
+
+.hh-gg-btn-col span {
+  font-size: 11px;
+  font-weight: 800;
+  color: #c2ccde;
+}
+
+/* ==========================================================================
+   7 & 8. NINTENDO SWITCH (Neon / Gray / OLED) & NINTENDO SWITCH 2 (Obsidian)
+   ========================================================================== */
+.hh-sw-wrap {
+  position: relative;
+  width: 616px;
+  padding-top: 12px;
+}
+
+.hh-sw-shoulders {
+  position: absolute;
+  top: 2px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hh-sw-sh {
+  pointer-events: auto;
+  width: 78px;
+  height: 18px;
+  border-radius: 26px 8px 2px 2px;
+  background: linear-gradient(180deg, #4a4f5e 0%, #242832 60%, #151820 100%);
+  border: 1px solid #0e1016;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.3), 0 3px 6px rgba(0, 0, 0, 0.5);
+  font-size: 0;
+  color: transparent;
+}
+.hh-sw-sh.is-r { border-radius: 8px 26px 2px 2px; }
+.hh-sw-sh.is-pressed { transform: translateY(2.5px); }
+
+.hh-sw {
+  --jc-l: linear-gradient(180deg, #16c4f8 0%, #009ce0 54%, #0077b8 100%);
+  --jc-r: linear-gradient(180deg, #ff636e 0%, #e83546 54%, #be1d32 100%);
+  --jc-border-l: #005d94;
+  --jc-border-r: #941424;
+  --jc-rail-l: #13161e;
+  --jc-rail-r: #13161e;
+  --jc-collar-l: rgba(255, 255, 255, 0.12);
+  --jc-collar-r: rgba(255, 255, 255, 0.12);
+  width: 616px;
+  display: grid;
+  grid-template-columns: 112px 1fr 112px;
+  align-items: stretch;
+  filter: drop-shadow(0 22px 38px rgba(0, 0, 0, 0.76));
+  position: relative;
+  z-index: 2;
+}
+
+.hh-sw.is-gray {
+  --jc-l: linear-gradient(180deg, #545966 0%, #3a3e48 54%, #282b33 100%);
+  --jc-r: linear-gradient(180deg, #545966 0%, #3a3e48 54%, #282b33 100%);
+  --jc-border-l: #1c1e24;
+  --jc-border-r: #1c1e24;
+}
+
+.hh-sw.is-oled {
+  --jc-l: linear-gradient(180deg, #fafbfe 0%, #e4e8f0 56%, #cbd2de 100%);
+  --jc-r: linear-gradient(180deg, #fafbfe 0%, #e4e8f0 56%, #cbd2de 100%);
+  --jc-border-l: #9da6b8;
+  --jc-border-r: #9da6b8;
+}
+
+.hh-sw.is-sw2 {
+  --jc-l: linear-gradient(180deg, #3c404b 0%, #262932 54%, #181a21 100%);
+  --jc-r: linear-gradient(180deg, #3c404b 0%, #262932 54%, #181a21 100%);
+  --jc-border-l: #111319;
+  --jc-border-r: #111319;
+  --jc-rail-l: linear-gradient(180deg, #28dcff 0%, #00a8e8 100%);
+  --jc-rail-r: linear-gradient(180deg, #ff646c 0%, #e03442 100%);
+  --jc-collar-l: rgba(40, 220, 255, 0.92);
+  --jc-collar-r: rgba(255, 98, 106, 0.92);
+}
+
+.hh-jc {
+  padding: 14px 12px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  min-height: 292px;
+}
+
+.hh-jc.is-left {
+  background: var(--jc-l);
+  border-radius: 52px 4px 4px 52px;
+  border: 1.5px solid var(--jc-border-l);
+  border-right: 0;
+  box-shadow:
+    inset 3px 2px 3px rgba(255, 255, 255, 0.42),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.34);
+}
+
+.hh-jc.is-right {
+  background: var(--jc-r);
+  border-radius: 4px 52px 52px 4px;
+  border: 1.5px solid var(--jc-border-r);
+  border-left: 0;
+  box-shadow:
+    inset -3px 2px 3px rgba(255, 255, 255, 0.42),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.34);
+}
+
+.hh-jc-rail {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  width: 5px;
+  z-index: 4;
+}
+.hh-jc.is-left .hh-jc-rail { right: 0; background: var(--jc-rail-l); }
+.hh-jc.is-right .hh-jc-rail { left: 0; background: var(--jc-rail-r); }
+
+.hh-sw.is-sw2 .hh-jc.is-left .hh-jc-rail { box-shadow: 0 0 10px rgba(40, 220, 255, 0.65); }
+.hh-sw.is-sw2 .hh-jc.is-right .hh-jc-rail { box-shadow: 0 0 10px rgba(255, 98, 106, 0.65); }
+
+.hh-sw.is-sw2 .hh-jc.is-left .hh-stick-well {
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.9), 0 0 0 2.5px var(--jc-collar-l), 0 0 10px rgba(40, 220, 255, 0.45);
+}
+.hh-sw.is-sw2 .hh-jc.is-right .hh-stick-well {
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.9), 0 0 0 2.5px var(--jc-collar-r), 0 0 10px rgba(255, 98, 106, 0.45);
+}
+
+.hh-jc-top-row {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 6px;
+  z-index: 4;
+}
+.hh-jc.is-right .hh-jc-top-row { justify-content: flex-start; }
+
+.hh-jc-minus {
+  width: 18px;
+  height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #565c6b 0%, #262a34 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 2px 3px rgba(0, 0, 0, 0.55);
+}
+.hh-jc-minus.is-pressed { transform: translateY(1.5px); }
+
+.hh-jc-plus {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hh-jc-plus::before,
+.hh-jc-plus::after {
+  content: "";
+  position: absolute;
+  border-radius: 1.5px;
+  background: linear-gradient(180deg, #565c6b 0%, #262a34 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1.5px 2px rgba(0, 0, 0, 0.5);
+}
+.hh-jc-plus::before { width: 16px; height: 5px; }
+.hh-jc-plus::after { width: 5px; height: 16px; }
+.hh-jc-plus.is-pressed { transform: translateY(1.5px); }
+
+.hh-jc-cluster {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  z-index: 4;
+}
+
+.hh-jc-btn {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+  background: radial-gradient(circle at 34% 26%, #505664 0%, #2c303a 58%, #181b22 100%);
+  --btn-skirt: #0c0e13;
+  color: #e6ecf8;
+}
+.hh-jc-btn.is-u { top: 0; left: 27px; }
+.hh-jc-btn.is-d { bottom: 0; left: 27px; }
+.hh-jc-btn.is-l { left: 0; top: 27px; }
+.hh-jc-btn.is-r { right: 0; top: 27px; }
+
+.hh-jc-sub-row {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 8px;
+  z-index: 4;
+}
+.hh-jc.is-right .hh-jc-sub-row { justify-content: flex-start; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+.hh-jc-capture {
+  width: 19px;
+  height: 19px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #424652 0%, #242730 100%);
+  border: 1px solid #12141a;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), 0 2px 3px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hh-jc-capture::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #101218;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.9);
+}
+.hh-jc-capture.is-pressed { transform: translateY(1.5px); }
+
+.hh-jc-home {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #606676 0%, #2d313c 62%, #181a22 100%);
+  border: 2px solid #767d8e;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  color: #dce4f4;
+}
+.hh-jc-home.is-pressed { transform: translateY(1.5px); }
+
+.hh-jc-cbtn {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #3c404b 0%, #22252e 100%);
+  border: 1.5px solid rgba(255, 108, 114, 0.72);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  font-size: 9px;
+  font-weight: 800;
+  color: #edf2fc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hh-jc-cbtn.is-pressed { transform: translateY(1.5px); }
+
+.hh-sw-tablet {
+  background: linear-gradient(180deg, #252832 0%, #11131a 50%, #090b10 100%);
+  border-top: 2px solid #353946;
+  border-bottom: 2px solid #0c0e14;
+  padding: 16px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+}
+
+.hh-sw.is-sw2 .hh-sw-tablet {
+  padding: 11px 13px 11px;
+}
+
+.hh-sw-screen {
+  width: 344px;
+  height: 258px;
+}
+
+.hh-sw.is-sw2 .hh-sw-screen {
+  width: 354px;
+  height: 292px;
+}
+
+.hh-sw-tablet-foot {
+  width: 100%;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  z-index: 4;
+}
+
+.hh-sw-spkr-slot {
+  width: 28px;
+  height: 3px;
+  border-radius: 999px;
+  background: #040508;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.hh-sw-pled-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hh-sw-pled {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #232834;
+}
+.hh-sw-pled.is-on {
+  background: #32f07c;
+  box-shadow: 0 0 6px rgba(50, 240, 124, 0.92);
+}
+
+/* ==========================================================================
+   9. NINTENDO VIRTUAL BOY (1995) - Crimson Visor + Bipod + M-Shaped Controller
+   ========================================================================== */
+.hh-vb {
+  width: 520px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.hh-vb-visor {
+  width: 492px;
+  padding: 16px 22px 20px;
+  border-radius: 26px 26px 38px 38px;
+  background:
+    radial-gradient(ellipse 80% 35% at 50% 6%, rgba(255, 114, 126, 0.36), transparent 64%),
+    linear-gradient(180deg, #c91e2e 0%, #9b1220 52%, #6d0a14 90%, #52070f 100%);
+  border: 2px solid #45060c;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 152, 162, 0.42),
+    inset 0 -8px 16px rgba(34, 2, 6, 0.65),
+    0 20px 42px rgba(0, 0, 0, 0.74);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 3;
+}
+
+.hh-vb-ribs {
+  width: 92%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  z-index: 4;
+}
+
+.hh-vb-rib-set {
+  display: flex;
+  gap: 6px;
+}
+
+.hh-vb-rib {
+  width: 14px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #52060e 0%, #df3a49 100%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+
+.hh-vb-badge {
+  font-size: 11px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.16em;
+  color: #f6e2e4;
+  text-shadow: 0 1px 2px rgba(48, 0, 6, 0.9);
+}
+
+.hh-vb-eyecup {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #242124 0%, #110f12 65%, #09080a 100%);
+  border: 2px solid #35090e;
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.92),
+    0 2px 0 rgba(255, 110, 120, 0.28);
+  z-index: 4;
+}
+
+.hh-vb-screen {
+  width: 416px;
+  height: 308px;
+  margin: 0 auto;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 42, 54, 0.35),
+    0 0 22px rgba(255, 22, 36, 0.24);
+}
+
+.hh-vb-bipod {
+  width: 310px;
+  height: 46px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: -2px 0 -4px;
+  z-index: 2;
+}
+
+.hh-vb-bipod svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hh-vb-ctrl {
+  width: 454px;
+  padding: 14px 24px 16px;
+  border-radius: 34px 34px 48px 48px;
+  background: linear-gradient(180deg, #42454f 0%, #282b33 56%, #181a20 100%);
+  border: 1.5px solid #101218;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.65),
+    0 18px 34px rgba(0, 0, 0, 0.72);
+  display: grid;
+  grid-template-columns: 92px 1fr 92px;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  z-index: 4;
+}
+
+.hh-vb-ctrl-mid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  z-index: 4;
+}
+
+.hh-vb-ab-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.hh-vb-red-btn {
+  width: 32px;
+  height: 32px;
+  background: radial-gradient(circle at 34% 28%, #f85260 0%, #be1828 56%, #7c0b16 100%);
+  --btn-skirt: #4e060d;
+  font-size: 12px;
+}
+
+.hh-vb-mid-pills {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hh-vb-pill {
+  width: 38px;
+  height: 12px;
+  font-size: 7px;
+  font-weight: 800;
+  color: #f4d8dc;
+  background: linear-gradient(180deg, #b82836 0%, #7d1420 100%);
+  border-color: #4a0910;
+}
+
+/* ==========================================================================
+   10. 3COM PALMPILOT / PALM III (1996)
+   ========================================================================== */
+.hh-palm {
+  width: 344px;
+  padding: 12px 24px 22px;
+  border-radius: 26px 26px 52px 52px / 22px 22px 44px 44px;
+  background:
+    radial-gradient(ellipse 84% 30% at 40% 4%, rgba(255, 255, 255, 0.36), transparent 60%),
+    linear-gradient(180deg, #989ca3 0%, #7c8088 52%, #61656d 88%, #52565e 100%);
+  border: 1.5px solid #40444b;
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.56),
+    inset 0 -8px 16px rgba(24, 26, 32, 0.54),
+    0 24px 46px rgba(0, 0, 0, 0.74);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.hh-palm-stylus {
+  position: absolute;
+  right: 5px;
+  top: 28px;
+  bottom: 56px;
+  width: 7px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #43474f 0%, #adb2bc 48%, #585c65 100%);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), -1px 0 0 rgba(255, 255, 255, 0.36);
+  z-index: 3;
+}
+
+.hh-palm-top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  z-index: 4;
+}
+
+.hh-palm-ir {
+  width: 96px;
+  height: 8px;
+  margin-top: -10px;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(180deg, #3c1622 0%, #1d0910 100%);
+  box-shadow: inset 0 1px 2px rgba(255, 142, 168, 0.25);
+}
+
+.hh-palm-brand {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 6px;
+  color: #edf1f4;
+  text-shadow: 0 1px 1px rgba(28, 30, 36, 0.65);
+}
+.hh-palm-brand strong { font-size: 12px; letter-spacing: 0.08em; }
+.hh-palm-brand span { font-size: 10px; font-weight: 700; opacity: 0.85; letter-spacing: 0.08em; }
+
+.hh-palm-bezel {
+  width: 268px;
+  padding: 8px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #3b3f47 0%, #272a30 100%);
+  border: 1px solid #1b1d22;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.72),
+    0 2px 0 rgba(255, 255, 255, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 4;
+}
+
+.hh-palm-screen {
+  width: 250px;
+  height: 172px;
+  border-radius: 4px 4px 0 0;
+}
+
+.hh-palm.is-tall-lcd .hh-palm-screen {
+  height: 204px;
+}
+
+/* Silkscreen Graffiti writing area directly below LCD inside glass */
+.hh-palm-graffiti {
+  width: 250px;
+  height: 58px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, #8aa077 0%, #7d926b 100%);
+  border: 1px solid #2b3526;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.34);
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr 36px;
+  align-items: stretch;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.hh-palm.is-indiglo .hh-palm-graffiti {
+  background: linear-gradient(180deg, #1b5642 0%, #144234 100%);
+  border-color: #2f8c6e;
+}
+
+.hh-palm-g-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  padding: 3px 0;
+  border-right: 1px solid rgba(36, 48, 30, 0.45);
+}
+.hh-palm-g-col.is-right {
+  border-right: 0;
+  border-left: 1px solid rgba(36, 48, 30, 0.45);
+}
+
+.hh-palm-g-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-size: 6px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #263420;
+}
+.hh-palm.is-indiglo .hh-palm-g-icon { color: #9bf2c6; }
+.hh-palm-g-icon svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+.hh-palm-g-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 4px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: rgba(34, 48, 28, 0.62);
+}
+.hh-palm.is-indiglo .hh-palm-g-pad { color: rgba(155, 242, 198, 0.72); }
+.hh-palm-g-pad.is-abc { border-right: 1px dashed rgba(34, 48, 28, 0.42); }
+.hh-palm-g-ticks { font-size: 7px; opacity: 0.65; }
+
+.hh-palm-chin {
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 4;
+}
+
+.hh-palm-pwr {
+  width: 24px;
+  height: 16px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 38% 30%, #7ef5a8 0%, #26a85c 58%, #156838 100%);
+  border: 1px solid #0e4a27;
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.65),
+    0 0 8px rgba(46, 212, 114, 0.5),
+    0 2px 0 #0d3d20;
+}
+.hh-palm-pwr.is-pressed { transform: translateY(1.5px); }
+
+.hh-palm-app-btn {
+  width: 34px;
+  height: 34px;
+  background: radial-gradient(circle at 34% 28%, #8f959f 0%, #646a74 58%, #474c54 100%);
+  --btn-skirt: #2e3238;
+  color: #edf1f7;
+}
+.hh-palm-app-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+.hh-palm-rocker {
+  width: 36px;
+  height: 44px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #868c96 0%, #5b6069 50%, #444850 100%);
+  border: 1.5px solid #2b2e34;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+    0 3px 0 #26292f,
+    0 5px 8px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.hh-palm-rocker-half {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e4eaf2;
+  font-size: 9px;
+}
+.hh-palm-rocker-half:first-child { border-bottom: 1px solid rgba(20, 22, 26, 0.55); }
+.hh-palm-rocker-half.is-pressed { background: rgba(114, 218, 255, 0.24); }
+
+/* ==========================================================================
+   11. PSION SERIES 5 (1997) & NOKIA 9210 COMMUNICATOR (Mode 1)
+   ========================================================================== */
+.hh-psion {
+  --ps-lid: linear-gradient(180deg, #5c626d 0%, #414650 58%, #2e323a 100%);
+  --ps-base: linear-gradient(180deg, #4b505a 0%, #343841 64%, #24272e 100%);
+  --ps-border: #1e2128;
+  --ps-hinge: linear-gradient(180deg, #2d3139 0%, #7d8594 34%, #454a56 70%, #1c1f26 100%);
+  --ps-ink: #cdd5e2;
+  width: 588px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.hh-psion.is-nokia {
+  --ps-lid: linear-gradient(180deg, #6880a4 0%, #44597c 54%, #2c3d59 100%);
+  --ps-base: linear-gradient(180deg, #566c90 0%, #384a68 60%, #243248 100%);
+  --ps-border: #1c283b;
+  --ps-hinge: linear-gradient(180deg, #2c3b54 0%, #a2b6d6 34%, #52678a 70%, #1c2638 100%);
+  --ps-ink: #e4eefc;
+}
+
+.hh-psion-lid {
+  width: 580px;
+  padding: 14px 18px 16px;
+  border-radius: 18px 18px 10px 10px;
+  background: var(--ps-lid);
+  border: 2px solid var(--ps-border);
+  box-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 0.3),
+    inset 0 -5px 10px rgba(0, 0, 0, 0.42),
+    0 18px 36px rgba(0, 0, 0, 0.68);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 3;
+}
+
+.hh-psion-lid-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--ps-ink);
+  z-index: 4;
+}
+
+.hh-psion-display-row {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+  z-index: 4;
+}
+
+.hh-psion-bezel {
+  padding: 7px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #21252d 0%, #14171d 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.hh-psion-screen {
+  width: 516px;
+  height: 212px;
+}
+
+.hh-psion.is-nokia .hh-psion-screen {
+  width: 382px;
+  height: 236px;
+}
+
+.hh-psion.is-ldd .hh-psion-screen {
+  width: 440px;
+  height: 318px;
+}
+
+.hh-nokia-cba {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  width: 96px;
+  padding: 4px 0;
+}
+
+.hh-nokia-softkey {
+  flex: 1;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #dce5f4 0%, #a5b5cf 54%, #7688a6 100%);
+  border: 1px solid #3c4c68;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.82),
+    0 3px 0 #26344b,
+    0 4px 8px rgba(0, 0, 0, 0.44);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #1c283d;
+}
+.hh-nokia-softkey.is-pressed { transform: translateY(2px); }
+
+.hh-psion-hinge {
+  width: 556px;
+  height: 18px;
+  margin: -3px 0;
+  border-radius: 9px;
+  background: var(--ps-hinge);
+  border: 1px solid var(--ps-border);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.45),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 22px;
+  position: relative;
+  z-index: 5;
+}
+
+.hh-psion-deck {
+  width: 580px;
+  padding: 12px 16px 14px;
+  border-radius: 10px 10px 18px 18px;
+  background: var(--ps-base);
+  border: 2px solid var(--ps-border);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.2),
+    inset 0 -6px 14px rgba(0, 0, 0, 0.54),
+    0 22px 42px rgba(0, 0, 0, 0.72);
+  position: relative;
+  z-index: 3;
+}
+
+.hh-qwerty-well {
+  padding: 8px;
+  border-radius: 8px;
+  background: #14171d;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hh-qwerty-row {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+}
+
+.hh-qkey {
+  flex: 1 1 0;
+  height: 24px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #4b505c 0%, #323640 72%, #23262e 100%);
+  border: 1px solid #16181f;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 0 #0e1015,
+    0 3px 4px rgba(0, 0, 0, 0.45);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #dce4f2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.02em;
+}
+.hh-qkey.is-wide { flex: 1.55 1 0; }
+.hh-qkey.is-space { flex: 4.5 1 0; }
+.hh-qkey.is-accent { background: linear-gradient(180deg, #3c6282 0%, #24405a 100%); }
+.hh-qkey.is-pressed {
+  transform: translateY(1.8px);
+  background: linear-gradient(180deg, #4fa8d8 0%, #266b96 100%);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 6px rgba(96, 206, 255, 0.65);
+}
+
+/* ==========================================================================
+   12. LEGACY IPHONE (Mode 0) / ANDROID SLATE (Mode 1) / POCKET PC (Mode 2)
+   ========================================================================== */
+.hh-iphone-chrome {
+  width: 332px;
+  padding: 6px;
+  border-radius: 48px;
+  background: linear-gradient(138deg, #f6f9fe 0%, #a0a9ba 26%, #e4eaf4 50%, #6d7586 78%, #cfd7e5 100%);
+  box-shadow:
+    0 26px 50px rgba(0, 0, 0, 0.78),
+    0 6px 14px rgba(0, 0, 0, 0.56),
+    inset 0 1px 2px rgba(255, 255, 255, 0.92);
+  position: relative;
+}
+
+.hh-iphone-face {
+  width: 100%;
+  padding: 20px 18px 18px;
+  border-radius: 42px;
+  background: linear-gradient(180deg, #1b1e25 0%, #0b0d11 45%, #07090c 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.22),
+    inset 0 -3px 8px rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.hh-iphone-ear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  position: relative;
+  z-index: 4;
+}
+
+.hh-iphone-sensor {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #4a78c4 0%, #16223c 54%, #080c14 100%);
+  border: 1px solid #2b3344;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.hh-iphone-mesh {
+  width: 64px;
+  height: 8px;
+  border-radius: 999px;
+  background:
+    repeating-linear-gradient(90deg, #3c424e 0px, #3c424e 2px, #12151b 2px, #12151b 4px);
+  border: 1px solid #2f343f;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.92), 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.hh-iphone-screen {
+  width: 264px;
+  height: 260px;
+  border-radius: 3px;
+}
+
+.hh-iphone-home {
+  margin-top: 16px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 60% 62%, #292d36 0%, #14161c 56%, #090b0f 100%);
+  border: 1.5px solid #2d323d;
+  box-shadow:
+    inset 0 3px 7px rgba(0, 0, 0, 0.92),
+    inset 0 -2px 4px rgba(255, 255, 255, 0.12),
+    0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+
+.hh-iphone-home::after {
+  content: "";
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  border: 1.6px solid rgba(182, 192, 210, 0.72);
+}
+
+.hh-iphone-home.is-pressed {
+  transform: scale(0.95);
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.98), 0 0 10px rgba(104, 210, 255, 0.55);
+}
+
+/* Mode 1: Android 1.0-16+ Bilateral Slate */
+.hh-android {
+  width: 466px;
+  padding: 5px;
+  border-radius: 26px;
+  background: linear-gradient(150deg, #525c6e 0%, #272d38 52%, #444d5c 100%);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.76);
+  position: relative;
+}
+
+.hh-android-face {
+  width: 100%;
+  padding: 14px 16px 12px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, #161b22 0%, #0b0e13 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+}
+
+.hh-android-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #7ee8a8;
+  z-index: 4;
+}
+
+.hh-android-screen {
+  width: 422px;
+  height: 308px;
+}
+
+.hh-android-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 44px;
+  z-index: 4;
+}
+
+.hh-android-navbtn {
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(164, 198, 224, 0.16);
+  color: #b4c8dc;
+  font-size: 11px;
+  font-weight: 700;
+}
+.hh-android-navbtn.is-pressed {
+  background: rgba(82, 232, 148, 0.25);
+  color: #9bf7c4;
+  transform: translateY(1.5px);
+}
+
+/* Mode 2: 2002 Compaq iPAQ Pocket PC Brushed Silver */
+.hh-ipaq {
+  width: 368px;
+  padding: 14px 22px 20px;
+  border-radius: 28px 28px 46px 46px;
+  background:
+    radial-gradient(ellipse 84% 30% at 50% 5%, rgba(255, 255, 255, 0.65), transparent 62%),
+    linear-gradient(180deg, #dfe4ec 0%, #bbc2cf 50%, #929aa9 88%, #7d8594 100%);
+  border: 2px solid #666e7d;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.88),
+    inset 0 -8px 16px rgba(32, 38, 52, 0.45),
+    0 24px 48px rgba(0, 0, 0, 0.76);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.hh-ipaq-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 10px;
+  z-index: 4;
+}
+
+.hh-ipaq-brand {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #2f3746;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.hh-ipaq-bezel {
+  padding: 8px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #363c48 0%, #1e222b 100%);
+  border: 1px solid #161820;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8), 0 2px 0 rgba(255, 255, 255, 0.62);
+  z-index: 4;
+}
+
+.hh-ipaq-screen {
+  width: 286px;
+  height: 210px;
+}
+
+.hh-ipaq-deck {
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  z-index: 4;
+}
+
+.hh-ipaq-qbtn {
+  width: 34px;
+  height: 34px;
+  background: radial-gradient(circle at 34% 28%, #f4f7fc 0%, #bcc4d2 56%, #8892a4 100%);
+  --btn-skirt: #565e6e;
+  color: #2c3444;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+}
+
+.hh-ipaq-joyring {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f4f7fc 0%, #a5aebf 48%, #6d7688 100%);
+  border: 1.5px solid #4e5666;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.85),
+    0 4px 10px rgba(0, 0, 0, 0.45);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hh-ipaq-joy-hit {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  color: #2f3848;
+  font-size: 9px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.hh-ipaq-joy-hit.is-up { top: 2px; left: 24px; }
+.hh-ipaq-joy-hit.is-down { bottom: 2px; left: 24px; }
+.hh-ipaq-joy-hit.is-left { left: 2px; top: 24px; }
+.hh-ipaq-joy-hit.is-right { right: 2px; top: 24px; }
+.hh-ipaq-joy-hit.is-pressed { color: #0a68b8; transform: scale(0.92); }
+
+.hh-ipaq-joy-center {
+  width: 26px;
+  height: 26px;
+  background: radial-gradient(circle at 36% 28%, #eef2f8 0%, #9fa9bc 60%, #687184 100%);
+  --btn-skirt: #464e5e;
+}
+
+/* ==========================================================================
+   Compact Dark-Glass Lifted ISA Hardware Spec Strip (beneath every handheld)
+   ========================================================================== */
+.hh-spec-strip {
+  width: 100%;
+  max-width: 620px;
+  padding: 9px 13px;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(18, 30, 48, 0.86) 0%, rgba(9, 16, 28, 0.94) 100%);
+  border: 1px solid rgba(124, 168, 218, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 218, 255, 0.14),
+    0 8px 20px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  color: #cfe0f4;
+  box-sizing: border-box;
+}
+
+.hh-spec-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.hh-spec-model {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-weight: 700;
+  color: #f0f6ff;
+  font-size: 11.5px;
+}
+
+.hh-spec-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #36e888;
+  box-shadow: 0 0 7px rgba(54, 232, 136, 0.88);
+  flex: 0 0 auto;
+}
+
+.hh-spec-isa {
+  color: #82d4ff;
+  font-weight: 600;
+}
+
+.hh-spec-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  font-size: 10.5px;
+  color: #9cb4cf;
+}
+
+.hh-spec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(132, 178, 232, 0.09);
+  border: 1px solid rgba(132, 178, 232, 0.16);
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.hh-spec-chip[data-hh-spec="hint-chip"] {
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.35;
+}
+
+.hh-spec-chip strong {
+  color: #e6f2ff;
+  font-weight: 600;
+}
+
+.hh-spec-chip.is-ok strong {
+  color: #6df2ac;
+}
+
+.hh-spec-chip.is-warn strong {
+  color: #ff9484;
+}
+
+@media (max-width: 640px) {
+  .wasm-sdl-stage.is-handheld-shell-active {
+    padding: 14px 10px 12px;
+    gap: 10px;
+  }
+  .hh-spec-strip {
+    padding: 8px 10px;
+    font-size: 10.5px;
+  }
+  .hh-spec-metrics {
+    gap: 4px 6px;
+    font-size: 10px;
+  }
+}

@@ -4559,6 +4559,7 @@
   const wasmPngTamperBtn = document.getElementById("wasm-png-tamper-btn");
   const wasmPngDlBtn = document.getElementById("wasm-png-dl-btn");
   const wasmSdlStage = document.getElementById("wasm-sdl-stage");
+  const wasmHandheldMount = document.getElementById("wasm-handheld-mount");
   const wasmSdlCanvas = document.getElementById("wasm-sdl-canvas");
   const wasmWebglWrap = document.getElementById("wasm-webgl-wrap");
   const wasmWebglCanvas = document.getElementById("wasm-webgl-canvas");
@@ -6208,9 +6209,11 @@
 
   // Keep browser shortcuts, text editing and page navigation outside the player.
   const heldKeys = new Map();
+  let hhSpaceVisualHeld = false;
   function playerKey(event) {
+    const insideStage = event.target === wasmSdlStage || (wasmHandheldMount && wasmHandheldMount.contains(event.target));
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey ||
-        event.target !== wasmSdlStage || wasmSdlStage.hidden) return false;
+        !insideStage || wasmSdlStage.hidden) return false;
     heldKeys.set(event.code || event.key, event);
     return true;
   }
@@ -6223,11 +6226,101 @@
       if (up) up(down);
     }
   }
+  function syncHandheldKeyboardVisuals() {
+    const hh = window.JANUS_HANDHELD_SHELLS;
+    if (!hh) return;
+    const toks = new Set();
+    if (activeWasmKey === "tobu_gameboy") {
+      if (gbInputMask & (1 << 0)) toks.add("right");
+      if (gbInputMask & (1 << 1)) toks.add("left");
+      if (gbInputMask & (1 << 2)) toks.add("up");
+      if (gbInputMask & (1 << 3)) toks.add("down");
+      if (gbInputMask & (1 << 4)) toks.add("action");
+      if (gbInputMask & (1 << 5)) toks.add("b");
+      if (gbInputMask & (1 << 6)) toks.add("select");
+      if (gbInputMask & (1 << 7)) toks.add("start");
+    } else if (activeWasmKey === "gba_arkanoid") {
+      if (gbaInputMask & (1 << 0)) toks.add("action");
+      if (gbaInputMask & (1 << 1)) toks.add("b");
+      if (gbaInputMask & (1 << 2)) toks.add("select");
+      if (gbaInputMask & (1 << 3)) toks.add("start");
+      if (gbaInputMask & (1 << 4)) toks.add("right");
+      if (gbaInputMask & (1 << 5)) toks.add("left");
+      if (gbaInputMask & (1 << 6)) toks.add("up");
+      if (gbaInputMask & (1 << 7)) toks.add("down");
+      if (gbaInputMask & (1 << 8)) toks.add("r");
+      if (gbaInputMask & (1 << 9)) toks.add("l");
+    } else {
+      if (con6Keys.has("arrowleft") || con6Keys.has("a")) toks.add("left");
+      if (con6Keys.has("arrowright") || con6Keys.has("d")) toks.add("right");
+      if (con6Keys.has("arrowup") || con6Keys.has("w")) toks.add("up");
+      if (con6Keys.has("arrowdown") || con6Keys.has("s")) toks.add("down");
+      if (hhSpaceVisualHeld || con6Keys.has(" ") || con6BtnPulseHeld) toks.add("action");
+    }
+    hh.syncKeyboardTokens(toks);
+  }
+  function handleHandheldControl({ key, token, down, gbBit, gbaBit }) {
+    if (key === "tobu_gameboy" && gbExRef) {
+      const bitMap = { right: 0, left: 1, up: 2, down: 3, action: 4, b: 5, select: 6, start: 7 };
+      const bit = gbBit >= 0 ? gbBit : (token in bitMap ? bitMap[token] : -1);
+      if (bit >= 0) {
+        if (down && !gbAudio && !gbAudioMuted) executeActiveWasm("gb_audio_toggle");
+        if (down) gbInputMask |= (1 << bit); else gbInputMask &= ~(1 << bit);
+        gbExRef.janus_wasm_tobu_set_input(gbInputMask);
+        syncHandheldKeyboardVisuals();
+      }
+      return;
+    }
+    if (key === "gba_arkanoid" && gbaExRef) {
+      const bitMap = { action: 0, b: 1, select: 2, start: 3, right: 4, left: 5, up: 6, down: 7, r: 8, l: 9 };
+      const bit = gbaBit >= 0 ? gbaBit : (token in bitMap ? bitMap[token] : -1);
+      if (bit >= 0) {
+        if (down && !gbaAudio && !gbaAudioMuted) executeActiveWasm("gba_audio_toggle");
+        if (down) gbaInputMask |= (1 << bit); else gbaInputMask &= ~(1 << bit);
+        gbaExRef.janus_wasm_gba_set_keys(gbaInputMask);
+        syncHandheldKeyboardVisuals();
+      }
+      return;
+    }
+    if (!con6ExRef) return;
+    if (token && token.startsWith("mode_")) {
+      if (down) executeActiveWasm(`hw_model_${token.slice(5)}`);
+      return;
+    }
+    if (token === "audio") {
+      if (down) executeActiveWasm("con6_audio_toggle");
+      return;
+    }
+    if (token === "left" || token === "right" || token === "up" || token === "down") {
+      const kName = `arrow${token}`;
+      if (down) con6Keys.add(kName); else con6Keys.delete(kName);
+      syncHandheldKeyboardVisuals();
+      return;
+    }
+    if (token === "action" || token === "b" || token === "start" || token === "select" || token === "l" || token === "r") {
+      if (down) {
+        con6BtnPulseHeld = true;
+        executeActiveWasm("con6_pulse");
+      } else {
+        con6BtnPulseHeld = false;
+      }
+      syncHandheldKeyboardVisuals();
+    }
+  }
+  function syncHandheldShell(key, modeIdx) {
+    const hh = window.JANUS_HANDHELD_SHELLS;
+    if (!hh || !wasmHandheldMount || !wasmSdlStage) return false;
+    return hh.mountHandheld(wasmHandheldMount, wasmSdlStage, key, modeIdx | 0, {
+      onControl: handleHandheldControl,
+    });
+  }
   function releaseKeys() {
     for (const event of heldKeys.values()) releaseKey(event);
     con6BtnPulseHeld = false;
     con6PulseFromPointer = false;
+    hhSpaceVisualHeld = false;
     if (wasmCon6PulseBtn) wasmCon6PulseBtn.classList.remove("is-active");
+    if (window.JANUS_HANDHELD_SHELLS) window.JANUS_HANDHELD_SHELLS.clearInputs();
   }
   window.addEventListener("keyup", releaseKey, true);
   window.addEventListener("blur", releaseKeys);
@@ -6740,6 +6833,7 @@
       wasmSdlStage.hidden = !stageVisible;
       wasmSdlStage.classList.toggle("is-handheld-dmg", key === "tobu_gameboy");
       wasmSdlStage.classList.toggle("is-handheld-gba", key === "gba_arkanoid");
+      syncHandheldShell(key, curModel);
     }
     if (wasmFullscreenBtn) wasmFullscreenBtn.hidden = !stageVisible;
     if (isDataVis) renderDataVisReady(spec);
@@ -9170,27 +9264,28 @@
           if (!playerKey(e)) return;
           if (activeWasmKey !== "gba_arkanoid") return;
           const bit = mapGbaBit(e);
-          if (bit >= 0) { e.preventDefault(); ensureGbaAudio(); gbaInputMask |= (1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask); }
+          if (bit >= 0) { e.preventDefault(); ensureGbaAudio(); gbaInputMask |= (1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask); syncHandheldKeyboardVisuals(); }
         };
         gbaKeyUpFn = (e) => {
           if (activeWasmKey !== "gba_arkanoid") return;
           const bit = mapGbaBit(e);
-          if (bit >= 0) { gbaInputMask &= ~(1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask); }
+          if (bit >= 0) { gbaInputMask &= ~(1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask); syncHandheldKeyboardVisuals(); }
         };
         window.addEventListener("keydown", gbaKeyDownFn);
         let gbaFps = 60.0, gbaLastTs = 0, gbaAccumMs = 0, gbaCnt = 0;
         const gbaAudioLen = typeof ex.janus_wasm_get_audio_len === "function" ? (ex.janus_wasm_get_audio_len() >>> 0) : 735;
         const blitGba = (dtMs) => {
           const w = 240, h = 160;
+          const gbaRgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
           if (wasmSdlCanvas) {
             if (wasmSdlCanvas.width !== w || wasmSdlCanvas.height !== h) { wasmSdlCanvas.width = w; wasmSdlCanvas.height = h; }
             const ctx = wasmSdlCanvas.getContext("2d");
-            const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
-            ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+            ctx.putImageData(new ImageData(new Uint8ClampedArray(gbaRgba), w, h), 0, 0);
           }
           const fn = ex.janus_wasm_get_frame_num() >>> 0;
           const blks = ex.janus_wasm_get_block_count() >>> 0;
           const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          window.JANUS_HANDHELD_SHELLS?.blitFrame("gba_arkanoid", 0, gbaRgba, w, h, { fps: gbaFps, frame: fn, blocks: blks, faults });
           const dispcnt = ex.janus_wasm_get_dispcnt() >>> 0;
           const psgCnt = typeof ex.janus_wasm_gba_get_psg_triggers === "function" ? (ex.janus_wasm_gba_get_psg_triggers() >>> 0) : 0;
           const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
@@ -9421,27 +9516,28 @@
           if (!playerKey(e)) return;
           if (activeWasmKey !== "tobu_gameboy") return;
           const bit = mapGbBit(e);
-          if (bit >= 0) { e.preventDefault(); ensureGbAudio(); gbInputMask |= (1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); }
+          if (bit >= 0) { e.preventDefault(); ensureGbAudio(); gbInputMask |= (1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); syncHandheldKeyboardVisuals(); }
         };
         gbKeyUpFn = (e) => {
           if (activeWasmKey !== "tobu_gameboy") return;
           const bit = mapGbBit(e);
-          if (bit >= 0) { gbInputMask &= ~(1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); }
+          if (bit >= 0) { gbInputMask &= ~(1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); syncHandheldKeyboardVisuals(); }
         };
         window.addEventListener("keydown", gbKeyDownFn);
         let gbFps = 60.0, gbLastTs = 0, gbAccumMs = 0;
         const gbAudioLen = ex.janus_wasm_get_audio_len() >>> 0;
         const blitGb = (dtMs) => {
           const w = 160, h = 144;
+          const gbRgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
           if (wasmSdlCanvas) {
             if (wasmSdlCanvas.width !== w || wasmSdlCanvas.height !== h) { wasmSdlCanvas.width = w; wasmSdlCanvas.height = h; }
             const ctx = wasmSdlCanvas.getContext("2d");
-            const rgba = new Uint8ClampedArray(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
-            ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba), w, h), 0, 0);
+            ctx.putImageData(new ImageData(new Uint8ClampedArray(gbRgba), w, h), 0, 0);
           }
           const fn = ex.janus_wasm_get_frame_num() >>> 0;
           const blks = ex.janus_wasm_get_block_count() >>> 0;
           const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          window.JANUS_HANDHELD_SHELLS?.blitFrame("tobu_gameboy", 0, gbRgba, w, h, { fps: gbFps, frame: fn, blocks: blks, faults });
           const fnvHex = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
           wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
           wasmStatusPill.textContent = `GAME BOY SM83 LIVE · ${gbFps.toFixed(0)} FPS`;
@@ -9537,6 +9633,7 @@
             b.setAttribute("aria-pressed", String(idx === mIdx));
             b.classList.toggle("is-active", idx === mIdx);
           });
+          syncHandheldShell(myKey, mIdx);
           ensureCon6Audio();
           if (con6RafId && con6ExRef) {
             if (typeof con6ExRef.janus_wasm_set_seed === "function") con6ExRef.janus_wasm_set_seed(nextLiveSeed());
@@ -9687,6 +9784,7 @@
             e.stopPropagation();
             ensureCon6Audio();
             if (mapped === " ") {
+              hhSpaceVisualHeld = true;
               if (typeof ex.janus_wasm_set_seed === "function") ex.janus_wasm_set_seed(nextLiveSeed());
               if (spec.holdPulse) con6Keys.add(" ");
               con6PulseFrames = 14;
@@ -9696,11 +9794,14 @@
                 if (con6RenderFn) con6RenderFn();
               }
             } else con6Keys.add(mapped);
+            syncHandheldKeyboardVisuals();
           }
         };
         con6KeyUpFn = (e) => {
           const mapped = mapCon6Key(e);
+          if (mapped === " ") hhSpaceVisualHeld = false;
           if (mapped) con6Keys.delete(mapped);
+          syncHandheldKeyboardVisuals();
         };
         window.addEventListener("keydown", con6KeyDownFn, true);
         let con6Fps = 60.0, con6LastTs = 0, con6AccumMs = 0, con6Cnt = 0;
@@ -9717,6 +9818,14 @@
           gl.clearColor((clr & 0xFF) / 255.0, ((clr >> 8) & 0xFF) / 255.0, ((clr >> 16) & 0xFF) / 255.0, 1.0);
           gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
           if (useFb) {
+            const fbBytes = new Uint8Array(ex.memory.buffer, fbPtr, fbW * fbH * 4);
+            const curMNow = activeModelByDemo[myKey] || 0;
+            if (window.JANUS_HANDHELD_SHELLS?.isHandheldActive(myKey, curMNow)) {
+              const hhTelemetry = (con6Cnt & 7) === 0
+                ? { fps: con6Fps, frame: ex.janus_wasm_get_frame_num() >>> 0, blocks: ex.janus_wasm_get_block_count() >>> 0, faults: ex.janus_wasm_get_fault_count() >>> 0 }
+                : null;
+              window.JANUS_HANDHELD_SHELLS.blitFrame(myKey, curMNow, fbBytes, fbW, fbH, hhTelemetry);
+            }
             gl.disable(gl.DEPTH_TEST);
             gl.useProgram(fbProg);
             gl.activeTexture(gl.TEXTURE0);
@@ -9725,7 +9834,7 @@
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt);
             gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fbW, fbH, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(ex.memory.buffer, fbPtr, fbW * fbH * 4));
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fbW, fbH, 0, gl.RGBA, gl.UNSIGNED_BYTE, fbBytes);
             gl.uniform1i(uFbLoc, 0);
             gl.bindVertexArray(fbVao);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

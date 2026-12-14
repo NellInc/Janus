@@ -24,10 +24,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=79r3">
-  <script src="navigation.js?v=79r3" defer></script>
-  <script src="data/janus-data.js?v=79r3" defer></script>
-  <script src="app.js?v=79r3" defer></script>
+  <link rel="stylesheet" href="styles.css?v=80">
+  <link rel="stylesheet" href="handhelds.css?v=80">
+  <script src="navigation.js?v=80" defer></script>
+  <script src="data/janus-data.js?v=80" defer></script>
+  <script src="handheld_shells.js?v=80" defer></script>
+  <script src="app.js?v=80" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#live-wasm">Skip to live WebAssembly demos</a>
@@ -460,6 +462,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
                     <div class="dx-quad-cell dx-quad-12"><button type="button" class="dx-quad-badge" data-dx-quad="dx_api_12u"><strong>DX12 Ultimate · DXR 1.1</strong><span>Ray-traced reflections · Multi-bounce GI · ACES HDR</span></button></div>
                   </div>
                 </div>
+                <div class="hh-stage-root" id="wasm-handheld-mount" hidden aria-label="Interactive physical handheld hardware shell"></div>
                 <div class="wasm-doom-pad" id="wasm-gba-pad" hidden aria-label="Touch and mouse controls for Game Boy Advance Arkanoid">
                   <div class="doom-dpad">
                     <button type="button" class="fault-btn gba-key-btn" data-gba-bit="6" aria-label="Up">Up</button>

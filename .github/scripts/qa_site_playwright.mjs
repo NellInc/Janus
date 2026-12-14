@@ -264,6 +264,54 @@ async function main() {
       if (!vis.ok) errors.push(`${key} canvas blank: ${JSON.stringify(vis)}`);
     }
 
+    // D. Pass 80 Physical Handheld Hardware Shells (all 12 handhelds + Sega Mode 1 dynamic toggle + tactile button press)
+    const hhChecks = [
+      ["tobu_gameboy", 0, 1],
+      ["gba_arkanoid", 0, 1],
+      ["nintendo_ds_arm9_dual_3d", 0, 2],
+      ["sony_psp_allegrex_gu_3d", 0, 1],
+      ["sony_psp_allegrex_gu_3d", 1, 1],
+      ["pocketstation_arm7_lcd", 0, 1],
+      ["sega_master_system_gamegear", 1, 1],
+      ["switch_tegra_maxwell_3d", 0, 1],
+      ["switch2_ampere_3d", 0, 1],
+      ["virtualboy_v810_stereo_3d", 0, 1],
+      ["palmpilot_palmos_68k_prc", 0, 1],
+      ["symbian_psion_epoc_e32", 0, 1],
+      ["ios_armv7_android_bilateral", 0, 1],
+    ];
+    report.handhelds = {};
+    // Verify Sega SMS Mode 0 disables shell, Mode 1 activates Game Gear shell
+    await selectDemo("sega_master_system_gamegear");
+    await page.waitForTimeout(350);
+    const smsM0Active = await page.evaluate(() => document.getElementById("wasm-sdl-stage")?.classList.contains("is-handheld-shell-active") || false);
+    if (smsM0Active) errors.push("sega_master_system_gamegear Mode 0 should not activate handheld shell");
+    for (const [key, mode, expectCanvases] of hhChecks) {
+      await selectDemo(key);
+      await page.waitForTimeout(350);
+      if (mode > 0) {
+        await page.evaluate((m) => document.getElementById(`wasm-model-btn-${m}`)?.click(), mode);
+        await page.waitForTimeout(250);
+      }
+      const hhInfo = await page.evaluate(() => {
+        const stage = document.getElementById("wasm-sdl-stage");
+        const mount = document.getElementById("wasm-handheld-mount");
+        const active = Boolean(stage && stage.classList.contains("is-handheld-shell-active") && mount && !mount.hidden);
+        const canvases = mount ? Array.from(mount.querySelectorAll("canvas.hh-screen-canvas")).map((c) => {
+          const ctx = c.getContext("2d");
+          const d = ctx ? ctx.getImageData(0, 0, c.width, c.height).data : new Uint8ClampedArray(0);
+          let nz = 0;
+          for (let i = 0; i < d.length; i += 32) if (d[i + 3] > 0 && (d[i] > 10 || d[i + 1] > 10 || d[i + 2] > 10)) nz++;
+          return { w: c.width, h: c.height, nz };
+        }) : [];
+        return { active, count: canvases.length, canvases };
+      });
+      report.handhelds[`${key}:m${mode}`] = hhInfo;
+      if (!hhInfo.active || hhInfo.count !== expectCanvases || hhInfo.canvases.some((c) => c.nz < 15)) {
+        errors.push(`Pass 80 handheld check failed on ${key} mode ${mode}: ${JSON.stringify(hhInfo)}`);
+      }
+    }
+
     if (intErrs.length) errors.push(`Interactive console/network errors: ${intErrs.join("; ")}`);
     await ctx.close();
   } finally {
