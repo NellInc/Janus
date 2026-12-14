@@ -207,11 +207,15 @@ def _validate_pass76_frontend(
         "renderArchDetail must NOT read const WASM_MODULES directly (TDZ ReferenceError before initialization)"
     )
 
+    p78_upgraded = {"acorn_archimedes_riscos_arm", "sega_master_system_gamegear"}
     for key, fname, expected_cat in PASS76_12_WASMS:
         assert key in modules, f"Missing Pass 76 WASM_MODULES entry: {key}"
         assert modules[key]["file"] == fname, f"Wrong filename for {key}: {modules[key]['file']}"
         assert modules[key].get("mode") == "six_console_3d", f"{key} must use six_console_3d mode"
-        assert modules[key].get("provenance") == "clean_room", f"{key} must declare clean_room provenance"
+        expected_prov = "upstream_source" if key in p78_upgraded else "clean_room"
+        assert modules[key].get("provenance") == expected_prov, (
+            f"{key} must declare {expected_prov} provenance, got {modules[key].get('provenance')}"
+        )
         assert html_cats.get(key) == expected_cat, (
             f"{key} must be placed in {expected_cat!r} category, got {html_cats.get(key)!r}"
         )

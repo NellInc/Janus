@@ -2180,6 +2180,96 @@ pre {
   object-fit: contain;
 }
 
+.wasm-sdl-stage:fullscreen #wasm-sdl-canvas.is-datavis {
+  width: min(94vw, 1280px);
+  max-width: 1280px;
+  max-height: 84vh;
+}
+
+.wasm-fs-exit-btn {
+  display: none;
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  z-index: 40;
+  appearance: none;
+  background-color: rgba(15, 29, 48, 0.92);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 173, 123, 0.72);
+  border-radius: 4px;
+  padding: 7px 13px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wasm-fs-exit-btn:hover {
+  background-color: #1e3554;
+  border-color: var(--accent-copper);
+}
+
+.wasm-sdl-stage:fullscreen .wasm-fs-exit-btn:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+}
+
+.demo-prov-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.demo-browser .prov-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border-light);
+  background-color: var(--surface-paper);
+  color: var(--ink-primary);
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.demo-browser .prov-pill-count {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background-color: rgba(15, 23, 42, 0.08);
+}
+
+.demo-browser .prov-pill.is-active {
+  background-color: var(--surface-cobalt);
+  border-color: var(--surface-cobalt);
+  color: #ffffff;
+}
+
+.demo-browser .prov-pill.is-active .prov-pill-count {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.demo-browser .prov-pill.prov-pill-upstream_binary.is-active {
+  background-color: #0A5C46;
+  border-color: #0A5C46;
+}
+
+.demo-browser .prov-pill.prov-pill-upstream_source.is-active {
+  background-color: #134A8E;
+  border-color: #134A8E;
+}
+
+.demo-browser .prov-pill.prov-pill-clean_room.is-active {
+  background-color: #8A4F08;
+  border-color: #8A4F08;
+}
+
 /* Search is a preview. The workbench only switches on explicit selection. */
 .demo-browser {
   margin: 0 0 16px;
@@ -2541,6 +2631,24 @@ pre {
   border: 1px solid var(--border-dark);
   border-radius: 3px;
   background-color: #000000;
+}
+
+#wasm-sdl-canvas.is-datavis {
+  width: 100%;
+  max-width: 640px;
+  image-rendering: auto;
+  background-color: #07111d;
+}
+
+#wasm-sdl-canvas.is-png-check {
+  background-image:
+    linear-gradient(45deg, #1b2430 25%, transparent 25%),
+    linear-gradient(-45deg, #1b2430 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1b2430 75%),
+    linear-gradient(-45deg, transparent 75%, #1b2430 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-color: #101720;
 }
 
 #wasm-sdl-canvas[hidden],

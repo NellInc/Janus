@@ -24,10 +24,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=77r2">
-  <script src="navigation.js?v=77r2" defer></script>
-  <script src="data/janus-data.js?v=77r2" defer></script>
-  <script src="app.js?v=77r2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=78">
+  <script src="navigation.js?v=78" defer></script>
+  <script src="data/janus-data.js?v=78" defer></script>
+  <script src="app.js?v=78" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#live-wasm">Skip to live WebAssembly demos</a>
@@ -134,6 +134,12 @@
               </select>
               <button type="button" id="demo-clear">Reset</button>
             </div>
+            <div class="demo-prov-pills" id="demo-prov-pills" role="group" aria-label="Filter by software provenance">
+              <button type="button" class="prov-pill is-active" data-prov-filter="all" aria-pressed="true">All <span class="prov-pill-count">124</span></button>
+              <button type="button" class="prov-pill prov-pill-upstream_binary" data-prov-filter="upstream_binary" aria-pressed="false">Upstream Binary <span class="prov-pill-count">38</span></button>
+              <button type="button" class="prov-pill prov-pill-upstream_source" data-prov-filter="upstream_source" aria-pressed="false">Upstream Source <span class="prov-pill-count">47</span></button>
+              <button type="button" class="prov-pill prov-pill-clean_room" data-prov-filter="clean_room" aria-pressed="false">Clean-Room <span class="prov-pill-count">39</span></button>
+            </div>
             <p id="demo-count" role="status"></p>
             <div class="wasm-tabs" role="group" aria-label="Choose a demo">
               <button type="button" class="wasm-tab" aria-pressed="true" data-wasm="directx_9_10_11_12" data-wasm-cat="featured">DirectX 4-Way Compare (DX9 / 10 / 11 / 12 Ultimate)</button>
@@ -151,14 +157,14 @@
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="nintendo_ds_arm9_dual_3d" data-wasm-cat="featured" tabindex="-1">2004 Nintendo DS Dual-Screen ARM9 (CC0 small3dlib 3D)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="gamecube_wii_gx_3d" data-wasm-cat="featured" tabindex="-1">GameCube / Wii PPC32 (MIT crater_crackdown.dol)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="n64_r4300i_rdp_3d" data-wasm-cat="featured" tabindex="-1">Nintendo 64 MIPS-BE (MIT TinyGL Castle + Exp Pak)</button>
-              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="snes_65c816_mode7_spc700" data-wasm-cat="featured" tabindex="-1">Super Nintendo / SFC 65C816 (Mode 7 GP + SPC700)</button>
-              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="nes_2a03_ppu_apu" data-wasm-cat="featured" tabindex="-1">Nintendo NES / Famicom 2A03 (2C02 PPU + 5-Ch APU)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="snes_65c816_mode7_spc700" data-wasm-cat="featured" tabindex="-1">Super Nintendo / SFC 65C816 (Mode 7 GP + MIT LakeSnes S-DSP)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="nes_2a03_ppu_apu" data-wasm-cat="featured" tabindex="-1">Nintendo NES / Famicom 2A03 (MIT falling.nes + 2C02 PPU)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="virtualboy_v810_stereo_3d" data-wasm-cat="featured" tabindex="-1">Virtual Boy NEC V810 (BSD-3 VBeat16k.vb)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="dreamcast_sh4_pvr2_3d" data-wasm-cat="featured" tabindex="-1">Sega Dreamcast SH-4A (MIT chroma-circuit.elf)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="saturn_sh2_vdp1_3d" data-wasm-cat="featured" tabindex="-1">Sega Saturn SH-2 BE (VDP2 RBG0 + VDP1 Quads)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="genesis_ym2612_vdp_stress" data-wasm-cat="featured" tabindex="-1">Sega Genesis 68k (MIT battle-4tris.bin)</button>
-              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sega_master_system_gamegear" data-wasm-cat="featured" tabindex="-1">1985 Sega Master System / Game Gear Z80 (VDP + YM2413 FM)</button>
-              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="acorn_archimedes_riscos_arm" data-wasm-cat="featured" tabindex="-1">1987 Acorn Archimedes RISC OS ARM32 (Lander 3D + VIDC)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sega_master_system_gamegear" data-wasm-cat="featured" tabindex="-1">1985 Sega Master System / Game Gear Z80 (MIT emu2413 + emu76489)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="acorn_archimedes_riscos_arm" data-wasm-cat="featured" tabindex="-1">1987 Acorn Archimedes RISC OS ARM32 (CC0 small3dlib Lander)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="palmpilot_palmos_68k_prc" data-wasm-cat="featured" tabindex="-1">1996 PalmPilot / Palm OS 68k .PRC (Graffiti + DragonBall)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="ios_armv7_android_bilateral" data-wasm-cat="featured" tabindex="-1">Legacy iOS ARMv7 / Android 1.0-16+ Bilateral / Pocket PC WinCE</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="3do_arm60_madam_3d" data-wasm-cat="featured" tabindex="-1">3DO ARM60 (CC0 small3dlib 3D City)</button>
@@ -169,12 +175,12 @@
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="amiga_1000_4000_ocs_aga" data-wasm-cat="featured" tabindex="-1">Amiga 68k (Unlicense CopperPlasma Hunk)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="msx2_z80_v9938_ay8910" data-wasm-cat="featured" tabindex="-1">MSX / MSX2 Z80 (Unlicense c0man.rom)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="pce_huc6280_vdc_psg" data-wasm-cat="featured" tabindex="-1">PC Engine HuC6280 (MIT pce_test2.pce)</button>
-              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="bbc_micro_sn76489" data-wasm-cat="featured" tabindex="-1">BBC Micro Model B 6502 (Mode 2 3D + 1983 CEEFAX)</button>
-              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="zx_spectrum_ula_ay" data-wasm-cat="featured" tabindex="-1">Sinclair ZX Spectrum 48K / 128K Z80 (ULA Cavern + AY-3-8912)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="bbc_micro_sn76489" data-wasm-cat="featured" tabindex="-1">BBC Micro Model B 6502 (MIT 1993 Onslaught + MIT emu76489)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="zx_spectrum_ula_ay" data-wasm-cat="featured" tabindex="-1">Sinclair ZX Spectrum 48K / 128K Z80 (ULA + MIT emu2149 AY)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="amstrad_cpc_464_6128_z80" data-wasm-cat="featured" tabindex="-1">1984 Amstrad CPC 464 / 6128 Z80 (MIT emu2149 AY-3-8912)</button>
-              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sharp_x68000_opm_arcade" data-wasm-cat="featured" tabindex="-1">1987 Sharp X68000 Manhattan 68k (65K Arcade + YM2151 OPM)</button>
-              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="apple2_hires_speaker" data-wasm-cat="featured" tabindex="-1">Apple II / IIe 6502 (Hi-Res NTSC Brick-Out + $C030 Speaker)</button>
-              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="atari_st_shifter_ym2149" data-wasm-cat="featured" tabindex="-1">Atari 520ST / 1040ST 68000 (Shifter Raster + YM2149F + MIDI)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sharp_x68000_opm_arcade" data-wasm-cat="featured" tabindex="-1">1987 Sharp X68000 Manhattan 68k (BSD-3 ymfm YM2151 OPM)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="apple2_hires_speaker" data-wasm-cat="featured" tabindex="-1">Apple II / IIe 6502 (Hi-Res Brick-Out + MIT emu2149 Mockingboard)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="atari_st_shifter_ym2149" data-wasm-cat="featured" tabindex="-1">Atari 520ST / 1040ST 68000 (Shifter + MIT emu2149 YM2149F)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="c64_vic2_sid_6581_8580" data-wasm-cat="featured" tabindex="-1">Commodore 64 (MIT Invaders + 6581/8580 SID)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="atari2600_tia_beam_racing" data-wasm-cat="featured" tabindex="-1">Atari 2600 VCS 6507 (MIT tetris26.bin + Woodgrain)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="snes_superfx_gsu2_3d" data-wasm-cat="featured" tabindex="-1">SNES Super FX 2 (MIT Navier-Stokes GSU-2)</button>
@@ -428,10 +434,12 @@ int main(void) { return add_nums(20, 22); }</textarea>
                 <span id="wasm-status-pill" class="wasm-pill">Ready</span>
                 <div class="wasm-console-bar-right">
                   <span id="wasm-timing" class="wasm-timing">Click Run to instantiate .wasm</span>
-                  <button type="button" class="wasm-fs-btn" id="wasm-fullscreen-btn" hidden aria-label="Toggle full-screen stage">Fullscreen</button>
+                  <button type="button" class="wasm-fs-btn" id="wasm-share-btn" aria-label="Copy shareable link to this demo">Copy Link</button>
+                  <button type="button" class="wasm-fs-btn" id="wasm-fullscreen-btn" aria-pressed="false" aria-label="Toggle full-screen stage">Fullscreen</button>
                 </div>
               </div>
-              <div class="wasm-sdl-stage" id="wasm-sdl-stage" role="group" tabindex="0" aria-label="Demo display. Focus here to use keyboard controls." hidden>
+              <div class="wasm-sdl-stage" id="wasm-sdl-stage" role="group" tabindex="0" aria-label="Demo display. Focus here to use keyboard controls.">
+                <button type="button" class="wasm-fs-exit-btn" id="wasm-fs-exit-btn" hidden aria-label="Exit full-screen stage">Exit Fullscreen (Esc)</button>
                 <canvas id="wasm-sdl-canvas" width="64" height="48" aria-label="Live framebuffer rendered by lifted WebAssembly"></canvas>
                 <div class="wasm-webgl-wrap" id="wasm-webgl-wrap" hidden>
                   <canvas id="wasm-webgl-canvas" width="640" height="400" hidden aria-label="Interactive WebGL 2 display for the selected demo"></canvas>
@@ -767,14 +775,14 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-paper" id="catalogue" aria-labelledby="catalogue-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="catalogue-heading">Every output target, showcase binary, and binary format</h2>
-          <p class="prose">Browse the live registry exported directly from JANUS-AOT: 144 output targets across seven domains, 94 cross-era showcase binaries (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
+          <h2 id="catalogue-heading">Every output target, CLI fixture, and binary format</h2>
+          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the 124 live browser WebAssembly showcases above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
         </div>
 
         <div class="catalogue-toolbar">
           <div class="underline-tabs" role="tablist" aria-label="Universal matrix catalogues">
             <button type="button" class="u-tab" role="tab" aria-selected="true" data-cat="targets">Output targets (144)</button>
-            <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="builtins" tabindex="-1">Showcase binaries (94)</button>
+            <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="builtins" tabindex="-1">CLI fixtures (94)</button>
             <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="formats" tabindex="-1">Binary formats (56)</button>
             <button type="button" class="u-tab" role="tab" aria-selected="false" data-cat="android" tabindex="-1">Android 1.0 to 16+ (21)</button>
           </div>

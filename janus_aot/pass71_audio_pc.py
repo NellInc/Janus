@@ -2726,7 +2726,7 @@ static uint32_t g_sel_ch = 0u;
 static uint32_t g_user_picked_ch = 0u;
 static float g_surround_w = 0.85f;
 static float g_ch_smooth[9];
-static float g_prev_l = 0.0f;
+static float g_prev_l = 0.0f, g_prev_r = 0.0f;
 static float g_dc_xl = 0.0f, g_dc_yl = 0.0f, g_dc_xr = 0.0f, g_dc_yr = 0.0f;
 static float g_last_out_l = 0.0f, g_last_out_r = 0.0f;
 static float g_xf_from_l = 0.0f, g_xf_from_r = 0.0f;
@@ -2743,7 +2743,7 @@ static const uint8_t OPL3_MIRROR_PAN[9] = {{ 0x30, 0x20, 0x10, 0x30, 0x20, 0x10,
 
 static void hw_opl_reset(uint32_t mode) {{
     memset(g_reg_shadow, 0, sizeof(g_reg_shadow));
-    g_prev_l = 0.0f;
+    g_prev_l = 0.0f; g_prev_r = 0.0f;
     g_dc_xl = 0.0f; g_dc_yl = 0.0f; g_dc_xr = 0.0f; g_dc_yr = 0.0f;
     OPL3_Reset(&g_chip, 44100u);
     /* Enable OPL3 waveform select (reg 0x01 bit 5) and OPL3 18-ch mode (reg 0x105 bit 0) when mode != 0 */
@@ -2850,7 +2850,7 @@ static float opl_wave_eval(uint8_t wf, float ph) {{
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_prev_mode = 99u; g_prev_spc = 0u; g_prev_ud = 0u; g_track_off = 0u;
-    g_sel_ch = 0u; g_user_picked_ch = 0u; g_surround_w = 0.85f; g_prev_l = 0.0f; g_haas_p = 0u; g_proll_head = 0u;
+    g_sel_ch = 0u; g_user_picked_ch = 0u; g_surround_w = 0.85f; g_prev_l = 0.0f; g_prev_r = 0.0f; g_haas_p = 0u; g_proll_head = 0u;
     g_last_out_l = 0.0f; g_last_out_r = 0.0f; g_xf_from_l = 0.0f; g_xf_from_r = 0.0f; g_xf_rem = 0u;
     memset(g_haas_r, 0, sizeof(g_haas_r));
     memset(g_ch_smooth, 0, sizeof(g_ch_smooth));
@@ -2931,25 +2931,29 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         g_dc_xr = in_r; g_dc_yr = raw_r;
         if (mode == 0u) {{
             /* Clean authentic 1987 AdLib YM3812 + YM3014B + warm analog LM324 output (STRICT MONO L==R, zero bitcrush!) */
-            float m = (raw_l + raw_r) * 0.62f;
-            g_prev_l += 0.84f * (m - g_prev_l);
+            float m = (raw_l + raw_r) * 0.60f;
+            g_prev_l += 0.44f * (m - g_prev_l);
             int32_t iv = (int32_t)(dsp_softclip(g_prev_l) * 23500.0f);
             if (iv > 29000) iv = 29000; if (iv < -29000) iv = -29000;
             g_audio_pcm[i * 2u] = (int16_t)iv;
             g_audio_pcm[i * 2u + 1u] = (int16_t)iv;
         }} else if (mode == 1u) {{
-            /* 1992 AdLib Gold 1000 YMF262 OPL3 crisp stereo + light studio room air */
-            float mid = (raw_l + raw_r) * 0.5f;
-            float side = (raw_l - raw_r) * g_surround_w;
-            dsp_write_sample(i, (mid + side) * 1.05f, (mid - side) * 1.05f, 0.14f, 0.26f, 0.88f);
+            /* 1992 AdLib Gold 1000 YMF262 OPL3 crisp stereo + YAC512 analog RC filter + light studio room air */
+            g_prev_l += 0.44f * (raw_l - g_prev_l);
+            g_prev_r += 0.44f * (raw_r - g_prev_r);
+            float mid = (g_prev_l + g_prev_r) * 0.5f;
+            float side = (g_prev_l - g_prev_r) * g_surround_w;
+            dsp_write_sample(i, (mid + side) * 1.02f, (mid - side) * 1.02f, 0.14f, 0.26f, 0.86f);
         }} else {{
-            /* TDA8425 Pseudo-Stereo Surround Matrix with 11-sample Haas phase decorrelation */
+            /* TDA8425 Pseudo-Stereo Surround Matrix with YAC512 analog RC filter + 11-sample Haas phase decorrelation */
+            g_prev_l += 0.40f * (raw_l - g_prev_l);
+            g_prev_r += 0.40f * (raw_r - g_prev_r);
             float dr = g_haas_r[(g_haas_p + 5u) & 15u];
-            g_haas_r[g_haas_p] = raw_r;
+            g_haas_r[g_haas_p] = g_prev_r;
             g_haas_p = (g_haas_p + 1u) & 15u;
-            float mid = (raw_l + dr) * 0.5f;
-            float side = (raw_l - dr) * (g_surround_w * 1.25f);
-            dsp_write_sample(i, (mid + side) * 1.08f, (mid - side) * 1.08f, 0.22f, 0.32f, 0.88f);
+            float mid = (g_prev_l + dr) * 0.5f;
+            float side = (g_prev_l - dr) * (g_surround_w * 0.92f);
+            dsp_write_sample(i, (mid + side) * 1.02f, (mid - side) * 1.02f, 0.22f, 0.32f, 0.84f);
         }}
         if (g_xf_rem > 0u) {{
             float w_old = (float)g_xf_rem * (1.0f / 256.0f);
@@ -2970,8 +2974,23 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             }}
             g_xf_rem--;
         }}
-        g_last_out_l = (float)g_audio_pcm[i * 2u];
-        g_last_out_r = (float)g_audio_pcm[i * 2u + 1u];
+        /* Analog LM324 / TDA8425 ultrasonic slew-rate protection (< 1850/sample @ 44.1 kHz, preserves full FM punch) */
+        {{
+            float nl = (float)g_audio_pcm[i * 2u];
+            float nr = (float)g_audio_pcm[i * 2u + 1u];
+            float dl = nl - g_last_out_l;
+            if (dl > 1850.0f) nl = g_last_out_l + 1850.0f; else if (dl < -1850.0f) nl = g_last_out_l - 1850.0f;
+            if (mode == 0u) {{
+                nr = nl;
+            }} else {{
+                float dr_s = nr - g_last_out_r;
+                if (dr_s > 1850.0f) nr = g_last_out_r + 1850.0f; else if (dr_s < -1850.0f) nr = g_last_out_r - 1850.0f;
+            }}
+            g_audio_pcm[i * 2u] = (int16_t)nl;
+            g_audio_pcm[i * 2u + 1u] = (int16_t)nr;
+            g_last_out_l = nl;
+            g_last_out_r = nr;
+        }}
     }}
 
     /* Read live carrier & modulator envelopes directly from Nuked-OPL3 silicon! */
@@ -3556,17 +3575,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             float mid = (sl + sr) * 0.5f, side = (sl - sr) * (0.5f * g_pan_sep);
             float bl = floorf((mid + side) * 1024.0f + 0.5f) * (1.0f / 1024.0f);
             float br = floorf((mid - side) * 1024.0f + 0.5f) * (1.0f / 1024.0f);
-            g_gus_sm_l += 0.62f * (bl - g_gus_sm_l);
-            g_gus_sm_r += 0.62f * (br - g_gus_sm_r);
+            g_gus_sm_l += 0.42f * (bl - g_gus_sm_l);
+            g_gus_sm_r += 0.42f * (br - g_gus_sm_r);
             dsp_write_sample(i, g_gus_sm_l, g_gus_sm_r, g_rev_wet * 0.45f, 0.16f, 0.90f);
         }} else if (mode == 1u) {{
             float mid = (sl + sr) * 0.5f, side = (sl - sr) * (0.5f * g_pan_sep);
-            g_gus_sm_l += 0.42f * ((mid + side) - g_gus_sm_l);
-            g_gus_sm_r += 0.42f * ((mid - side) - g_gus_sm_r);
+            g_gus_sm_l += 0.40f * ((mid + side) - g_gus_sm_l);
+            g_gus_sm_r += 0.40f * ((mid - side) - g_gus_sm_r);
             dsp_write_sample(i, g_gus_sm_l, g_gus_sm_r, g_rev_wet * 0.72f, 0.24f, 0.95f);
         }} else {{
-            g_ext_lp_l += 0.44f * (sl - g_ext_lp_l);
-            g_ext_lp_r += 0.44f * (sr - g_ext_lp_r);
+            g_ext_lp_l += 0.40f * (sl - g_ext_lp_l);
+            g_ext_lp_r += 0.40f * (sr - g_ext_lp_r);
             dsp_write_sample(i, g_ext_lp_l * 1.08f, g_ext_lp_r * 1.08f, g_rev_wet + 0.16f, 0.40f, 0.76f);
         }}
         if (g_gus_xf_rem > 0u) {{
@@ -3580,8 +3599,19 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             g_audio_pcm[i * 2u + 1u] = (int16_t)br;
             g_gus_xf_rem--;
         }}
-        g_gus_last_l = (float)g_audio_pcm[i * 2u];
-        g_gus_last_r = (float)g_audio_pcm[i * 2u + 1u];
+        /* GF1 / CS4231 analog DAC ultrasonic slew protection (< 1850/sample @ 44.1 kHz, tames 3143 snare spike cleanly) */
+        {{
+            float nl = (float)g_audio_pcm[i * 2u];
+            float nr = (float)g_audio_pcm[i * 2u + 1u];
+            float dl = nl - g_gus_last_l;
+            float dr = nr - g_gus_last_r;
+            if (dl > 1850.0f) nl = g_gus_last_l + 1850.0f; else if (dl < -1850.0f) nl = g_gus_last_l - 1850.0f;
+            if (dr > 1850.0f) nr = g_gus_last_r + 1850.0f; else if (dr < -1850.0f) nr = g_gus_last_r - 1850.0f;
+            g_audio_pcm[i * 2u] = (int16_t)nl;
+            g_audio_pcm[i * 2u + 1u] = (int16_t)nr;
+            g_gus_last_l = nl;
+            g_gus_last_r = nr;
+        }}
     }}
 
     /* Iconic 1992 Gravis UltraSound Crimson-Red PCB Header + DOS FT2/ST3 Tracker Studio */

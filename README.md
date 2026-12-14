@@ -25,7 +25,7 @@ Website source lives in [`docs/`](docs/) and is published to [janusrecomp.org](h
 
 Janus is a driver translation framework that bridges the fundamental incompatibility between Windows NT kernel-mode drivers (.sys PE files) and the Windows 9x VxD subsystem. It loads, relocates, and resolves imports for unmodified NT drivers inside a Win98 VxD wrapper, spanning 12 years of Windows history and three CPU architectures. i386 drivers execute through to live hardware I/O; 64-bit AMD64 and Itanium drivers load with all imports resolved, the ceiling for a 32-bit host.
 
-Named after the Roman god of doorways, transitions, and passages — depicted with two faces looking in opposite directions. Janus presides over the passage between incompatible kernel architectures, connecting the beginning of NT (3.1, 1993) to the end of 9x (ME, 2000).
+Named after the Roman god of doorways, transitions, and passages, depicted with two faces looking in opposite directions. Janus presides over the passage between incompatible kernel architectures, connecting the beginning of NT (3.1, 1993) to the end of 9x (ME, 2000).
 
 ## Why Janus Matters
 
@@ -56,7 +56,7 @@ Security, migration, and preservation are the same work, seen from the two faces
 
 Two ladders, kept deliberately separate. **Function-level** means the hosted driver's own code moved real data against **faithful stock QEMU**, no device-model patches: a frame on the wire, or a host-seeded disk sector returned through the driver's own busmaster DMA, each verified by an unfakeable sentinel and confirmed by adversarial review. **Load-proven** means full PE load, relocation, and import resolution, the ceiling a 32-bit host can reach for 64-bit binaries.
 
-### Forward — function-level crossings (18, faithful stock QEMU)
+### Forward: function-level crossings (18, faithful stock QEMU)
 
 Each is the foreign driver's own code performing live hardware I/O. The sentinel is unfakeable: a captured ARP frame attributed by the own-MAC + opcode + IP triple, or a host-only sector signature written into a zeroed buffer and returned through the driver's own DMA.
 
@@ -81,7 +81,7 @@ Each is the foreign driver's own code performing live hardware I/O. The sentinel
 | 17 | parport LPT / parport.sys | parallel | own OUT 0x378 + device-computed IN 0x379 → 0xD8 |
 | 18 | Cirrus display DAC | VideoPort | V86-free OUT 0x3C8/0x3C9 DAC write |
 
-### Forward — load-proven across architectures (3 architectures, a 12-year span)
+### Forward: load-proven across architectures (3 architectures, a 12-year span)
 
 Full PE load, relocation, and all imports resolved. The 64-bit binaries reach the 32-bit-host ceiling; they resolve and relocate but do not execute in long mode on a 32-bit guest.
 
@@ -117,9 +117,9 @@ Win98 Guest
 ─────────────────────────────────────────
 NTMINI.VXD (single LE object, SYSTEM.INI loaded)
   ├── PE Loader (PELOAD.C, 1809 lines)
-  │   ├── PE32 (i386, 0x014C) — full load + execute
-  │   ├── PE32+ (AMD64, 0x8664) — full load + import resolution
-  │   ├── PE32+ (IA-64, 0x0200) — full load + import resolution
+  │   ├── PE32 (i386, 0x014C): full load + execute
+  │   ├── PE32+ (AMD64, 0x8664): full load + import resolution
+  │   ├── PE32+ (IA-64, 0x0200): full load + import resolution
   │   └── Multi-DLL import resolution via shim registry
   │
   ├── NTOS_SHIM.C (2077 lines, 130+ stubs)
@@ -202,9 +202,9 @@ Build modes: SCSI (1,2), NDIS (3), VideoPort (4), Generic test (5).
 | Windows Server 2003 R2 | 2003 | i386 | Source for megasas, mptsas/symmpi, e1000 (ScsiPort/StorPort storage + NDIS5) |
 | Windows XP x64 | 2005 | AMD64 | 5 drivers PE32+ loaded |
 | Windows XP IA-64 | 2003 | Itanium | 1 driver PE32+ loaded |
-| NT 3.51 / 4.0 | 1995–96 | PowerPC PReP (0x01F0) | Drivers on NT4 media (/PPC); PE load proof planned |
-| NT 3.1–4.0 | 1993–96 | Alpha AXP (0x0184) | Drivers on NT4 media (/ALPHA); PE load proof planned |
-| NT 3.1–4.0 | 1993–96 | MIPS R4000 LE (0x0166) | Drivers on NT4 media (/MIPS); PE load proof planned |
+| NT 3.51 / 4.0 | 1995-96 | PowerPC PReP (0x01F0) | Drivers on NT4 media (/PPC); PE load proof planned |
+| NT 3.1-4.0 | 1993-96 | Alpha AXP (0x0184) | Drivers on NT4 media (/ALPHA); PE load proof planned |
+| NT 3.1-4.0 | 1993-96 | MIPS R4000 LE (0x0166) | Drivers on NT4 media (/MIPS); PE load proof planned |
 
 Target: every architecture NT (and its siblings) ever ran on. See Roadmap → Architecture coverage.
 
@@ -222,7 +222,7 @@ Target: every architecture NT (and its siblings) ever ran on. See Roadmap → Ar
 |-------|------|-----------|--------|
 | ScsiPort (SCSI storage) | NTMINI_V5.C | 22+ | Proven (seeded-sector READ via busmaster DMA: pvscsi, megasas, vioscsi; megasas also WRITE+readback) |
 | NDIS (network) | NDIS_SHIM.C | 75+ | Proven (ARP TX/RX, 8 NICs with frames on the wire) |
-| StorPort (SCSI/SAS/SATA) | STORPORT_SHIM.C | — | Import layer (XP/Server 2003+); Method-C port pending |
+| StorPort (SCSI/SAS/SATA) | STORPORT_SHIM.C | n/a | Import layer (XP/Server 2003+); Method-C port pending |
 | VideoPort (display) | VIDEO_SHIM.C | 47+ | Proven (Cirrus DAC write; init) |
 | ntoskrnl/HAL | NTOS_SHIM.C | 130+ | Proven |
 | HID | HID_SHIM.C | 3 | Proven (load); live-report walled (headless input) |
@@ -244,7 +244,7 @@ Target: every architecture NT (and its siblings) ever ran on. See Roadmap → Ar
 - More IA-64 Itanium drivers (ne2000, vga); MIPS (0x0166) and Alpha AXP (0x0184) support from NT 3.51/4.0
 
 ### Medium-term
-- **Reverse direction — two function crossings at the frame bar**, plus broad init-bar coverage. At the **frame bar** (the VxD's own code moving real data on a modern NT kernel): (a) **am1500t** (AMD Lance ISA NIC, am1500t.PDR) puts a **TX frame on the wire**; (b) **PCI.VXD** reads four distinct live i440fx vendor:device IDs through its own C2 configuration-read primitive on a real Windows 2000 kernel, not merely initializing against fakes. At the **init bar** (full lifecycle returns OK, no bugcheck): 6 Win9x VxD classes (VSERVER, SB16, MGAXDD, MMDEVLDR, PCI, VJOYD) initialize on a real Win2K kernel, 9 on ReactOS; the loader and harvest-build-host pipeline are proven across 12+ real vendor VxDs. See [STATUS.md](STATUS.md).
+- **Reverse direction: two function crossings at the frame bar**, plus broad init-bar coverage. At the **frame bar** (the VxD's own code moving real data on a modern NT kernel): (a) **am1500t** (AMD Lance ISA NIC, am1500t.PDR) puts a **TX frame on the wire**; (b) **PCI.VXD** reads four distinct live i440fx vendor:device IDs through its own C2 configuration-read primitive on a real Windows 2000 kernel, not merely initializing against fakes. At the **init bar** (full lifecycle returns OK, no bugcheck): 6 Win9x VxD classes (VSERVER, SB16, MGAXDD, MMDEVLDR, PCI, VJOYD) initialize on a real Win2K kernel, 9 on ReactOS; the loader and harvest-build-host pipeline are proven across 12+ real vendor VxDs. See [STATUS.md](STATUS.md).
 - **Function frontier**: drive more hosted classes from "init runs" to "device functions" (DMA, IRQ, bus-enumeration, real I/O). This is the per-device-class grind, and the prize. Widening OS coverage adds init checkmarks; function is the real measure.
 - **V86 monitor** in the reverse shim: unlocks real-mode-thunking VxDs (the MRCI2 / DriveSpace class) and, on the same 32-bit substrate, hosting DOS real-mode drivers.
 - **Span extension**: backward to Windows 3.1 386-Enhanced `.386` VxDs (same VMM/VxD mechanism, a subset of services) and forward to 32-bit Vista/7/8/10 kernels. x64 and Windows 11 need a binary lifter, which is a separate programme.
@@ -263,21 +263,21 @@ Target: every architecture NT (and its siblings) ever ran on. See Roadmap → Ar
 ### Architecture coverage
 The ambition is **every architecture NT (and its siblings) ever ran on.** Proven so far: i386, AMD64 (x64), Itanium (IA-64). To add:
 
-- **PowerPC (PReP)** — NT 3.51/4.0, PE machine `0x01F0`. Drivers ship in the `/PPC` tree of the NT4 media already in hand; a static load + relocation + import proof completes the NT 4.0 architecture quad. Highest payoff for lowest cost.
-- **Alpha AXP** — NT 3.1–4.0 plus the cancelled Windows 2000 Alpha RC betas, PE machine `0x0184` (64-bit AXP64 is `0x0284`). The furthest-developed non-x86 NT, with the richest third-party driver set.
-- **MIPS R4000 LE** — NT 3.1–4.0, PE machine `0x0166`. The original ARC platform (Jazz/Magnum).
+- **PowerPC (PReP):** NT 3.51/4.0, PE machine `0x01F0`. Drivers ship in the `/PPC` tree of the NT4 media already in hand; a static load + relocation + import proof completes the NT 4.0 architecture quad. Highest payoff for lowest cost.
+- **Alpha AXP:** NT 3.1 to 4.0 plus the cancelled Windows 2000 Alpha RC betas, PE machine `0x0184` (64-bit AXP64 is `0x0284`). The furthest-developed non-x86 NT, with the richest third-party driver set.
+- **MIPS R4000 LE:** NT 3.1 to 4.0, PE machine `0x0166`. The original ARC platform (Jazz/Magnum).
 
 Those three are static PE load + relocation + import proofs (cheap, cross-arch). Native execution needs the matching CPU: QEMU has MIPS and PowerPC system targets with partial NT ARC/PReP firmware support, while Alpha and IA-64 execution are impractical. Load-proof first, execution as a research effort.
 
 Adjacent ecosystems that reuse the same or similar machinery:
 
-- **OS/2 (LE/LX)** — OS/2 physical/virtual device drivers use the LX format, the pure-32-bit sibling of the VxD LE format the loader already parses (x86). This extends Janus from cross-Windows-version to genuine **cross-OS** driver translation at near-zero loader cost. OS/2 also had a PowerPC port.
-- **Windows CE** — ran on ARM, MIPS, SH3, and SH-4 (`0x01A6`) with its own stream-interface/native driver model (not NT's), so it needs a distinct shim. Preservation hook: the Sega Dreamcast is an SH-4 running Windows CE.
+- **OS/2 (LE/LX):** OS/2 physical/virtual device drivers use the LX format, the pure-32-bit sibling of the VxD LE format the loader already parses (x86). This extends Janus from cross-Windows-version to genuine **cross-OS** driver translation at near-zero loader cost. OS/2 also had a PowerPC port.
+- **Windows CE:** ran on ARM, MIPS, SH3, and SH-4 (`0x01A6`) with its own stream-interface/native driver model (not NT's), so it needs a distinct shim. Preservation hook: the Sega Dreamcast is an SH-4 running Windows CE.
 
 Historical and future endpoints:
 
-- **Intel i860 ("N-Ten")** — NT's original prototype architecture and the source of the "NT" name. No real driver ecosystem to harvest; included for completeness of the "every architecture NT touched" framing.
-- **ARM64 and RISC-V** — future maintained hosts with no vintage drivers, reachable only via the binary lifter. RISC-V is the open, maintainable endpoint for the security and preservation mission.
+- **Intel i860 ("N-Ten"):** NT's original prototype architecture and the source of the "NT" name. No real driver ecosystem to harvest; included for completeness of the "every architecture NT touched" framing.
+- **ARM64 and RISC-V:** future maintained hosts with no vintage drivers, reachable only via the binary lifter. RISC-V is the open, maintainable endpoint for the security and preservation mission.
 
 ## Project History
 
@@ -287,4 +287,4 @@ Approximately 500 million tokens of Claude (Opus 4.5-4.8) agentic engineering co
 
 ## License
 
-Apache-2.0 — permissive, with an explicit patent grant. See [LICENSE](LICENSE). Copyright 2026 Nell Watson.
+Apache-2.0: permissive, with an explicit patent grant. See [LICENSE](LICENSE). Copyright 2026 Nell Watson.

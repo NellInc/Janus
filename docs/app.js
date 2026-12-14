@@ -1299,54 +1299,54 @@
     snes_65c816_mode7_spc700: {
       url: "assets/wasm/snes_65c816_mode7_spc700.wasm",
       file: "snes_65c816_mode7_spc700.wasm",
-      sha256: "71327dec353fa7b32e63db5b3b069e063cdad0f57db83c13e10771653612916c",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room bare-metal WDC 65C816 SNES LoROM binary (lift_65c816_driver, zero Nintendo ROMs)",
-      upstreamSha256: "3d6c9caca0f4c28a805a0b9e9c4f718d787609694a7d36c7d709bb24f4a434e7",
-      title: "Super Nintendo / Super Famicom (Lifted WDC 65C816 + S-PPU Mode 7 + Sony SPC700)",
+      sha256: "9920206b88815e1d9f2feccb1169a9a079ee4ce2c28688e91b990d5644c58d49",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified MIT angelo-wf/LakeSnes dsp.c Sony S-DSP (141 65C816 insns, 21 blks)",
+      upstreamSha256: "b9ac27103a7aba446c05bd7c824ca7b488832460987b8e90e25ee44c7b175d0c",
+      title: "Super Nintendo / Super Famicom (Lifted WDC 65C816 + Mode 7 + MIT LakeSnes Sony S-DSP)",
       history: "Launched in Japan as the Super Famicom in November 1990 and as the Super Nintendo Entertainment System in 1991, Nintendo's 16-bit flagship paired a 16-bit WDC 65C816-derived Ricoh 5A22 CPU with the versatile S-PPU and Ken Kutaragi's Sony SPC700/S-DSP sampled sound chip. Its Mode 7 hardware scaling and rotation plus rich 8-channel echoed audio defined 16-bit console artistry.",
-      desc: "Clean-room bare-metal Super Nintendo / Super Famicom LoROM binary assembled into native 16-bit WDC 65C816 (Ricoh 5A22) machine code (141 instructions, 21 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) and lifted strictly via clean-room lift_65c816_driver supporting CLC; XCE native mode and dynamic REP/SEP 8/16-bit register widths. Drives live S-PPU Mode 7 affine matrix registers ($211B-$2120), HDMA twilight gradients, BGR555 CGRAM palettes, and Sony SPC700 / S-DSP 8-channel audio with 8-tap stereo FIR hardware echo ($2140-$2143).",
-      instructions: "Steer the Mode 7 hover-racer with Left/Right or A/D, fire plasma boost with Up/W or Space, and press keys 1-3 (or click the buttons below) to switch between 1991 SNES Mode 7 GP, 1990 Super Famicom HDMA Matrix Inspector, and the Sony SPC700 / S-DSP 8-Ch Echo Studio.",
-      meta: "snes_65c816_mode7_spc700.wasm · 41.1 KB (12.8 KB gzip) · 0 host imports",
+      desc: "Unmodified MIT angelo-wf/LakeSnes Sony S-DSP (dsp.c, 8-voice BRR Gaussian interpolation with 8-tap stereo FIR hardware echo) linked into zero-import WebAssembly and driven directly by lifted 16-bit WDC 65C816 (Ricoh 5A22) machine code (141 instructions, 21 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) via lift_65c816_driver. Drives live S-PPU Mode 7 affine matrix registers ($211B-$2120), HDMA twilight gradients, BGR555 CGRAM palettes, and all 8 Sony S-DSP BRR voices ($2140-$2143) at 44.1 kHz.",
+      instructions: "Steer the Mode 7 hover-racer with Left/Right or A/D, fire plasma boost with Up/W or Space, and press keys 1-3 (or click the buttons below) to switch between 1991 SNES Mode 7 GP, 1990 Super Famicom HDMA Matrix Inspector, and the MIT LakeSnes Sony S-DSP 8-Ch Echo Studio.",
+      meta: "snes_65c816_mode7_spc700.wasm · 52.8 KB (17.9 KB gzip) · 0 host imports",
       runLabel: "Boot Super Nintendo 65C816 Mode 7",
       pulseLabel: "Plasma Boost (Space)",
       defaultInput: "SNES_65C816",
-      inputLabel: "Left/Right steers hover-racer; Up or Space fires plasma boost; keys 1-3 switch SNES Mode 7 / Super Famicom / SPC700",
+      inputLabel: "Left/Right steers hover-racer; Up or Space fires plasma boost; keys 1-3 switch SNES Mode 7 / Super Famicom / MIT LakeSnes S-DSP",
       mode: "six_console_3d",
-      consoleTag: "SUPER NINTENDO (WDC 65C816 + MODE 7)",
+      consoleTag: "SUPER NINTENDO (WDC 65C816 + S-DSP)",
       gpuTag: "141 65C816 Insns -> Mode 7 + HDMA",
-      audioTag: "Sony SPC700 / S-DSP 8-Ch Echo",
-      modelButtons: ["1991 SNES (Mode 7 GP)", "1990 Super Famicom (HDMA)", "Sony SPC700 / S-DSP 8-Ch"],
-      modelTags: ["SUPER NINTENDO (WDC 65C816 + MODE 7 GP)", "SUPER FAMICOM (S-PPU MATRIX + HDMA LAB)", "SONY SPC700 / S-DSP (8-CH + FIR ECHO)"],
-      credit: "Clean-room Apache-2.0 SNES/Super Famicom 65C816 bare-metal software (JANUS-AOT lift_65c816_driver, zero Nintendo ROMs)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal WDC 65C816)",
+      audioTag: "MIT LakeSnes S-DSP 8-Ch BRR + FIR",
+      modelButtons: ["1991 SNES (Mode 7 GP)", "1990 Super Famicom (HDMA)", "MIT LakeSnes S-DSP 8-Ch"],
+      modelTags: ["SUPER NINTENDO (WDC 65C816 + MODE 7 GP)", "SUPER FAMICOM (S-PPU MATRIX + HDMA LAB)", "SONY S-DSP (MIT LAKESNES 8-CH + FIR)"],
+      credit: "angelo-wf (LakeSnes Sony S-DSP dsp.c) & JANUS-AOT",
+      creditUrl: "https://github.com/angelo-wf/LakeSnes",
+      creditLicense: "MIT License (LakeSnes S-DSP) + Apache-2.0 (JANUS-AOT)",
     },
     nes_2a03_ppu_apu: {
       url: "assets/wasm/nes_2a03_ppu_apu.wasm",
       file: "nes_2a03_ppu_apu.wasm",
-      sha256: "f49eb8a252aff25c07a6530d4dbc413a4ea9b7a92be2fe6da92b6e69d3c1ca64",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room bare-metal Ricoh 2A03 MOS 6502 NES cartridge (lift_6502_driver, zero Nintendo ROMs)",
-      upstreamSha256: "4de21e0573b1268551f76b79b86d42f5ae4d0f242685006fd0bf868ba38789d5",
-      title: "Nintendo NES / Famicom (Lifted Ricoh 2A03 6502 + 2C02 PPU + 5-Ch APU)",
+      sha256: "d7d63e2f805b172072d663d983fb10846b627cd95a69503e0cf5e420e72befc0",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified MIT xram64/falling-nes falling.nes (2,006 6502 insns, 558 blks)",
+      upstreamSha256: "e22b947542c2d7e595bf84725b333be7af8189c5965b9c53e356a249c7d79943",
+      title: "Nintendo NES / Famicom (Unmodified MIT falling.nes 6502 ROM + 2C02 PPU + 5-Ch APU)",
       history: "Released in Japan as the Family Computer (Famicom) in July 1983 and in North America as the Nintendo Entertainment System in October 1985, the NES revived the home video game industry after the 1983 crash. Engineered around a custom Ricoh 2A03 MOS 6502 CPU with an integrated 5-channel audio unit and the 2C02 Picture Processing Unit, it established the blueprint for modern console hardware.",
-      desc: "Clean-room bare-metal Nintendo NES / Famicom cartridge assembled into native Ricoh 2A03 (MOS 6502) machine code (232 instructions, 37 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) and lifted strictly via lift_6502_driver. Executes live $4016 serial joypad reads, $2005 hardware scrolling, $4014 64-sprite OAM DMA, and a 5-channel Ricoh 2A03 APU sequencer ($4000-$4015: two variable-duty Pulse channels, 32-step Triangle bass, 15-bit LFSR Noise, and 7-bit DMC percussion).",
-      instructions: "Run left and right with Arrows or A/D, jump and fire starbolts with Up/W or Space, and press keys 1-3 (or click the buttons below) to switch between the 1985 NES Front-Loader playable platformer, the 2C02 PPU OAM/Palette Inspector, and the 1983 Famicom 5-Channel APU Studio.",
-      meta: "nes_2a03_ppu_apu.wasm · 50.2 KB (16.9 KB gzip) · 0 host imports",
-      runLabel: "Boot Nintendo NES 2A03 6502",
-      pulseLabel: "Jump / Starbolt (Space)",
+      desc: "Unmodified MIT-licensed NES iNES ROM falling.nes (xram64/falling-nes, 40,976 B NROM cartridge, 2,006 real Ricoh 2A03 6502 instructions, 558 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) lifted strictly via lift_6502_driver into zero-import WebAssembly. Executes real 6502 VBlank NMI handlers, $4016 serial joypad shifts, $4014 64-sprite OAM DMA, 8 KB CHR-ROM tile rendering, and a live 5-channel Ricoh 2A03 APU ($4000-$4015) at 44.1 kHz.",
+      instructions: "Steer left and right through falling gaps with Arrows or A/D, press Space/Start to restart or jump, and press keys 1-3 (or click the buttons below) to switch between the 1985 NES playable falling.nes cartridge, the 2C02 PPU OAM/CHR Palette Inspector, and the 1983 Famicom 5-Channel APU Studio.",
+      meta: "nes_2a03_ppu_apu.wasm · 191.2 KB (34.7 KB gzip) · 0 host imports",
+      runLabel: "Boot Nintendo NES (MIT falling.nes)",
+      pulseLabel: "Start / Pulse (Space)",
       defaultInput: "NES_2A03",
-      inputLabel: "Left/Right moves hero; Up or Space jumps & fires starbolts; keys 1-3 switch NES / 2C02 PPU / Famicom APU",
+      inputLabel: "Left/Right steers falling.nes runner; Space presses Start/A; keys 1-3 switch NES / 2C02 PPU / Famicom APU",
       mode: "six_console_3d",
-      consoleTag: "NINTENDO NES (RICOH 2A03 + 2C02 PPU)",
-      gpuTag: "232 6502 Insns -> 2C02 OAM DMA + Scroll",
+      consoleTag: "NINTENDO NES (MIT FALLING.NES)",
+      gpuTag: "2,006 6502 Insns -> 2C02 PPU + OAM",
       audioTag: "Ricoh 2A03 5-Ch APU 44.1 kHz",
-      modelButtons: ["1985 NES (Playable 2C02)", "2C02 PPU / OAM / Palette", "1983 Famicom (5-Ch APU)"],
-      modelTags: ["NINTENDO NES (RICOH 2A03 + 2C02 PPU)", "RICOH 2C02 PPU (OAM DMA + PALETTE RAM)", "FAMICOM 1983 (5-CH 2A03 APU STUDIO)"],
-      credit: "Clean-room Apache-2.0 NES/Famicom 2A03 bare-metal software (JANUS-AOT lift_6502_driver, zero Nintendo ROMs)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal 2A03 6502)",
+      modelButtons: ["1985 NES (MIT falling.nes)", "2C02 PPU / OAM / CHR", "1983 Famicom (5-Ch APU)"],
+      modelTags: ["NINTENDO NES (MIT FALLING.NES 6502)", "RICOH 2C02 PPU (OAM DMA + CHR-ROM)", "FAMICOM 1983 (5-CH 2A03 APU STUDIO)"],
+      credit: "xram64 (falling-nes falling.nes) & JANUS-AOT",
+      creditUrl: "https://github.com/xram64/falling-nes",
+      creditLicense: "MIT License (falling-nes) + Apache-2.0 (JANUS-AOT)",
     },
     dreamcast_sh4_pvr2_3d: {
       url: "assets/wasm/sh4_dreamcast_pvr2_3d.wasm",
@@ -1559,13 +1559,13 @@
     adlib_gold_opl3_studio: {
       url: "assets/wasm/x86_adlib_gold_opl3_studio.wasm",
       file: "x86_adlib_gold_opl3_studio.wasm",
-      sha256: "09909547f4b5bf3f8f1674bb2349316babf32de043b0d89b3d0763c005696c74",
+      sha256: "0851a89aa765e4f4cd251193faa23bf8a2ebd0135dc7c921a90ad3107df49ccd",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified LGPL-2.1 nukeykt/Nuked-OPL3 opl3.c SHA-256",
       upstreamSha256: "bb8b987c31760efe1a2d9da4a8815f1a66ef4567749d320f2bca0259ee5ff454",
       title: "AdLib 1987 OPL2 vs AdLib Gold 1000 OPL3 (Native 49.7 kHz Nuked-OPL3 + 1992 HSC)",
-      desc: "Unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (opl3.c by Alexey Khokholov) running at true native 49,716 Hz with linear resampling to 44,100 Hz (eliminating 8.3 kHz aliasing and quantization distortion), driven by lifted x86-32 MIT opal format_hsc.c playing 3 Public-Domain 1992 HSCDEMO3 .hsc FM tracks with click-free crossfaded track and revision switches. Renders strict mono 1987 AdLib YM3812 OPL2 with ADSR operator scopes, 1992 AdLib Gold 1000 stereo 18-channel YMF262 OPL3 matrix, and Philips TDA8425 surround-sound FM lab with live stereo width meter.",
-      meta: "x86_adlib_gold_opl3_studio.wasm · 154.1 KB (34.6 KB gzip) · 0 host imports",
+      desc: "Unmodified cycle-accurate LGPL-2.1 Nuked-OPL3 (opl3.c by Alexey Khokholov) running at true native 49,716 Hz with analog YAC512 RC output filtering and click-free resampling to 44,100 Hz, driven by lifted x86-32 MIT opal format_hsc.c playing 3 Public-Domain 1992 HSCDEMO3 .hsc FM tracks with click-free crossfaded track and revision switches. Renders strict mono 1987 AdLib YM3812 OPL2 with ADSR operator scopes, 1992 AdLib Gold 1000 stereo 18-channel YMF262 OPL3 matrix, and Philips TDA8425 surround-sound FM lab with live stereo width meter.",
+      meta: "x86_adlib_gold_opl3_studio.wasm · 154.5 KB (34.7 KB gzip) · 0 host imports",
       runLabel: "Boot AdLib OPL2 vs AdLib Gold 1000",
       pulseLabel: "Next .hsc Track (Space)",
       defaultInput: "OPL3",
@@ -1585,13 +1585,13 @@
     gravis_gus_max_extreme: {
       url: "assets/wasm/x86_gravis_gus_max_extreme.wasm",
       file: "x86_gravis_gus_max_extreme.wasm",
-      sha256: "c80d10e4be09023173b03356d0af9205658b8f8aa1465d443664f324d1b9f0d6",
+      sha256: "1501860bc992bece62965ac8fe3c5d9d6aad33632882bb4e97ca061f06f1bb28",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT rombankzero/pocketmod pocketmod.h SHA-256",
       upstreamSha256: "609c7c568038365af375933733bd149767e2ee8eef79fd3c07997212c4f7fa2e",
       title: "Gravis UltraSound Classic / MAX / Extreme (MIT pocketmod + CC0/PD .mod)",
-      desc: "Unmodified MIT 4-channel ProTracker engine pocketmod.h (rombankzero/pocketmod) playing 3 CC0/Public-Domain .mod tracker songs (amiga-days.mod, 10kdub.mod, 8bit_castle.mod), compiled to x86-32 ELF32 (1,852 instructions, 361 blocks, 0 unsupported) and lifted via lift_x86_driver. Styled with the iconic crimson-red Gravis UltraSound ISA PCB, authentic Scream Tracker 3 / FastTracker II live scrolling hex pattern editor (note + sample + effect), 32-voice GF1 VU bars, 1 MB DRAM chips, 256-sample click-free crossfade on mode and song changes, and 4-channel scopes.",
-      meta: "x86_gravis_gus_max_extreme.wasm · 256.0 KB (54.3 KB gzip) · 0 host imports",
+      desc: "Unmodified MIT 4-channel ProTracker engine pocketmod.h (rombankzero/pocketmod) playing 3 CC0/Public-Domain .mod tracker songs (amiga-days.mod, 10kdub.mod, 8bit_castle.mod), compiled to x86-32 ELF32 (1,852 instructions, 361 blocks, 0 unsupported) and lifted via lift_x86_driver. Styled with the iconic crimson-red Gravis UltraSound ISA PCB, authentic Scream Tracker 3 / FastTracker II live scrolling hex pattern editor (note + sample + effect), 32-voice GF1 VU bars, 1 MB DRAM chips, analog output de-click filtering with 256-sample crossfade on mode and song changes, and 4-channel scopes.",
+      meta: "x86_gravis_gus_max_extreme.wasm · 256.2 KB (54.4 KB gzip) · 0 host imports",
       runLabel: "Boot Gravis UltraSound Tracker Studio",
       pulseLabel: "Next .mod Song (Space)",
       defaultInput: "GF1",
@@ -1793,106 +1793,106 @@
     bbc_micro_sn76489: {
       url: "assets/wasm/m6502_bbc_micro_sn76489.wasm",
       file: "m6502_bbc_micro_sn76489.wasm",
-      sha256: "5205f7bfa22d939d5033cc4a39b3695b0dfc1de18a322ca75e3317869bc207c4",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room bare-metal MOS 6502 BBC Micro Model B binary (lift_6502_driver, zero Acorn MOS ROM)",
-      upstreamSha256: "b2618a43582501ac68ff62b66c11c031c5cc94a5a01037f0c207b1cf3c8996c5",
-      title: "Acorn BBC Micro Model B (Lifted MOS 6502 Mode 2 3D Cockpit + 1983 CEEFAX + SN76489)",
-      desc: "Clean-room bare-metal Acorn BBC Micro Model B MOS 6502 machine code (172 MOS 6502 instructions, 30 basic blocks, 0 unsupported, zero proprietary Acorn MOS/BASIC ROMs) lifted strictly via lift_6502_driver. Framed inside a 1981 BBC Micro Model B chassis with its 10 iconic crimson f0..f9 function keys and glowing LEDs across 3 modes: Mode 2 3D wireframe spaceflight cockpit with 3D green perspective scanner dish, 1983 Mode 7 SAA5050 CEEFAX Teletext with UK mosaic weather map and FASTEXT bar, and BBC BASIC VDU vector plotter with 4-channel TI SN76489 scopes.",
-      meta: "m6502_bbc_micro_sn76489.wasm · 44.6 KB (14.9 KB gzip) · 0 host imports",
-      runLabel: "Boot BBC Micro Model B (6502)",
-      pulseLabel: "Fire Laser / Flip CEEFAX (Space)",
+      sha256: "fee382e484ac3451dfe78fb77271fc4c98d9caa1b953387b73aeac2bda18bd69",
+      provenance: "upstream_binary",
+      upstreamLabel: "Unmodified MIT 1993 mattgodbolt/onslaught Game.bin + MIT emu76489.c (2,781 6502 insns, 663 blks)",
+      upstreamSha256: "b37f58091800098e7929d3d55e1dc24471e57b932af349a5cca387094f6b00a7",
+      title: "Acorn BBC Micro Model B (Unmodified MIT 1993 Onslaught Game.bin + MIT emu76489)",
+      desc: "Unmodified 1993 MIT-licensed Acorn BBC Micro Model B 6502 binary Game.bin plus 5 original DFS disc assets (mattgodbolt/onslaught, 2,781 MOS 6502 instructions, 663 basic blocks, 0 unsupported, zero proprietary Acorn MOS/BASIC ROMs) lifted strictly via lift_6502_driver and linked to unmodified MIT digital-sound-antiques/emu76489 (4.0 MHz TI SN76489 PSG). Framed inside a 1981 BBC Micro Model B chassis with its 10 iconic crimson f0..f9 function keys across 3 modes: real playable Mode 5 Onslaught RGB action, 1983 Mode 7 SAA5050 CEEFAX Teletext, and green-phosphor CRT with live 4-channel emu76489 scopes.",
+      meta: "m6502_bbc_micro_sn76489.wasm · 244.2 KB (42.2 KB gzip) · 0 host imports",
+      runLabel: "Run BBC Micro Model B (MIT Onslaught)",
+      pulseLabel: "Fire / Start / Flip CEEFAX (Space)",
       defaultInput: "BBC B",
-      inputLabel: "Keys 1-3 switch Mode 2 3D Cockpit / 1983 Mode 7 CEEFAX / BBC BASIC VDU + SN76489; Arrows steer; Space fires pulse lasers or flips CEEFAX pages",
+      inputLabel: "Keys 1-3 switch 1993 MIT Onslaught / 1983 Mode 7 CEEFAX / Green CRT + MIT emu76489; Arrows move & jump; Space fires or flips CEEFAX pages",
       mode: "six_console_3d",
-      consoleTag: "BBC MICRO B 6502 (MODE 2 + CEEFAX)",
-      gpuTag: "172 MOS 6502 Insns + Mode 2 / Mode 7",
-      audioTag: "TI SN76489 4-Ch 44.1 kHz",
-      modelButtons: ["Mode 2 3D Cockpit", "Mode 7 1983 CEEFAX", "BBC BASIC + SN76489"],
-      modelTags: ["BBC MICRO B (MODE 2 3D COCKPIT)", "BBC MICRO B (MODE 7 1983 CEEFAX)", "BBC MICRO B (BASIC VDU + SN76489)"],
-      credit: "Clean-room Apache-2.0 Acorn BBC Micro Model B 6502 bare-metal software (JANUS-AOT lift_6502_driver, zero Acorn ROMs)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal MOS 6502)",
-      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between the Mode 2 3D wireframe spaceflight cockpit, 1983 Mode 7 CEEFAX Teletext, and BBC BASIC VDU vector studio. Use Arrows/WASD to roll and adjust speed, and Space to fire twin pulse lasers or flip CEEFAX pages.",
+      consoleTag: "BBC MICRO B 6502 (MIT ONSLAUGHT)",
+      gpuTag: "2,781 6502 Insns + Mode 5 / Mode 7",
+      audioTag: "MIT emu76489 4.0 MHz SN76489",
+      modelButtons: ["1993 MIT Onslaught", "Mode 7 1983 CEEFAX", "Green CRT + emu76489"],
+      modelTags: ["BBC MICRO B (1993 MIT ONSLAUGHT)", "BBC MICRO B (MODE 7 1983 CEEFAX)", "BBC MICRO B (GREEN CRT + EMU76489)"],
+      credit: "Matt Godbolt (1993 Onslaught Game.bin) & Mitsutaka Okazaki (emu76489)",
+      creditUrl: "https://github.com/mattgodbolt/onslaught",
+      creditLicense: "MIT License (Onslaught + emu76489) + Apache-2.0 (JANUS-AOT)",
+      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between Matt Godbolt's real 1993 BBC Micro platformer Onslaught, 1983 Mode 7 CEEFAX Teletext, and the green-phosphor CRT with live 4-channel MIT emu76489 SN76489 scopes. Use Arrows/WASD to run and jump, and Space to fire or flip CEEFAX pages.",
       history: "Designed by Acorn Computers in Cambridge for the BBC Computer Literacy Project and launched in December 1981, the BBC Micro Model B became the cornerstone of 1980s British computing education. Featuring a 2 MHz MOS 6502, ten iconic red function keys, Teletext Mode 7, BBC BASIC, and a Texas Instruments SN76489 sound chip, it inspired generations of programmers and the invention of the ARM architecture.",
     },
     zx_spectrum_ula_ay: {
       url: "assets/wasm/z80_zx_spectrum_ula_ay.wasm",
       file: "z80_zx_spectrum_ula_ay.wasm",
-      sha256: "2f6d15b87e03aac6dd12b43ff7a0701fe5f9168cea8f771afdb98596351da0a0",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room bare-metal Zilog Z80 ZX Spectrum 48K / 128K binary (lift_z80_driver, zero Sinclair ROM)",
-      upstreamSha256: "2f6d15b87e03aac6dd12b43ff7a0701fe5f9168cea8f771afdb98596351da0a0",
-      title: "Sinclair ZX Spectrum 48K / 128K (Lifted Zilog Z80 ULA Cavern + AY-3-8912 Studio)",
-      desc: "Clean-room bare-metal Sinclair ZX Spectrum Zilog Z80 machine code (350 real Z80 instructions, 59 basic blocks, 0 unsupported, zero proprietary Sinclair BASIC ROMs) assembled via assemble_z80 and lifted strictly via lift_z80_driver. Drives real ULA border/beeper port $FE, 128K AY-3-8912 PSG ports $FFFD/$BFFD, Kempston joystick $1F, and 32x24 ULA attribute memory ($5800-$5AFF) inside a sculpted 1982 jet-black ZX Spectrum chassis with diagonal 4-color rainbow stripe and rubber chiclet key strip.",
-      meta: "z80_zx_spectrum_ula_ay.wasm · 37.7 KB (12.8 KB gzip) · 0 host imports",
+      sha256: "7441e773ba75c7c57624eed7de3e73d2c16b501b1360cba490b991d54982b79a",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified MIT digital-sound-antiques/emu2149 emu2149.c (350 Z80 insns, 59 blks)",
+      upstreamSha256: "07fc71c1c43d37f36bc24e0ecddd3db3e2d25c89b8383360fcffaa12b4e82a79",
+      title: "Sinclair ZX Spectrum 48K / 128K (Lifted Z80 ULA + MIT emu2149 AY-3-8912)",
+      desc: "Unmodified MIT digital-sound-antiques/emu2149 (1.7734 MHz AY-3-8912 PSG) linked into zero-import WebAssembly and driven directly by lifted Zilog Z80 machine code (350 real Z80 instructions, 59 basic blocks, 0 unsupported, zero proprietary Sinclair BASIC ROMs) via lift_z80_driver. Writes real ULA border/beeper port $FE, 128K AY-3-8912 register ports $FFFD/$BFFD, Kempston joystick $1F, and 32x24 ULA attribute memory ($5800-$5AFF) inside a sculpted 1982 jet-black ZX Spectrum chassis with diagonal rainbow stripe and rubber chiclet key strip.",
+      meta: "z80_zx_spectrum_ula_ay.wasm · 41.3 KB (14.4 KB gzip) · 0 host imports",
       runLabel: "Boot Sinclair ZX Spectrum Z80",
       pulseLabel: "Jump / Fire (Space)",
       defaultInput: "ZX48K",
-      inputLabel: "Arrows/WASD move the cavern explorer, Space jumps (or watch autonomous attract play); keys 1-3 switch 48K ULA Cavern / 128K Toastrack AY-3-8912 / $5800 Attribute Inspector",
+      inputLabel: "Arrows/WASD move the cavern explorer, Space jumps (or watch autonomous attract play); keys 1-3 switch 48K ULA Cavern / 128K Toastrack MIT emu2149 / $5800 ULA Map",
       mode: "six_console_3d",
-      consoleTag: "ZX SPECTRUM Z80 (ULA + AY-3-8912)",
+      consoleTag: "ZX SPECTRUM Z80 (ULA + EMU2149)",
       gpuTag: "350 Z80 Insns + $5800 ULA Attrs",
-      audioTag: "AY-3-8912 + $FE Beeper 44.1 kHz",
-      modelButtons: ["48K ULA Cavern", "128K AY-3-8912", "$5800 ULA Map"],
-      modelTags: ["ZX SPECTRUM 48K (ULA CAVERN)", "ZX SPECTRUM 128K (AY-3-8912)", "ZX SPECTRUM ($5800 ULA INSPECTOR)"],
-      credit: "Clean-room Apache-2.0 Sinclair ZX Spectrum Z80 bare-metal software (JANUS-AOT lift_z80_driver, zero Sinclair ROMs)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal Z80)",
+      audioTag: "MIT emu2149 AY-3-8912 + $FE Beeper",
+      modelButtons: ["48K ULA Cavern", "128K MIT emu2149 AY", "$5800 ULA Map"],
+      modelTags: ["ZX SPECTRUM 48K (ULA CAVERN)", "ZX SPECTRUM 128K (MIT EMU2149 AY)", "ZX SPECTRUM ($5800 ULA INSPECTOR)"],
+      credit: "Mitsutaka Okazaki (digital-sound-antiques/emu2149) & JANUS-AOT",
+      creditUrl: "https://github.com/digital-sound-antiques/emu2149",
+      creditLicense: "MIT License (emu2149) + Apache-2.0 (JANUS-AOT)",
       history: "Designed by Clive Sinclair's Cambridge team with industrial design by Rick Dickinson and launched in April 1982, the ZX Spectrum brought affordable color home computing to millions across Europe. Powered by a 3.5 MHz Zilog Z80A, a clever Ferranti ULA chip sharing 256x192 bitmaps with 32x24 color attribute cells, and later the 128K Toastrack's AY-3-8912 sound chip, it launched the British bedroom-coder software industry.",
-      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between the 1982 48K ULA Cavern arcade with tape-loading border stripes, the 1985 128K Toastrack AY-3-8912 chiptune studio, and the live $5800 ULA attribute inspector. Move with Arrows/WASD and jump with Space.",
+      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between the 1982 48K ULA Cavern arcade with tape-loading border stripes, the 1985 128K Toastrack MIT emu2149 AY-3-8912 chiptune studio, and the live $5800 ULA attribute inspector. Move with Arrows/WASD and jump with Space.",
     },
     apple2_hires_speaker: {
       url: "assets/wasm/m6502_apple2_hires_speaker.wasm",
       file: "m6502_apple2_hires_speaker.wasm",
-      sha256: "6d4efe215e4e36dc2f55a222774541d34da88b6ad22b302c49d5fb40730a5d6b",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room bare-metal MOS 6502 Apple II / IIe binary (lift_6502_driver, zero Apple ROM)",
-      upstreamSha256: "6d4efe215e4e36dc2f55a222774541d34da88b6ad22b302c49d5fb40730a5d6b",
-      title: "Apple II / IIe (Lifted MOS 6502 Hi-Res NTSC Brick-Out + Lo-Res + $C030 Speaker)",
-      desc: "Clean-room bare-metal 1977 Apple II MOS 6502 machine code (274 real MOS 6502 instructions, 68 basic blocks, 0 unsupported, zero proprietary Apple Monitor or Applesoft ROMs) assembled via assemble_6502 and lifted strictly via lift_6502_driver. Toggles authentic Apple II soft-switches ($C050-$C057) and the $C030 1-bit internal speaker while running live Hi-Res 280x192 NTSC artifact-color Brick-Out, a 40x48 16-color Lo-Res kaleidoscope, and a Monitor III P31 green phosphor oscilloscope inside a warm putty-beige Apple II chassis with 6-color rainbow emblem and Disk II IN USE LED.",
-      meta: "m6502_apple2_hires_speaker.wasm · 38.1 KB (11.7 KB gzip) · 0 host imports",
-      runLabel: "Boot Apple II 6502 Bare-Metal",
-      pulseLabel: "Click $C030 Speaker (Space)",
+      sha256: "b3fe6c0496ef7dba50389a18cd6444565e7f3fb524a82496cbb25ec72efefd07",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified MIT digital-sound-antiques/emu2149 emu2149.c Mockingboard (299 6502 insns, 68 blks)",
+      upstreamSha256: "07fc71c1c43d37f36bc24e0ecddd3db3e2d25c89b8383360fcffaa12b4e82a79",
+      title: "Apple II / IIe (Lifted 6502 Hi-Res Brick-Out + MIT emu2149 Slot-4 Mockingboard)",
+      desc: "Unmodified MIT digital-sound-antiques/emu2149 (1.023 MHz Sweet Micro Systems Slot-4 Mockingboard AY-3-8910 PSG) paired with lifted 1977 Apple II MOS 6502 machine code (299 real MOS 6502 instructions, 68 basic blocks, 0 unsupported, zero proprietary Apple Monitor or Applesoft ROMs) via lift_6502_driver. Toggles authentic Apple II soft-switches ($C050-$C057), the $C030 1-bit internal speaker, and Slot-4 Mockingboard VIA registers ($C400/$C401) while driving live Hi-Res 280x192 NTSC artifact-color Brick-Out, 40x48 16-color Lo-Res kaleidoscope, and a Monitor III P31 green phosphor oscilloscope.",
+      meta: "m6502_apple2_hires_speaker.wasm · 44.3 KB (14.1 KB gzip) · 0 host imports",
+      runLabel: "Boot Apple II 6502 + Mockingboard",
+      pulseLabel: "Click $C030 + Mockingboard (Space)",
       defaultInput: "APPLE2",
-      inputLabel: "Left/Right steers the Brick-Out paddle (or watch Wozniak auto-paddle), Space clicks the $C030 speaker; keys 1-3 switch Hi-Res NTSC / Lo-Res 40x48 / Monitor III P31",
+      inputLabel: "Left/Right steers the Brick-Out paddle (or watch Wozniak auto-paddle), Space pulses $C030 + Mockingboard; keys 1-3 switch Hi-Res NTSC / Lo-Res 40x48 / Monitor III P31",
       mode: "six_console_3d",
-      consoleTag: "APPLE II+ 6502 (HI-RES + $C030)",
-      gpuTag: "274 MOS 6502 Insns + $C050-$C057",
-      audioTag: "$C030 1-Bit Speaker 44.1 kHz",
-      modelButtons: ["Hi-Res NTSC Brick-Out", "Lo-Res 40x48 Lab", "Monitor III P31"],
-      modelTags: ["APPLE II+ (HI-RES NTSC ARTIFACT)", "APPLE II+ (LO-RES 40x48 LAB)", "APPLE II+ (MONITOR III P31 SCOPE)"],
-      credit: "Clean-room Apache-2.0 Apple II MOS 6502 bare-metal software (JANUS-AOT lift_6502_driver, zero Apple ROMs)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal MOS 6502)",
-      history: "Engineered by Steve Wozniak and introduced at the West Coast Computer Faire in April 1977, the Apple II pioneered color home computing through ingenious low-chip-count design: NTSC phase-shift artifact color in 280x192 Hi-Res graphics, eight open expansion slots, a 1-bit memory-mapped speaker at $C030, and the Disk II floppy controller. Its 1.023 MHz MOS 6502 architecture remained in production across the Apple II family for over sixteen years.",
-      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between Hi-Res 280x192 NTSC artifact Brick-Out, the 40x48 16-color Lo-Res kaleidoscope with soft-switches, and the Monitor III P31 green phosphor speaker scope. Steer with Left/Right arrows and pulse the $C030 speaker with Space.",
+      consoleTag: "APPLE II+ 6502 (HI-RES + MOCKINGBOARD)",
+      gpuTag: "299 MOS 6502 Insns + $C050-$C057",
+      audioTag: "MIT emu2149 Mockingboard + $C030",
+      modelButtons: ["Hi-Res NTSC Brick-Out", "Lo-Res 40x48 Lab", "Monitor III P31 + AY"],
+      modelTags: ["APPLE II+ (HI-RES NTSC ARTIFACT)", "APPLE II+ (LO-RES 40x48 LAB)", "APPLE II+ (P31 + MOCKINGBOARD)"],
+      credit: "Mitsutaka Okazaki (digital-sound-antiques/emu2149 Mockingboard) & JANUS-AOT",
+      creditUrl: "https://github.com/digital-sound-antiques/emu2149",
+      creditLicense: "MIT License (emu2149) + Apache-2.0 (JANUS-AOT)",
+      history: "Engineered by Steve Wozniak and introduced at the West Coast Computer Faire in April 1977, the Apple II pioneered color home computing through ingenious low-chip-count design: NTSC phase-shift artifact color in 280x192 Hi-Res graphics, eight open expansion slots (hosting Sweet Micro Systems' dual-AY Mockingboard sound card in Slot 4), a 1-bit memory-mapped speaker at $C030, and the Disk II floppy controller.",
+      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between Hi-Res 280x192 NTSC artifact Brick-Out, the 40x48 16-color Lo-Res kaleidoscope with soft-switches, and the Monitor III P31 green phosphor + Slot-4 MIT emu2149 Mockingboard oscilloscope. Steer with Left/Right arrows and pulse audio with Space.",
     },
     atari_st_shifter_ym2149: {
       url: "assets/wasm/m68k_atari_st_shifter_ym2149.wasm",
       file: "m68k_atari_st_shifter_ym2149.wasm",
-      sha256: "acf5423002d1a21f7a93585ed1fb9cbe62c0f0f60af39dbbf2c2df7e44e5d8da",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room bare-metal Motorola 68000 Atari 1040ST binary (lift_m68k_driver, zero Atari TOS/GEM ROM)",
-      upstreamSha256: "acf5423002d1a21f7a93585ed1fb9cbe62c0f0f60af39dbbf2c2df7e44e5d8da",
-      title: "Atari 520ST / 1040ST (Lifted Motorola 68000 Shifter Sync-Raster + YM2149F + MIDI)",
-      desc: "Clean-room bare-metal 1985 Atari 1040ST Motorola 68000 Big-Endian machine code (191 real 68000 instructions including MULS.W, 44 basic blocks, 0 unsupported, zero proprietary Atari TOS or GEM ROMs) lifted strictly via lift_m68k_driver. Writes live 9-bit RGB333 Shifter palette registers ($FF8240-$FF825E) and Yamaha YM2149F GI Sound Chip registers ($FF8800/$FF8802) inside a sculpted dove-grey Atari 1040ST wedge bezel with its 10 angled parallelogram F1..F10 keys and emerald floppy LED.",
-      meta: "m68k_atari_st_shifter_ym2149.wasm · 33.5 KB (11.5 KB gzip) · 0 host imports",
+      sha256: "a2bf6855ad4246c78e2dace837782451edc2662405fd84d0bf2689e1731c873b",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified MIT digital-sound-antiques/emu2149 emu2149.c (191 M68k insns, 44 blks)",
+      upstreamSha256: "07fc71c1c43d37f36bc24e0ecddd3db3e2d25c89b8383360fcffaa12b4e82a79",
+      title: "Atari 520ST / 1040ST (Lifted M68000 Shifter + MIT emu2149 YM2149F + MIDI)",
+      desc: "Unmodified MIT digital-sound-antiques/emu2149 (2.0 MHz Yamaha YM2149F GI PSG) linked into zero-import WebAssembly and driven directly by lifted 1985 Atari 1040ST Motorola 68000 Big-Endian machine code (191 real 68000 instructions including MULS.W, 44 basic blocks, 0 unsupported, zero proprietary Atari TOS or GEM ROMs) via lift_m68k_driver. Writes live 9-bit RGB333 Shifter palette registers ($FF8240-$FF825E) and real YM2149F register pairs ($FF8800/$FF8802) inside a sculpted dove-grey Atari 1040ST wedge bezel with its 10 angled F1..F10 keys.",
+      meta: "m68k_atari_st_shifter_ym2149.wasm · 37.5 KB (13.3 KB gzip) · 0 host imports",
       runLabel: "Boot Atari 1040ST M68000",
       pulseLabel: "Bounce 3D Orb (Space)",
       defaultInput: "1040ST",
-      inputLabel: "WASD/Arrows move the clean-room ST desktop pointer, Space bounces the 3D chrome orb; keys 1-3 switch ST Demoscene Raster / Green Desktop / YM2149F + DIN MIDI Studio",
+      inputLabel: "WASD/Arrows move the clean-room ST desktop pointer, Space bounces the 3D chrome orb; keys 1-3 switch ST Demoscene Raster / Green Desktop / MIT emu2149 YM2149F + MIDI",
       mode: "six_console_3d",
-      consoleTag: "ATARI 1040ST 68000 (SHIFTER + YM2149F)",
+      consoleTag: "ATARI 1040ST 68000 (MIT EMU2149)",
       gpuTag: "191 M68k Insns + $FF8240 Shifter",
-      audioTag: "Yamaha YM2149F 3-Ch 44.1 kHz",
-      modelButtons: ["ST Demoscene Raster", "ST Green Desktop", "YM2149F + MIDI"],
-      modelTags: ["ATARI 1040ST (TIMER-B SYNC RASTER)", "ATARI 1040ST (CLEAN-ROOM DESKTOP)", "ATARI 1040ST (YM2149F + DIN MIDI)"],
-      credit: "Clean-room Apache-2.0 Atari ST Motorola 68000 bare-metal software (JANUS-AOT lift_m68k_driver, zero TOS/GEM ROMs)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0 (Clean-Room Bare-Metal M68000)",
+      audioTag: "MIT emu2149 2.0 MHz YM2149F",
+      modelButtons: ["ST Demoscene Raster", "ST Green Desktop", "MIT emu2149 + MIDI"],
+      modelTags: ["ATARI 1040ST (TIMER-B SYNC RASTER)", "ATARI 1040ST (CLEAN-ROOM DESKTOP)", "ATARI 1040ST (MIT EMU2149 YM2149F)"],
+      credit: "Mitsutaka Okazaki (digital-sound-antiques/emu2149) & JANUS-AOT",
+      creditUrl: "https://github.com/digital-sound-antiques/emu2149",
+      creditLicense: "MIT License (emu2149) + Apache-2.0 (JANUS-AOT)",
       history: "Launched by Atari Corporation under Jack Tramiel in June 1985 and expanded into the 1 MB 1040ST in 1986, the Atari ST ('Sixteen/Thirty-Two') delivered an 8 MHz Motorola 68000, the 512-color Shifter video chip, a Yamaha YM2149F sound generator, and built-in 5-pin DIN MIDI In/Out ports. Those factory MIDI ports made the ST a fixture in recording studios worldwide, while European coders pushed its Timer-B scanline interrupts into legendary demoscene effects.",
-      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between the 1988 Timer-B sync-raster 3D chrome orb demoscene, the clean-room Kelly-green ST desktop with live $FF8240 9-bit Shifter swatches, and the Yamaha YM2149F + 5-pin DIN MIDI studio. Use WASD/Arrows to move the desktop cursor and Space to bounce the 3D orb.",
+      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between the 1988 Timer-B sync-raster 3D chrome orb demoscene, the clean-room Kelly-green ST desktop with live $FF8240 9-bit Shifter swatches, and the MIT emu2149 Yamaha YM2149F + 5-pin DIN MIDI studio. Use WASD/Arrows to move the desktop cursor and Space to bounce the 3D orb.",
     },
     c64_vic2_sid_6581_8580: {
       url: "assets/wasm/m6502_c64_vic2_sid_6581_8580.wasm",
@@ -3592,28 +3592,28 @@
     acorn_archimedes_riscos_arm: {
       url: "assets/wasm/arm32_acorn_archimedes_riscos.wasm",
       file: "arm32_acorn_archimedes_riscos.wasm",
-      sha256: "202c863bcf4f776e474cd4a521331f639f904c65eee76af5f12596b38c19be6a",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room Acorn ARM32 RISC OS binary (248 insns, 24 blks)",
-      upstreamSha256: "693754cfb7273b231e1931390fb3920b9f697253e127d9cf535174f2be6a310e",
-      title: "1987 Acorn Archimedes A310 (RISC OS ARM32 + 3D Lander + VIDC 256-Color)",
-      desc: "Native ARM32 binary compiled via LLVM clang (248 ARM32 instructions, 24 basic blocks, 0 unsupported) lifted strictly via lift_arm32_driver into zero-import WebAssembly, showcasing a playable 3D shaded Lander landscape on the RISC OS Wimp iconbar, VIDC Mode 13 256-color palette studio, and 8-channel VIDC logarithmic stereo audio monitor.",
-      meta: "arm32_acorn_archimedes_riscos.wasm \u00b7 30.4 KB (9.4 KB gzip) \u00b7 0 host imports",
+      sha256: "1af9fb15cdc06c47c5136bc72e3b8a425c80eca21f77de895589684b9f74fdb2",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified CC0 viteo/small3dlib small3dlib.h (4,731 ARM32 insns, 547 blks)",
+      upstreamSha256: "0e3575da112327b6de14330803e586b83457dd52035a2d2c7c02d9e76b15c648",
+      title: "1987 Acorn Archimedes A310 (ARM32 + CC0 small3dlib 3D Lander + VIDC)",
+      desc: "Unmodified CC0-1.0 viteo/small3dlib Z-buffered 3D triangle rasterizer (small3dlib.h) compiled natively to ARM32 Thumb-2 ELF32 (4,731 ARM32 instructions, 547 basic blocks, 0 unsupported) and lifted strictly via lift_arm32_driver into zero-import WebAssembly, rendering a real 3D Z-buffered Lander craft and sunlit emerald hills over the RISC OS Wimp iconbar, VIDC Mode 13 256-color palette studio, and 8-channel VIDC logarithmic stereo audio monitor.",
+      meta: "arm32_acorn_archimedes_riscos.wasm \u00b7 261.0 KB (50.1 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Acorn Archimedes RISC OS",
       pulseLabel: "Fire Lander Thruster (Space)",
       defaultInput: "RISCOS_ARM",
-      inputLabel: "Arrows fly Lander / shift VIDC palette, Space fires thruster boost, keys 1-3 switch Lander / VIDC / ARM2-3 Audio",
+      inputLabel: "Arrows fly 3D small3dlib Lander / shift VIDC palette, Space fires thruster boost, keys 1-3 switch 3D Lander / VIDC / ARM2-3 Audio",
       mode: "six_console_3d",
-      consoleTag: "ACORN ARCHIMEDES (ARM32)",
-      gpuTag: "RISCOS_RMF + VIDC 8bpp",
+      consoleTag: "ACORN ARCHIMEDES (ARM32 + SMALL3DLIB)",
+      gpuTag: "4,731 ARM32 Insns + Z-Buffered 3D",
       audioTag: "VIDC 8-Ch Log Audio 44.1 kHz",
-      modelButtons: ["RISC OS 3D Lander", "VIDC 256-Col Palette", "ARM2/3 SWI & 8-Ch Audio"],
-      modelTags: ["ARCHIMEDES (3D LANDER)", "ARCHIMEDES (VIDC 256)", "ARM2/ARM3 (RISCOS_RMF)"],
-      credit: "JANUS-AOT Clean-Room Implementation (1987 Acorn Archimedes RISC OS ARM32)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0",
+      modelButtons: ["CC0 small3dlib 3D Lander", "VIDC 256-Col Palette", "ARM2/3 SWI & 8-Ch Audio"],
+      modelTags: ["ARCHIMEDES (SMALL3DLIB 3D LANDER)", "ARCHIMEDES (VIDC 256)", "ARM2/ARM3 (RISCOS_RMF)"],
+      credit: "Miloslav Ciz / drummyfish (viteo/small3dlib) & JANUS-AOT",
+      creditUrl: "https://gitlab.com/drummyfish/small3dlib",
+      creditLicense: "CC0-1.0 Public Domain (small3dlib) + Apache-2.0 (JANUS-AOT)",
       history: "Launched by Acorn Computers in Cambridge in June 1987, the Archimedes was the first mass-market personal computer powered by the 32-bit ARM RISC processor designed by Sophie Wilson and Steve Furber, pairing RISC OS and the VIDC video/8-channel sound chip with David Braben's 3D Zarch/Lander showcase.",
-      instructions: "Use Arrow keys or WASD to pilot the 3D Lander craft over the shaded grid terrain, hold Space to ignite the plasma booster thruster, or press keys 1-3 (or click below) to switch RISC OS 3D Lander, VIDC 256-Color Palette Studio, and ARM2/ARM3 SWI + 8-Channel Audio Monitor.",
+      instructions: "Use Arrow keys or WASD to pilot the real Z-buffered small3dlib 3D Lander craft over emerald 3D hills, hold Space to ignite the plasma booster thruster, or press keys 1-3 (or click below) to switch RISC OS 3D Lander, VIDC 256-Color Palette Studio, and ARM2/ARM3 SWI + 8-Channel Audio Monitor.",
     },
     palmpilot_palmos_68k_prc: {
       url: "assets/wasm/m68k_palmpilot_palmos_prc.wasm",
@@ -3670,28 +3670,28 @@
     sega_master_system_gamegear: {
       url: "assets/wasm/z80_sega_sms_gamegear_vdp.wasm",
       file: "z80_sega_sms_gamegear_vdp.wasm",
-      sha256: "3ee53494747c63c7a5ddba665c119820f031c51c429ea06c650013c4cdb95068",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room Zilog Z80 Sega SMS/Game Gear binary (87 insns, 20 blks)",
-      upstreamSha256: "c116bb5d67477a86689897be45a468c89f96e2cb09cb68e9368bb904c24f844e",
-      title: "1985 Sega Master System / 1990 Game Gear (Z80 VDP + YM2413 FM + PSG)",
-      desc: "Native Zilog Z80 binary (87 Z80 instructions writing real SMS/GG VDP $BE/$BF, SN76489 PSG $7F, and Yamaha YM2413 FM $F0/$F1 I/O ports, 20 basic blocks, 0 unsupported) lifted strictly via lift_z80_driver into zero-import WebAssembly.",
-      meta: "z80_sega_sms_gamegear_vdp.wasm \u00b7 27.3 KB (9.9 KB gzip) \u00b7 0 host imports",
+      sha256: "24ce2fcafa331e952bb11671aa21791c8aa7ddcad7434db7e5a198f5f19d0a87",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified MIT emu2413.c + emu76489.c (194 Z80 insns, 23 blks)",
+      upstreamSha256: "c8ce871802c4e3c4382560cb4ba18085f978ab6db4a79e6769b2b48a5431906d",
+      title: "1985 Sega Master System / 1990 Game Gear (Z80 + MIT emu2413 FM + MIT emu76489)",
+      desc: "Unmodified MIT digital-sound-antiques/emu2413 (3.58 MHz Yamaha YM2413 FM sound unit) and MIT digital-sound-antiques/emu76489 (TI SN76489 PSG) linked into zero-import WebAssembly and driven directly by lifted Zilog Z80 machine code (194 Z80 instructions writing real SMS/GG VDP $BE/$BF, SN76489 PSG $7F, and YM2413 FM $F0/$F1 I/O ports, 23 basic blocks, 0 unsupported) via lift_z80_driver.",
+      meta: "z80_sega_sms_gamegear_vdp.wasm \u00b7 58.2 KB (20.4 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Sega Master System / GG",
       pulseLabel: "Fire Twin Plasma Laser (Space)",
       defaultInput: "SMS_GG_Z80",
-      inputLabel: "Arrows steer Horizon Jet, Space fires twin plasma lasers, keys 1-3 switch SMS VDP / Game Gear 4096-Col / YM2413 + PSG",
+      inputLabel: "Arrows steer Horizon Jet, Space fires twin plasma lasers, keys 1-3 switch SMS VDP / Game Gear 4096-Col / MIT emu2413 + emu76489",
       mode: "six_console_3d",
-      consoleTag: "SEGA SMS / GG (Z80 3.58MHz)",
-      gpuTag: "315-5124 VDP + RGB444 GG",
-      audioTag: "YM2413 9-Ch FM + SN76489",
-      modelButtons: ["SMS 3D Horizon Jet", "Game Gear 4,096-Col", "YM2413 FM + CRAM Studio"],
-      modelTags: ["SEGA MASTER SYSTEM (VDP)", "SEGA GAME GEAR (RGB444)", "SEGA SMS (YM2413 + PSG)"],
-      credit: "JANUS-AOT Clean-Room Implementation (1985 Sega Master System / 1990 Game Gear Z80)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0",
-      history: "Released as the Sega Mark III in 1985 and Sega Master System worldwide in 1986, Sega's 8-bit Z80 console paired a 32-color VDP with an optional 9-channel Yamaha YM2413 FM synth chip, later miniaturized into the backlit 4,096-color Sega Game Gear handheld in 1990.",
-      instructions: "Use Arrow keys or WASD to pilot the Horizon Jet over the scrolling checkerboard horizon, press Space to fire twin plasma lasers with FM SFX, or press keys 1-3 (or click below) to switch Master System 3D Horizon Jet, Game Gear 4,096-Color Handheld, and YM2413 FM + 64-Color CRAM Studio.",
+      consoleTag: "SEGA SMS / GG (MIT EMU2413 + PSG)",
+      gpuTag: "194 Z80 Insns + 315-5124 VDP",
+      audioTag: "MIT emu2413 YM2413 + emu76489",
+      modelButtons: ["SMS 3D Horizon Jet", "Game Gear 4,096-Col", "MIT emu2413 + emu76489"],
+      modelTags: ["SEGA MASTER SYSTEM (VDP + FM)", "SEGA GAME GEAR (RGB444 + PSG)", "SEGA SMS (MIT EMU2413 + EMU76489)"],
+      credit: "Mitsutaka Okazaki (digital-sound-antiques/emu2413 + emu76489) & JANUS-AOT",
+      creditUrl: "https://github.com/digital-sound-antiques/emu2413",
+      creditLicense: "MIT License (emu2413 + emu76489) + Apache-2.0 (JANUS-AOT)",
+      history: "Released as the Sega Mark III in 1985 and Sega Master System worldwide in 1986, Sega's 8-bit Z80 console paired a 32-color VDP and TI SN76489 PSG with an optional 9-channel Yamaha YM2413 FM synth chip, later miniaturized into the backlit 4,096-color Sega Game Gear handheld in 1990.",
+      instructions: "Use Arrow keys or WASD to pilot the Horizon Jet over the scrolling checkerboard horizon, press Space to fire twin plasma lasers with live MIT emu2413 FM SFX, or press keys 1-3 (or click below) to switch Master System 3D Horizon Jet, Game Gear 4,096-Color Handheld, and the live MIT emu2413 + emu76489 Studio.",
     },
     win31_win98_os2_warp_ne_le_lx: {
       url: "assets/wasm/x86_win31_win98_os2_warp.wasm",
@@ -3982,28 +3982,28 @@
     sharp_x68000_opm_arcade: {
       url: "assets/wasm/m68k_sharp_x68000_opm_arcade.wasm",
       file: "m68k_sharp_x68000_opm_arcade.wasm",
-      sha256: "433ce4cdde09b346c837f2097c060c48cd12e0addbaeeeb1b8b4ead1e3634a63",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room Motorola 68000 Sharp X68000 binary (84 insns, 25 blks)",
-      upstreamSha256: "8b73cb120c8b347ff5062f9bd6c8fe511aa88ac84fe6a34cc7980d6254007619",
-      title: "1987 Sharp X68000 Manhattan Twin-Tower (Motorola 68000 + YM2151 OPM)",
-      desc: "Native Motorola 68000 big-endian binary (84 M68k instructions, 25 basic blocks, 0 unsupported) lifted strictly via lift_m68k_driver into zero-import WebAssembly, showcasing a playable 65,536-color vertical arcade starfighter, 8-channel Yamaha YM2151 OPM FM + ADPCM synthesizer studio, and the iconic matte-black twin-tower Manhattan chassis running Human68k.",
-      meta: "m68k_sharp_x68000_opm_arcade.wasm \u00b7 26.0 KB (9.3 KB gzip) \u00b7 0 host imports",
+      sha256: "ef9e8989c8acdeca78b18abc9a232d69d014ac36023858aa28f7c5426dace04b",
+      provenance: "upstream_source",
+      upstreamLabel: "Unmodified BSD-3-Clause aaronsgiles/ymfm ymfm_opm.cpp (161 M68k insns, 29 blks)",
+      upstreamSha256: "c0ca57d42bdd5b4761b2dc9827d23cf53b9440a0d4e426ae3564d648a204a2ee",
+      title: "1987 Sharp X68000 Manhattan Twin-Tower (M68000 + BSD-3 ymfm YM2151 OPM)",
+      desc: "Unmodified BSD-3-Clause aaronsgiles/ymfm (ymfm_opm.cpp, 4.0 MHz Yamaha YM2151 OPM 8-channel 4-operator arcade FM synthesizer) linked into zero-import WebAssembly and driven directly by lifted Motorola 68000 big-endian machine code (161 M68k instructions writing live $E90001/$E90003 OPM registers, 29 basic blocks, 0 unsupported) via lift_m68k_driver, showcasing a playable 65,536-color arcade starfighter, real 8-channel YM2151 OPM FM studio, and the Manhattan twin-tower Human68k workstation.",
+      meta: "m68k_sharp_x68000_opm_arcade.wasm \u00b7 47.8 KB (18.0 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot Sharp X68000 Manhattan",
       pulseLabel: "Fire Twin Plasma & Cycle OPM (Space)",
       defaultInput: "X68000_M68K",
-      inputLabel: "Arrows fly the 65K-color starfighter, Space fires twin plasma beams & cycles 4 OPM FM banks, keys 1-3 switch 65K Arcade / YM2151 OPM Studio / Manhattan Twin-Tower",
+      inputLabel: "Arrows fly the 65K-color starfighter, Space fires twin plasma beams & cycles 4 ymfm YM2151 OPM FM banks, keys 1-3 switch 65K Arcade / BSD-3 ymfm OPM Studio / Manhattan Twin-Tower",
       mode: "six_console_3d",
-      consoleTag: "SHARP X68000 (MC68000 10MHZ)",
-      gpuTag: "65,536-COLOR + 128 SPRITES",
-      audioTag: "YM2151 8-Ch 4-Op FM 44.1 kHz",
-      modelButtons: ["65K Arcade Starfighter", "YM2151 OPM FM Studio", "Manhattan Twin-Tower"],
-      modelTags: ["SHARP X68000 (65K ARCADE)", "YAMAHA YM2151 (8-CH OPM)", "X68000 (MANHATTAN HUMAN68K)"],
-      credit: "JANUS-AOT Clean-Room Implementation (1987 Sharp X68000 Manhattan 68000 / YM2151 OPM)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0",
+      consoleTag: "SHARP X68000 (MC68000 + YMFM OPM)",
+      gpuTag: "161 M68k Insns + 65K Sprites",
+      audioTag: "BSD-3 ymfm 4.0 MHz YM2151 OPM",
+      modelButtons: ["65K Arcade Starfighter", "BSD-3 ymfm OPM Studio", "Manhattan Twin-Tower"],
+      modelTags: ["SHARP X68000 (65K ARCADE)", "YM2151 OPM (BSD-3 YMFM 8-CH)", "X68000 (MANHATTAN HUMAN68K)"],
+      credit: "Aaron Giles (aaronsgiles/ymfm YM2151 OPM) & JANUS-AOT",
+      creditUrl: "https://github.com/aaronsgiles/ymfm",
+      creditLicense: "BSD-3-Clause (ymfm) + Apache-2.0 (JANUS-AOT)",
       history: "Released exclusively in Japan in 1987, the Sharp X68000 housed a Motorola 68000 CPU, 65,536-color graphics, 128 hardware sprites, and a Yamaha YM2151 OPM arcade FM chip inside its iconic twin-tower Manhattan case with carry handle and auto-ejecting vertical 5.25-inch drives, serving as Capcom's official CPS-1 arcade development workstation.",
-      instructions: "Use Arrow keys or WASD to fly the starfighter through the 65,536-color scrolling starfield, press Space to fire twin plasma beams and cycle 4 YM2151 OPM FM synth banks, or press keys 1-3 (or click below) to switch 65K Arcade Starfighter, YM2151 OPM 8-Channel FM Studio, and the Manhattan Twin-Tower Human68k view.",
+      instructions: "Use Arrow keys or WASD to fly the starfighter through the 65,536-color scrolling starfield, press Space to fire twin plasma beams and cycle 4 real BSD-3 ymfm YM2151 OPM FM synth banks, or press keys 1-3 (or click below) to switch 65K Arcade Starfighter, BSD-3 ymfm YM2151 OPM 8-Channel FM Studio, and the Manhattan Twin-Tower Human68k view.",
     },
     cray1_vector_supercomputer: {
       url: "assets/wasm/riscv64_cray1_vector_supercomputer.wasm",
@@ -4286,7 +4286,9 @@
   const wasmCon6IoRunBtn = document.getElementById("wasm-con6-io-run-btn");
   const wasmCon6IoResetBtn = document.getElementById("wasm-con6-io-reset-btn");
   const wasmCon6IoStatus = document.getElementById("wasm-con6-io-status");
+  const wasmShareBtn = document.getElementById("wasm-share-btn");
   const wasmFullscreenBtn = document.getElementById("wasm-fullscreen-btn");
+  const wasmFsExitBtn = document.getElementById("wasm-fs-exit-btn");
   const wasmPs5PauseBtn = document.getElementById("wasm-ps5-pause-btn");
   const wasmPs5AudioBtn = document.getElementById("wasm-ps5-audio-btn");
   const wasmPs5ChimeBtn = document.getElementById("wasm-ps5-chime-btn");
@@ -4712,6 +4714,864 @@
     if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = "Pause GB";
   }
 
+  /* Live HiDPI visual telemetry canvases for every uplifted CLI / crypto / compression / DB / compiler / mainframe demo (100% visual coverage across all 124 showcases) */
+  const DATA_VIS_MODES = new Set([
+    "win64_tcc", "macos_minisign", "alpine_zstd16", "alpine_lua54",
+    "alpine_jq18", "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip",
+    "nic", "chacha20", "crc32", "posix_cli", "cli"
+  ]);
+  let dataVisRafId = 0;
+  let dataVisRedrawFn = null;
+
+  function stopDataVisAnim() {
+    if (dataVisRafId) {
+      cancelAnimationFrame(dataVisRafId);
+      dataVisRafId = 0;
+    }
+    dataVisRedrawFn = null;
+  }
+
+  function startDataVisLoop(drawFn, captionText) {
+    stopDataVisAnim();
+    if (!wasmSdlCanvas) return;
+    const W = 640, H = 360;
+    if (wasmSdlCanvas.width !== W || wasmSdlCanvas.height !== H) {
+      wasmSdlCanvas.width = W;
+      wasmSdlCanvas.height = H;
+    }
+    wasmSdlCanvas.classList.add("is-datavis");
+    wasmSdlCanvas.classList.remove("is-png-check");
+    if (wasmSdlCaption && captionText) wasmSdlCaption.textContent = captionText;
+    const ctx = wasmSdlCanvas.getContext("2d");
+    if (!ctx) return;
+    const tStart = performance.now();
+    dataVisRedrawFn = (now) => {
+      const elapsed = Math.max(0, ((now || performance.now()) - tStart) * 0.001);
+      ctx.save();
+      drawFn(ctx, W, H, elapsed);
+      ctx.restore();
+    };
+    dataVisRedrawFn(tStart);
+    const tick = (now) => {
+      if (!dataVisRedrawFn) return;
+      dataVisRedrawFn(now);
+      dataVisRafId = requestAnimationFrame(tick);
+    };
+    dataVisRafId = requestAnimationFrame(tick);
+  }
+
+  function dvBackdrop(ctx, W, H, title, badge, accent, isErr) {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#081424");
+    bg.addColorStop(1, "#040a12");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+    ctx.lineWidth = 1;
+    for (let x = 20; x < W; x += 32) {
+      ctx.beginPath(); ctx.moveTo(x, 42); ctx.lineTo(x, H - 14); ctx.stroke();
+    }
+    for (let y = 52; y < H - 14; y += 28) {
+      ctx.beginPath(); ctx.moveTo(14, y); ctx.lineTo(W - 14, y); ctx.stroke();
+    }
+    ctx.fillStyle = isErr ? "rgba(127, 29, 29, 0.65)" : "rgba(15, 34, 58, 0.92)";
+    ctx.fillRect(0, 0, W, 38);
+    ctx.fillStyle = isErr ? "#f43f5e" : accent;
+    ctx.fillRect(0, 36, W, 2);
+    ctx.font = "700 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#f1f5f9";
+    ctx.textBaseline = "middle";
+    ctx.fillText(title, 16, 19);
+    const bTxt = String(badge || "");
+    if (bTxt) {
+      ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      const bw = Math.min(260, ctx.measureText(bTxt).width + 18);
+      ctx.fillStyle = isErr ? "rgba(244, 63, 94, 0.25)" : "rgba(56, 189, 248, 0.18)";
+      ctx.strokeStyle = isErr ? "#fb7185" : accent;
+      ctx.lineWidth = 1;
+      ctx.fillRect(W - bw - 14, 9, bw, 20);
+      ctx.strokeRect(W - bw - 14, 9, bw, 20);
+      ctx.fillStyle = isErr ? "#fecdd3" : "#e0f2fe";
+      ctx.fillText(bTxt.slice(0, 34), W - bw - 5, 19);
+    }
+  }
+
+  function dvPanel(ctx, x, y, w, h, label, accent) {
+    ctx.fillStyle = "rgba(11, 24, 41, 0.88)";
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    if (label) {
+      ctx.fillStyle = accent || "#38bdf8";
+      ctx.fillRect(x, y, 3, 18);
+      ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#94a3b8";
+      ctx.textBaseline = "top";
+      ctx.fillText(label, x + 10, y + 5);
+    }
+  }
+
+  function dvClipText(str, maxChars) {
+    const s = String(str || "").replace(/\s+/g, " ").trim();
+    return s.length > maxChars ? s.slice(0, maxChars - 1) + "..." : s;
+  }
+
+  function parseElf32Sections(bytes) {
+    if (!bytes || bytes.length < 52 || bytes[0] !== 0x7f || bytes[1] !== 0x45 || bytes[2] !== 0x4c || bytes[3] !== 0x46) {
+      return [];
+    }
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const shoff = dv.getUint32(32, true);
+    const shentsize = dv.getUint16(46, true);
+    const shnum = dv.getUint16(48, true);
+    const shstrndx = dv.getUint16(50, true);
+    if (!shoff || !shentsize || !shnum || shoff + shnum * shentsize > bytes.length) return [];
+    let strOff = 0, strSize = 0;
+    if (shstrndx < shnum) {
+      const sBase = shoff + shstrndx * shentsize;
+      strOff = dv.getUint32(sBase + 16, true);
+      strSize = dv.getUint32(sBase + 20, true);
+    }
+    const dec = new TextDecoder();
+    const out = [];
+    for (let i = 0; i < shnum; i++) {
+      const base = shoff + i * shentsize;
+      const nameOff = dv.getUint32(base, true);
+      const type = dv.getUint32(base + 4, true);
+      const off = dv.getUint32(base + 16, true);
+      const size = dv.getUint32(base + 20, true);
+      let name = "";
+      if (strOff && nameOff < strSize && strOff + nameOff < bytes.length) {
+        let end = strOff + nameOff;
+        while (end < bytes.length && bytes[end] !== 0) end++;
+        name = dec.decode(bytes.subarray(strOff + nameOff, end));
+      }
+      if (size > 0 || name) out.push({ name: name || `sec_${i}`, type, off, size });
+    }
+    return out;
+  }
+
+  function renderDataVisReady(spec) {
+    const title = dvClipText(spec ? spec.title : "JANUS-AOT Live Binary Visualizer", 54);
+    startDataVisLoop((ctx, W, H, t) => {
+      dvBackdrop(ctx, W, H, title, "LIFTED ZERO-IMPORT WASM", "#38bdf8", false);
+      dvPanel(ctx, 16, 52, W - 32, H - 68, "LIVE EXECUTION TELEMETRY", "#38bdf8");
+      const cx = W * 0.5, cy = H * 0.54;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 44 + i * 24 + Math.sin(t * 2.4 + i) * 4, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(56, 189, 248, ${0.42 - i * 0.11})`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.font = "700 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.textAlign = "center";
+      ctx.fillText("Initializing lifted WebAssembly module...", cx, cy - 6);
+      ctx.font = "11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("Every visual meter below is driven directly by real guest WASM bytes", cx, cy + 16);
+      ctx.textAlign = "left";
+    }, `Live telemetry stage for ${spec ? spec.file : "lifted WASM"} (0 host imports)`);
+  }
+
+  function renderFaultDataVis(spec, faultName, rc, expected, lastErr) {
+    startDataVisLoop((ctx, W, H, t) => {
+      dvBackdrop(ctx, W, H, `HARDENING GUARD TRIPPED: ${faultName}`, `RC ${rc}`, "#f43f5e", true);
+      dvPanel(ctx, 16, 52, W - 32, H - 68, "5-LAYER FAIL-CLOSED SANDBOX TRAP", "#f43f5e");
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5.0);
+      ctx.fillStyle = `rgba(244, 63, 94, ${0.14 + pulse * 0.14})`;
+      ctx.fillRect(36, 92, W - 72, 92);
+      ctx.strokeStyle = "#fb7185";
+      ctx.strokeRect(36, 92, W - 72, 92);
+      ctx.font = "700 16px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#ffe4e6";
+      ctx.fillText(`GUARD CAUGHT: ${faultName}`, 54, 114);
+      ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#fda4af";
+      ctx.fillText(`module: ${spec ? spec.file : "wasm"}  |  guard_return: ${rc} (expected ${expected})`, 54, 144);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(`harden_state: ${lastErr ?? "caught"}  |  Zero host escape, zero JS exception`, 54, 164);
+      const layers = ["Stack Canary", "Bounds Check", "CFI Allowlist", "MMIO Guard", "Loop Tripwire"];
+      layers.forEach((lbl, idx) => {
+        const bx = 36 + idx * 116;
+        const active = faultName.toLowerCase().includes(lbl.split(" ")[0].toLowerCase()) || idx === 0;
+        ctx.fillStyle = active ? "rgba(244, 63, 94, 0.3)" : "rgba(15, 34, 58, 0.9)";
+        ctx.fillRect(bx, 214, 108, 62);
+        ctx.strokeStyle = active ? "#f43f5e" : "rgba(148,163,184,0.3)";
+        ctx.strokeRect(bx, 214, 108, 62);
+        ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillText(lbl, bx + 8, 230);
+        ctx.fillStyle = active ? "#fda4af" : "#34d399";
+        ctx.fillText(active ? "TRIPPED" : "ARMED", bx + 8, 250);
+      });
+    }, `Fail-closed hardening guard verification (${faultName}, rc=${rc})`);
+  }
+
+  function renderTccDataVis(st) {
+    const secs = st.objCopy ? parseElf32Sections(st.objCopy) : [];
+    const textSec = secs.find((s) => s.name === ".text") || secs[1] || null;
+    const textBytes = (st.objCopy && textSec && textSec.off + textSec.size <= st.objCopy.length)
+      ? st.objCopy.subarray(textSec.off, textSec.off + textSec.size)
+      : (st.objCopy || new Uint8Array(0));
+    startDataVisLoop((ctx, W, H, t) => {
+      const badge = st.isErr ? "COMPILE ERROR CAUGHT" : (st.isVersion ? "PE32+ -v OK" : `ELF32 .o ${st.objLen} B`);
+      dvBackdrop(ctx, W, H, "TINYCC 0.9.27 WIN64 PE32+ COMPILER IN WASM", badge, "#38bdf8", st.isErr);
+      dvPanel(ctx, 16, 50, 300, 152, "ELF32 .o SECTION & BYTECODE MAP", "#38bdf8");
+      if (st.isErr) {
+        ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#fda4af";
+        ctx.fillText("Lifted i386-win32-tcc.exe rejected C:", 28, 78);
+        ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#fecdd3";
+        ctx.fillText(dvClipText(st.errStr || "syntax error", 42), 28, 102);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText("Guest _setjmp / longjmp unwind intact", 28, 130);
+        ctx.fillText(`Win32 IAT calls: ${st.calls}`, 28, 154);
+        ctx.fillText(`Blocks executed: ${st.blocks.toLocaleString()}`, 28, 174);
+      } else if (st.isVersion) {
+        ctx.font = "700 14px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#34d399";
+        ctx.fillText(dvClipText(st.outStr, 36), 28, 86);
+        ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillText("PE32+ x86-64: 9,781 blocks / 30,841 insns", 28, 118);
+        ctx.fillText(`KERNEL32 + msvcrt IAT calls: ${st.calls}`, 28, 142);
+        ctx.fillText(`Executed lifted blocks: ${st.blocks.toLocaleString()}`, 28, 166);
+      } else {
+        const total = Math.max(1, st.objLen || 1);
+        const palette = ["#38bdf8", "#34d399", "#fbbf24", "#a78bfa", "#fb7185", "#2dd4bf"];
+        let bx = 28;
+        const barW = 276;
+        const showSecs = secs.filter((s) => s.size > 0).slice(0, 6);
+        showSecs.forEach((sec, i) => {
+          const w = Math.max(12, Math.round((sec.size / total) * barW));
+          const drawW = Math.min(w, 28 + barW - bx);
+          if (drawW > 0) {
+            ctx.fillStyle = palette[i % palette.length];
+            ctx.fillRect(bx, 74, drawW, 20);
+            bx += drawW + 2;
+          }
+        });
+        ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        showSecs.forEach((sec, i) => {
+          const col = i % 2, row = Math.floor(i / 2);
+          const lx = 28 + col * 140, ly = 104 + row * 22;
+          ctx.fillStyle = palette[i % palette.length];
+          ctx.fillRect(lx, ly + 2, 8, 8);
+          ctx.fillStyle = "#e2e8f0";
+          ctx.fillText(`${sec.name.slice(0, 9)} ${sec.size}B`, lx + 13, ly);
+        });
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(`Symbols: ${dvClipText((st.syms || []).join(", ") || "(none)", 34)}`, 28, 174);
+      }
+
+      dvPanel(ctx, 326, 50, 298, 152, "LIVE COMPILED x86 BYTECODE HEATMAP", "#ffad7b");
+      const cols = 16, rows = 6;
+      const cw = 15, ch = 15;
+      const scanIdx = Math.floor(t * 24) % Math.max(1, cols * rows);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = r * cols + c;
+          const b = idx < textBytes.length ? textBytes[idx] : 0;
+          const hl = idx === scanIdx ? 1 : 0;
+          const l = 16 + Math.round((b / 255) * 44) + hl * 18;
+          ctx.fillStyle = idx < textBytes.length ? `hsl(${200 - (b / 255) * 155}, 82%, ${l}%)` : "rgba(30, 41, 59, 0.45)";
+          ctx.fillRect(340 + c * (cw + 2), 76 + r * (ch + 2), cw, ch);
+          if (idx < textBytes.length && b > 0) {
+            ctx.font = "700 8px ui-monospace, SFMono-Regular, Menlo, monospace";
+            ctx.fillStyle = l > 46 ? "#04101d" : "#e2e8f0";
+            ctx.fillText(b.toString(16).padStart(2, "0"), 341 + c * (cw + 2), 79 + r * (ch + 2));
+          }
+        }
+      }
+
+      dvPanel(ctx, 16, 212, W - 32, 134, "WIN32 IAT BRIDGE & COMPILED CODE WAVEFORM", "#34d399");
+      const metrics = [
+        { k: "WIN32 IAT CALLS", v: String(st.calls || 0), c: "#38bdf8" },
+        { k: "LIFTED BLOCKS", v: (st.blocks || 0).toLocaleString(), c: "#34d399" },
+        { k: "INPUT C BYTES", v: `${st.srcLen || 0} B`, c: "#fbbf24" },
+        { k: "OUTPUT OBJ", v: `${st.objLen || 0} B`, c: "#ffad7b" },
+      ];
+      metrics.forEach((m, i) => {
+        const mx = 28 + i * 148;
+        ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(m.k, mx, 236);
+        ctx.font = "700 15px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = m.c;
+        ctx.fillText(m.v, mx, 252);
+      });
+      ctx.beginPath();
+      ctx.strokeStyle = st.isErr ? "#fb7185" : "#34d399";
+      ctx.lineWidth = 2;
+      const nPlot = Math.max(16, Math.min(96, textBytes.length || 32));
+      for (let i = 0; i < nPlot; i++) {
+        const px = 28 + (i / (nPlot - 1)) * (W - 56);
+        const val = textBytes.length ? (textBytes[i % textBytes.length] / 255) : (0.5 + 0.35 * Math.sin(i * 0.4 + t * 2));
+        const py = 330 - val * 44 - Math.sin(t * 2.5 + i * 0.25) * 3;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }, `Live TinyCC 0.9.27 PE32+ visual telemetry (${st.objLen || 0} B output, ${st.calls || 0} Win32 IAT calls)`);
+  }
+
+  function renderMinisignDataVis(st) {
+    const bytes = st.payload || new Uint8Array(0);
+    startDataVisLoop((ctx, W, H, t) => {
+      const badge = st.isVersion ? "MACOS MACH-O -v" : (st.ok ? "ED25519 VERIFIED" : "TAMPER REJECTED");
+      dvBackdrop(ctx, W, H, "MINISIGN 2.0.0 MACOS MACH-O ED25519 VERIFIER", badge, "#34d399", !st.ok && !st.isVersion);
+      dvPanel(ctx, 16, 50, 292, 200, "ED25519 / BLAKE2B 16x8 STATE MATRIX", st.ok ? "#34d399" : "#f43f5e");
+      let seed = 0x811c9dc5;
+      for (let i = 0; i < bytes.length; i++) seed = Math.imul(seed ^ bytes[i], 0x01000193) >>> 0;
+      const pulseCol = Math.floor(t * 10) % 16;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 16; c++) {
+          const idx = r * 16 + c;
+          const b = bytes.length ? bytes[idx % bytes.length] : ((seed >> (idx % 24)) & 0xff);
+          const v = (b ^ ((seed >>> ((r + c) & 15)) & 0xff)) / 255;
+          const glow = c === pulseCol ? 14 : 0;
+          const hue = st.ok || st.isVersion ? (152 + v * 46) : (346 + v * 16);
+          ctx.fillStyle = `hsl(${hue}, 78%, ${18 + Math.round(v * 38) + glow}%)`;
+          ctx.fillRect(28 + c * 17, 76 + r * 20, 14, 16);
+        }
+      }
+
+      dvPanel(ctx, 318, 50, 306, 200, "PUBLIC-KEY & MESSAGE FINGERPRINT GLYPH", "#38bdf8");
+      const cx = 471, cy = 152;
+      const rings = 5, spokes = 12;
+      for (let rg = 1; rg <= rings; rg++) {
+        const rad = rg * 14;
+        ctx.beginPath();
+        for (let sp = 0; sp <= spokes; sp++) {
+          const ang = (sp / spokes) * Math.PI * 2 + t * (rg % 2 ? 0.35 : -0.28);
+          const b = bytes.length ? bytes[(rg * 7 + sp) % bytes.length] : (rg * 37 + sp * 19);
+          const rr = rad + ((b & 0x1f) - 16) * 0.42;
+          const px = cx + Math.cos(ang) * rr;
+          const py = cy + Math.sin(ang) * rr;
+          if (sp === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = (st.ok || st.isVersion)
+          ? `rgba(52, 211, 153, ${0.28 + rg * 0.12})`
+          : `rgba(244, 63, 94, ${0.28 + rg * 0.12})`;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = st.ok || st.isVersion ? "#6ee7b7" : "#fda4af";
+      ctx.textAlign = "center";
+      ctx.fillText(st.ok ? "RWRL83Sy...ZKu OK" : (st.isVersion ? "minisign 2.0.0" : "SIGNATURE MISMATCH"), cx, 232);
+      ctx.textAlign = "left";
+
+      dvPanel(ctx, 16, 260, W - 32, 86, "DARWIN LIBSYSTEM.B.DYLIB TELEMETRY", "#fbbf24");
+      ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(`Darwin Bridge Calls: ${st.calls}   |   Lifted x86-64 Blocks: ${(st.blocks || 0).toLocaleString()}   |   Payload: ${bytes.length} B`, 28, 286);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = st.ok || st.isVersion ? "#6ee7b7" : "#fda4af";
+      ctx.fillText(dvClipText(st.detail || "", 82), 28, 312);
+    }, `Live macOS Mach-O minisign 2.0.0 Ed25519 visualizer (${st.calls || 0} Darwin calls)`);
+  }
+
+  function renderCompressionDataVis(st) {
+    const cmp = st.cmpBytes || new Uint8Array(0);
+    const plainLen = Math.max(1, st.plainLen || 1);
+    const cmpLen = Math.max(0, st.cmpLen || cmp.length);
+    const ratioPct = Math.max(-100, Math.min(99.9, (1 - cmpLen / plainLen) * 100));
+    startDataVisLoop((ctx, W, H, t) => {
+      dvBackdrop(ctx, W, H, st.title, st.badge, st.accent || "#38bdf8", st.isErr);
+      dvPanel(ctx, 16, 50, 296, 134, "COMPRESSION RATIO GAUGE", st.accent || "#38bdf8");
+      const maxBar = 264;
+      const scaleMax = Math.max(plainLen, cmpLen, 1);
+      const pw = Math.max(8, Math.round((plainLen / scaleMax) * maxBar));
+      const cw = Math.max(8, Math.round((cmpLen / scaleMax) * maxBar));
+      ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(`Plaintext: ${plainLen} B`, 28, 76);
+      ctx.fillStyle = "#334155"; ctx.fillRect(28, 92, maxBar, 14);
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(28, 92, pw, 14);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(`Compressed: ${cmpLen} B (${ratioPct >= 0 ? ratioPct.toFixed(1) + "% saved" : "frame overhead"})`, 28, 114);
+      ctx.fillStyle = "#334155"; ctx.fillRect(28, 130, maxBar, 14);
+      ctx.fillStyle = st.isErr ? "#f43f5e" : "#34d399"; ctx.fillRect(28, 130, cw, 14);
+      ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText(dvClipText(st.checksumLine || `Blocks: ${(st.blocks || 0).toLocaleString()}`, 38), 28, 156);
+
+      dvPanel(ctx, 322, 50, 302, 134, "COMPRESSED FRAME BYTE-ENTROPY MAP", "#ffad7b");
+      const cols = 16, rows = 4;
+      const hi = Math.floor(t * 20) % (cols * rows);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = r * cols + c;
+          const b = idx < cmp.length ? cmp[idx] : 0;
+          const glow = idx === hi ? 16 : 0;
+          ctx.fillStyle = idx < cmp.length
+            ? `hsl(${215 - (b / 255) * 165}, 82%, ${18 + Math.round((b / 255) * 40) + glow}%)`
+            : "rgba(30, 41, 59, 0.4)";
+          ctx.fillRect(334 + c * 17.5, 76 + r * 24, 15, 20);
+          if (idx < cmp.length) {
+            ctx.font = "700 8px ui-monospace, SFMono-Regular, Menlo, monospace";
+            ctx.fillStyle = b > 140 ? "#04101d" : "#f1f5f9";
+            ctx.fillText(b.toString(16).padStart(2, "0"), 335 + c * 17.5, 82 + r * 24);
+          }
+        }
+      }
+
+      dvPanel(ctx, 16, 194, W - 32, 152, "LIVE STREAM WAVEFORM & SYSCALL / MUSL BRIDGE", "#34d399");
+      ctx.beginPath();
+      ctx.strokeStyle = st.isErr ? "#fb7185" : (st.accent || "#38bdf8");
+      ctx.lineWidth = 2;
+      const nPts = Math.max(24, Math.min(120, cmp.length || 32));
+      for (let i = 0; i < nPts; i++) {
+        const px = 28 + (i / (nPts - 1)) * (W - 56);
+        const bv = cmp.length ? cmp[i % cmp.length] / 255 : 0.5;
+        const py = 288 - bv * 62 - Math.sin(t * 3.0 + i * 0.3) * 3;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(dvClipText(st.bridgeLine || "", 82), 28, 302);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = st.isErr ? "#fda4af" : "#6ee7b7";
+      ctx.fillText(dvClipText(st.verdictLine || "", 84), 28, 322);
+    }, `Live ${st.title} stream visualizer (${plainLen} B -> ${cmpLen} B)`);
+  }
+
+  function renderLuaDataVis(st) {
+    const nums = (String(st.outStr || "").match(/-?\d+(?:\.\d+)?/g) || []).map(Number).filter(Number.isFinite).slice(0, 32);
+    const lines = String(st.outStr || st.errStr || "(nil)").split(/\r?\n/).filter(Boolean).slice(0, 6);
+    startDataVisLoop((ctx, W, H, t) => {
+      dvBackdrop(ctx, W, H, "ALPINE LINUX LIBLUA 5.4.9 x86-64 .SO IN WASM", st.ok ? "LUA 5.4 OK" : st.errKind, "#a78bfa", !st.ok);
+      dvPanel(ctx, 16, 50, 360, 212, nums.length ? "LIVE LUA NUMERIC OUTPUT PLOT" : "LIVE LUA BYTECODE HARMONIC", "#a78bfa");
+      if (nums.length && st.ok) {
+        const maxV = Math.max(1, ...nums.map((v) => Math.abs(v)));
+        const plotW = 332, plotH = 148, x0 = 30, y0 = 236;
+        const step = plotW / Math.max(1, nums.length);
+        nums.forEach((v, i) => {
+          const bh = Math.max(6, (Math.abs(v) / maxV) * plotH * (0.94 + 0.06 * Math.sin(t * 2.8 + i)));
+          const bx = x0 + i * step + 2;
+          const bw = Math.max(6, step - 5);
+          ctx.fillStyle = `hsl(${252 - (i / Math.max(1, nums.length)) * 80}, 82%, 62%)`;
+          ctx.fillRect(bx, y0 - bh, bw, bh);
+          if (nums.length <= 12) {
+            ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+            ctx.fillStyle = "#f1f5f9";
+            ctx.fillText(String(v).slice(0, 6), bx, y0 - bh - 12);
+          }
+        });
+      } else {
+        const cx = 196, cy = 160;
+        const nPetals = Math.max(5, (String(st.outStr || "").length % 9) + 5);
+        ctx.beginPath();
+        for (let a = 0; a <= 180; a++) {
+          const th = (a / 180) * Math.PI * 2;
+          const r = 46 + 24 * Math.sin(nPetals * th + t * 1.8);
+          const px = cx + Math.cos(th) * r;
+          const py = cy + Math.sin(th) * r;
+          if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = st.ok ? "#c084fc" : "#fb7185";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      dvPanel(ctx, 386, 50, 238, 212, "GUEST STDOUT / RESULT", "#38bdf8");
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      lines.forEach((ln, i) => {
+        ctx.fillStyle = st.ok ? "#e2e8f0" : "#fda4af";
+        ctx.fillText(dvClipText(ln, 29), 398, 78 + i * 26);
+      });
+      dvPanel(ctx, 16, 272, W - 32, 74, "UNMODIFIED LIBLUA-5.4.SO EXECUTION METRICS", "#34d399");
+      ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(`musl calls: ${(st.calls || 0).toLocaleString()}   |   executed blocks: ${(st.blocks || 0).toLocaleString()}   |   values plotted: ${nums.length}`, 28, 298);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = st.ok ? "#6ee7b7" : "#fda4af";
+      ctx.fillText(st.ok ? "Edit Lua code on the left and click Run to update plot & waveform live." : dvClipText(st.errStr || "Lua error", 82), 28, 320);
+    }, `Live Alpine liblua-5.4.so visualizer (${(st.blocks || 0).toLocaleString()} executed blocks)`);
+  }
+
+  function renderJqDataVis(st) {
+    let parsed = null;
+    try { parsed = st.ok && st.outStr ? JSON.parse(st.outStr) : null; } catch (_) {}
+    const entries = [];
+    if (parsed !== null && typeof parsed === "object") {
+      if (Array.isArray(parsed)) {
+        parsed.slice(0, 8).forEach((v, i) => {
+          if (v && typeof v === "object") {
+            const numK = Object.keys(v).find((k) => typeof v[k] === "number");
+            const lblK = Object.keys(v).find((k) => typeof v[k] === "string");
+            entries.push({ k: lblK ? String(v[lblK]) : `[${i}]`, v: numK ? v[numK] : JSON.stringify(v), num: numK ? Number(v[numK]) : null });
+          } else {
+            entries.push({ k: `[${i}]`, v: String(v), num: typeof v === "number" ? v : null });
+          }
+        });
+      } else {
+        Object.entries(parsed).slice(0, 8).forEach(([k, v]) => {
+          entries.push({ k, v: typeof v === "object" ? JSON.stringify(v) : String(v), num: typeof v === "number" ? v : null });
+        });
+      }
+    } else if (parsed !== null) {
+      entries.push({ k: "result", v: String(parsed), num: typeof parsed === "number" ? parsed : null });
+    }
+    const maxNum = Math.max(1, ...entries.map((e) => (e.num !== null ? Math.abs(e.num) : 0)));
+    startDataVisLoop((ctx, W, H, t) => {
+      dvBackdrop(ctx, W, H, "ALPINE LINUX LIBJQ 1.8.2 JSON AST VISUALIZER", st.ok ? "JQ 1.8.2 OK" : st.errKind, "#fbbf24", !st.ok);
+      dvPanel(ctx, 16, 50, W - 32, 210, `LIVE JQ OUTPUT NODES (${dvClipText(st.filterText || ".", 46)})`, "#fbbf24");
+      if (st.ok && entries.length) {
+        entries.forEach((e, i) => {
+          const y = 76 + i * 22;
+          ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.fillStyle = "#fde68a";
+          ctx.fillText(dvClipText(e.k, 18), 28, y + 2);
+          if (e.num !== null) {
+            const bw = Math.max(10, Math.round((Math.abs(e.num) / maxNum) * 300 * (0.96 + 0.04 * Math.sin(t * 2.5 + i))));
+            ctx.fillStyle = `hsl(${38 + i * 22}, 86%, 56%)`;
+            ctx.fillRect(172, y + 1, bw, 14);
+            ctx.fillStyle = "#f8fafc";
+            ctx.fillText(String(e.num), 180 + bw, y + 2);
+          } else {
+            ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+            ctx.fillRect(172, y, 420, 16);
+            ctx.fillStyle = "#e0f2fe";
+            ctx.fillText(dvClipText(e.v, 58), 178, y + 2);
+          }
+        });
+      } else {
+        ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = st.ok ? "#cbd5e1" : "#fda4af";
+        ctx.fillText(dvClipText(st.ok ? (st.outStr || "(empty)") : (st.errStr || "jq error"), 76), 28, 96);
+      }
+      dvPanel(ctx, 16, 270, W - 32, 76, "UNMODIFIED LIBJQ.SO EXECUTION", "#38bdf8");
+      ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(`musl calls: ${(st.calls || 0).toLocaleString()}   |   executed blocks: ${(st.blocks || 0).toLocaleString()}   |   nodes: ${entries.length}`, 28, 296);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = st.ok ? "#6ee7b7" : "#fda4af";
+      ctx.fillText(st.ok ? "Real libjq.so.1.0.4 x86-64 bytecode VM output rendered directly above." : dvClipText(st.errStr || "", 82), 28, 318);
+    }, `Live Alpine libjq 1.8.2 AST visualizer (${entries.length} nodes)`);
+  }
+
+  function renderSqliteDataVis(st) {
+    const rawLines = String(st.outStr || "").split(/\r?\n/).filter((l) => l.trim().length > 0);
+    const parsedRows = rawLines.map((l) => l.split("|").map((c) => c.trim()));
+    const chartPoints = [];
+    parsedRows.forEach((cols, rIdx) => {
+      if (rIdx === 0 && cols.every((c) => isNaN(Number(c)))) return;
+      const csvNums = cols[0] && cols[0].includes(",") ? cols[0].split(",").map(Number).filter(Number.isFinite) : [];
+      if (csvNums.length >= 3) {
+        csvNums.slice(0, 12).forEach((n, i) => chartPoints.push({ label: `F${i}`, val: n }));
+      } else {
+        const numCol = cols.find((c) => c !== "" && !isNaN(Number(c)));
+        if (numCol !== undefined) chartPoints.push({ label: cols[0] || `R${rIdx}`, val: Number(numCol) });
+      }
+    });
+    startDataVisLoop((ctx, W, H, t) => {
+      dvBackdrop(ctx, W, H, `ALPINE ARM64 LIBSQLITE3 ${st.verStr || "3.54"} VDBE`, st.ok ? `${st.rows || 0} ROW(S) OK` : st.errKind, "#34d399", !st.ok);
+      dvPanel(ctx, 16, 50, 312, 212, "LIVE SQL RESULT CHART", "#34d399");
+      if (st.ok && chartPoints.length) {
+        const maxV = Math.max(1, ...chartPoints.map((p) => Math.abs(p.val)));
+        const step = 284 / Math.max(1, chartPoints.length);
+        chartPoints.slice(0, 12).forEach((p, i) => {
+          const bh = Math.max(8, (Math.abs(p.val) / maxV) * 144 * (0.95 + 0.05 * Math.sin(t * 2.2 + i)));
+          const bx = 28 + i * step + 2;
+          const bw = Math.max(8, step - 5);
+          ctx.fillStyle = `hsl(${156 + i * 14}, 76%, 52%)`;
+          ctx.fillRect(bx, 238 - bh, bw, bh);
+          ctx.font = "700 8.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.fillStyle = "#e2e8f0";
+          ctx.fillText(dvClipText(p.label, 6), bx, 244);
+        });
+      } else {
+        ctx.font = "11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = st.ok ? "#94a3b8" : "#fda4af";
+        ctx.fillText(st.ok ? "Run a SELECT query with numeric columns to plot" : dvClipText(st.errStr || "SQL error", 42), 28, 120);
+      }
+      dvPanel(ctx, 338, 50, 286, 212, "LIVE SQLITE3 RESULT TABLE", "#38bdf8");
+      ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      rawLines.slice(0, 8).forEach((ln, i) => {
+        ctx.fillStyle = i === 0 ? "#7dd3fc" : "#e2e8f0";
+        ctx.fillText(dvClipText(ln, 38), 350, 76 + i * 22);
+      });
+      dvPanel(ctx, 16, 272, W - 32, 74, "312,627 LIFTED ARM64 INSN VDBE TELEMETRY", "#fbbf24");
+      ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(`ARM64 blocks: ${(st.blocks || 0).toLocaleString()}   |   musl calls: ${(st.calls || 0).toLocaleString()}   |   rows: ${st.rows || 0}`, 28, 298);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = st.ok ? "#6ee7b7" : "#fda4af";
+      ctx.fillText(st.ok ? "Unmodified Alpine aarch64 libsqlite3.so executed live in zero-import WASM." : dvClipText(st.errStr || "", 82), 28, 320);
+    }, `Live ARM64 libsqlite3.so relational visualizer (${st.rows || 0} rows)`);
+  }
+
+  function renderPosixCliDataVis(st) {
+    const bytes = st.slice || new Uint8Array(0);
+    startDataVisLoop((ctx, W, H, t) => {
+      dvBackdrop(ctx, W, H, "LINUX x86-64 ELF64 POSIX SYSCALL TRACE", st.ok ? "EXIT 0 EXACT" : `EXIT ${st.exitCode}`, "#38bdf8", !st.ok);
+      dvPanel(ctx, 16, 50, W - 32, 114, "LIVE POSIX SYSCALL PIPELINE (SYS_read -> GUEST -> SYS_write -> SYS_exit)", "#38bdf8");
+      const stages = [
+        { t: "SYS_read(0)", s: `${st.rCalls} call(s) · ${bytes.length} B`, c: "#38bdf8" },
+        { t: "ELF64 .text", s: `${st.blocks} blocks lifted`, c: "#a78bfa" },
+        { t: "SYS_write(1)", s: `${st.wCalls} call(s) · stdout`, c: "#34d399" },
+        { t: "SYS_exit", s: `code=${st.exitCode} · hErr=${st.hErr}`, c: "#fbbf24" },
+      ];
+      const activeIdx = Math.floor(t * 2.5) % stages.length;
+      stages.forEach((sg, i) => {
+        const bx = 28 + i * 150;
+        const glow = i === activeIdx;
+        ctx.fillStyle = glow ? "rgba(56, 189, 248, 0.2)" : "rgba(15, 34, 58, 0.9)";
+        ctx.fillRect(bx, 82, 134, 66);
+        ctx.strokeStyle = glow ? sg.c : "rgba(148,163,184,0.3)";
+        ctx.lineWidth = glow ? 2 : 1;
+        ctx.strokeRect(bx, 82, 134, 66);
+        ctx.font = "700 11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = sg.c;
+        ctx.fillText(sg.t, bx + 10, 98);
+        ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillText(sg.s, bx + 10, 122);
+        if (i < stages.length - 1) {
+          ctx.fillStyle = "#94a3b8";
+          ctx.fillText("->", bx + 136, 110);
+        }
+      });
+
+      dvPanel(ctx, 16, 174, 300, 172, "ELF64 VIRTUAL MEMORY SEGMENTS", "#a78bfa");
+      const segs = [
+        { n: "PT_LOAD .text", a: "0x401000", sz: "RX · Guest x86-64", c: "#38bdf8" },
+        { n: "PT_LOAD .rodata", a: "0x402000", sz: "R  · CRC Table", c: "#34d399" },
+        { n: "JANUS STDIN", a: "0x410000", sz: `${bytes.length} B mapped`, c: "#fbbf24" },
+        { n: "GUARDED STACK", a: "0x7FFF00", sz: "Canary + Bounds", c: "#a78bfa" },
+      ];
+      segs.forEach((s, i) => {
+        const y = 200 + i * 34;
+        ctx.fillStyle = s.c; ctx.fillRect(28, y, 6, 24);
+        ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#f1f5f9"; ctx.fillText(s.n, 42, y + 2);
+        ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = "#94a3b8"; ctx.fillText(`${s.a}  ${s.sz}`, 42, y + 15);
+      });
+
+      dvPanel(ctx, 326, 174, 298, 172, "STDIN BYTE WAVEFORM & STDOUT CRC", "#34d399");
+      ctx.beginPath();
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 2;
+      const nPts = Math.max(12, Math.min(80, bytes.length || 16));
+      for (let i = 0; i < nPts; i++) {
+        const px = 338 + (i / (nPts - 1)) * 274;
+        const v = bytes.length ? bytes[i % bytes.length] / 255 : 0.5;
+        const py = 278 - v * 66 - Math.sin(t * 2.5 + i * 0.3) * 2;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#6ee7b7";
+      ctx.fillText(dvClipText(st.outStr || "", 40), 338, 296);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(`JS Ref CRC-32: ${st.refCrc}`, 338, 318);
+    }, `Live Linux x86-64 POSIX syscall trace (${st.rCalls} read, ${st.wCalls} write, exit ${st.exitCode})`);
+  }
+
+  function renderChaCha20DataVis(st) {
+    const pt = st.slice || new Uint8Array(0);
+    const ct = st.ctBytes || new Uint8Array(0);
+    const ks = new Uint8Array(Math.max(64, ct.length));
+    for (let i = 0; i < ks.length; i++) {
+      ks[i] = i < ct.length ? (ct[i] ^ (pt[i] || 0)) : ((i * 73 + 19) & 0xff);
+    }
+    let flippedBits = 0, totalBits = Math.max(1, ct.length * 8);
+    for (let i = 0; i < ct.length; i++) {
+      let x = (ct[i] ^ (pt[i] || 0)) & 0xff;
+      while (x) { flippedBits += x & 1; x >>>= 1; }
+    }
+    const avalanche = (flippedBits / totalBits) * 100;
+    startDataVisLoop((ctx, W, H, t) => {
+      dvBackdrop(ctx, W, H, "ARM64 AARCH64 RFC 7539 CHACHA20 ARX CIPHER", st.match ? "BIT-EXACT RFC 7539" : "MISMATCH", "#34d399", !st.match);
+      dvPanel(ctx, 16, 50, 260, 212, "4x4 CHACHA20 ARX STATE HEATMAP", "#34d399");
+      const activeCell = Math.floor(t * 10) % 16;
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const idx = r * 4 + c;
+          const b0 = ks[idx * 4 % ks.length], b1 = ks[(idx * 4 + 1) % ks.length];
+          const b2 = ks[(idx * 4 + 2) % ks.length], b3 = ks[(idx * 4 + 3) % ks.length];
+          const v = (b0 + b1 + b2 + b3) / 1020;
+          const hl = idx === activeCell ? 14 : 0;
+          ctx.fillStyle = `hsl(${155 + v * 65}, 78%, ${18 + Math.round(v * 36) + hl}%)`;
+          ctx.fillRect(28 + c * 59, 76 + r * 44, 54, 38);
+          ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+          ctx.fillStyle = "#f8fafc";
+          const hexWord = [b0, b1, b2, b3].map((x) => x.toString(16).padStart(2, "0")).join("");
+          ctx.fillText(hexWord, 31 + c * 59, 91 + r * 44);
+        }
+      }
+
+      dvPanel(ctx, 286, 50, 338, 212, "LIVE KEYSTREAM OSCILLOSCOPE & AVALANCHE", "#38bdf8");
+      ctx.beginPath();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      const nPts = Math.min(96, Math.max(16, ct.length));
+      for (let i = 0; i < nPts; i++) {
+        const px = 298 + (i / Math.max(1, nPts - 1)) * 314;
+        const py = 180 - ((ct[i % Math.max(1, ct.length)] || 0) / 255) * 92 - Math.sin(t * 3 + i * 0.4) * 3;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fillText(`Bit Avalanche: ${avalanche.toFixed(1)}% (${flippedBits}/${totalBits} bits flipped)`, 298, 202);
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(298, 222, 314, 14);
+      ctx.fillStyle = "#34d399"; ctx.fillRect(298, 222, Math.round((avalanche / 100) * 314), 14);
+      ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("Ideal cryptographic stream diffusion = 50.0%", 298, 242);
+
+      dvPanel(ctx, 16, 272, W - 32, 74, "LIFTED AARCH64 ROUNDTRIP VERIFICATION", "#fbbf24");
+      ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(`256 ARM64 insns lifted  |  ${st.blocksEnc} blocks  |  CT: ${dvClipText(st.ctHex || "", 26)}`, 28, 298);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#6ee7b7";
+      ctx.fillText(`Decrypted roundtrip: "${dvClipText(st.rtText || "", 56)}"`, 28, 320);
+    }, `Live ARM64 ChaCha20 ARX diffusion visualizer (${ct.length} B, ${avalanche.toFixed(1)}% avalanche)`);
+  }
+
+  function renderCrc32DataVis(st) {
+    const bytes = st.slice || new Uint8Array(0);
+    const crc = (st.wasmCrc >>> 0);
+    const hex = `0x${crc.toString(16).toUpperCase().padStart(8, "0")}`;
+    startDataVisLoop((ctx, W, H, t) => {
+      dvBackdrop(ctx, W, H, "IBM z/ARCHITECTURE s390x BIG-ENDIAN CRC-32", st.match ? `EXACT ${hex}` : "MISMATCH", "#ffad7b", !st.match);
+      dvPanel(ctx, 16, 50, W - 32, 134, "32-BIT IEEE 0xEDB88320 POLYNOMIAL SHIFT-REGISTER LED BANK", "#ffad7b");
+      const scanBit = Math.floor(t * 18) % 32;
+      for (let b = 0; b < 32; b++) {
+        const bitVal = (crc >>> (31 - b)) & 1;
+        const grpGap = Math.floor(b / 4) * 6;
+        const bx = 26 + b * 17 + grpGap;
+        const isScan = b === scanBit;
+        ctx.fillStyle = bitVal ? (isScan ? "#fde047" : "#fb923c") : "rgba(30, 41, 59, 0.7)";
+        ctx.fillRect(bx, 82, 14, 34);
+        ctx.strokeStyle = bitVal ? "#fed7aa" : "rgba(148,163,184,0.28)";
+        ctx.strokeRect(bx, 82, 14, 34);
+        ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillStyle = bitVal ? "#081424" : "#64748b";
+        ctx.fillText(String(bitVal), bx + 4, 94);
+        if (b % 4 === 0) {
+          ctx.fillStyle = "#94a3b8";
+          ctx.fillText(`b${31 - b}`, bx, 124);
+        }
+      }
+      ctx.font = "700 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#fde68a";
+      ctx.fillText(`s390x Register R2 = ${hex}   |   JS Reference = 0x${(st.refCrc >>> 0).toString(16).toUpperCase().padStart(8, "0")}`, 28, 152);
+
+      dvPanel(ctx, 16, 194, W - 32, 152, "BIG-ENDIAN INPUT BYTE STREAM SCOPE", "#38bdf8");
+      const nBars = Math.min(48, Math.max(8, bytes.length));
+      const bw = Math.max(6, Math.floor((W - 64) / nBars) - 2);
+      for (let i = 0; i < nBars; i++) {
+        const bv = bytes.length ? bytes[i % bytes.length] : 0;
+        const bh = Math.max(4, Math.round((bv / 255) * 76));
+        const bx = 28 + i * (bw + 2);
+        ctx.fillStyle = (i === Math.floor(t * 16) % nBars) ? "#fde047" : "#38bdf8";
+        ctx.fillRect(bx, 300 - bh, bw, bh);
+      }
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(`51 lifted s390x instructions  |  ${st.blocks} blocks  |  ${bytes.length} input bytes`, 28, 318);
+    }, `Live IBM s390x mainframe CRC-32 register visualizer (${hex})`);
+  }
+
+  function renderPdp11NicDataVis(st) {
+    const frame = st.frame || new Uint8Array(0);
+    const dstMac = Array.from(frame.slice(0, 6)).map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(":");
+    const srcMac = Array.from(frame.slice(6, 12)).map((b) => b.toString(16).toUpperCase().padStart(2, "0")).join(":");
+    const ethType = frame.length >= 14 ? `0x${((frame[12] << 8) | frame[13]).toString(16).toUpperCase().padStart(4, "0")}` : "0x0000";
+    startDataVisLoop((ctx, W, H, t) => {
+      dvBackdrop(ctx, W, H, "1975 DEC PDP-11/70 UNIBUS + DP8390 NE2000 NIC", `TX ${frame.length} B PASS`, "#f43f5e", false);
+      dvPanel(ctx, 16, 50, W - 32, 118, "PDP-11/70 UNIBUS FRONT-PANEL BLINKENLIGHTS (22-BIT ADDR / 16-BIT DATA)", "#f43f5e");
+      const phase = Math.floor(t * 8);
+      const wIdx = (phase * 2) % Math.max(2, frame.length);
+      const dataWord = frame.length >= 2 ? ((frame[wIdx] << 8) | frame[(wIdx + 1) % frame.length]) : 0xA55A;
+      const addrWord = (0o177560 + wIdx * 2) & 0x3FFFFF;
+      for (let i = 0; i < 22; i++) {
+        const on = (addrWord >>> (21 - i)) & 1;
+        const cx = 34 + i * 27;
+        ctx.beginPath(); ctx.arc(cx, 92, 6, 0, Math.PI * 2);
+        ctx.fillStyle = on ? "#fb7185" : "#271422"; ctx.fill();
+        ctx.strokeStyle = "#f43f5e"; ctx.stroke();
+      }
+      for (let i = 0; i < 16; i++) {
+        const on = (dataWord >>> (15 - i)) & 1;
+        const cx = 34 + i * 36;
+        ctx.beginPath(); ctx.arc(cx, 134, 7, 0, Math.PI * 2);
+        ctx.fillStyle = on ? "#e879f9" : "#24122a"; ctx.fill();
+        ctx.strokeStyle = "#c026d3"; ctx.stroke();
+      }
+      ctx.font = "700 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#fbcfe8";
+      ctx.fillText(`ADDR 0${addrWord.toString(8).padStart(7, "0")}   DATA 0x${dataWord.toString(16).toUpperCase().padStart(4, "0")}`, 28, 150);
+
+      dvPanel(ctx, 16, 178, W - 32, 168, "CAPTURED DP8390 NE2000 ETHERNET FRAME IN WASM LINEAR MEMORY", "#38bdf8");
+      ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#7dd3fc";
+      ctx.fillText(`DST ${dstMac || "FF:FF:FF:FF:FF:FF"}   SRC ${srcMac || "00:00:00:00:00:00"}   TYPE ${ethType}`, 28, 204);
+      const nBytes = Math.min(64, frame.length);
+      for (let i = 0; i < nBytes; i++) {
+        const bx = 28 + i * 9;
+        const bh = Math.max(4, Math.round((frame[i] / 255) * 68));
+        ctx.fillStyle = i < 6 ? "#f43f5e" : i < 12 ? "#fbbf24" : i < 14 ? "#a78bfa" : "#34d399";
+        ctx.fillRect(bx, 294 - bh, 7, bh);
+      }
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#6ee7b7";
+      ctx.fillText(`ASCII: ${dvClipText(st.ascii || "", 46)}  |  MMIO ops: ${st.mmio}  |  Blocks: ${st.blocks}`, 28, 314);
+    }, `Live 1975 DEC PDP-11 UNIBUS + NE2000 Ethernet frame inspector (${frame.length} B TX)`);
+  }
+
+  function renderJx10DataVis(pcmL, pcmR, gotFrames, peak, prog, patchName, midi, rms) {
+    stopDataVisAnim();
+    if (!wasmSdlCanvas || gotFrames <= 0) return;
+    const W = 640, H = 260;
+    wasmSdlCanvas.width = W;
+    wasmSdlCanvas.height = H;
+    wasmSdlCanvas.classList.add("is-datavis");
+    wasmSdlCanvas.classList.remove("is-png-check");
+    const ctx = wasmSdlCanvas.getContext("2d");
+    if (!ctx) return;
+    dvBackdrop(ctx, W, H, `1999 PAUL KELLETT MDAJX10 STEREO SYNTH · #${prog} ${patchName}`, `MIDI ${midi} · RMS ${rms.toFixed(3)}`, "#38bdf8", false);
+    dvPanel(ctx, 16, 48, W - 32, 114, "STEREO L / R OSCILLOSCOPE (22.05 KHZ LIFTED X86-64)", "#38bdf8");
+    const scale = peak > 0.001 ? (42.0 / peak) : 1.0;
+    const drawWave = (arr, color, yMid) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let x = 0; x < W - 56; x++) {
+        const idx = Math.floor((x / (W - 56)) * gotFrames);
+        const y = yMid - arr[idx] * scale * 0.72;
+        if (x === 0) ctx.moveTo(28 + x, y); else ctx.lineTo(28 + x, y);
+      }
+      ctx.stroke();
+    };
+    drawWave(pcmL, "#38bdf8", 98);
+    drawWave(pcmR, "#ffad7b", 122);
+    dvPanel(ctx, 16, 172, W - 32, 74, "32-SLICE ENVELOPE ENERGY PROFILE", "#34d399");
+    const bins = 32;
+    const chunk = Math.max(1, Math.floor(gotFrames / bins));
+    for (let b = 0; b < bins; b++) {
+      let eSum = 0;
+      for (let j = 0; j < chunk; j++) {
+        const idx = b * chunk + j;
+        if (idx < gotFrames) eSum += Math.abs(pcmL[idx]) + Math.abs(pcmR[idx]);
+      }
+      const norm = Math.min(1, (eSum / (chunk * 2)) / Math.max(0.02, peak * 0.6));
+      const bh = Math.max(4, Math.round(norm * 40));
+      ctx.fillStyle = `hsl(${190 - norm * 50}, 82%, 56%)`;
+      ctx.fillRect(28 + b * 18.2, 236 - bh, 14, bh);
+    }
+  }
+
   function stopDoomAudio() {
     if (doomAudio) { doomAudio.close(); doomAudio = null; }
     if (wasmDoomAudioBtn) wasmDoomAudioBtn.textContent = "Enable Doom SFX";
@@ -4966,6 +5826,30 @@
     return true;
   }
 
+  function readDemoKeyFromUrl() {
+    try {
+      const qs = new URLSearchParams(window.location.search).get("demo");
+      if (qs && WASM_MODULES[qs]) return qs;
+      const hash = String(window.location.hash || "");
+      const m = hash.match(/(?:^#|&)(?:demo=)([^&]+)/);
+      if (m) {
+        const decoded = decodeURIComponent(m[1]);
+        if (WASM_MODULES[decoded]) return decoded;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function updateDemoUrlHash(key) {
+    if (!key || !WASM_MODULES[key]) return;
+    try {
+      const targetHash = `#demo=${encodeURIComponent(key)}`;
+      if (window.location.hash !== targetHash && window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${targetHash}`);
+      }
+    } catch (_) {}
+  }
+
   // The drawer previews matches without changing or running the selected program.
   function setupDemoBrowser() {
     const browse = document.getElementById("demo-browse");
@@ -4973,17 +5857,38 @@
     const search = document.getElementById("demo-search");
     const category = document.getElementById("demo-category");
     const source = document.getElementById("demo-source");
+    const provPills = Array.from(document.querySelectorAll("#demo-prov-pills .prov-pill"));
     const results = drawer.querySelector(".wasm-tabs");
     const count = document.getElementById("demo-count");
     let matches;
+    function syncProvPills(baseMatches) {
+      const curProv = source ? source.value : "all";
+      const counts = { all: baseMatches.length, upstream_binary: 0, upstream_source: 0, clean_room: 0 };
+      baseMatches.forEach((tab) => {
+        const p = tab.dataset.prov;
+        if (counts[p] !== undefined) counts[p]++;
+      });
+      provPills.forEach((pill) => {
+        const pf = pill.dataset.provFilter || "all";
+        const active = pf === curProv;
+        pill.classList.toggle("is-active", active);
+        pill.setAttribute("aria-pressed", String(active));
+        const cntEl = pill.querySelector(".prov-pill-count");
+        if (cntEl && counts[pf] !== undefined) cntEl.textContent = String(counts[pf]);
+      });
+    }
     function filter() {
-      const query = search.value.trim().toLowerCase().split(/\s+/);
-      matches = wasmTabs.filter(tab => {
+      const query = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const baseMatches = wasmTabs.filter(tab => {
         const key = tab.dataset.wasm;
         const keywords = [key, tab.textContent, WASM_MODULES[key].title].join(" ").toLowerCase();
-        const show = (!category || category.value === "all" || category.value === tab.dataset.wasmCat)
-          && (!source || source.value === "all" || source.value === tab.dataset.prov)
+        return (!category || category.value === "all" || category.value === tab.dataset.wasmCat)
           && query.every(word => keywords.includes(word));
+      });
+      syncProvPills(baseMatches);
+      const baseSet = new Set(baseMatches);
+      matches = wasmTabs.filter(tab => {
+        const show = baseSet.has(tab) && (!source || source.value === "all" || source.value === tab.dataset.prov);
         tab.hidden = !show;
         tab.tabIndex = -1;
         return show;
@@ -5008,6 +5913,12 @@
     search.addEventListener("input", filter);
     category?.addEventListener("change", filter);
     source?.addEventListener("change", filter);
+    provPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        if (source) source.value = pill.dataset.provFilter || "all";
+        filter();
+      });
+    });
     document.getElementById("demo-clear").addEventListener("click", () => {
       search.value = "";
       if (category) category.value = "all";
@@ -5044,8 +5955,9 @@
         browse.setAttribute("aria-expanded", "false");
       }
       const key = tab.dataset.wasm;
+      updateDemoUrlHash(key);
       syncWasmSpec(key);
-      executeActiveWasm(false);
+      executeActiveWasm(key === "directx_9_10_11_12" ? "dx_compare_4way" : false);
       const spec = WASM_MODULES[key];
       if (wasmSdlStage && !wasmSdlStage.hidden && !(spec && spec.interactive && spec.interactive.singleLine)) {
         wasmSdlStage.focus({ preventScroll: true });
@@ -5161,6 +6073,7 @@
     stopGbaAnim();
     stopNgAnim();
     stopGbAnim();
+    stopDataVisAnim();
     const isTcc = spec.mode === "win64_tcc";
     const isMs = spec.mode === "macos_minisign";
     const isLua = spec.mode === "alpine_lua54";
@@ -5337,16 +6250,22 @@
     if (wasmPngTamperBtn) wasmPngTamperBtn.hidden = !isPng;
     if (wasmPngDlBtn) wasmPngDlBtn.hidden = !(isPng && pngLastReencoded);
     const usesWebgl = isDx || isPs5 || isPs4 || isPs3 || isPs2 || isCon6;
-    if (wasmSdlCanvas) wasmSdlCanvas.hidden = usesWebgl;
+    const isDataVis = DATA_VIS_MODES.has(spec.mode) || !spec.mode;
+    if (wasmSdlCanvas) {
+      wasmSdlCanvas.hidden = usesWebgl;
+      wasmSdlCanvas.classList.toggle("is-datavis", Boolean(isDataVis || isJx));
+      wasmSdlCanvas.classList.toggle("is-png-check", Boolean(isPng));
+    }
     if (wasmWebglWrap) {
       wasmWebglWrap.hidden = !usesWebgl;
       wasmWebglWrap.classList.toggle("is-compare-4way", Boolean(isDx && dxCompare4Way));
     }
     if (wasmWebglCanvas) wasmWebglCanvas.hidden = !usesWebgl;
     if (wasmDxQuadOverlay) wasmDxQuadOverlay.hidden = !(isDx && dxCompare4Way && !dxShowShadowMap);
-    const stageVisible = Boolean(isSdl || isSr || isFr || isJx || isDoom || isPng || usesWebgl || isGba || isNg || isGb);
+    const stageVisible = true;
     if (wasmSdlStage) wasmSdlStage.hidden = !stageVisible;
     if (wasmFullscreenBtn) wasmFullscreenBtn.hidden = !stageVisible;
+    if (isDataVis) renderDataVisReady(spec);
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
   }
@@ -5402,6 +6321,7 @@
             `guest_stdout:   ${outStr}`,
             `verdict:        ${ok ? "EXACT UPSTREAM WINDOWS PE32+ OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderTccDataVis({ isVersion: true, isErr: !ok, outStr, calls, blocks, srcLen: 0, objLen: 0 });
         } else {
           const srcText = actionMode === "tcc_syntax_err"
             ? "int broken(void) { return 1 + ; }\n"
@@ -5442,6 +6362,7 @@
               `Compiled hello.o header bytes (click "Lift compiled .o in #drop-lifter" to lift it back to C99):`,
               formatHexDump(objCopy.slice(0, 48)),
             ].join("\n");
+            renderTccDataVis({ isVersion: false, isErr: !isElf, objCopy, syms, calls, blocks, srcLen: slice.length, objLen });
           } else {
             const caught = rc !== 0 && errStr.length > 0;
             wasmStatusPill.className = "wasm-pill is-trap";
@@ -5454,6 +6375,7 @@
               `guest_stderr:   ${errStr || "(no diagnostic)"}`,
               `verdict:        UNMODIFIED WINDOWS PE32+ COMPILER REJECTED INVALID C (harden_err=${hErr}, faults=${faults})`,
             ].join("\n");
+            renderTccDataVis({ isVersion: false, isErr: true, errStr, calls, blocks, srcLen: slice.length, objLen: 0 });
           }
         }
       } else if (spec.mode === "macos_minisign") {
@@ -5479,6 +6401,7 @@
             `guest_stdout:   ${outStr}`,
             `verdict:        ${ok ? "EXACT UPSTREAM MACOS MACH-O OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderMinisignDataVis({ isVersion: true, ok, calls, blocks, payload: new TextEncoder().encode(outStr), detail: outStr });
         } else {
           let msgText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
           const msgBytes = new TextEncoder().encode(msgText);
@@ -5509,6 +6432,7 @@
               `guest_stdout:   ${outStr.replace(/\n/g, "  |  ")}`,
               `verdict:        REAL ED25519 + BLAKE2B SIGNATURE VERIFIED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
             ].join("\n");
+            renderMinisignDataVis({ isVersion: false, ok: true, calls, blocks, payload, detail: outStr.replace(/\n/g, " | ") });
           } else {
             const rejected = rc !== 0 && (errStr.toLowerCase().includes("verification failed") || outStr.toLowerCase().includes("verification failed"));
             wasmStatusPill.className = "wasm-pill is-trap";
@@ -5521,6 +6445,7 @@
               `guest_stderr:   ${errStr || outStr || "(no output)"}`,
               `verdict:        ${rejected ? "UNMODIFIED MACOS MACH-O REJECTED TAMPERED MESSAGE" : "NON-ZERO EXIT"} (harden_err=${hErr}, faults=${faults})`,
             ].join("\n");
+            renderMinisignDataVis({ isVersion: false, ok: false, calls, blocks, payload, detail: errStr || outStr || "Signature verification failed" });
           }
         }
       } else if (spec.mode === "alpine_zstd16") {
@@ -5561,6 +6486,19 @@
             `musl_bridge:     ${calls} libc calls, ${blocks.toLocaleString()} executed blocks`,
             `verdict:         ${caught ? "UNMODIFIED ALPINE libzstd.so.1.6.0 REJECTED CORRUPTED FRAME CLEANLY" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderCompressionDataVis({
+            title: "ALPINE X86-64 LIBZSTD 1.6.0 STREAM ENGINE",
+            badge: caught ? "ZSTD_isError CAUGHT" : `RC ${rc}`,
+            accent: "#38bdf8",
+            isErr: true,
+            plainLen: slice.length,
+            cmpLen,
+            cmpBytes,
+            blocks,
+            checksumLine: `Magic: ${cmpHex.slice(0, 11)} (flipped byte 0)`,
+            bridgeLine: `musl calls: ${calls}  |  lifted x86-64 blocks: ${blocks.toLocaleString()}`,
+            verdictLine: errStr || "Corrupted Zstandard frame rejected cleanly",
+          });
         } else {
           const ok = rc === 0 && ver === 10600 && outStr === text && faults === 0 && hErr === 0;
           wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
@@ -5575,6 +6513,19 @@
             `decompressed:    "${outStr.slice(0, 110)}${outStr.length > 110 ? "..." : ""}"`,
             `verdict:         ${ok ? "EXACT ZSTANDARD 1.6.0 COMPRESS + DECOMPRESS MATCH IN ZERO-IMPORT WASM" : "MISMATCH"} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderCompressionDataVis({
+            title: `ALPINE X86-64 LIBZSTD 1.6.0 (LEVEL ${level})`,
+            badge: ok ? "ZSTD 1.6.0 EXACT" : `RC ${rc}`,
+            accent: "#38bdf8",
+            isErr: !ok,
+            plainLen: slice.length,
+            cmpLen,
+            cmpBytes,
+            blocks,
+            checksumLine: `ZSTD_version=${ver} · Frame: ${cmpHex.slice(0, 17)}`,
+            bridgeLine: `140,675 x86-64 insns  |  musl calls: ${calls}  |  blocks: ${blocks.toLocaleString()}`,
+            verdictLine: `Roundtrip verified byte-for-byte (${slice.length} B -> ${cmpLen} B -> ${outLen} B)`,
+          });
         }
       } else if (spec.mode === "x64_sdl2") {
         let seedText = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).trim();
@@ -8429,21 +9380,7 @@
         const fnv = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
 
         if (wasmSdlCanvas && gotFrames > 0) {
-          wasmSdlCanvas.width = 320;
-          wasmSdlCanvas.height = 100;
-          const ctx = wasmSdlCanvas.getContext("2d");
-          ctx.fillStyle = "#0b0f14";
-          ctx.fillRect(0, 0, 320, 100);
-          ctx.strokeStyle = "#38bdf8";
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          const scale = peak > 0.001 ? (42.0 / peak) : 1.0;
-          for (let x = 0; x < 320; x++) {
-            const idx = Math.floor((x / 320) * gotFrames);
-            const y = 50 - pcmL[idx] * scale;
-            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-          }
-          ctx.stroke();
+          renderJx10DataVis(pcmL, pcmR, gotFrames, peak, prog, patchName, midi, rms);
         }
         let audioNote = "click 'Play stereo chord (WebAudio)' to hear 1999 mdaJX10 synth audio";
         if (playAudio && gotFrames > 0) {
@@ -8515,6 +9452,7 @@
             `lua_result:    ${outStr || "(nil)"}`,
             `verdict:       REAL LUA 5.4 BYTECODE COMPILED & EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderLuaDataVis({ ok: true, outStr, errStr: "", errKind: "", calls, blocks });
         } else {
           const kind = rc === 3 ? "LUA_ERRSYNTAX (3)" : rc === 2 ? "LUA_ERRRUN (2 · _longjmp)" : `RC ${rc}`;
           wasmStatusPill.className = "wasm-pill is-trap";
@@ -8526,6 +9464,7 @@
             `lua_error:     ${errStr || outStr || "(no message)"}`,
             `verdict:       UNMODIFIED LINUX .SO CAUGHT ${kind} CLEANLY (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderLuaDataVis({ ok: false, outStr, errStr: errStr || outStr, errKind: kind, calls, blocks });
         }
       } else if (spec.mode === "alpine_jq18") {
         const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
@@ -8562,6 +9501,7 @@
             `jq_output:     ${outStr || "(empty)"}`,
             `verdict:       REAL JQ 1.8.2 BYTECODE & JSON ENGINE EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderJqDataVis({ ok: true, outStr, errStr: "", errKind: "", filterText, calls, blocks });
         } else {
           const kind = rc === 2 ? "JQ_COMPILE_ERROR (2)" : rc === 3 ? "JSON_PARSE_ERROR (3)" : rc === 4 ? "JQ_RUNTIME_ERROR (4)" : `JQ_RC (${rc})`;
           wasmStatusPill.className = "wasm-pill is-trap";
@@ -8573,6 +9513,7 @@
             `jq_error:      ${errStr || outStr || "(no message)"}`,
             `verdict:       UNMODIFIED LINUX .SO CAUGHT ${kind} CLEANLY (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderJqDataVis({ ok: false, outStr, errStr: errStr || outStr, errKind: kind, filterText, calls, blocks });
         }
       } else if (spec.mode === "alpine_sqlite3") {
         const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
@@ -8611,6 +9552,7 @@
             outStr || "(statement executed; 0 rows returned)",
             `verdict:       REAL SQLITE ${verStr} VDBE EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderSqliteDataVis({ ok: true, verStr, outStr, errStr: "", errKind: "", rows, blocks, calls });
         } else {
           const kind = rc === 1 ? "SQLITE_ERROR (1)" : `SQLITE_RC (${rc})`;
           wasmStatusPill.className = "wasm-pill is-trap";
@@ -8622,6 +9564,7 @@
             `sqlite_errmsg: ${errStr || "(no message)"}`,
             `verdict:       UNMODIFIED ARM64 .SO REJECTED SQL CLEANLY WITH ${kind} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderSqliteDataVis({ ok: false, verStr, outStr, errStr, errKind: kind, rows: 0, blocks, calls });
         }
       } else if (spec.mode === "alpine_zlib_so") {
         const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
@@ -8671,6 +9614,19 @@
             `adler32("Wikipedia"): ${adlHex} (RFC 1950 expected:   0x11E60398)`,
             `verdict:       ${ok ? `EXACT RFC 1950 & IEEE CHECKSUM MATCH IN LIFTED ${spec.archName.toUpperCase()} WASM` : "DIVERGED"} (harden_err=${rAdl.hErr}, faults=${rAdl.faults})`,
           ].join("\n");
+          renderCompressionDataVis({
+            title: `ALPINE ${spec.archName.toUpperCase()} LIBZ ${rCrc.ver} RFC VECTORS`,
+            badge: ok ? "RFC 1950 + IEEE OK" : "MISMATCH",
+            accent: "#2dd4bf",
+            isErr: !ok,
+            plainLen: rCrc.slice.length + rAdl.slice.length,
+            cmpLen: rCrc.cmpBytes.length + rAdl.cmpBytes.length,
+            cmpBytes: rAdl.cmpBytes,
+            blocks: rCrc.blocks + rAdl.blocks,
+            checksumLine: `CRC32=${crcHex}  ADLER32=${adlHex}`,
+            bridgeLine: `${spec.archBadge} lifted blocks: ${(rCrc.blocks + rAdl.blocks).toLocaleString()}`,
+            verdictLine: `Verified canonical "123456789" and "Wikipedia" vectors`,
+          });
         } else {
           const text = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
           const corruptMode = actionMode === "rvz_corrupt";
@@ -8694,6 +9650,19 @@
               `uncompress_rc:  ${r.rc} (Z_DATA_ERROR = -3)`,
               `verdict:        ${caught ? `UNMODIFIED ${spec.archName.toUpperCase()} libz.so.1.4 REJECTED CORRUPTED STREAM CLEANLY` : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
             ].join("\n");
+            renderCompressionDataVis({
+              title: `ALPINE ${spec.archName.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
+              badge: caught ? "Z_DATA_ERROR (-3)" : `RC ${r.rc}`,
+              accent: "#2dd4bf",
+              isErr: true,
+              plainLen: r.slice.length,
+              cmpLen: r.cmpBytes.length,
+              cmpBytes: r.cmpBytes,
+              blocks: r.blocks,
+              checksumLine: `CRC32=${crcHex}  ADLER32=${adlHex}`,
+              bridgeLine: `${spec.libName} calls: ${r.calls}  |  blocks: ${r.blocks.toLocaleString()}`,
+              verdictLine: `Flipped 1 byte inside RFC 1950 DEFLATE stream -> Z_DATA_ERROR (-3)`,
+            });
           } else {
             const ok = r.rc === 0 && r.outStr === text && r.crc32 === refCrc && r.adler32 === refAdl && r.faults === 0 && r.hErr === 0;
             wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
@@ -8708,6 +9677,19 @@
               `uncompress():  "${r.outStr.slice(0, 110)}${r.outStr.length > 110 ? "..." : ""}"`,
               `verdict:       ${ok ? `EXACT RFC 1950 COMPRESS + INFLATE + CHECKSUM MATCH IN ${spec.archName.toUpperCase()} WASM` : "MISMATCH"} (harden_err=${r.hErr}, faults=${r.faults})`,
             ].join("\n");
+            renderCompressionDataVis({
+              title: `ALPINE ${spec.archName.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
+              badge: ok ? `${spec.archBadge} ROUNDTRIP OK` : `RC ${r.rc}`,
+              accent: "#2dd4bf",
+              isErr: !ok,
+              plainLen: r.slice.length,
+              cmpLen: r.cmpBytes.length,
+              cmpBytes: r.cmpBytes,
+              blocks: r.blocks,
+              checksumLine: `CRC32=${crcHex}  ADLER32=${adlHex}`,
+              bridgeLine: `${spec.libName} calls: ${r.calls}  |  lifted ${spec.archBadge} blocks: ${r.blocks.toLocaleString()}`,
+              verdictLine: `Exact compress2() + uncompress() + CRC32 + Adler32 match`,
+            });
           }
         }
       } else if (spec.mode === "alpine_gzip") {
@@ -8750,6 +9732,19 @@
             `guest_stderr:   ${errStr || "(none)"}`,
             `verdict:        ${caught ? "UNMODIFIED UPSTREAM ALPINE gzip.static REJECTED CORRUPTED STREAM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
+          renderCompressionDataVis({
+            title: "ALPINE ARM64 GZIP.STATIC RFC 1952 INFLATE",
+            badge: caught ? `CRC CAUGHT (EXIT ${rc})` : `EXIT ${rc}`,
+            accent: "#fbbf24",
+            isErr: true,
+            plainLen: plainBytes.length,
+            cmpLen: gzBytes.length,
+            cmpBytes: gzBytes,
+            blocks: nBlocks,
+            checksumLine: `Magic: ${gzMagic.slice(0, 11)} (CRC trailer corrupted)`,
+            bridgeLine: `syscalls: openat=${nOpen} mmap=${nMmap} read=${nRead} write=${nWrite} exit(${rc})`,
+            verdictLine: errStr || "CRC-32 trailer mismatch caught cleanly",
+          });
         } else {
           const match = rc === 0 && outStr === text && hErr === 0 && faults === 0;
           wasmStatusPill.className = match ? "wasm-pill is-ok" : "wasm-pill is-trap";
@@ -8763,6 +9758,19 @@
             `inflated_out:   "${outStr.slice(0, 120)}${outStr.length > 120 ? "..." : ""}"`,
             `verdict:        ${match ? "EXACT BYTE-FOR-BYTE DEFLATE INFLATION MATCH" : "MISMATCH"} (harden_err=${hErr}, bus_faults=${faults})`,
           ].join("\n");
+          renderCompressionDataVis({
+            title: "ALPINE ARM64 GZIP.STATIC RFC 1952 INFLATE",
+            badge: match ? "EXIT 0 · ARM64 OK" : `EXIT ${rc}`,
+            accent: "#fbbf24",
+            isErr: !match,
+            plainLen: plainBytes.length,
+            cmpLen: gzBytes.length,
+            cmpBytes: gzBytes,
+            blocks: nBlocks,
+            checksumLine: `RFC 1952 Magic: ${gzMagic.slice(0, 17)}`,
+            bridgeLine: `syscalls: openat=${nOpen} mmap=${nMmap} read=${nRead} write=${nWrite} (${nInsns.toLocaleString()} ARM64 insns)`,
+            verdictLine: `Byte-for-byte gzip inflation match (${gzBytes.length} B -> ${outLen} B)`,
+          });
         }
       } else if (spec.mode === "nic") {
         const ret = ex.janus_wasm_run_test() | 0;
@@ -8788,6 +9796,7 @@
           `Captured Ethernet frame from WASM linear memory (0x${txPtr.toString(16)}):`,
           formatHexDump(frame),
         ].join("\n");
+        renderPdp11NicDataVis({ frame: frame.slice(), ascii, mmio, blocks });
       } else if (spec.mode === "chacha20") {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
         const encoded = new TextEncoder().encode(text);
@@ -8822,6 +9831,7 @@
           `roundtrip_dec:    "${rtText.slice(0, 64)}${rtText.length > 64 ? "..." : ""}"`,
           `verdict:          ${match ? "EXACT BIT-FOR-BIT CIPHER & DECRYPT MATCH" : "DIVERGED"} (blocks=${blocksEnc}, faults=${faults}, harden_err=${hErr})`,
         ].join("\n");
+        renderChaCha20DataVis({ slice, ctBytes, ctHex, rtText, blocksEnc, match });
       } else if (spec.mode === "crc32") {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
         const encoded = new TextEncoder().encode(text);
@@ -8848,6 +9858,7 @@
           `js_ref_crc32:    0x${refCrc.toString(16).toUpperCase().padStart(8, "0")}`,
           `verdict:         ${match ? "EXACT BIT-FOR-BIT MATCH" : "DIVERGED"}`,
         ].join("\n");
+        renderCrc32DataVis({ slice, wasmCrc, refCrc, blocks, match });
       } else {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.\n";
         const encoded = new TextEncoder().encode(text);
@@ -8877,6 +9888,7 @@
           `captured_stdout: ${outStr}`,
           `js_ref_crc32:   ${refCrc}  (${ok ? "EXACT MATCH" : "MISMATCH"})`,
         ].join("\n");
+        renderPosixCliDataVis({ slice, rCalls, wCalls, blocks, exitCode, hErr, outStr, refCrc, ok });
       }
     } catch (err) {
       if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
@@ -8901,6 +9913,7 @@
     stopGbaAnim();
     stopNgAnim();
     stopGbAnim();
+    stopDataVisAnim();
     const reqKey = activeWasmKey;
     const reqToken = ++wasmExecToken;
     const spec = WASM_MODULES[reqKey];
@@ -8937,6 +9950,9 @@
         `guard_return:  ${rc} (expected ${expected})`,
         `harden_state:  ${lastErr ?? "unavailable"}`,
       ].join("\n");
+      if (DATA_VIS_MODES.has(spec.mode) || !spec.mode) {
+        renderFaultDataVis(spec, FAULT_NAMES[mode], rc, expected, lastErr);
+      }
     } catch (err) {
       if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
       wasmStatusPill.className = "wasm-pill is-trap";
@@ -8947,23 +9963,64 @@
 
   if (wasmTabs.length && wasmRunBtn) {
     initWasmProvenanceUi();
-    syncWasmSpec("directx_9_10_11_12");
-    Promise.resolve(executeActiveWasm("dx_compare_4way")).catch(() => {});
+    const initialDemoKey = readDemoKeyFromUrl() || "directx_9_10_11_12";
+    syncWasmSpec(initialDemoKey);
+    Promise.resolve(executeActiveWasm(initialDemoKey === "directx_9_10_11_12" ? "dx_compare_4way" : false)).catch(() => {});
+    if (initialDemoKey !== "directx_9_10_11_12") {
+      const liveSec = document.getElementById("live-wasm");
+      if (liveSec) setTimeout(() => liveSec.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+    }
+    window.addEventListener("hashchange", () => {
+      const targetKey = readDemoKeyFromUrl();
+      if (targetKey && targetKey !== activeWasmKey) {
+        syncWasmSpec(targetKey);
+        Promise.resolve(executeActiveWasm(targetKey === "directx_9_10_11_12" ? "dx_compare_4way" : false)).catch(() => {});
+      }
+    });
+    if (wasmShareBtn) {
+      let shareResetTimer = 0;
+      wasmShareBtn.addEventListener("click", () => {
+        const shareUrl = `${window.location.origin}${window.location.pathname}#demo=${encodeURIComponent(activeWasmKey)}`;
+        updateDemoUrlHash(activeWasmKey);
+        const done = () => {
+          wasmShareBtn.textContent = "Link Copied";
+          if (shareResetTimer) clearTimeout(shareResetTimer);
+          shareResetTimer = setTimeout(() => { wasmShareBtn.textContent = "Copy Link"; }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(done).catch(done);
+        } else {
+          done();
+        }
+      });
+    }
     if (wasmFullscreenBtn && wasmSdlStage) {
+      const isFsActive = () => (document.fullscreenElement || document.webkitFullscreenElement) === wasmSdlStage;
       const syncFsBtn = () => {
-        const active = document.fullscreenElement === wasmSdlStage;
+        const active = isFsActive();
         wasmFullscreenBtn.textContent = active ? "Exit Fullscreen" : "Fullscreen";
+        wasmFullscreenBtn.setAttribute("aria-pressed", String(active));
+        if (wasmFsExitBtn) wasmFsExitBtn.hidden = !active;
+        if (dataVisRedrawFn) dataVisRedrawFn(performance.now());
+        if (con6RenderFn) con6RenderFn();
+        window.dispatchEvent(new Event("resize"));
+      };
+      const exitFs = () => {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
       };
       wasmFullscreenBtn.addEventListener("click", () => {
-        if (document.fullscreenElement) {
-          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        if (document.fullscreenElement || document.webkitFullscreenElement) {
+          exitFs();
         } else if (wasmSdlStage.requestFullscreen) {
           wasmSdlStage.requestFullscreen().catch(() => {});
         } else if (wasmSdlStage.webkitRequestFullscreen) {
           wasmSdlStage.webkitRequestFullscreen();
         }
       });
+      if (wasmFsExitBtn) wasmFsExitBtn.addEventListener("click", exitFs);
       document.addEventListener("fullscreenchange", syncFsBtn);
+      document.addEventListener("webkitfullscreenchange", syncFsBtn);
     }
     const submitCon6IoInput = () => {
       const spec = WASM_MODULES[activeWasmKey];

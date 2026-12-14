@@ -423,7 +423,43 @@ Pass 76 closes every remaining binary format family and platform gap across the 
 
 ---
 
-## 18. Trademarks & Licensing Notes
+## 18. Pass 78: Nine Flagship Retro Upstream Upgrades, 100% Live Visual Coverage, Audio/README Hygiene & Browser UX (11 Rebuilt `.wasm` Modules)
+
+### Newly Vendored Permissive Upstream Fixtures (`janus_aot/fixtures_p78/`)
+
+- **1985 Nintendo NES / Famicom (`nes_2a03_ppu_apu.wasm`, `upstream_binary`):**
+  - **Upstream binary:** `xram64/falling-nes` (`falling.nes` 40,976 B NROM iNES cartridge + `LICENSE`, commit `52dcb8a951200562e696dfc2aba5d4d14edd0078`, https://github.com/xram64/falling-nes).
+  - **License:** MIT License.
+  - **Builder:** `janus_aot/pass78_retro_upstream_upgrades.py` (`build_p78_nes_falling_wasm`, strictly lifting 2,006 real Ricoh 2A03 6502 instructions across 558 basic blocks with 0 unsupported via `lift_6502_driver`; zero proprietary Nintendo ROM bytes).
+- **1990 Super Nintendo / Super Famicom (`snes_65c816_mode7_spc700.wasm`, `upstream_source`):**
+  - **Upstream source:** `angelo-wf/LakeSnes` (`snes/dsp.c`, `snes/dsp.h`, `LICENSE.txt` Sony S-DSP 8-channel BRR + 8-tap FIR echo engine, commit `9db90b86e46a377609305e298dd92d71cd1d4c8a`, https://github.com/angelo-wf/LakeSnes).
+  - **License:** MIT License.
+  - **Builder:** `janus_aot/pass78_retro_upstream_upgrades.py` (`build_p78_snes_lakesnes_dsp_wasm`, lifting 141 native WDC 65C816 instructions across 21 basic blocks with 0 unsupported via `lift_65c816_driver` driving unmodified `dsp.c`; zero proprietary Nintendo ROM bytes).
+- **TI SN76489 PSG Engine (`janus_aot/fixtures_p78/emu76489/`):**
+  - **Upstream source:** `digital-sound-antiques/emu76489` (`emu76489.c`, `emu76489.h`, `LICENSE` by Mitsutaka Okazaki, commit `bf4ac14ac580d6276341b3b821636d2c1d1b3c52`, https://github.com/digital-sound-antiques/emu76489).
+  - **License:** MIT License.
+  - **Used by:** `m6502_bbc_micro_sn76489.wasm` (paired with already-vendored unmodified 1993 MIT `mattgodbolt/onslaught` `Game.bin` + 5 DFS disc assets lifted to 2,781 MOS 6502 instructions / 663 basic blocks, `upstream_binary`, zero Acorn MOS/BASIC ROM bytes) and `z80_sega_sms_gamegear_vdp.wasm` (paired with already-vendored MIT `digital-sound-antiques/emu2413` `emu2413.c`, 194 Z80 instructions / 23 basic blocks, `upstream_source`).
+- **1987 Sharp X68000 Manhattan Twin-Tower (`m68k_sharp_x68000_opm_arcade.wasm`, `upstream_source`):**
+  - **Upstream source:** `aaronsgiles/ymfm` (`src/ymfm.h`, `src/ymfm_fm.h`, `src/ymfm_fm.ipp`, `src/ymfm_opm.h`, `src/ymfm_opm.cpp`, `LICENSE` by Aaron Giles, commit `7c14828549bcfc0fde5347aa32518eb25386d68b`, https://github.com/aaronsgiles/ymfm).
+  - **License:** BSD-3-Clause License.
+  - **Builder:** `janus_aot/pass78_retro_upstream_upgrades.py` (`build_p78_x68000_ymfm_opm_wasm`, lifting 161 Motorola 68000 instructions across 29 basic blocks with 0 unsupported via `lift_m68k_driver` writing real `$E90001/$E90003` YM2151 OPM register commands into unmodified `ymfm_opm.cpp`).
+
+### Retro Upgrades Reusing Already-Vendored Permissive Upstream Engines
+
+- **1982 Sinclair ZX Spectrum 48K / 128K (`z80_zx_spectrum_ula_ay.wasm`, `upstream_source`):** Lifted 350 Z80 instructions (59 blocks) driving unmodified MIT `digital-sound-antiques/emu2149` (`emu2149.c` at 1.7734 MHz AY-3-8912) via real `$FFFD/$BFFD` writes.
+- **1985 Atari 520ST / 1040ST (`m68k_atari_st_shifter_ym2149.wasm`, `upstream_source`):** Lifted 191 Motorola 68000 instructions (44 blocks) driving unmodified MIT `digital-sound-antiques/emu2149` (`emu2149.c` at 2.0 MHz YM2149F) via real `$FF8800/$FF8802` writes.
+- **1977 Apple II / IIe (`m6502_apple2_hires_speaker.wasm`, `upstream_source`):** Lifted 299 MOS 6502 instructions (68 blocks) driving Slot-4 Mockingboard (`$C400/$C401`) unmodified MIT `digital-sound-antiques/emu2149` alongside `$C030` speaker clicks.
+- **1987 Acorn Archimedes A310 (`arm32_acorn_archimedes_riscos.wasm`, `upstream_source`):** Unmodified CC0-1.0 `viteo/small3dlib` (`small3dlib.h`) compiled natively to ARM32 Thumb-2 ELF32 (4,731 ARM32 instructions, 547 basic blocks, 0 unsupported) driving a Z-buffered 3D Lander landscape over the RISC OS iconbar.
+
+### Audio Hygiene, 100% Visual Coverage & Showcase UX (`docs/app.js`, `docs/index.html`, `docs/styles.css`, `README.md`)
+
+- **Pass 71 audio transient smoothing (`janus_aot/pass71_audio_pc.py`):** Added analog RC low-pass and slew smoothing to `x86_adlib_gold_opl3_studio.wasm` (preserving strict Mode 0 mono `L === R`) and `x86_gravis_gus_max_extreme.wasm`, bringing all steady-state and mode/song switch seams well below 2,500 while preserving unmodified LGPL-2.1 Nuked-OPL3, MIT `opal`, MIT `pocketmod.h`, and CC0/PD tracks.
+- **100% live visual canvas coverage across all 124 showcases:** Added real guest-data-driven HiDPI 2D visualizers for all 13 previously text-only demos (`win64_tcc`, `macos_minisign`, `alpine_zstd16`, `alpine_lua54`, `alpine_jq18`, `alpine_sqlite3`, `alpine_riscv64_libz`, `alpine_s390x_libz`, `alpine_gzip`, `linux_x64`, `arm64`, `s390x`, `pdp11`) plus upgraded stereo oscilloscope/spectrum rendering for `mda_jx10` and checkerboard transparency backing for `alpine_libpng16`.
+- **Deep linking, provenance filter pills, fullscreen exit control & documentation polish:** Added `#demo=<key>` and `?demo=<key>` shareable deep linking with `Copy Link`, live-counted provenance filter pills (`All`, `Upstream Binary`, `Upstream Source`, `Clean-Room`), fullscreen Escape/button recovery, clarified the Python CLI fixture catalogue copy versus the 124 live browser demos, removed all 23 em/en dashes from `README.md`, and bumped cache-busters to `?v=78`.
+
+---
+
+## 19. Trademarks & Licensing Notes
 
 - **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
 - **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes. `arm32_gba_arkanoid.wasm`, `mips_ps2_cubes_3d.wasm`, `ppc64_ps3_rsxkit_3d.wasm`, `x86_64_ps4_orbis_gnm_3d.wasm`, and `x86_64_ps5_prospero_rdna2_3d.wasm` lift strictly MIT-licensed open-source homebrew binaries and sources (`benoror/gbadev`, `glampert/ps2-homebrew`, `ricowp81/rsxkit`, `PS4-OpenGNM/opengnm`, and `badrrx/ProsperoCore`) against clean-room hardware bridges with zero proprietary Nintendo or Sony BIOS, firmware, keys, or SDK bytes.
