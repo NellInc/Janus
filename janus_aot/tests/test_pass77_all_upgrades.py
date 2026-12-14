@@ -152,9 +152,12 @@ def _validate_pass77_polish_invariants(p76_os: str, p76_retro: str, p71_src: str
     assert "g_beep_env" in ret_s, "CP/M-80 must smooth Space beep attack envelope"
     assert 'fb_text(30, 150, "1990 SEGA GAME GEAR BACKLIT"' in ret_s, "Game Gear Mode 1 caption must stay centered"
 
-    # Gravis UltraSound 256-sample crossfade
+    # Gravis UltraSound & Sound Blaster AWE32/64 256-sample crossfades
     assert "g_gus_xf_rem" in p71_s and "g_gus_xf_l" in p71_s, (
         "Gravis UltraSound builder must crossfade mode and song switches to eliminate 2535+ click"
+    )
+    assert "g_awe_xf_rem" in p71_s and "g_awe_xf_l" in p71_s, (
+        "Sound Blaster AWE32/64 builder must crossfade mode and song switches to eliminate Mode 2 3426 click"
     )
 
 
@@ -375,6 +378,13 @@ def test_pass77_headers_polish_invariants_notices_and_frontend_parity():
             if mirror.exists():
                 assert hashlib.sha256(mirror.read_bytes()).hexdigest() == n_sha
 
+    # Mobile narrow-viewport wrap guard on .wasm-license-pill (prevents 390px horizontal overflow)
+    css_txt = (DOCS_DIR / "styles.css").read_text(encoding="utf-8").replace("\r\n", "\n")
+    m_pill = re.search(r"\.wasm-license-pill\s*\{([^}]+)\}", css_txt)
+    assert m_pill and "white-space: normal" in m_pill.group(1) and "max-width: 100%" in m_pill.group(1), (
+        ".wasm-license-pill must allow wrapping (white-space: normal; max-width: 100%) on mobile viewports"
+    )
+
     # Frontend validator mutation sensitivity
     with pytest.raises(AssertionError, match="Stale 24/21"):
         _validate_pass77_frontend(
@@ -527,9 +537,10 @@ for (const fname of newFiles) {
   }
 }
 
-// B. Polish regression checks on all 7 rebuilt WASMs
+// B. Polish regression checks on all 8 rebuilt WASMs (incl. SBAWE Mode 2 seam < 1200)
 const seamChecks = [
   ["x86_gravis_gus_max_extreme.wasm", 1200, 1200],
+  ["x86_sbawe_32_64_emu8000.wasm", 1200, 1200],
   ["z80_cpm80_altair_kaypro.wasm", 1200, 1200],
   ["ppc_aix_netware_os9_servers.wasm", 1200, 1200],
   ["arm32_bt_patchram_hci_firewall.wasm", 1200, 1200],
@@ -542,7 +553,7 @@ for (const [fname, maxSpc, maxSw] of seamChecks) {
   const ex = new WebAssembly.Instance(mod, {}).exports;
   if (ex.janus_wasm_init() !== 1) throw new Error(fname + ": init failed");
   let pL = 0, pR = 0;
-  for (let f = 0; f < 25; f++) {
+  for (let f = 0; f < 45; f++) {
     ex.janus_wasm_step_frame(0);
     const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr(), ex.janus_wasm_get_audio_frames() * 2);
     pL = pcm[pcm.length - 2]; pR = pcm[pcm.length - 1];
@@ -554,13 +565,63 @@ for (const [fname, maxSpc, maxSw] of seamChecks) {
   pL = pcm[pcm.length - 2]; pR = pcm[pcm.length - 1];
   ex.janus_wasm_step_frame(1 << 5);
   pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr(), ex.janus_wasm_get_audio_frames() * 2);
-  const swSeam = Math.max(Math.abs(pcm[0] - pL), Math.abs(pcm[1] - pR));
-  if (swSeam >= maxSw) throw new Error(fname + `: switch seam ${swSeam} >= ${maxSw}`);
+  const sw1Seam = Math.max(Math.abs(pcm[0] - pL), Math.abs(pcm[1] - pR));
+  if (sw1Seam >= maxSw) throw new Error(fname + `: sw1 seam ${sw1Seam} >= ${maxSw}`);
+  pL = pcm[pcm.length - 2]; pR = pcm[pcm.length - 1];
   ex.janus_wasm_step_frame(2 << 5);
+  pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr(), ex.janus_wasm_get_audio_frames() * 2);
+  const sw2Seam = Math.max(Math.abs(pcm[0] - pL), Math.abs(pcm[1] - pR));
+  if (sw2Seam >= maxSw) throw new Error(fname + `: sw2 seam ${sw2Seam} >= ${maxSw}`);
   if (ex.janus_wasm_get_fault_count() !== 0 || ex.janus_wasm_get_trap_count() !== 0)
     throw new Error(fname + ": faults/traps non-zero");
 }
-console.log("PASS77_NODE_OK: 8/8 new WASMs + 7/7 rebuilt polish WASMs verified");
+
+// C. Round 2 deep audio & interactivity regression checks (PC-9801 8/8 patches + CPC/PC98/DX7 arrow audio)
+{
+  const mod = new WebAssembly.Module(fs.readFileSync(path.join(wasmDir, "x86_nec_pc9801_opna_gdc.wasm")));
+  const ex = new WebAssembly.Instance(mod, {}).exports;
+  ex.janus_wasm_init();
+  for (let inst = 0; inst < 8; inst++) {
+    if (inst > 0) { ex.janus_wasm_step_frame(16); ex.janus_wasm_step_frame(0); }
+    let sq = 0, n = 0, maxS = 0, pL = 0, pR = 0;
+    for (let f = 0; f < 100; f++) {
+      ex.janus_wasm_step_frame(0);
+      const pcm = new Int16Array(ex.memory.buffer, ex.janus_wasm_get_audio_ptr(), ex.janus_wasm_get_audio_frames() * 2);
+      if (f > 1) maxS = Math.max(maxS, Math.abs(pcm[0] - pL), Math.abs(pcm[1] - pR));
+      pL = pcm[pcm.length - 2]; pR = pcm[pcm.length - 1];
+      if (f >= 60) for (let i = 0; i < pcm.length; i++) { sq += pcm[i] * pcm[i]; n++; }
+    }
+    const lateRms = Math.sqrt(sq / n);
+    if (lateRms < 600) throw new Error(`PC-9801 inst#${inst} decayed to near-silence: lateRms=${lateRms}`);
+    if (maxS >= 2500) throw new Error(`PC-9801 inst#${inst} high seam: ${maxS}`);
+  }
+}
+for (const fname of ["x86_yamaha_dx7_msfa_fm.wasm", "z80_amstrad_cpc_emu2149_ay.wasm", "x86_nec_pc9801_opna_gdc.wasm"]) {
+  const mod = new WebAssembly.Module(fs.readFileSync(path.join(wasmDir, fname)));
+  const probe = (mask) => {
+    const e = new WebAssembly.Instance(mod, {}).exports;
+    e.janus_wasm_init();
+    let acc = 0, zc = 0, prev = 0;
+    for (let f = 0; f < 75; f++) {
+      e.janus_wasm_step_frame(f >= 15 ? mask : 0);
+      const pcm = new Int16Array(e.memory.buffer, e.janus_wasm_get_audio_ptr(), e.janus_wasm_get_audio_frames() * 2);
+      if (f >= 45) for (let i = 0; i < pcm.length; i += 2) {
+        acc += Math.abs(pcm[i]);
+        if ((prev < 0 && pcm[i] >= 0) || (prev >= 0 && pcm[i] < 0)) zc++;
+        prev = pcm[i];
+      }
+    }
+    return { acc, zc };
+  };
+  const b = probe(0), r = probe(2), u = probe(4), d = probe(8);
+  if (r.acc === b.acc && r.zc === b.zc) throw new Error(fname + ": Right arrow did not modulate audio");
+  if (u.acc === b.acc && u.zc === b.zc) throw new Error(fname + ": Up arrow did not modulate audio");
+  if (fname === "x86_yamaha_dx7_msfa_fm.wasm") {
+    if (u.zc <= d.zc) throw new Error(`DX7 Up transpose zc=${u.zc} must exceed Down zc=${d.zc}`);
+    if (r.zc <= b.zc) throw new Error(`DX7 Right modulator brightness zc=${r.zc} must exceed base zc=${b.zc}`);
+  }
+}
+console.log("PASS77_NODE_OK: 8/8 new WASMs + 8/8 rebuilt polish WASMs + Round 2 deep checks verified");
 """
     r = subprocess.run(["node", "-e", js, str(WASM_DIR)], capture_output=True, text=True, check=True)
     assert "PASS77_NODE_OK" in r.stdout

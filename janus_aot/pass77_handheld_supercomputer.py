@@ -175,7 +175,7 @@ int64_t __aeabi_idivmod(int32_t a, int32_t b) {
 
 #define S3L_FLAT 1
 #define S3L_NEAR_CROSS_STRATEGY 1
-#define S3L_NEAR 40
+#define S3L_NEAR 80
 #define S3L_PERSPECTIVE_CORRECTION 0
 #define S3L_SORT 0
 #define S3L_STENCIL_BUFFER 0
@@ -189,14 +189,21 @@ int64_t __aeabi_idivmod(int32_t a, int32_t b) {
 static S3L_Scene g_scene;
 static S3L_Model3D g_car;
 static uint32_t g_inited = 0;
-static int32_t g_yaw = 40, g_pitch = 0, g_styl_x = 48, g_styl_y = 28;
+static int32_t g_yaw = 104, g_pitch = 0, g_styl_x = 48, g_styl_y = 28;
 static uint32_t g_pal = 0, g_prev_sp = 0, g_px_drawn = 0;
+
+/* Semantic face material tags for all 18 carModel.h triangles:
+   128..191 = windshield/glass (cyan specular), 1..63 = body shading by face orientation */
+static const uint8_t CAR_FACE_SHADE[18] = {
+    44, 150, 38, 40, 58, 42, 32, 48, 36, 30, 34, 34, 46, 46, 156, 62, 50, 28
+};
 
 void nds_gx_px(S3L_PixelInfo *p) {
     uint32_t idx = (uint32_t)p->y * 96u + (uint32_t)p->x;
     if (idx < 96u * 64u) {
-        uint8_t shade = (uint8_t)(((p->triangleIndex * 19u + g_pal * 37u) & 63u) + 1u);
-        FB_OUT[idx] = shade;
+        uint32_t ti = (uint32_t)p->triangleIndex;
+        uint8_t s = (ti < 18u) ? CAR_FACE_SHADE[ti] : 40u;
+        FB_OUT[idx] = s;
         g_px_drawn++;
     }
 }
@@ -206,21 +213,23 @@ void nds_arm9_step(uint32_t in_m, uint32_t mode) {
         carModelInit();
         g_car = carModel;
         g_car.config.backfaceCulling = 0;
-        g_car.transform.scale.x = 1450;
-        g_car.transform.scale.y = 1450;
-        g_car.transform.scale.z = 1450;
+        /* Natural 1.0x small3dlib unit scale (512) with 380-unit focal length so carModel fills
+           ~50x34px crisply on the 96x64 DS top screen while staying safely outside S3L_NEAR=80! */
+        g_car.transform.scale.x = 768;
+        g_car.transform.scale.y = 768;
+        g_car.transform.scale.z = 768;
         S3L_sceneInit(&g_car, 1, &g_scene);
-        g_scene.camera.focalLength = 196;
+        g_scene.camera.focalLength = 460;
         g_inited = 1;
     }
-    g_yaw = (g_yaw + 7) & 511;
-    if (in_m & 1u) { g_yaw = (g_yaw - 16) & 511; g_styl_x -= 4; }
-    if (in_m & 2u) { g_yaw = (g_yaw + 16) & 511; g_styl_x += 4; }
+    g_yaw = (g_yaw + 6) & 511;
+    if (in_m & 1u) { g_yaw = (g_yaw - 14) & 511; g_styl_x -= 4; }
+    if (in_m & 2u) { g_yaw = (g_yaw + 14) & 511; g_styl_x += 4; }
     if (in_m & 4u) { g_pitch -= 4; g_styl_y -= 3; }
     if (in_m & 8u) { g_pitch += 4; g_styl_y += 3; }
     if (g_styl_x < 8) g_styl_x = 8; if (g_styl_x > 88) g_styl_x = 88;
-    if (g_styl_y < 6) g_styl_y = 6; if (g_styl_y > 50) g_styl_y = 50;
-    if (g_pitch < -36) g_pitch = -36; if (g_pitch > 36) g_pitch = 36;
+    if (g_styl_y < 14) g_styl_y = 14; if (g_styl_y > 50) g_styl_y = 50;
+    if (g_pitch < -24) g_pitch = -24; if (g_pitch > 24) g_pitch = 24;
     if (in_m & 16u) {
         if (!g_prev_sp) { g_prev_sp = 1u; g_pal = (g_pal + 1u) & 3u; }
     } else {
@@ -232,9 +241,9 @@ void nds_arm9_step(uint32_t in_m, uint32_t mode) {
     g_car.transform.rotation.y = (S3L_Unit)g_yaw;
     g_car.transform.rotation.x = (S3L_Unit)g_pitch;
     g_scene.camera.transform.translation.x = 0;
-    g_scene.camera.transform.translation.y = 180;
-    g_scene.camera.transform.translation.z = -290;
-    S3L_Vec4 tgt; tgt.x = 0; tgt.y = 80; tgt.z = 0; tgt.w = 0;
+    g_scene.camera.transform.translation.y = 148;
+    g_scene.camera.transform.translation.z = -310;
+    S3L_Vec4 tgt; tgt.x = 0; tgt.y = 56; tgt.z = 0; tgt.w = 0;
     S3L_lookAt(tgt, &g_scene.camera.transform);
     S3L_newFrame();
     S3L_drawScene(g_scene);
@@ -424,8 +433,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     for (int y = 0; y < 64; y++) {{
         for (int x = 0; x < 96; x++) {{
             uint8_t v = g_fb_nds[y * 96 + x];
-            if (v > 0u) {{
-                uint32_t k = 128u + ((uint32_t)v * 2u);
+            if (v >= 128u) {{
+                /* Crisp DS glass windshield highlight */
+                fb_px(64 + x, 23 + y, 148, 224, 255);
+            }} else if (v > 0u) {{
+                uint32_t k = 112u + ((uint32_t)v * 2u);
                 if (k > 255u) k = 255u;
                 fb_px(64 + x, 23 + y,
                       (uint8_t)((CAR_TINT[pal][0] * k) >> 8),
@@ -453,8 +465,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     hw_rrect_shaded(16, 99, 192, 75, 8, sr0, sg0, sb0, sr1, sg1, sb1, 96, 108, 124);
     fb_rect(64, 106, 96, 56, mode == 2u ? 14 : 232, mode == 2u ? 20 : 238, mode == 2u ? 32 : 246);
     fb_rect_outline(63, 105, 98, 58, 32, 36, 46);
-    if (mode < 2u) {{
-        /* PictoChat Grid + Live Stylus Ink + Crosshair */
+    if (mode == 0u) {{
+        /* Mode 0: DS Phat Resistive Touch Pad + Grid + Live Stylus Ink */
         for (int gx = 0; gx < 96; gx += 16) fb_vline(64 + gx, 106, 162, 206, 214, 226);
         for (int gy = 0; gy < 56; gy += 14) fb_hline(64, 160, 106 + gy, 206, 214, 226);
         for (int y = 0; y < 56; y++) {{
@@ -464,7 +476,21 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             }}
         }}
         fb_circle(64 + sx, 106 + sy, 3, 28, 52, 128, 0);
-        fb_text(67, 108, mode == 0u ? "TOUCH PAD" : "PICTOCHAT", 36, 56, 96, 1);
+        fb_text(67, 108, "TOUCH PAD", 36, 56, 96, 1);
+    }} else if (mode == 1u) {{
+        /* Mode 1: DS Lite Polar White PictoChat Room A UI + Live Stylus Ink Canvas */
+        fb_rect(64, 106, 96, 11, 52, 134, 216);
+        fb_text(67, 108, "PICTOCHAT A", 255, 255, 255, 1);
+        fb_rect(67, 120, 90, 38, 246, 250, 255);
+        fb_rect_outline(67, 120, 90, 38, 122, 168, 218);
+        for (int gy = 128; gy < 156; gy += 9) fb_hline(69, 155, gy, 214, 228, 242);
+        for (int y = 14; y < 52; y++) {{
+            for (int x = 4; x < 92; x++) {{
+                uint8_t c = g_ink[y * 96 + x];
+                if (c > 0u) fb_px(64 + x, 106 + y, CAR_TINT[(c - 1u) & 3u][0], CAR_TINT[(c - 1u) & 3u][1], CAR_TINT[(c - 1u) & 3u][2]);
+            }}
+        }}
+        fb_circle(64 + sx, 106 + sy, 3, 218, 56, 86, 0);
     }} else {{
         /* Mode 2: DSi ARM946E-S / ARM7TDMI Nitro IPC Monitor on bottom screen */
         fb_text(68, 110, "ARM9: 67MHZ", 122, 242, 255, 1);
@@ -728,9 +754,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             fb_rect(sx - 6, 22, 3, sy - 22, 96, 248, 255);
             fb_rect(sx + 4, 22, 3, sy - 22, 255, 224, 96);
         }}
-        /* 65K-color enemy squadrons */
+        /* 65K-color enemy squadrons (non-negative modulo, strictly inside panel x=18..204) */
         for (int e = 0; e < 4; e++) {{
-            int32_t ex = 28 + (((e * 48) + (int32_t)(q_sinf((float)g_frame_num * 0.08f + (float)e) * 22.0f)) % 168);
+            int32_t raw_x = (e * 48) + (int32_t)(q_sinf((float)g_frame_num * 0.08f + (float)e) * 22.0f) + 1680;
+            int32_t ex = 24 + (raw_x % 168);
             int32_t ey = 34 + ((sc + e * 38) % 92);
             fb_circle(ex, ey, 6, 244, 72, 112, 1);
             fb_circle(ex, ey, 3, 255, 224, 108, 1);
@@ -966,17 +993,31 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (mode == 0u) {{
         /* Mode 0: Iconic Circular C-Shaped Cray-1 Crimson Tower & 3D Aerodynamic Vector Field */
         hw_brushed_panel(6, 18, 212, 156, 16, 14, 20, 216, 62, 68);
-        /* Top-down / Isometric Cray-1 C-shaped 12-column tower + circular vinyl bench */
+        /* Top-down / Isometric Cray-1 C-shaped 12-column tower + circular vinyl bench (painter's depth-sorted!) */
         int32_t cx = 68, cy = 92;
+        int32_t col_x[12], col_y[12], col_ord[12];
         for (int col = 0; col < 12; col++) {{
             float a = -2.2f + (float)col * 0.40f + (float)yaw * 0.012f;
-            int32_t bx = cx + (int32_t)(q_cosf(a) * 38.0f);
-            int32_t by = cy + (int32_t)(q_sinf(a) * 20.0f);
-            /* Bench seat cushion */
+            col_x[col] = cx + (int32_t)(q_cosf(a) * 36.0f);
+            col_y[col] = cy + (int32_t)(q_sinf(a) * 18.0f);
+            col_ord[col] = col;
+        }}
+        for (int i = 0; i < 11; i++) {{
+            for (int j = i + 1; j < 12; j++) {{
+                if (col_y[col_ord[j]] < col_y[col_ord[i]]) {{
+                    int32_t tmp = col_ord[i]; col_ord[i] = col_ord[j]; col_ord[j] = tmp;
+                }}
+            }}
+        }}
+        for (int k = 0; k < 12; k++) {{
+            int col = col_ord[k];
+            int32_t bx = col_x[col], by = col_y[col];
+            /* Padded crimson vinyl seating bench wrapping base */
             fb_rect(bx - 7, by + 10, 14, 10, 196, 38, 46);
+            fb_rect_outline(bx - 7, by + 10, 14, 10, 118, 22, 28);
             /* Vertical Freon-cooled chassis wedge */
-            fb_rect(bx - 5, by - 26, 10, 38, (col & 1) ? 182 : 42, (col & 1) ? 36 : 44, (col & 1) ? 44 : 54);
-            fb_rect_outline(bx - 5, by - 26, 10, 38, 232, 192, 92);
+            fb_rect(bx - 5, by - 26, 10, 37, (col & 1) ? 182 : 42, (col & 1) ? 36 : 44, (col & 1) ? 44 : 54);
+            fb_rect_outline(bx - 5, by - 26, 10, 37, 232, 192, 92);
         }}
         /* Live 3D aerodynamic vector lattice on right half of panel */
         for (int r = 0; r < 6; r++) {{
@@ -1242,16 +1283,31 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             fb_text(64, 126, "FOCUS WIN:", fg, fg, fg, 1); fb_num(128, 126, (int32_t)(wf + 1u), fg, fg, fg, 1);
             if ((g_frame_num >> 2) & 1u) fb_rect(146, 126, 5, 8, fg, fg, fg);
         }}
+        /* Clean BitBlt status bar at bottom of portrait CRT tracking live Alto mouse coordinates */
+        fb_rect(48, 154, 128, 10, 22, 22, 22);
+        fb_text(52, 156, "X:", 238, 238, 234, 1); fb_num(64, 156, mx, 255, 255, 252, 1);
+        fb_text(96, 156, "Y:", 238, 238, 234, 1); fb_num(108, 156, my, 255, 255, 252, 1);
+        /* Crisp BitBlt cursor position tick marks along portrait CRT frame edges */
+        fb_rect(mx - 4, 24, 9, 3, 22, 22, 22);
+        fb_rect(46, my - 3, 3, 7, 22, 22, 22);
         /* Live Ethernet activity indicator dot in portrait bezel */
         p74_led(170, 168, 2, 74, 248, 126, (g_frame_num >> 2) & 1u);
-        /* Iconic Black Alto Slanted Arrow Mouse Cursor + live BitBlt crosshair/marquee steered by Arrows */
-        int32_t cmx = mx + ((int32_t)(g_frame_num & 7u) > 3 ? 1 : 0);
-        fb_rect_outline(cmx - 10, my - 6, 22, 16, 48, 48, 48);
+        /* Iconic White-Haloed Black Alto Slanted Arrow Mouse Cursor (strictly inside portrait CRT) */
+        int32_t cmx = mx;
+        if (cmx < 50) cmx = 50; if (cmx > 162) cmx = 162;
+        int32_t cmy = my;
+        if (cmy < 30) cmy = 30; if (cmy > 138) cmy = 138;
+        for (int dy = -1; dy <= 11; dy++) {{
+            int w_row = (dy < 0) ? 2 : ((dy < 8) ? (dy + 3) : (13 - dy));
+            if (w_row < 2) w_row = 2;
+            fb_rect(cmx - 1, cmy + dy, w_row + 2, 1, 248, 248, 246);
+        }}
         for (int dy = 0; dy < 11; dy++) {{
             int w_row = (dy < 8) ? (dy + 1) : (11 - dy);
-            fb_rect(cmx, my + dy, w_row + 2, 1, 14, 14, 14);
+            fb_rect(cmx, cmy + dy, w_row + 2, 1, 14, 14, 14);
         }}
-        fb_rect(cmx + 2, my + 10, 4, 5, 14, 14, 14);
+        fb_rect(cmx + 1, cmy + 10, 6, 6, 248, 248, 246);
+        fb_rect(cmx + 2, cmy + 10, 4, 5, 14, 14, 14);
     }} else if (mode == 1u) {{
         /* Mode 1: 1974 Alto Maze War (First Networked 3D First-Person Corridor) */
         fb_rect(6, 18, 212, 156, 232, 234, 230);

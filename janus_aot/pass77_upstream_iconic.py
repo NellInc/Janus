@@ -250,6 +250,7 @@ static uint32_t g_patch = 0;
 static int32_t  g_trans = 0;
 static uint32_t g_bright = 64;
 static uint32_t g_prev_sp = 0;
+static uint32_t g_prev_ud = 0;
 static uint32_t g_events = 0;
 
 static const uint8_t SEQ_MEL[16] = {
@@ -263,10 +264,17 @@ static const uint8_t SEQ_CH1[4] = { 55, 59, 57, 55 };
 static const uint8_t SEQ_CH2[4] = { 59, 62, 60, 59 };
 
 void dx7_seq_step(uint32_t in_m, uint32_t mode) {
-    if (in_m & 1u) { if (g_trans > -12) g_trans--; }
-    if (in_m & 2u) { if (g_trans < 12) g_trans++; }
-    if (in_m & 4u) { if (g_bright < 99u) g_bright += 2u; }
-    if (in_m & 8u) { if (g_bright > 18u) g_bright -= 2u; }
+    /* Left/Right sweep FM modulator brightness; Up/Down transpose pitch (debounced/paced) */
+    if (in_m & 1u) { if (g_bright > 18u) g_bright -= 2u; }
+    if (in_m & 2u) { if (g_bright < 99u) g_bright += 2u; }
+    uint32_t ud = (in_m >> 2) & 3u;
+    if (ud) {
+        if (!g_prev_ud || (g_tick & 7u) == 0u) {
+            if ((ud & 1u) && g_trans < 12) g_trans++;
+            if ((ud & 2u) && g_trans > -12) g_trans--;
+        }
+    }
+    g_prev_ud = ud;
     if (in_m & 16u) {
         if (!g_prev_sp) {
             g_prev_sp = 1u;
@@ -409,15 +417,28 @@ void msfa_bridge_init(void) {
     g_lfo.reset(g_patches[0] + 137);
 }
 
+/* Carrier bitmasks in MSFA op-index order (op 0 = DX7 OP6 .. op 5 = DX7 OP1):
+   Alg 5  (idx 4):  ops 1,3,5 are carriers (OP5, OP3, OP1) -> 0x2A
+   Alg 22 (idx 21): ops 1,2,3,5 are carriers (OP5, OP4, OP3, OP1) -> 0x2E
+   Alg 16 (idx 15): op 5 is the single carrier (OP1) -> 0x20 */
+static uint32_t msfa_car_mask_msfa_order(uint32_t patch_idx) {
+    uint32_t alg_idx = (uint32_t)(uint8_t)g_patches[patch_idx & 3u][134];
+    if (alg_idx == 21u) return 0x2Eu;
+    if (alg_idx == 15u) return 0x20u;
+    return 0x2Au;
+}
+
 void msfa_bridge_note_on(uint32_t slot, uint32_t patch_idx, int32_t midi, int32_t vel, uint32_t bright) {
     if (slot >= 4u) return;
     char tmp[156];
     memcpy(tmp, g_patches[patch_idx & 3u], 156);
-    /* Scale modulator output levels smoothly by live brightness parameter */
-    int delta = ((int)bright - 64) / 4;
-    for (int op = 1; op < 6; op += 2) {
+    /* Scale ONLY true FM modulator output levels (never carriers) by live brightness parameter */
+    uint32_t car_mask = msfa_car_mask_msfa_order(patch_idx);
+    int delta = ((int)bright - 64) / 3;
+    for (int op = 0; op < 6; op++) {
+        if (car_mask & (1u << op)) continue;
         int ol = (int)tmp[op * 21 + 16] + delta;
-        if (ol < 20) ol = 20; if (ol > 99) ol = 99;
+        if (ol < 18) ol = 18; if (ol > 92) ol = 92;
         tmp[op * 21 + 16] = (char)ol;
     }
     g_v[slot].note.init(tmp, midi, vel);
@@ -441,6 +462,17 @@ void msfa_bridge_render_block(int32_t *out64, uint32_t detune_shift) {
 
 uint32_t msfa_bridge_get_alg(uint32_t patch_idx) {
     return (uint32_t)g_patches[patch_idx & 3u][134] + 1u;
+}
+
+/* Carrier bitmask in DX7 panel order (bit 0 = OP1 .. bit 5 = OP6) */
+uint32_t msfa_bridge_get_car_mask_dx7(uint32_t patch_idx) {
+    uint32_t m = msfa_car_mask_msfa_order(patch_idx);
+    uint32_t out = 0u;
+    for (int dx_op = 0; dx_op < 6; dx_op++) {
+        int msfa_op = 5 - dx_op;
+        if (m & (1u << msfa_op)) out |= (1u << dx_op);
+    }
+    return out;
 }
 
 }
@@ -468,6 +500,7 @@ extern void msfa_bridge_init(void);
 extern void msfa_bridge_note_on(uint32_t slot, uint32_t patch_idx, int32_t midi, int32_t vel, uint32_t bright);
 extern void msfa_bridge_render_block(int32_t *out64, uint32_t detune_shift);
 extern uint32_t msfa_bridge_get_alg(uint32_t patch_idx);
+extern uint32_t msfa_bridge_get_car_mask_dx7(uint32_t patch_idx);
 
 static uint8_t g_elf_ram[65536];
 static uint8_t g_stk_ram[16384];
@@ -586,7 +619,6 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         /* Authentic 1983 DX7 YM3012 DAC analog low-pass reconstruction filter */
         g_lp += (s_raw - g_lp) * 0.42f;
         float s = g_lp;
-        if (i < 80u) g_scope[i] = s;
         float sl = s, sr = s;
         if (mode == 1u) {{
             float dr = g_haas[(g_hp + 13u) & 31u];
@@ -608,11 +640,13 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         }}
         g_last_l = (float)g_audio_pcm[i * 2u];
         g_last_r = (float)g_audio_pcm[i * 2u + 1u];
-        if (i < 640u && (i & 7u) == 0u) g_scope[i >> 3] = (float)g_audio_pcm[i * 2u] * (1.0f / 3200.0f);
+        /* Scale live PCM cleanly into [-1..+1] so Mode 1 oscilloscope never flat-tops */
+        if (i < 640u && (i & 7u) == 0u) g_scope[i >> 3] = (float)g_audio_pcm[i * 2u] * (1.0f / 14500.0f);
     }}
 
     static const char *PNAMES[4] = {{ "E.PIANO 1 (ALG 05)", "SYNTH BRASS (ALG22)", "FM SOLID BASS (16)", "CRYSTAL BELL (ALG5)" }};
     uint32_t alg = msfa_bridge_get_alg(patch);
+    uint32_t car_mask_dx7 = msfa_bridge_get_car_mask_dx7(patch);
 
     fb_clear(16, 12, 11);
     hw_vgrad(0, 0, 320, 14, 58, 38, 30, 34, 22, 18);
@@ -626,7 +660,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         /* Top accent stripe + DX7 badge + live FM level VU bar */
         fb_hline(10, 214, 23, 62, 198, 174);
         fb_text(14, 26, "DX7  DIGITAL FM SYNTH", 238, 226, 212, 1);
-        int32_t vu = 6 + (int32_t)(fabs((double)g_scope[(g_frame_num * 5u) & 63u]) * 26.0);
+        int32_t vu = 6 + (int32_t)(fabs((double)g_scope[(g_frame_num * 5u) & 63u]) * 48.0);
         if (vu > 42) vu = 42;
         fb_rect(164, 27, 44, 6, 20, 14, 12);
         fb_rect(165, 28, vu, 4, 72, 238, 196);
@@ -688,11 +722,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         /* Mode 2: 6-Op FM Algorithm Topology & Live Operator Envelope Matrix */
         hw_brushed_panel(6, 18, 212, 156, 14, 20, 26, 72, 196, 176);
         fb_text(14, 24, "6-OP FM ALGORITHM TOPOLOGY", 118, 246, 216, 1);
-        /* Draw 6 operator boxes (OP1..OP6) with carrier/modulator color coding */
+        /* Draw 6 operator boxes (OP1..OP6) with true MSFA carrier/modulator role per active algorithm */
         for (int op = 0; op < 6; op++) {{
             int32_t ox = 16 + (op % 3) * 66;
             int32_t oy = 40 + (op / 3) * 40;
-            int is_car = (op % 2 == 0);
+            int is_car = ((car_mask_dx7 >> op) & 1u) != 0u;
             fb_rect(ox, oy, 56, 28, is_car ? 24 : 46, is_car ? 86 : 44, is_car ? 78 : 88);
             fb_rect_outline(ox, oy, 56, 28, is_car ? 108 : 196, is_car ? 248 : 148, is_car ? 212 : 255);
             fb_text(ox + 6, oy + 4, is_car ? "CAR" : "MOD", 255, 255, 255, 1);
@@ -1301,15 +1335,20 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         /* Viewport background: deep PSP cobalt or PSP-3000 XMB silk ribbon waves */
         hw_vgrad(42, 42, 140, 84, sil ? 22 : 28, sil ? 64 : 38, sil ? 132 : 76, sil ? 10 : 14, sil ? 28 : 18, sil ? 68 : 36);
         if (sil) {{
+            /* Soft multi-strand PSP-3000 XMB silk ribbon wave */
             for (int x = 42; x < 182; x++) {{
-                int32_t wy = 84 + (int32_t)(q_sinf((float)x * 0.055f + (float)g_frame_num * 0.06f) * 14.0f);
-                for (int dy = -6; dy <= 6; dy++) {{
-                    int32_t py = wy + dy;
-                    if (py >= 42 && py < 126) fb_px(x, py, 64, 152, 232);
+                int32_t w0 = 78 + (int32_t)(q_sinf((float)x * 0.045f + (float)g_frame_num * 0.05f) * 14.0f);
+                int32_t w1 = 92 + (int32_t)(q_sinf((float)x * 0.038f - (float)g_frame_num * 0.04f + 1.4f) * 11.0f);
+                for (int dy = -2; dy <= 2; dy++) {{
+                    int32_t py0 = w0 + dy, py1 = w1 + dy;
+                    uint8_t br = (dy == 0) ? 148 : 86;
+                    if (py0 >= 42 && py0 < 126) fb_px(x, py0, (uint8_t)(br >> 1), (uint8_t)(br + 48), 244);
+                    if (py1 >= 42 && py1 < 126) fb_px(x, py1, (uint8_t)(br >> 2), (uint8_t)(br + 24), 216);
                 }}
             }}
         }}
-        /* Render the 12 triangles (36 vertices) transformed by unmodified BSD-3 pspsdk cube.c! */
+        /* Render the 12 triangles (36 vertices) transformed by unmodified BSD-3 pspsdk cube.c!
+           vz = z + 13500 so LARGER tri_z is FARTHER away -> painter's sort FARTHEST FIRST! */
         int32_t tri_ord[12];
         int32_t tri_z[12];
         for (int t = 0; t < 12; t++) {{
@@ -1319,7 +1358,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         }}
         for (int i = 0; i < 11; i++) {{
             for (int j = i + 1; j < 12; j++) {{
-                if (tri_z[tri_ord[j]] < tri_z[tri_ord[i]]) {{
+                if (tri_z[tri_ord[j]] > tri_z[tri_ord[i]]) {{
                     int32_t tmp = tri_ord[i]; tri_ord[i] = tri_ord[j]; tri_ord[j] = tmp;
                 }}
             }}
@@ -1339,8 +1378,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             int32_t cross = (sx[1] - sx[0]) * (sy[2] - sy[0]) - (sy[1] - sy[0]) * (sx[2] - sx[0]);
             if (cross == 0) continue;
             uint32_t col = (uint32_t)g_out_ram[b + 3];
-            int shade = 148 + (tri_z[t] >> 6);
-            if (shade < 72) shade = 72; if (shade > 255) shade = 255;
+            /* Closer faces (smaller tri_z) are brighter, distant faces shaded deeper */
+            int shade = 178 - (tri_z[t] >> 5);
+            if (shade < 84) shade = 84; if (shade > 255) shade = 255;
             uint8_t cr = (uint8_t)((((col & 0xFFu) ? 236u : 56u) * (uint32_t)shade) >> 8);
             uint8_t cg = (uint8_t)(((((col >> 8) & 0xFFu) ? 232u : 78u) * (uint32_t)shade) >> 8);
             uint8_t cb = (uint8_t)(((((col >> 16) & 0xFFu) ? 248u : 94u) * (uint32_t)shade) >> 8);
@@ -1525,13 +1565,16 @@ do_anim:
     LD A, (0x4003)
     OUT (0xF3), A       ; Star Y
 
-    ; Drive real AY-3-8912 channel A/B/C tone & volume registers via ports 0xA0 (val) / 0xA1 (reg)
+    ; Drive real concert-pitch 12-TET AY-3-8912 Ch A/B/C registers via ports 0xA0 (val) / 0xA1 (reg)
+    ; with per-note envelope decay and live Arrow-key pitch modulation from star X/Y!
     LD A, (0x4005)
     INC A
     LD (0x4005), A
     LD C, A
     AND 0x0F
-    JR NZ, skip_ay
+    JP NZ, ay_env_decay
+
+    ; Step index (0..31) = (bank << 3) | ((tick >> 4) & 7)
     LD A, C
     RRCA
     RRCA
@@ -1540,53 +1583,149 @@ do_anim:
     AND 0x07
     LD D, A
     LD A, (0x4001)
-    ADD A, D
-    ADD A, A
-    ADD A, 0x68         ; Period lo for Ch A
+    AND 0x03
+    RLCA
+    RLCA
+    RLCA
+    OR D                ; A = 0..31 entry index
+    ADD A, A            ; * 2 bytes per 12-bit period word
+    LD E, A
+    LD D, 0x00
+
+    ; Arrow-key pitch shift: compute signed offset (-24..+24) from star X/Y, sign-extend into BC
+    LD A, (0x4002)
+    SUB 0x3C
+    SRA A
+    SRA A
+    SRA A
+    LD B, A
+    LD A, (0x4003)
+    SUB 0x24
+    SRA A
+    SRA A
+    ADD A, B
+    LD C, A             ; C = signed pitch delta (-32..+32)
+    RLCA
+    SBC A, A
+    LD B, A             ; BC = 16-bit sign-extended pitch delta
+
+    ; Channel A (Lead melody + 16-bit signed pitch delta in BC)
+    LD HL, cpc_mel_tbl
+    ADD HL, DE
+    LD A, (HL)
+    INC HL
+    LD H, (HL)
+    LD L, A
+    ADD HL, BC
+    LD A, L
     OUT (0xA0), A
     LD A, 0x00
     OUT (0xA1), A
-    LD A, 0x01          ; Period hi for Ch A
+    LD A, H
+    AND 0x0F
     OUT (0xA0), A
     LD A, 0x01
     OUT (0xA1), A
 
-    LD A, D
-    ADD A, A
-    ADD A, A
-    ADD A, 0x90         ; Period lo for Ch B (harmony)
+    ; Channel B (Counter harmony + 16-bit signed pitch delta in BC)
+    LD HL, cpc_har_tbl
+    ADD HL, DE
+    LD A, (HL)
+    INC HL
+    LD H, (HL)
+    LD L, A
+    ADD HL, BC
+    LD A, L
     OUT (0xA0), A
     LD A, 0x02
     OUT (0xA1), A
-    LD A, 0x01
+    LD A, H
+    AND 0x0F
     OUT (0xA0), A
     LD A, 0x03
     OUT (0xA1), A
 
-    LD A, D
-    ADD A, 0x40         ; Period lo for Ch C (bass)
+    ; Channel C (Bassline + 16-bit signed pitch delta in BC)
+    LD HL, cpc_bas_tbl
+    ADD HL, DE
+    LD A, (HL)
+    INC HL
+    LD H, (HL)
+    LD L, A
+    ADD HL, BC
+    LD A, L
     OUT (0xA0), A
     LD A, 0x04
     OUT (0xA1), A
-    LD A, 0x03
+    LD A, H
+    AND 0x0F
     OUT (0xA0), A
     LD A, 0x05
     OUT (0xA1), A
 
-    LD A, 0x0C          ; Vol A
+    ; Attack volumes on new note
+    LD A, 0x0E          ; Vol A = 14
     OUT (0xA0), A
     LD A, 0x08
     OUT (0xA1), A
-    LD A, 0x0A          ; Vol B
+    LD A, 0x0B          ; Vol B = 11
     OUT (0xA0), A
     LD A, 0x09
     OUT (0xA1), A
-    LD A, 0x0B          ; Vol C
+    LD A, 0x0C          ; Vol C = 12
     OUT (0xA0), A
     LD A, 0x0A
     OUT (0xA1), A
-skip_ay:
     RET
+
+ay_env_decay:
+    ; Smooth rhythmic envelope decay mid-step (frames 6 and 12) for crisp chiptune phrasing
+    CP 0x06
+    JR NZ, chk_dec2
+    LD A, 0x0B
+    OUT (0xA0), A
+    LD A, 0x08
+    OUT (0xA1), A
+    LD A, 0x09
+    OUT (0xA0), A
+    LD A, 0x09
+    OUT (0xA1), A
+    RET
+chk_dec2:
+    CP 0x0C
+    RET NZ
+    LD A, 0x08
+    OUT (0xA0), A
+    LD A, 0x08
+    OUT (0xA1), A
+    LD A, 0x07
+    OUT (0xA0), A
+    LD A, 0x09
+    OUT (0xA1), A
+    RET
+
+    ; 12-TET AY-3-8912 12-bit periods at 1.0 MHz (62,500 Hz / freq): 4 banks x 8 steps
+cpc_mel_tbl:
+    ; Bank 0: C minor European CPC arpeggio (C4 Eb4 G4 C5 Bb4 G4 F4 G4)
+    DW 239, 201, 159, 119, 134, 159, 179, 159
+    ; Bank 1: A minor heroic lead (A4 C5 E5 A5 G5 E5 D5 E5)
+    DW 142, 119, 95, 71, 80, 95, 106, 95
+    ; Bank 2: F major bright demo tune (F4 A4 C5 F5 E5 C5 D5 C5)
+    DW 179, 142, 119, 89, 95, 119, 106, 119
+    ; Bank 3: G mixolydian synthwave (G4 B4 D5 F5 E5 D5 C5 B4)
+    DW 159, 126, 106, 89, 95, 106, 119, 126
+
+cpc_har_tbl:
+    DW 319, 239, 201, 159, 201, 239, 268, 201
+    DW 213, 189, 142, 119, 142, 159, 189, 142
+    DW 239, 213, 179, 142, 159, 179, 189, 179
+    DW 239, 189, 159, 134, 159, 189, 201, 189
+
+cpc_bas_tbl:
+    DW 478, 478, 402, 319, 358, 358, 319, 402
+    DW 568, 568, 478, 379, 426, 426, 379, 478
+    DW 358, 358, 426, 478, 536, 478, 426, 358
+    DW 319, 319, 358, 402, 478, 402, 358, 319
 """
     return assemble_z80(src)
 
@@ -1786,11 +1925,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             fb_rect(18 + k * 12, 134, 10, 12, kr, kg, kb);
             fb_rect(18 + k * 12, 150, 10, 12, 58, 62, 68);
         }}
-        /* Built-in Datacorder Cassette Deck on right */
+        /* Built-in Datacorder Cassette Deck on right with spinning reels */
         fb_rect(154, 128, 56, 40, 18, 20, 24);
         fb_rect_outline(154, 128, 56, 40, 86, 92, 104);
-        fb_circle(170, 146, 6, 44, 48, 56, 1);
-        fb_circle(194, 146, 6, 44, 48, 56, 1);
+        fb_circle(170, 145, 6, 44, 48, 56, 1);
+        fb_circle(194, 145, 6, 44, 48, 56, 1);
+        float ta = (float)g_frame_num * 0.16f;
+        int32_t rx0 = (int32_t)(q_cosf(ta) * 4.0f), ry0 = (int32_t)(q_sinf(ta) * 4.0f);
+        fb_line(170 - rx0, 145 - ry0, 170 + rx0, 145 + ry0, 192, 202, 218, 0);
+        fb_line(194 - rx0, 145 - ry0, 194 + rx0, 145 + ry0, 192, 202, 218, 0);
         fb_text(162, 157, "TAPE", 132, 244, 168, 1);
     }} else if (mode == 1u) {{
         /* Mode 1: Iconic GT65 Green-Phosphor CRT + Locomotive BASIC 1.1 */
@@ -1800,17 +1943,18 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_text(20, 32, "AMSTRAD 64K MICROCOMPUTER", 122, 255, 148, 1);
         fb_text(20, 44, "LOCOMOTIVE BASIC 1.1 (GT65)", 96, 232, 122, 1);
         fb_text(20, 60, "10 MODE 0 : INK 1,24", 132, 252, 156, 1);
-        fb_text(20, 72, "20 SOUND 1,284,40,12", 132, 252, 156, 1);
-        fb_text(20, 84, "30 PLOT", 132, 252, 156, 1); fb_num(68, 84, (int32_t)g_sx, 182, 255, 192, 1);
-        fb_text(98, 84, ",", 132, 252, 156, 1); fb_num(106, 84, (int32_t)g_sy, 182, 255, 192, 1);
+        fb_text(20, 72, "20 SOUND 1,239,40,14", 132, 252, 156, 1);
+        fb_text(20, 84, "30 PLOT", 132, 252, 156, 1); fb_num(66, 84, (int32_t)g_sx, 182, 255, 192, 1);
+        fb_text(86, 84, ",", 132, 252, 156, 1); fb_num(94, 84, (int32_t)g_sy, 182, 255, 192, 1);
         fb_text(20, 96, "40 GOTO 20", 132, 252, 156, 1);
         fb_text(20, 112, "RUN", 214, 255, 192, 1);
-        /* Live 3-Ch AY-3-8912 Green Phosphor VU Bars */
+        /* Live 3-Ch AY-3-8912 Green Phosphor VU Bars (full-scale calibrated) */
         for (int c = 0; c < 3; c++) {{
-            int32_t bw = (int32_t)(g_ch_vu[c] * 240.0f);
-            if (bw > 130) bw = 130; if (bw < 6) bw = 6;
+            int32_t bw = (int32_t)(g_ch_vu[c] * 620.0f);
+            if (bw > 142) bw = 142; if (bw < 8) bw = 8;
             fb_text(20, 128 + c * 11, c == 0 ? "AY-A:" : (c == 1 ? "AY-B:" : "AY-C:"), 96, 224, 118, 1);
-            fb_rect(56, 129 + c * 11, bw, 6, 112, 252, 142);
+            fb_rect(54, 129 + c * 11, 144, 6, 12, 34, 16);
+            fb_rect(54, 129 + c * 11, bw, 6, 112, 252, 142);
         }}
     }} else {{
         /* Mode 2: 1985 CPC 6128 (128K) + CRTC 6845 / AY-3-8912 PSG Inspector */
@@ -1900,25 +2044,31 @@ PC98_GUEST_X86_C = r'''
 #define MMIO ((volatile uint32_t *)0xE0000000u)
 
 static uint32_t g_tick = 0;
-static uint32_t g_inst = 3;
+static uint32_t g_inst = 2; /* Start on Piano (ROM #3) */
 static int32_t  g_scroll = 0;
 static int32_t  g_star_y = 56;
+static int32_t  g_pitch_off = 0;
 static uint32_t g_prev_sp = 0;
 static uint32_t g_fm_writes = 0;
 
-/* Authentic Touhou/PC-98 inspired pentatonic F-number melody (OPLL 9-bit fnum) */
-static const uint16_t MEL_FNUM[16] = {
-    288, 324, 363, 432, 485, 432, 363, 324,
-    257, 288, 324, 385, 432, 385, 324, 288
+/* 12-TET YM2413 OPLL F-numbers across 24 semitones (C4..B5, block 4..5 encoded in upper bits) */
+static const uint16_t OPLL_SCALE[24] = {
+    172, 182, 193, 205, 217, 230, 243, 258, 273, 289, 307, 325,
+    344, 365, 386, 409, 434, 459, 487, 511, 273, 289, 307, 325
 };
-static const uint16_t BAS_FNUM[8] = {
-    172, 172, 216, 192, 162, 162, 192, 216
+/* Authentic PC-98 / Touhou-inspired D-minor / F-major pentatonic melody indices into OPLL_SCALE */
+static const uint8_t MEL_IDX[16] = {
+    2, 5, 7, 9, 12, 9, 7, 5,
+    0, 4, 7, 9, 10, 9, 7, 4
+};
+static const uint8_t BAS_IDX[8] = {
+    2, 2, 9, 7, 0, 0, 7, 9
 };
 
 void pc98_gdc_step(uint32_t in_m, uint32_t mode) {
     g_scroll += 2;
-    if (in_m & 1u) g_scroll -= 6;
-    if (in_m & 2u) g_scroll += 6;
+    if (in_m & 1u) { g_scroll -= 6; if (g_pitch_off > -18) g_pitch_off -= 2; }
+    if (in_m & 2u) { g_scroll += 6; if (g_pitch_off < 18) g_pitch_off += 2; }
     if (in_m & 4u) { g_star_y -= 2; if (g_star_y < 28) g_star_y = 28; }
     if (in_m & 8u) { g_star_y += 2; if (g_star_y > 106) g_star_y = 106; }
     if (in_m & 16u) {
@@ -1931,20 +2081,35 @@ void pc98_gdc_step(uint32_t in_m, uint32_t mode) {
     }
 
     uint32_t step = (g_tick >> 3) & 15u;
-    uint32_t trig = ((g_tick & 7u) == 0u) ? 1u : 0u;
-    uint32_t fm_f0 = MEL_FNUM[step];
-    uint32_t fm_f1 = BAS_FNUM[(step >> 1) & 7u];
-    uint32_t fm_f2 = MEL_FNUM[(step + 4u) & 15u];
-    if (trig) g_fm_writes += 9u;
+    uint32_t phase = g_tick & 7u;
+    /* Emit Key-Off (2) on phase 6 and Key-On (1) on phase 0 so YM2413 envelopes re-attack cleanly! */
+    uint32_t trig = (phase == 0u) ? 1u : ((phase == 6u) ? 2u : 0u);
+    int32_t semi = (56 - g_star_y) / 6;
+    int32_t i0 = (int32_t)MEL_IDX[step] + semi;
+    int32_t i1 = (int32_t)BAS_IDX[(step >> 1) & 7u] + semi;
+    int32_t i2 = (int32_t)MEL_IDX[(step + 4u) & 15u] + semi;
+    if (i0 < 0) i0 = 0; if (i0 > 19) i0 = 19;
+    if (i1 < 0) i1 = 0; if (i1 > 19) i1 = 19;
+    if (i2 < 0) i2 = 0; if (i2 > 19) i2 = 19;
+
+    int32_t fm_f0 = (int32_t)OPLL_SCALE[i0] + g_pitch_off;
+    int32_t fm_f1 = (int32_t)OPLL_SCALE[i1] + (g_pitch_off >> 1);
+    int32_t fm_f2 = (int32_t)OPLL_SCALE[i2] + g_pitch_off;
+    if (fm_f0 < 120) fm_f0 = 120; if (fm_f0 > 511) fm_f0 = 511;
+    if (fm_f1 < 120) fm_f1 = 120; if (fm_f1 > 511) fm_f1 = 511;
+    if (fm_f2 < 120) fm_f2 = 120; if (fm_f2 > 511) fm_f2 = 511;
+
+    if (trig == 1u) g_fm_writes += 18u;
+    else if (trig == 2u) g_fm_writes += 6u;
     g_tick++;
 
     MMIO[0] = (uint32_t)g_scroll;
     MMIO[1] = (uint32_t)g_star_y;
     MMIO[2] = g_inst;
     MMIO[3] = trig;
-    MMIO[4] = fm_f0;
-    MMIO[5] = fm_f1;
-    MMIO[6] = fm_f2;
+    MMIO[4] = (uint32_t)fm_f0;
+    MMIO[5] = (uint32_t)fm_f1;
+    MMIO[6] = (uint32_t)fm_f2;
     MMIO[7] = step;
     MMIO[8] = g_fm_writes + mode;
 }
@@ -1975,7 +2140,7 @@ static uint32_t g_mmio[16];
 static janus_bus_t g_bus;
 static janus_x86_cpu_t g_cpu;
 static OPLL *g_opll = (OPLL *)0;
-static uint32_t g_prev_inst = 3u, g_prev_mode = 99u;
+static uint32_t g_prev_inst = 2u, g_prev_mode = 99u;
 static float g_last_l = 0.0f, g_last_r = 0.0f, g_xf_l = 0.0f, g_xf_r = 0.0f, g_lp = 0.0f;
 static uint32_t g_xf_rem = 0u;
 static float g_haas[24];
@@ -1995,7 +2160,7 @@ static void pc98_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_prev_inst = 3u; g_prev_mode = 99u; g_hp = 0u;
+    g_prev_inst = 2u; g_prev_mode = 99u; g_hp = 0u;
     g_last_l = 0.0f; g_last_r = 0.0f; g_xf_l = 0.0f; g_xf_r = 0.0f; g_xf_rem = 0u; g_lp = 0.0f;
     memset(g_haas, 0, sizeof(g_haas));
     memset(g_fm_vu, 0, sizeof(g_fm_vu));
@@ -2050,38 +2215,85 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     g_gpu_packets   = g_mmio[8];
 
     uint32_t inst_chg = (inst != g_prev_inst) ? 1u : 0u;
-    if ((mode_chg || inst_chg) && g_frame_num > 1u) {{
-        g_xf_l = g_last_l; g_xf_r = g_last_r; g_xf_rem = 192u;
+    if ((mode_chg || inst_chg || trig != 0u) && g_frame_num > 1u) {{
+        g_xf_l = g_last_l; g_xf_r = g_last_r; g_xf_rem = (mode_chg || inst_chg) ? 192u : 64u;
     }}
     g_prev_inst = inst;
 
-    /* Program unmodified MIT emu2413 Yamaha FM registers from lifted x86-32 melody */
-    static const uint8_t OPLL_INSTS[8] = {{ 1, 3, 4, 6, 7, 8, 10, 12 }};
-    if (g_opll && (trig || inst_chg || g_frame_num == 1u)) {{
+    /* Program unmodified MIT emu2413 YM2413 FM registers across 6 live channels with proper Key-Off/Key-On!
+       ROM patches 1..8 = Violin, Guitar, Piano, Flute, Clarinet, Oboe, Trumpet, Organ */
+    static const uint8_t OPLL_INSTS[8] = {{ 1, 2, 3, 4, 5, 6, 7, 8 }};
+    if (g_opll) {{
         uint8_t ip = OPLL_INSTS[inst];
-        OPLL_writeReg(g_opll, 0x30, (uint8_t)((ip << 4) | 2u));
-        OPLL_writeReg(g_opll, 0x10, (uint8_t)(f0 & 0xFFu));
-        OPLL_writeReg(g_opll, 0x20, (uint8_t)(0x10u | (4u << 1) | ((f0 >> 8) & 1u)));
-
-        OPLL_writeReg(g_opll, 0x31, (uint8_t)((3u << 4) | 4u));
-        OPLL_writeReg(g_opll, 0x11, (uint8_t)(f2 & 0xFFu));
-        OPLL_writeReg(g_opll, 0x21, (uint8_t)(0x10u | (4u << 1) | ((f2 >> 8) & 1u)));
-
-        OPLL_writeReg(g_opll, 0x32, (uint8_t)((15u << 4) | 3u));
-        OPLL_writeReg(g_opll, 0x12, (uint8_t)(f1 & 0xFFu));
-        OPLL_writeReg(g_opll, 0x22, (uint8_t)(0x10u | (2u << 1) | ((f1 >> 8) & 1u)));
+        uint32_t f_arp = ((step & 1u) ? f2 : f0);
+        if (trig == 2u) {{
+            /* Explicit Key-Off before next attack so percussive & sustaining patches re-trigger cleanly */
+            OPLL_writeReg(g_opll, 0x20, (uint8_t)((4u << 1) | ((f0 >> 8) & 1u)));
+            OPLL_writeReg(g_opll, 0x21, (uint8_t)((4u << 1) | ((f2 >> 8) & 1u)));
+            if ((step & 1u) == 1u) OPLL_writeReg(g_opll, 0x22, (uint8_t)((2u << 1) | ((f1 >> 8) & 1u)));
+            OPLL_writeReg(g_opll, 0x23, (uint8_t)((5u << 1) | ((f_arp >> 8) & 1u)));
+            if ((step & 3u) == 3u) {{
+                OPLL_writeReg(g_opll, 0x24, (uint8_t)((3u << 1) | ((f2 >> 8) & 1u)));
+                OPLL_writeReg(g_opll, 0x25, (uint8_t)((3u << 1) | ((f0 >> 8) & 1u)));
+            }}
+        }} else if (trig == 1u || inst_chg || g_frame_num == 1u) {{
+            if (inst_chg) {{
+                for (uint8_t c = 0u; c < 6u; c++) OPLL_writeReg(g_opll, (uint8_t)(0x20u + c), 0x00u);
+            }}
+            /* Ch 0: Lead voice (user-selected ROM patch 1..8) */
+            OPLL_writeReg(g_opll, 0x30, (uint8_t)((ip << 4) | 1u));
+            OPLL_writeReg(g_opll, 0x10, (uint8_t)(f0 & 0xFFu));
+            OPLL_writeReg(g_opll, 0x20, (uint8_t)(0x10u | (4u << 1) | ((f0 >> 8) & 1u)));
+            /* Ch 1: Harmony voice (user-selected ROM patch) */
+            OPLL_writeReg(g_opll, 0x31, (uint8_t)((ip << 4) | 3u));
+            OPLL_writeReg(g_opll, 0x11, (uint8_t)(f2 & 0xFFu));
+            OPLL_writeReg(g_opll, 0x21, (uint8_t)(0x10u | (4u << 1) | ((f2 >> 8) & 1u)));
+            /* Ch 2: Synth Bass (ROM #13) */
+            if ((step & 1u) == 0u || inst_chg || g_frame_num == 1u) {{
+                OPLL_writeReg(g_opll, 0x32, (uint8_t)((13u << 4) | 2u));
+                OPLL_writeReg(g_opll, 0x12, (uint8_t)(f1 & 0xFFu));
+                OPLL_writeReg(g_opll, 0x22, (uint8_t)(0x10u | (2u << 1) | ((f1 >> 8) & 1u)));
+            }}
+            /* Ch 3: High shimmer arpeggio (ROM #10 Synth) */
+            OPLL_writeReg(g_opll, 0x33, (uint8_t)((10u << 4) | 5u));
+            OPLL_writeReg(g_opll, 0x13, (uint8_t)(f_arp & 0xFFu));
+            OPLL_writeReg(g_opll, 0x23, (uint8_t)(0x10u | (5u << 1) | ((f_arp >> 8) & 1u)));
+            /* Ch 4 & 5: Warm chord backing (ROM #1 Violin + #8 Organ) */
+            if ((step & 3u) == 0u || inst_chg || g_frame_num == 1u) {{
+                OPLL_writeReg(g_opll, 0x34, (uint8_t)((1u << 4) | 5u));
+                OPLL_writeReg(g_opll, 0x14, (uint8_t)(f2 & 0xFFu));
+                OPLL_writeReg(g_opll, 0x24, (uint8_t)(0x10u | (3u << 1) | ((f2 >> 8) & 1u)));
+                OPLL_writeReg(g_opll, 0x35, (uint8_t)((8u << 4) | 6u));
+                OPLL_writeReg(g_opll, 0x15, (uint8_t)(f0 & 0xFFu));
+                OPLL_writeReg(g_opll, 0x25, (uint8_t)(0x10u | (3u << 1) | ((f0 >> 8) & 1u)));
+            }}
+        }}
     }}
 
+    float vu_acc[6] = {{ 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f }};
     for (uint32_t i = 0u; i < 735u; i++) {{
         int16_t raw = g_opll ? OPLL_calc(g_opll) : 0;
-        float s = (float)raw * (1.0f / 8200.0f);
-        if (s > 0.72f) s = 0.72f; if (s < -0.72f) s = -0.72f;
+        if (g_opll) {{
+            for (int c = 0; c < 6; c++) {{
+                int32_t co = (int32_t)g_opll->ch_out[c];
+                if (co < 0) co = -co;
+                vu_acc[c] += (float)co;
+            }}
+        }}
+        float s_raw = (float)raw * (1.0f / 6800.0f);
+        if (s_raw > 0.72f) s_raw = 0.72f; if (s_raw < -0.72f) s_raw = -0.72f;
+        /* Authentic PC-9801-86 analog DAC low-pass reconstruction filter */
+        g_lp += (s_raw - g_lp) * 0.28f;
+        float s = g_lp;
         float dr = g_haas[(g_hp + 9u) & 15u];
         g_haas[g_hp & 15u] = s;
         g_hp++;
         dsp_write_sample(i, s * 0.88f + dr * 0.18f, dr * 0.88f + s * 0.18f, 0.20f, 0.28f, 0.82f);
         if (g_xf_rem > 0u) {{
-            float wo = (float)g_xf_rem * (1.0f / 192.0f), wn = 1.0f - wo;
+            float inv_xf = (mode_chg || inst_chg) ? (1.0f / 192.0f) : (1.0f / 64.0f);
+            float wo = (float)g_xf_rem * inv_xf;
+            if (wo > 1.0f) wo = 1.0f;
+            float wn = 1.0f - wo;
             int32_t bl = (int32_t)(g_xf_l * wo + (float)g_audio_pcm[i * 2u] * wn);
             int32_t br = (int32_t)(g_xf_r * wo + (float)g_audio_pcm[i * 2u + 1u] * wn);
             if (bl > 28000) bl = 28000; if (bl < -28000) bl = -28000;
@@ -2093,8 +2305,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         g_last_l = (float)g_audio_pcm[i * 2u];
         g_last_r = (float)g_audio_pcm[i * 2u + 1u];
     }}
+    /* Real per-channel YM2413 output VU levels directly from unmodified emu2413 ch_out[0..5] */
     for (int c = 0; c < 6; c++) {{
-        g_fm_vu[c] = 0.25f + 0.65f * (0.5f + 0.5f * q_sinf((float)g_frame_num * 0.14f + (float)c * 0.9f + (float)inst));
+        float lvl = (vu_acc[c] / 735.0f) * (1.0f / 700.0f);
+        if (lvl > 1.0f) lvl = 1.0f;
+        g_fm_vu[c] = g_fm_vu[c] * 0.45f + lvl * 0.55f;
     }}
 
     fb_clear(14, 14, 20);
@@ -2117,12 +2332,12 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             fb_px(sx, sty, 255, 248, 192);
         }}
         for (int b = 0; b < 11; b++) {{
-            int32_t bx = 14 + b * 18;
+            int32_t bx = 18 + b * 17;
             int32_t bh = 18 + ((b * 17 + (int)inst * 9) % 34);
-            fb_rect(bx, 114 - bh, 16, bh, 18, 22, 42);
+            fb_rect(bx, 114 - bh, 14, bh, 18, 22, 42);
             for (int wy = 116 - bh; wy < 110; wy += 6) {{
-                fb_rect(bx + 3, wy, 3, 3, 255, 224, 108);
-                fb_rect(bx + 9, wy, 3, 3, 112, 236, 255);
+                fb_rect(bx + 2, wy, 3, 3, 255, 224, 108);
+                fb_rect(bx + 8, wy, 3, 3, 112, 236, 255);
             }}
         }}
         /* Interactive GDC vector orb steered by Arrows */
@@ -2143,11 +2358,12 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         /* Mode 1: PC-9801-86 Yamaha FM + SSG Audio Studio */
         hw_brushed_panel(6, 18, 212, 156, 16, 18, 28, 236, 168, 72);
         fb_text(14, 24, "PC-9801-86 YAMAHA FM STUDIO", 255, 218, 102, 1);
-        static const char *INAMES[8] = {{ "VIOLIN", "PIANO", "FLUTE", "OBOE", "TRUMPET", "ORGAN", "SYNTH", "HARP" }};
+        static const char *INAMES[8] = {{ "VIOLIN", "GUITAR", "PIANO", "FLUTE", "CLARINET", "OBOE", "TRUMPET", "ORGAN" }};
         fb_text(14, 38, "PATCH:", 164, 194, 224, 1); fb_text(56, 38, INAMES[inst], 122, 246, 182, 1);
         for (int c = 0; c < 6; c++) {{
             int32_t bx = 18 + c * 31;
-            int32_t bh = (int32_t)(g_fm_vu[c] * 64.0f);
+            int32_t bh = 4 + (int32_t)(g_fm_vu[c] * 60.0f);
+            if (bh > 64) bh = 64;
             fb_rect(bx, 54, 23, 66, 10, 14, 24);
             fb_rect(bx + 2, 120 - bh, 19, bh, c < 3 ? 255 : 96, c < 3 ? 178 : 232, c < 3 ? 72 : 255);
             fb_text(bx + 3, 124, "FM", 174, 198, 226, 1); fb_num(bx + 15, 124, c + 1, 255, 224, 108, 1);

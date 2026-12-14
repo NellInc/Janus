@@ -2033,6 +2033,8 @@ pre {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
+  min-width: 0;
+  max-width: 100%;
   margin: 10px 0 14px;
   padding: 8px 12px;
   background-color: var(--surface-white);
@@ -2090,7 +2092,9 @@ pre {
   background-color: var(--surface-plate);
   color: var(--ink-primary);
   border: 1px solid var(--border-light);
-  white-space: nowrap;
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .wasm-notices-link {

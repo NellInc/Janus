@@ -4254,6 +4254,9 @@ static uint32_t g_active_voices = 0u;
 static uint32_t g_peak_voices = 0u;
 static float g_emu_lp_l = 0.0f, g_emu_lp_r = 0.0f;
 static float g_emu_bp_l = 0.0f, g_emu_bp_r = 0.0f;
+static float g_awe_last_l = 0.0f, g_awe_last_r = 0.0f;
+static float g_awe_xf_l = 0.0f, g_awe_xf_r = 0.0f;
+static uint32_t g_awe_xf_rem = 0u;
 static float g_cutoff_norm = 0.72f;
 static float g_reverb_norm = 0.48f;
 static uint32_t g_isa_rng = 0x19943900u;
@@ -4321,6 +4324,7 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_prev_mode = 99u; g_prev_spc = 0u; g_song_off = 0u; g_inited_seq = 0u;
     g_active_voices = 0u; g_peak_voices = 0u;
     g_emu_lp_l = 0.0f; g_emu_lp_r = 0.0f; g_emu_bp_l = 0.0f; g_emu_bp_r = 0.0f;
+    g_awe_last_l = 0.0f; g_awe_last_r = 0.0f; g_awe_xf_l = 0.0f; g_awe_xf_r = 0.0f; g_awe_xf_rem = 0u;
     g_cutoff_norm = 0.72f; g_reverb_norm = 0.48f; g_roll_head = 0u;
     memset(g_roll, 0, sizeof(g_roll));
     memset(g_elf_ram, 0, sizeof(g_elf_ram)); memset(g_stk_ram, 0, sizeof(g_stk_ram));
@@ -4384,15 +4388,20 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (input_mask & 4u) {{ g_reverb_norm += 0.025f; if (g_reverb_norm > 0.85f) g_reverb_norm = 0.85f; }}
     if (input_mask & 8u) {{ g_reverb_norm -= 0.025f; if (g_reverb_norm < 0.08f) g_reverb_norm = 0.08f; }}
     uint32_t spc = (input_mask >> 4) & 1u;
-    if (spc && !g_prev_spc) {{ g_song_off = (g_song_off + 1u) % 4u; }}
+    uint32_t song_chg = 0u;
+    if (spc && !g_prev_spc) {{ g_song_off = (g_song_off + 1u) % 4u; song_chg = 1u; }}
     g_prev_spc = spc;
 
     /* Default Song 0 is the EMU8000 All-Voices Symphony on every mode! Space cycles Bach/Mozart/Beethoven */
     uint32_t song = g_song_off % 4u;
     uint32_t cmd = (g_inited_seq == 0u) ? 0u : 1u;
+    uint32_t mode_chg = (g_prev_mode != 99u && mode != g_prev_mode) ? 1u : 0u;
     if (mode != g_prev_mode) {{
         if (g_tsf) tsf_set_max_voices(g_tsf, mode == 1u ? 64 : 32);
         g_prev_mode = mode;
+    }}
+    if ((mode_chg || song_chg) && g_frame_num > 0u) {{
+        g_awe_xf_l = g_awe_last_l; g_awe_xf_r = g_awe_last_r; g_awe_xf_rem = 256u;
     }}
     g_inited_seq = 1u;
     g_mode = mode;
@@ -4446,6 +4455,9 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             g_emu_lp_r += (0.34f + 0.42f * g_cutoff_norm) * ((sr + n) - g_emu_lp_r);
             dsp_write_sample(i, g_emu_lp_l * 1.06f, g_emu_lp_r * 1.06f, rev_w * 0.85f, 0.32f, 0.78f);
         }} else if (mode == 1u) {{
+            g_emu_lp_l += 0.35f * (sl - g_emu_lp_l);
+            g_emu_lp_r += 0.35f * (sr - g_emu_lp_r);
+            g_emu_bp_l *= 0.90f; g_emu_bp_r *= 0.90f;
             dsp_write_sample(i, sl * 1.08f, sr * 1.08f, rev_w, 0.40f, 0.88f);
         }} else {{
             float hpl = sl - g_emu_lp_l - svf_q * g_emu_bp_l;
@@ -4454,6 +4466,18 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             g_emu_bp_r += svf_f * hpr; g_emu_lp_r += svf_f * g_emu_bp_r;
             dsp_write_sample(i, g_emu_lp_l * 1.04f, g_emu_lp_r * 1.04f, rev_w * 1.12f, 0.42f, 0.86f);
         }}
+        if (g_awe_xf_rem > 0u) {{
+            float wo = (float)g_awe_xf_rem * (1.0f / 256.0f), wn = 1.0f - wo;
+            int32_t bl = (int32_t)(g_awe_xf_l * wo + (float)g_audio_pcm[i * 2u] * wn);
+            int32_t br = (int32_t)(g_awe_xf_r * wo + (float)g_audio_pcm[i * 2u + 1u] * wn);
+            if (bl > 29000) bl = 29000; if (bl < -29000) bl = -29000;
+            if (br > 29000) br = 29000; if (br < -29000) br = -29000;
+            g_audio_pcm[i * 2u] = (int16_t)bl;
+            g_audio_pcm[i * 2u + 1u] = (int16_t)br;
+            g_awe_xf_rem--;
+        }}
+        g_awe_last_l = (float)g_audio_pcm[i * 2u];
+        g_awe_last_r = (float)g_audio_pcm[i * 2u + 1u];
     }}
 
     /* Iconic 1994 Creative Sound Blaster AWE32 Forest-Green PCB / 1996 AWE64 Gold Obsidian & 24k Gold */
