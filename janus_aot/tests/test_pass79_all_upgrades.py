@@ -560,10 +560,13 @@ def test_pass79_docs_parity_bezels_notices_and_zero_dashes():
         assert "\u2014" not in html and "\u2013" not in html, f"Em/en dash found in {page}"
         assert re.search(r"\?v=(79|[89]\d)", html), f"Missing ?v=79 cache-buster in {page}"
 
-    # HTML tab parity
+    # HTML tab & provenance pill count parity
     index_html = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
     tab_keys = re.findall(r'data-wasm="([^"]+)"', index_html)
     assert len(tab_keys) == len(mods) and set(tab_keys) == set(mods.keys())
+    for pkey in ("upstream_binary", "upstream_source", "clean_room"):
+        pm = re.search(rf'data-prov-filter="{pkey}"[^>]*>[^<]*<span class="prov-pill-count">(\d+)</span>', index_html)
+        assert pm and int(pm.group(1)) == counts[pkey], f"HTML pill count drift for {pkey}: {pm and pm.group(1)} vs {counts[pkey]}"
 
     # SHA256SUMS.txt 100% disk parity (all 125 .wasm files)
     sums_lines = [
