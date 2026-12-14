@@ -3123,8 +3123,8 @@ void opera_init(void) {
     g_models[0] = cityModel;
     g_models[1] = carModel;
     S3L_sceneInit(g_models, 2, &g_scene);
-    g_car_x = 1536; g_car_z = -2560; g_car_yaw = 128;
-    g_orbit_r = 1080; g_cam_h = 540; g_focal = 380;
+    g_car_x = 1536; g_car_z = -2560; g_car_yaw = 0;
+    g_orbit_r = 1080; g_cam_h = 565; g_focal = 380;
     g_scene.camera.focalLength = g_focal;
     g_inited = 1;
 }
@@ -3155,8 +3155,7 @@ void opera_step(void) {
     g_scene.camera.focalLength = g_focal;
 
     S3L_Unit sx, cx;
-    int32_t path_yaw = 373 + ((S3L_sin(g_car_yaw) * 32) >> 9);
-    int32_t vel_c = S3L_cos(g_car_yaw);
+    int32_t path_yaw = 373 + ((S3L_sin(g_car_yaw) * 24) >> 9);
     sx = S3L_sin(path_yaw); cx = S3L_cos(path_yaw);
     g_car_x = 1536 + ((cx * g_orbit_r) >> 9);
     g_car_z = -2460 + ((sx * g_orbit_r) >> 9);
@@ -3164,7 +3163,7 @@ void opera_step(void) {
     g_models[1].transform.translation.x = g_car_x;
     g_models[1].transform.translation.y = 75;
     g_models[1].transform.translation.z = g_car_z;
-    g_models[1].transform.rotation.y = (path_yaw + 128 + ((vel_c < 0) ? 0 : 0)) & 511;
+    g_models[1].transform.rotation.y = (path_yaw + 128) & 511;
     g_models[1].transform.scale.x = 460;
     g_models[1].transform.scale.y = 460;
     g_models[1].transform.scale.z = 460;
