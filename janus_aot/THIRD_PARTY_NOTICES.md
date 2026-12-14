@@ -385,7 +385,45 @@ Pass 76 closes every remaining binary format family and platform gap across the 
 
 ---
 
-## 17. Trademarks & Licensing Notes
+## 17. Pass 77: Iconic Upstream Open-Source Synths, Handhelds, Microcomputers, RISC-V 64 Cray-1 & Live Showcase Polish (8 New + 7 Polished `.wasm` Modules)
+
+### New Permissive Upstream-Source Showcases (5 `.wasm` Modules)
+
+- **1983 Yamaha DX7 / DX7II-FD 6-Op FM Synth (`x86_yamaha_dx7_msfa_fm.wasm`):**
+  - **Upstream software:** `google/music-synthesizer-for-android` (MSFA Q24 fixed-point 6-operator FM synthesizer engine, 11 unmodified C++ `.cc` + 12 `.h` files + `COPYING` vendored in `janus_aot/fixtures_p77/msfa_dx7/`, commit `f67d41d313b7dc85f6fb99e79e515cc9d208cfff`, https://github.com/google/music-synthesizer-for-android).
+  - **License:** Apache License 2.0.
+  - **Builder:** `janus_aot/pass77_upstream_iconic.py` (strictly lifted x86-32 sequencer ELF32, 132 insns, 11 basic blocks, 0 unsupported, linked to unmodified MSFA C++ engine in zero-import WebAssembly).
+- **2004 Sony PSP PlayStation Portable (`mips_psp_allegrex_gu_3d.wasm`):**
+  - **Upstream software:** `pspdev/pspsdk` `samples/gu/cube/cube.c` (Copyright (c) 2005 Jesper Svennevid, vendored unmodified with `LICENSE` in `janus_aot/fixtures_p77/pspsdk_cube/`, commit `0fe4b31721d402ac9e83ee0699829a0ea7d84c4b`, https://github.com/pspdev/pspsdk).
+  - **License:** BSD-3-Clause.
+  - **Builder:** `janus_aot/pass77_upstream_iconic.py` (unmodified `cube.c` compiled natively to MIPS32 little-endian Allegrex ELF32, 879 MIPS32 insns, 155 basic blocks, 0 unsupported via `lift_mips_driver`; zero Sony PSP firmware/BIOS/SDK bytes).
+- **1984 Amstrad CPC 464 / 6128 Z80 (`z80_amstrad_cpc_emu2149_ay.wasm`):**
+  - **Upstream software:** `digital-sound-antiques/emu2149` (`emu2149.c`, `emu2149.h`, `LICENSE` by Mitsutaka Okazaki, vendored unmodified in `janus_aot/fixtures_p77/emu2149/`, commit `441f3dc295a9b82db16921461f0678b483db8304`, https://github.com/digital-sound-antiques/emu2149).
+  - **License:** MIT License.
+  - **Builder:** `janus_aot/pass77_upstream_iconic.py` (126 Z80 insns, 16 basic blocks, 0 unsupported via `lift_z80_driver` driving real AY-3-8912 register writes into unmodified `emu2149.c`).
+- **1982 NEC PC-9801 / PC-9821 (`x86_nec_pc9801_opna_gdc.wasm`):**
+  - **Upstream software:** `digital-sound-antiques/emu2413` (`emu2413.c`, `emu2413.h`, `LICENSE` by Mitsutaka Okazaki, vendored unmodified in `janus_aot/fixtures_p77/emu2413/`, commit `cfcf0386c8bc1eba283cd032c5e27e75ee10d94d`, https://github.com/digital-sound-antiques/emu2413).
+  - **License:** MIT License.
+  - **Builder:** `janus_aot/pass77_upstream_iconic.py` (88 x86-32 insns, 11 basic blocks, 0 unsupported via `lift_x86_driver` driving Yamaha FM register writes into unmodified `emu2413.c`).
+- **2004 Nintendo DS Dual-Screen 3D (`arm32_nds_dual_screen_3d.wasm`):**
+  - **Upstream software:** `viteo/small3dlib` (`small3dlib.h` + `carModel.h` by Miloslav Ciz / drummyfish, already vendored unmodified in `janus_aot/fixtures_p68_consoles/small3dlib/`, https://gitlab.com/drummyfish/small3dlib).
+  - **License:** CC0-1.0 Public Domain.
+  - **Builder:** `janus_aot/pass77_handheld_supercomputer.py` (unmodified `small3dlib.h` + `carModel.h` compiled natively to ARM32 Thumb-2 ELF32, 4,403 ARM32 insns, 523 basic blocks, 0 unsupported via `lift_arm32_driver`; zero Nintendo DS BIOS/firmware bytes).
+
+### New Iconic Clean-Room Showcases (3 `.wasm` Modules, Apache-2.0)
+
+- **1987 Sharp X68000 Manhattan Twin-Tower (`m68k_sharp_x68000_opm_arcade.wasm`):** Native Motorola 68000 big-endian binary (84 M68k insns, 25 basic blocks, 0 unsupported via `lift_m68k_driver`; `janus_aot/pass77_handheld_supercomputer.py`).
+- **1976 Cray-1 Vector Supercomputer (`riscv64_cray1_vector_supercomputer.wasm`):** Native 64-bit RISC-V RV64IMAC ELF64 binary (172 RV64 insns executing a live 64-bit SAXPY vector-chaining kernel, 13 basic blocks, 0 unsupported via `lift_riscv64_driver`; `janus_aot/pass77_handheld_supercomputer.py`).
+- **1973 Xerox PARC Alto (`x86_xerox_alto_parc_gui.wasm`):** Native x86-32 ELF32 binary (71 x86-32 insns, 20 basic blocks, 0 unsupported via `lift_x86_driver`; `janus_aot/pass77_handheld_supercomputer.py`).
+
+### Existing Showcase Polish (7 Rebuilt `.wasm` Modules & Docs Count Alignment)
+
+- **Inner-box margin & audio seam polish (`pass76_os_security_and_mobile.py`, `pass76_retro_and_handhelds.py`, `pass71_audio_pc.py`):** Fixed inner-box right-border text touches in `arm32_bt_patchram_hci_firewall.wasm` (Mode 0 & Mode 1), `x86_win31_win98_os2_warp.wasm` (Mode 1), `ppc_aix_netware_os9_servers.wasm` (Mode 1), `arm32_ios_armv7_android_gki.wasm` (Mode 2 widened Pocket PC LCD), `z80_sega_sms_gamegear_vdp.wasm` (Mode 1 & Mode 2), and `z80_cpm80_altair_kaypro.wasm` (Mode 1 Kaypro caption); added click-free 256-sample crossfades to `x86_gravis_gus_max_extreme.wasm` (eliminating the mode-switch seam while keeping MIT `pocketmod.h` and CC0 `.mod` tracks verbatim) and smooth attack envelopes to `z80_cpm80_altair_kaypro.wasm`, `ppc_aix_netware_os9_servers.wasm`, and `arm32_bt_patchram_hci_firewall.wasm`.
+- **Site & documentation count alignment (`docs/index.html`, `docs/paper.html`, `docs/showcase.html`, `docs/explainer.html`):** Updated live showcase counts to 124 live zero-import `.wasm` demos (125 artifacts in `SHA256SUMS.txt`), clarified `32 CPU ISAs + PLC IL (33/33 lifters)`, updated stale 24/21 demo counts in `docs/paper.html`, and bumped cache-busters to `?v=77`.
+
+---
+
+## 18. Trademarks & Licensing Notes
 
 - **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
 - **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes. `arm32_gba_arkanoid.wasm`, `mips_ps2_cubes_3d.wasm`, `ppc64_ps3_rsxkit_3d.wasm`, `x86_64_ps4_orbis_gnm_3d.wasm`, and `x86_64_ps5_prospero_rdna2_3d.wasm` lift strictly MIT-licensed open-source homebrew binaries and sources (`benoror/gbadev`, `glampert/ps2-homebrew`, `ricowp81/rsxkit`, `PS4-OpenGNM/opengnm`, and `badrrx/ProsperoCore`) against clean-room hardware bridges with zero proprietary Nintendo or Sony BIOS, firmware, keys, or SDK bytes.

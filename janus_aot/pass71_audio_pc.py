@@ -3442,12 +3442,16 @@ static janus_bus_t g_bus;
 static janus_x86_cpu_t g_cpu;
 static uint32_t g_mmio[4];
 static uint32_t g_prev_mode = 99u;
+static uint32_t g_prev_song = 99u;
 static uint32_t g_prev_spc = 0u;
 static uint32_t g_song_off = 0u;
 static float g_vu[4], g_vu_peak[4];
 static float g_ext_lp_l = 0.0f, g_ext_lp_r = 0.0f;
 static float g_pan_sep = 0.72f;
 static float g_rev_wet = 0.22f;
+static float g_gus_last_l = 0.0f, g_gus_last_r = 0.0f;
+static float g_gus_xf_l = 0.0f, g_gus_xf_r = 0.0f;
+static uint32_t g_gus_xf_rem = 0u;
 
 static uint32_t gus_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
     (void)b; (void)w;
@@ -3488,8 +3492,9 @@ static void period_to_note_str(uint16_t per, char out[4]) {{
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_prev_mode = 99u; g_prev_spc = 0u; g_song_off = 0u;
+    g_prev_mode = 99u; g_prev_song = 99u; g_prev_spc = 0u; g_song_off = 0u;
     g_ext_lp_l = 0.0f; g_ext_lp_r = 0.0f; g_pan_sep = 0.72f; g_rev_wet = 0.22f;
+    g_gus_last_l = 0.0f; g_gus_last_r = 0.0f; g_gus_xf_l = 0.0f; g_gus_xf_r = 0.0f; g_gus_xf_rem = 0u;
     memset(g_vu, 0, sizeof(g_vu)); memset(g_vu_peak, 0, sizeof(g_vu_peak));
     memset(g_elf_ram, 0, sizeof(g_elf_ram)); memset(g_stk_ram, 0, sizeof(g_stk_ram));
     memset(g_out_ram, 0, sizeof(g_out_ram));
@@ -3518,8 +3523,16 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     g_prev_spc = spc;
 
     uint32_t song = (mode + g_song_off) % 3u;
-    uint32_t cmd = (mode != g_prev_mode) ? 0u : 1u;
-    if (mode != g_prev_mode) {{ dsp_reset_reverb(); g_prev_mode = mode; }}
+    uint32_t mode_changed = (mode != g_prev_mode) ? 1u : 0u;
+    uint32_t song_changed = (song != g_prev_song) ? 1u : 0u;
+    uint32_t cmd = (mode_changed || song_changed) ? 0u : 1u;
+    if ((mode_changed || song_changed) && g_frame_num > 0u) {{
+        g_gus_xf_l = g_gus_last_l;
+        g_gus_xf_r = g_gus_last_r;
+        g_gus_xf_rem = 256u;
+    }}
+    g_prev_mode = mode;
+    g_prev_song = song;
     g_mode = mode;
 
     gus_run(cmd, song);
@@ -3530,18 +3543,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     const gus_out_t *out = (const gus_out_t *)g_out_ram;
     g_gpu_packets += 4u;
 
-    /* Moderate half-volume stereo DAC stage with ultrasonic click-slew smoothing & balanced Mode 1 stereo width */
+    /* Moderate half-volume stereo DAC stage with ultrasonic click-slew smoothing & 256-sample mode/song crossfade */
     static float g_gus_sm_l = 0.0f, g_gus_sm_r = 0.0f;
-    if (cmd == 0u) {{ g_gus_sm_l = 0.0f; g_gus_sm_r = 0.0f; }}
+    if (g_frame_num <= 1u) {{ g_gus_sm_l = 0.0f; g_gus_sm_r = 0.0f; }}
     for (uint32_t i = 0u; i < 735u; i++) {{
         uint32_t s0 = i >> 1;
         uint32_t s1 = (s0 + 1u < 368u) ? (s0 + 1u) : 367u;
         float frac = (i & 1u) ? 0.5f : 0.0f;
         float sl = ((float)out->pcm[s0 * 2u] * (1.0f - frac) + (float)out->pcm[s1 * 2u] * frac) * (1.08f / 24000.0f);
         float sr = ((float)out->pcm[s0 * 2u + 1u] * (1.0f - frac) + (float)out->pcm[s1 * 2u + 1u] * frac) * (1.08f / 24000.0f);
-        /* Gentle 32-sample fade-in after song/mode switch eliminates switch clicks */
-        float env = (cmd == 0u && i < 32u) ? ((float)i * (1.0f / 32.0f)) : 1.0f;
-        sl *= env; sr *= env;
         if (mode == 0u) {{
             float mid = (sl + sr) * 0.5f, side = (sl - sr) * (0.5f * g_pan_sep);
             float bl = floorf((mid + side) * 1024.0f + 0.5f) * (1.0f / 1024.0f);
@@ -3559,6 +3569,19 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             g_ext_lp_r += 0.44f * (sr - g_ext_lp_r);
             dsp_write_sample(i, g_ext_lp_l * 1.08f, g_ext_lp_r * 1.08f, g_rev_wet + 0.16f, 0.40f, 0.76f);
         }}
+        if (g_gus_xf_rem > 0u) {{
+            float w_old = (float)g_gus_xf_rem * (1.0f / 256.0f);
+            float w_new = 1.0f - w_old;
+            int32_t bl = (int32_t)(g_gus_xf_l * w_old + (float)g_audio_pcm[i * 2u] * w_new);
+            int32_t br = (int32_t)(g_gus_xf_r * w_old + (float)g_audio_pcm[i * 2u + 1u] * w_new);
+            if (bl > 29000) bl = 29000; if (bl < -29000) bl = -29000;
+            if (br > 29000) br = 29000; if (br < -29000) br = -29000;
+            g_audio_pcm[i * 2u] = (int16_t)bl;
+            g_audio_pcm[i * 2u + 1u] = (int16_t)br;
+            g_gus_xf_rem--;
+        }}
+        g_gus_last_l = (float)g_audio_pcm[i * 2u];
+        g_gus_last_r = (float)g_audio_pcm[i * 2u + 1u];
     }}
 
     /* Iconic 1992 Gravis UltraSound Crimson-Red PCB Header + DOS FT2/ST3 Tracker Studio */

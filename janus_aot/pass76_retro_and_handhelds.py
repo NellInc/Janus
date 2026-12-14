@@ -789,7 +789,7 @@ static janus_z80_cpu_t g_cpu;
 static uint8_t g_in_mask = 0u;
 static uint8_t g_led_lo = 0u, g_led_hi = 0u, g_cmd = 0u, g_pitch = 24u;
 static uint32_t g_bdos_calls = 0u, g_bdos_last_fn = 0u, g_prev_cmd = 0u;
-static float g_ph0 = 0.0f, g_ph1 = 0.0f, g_fcur = 220.0f, g_beep = 0.0f;
+static float g_ph0 = 0.0f, g_ph1 = 0.0f, g_fcur = 220.0f, g_beep = 0.0f, g_beep_env = 0.0f;
 
 static uint32_t cpm_mem_r(janus_bus_t *b, uint32_t a, int w) {{
     (void)b;
@@ -834,7 +834,7 @@ static void cpm_call(uint16_t va) {{
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_bdos_calls = 0u; g_bdos_last_fn = 0u; g_prev_cmd = 0u; g_led_lo = 0u; g_led_hi = 0u;
-    g_cmd = 0u; g_pitch = 24u; g_ph0 = 0.0f; g_ph1 = 0.0f; g_fcur = 220.0f; g_beep = 0.0f;
+    g_cmd = 0u; g_pitch = 24u; g_ph0 = 0.0f; g_ph1 = 0.0f; g_fcur = 220.0f; g_beep = 0.0f; g_beep_env = 0.0f;
     memset(g_z80_ram, 0, sizeof(g_z80_ram));
     memcpy(g_z80_ram + 0x0100u, p76cpm_image_bytes, {len(code)}u);
     memset(&g_bus, 0, sizeof(g_bus));
@@ -937,7 +937,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         p74_led(198, 42, 2, 255, 58, 46, (g_frame_num & 16u) != 0u);
         fb_rect(172, 90, 34, 48, 22, 26, 32); fb_rect(176, 111, 26, 3, 8, 10, 14);
         p74_led(198, 98, 2, 255, 58, 46, (g_frame_num & 32u) != 0u);
-        fb_text(18, 150, "DUAL 191KB 5.25 IN FLOPPY DRIVES", 198, 214, 232, 1);
+        fb_text(22, 150, "DUAL 191KB 5.25 IN FLOPPIES", 198, 214, 232, 1);
     }} else {{
         /* Mode 2: S-100 Bus Analyzer & Bidirectional ARM64 <-> Z80 Proof */
         fb_rect(10, 22, 204, 148, 10, 14, 26);
@@ -981,10 +981,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     float f_tgt = CPM_SEQ[((g_frame_num >> 4) + g_cmd) & 7u] * (0.72f + (float)g_pitch * 0.012f);
     for (uint32_t i = 0u; i < 735u; i++) {{
         g_fcur += (f_tgt - g_fcur) * 0.016f;
+        g_beep_env += (g_beep - g_beep_env) * 0.035f;
         g_ph0 += g_fcur * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
-        g_ph1 += (g_fcur * 2.0f + 520.0f * g_beep) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
+        g_ph1 += (g_fcur * 2.0f + 520.0f * g_beep_env) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
         float s0 = q_sinf(g_ph0 * 6.2831853f) * 0.16f;
-        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.05f + 0.13f * g_beep);
+        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.05f + 0.13f * g_beep_env);
         g_beep *= 0.9992f;
         dsp_write_sample(i, s0 + s1 * 0.85f, s0 * 0.88f + s1 * 1.15f, 0.16f, 0.25f, 0.72f);
     }}
@@ -2181,7 +2182,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_circle(192, 66, 5, 42, 112, 224, 1);
         fb_circle(184, 96, 6, 22, 24, 28, 1);
         fb_circle(199, 86, 6, 22, 24, 28, 1);
-        fb_text(54, 150, "1990 SEGA GAME GEAR BACKLIT", 192, 206, 224, 1);
+        fb_text(30, 150, "1990 SEGA GAME GEAR BACKLIT", 192, 206, 224, 1);
     }} else {{
         /* Mode 2: Japanese Mark III / SMS YM2413 9-Ch FM + SN76489 4-Ch PSG + CRAM Grid */
         hw_brushed_panel(6, 18, 212, 156, 14, 16, 26, 212, 54, 62);
@@ -2199,7 +2200,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             uint8_t cb = (uint8_t)(((i >> 4) & 3) * 85);
             fb_rect(14 + (i & 15) * 12, 116 + (i >> 4) * 11, 10, 9, cr, cg, cb);
         }}
-        fb_text(14, 161, "VDP:$BE/$BF  PSG:$7F  FM:$F0/$F1", 156, 232, 182, 1);
+        fb_text(16, 161, "VDP:$BE/$BF PSG:$7F FM:$F0/$F1", 156, 232, 182, 1);
     }}
 
     /* Right telemetry panel */

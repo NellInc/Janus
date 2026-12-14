@@ -375,14 +375,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
             fb_text(rx + 4, ry + 3, DEV_CLS[c], 255, 255, 255, 1);
             fb_text(rx + 4, ry + 12, "PASS", 138, 255, 168, 1);
         }}
-        fb_text(24, 122, "PELOAD + VXDSHIM: 146 CROSSINGS", 255, 224, 112, 1);
+        fb_text(24, 122, "PELOAD + VXDSHIM: 146 PASS", 255, 224, 112, 1);
         /* Classic Win98 Grey Taskbar + Start Button */
         fb_rect(6, 156, 212, 18, 192, 192, 192);
         fb_hline(6, 218, 156, 242, 242, 242);
         fb_rect(9, 159, 38, 12, 184, 184, 184);
         fb_rect_outline(9, 159, 38, 12, 64, 64, 64);
         fb_text(13, 162, "Start", 16, 16, 16, 1);
-        fb_text(158, 162, "WIN98 SE", 24, 24, 24, 1);
+        fb_text(154, 162, "WIN98 SE", 24, 24, 24, 1);
     }} else {{
         /* Mode 2: 1994 IBM OS/2 Warp 3/4 Workplace Shell & OS2_LX 32-Bit Linear Exec */
         hw_vgrad(6, 18, 212, 156, 36, 62, 112, 18, 32, 66);
@@ -775,7 +775,7 @@ static uint8_t g_stk_ram[16384];
 static uint32_t g_mmio[16];
 static janus_bus_t g_bus;
 static janus_ppc_be_cpu_t g_cpu;
-static float g_ph0 = 0.0f, g_ph1 = 0.0f, g_fcur = 196.0f, g_chime = 0.0f;
+static float g_ph0 = 0.0f, g_ph1 = 0.0f, g_fcur = 196.0f, g_chime = 0.0f, g_chime_env = 0.0f;
 static uint32_t g_prev_slot = 0u;
 
 static uint32_t aix_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
@@ -791,7 +791,7 @@ static void aix_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_ph0 = 0.0f; g_ph1 = 0.0f; g_fcur = 196.0f; g_chime = 0.0f; g_prev_slot = 0u;
+    g_ph0 = 0.0f; g_ph1 = 0.0f; g_fcur = 196.0f; g_chime = 0.0f; g_chime_env = 0.0f; g_prev_slot = 0u;
     memset(g_elf_ram, 0, sizeof(g_elf_ram));
     memset(g_stk_ram, 0, sizeof(g_stk_ram));
     memset(g_mmio, 0, sizeof(g_mmio));
@@ -858,14 +858,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_rect_outline(10, 22, 204, 148, 246, 212, 72);
         fb_rect_outline(12, 24, 200, 144, 246, 212, 72);
         fb_rect(12, 24, 200, 13, 24, 56, 168);
-        fb_text(18, 27, "NOVELL NETWARE 3.12 MONITOR.NLM", 255, 228, 92, 1);
+        fb_text(22, 27, "NETWARE 3.12  MONITOR.NLM", 255, 228, 92, 1);
         fb_text(18, 44, "SERVER: JANUS_NW312 (I386 NLM)", 236, 246, 255, 1);
         fb_text(18, 58, "UTILIZATION:", 164, 216, 255, 1); fb_num(96, 58, (int32_t)load, 255, 228, 92, 1); fb_text(114, 58, "%", 255, 228, 92, 1);
         fb_rect(18, 69, 184, 8, 8, 20, 82);
         fb_rect(18, 69, (int32_t)((load * 184u) / 100u), 8, 255, 214, 72);
         fb_text(18, 84, "IPX/SPX PACKETS:", 164, 216, 255, 1); fb_num(122, 84, (int32_t)pkts, 132, 252, 172, 1);
         fb_text(18, 98, "DIRTY CACHE BUF:", 164, 216, 255, 1); fb_num(122, 98, (int32_t)(12u + slot * 4u), 255, 228, 92, 1);
-        fb_text(18, 114, "LOADED NLMS: CLIB  NE2000  JANUS", 232, 244, 255, 1);
+        fb_text(18, 114, "NLMS: CLIB  NE2000  JANUS", 232, 244, 255, 1);
         fb_text(18, 130, "NETWARE_NLM SIGNATURE VERIFIED", 132, 252, 172, 1);
         fb_text(18, 148, "ALT+ESC: CONSOLE   SPC: SLOT", 255, 224, 108, 1);
     }} else {{
@@ -907,10 +907,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     float f_tgt = AIX_N[((g_frame_num >> 4) + slot) & 7u] * (0.85f + (float)load * 0.004f);
     for (uint32_t i = 0u; i < 735u; i++) {{
         g_fcur += (f_tgt - g_fcur) * 0.015f;
+        g_chime_env += (g_chime - g_chime_env) * 0.035f;
         g_ph0 += g_fcur * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
-        g_ph1 += (g_fcur * 1.5f + 480.0f * g_chime) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
+        g_ph1 += (g_fcur * 1.5f + 480.0f * g_chime_env) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
         float s0 = q_sinf(g_ph0 * 6.2831853f) * 0.16f;
-        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.05f + 0.12f * g_chime);
+        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.05f + 0.12f * g_chime_env);
         g_chime *= 0.9992f;
         dsp_write_sample(i, s0 + s1 * 0.85f, s0 * 0.9f + s1 * 1.15f, 0.18f, 0.28f, 0.75f);
     }}
@@ -1004,7 +1005,7 @@ static uint8_t g_stk_ram[16384];
 static uint32_t g_mmio[48];
 static janus_bus_t g_bus;
 static janus_arm32_cpu_t g_cpu;
-static float g_ph0 = 0.0f, g_ph1 = 0.0f, g_fcur = 240.0f, g_alert = 0.0f;
+static float g_ph0 = 0.0f, g_ph1 = 0.0f, g_fcur = 240.0f, g_alert = 0.0f, g_alert_env = 0.0f;
 static uint32_t g_prev_hook = 1u;
 
 static uint32_t bt_mmio_r(janus_bus_t *b, uint32_t a, int w) {{
@@ -1020,7 +1021,7 @@ static void bt_mmio_w(janus_bus_t *b, uint32_t a, uint32_t v, int w) {{
 
 __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_ph0 = 0.0f; g_ph1 = 0.0f; g_fcur = 240.0f; g_alert = 0.0f; g_prev_hook = 1u;
+    g_ph0 = 0.0f; g_ph1 = 0.0f; g_fcur = 240.0f; g_alert = 0.0f; g_alert_env = 0.0f; g_prev_hook = 1u;
     memset(g_elf_ram, 0, sizeof(g_elf_ram));
     memset(g_stk_ram, 0, sizeof(g_stk_ram));
     memset(g_mmio, 0, sizeof(g_mmio));
@@ -1069,8 +1070,8 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_text(14, 24, "BROADCOM .HCD 0XFC4C PATCHRAM", 128, 236, 255, 1);
         fb_rect(14, 38, 196, 26, hook ? 14 : 62, hook ? 54 : 18, hook ? 38 : 24);
         fb_rect_outline(14, 38, 196, 26, hook ? 88 : 255, hook ? 244 : 84, hook ? 156 : 84);
-        fb_text(20, 43, hook ? "HOOK ACTIVE: 0X00010010->200010" : "HOOK BYPASSED: VULNERABLE ROM!", hook ? 132 : 255, hook ? 255 : 122, hook ? 172 : 122, 1);
-        fb_text(20, 54, hook ? "EXPLOIT INTERCEPTED (RC=-22)" : "SWEYNTOOTH OVERFLOW (RC=-99)", 236, 244, 255, 1);
+        fb_text(18, 43, hook ? "HOOK ON: 0X00010010->200010" : "HOOK OFF: VULNERABLE ROM!", hook ? 132 : 255, hook ? 255 : 122, hook ? 172 : 122, 1);
+        fb_text(18, 54, hook ? "EXPLOIT INTERCEPTED (RC=-22)" : "SWEYNTOOTH OVERFLOW (RC=-99)", 236, 244, 255, 1);
         /* Live attack & defense packet rail (Left/Right selects BLE channel & row) */
         static const char *ATKS[4] = {{ "SWEYNTOOTH LL0", "BRAKTOOTH LMP", "KNOB ENTROPY=1", "BLUEFRAG L2CAP" }};
         for (int a = 0; a < 4; a++) {{
@@ -1096,7 +1097,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_hline(12, 206, 121, 78, 126, 168);
         fb_text(14, 128, "BLE CH:", 164, 198, 224, 1); fb_num(60, 128, (int32_t)ch, 255, 224, 102, 1);
         fb_text(92, 128, "2402+2*CH MHZ", 132, 244, 176, 1);
-        fb_text(14, 142, "NIST P-256 CURVE + CTKD: GUARDED", 132, 244, 176, 1);
+        fb_text(14, 142, "NIST P-256 + CTKD: GUARDED", 132, 244, 176, 1);
         fb_text(14, 155, "JUST-WORKS PAIRING: REJECTED", 255, 196, 108, 1);
     }} else {{
         /* Mode 2: JANUS-PQC1 (ML-KEM-768 + ChaCha20) HID Velocity Firewall */
@@ -1132,10 +1133,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     float f_tgt = (hook ? 329.63f : 185.0f) + (float)ch * 4.2f;
     for (uint32_t i = 0u; i < 735u; i++) {{
         g_fcur += (f_tgt - g_fcur) * 0.016f;
+        g_alert_env += (g_alert - g_alert_env) * 0.035f;
         g_ph0 += g_fcur * (1.0f / 44100.0f); if (g_ph0 >= 1.0f) g_ph0 -= 1.0f;
-        g_ph1 += (g_fcur * 1.5f + 500.0f * g_alert) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
+        g_ph1 += (g_fcur * 1.5f + 500.0f * g_alert_env) * (1.0f / 44100.0f); if (g_ph1 >= 1.0f) g_ph1 -= 1.0f;
         float s0 = q_sinf(g_ph0 * 6.2831853f) * 0.16f;
-        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.05f + 0.13f * g_alert);
+        float s1 = q_sinf(g_ph1 * 6.2831853f) * (0.05f + 0.13f * g_alert_env);
         g_alert *= 0.9992f;
         dsp_write_sample(i, s0 + s1 * 0.85f, s0 * 0.9f + s1 * 1.15f, 0.16f, 0.25f, 0.74f);
     }}
@@ -1325,19 +1327,19 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         fb_text(14, 154, "U/D OR SPACE: STEP API 1..36", 174, 212, 192, 1);
     }} else {{
         /* Mode 2: 2002 Windows CE / Pocket PC ARM32 (Compaq iPAQ Silver Bezel) */
-        hw_rrect_shaded(24, 18, 176, 156, 10, 168, 174, 184, 102, 108, 118, 62, 68, 78);
-        fb_rect(36, 28, 152, 124, 228, 236, 248);
-        fb_rect(36, 28, 152, 13, 32, 86, 178);
-        fb_text(40, 31, "Start  Pocket PC 2002", 255, 255, 255, 1);
-        fb_text(42, 46, "WINCE ARM32 SUBSYS=9 .DLL", 22, 46, 86, 1);
-        fb_text(42, 60, "JAN_INIT / JAN_IOCONTROL", 28, 96, 54, 1);
+        hw_rrect_shaded(20, 18, 184, 156, 10, 168, 174, 184, 102, 108, 118, 62, 68, 78);
+        fb_rect(30, 28, 164, 124, 228, 236, 248);
+        fb_rect(30, 28, 164, 13, 32, 86, 178);
+        fb_text(36, 31, "Start  Pocket PC 2002", 255, 255, 255, 1);
+        fb_text(36, 46, "WINCE ARM32 SUBSYS=9 DLL", 22, 46, 86, 1);
+        fb_text(36, 60, "JAN_INIT / JAN_IOCONTROL", 28, 96, 54, 1);
         /* Interactive stylus radar */
         int32_t rx = 112, ry = 104;
         fb_circle(rx, ry, 28, 22, 42, 68, 1);
         fb_circle(rx, ry, 28, 68, 146, 224, 0);
         float r2 = (float)hdg * (3.14159265f / 180.0f);
         fb_line(rx, ry, rx + (int32_t)(q_sinf(r2) * 24.0f), ry - (int32_t)(q_cosf(r2) * 24.0f), 116, 248, 168, 0);
-        fb_text(42, 138, "IOCTLS:", 24, 42, 72, 1); fb_num(88, 138, (int32_t)ioctls, 186, 48, 42, 1);
+        fb_text(36, 138, "IOCTLS:", 24, 42, 72, 1); fb_num(82, 138, (int32_t)ioctls, 186, 48, 42, 1);
         fb_circle(112, 162, 6, 78, 84, 96, 1);
     }}
 
