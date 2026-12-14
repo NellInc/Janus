@@ -384,7 +384,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 40, 44, 48, 22, 26, 30);
     fb_rect(0, 0, 320, 14, 24, 30, 34);
     fb_rect(0, 14, 320, 1, 74, 224, 132);
-    hw_text_sh(8, 3, "INTEL 8051 / MCS-51 GPIB IEEE-488 OSCILLOSCOPE", 196, 250, 214, 1);
+    hw_text_sh(8, 3, "INTEL 8051 GPIB IEEE-488 OSCILLOSCOPE", 196, 250, 214, 1);
     fb_text(274, 3, "MCS-51", 112, 242, 162, 1);
 
     /* Left Instrument CRT + Controls Bezel */
@@ -823,7 +823,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 20, 26, 36, 10, 14, 22);
     fb_rect(0, 0, 320, 14, 14, 20, 30);
     fb_rect(0, 14, 320, 1, 52, 188, 228);
-    hw_text_sh(8, 3, "TI TMS320 FIXED-POINT DSP ULTRASOUND DOPPLER", 192, 238, 255, 1);
+    hw_text_sh(8, 3, "TI TMS320 Q15 DSP ULTRASOUND DOPPLER", 192, 238, 255, 1);
     fb_text(274, 3, "TMS320", 88, 218, 252, 1);
 
     hw_rrect_shaded(6, 17, 200, 158, 5, 58, 66, 78, 34, 40, 50, 74, 92, 114);
@@ -1207,7 +1207,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 16, 20, 28, 8, 10, 16);
     fb_rect(0, 0, 320, 14, 14, 18, 28);
     fb_rect(0, 14, 320, 1, 56, 168, 255);
-    hw_text_sh(8, 3, "ESP32-WROOM-32 DEVKIT (XTENSA LX6/LX7 2.4 GHZ)", 196, 232, 255, 1);
+    hw_text_sh(8, 3, "ESP32-WROOM-32 DEVKIT (LX6/LX7 2.4 GHZ)", 196, 232, 255, 1);
     fb_text(274, 3, "XTENSA", 88, 198, 255, 1);
 
     /* Matte-black PCB frame with gold pin header rows */
@@ -1580,7 +1580,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 10, 48, 56, 6, 26, 32);
     fb_rect(0, 0, 320, 14, 6, 46, 54);
     fb_rect(0, 14, 320, 1, 56, 212, 206);
-    hw_text_sh(8, 3, "ARDUINO UNO R3 / ATMEGA328P (8-BIT AVR HARVARD)", 196, 250, 246, 1);
+    hw_text_sh(8, 3, "ARDUINO UNO R3 / ATMEGA328P (HARVARD)", 196, 250, 246, 1);
     fb_text(274, 3, "AVR 8B", 92, 238, 224, 1);
 
     /* Deep-teal Arduino Uno PCB frame with black header bars */
@@ -1939,7 +1939,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 44, 14, 18, 22, 8, 12);
     fb_rect(0, 0, 320, 14, 42, 12, 18);
     fb_rect(0, 14, 320, 1, 224, 72, 82);
-    hw_text_sh(8, 3, "MICROCHIP PICDEM 2 PLUS (PIC18F4550 8-BIT MCU)", 255, 222, 226, 1);
+    hw_text_sh(8, 3, "MICROCHIP PICDEM 2 PLUS (PIC18F4550)", 255, 222, 226, 1);
     fb_text(274, 3, "PIC18", 255, 138, 146, 1);
 
     /* Ruby-red PCB frame */
@@ -2332,7 +2332,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 22, 24, 30, 10, 12, 16);
     fb_rect(0, 0, 320, 14, 18, 20, 26);
     fb_rect(0, 14, 320, 1, 242, 138, 46);
-    hw_text_sh(8, 3, "INFINEON TRICORE AURIX TC397 (ECU + RAIL ETCS)", 255, 224, 186, 1);
+    hw_text_sh(8, 3, "TRICORE AURIX TC397 (ECU + RAIL ETCS)", 255, 224, 186, 1);
     fb_text(272, 3, "ASIL-D", 255, 162, 74, 1);
 
     hw_rrect_shaded(6, 17, 200, 158, 5, 48, 52, 60, 26, 28, 34, 96, 104, 118);
@@ -2736,7 +2736,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 28, 42, 62, 16, 26, 40);
     fb_rect(0, 0, 320, 14, 22, 54, 96);
     fb_rect(0, 14, 320, 1, 92, 224, 198);
-    hw_text_sh(8, 3, "TI MSP430 CLINICAL INFUSION PUMP (16-BIT GUARD)", 228, 248, 255, 1);
+    hw_text_sh(8, 3, "TI MSP430 INFUSION PUMP (16-BIT GUARD)", 228, 248, 255, 1);
     fb_text(274, 3, "MSP430", 112, 244, 206, 1);
 
     /* Brushed clinical-white housing */

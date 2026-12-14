@@ -601,7 +601,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 34, 36, 42, 20, 22, 28);
     fb_rect(0, 0, 320, 14, 24, 20, 28);
     fb_rect(0, 14, 320, 1, 148, 38, 56);
-    hw_text_sh(8, 3, "DEC ALPHASTATION 200 (64-BIT ALPHA AXP)", 242, 224, 228, 1);
+    hw_text_sh(8, 3, "DEC ALPHASTATION 200 (ALPHA AXP 64B)", 242, 224, 228, 1);
     fb_text(252, 3, "EV4 21064", 196, 132, 144, 1);
 
     /* Left Workstation CRT + Putty Bezel (x=6..206, y=17..175) */
@@ -1158,7 +1158,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 26, 36, 42, 16, 22, 28);
     fb_rect(0, 0, 320, 14, 18, 28, 34);
     fb_rect(0, 14, 320, 1, 36, 176, 184);
-    hw_text_sh(8, 3, "HP 9000 MODEL 712 GECKO (PA-RISC 1.1 BE)", 196, 244, 246, 1);
+    hw_text_sh(8, 3, "HP 9000 712 GECKO (PA-RISC 1.1 BE)", 196, 244, 246, 1);
     fb_text(258, 3, "PA-7100LC", 92, 218, 224, 1);
 
     /* Left Gecko Pizza-Box Frame + CRT (x=6..206, y=17..175) */
@@ -1686,7 +1686,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 26, 34, 48, 14, 20, 30);
     fb_rect(0, 0, 320, 14, 18, 28, 46);
     fb_rect(0, 14, 320, 1, 56, 138, 224);
-    hw_text_sh(8, 3, "IBM RS/6000 40P PREP (POWERPC 604 LE / NT4)", 218, 236, 255, 1);
+    hw_text_sh(8, 3, "IBM RS/6000 40P PREP (PPC 604 LE / NT4)", 218, 236, 255, 1);
     fb_text(266, 3, "PPC32 LE", 112, 202, 255, 1);
 
     hw_rrect_shaded(6, 17, 200, 158, 5, 188, 192, 196, 146, 150, 156, 84, 90, 102);
@@ -2147,7 +2147,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     hw_vgrad(0, 0, 320, 180, 26, 20, 44, 14, 12, 26);
     fb_rect(0, 0, 320, 14, 24, 18, 42);
     fb_rect(0, 14, 320, 1, 148, 108, 224);
-    hw_text_sh(8, 3, "SUN ULTRA 60 CREATOR3D (ULTRASPARC V9 64B)", 230, 214, 255, 1);
+    hw_text_sh(8, 3, "SUN ULTRA 60 CREATOR3D (ULTRASPARC V9)", 230, 214, 255, 1);
     fb_text(266, 3, "SPARC64", 182, 146, 255, 1);
 
     hw_rrect_shaded(6, 17, 200, 158, 5, 174, 176, 188, 126, 128, 144, 92, 76, 138);

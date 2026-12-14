@@ -115,6 +115,46 @@ def _validate_pass75_frontend(
         assert "\u2014" not in blob and "\u2013" not in blob, f"Forbidden em/en dash in {key}"
 
 
+def _validate_pass75_header_geometry(
+    workstations_src: str, embedded_src: str, min_gap_px: int = 12
+) -> list[tuple[str, int, str, int, int]]:
+    """Fail-closed source-geometry validator for all 11 Pass 75 320x180 top header bars.
+    Each header renders a left title via hw_text_sh(x0, 3, left, ..., 1) and a right badge
+    via fb_text(badge_x, 3, badge, ..., 1) using the 6px-advance 5x7 font. Enforces
+    badge_x - (x0 + len(left) * 6) >= min_gap_px and badge_x + len(badge) * 6 - 2 <= 316."""
+    pat = re.compile(
+        r'hw_text_sh\(\s*(\d+)\s*,\s*3\s*,\s*"([^"]+)"\s*,[^)]+\);\s*\n\s*'
+        r'fb_text\(\s*(\d+)\s*,\s*3\s*,\s*"([^"]+)"\s*,[^)]+\);'
+    )
+    checked: list[tuple[str, int, str, int, int]] = []
+    for label, src, expected_count in (
+        ("pass75_workstations_and_ppc_le.py", workstations_src.replace("\r\n", "\n"), 4),
+        ("pass75_embedded_dsp_mcu.py", embedded_src.replace("\r\n", "\n"), 7),
+    ):
+        matches = pat.findall(src)
+        assert len(matches) == expected_count, (
+            f"Expected {expected_count} top header pairs in {label}, found {len(matches)}"
+        )
+        for x0_s, left_s, bx_s, badge_s in matches:
+            x0, badge_x = int(x0_s), int(bx_s)
+            left_end = x0 + len(left_s) * 6
+            gap = badge_x - left_end
+            badge_right = badge_x + len(badge_s) * 6 - 2
+            assert x0 >= 4, f"Header left margin too small in {label}: {left_s!r} at x={x0}"
+            assert gap >= min_gap_px, (
+                f"Header overlap / insufficient whitespace gap in {label}: "
+                f"{left_s!r} (end={left_end}) vs {badge_s!r} (badge_x={badge_x}), "
+                f"gap={gap}px < {min_gap_px}px"
+            )
+            assert badge_right <= 316, (
+                f"Header right badge clips 320px framebuffer in {label}: "
+                f"{badge_s!r} right={badge_right} > 316"
+            )
+            checked.append((left_s, x0, badge_s, badge_x, gap))
+    assert len(checked) == 11, f"Expected 11 Pass 75 header bars, checked {len(checked)}"
+    return checked
+
+
 def _validate_roland_source_invariants(pass71_src: str) -> None:
     """Fail-closed source validator ensuring the SC-55 / SC-88 Pro stuck-voice bugs stay fixed."""
     src = pass71_src.replace("\r\n", "\n")
@@ -330,6 +370,37 @@ def test_pass75_roland_source_invariants_notices_and_frontend_parity():
     with pytest.raises(AssertionError, match="Crystal Bell"):
         _validate_roland_source_invariants(p71_src.replace("fam == 0u || fam == 3u || fam == 6u || fam == 7u", "fam == 0u || fam == 6u || fam == 7u"))
 
+    ws_src = (PKG_DIR / "pass75_workstations_and_ppc_le.py").read_text(encoding="utf-8")
+    emb_src = (PKG_DIR / "pass75_embedded_dsp_mcu.py").read_text(encoding="utf-8")
+    checked_headers = _validate_pass75_header_geometry(ws_src, emb_src, min_gap_px=12)
+    assert len(checked_headers) == 11
+
+    # Demonstrated mutation sensitivity on header non-overlap geometry validator:
+    with pytest.raises(AssertionError, match="Header overlap / insufficient whitespace gap"):
+        _validate_pass75_header_geometry(
+            ws_src,
+            emb_src.replace(
+                "INTEL 8051 GPIB IEEE-488 OSCILLOSCOPE",
+                "INTEL 8051 / MCS-51 GPIB IEEE-488 OSCILLOSCOPE",
+            ),
+        )
+    with pytest.raises(AssertionError, match="Header overlap / insufficient whitespace gap"):
+        _validate_pass75_header_geometry(
+            ws_src.replace(
+                "IBM RS/6000 40P PREP (PPC 604 LE / NT4)",
+                "IBM RS/6000 40P PREP (POWERPC 604 LE / NT4)",
+            ),
+            emb_src,
+        )
+    with pytest.raises(AssertionError, match="Header overlap / insufficient whitespace gap"):
+        _validate_pass75_header_geometry(
+            ws_src,
+            emb_src.replace(
+                "TI TMS320 Q15 DSP ULTRASOUND DOPPLER",
+                "TI TMS320 FIXED-POINT DSP ULTRASOUND DOPPLER",
+            ),
+        )
+
     for src_path in (
         PKG_DIR / "pass75_workstations_and_ppc_le.py",
         PKG_DIR / "pass75_embedded_dsp_mcu.py",
@@ -432,6 +503,40 @@ function fnvFrame(ex) {
   return hash >>> 0;
 }
 
+function checkHeaderNonOverlap(ex, fname, modeIdx) {
+  const w = ex.janus_wasm_get_fb_w() >>> 0, h = ex.janus_wasm_get_fb_h() >>> 0;
+  const fb = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_fb_ptr() >>> 0, w * h * 4);
+  const bgR = fb[0], bgG = fb[1], bgB = fb[2];
+  const active = new Uint8Array(w);
+  for (let x = 0; x < w; x++) {
+    for (let y = 2; y <= 11; y++) {
+      const i = (y * w + x) * 4;
+      if (Math.abs(fb[i] - bgR) + Math.abs(fb[i+1] - bgG) + Math.abs(fb[i+2] - bgB) > 18) {
+        active[x] = 1;
+        break;
+      }
+    }
+  }
+  let firstAct = 0, lastAct = w - 1;
+  while (firstAct < w && !active[firstAct]) firstAct++;
+  while (lastAct >= 0 && !active[lastAct]) lastAct--;
+  check(firstAct >= 6 && firstAct <= 14, `${fname} m${modeIdx} header left title start out of range: x=${firstAct}`);
+  check(lastAct >= 290 && lastAct <= 316, `${fname} m${modeIdx} header right badge end out of range: x=${lastAct}`);
+  const interiorBlanks = [];
+  let inBlank = false, bStart = 0;
+  for (let x = firstAct; x <= lastAct; x++) {
+    if (!active[x] && !inBlank) { inBlank = true; bStart = x; }
+    else if (active[x] && inBlank) { inBlank = false; interiorBlanks.push({ start: bStart, end: x - 1, width: x - bStart }); }
+  }
+  // A >= 12px blank column separator immediately preceding the right-side arch badge (20..62px wide)
+  const sep = interiorBlanks.filter(g => g.width >= 12 && (lastAct - g.end) >= 20 && (lastAct - g.end) <= 62);
+  const bestGap = interiorBlanks.reduce((mx, g) => Math.max(mx, g.width), 0);
+  check(
+    sep.length >= 1,
+    `${fname} m${modeIdx} header title/badge collision or tight gap (<12px): maxBlank=${bestGap}px, span=[${firstAct}..${lastAct}]`
+  );
+}
+
 function diffPixels(a, b) {
   let d = 0;
   for (let i = 0; i < a.length; i += 4) {
@@ -493,6 +598,7 @@ function audioStats(ex) {
         }
       }
       modeSigs.add(fnvFrame(ex));
+      checkHeaderNonOverlap(ex, fname, m);
     }
     const msPerF = (performance.now() - t0) / 90;
     const dc = Math.max(Math.abs(sumL / cnt), Math.abs(sumR / cnt));
