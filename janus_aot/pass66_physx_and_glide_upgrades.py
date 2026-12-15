@@ -1265,16 +1265,8 @@ static void zbuf_tri(float x0, float y0, float z0, float x1, float y1, float z1,
                 float z = b0 * z0 + b1 * z1 + b2 * z2;
                 uint32_t zi = row + (uint32_t)(x - VP_X0);
                 if (z < g_zbuf[zi]) {{
-                    float m_edge = b0 < b1 ? (b0 < b2 ? b0 : b2) : (b1 < b2 ? b1 : b2);
-                    float cov = m_edge * fabsf(area) * 0.06f;
-                    if (cov >= 1.0f) {{
-                        g_zbuf[zi] = z;
-                        fb_px(x, y, r, g, b);
-                    }} else {{
-                        uint8_t ca = (uint8_t)(cov * 255.0f);
-                        if (ca > 180u) g_zbuf[zi] = z;
-                        fb_blend(x, y, r, g, b, ca);
-                    }}
+                    g_zbuf[zi] = z;
+                    fb_px(x, y, r, g, b);
                 }}
             }}
         }}
@@ -1456,6 +1448,48 @@ static void draw_physx_sphere(const phx_body_t *b) {{
     }}
 }}
 
+static uint8_t g_aa_rgb[VP_W * VP_H * 3u];
+
+/* Post-rasterization depth-discontinuity silhouette antialiasing:
+ * Smooths only outer 3D silhouette edges (|dz| > 0.35) while keeping coplanar
+ * shared quad diagonals 100% solid with zero dark interior cracks. */
+static void apply_physx_silhouette_aa(void) {{
+    for (int32_t y = 0; y < VP_H; ++y) {{
+        const uint8_t *src = g_fb + ((uint32_t)(y + VP_Y0) * 320u + (uint32_t)VP_X0) * 4u;
+        uint8_t *dst = g_aa_rgb + (uint32_t)y * VP_W * 3u;
+        for (int32_t x = 0; x < VP_W; ++x) {{
+            dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
+            src += 4; dst += 3;
+        }}
+    }}
+    for (int32_t y = 1; y < VP_H - 1; ++y) {{
+        uint32_t row = (uint32_t)y * VP_W;
+        for (int32_t x = 1; x < VP_W - 1; ++x) {{
+            uint32_t zi = row + (uint32_t)x;
+            float z0 = g_zbuf[zi];
+            uint32_t sr = 0u, sg = 0u, sb = 0u, cnt = 0u;
+            const uint32_t nb_idx[4] = {{ zi - 1u, zi + 1u, zi - VP_W, zi + VP_W }};
+            for (int k = 0; k < 4; ++k) {{
+                uint32_t ni = nb_idx[k];
+                float dz = z0 - g_zbuf[ni];
+                if (dz > 0.35f || dz < -0.35f) {{
+                    uint32_t no = ni * 3u;
+                    sr += g_aa_rgb[no]; sg += g_aa_rgb[no + 1u]; sb += g_aa_rgb[no + 2u];
+                    cnt++;
+                }}
+            }}
+            if (cnt > 0u) {{
+                uint32_t co = zi * 3u;
+                uint32_t ar = sr / cnt, ag = sg / cnt, ab = sb / cnt;
+                uint8_t r = (uint8_t)(((uint32_t)g_aa_rgb[co] * 172u + ar * 84u) >> 8);
+                uint8_t g = (uint8_t)(((uint32_t)g_aa_rgb[co + 1u] * 172u + ag * 84u) >> 8);
+                uint8_t b = (uint8_t)(((uint32_t)g_aa_rgb[co + 2u] * 172u + ab * 84u) >> 8);
+                fb_px(VP_X0 + x, VP_Y0 + y, r, g, b);
+            }}
+        }}
+    }}
+}}
+
 __attribute__((export_name("janus_wasm_set_seed"))) void janus_wasm_set_seed(uint32_t seed) {{
     if (seed != 0u) {{
         g_seed_base = seed;
@@ -1540,6 +1574,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         if (bodies[i].shape == 0u) draw_physx_box(&bodies[i]);
         else draw_physx_sphere(&bodies[i]);
     }}
+    apply_physx_silhouette_aa();
 
     // Draw live PhysX contact manifold points + normal indicators
     uint32_t nc = hdr->num_contacts;

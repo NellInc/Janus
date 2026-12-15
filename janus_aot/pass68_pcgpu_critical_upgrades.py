@@ -1029,7 +1029,7 @@ static void gen_c3db_textures(void) {{
     }}
 }}
 
-static void sample_vtex(const uint8_t *tex, float u, float v, int bilin, float *ro, float *go, float *bo) {{
+static inline void sample_vtex(const uint8_t *tex, float u, float v, int bilin, float *ro, float *go, float *bo) {{
     u -= ui_floorf(u);
     v -= ui_floorf(v);
     float fx = u * 64.0f, fy = v * 64.0f;
@@ -1040,11 +1040,13 @@ static void sample_vtex(const uint8_t *tex, float u, float v, int bilin, float *
         *ro = (float)tex[o]; *go = (float)tex[o+1u]; *bo = (float)tex[o+2u];
         return;
     }}
-    int x0 = ((int)ui_floorf(fx)) & 63, y0 = ((int)ui_floorf(fy)) & 63;
+    int ix = (int)fx, iy = (int)fy;
+    float tx = fx - (float)ix, ty = fy - (float)iy;
+    int x0 = ix & 63, y0 = iy & 63;
     int x1 = (x0 + 1) & 63, y1 = (y0 + 1) & 63;
-    float tx = fx - ui_floorf(fx), ty = fy - ui_floorf(fy);
-    float w00 = (1.0f - tx) * (1.0f - ty), w10 = tx * (1.0f - ty);
-    float w01 = (1.0f - tx) * ty,          w11 = tx * ty;
+    float itx = 1.0f - tx, ity = 1.0f - ty;
+    float w00 = itx * ity, w10 = tx * ity;
+    float w01 = itx * ty,  w11 = tx * ty;
     uint32_t o00 = ((uint32_t)y0 * 64u + (uint32_t)x0) * 3u;
     uint32_t o10 = ((uint32_t)y0 * 64u + (uint32_t)x1) * 3u;
     uint32_t o01 = ((uint32_t)y1 * 64u + (uint32_t)x0) * 3u;
@@ -1113,7 +1115,7 @@ static void render_backdrop_and_floor(uint32_t mode, int32_t splitX) {{
                     }}
                     if (!isSw) {{
                         float lr = 0.28f, lg = 0.30f, lb = 0.36f;
-                        float vl = 1.0f / ui_sqrtf(dx*dx + dy*dy + dz*dz + 1e-6f);
+                        float vl = 1.0f / ui_sqrtf(1.0f + sx*sx + sy*sy);
                         float vdx = -dx * vl, vdy = -dy * vl, vdz = -dz * vl;
                         for (int li = 0; li < 3; ++li) {{
                             float ldx = g_lights[li].x - wx, ldy = g_lights[li].y, ldz = g_lights[li].z - wz;
@@ -1122,14 +1124,15 @@ static void render_backdrop_and_floor(uint32_t mode, int32_t splitX) {{
                             lr += g_lights[li].r * att;
                             lg += g_lights[li].g * att;
                             lb += g_lights[li].b * att;
-                            float il = 1.0f / ui_sqrtf(d2);
-                            float hx = ldx*il + vdx, hy = ldy*il + vdy, hz = ldz*il + vdz;
-                            float hl = 1.0f / ui_sqrtf(hx*hx + hy*hy + hz*hz + 1e-6f);
-                            float ndh = hy * hl;
-                            if (ndh > 0.0f) {{
-                                float sp = ndh * ndh; sp *= sp; sp *= sp; sp *= sp;
-                                float sp2 = sp * sp * 1.55f;
-                                lr += g_lights[li].r * sp2; lg += g_lights[li].g * sp2; lb += g_lights[li].b * sp2;
+                            if (d2 < 42.0f) {{
+                                float il = 1.0f / ui_sqrtf(d2);
+                                float hx = ldx*il + vdx, hy = ldy*il + vdy, hz = ldz*il + vdz;
+                                if (hy > 0.0f) {{
+                                    float ndh2 = (hy * hy) / (hx*hx + hy*hy + hz*hz + 1e-6f);
+                                    float sp = ndh2 * ndh2; sp *= sp; sp *= sp; sp *= sp;
+                                    float sp2 = sp * sp * 1.55f;
+                                    lr += g_lights[li].r * sp2; lg += g_lights[li].g * sp2; lb += g_lights[li].b * sp2;
+                                }}
                             }}
                         }}
                         float rc2 = wx*wx + wz*wz;
@@ -1202,17 +1205,22 @@ static void raster_vtri(uint32_t matId, const float v[3][8], int isReflect, uint
     if (miny < VP_Y0) miny = VP_Y0;
     if (maxy > VP_Y1) maxy = VP_Y1;
 
-    for (int32_t y = miny; y <= maxy; ++y) {{
-        float py = (float)y + 0.5f;
+    float db2_dx = -(sy[1] - sy[0]) * invA;
+    float db0_dx = -(sy[2] - sy[1]) * invA;
+    float db2_dy =  (sx[1] - sx[0]) * invA;
+    float db0_dy =  (sx[2] - sx[1]) * invA;
+    float px0 = (float)minx + 0.5f, py0 = (float)miny + 0.5f;
+    float b2_row = ((sx[1] - sx[0]) * (py0 - sy[0]) - (sy[1] - sy[0]) * (px0 - sx[0])) * invA;
+    float b0_row = ((sx[2] - sx[1]) * (py0 - sy[1]) - (sy[2] - sy[1]) * (px0 - sx[1])) * invA;
+
+    for (int32_t y = miny; y <= maxy; ++y, b2_row += db2_dy, b0_row += db0_dy) {{
         uint32_t row = (uint32_t)(y - VP_Y0) * VP_W;
-        for (int32_t x = minx; x <= maxx; ++x) {{
-            int isSw = (mode == 2u && x < splitX);
-            if (isReflect && isSw) continue;
-            float px = (float)x + 0.5f;
-            float b2 = ((sx[1] - sx[0]) * (py - sy[0]) - (sy[1] - sy[0]) * (px - sx[0])) * invA;
-            float b0 = ((sx[2] - sx[1]) * (py - sy[1]) - (sy[2] - sy[1]) * (px - sx[1])) * invA;
+        float b2 = b2_row, b0 = b0_row;
+        for (int32_t x = minx; x <= maxx; ++x, b2 += db2_dx, b0 += db0_dx) {{
             float b1 = 1.0f - b0 - b2;
             if (b0 < 0.0f || b1 < 0.0f || b2 < 0.0f) continue;
+            int isSw = (mode == 2u && x < splitX);
+            if (isReflect && isSw) continue;
 
             float iz = b0 * invZ[0] + b1 * invZ[1] + b2 * invZ[2];
             float z = 1.0f / iz;
@@ -1266,9 +1274,10 @@ static void raster_vtri(uint32_t matId, const float v[3][8], int isReflect, uint
                 float spR = 0.0f, spG = 0.0f, spB = 0.0f;
                 for (int li = 0; li < 3; ++li) {{
                     float ldx = g_lights[li].x - wx, ldy = g_lights[li].y - wy, ldz = g_lights[li].z - wz;
-                    float il = 1.0f / ui_sqrtf(ldx*ldx + ldy*ldy + ldz*ldz + 0.25f);
-                    float ndl = (ldx*nx + ldy*ny + ldz*nz) * il;
-                    if (ndl > 0.0f) {{
+                    float dot = ldx*nx + ldy*ny + ldz*nz;
+                    if (dot > 0.0f) {{
+                        float il = 1.0f / ui_sqrtf(ldx*ldx + ldy*ldy + ldz*ldz + 0.25f);
+                        float ndl = dot * il;
                         float sp = ndl * ndl; sp *= sp; sp *= sp;
                         spR += g_lights[li].r * (0.28f * ndl + 0.92f * sp);
                         spG += g_lights[li].g * (0.28f * ndl + 0.92f * sp);

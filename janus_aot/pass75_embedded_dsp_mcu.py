@@ -974,9 +974,9 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                             float rv = tms_ell(ux, uy, -13.0f, -10.0f, 10.2f * squeeze, 15.8f * (0.94f + 0.06f * squeeze));
                             float la = tms_ell(ux, uy,  12.0f,  17.5f, 12.5f, 11.2f);
                             float ra = tms_ell(ux, uy, -12.0f,  17.0f, 11.2f, 10.6f);
-                            /* Bright interventricular septum & AV valve crux highlights */
-                            int is_septum = (fabsf(ux) < 3.0f && uy > -27.0f && uy < 27.0f);
-                            int is_annulus = (fabsf(uy - 5.5f) < 2.6f && fabsf(ux) < 26.0f);
+                            /* Feathered interventricular septum & AV valve crux highlights */
+                            float sep_d = fabsf(ux);
+                            float ann_d = fabsf(uy - 5.5f);
                             if (lv < 1.0f || rv < 1.0f || la < 1.0f || ra < 1.0f) {{
                                 float edge = 1.0f;
                                 if (lv < 1.0f && lv > 0.72f) edge = (lv - 0.72f) * 3.5f;
@@ -987,8 +987,16 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                                 /* Dark anechoic blood pool with bright endocardial border */
                                 bmode = 9.0f + 12.0f * sp + edge * 112.0f;
                             }}
-                            if (is_septum) bmode = 148.0f + 72.0f * sp;
-                            if (is_annulus) bmode = 165.0f + 68.0f * sp;
+                            if (sep_d < 3.6f && uy > -27.0f && uy < 27.0f) {{
+                                float sw = 1.0f - sep_d * (1.0f / 3.6f);
+                                float s_val = (146.0f + 68.0f * sp) * sw + bmode * (1.0f - sw);
+                                if (s_val > bmode) bmode = s_val;
+                            }}
+                            if (ann_d < 3.1f && fabsf(ux) < 25.0f) {{
+                                float aw = 1.0f - ann_d * (1.0f / 3.1f);
+                                float a_val = (160.0f + 62.0f * sp) * aw + bmode * (1.0f - aw);
+                                if (a_val > bmode) bmode = a_val;
+                            }}
 
                             /* Animated hinged Mitral & Tricuspid Valve Leaflets (open upward into ventricles in diastole!) */
                             float v_open = diastole * 7.5f;
@@ -1020,51 +1028,101 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                         }}
                     }}
                 }} else {{
-                    /* === 2ND-TRIMESTER OBSTETRIC FETAL PROFILE SCAN (SPACE TOGGLE) === */
-                    /* Dark anechoic amniotic fluid gestational sac inside echogenic uterine wall */
-                    float sac = tms_ell(ux, uy, 0.0f, 3.0f, 52.0f, 38.0f);
+                    /* === 2ND-TRIMESTER OBSTETRIC FETAL PROFILE SCAN (ORGANIC CLINICAL SILHOUETTE) === */
+                    /* Curved dark anechoic amniotic sac bounded by echogenic uterine wall & anterior placenta */
+                    float sac = tms_ell(ux, uy, 0.0f, 3.5f, 54.0f, 39.0f);
                     if (sac > 0.90f && sac < 1.16f) {{
-                        bmode = 135.0f + 78.0f * sp; /* Bright curved uterine wall & anterior placenta */
+                        float rim = 1.0f - fabsf(sac - 1.01f) * 5.0f;
+                        if (rim < 0.0f) rim = 0.0f;
+                        bmode = 76.0f + (105.0f + 60.0f * sp) * rim;
                     }} else if (sac <= 0.90f) {{
-                        bmode = 8.0f + 10.0f * sp; /* Dark anechoic amniotic fluid */
-                        float breath = fb_sinf((float)g_frame_num * 0.08f) * 1.1f;
-                        /* Fetal Cranium (head on left, facing upward/right with unmistakable profile!) */
-                        float skull = tms_ell(ux, uy, -19.0f, -5.0f + breath * 0.5f, 14.5f, 13.0f);
-                        /* Facial profile: nose bridge, nose tip, lips, chin protruding above/right of skull */
-                        float nose  = tms_ell(ux, uy, -13.0f, -18.5f + breath * 0.5f, 4.2f, 3.6f);
-                        float chin  = tms_ell(ux, uy,  -7.5f, -14.5f + breath * 0.5f, 4.0f, 3.2f);
-                        /* Curved Fetal Torso / Thorax & Abdomen */
-                        float torso = tms_ell(ux, uy,   8.0f,   5.0f + breath, 21.5f, 13.8f);
-                        /* Fetal Limbs (tucked arm & bent knee) */
-                        float arm   = tms_ell(ux, uy,   0.0f, -10.0f + breath, 6.0f, 3.4f);
-                        float leg   = tms_ell(ux, uy,  25.0f,  -6.0f + breath, 7.5f, 4.2f);
-
-                        if (skull <= 1.0f) {{
-                            if (skull > 0.72f) bmode = 195.0f + 50.0f * sp; /* Bright hyperechoic calvarium bone! */
-                            else bmode = 52.0f + 38.0f * sp + (fabsf(uy + 5.0f - breath * 0.5f) < 1.2f ? 52.0f : 0.0f);
+                        bmode = 6.0f + 9.0f * sp; /* Dark anechoic amniotic fluid */
+                        /* Anterior echogenic placenta cushion along upper uterine rim */
+                        float plac = tms_ell(ux, uy, 4.0f, -33.0f, 32.0f, 9.5f);
+                        if (plac < 1.0f) {{
+                            bmode = 68.0f + (72.0f + 56.0f * sp) * (1.0f - plac * 0.65f);
                         }}
-                        if (nose <= 1.0f || chin <= 1.0f) bmode = 182.0f + 52.0f * sp;
+                        float breath = fb_sinf((float)g_frame_num * 0.07f) * 0.85f;
+                        /* Organic tilted cranial vault (head left, natural supine mid-sagittal profile facing up-right) */
+                        float hx = (ux + 17.5f) * 0.95f + (uy + 5.5f - breath * 0.4f) * 0.31f;
+                        float hy = -(ux + 17.5f) * 0.31f + (uy + 5.5f - breath * 0.4f) * 0.95f;
+                        float skull = (hx * hx) * (1.0f / (14.2f * 14.2f)) + (hy * hy) * (1.0f / (12.0f * 12.0f));
+                        /* Smooth anatomical facial profile (forehead -> nasal bridge -> delicate nose tip -> lips -> chin) */
+                        float brow = tms_ell(ux, uy, -15.5f, -15.2f + breath * 0.4f, 6.2f, 4.0f);
+                        float nose = tms_ell(ux, uy, -10.8f, -16.2f + breath * 0.4f, 3.0f, 2.2f);
+                        float lips = tms_ell(ux, uy,  -7.6f, -13.6f + breath * 0.4f, 3.2f, 2.3f);
+                        float chin = tms_ell(ux, uy,  -6.8f, -10.2f + breath * 0.4f, 4.2f, 3.0f);
+                        float neck = tms_ell(ux, uy,  -5.5f,  -1.5f + breath * 0.6f, 6.8f, 6.2f);
+                        /* Curved natural C-shaped fetal thorax, abdomen, and rump */
+                        float tx = (ux - 9.5f) * 0.96f - (uy - 5.5f - breath) * 0.28f;
+                        float ty = (ux - 9.5f) * 0.28f + (uy - 5.5f - breath) * 0.96f;
+                        float torso = (tx * tx) * (1.0f / (21.5f * 21.5f)) + (ty * ty) * (1.0f / (13.0f * 13.0f));
+                        /* Natural tucked fetal forearm/hand near chin and bent knee/thigh at right */
+                        float arm  = tms_ell(ux, uy,   0.5f,  -7.5f + breath, 5.4f, 2.8f);
+                        float hand = tms_ell(ux, uy,  -3.5f, -10.0f + breath, 2.6f, 2.2f);
+                        float thigh = tms_ell(ux, uy, 25.0f,  -3.5f + breath, 7.2f, 3.8f);
+                        float calf  = tms_ell(ux, uy, 20.5f,  -8.8f + breath, 5.6f, 2.5f);
+
+                        /* Soft tissue shading first (neck, torso, limbs) */
+                        if (neck <= 1.0f) {{
+                            bmode = 68.0f + 44.0f * sp + (neck > 0.72f ? 32.0f : 0.0f);
+                        }}
                         if (torso <= 1.0f) {{
-                            bmode = 92.0f + 64.0f * sp;
-                            if (torso > 0.78f) bmode += 44.0f;
-                            /* Echogenic beaded fetal vertebral spine along the lower-back curve */
-                            float sp_y = 14.5f + breath - (ux - 8.0f) * (ux - 8.0f) * 0.015f;
-                            if (ux > -8.0f && ux < 26.0f && fabsf(uy - sp_y) < 2.6f) {{
-                                int bead = (((int32_t)(ux + 20.0f)) % 5) < 3;
-                                bmode = bead ? 236.0f : 118.0f;
+                            float edge_t = (torso > 0.76f) ? ((torso - 0.76f) * 4.0f) : 0.0f;
+                            bmode = 68.0f + 54.0f * sp + edge_t * 54.0f;
+                            /* Soft dark anechoic fetal stomach bubble in abdomen */
+                            float stom = tms_ell(ux, uy, 14.5f, 4.0f + breath, 4.0f, 3.0f);
+                            if (stom < 1.0f) bmode = 18.0f + 16.0f * sp + (stom > 0.68f ? 32.0f : 0.0f);
+                            /* Smooth organic echogenic dorsal spine curve along lower fetal back */
+                            float sp_y = 13.8f + breath - (ux - 9.0f) * (ux - 9.0f) * 0.014f;
+                            float d_sp = fabsf(uy - sp_y);
+                            if (ux > -6.0f && ux < 24.0f && d_sp < 2.6f) {{
+                                float sp_w = (1.0f - d_sp * (1.0f / 2.6f)) * (0.76f + 0.24f * fb_sinf(ux * 1.4f));
+                                bmode += (96.0f + 46.0f * sp) * sp_w;
                             }}
-                            /* Fetal cardiac chamber & umbilical Color-Flow Doppler */
-                            float fheart = tms_ell(ux, uy, 1.5f, 1.0f + breath, 4.8f, 4.2f);
+                            /* Pulsing 144 BPM fetal heart with Color-Flow Doppler */
+                            float fheart = tms_ell(ux, uy, 2.0f, 1.5f + breath, 4.2f, 3.6f);
                             if (fheart < 1.0f) {{
+                                bmode = 20.0f + 18.0f * sp;
                                 doppler_v = (diastole > systole) ? (0.95f * (1.0f - fheart)) : (-0.90f * (1.0f - fheart));
                                 in_doppler = 1;
                             }}
                         }}
-                        if (arm <= 1.0f || leg <= 1.0f) bmode = 148.0f + 58.0f * sp;
-                        /* Pulsing umbilical cord vessel loop above abdomen */
-                        float umb = tms_ell(ux, uy, 12.0f, -12.5f, 6.2f, 3.2f);
+                        if (arm <= 1.0f || hand <= 1.0f || thigh <= 1.0f || calf <= 1.0f) {{
+                            float lm = arm;
+                            if (hand < lm) lm = hand;
+                            if (thigh < lm) lm = thigh;
+                            if (calf < lm) lm = calf;
+                            bmode = 84.0f + 50.0f * sp + (lm > 0.68f ? 42.0f : 0.0f);
+                        }}
+                        /* Anatomical cranium: soft intracranial tissue + open posterior-superior calvarium bone arc
+                         * leaving the anterior facial aspect continuous with brow, nasal bone, lips, and chin */
+                        if (skull <= 1.0f) {{
+                            float is_face_arc = (hx > 3.5f && hy < 5.0f) ? 1.0f : 0.0f;
+                            if (skull > 0.78f && is_face_arc < 0.5f) {{
+                                float sr = 1.0f - fabsf(skull - 0.90f) * 7.2f;
+                                if (sr < 0.0f) sr = 0.0f;
+                                bmode = 104.0f + (108.0f + 36.0f * sp) * sr;
+                            }} else {{
+                                float falx_d = fabsf(hy - 0.8f);
+                                float falx = (falx_d < 1.2f && fabsf(hx) < 8.0f) ? (22.0f * (1.0f - falx_d * 0.8f)) : 0.0f;
+                                bmode = 34.0f + 36.0f * sp + falx;
+                            }}
+                        }}
+                        /* Smooth anatomical mid-sagittal facial profile seamlessly bridging forehead -> nose -> lips -> chin */
+                        if (brow <= 1.0f || nose <= 1.0f || lips <= 1.0f || chin <= 1.0f) {{
+                            float fm = brow;
+                            if (nose < fm) fm = nose;
+                            if (lips < fm) fm = lips;
+                            if (chin < fm) fm = chin;
+                            float f_rim = (fm > 0.66f) ? ((fm - 0.66f) * 2.8f) : 0.0f;
+                            float f_val = 76.0f + 46.0f * sp + f_rim * 82.0f;
+                            if (f_val > bmode) bmode = f_val;
+                        }}
+                        /* Subtle pulsing umbilical cord loop floating in amniotic fluid */
+                        float umb = tms_ell(ux, uy, 11.5f, -12.0f, 5.2f, 2.6f);
                         if (umb < 1.0f) {{
-                            doppler_v = (ux > 12.0f ? 0.85f : -0.85f) * (0.45f + 0.55f * systole);
+                            doppler_v = (ux > 11.5f ? 0.82f : -0.82f) * (0.45f + 0.55f * systole);
                             in_doppler = 1;
                         }}
                     }}
@@ -1103,7 +1161,8 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         }}
         for (int cm = 1; cm <= 4; cm++) {{
             int32_t ty = oy + cm * 22;
-            fb_hline(vx + vw - 11, vx + vw - 6, ty, 124, 206, 232);
+            fb_hline(vx + vw - 13, vx + vw - 9, ty, 124, 206, 232);
+            fb_num(vx + vw - 26, ty - 3, cm * 4, 118, 186, 212, 1);
         }}
         /* BART Color-Flow Legend Bar on right edge */
         for (int k = 0; k < 44; k++) {{
@@ -1150,7 +1209,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
                 uint8_t v = g_pw_spec[col][b];
                 if (v < 8u) continue;
                 int32_t py = sy0 + (47 - b) + (47 - b) / 3;
-                if (py >= vy + vh - 22) continue;
+                if (py >= vy + vh - 27) continue;
                 uint8_t r = fb_clamp8((int32_t)v + 24);
                 uint8_t g = fb_clamp8((int32_t)v - 18);
                 uint8_t bl = fb_clamp8((int32_t)(v >> 2) + 26);
@@ -1163,10 +1222,12 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         for (int col = 1; col < 168; col++) {{
             int32_t e1 = sy0 + (47 - (int32_t)g_pw_env[col - 1]) + (47 - (int32_t)g_pw_env[col - 1]) / 3;
             int32_t e2 = sy0 + (47 - (int32_t)g_pw_env[col]) + (47 - (int32_t)g_pw_env[col]) / 3;
+            if (e1 > vy + vh - 28) e1 = vy + vh - 28;
+            if (e2 > vy + vh - 28) e2 = vy + vh - 28;
             fb_line(vx + 10 + col - 1, e1, vx + 10 + col, e2, 255, 232, 92, 0);
         }}
-        /* Synced ECG trace below spectral waterfall */
-        int32_t ecg_y = vy + vh - 12;
+        /* Synced ECG trace cleanly above bottom status bar */
+        int32_t ecg_y = vy + vh - 16;
         for (int col = 1; col < 168; col++) {{
             int32_t y1 = ecg_y - (int32_t)g_ecg_hist[col - 1] / 2;
             int32_t y2 = ecg_y - (int32_t)g_ecg_hist[col] / 2;

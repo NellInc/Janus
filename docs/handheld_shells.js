@@ -930,7 +930,7 @@
     },
     sony_psp_allegrex_gu_3d: {
       isa: "MIPS32 Allegrex 333 MHz + VFPU",
-      lifted: "3,294 insns · 574 blks",
+      lifted: "3,652 insns · 637 blks",
       controlsHint: "D-Pad/Arrows = Steer Arena · Space/X = Boost · 1-3 = Edition",
       isActive: () => true,
       variant: (m) => (m === 0 ? "psp_1000" : "psp_3000"),

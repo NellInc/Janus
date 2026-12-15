@@ -451,12 +451,12 @@ static void snes_render_mode1_ppu(void) {{
     /* 2. Render 128 OAM Hardware Sprites (8x8 small / 16x16 large, H/V flip, 4bpp CGRAM 128..255) */
     if (g_tm & 0x10u) {{
         for (int s = 127; s >= 0; s--) {{
-            uint32_t sx0 = g_oam[s * 4 + 0];
-            uint32_t sy0 = g_oam[s * 4 + 1];
             uint8_t hi = (g_oam[512 + (s >> 2)] >> ((s & 3) * 2)) & 3u;
+            int32_t sx0 = (int32_t)g_oam[s * 4 + 0] - ((hi & 1u) ? 256 : 0);
+            uint32_t sy0 = g_oam[s * 4 + 1];
             int is_large = (hi & 2u) != 0u;
             int sz = is_large ? 16 : 8;
-            if (sy0 >= 224u) continue;
+            if (sy0 >= 224u || sx0 <= -sz || sx0 >= 256) continue;
             uint32_t base_tile = (uint32_t)g_oam[s * 4 + 2] | (((uint32_t)(g_oam[s * 4 + 3] & 1u)) << 8);
             uint32_t pal = (uint32_t)((g_oam[s * 4 + 3] >> 1) & 7u);
             int fh = (g_oam[s * 4 + 3] & 0x40u) != 0u;
@@ -467,8 +467,8 @@ static void snes_render_mode1_ppu(void) {{
                 int sy_l = fv ? (sz - 1 - py) : py;
                 int qy = sy_l >> 3, ry = sy_l & 7;
                 for (int px_i = 0; px_i < sz; px_i++) {{
-                    uint32_t dx = sx0 + (uint32_t)px_i;
-                    if (dx >= 256u) continue;
+                    int32_t dx = sx0 + px_i;
+                    if (dx < 0 || dx >= 256) continue;
                     int sx_l = fh ? (sz - 1 - px_i) : px_i;
                     int qx = sx_l >> 3, rx = sx_l & 7;
                     uint32_t tile = (base_tile + (uint32_t)qx + (uint32_t)(qy * 16)) & 0x01FFu;
@@ -481,7 +481,7 @@ static void snes_render_mode1_ppu(void) {{
                     uint8_t pix = (uint8_t)(((b0 >> bit) & 1u) | (((b1 >> bit) & 1u) << 1)
                                           | (((b2 >> bit) & 1u) << 2) | (((b3 >> bit) & 1u) << 3));
                     if (pix == 0u) continue;
-                    uint8_t *dst = g_snes_fb + (dy * 256u + dx) * 3u;
+                    uint8_t *dst = g_snes_fb + (dy * 256u + (uint32_t)dx) * 3u;
                     snes_cgram_rgb(128u + pal * 16u + pix, &dst[0], &dst[1], &dst[2]);
                 }}
             }}
@@ -1187,28 +1187,37 @@ static void zx_render_ula(void) {{
 }}
 
 static void blit_zx_ula(int32_t vx, int32_t vy, int32_t vw, int32_t vh) {{
-    /* Ink-preserving box downsample so 1-px Sinclair text & UDG Tetris blocks stay crisp */
+    /* Exact subpixel area-weighted downsample: keeps 1-px Sinclair text ("Score", "Ghost") sharp without closing loops */
+    float scale_x = 256.0f / (float)vw;
+    float scale_y = 192.0f / (float)vh;
     for (int32_t y = 0; y < vh; y++) {{
-        uint32_t sy0 = ((uint32_t)y * 192u) / (uint32_t)vh;
-        uint32_t sy1 = (((uint32_t)y + 1u) * 192u) / (uint32_t)vh;
-        if (sy1 <= sy0) sy1 = sy0 + 1u;
-        if (sy1 > 192u) sy1 = 192u;
+        float fy0 = (float)y * scale_y, fy1 = fy0 + scale_y;
+        int32_t iy0 = (int32_t)fy0, iy1 = (int32_t)fy1;
+        if (iy1 >= 192) iy1 = 191;
         for (int32_t x = 0; x < vw; x++) {{
-            uint32_t sx0 = ((uint32_t)x * 256u) / (uint32_t)vw;
-            uint32_t sx1 = (((uint32_t)x + 1u) * 256u) / (uint32_t)vw;
-            if (sx1 <= sx0) sx1 = sx0 + 1u;
-            if (sx1 > 256u) sx1 = 256u;
-            uint8_t br = 0u, bg = 0u, bb = 0u;
-            uint32_t best = 0u;
-            for (uint32_t sy = sy0; sy < sy1; sy++) {{
-                const uint8_t *row = g_zx_fb + sy * 256u * 3u;
-                for (uint32_t sx = sx0; sx < sx1; sx++) {{
-                    uint32_t o = sx * 3u;
-                    uint32_t lum = (uint32_t)row[o] + (uint32_t)row[o + 1u] + (uint32_t)row[o + 2u];
-                    if (lum >= best) {{ best = lum; br = row[o]; bg = row[o + 1u]; bb = row[o + 2u]; }}
+            float fx0 = (float)x * scale_x, fx1 = fx0 + scale_x;
+            int32_t ix0 = (int32_t)fx0, ix1 = (int32_t)fx1;
+            if (ix1 >= 256) ix1 = 255;
+            float sr = 0.0f, sg = 0.0f, sb = 0.0f, wsum = 0.0f;
+            for (int32_t sy = iy0; sy <= iy1; sy++) {{
+                float wy = ((float)(sy + 1) < fy1 ? (float)(sy + 1) : fy1) - ((float)sy > fy0 ? (float)sy : fy0);
+                if (wy <= 0.0f) continue;
+                const uint8_t *row = g_zx_fb + (uint32_t)sy * 256u * 3u;
+                for (int32_t sx = ix0; sx <= ix1; sx++) {{
+                    float wx = ((float)(sx + 1) < fx1 ? (float)(sx + 1) : fx1) - ((float)sx > fx0 ? (float)sx : fx0);
+                    if (wx <= 0.0f) continue;
+                    float w = wx * wy;
+                    uint32_t o = (uint32_t)sx * 3u;
+                    sr += (float)row[o] * w;
+                    sg += (float)row[o + 1u] * w;
+                    sb += (float)row[o + 2u] * w;
+                    wsum += w;
                 }}
             }}
-            fb_px(vx + x, vy + y, br, bg, bb);
+            float inv = (wsum > 0.0f) ? (1.0f / wsum) : 1.0f;
+            fb_px(vx + x, vy + y, fb_clamp8((int32_t)(sr * inv + 0.5f)),
+                                  fb_clamp8((int32_t)(sg * inv + 0.5f)),
+                                  fb_clamp8((int32_t)(sb * inv + 0.5f)));
         }}
     }}
 }}
@@ -2047,38 +2056,128 @@ static uint32_t g_idle = 120u;
 static uint32_t g_dead_wait = 0u;
 static uint32_t g_prev_dir = DIR_RIGHT;
 
+static uint32_t g_ai_state = 0u;  /* 0=exit home, 1=outward leg, 2=side leg, 3=return home */
+static uint32_t g_ai_quad = 0u;   /* rotates 0..3 (Right, Down, Left, Up) after each capture */
+static uint32_t g_ai_steps = 0u;
+static uint32_t g_ai_trail = 0u;
+static uint32_t g_ai_last_tick = 0xFFFFFFFFu;
+
+static int paper_dir_safe(int px, int py, Direction cur, int d) {
+    static const int DX[4] = { 0, 1, 0, -1 };
+    static const int DY[4] = { -1, 0, 1, 0 };
+    if ((cur == DIR_UP && d == 2) || (cur == DIR_DOWN && d == 0) ||
+        (cur == DIR_LEFT && d == 1) || (cur == DIR_RIGHT && d == 3)) return 0;
+    int nx = px + DX[d], ny = py + DY[d];
+    if (nx <= 2 || nx >= GRID_COLS - 3 || ny <= 2 || ny >= GRID_ROWS - 3) return 0;
+    uint8_t c1 = g_grid[ny][nx];
+    if (CELL_OWNER(c1) == OWNER_PLAYER && CELL_TYPE(c1) == CTYPE_TRAIL) return 0;
+    return 1;
+}
+
+static uint32_t paper_dir_btn(int d) {
+    return (d == 0) ? BTN_UP : ((d == 1) ? BTN_RIGHT : ((d == 2) ? BTN_DOWN : BTN_LEFT));
+}
+
 static uint32_t paper_attract_buttons(uint32_t frame_num) {
-    /* Safe, lively territory-carving autopilot that stays near home & never suicides */
+    /* Active multi-quadrant territory-expanding autopilot: steps outside home territory,
+     * carves 6-10 cell loops, and returns cleanly so area_fill() continuously expands AREA! */
+    (void)frame_num;
     Player *p = &g_game.player;
     int px = p->x, py = p->y;
     static const int DX[4] = { 0, 1, 0, -1 };
     static const int DY[4] = { -1, 0, 1, 0 };
-    static const uint32_t DIRS[4] = { BTN_RIGHT, BTN_DOWN, BTN_LEFT, BTN_UP };
-    /* Tight 4-cell clockwise loops around spawn so player steadily claims territory safely */
-    uint32_t phase = (frame_num / 12u) & 3u;
-    int want = (phase == 0u) ? 1 : ((phase == 1u) ? 2 : ((phase == 2u) ? 3 : 0));
-    if (px < 12) want = 1;
-    else if (px > GRID_COLS - 13) want = 3;
-    else if (py < 10) want = 2;
-    else if (py > GRID_ROWS - 11) want = 0;
+    uint8_t here = g_grid[py][px];
+    int on_home = (CELL_OWNER(here) == OWNER_PLAYER && CELL_TYPE(here) == CTYPE_AREA);
 
-    /* Pick first safe non-reversing direction (avoiding own trail, walls, and immediate bots) */
+    /* Advance state counters once per real simulation tick */
+    int new_tick = (g_game.tick != g_ai_last_tick);
+    if (new_tick) {
+        g_ai_last_tick = g_game.tick;
+        if (on_home) {
+            if (g_ai_state != 0u && g_ai_trail > 0u) {
+                g_ai_quad = (g_ai_quad + 1u) & 3u;
+            }
+            g_ai_state = 0u;
+            g_ai_steps = 0u;
+            g_ai_trail = 0u;
+        } else {
+            g_ai_trail++;
+            if (g_ai_state == 0u) {
+                g_ai_state = 1u;
+                g_ai_steps = 1u;
+            } else {
+                g_ai_steps++;
+            }
+            uint32_t leg = 6u + ((g_ai_quad & 1u) ? 3u : 0u);
+            if (g_ai_state == 1u && g_ai_steps >= leg) {
+                g_ai_state = 2u; g_ai_steps = 0u;
+            } else if (g_ai_state == 2u && g_ai_steps >= (leg - 1u)) {
+                g_ai_state = 3u; g_ai_steps = 0u;
+            }
+            if (g_ai_trail >= 24u) g_ai_state = 3u;
+        }
+    }
+
+    int out_d = (int)((g_ai_quad + 1u) & 3u); /* 1=R, 2=D, 3=L, 0=U */
+    int side_d = (out_d + 1) & 3;
+    int ret_d = (out_d + 2) & 3;
+    int want = out_d;
+    if (g_ai_state == 2u) want = side_d;
+    else if (g_ai_state == 3u) want = ret_d;
+
+    /* When returning home (or near arena edge), steer toward nearest OWN_AREA cell */
+    if (g_ai_state == 3u && !on_home) {
+        int best_d = ret_d, best_dist = 9999;
+        for (int d = 0; d < 4; d++) {
+            if (!paper_dir_safe(px, py, p->dir, d)) continue;
+            int nx = px + DX[d], ny = py + DY[d];
+            if (CELL_OWNER(g_grid[ny][nx]) == OWNER_PLAYER && CELL_TYPE(g_grid[ny][nx]) == CTYPE_AREA) {
+                return paper_dir_btn(d);
+            }
+            /* Scan ray up to 24 cells for own territory */
+            for (int r = 1; r <= 24; r++) {
+                int rx = nx + DX[d] * r, ry = ny + DY[d] * r;
+                if (rx <= 1 || rx >= GRID_COLS - 2 || ry <= 1 || ry >= GRID_ROWS - 2) break;
+                uint8_t rc = g_grid[ry][rx];
+                if (CELL_OWNER(rc) == OWNER_PLAYER && CELL_TYPE(rc) == CTYPE_TRAIL) break;
+                if (CELL_OWNER(rc) == OWNER_PLAYER && CELL_TYPE(rc) == CTYPE_AREA) {
+                    if (r < best_dist) { best_dist = r; best_d = d; }
+                    break;
+                }
+            }
+        }
+        if (best_dist < 9999) want = best_d;
+        else {
+            /* Fallback: head back toward arena center (PLAYER_START_X, PLAYER_START_Y) */
+            int dx = PLAYER_START_X - px, dy = PLAYER_START_Y - py;
+            if ((dx < 0 ? -dx : dx) >= (dy < 0 ? -dy : dy)) want = (dx >= 0) ? 1 : 3;
+            else want = (dy >= 0) ? 2 : 0;
+        }
+    } else if (on_home) {
+        /* Avoid pushing straight into the outer arena wall when already near edge */
+        if (px < 16 && want == 3) { g_ai_quad = 0u; want = 1; }
+        else if (px > GRID_COLS - 17 && want == 1) { g_ai_quad = 2u; want = 3; }
+        else if (py < 14 && want == 0) { g_ai_quad = 1u; want = 2; }
+        else if (py > GRID_ROWS - 15 && want == 2) { g_ai_quad = 3u; want = 0; }
+    }
+
+    /* Pick first safe direction preferring want, then clockwise turns */
     for (int step = 0; step < 4; step++) {
         int d = (want + step) & 3;
-        if ((p->dir == DIR_UP && d == 2) || (p->dir == DIR_DOWN && d == 0) ||
-            (p->dir == DIR_LEFT && d == 1) || (p->dir == DIR_RIGHT && d == 3)) continue;
+        if (!paper_dir_safe(px, py, p->dir, d)) continue;
+        /* Avoid stepping into a 1-cell dead-end against own trail */
         int nx = px + DX[d], ny = py + DY[d];
-        if (nx <= 3 || nx >= GRID_COLS - 4 || ny <= 3 || ny >= GRID_ROWS - 4) continue;
-        uint8_t c1 = g_grid[ny][nx];
-        if (CELL_OWNER(c1) == OWNER_PLAYER && CELL_TYPE(c1) == CTYPE_TRAIL) continue;
         int nx2 = nx + DX[d], ny2 = ny + DY[d];
-        if (nx2 > 2 && nx2 < GRID_COLS - 3 && ny2 > 2 && ny2 < GRID_ROWS - 3) {
+        if (step < 2 && nx2 > 1 && nx2 < GRID_COLS - 2 && ny2 > 1 && ny2 < GRID_ROWS - 2) {
             uint8_t c2 = g_grid[ny2][nx2];
-            if (CELL_OWNER(c2) == OWNER_PLAYER && CELL_TYPE(c2) == CTYPE_TRAIL) continue;
+            if (CELL_OWNER(c2) == OWNER_PLAYER && CELL_TYPE(c2) == CTYPE_TRAIL &&
+                !(CELL_OWNER(g_grid[ny][nx]) == OWNER_PLAYER && CELL_TYPE(g_grid[ny][nx]) == CTYPE_AREA)) {
+                continue;
+            }
         }
-        return (d == 0) ? BTN_UP : ((d == 1) ? BTN_RIGHT : ((d == 2) ? BTN_DOWN : BTN_LEFT));
+        return paper_dir_btn(d);
     }
-    return DIRS[phase];
+    return paper_dir_btn((int)p->dir);
 }
 
 void psp_frame_entry(uint32_t input_mask, uint32_t frame_num) {
@@ -2111,6 +2210,7 @@ void psp_frame_entry(uint32_t input_mask, uint32_t frame_num) {
                 game_init();
                 g_game.state = GS_PLAYING;
                 g_dead_wait = 0u;
+                g_ai_state = 0u; g_ai_steps = 0u; g_ai_trail = 0u; g_ai_last_tick = 0xFFFFFFFFu;
             }
         } else {
             game_update(btns);
@@ -2536,6 +2636,11 @@ static uint32_t g_inited = 0u;
 static uint32_t g_idle = 120u;
 static uint32_t g_snd_trig = 0u;
 static uint32_t g_step_cnt = 0u;
+static int32_t  g_prev_px = 0, g_prev_py = 0;
+static uint32_t g_turn_ticks = 0u;
+static uint32_t g_back_ticks = 0u;
+static uint32_t g_turn_dir = 0u;
+static uint32_t g_wpn_pulse = 0u;
 static uint8_t  g_save_buf[SFG_SAVE_SIZE];
 
 void SFG_setPixel(uint16_t x, uint16_t y, uint8_t colorIndex) {
@@ -2560,6 +2665,15 @@ void SFG_playSound(uint8_t idx, uint8_t vol) {
     g_snd_trig = (uint32_t)idx + 1u;
 }
 
+static int n64_tile_open(int32_t wx, int32_t wy, RCL_Unit cur_floor) {
+    int16_t tx = (int16_t)(wx / RCL_UNITS_PER_SQUARE);
+    int16_t ty = (int16_t)(wy / RCL_UNITS_PER_SQUARE);
+    if (tx <= 0 || tx >= 63 || ty <= 0 || ty >= 63) return 0;
+    RCL_Unit fl = SFG_floorHeightAt(tx, ty);
+    RCL_Unit cl = SFG_ceilingHeightAt(tx, ty);
+    return (fl <= cur_floor + 512 && (cl - fl) >= 700) ? 1 : 0;
+}
+
 int8_t SFG_keyPressed(uint8_t key) {
     uint32_t m = g_in_mask;
     if (m != 0u) {
@@ -2570,12 +2684,21 @@ int8_t SFG_keyPressed(uint8_t key) {
         if (key == SFG_KEY_A)     return (m & 16u) ? 1 : 0;
         return 0;
     }
-    /* Smooth 3D FPS attract-mode autopilot: walks corridors, turns gently, fires weapon! */
-    uint32_t cyc = g_step_cnt % 180u;
-    if (key == SFG_KEY_UP)    return (cyc < 110u || cyc >= 145u) ? 1 : 0;
-    if (key == SFG_KEY_RIGHT) return (cyc >= 70u && cyc < 115u) ? 1 : 0;
-    if (key == SFG_KEY_LEFT)  return (cyc >= 130u && cyc < 168u) ? 1 : 0;
-    if (key == SFG_KEY_A)     return ((g_step_cnt % 22u) < 4u) ? 1 : 0;
+    /* Map-aware 3D corridor navigation autopilot: probes floor/ceiling ahead so camera explores open streets! */
+    if (g_wpn_pulse > 0u && key == SFG_KEY_NEXT_WEAPON) return 1;
+    if (g_back_ticks > 0u) {
+        if (key == SFG_KEY_DOWN) return 1;
+        if (g_turn_dir == 0u && key == SFG_KEY_RIGHT) return 1;
+        if (g_turn_dir != 0u && key == SFG_KEY_LEFT)  return 1;
+        return 0;
+    }
+    if (g_turn_ticks > 0u) {
+        if (g_turn_dir == 0u && key == SFG_KEY_RIGHT) return 1;
+        if (g_turn_dir != 0u && key == SFG_KEY_LEFT)  return 1;
+        return 0;
+    }
+    if (key == SFG_KEY_UP)    return 1;
+    if (key == SFG_KEY_A)     return ((g_step_cnt % 36u) < 3u) ? 1 : 0;
     return 0;
 }
 
@@ -2592,15 +2715,47 @@ void n64_anarch_entry(void) {
             g_ms_time += 34u;
             SFG_mainLoopBody();
         }
+        g_prev_px = (int32_t)SFG_player.camera.position.x;
+        g_prev_py = (int32_t)SFG_player.camera.position.y;
     }
-    if (inp != 0u) { g_idle = 0u; g_in_mask = inp; }
+    if (inp != 0u) { g_idle = 0u; g_in_mask = inp; g_turn_ticks = 0u; g_back_ticks = 0u; }
     else { if (g_idle < 1000u) g_idle++; g_in_mask = 0u; }
 
     /* Advance Anarch at 30 Hz internal sim rate (every even host frame or when user inputs) */
     if ((fnum & 1u) == 0u || inp != 0u) {
+        if (g_back_ticks > 0u) g_back_ticks--;
+        else if (g_turn_ticks > 0u) g_turn_ticks--;
+        if (g_wpn_pulse > 0u) g_wpn_pulse--;
         g_ms_time += 34u;
         g_step_cnt++;
         SFG_mainLoopBody();
+        if (inp == 0u && g_turn_ticks == 0u && g_back_ticks == 0u) {
+            int32_t px = (int32_t)SFG_player.camera.position.x;
+            int32_t py = (int32_t)SFG_player.camera.position.y;
+            int32_t fx = (int32_t)SFG_player.direction.x;
+            int32_t fy = (int32_t)SFG_player.direction.y;
+            RCL_Unit cur_fl = SFG_floorHeightAt((int16_t)(px / RCL_UNITS_PER_SQUARE), (int16_t)(py / RCL_UNITS_PER_SQUARE));
+            int open_near = n64_tile_open(px + fx, py + fy, cur_fl);
+            int open_far  = n64_tile_open(px + fx * 2, py + fy * 2, cur_fl);
+            if (!open_near || !open_far) {
+                /* Pick whichever 90-deg corridor (right vs left) has deeper open clearance */
+                int open_r = n64_tile_open(px + fy, py - fx, cur_fl) + n64_tile_open(px + fy * 2, py - fx * 2, cur_fl);
+                int open_l = n64_tile_open(px - fy, py + fx, cur_fl) + n64_tile_open(px - fy * 2, py + fx * 2, cur_fl);
+                g_turn_dir = (open_l > open_r) ? 1u : ((open_r > open_l) ? 0u : ((g_step_cnt >> 5) & 1u));
+                g_turn_ticks = !open_near ? 14u : 8u;
+                if (!open_near) g_back_ticks = 3u;
+            }
+            if ((g_step_cnt % 12u) == 0u) {
+                int32_t dx = px - g_prev_px; if (dx < 0) dx = -dx;
+                int32_t dy = py - g_prev_py; if (dy < 0) dy = -dy;
+                g_prev_px = px; g_prev_py = py;
+                if ((dx + dy) < 220) {
+                    g_back_ticks = 5u;
+                    g_turn_ticks = 18u;
+                    g_turn_dir ^= 1u;
+                }
+            }
+        }
     }
     /* Export palette RGB565 table once to 0x02004000u */
     uint16_t *pal_out = (uint16_t *)(0x02004000u);

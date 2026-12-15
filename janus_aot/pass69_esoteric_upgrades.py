@@ -1451,7 +1451,7 @@ static const hist_intercept_t HIST_MSGS[4] = {
         "EDPUDNRGYSZRCXNUYTPOMRMBOFKTBZREZWMLXLVEFGUEYSIOZVEQMIKUBPMMYLKLTTDEISMDICAGYKUACTCDOMOHWXMUUIAUBSTSLRNBZSZWNRFXWFYSSXJZVIJHIDISHPRKLKAYUPADTXQSPINQMATLPIFSVKDASCTACDPBOPVHJK",
         "RECON UNIT FROM KURTINOWA NW OF SEBEZH ON AIRFIELD ROAD TOWARD DUBROWKI OPOTSCHKA AT 1830 HRS MOVED OUT ATTACK INF REGT (1941-07-07 HUT 6)",
         "AVBSCGDLFUHZINKMOWRX",
-        1u, 3u, 4u, 1u, 20u, 11u, 1u, 11u, 0u, 20u, 174u, 139u,
+        1u, 3u, 4u, 1u, 20u, 11u, 1u, 11u, 0u, 20u, 174u, 138u,
         { 20u, 23u, 13u, 17u, 19u, 14u, 0u, 5u }
     },
     {
@@ -1462,7 +1462,7 @@ static const hist_intercept_t HIST_MSGS[4] = {
         "KRQHJQGJIKYWRPTWUEHVPPNYWJRSZOVJCISZOFJDJKWXLMZSXYPLNGTIFVWAFAZDGSWNKKYMHTRUMFAJGWGRDAXEOVJWPCDHUHVKJCZBUSSUARQHEMGATGKVQPDECEEWUKL",
         "X AIR CORPS REPORTS ITALIAN FLEET OFF CAPE MATAPAN SOUTH OF CRETE COURSE WEST AIR RECON ORDERED FROM RHODES (1941-03-27 HUT 3 ULTRA)",
         "ADBECFGHJKLNMOPQRTWX",
-        0u, 2u, 4u, 0u, 0u, 0u, 10u, 12u, 0u, 4u, 131u, 133u,
+        0u, 2u, 4u, 0u, 0u, 0u, 10u, 12u, 0u, 4u, 131u, 132u,
         { 4u, 17u, 11u, 8u, 19u, 23u, 0u, 15u }
     },
     {
@@ -1501,6 +1501,10 @@ static uint8_t g_usr_pb[26];
 static int32_t  g_pos_nudge = 0;
 static uint32_t g_sweep_epoch = 0u, g_prev_in = 0u;
 static float    g_ph[3] = {0.0f, 0.0f, 0.0f};
+static uint32_t g_bmb_rng = 0x1940B03Bu;
+static float    g_bmb_lp = 0.0f, g_bmb_sol = 0.0f, g_bmb_sol_env = 0.0f, g_bmb_sol_ph = 0.0f;
+static float    g_bmb_ng = 0.055f;
+static int      g_bmb_prev_lock = 0;
 
 static void setup_pb(uint8_t pb[26], const char *pairs) {
     for (int i = 0; i < 26; i++) pb[i] = (uint8_t)i;
@@ -1634,6 +1638,9 @@ __attribute__((export_name("janus_wasm_init")))
 int32_t janus_wasm_init(void) {
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
     g_pos_nudge = 0; g_sweep_epoch = 0u; g_prev_in = 0u; g_usr_active = 0; g_msg_idx = 0u;
+    g_ph[0] = 0.0f; g_ph[1] = 0.0f; g_ph[2] = 0.0f;
+    g_bmb_rng = 0x1940B03Bu; g_bmb_lp = 0.0f; g_bmb_sol = 0.0f; g_bmb_sol_env = 0.0f;
+    g_bmb_sol_ph = 0.0f; g_bmb_ng = 0.055f; g_bmb_prev_lock = 0;
     memset(&g_bmbl, 0, sizeof(g_bmbl));
     memset(g_hist_bombe, 0, sizeof(g_hist_bombe));
     memset(g_hist_swept, 0, sizeof(g_hist_swept));
@@ -2000,28 +2007,28 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     rp_str(151, "SPC: NEXT MSG", 185, 165, 130);
     rp_str(164, "0 UNSUP 0 FLT", 115, 245, 155);
 
-    /* Historically Authentic 1940 Letchworth Bombe Acoustics: 50 Hz Motor Hum + Relay Clatter + Solenoid STOP Clack (zero musical fifths!) */
-    static uint32_t g_bmb_rng = 0x1940B03Bu;
-    static float g_bmb_lp = 0.0f, g_bmb_sol = 0.0f;
-    static int g_bmb_prev_lock = 0;
-    if (locked && !g_bmb_prev_lock) g_bmb_sol = 1.0f;
+    /* Historically Authentic 1940 Letchworth Bombe Acoustics: 50 Hz Motor Hum + Relay Clatter + Continuous-Phase Solenoid STOP Clack */
+    if (locked && !g_bmb_prev_lock) { g_bmb_sol = 1.0f; g_bmb_sol_env = 0.0f; }
     g_bmb_prev_lock = locked;
+    float ng_tgt = locked ? 0.025f : 0.055f;
     for (uint32_t i = 0u; i < 735u; i++) {
         g_ph[0] += 50.0f / 44100.0f; if (g_ph[0] >= 1.0f) g_ph[0] -= 1.0f;
         g_ph[1] += 100.0f / 44100.0f; if (g_ph[1] >= 1.0f) g_ph[1] -= 1.0f;
+        g_bmb_sol_ph += 340.0f / 44100.0f; if (g_bmb_sol_ph >= 1.0f) g_bmb_sol_ph -= 1.0f;
         g_bmb_rng = g_bmb_rng * 1664525u + 1013904223u;
         float wn = ((float)((g_bmb_rng >> 16) & 255u) / 127.5f) - 1.0f;
-        g_bmb_lp += 0.14f * (wn - g_bmb_lp);
-        float motor = ui_sinf(g_ph[0] * 6.2831853f) * 0.072f + ui_sinf(g_ph[1] * 6.2831853f) * 0.036f + g_bmb_lp * (locked ? 0.025f : 0.055f);
+        g_bmb_lp += 0.10f * (wn - g_bmb_lp);
+        g_bmb_ng += (ng_tgt - g_bmb_ng) * 0.012f;
+        float motor = ui_sinf(g_ph[0] * 6.2831853f) * 0.070f + ui_sinf(g_ph[1] * 6.2831853f) * 0.034f + g_bmb_lp * g_bmb_ng;
         float click = 0.0f;
-        if (!locked && i < 55u) {
-            float att = (i < 4u) ? ((float)i * 0.25f) : 1.0f;
-            float env = att * (float)(55u - i) / 55.0f;
-            click = g_bmb_lp * env * 0.14f;
+        if (!locked && i < 64u) {
+            float att = (i < 12u) ? ((float)i * (1.0f / 12.0f)) : 1.0f;
+            float env = att * (float)(64u - i) / 64.0f;
+            click = g_bmb_lp * env * 0.10f;
         }
-        float sol_att = (i < 6u) ? ((float)i * (1.0f / 6.0f)) : 1.0f;
-        float sol = ui_sinf((float)i * 0.24f) * g_bmb_sol * sol_att * 0.11f;
-        g_bmb_sol *= 0.994f;
+        g_bmb_sol_env += (g_bmb_sol - g_bmb_sol_env) * 0.06f;
+        float sol = ui_sinf(g_bmb_sol_ph * 6.2831853f) * g_bmb_sol_env * 0.072f;
+        g_bmb_sol *= 0.9935f;
         dsp_write_sample(i, motor + click + sol, motor * 0.96f + click * 0.88f + sol, 0.22f, 0.28f, 0.42f);
     }
     g_audio_frames = 735u;

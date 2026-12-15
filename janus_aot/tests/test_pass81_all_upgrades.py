@@ -118,15 +118,22 @@ def test_pass81_frontend_ux_mode_cycling_details_and_webgl_aa_af():
     assert "function cycleActiveDemoMode(" in app
     assert "DX_CYCLE_ACTIONS" in app and "isEditable" in app
 
-    # 4. WebGL2 MSAA + Trilinear Mipmap + 16x Anisotropic Filtering by default
+    # 4. WebGL2 MSAA + Trilinear Mipmap + 16x Anisotropic Filtering by default (including real DX10/11/12 uDetailTex sampling)
     assert "function applyWebglAnisotropicFilter(" in app
     assert "EXT_texture_filter_anisotropic" in app
     assert "TEXTURE_MAX_ANISOTROPY_EXT" in app
     assert "LINEAR_MIPMAP_LINEAR" in app
     assert "gl.generateMipmap(" in app
     assert "window.__JANUS_WEBGL_AA_AF" in app
+    assert "injectDxAnisoDetailShader" in app and "uDetailTex" in app and "gl.TEXTURE1" in app
+    assert "ps3AaAf.applied" in app and "ps2AaAf.applied" in app
     assert not re.search(r'getContext\(["\']webgl2["\'][^)]*antialias:\s*false', app), "WebGL2 context must not disable antialias"
     assert len(re.findall(r'getContext\(["\']webgl2["\'][^)]*antialias:\s*true', app)) >= 5, "Expected >= 5 WebGL2 contexts with antialias: true"
+
+    # 4b. Verify SNES & NDS upstreamSha256 and factual descriptions in docs/app.js match PROVENANCE.txt
+    assert "90bf4ef2d19513d3301e2619f26e6b2b5a803ef38a20d469f4a77d3b803fed25" in app, "SNES coindash.sfc upstreamSha256 drift"
+    assert "f15d5970b49cd8d0e40fccf9c81390dbe6227991899e5d892a6046adeebecf64" in app, "NDS 2048-nds upstreamSha256 drift"
+    assert "32,768 B ROM" in app and "262,144 B ROM" not in app, "SNES coindash.sfc ROM size inaccurate in app.js"
 
     # 5. Cache-busters bumped to ?v=81+ and SHA256SUMS exact parity (>= 133 entries)
     assert re.search(r"styles\.css\?v=(8[1-9]|9\d)", idx) and re.search(r"app\.js\?v=(8[1-9]|9\d)", idx) and re.search(r"handhelds\.css\?v=(8[1-9]|9\d)", idx)
@@ -177,43 +184,56 @@ function fbDiff(a, b, thresh = 0) {
 (async () => {
   const out = {};
 
-  // 1. AWE32 / AWE64 Gold audio dynamics & mode/song switch seams
+  // 1. AWE32 / AWE64 Gold audio dynamics across ALL 4 classical songs x ALL 3 modes + mode/song switch seams
   {
     const { imports, e } = await load("x86_sbawe_32_64_emu8000.wasm");
     const rc = e.janus_wasm_init() | 0;
     const audPtr = e.janus_wasm_get_audio_ptr() >>> 0;
     const audN = e.janus_wasm_get_audio_frames() >>> 0;
     let maxSeam = 0, peak = 0, prevL = 0, prevR = 0, hasPrev = false;
-    const modeRms = {};
-    for (let mode = 0; mode < 3; mode++) {
-      e.janus_wasm_init();
-      let sq = 0, n = 0, minFrm = 1e9, maxFrm = 0;
-      hasPrev = false;
-      for (let f = 0; f < 420; f++) {
-        e.janus_wasm_step_frame(mode << 5);
-        const pcm = new Int16Array(e.memory.buffer, audPtr, audN * 2);
-        if (hasPrev) {
-          maxSeam = Math.max(maxSeam, Math.abs(pcm[0] - prevL), Math.abs(pcm[1] - prevR));
+    const matrix = {};
+    const s0Waves = {};
+    for (let song = 0; song < 4; song++) {
+      for (let mode = 0; mode < 3; mode++) {
+        e.janus_wasm_init();
+        for (let s = 0; s < song; s++) {
+          e.janus_wasm_step_frame(16 | (mode << 5));
+          e.janus_wasm_step_frame(mode << 5);
         }
-        prevL = pcm[(audN - 1) * 2]; prevR = pcm[(audN - 1) * 2 + 1]; hasPrev = true;
-        let fsq = 0;
-        for (let i = 0; i < pcm.length; i++) {
-          const v = pcm[i], av = Math.abs(v);
-          if (av > peak) peak = av;
-          fsq += v * v;
+        let sq = 0, n = 0, minFrm = 1e9, maxFrm = 0;
+        hasPrev = false;
+        for (let f = 0; f < 420; f++) {
+          e.janus_wasm_step_frame(mode << 5);
+          const pcm = new Int16Array(e.memory.buffer, audPtr, audN * 2);
+          if (hasPrev) {
+            maxSeam = Math.max(maxSeam, Math.abs(pcm[0] - prevL), Math.abs(pcm[1] - prevR));
+          }
+          prevL = pcm[(audN - 1) * 2]; prevR = pcm[(audN - 1) * 2 + 1]; hasPrev = true;
+          let fsq = 0;
+          for (let i = 0; i < pcm.length; i++) {
+            const v = pcm[i], av = Math.abs(v);
+            if (av > peak) peak = av;
+            fsq += v * v;
+          }
+          const frms = Math.sqrt(fsq / pcm.length);
+          if (f >= 30) {
+            sq += fsq; n += pcm.length;
+            if (frms < minFrm) minFrm = frms;
+            if (frms > maxFrm) maxFrm = frms;
+          }
+          if (song === 0 && f === 120) s0Waves[mode] = Array.from(pcm);
         }
-        const frms = Math.sqrt(fsq / pcm.length);
-        if (f >= 30) {
-          sq += fsq; n += pcm.length;
-          if (frms < minFrm) minFrm = frms;
-          if (frms > maxFrm) maxFrm = frms;
-        }
+        matrix[`s${song}_m${mode}`] = {
+          rms: Math.round(Math.sqrt(sq / n)),
+          contrast: Number((minFrm / Math.max(1, maxFrm)).toFixed(3)),
+        };
       }
-      modeRms[mode] = {
-        rms: Math.round(Math.sqrt(sq / n)),
-        contrast: Number((minFrm / Math.max(1, maxFrm)).toFixed(3)),
-      };
     }
+    const waveRmsDiff = (a, b) => {
+      let s = 0;
+      for (let i = 0; i < a.length; i++) s += (a[i] - b[i]) * (a[i] - b[i]);
+      return Math.round(Math.sqrt(s / a.length));
+    };
     // 600-frame rapid mode+song switch stress
     e.janus_wasm_init();
     hasPrev = false;
@@ -226,7 +246,12 @@ function fbDiff(a, b, thresh = 0) {
       if (hasPrev) swSeam = Math.max(swSeam, Math.abs(pcm[0] - prevL), Math.abs(pcm[1] - prevR));
       prevL = pcm[(audN - 1) * 2]; prevR = pcm[(audN - 1) * 2 + 1]; hasPrev = true;
     }
-    out.awe = { imports, rc, flags: e.janus_wasm_get_fb_flags(), peak, maxSeam: Math.max(maxSeam, swSeam), modeRms };
+    out.awe = {
+      imports, rc, flags: e.janus_wasm_get_fb_flags(), peak, maxSeam: Math.max(maxSeam, swSeam),
+      matrix,
+      modeDiff01: waveRmsDiff(s0Waves[0], s0Waves[1]),
+      modeDiff02: waveRmsDiff(s0Waves[0], s0Waves[2]),
+    };
   }
 
   // 2. TMS320 Medical Ultrasound (4-Chamber Heart + Space-toggled Fetal Profile + Spectral + MAC)
@@ -251,18 +276,27 @@ function fbDiff(a, b, thresh = 0) {
     };
   }
 
-  // 3. Turing-Welchman Bombe 4 WWII Historical Intercepts
+  // 3. Turing-Welchman Bombe 4 WWII Historical Intercepts + click-free mechanical acoustics (maxSeam <= 250)
   {
     const { imports, e } = await load("turing_1940_bletchley_bombe.wasm");
     const rc = e.janus_wasm_init() | 0;
     const p = e.janus_wasm_get_fb_ptr() >>> 0;
+    const audPtr = e.janus_wasm_get_audio_ptr() >>> 0;
+    const audN = e.janus_wasm_get_audio_frames() >>> 0;
     const grab = () => new Uint8Array(e.memory.buffer, p, 320 * 180 * 4).slice();
     const snaps = [];
+    let maxSeam = 0, pL = 0, pR = 0, hp = false;
+    const chkSeam = () => {
+      const pcm = new Int16Array(e.memory.buffer, audPtr, audN * 2);
+      if (hp) maxSeam = Math.max(maxSeam, Math.abs(pcm[0] - pL), Math.abs(pcm[1] - pR));
+      pL = pcm[(audN - 1) * 2]; pR = pcm[(audN - 1) * 2 + 1]; hp = true;
+    };
     for (let msg = 0; msg < 4; msg++) {
       if (msg > 0) {
         e.janus_wasm_step_frame(16); // Space -> next historical intercept
+        chkSeam();
       }
-      for (let f = 0; f < 55; f++) e.janus_wasm_step_frame(0);
+      for (let f = 0; f < 130; f++) { e.janus_wasm_step_frame(0); chkSeam(); }
       snaps.push(grab());
     }
     const pairDiffs = [
@@ -275,6 +309,7 @@ function fbDiff(a, b, thresh = 0) {
       imports, rc, flags: e.janus_wasm_get_fb_flags(),
       faults: e.janus_wasm_get_fault_count(), traps: e.janus_wasm_get_trap_count(),
       minInterceptDiff: Math.min(...pairDiffs),
+      maxSeam,
     };
   }
 
@@ -295,17 +330,19 @@ function fbDiff(a, b, thresh = 0) {
     const audN = e.janus_wasm_get_audio_frames() >>> 0;
     const grab = () => new Uint8Array(e.memory.buffer, p, 320 * 180 * 4).slice();
     const ts = [];
-    let f60, f130, sumSq = 0, nS = 0, maxSeam = 0, pL = 0, pR = 0, hp = false;
-    for (let f = 0; f < 140; f++) {
+    let f60, f130, f360 = null, sumSq = 0, nS = 0, maxSeam = 0, pL = 0, pR = 0, hp = false;
+    const simFrames = (k === "psp") ? 365 : 140;
+    for (let f = 0; f < simFrames; f++) {
       const t0 = performance.now();
       e.janus_wasm_step_frame(0);
       ts.push(performance.now() - t0);
       const pcm = new Int16Array(e.memory.buffer, audPtr, audN * 2);
       if (hp) maxSeam = Math.max(maxSeam, Math.abs(pcm[0] - pL), Math.abs(pcm[1] - pR));
       pL = pcm[(audN - 1) * 2]; pR = pcm[(audN - 1) * 2 + 1]; hp = true;
-      if (f >= 20) { for (let i = 0; i < pcm.length; i++) { sumSq += pcm[i] * pcm[i]; nS++; } }
+      if (f >= 20 && f < 140) { for (let i = 0; i < pcm.length; i++) { sumSq += pcm[i] * pcm[i]; nS++; } }
       if (f === 59) f60 = grab();
       if (f === 129) f130 = grab();
+      if (f === 359) f360 = grab();
     }
     for (let k2 = 0; k2 < 8; k2++) e.janus_wasm_step_frame(1 << 5);
     const m1 = grab();
@@ -317,11 +354,11 @@ function fbDiff(a, b, thresh = 0) {
       medMs: Number(ts[Math.floor(ts.length / 2)].toFixed(2)),
       faults: e.janus_wasm_get_fault_count(), traps: e.janus_wasm_get_trap_count(),
       rms: Math.round(Math.sqrt(sumSq / Math.max(1, nS))), maxSeam,
-      mot: fbDiff(f60, f130), d01: fbDiff(f60, m1), d02: fbDiff(f60, m2), d12: fbDiff(m1, m2),
+      mot: fbDiff(f60, f130), longMot: f360 ? fbDiff(f60, f360) : 0, d01: fbDiff(f60, m1), d02: fbDiff(f60, m2), d12: fbDiff(m1, m2),
     };
   }
 
-  // 5. All 7 AA / Anisotropic Software 3D WASMs
+  // 5. All 9 AA / Anisotropic Software 3D WASMs (including DEC Alpha & HP PA-RISC)
   out.aa3d = {};
   for (const fn of [
     "x64_physx_rigidbody_3d.wasm",
@@ -330,6 +367,8 @@ function fbDiff(a, b, thresh = 0) {
     "mips_be_sgi_indy_iris_gl.wasm",
     "sparc_sun_sparcstation_gx.wasm",
     "riscv64_cray1_vector_supercomputer.wasm",
+    "alpha_dec_alphastation_3d.wasm",
+    "parisc_hp9000_gecko_712.wasm",
     "sh2_saturn_vdp1_quads_3d.wasm",
   ]) {
     const { imports, e } = await load(fn);
@@ -354,14 +393,15 @@ function fbDiff(a, b, thresh = 0) {
     r = subprocess.run(["node", "-e", js, str(WASM_DIR)], capture_output=True, text=True, check=True)
     res = json.loads(r.stdout)
 
-    # 1. AWE32/64 assertions
+    # 1. AWE32/64 assertions (ALL 4 songs x ALL 3 modes + audible mode separation)
     awe = res["awe"]
     assert awe["imports"] == 0 and awe["rc"] == 1 and awe["flags"] == 1
     assert awe["peak"] < 28000, f"AWE clipping/overbearing peak: {awe}"
     assert awe["maxSeam"] < 1200, f"AWE switch/frame click seam: {awe}"
-    for m_str, stats in awe["modeRms"].items():
-        assert 1000 <= stats["rms"] <= 2300, f"AWE mode {m_str} RMS out of balanced range: {stats}"
-        assert stats["contrast"] < 0.25, f"AWE mode {m_str} dynamic contrast too flat: {stats}"
+    assert awe["modeDiff01"] > 200 and awe["modeDiff02"] > 200, f"AWE modes not audibly distinct: {awe}"
+    for sm_key, stats in awe["matrix"].items():
+        assert 1000 <= stats["rms"] <= 2300, f"AWE {sm_key} RMS out of balanced range: {stats}"
+        assert stats["contrast"] < 0.25, f"AWE {sm_key} dynamic contrast too flat: {stats}"
 
     # 2. TMS320 Ultrasound assertions
     us = res["ultrasound"]
@@ -370,13 +410,14 @@ function fbDiff(a, b, thresh = 0) {
     assert us["heartVsFetal"] > 1500, f"Heart vs Fetal anatomy toggle too small: {us}"
     assert min(us["d01"], us["d02"], us["d12"]) > 5000, f"Ultrasound modes not distinct: {us}"
 
-    # 3. Turing Bombe 4-intercept assertions
+    # 3. Turing Bombe 4-intercept assertions (including <= 250 maxSeam requirement)
     bm = res["bombe"]
     assert bm["imports"] == 0 and bm["rc"] == 1 and bm["flags"] == 1
     assert bm["faults"] == 0 and bm["traps"] == 0
     assert bm["minInterceptDiff"] > 500, f"4 Bombe historical intercepts not visually distinct: {bm}"
+    assert bm["maxSeam"] <= 250, f"Bombe audio seam exceeded 250: {bm}"
 
-    # 4. All 6 Real Playable FOSS Console Games assertions
+    # 4. All 6 Real Playable FOSS Console Games assertions (including PSP active territory growth)
     for k, g in res["games"].items():
         assert g["imports"] == 0 and g["rc"] == 1 and g["flags"] == 1, f"{k} header failed: {g}"
         assert g["faults"] == 0 and g["traps"] == 0, f"{k} faults/traps: {g}"
@@ -385,8 +426,9 @@ function fbDiff(a, b, thresh = 0) {
         assert g["maxSeam"] < 1200, f"{k} audio seam click: {g}"
         assert g["mot"] >= 100, f"{k} static gameplay: {g}"
         assert min(g["d01"], g["d02"], g["d12"]) > 1000, f"{k} modes not distinct: {g}"
+    assert res["games"]["psp"]["longMot"] > 2000, f"PSP paper-psp attract failed to expand territory: {res['games']['psp']}"
 
-    # 5. All 7 Software 3D AA/Aniso WASMs assertions
+    # 5. All 9 Software 3D AA/Aniso WASMs assertions
     for fn, g in res["aa3d"].items():
         assert g["imports"] == 0 and g["rc"] == 1 and g["flags"] == 1, f"{fn} failed: {g}"
         assert g["faults"] == 0 and g["traps"] == 0, f"{fn} faults/traps: {g}"

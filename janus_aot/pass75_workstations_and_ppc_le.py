@@ -613,9 +613,9 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     if (mode == 0u) {{
         /* Mode 0: 64-Bit Alpha 21064 3D Shaded Polyhedron & Orbital Ring */
         hw_vgrad(vx, vy, vw, vh, 12, 18, 30, 24, 18, 32);
-        /* Perspective studio grid */
-        for (int32_t gx = -4; gx <= 4; gx++) {{
-            fb_line(vx + vw/2 + gx * 12, vy + 92, vx + vw/2 + gx * 28, vy + vh - 2, 36, 48, 68, 0);
+        /* Perspective studio grid (Pass 81 Xiaolin Wu AA lines, strictly clipped inside CRT viewport) */
+        for (int32_t gx = -3; gx <= 3; gx++) {{
+            fb_line_aa((float)(vx + vw/2 + gx * 12), (float)(vy + 92), (float)(vx + vw/2 + gx * 26), (float)(vy + vh - 2), 36, 48, 68, 0);
         }}
         for (int32_t gy = 0; gy < 4; gy++) {{
             int32_t ly = vy + 94 + gy * 7;
@@ -676,7 +676,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             int32_t p1x = vx + vw/2 + (int32_t)(r1x * 185.0f / r1z2);
             int32_t p1y = vy + 58 - (int32_t)(r1y * 185.0f / r1z2);
             if (p0x >= vx && p0x < vx + vw && p1x >= vx && p1x < vx + vw && p0y >= vy && p0y < vy + vh && p1y >= vy && p1y < vy + vh)
-                fb_line(p0x, p0y, p1x, p1y, 232, 178, 96, 0);
+                fb_line_aa((float)p0x, (float)p0y, (float)p1x, (float)p1y, 232, 178, 96, 0);
         }}
         /* Draw front-facing shaded octahedron faces */
         for (int fi = 0; fi < 8; fi++) {{
@@ -696,8 +696,8 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             uint8_t g = fb_clamp8((int32_t)(PAL[mat_id][1] * lum + 255.0f * spc * 0.65f));
             uint8_t b = fb_clamp8((int32_t)(PAL[mat_id][2] * lum + 255.0f * spc * 0.65f));
             alp_fill_tri(sx[a0], sy2[a0], sx[a1], sy2[a1], sx[a2], sy2[a2], vx + 2, vy + 2, vx + vw - 3, vy + vh - 3, r, g, b);
-            fb_line(sx[a0], sy2[a0], sx[a1], sy2[a1], 240, 246, 255, 0);
-            fb_line(sx[a1], sy2[a1], sx[a2], sy2[a2], 240, 246, 255, 0);
+            fb_line_aa((float)sx[a0], (float)sy2[a0], (float)sx[a1], (float)sy2[a1], 240, 246, 255, 0);
+            fb_line_aa((float)sx[a1], (float)sy2[a1], (float)sx[a2], (float)sy2[a2], 240, 246, 255, 0);
         }}
         fb_text(vx + 5, vy + 4, "ALPHA 21064 64-BIT 3D", 232, 240, 255, 1);
         fb_text(vx + 5, vy + 111, "MULQ 64B ENGINE LIVE", 140, 238, 196, 1);
@@ -1202,10 +1202,10 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             int32_t py2 = cy0 - (int32_t)(r2y * 175.0f / r2d);
             if (px1 > vx + 2 && px1 < vx + vw - 2 && py1 > vy + 2 && py1 < vy + vh - 2 &&
                 px2 > vx + 2 && px2 < vx + vw - 2 && py2 > vy + 2 && py2 < vy + vh - 2) {{
-                fb_line(px1, py1, px2, py2, lr, lg, lb, 0);
+                fb_line_aa((float)px1, (float)py1, (float)px2, (float)py2, lr, lg, lb, 0);
                 if (k > 0) {{
-                    fb_line(prev_ox, prev_oy, px1, py1, 232, 246, 250, 0);
-                    fb_line(prev_ix, prev_iy, px2, py2, lr >> 1, lg >> 1, lb >> 1, 0);
+                    fb_line_aa((float)prev_ox, (float)prev_oy, (float)px1, (float)py1, 232, 246, 250, 0);
+                    fb_line_aa((float)prev_ix, (float)prev_iy, (float)px2, (float)py2, lr >> 1, lg >> 1, lb >> 1, 0);
                 }}
             }}
             prev_ox = px1; prev_oy = py1; prev_ix = px2; prev_iy = py2;
@@ -1213,9 +1213,9 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
         /* Glowing central turbine hub & XYZ CAD triad */
         fb_circle(cx, cy0, 9, lr >> 2, lg >> 2, lb >> 2, 1);
         fb_circle(cx, cy0, 5, lr, lg, lb, 1);
-        fb_line(vx + 18, vy + 104, vx + 36, vy + 104, 255, 108, 108, 0);
-        fb_line(vx + 18, vy + 104, vx + 18, vy + 86, 112, 248, 146, 0);
-        fb_line(vx + 18, vy + 104, vx + 30, vy + 94, 112, 198, 255, 0);
+        fb_line_aa((float)(vx + 18), (float)(vy + 104), (float)(vx + 36), (float)(vy + 104), 255, 108, 108, 0);
+        fb_line_aa((float)(vx + 18), (float)(vy + 104), (float)(vx + 18), (float)(vy + 86), 112, 248, 146, 0);
+        fb_line_aa((float)(vx + 18), (float)(vy + 104), (float)(vx + 30), (float)(vy + 94), 112, 198, 255, 0);
         fb_text(vx + 6, vy + 5, "HP STARBASE 3D CAD", 172, 244, 246, 1);
         fb_text(vx + 6, vy + 112, "PA-RISC 1.1 BE LIVE", 136, 238, 192, 1);
     }} else if (mode == 1u) {{
