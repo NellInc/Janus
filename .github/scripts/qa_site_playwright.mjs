@@ -271,6 +271,7 @@ async function main() {
       ["nintendo_ds_arm9_dual_3d", 0, 2],
       ["sony_psp_allegrex_gu_3d", 0, 1],
       ["sony_psp_allegrex_gu_3d", 1, 1],
+      ["sony_psp_allegrex_gu_3d", 2, 1],
       ["pocketstation_arm7_lcd", 0, 1],
       ["sega_master_system_gamegear", 1, 1],
       ["switch_tegra_maxwell_3d", 0, 1],
@@ -304,12 +305,16 @@ async function main() {
           const d = ctx ? ctx.getImageData(0, 0, c.width, c.height).data : new Uint8ClampedArray(0);
           let nz = 0;
           for (let i = 0; i < d.length; i += 32) if (d[i + 3] > 0 && (d[i] > 10 || d[i + 1] > 10 || d[i + 2] > 10)) nz++;
-          return { w: c.width, h: c.height, nz };
+          const rect = c.getBoundingClientRect();
+          const na = c.width / Math.max(1, c.height);
+          const ra = rect.width / Math.max(1, rect.height);
+          const distPct = Math.round((Math.abs(ra - na) / na) * 1000) / 10;
+          return { w: c.width, h: c.height, nz, distPct };
         }) : [];
         return { active, captionH, count: canvases.length, canvases };
       });
       report.handhelds[`${key}:m${mode}`] = hhInfo;
-      if (!hhInfo.active || hhInfo.captionH > 90 || hhInfo.count !== expectCanvases || hhInfo.canvases.some((c) => c.nz < 15)) {
+      if (!hhInfo.active || hhInfo.captionH > 90 || hhInfo.count !== expectCanvases || hhInfo.canvases.some((c) => c.nz < 15 || c.distPct > 2.0)) {
         errors.push(`Pass 80 handheld check failed on ${key} mode ${mode}: ${JSON.stringify(hhInfo)}`);
       }
     }
@@ -322,6 +327,84 @@ async function main() {
     const dmgKeySync = await page.evaluate(() => Boolean(document.querySelector('#wasm-handheld-mount [data-hh-ctrl="right"]')?.classList.contains("is-pressed")));
     await page.keyboard.up("ArrowRight");
     if (!dmgKeySync) errors.push("Pass 80 DMG-01 keyboard-to-shell visual sync failed for ArrowRight");
+
+    // Verify single-button isolation (no broadcast clobber) on Psion Series 5 + Switch 2 + PSP
+    await selectDemo("symbian_psion_epoc_e32");
+    await page.waitForTimeout(300);
+    const psionIso = await page.evaluate(() => {
+      const g = Array.from(document.querySelectorAll("#wasm-handheld-mount .hh-qkey")).find((el) => el.textContent === "G");
+      g.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 11 }));
+      const clickCnt = document.querySelectorAll("#wasm-handheld-mount .is-pressed").length;
+      g.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 11 }));
+      return clickCnt;
+    });
+    await page.evaluate(() => document.getElementById("wasm-sdl-stage")?.focus());
+    await page.keyboard.down("Space");
+    await page.waitForTimeout(60);
+    const psionSpaceCnt = await page.evaluate(() => document.querySelectorAll("#wasm-handheld-mount .is-pressed").length);
+    await page.keyboard.up("Space");
+    if (psionIso !== 1 || psionSpaceCnt !== 1) errors.push(`Pass 80 Psion single-key isolation failed: click=${psionIso}, space=${psionSpaceCnt}`);
+
+    // Verify Nintendo DS bottom resistive touchscreen drag + clean teardown on mode switch
+    await selectDemo("nintendo_ds_arm9_dual_3d");
+    await page.waitForTimeout(350);
+    await page.locator('canvas[data-hh-touch="nds"]').scrollIntoViewIfNeeded();
+    const ndsBefore = await page.evaluate(() => {
+      const c = document.querySelector('canvas[data-hh-touch="nds"]');
+      return Array.from(c.getContext("2d").getImageData(0, 0, c.width, c.height).data);
+    });
+    const ndsBox = await page.locator('canvas[data-hh-touch="nds"]').boundingBox();
+    await page.mouse.move(ndsBox.x + ndsBox.width * 0.85, ndsBox.y + ndsBox.height * 0.5);
+    await page.mouse.down();
+    await page.waitForTimeout(250);
+    await page.evaluate(() => document.getElementById("wasm-model-btn-2")?.click());
+    await page.waitForTimeout(180);
+    await page.mouse.up();
+    await page.evaluate(() => document.getElementById("wasm-model-btn-0")?.click());
+    await page.waitForTimeout(180);
+    const ndsTouchCheck = await page.evaluate((before) => {
+      const c = document.querySelector('canvas[data-hh-touch="nds"]');
+      const after = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      let diff = 0;
+      for (let i = 0; i < before.length; i += 4) if (before[i] !== after[i] || before[i + 1] !== after[i + 1] || before[i + 2] !== after[i + 2]) diff++;
+      return { diff, stuck: document.querySelectorAll("#wasm-handheld-mount .is-pressed").length, touchAction: getComputedStyle(c).touchAction };
+    }, ndsBefore);
+    if (ndsTouchCheck.diff < 10 || ndsTouchCheck.stuck !== 0 || ndsTouchCheck.touchAction !== "none") {
+      errors.push(`Pass 80 NDS touch check failed: ${JSON.stringify(ndsTouchCheck)}`);
+    }
+
+    // Verify pseudo-fullscreen fixed positioning and non-overlapping layout on Virtual Boy
+    await selectDemo("virtualboy_v810_stereo_3d");
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      document.getElementById("wasm-sdl-stage")?.classList.add("is-pseudo-fullscreen");
+      document.body.classList.add("is-wasm-pseudo-fs");
+      window.dispatchEvent(new Event("resize"));
+    });
+    await page.waitForTimeout(180);
+    const fsCheck = await page.evaluate(() => {
+      const stage = document.getElementById("wasm-sdl-stage");
+      const sr = stage.getBoundingClientRect();
+      const vb = document.querySelector("#wasm-handheld-mount .hh-vb").getBoundingClientRect();
+      const spec = document.getElementById("hh-spec-strip").getBoundingClientRect();
+      const cap = document.getElementById("wasm-sdl-caption").getBoundingClientRect();
+      return {
+        pos: getComputedStyle(stage).position,
+        stageTop: Math.round(sr.top),
+        clippedTop: vb.top < sr.top - 1,
+        overlapSpec: vb.bottom > spec.top + 1,
+        overlapCap: spec.bottom > cap.top + 1,
+        clippedBottom: cap.bottom > sr.bottom + 2,
+      };
+    });
+    await page.evaluate(() => {
+      document.getElementById("wasm-sdl-stage")?.classList.remove("is-pseudo-fullscreen");
+      document.body.classList.remove("is-wasm-pseudo-fs");
+      window.dispatchEvent(new Event("resize"));
+    });
+    if (fsCheck.pos !== "fixed" || fsCheck.stageTop !== 0 || fsCheck.clippedTop || fsCheck.overlapSpec || fsCheck.overlapCap || fsCheck.clippedBottom) {
+      errors.push(`Pass 80 pseudo-fullscreen layout failed: ${JSON.stringify(fsCheck)}`);
+    }
 
     if (intErrs.length) errors.push(`Interactive console/network errors: ${intErrs.join("; ")}`);
     await ctx.close();

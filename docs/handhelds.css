@@ -10,6 +10,7 @@
 .wasm-sdl-stage.is-handheld-shell-active {
   display: flex;
   flex-direction: column;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 14px;
@@ -49,10 +50,24 @@
   margin: 0;
 }
 
+.wasm-sdl-stage.is-handheld-shell-active.is-pseudo-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
 .wasm-sdl-stage.is-handheld-shell-active:fullscreen,
 .wasm-sdl-stage.is-handheld-shell-active.is-pseudo-fullscreen {
-  padding: 24px 20px 18px;
+  padding: 46px 16px 14px;
+  gap: 10px;
   justify-content: center;
+  overflow: hidden;
 }
 
 /* Outer mount & proportional viewport scaler (zero horizontal overflow on mobile) */
@@ -175,6 +190,11 @@
   cursor: pointer;
 }
 
+.hh-screen-canvas[data-hh-touch] {
+  touch-action: none;
+  cursor: crosshair;
+}
+
 .hh-screen-glass {
   position: absolute;
   inset: 2px;
@@ -209,11 +229,11 @@
   content: "";
   position: absolute;
   inset: 0;
-  opacity: 0.22;
+  opacity: 0.14;
   background-image:
     linear-gradient(to right, rgba(24, 34, 18, 0.45) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(24, 34, 18, 0.45) 1px, transparent 1px);
-  background-size: 7px 7px;
+  background-size: calc(100% / 32) calc(100% / 32);
 }
 
 /* Shared hardware indicator LEDs */
@@ -832,7 +852,10 @@
   pointer-events: auto;
   width: 108px;
   height: 24px;
-  padding-bottom: 10px;
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 2px;
   border-radius: 26px 14px 4px 4px;
   background: linear-gradient(180deg, rgba(226, 232, 246, 0.92) 0%, rgba(176, 184, 206, 0.86) 65%, rgba(132, 140, 166, 0.84) 100%);
   border: 1px solid rgba(112, 120, 148, 0.85);
@@ -1003,6 +1026,7 @@
   --nds-btn-bg: radial-gradient(circle at 34% 28%, #ffffff 0%, #e4e9f2 60%, #c8d0de 100%);
   --nds-btn-skirt: #8c96aa;
   --nds-btn-ink: #5a647a;
+  --nds-btn-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
   width: 432px;
   display: flex;
   flex-direction: column;
@@ -1021,6 +1045,7 @@
   --nds-btn-bg: radial-gradient(circle at 34% 28%, #4d5260 0%, #2c303a 60%, #1a1d24 100%);
   --nds-btn-skirt: #0d0f14;
   --nds-btn-ink: #d4dce9;
+  --nds-btn-shadow: 0 -1px 0 rgba(0, 0, 0, 0.72);
 }
 
 .hh-nds-lid,
@@ -1089,16 +1114,17 @@
 }
 
 .hh-nds-top-frame {
-  padding: 7px;
+  padding: 6px;
   border-radius: 10px;
   background: var(--nds-bezel);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25), 0 1px 0 rgba(255, 255, 255, 0.65);
+  justify-self: center;
   z-index: 3;
 }
 
 .hh-nds-top-screen {
-  width: 222px;
-  height: 148px;
+  width: 216px;
+  height: 145px;
 }
 
 .hh-nds-hinge {
@@ -1169,12 +1195,13 @@
   border-radius: 8px;
   background: var(--nds-bezel);
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3), 0 1px 0 rgba(255, 255, 255, 0.65);
+  justify-self: center;
   z-index: 3;
 }
 
 .hh-nds-bot-screen {
-  width: 214px;
-  height: 125px;
+  width: 216px;
+  height: 128px;
 }
 
 .hh-nds-abxy {
@@ -1192,7 +1219,7 @@
   background: var(--nds-btn-bg);
   --btn-skirt: var(--nds-btn-skirt);
   color: var(--nds-btn-ink);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+  text-shadow: var(--nds-btn-shadow);
 }
 .hh-nds-face-btn.is-x { top: 0; left: 23px; }
 .hh-nds-face-btn.is-b { bottom: 0; left: 23px; }
@@ -1270,7 +1297,10 @@
   pointer-events: auto;
   width: 102px;
   height: 22px;
-  padding-bottom: 9px;
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 2px;
   border-radius: 28px 10px 4px 4px;
   background: linear-gradient(180deg, rgba(242, 248, 255, 0.78) 0%, rgba(182, 194, 214, 0.56) 52%, rgba(124, 138, 162, 0.65) 100%);
   border: 1px solid rgba(226, 236, 250, 0.62);
@@ -1428,15 +1458,26 @@
 }
 
 .hh-psp-screen-frame {
+  width: 340px;
+  min-height: 208px;
   padding: 5px;
   border-radius: 6px;
   background: linear-gradient(180deg, #1b1e26 0%, #090b10 100%);
   box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2), 0 2px 8px rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
 }
 
 .hh-psp-screen {
   width: 330px;
   height: 198px;
+}
+
+.hh-psp-wrap[data-hh-mode="2"] .hh-psp-screen {
+  width: 268px;
+  height: 196px;
 }
 
 .hh-psp-bar {
@@ -1608,8 +1649,8 @@
 }
 
 .hh-pks-screen {
-  width: 216px;
-  height: 216px;
+  width: 228px;
+  height: 228px;
 }
 
 .hh-pks-deck {

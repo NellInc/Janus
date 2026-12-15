@@ -217,10 +217,16 @@ def _validate_pass80_frontend(
 
     for css_tok in (
         ".wasm-sdl-stage.is-handheld-shell-active",
+        ".wasm-sdl-stage.is-handheld-shell-active.is-pseudo-fullscreen",
+        "flex-wrap: nowrap;",
+        ".hh-screen-canvas[data-hh-touch]",
+        "touch-action: none;",
         ".hh-dmg",
         ".hh-gba",
         ".hh-nds",
+        "--nds-btn-shadow",
         ".hh-psp",
+        '.hh-psp-wrap[data-hh-mode="2"] .hh-psp-screen',
         ".hh-pks",
         ".hh-gg",
         ".hh-sw",
@@ -247,6 +253,9 @@ def _validate_pass80_frontend(
         "syncKeyboardTokens",
         "ResizeObserver",
         "feTurbulence",
+        "activeTouchCleanup",
+        "data-hh-kb",
+        "data-hh-mode",
     ):
         if js_tok not in handhelds_js:
             errs.append(f"Missing required token {js_tok!r} in handheld_shells.js")
@@ -256,6 +265,10 @@ def _validate_pass80_frontend(
         "syncHandheldShell(",
         "syncHandheldKeyboardVisuals(",
         "JANUS_HANDHELD_SHELLS?.blitFrame(",
+        "con6PointerDirs",
+        "gbPointerMask",
+        "gbaPointerMask",
+        "hhPointerPulseHeld",
     ):
         if app_tok not in app_js:
             errs.append(f"Missing required Pass 80 integration {app_tok!r} in app.js")
@@ -340,6 +353,19 @@ def test_pass80_frontend_shells_vm_and_mutation_sensitivity():
         handhelds_css.replace("flex: 0 0 auto;", ""), handhelds_js, app_js,
     )
     assert mut_no_flex and any("flex: 0 0 auto;" in e for e in mut_no_flex), mut_no_flex
+
+    mut_no_pfs = _validate_pass80_frontend(
+        index_html, explainer_html, paper_html, showcase_html,
+        handhelds_css.replace(".wasm-sdl-stage.is-handheld-shell-active.is-pseudo-fullscreen", ".removed-pfs"),
+        handhelds_js, app_js,
+    )
+    assert mut_no_pfs and any("is-pseudo-fullscreen" in e for e in mut_no_pfs), mut_no_pfs
+
+    mut_no_touch_cleanup = _validate_pass80_frontend(
+        index_html, explainer_html, paper_html, showcase_html,
+        handhelds_css, handhelds_js.replace("activeTouchCleanup", "removedCleanup"), app_js,
+    )
+    assert mut_no_touch_cleanup and any("activeTouchCleanup" in e for e in mut_no_touch_cleanup), mut_no_touch_cleanup
 
     mut_dash = _validate_pass80_frontend(
         index_html, explainer_html, paper_html, showcase_html,

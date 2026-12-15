@@ -66,7 +66,7 @@
     const wrap = mk("div", `hh-dpad ${o.light ? "is-light" : ""} ${o.extraClass || ""}`.trim());
     if (o.size) wrap.style.setProperty("--dpad-size", `${o.size}px`);
     if (o.arm) wrap.style.setProperty("--dpad-arm", `${o.arm}px`);
-    const cross = mk("div", "hh-dpad-cross", { "data-hh-dpad": "1" });
+    const cross = mk("div", "hh-dpad-cross", { "data-hh-dpad": o.dpadId || "1" });
     cross.appendChild(mk("div", "hh-dpad-bar-h"));
     cross.appendChild(mk("div", "hh-dpad-bar-v"));
     cross.appendChild(mk("div", "hh-dpad-center"));
@@ -79,6 +79,7 @@
     for (const [tok, dirCls, aria, bitAttr] of dirs) {
       const extra = {};
       if (bitAttr && o.bitAttrName) extra[o.bitAttrName] = bitAttr;
+      if (o.kbSync === false) extra["data-hh-kb"] = "0";
       const b = mkCtrlBtn(`hh-dpad-hit ${dirCls}`, tok, aria, extra);
       cross.appendChild(b);
     }
@@ -278,13 +279,13 @@
 
     const rightCol = mk("div", "hh-nds-right-col");
     const abxy = mk("div", "hh-nds-abxy");
-    for (const [cls, tok, txt, aria] of [
-      ["is-x", "mode_1", "X", "DS X Button (PictoChat Mode)"],
-      ["is-a", "action", "A", "DS A Button (Cycle Paint / Space)"],
-      ["is-b", "action", "B", "DS B Button (Cycle Paint / Space)"],
-      ["is-y", "mode_0", "Y", "DS Y Button (Touch Pad Mode)"],
+    for (const [cls, tok, txt, aria, noKb] of [
+      ["is-x", "mode_1", "X", "DS X Button (PictoChat Mode)", true],
+      ["is-a", "action", "A", "DS A Button (Cycle Paint / Space)", false],
+      ["is-b", "action", "B", "DS B Button (Cycle Paint / Space)", true],
+      ["is-y", "mode_0", "Y", "DS Y Button (Touch Pad Mode)", true],
     ]) {
-      const b = mkCtrlBtn(`hh-btn-dome hh-nds-face-btn ${cls}`, tok, aria);
+      const b = mkCtrlBtn(`hh-btn-dome hh-nds-face-btn ${cls}`, tok, aria, noKb ? { "data-hh-kb": "0" } : null);
       b.textContent = txt;
       abxy.appendChild(b);
     }
@@ -354,7 +355,7 @@
       ["left", "-", "Volume / Orbit Left"],
       ["right", "+", "Volume / Orbit Right"],
     ]) {
-      const b = mkCtrlBtn("hh-psp-func-btn", tok, aria);
+      const b = mkCtrlBtn("hh-psp-func-btn", tok, aria, { "data-hh-kb": "0" });
       b.textContent = txt;
       gL.appendChild(b);
     }
@@ -367,7 +368,7 @@
       ["mode_2", "SELECT", "Allegrex MIPS32 Telemetry Mode 2"],
       ["action", "START", "Boost & Zoom Cube (Space)"],
     ]) {
-      const b = mkCtrlBtn("hh-psp-func-btn", tok, aria);
+      const b = mkCtrlBtn("hh-psp-func-btn", tok, aria, { "data-hh-kb": "0" });
       b.textContent = txt;
       gR.appendChild(b);
     }
@@ -380,13 +381,13 @@
     // Right Wing: Crystal Polycarbonate Tri / O / X / Sq buttons
     const rightW = mk("div", "hh-psp-wing");
     const diam = mk("div", "hh-ps-diamond");
-    for (const [cls, sym, tok, aria] of [
-      ["is-tri", "tri", "up", "PlayStation Triangle Button"],
-      ["is-cir", "cir", "action", "PlayStation Circle Button (Boost / Space)"],
-      ["is-crs", "crs", "action", "PlayStation Cross Button (Boost / Space)"],
-      ["is-sqr", "sqr", "down", "PlayStation Square Button"],
+    for (const [cls, sym, tok, aria, noKb] of [
+      ["is-tri", "tri", "up", "PlayStation Triangle Button", true],
+      ["is-cir", "cir", "action", "PlayStation Circle Button (Boost / Space)", true],
+      ["is-crs", "crs", "action", "PlayStation Cross Button (Boost / Space)", false],
+      ["is-sqr", "sqr", "down", "PlayStation Square Button", true],
     ]) {
-      const b = mkCtrlBtn(`hh-btn-dome hh-ps-btn ${cls}`, tok, aria);
+      const b = mkCtrlBtn(`hh-btn-dome hh-ps-btn ${cls}`, tok, aria, noKb ? { "data-hh-kb": "0" } : null);
       b.appendChild(mkSvg("0 0 24 24", PS_SVGS[sym]));
       diam.appendChild(b);
     }
@@ -470,13 +471,16 @@
     const rightW = mk("div", "hh-gg-wing");
     const stWrap = mk("div", "hh-gg-start-wrap");
     stWrap.appendChild(Object.assign(mk("span", "hh-gg-start-lbl"), { textContent: "START" }));
-    stWrap.appendChild(mkCtrlBtn("hh-btn-dome hh-gg-start-btn", "action", "Game Gear Start Button"));
+    stWrap.appendChild(mkCtrlBtn("hh-btn-dome hh-gg-start-btn", "action", "Game Gear Start Button", { "data-hh-kb": "0" }));
     rightW.appendChild(stWrap);
 
     const b12 = mk("div", "hh-gg-12");
-    for (const [tok, txt, aria] of [["action", "1", "Game Gear Button 1 (Laser / Space)"], ["action", "2", "Game Gear Button 2 (Fire / Space)"]]) {
+    for (const [tok, txt, aria, noKb] of [
+      ["action", "1", "Game Gear Button 1 (Laser / Space)", false],
+      ["action", "2", "Game Gear Button 2 (Fire / Space)", true],
+    ]) {
       const col = mk("div", "hh-gg-btn-col");
-      col.appendChild(mkCtrlBtn("hh-btn-dome hh-gg-12-btn", tok, aria));
+      col.appendChild(mkCtrlBtn("hh-btn-dome hh-gg-12-btn", tok, aria, noKb ? { "data-hh-kb": "0" } : null));
       col.appendChild(Object.assign(mk("span"), { textContent: txt }));
       b12.appendChild(col);
     }
@@ -548,17 +552,17 @@
     const jcR = mk("div", "hh-jc is-right hh-grain");
     jcR.appendChild(mk("span", "hh-jc-rail", { "aria-hidden": "true" }));
     const topR = mk("div", "hh-jc-top-row");
-    topR.appendChild(mkCtrlBtn("hh-jc-plus", "action", "Plus Button (Pulse / Space)"));
+    topR.appendChild(mkCtrlBtn("hh-jc-plus", "action", "Plus Button (Pulse / Space)", { "data-hh-kb": "0" }));
     jcR.appendChild(topR);
 
     const abxy = mk("div", "hh-jc-cluster");
-    for (const [dCls, tok, txt, aria] of [
-      ["is-u", "up", "X", "Joy-Con X Button"],
-      ["is-d", "action", "B", "Joy-Con B Button (Pulse / Space)"],
-      ["is-l", "left", "Y", "Joy-Con Y Button"],
-      ["is-r", "action", "A", "Joy-Con A Button (Pulse / Space)"],
+    for (const [dCls, tok, txt, aria, noKb] of [
+      ["is-u", "up", "X", "Joy-Con X Button", true],
+      ["is-d", "action", "B", "Joy-Con B Button (Pulse / Space)", true],
+      ["is-l", "left", "Y", "Joy-Con Y Button", true],
+      ["is-r", "action", "A", "Joy-Con A Button (Pulse / Space)", false],
     ]) {
-      const b = mkCtrlBtn(`hh-btn-dome hh-jc-btn ${dCls}`, tok, aria);
+      const b = mkCtrlBtn(`hh-btn-dome hh-jc-btn ${dCls}`, tok, aria, noKb ? { "data-hh-kb": "0" } : null);
       b.textContent = txt;
       abxy.appendChild(b);
     }
@@ -569,11 +573,11 @@
     jcR.appendChild(stickR);
 
     const subR = mk("div", "hh-jc-sub-row");
-    const home = mkCtrlBtn("hh-jc-home", "mode_2", "Home Button (Mode 2)");
+    const home = mkCtrlBtn("hh-jc-home", "mode_2", "Home Button (Mode 2)", { "data-hh-kb": "0" });
     home.textContent = "\u2302";
     subR.appendChild(home);
     if (isSw2) {
-      const cbtn = mkCtrlBtn("hh-jc-cbtn", "action", "Switch 2 C Button");
+      const cbtn = mkCtrlBtn("hh-jc-cbtn", "action", "Switch 2 C Button", { "data-hh-kb": "0" });
       cbtn.textContent = "C";
       subR.appendChild(cbtn);
     }
@@ -618,10 +622,10 @@
     root.appendChild(bipod);
 
     const ctrl = mk("div", "hh-vb-ctrl hh-grain");
-    ctrl.appendChild(mkCrossDpad({ size: 78, arm: 24 }));
+    ctrl.appendChild(mkCrossDpad({ size: 78, arm: 24, dpadId: "left" }));
     const mid = mk("div", "hh-vb-ctrl-mid");
     const ab = mk("div", "hh-vb-ab-row");
-    const btnB = mkCtrlBtn("hh-btn-dome hh-vb-red-btn", "action", "Virtual Boy B Button");
+    const btnB = mkCtrlBtn("hh-btn-dome hh-vb-red-btn", "action", "Virtual Boy B Button", { "data-hh-kb": "0" });
     btnB.textContent = "B";
     const btnA = mkCtrlBtn("hh-btn-dome hh-vb-red-btn", "action", "Virtual Boy A Button (Beat Pulse)");
     btnA.textContent = "A";
@@ -629,16 +633,16 @@
     ab.appendChild(btnA);
     mid.appendChild(ab);
     const pills = mk("div", "hh-vb-mid-pills");
-    const pSel = mkCtrlBtn("hh-pill-btn hh-vb-pill", "mode_1", "Select (Anaglyph Mode)");
+    const pSel = mkCtrlBtn("hh-pill-btn hh-vb-pill", "mode_1", "Select (Anaglyph Mode)", { "data-hh-kb": "0" });
     pSel.textContent = "SEL";
-    const pStart = mkCtrlBtn("hh-pill-btn hh-vb-pill", "mode_0", "Start (Red LED Mode)");
+    const pStart = mkCtrlBtn("hh-pill-btn hh-vb-pill", "mode_0", "Start (Red LED Mode)", { "data-hh-kb": "0" });
     pStart.textContent = "STR";
     pills.appendChild(pSel);
     pills.appendChild(mk("span", "hh-led is-red", { title: "Virtual Boy Power LED" }));
     pills.appendChild(pStart);
     mid.appendChild(pills);
     ctrl.appendChild(mid);
-    ctrl.appendChild(mkCrossDpad({ size: 78, arm: 24 }));
+    ctrl.appendChild(mkCrossDpad({ size: 78, arm: 24, dpadId: "right", kbSync: false }));
     root.appendChild(ctrl);
 
     return root;
@@ -676,16 +680,16 @@
 
     const gAbc = mkCtrlBtn("hh-palm-g-pad is-abc", "action", "Graffiti Alpha Writing Area (Space)");
     gAbc.innerHTML = `<span class="hh-palm-g-ticks">&#x25B4;</span><span>ABC</span><span class="hh-palm-g-ticks">&#x25BE;</span>`;
-    const g123 = mkCtrlBtn("hh-palm-g-pad", "action", "Graffiti Numeric Writing Area (Space)");
+    const g123 = mkCtrlBtn("hh-palm-g-pad", "action", "Graffiti Numeric Writing Area (Space)", { "data-hh-kb": "0" });
     g123.innerHTML = `<span class="hh-palm-g-ticks">&#x25B4;</span><span>123</span><span class="hh-palm-g-ticks">&#x25BE;</span>`;
     graf.appendChild(gAbc);
     graf.appendChild(g123);
 
     const gR = mk("div", "hh-palm-g-col is-right");
-    const icCalc = mkCtrlBtn("hh-palm-g-icon", "mode_2", "Calc / DragonBall Monitor");
+    const icCalc = mkCtrlBtn("hh-palm-g-icon", "mode_2", "Calc / DragonBall Monitor", { "data-hh-kb": "0" });
     icCalc.appendChild(mkSvg("0 0 16 16", PALM_SVGS.calc));
     icCalc.appendChild(Object.assign(mk("span"), { textContent: "CALC" }));
-    const icFind = mkCtrlBtn("hh-palm-g-icon", "action", "Find / Step Graffiti");
+    const icFind = mkCtrlBtn("hh-palm-g-icon", "action", "Find / Step Graffiti", { "data-hh-kb": "0" });
     icFind.appendChild(mkSvg("0 0 16 16", PALM_SVGS.find));
     icFind.appendChild(Object.assign(mk("span"), { textContent: "FIND" }));
     gR.appendChild(icCalc);
@@ -696,10 +700,10 @@
     body.appendChild(bezel);
 
     const chin = mk("div", "hh-palm-chin");
-    chin.appendChild(mkCtrlBtn("hh-palm-pwr", isIndiglo ? "mode_0" : "mode_2", "Palm Power / Backlight Toggle"));
+    chin.appendChild(mkCtrlBtn("hh-palm-pwr", isIndiglo ? "mode_0" : "mode_2", "Palm Power / Backlight Toggle", { "data-hh-kb": "0" }));
     const bDate = mkCtrlBtn("hh-btn-dome hh-palm-app-btn", "left", "Date Book (Move Left)");
     bDate.appendChild(mkSvg("0 0 16 16", PALM_SVGS.date));
-    const bAddr = mkCtrlBtn("hh-btn-dome hh-palm-app-btn", "left", "Address Book (Move Left)");
+    const bAddr = mkCtrlBtn("hh-btn-dome hh-palm-app-btn", "left", "Address Book (Move Left)", { "data-hh-kb": "0" });
     bAddr.appendChild(mkSvg("0 0 16 16", PALM_SVGS.addr));
 
     const rocker = mk("div", "hh-palm-rocker");
@@ -710,7 +714,7 @@
     rocker.appendChild(rUp);
     rocker.appendChild(rDn);
 
-    const bTodo = mkCtrlBtn("hh-btn-dome hh-palm-app-btn", "right", "To Do List (Move Right)");
+    const bTodo = mkCtrlBtn("hh-btn-dome hh-palm-app-btn", "right", "To Do List (Move Right)", { "data-hh-kb": "0" });
     bTodo.appendChild(mkSvg("0 0 16 16", PALM_SVGS.todo));
     const bMemo = mkCtrlBtn("hh-btn-dome hh-palm-app-btn", "right", "Memo Pad (Move Right)");
     bMemo.appendChild(mkSvg("0 0 16 16", PALM_SVGS.memo));
@@ -753,7 +757,7 @@
         ["mode_0", "PSION", "Switch to Psion Series 5 Mode"],
         ["mode_2", "E32", "Switch to Symbian E32Image LDD Mode"],
       ]) {
-        const sk = mkCtrlBtn("hh-nokia-softkey", tok, aria);
+        const sk = mkCtrlBtn("hh-nokia-softkey", tok, aria, { "data-hh-kb": "0" });
         sk.textContent = txt;
         cba.appendChild(sk);
       }
@@ -786,11 +790,12 @@
         ["\u25C0", "left", "is-accent"], ["\u25BC", "down", "is-accent"], ["\u25B6", "right", "is-accent"],
       ],
     ];
+    const canonicalQwerty = new Set(["Space", "\u25B2", "\u25BC", "\u25C0", "\u25B6"]);
     for (const row of rows) {
       const rEl = mk("div", "hh-qwerty-row");
       for (const item of row) {
         const [txt, tok, extra] = item;
-        const k = mkCtrlBtn(`hh-qkey ${extra || ""}`.trim(), tok, `Key ${txt}`);
+        const k = mkCtrlBtn(`hh-qkey ${extra || ""}`.trim(), tok, `Key ${txt}`, canonicalQwerty.has(txt) ? null : { "data-hh-kb": "0" });
         k.textContent = txt;
         rEl.appendChild(k);
       }
@@ -813,7 +818,7 @@
       face.appendChild(mkScreenWell("main", "hh-android-screen", "", "Live Android Bilateral GKI Screen").well);
       const nav = mk("div", "hh-android-nav");
       for (const [tok, txt, aria] of [
-        ["left", "\u25C1 Back", "Back / Step API Down"],
+        ["down", "\u25C1 Back", "Back / Step API Down"],
         ["action", "\u25CB Step API", "Step Android API 1..36 (Space)"],
         ["mode_2", "\u25A1 Pocket PC", "Switch to Pocket PC WinCE Mode"],
       ]) {
@@ -837,9 +842,9 @@
       body.appendChild(bezel);
 
       const deck = mk("div", "hh-ipaq-deck");
-      const q1 = mkCtrlBtn("hh-btn-dome hh-ipaq-qbtn", "mode_0", "Calendar / Switch to iOS ARMv7");
+      const q1 = mkCtrlBtn("hh-btn-dome hh-ipaq-qbtn", "mode_0", "Calendar / Switch to iOS ARMv7", { "data-hh-kb": "0" });
       q1.textContent = "C";
-      const q2 = mkCtrlBtn("hh-btn-dome hh-ipaq-qbtn", "left", "Contacts / Steer Left");
+      const q2 = mkCtrlBtn("hh-btn-dome hh-ipaq-qbtn", "left", "Contacts / Steer Left", { "data-hh-kb": "0" });
       q2.textContent = "T";
 
       const jring = mk("div", "hh-ipaq-joyring");
@@ -855,9 +860,9 @@
       }
       jring.appendChild(mkCtrlBtn("hh-btn-dome hh-ipaq-joy-center", "action", "Pocket PC Center Action (Space)"));
 
-      const q3 = mkCtrlBtn("hh-btn-dome hh-ipaq-qbtn", "right", "Tasks / Steer Right");
+      const q3 = mkCtrlBtn("hh-btn-dome hh-ipaq-qbtn", "right", "Tasks / Steer Right", { "data-hh-kb": "0" });
       q3.textContent = "M";
-      const q4 = mkCtrlBtn("hh-btn-dome hh-ipaq-qbtn", "mode_1", "Inbox / Switch to Android Mode");
+      const q4 = mkCtrlBtn("hh-btn-dome hh-ipaq-qbtn", "mode_1", "Inbox / Switch to Android Mode", { "data-hh-kb": "0" });
       q4.textContent = "I";
 
       deck.appendChild(q1);
@@ -916,7 +921,7 @@
           ? "Nintendo DS Lite Polar White (PictoChat)"
           : m === 2
             ? "Nintendo DSi Onyx Black (Nitro IPC)"
-            : "Nintendo DS Lite Polar White (Dual 3D GX)",
+            : "Nintendo DS (Dual 3D GX · Polar Edition)",
       screens: () => [
         { role: "top", sx: 64, sy: 23, sw: 96, sh: 64 },
         { role: "bottom", sx: 64, sy: 106, sw: 96, sh: 56 },
@@ -1089,6 +1094,7 @@
 
   let screenMap = new Map(); // role -> { canvas, ctx, sw, sh, imgData }
   const pointerActive = new Map(); // pointerId -> { btn, tok, gbBit, gbaBit }
+  let activeTouchCleanup = null;
   let keyboardTokens = new Set();
 
   function buildSpecStrip() {
@@ -1134,7 +1140,11 @@
     const availW = Math.max(220, mountEl.clientWidth - 4);
     let scale = Math.min(isFs ? 1.38 : 1.0, availW / natW);
     if (isFs) {
-      const availH = Math.max(260, window.innerHeight - 170);
+      const specH = specStripEl ? specStripEl.offsetHeight : 96;
+      const capEl = stageEl ? stageEl.querySelector(".wasm-sdl-caption") : null;
+      const capH = capEl ? capEl.offsetHeight : 38;
+      const chromeH = specH + capH + 88;
+      const availH = Math.max(220, window.innerHeight - chromeH);
       scale = Math.min(scale, availH / natH);
     }
     scale = Math.max(0.32, Math.round(scale * 1000) / 1000);
@@ -1144,31 +1154,43 @@
 
   function refreshPressedVisuals() {
     if (!chassisStageEl) return;
-    const activeTokens = new Set(keyboardTokens);
     const activeBtns = new Set();
+    const pointerDirTokens = new Set();
     for (const entry of pointerActive.values()) {
-      activeTokens.add(entry.tok);
       if (entry.btn) activeBtns.add(entry.btn);
+      if (entry.tok === "up" || entry.tok === "down" || entry.tok === "left" || entry.tok === "right") {
+        pointerDirTokens.add(entry.tok);
+      }
     }
 
     const allBtns = chassisStageEl.querySelectorAll("[data-hh-ctrl]");
     allBtns.forEach((btn) => {
       const tok = btn.getAttribute("data-hh-ctrl");
-      const pressed = activeBtns.has(btn) || activeTokens.has(tok);
+      const kbAllowed = btn.getAttribute("data-hh-kb") !== "0";
+      const pressed = activeBtns.has(btn) || (kbAllowed && keyboardTokens.has(tok));
       btn.classList.toggle("is-pressed", pressed);
     });
 
-    // 3D directional D-pad rock tilt
-    const rx = (activeTokens.has("up") ? 11 : 0) + (activeTokens.has("down") ? -11 : 0);
-    const ry = (activeTokens.has("right") ? 11 : 0) + (activeTokens.has("left") ? -11 : 0);
+    // Scoped 3D directional D-pad rock tilt (never leaks across dual D-pads)
     chassisStageEl.querySelectorAll("[data-hh-dpad]").forEach((dp) => {
+      const dpTokens = new Set();
+      if (dp.getAttribute("data-hh-dpad") !== "right") {
+        for (const k of keyboardTokens) dpTokens.add(k);
+      }
+      for (const entry of pointerActive.values()) {
+        if (entry.btn && dp.contains(entry.btn)) dpTokens.add(entry.tok);
+      }
+      const rx = (dpTokens.has("up") ? 11 : 0) + (dpTokens.has("down") ? -11 : 0);
+      const ry = (dpTokens.has("right") ? 11 : 0) + (dpTokens.has("left") ? -11 : 0);
       dp.style.setProperty("--dpad-rx", `${rx}deg`);
       dp.style.setProperty("--dpad-ry", `${ry}deg`);
     });
 
-    // Analog stick live deflection
-    const sx = (activeTokens.has("right") ? 1 : 0) - (activeTokens.has("left") ? 1 : 0);
-    const sy = (activeTokens.has("down") ? 1 : 0) - (activeTokens.has("up") ? 1 : 0);
+    // Analog stick live deflection (keyboard + directional pointer presses)
+    const stickTokens = new Set(keyboardTokens);
+    for (const d of pointerDirTokens) stickTokens.add(d);
+    const sx = (stickTokens.has("right") ? 1 : 0) - (stickTokens.has("left") ? 1 : 0);
+    const sy = (stickTokens.has("down") ? 1 : 0) - (stickTokens.has("up") ? 1 : 0);
     chassisStageEl.querySelectorAll("[data-hh-stick]").forEach((st) => {
       st.style.setProperty("--sx", String(sx));
       st.style.setProperty("--sy", String(sy));
@@ -1185,6 +1207,11 @@
   }
 
   function releaseAllPointers() {
+    if (activeTouchCleanup) {
+      const fn = activeTouchCleanup;
+      activeTouchCleanup = null;
+      fn();
+    }
     for (const entry of pointerActive.values()) {
       dispatchControl(entry.tok, false, entry.btn);
     }
@@ -1234,6 +1261,7 @@
     if (ndsTouch) {
       let touchActive = false;
       let lastDir = null;
+      let activeTouchPid = -1;
       const steerFromEvent = (e) => {
         const r = ndsTouch.getBoundingClientRect();
         const nx = (e.clientX - r.left) / Math.max(1, r.width) - 0.5;
@@ -1246,18 +1274,24 @@
       const endTouch = (e) => {
         if (!touchActive) return;
         touchActive = false;
+        const pid = e && e.pointerId != null ? e.pointerId : activeTouchPid;
+        activeTouchPid = -1;
+        if (activeTouchCleanup === endTouch) activeTouchCleanup = null;
         if (lastDir) { dispatchControl(lastDir, false, null); lastDir = null; }
-        dispatchControl("action", false, null);
-        if (e && e.pointerId != null && ndsTouch.hasPointerCapture && ndsTouch.hasPointerCapture(e.pointerId)) {
-          try { ndsTouch.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (pid >= 0 && ndsTouch.hasPointerCapture && ndsTouch.hasPointerCapture(pid)) {
+          try { ndsTouch.releasePointerCapture(pid); } catch (_) {}
         }
       };
       ndsTouch.addEventListener("pointerdown", (e) => {
         e.preventDefault();
+        e.stopPropagation();
         if (stageEl && !stageEl.hidden) stageEl.focus({ preventScroll: true });
         touchActive = true;
-        try { ndsTouch.setPointerCapture(e.pointerId); } catch (_) {}
-        dispatchControl("action", true, null);
+        activeTouchPid = e.pointerId != null ? e.pointerId : -1;
+        activeTouchCleanup = endTouch;
+        if (activeTouchPid >= 0 && ndsTouch.setPointerCapture) {
+          try { ndsTouch.setPointerCapture(activeTouchPid); } catch (_) {}
+        }
         steerFromEvent(e);
       });
       ndsTouch.addEventListener("pointermove", (e) => {
@@ -1340,6 +1374,7 @@
       const shellEl = spec.build(variant);
       shellEl.setAttribute("data-hh-key", key);
       shellEl.setAttribute("data-hh-variant", variant);
+      shellEl.setAttribute("data-hh-mode", String(m));
       chassisStageEl.appendChild(shellEl);
       bindInteractiveButtons(shellEl);
 
@@ -1359,6 +1394,8 @@
           });
         }
       }
+    } else if (chassisStageEl && chassisStageEl.firstElementChild) {
+      chassisStageEl.firstElementChild.setAttribute("data-hh-mode", String(m));
     }
 
     // Update dark-glass hardware spec strip immediately

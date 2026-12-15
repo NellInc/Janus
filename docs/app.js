@@ -4676,6 +4676,7 @@
   let gbaAudio = null;
   let gbaAudioMuted = false;
   let gbaInputMask = 0;
+  let gbaPointerMask = 0;
   let gbaKeyDownFn = null;
   let gbaKeyUpFn = null;
   let ngRafId = 0;
@@ -4691,6 +4692,7 @@
   let gbPaused = false;
   let gbExRef = null;
   let gbInputMask = 0;
+  let gbPointerMask = 0;
   let gbAudio = null;
   let gbAudioMuted = false;
   let gbKeyDownFn = null;
@@ -4705,8 +4707,10 @@
   let con6Audio = null;
   let con6AudioMuted = false;
   let con6Keys = new Set();
+  let con6PointerDirs = new Set();
   let con6PulseFrames = 0;
   let con6BtnPulseHeld = false;
+  let hhPointerPulseHeld = false;
   let con6PulseFromPointer = false;
   let con6KeyDownFn = null;
   let con6KeyUpFn = null;
@@ -4896,8 +4900,10 @@
     con6RenderFn = null;
     con6PulseFrames = 0;
     con6BtnPulseHeld = false;
+    hhPointerPulseHeld = false;
     con6PulseFromPointer = false;
     con6Keys.clear();
+    con6PointerDirs.clear();
     if (wasmCon6PulseBtn) wasmCon6PulseBtn.classList.remove("is-active");
     stopCon6Audio();
     if (con6KeyDownFn) { window.removeEventListener("keydown", con6KeyDownFn, true); con6KeyDownFn = null; }
@@ -4914,6 +4920,7 @@
     if (gbaRafId) { cancelAnimationFrame(gbaRafId); gbaRafId = 0; }
     gbaPaused = false;
     gbaInputMask = 0;
+    gbaPointerMask = 0;
     stopGbaAudio();
     if (gbaKeyDownFn) { window.removeEventListener("keydown", gbaKeyDownFn); gbaKeyDownFn = null; }
     gbaKeyUpFn = null;
@@ -4944,6 +4951,7 @@
     if (gbRafId) { cancelAnimationFrame(gbRafId); gbRafId = 0; }
     gbPaused = false;
     gbInputMask = 0;
+    gbPointerMask = 0;
     stopGbAudio();
     if (gbKeyDownFn) { window.removeEventListener("keydown", gbKeyDownFn); gbKeyDownFn = null; }
     gbKeyUpFn = null;
@@ -6265,9 +6273,8 @@
       const bit = gbBit >= 0 ? gbBit : (token in bitMap ? bitMap[token] : -1);
       if (bit >= 0) {
         if (down && !gbAudio && !gbAudioMuted) executeActiveWasm("gb_audio_toggle");
-        if (down) gbInputMask |= (1 << bit); else gbInputMask &= ~(1 << bit);
-        gbExRef.janus_wasm_tobu_set_input(gbInputMask);
-        syncHandheldKeyboardVisuals();
+        if (down) gbPointerMask |= (1 << bit); else gbPointerMask &= ~(1 << bit);
+        gbExRef.janus_wasm_tobu_set_input(gbInputMask | gbPointerMask);
       }
       return;
     }
@@ -6276,9 +6283,8 @@
       const bit = gbaBit >= 0 ? gbaBit : (token in bitMap ? bitMap[token] : -1);
       if (bit >= 0) {
         if (down && !gbaAudio && !gbaAudioMuted) executeActiveWasm("gba_audio_toggle");
-        if (down) gbaInputMask |= (1 << bit); else gbaInputMask &= ~(1 << bit);
-        gbaExRef.janus_wasm_gba_set_keys(gbaInputMask);
-        syncHandheldKeyboardVisuals();
+        if (down) gbaPointerMask |= (1 << bit); else gbaPointerMask &= ~(1 << bit);
+        gbaExRef.janus_wasm_gba_set_keys(gbaInputMask | gbaPointerMask);
       }
       return;
     }
@@ -6293,18 +6299,16 @@
     }
     if (token === "left" || token === "right" || token === "up" || token === "down") {
       const kName = `arrow${token}`;
-      if (down) con6Keys.add(kName); else con6Keys.delete(kName);
-      syncHandheldKeyboardVisuals();
+      if (down) con6PointerDirs.add(kName); else con6PointerDirs.delete(kName);
       return;
     }
     if (token === "action" || token === "b" || token === "start" || token === "select" || token === "l" || token === "r") {
       if (down) {
-        con6BtnPulseHeld = true;
+        hhPointerPulseHeld = true;
         executeActiveWasm("con6_pulse");
       } else {
-        con6BtnPulseHeld = false;
+        hhPointerPulseHeld = false;
       }
-      syncHandheldKeyboardVisuals();
     }
   }
   function syncHandheldShell(key, modeIdx) {
@@ -6317,7 +6321,13 @@
   function releaseKeys() {
     for (const event of heldKeys.values()) releaseKey(event);
     con6BtnPulseHeld = false;
+    hhPointerPulseHeld = false;
     con6PulseFromPointer = false;
+    con6PointerDirs.clear();
+    gbPointerMask = 0;
+    gbaPointerMask = 0;
+    if (gbExRef && activeWasmKey === "tobu_gameboy") gbExRef.janus_wasm_tobu_set_input(gbInputMask);
+    if (gbaExRef && activeWasmKey === "gba_arkanoid") gbaExRef.janus_wasm_gba_set_keys(gbaInputMask);
     hhSpaceVisualHeld = false;
     if (wasmCon6PulseBtn) wasmCon6PulseBtn.classList.remove("is-active");
     if (window.JANUS_HANDHELD_SHELLS) window.JANUS_HANDHELD_SHELLS.clearInputs();
@@ -6851,6 +6861,8 @@
     const actStr = String(actionMode || "");
     const liveControl = (spec.mode === "directx_9_10_11_12" && dxExRef &&
         (actStr.endsWith("_toggle") || actStr.startsWith("dx_glsl_"))) ||
+      (spec.mode === "tobu_gameboy" && gbExRef && actStr.startsWith("gb_")) ||
+      (spec.mode === "gba_arkanoid" && gbaExRef && actStr.startsWith("gba_")) ||
       (spec.mode === "six_console_3d" && con6RafId && con6ExRef &&
         (actStr === "con6_pause_toggle" || actStr === "con6_audio_toggle" || actStr === "con6_pulse" || actStr.startsWith("hw_model_")));
     if (!liveControl) {
@@ -9264,12 +9276,12 @@
           if (!playerKey(e)) return;
           if (activeWasmKey !== "gba_arkanoid") return;
           const bit = mapGbaBit(e);
-          if (bit >= 0) { e.preventDefault(); ensureGbaAudio(); gbaInputMask |= (1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask); syncHandheldKeyboardVisuals(); }
+          if (bit >= 0) { e.preventDefault(); ensureGbaAudio(); gbaInputMask |= (1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask | gbaPointerMask); syncHandheldKeyboardVisuals(); }
         };
         gbaKeyUpFn = (e) => {
           if (activeWasmKey !== "gba_arkanoid") return;
           const bit = mapGbaBit(e);
-          if (bit >= 0) { gbaInputMask &= ~(1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask); syncHandheldKeyboardVisuals(); }
+          if (bit >= 0) { gbaInputMask &= ~(1 << bit); ex.janus_wasm_gba_set_keys(gbaInputMask | gbaPointerMask); syncHandheldKeyboardVisuals(); }
         };
         window.addEventListener("keydown", gbaKeyDownFn);
         let gbaFps = 60.0, gbaLastTs = 0, gbaAccumMs = 0, gbaCnt = 0;
@@ -9516,12 +9528,12 @@
           if (!playerKey(e)) return;
           if (activeWasmKey !== "tobu_gameboy") return;
           const bit = mapGbBit(e);
-          if (bit >= 0) { e.preventDefault(); ensureGbAudio(); gbInputMask |= (1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); syncHandheldKeyboardVisuals(); }
+          if (bit >= 0) { e.preventDefault(); ensureGbAudio(); gbInputMask |= (1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask | gbPointerMask); syncHandheldKeyboardVisuals(); }
         };
         gbKeyUpFn = (e) => {
           if (activeWasmKey !== "tobu_gameboy") return;
           const bit = mapGbBit(e);
-          if (bit >= 0) { gbInputMask &= ~(1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask); syncHandheldKeyboardVisuals(); }
+          if (bit >= 0) { gbInputMask &= ~(1 << bit); ex.janus_wasm_tobu_set_input(gbInputMask | gbPointerMask); syncHandheldKeyboardVisuals(); }
         };
         window.addEventListener("keydown", gbKeyDownFn);
         let gbFps = 60.0, gbLastTs = 0, gbAccumMs = 0;
@@ -9902,11 +9914,11 @@
             const dtWall = con6LastTs ? Math.min(60, ts - con6LastTs) : 16.6667;
             con6LastTs = ts;
             let mask = 0;
-            if (con6Keys.has("arrowleft") || con6Keys.has("a")) mask |= 1;
-            if (con6Keys.has("arrowright") || con6Keys.has("d")) mask |= 2;
-            if (con6Keys.has("arrowup") || con6Keys.has("w")) mask |= 4;
-            if (con6Keys.has("arrowdown") || con6Keys.has("s")) mask |= 8;
-            if (con6PulseFrames > 0 || con6BtnPulseHeld || con6Keys.has(" ")) {
+            if (con6Keys.has("arrowleft") || con6Keys.has("a") || con6PointerDirs.has("arrowleft")) mask |= 1;
+            if (con6Keys.has("arrowright") || con6Keys.has("d") || con6PointerDirs.has("arrowright")) mask |= 2;
+            if (con6Keys.has("arrowup") || con6Keys.has("w") || con6PointerDirs.has("arrowup")) mask |= 4;
+            if (con6Keys.has("arrowdown") || con6Keys.has("s") || con6PointerDirs.has("arrowdown")) mask |= 8;
+            if (con6PulseFrames > 0 || con6BtnPulseHeld || hhPointerPulseHeld || con6Keys.has(" ")) {
               mask |= 16;
               if (con6PulseFrames > 0) con6PulseFrames--;
             }
