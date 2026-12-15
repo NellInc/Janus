@@ -296,7 +296,9 @@ async function main() {
       const hhInfo = await page.evaluate(() => {
         const stage = document.getElementById("wasm-sdl-stage");
         const mount = document.getElementById("wasm-handheld-mount");
+        const cap = document.getElementById("wasm-sdl-caption");
         const active = Boolean(stage && stage.classList.contains("is-handheld-shell-active") && mount && !mount.hidden);
+        const captionH = cap ? Math.round(cap.getBoundingClientRect().height) : 0;
         const canvases = mount ? Array.from(mount.querySelectorAll("canvas.hh-screen-canvas")).map((c) => {
           const ctx = c.getContext("2d");
           const d = ctx ? ctx.getImageData(0, 0, c.width, c.height).data : new Uint8ClampedArray(0);
@@ -304,13 +306,22 @@ async function main() {
           for (let i = 0; i < d.length; i += 32) if (d[i + 3] > 0 && (d[i] > 10 || d[i + 1] > 10 || d[i + 2] > 10)) nz++;
           return { w: c.width, h: c.height, nz };
         }) : [];
-        return { active, count: canvases.length, canvases };
+        return { active, captionH, count: canvases.length, canvases };
       });
       report.handhelds[`${key}:m${mode}`] = hhInfo;
-      if (!hhInfo.active || hhInfo.count !== expectCanvases || hhInfo.canvases.some((c) => c.nz < 15)) {
+      if (!hhInfo.active || hhInfo.captionH > 90 || hhInfo.count !== expectCanvases || hhInfo.canvases.some((c) => c.nz < 15)) {
         errors.push(`Pass 80 handheld check failed on ${key} mode ${mode}: ${JSON.stringify(hhInfo)}`);
       }
     }
+    // Verify tactile keyboard visual sync on DMG-01 (ArrowRight depresses physical D-pad right)
+    await selectDemo("tobu_gameboy");
+    await page.waitForTimeout(300);
+    await page.evaluate(() => document.getElementById("wasm-sdl-stage")?.focus());
+    await page.keyboard.down("ArrowRight");
+    await page.waitForTimeout(80);
+    const dmgKeySync = await page.evaluate(() => Boolean(document.querySelector('#wasm-handheld-mount [data-hh-ctrl="right"]')?.classList.contains("is-pressed")));
+    await page.keyboard.up("ArrowRight");
+    if (!dmgKeySync) errors.push("Pass 80 DMG-01 keyboard-to-shell visual sync failed for ArrowRight");
 
     if (intErrs.length) errors.push(`Interactive console/network errors: ${intErrs.join("; ")}`);
     await ctx.close();

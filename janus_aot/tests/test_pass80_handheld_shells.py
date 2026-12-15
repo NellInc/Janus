@@ -232,6 +232,8 @@ def _validate_pass80_frontend(
         ".hh-ipaq",
         ".hh-spec-strip",
         ".hh-dpad-cross",
+        ".hh-pks.is-indiglo .hh-pks-dir",
+        "flex: 0 0 auto;",
         "feTurbulence",
         "white-space: nowrap !important;",
     ):
@@ -328,10 +330,16 @@ def test_pass80_frontend_shells_vm_and_mutation_sensitivity():
 
     # Demonstrated fail-closed mutation sensitivity on frontend validator
     mut_no_css = _validate_pass80_frontend(
-        index_html.replace("handhelds.css?v=80", "removed.css"),
+        re.sub(r"handhelds\.css\?v=\w+", "removed.css", index_html),
         explainer_html, paper_html, showcase_html, handhelds_css, handhelds_js, app_js,
     )
     assert mut_no_css and any("handhelds.css" in e for e in mut_no_css), mut_no_css
+
+    mut_no_flex = _validate_pass80_frontend(
+        index_html, explainer_html, paper_html, showcase_html,
+        handhelds_css.replace("flex: 0 0 auto;", ""), handhelds_js, app_js,
+    )
+    assert mut_no_flex and any("flex: 0 0 auto;" in e for e in mut_no_flex), mut_no_flex
 
     mut_dash = _validate_pass80_frontend(
         index_html, explainer_html, paper_html, showcase_html,

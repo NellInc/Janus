@@ -1319,6 +1319,7 @@
       activeMode = 0;
       activeVariant = null;
       screenMap.clear();
+      if (chassisStageEl) chassisStageEl.innerHTML = "";
       if (mount) mount.hidden = true;
       if (stage) stage.classList.remove("is-handheld-shell-active");
       return false;
