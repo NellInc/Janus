@@ -733,8 +733,8 @@
     <section class="band band-paper" id="v39-win11-bridge" aria-labelledby="v39-bridge-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="v39-bridge-heading">Win11 26H2 ARM64 Additive ABI Bridges &amp; Live Ring-0 Evidence (V38 to V41)</h2>
-          <p class="prose">Additive zero-mutation bridges built against real Windows 11 26H2 ARM64 kernel exports raise ABI-111 complete import coverage from 29/111 to 111/111 (100.0%) with HVCI-compliant PE outputs and verified checksums, paired with 19 passing live QEMU aarch64 HVF Ring-0 runs (covering i386 NVMe, multi-vendor i386 ScsiPort-to-StorPort DMA, amd64 NDIS 5.1-to-6.30 live Ethernet, and Win2K i386 WDM USB mass-storage DMA) plus 4 honestly diagnosed boundaries and a 17-region AWS zero-resource audit.</p>
+          <h2 id="v39-bridge-heading">Win11 26H2 ARM64 Additive ABI Bridges &amp; Live Ring-0 Evidence (V38 to V42)</h2>
+          <p class="prose">Additive zero-mutation bridges built against real Windows 11 26H2 ARM64 kernel exports raise ABI-111 complete import coverage from 29/111 to 111/111 (100.0%) with HVCI-compliant PE outputs and verified checksums, paired with 22 freshly re-verified passing live QEMU aarch64 HVF Ring-0 runs (covering i386 NVMe, i386 SATA AHCI, VirtIO-Net NDIS 6.30, multi-vendor i386 ScsiPort-to-StorPort DMA, amd64 NDIS 5.1-to-6.30 live Ethernet, Win2K i386 WDM USB mass-storage DMA, and Win2K i386 WDM <code>stream.sys</code> USB Audio) plus 6 honestly diagnosed boundaries and a 17-region AWS zero-resource audit.</p>
         </div>
 
         <div class="deck-grid">
@@ -782,7 +782,7 @@
           <div class="instrument-panel">
             <div class="panel-head">
               <h2>Live Win11 26H2 ARM64 Ring-0 Runs</h2>
-              <span class="tier-badge">19 Live Pass + 4 Diagnosed</span>
+              <span class="tier-badge">22 Live Pass + 6 Diagnosed</span>
             </div>
             <div class="ledger-card-table">
               <table>
@@ -799,7 +799,7 @@
                     <td><code>14-Target Re-Sweep</code></td>
                     <td>i386 / amd64 / RISC</td>
                     <td><span class="v39-status-pill is-pass">14/14 PASS</span></td>
-                    <td>Post-V37 regression sweep including <code>fullos_verifier</code> and <code>e1i</code> live net.</td>
+                    <td>Unified V42 serial regression re-sweep including <code>fullos_verifier</code> (Driver Verifier + 16 MB DMA) and <code>e1i</code> live net.</td>
                   </tr>
                   <tr>
                     <td><code>PVSCSI32</code></td>
@@ -832,16 +832,46 @@
                     <td>Unmodified 19,760 B Win2K <code>usbstor.sys</code> via additive WDM/SRBEX/URB bridge: <code>PhysicalDrive1</code> online on attempt 0, 4096 B Bulk-Only DMA read/write + host LBA8-15 persistence, <code>wdm_wrap=12</code>, <code>add_dev=2</code>, <code>pnp=79</code>, <code>ioctl=122</code>, <code>comp_wrap=410</code>, <code>call_drv=425</code>, <code>warm_serial_bytes=0</code>.</td>
                   </tr>
                   <tr>
+                    <td><code>NETKVM64</code></td>
+                    <td>amd64 NDIS 6.30 (V42)</td>
+                    <td><span class="v39-status-pill is-pass">LIVE PASS</span></td>
+                    <td>Flipped from V39 boundary via BAR0 PIO + SupportedOidList bridge: VirtIO-Net (<code>VEN_1AF4&amp;DEV_1000</code>) live DHCP <code>10.0.2.15</code> + UDP echo on attempt 0, host PCAP 88 frames (13,633 B, TX+RX sentinels), <code>init=1</code>, <code>oid=46</code>, <code>send=64</code>, <code>int=54</code>, <code>dpc=56</code>, <code>tx_comp=45</code>, <code>rx_ind=9</code>, <code>warm_serial_bytes=0</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>STORAHCI32</code></td>
+                    <td>i386 StorPort Ext (V42)</td>
+                    <td><span class="v39-status-pill is-pass">LIVE PASS</span></td>
+                    <td>Intel ICH9 SATA AHCI (<code>VEN_8086&amp;DEV_2922</code>, 373 funcs, 38,590 insns): <code>PhysicalDrive0</code> (16 MiB) online on attempt 0, 4096 B DMA read/write + host LBA8-15 persistence, <code>find_adapter=1</code>, <code>hw_init=1</code>, <code>build_io=63</code>, <code>start_io=30</code>, <code>hw_int=20</code>, <code>adapter_ctrl=2</code>, <code>warm_serial_bytes=0</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>USBAUDIO32</code></td>
+                    <td>i386 Win2K WDM <code>stream.sys</code> (V42)</td>
+                    <td><span class="v39-status-pill is-pass">LIVE PASS</span></td>
+                    <td>First live 32-bit non-storage WDM pass: unmodified 68,912 B Win2K <code>usbaudio.sys</code> on QMP hot-attached QEMU <code>usb-audio</code> (<code>0x46f4:0x0002</code>), <code>JanusUsbAudio32</code> bound (<code>dn_prob=0</code>), multi-interface <code>USBD_CreateConfigurationRequestEx</code>, <code>streams=2</code>, <code>urbs=14</code>, <code>desc_sz=656</code>, <code>warm_serial_bytes=0</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>VMXNET3</code></td>
+                    <td>i386 NDIS 5.1 to 6.30 (V42)</td>
+                    <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
+                    <td>Unmodified i386 <code>vmxnet3n51x86.sys</code> reached live DHCP <code>10.0.2.15</code>, UDP echo (attempt 0), 94-frame host PCAP (TX+RX sentinels), and <code>ALL_WIN11_ARM64_VMXNET3_NDIS5_LIVE_NET_PASS</code> (<code>send=65</code>, <code>tx_comp=65</code>, <code>int=50</code>, <code>dpc=50</code>, <code>rx_ind=14</code>) on Boot 2; held at <code>passed=false</code> strictly on the single-boot <code>warm_serial_bytes=0</code> gate after 1 Boot-1 reset (<code>warm_serial_bytes=993</code>).</td>
+                  </tr>
+                  <tr>
+                    <td><code>E1000_64</code></td>
+                    <td>amd64 NDIS 5.1 to 6.30 (V42)</td>
+                    <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
+                    <td>Intel 82540EM (<code>VEN_8086&amp;DEV_100E</code>) bound cleanly (<code>dn_prob=0</code>) and advanced from 14 to 31 live Ethernet frames (24 TX, 6 RX IPv6) after <code>NdisRequestMethod</code> fix; IPv4 DHCP remains gated by Intel <code>iMAL</code> teaming layer (<code>warm_serial_bytes=993</code>).</td>
+                  </tr>
+                  <tr>
+                    <td><code>E1000E32</code></td>
+                    <td>i386 NDIS 5.1 to 6.30 (V42)</td>
+                    <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
+                    <td>Lifted 830 funcs / 59,297 insns HVCI-compliant; widened <code>g_spin32</code> to 1024 (clearing <code>F_2b760</code> 257-spinlock overflow) and fixed <code>__fastcall</code> queued spinlocks; still resets inside <code>MiniportInitialize</code> post-<code>F_2b760</code>.</td>
+                  </tr>
+                  <tr>
                     <td><code>SYM_HI32</code></td>
                     <td>i386 ScsiPort (V41)</td>
                     <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
                     <td>QEMU <code>lsi53c810</code>: Ring-0 <code>DriverEntry=0</code>, <code>HwFindAdapter=1</code>, <code>HwInitialize=1</code>, <code>ISR32=1</code>, <code>HwStartIo</code> on BAR1 PA <code>0x3efedc00</code>; QEMU <code>CVE-2023-2680</code> <code>mem_reentrancy_guard</code> drops SCRIPTS self-MMIO <code>MEMORY MOVE</code> to <code>BAR1+0x10 (DSA)</code>.</td>
-                  </tr>
-                  <tr>
-                    <td><code>NETKVM64</code></td>
-                    <td>amd64 NDIS 6.30</td>
-                    <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
-                    <td><code>NdisMQueueDpcEx</code> bridged; <code>DriverEntry=0x0</code>, <code>NdisMRegisterMiniportDriver=0x0</code>; Win11 ARM64 <code>pci.sys</code> omits legacy PCI I/O BAR0 (<code>0xc001001e</code>).</td>
                   </tr>
                   <tr>
                     <td><code>MEGASAS32</code></td>
@@ -859,7 +889,7 @@
               </table>
             </div>
             <div class="authority-divider">
-              <h3>V38 to V41 External Credit Boundaries</h3>
+              <h3>V38 to V42 External Credit Boundaries</h3>
               <span class="tier-badge is-gated">All 5 Closed</span>
             </div>
             <div class="pill-cloud">
