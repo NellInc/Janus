@@ -40,12 +40,74 @@ MIPS_REG_IDX: Dict[int, int] = {
 
 BRANCH_NORMAL = {
     "b", "beq", "bne", "beqz", "bnez", "blez", "bgtz", "bltz", "bgez",
-    "j", "jal", "jr", "jalr",
+    "j", "jal", "bal", "bgezal", "bltzal", "jr", "jalr",
 }
 BRANCH_LIKELY = {
     "beql", "bnel", "beqzl", "bnezl", "blezl", "bgtzl", "bltzl", "bgezl",
 }
 ALL_BRANCHES = BRANCH_NORMAL | BRANCH_LIKELY
+
+_MIPS_LE_HELPERS = r"""
+JANUS_INLINE uint32_t mips_le_rotr32(uint32_t v, uint32_t sh) {
+    sh &= 31u;
+    return sh ? ((v >> sh) | (v << (32u - sh))) : v;
+}
+JANUS_INLINE uint32_t mips_le_ext32(uint32_t a, uint32_t pos, uint32_t sz) {
+    uint32_t mask = (sz >= 32u) ? 0xFFFFFFFFu : ((1u << sz) - 1u);
+    return (a >> (pos & 31u)) & mask;
+}
+JANUS_INLINE uint32_t mips_le_ins32(uint32_t dst, uint32_t src, uint32_t pos, uint32_t sz) {
+    uint32_t mask = (sz >= 32u) ? 0xFFFFFFFFu : ((1u << sz) - 1u);
+    uint32_t sh = pos & 31u;
+    return (dst & ~(mask << sh)) | ((src & mask) << sh);
+}
+JANUS_INLINE uint32_t mips_le_wsbh(uint32_t v) {
+    return ((v & 0x00FF00FFu) << 8) | ((v & 0xFF00FF00u) >> 8);
+}
+JANUS_INLINE uint32_t mips_le_clz32(uint32_t v) {
+    uint32_t n = 0u;
+    while (n < 32u && ((v & 0x80000000u) == 0u)) { v <<= 1; n++; }
+    return n;
+}
+JANUS_INLINE uint32_t mips_le_lwl(janus_bus_t *bus, uint32_t ea, uint32_t rt) {
+    uint32_t w = janus_mem_r32(bus, ea & ~3u);
+    switch (ea & 3u) {
+        case 0u: return (rt & 0x00FFFFFFu) | (w << 24);
+        case 1u: return (rt & 0x0000FFFFu) | (w << 16);
+        case 2u: return (rt & 0x000000FFu) | (w << 8);
+        default: return w;
+    }
+}
+JANUS_INLINE uint32_t mips_le_lwr(janus_bus_t *bus, uint32_t ea, uint32_t rt) {
+    uint32_t w = janus_mem_r32(bus, ea & ~3u);
+    switch (ea & 3u) {
+        case 0u: return w;
+        case 1u: return (rt & 0xFF000000u) | (w >> 8);
+        case 2u: return (rt & 0xFFFF0000u) | (w >> 16);
+        default: return (rt & 0xFFFFFF00u) | (w >> 24);
+    }
+}
+JANUS_INLINE void mips_le_swl(janus_bus_t *bus, uint32_t ea, uint32_t rt) {
+    uint32_t a = ea & ~3u, w = janus_mem_r32(bus, a);
+    switch (ea & 3u) {
+        case 0u: w = (w & 0xFFFFFF00u) | (rt >> 24); break;
+        case 1u: w = (w & 0xFFFF0000u) | (rt >> 16); break;
+        case 2u: w = (w & 0xFF000000u) | (rt >> 8); break;
+        default: w = rt; break;
+    }
+    janus_mem_w32(bus, a, w);
+}
+JANUS_INLINE void mips_le_swr(janus_bus_t *bus, uint32_t ea, uint32_t rt) {
+    uint32_t a = ea & ~3u, w = janus_mem_r32(bus, a);
+    switch (ea & 3u) {
+        case 0u: w = rt; break;
+        case 1u: w = (w & 0x000000FFu) | (rt << 8); break;
+        case 2u: w = (w & 0x0000FFFFu) | (rt << 16); break;
+        default: w = (w & 0x00FFFFFFu) | (rt << 24); break;
+    }
+    janus_mem_w32(bus, a, w);
+}
+"""
 
 
 def _mreg(reg: int) -> int:
@@ -120,6 +182,30 @@ def _emit_mips_nonbranch(ins: capstone.CsInsn) -> str:
         return _mw(ops[0].reg, _sext32(f"((uint32_t){_mr(ops[1].reg)} >> ((uint32_t){_mr(ops[2].reg)} & 31u))"))
     if mn == "srav":
         return _mw(ops[0].reg, _sext32(f"((int32_t)(uint32_t){_mr(ops[1].reg)} >> ((uint32_t){_mr(ops[2].reg)} & 31u))"))
+    if mn == "rotr":
+        return _mw(ops[0].reg, _sext32(f"mips_le_rotr32((uint32_t){_mr(ops[1].reg)}, {ops[2].imm & 31}u)"))
+    if mn == "rotrv":
+        return _mw(ops[0].reg, _sext32(f"mips_le_rotr32((uint32_t){_mr(ops[1].reg)}, (uint32_t){_mr(ops[2].reg)})"))
+    if mn == "ext":
+        return _mw(ops[0].reg, _sext32(f"mips_le_ext32((uint32_t){_mr(ops[1].reg)}, {ops[2].imm & 31}u, {ops[3].imm & 63}u)"))
+    if mn == "ins":
+        return _mw(ops[0].reg, _sext32(f"mips_le_ins32((uint32_t){_mr(ops[0].reg)}, (uint32_t){_mr(ops[1].reg)}, {ops[2].imm & 31}u, {ops[3].imm & 63}u)"))
+    if mn == "seb":
+        return _mw(ops[0].reg, _sext32(f"(uint32_t)(int32_t)(int8_t)(uint8_t){_mr(ops[1].reg)}"))
+    if mn == "seh":
+        return _mw(ops[0].reg, _sext32(f"(uint32_t)(int32_t)(int16_t)(uint16_t){_mr(ops[1].reg)}"))
+    if mn == "wsbh":
+        return _mw(ops[0].reg, _sext32(f"mips_le_wsbh((uint32_t){_mr(ops[1].reg)})"))
+    if mn == "clz":
+        return _mw(ops[0].reg, _sext32(f"mips_le_clz32((uint32_t){_mr(ops[1].reg)})"))
+    if mn == "clo":
+        return _mw(ops[0].reg, _sext32(f"mips_le_clz32(~(uint32_t){_mr(ops[1].reg)})"))
+    if mn == "movn":
+        return f"if ((uint32_t){_mr(ops[2].reg)} != 0u) {{ {_mw(ops[0].reg, _mr(ops[1].reg))} }}"
+    if mn == "movz":
+        return f"if ((uint32_t){_mr(ops[2].reg)} == 0u) {{ {_mw(ops[0].reg, _mr(ops[1].reg))} }}"
+    if mn == "mul":
+        return _mw(ops[0].reg, _sext32(f"(uint32_t){_mr(ops[1].reg)} * (uint32_t){_mr(ops[2].reg)}"))
     if mn == "slt":
         return _mw(ops[0].reg, f"(((int64_t){_mr(ops[1].reg)} < (int64_t){_mr(ops[2].reg)}) ? 1ull : 0ull)")
     if mn == "sltu":
@@ -145,6 +231,10 @@ def _emit_mips_nonbranch(ins: capstone.CsInsn) -> str:
         return _mw(ops[0].reg, "c->hi")
     if mn == "mflo":
         return _mw(ops[0].reg, "c->lo")
+    if mn == "mthi":
+        return f"c->hi = {_mr(ops[0].reg)};"
+    if mn == "mtlo":
+        return f"c->lo = {_mr(ops[0].reg)};"
 
     # Loads & stores
     if mn in ("lb", "lbu", "lh", "lhu", "lw", "lwu", "ld", "sb", "sh", "sw", "sd", "lwl", "lwr", "swl", "swr"):
@@ -164,42 +254,39 @@ def _emit_mips_nonbranch(ins: capstone.CsInsn) -> str:
             return _mw(ops[0].reg, f"(uint64_t)janus_mem_r32(c->bus, {ea})")
         if mn == "ld":
             return _mw(ops[0].reg, f"janus_mem_r64(c->bus, {ea})")
-        if mn == "lwl":
-            dst_r = _mr(ops[0].reg)
-            return (
-                f"{{ uint32_t _ea = {ea}, _al = _ea & ~3u, _off = _ea & 3u, _sh = (3u - _off) * 8u; "
-                f"uint32_t _w = janus_mem_r32(c->bus, _al), _kp = (_off == 3u) ? 0u : ((1u << _sh) - 1u); "
-                f"{_mw(ops[0].reg, _sext32(f'(((uint32_t){dst_r} & _kp) | (_w << _sh))'))} }}"
-            )
-        if mn == "lwr":
-            dst_r = _mr(ops[0].reg)
-            return (
-                f"{{ uint32_t _ea = {ea}, _al = _ea & ~3u, _off = _ea & 3u, _sh = _off * 8u; "
-                f"uint32_t _w = janus_mem_r32(c->bus, _al), _kp = (_off == 0u) ? 0u : (~0u << (32u - _sh)); "
-                f"{_mw(ops[0].reg, _sext32(f'(((uint32_t){dst_r} & _kp) | (_w >> _sh))'))} }}"
-            )
         if mn == "sb":
             return f"janus_mem_w8(c->bus, {ea}, (uint8_t){_mr(ops[0].reg)});"
         if mn == "sh":
             return f"janus_mem_w16(c->bus, {ea}, (uint16_t){_mr(ops[0].reg)});"
         if mn == "sw":
             return f"janus_mem_w32(c->bus, {ea}, (uint32_t){_mr(ops[0].reg)});"
-        if mn == "swl":
-            return (
-                f"{{ uint32_t _ea = {ea}, _al = _ea & ~3u, _off = _ea & 3u, _sh = (3u - _off) * 8u; "
-                f"uint32_t _cur = janus_mem_r32(c->bus, _al), _kp = (_off == 3u) ? 0u : (~0u << ((_off + 1u) * 8u)); "
-                f"janus_mem_w32(c->bus, _al, (_cur & _kp) | ((uint32_t){_mr(ops[0].reg)} >> _sh)); }}"
-            )
-        if mn == "swr":
-            return (
-                f"{{ uint32_t _ea = {ea}, _al = _ea & ~3u, _off = _ea & 3u, _sh = _off * 8u; "
-                f"uint32_t _cur = janus_mem_r32(c->bus, _al), _kp = (_off == 0u) ? 0u : ((1u << _sh) - 1u); "
-                f"janus_mem_w32(c->bus, _al, (_cur & _kp) | ((uint32_t){_mr(ops[0].reg)} << _sh)); }}"
-            )
         if mn == "sd":
             return f"janus_mem_w64(c->bus, {ea}, (uint64_t){_mr(ops[0].reg)});"
+        if mn == "lwl":
+            return _mw(ops[0].reg, _sext32(f"mips_le_lwl(c->bus, {ea}, (uint32_t){_mr(ops[0].reg)})"))
+        if mn == "lwr":
+            return _mw(ops[0].reg, _sext32(f"mips_le_lwr(c->bus, {ea}, (uint32_t){_mr(ops[0].reg)})"))
+        if mn == "swl":
+            return f"mips_le_swl(c->bus, {ea}, (uint32_t){_mr(ops[0].reg)});"
+        if mn == "swr":
+            return f"mips_le_swr(c->bus, {ea}, (uint32_t){_mr(ops[0].reg)});"
 
-    if mn in ("break", "syscall", "sync"):
+    if mn in ("daddiu", "daddi"):
+        return _mw(ops[0].reg, f"{_mr(ops[1].reg)} + (uint64_t)(int64_t)({ops[2].imm})")
+    if mn in ("daddu", "dadd"):
+        return _mw(ops[0].reg, f"{_mr(ops[1].reg)} + {_mr(ops[2].reg)}")
+    if mn in ("dsubu", "dsub"):
+        return _mw(ops[0].reg, f"{_mr(ops[1].reg)} - {_mr(ops[2].reg)}")
+    if mn in ("dsll", "dsll32"):
+        sh = (ops[2].imm & 31) + (32 if mn == "dsll32" else 0)
+        return _mw(ops[0].reg, f"({_mr(ops[1].reg)} << {sh}u)")
+    if mn in ("dsrl", "dsrl32"):
+        sh = (ops[2].imm & 31) + (32 if mn == "dsrl32" else 0)
+        return _mw(ops[0].reg, f"({_mr(ops[1].reg)} >> {sh}u)")
+    if mn in ("dsra", "dsra32"):
+        sh = (ops[2].imm & 31) + (32 if mn == "dsra32" else 0)
+        return _mw(ops[0].reg, f"(uint64_t)((int64_t){_mr(ops[1].reg)} >> {sh})")
+    if mn in ("break", "syscall", "sync", "teq", "tne", "tlt", "tltu", "tge", "tgeu"):
         return f"/* {mn} */"
 
     hex_b = " ".join(f"{b:02x}" for b in ins.bytes)
@@ -212,26 +299,30 @@ def _mips_branch_cond(ins: capstone.CsInsn) -> Tuple[Optional[str], Optional[int
     ops = ins.operands
     if mn in ("b", "j"):
         return None, ops[0].imm & 0xFFFFFFFF
-    if mn == "jal":
+    if mn in ("jal", "bal"):
         return None, ops[0].imm & 0xFFFFFFFF
+    if mn == "bgezal":
+        return f"(int64_t){_mr(ops[0].reg)} >= 0", ops[1].imm & 0xFFFFFFFF
+    if mn == "bltzal":
+        return f"(int64_t){_mr(ops[0].reg)} < 0", ops[1].imm & 0xFFFFFFFF
     if mn in ("jr", "jalr"):
         return None, None
     if mn in ("beq", "beql"):
-        return f"({_mr(ops[0].reg)} == {_mr(ops[1].reg)})", ops[2].imm & 0xFFFFFFFF
+        return f"{_mr(ops[0].reg)} == {_mr(ops[1].reg)}", ops[2].imm & 0xFFFFFFFF
     if mn in ("bne", "bnel"):
-        return f"({_mr(ops[0].reg)} != {_mr(ops[1].reg)})", ops[2].imm & 0xFFFFFFFF
+        return f"{_mr(ops[0].reg)} != {_mr(ops[1].reg)}", ops[2].imm & 0xFFFFFFFF
     if mn in ("beqz", "beqzl"):
-        return f"({_mr(ops[0].reg)} == 0ull)", ops[1].imm & 0xFFFFFFFF
+        return f"{_mr(ops[0].reg)} == 0ull", ops[1].imm & 0xFFFFFFFF
     if mn in ("bnez", "bnezl"):
-        return f"({_mr(ops[0].reg)} != 0ull)", ops[1].imm & 0xFFFFFFFF
+        return f"{_mr(ops[0].reg)} != 0ull", ops[1].imm & 0xFFFFFFFF
     if mn in ("blez", "blezl"):
-        return f"((int64_t){_mr(ops[0].reg)} <= 0)", ops[1].imm & 0xFFFFFFFF
+        return f"(int64_t){_mr(ops[0].reg)} <= 0", ops[1].imm & 0xFFFFFFFF
     if mn in ("bgtz", "bgtzl"):
-        return f"((int64_t){_mr(ops[0].reg)} > 0)", ops[1].imm & 0xFFFFFFFF
+        return f"(int64_t){_mr(ops[0].reg)} > 0", ops[1].imm & 0xFFFFFFFF
     if mn in ("bltz", "bltzl"):
-        return f"((int64_t){_mr(ops[0].reg)} < 0)", ops[1].imm & 0xFFFFFFFF
+        return f"(int64_t){_mr(ops[0].reg)} < 0", ops[1].imm & 0xFFFFFFFF
     if mn in ("bgez", "bgezl"):
-        return f"((int64_t){_mr(ops[0].reg)} >= 0)", ops[1].imm & 0xFFFFFFFF
+        return f"(int64_t){_mr(ops[0].reg)} >= 0", ops[1].imm & 0xFFFFFFFF
     raise UnsupportedInstructionError(f"Unsupported MIPS branch at 0x{ins.address:08x}: {mn} {ins.op_str}")
 
 
@@ -252,6 +343,8 @@ def lift_mips_driver(
     insns: Dict[int, capstone.CsInsn] = {}
     leaders: Set[int] = set()
     leaders.add(driver.entry_va)
+    for eva in driver.exports.values():
+        leaders.add(eva & 0xFFFFFFFF)
 
     # Decode all .pdata functions (and any reloc code targets)
     func_ranges: List[Tuple[int, int]] = [(f.begin_va, f.end_va) for f in driver.pdata_funcs]
@@ -285,6 +378,7 @@ def lift_mips_driver(
     out.append(f"/* ImageBase: 0x{driver.image_base:08x} | EntryVA: 0x{driver.entry_va:08x} | Blocks: {len(sorted_leaders)} | Insns: {len(insns)} */")
     out.append("")
     out.append(RUNTIME_HEADER)
+    out.append(_MIPS_LE_HELPERS)
     out.append("")
 
     out.append(f"#define {pfx.upper()}_IMAGE_BASE  0x{driver.image_base:08x}u")
@@ -358,11 +452,17 @@ def lift_mips_driver(
                         out.append(f"    {{ uint32_t _tgt = (uint32_t){_mr(ops[0].reg)};")
                     out.append(f"      {ds_comment} {ds_stmt}")
                     out.append("      c->pc = _tgt; JANUS_MUSTTAIL return janus_mips_dispatch(c); }")
-                elif ins.mnemonic == "jal":
+                elif ins.mnemonic in ("jal", "bal"):
                     t_stmt = f"JANUS_MUSTTAIL return M_{tgt:08x}(c);" if tgt in leader_set else f"c->pc = 0x{tgt:08x}u; JANUS_MUSTTAIL return janus_mips_dispatch(c);"
                     out.append(f"    c->gpr[31] = {_sext32(f'0x{fall:08x}u')};")
                     out.append(f"    {ds_comment} {ds_stmt}")
                     out.append(f"    {t_stmt}")
+                elif ins.mnemonic in ("bgezal", "bltzal"):
+                    t_stmt = f"JANUS_MUSTTAIL return M_{tgt:08x}(c);" if tgt in leader_set else f"c->pc = 0x{tgt:08x}u; JANUS_MUSTTAIL return janus_mips_dispatch(c);"
+                    out.append(f"    {{ int _tk = ({cond}) ? 1 : 0; c->gpr[31] = {_sext32(f'0x{fall:08x}u')};")
+                    out.append(f"      {ds_comment} {ds_stmt}")
+                    out.append(f"      if (_tk) {{ {t_stmt} }}")
+                    out.append(f"      {f_stmt} }}")
                 elif cond is None:  # unconditional b / j
                     t_stmt = f"JANUS_MUSTTAIL return M_{tgt:08x}(c);" if tgt in leader_set else f"c->pc = 0x{tgt:08x}u; JANUS_MUSTTAIL return janus_mips_dispatch(c);"
                     out.append(f"    {ds_comment} {ds_stmt}")
