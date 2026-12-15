@@ -3126,3 +3126,314 @@
     font-size: 10px;
   }
 }
+
+/* ==========================================================================
+   13. M-VAVE FM-1 Pocket Synthesizer (Zhuhai JieLi AC7911B / Pi32v2)
+   Charcoal DX-styled anodized ABS chassis, 1.54" color TFT, 4 metallic
+   rotary encoders, tactile teal-ringed function row, and 27-key mini keybed.
+   ========================================================================== */
+.hh-fm1 {
+  position: relative;
+  width: 556px;
+  padding: 14px 18px 16px;
+  border-radius: 16px;
+  background:
+    linear-gradient(178deg, #272d32 0%, #191e22 48%, #111518 100%);
+  border: 1px solid rgba(92, 236, 194, 0.24);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.65),
+    0 22px 44px rgba(0, 0, 0, 0.72),
+    0 2px 6px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  font-family: var(--font-mono);
+}
+
+.hh-fm1.is-fm1_la {
+  border-color: rgba(255, 198, 92, 0.34);
+}
+
+.hh-fm1.is-fm1_dsp {
+  border-color: rgba(112, 214, 255, 0.34);
+}
+
+.hh-fm1-top-rim {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: rgba(164, 186, 194, 0.65);
+  padding: 0 4px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.hh-fm1-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 6px;
+  border-bottom: 2px solid #1fd6a0;
+}
+
+.hh-fm1.is-fm1_la .hh-fm1-header {
+  border-bottom-color: #f6b94c;
+}
+
+.hh-fm1.is-fm1_dsp .hh-fm1-header {
+  border-bottom-color: #58c8ff;
+}
+
+.hh-fm1-brand-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.hh-fm1-brand {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #edf5f3;
+}
+
+.hh-fm1-model {
+  font-size: 15px;
+  font-weight: 800;
+  color: #2ce8b0;
+  letter-spacing: 0.06em;
+}
+
+.hh-fm1.is-fm1_la .hh-fm1-model { color: #ffc864; }
+.hh-fm1.is-fm1_dsp .hh-fm1-model { color: #74d2ff; }
+
+.hh-fm1-sub {
+  font-size: 8.5px;
+  letter-spacing: 0.09em;
+  color: #8ea6ac;
+}
+
+.hh-fm1-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 8.5px;
+  color: #9cb6b2;
+  letter-spacing: 0.1em;
+}
+
+.hh-fm1-deck {
+  display: grid;
+  grid-template-columns: 186px 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.hh-fm1-screen-bezel {
+  padding: 7px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #090c0e 0%, #14191d 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.09);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hh-fm1-screen {
+  width: 172px;
+  height: 164px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 224, 178, 0.28);
+  background: #060b0f;
+}
+
+.hh-fm1-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(16, 21, 25, 0.92) 0%, rgba(12, 16, 20, 0.95) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.hh-fm1-knobs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.hh-fm1-knob-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.hh-fm1-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid #2e383f;
+  background:
+    radial-gradient(circle at 35% 28%, #525d66 0%, #262d33 55%, #12161a 100%);
+  box-shadow:
+    0 6px 12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 2px rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.hh-fm1-knob.is-pressed {
+  transform: scale(0.94);
+  border-color: #2ce8b0;
+  box-shadow: 0 2px 6px rgba(44, 232, 176, 0.35);
+}
+
+.hh-fm1-knob-cap {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #323a41 0%, #1b2025 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.hh-fm1-knob-tick {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 2.5px;
+  height: 9px;
+  margin-left: -1.25px;
+  border-radius: 2px;
+  background: #2ce8b0;
+  box-shadow: 0 0 4px rgba(44, 232, 176, 0.7);
+}
+
+.hh-fm1-knob-lbl {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #a6bdc0;
+}
+
+.hh-fm1-fn-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.hh-fm1-fn-btn {
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid rgba(86, 128, 126, 0.45);
+  background: linear-gradient(180deg, #2d353b 0%, #1d2328 100%);
+  color: #d7ece8;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 3px 6px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+
+.hh-fm1-fn-btn.is-accent {
+  border-color: rgba(44, 232, 176, 0.65);
+  background: linear-gradient(180deg, #1b5c4b 0%, #113b30 100%);
+  color: #a4ffe2;
+}
+
+.hh-fm1-fn-btn.is-pressed {
+  transform: translateY(1.5px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 8px rgba(44, 232, 176, 0.45);
+}
+
+.hh-fm1-keybed {
+  position: relative;
+  height: 92px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #0a0d10;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.85);
+}
+
+.hh-fm1-white-keys {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 2.5px;
+  height: 100%;
+}
+
+.hh-fm1-wkey {
+  position: relative;
+  height: 100%;
+  border: 0;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, #d8dfe2 0%, #eef2f3 65%, #cfd7db 100%);
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.22),
+    0 2px 3px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
+  cursor: pointer;
+}
+
+.hh-fm1-wkey.is-pressed {
+  background: linear-gradient(180deg, #74f5cf 0%, #2fd6a6 100%);
+  transform: translateY(2px);
+}
+
+.hh-fm1-kname {
+  font-size: 7px;
+  font-weight: 700;
+  color: #46545a;
+  pointer-events: none;
+}
+
+.hh-fm1-black-keys {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  right: 5px;
+  height: 50px;
+  pointer-events: none;
+}
+
+.hh-fm1-bkey {
+  position: absolute;
+  top: 0;
+  width: 4.1%;
+  height: 100%;
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(180deg, #2b3238 0%, #14181c 78%, #090b0d 100%);
+  box-shadow:
+    inset 0 -2px 2px rgba(255, 255, 255, 0.10),
+    0 4px 6px rgba(0, 0, 0, 0.72);
+  cursor: pointer;
+}
+
+.hh-fm1-bkey.is-pressed {
+  background: linear-gradient(180deg, #1ca67f 0%, #0f684e 100%);
+  transform: translateY(2px);
+}

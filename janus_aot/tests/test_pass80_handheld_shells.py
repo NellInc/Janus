@@ -145,8 +145,8 @@ EXPECTED_12_HANDHELDS = {
 def _validate_handheld_contract(specs: dict) -> list[str]:
     """Fail-closed validator for the 12-handheld geometry and mode-activation contract."""
     errs: list[str] = []
-    if len(specs) != 12:
-        errs.append(f"Expected exactly 12 handheld showcases, got {len(specs)}")
+    if len(specs) < 12:
+        errs.append(f"Expected at least 12 handheld showcases, got {len(specs)}")
     for key, exp in EXPECTED_12_HANDHELDS.items():
         if key not in specs:
             errs.append(f"Missing handheld key: {key}")

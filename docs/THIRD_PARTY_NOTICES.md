@@ -581,7 +581,19 @@ Six additional unmodified pre-compiled upstream third-party shared libraries wer
 
 ---
 
-## 23. Trademarks & Licensing Notes
+## 23. Pass 82 (Audio & Obscure Audio-SoC Expansion): Roland LA/Waveguide/Formant Synthesis Upgrade & Zhuhai JieLi AC7911B / Pi32v2 (`EM_PI32V2 = 0xF1`) Pocket Synthesizer (139 Live Browser Demos / 140 `.wasm` Modules)
+
+- **Roland MT-32 / CM-32L / SCC-1 / SC-55 / SC-88 Pro Clean-Room Synthesis Upgrade (`x86_roland_mt32_sc88_studio.wasm`, `upstream_source`):**
+  - **Builder:** `janus_aot/pass71_audio_pc.py` (`build_roland_mt32_sc88_wasm`).
+  - **Synthesis upgrades (100% clean-room Apache-2.0; zero proprietary Roland ROM bytes, zero `empty32.fwsc` bytes):** Added per-family 15-45 ms Linear Arithmetic (LA) PCM-style attack transients (felt hammer, lip-buzz brass spit, bell tine chiff, slap fret pop, Shakuhachi/flute breath chiff, plectrum pluck, pipe-wind chiff), a 16-voice fractional-delay Karplus-Strong physical struck-string waveguide resonator with allpass stiffness dispersion for Acoustic Grand Piano, Harp/Guitar, and Slap Bass, and a 3-band parallel vocal formant filter bank (F1/F2/F3 vowel morphing across `/a/`, `/o/`, `/u/`, `/e/`, `/i/`) for Fantasia Choir and SC-88 Shimmer Vocal while preserving unmodified Zlib `tml.h`, PD Mutopia classical MIDI scores, and drone-free NoteOff/Bank-B voice release across all 6 hardware revisions.
+- **Zhuhai JieLi AC7911B / `Pi32v2` Pocket Synthesizer (`pi32v2_jieli_fm1_pocket_synth.wasm`, `clean_room`):**
+  - **ISA Lifter & Builder:** `janus_aot/lift_pi32v2.py` (`lift_pi32v2_driver`, `Pi32v2Asm`, `Pi32v2RefCPU`, ELF32 little-endian `EM_PI32V2 = 0xF1`) and `janus_aot/pass82_pi32v2_pocket_synth.py` (`build_p82_pi32v2_pocket_synth_wasm`).
+  - **ISA documentation reference:** Instruction bitfield encodings for Zhuhai JieLi Technology's variable-length 16/32/48-bit `Pi32v2` architecture (16 GPRs `r0..r15`, 64-bit register pairs `r0_r1..r14_r15` DSP `muladd.s` MAC, Group-6 parallel `#` dual-issue, and native hardware `if (rA == #imm12s)` conditional blocks) follow the public Apache-2.0 Ghidra SLEIGH specifications from `quarkslab/ghidra-jieli` and `kagaimiq/ghidra-jieli` (https://github.com/quarkslab/ghidra-jieli). Zero proprietary JieLi SDK/ROM bytes and zero third-party closed-source firmware blobs are bundled.
+  - **Interactive Hardware Shell (`docs/handheld_shells.js`, `docs/handhelds.css`):** Added a 13th bespoke physical interactive hardware shell modeling the M-VAVE FM-1 pocket FM synthesizer (cropped live color TFT screen, rotary encoders, tactile function buttons, and clickable 27-key mini-keyboard).
+
+---
+
+## 24. Trademarks & Licensing Notes
 
 - **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
 - **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes. `arm32_gba_arkanoid.wasm`, `mips_ps2_cubes_3d.wasm`, `ppc64_ps3_rsxkit_3d.wasm`, `x86_64_ps4_orbis_gnm_3d.wasm`, and `x86_64_ps5_prospero_rdna2_3d.wasm` lift strictly MIT-licensed open-source homebrew binaries and sources (`benoror/gbadev`, `glampert/ps2-homebrew`, `ricowp81/rsxkit`, `PS4-OpenGNM/opengnm`, and `badrrx/ProsperoCore`) against clean-room hardware bridges with zero proprietary Nintendo or Sony BIOS, firmware, keys, or SDK bytes.

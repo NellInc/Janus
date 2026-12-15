@@ -886,8 +886,98 @@
     return chrome;
   }
 
+  // 13. M-VAVE FM-1 Pocket FM Synthesizer (Zhuhai JieLi AC7911B / Pi32v2)
+  function buildMvaveFm1(variant) {
+    const body = mk("div", `hh-fm1 hh-grain is-${variant || "fm1_dx"}`);
+    const topRim = mk("div", "hh-fm1-top-rim", { "aria-hidden": "true" });
+    topRim.innerHTML =
+      `<span class="hh-fm1-port">USB-C MIDI</span>` +
+      `<span class="hh-fm1-port">BLE 5.0</span>` +
+      `<span class="hh-fm1-port">TRS MIDI IN</span>` +
+      `<span class="hh-fm1-port">3.5MM OUT</span>`;
+    body.appendChild(topRim);
+
+    const header = mk("div", "hh-fm1-header");
+    header.innerHTML =
+      `<div class="hh-fm1-brand-wrap">` +
+      `<span class="hh-fm1-brand">M-VAVE</span>` +
+      `<span class="hh-fm1-model">FM-1</span>` +
+      `<span class="hh-fm1-sub">POCKET SYNTHESIZER · AC7911B PI32V2</span>` +
+      `</div>` +
+      `<div class="hh-fm1-status"><span class="hh-led is-green" aria-label="Power LED active"></span><span>PWR</span></div>`;
+    body.appendChild(header);
+
+    const deck = mk("div", "hh-fm1-deck");
+
+    const screenBezel = mk("div", "hh-fm1-screen-bezel");
+    const scr = mkScreenWell("main", "hh-fm1-screen", "is-lcd", "Live 1.54-inch M-VAVE FM-1 Color TFT");
+    screenBezel.appendChild(scr.well);
+    deck.appendChild(screenBezel);
+
+    const panel = mk("div", "hh-fm1-panel");
+    const knobs = mk("div", "hh-fm1-knobs");
+    const knobDefs = [
+      ["INDEX", "up", "Sweep FM Index / Cutoff Up (Up Arrow)"],
+      ["TONE", "down", "Sweep FM Index / Cutoff Down (Down Arrow)"],
+      ["OCT-", "left", "Transpose Down (Left Arrow)"],
+      ["OCT+", "right", "Transpose Up (Right Arrow)"],
+    ];
+    for (const [lbl, tok, aria] of knobDefs) {
+      const kw = mk("div", "hh-fm1-knob-wrap");
+      const kb = mkCtrlBtn("hh-fm1-knob", tok, aria);
+      kb.innerHTML = `<span class="hh-fm1-knob-cap"><span class="hh-fm1-knob-tick"></span></span>`;
+      kw.appendChild(kb);
+      kw.appendChild(Object.assign(mk("span", "hh-fm1-knob-lbl"), { textContent: lbl }));
+      knobs.appendChild(kw);
+    }
+    panel.appendChild(knobs);
+
+    const fnRow = mk("div", "hh-fm1-fn-row");
+    const fnDefs = [
+      ["OCT-", "left", "Transpose Down (Left)"],
+      ["OCT+", "right", "Transpose Up (Right)"],
+      ["IDX-", "down", "Decrease FM Index (Down)"],
+      ["IDX+", "up", "Increase FM Index (Up)"],
+      ["PATCH", "action", "Next Synth Patch (Space)"],
+    ];
+    for (const [lbl, tok, aria] of fnDefs) {
+      const b = mkCtrlBtn(`hh-fm1-fn-btn ${tok === "action" ? "is-accent" : ""}`.trim(), tok, aria);
+      b.textContent = lbl;
+      fnRow.appendChild(b);
+    }
+    panel.appendChild(fnRow);
+    deck.appendChild(panel);
+    body.appendChild(deck);
+
+    // Iconic 27-key DX-styled silicone mini keyboard (16 white keys + 11 black sharps/flats)
+    const kbWrap = mk("div", "hh-fm1-keybed");
+    const whiteRow = mk("div", "hh-fm1-white-keys");
+    const whiteNotes = ["C3", "D3", "E3", "F3", "G3", "A3", "B3", "C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5", "D5"];
+    whiteNotes.forEach((n, i) => {
+      const tok = i < 5 ? "left" : i < 10 ? "action" : "right";
+      const k = mkCtrlBtn("hh-fm1-wkey", tok, `FM-1 Key ${n}`, { "data-hh-kb": "0" });
+      k.innerHTML = `<span class="hh-fm1-kname">${n}</span>`;
+      whiteRow.appendChild(k);
+    });
+    kbWrap.appendChild(whiteRow);
+
+    const blackRow = mk("div", "hh-fm1-black-keys");
+    const blackSlots = [0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 14];
+    const blackNames = ["C#3", "D#3", "F#3", "G#3", "A#3", "C#4", "D#4", "F#4", "G#4", "A#4", "C#5"];
+    blackSlots.forEach((slotIdx, bi) => {
+      const tok = bi < 5 ? "down" : "up";
+      const k = mkCtrlBtn("hh-fm1-bkey", tok, `FM-1 Key ${blackNames[bi]}`, { "data-hh-kb": "0" });
+      k.style.left = `${((slotIdx + 0.68) / 16) * 100}%`;
+      blackRow.appendChild(k);
+    });
+    kbWrap.appendChild(blackRow);
+    body.appendChild(kbWrap);
+
+    return body;
+  }
+
   /* ==========================================================================
-     Registry of All 12 Handheld Showcases
+     Registry of All 13 Handheld & Pocket Hardware Showcases
      ========================================================================== */
   const HANDHELD_SPECS = {
     tobu_gameboy: {
@@ -1073,6 +1163,21 @@
             ? [{ role: "main", sx: 30, sy: 28, sw: 164, sh: 120 }]
             : [{ role: "main", sx: 50, sy: 32, sw: 120, sh: 118 }],
       build: (v) => buildMobileShell(v),
+    },
+    jieli_pi32v2_fm1_synth: {
+      isa: "Zhuhai JieLi Pi32v2 (EM_PI32V2=0xF1) · AC7911B 320 MHz",
+      lifted: "104 Pi32v2 insns · 10 blks · 64b MAC",
+      controlsHint: "Left/Right = Transpose · Up/Down = FM Index · Space/PATCH = Next Patch · 1-3 = Mode",
+      isActive: () => true,
+      variant: (m) => (m === 1 ? "fm1_la" : m === 2 ? "fm1_dsp" : "fm1_dx"),
+      modelName: (m) =>
+        m === 1
+          ? "M-VAVE FM-1 (Clean-Room LA + Waveguide + Formant)"
+          : m === 2
+            ? "M-VAVE FM-1 (AC7911B Pi32v2 64-Bit DSP Trace)"
+            : "M-VAVE FM-1 Pocket FM Synth (Zhuhai JieLi AC7911B)",
+      screens: () => [{ role: "main", sx: 10, sy: 16, sw: 160, sh: 154 }],
+      build: (v) => buildMvaveFm1(v),
     },
   };
 

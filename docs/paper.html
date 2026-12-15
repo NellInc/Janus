@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JANUS Draft Technical Paper (v0.48.0): Clean-Room AOT Binary Recompilation Across 32 CPU Architectures</title>
-  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.48.0: clean-room ahead-of-time binary recompilation, universal --harden containment, Wave 42 B382 20/20 zero-kernel-signing Path B Ring-3 L5 Windows 11 closure (13/20 full causal foreign .sys hardware I/O + 3/20 PnP/HW callbacks + 4/20 DriverEntry), Windows-only DirectX 9/10/11/12 WebGL2 3D engine, PlayStation 5/4/3/2/1/PSP, Nintendo Switch 2/Switch/GameCube/N64/DS/GBA/SNES/NES, 299K-insn x86-64 libsqlite3, 140.7K-insn libzstd 1.6, 24 unmodified upstream OS binaries across 13 CPU ISAs, and 138 live zero-import browser WebAssembly demos.">
+  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.48.0: clean-room ahead-of-time binary recompilation, universal --harden containment, Wave 42 B382 20/20 zero-kernel-signing Path B Ring-3 L5 Windows 11 closure (13/20 full causal foreign .sys hardware I/O + 3/20 PnP/HW callbacks + 4/20 DriverEntry), Windows-only DirectX 9/10/11/12 WebGL2 3D engine, PlayStation 5/4/3/2/1/PSP, Nintendo Switch 2/Switch/GameCube/N64/DS/GBA/SNES/NES, 299K-insn x86-64 libsqlite3, 140.7K-insn libzstd 1.6, 24 unmodified upstream OS binaries across 13 CPU ISAs, and 139 live zero-import browser WebAssembly demos.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
   <link rel="canonical" href="https://janusrecomp.org/paper.html">
   <meta property="og:title" content="JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures">
-  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.48.0: 32 CPU ISAs + PLC IL, 56 formats, 144 targets, universal --harden, Wave 42 B382 20/20 Path B Ring-3 L5 Windows 11 closure (13/20 full causal foreign .sys hardware I/O), DirectX 9/10/11/12 WebGL2 3D engine, and 138 live browser WASM demos across all 33/33 lifters, 56/56 format families, and 13 upstream CPU ISAs.">
+  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.48.0: 32 CPU ISAs + PLC IL, 56 formats, 144 targets, universal --harden, Wave 42 B382 20/20 Path B Ring-3 L5 Windows 11 closure (13/20 full causal foreign .sys hardware I/O), DirectX 9/10/11/12 WebGL2 3D engine, and 139 live browser WASM demos across all 33/33 lifters, 56/56 format families, and 13 upstream CPU ISAs.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://janusrecomp.org/paper.html">
   <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
@@ -24,8 +24,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=82r2">
-  <script src="navigation.js?v=82r2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=83">
+  <script src="navigation.js?v=83" defer></script>
 </head>
 <body class="page-explainer">
   <a class="skip-link" href="#paper-main">Skip to paper</a>
@@ -103,7 +103,7 @@
             <div><dt>Preprint engine</dt><dd><code>JANUS-AOT v0.48.0</code> · latest public release <a href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener"><code>v0.45.0</code></a> (Apache-2.0)</dd></div>
             <div><dt>Draft PDF</dt><dd><a href="assets/janus_paper_v0.48.0.pdf" download><code>janus_paper_v0.48.0.pdf</code></a></dd></div>
             <div><dt>arXiv LaTeX</dt><dd><a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener"><code>paper/janus_paper.tex</code></a> · <a href="https://github.com/NellInc/Janus/blob/main/CITATION.cff" rel="noopener"><code>CITATION.cff</code></a></dd></div>
-            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">138 live WASM tabs / 139 .wasm modules covering all 32 CPU ISAs + PLC IL (33/33 lifters) and 56/56 binary format families (DirectX 9/10/11/12 WebGL2 3D + PS5/4/3/2/1/PSP + Switch 2/Switch/DS/GBA/GameCube/N64/SNES/NES + 24 unmodified upstream OS binaries across 13 CPU ISAs + playable Freedoom Doom + Yamaha DX7 MSFA + Amstrad CPC + NEC PC-9801 + Sharp X68000 + Cray-1 RV64 + Xerox Alto + 1993 Second Reality + Farbrausch OpenKTG/V2)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
+            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">139 live WASM tabs / 140 .wasm modules covering all 32 CPU ISAs + PLC IL (33/33 lifters) and 56/56 binary format families (DirectX 9/10/11/12 WebGL2 3D + PS5/4/3/2/1/PSP + Switch 2/Switch/DS/GBA/GameCube/N64/SNES/NES + 24 unmodified upstream OS binaries across 13 CPU ISAs + playable Freedoom Doom + Yamaha DX7 MSFA + Amstrad CPC + NEC PC-9801 + Sharp X68000 + Cray-1 RV64 + Xerox Alto + 1993 Second Reality + Farbrausch OpenKTG/V2)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
             <div><dt>Packages &amp; Docker</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> · <a href="https://github.com/NellInc/homebrew-tap" rel="noopener">Homebrew tap</a> · <a href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot</code></a></dd></div>
           </dl>
         </aside>

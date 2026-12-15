@@ -1533,13 +1533,13 @@
     roland_mt32_sc88_studio: {
       url: "assets/wasm/x86_roland_mt32_sc88_studio.wasm",
       file: "x86_roland_mt32_sc88_studio.wasm",
-      sha256: "894ebaef6b5feaed5292432d7df7e199e1aea4a8ae05326cf0616f206a0939af",
+      sha256: "d972c4115980ef1b465c76772ebffba970179fe67469314587330fc696cfeabf",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified Zlib schellingb/TinySoundFont tml.h SHA-256",
       upstreamSha256: "93257db259e0efb2ea2037d7157841bec8cb4a2d7986286e43c8090705326546",
       title: "Roland MT-32 (1987 Rev 0 & 1988 Rev 2) / CM-32L / SCC-1 / SC-55 / SC-88 Pro",
-      desc: "Unmodified Zlib TinyMidiLoader (tml.h by Bernhard Schelling) streaming 3 Public-Domain classical .mid scores into a lifted x86-32 12-family clean-room LA32/GS synthesizer at 44.1 kHz (zero proprietary Roland ROMs) with PolyBLEP anti-aliased waveforms, resonant SVF TVF brass/strings/organ/harpsichord/choir/synth patches, full Ch 10 drum kit, CM-32L +33 SFX, 4-tap stereo BBD chorus, stereo ping-pong delay, and concert hall reverb across all 6 authentic Roland hardware revisions (including restored 1988 MT-32 Rev 2 with headphone jack).",
-      meta: "x86_roland_mt32_sc88_studio.wasm · 286.0 KB (53.5 KB gzip) · 0 host imports",
+      desc: "Unmodified Zlib TinyMidiLoader (tml.h by Bernhard Schelling) streaming 3 Public-Domain classical .mid scores plus a 10-channel orchestral showcase into a lifted x86-32 clean-room LA32/GS synthesizer at 44.1 kHz (zero proprietary Roland ROMs). Upgraded with per-family 15-45 ms Linear Arithmetic (LA) PCM-style attack transients (felt hammer, lip-buzz brass spit, bell-tine chiff, slap-bass fret pop, Shakuhachi/flute breath chiff, plectrum pluck), a 16-voice fractional-delay Karplus-Strong physical struck-string waveguide resonator with allpass dispersion for Piano, Harp/Guitar, and Slap Bass, and a 3-band parallel vocal formant filter bank (F1/F2/F3 vowel morphing) for Choir Aahs and SC-88 Shimmer Vocal, alongside full Ch 10 drums, CM-32L +33 SFX, 4-tap BBD chorus, ping-pong delay, and hall reverb across all 6 Roland hardware revisions.",
+      meta: "x86_roland_mt32_sc88_studio.wasm · 291.6 KB (55.2 KB gzip) · 0 host imports",
       runLabel: "Boot Roland MT-32 / SC-55 / SC-88 Pro",
       pulseLabel: "Next .mid Score (Space)",
       defaultInput: "MPU-401",
@@ -4253,6 +4253,32 @@
       history: "Launched in 1983 using John Chowning's digital frequency modulation synthesis, the Yamaha DX7 brought 6-operator, 32-algorithm FM synthesis (and its iconic E.Piano 1 electric piano, FM Solid Bass, and crystalline bells) to nearly every 1980s studio, with the 1987 DX7II-FD adding dual-layer stereo detuning.",
       instructions: "Use Left and Right Arrow keys to sweep FM modulator brightness, Up and Down Arrow keys to transpose pitch, press Space to cycle through 4 classic DX7 FM patches with click-free crossfade, or press keys 1-3 (or click below) to switch the 1983 DX7 espresso-brown panel, 1987 DX7II-FD live oscilloscope, and 6-Operator Algorithm Matrix.",
     },
+    jieli_pi32v2_fm1_synth: {
+      url: "assets/wasm/pi32v2_jieli_fm1_pocket_synth.wasm",
+      file: "pi32v2_jieli_fm1_pocket_synth.wasm",
+      sha256: "053343290e7615644e0aaec161dfcd29e6f06fd7dd5967ca5f9e59d82898c739",
+      provenance: "clean_room",
+      upstreamLabel: "Clean-Room Native ELF32 EM_PI32V2 (0xF1) Firmware SHA-256 (104 Pi32v2 insns, 10 blks)",
+      upstreamSha256: "5c8397f8125e95137f7ce7dfac750ea57432ccee76660d48ad34bd18c00109e5",
+      title: "M-VAVE FM-1 Pocket Synth (Zhuhai JieLi AC7911B / Pi32v2 Audio-SoC ISA)",
+      desc: "Clean-room Zhuhai JieLi Pi32v2 ELF32 (e_machine = 0xF1) pocket-synthesizer firmware (104 variable-length 16/32/48-bit instructions across 10 basic blocks, 0 unsupported) lifted strictly via lift_pi32v2_driver into zero-import WebAssembly. Executes authentic Pi32v2 64-bit paired-register DSP multiply-accumulate (muladd.s r6_r7, r2, r3), Group-6 parallel dual-issue (add # add), and native hardware if (rA == #imm12s) conditional blocks to drive a 4-operator FM synth plus a clean-room LA attack, struck-string waveguide, and 3-band vocal formant engine inside an interactive M-VAVE FM-1 hardware shell (zero proprietary JieLi, Roland, or third-party closed-source firmware bytes).",
+      meta: "pi32v2_jieli_fm1_pocket_synth.wasm · 31.4 KB (10.4 KB gzip) · 0 host imports",
+      runLabel: "Boot M-VAVE FM-1 (JieLi Pi32v2)",
+      pulseLabel: "Next FM-1 Patch (Space)",
+      defaultInput: "PI32V2",
+      inputLabel: "Left/Right transpose pitch, Up/Down sweep FM index/cutoff, Space cycles 4 pocket patches, keys 1-3 switch 4-Op FM / LA+Waveguide+Formant / Pi32v2 DSP64 Trace",
+      mode: "six_console_3d",
+      consoleTag: "JIELI AC7911B (PI32V2 0xF1)",
+      gpuTag: "1.54\" COLOR TFT + 27-KEY SHELL",
+      audioTag: "Pi32v2 64-Bit MAC 44.1 kHz",
+      modelButtons: ["FM-1 4-Op FM Synth", "LA + Waveguide + Formant", "AC7911B Pi32v2 DSP64 Trace"],
+      modelTags: ["M-VAVE FM-1 (4-OP POCKET FM)", "M-VAVE FM-1 (LA + WAVEGUIDE + FORMANT)", "JIELI AC7911B (PI32V2 64-BIT MAC TRACE)"],
+      credit: "JANUS-AOT (ISA encoding reference: Apache-2.0 quarkslab/ghidra-jieli & kagaimiq/ghidra-jieli)",
+      creditUrl: "https://github.com/quarkslab/ghidra-jieli",
+      creditLicense: "Apache-2.0 (Clean-Room Pi32v2 Lifter & Firmware)",
+      history: "Zhuhai JieLi Technology's proprietary Pi32v2 architecture powers hundreds of millions of Bluetooth audio chips, wireless speakers, and the cult-favorite M-VAVE FM-1 pocket synthesizer (dual-core 320 MHz AC7911B SoC). Inspired by Analog Devices Blackfin, Pi32v2 pairs variable-length 16/32/48-bit encodings with 64-bit register-pair DSP MACs, parallel dual-issue (#), and native hardware if-else blocks.",
+      instructions: "Click the tactile knobs, function keys, or 27-key silicone mini keyboard (or use Left/Right to transpose, Up/Down to sweep FM index, and Space to cycle 4 patches). Press keys 1-3 or [ / ] to switch between 4-Operator Pocket FM, Clean-Room LA + Struck-String + Formant synthesis, and the live Pi32v2 64-bit MAC disassembly inspector.",
+    },
     sony_psp_allegrex_gu_3d: {
       url: "assets/wasm/mips_psp_allegrex_gu_3d.wasm",
       file: "mips_psp_allegrex_gu_3d.wasm",
@@ -5206,7 +5232,7 @@
     if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = "Pause GB";
   }
 
-  /* Live HiDPI visual telemetry canvases for every uplifted CLI / crypto / compression / DB / compiler / mainframe demo (100% visual coverage across all 138 showcases) */
+  /* Live HiDPI visual telemetry canvases for every uplifted CLI / crypto / compression / DB / compiler / mainframe demo (100% visual coverage across all 139 showcases) */
   const DATA_VIS_MODES = new Set([
     "win64_tcc", "macos_minisign", "alpine_bc", "alpine_zstd16", "alpine_lua54",
     "alpine_jq18", "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip",

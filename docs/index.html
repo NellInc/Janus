@@ -24,12 +24,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=82r2">
-  <link rel="stylesheet" href="handhelds.css?v=82r2">
-  <script src="navigation.js?v=82r2" defer></script>
-  <script src="data/janus-data.js?v=82r2" defer></script>
-  <script src="handheld_shells.js?v=82r2" defer></script>
-  <script src="app.js?v=82r2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=83">
+  <link rel="stylesheet" href="handhelds.css?v=83">
+  <script src="navigation.js?v=83" defer></script>
+  <script src="data/janus-data.js?v=83" defer></script>
+  <script src="handheld_shells.js?v=83" defer></script>
+  <script src="app.js?v=83" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#live-wasm">Skip to live WebAssembly demos</a>
@@ -96,7 +96,7 @@
         <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b>32</b>CPU ISAs</span></a>
         <a href="#catalogue" data-jump="formats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h2m3 0h1m-6 4h1m3 0h2"/></svg><span><b>56</b>Binary formats</span></a>
         <a href="#catalogue" data-jump="targets"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0h4v4"/></svg><span><b>144</b>Output targets</span></a>
-        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>138</b>Live demos</span></a>
+        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>139</b>Live demos</span></a>
       </div>
     </nav>
 
@@ -104,12 +104,12 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute lifted binaries live in your browser</h2>
-          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore 138 demos covering all 32 CPU ISAs + PLC IL (33/33 lifters) and all 56/56 binary format families across 1970s minicomputers and supercomputers, classic consoles, handhelds and microcomputers, legendary UNIX 3D workstations, embedded MCUs, DSPs, Bluetooth and pre-boot security, PC 3D and audio hardware, modern Windows/macOS/Linux/mobile software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
+          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore 139 demos covering all 32 CPU ISAs + PLC IL (33/33 lifters) plus Zhuhai JieLi Pi32v2 and all 56/56 binary format families across 1970s minicomputers and supercomputers, classic consoles, handhelds and microcomputers, legendary UNIX 3D workstations, embedded MCUs, DSPs, Bluetooth and pre-boot security, PC 3D and audio hardware, modern Windows/macOS/Linux/mobile software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
         </div>
 
         <div class="demo-browser">
           <div class="demo-switch">
-            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 138 demos</button>
+            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 139 demos</button>
             <span id="demo-position"></span>
             <button id="demo-prev" type="button" aria-label="Previous demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <button id="demo-next" type="button" aria-label="Next demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -137,10 +137,10 @@
               <button type="button" id="demo-clear">Reset</button>
             </div>
             <div class="demo-prov-pills" id="demo-prov-pills" role="group" aria-label="Filter by software provenance">
-              <button type="button" class="prov-pill is-active" data-prov-filter="all" aria-pressed="true">All <span class="prov-pill-count">138</span></button>
+              <button type="button" class="prov-pill is-active" data-prov-filter="all" aria-pressed="true">All <span class="prov-pill-count">139</span></button>
               <button type="button" class="prov-pill prov-pill-upstream_binary" data-prov-filter="upstream_binary" aria-pressed="false">Upstream Binary <span class="prov-pill-count">52</span></button>
               <button type="button" class="prov-pill prov-pill-upstream_source" data-prov-filter="upstream_source" aria-pressed="false">Upstream Source <span class="prov-pill-count">49</span></button>
-              <button type="button" class="prov-pill prov-pill-clean_room" data-prov-filter="clean_room" aria-pressed="false">Clean-Room <span class="prov-pill-count">37</span></button>
+              <button type="button" class="prov-pill prov-pill-clean_room" data-prov-filter="clean_room" aria-pressed="false">Clean-Room <span class="prov-pill-count">38</span></button>
             </div>
             <p id="demo-count" role="status"></p>
             <div class="wasm-tabs" role="group" aria-label="Choose a demo">
@@ -231,6 +231,7 @@
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="gravis_gus_max_extreme" data-wasm-cat="soundcards" tabindex="-1">Gravis UltraSound (MIT pocketmod + CC0 MOD)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sbawe_32_64_emu8000" data-wasm-cat="soundcards" tabindex="-1">SB AWE32 / AWE64 Gold (All 32/64 Voices + SF2)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="yamaha_dx7_msfa_fm" data-wasm-cat="soundcards" tabindex="-1">1983 Yamaha DX7 / DX7II 6-Op FM Synth (Apache-2.0 Google MSFA)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="jieli_pi32v2_fm1_synth" data-wasm-cat="soundcards" tabindex="-1">M-VAVE FM-1 Pocket Synth (Zhuhai JieLi AC7911B Pi32v2)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="second_reality" data-wasm-cat="demoscene" tabindex="-1">1993 Second Reality (7-Scene Demo)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="farbrausch_ktg_v2" data-wasm-cat="demoscene" tabindex="-1">Farbrausch .kkrieger (OpenKTG + V2)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="mda_jx10" data-wasm-cat="demoscene" tabindex="-1">1999 mdaJX10 MIT Synth (WebAudio)</button>
@@ -1047,7 +1048,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.48.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (138 live zero-import <code>.wasm</code> demos). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.48.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (139 live zero-import <code>.wasm</code> demos). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
     </div>
   </footer>
