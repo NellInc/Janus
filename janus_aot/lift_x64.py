@@ -1247,13 +1247,16 @@ def _emit_insn_x64(
         return lines, True
 
     if mn == "call":
-        lines.append(f"    x64_push64(c, 0x{next_va:x}ull);")
         if ops[0].type == X.X86_OP_IMM:
+            lines.append(f"    x64_push64(c, 0x{next_va:x}ull);")
             tgt = ops[0].imm & 0xFFFFFFFFFFFFFFFF
             lines.append(f"    {_jump_to64(tgt, leaders, dispatch_fn)}")
         else:
             src_e, _ = _op_read64(ins, ops[0], force_bits=64)
-            lines.append(f"    c->rip = (uint64_t)({src_e}); JANUS_MUSTTAIL return {dispatch_fn}(c);")
+            lines.append(
+                f"    {{ uint64_t _tgt = (uint64_t)({src_e}); x64_push64(c, 0x{next_va:x}ull); "
+                f"c->rip = _tgt; JANUS_MUSTTAIL return {dispatch_fn}(c); }}"
+            )
         return lines, True
 
     # ------------------------------------------------------------------
@@ -1496,11 +1499,31 @@ def _emit_insn_x64(
         )
         return lines, False
 
-    if mn in ("shufps", "pshufd") and len(ops) == 3:
+    if mn == "pclmulqdq" and len(ops) == 3:
         d = _xmm_idx(ops[0])
         lo_e, hi_e = _read_xmm128(ops[1])
         imm = ops[2].imm & 0xFF
-        if mn == "pshufd":
+        a_sel = f"janus_x64_xmm_hi[{d}]" if (imm & 0x01) else f"janus_x64_xmm_lo[{d}]"
+        b_sel = "_shi" if (imm & 0x10) else "_slo"
+        lines.append(
+            f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _a = {a_sel}, _b = {b_sel}, _rlo = 0ull, _rhi = 0ull; "
+            f"for (unsigned _k = 0u; _k < 64u; ++_k) {{ "
+            f"if ((_a >> _k) & 1ull) {{ _rlo ^= (_b << _k); if (_k) _rhi ^= (_b >> (64u - _k)); }} }} "
+            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+        )
+        return lines, False
+
+    if mn in ("shufps", "shufpd", "pshufd") and len(ops) == 3:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        imm = ops[2].imm & 0xFF
+        if mn == "shufpd":
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
+                f"janus_x64_xmm_lo[{d}] = {( '_dhi' if (imm & 1) else '_dlo' )}; "
+                f"janus_x64_xmm_hi[{d}] = {( '_shi' if (imm & 2) else '_slo' )}; }}"
+            )
+        elif mn == "pshufd":
             lines.append(
                 f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; uint32_t _s[4] = {{ "
                 f"(uint32_t)_slo, (uint32_t)(_slo >> 32), (uint32_t)_shi, (uint32_t)(_shi >> 32) }}; "
@@ -1864,7 +1887,7 @@ def _emit_insn_x64(
             )
         return lines, False
 
-    if mn in ("pcmpeqb", "pcmpeqw", "pcmpeqd", "pcmpeqq") and len(ops) == 2:
+    if mn in ("pcmpeqb", "pcmpeqw", "pcmpeqd", "pcmpeqq", "pcmpgtb", "pcmpgtw", "pcmpgtd", "pcmpgtq") and len(ops) == 2:
         d = _xmm_idx(ops[0])
         lo_e, hi_e = _read_xmm128(ops[1])
         if mn == "pcmpeqq":
@@ -1873,27 +1896,39 @@ def _emit_insn_x64(
                 f"janus_x64_xmm_lo[{d}] = (janus_x64_xmm_lo[{d}] == _slo) ? 0xFFFFFFFFFFFFFFFFull : 0ull; "
                 f"janus_x64_xmm_hi[{d}] = (janus_x64_xmm_hi[{d}] == _shi) ? 0xFFFFFFFFFFFFFFFFull : 0ull; }}"
             )
-        elif mn == "pcmpeqd":
+        elif mn == "pcmpgtq":
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
+                f"janus_x64_xmm_lo[{d}] = ((int64_t)janus_x64_xmm_lo[{d}] > (int64_t)_slo) ? 0xFFFFFFFFFFFFFFFFull : 0ull; "
+                f"janus_x64_xmm_hi[{d}] = ((int64_t)janus_x64_xmm_hi[{d}] > (int64_t)_shi) ? 0xFFFFFFFFFFFFFFFFull : 0ull; }}"
+            )
+        elif mn in ("pcmpeqd", "pcmpgtd"):
+            op_s = "==" if mn == "pcmpeqd" else ">"
+            ct_s = "uint32_t" if mn == "pcmpeqd" else "int32_t"
             lines.append(
                 f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
                 f"for (unsigned _l = 0u; _l < 4u; ++_l) {{ "
                 f"uint32_t _b = (uint32_t)(((_l < 2u) ? _slo : _shi) >> ((_l & 1u) * 32u)); "
-                f"x64_xmm_w32({d}u, _l, (x64_xmm_r32({d}u, _l) == _b) ? 0xFFFFFFFFu : 0u); }} }}"
+                f"x64_xmm_w32({d}u, _l, (({ct_s})x64_xmm_r32({d}u, _l) {op_s} ({ct_s})_b) ? 0xFFFFFFFFu : 0u); }} }}"
             )
-        elif mn == "pcmpeqw":
+        elif mn in ("pcmpeqw", "pcmpgtw"):
+            op_s = "==" if mn == "pcmpeqw" else ">"
+            ct_s = "uint16_t" if mn == "pcmpeqw" else "int16_t"
             lines.append(
                 f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
                 f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
-                f"if (((_dlo >> (_i * 16u)) & 0xFFFFull) == ((_slo >> (_i * 16u)) & 0xFFFFull)) _rlo |= 0xFFFFull << (_i * 16u); "
-                f"if (((_dhi >> (_i * 16u)) & 0xFFFFull) == ((_shi >> (_i * 16u)) & 0xFFFFull)) _rhi |= 0xFFFFull << (_i * 16u); }} "
+                f"if (({ct_s})((_dlo >> (_i * 16u)) & 0xFFFFull) {op_s} ({ct_s})((_slo >> (_i * 16u)) & 0xFFFFull)) _rlo |= 0xFFFFull << (_i * 16u); "
+                f"if (({ct_s})((_dhi >> (_i * 16u)) & 0xFFFFull) {op_s} ({ct_s})((_shi >> (_i * 16u)) & 0xFFFFull)) _rhi |= 0xFFFFull << (_i * 16u); }} "
                 f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
             )
         else:
+            op_s = "==" if mn == "pcmpeqb" else ">"
+            ct_s = "uint8_t" if mn == "pcmpeqb" else "int8_t"
             lines.append(
                 f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
                 f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
-                f"if (((_dlo >> (_i * 8u)) & 0xFFull) == ((_slo >> (_i * 8u)) & 0xFFull)) _rlo |= 0xFFull << (_i * 8u); "
-                f"if (((_dhi >> (_i * 8u)) & 0xFFull) == ((_shi >> (_i * 8u)) & 0xFFull)) _rhi |= 0xFFull << (_i * 8u); }} "
+                f"if (({ct_s})((_dlo >> (_i * 8u)) & 0xFFull) {op_s} ({ct_s})((_slo >> (_i * 8u)) & 0xFFull)) _rlo |= 0xFFull << (_i * 8u); "
+                f"if (({ct_s})((_dhi >> (_i * 8u)) & 0xFFull) {op_s} ({ct_s})((_shi >> (_i * 8u)) & 0xFFull)) _rhi |= 0xFFull << (_i * 8u); }} "
                 f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
             )
         return lines, False

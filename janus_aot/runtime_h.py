@@ -313,6 +313,7 @@ struct janus_x86_cpu {
     uint32_t eflags;
     uint32_t eip;
     uint32_t fs_base;
+    uint32_t gs_base;
     janus_bus_t *bus;
     janus_x86_import_fn on_import;
     janus_x86_vmm_fn    on_vmm;
@@ -659,6 +660,7 @@ typedef void (*janus_alpha_import_fn)(janus_alpha_cpu_t *c, uint32_t import_id);
 
 struct janus_alpha_cpu {
     uint64_t r[32]; /* r[31] is always 0 (zero register) */
+    uint64_t f[32]; /* f[31] is always 0.0 (FP zero register) */
     uint32_t pc;
     janus_bus_t *bus;
     janus_alpha_import_fn on_import;
@@ -2648,8 +2650,8 @@ typedef void (*janus_sparc_import_fn)(janus_sparc_cpu_t *cpu, uint32_t import_in
 
 struct janus_sparc_cpu {
     uint64_t g[8];         /* %g0..%g7 (%g0 is hardwired 0) */
-    uint64_t win[8][16];   /* 8 register windows: [0..7]=outs (%o), [8..15]=locals (%l); next window [0..7]=ins (%i) */
-    uint32_t cwp;          /* Current Window Pointer (0..7) */
+    uint64_t win[64][16];  /* 64 register windows: [0..7]=outs (%o), [8..15]=locals (%l); next window [0..7]=ins (%i) */
+    uint32_t cwp;          /* Current Window Pointer (0..63) */
     uint64_t y;            /* SPARC V8 Y register */
     uint32_t icc;          /* 32-bit condition codes N(8) Z(4) V(2) C(1) */
     uint32_t xcc;          /* 64-bit condition codes (SPARC V9) */
@@ -2666,8 +2668,8 @@ JANUS_INLINE uint64_t sparc_r(const janus_sparc_cpu_t *c, int reg) {
     uint64_t v = 0;
     if (reg == 0) return 0ull;
     if (reg < 8) v = c->g[reg];
-    else if (reg < 24) v = c->win[c->cwp & 7u][reg - 8];
-    else v = c->win[(c->cwp + 1u) & 7u][reg - 24];
+    else if (reg < 24) v = c->win[c->cwp & 63u][reg - 8];
+    else v = c->win[(c->cwp + 1u) & 63u][reg - 24];
     return c->is64 ? v : (uint64_t)(uint32_t)v;
 }
 JANUS_INLINE void sparc_w(janus_sparc_cpu_t *c, int reg, uint64_t v) {
@@ -2675,17 +2677,17 @@ JANUS_INLINE void sparc_w(janus_sparc_cpu_t *c, int reg, uint64_t v) {
     if (reg == 0) return;
     if (!c->is64) v = (uint64_t)(uint32_t)v;
     if (reg < 8) c->g[reg] = v;
-    else if (reg < 24) c->win[c->cwp & 7u][reg - 8] = v;
-    else c->win[(c->cwp + 1u) & 7u][reg - 24] = v;
+    else if (reg < 24) c->win[c->cwp & 63u][reg - 8] = v;
+    else c->win[(c->cwp + 1u) & 63u][reg - 24] = v;
 }
 JANUS_INLINE void sparc_save(janus_sparc_cpu_t *c, int rs1, uint64_t op2, int rd) {
     uint64_t sum = sparc_r(c, rs1) + op2;
-    c->cwp = (c->cwp - 1u) & 7u;
+    c->cwp = (c->cwp - 1u) & 63u;
     sparc_w(c, rd, sum);
 }
 JANUS_INLINE void sparc_restore(janus_sparc_cpu_t *c, int rs1, uint64_t op2, int rd) {
     uint64_t sum = sparc_r(c, rs1) + op2;
-    c->cwp = (c->cwp + 1u) & 7u;
+    c->cwp = (c->cwp + 1u) & 63u;
     sparc_w(c, rd, sum);
 }
 JANUS_INLINE void sparc_set_add_cc(janus_sparc_cpu_t *c, uint64_t a, uint64_t b, uint64_t r, uint64_t cin) {

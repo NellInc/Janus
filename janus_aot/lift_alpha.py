@@ -110,6 +110,16 @@ def _decode_and_emit_alpha(
         asm = f"stq_u {ALPHA_REG_NAMES[ra]}, {disp16}({ALPHA_REG_NAMES[rb]})"
         ea = f"(uint32_t)(({_ar(rb)} + (uint64_t)(int64_t)({disp16})) & ~7ull)"
         return asm, f"janus_mem_w64(c->bus, {ea}, {_ar(ra)});", False
+    if op == 0x23:  # ldt (IEEE T-floating 64-bit load)
+        asm = f"ldt $f{ra}, {disp16}({ALPHA_REG_NAMES[rb]})"
+        ea = f"(uint32_t)({_ar(rb)} + (uint64_t)(int64_t)({disp16}))"
+        dst = f"c->f[{ra}] = janus_mem_r64(c->bus, {ea});" if ra != 31 else f"(void)janus_mem_r64(c->bus, {ea});"
+        return asm, dst, False
+    if op == 0x27:  # stt (IEEE T-floating 64-bit store)
+        asm = f"stt $f{ra}, {disp16}({ALPHA_REG_NAMES[rb]})"
+        ea = f"(uint32_t)({_ar(rb)} + (uint64_t)(int64_t)({disp16}))"
+        src = "0ull" if ra == 31 else f"c->f[{ra}]"
+        return asm, f"janus_mem_w64(c->bus, {ea}, {src});", False
     if op == 0x28:  # ldl
         asm = f"ldl {ALPHA_REG_NAMES[ra]}, {disp16}({ALPHA_REG_NAMES[rb]})"
         ea = f"(uint32_t)({_ar(rb)} + (uint64_t)(int64_t)({disp16}))"
@@ -293,8 +303,45 @@ def _decode_and_emit_alpha(
                 return f"mull {a_asm}, {b_asm}, {c_asm}", _aw(rc, _sext32(f"(uint32_t){a_expr} * (uint32_t){b_expr}")), False
             if fn in (0x20, 0x60):  # mulq
                 return f"mulq {a_asm}, {b_asm}, {c_asm}", _aw(rc, f"({a_expr} * {b_expr})"), False
-            if fn == 0x30:  # umulh
-                return f"umulh {a_asm}, {b_asm}, {c_asm}", _aw(rc, f"(uint64_t)(((__uint128_t){a_expr} * (__uint128_t){b_expr}) >> 64)"), False
+            if fn == 0x30:  # umulh (portable 32-bit limb product, zero __multi3 on wasm32)
+                return (
+                    f"umulh {a_asm}, {b_asm}, {c_asm}",
+                    f"{{ uint64_t _ua = {a_expr}, _ub = {b_expr}; "
+                    f"uint64_t _a0 = _ua & 0xFFFFFFFFull, _a1 = _ua >> 32; "
+                    f"uint64_t _b0 = _ub & 0xFFFFFFFFull, _b1 = _ub >> 32; "
+                    f"uint64_t _p0 = _a0 * _b0, _p1 = _a0 * _b1, _p2 = _a1 * _b0, _p3 = _a1 * _b1; "
+                    f"uint64_t _m = (_p0 >> 32) + (_p1 & 0xFFFFFFFFull) + (_p2 & 0xFFFFFFFFull); "
+                    f"uint64_t _hi = _p3 + (_p1 >> 32) + (_p2 >> 32) + (_m >> 32); "
+                    f"{_aw(rc, '_hi')} }}",
+                    False,
+                )
+
+    # --- FPTI / BWX / CIX integer extensions (0x1C) ---
+    if op == 0x1C:
+        is_lit = bool((word >> 12) & 1)
+        fn = (word >> 5) & 0x7F
+        lit = (word >> 13) & 0xFF
+        b_expr = f"{lit}ull" if is_lit else _ar(rb)
+        b_asm = f"0x{lit:x}" if is_lit else ALPHA_REG_NAMES[rb]
+        c_asm = ALPHA_REG_NAMES[rc]
+        if fn == 0x00:  # sextb
+            return f"sextb {b_asm}, {c_asm}", _aw(rc, f"(uint64_t)(int64_t)(int8_t)(uint8_t)({b_expr})"), False
+        if fn == 0x01:  # sextw
+            return f"sextw {b_asm}, {c_asm}", _aw(rc, f"(uint64_t)(int64_t)(int16_t)(uint16_t)({b_expr})"), False
+        if fn == 0x30:  # ctpop
+            return f"ctpop {b_asm}, {c_asm}", (
+                f"{{ uint64_t _x = ({b_expr}), _n = 0ull; while (_x) {{ _x &= (_x - 1ull); _n++; }} {_aw(rc, '_n')} }}"
+            ), False
+        if fn == 0x32:  # ctlz
+            return f"ctlz {b_asm}, {c_asm}", (
+                f"{{ uint64_t _x = ({b_expr}), _n = 0ull; if (_x == 0ull) _n = 64ull; "
+                f"else {{ while ((_x & (1ull << 63)) == 0ull) {{ _x <<= 1; _n++; }} }} {_aw(rc, '_n')} }}"
+            ), False
+        if fn == 0x33:  # cttz
+            return f"cttz {b_asm}, {c_asm}", (
+                f"{{ uint64_t _x = ({b_expr}), _n = 0ull; if (_x == 0ull) _n = 64ull; "
+                f"else {{ while ((_x & 1ull) == 0ull) {{ _x >>= 1; _n++; }} }} {_aw(rc, '_n')} }}"
+            ), False
 
     # --- FP canonical fnop (cpys $f31, $f31, $f31 = 0x5fff041f) ---
     if word == 0x5FFF041F:
@@ -364,15 +411,62 @@ def lift_alpha_driver(
     insns: Dict[int, int] = {}
     leaders: Set[int] = {driver.entry_va}
 
-    # Discover all instructions from .pdata function table
-    for pf in driver.pdata_funcs:
-        leaders.add(pf.begin_va)
-        for va in range(pf.begin_va, pf.end_va, 4):
-            if driver.va_in_image(va) and driver.va_in_image(va + 3):
-                insns[va] = driver.read_u32(va)
+    # Discover all instructions from .pdata function table (PE32) or recursive-descent CFG (ELF64 .so / ECOFF)
+    branch_ops = {0x1A, 0x30, 0x34, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F}
+    if driver.pdata_funcs:
+        for pf in driver.pdata_funcs:
+            leaders.add(pf.begin_va)
+            for va in range(pf.begin_va, pf.end_va, 4):
+                if driver.va_in_image(va) and driver.va_in_image(va + 3):
+                    insns[va] = driver.read_u32(va)
+    else:
+        worklist: List[int] = []
+        visited_starts: Set[int] = set()
+
+        def _add_alpha_seed(va: int) -> None:
+            va &= 0xFFFFFFFF
+            if (va & 3) != 0 or not driver.is_code_va(va) or not driver.va_in_image(va + 3):
+                return
+            leaders.add(va)
+            if va not in visited_starts:
+                visited_starts.add(va)
+                worklist.append(va)
+
+        _add_alpha_seed(driver.entry_va)
+        for ev in driver.exports.values():
+            _add_alpha_seed(ev)
+        for rt in driver.reloc_targets:
+            _add_alpha_seed(rt)
+
+        while worklist:
+            va = worklist.pop()
+            while driver.is_code_va(va) and driver.va_in_image(va + 3):
+                if va in insns:
+                    break
+                w = driver.read_u32(va)
+                insns[va] = w
+                op = (w >> 26) & 0x3F
+                if op in branch_ops:
+                    fall = (va + 4) & 0xFFFFFFFF
+                    if op == 0x1A:  # jmp / jsr / ret / jsr_coroutine
+                        sub = (w >> 14) & 3
+                        if sub in (1, 3):  # jsr / jsr_coroutine returns to fallthrough
+                            _add_alpha_seed(fall)
+                    elif op == 0x30:  # br (unconditional; ra != 31 may link)
+                        tgt = _alpha_branch_target(va, w)
+                        _add_alpha_seed(tgt)
+                        if ((w >> 21) & 31) != 31:
+                            _add_alpha_seed(fall)
+                    elif op == 0x34:  # bsr
+                        _add_alpha_seed(_alpha_branch_target(va, w))
+                        _add_alpha_seed(fall)
+                    else:  # conditional branches 0x38..0x3F
+                        _add_alpha_seed(_alpha_branch_target(va, w))
+                        _add_alpha_seed(fall)
+                    break
+                va = (va + 4) & 0xFFFFFFFF
 
     # Discover all branch targets & fallthrough leaders
-    branch_ops = {0x1A, 0x30, 0x34, 0x38, 0x39, 0x3A, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F}
     for va in sorted(insns):
         w = insns[va]
         op = (w >> 26) & 0x3F
@@ -416,11 +510,15 @@ def lift_alpha_driver(
 
     if embed_image:
         img_buf = bytearray(driver.image)
+        is_elf64 = driver.fmt == "ELF64"
         for ie in driver.imports:
             rva = ie.iat_va - driver.image_base
-            if 0 <= rva <= len(img_buf) - 4:
+            thunk = 0xFF000000 | ((ie.index & 0x003FFFFF) << 2)
+            if is_elf64 and 0 <= rva <= len(img_buf) - 8:
+                struct.pack_into("<Q", img_buf, rva, thunk)
+            elif 0 <= rva <= len(img_buf) - 4:
                 # 4-byte aligned synthetic IAT thunk (Alpha jsr clears target bits [1:0])
-                struct.pack_into("<I", img_buf, rva, 0xFF000000 | ((ie.index & 0x003FFFFF) << 2))
+                struct.pack_into("<I", img_buf, rva, thunk)
         out.append(f"static const uint8_t {pfx}_image_bytes[{len(img_buf)}] = {{")
         for i in range(0, len(img_buf), 16):
             chunk = img_buf[i : i + 16]
@@ -482,8 +580,8 @@ def lift_alpha_driver(
     out.append("    uint32_t target = c->pc;")
     out.append("    if (target == JANUS_RET_SENTINEL) { return; }")
     out.append("    if ((target & JANUS_IMPORT_MASK) == JANUS_IMPORT_BASE) {")
-    out.append("        if (c->on_import) c->on_import(c, (target & 0x00FFFFFFu) >> 2);")
     out.append("        c->pc = (uint32_t)c->r[26];")
+    out.append("        if (c->on_import) c->on_import(c, (target & 0x00FFFFFFu) >> 2);")
     out.append("        JANUS_MUSTTAIL return janus_alpha_dispatch(c);")
     out.append("    }")
     out.append(f"    size_t lo = 0, hi = {len(sorted_leaders)}u;")
@@ -499,6 +597,7 @@ def lift_alpha_driver(
     out.append("")
     out.append(f"static void {pfx}_call(janus_alpha_cpu_t *c, uint32_t fn_va) {{")
     out.append("    c->r[26] = (uint64_t)(int64_t)(int32_t)JANUS_RET_SENTINEL;")
+    out.append("    c->r[27] = (uint64_t)fn_va;")
     out.append("    c->pc = fn_va;")
     out.append("    janus_alpha_dispatch(c);")
     out.append("}")

@@ -3,29 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JANUS Draft Technical Paper (v0.47.0): Clean-Room AOT Binary Recompilation Across 32 CPU Architectures</title>
-  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.47.0: clean-room ahead-of-time binary recompilation, universal --harden containment, Wave 41 B380 20/20 zero-kernel-signing Path B Ring-3 L5 Windows 11 closure, Windows-only DirectX 9/10/11/12 WebGL2 3D engine, PlayStation 5/4/3/2/1/PSP, Nintendo Switch 2/Switch/GameCube/N64/DS/GBA/SNES/NES, 299K-insn x86-64 libsqlite3, 140.7K-insn libzstd 1.6, 18 unmodified upstream OS binaries across 9 CPU ISAs, and 132 live zero-import browser WebAssembly demos.">
+  <title>JANUS Draft Technical Paper (v0.48.0): Clean-Room AOT Binary Recompilation Across 32 CPU Architectures</title>
+  <meta name="description" content="Draft technical preprint, compiled PDF, and arXiv LaTeX source for JANUS v0.48.0: clean-room ahead-of-time binary recompilation, universal --harden containment, Wave 42 B382 20/20 zero-kernel-signing Path B Ring-3 L5 Windows 11 closure (13/20 full causal foreign .sys hardware I/O + 3/20 PnP/HW callbacks + 4/20 DriverEntry), Windows-only DirectX 9/10/11/12 WebGL2 3D engine, PlayStation 5/4/3/2/1/PSP, Nintendo Switch 2/Switch/GameCube/N64/DS/GBA/SNES/NES, 299K-insn x86-64 libsqlite3, 140.7K-insn libzstd 1.6, 24 unmodified upstream OS binaries across 13 CPU ISAs, and 138 live zero-import browser WebAssembly demos.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
   <link rel="canonical" href="https://janusrecomp.org/paper.html">
   <meta property="og:title" content="JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 32 CPU Architectures">
-  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.47.0: 32 CPU ISAs + PLC IL, 56 formats, 144 targets, universal --harden, Wave 41 B380 20/20 Path B Ring-3 L5 Windows 11 closure, DirectX 9/10/11/12 WebGL2 3D engine, and 132 live browser WASM demos across all 33/33 lifters and 56/56 format families.">
+  <meta property="og:description" content="Draft systems paper and compiled PDF covering JANUS v0.48.0: 32 CPU ISAs + PLC IL, 56 formats, 144 targets, universal --harden, Wave 42 B382 20/20 Path B Ring-3 L5 Windows 11 closure (13/20 full causal foreign .sys hardware I/O), DirectX 9/10/11/12 WebGL2 3D engine, and 138 live browser WASM demos across all 33/33 lifters, 56/56 format families, and 13 upstream CPU ISAs.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://janusrecomp.org/paper.html">
   <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="JANUS Draft Technical Paper (v0.47.0)">
+  <meta name="twitter:title" content="JANUS Draft Technical Paper (v0.48.0)">
   <meta name="twitter:description" content="Clean-room ahead-of-time binary recompilation and hardened containment across 32 CPU architectures (1973 to 2026+).">
   <meta name="twitter:image" content="https://janusrecomp.org/assets/og-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=81">
-  <script src="navigation.js?v=81" defer></script>
+  <link rel="stylesheet" href="styles.css?v=82">
+  <script src="navigation.js?v=82" defer></script>
 </head>
 <body class="page-explainer">
   <a class="skip-link" href="#paper-main">Skip to paper</a>
@@ -75,7 +75,7 @@
       <div class="container">
         <nav class="reading-path" aria-label="Breadcrumb"><a href="index.html">JANUS</a> / <span aria-current="page">Technical preprint</span></nav>
         <h1 id="paper-title">JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 32 CPU Architectures (1973 to 2026+)</h1>
-        <p class="explainer-lede">Eleanor 'Nell' Watson (Creed Space, EURAIO, University of Gloucestershire) · Draft Technical Preprint · December 2026 · Engine <code>JANUS-AOT v0.47.0</code> (Apache-2.0)</p>
+        <p class="explainer-lede">Eleanor 'Nell' Watson (Creed Space, EURAIO, University of Gloucestershire) · Draft Technical Preprint · December 2026 · Engine <code>JANUS-AOT v0.48.0</code> (Apache-2.0)</p>
         <nav class="toc-strip" aria-label="Paper sections">
           <a href="#abstract">Abstract</a>
           <a href="#epistemic">2. Proof bar</a>
@@ -83,7 +83,7 @@
           <a href="#evaluation">4. Evaluation</a>
           <a href="#limits">5. Limitations</a>
           <a href="#related">6. Related work</a>
-          <a href="assets/janus_paper_v0.47.0.pdf" download>Download Draft PDF (v0.47.0)</a>
+          <a href="assets/janus_paper_v0.48.0.pdf" download>Download Draft PDF (v0.48.0)</a>
           <a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener">LaTeX source (.tex)</a>
         </nav>
       </div>
@@ -94,16 +94,16 @@
         <div class="reading-body">
           <h2 id="abs-heading">Abstract</h2>
           <p class="prose">Physical hardware and specialized software routinely outlive the operating systems and instruction set architectures (ISAs) their binaries were compiled for. Hospital imaging systems, laboratory instruments, factory programmable logic controllers (PLCs), audio DSP plugins, and archival computers stay frozen on unpatchable operating systems because a single closed-source binary was never ported forward.</p>
-          <p class="prose">We present <strong>JANUS (v0.47.0)</strong>, a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three layers: (1) unmodified same-ISA Windows ring-0 ABI transposition and zero-kernel-signing Path B Ring-3 driver execution across 21 OS tiers (including Wave 41 B380 20/20 L5 Path B Ring-3 closure across default-config Windows 11 x64 and ARM64 with UEFI Secure Boot ON and testsigning=OFF: 6/20 full foreign <code>.sys</code> hardware I/O datapaths + 14/20 lifted foreign <code>.sys</code> <code>DriverEntry</code> with clean-room Ring-3 I/O, Wall E11 bidirectional wire RX+TX broken across 5 OSes and 3 arches, 37/37 two-lens cleared waves, 406 B295 T5 pairs, plus 8/8 Windows x64 hardware classes and live Windows Server 2019 NT 10.0 crossings), (2) <code>JANUS-AOT</code>, a deterministic binary-to-C lifter covering 32 CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard <code>--harden</code> pass, bidirectional native retro emitters, parallel sharded C emission with <code>O(log N)</code> binary-search dispatch, a clean-room POSIX syscall bridge, a headless SDL2 video/audio bridge, and dynamic runtime bridges for Windows <code>KERNEL32.dll</code>/<code>UCRT</code>/<code>msvcrt.dll</code> IATs (including unmodified Win64 x86-64 and Win64 ARM64 <code>minisign.exe 2.0.1</code> and <code>i386-win32-tcc.exe</code>), Linux 32-bit ELF32 and 64-bit ELF64 executables and <code>.so</code> shared libraries spanning 9 CPU ISAs up to 312,627 instructions (<code>libsqlite3</code>, <code>libzstd 1.6</code>, <code>libpng16</code>, <code>libjq 1.8</code>, <code>liblua 5.4</code>, GNU <code>bc 1.08.2</code>, plus unmodified <code>libz.so</code> across <code>arm32</code> Thumb-2, PowerPC 32 BE, Motorola <code>m68k</code>, MIPS32 BE, MIPS32 LE, <code>riscv64</code>, and big-endian IBM <code>s390x</code>), unmodified upstream <code>doomgeneric</code> Doom (65,158 x86-64 insns bit-exact on ARM64), and dual-slice macOS Mach-O (<code>x86_64</code> + <code>arm64</code>) <code>libSystem.B.dylib</code> with real guest <code>setjmp</code>/<code>longjmp</code>, live signal delivery, POSIX <code>pthreads</code> + <code>LOCK</code> atomics, and chained <code>dlopen</code>/<code>dlsym</code>, and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash storage.</p>
+          <p class="prose">We present <strong>JANUS (v0.48.0)</strong>, a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three layers: (1) unmodified same-ISA Windows ring-0 ABI transposition and zero-kernel-signing Path B Ring-3 driver execution across 21 OS tiers (including Wave 42 B382 20/20 L5 Path B Ring-3 closure across default-config Windows 11 x64 and ARM64 with UEFI Secure Boot ON and testsigning=OFF: 13/20 full causal foreign <code>.sys</code> hardware I/O datapaths + 3/20 lifted PnP/hardware port and config callbacks + 4/20 lifted foreign <code>.sys</code> <code>DriverEntry</code> with clean-room Ring-3 I/O, Wave 42 60/60 on-disk candidate PE32+ SHA-256 parity, Wall E11 bidirectional wire RX+TX broken across 5 OSes and 3 arches, 38/38 two-lens cleared waves, 446 B295 T5 pairs, plus 8/8 Windows x64 hardware classes and live Windows Server 2019 NT 10.0 crossings), (2) <code>JANUS-AOT</code>, a deterministic binary-to-C lifter covering 32 CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard <code>--harden</code> pass, bidirectional native retro emitters, parallel sharded C emission with <code>O(log N)</code> binary-search dispatch, a clean-room POSIX syscall bridge, a headless SDL2 video/audio bridge, and dynamic runtime bridges for Windows <code>KERNEL32.dll</code>/<code>UCRT</code>/<code>msvcrt.dll</code> IATs (including unmodified Win64 x86-64 and Win64 ARM64 <code>minisign.exe 2.0.1</code> and <code>i386-win32-tcc.exe</code>), Linux 32-bit ELF32 and 64-bit ELF64 executables and <code>.so</code> shared libraries spanning 13 CPU ISAs up to 312,627 instructions (<code>libsqlite3</code>, <code>libzstd 1.6</code>, <code>libpng16</code>, <code>libjq 1.8</code>, <code>liblua 5.4</code>, <code>libbz2 1.0.8</code>, <code>liblzma 5.8.5</code>, GNU <code>bc 1.08.2</code>, plus unmodified <code>libz.so</code> across 11 CPU ISAs: <code>x86_32</code>, <code>arm32</code> Thumb-2, PowerPC 32 BE, Motorola <code>m68k</code>, MIPS32 BE, MIPS32 LE, <code>riscv64</code>, big-endian IBM <code>s390x</code>, UltraSPARC V9 <code>sparc64</code>, SPARC V8 <code>sparc32</code>, and DEC Alpha AXP), unmodified upstream <code>doomgeneric</code> Doom (65,158 x86-64 insns bit-exact on ARM64), and dual-slice macOS Mach-O (<code>x86_64</code> + <code>arm64</code>) <code>libSystem.B.dylib</code> with real guest <code>setjmp</code>/<code>longjmp</code>, live signal delivery, POSIX <code>pthreads</code> + <code>LOCK</code> atomics, and chained <code>dlopen</code>/<code>dlsym</code>, and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash storage.</p>
         </div>
 
         <aside class="reading-margin" aria-label="Preprint metadata">
           <h3>Artifact &amp; citation</h3>
           <dl class="margin-dl">
-            <div><dt>Preprint engine</dt><dd><code>JANUS-AOT v0.47.0</code> · latest public release <a href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener"><code>v0.45.0</code></a> (Apache-2.0)</dd></div>
-            <div><dt>Draft PDF</dt><dd><a href="assets/janus_paper_v0.47.0.pdf" download><code>janus_paper_v0.47.0.pdf</code></a></dd></div>
+            <div><dt>Preprint engine</dt><dd><code>JANUS-AOT v0.48.0</code> · latest public release <a href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener"><code>v0.45.0</code></a> (Apache-2.0)</dd></div>
+            <div><dt>Draft PDF</dt><dd><a href="assets/janus_paper_v0.48.0.pdf" download><code>janus_paper_v0.48.0.pdf</code></a></dd></div>
             <div><dt>arXiv LaTeX</dt><dd><a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener"><code>paper/janus_paper.tex</code></a> · <a href="https://github.com/NellInc/Janus/blob/main/CITATION.cff" rel="noopener"><code>CITATION.cff</code></a></dd></div>
-            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">132 live WASM tabs / 133 .wasm modules covering all 32 CPU ISAs + PLC IL (33/33 lifters) and 56/56 binary format families (DirectX 9/10/11/12 WebGL2 3D + PS5/4/3/2/1/PSP + Switch 2/Switch/DS/GBA/GameCube/N64/SNES/NES + 18 unmodified upstream OS binaries across 9 CPU ISAs + playable Freedoom Doom + Yamaha DX7 MSFA + Amstrad CPC + NEC PC-9801 + Sharp X68000 + Cray-1 RV64 + Xerox Alto + 1993 Second Reality + Farbrausch OpenKTG/V2)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
+            <div><dt>Live WASM proofs</dt><dd><a href="index.html#live-wasm">138 live WASM tabs / 139 .wasm modules covering all 32 CPU ISAs + PLC IL (33/33 lifters) and 56/56 binary format families (DirectX 9/10/11/12 WebGL2 3D + PS5/4/3/2/1/PSP + Switch 2/Switch/DS/GBA/GameCube/N64/SNES/NES + 24 unmodified upstream OS binaries across 13 CPU ISAs + playable Freedoom Doom + Yamaha DX7 MSFA + Amstrad CPC + NEC PC-9801 + Sharp X68000 + Cray-1 RV64 + Xerox Alto + 1993 Second Reality + Farbrausch OpenKTG/V2)</a> + <a href="index.html#drop-lifter">32-ISA browser lifter</a></dd></div>
             <div><dt>Packages &amp; Docker</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> · <a href="https://github.com/NellInc/homebrew-tap" rel="noopener">Homebrew tap</a> · <a href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot</code></a></dd></div>
           </dl>
         </aside>
@@ -192,9 +192,9 @@
             </thead>
             <tbody>
               <tr>
-                <td>Wave 41 B380 Master Programme Closure (Path B Ring-3 &amp; Wall E11)</td>
-                <td>37 two-lens cleared waves, 21 L5 OS SKUs, 10/10 catalog ISAs, 20/20 Path B Ring-3 Win11 x64 + ARM64</td>
-                <td>406 B295 T5 accepted pairs (380 L5-default-config + 26 L6-lab-relaxed, 88 Cross-ISA L5 pairs across 13 pairs), 6,165 verified <code>SHA256SUMS</code>, Wall E11 bidirectional wire RX+TX broken across 5 OSes &amp; 3 arches (10 pairs), and 20/20 zero-kernel-signing Path B Ring-3 L5 classes on default-config Win11 24H2 x64 &amp; ARM64 (UEFI Secure Boot ON, testsigning=OFF, <code>foreign_driver_ran_in_ring0=False</code>, 64/64 zero-RWX PE32+ binaries; honest split: 6/20 full foreign <code>.sys</code> hardware I/O datapath + 14/20 lifted foreign <code>.sys</code> <code>DriverEntry</code> with clean-room Ring-3 I/O; transport: 11 WinUSB, 4 WmiAcpi, 5 inbox OS subsystems). See <a href="showcase.html">Live Programme Ledger</a>.</td>
+                <td>Wave 42 B382 Master Programme Closure (Deepened Path B Ring-3 &amp; Wall E11)</td>
+                <td>38 two-lens cleared waves, 21 L5 OS SKUs, 10/10 catalog ISAs, 20/20 Path B Ring-3 Win11 x64 + ARM64</td>
+                <td>446 B295 T5 accepted pairs (420 L5-default-config + 26 L6-lab-relaxed, 114 Cross-ISA L5 pairs across 13 pairs), 6,599 verified <code>SHA256SUMS</code> across 40 dirs, Wall E11 bidirectional wire RX+TX broken across 5 OSes &amp; 3 arches (10 pairs), and 20/20 zero-kernel-signing Path B Ring-3 L5 classes on default-config Win11 24H2 x64 &amp; ARM64 (UEFI Secure Boot ON, testsigning=OFF, <code>foreign_driver_ran_in_ring0=False</code>, Wave 42 40/40 zero-RWX PE32+ binaries &amp; 60/60 on-disk candidate SHA-256 parity; honest split: 13/20 full causal foreign <code>.sys</code> hardware I/O datapath with 7/7 local <code>skip_io=1</code> causal mutations RED + 3/20 lifted PnP/hardware callbacks + 4/20 lifted <code>DriverEntry</code> with clean-room Ring-3 I/O; transport: 11 WinUSB, 4 WmiAcpi, 5 inbox OS subsystems). See <a href="showcase.html">Live Programme Ledger</a>.</td>
               </tr>
               <tr>
                 <td>Windows In-Place &amp; x64 NT 10.0 Ledger</td>
@@ -307,9 +307,9 @@
                 <td>14,223 z/Architecture insns (3,753 blocks, 0 unsup, including <code>EXRL</code>/<code>SRST</code>/<code>CLGRT</code> &amp; GCC PIC jump tables); executes live RFC 1950 DEFLATE <code>compress2</code> (1,416 B to 222 B) &amp; <code>uncompress</code>, exact <code>crc32</code> (<code>0xCBF43926</code>) &amp; <code>adler32</code> (<code>0x11E60398</code>), <code>Z_DATA_ERROR</code> rejection, and mutation control in 3-OS CI and live zero-import browser WASM (<code>alpine_s390x_libz_upstream.wasm</code>, 1.16 MB)</td>
               </tr>
               <tr>
-                <td>Unmodified Classic-ISA Shared Libraries (5 ISAs) + GNU <code>bc</code> + Win64 x64 &amp; ARM64 <code>minisign.exe</code></td>
-                <td>Alpine <code>armv7</code> <code>libz.so.1.4</code>, Debian <code>powerpc</code>/<code>m68k</code>/<code>mips</code>/<code>mipsel</code> <code>libz.so</code>, Alpine x64 GNU <code>bc 1.08.2</code>, Win64 x64 &amp; ARM64 <code>minisign.exe 2.0.1</code></td>
-                <td>8 additional unmodified upstream binaries lifted with 0 unsupported instructions across 9 total CPU ISAs (15,141 ARM32 + 22,348 PPC32 BE + 21,429 M68k + 17,582 MIPS32 BE + 20,060 MIPS32 LE + 8,610 x64 GNU <code>bc</code> + 80,617 Win64 x64 + 73,723 Win64 ARM64 <code>minisign.exe</code>), all executing live in 3-OS CI and zero-import browser WASM (132 live WASM tabs / 133 <code>.wasm</code> modules) with RFC 1950 CRC/Adler vectors, 1-bit tamper/syntax rejection, and 5/5 <code>--harden</code> traps</td>
+                <td>Unmodified 13-ISA Shared Libraries (11-ISA <code>libz.so</code> + <code>libbz2</code> + <code>liblzma</code>) + GNU <code>bc</code> + Win64 <code>minisign.exe</code></td>
+                <td>Alpine <code>x86_32</code>/<code>armv7</code>/<code>riscv64</code>/<code>s390x</code> &amp; Debian <code>ppc</code>/<code>m68k</code>/<code>mips</code>/<code>mipsel</code>/<code>sparc64</code>/<code>sparc32</code>/<code>alpha</code> <code>libz.so</code>, Alpine x64 <code>libbz2 1.0.8</code> &amp; <code>liblzma 5.8.5</code>, GNU <code>bc 1.08.2</code>, Win64 x64 &amp; ARM64 <code>minisign.exe 2.0.1</code></td>
+                <td>24 unmodified upstream OS binaries lifted with 0 unsupported instructions across 13 total CPU ISAs (adding in v0.48.0: 17,347 <code>x86_32</code> + 20,324 <code>sparc64</code> + 14,457 <code>sparc32</code> + 21,559 <code>alpha_le</code> <code>libz.so</code> + 12,918 <code>libbz2</code> + 37,618 <code>liblzma</code> alongside 15,141 ARM32 + 22,348 PPC32 BE + 21,429 M68k + 17,582 MIPS32 BE + 20,060 MIPS32 LE + 8,610 GNU <code>bc</code> + 80,617 Win64 x64 + 73,723 Win64 ARM64 <code>minisign.exe</code>), all executing live in 3-OS CI and zero-import browser WASM (138 live WASM tabs / 139 <code>.wasm</code> modules) with RFC 1950 CRC/Adler &amp; ECMA-182 CRC-64 vectors, 1-bit tamper/syntax rejection, and 5/5 <code>--harden</code> traps</td>
               </tr>
               <tr>
                 <td>POSIX Syscall Static ELF Suite</td>
@@ -342,7 +342,7 @@
         <aside class="reading-margin" aria-label="Next links">
           <h3>Explore live</h3>
           <dl class="margin-dl">
-            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 132 live browser WASM tabs / 133 .wasm modules covering all 33/33 lifters and 56/56 binary format families (DirectX 9/10/11/12 WebGL2 3D, classic &amp; modern consoles, handhelds, sound cards, UNIX workstations, 18 unmodified upstream OS binaries across 9 CPU ISAs, playable Freedoom, and 1970s supercomputers)</a> &amp; <a href="index.html#drop-lifter">Drop your own binary</a></dd></div>
+            <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 138 live browser WASM tabs / 139 .wasm modules covering all 33/33 lifters and 56/56 binary format families (DirectX 9/10/11/12 WebGL2 3D, classic &amp; modern consoles, handhelds, sound cards, UNIX workstations, 24 unmodified upstream OS binaries across 13 CPU ISAs, playable Freedoom, and 1970s supercomputers)</a> &amp; <a href="index.html#drop-lifter">Drop your own binary</a></dd></div>
             <div><dt>Plain-English walkthrough</dt><dd><a href="explainer.html">Explainer &amp; 97-second film</a></dd></div>
             <div><dt>Win11 ARM64 Ledger</dt><dd><a href="showcase.html#v39-win11-bridge">111/111 ABI-111 bridge coverage &amp; 19 live Ring-0 proofs (V41)</a></dd></div>
             <div><dt>Standalone Package</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener">github.com/NellInc/janus-aot</a> (<a href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener">v0.45.0 3-OS binaries, wheel &amp; Docker</a>)</dd></div>
@@ -361,7 +361,7 @@
       </div>
       <div class="footer-meta">
         <p class="prose-sm">Return to <a class="footer-link" href="index.html">Universal Matrix Home</a> · <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener">JANUS-AOT on GitHub</a></p>
-        <p class="prose-sm">Draft preprint engine: <code>JANUS-AOT v0.47.0</code> · <a class="footer-link" href="assets/janus_paper_v0.47.0.pdf" download>Download Draft PDF (v0.47.0)</a></p>
+        <p class="prose-sm">Draft preprint engine: <code>JANUS-AOT v0.48.0</code> · <a class="footer-link" href="assets/janus_paper_v0.48.0.pdf" download>Download Draft PDF (v0.48.0)</a></p>
       </div>
     </div>
   </footer>

@@ -68,7 +68,11 @@ SOFTWARE.
 | `alpine_lua54_upstream.wasm` | Lua `5.4.9` (Copyright (c) 1994-2025 Lua.org, PUC-Rio) | MIT License |
 | `alpine_jq18_upstream.wasm` | `jq 1.8.2` (Copyright (c) Stephen Dolan et al.) | MIT License |
 | `alpine_sqlite3_upstream.wasm` | SQLite `3.54.1` (Hipp, Wyrick & Company, Inc.) | Public Domain |
-| `alpine_riscv64_libz_upstream.wasm` / `alpine_s390x_libz_upstream.wasm` | `zlib` (Jean-loup Gailly and Mark Adler) | zlib License |
+| `alpine_riscv64_libz_upstream.wasm` / `alpine_s390x_libz_upstream.wasm` / `alpine_armv7_libz_upstream.wasm` / `debian_ppc_be_libz_upstream.wasm` / `debian_m68k_libz_upstream.wasm` / `debian_mips_be_libz_upstream.wasm` / `debian_mips_le_libz_upstream.wasm` / `alpine_x86_32_libz_upstream.wasm` / `debian_sparc64_libz_upstream.wasm` / `debian_sparc32_libz_upstream.wasm` / `debian_alpha_libz_upstream.wasm` | `zlib` (Jean-loup Gailly and Mark Adler) across 11 CPU ISAs (Alpine & Debian) | zlib License |
+| `alpine_x64_libbz2_upstream.wasm` | `bzip2` `libbz2 1.0.8` (Julian Seward, Alpine `libbz2-1.0.8-r6`) | bzip2-1.0.6 License |
+| `alpine_x64_liblzma_upstream.wasm` | XZ Utils `liblzma 5.8.5` (Lasse Collin, Igor Pavlov, Alpine `xz-libs-5.8.5-r0`) | 0BSD License |
+| `alpine_bc_cli_upstream.wasm` | GNU `bc 1.08.2` (Philip A. Nelson / GNU Project, Alpine `bc-1.08.2-r1`) | GPL-3.0-or-later |
+| `win64_minisign_x64_upstream.wasm` / `win64_minisign_arm64_upstream.wasm` | `jedisct1/minisign 2.0.1` (Frank Denis, official Windows x64 & ARM64 PE32+) | ISC License |
 | `alpine_gzip_upstream.wasm` | GNU `gzip` (Alpine `gzip.static`) | GPL-3.0-or-later |
 | `m68k_neogeo_skylance.wasm` + `skylance_gfx.bin.gz` | *Sky Lance* (`779-p1.p1`, `779-s1.s1`, `779-c1.c1`, `779-c2.c2`) and *EagleBIOS* (`sp-s2.sp1`, `000-lo.lo`) from `eaglesoftware777/neogeosdk` v1.7.7 (Copyright (c) 2021 eaglesoftware777) | MIT License |
 | `sm83_tobu_tobu_girl.wasm` | *Tobu Tobu Girl* (`tobu.gb`, Simon Larsen / Tangram Games, `SimonLarsen/tobutobugirl`) | MIT License (code) + CC BY 4.0 (art/audio assets) |
@@ -552,7 +556,32 @@ Eight additional unmodified pre-compiled upstream third-party binaries were lift
 
 ---
 
-## 22. Trademarks & Licensing Notes
+## 22. Pass 82 (v0.48.0 / Wave 42): Six Additional Unmodified Upstream Third-Party OS Binaries Across 13 Live Browser WASM CPU ISAs (138 Live Browser Demos / 139 `.wasm` Modules)
+
+Six additional unmodified pre-compiled upstream third-party shared libraries were lifted strictly with zero unsupported instructions, hardened with `--harden`, and compiled with `-mtail-call` into zero-import WebAssembly browser demos (expanding live unmodified upstream OS binary ISA coverage from 9 to 13 CPU ISAs: `x86_64`, `arm64`, `riscv64`, `s390x`, `armv7`, `powerpc_be`, `m68k`, `mips32_be`, `mips32_le`, plus `x86_32`, `sparc64`, `sparc32`, and `alpha_le`):
+
+- **Alpine Linux v3.25 x86-32 (i386) `libz.so.1.4` (`alpine_x86_32_libz_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Alpine Linux `zlib-1.4-r0.apk` (`x86`, `libz.so.1.4`, 103,808 B, SHA-256 `4dc68fb1d2f6003242a6151c2d26e3582fabc11646190630b8269d03bf3254b1`, https://www.zlib.net/).
+  - **License:** zlib License (Jean-loup Gailly and Mark Adler).
+- **Debian Ports UltraSPARC V9 (`sparc64`) Big-Endian `libz.so.1.3.2` (`debian_sparc64_libz_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Debian Ports `zlib1g` 1.3.2-4 (`sparc64`, `libz.so.1.3.2`, 1,052,648 B, SHA-256 `6462a516943dcb06b1bf1af72f9a0717bfbd1f054206722d3d154fd803bf30bd`, https://www.zlib.net/).
+  - **License:** zlib License.
+- **Debian Archive SPARC V8 (`sparc`, 32-bit Big-Endian) `libz.so.1.2.7` (`debian_sparc32_libz_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Debian Archive `zlib1g` 1.2.7 (`sparc`, `libz.so.1.2.7`, 92,320 B, SHA-256 `6d8e12d9056dfa9cc8e73b97b2a76324b01b80961f56f0a852f96fb0bacfdc75`, https://www.zlib.net/).
+  - **License:** zlib License.
+- **Debian Ports DEC Alpha AXP (`alpha`, 64-bit Little-Endian) `libz.so.1.3.2` (`debian_alpha_libz_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Debian Ports `zlib1g` 1.3.2-4 (`alpha`, `libz.so.1.3.2`, 133,568 B, SHA-256 `30bf9f3a17081b9c4bbc1f20c404b6b713a9559dc7a1b6a1870785f4251a667e`, https://www.zlib.net/).
+  - **License:** zlib License.
+- **Alpine Linux v3.25 x86-64 `libbz2.so.1.0.8` (`alpine_x64_libbz2_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Alpine Linux `libbz2-1.0.8-r6.apk` (`x86_64`, `libbz2.so.1.0.8`, 78,480 B, SHA-256 `790364d377669c0f29b6a39776d0bc1c65a3618eaba151cb7ca1d01f4514cdc8`, https://sourceware.org/bzip2/).
+  - **License:** bzip2-1.0.6 BSD-style License (Julian Seward).
+- **Alpine Linux v3.25 x86-64 `liblzma.so.5.8.5` (`alpine_x64_liblzma_upstream.wasm`, `upstream_binary`):**
+  - **Upstream binary:** Alpine Linux `xz-libs-5.8.5-r0.apk` (`x86_64`, `liblzma.so.5.8.5`, 235,384 B, SHA-256 `48c8d516e692719e715211538ace89908cbb537915be129af5041c5e1479b846`, https://tukaani.org/xz/).
+  - **License:** 0BSD License (Lasse Collin / XZ Utils / Igor Pavlov).
+
+---
+
+## 23. Trademarks & Licensing Notes
 
 - **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
 - **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes. `arm32_gba_arkanoid.wasm`, `mips_ps2_cubes_3d.wasm`, `ppc64_ps3_rsxkit_3d.wasm`, `x86_64_ps4_orbis_gnm_3d.wasm`, and `x86_64_ps5_prospero_rdna2_3d.wasm` lift strictly MIT-licensed open-source homebrew binaries and sources (`benoror/gbadev`, `glampert/ps2-homebrew`, `ricowp81/rsxkit`, `PS4-OpenGNM/opengnm`, and `badrrx/ProsperoCore`) against clean-room hardware bridges with zero proprietary Nintendo or Sony BIOS, firmware, keys, or SDK bytes.

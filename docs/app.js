@@ -3310,6 +3310,164 @@
       history: "Little-endian MIPS (mipsel) powered DECstation workstations, Windows NT ARC MIPS systems, PlayStation 1/2/PSP consoles, and embedded gateways. Lifting Debian 12's unmodified mipsel libz.so exercises MIPS32r2 bitfield ext/ins, rotr, wsbh, and delay-slot branches in zero-import WebAssembly.",
       instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified MIPS32 little-endian libz.so.1.2.13 in WebAssembly",
     },
+    alpine_x86_32_libz: {
+      url: "assets/wasm/alpine_x86_32_libz_upstream.wasm",
+      file: "alpine_x86_32_libz_upstream.wasm",
+      sha256: "a431f247c0066153637ec30d05d3aee0ef19bf99982ace4f0b956e46e60c9054",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Alpine v3.25 x86 (i386 32-bit) libz.so.1.4 SHA-256",
+      upstreamSha256: "4dc68fb1d2f6003242a6151c2d26e3582fabc11646190630b8269d03bf3254b1",
+      title: "Unmodified Upstream Alpine Linux x86-32 (i386) libz.so.1.4 (ELF32 PIC)",
+      desc: "Pre-compiled upstream Alpine Linux v3.25 x86 (32-bit i386) ELF32 shared library (zlib-1.4-r0.apk, 103,808 B, zlib license, EBX GOT PIC thunks) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 17,347 i386/IA-32 instructions (3,801 basic blocks, 0 unsupported) lifted strictly with R_386_* GOT/PLT binding, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "alpine_x86_32_libz_upstream.wasm · 973.1 KB · 0 host imports",
+      runLabel: "Compress & inflate in lifted x86-32 i386 .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream Alpine Linux 32-bit x86 (i386) libz.so.1.4 into zero-import WebAssembly! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-X86-32-ZLIB-PROOF JANUS-X86-32-ZLIB-PROOF JANUS-X86-32-ZLIB-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified Alpine x86-32 (i386) libz.so.1.4 in WebAssembly",
+      mode: "alpine_zlib_so",
+      distroBadge: "ALPINE",
+      archBadge: "x86-32",
+      archName: "x86-32 i386 (ELF32 PIC)",
+      soLine: "Alpine v3.25 zlib-1.4-r0 libz.so.1.4 (103,808 B, x86 i386 ELF32 .so)",
+      liftedStats: "3,801 basic blocks, 17,347 i386/IA-32 instructions, 0 unsupported",
+      libName: "libc.musl-x86",
+      credit: "Jean-loup Gailly, Mark Adler (zlib 1.4), & Alpine Linux (x86)",
+      creditUrl: "https://www.zlib.net/",
+      creditLicense: "zlib",
+      history: "Introduced by Intel in 1985 with the 80386, the 32-bit IA-32 (x86-32) architecture ran three decades of personal computers, servers, and embedded Linux systems. Alpine's x86 libz.so exercises 32-bit EBX-relative PIC thunks, cdecl stack frames, and R_386_GLOB_DAT/JMP_SLOT relocations.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified Alpine x86-32 (i386) libz.so.1.4 in WebAssembly",
+    },
+    debian_sparc64_libz: {
+      url: "assets/wasm/debian_sparc64_libz_upstream.wasm",
+      file: "debian_sparc64_libz_upstream.wasm",
+      sha256: "8827386aff7d8c69d0a248cbd3b80545584f96a943ca501279bcd230e17871f9",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Debian Ports UltraSPARC V9 (sparc64 BE) libz.so.1.3.2 SHA-256",
+      upstreamSha256: "6462a516943dcb06b1bf1af72f9a0717bfbd1f054206722d3d154fd803bf30bd",
+      title: "Unmodified Upstream Debian UltraSPARC V9 (sparc64 BE) libz.so.1.3.2",
+      desc: "Pre-compiled upstream Debian Ports sparc64 ELF64 big-endian shared library (zlib1g 1.3.2-4, 1,052,648 B, SPARC V9 register windows + 2047-byte stack bias + delay slots) downloaded straight from deb.debian.org, never compiled by us. All 20,324 UltraSPARC V9 instructions (4,180 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "debian_sparc64_libz_upstream.wasm · 3.55 MB · 0 host imports",
+      runLabel: "Compress & inflate in lifted UltraSPARC V9 .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream big-endian UltraSPARC V9 (sparc64) Debian libz.so.1.3.2 into zero-import WebAssembly! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-SPARC64-ZLIB-PROOF JANUS-SPARC64-ZLIB-PROOF JANUS-SPARC64-ZLIB-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified UltraSPARC V9 (sparc64 BE) libz.so.1.3.2 in WebAssembly",
+      mode: "alpine_zlib_so",
+      distroBadge: "DEBIAN",
+      archBadge: "SPARC64 BE",
+      archName: "UltraSPARC V9 64-bit (big-endian)",
+      soLine: "Debian Ports zlib1g 1.3.2-4 libz.so.1.3.2 (1,052,648 B, sparc64 BE ELF64 .so)",
+      liftedStats: "4,180 basic blocks, 20,324 UltraSPARC V9 instructions, 0 unsupported",
+      libName: "libc.so.6 (sparc64)",
+      credit: "Jean-loup Gailly, Mark Adler (zlib 1.3.2), & Debian Ports (sparc64)",
+      creditUrl: "https://www.zlib.net/",
+      creditLicense: "zlib",
+      history: "Sun Microsystems launched 64-bit UltraSPARC V9 in 1995 to power Enterprise servers, Ultra workstations, and carrier telecom systems. Lifting Debian Ports sparc64 libz.so executes live big-endian SPARC V9 SAVE/RESTORE register-window spills, 2047-byte stack bias frames, annulled branch delay slots, and R_SPARC_* GOT/PLT bindings.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified UltraSPARC V9 (sparc64 BE) libz.so.1.3.2 in WebAssembly",
+    },
+    debian_sparc32_libz: {
+      url: "assets/wasm/debian_sparc32_libz_upstream.wasm",
+      file: "debian_sparc32_libz_upstream.wasm",
+      sha256: "1058dbcc3e70a9f1a431faad6ca821758a30a7f97550c0f55a59b413e1a76aff",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Debian Archive SPARC V8 (32-bit BE) libz.so.1.2.7 SHA-256",
+      upstreamSha256: "6d8e12d9056dfa9cc8e73b97b2a76324b01b80961f56f0a852f96fb0bacfdc75",
+      title: "Unmodified Upstream Debian SPARC V8 (32-bit BE) libz.so.1.2.7",
+      desc: "Pre-compiled upstream Debian Archive sparc ELF32 big-endian shared library (zlib1g 1.2.7, 92,320 B, SPARC V8 32-bit register windows + annulled delay slots) downloaded straight from archive.debian.org, never compiled by us. All 14,457 SPARC V8 instructions (2,955 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "debian_sparc32_libz_upstream.wasm · 1.22 MB · 0 host imports",
+      runLabel: "Compress & inflate in lifted SPARC V8 .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream big-endian 32-bit SPARC V8 Debian libz.so.1.2.7 into zero-import WebAssembly! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-SPARC32-ZLIB-PROOF JANUS-SPARC32-ZLIB-PROOF JANUS-SPARC32-ZLIB-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified SPARC V8 (32-bit BE) libz.so.1.2.7 in WebAssembly",
+      mode: "alpine_zlib_so",
+      distroBadge: "DEBIAN",
+      archBadge: "SPARC32 BE",
+      archName: "SPARC V8 32-bit (big-endian)",
+      soLine: "Debian Archive zlib1g 1.2.7 libz.so.1.2.7 (92,320 B, SPARC V8 BE ELF32 .so)",
+      liftedStats: "2,955 basic blocks, 14,457 SPARC V8 instructions, 0 unsupported",
+      libName: "libc.so.6 (sparc)",
+      credit: "Jean-loup Gailly, Mark Adler (zlib 1.2.7), & Debian Archive (sparc)",
+      creditUrl: "https://www.zlib.net/",
+      creditLicense: "zlib",
+      history: "Designed from UC Berkeley RISC principles, 32-bit SPARC V8 powered classic Sun SPARCstation workstations and radiation-hardened LEON flight processors aboard ESA and NASA spacecraft. Debian's archived 32-bit sparc libz.so tests genuine 32-bit register windows, Y-register multiplies, and big-endian PIC thunks.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified SPARC V8 (32-bit BE) libz.so.1.2.7 in WebAssembly",
+    },
+    debian_alpha_libz: {
+      url: "assets/wasm/debian_alpha_libz_upstream.wasm",
+      file: "debian_alpha_libz_upstream.wasm",
+      sha256: "03c663d9f3188a04a7eb5e09be5578462ba46a0fe9db6c8825cda68498dfa2f6",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Debian Ports DEC Alpha AXP (64-bit LE) libz.so.1.3.2 SHA-256",
+      upstreamSha256: "30bf9f3a17081b9c4bbc1f20c404b6b713a9559dc7a1b6a1870785f4251a667e",
+      title: "Unmodified Upstream Debian DEC Alpha AXP (64-bit LE) libz.so.1.3.2",
+      desc: "Pre-compiled upstream Debian Ports alpha ELF64 little-endian shared library (zlib1g 1.3.2-4, 133,568 B, DEC Alpha AXP EV4/EV56 with GP-relative literals and byte-extract/insert) downloaded straight from deb.debian.org, never compiled by us. All 21,559 DEC Alpha AXP instructions (3,987 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "debian_alpha_libz_upstream.wasm · 1.09 MB · 0 host imports",
+      runLabel: "Compress & inflate in lifted DEC Alpha AXP .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream 64-bit DEC Alpha AXP Debian libz.so.1.3.2 into zero-import WebAssembly! Repeated pattern for real RFC 1950 DEFLATE compression: JANUS-ALPHA-ZLIB-PROOF JANUS-ALPHA-ZLIB-PROOF JANUS-ALPHA-ZLIB-PROOF",
+      inputLabel: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified DEC Alpha AXP (64-bit LE) libz.so.1.3.2 in WebAssembly",
+      mode: "alpine_zlib_so",
+      distroBadge: "DEBIAN",
+      archBadge: "Alpha AXP",
+      archName: "DEC Alpha AXP 64-bit (little-endian)",
+      soLine: "Debian Ports zlib1g 1.3.2-4 libz.so.1.3.2 (133,568 B, DEC Alpha AXP ELF64 .so)",
+      liftedStats: "3,987 basic blocks, 21,559 DEC Alpha AXP instructions, 0 unsupported",
+      libName: "libc.so.6.1 (alpha)",
+      credit: "Jean-loup Gailly, Mark Adler (zlib 1.3.2), & Debian Ports (alpha)",
+      creditUrl: "https://www.zlib.net/",
+      creditLicense: "zlib",
+      history: "Digital Equipment Corporation's 64-bit Alpha AXP (1992) held world speed records for nearly a decade across AlphaStation workstations, Tru64 UNIX, OpenVMS, and Windows NT Alpha. Lifting Debian Ports alpha libz.so executes native Alpha GP-relative GOT addressing, unaligned ldq_u/ext*/ins*/msk* byte synthesis, and conditional cmov pipelines.",
+      instructions: "Edit arbitrary text compressed (compress2), inflated (uncompress), and checksummed live by unmodified DEC Alpha AXP (64-bit LE) libz.so.1.3.2 in WebAssembly",
+    },
+    alpine_x64_libbz2: {
+      url: "assets/wasm/alpine_x64_libbz2_upstream.wasm",
+      file: "alpine_x64_libbz2_upstream.wasm",
+      sha256: "c49230f79b5ce5af711886aa2552fbb197e5e50a7c1354c2bcc9d4a348b2304c",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Alpine v3.25 x86-64 libbz2.so.1.0.8 SHA-256",
+      upstreamSha256: "790364d377669c0f29b6a39776d0bc1c65a3618eaba151cb7ca1d01f4514cdc8",
+      title: "Unmodified Upstream Alpine Linux x86-64 libbz2.so.1.0.8 (bzip2 BWT)",
+      desc: "Pre-compiled upstream Alpine Linux v3.25 x86-64 ELF64 shared library (libbz2-1.0.8-r6.apk, 78,480 B, bzip2 BSD-style license, Burrows-Wheeler Transform + Move-To-Front + Huffman) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 12,918 x86-64 instructions (2,359 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "alpine_x64_libbz2_upstream.wasm · 770.4 KB · 0 host imports",
+      runLabel: "Compress & decompress in lifted bzip2 .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream Alpine Linux x86-64 libbz2.so.1.0.8 (Burrows-Wheeler Transform + MTF + Huffman coding) into zero-import WebAssembly! Repeated corpus for live BZh compression: JANUS-BZIP2-BWT-PROOF JANUS-BZIP2-BWT-PROOF JANUS-BZIP2-BWT-PROOF",
+      inputLabel: "Edit arbitrary text compressed (BZ2_bzBuffToBuffCompress) and decompressed (BZ2_bzBuffToBuffDecompress) live by unmodified Alpine x86-64 libbz2.so.1.0.8 in WebAssembly",
+      mode: "alpine_zlib_so",
+      codec: "bz2",
+      distroBadge: "ALPINE",
+      archBadge: "x86-64 BWT",
+      archName: "x86-64 libbz2 1.0.8 (bzip2)",
+      soLine: "Alpine v3.25 libbz2-1.0.8-r6 libbz2.so.1.0.8 (78,480 B, x86-64 ELF64 .so)",
+      liftedStats: "2,359 basic blocks, 12,918 x86-64 instructions, 0 unsupported",
+      libName: "libc.musl-x86_64",
+      credit: "Julian Seward (bzip2 1.0.8) & Alpine Linux (x86_64)",
+      creditUrl: "https://sourceware.org/bzip2/",
+      creditLicense: "bzip2-1.0.6",
+      history: "Written by Julian Seward in 1996, bzip2 pairs block-sorting Burrows-Wheeler Transform (BWT) with Move-To-Front encoding and multi-table Huffman coding to compress source tarballs and genomic data far more tightly than classic DEFLATE. Here Alpine's unmodified libbz2.so runs live in zero-import WebAssembly.",
+      instructions: "Edit arbitrary text compressed (BZ2_bzBuffToBuffCompress) and decompressed (BZ2_bzBuffToBuffDecompress) live by unmodified Alpine x86-64 libbz2.so.1.0.8 in WebAssembly",
+    },
+    alpine_x64_liblzma: {
+      url: "assets/wasm/alpine_x64_liblzma_upstream.wasm",
+      file: "alpine_x64_liblzma_upstream.wasm",
+      sha256: "a35e6645956072c8278aba8ba70f5f0752c5c5a2d3d7178b0a2fa04a9eeb21e0",
+      provenance: "upstream_binary",
+      upstreamLabel: "Upstream Alpine v3.25 x86-64 liblzma.so.5.8.5 (XZ Utils) SHA-256",
+      upstreamSha256: "48c8d516e692719e715211538ace89908cbb537915be129af5041c5e1479b846",
+      title: "Unmodified Upstream Alpine Linux x86-64 liblzma.so.5.8.5 (XZ / LZMA2)",
+      desc: "Pre-compiled upstream Alpine Linux v3.25 x86-64 ELF64 shared library (xz-libs-5.8.5-r0.apk, 235,384 B, 0BSD license, XZ container + LZMA2 range coder + CRC32/ECMA-182 CRC64) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 37,618 x86-64 instructions (8,250 basic blocks, 0 unsupported) lifted strictly including .init_array constructors, hardened with --harden, and compiled to zero-import WebAssembly.",
+      meta: "alpine_x64_liblzma_upstream.wasm · 2.31 MB · 0 host imports",
+      runLabel: "Compress & decode in lifted XZ/LZMA2 .so",
+      defaultInput: "JANUS-AOT lifts unmodified upstream Alpine Linux x86-64 liblzma.so.5.8.5 (XZ Utils LZMA2 range coder + CRC32 + ECMA-182 CRC64) into zero-import WebAssembly! Repeated corpus for live XZ compression: JANUS-XZ-LZMA2-PROOF JANUS-XZ-LZMA2-PROOF JANUS-XZ-LZMA2-PROOF",
+      inputLabel: "Edit arbitrary text encoded (lzma_easy_buffer_encode) and decoded (lzma_stream_buffer_decode) live by unmodified Alpine x86-64 liblzma.so.5.8.5 in WebAssembly",
+      mode: "alpine_zlib_so",
+      codec: "lzma",
+      distroBadge: "ALPINE",
+      archBadge: "x86-64 XZ",
+      archName: "x86-64 liblzma 5.8.5 (XZ/LZMA2)",
+      soLine: "Alpine v3.25 xz-libs-5.8.5-r0 liblzma.so.5.8.5 (235,384 B, x86-64 ELF64 .so)",
+      liftedStats: "8,250 basic blocks, 37,618 x86-64 instructions, 0 unsupported",
+      libName: "libc.musl-x86_64",
+      credit: "Lasse Collin, Igor Pavlov (XZ Utils / liblzma 5.8.5), & Alpine Linux (x86_64)",
+      creditUrl: "https://tukaani.org/xz/",
+      creditLicense: "0BSD",
+      history: "Built around Igor Pavlov's LZMA2 range-coding dictionary compressor and Lasse Collin's XZ container format with ECMA-182 CRC64 integrity checks, liblzma distributes Linux kernels, Debian/Arch packages, and firmware archives worldwide. Lifting Alpine's 37,618-instruction liblzma.so exercises .init_array CRC table setup and deep LZMA2 matchfinders in zero-import WebAssembly.",
+      instructions: "Edit arbitrary text encoded (lzma_easy_buffer_encode) and decoded (lzma_stream_buffer_decode) live by unmodified Alpine x86-64 liblzma.so.5.8.5 in WebAssembly",
+    },
     alpine_gzip: {
       url: "assets/wasm/alpine_gzip_upstream.wasm",
       file: "alpine_gzip_upstream.wasm",
@@ -5048,7 +5206,7 @@
     if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = "Pause GB";
   }
 
-  /* Live HiDPI visual telemetry canvases for every uplifted CLI / crypto / compression / DB / compiler / mainframe demo (100% visual coverage across all 132 showcases) */
+  /* Live HiDPI visual telemetry canvases for every uplifted CLI / crypto / compression / DB / compiler / mainframe demo (100% visual coverage across all 138 showcases) */
   const DATA_VIS_MODES = new Set([
     "win64_tcc", "macos_minisign", "alpine_bc", "alpine_zstd16", "alpine_lua54",
     "alpine_jq18", "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip",
@@ -6773,8 +6931,18 @@
     if (wasmJqJsonBtn) wasmJqJsonBtn.hidden = !isJq;
     if (wasmSq3CteBtn) wasmSq3CteBtn.hidden = !isSq3;
     if (wasmSq3SynBtn) wasmSq3SynBtn.hidden = !isSq3;
-    if (wasmRvzVecBtn) wasmRvzVecBtn.hidden = !isRvz;
-    if (wasmRvzCorruptBtn) wasmRvzCorruptBtn.hidden = !isRvz;
+    if (wasmRvzVecBtn) {
+      wasmRvzVecBtn.hidden = !isRvz;
+      if (isRvz) {
+        wasmRvzVecBtn.textContent = spec.codec === "lzma" ? "Verify CRC32 & ECMA-182 CRC64" : (spec.codec === "bz2" ? "Verify IEEE CRC32 & Adler32" : "Verify RFC CRC32 & Adler32");
+      }
+    }
+    if (wasmRvzCorruptBtn) {
+      wasmRvzCorruptBtn.hidden = !isRvz;
+      if (isRvz) {
+        wasmRvzCorruptBtn.textContent = spec.codec === "lzma" ? "Flip 1 bit (LZMA_DATA_ERROR)" : (spec.codec === "bz2" ? "Flip 1 bit (BZ_DATA_ERROR)" : "Flip 1 bit (Z_DATA_ERROR)");
+      }
+    }
     if (wasmZstdL6Btn) wasmZstdL6Btn.hidden = !isZstd;
     if (wasmZstdCorruptBtn) wasmZstdCorruptBtn.hidden = !isZstd;
     if (wasmSdlPlayBtn) wasmSdlPlayBtn.hidden = !isSdl;
@@ -10381,13 +10549,21 @@
       } else if (spec.mode === "alpine_zlib_so") {
         const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
         const distroBadge = (spec.distroBadge || "ALPINE").toUpperCase();
+        const codec = spec.codec || "zlib";
+        const codecLabel = codec === "bz2" ? "BZIP2" : (codec === "lzma" ? "XZ/LZMA2" : "ZLIB");
+        const streamLabel = codec === "bz2" ? "BZIP2 BWT (BZh)" : (codec === "lzma" ? "XZ / LZMA2" : "RFC 1950 DEFLATE");
+        const errTag = codec === "bz2" ? "BZ_DATA_ERROR (-4)" : (codec === "lzma" ? "LZMA_DATA_ERROR (-9)" : "Z_DATA_ERROR (-3)");
+        const encApi = codec === "bz2" ? "BZ2_bzBuffToBuffCompress()" : (codec === "lzma" ? "lzma_easy_buffer_encode()" : "compress2()");
+        const decApi = codec === "bz2" ? "BZ2_bzBuffToBuffDecompress()" : (codec === "lzma" ? "lzma_stream_buffer_decode()" : "uncompress()");
+        const verApi = codec === "bz2" ? "BZ2_bzlibVersion()" : (codec === "lzma" ? "lzma_version_string()" : "zlibVersion()");
+        const accentColor = codec === "bz2" ? "#f59e0b" : (codec === "lzma" ? "#a855f7" : "#2dd4bf");
         const runRvz = (str, corruptFlag) => {
           const bytes = new TextEncoder().encode(str);
           const cap = ex.janus_wasm_get_input_cap ? (ex.janus_wasm_get_input_cap() >>> 0) : 32768;
           const slice = bytes.slice(0, cap);
           new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr() >>> 0, slice.length).set(slice);
           const tRun0 = performance.now();
-          const rc = ex.janus_wasm_run_zlib(slice.length, 6, corruptFlag ? 1 : 0) | 0;
+          const rc = ex.janus_wasm_run_zlib(slice.length, codec === "bz2" ? 1 : (codec === "lzma" ? 0 : 6), corruptFlag ? 1 : 0) | 0;
           const tExec1 = performance.now();
           const cmpLen = ex.janus_wasm_get_cmp_len() >>> 0;
           const cmpBytes = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_cmp_ptr() >>> 0, cmpLen).slice();
@@ -10412,33 +10588,36 @@
 
         if (actionMode === "rvz_vectors") {
           const rCrc = runRvz("123456789", false);
-          const rAdl = runRvz("Wikipedia", false);
+          const rAdl = codec === "lzma" ? rCrc : runRvz("Wikipedia", false);
           const crcHex = `0x${rCrc.crc32.toString(16).toUpperCase().padStart(8, "0")}`;
           const adlHex = `0x${rAdl.adler32.toString(16).toUpperCase().padStart(8, "0")}`;
-          const ok = rCrc.rc === 0 && rAdl.rc === 0 && crcHex === "0xCBF43926" && adlHex === "0x11E60398" && rCrc.faults === 0 && rAdl.faults === 0;
+          const secMatch = codec === "lzma" ? adlHex === "0xDF1939FA" : adlHex === "0x11E60398";
+          const ok = rCrc.rc === 0 && rAdl.rc === 0 && crcHex === "0xCBF43926" && secMatch && rCrc.faults === 0 && rAdl.faults === 0;
           wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = ok ? `ZLIB ${rCrc.ver} RFC VECTORS EXACT · ${spec.archBadge} WASM` : "MISMATCH";
-          wasmTimingEl.textContent = `${(rCrc.ms + rAdl.ms).toFixed(2)} ms exec (${rAdl.totalMs.toFixed(1)} ms total)`;
+          wasmStatusPill.textContent = ok ? `${codecLabel} ${rCrc.ver} RFC VECTORS EXACT · ${spec.archBadge} WASM` : "MISMATCH";
+          wasmTimingEl.textContent = `${(codec === "lzma" ? rCrc.ms : (rCrc.ms + rAdl.ms)).toFixed(2)} ms exec (${rAdl.totalMs.toFixed(1)} ms total)`;
           wasmOutputEl.textContent = [
             `upstream_so:   ${spec.soLine}`,
             `lifted_stats:  ${spec.liftedStats}`,
-            `zlibVersion(): ${rCrc.ver}`,
+            `${verApi}: ${rCrc.ver}`,
             `crc32("123456789"):  ${crcHex} (IEEE 802.3 expected: 0xCBF43926)`,
-            `adler32("Wikipedia"): ${adlHex} (RFC 1950 expected:   0x11E60398)`,
-            `verdict:       ${ok ? `EXACT RFC 1950 & IEEE CHECKSUM MATCH IN LIFTED ${spec.archName.toUpperCase()} WASM` : "DIVERGED"} (harden_err=${rAdl.hErr}, faults=${rAdl.faults})`,
+            codec === "lzma"
+              ? `lzma_crc64_lo("123456789"): ${adlHex} (ECMA-182 low32 expected: 0xDF1939FA)`
+              : `adler32("Wikipedia"): ${adlHex} (RFC 1950 expected:   0x11E60398)`,
+            `verdict:       ${ok ? `EXACT CHECKSUM VECTOR MATCH IN LIFTED ${spec.archName.toUpperCase()} WASM` : "DIVERGED"} (harden_err=${rAdl.hErr}, faults=${rAdl.faults})`,
           ].join("\n");
           renderCompressionDataVis({
-            title: `${distroBadge} ${spec.archBadge.toUpperCase()} LIBZ ${rCrc.ver} RFC VECTORS`,
-            badge: ok ? "RFC 1950 + IEEE OK" : "MISMATCH",
-            accent: "#2dd4bf",
+            title: `${distroBadge} ${spec.archBadge.toUpperCase()} ${codecLabel} ${rCrc.ver} VECTORS`,
+            badge: ok ? "VECTORS EXACT" : "MISMATCH",
+            accent: accentColor,
             isErr: !ok,
-            plainLen: rCrc.slice.length + rAdl.slice.length,
-            cmpLen: rCrc.cmpBytes.length + rAdl.cmpBytes.length,
+            plainLen: codec === "lzma" ? rCrc.slice.length : (rCrc.slice.length + rAdl.slice.length),
+            cmpLen: codec === "lzma" ? rCrc.cmpBytes.length : (rCrc.cmpBytes.length + rAdl.cmpBytes.length),
             cmpBytes: rAdl.cmpBytes,
-            blocks: rCrc.blocks + rAdl.blocks,
-            checksumLine: `CRC32=${crcHex}  ADLER32=${adlHex}`,
-            bridgeLine: `${spec.archBadge} lifted blocks: ${(rCrc.blocks + rAdl.blocks).toLocaleString()}`,
-            verdictLine: `Verified canonical "123456789" and "Wikipedia" vectors`,
+            blocks: codec === "lzma" ? rCrc.blocks : (rCrc.blocks + rAdl.blocks),
+            checksumLine: codec === "lzma" ? `CRC32=${crcHex}  CRC64_LO=${adlHex}` : `CRC32=${crcHex}  ADLER32=${adlHex}`,
+            bridgeLine: `${spec.archBadge} lifted blocks: ${(codec === "lzma" ? rCrc.blocks : (rCrc.blocks + rAdl.blocks)).toLocaleString()}`,
+            verdictLine: codec === "lzma" ? `Verified IEEE CRC32 + ECMA-182 CRC64 on "123456789"` : `Verified canonical "123456789" and "Wikipedia" vectors`,
           });
         } else {
           const text = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
@@ -10452,56 +10631,59 @@
           const ratio = r.slice.length > 0 ? ((1 - r.cmpBytes.length / r.slice.length) * 100).toFixed(1) : "0.0";
 
           if (corruptMode) {
-            const caught = r.rc === -3 && r.faults === 0 && r.hErr === 0;
+            const caught = (codec === "bz2" ? (r.rc === -4 || r.rc === -5) : (codec === "lzma" ? (r.rc < 0 && r.rc !== -99) : r.rc === -3)) && r.faults === 0 && r.hErr === 0;
             wasmStatusPill.className = "wasm-pill is-trap";
-            wasmStatusPill.textContent = caught ? `Z_DATA_ERROR (-3) CAUGHT · ${spec.archBadge} WASM` : `RC ${r.rc}`;
+            wasmStatusPill.textContent = caught ? `${errTag} CAUGHT · ${spec.archBadge} WASM` : `RC ${r.rc}`;
             wasmTimingEl.textContent = `${r.ms.toFixed(2)} ms exec (${r.totalMs.toFixed(1)} ms total)`;
             wasmOutputEl.textContent = [
               `upstream_so:    ${spec.soLine}`,
-              `injected_fault: flipped 1 byte inside RFC 1950 DEFLATE stream (offset ${Math.floor(r.cmpBytes.length / 2)})`,
+              `injected_fault: flipped 1 byte inside ${streamLabel} stream (offset ${Math.floor(r.cmpBytes.length / 2)})`,
               `libc_bridge:    ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
-              `uncompress_rc:  ${r.rc} (Z_DATA_ERROR = -3)`,
-              `verdict:        ${caught ? `UNMODIFIED ${spec.archName.toUpperCase()} libz.so.${r.ver} REJECTED CORRUPTED STREAM CLEANLY` : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
+              `decode_rc:      ${r.rc} (${errTag})`,
+              `verdict:        ${caught ? `UNMODIFIED ${spec.archName.toUpperCase()} REJECTED CORRUPTED STREAM CLEANLY` : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
             ].join("\n");
             renderCompressionDataVis({
-              title: `${distroBadge} ${spec.archBadge.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
-              badge: caught ? "Z_DATA_ERROR (-3)" : `RC ${r.rc}`,
-              accent: "#2dd4bf",
+              title: `${distroBadge} ${spec.archBadge.toUpperCase()} ${codecLabel} ${r.ver}`,
+              badge: caught ? errTag : `RC ${r.rc}`,
+              accent: accentColor,
               isErr: true,
               plainLen: r.slice.length,
               cmpLen: r.cmpBytes.length,
               cmpBytes: r.cmpBytes,
               blocks: r.blocks,
-              checksumLine: `CRC32=${crcHex}  ADLER32=${adlHex}`,
+              checksumLine: codec === "lzma" ? `CRC32=${crcHex}  CRC64_LO=${adlHex}` : `CRC32=${crcHex}  ADLER32=${adlHex}`,
               bridgeLine: `${spec.libName} calls: ${r.calls}  |  blocks: ${r.blocks.toLocaleString()}`,
-              verdictLine: `Flipped 1 byte inside RFC 1950 DEFLATE stream -> Z_DATA_ERROR (-3)`,
+              verdictLine: `Flipped 1 byte inside ${streamLabel} stream -> ${errTag}`,
             });
           } else {
-            const ok = r.rc === 0 && r.outStr === text && r.crc32 === refCrc && r.adler32 === refAdl && r.faults === 0 && r.hErr === 0;
+            const checksumOk = codec === "lzma" ? (r.crc32 === refCrc) : (r.crc32 === refCrc && r.adler32 === refAdl);
+            const ok = r.rc === 0 && r.outStr === text && checksumOk && r.faults === 0 && r.hErr === 0;
             wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-            wasmStatusPill.textContent = ok ? `ZLIB ${r.ver} ROUNDTRIP OK · ${spec.archBadge} .SO WASM` : `RC ${r.rc}`;
+            wasmStatusPill.textContent = ok ? `${codecLabel} ${r.ver} ROUNDTRIP OK · ${spec.archBadge} .SO WASM` : `RC ${r.rc}`;
             wasmTimingEl.textContent = `${r.ms.toFixed(2)} ms exec (${r.totalMs.toFixed(1)} ms total)`;
             wasmOutputEl.textContent = [
               `upstream_so:   ${spec.soLine}`,
               `lifted_stats:  ${spec.liftedStats}`,
-              `compress2():   ${r.slice.length} B -> ${r.cmpBytes.length} B RFC 1950 DEFLATE (${ratio}% saved) [${cmpHex} ...]`,
-              `checksums:     crc32=${crcHex} (JS ref match=${r.crc32 === refCrc})  |  adler32=${adlHex} (JS ref match=${r.adler32 === refAdl})`,
+              `${encApi}: ${r.slice.length} B -> ${r.cmpBytes.length} B ${streamLabel} (${ratio}% saved) [${cmpHex} ...]`,
+              codec === "lzma"
+                ? `checksums:     lzma_crc32=${crcHex} (JS ref match=${r.crc32 === refCrc})  |  lzma_crc64_lo=${adlHex}`
+                : `checksums:     crc32=${crcHex} (JS ref match=${r.crc32 === refCrc})  |  adler32=${adlHex} (JS ref match=${r.adler32 === refAdl})`,
               `libc_bridge:   ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
-              `uncompress():  "${r.outStr.slice(0, 110)}${r.outStr.length > 110 ? "..." : ""}"`,
-              `verdict:       ${ok ? `EXACT RFC 1950 COMPRESS + INFLATE + CHECKSUM MATCH IN ${spec.archName.toUpperCase()} WASM` : "MISMATCH"} (harden_err=${r.hErr}, faults=${r.faults})`,
+              `${decApi}: "${r.outStr.slice(0, 110)}${r.outStr.length > 110 ? "..." : ""}"`,
+              `verdict:       ${ok ? `EXACT ${streamLabel} COMPRESS + DECODE MATCH IN ${spec.archName.toUpperCase()} WASM` : "MISMATCH"} (harden_err=${r.hErr}, faults=${r.faults})`,
             ].join("\n");
             renderCompressionDataVis({
-              title: `${distroBadge} ${spec.archBadge.toUpperCase()} LIBZ ${r.ver} DEFLATE`,
+              title: `${distroBadge} ${spec.archBadge.toUpperCase()} ${codecLabel} ${r.ver}`,
               badge: ok ? `${spec.archBadge} ROUNDTRIP OK` : `RC ${r.rc}`,
-              accent: "#2dd4bf",
+              accent: accentColor,
               isErr: !ok,
               plainLen: r.slice.length,
               cmpLen: r.cmpBytes.length,
               cmpBytes: r.cmpBytes,
               blocks: r.blocks,
-              checksumLine: `CRC32=${crcHex}  ADLER32=${adlHex}`,
+              checksumLine: codec === "lzma" ? `CRC32=${crcHex}  CRC64_LO=${adlHex}` : `CRC32=${crcHex}  ADLER32=${adlHex}`,
               bridgeLine: `${spec.libName} calls: ${r.calls}  |  lifted ${spec.archBadge} blocks: ${r.blocks.toLocaleString()}`,
-              verdictLine: `Exact compress2() + uncompress() + CRC32 + Adler32 match`,
+              verdictLine: `Exact ${encApi} + ${decApi} byte-for-byte match`,
             });
           }
         }

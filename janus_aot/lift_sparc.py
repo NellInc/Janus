@@ -308,10 +308,10 @@ def _decode_sparc_word(va: int, word: int, is64: bool, md: Any) -> DecodedSparc:
         rd = (word >> 25) & 31
         op3 = (word >> 19) & 63
         rs1 = (word >> 14) & 31
-        if op3 == 0x38:  # JMPL
+        if op3 == 0x38:  # JMPL (indirect call when rd != 0 returns to va + 8)
             return DecodedSparc(
                 va=va, word=word, disasm=disasm, kind="jmpl",
-                rd=rd, rs1=rs1, has_delay_slot=True, has_fallthrough=False,
+                rd=rd, rs1=rs1, has_delay_slot=True, has_fallthrough=(rd != 0),
             )
         if op3 == 0x39:  # V9 RETURN
             return DecodedSparc(
@@ -330,7 +330,7 @@ def _decode_sparc_word(va: int, word: int, is64: bool, md: Any) -> DecodedSparc:
             0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
             0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
             0x18, 0x1A, 0x1B, 0x1C, 0x1E, 0x1F,
-            0x25, 0x26, 0x27,
+            0x24, 0x25, 0x26, 0x27,
             0x28, 0x2C, 0x2D, 0x2E, 0x2F, 0x30,
             0x3B, 0x3C, 0x3D,
         }
@@ -508,6 +508,18 @@ def _emit_sparc_nonbranch(d: DecodedSparc, is64: bool) -> str:
         if op3 == 0x1F:  # sdivcc
             return _w(rd, f"sparc_sdiv(c, {a}, {b}, 1)")
 
+        if op3 == 0x24:  # mulscc (SPARC V8 multiply step)
+            return (
+                f"{{ uint32_t _rs1 = (uint32_t)({a}); "
+                f"uint32_t _nv = ((((c->icc & SPARC_N) != 0u) ^ ((c->icc & SPARC_V) != 0u)) ? 0x80000000u : 0u); "
+                f"uint32_t _op1 = _nv | (_rs1 >> 1); "
+                f"uint32_t _op2 = (c->y & 1u) ? (uint32_t)({b}) : 0u; "
+                f"uint32_t _r = _op1 + _op2; "
+                f"c->y = ((uint32_t)c->y >> 1) | ((_rs1 & 1u) << 31); "
+                f"sparc_set_add_cc(c, (uint64_t)_op1, (uint64_t)_op2, (uint64_t)_r, 0ull); "
+                f"{_w(rd, '(uint64_t)_r')} }}"
+            )
+
         # Shifts: SLL/SLLX, SRL/SRLX, SRA/SRAX
         if op3 in (0x25, 0x26, 0x27):
             x_bit = (word >> 12) & 1
@@ -667,7 +679,7 @@ def _discover_sparc_cfg(
 
     def add_leader(va: int) -> None:
         va &= addr_mask
-        if (va & 3) != 0 or not drv.is_code_va(va):
+        if (va & 3) != 0 or va in drv.iat_by_va or not drv.is_code_va(va):
             return
         leaders.add(va)
         if va not in visited_starts:
@@ -733,9 +745,14 @@ def _jump_target_stmt(
     dispatch_pc_fn: str,
     is64: bool,
     avoid_self_va: Optional[int] = None,
+    iat_by_va: Optional[Dict[int, Any]] = None,
+    import_base: int = 0,
 ) -> str:
     addr_mask = 0xFFFFFFFFFFFFFFFF if is64 else 0xFFFFFFFF
     t = target & addr_mask
+    if iat_by_va and t in iat_by_va:
+        ie = iat_by_va[t]
+        return f"c->pc = {_u64(import_base | ie.index)}; JANUS_MUSTTAIL return {dispatch_pc_fn}(c);"
     if t in leader_set and t != avoid_self_va:
         return f"JANUS_MUSTTAIL return {_bname(pfx, t, is64)}(c);"
     return f"c->pc = {_u64(t)}; JANUS_MUSTTAIL return {dispatch_pc_fn}(c);"
@@ -924,12 +941,12 @@ def lift_sparc_driver(
                 continue
 
             fall = (va + 8) & addr_mask
-            fall_stmt = _jump_target_stmt(pfx, fall, leader_set, dispatch_pc_fn, is64, avoid_self_va=lva)
+            fall_stmt = _jump_target_stmt(pfx, fall, leader_set, dispatch_pc_fn, is64, avoid_self_va=lva, iat_by_va=drv.iat_by_va, import_base=import_base)
 
             if d.kind == "call":
                 assert d.target is not None
                 ds_cmt, ds_stmt = emit_delay_slot(va + 4)
-                tgt_stmt = _jump_target_stmt(pfx, d.target, leader_set, dispatch_pc_fn, is64, avoid_self_va=lva)
+                tgt_stmt = _jump_target_stmt(pfx, d.target, leader_set, dispatch_pc_fn, is64, avoid_self_va=lva, iat_by_va=drv.iat_by_va, import_base=import_base)
                 out.append(f"    sparc_w(c, 15, {_u64(d.va)});")
                 out.append(f"    {ds_cmt}")
                 out.append(f"    {ds_stmt}")
@@ -956,7 +973,7 @@ def lift_sparc_driver(
                 ds_cmt, ds_stmt = emit_delay_slot(va + 4)
                 out.append("    {")
                 out.append(f"        uint64_t _tgt = {ea};")
-                out.append("        c->cwp = (c->cwp + 1u) & 7u;")
+                out.append("        c->cwp = (c->cwp + 1u) & 63u;")
                 out.append(f"        {ds_cmt}")
                 out.append(f"        {ds_stmt}")
                 out.append(f"        c->pc = _tgt; JANUS_MUSTTAIL return {dispatch_pc_fn}(c);")
@@ -968,7 +985,7 @@ def lift_sparc_driver(
                 fl = "c->xcc" if d.cc_sel == 2 else "c->icc"
                 if d.cond == 8:  # ba / ba,a
                     assert d.target is not None
-                    tgt_stmt = _jump_target_stmt(pfx, d.target, leader_set, dispatch_pc_fn, is64, avoid_self_va=lva)
+                    tgt_stmt = _jump_target_stmt(pfx, d.target, leader_set, dispatch_pc_fn, is64, avoid_self_va=lva, iat_by_va=drv.iat_by_va, import_base=import_base)
                     if d.annul == 0:
                         ds_cmt, ds_stmt = emit_delay_slot(va + 4)
                         out.append(f"    {ds_cmt}")
@@ -991,7 +1008,7 @@ def lift_sparc_driver(
 
                 assert d.target is not None
                 ds_cmt, ds_stmt = emit_delay_slot(va + 4)
-                tgt_stmt = _jump_target_stmt(pfx, d.target, leader_set, dispatch_pc_fn, is64, avoid_self_va=lva)
+                tgt_stmt = _jump_target_stmt(pfx, d.target, leader_set, dispatch_pc_fn, is64, avoid_self_va=lva, iat_by_va=drv.iat_by_va, import_base=import_base)
                 cond_expr = f"sparc_cond({fl}, {d.cond})"
                 if d.annul:
                     out.append(f"    if ({cond_expr}) {{")
@@ -1059,6 +1076,12 @@ def lift_sparc_driver(
     out.append("    switch (target) {")
     for lva in sorted_leaders:
         out.append(f"        case {_u64(lva)}: JANUS_MUSTTAIL return {_bname(pfx, lva, is64)}(c);")
+    for ie in drv.imports:
+        if ie.iat_va not in leader_set:
+            out.append(
+                f"        case {_u64(ie.iat_va & addr_mask)}: "
+                f"c->pc = {_u64(import_base | ie.index)}; JANUS_MUSTTAIL return {dispatch_pc_fn}(c);"
+            )
     out.append("        default:")
     out.append("            if (c->bus) { c->bus->trap_count++; }")
     out.append("            c->pc = target;")

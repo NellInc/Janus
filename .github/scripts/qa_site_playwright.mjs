@@ -153,11 +153,11 @@ async function main() {
             waveCount: document.getElementById("waveCount")?.textContent || "",
           }));
           report.showcase = {
-            hasB380: sc.hdrSub.includes("B380-FINAL-MASTER-LEDGER-v1.json"),
-            has37Waves: sc.kpis.includes("37 / 37") && sc.waveCount.includes("37"),
-            has406Pairs: sc.kpis.includes("406"),
+            hasB382: sc.hdrSub.includes("B382-FINAL-MASTER-LEDGER-v1.json"),
+            has38Waves: sc.kpis.includes("38 / 38") && sc.waveCount.includes("38"),
+            has446Pairs: sc.kpis.includes("446"),
             hasWallE11Chip: sc.sealRow.includes("Wall E11: Broken"),
-            hasPathBChip: sc.sealRow.includes("Path B Ring-3: 20/20 L5"),
+            hasPathBChip: sc.sealRow.includes("Path B Ring-3: 20/20 L5 (13 I/O + 3 CB + 4 Entry)"),
             hasPathBBars: sc.archBars.includes("Path B Ring-3 (Win11)") && sc.archBars.includes("Path B Foreign .sys I/O"),
             hasV40Abi111: sc.v39.includes("111 / 111") && sc.v39.includes("SYMMPI32"),
           };
@@ -191,7 +191,7 @@ async function main() {
       pills: Array.from(document.querySelectorAll("#demo-prov-pills .prov-pill")).map((b) => b.textContent.trim()),
     }));
     report.demoBrowser = browserStats;
-    if (browserStats.tabCount !== 132) errors.push(`Expected 132 tabs, got ${browserStats.tabCount}`);
+    if (browserStats.tabCount !== 138) errors.push(`Expected 138 tabs, got ${browserStats.tabCount}`);
 
     async function selectDemo(key) {
       const drawerHidden = await page.evaluate(() => document.getElementById("demo-drawer").hidden);
@@ -242,13 +242,19 @@ async function main() {
     if (!report.demos.alpine_bc.hasBigInts) errors.push("alpine_bc missing expected arbitrary-precision math output");
     if (!bcVis.ok) errors.push(`alpine_bc canvas blank: ${JSON.stringify(bcVis)}`);
 
-    // C. All 5 Classic-ISA libz.so demos
-    for (const key of [
-      "alpine_armv7_libz",
-      "debian_ppc_be_libz",
-      "debian_m68k_libz",
-      "debian_mips_be_libz",
-      "debian_mips_le_libz",
+    // C. All 9 Classic & Expanded-ISA libz.so demos + bzip2 & XZ/LZMA2 .so demos
+    for (const [key, errTag] of [
+      ["alpine_armv7_libz", "Z_DATA_ERROR (-3) CAUGHT"],
+      ["debian_ppc_be_libz", "Z_DATA_ERROR (-3) CAUGHT"],
+      ["debian_m68k_libz", "Z_DATA_ERROR (-3) CAUGHT"],
+      ["debian_mips_be_libz", "Z_DATA_ERROR (-3) CAUGHT"],
+      ["debian_mips_le_libz", "Z_DATA_ERROR (-3) CAUGHT"],
+      ["alpine_x86_32_libz", "Z_DATA_ERROR (-3) CAUGHT"],
+      ["debian_sparc64_libz", "Z_DATA_ERROR (-3) CAUGHT"],
+      ["debian_sparc32_libz", "Z_DATA_ERROR (-3) CAUGHT"],
+      ["debian_alpha_libz", "Z_DATA_ERROR (-3) CAUGHT"],
+      ["alpine_x64_libbz2", "BZ_DATA_ERROR (-4) CAUGHT"],
+      ["alpine_x64_liblzma", "LZMA_DATA_ERROR (-9) CAUGHT"],
     ]) {
       await selectDemo(key);
       const pillOk = await waitForPill(page, "ROUNDTRIP OK", 30000);
@@ -257,7 +263,7 @@ async function main() {
       await page.click("#wasm-rvz-vec-btn");
       const pillVec = await waitForPill(page, "RFC VECTORS EXACT", 20000);
       await page.click("#wasm-rvz-corrupt-btn");
-      const pillCorrupt = await waitForPill(page, "Z_DATA_ERROR (-3) CAUGHT", 20000);
+      const pillCorrupt = await waitForPill(page, errTag, 20000);
       await page.click('.fault-btn[data-fault="1"]');
       const pillFault = await waitForPill(page, "RETURN AND STATE MATCH", 15000);
       report.demos[key] = { pillOk, vis, pillVec, pillCorrupt, pillFault };

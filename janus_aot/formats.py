@@ -2262,22 +2262,37 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
         ptr_sz = 8 if is64 else 4
         ptr_fmt = f"{endian}{'Q' if is64 else 'I'}"
         if is64 and dynsym_info:
-            dyn_imp_types = (
-                {6, 7} if arch == "x86_64"
-                else ({1025, 1026} if arch == "arm64" else ({2, 5} if arch == "riscv64" else ({10, 11} if arch == "s390x" else set())))
-            )
-            dyn_copy_types = (
-                {5} if arch == "x86_64"
-                else ({1024} if arch == "arm64" else ({4} if arch == "riscv64" else ({9} if arch == "s390x" else set())))
-            )
-            dyn_rel_types = (
-                {8} if arch == "x86_64"
-                else ({1027} if arch == "arm64" else ({3} if arch == "riscv64" else ({12} if arch == "s390x" else set())))
-            )
-            dyn_abs64_types = (
-                {1} if arch == "x86_64"
-                else ({257} if arch == "arm64" else ({2} if arch == "riscv64" else ({22} if arch == "s390x" else set())))
-            )
+            dyn_imp_types = {
+                "x86_64": {6, 7},
+                "arm64": {1025, 1026},
+                "riscv64": {2, 5},
+                "s390x": {10, 11},
+                "sparc64": {20, 21},      # R_SPARC_GLOB_DAT, R_SPARC_JMP_SLOT
+                "alpha_le": {25, 26},     # R_ALPHA_GLOB_DAT, R_ALPHA_JMP_SLOT
+            }.get(arch, set())
+            dyn_copy_types = {
+                "x86_64": {5},
+                "arm64": {1024},
+                "riscv64": {4},
+                "s390x": {9},
+                "sparc64": {19},
+            }.get(arch, set())
+            dyn_rel_types = {
+                "x86_64": {8},
+                "arm64": {1027},
+                "riscv64": {3},
+                "s390x": {12},
+                "sparc64": {22},          # R_SPARC_RELATIVE
+                "alpha_le": {27},         # R_ALPHA_RELATIVE
+            }.get(arch, set())
+            dyn_abs64_types = {
+                "x86_64": {1},
+                "arm64": {257},
+                "riscv64": {2},
+                "s390x": {22},
+                "sparc64": {32},          # R_SPARC_64
+                "alpha_le": {1},          # R_ALPHA_REFQUAD
+            }.get(arch, set())
             if dyn_imp_types:
                 imp_idx = len(imports)
                 for sh in shdrs:
@@ -2289,7 +2304,8 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                         if roff + 24 > len(raw):
                             break
                         r_offset, r_info, r_addend = struct.unpack_from(f"{endian}QQq", raw, roff)
-                        r_sym, r_type = r_info >> 32, r_info & 0xFFFFFFFF
+                        r_sym = r_info >> 32
+                        r_type = (r_info & 0xFF) if arch == "sparc64" else (r_info & 0xFFFFFFFF)
                         slot_va = r_offset
                         slot_off = slot_va - image_base
                         if r_type in dyn_rel_types:
@@ -2311,6 +2327,20 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                             continue
                         if r_type not in dyn_imp_types:
                             continue
+                        # SPARC64 R_SPARC_JMP_SLOT (21) targets an executable .plt stub, not a data pointer.
+                        if arch == "sparc64" and r_type == 21:
+                            if st_shndx != 0 and st_value != 0:
+                                disp22 = ((st_value - slot_va) >> 2) & 0x3FFFFF
+                                if 0 <= slot_off <= len(img) - 4:
+                                    struct.pack_into(">I", img, slot_off, 0x30800000 | disp22)  # ba,a st_value
+                                reloc_targets.add(st_value)
+                                continue
+                            if slot_va not in iat_by_va:
+                                ie = ImportEntry(index=imp_idx, iat_va=slot_va, dll=dyn_lib, name=sname)
+                                imports.append(ie)
+                                iat_by_va[slot_va] = ie
+                                imp_idx += 1
+                            continue
                         if st_shndx != 0 and st_value != 0:
                             # Self-defined symbol in a shared library (.so): bind GOT/PLT slot to internal VA
                             if 0 <= slot_off <= len(img) - ptr_sz:
@@ -2325,27 +2355,30 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                                 struct.pack_into(ptr_fmt, img, slot_off, imp_base_elf | imp_idx)
                             imp_idx += 1
         elif (not is64) and dynsym_info:
-            # 32-bit ELF dynamic .so / PIE relocation & import resolution (ARM32, PPC32 BE, M68K, MIPS BE/LE)
+            # 32-bit ELF dynamic .so / PIE relocation & import resolution (ARM32, PPC32 BE, M68K, MIPS BE/LE, x86_32, SPARC32)
             dyn32_imp = {
                 "arm32": {21, 22},       # R_ARM_GLOB_DAT, R_ARM_JUMP_SLOT
                 "ppc_be": {20, 21},      # R_PPC_GLOB_DAT, R_PPC_JMP_SLOT
                 "m68k": {20, 21},        # R_68K_GLOB_DAT, R_68K_JMP_SLOT
                 "x86_32": {6, 7},        # R_386_GLOB_DAT, R_386_JMP_SLOT
+                "sparc": {20, 21},       # R_SPARC_GLOB_DAT, R_SPARC_JMP_SLOT
             }.get(arch, set())
             dyn32_rel = {
                 "arm32": {23},           # R_ARM_RELATIVE
                 "ppc_be": {22},          # R_PPC_RELATIVE
                 "m68k": {22},            # R_68K_RELATIVE
                 "x86_32": {8},           # R_386_RELATIVE
+                "sparc": {22},           # R_SPARC_RELATIVE
             }.get(arch, set())
             dyn32_abs = {
                 "arm32": {2},            # R_ARM_ABS32
                 "ppc_be": {1},           # R_PPC_ADDR32
                 "m68k": {1},             # R_68K_32
                 "x86_32": {1},           # R_386_32
+                "sparc": {3},            # R_SPARC_32
             }.get(arch, set())
             dyn32_copy = {
-                "arm32": {20}, "ppc_be": {19}, "m68k": {19}, "x86_32": {5},
+                "arm32": {20}, "ppc_be": {19}, "m68k": {19}, "x86_32": {5}, "sparc": {19},
             }.get(arch, set())
             imp_idx = len(imports)
             if dyn32_imp or dyn32_rel:
@@ -2387,6 +2420,20 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                                 struct.pack_into(ptr_fmt, img, slot_off, val)
                             continue
                         if r_type not in dyn32_imp:
+                            continue
+                        # SPARC32 R_SPARC_JMP_SLOT (21) targets an executable .plt stub, not a data pointer.
+                        if arch == "sparc" and r_type == 21:
+                            if st_shndx != 0 and st_value != 0:
+                                disp22 = ((st_value - slot_va) >> 2) & 0x3FFFFF
+                                if in_img:
+                                    struct.pack_into(">I", img, slot_off, 0x30800000 | disp22)  # ba,a st_value
+                                reloc_targets.add(st_value)
+                                continue
+                            if slot_va not in iat_by_va:
+                                ie = ImportEntry(index=imp_idx, iat_va=slot_va, dll=dyn_lib, name=sname)
+                                imports.append(ie)
+                                iat_by_va[slot_va] = ie
+                                imp_idx += 1
                             continue
                         if st_shndx != 0 and st_value != 0:
                             val = (st_value + (r_addend if is_rela else 0)) & 0xFFFFFFFF
@@ -2508,6 +2555,78 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
                                 if lo <= val < hi:
                                     reloc_targets.add(val)
                                     break
+
+        # 2b) Parse standard DWARF .eh_frame_hdr binary search table to seed internal static function
+        #     entries (e.g. zcalloc/zcfree callbacks referenced via PC-relative/GOTOFF arithmetic).
+        if exec_ranges:
+            for s in sections:
+                if s.name == ".eh_frame_hdr" and s.vsize >= 12:
+                    eh_off = s.vaddr - image_base
+                    if 0 <= eh_off and eh_off + 12 <= len(img):
+                        eh_ver, eh_ptr_enc, fde_cnt_enc, tbl_enc = img[eh_off : eh_off + 4]
+                        if eh_ver == 1 and eh_ptr_enc == 0x1B and fde_cnt_enc == 0x03 and tbl_enc == 0x3B:
+                            fde_cnt = struct.unpack_from(f"{endian}I", img, eh_off + 8)[0]
+                            max_fdes = min(fde_cnt, (s.vsize - 12) // 8)
+                            text_ranges = [(ts.vaddr, ts.vaddr + ts.vsize) for ts in sections if ts.name == ".text" and ts.vsize > 0]
+                            valid_ranges = text_ranges or exec_ranges
+                            for fi in range(max_fdes):
+                                ioff = eh_off + 12 + fi * 8
+                                if ioff + 8 > len(img):
+                                    break
+                                rel_pc = struct.unpack_from(f"{endian}i", img, ioff)[0]
+                                fn_va = (s.vaddr + rel_pc) & (0xFFFFFFFFFFFFFFFF if is64 else 0xFFFFFFFF)
+                                if (fn_va & align_mask) == 0 and any(lo <= fn_va < hi for lo, hi in valid_ranges):
+                                    reloc_targets.add(fn_va)
+
+        # 2c) GCC PIC signed-32-bit switch jump-table recovery for fixed-width RISC shared objects
+        #     (SPARC/SPARC64 table-relative offsets in .text/.rodata; Alpha $gp-relative offsets in .rodata).
+        if arch in ("sparc", "sparc64", "alpha_le") and exec_ranges:
+            text_secs = [ts for ts in sections if ts.name == ".text" and ts.vsize > 0]
+            if text_secs:
+                t_lo, t_hi = text_secs[0].vaddr, text_secs[0].vaddr + text_secs[0].vsize
+                alpha_gp: Optional[int] = None
+                if arch == "alpha_le":
+                    for eva in exports.values():
+                        if t_lo <= eva < t_hi - 8:
+                            eoff = eva - image_base
+                            if 0 <= eoff and eoff + 8 <= len(img):
+                                w0, w1 = struct.unpack_from("<II", img, eoff)
+                                if (
+                                    (w0 >> 26) == 0x09 and ((w0 >> 21) & 31) == 29 and ((w0 >> 16) & 31) == 27
+                                    and (w1 >> 26) == 0x08 and ((w1 >> 21) & 31) == 29 and ((w1 >> 16) & 31) == 29
+                                ):
+                                    hi_s = struct.unpack("<h", struct.pack("<H", w0 & 0xFFFF))[0]
+                                    lo_s = struct.unpack("<h", struct.pack("<H", w1 & 0xFFFF))[0]
+                                    alpha_gp = (eva + hi_s * 65536 + lo_s) & 0xFFFFFFFF
+                                    break
+                scan_jt_secs = (".rodata",) if arch == "alpha_le" else (".text", ".rodata")
+                for sec in sections:
+                    if sec.name not in scan_jt_secs or sec.vsize < 24:
+                        continue
+                    soff = sec.vaddr - image_base
+                    if soff < 0 or soff + sec.vsize > len(img):
+                        continue
+                    off = 0
+                    while off + 24 <= sec.vsize:
+                        tbl_va = sec.vaddr + off
+                        ref_base = alpha_gp if (arch == "alpha_le" and alpha_gp is not None) else tbl_va
+                        run_tgts: List[int] = []
+                        j = off
+                        while j + 4 <= sec.vsize:
+                            rel = struct.unpack_from(f"{endian}i", img, soff + j)[0]
+                            if rel == 0 or (arch != "alpha_le" and abs(rel) > 0x10000):
+                                break
+                            tgt = (ref_base + rel) & (0xFFFFFFFFFFFFFFFF if is64 else 0xFFFFFFFF)
+                            if (tgt & 3) == 0 and t_lo <= tgt < t_hi:
+                                run_tgts.append(tgt)
+                                j += 4
+                            else:
+                                break
+                        if len(run_tgts) >= 6 and (max(run_tgts) - min(run_tgts)) <= 0x8000:
+                            reloc_targets.update(run_tgts)
+                            off = j
+                        else:
+                            off += 4
 
     entry_va = None
     for cand in (

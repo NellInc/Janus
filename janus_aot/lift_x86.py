@@ -561,6 +561,8 @@ def _ea_expr(op) -> str:
     parts: List[str] = []
     if op.mem.segment == X.X86_REG_FS:
         parts.append("c->fs_base")
+    elif op.mem.segment == X.X86_REG_GS:
+        parts.append("c->gs_base")
     if op.mem.base != X.X86_REG_INVALID:
         b_expr, _ = _reg_read_expr(op.mem.base)
         parts.append(f"(uint32_t)({b_expr})")
@@ -1330,6 +1332,41 @@ def _emit_insn_x86(
             lines.append(f"    {{ uint64_t _lo = {lo_e}, _hi = {hi_e}; janus_x86_xmm_lo[{d}] |= _lo; janus_x86_xmm_hi[{d}] |= _hi; }}")
         else:
             lines.append(f"    {{ uint64_t _lo = {lo_e}, _hi = {hi_e}; janus_x86_xmm_lo[{d}] = (~janus_x86_xmm_lo[{d}]) & _lo; janus_x86_xmm_hi[{d}] = (~janus_x86_xmm_hi[{d}]) & _hi; }}")
+        return lines, False
+
+    if mn in ("pcmpeqb", "pcmpeqw", "pcmpeqd", "pcmpgtd") and len(ops) == 2:
+        d = _x32_xmm_idx(ops[0])
+        lo_e, hi_e = _x32_read_xmm128(ops[1])
+        if mn in ("pcmpeqd", "pcmpgtd"):
+            cmp_op = "==" if mn == "pcmpeqd" else ">"
+            cast_t = "uint32_t" if mn == "pcmpeqd" else "int32_t"
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x86_xmm_lo[{d}], _dhi = janus_x86_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
+                f"uint32_t _a0 = (uint32_t)_dlo, _a1 = (uint32_t)(_dlo >> 32), _a2 = (uint32_t)_dhi, _a3 = (uint32_t)(_dhi >> 32); "
+                f"uint32_t _b0 = (uint32_t)_slo, _b1 = (uint32_t)(_slo >> 32), _b2 = (uint32_t)_shi, _b3 = (uint32_t)(_shi >> 32); "
+                f"uint32_t _r0 = (({cast_t})_a0 {cmp_op} ({cast_t})_b0) ? 0xFFFFFFFFu : 0u; "
+                f"uint32_t _r1 = (({cast_t})_a1 {cmp_op} ({cast_t})_b1) ? 0xFFFFFFFFu : 0u; "
+                f"uint32_t _r2 = (({cast_t})_a2 {cmp_op} ({cast_t})_b2) ? 0xFFFFFFFFu : 0u; "
+                f"uint32_t _r3 = (({cast_t})_a3 {cmp_op} ({cast_t})_b3) ? 0xFFFFFFFFu : 0u; "
+                f"janus_x86_xmm_lo[{d}] = (uint64_t)_r0 | ((uint64_t)_r1 << 32); "
+                f"janus_x86_xmm_hi[{d}] = (uint64_t)_r2 | ((uint64_t)_r3 << 32); }}"
+            )
+        elif mn == "pcmpeqw":
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x86_xmm_lo[{d}], _dhi = janus_x86_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ "
+                f"if (((_dlo >> (_i * 16u)) & 0xFFFFull) == ((_slo >> (_i * 16u)) & 0xFFFFull)) _rlo |= 0xFFFFull << (_i * 16u); "
+                f"if (((_dhi >> (_i * 16u)) & 0xFFFFull) == ((_shi >> (_i * 16u)) & 0xFFFFull)) _rhi |= 0xFFFFull << (_i * 16u); }} "
+                f"janus_x86_xmm_lo[{d}] = _rlo; janus_x86_xmm_hi[{d}] = _rhi; }}"
+            )
+        else:
+            lines.append(
+                f"    {{ uint64_t _dlo = janus_x86_xmm_lo[{d}], _dhi = janus_x86_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
+                f"if (((_dlo >> (_i * 8u)) & 0xFFull) == ((_slo >> (_i * 8u)) & 0xFFull)) _rlo |= 0xFFull << (_i * 8u); "
+                f"if (((_dhi >> (_i * 8u)) & 0xFFull) == ((_shi >> (_i * 8u)) & 0xFFull)) _rhi |= 0xFFull << (_i * 8u); }} "
+                f"janus_x86_xmm_lo[{d}] = _rlo; janus_x86_xmm_hi[{d}] = _rhi; }}"
+            )
         return lines, False
 
     if mn in ("addss", "subss", "mulss", "divss", "minss", "maxss", "sqrtss") and len(ops) == 2:

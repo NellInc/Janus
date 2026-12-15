@@ -1,8 +1,8 @@
 # JANUS: Fail-Closed Cross-Era and Cross-ISA Windows Driver Compatibility Engine
 
 **Technical Programme Report & Evidence Synthesis**  
-**Source Ledger:** `B380-FINAL-MASTER-LEDGER-v1.json` (`schema: janus.b380.final_master_programme_closure.v1`)  
-**Timestamp (UTC):** `2026-12-14T18:45:01Z`  
+**Source Ledger:** `B382-FINAL-MASTER-LEDGER-v1.json` (`schema: janus.b382.final_master_programme_closure.v1`)  
+**Timestamp (UTC):** `2026-12-15T02:56:45Z`  
 **Standalone T5 Evaluator SHA-256:** `c8d1f3834688bef0e1f0c74f0b64dd5e69d16c5517ab0a45607ce52e88ab55a2`  
 **Modal Compute Spend (Waves 5 to latest):** `$0.00` (Google Colab CPU High-RAM + local QEMU)  
 
@@ -10,113 +10,69 @@
 
 ## Abstract
 
-JANUS is a fail-closed binary compatibility engine, static AOT cross-ISA driver lifter, and independent adversarial verification corpus for Windows kernel drivers spanning 30+ years of Windows releases (1994 Windows NT 3.5 and 1995-1998 Windows 95 / MS-DOS 7.10 through Windows 11 24H2 Build 26100.1742, released October 2024, on x64 and ARM64) and all **10/10 (`100.0%`) catalog processor architectures**. JANUS enforces a strict 9-level Evidence Non-Promotion Ladder (`L0` through `L8`), an isolated standalone 20-class host-oracle predicate library (`B295`, zero imports from engine code), mandatory post-seal 32-byte host-drawn dynamic nonces, differential negative controls (`NEGCTL`), bidirectional cross-arm swap-mutation rejections, and independent Two-Lens adversarial verification (`Truth-Lens` + `Landed-Lens`, defaulting to `refuted: true`).
+JANUS is a fail-closed binary compatibility engine, static AOT cross-ISA driver lifter, and independent adversarial verification corpus for Windows kernel drivers spanning 30+ years of Windows releases (1994 Windows NT 3.5 through Windows 11 24H2 Build 26100.1742 on x64 and ARM64) and all **10/10 (`100.0%`) catalog processor architectures**.
 
-Across **37 independently two-lens-cleared waves**, JANUS achieves **380 `L5-default-config`** and **26 strictly separated `L6-lab-relaxed`** (`406` combined) full `B295` T5 acceptances across all **20/20 (`100.0%`) device classes** (`20/20` multi-OS verified), with **`20/20` (`100.0%`) across ALL FOUR major tiers**: **`20/20` `x86`**, **`20/20` `amd64`**, **`20/20` `win11_x64` `L5`** and **`20/20` `win11_arm64` `L5`** (+ `1` `L6-lab-relaxed` native Ring-0 `.sys`) under default-config Microsoft UEFI Secure Boot ON + `swtpm` TPM 2.0 ON + `testsigning=OFF`, **`20/20` (`100.0%`) zero-kernel-signing Path B Ring-3 `L5` device classes** (`foreign_driver_ran_in_ring0=False`; `6/20` routing live hardware I/O through unmodified W^X or AOT-lifted foreign `.sys` code and `14/20` pairing AOT-lifted foreign `.sys` `DriverEntry` execution with clean-room Ring-3 I/O; inbox transport split: `11/20` `WinUSB.sys`-only, `4/20` `WmiAcpi.sys` `PNP0C14`-only, `5/20` inbox OS subsystems), live bidirectional wire-only Ethernet **RX + TX breaking `Wall E11` across 5 OSes and 3 architectures (`x86`, `amd64`, and Cross-ISA `amd64 -> arm64` on Windows 11 UEFI Secure Boot; `10/10` positive + `5/5` `NEGCTL`, zero COM2 delivery)**, turnkey HVCI-clean `T22` Microsoft Partner Center `.cab` submission bundles (`x64` + `ARM64`), **10/10 (`100.0%`) live catalog architectures**, **13 live Cross-ISA pairs** (`88` `L5` pairs), and **4 full-system QEMU + 1 user-mode `ski`** native historical ISA emulators (`microsoft_historical_os_boot_credit=False`). Every external third-party gate (`T22` EV/WHQL signing, `T23` physical silicon, `T24` legal/public release, and proprietary historical retail OS boot) remains explicitly `False`.
+Across **38 independently two-lens-cleared waves**, JANUS achieves **420 `L5-default-config`** and **26 strictly separated `L6-lab-relaxed`** (`446` combined) full `B295` T5 acceptances across all **20/20 (`100.0%`) device classes** (`20/20` multi-OS verified), with **`20/20` (`100.0%`) across ALL FOUR major tiers**: `x86`, `amd64`, `win11_x64` `L5`, and `win11_arm64` `L5` (+ `1` `L6-lab-relaxed` native Ring-0 `.sys`) under default-config Microsoft UEFI Secure Boot ON + `swtpm` TPM 2.0 ON + `testsigning=OFF`, **`20/20` (`100.0%`) zero-kernel-signing Path B Ring-3 `L5` device classes** (`foreign_driver_ran_in_ring0=False`, zero third-party Ring-0 `.sys`; **`13/20` full causal foreign `.sys` hardware I/O**, **`3/20` deepened lifted PnP + hardware port/config callbacks + Ring-3 payload**, **`4/20` lifted `DriverEntry` + clean-room Ring-3 I/O**; Wave 42 `60/60` on-disk candidate PE32+ SHA-256 parity and `7/7` local `skip_io=1` causal mutations going RED), live bidirectional wire-only Ethernet **RX + TX breaking `Wall E11` across 5 OSes and 3 architectures (`10/10` positive + `5/5` `NEGCTL`)**, turnkey HVCI-clean `T22` Microsoft Partner Center `.cab` bundles (`x64` + `ARM64`), **10/10 (`100.0%`) live catalog architectures**, **13 live Cross-ISA pairs** (`114` `L5` pairs), and **4 full-system QEMU + 1 user-mode `ski`** native historical ISA emulators (`microsoft_historical_os_boot_credit=False`). Every external third-party gate (`T22` EV/WHQL signing, `T23` physical silicon, `T24` legal/public release, and proprietary historical retail OS boot) remains strictly `False`.
 
 ---
 
-## 1. Headline Verified Programme Metrics
+## 1. Wave 42 Highlights (`B381`: Deepened Causal Foreign `.sys` Hardware I/O `13/20` + `100%` On-Disk SHA Parity)
+
+- **Deepened Path B Ring-3 Execution (`+40` `L5` pairs, `+26` Cross-ISA `L5` pairs, `60/60` live boots on Google AI Ultra Colab; `$0.00` Modal):**
+  - **`13/20` Full Causal Foreign `.sys` Hardware I/O:** `camera_imaging, display, filesystem, filter, human_interface, input, network, power_battery, sensor, storage, usb, virtualization, wireless` (7 newly deepened in Wave 42: `vioscsi.sys`, `IPMIDrv.sys`, `CmBatt.sys`, `vgapnp.sys`, `i8042prt.sys`, `WpdUpFltr.sys`, `usb8023.sys`, all 7 verified with local `skip_io=1` causal mutations RED and live `N1`/`N2` `causal=1` vs `NEGCTL` `causal=0`).
+  - **`3/20` Deepened Lifted PnP + Hardware Port/Config Callbacks + Ring-3 Payload:** `audio, bus_system, kernel_service` (`es1370mp.sys`, `pciide.sys`, `pvpanic.sys`).
+  - **`4/20` Lifted `DriverEntry` + Clean-Room Ring-3 I/O (`B379`):** `bluetooth, printer, serial_parallel, smartcard_security` (`BthMini.SYS`, `parport.sys`, `serial.sys`, `viorng.sys`).
+  - **`60/60` (`100.0%`) On-Disk Candidate PE32+ SHA-256 Parity:** All 40 compiled Wave 42 PE32+ binaries (`20` x64 + `20` ARM64) verified `zero_rwx=True` and matched across all 60 live boots, cleanly superseding all `4/48` earlier `B379` ARM64 rebuild-mismatch arms (`audio`, `display`, `virtualization`).
+  - **Bidirectional Swap-Mutation Rejection:** `20/20` cells (`40/40` directional swaps) rejected by unmodified `B295` `evaluators.py` (`require_process_isolation=True`).
+
+---
+
+## 2. Headline Verified Programme Metrics
 
 | Programme Dimension | Verified Value | Scope & Honesty Boundary |
 | :--- | :--- | :--- |
-| Two-lens-cleared waves | **`37 / 37`** | Every wave cleared (`refuted: false`, `findings: []`) |
-| `L5-default-config` `B295` T5 acceptances | **`380`** | Real OS boots, host-drawn post-seal 32-byte nonces, `N1 + N2` vs `NEGCTL` |
+| Two-lens-cleared waves | **`38 / 38`** | Every wave cleared (`refuted: false`, `findings: []`) |
+| `L5-default-config` `B295` T5 acceptances | **`420`** | Real OS boots, post-seal 32-byte nonces, `N1 + N2` vs `NEGCTL` |
 | `L6-lab-relaxed` `B295` T5 acceptances | **`26`** | Strictly separated (`default_config_l5_claimed=False`) |
-| Combined `B295` T5 acceptances (`L5 + L6`) | **`406`** | Zero cross-arm swap-mutation escapes across all waves |
-| Zero-Kernel-Signing Path B Ring-3 (`L5`) | **`20 / 20 (100.0%)`** | `6/20` full foreign `.sys` I/O + `14/20` lifted `DriverEntry` + clean-room Ring-3 I/O (`foreign_driver_ran_in_ring0=False`); `11` WinUSB, `4` WmiAcpi, `5` inbox OS |
-| Wall E11 Bidirectional Network RX + TX | **`BROKEN` (`10/10` pairs, `5` OSes, `3` arches)** | Wire-only `0x88B5` -> foreign `ne2000.sys` RX -> causal `0x0806` ARP (`x86`, `amd64`, Win11 x64 + Cross-ISA `amd64->arm64`, `0` COM2) |
-| Catalog architectures proven live | **`10 / 10 (100.0%)`** | `alpha_axp_nt32, amd64, arm32, arm64, ia64, mips_nt32, ppc_nt32, x86, x86_16_pm, x86_16_real` |
-| Stock QEMU 8.2.2 emulatable classes (`L5`) | **`15 / 15 (100.0%)`** | Unmodified stock QEMU 8.2.2 devices |
-| Hardware device classes (`L5`) | **`19 / 19 (100.0%)`** | Includes Custom QEMU `8.2.2` `v5` + `ipmi-bmc-extern` |
-| All `B295` device classes (`L5`) | **`20 / 20 (100.0%)`** | Includes operator-adopted `E12` QMP `pmemsave` oracle for `kernel_service` |
-| Multi-OS verified `L5` classes (`>= 2` OSes) | **`20 / 20 (100.0%)`** | Every proven class verified on at least two distinct OS releases |
+| Combined `B295` T5 acceptances (`L5 + L6`) | **`446`** | Zero cross-arm swap-mutation escapes across all waves |
+| Zero-Kernel-Signing Path B Ring-3 (`L5`) | **`20 / 20 (100.0%)`** | `13/20` full causal foreign `.sys` I/O + `3/20` lifted PnP/HW callbacks + `4/20` lifted `DriverEntry` (`foreign_driver_ran_in_ring0=False`) |
+| Wall E11 Bidirectional Network RX + TX | **`BROKEN` (`10/10` pairs, `5` OSes, `3` arches)** | Wire-only `0x88B5` -> foreign `ne2000.sys` RX -> causal `0x0806` ARP |
 | Four-tier `20/20` completeness (`L5`) | **`x86` `20/20`**, **`amd64` `20/20`**, **`win11_x64` `20/20`**, **`win11_arm64` `20/20`** | Across `21` unique default-config `L5` OS SKUs |
-| Turnkey `T22` Partner Center `.cab` bundles | **`2 / 2` (`x64` + `ARM64`, HVCI-clean `ExAllocatePool2`)** | Deterministic `MSCF v1.3`, `cabextract` verified (`signing_credit=False`) |
-| `V78` Tracked-Source Pin Re-Seal | **`VERIFIED` (`T19 6/6` + live `ES1370` `win7_x86`)** | `aullrem_slow64` + `cfg_reg=0x80002004` + `772,499` WAV samples; `PA` pins preserved |
-| Windows 11 x64 (`Build 26100.1742`, SB + TPM 2.0) | **`20/20 (100.0%)` `L5`** (`20/20` Path B Ring-3) | UEFI Secure Boot ON, `testsigning=OFF`, `win11_x64_vbs_hvci_live_hypervisor=True` |
-| Windows 11 ARM64 (`Build 26100.1742`, SB + TPM 2.0) | **`20/20 (100.0%)` `L5`** (`20/20` Path B Ring-3) + **`1` `L6`** | Microsoft `AAVMF_CODE.ms.fd` SB ON; `arm64_ring0_l5_default_config_credit=False` |
-| Live Cross-ISA pairs (`Wall E4`, `L5`) | **`13` pairs (`88` `L5` acceptances)** | `alpha_axp_nt32->amd64, alpha_axp_nt32->arm64, amd64->arm64, arm32->amd64, arm32->arm64, ia64->amd64, ia64->arm64, mips_nt32->amd64, mips_nt32->arm64, ppc_nt32->amd64, ppc_nt32->arm64, x86->amd64, x86->arm64` |
+| Live Cross-ISA pairs (`Wall E4`, `L5`) | **`13` pairs (`114` `L5` acceptances)** | `alpha_axp_nt32->amd64, alpha_axp_nt32->arm64, amd64->arm64, arm32->amd64, arm32->arm64, ia64->amd64, ia64->arm64, mips_nt32->amd64, mips_nt32->arm64, ppc_nt32->amd64, ppc_nt32->arm64, x86->amd64, x86->arm64` |
 | Deep causal lifted Cross-ISA `-> arm64` | **`5 / 5` historical ISAs + `amd64`/`x86` -> `arm64` Path B** | `alpha_axp_nt32->arm64, arm32->arm64, ia64->arm64, mips_nt32->arm64, ppc_nt32->arm64` |
-| Native historical ISA emulators | **`4` full-system QEMU + `1` user-mode `ski`** | `MIPS Magnum`, `Alpha Clipper`, `PPC 40p`, `ARM32 UEFI virt`, `HPE ski bski -forceuser` (`microsoft_historical_os_boot_credit=False`) |
-| Cryptographic integrity (`SHA256SUMS`) | **`6165` entries re-verified across `38` dirs** | `0` private keys, `0` files `> 100 MB`, `0` `__pycache__` |
+| Cryptographic integrity (`SHA256SUMS`) | **`6599` entries re-verified across `40` dirs** | `0` private keys, `0` files `> 100 MB`, `0` `__pycache__` |
 | Private engine CI (`NellInc/janus-engine`) | Commit `f8d6b5f709` (`isPrivate: true`) | `JANUS-AOT CI` (`49025412061`) + `Ubicloud CI` (`49025412024`) `success` |
 
 ---
 
-## 2. System Architecture & Verification Pipeline
+## 3. Complete 20-Class Device Matrix (`L5` + `L6` + Deepened `20/20` Path B Ring-3)
 
-```mermaid
-flowchart LR
-    A["Legacy Driver Binary (PE32 / PE32+ / LE / NE / MZ)<br/>All 10/10 Catalog ISAs"] --> B["JANUS Static AOT Lifter & ABI Shims<br/>Zero-RWX C -> Native x64 / ARM64 / VxD"]
-    B --> C1["Path A: Native Ring-0 .sys<br/>HVCI-Clean PE32+ / Partner Center CAB"]
-    B --> C2["Path B: Ring-3 User-Mode Executive<br/>20/20 Classes (6/20 Foreign .sys I/O + 14/20 Lifted Entry), Zero Kernel Signing"]
-    B --> C3["Native Historical Emulators<br/>QEMU Magnum/Clipper/40p/Virt + HPE Ski"]
-    C1 --> D["Real OS Guest + Emulated Hardware<br/>Host-Drawn Post-Seal 32-Byte Nonce"]
-    C2 --> D
-    C3 --> D
-    D --> E["Standalone B295 T5 + E11 Bidir Oracles<br/>N1 + N2 vs NEGCTL + Swap Reject"]
-    E --> F["Two-Lens Adversarial Review<br/>Truth-Lens + Landed-Lens (refuted=false)"]
-```
-
-### Dual Deployment Paths on Modern Windows 11 (Secure Boot + HVCI)
-
-1. **Path A (Kernel Mode, HVCI-Compliant + Attestation Ready):** Emits freestanding PE32+ (`0x8664` or `0xAA64`) `.sys` images with zero RWX sections, `SectionAlignment=4096`, `NX_COMPAT`, `ExAllocatePool2(POOL_FLAG_NON_PAGED)`, zero forbidden HVCI/BYOVD imports, and deterministic uncompressed `MSCF v1.3` Partner Center `.cab` packages (turnkey `x64` and `ARM64` bundles delivered in `B375`). Production default-config Ring-0 loading for custom `.sys` binaries awaits `T22` EV/WHQL signing.
-2. **Path B (Zero-Kernel-Signing Ring-3 User-Mode NT Executive: `20/20` Complete):** Runs completely in Ring 3 across **all `20/20` (`100.0%`) device classes** on default-config Windows 11 24H2 (`x64` + `ARM64`) under guest-attested UEFI Secure Boot ON and `testsigning=OFF` (`CODE_INTEGRITY 0x0000C005`) plus `swtpm` TPM 2.0 ON, with **`foreign_driver_ran_in_ring0=False`**, **zero third-party Ring-0 `.sys` drivers**, and **zero unsigned `.sys` drivers** (`6/20` classes route live hardware I/O through unmodified W^X or AOT-lifted foreign `.sys` code; `14/20` execute statically AOT-lifted foreign `.sys` `DriverEntry` in an isolated Ring-3 sandbox paired with clean-room Ring-3 hardware/OS-subsystem executives):
-   - `11/20` classes route all hardware I/O exclusively through inbox `WinUSB.sys` with native class drivers disabled (`Start=4`): `bluetooth`, `camera_imaging`, `filesystem`, `filter`, `human_interface`, `network`, `printer`, `serial_parallel`, `storage`, `usb`, `wireless`.
-   - `4/20` classes route hardware I/O exclusively through inbox `WmiAcpi.sys` `PNP0C14` WMI methods: `bus_system`, `power_battery` (`CmBatt=4`), `sensor` (`IPMIDRV=4`), `virtualization` (`ring0_vioscsi=0`).
-   - `5/20` classes pair Ring-3 lifted foreign `.sys` execution with inbox Windows OS subsystems: `audio` (WASAPI HDA), `display` (BasicDisplay GDI), `input` (RawInput), `kernel_service` (KsecDD), `smartcard_security` (TBS TPM 2.0).
-
-### Wave 41 Highlights (`B379`: `20/20` Zero-Kernel-Signing Path B Ring-3 `L5` on Default-Config Windows 11)
-
-- **Complete `20/20` (`100.0%`) Zero-Kernel-Signing Path B Ring-3 `L5` Coverage:** Across **32 Wave 41 cells (`96` live QEMU boots on credit-funded Google AI Ultra Colab High-Mem CPU VMs; `$0.00` Modal, `$0.00` Ubicloud)** on default-config Windows 11 24H2 (`Build 26100.1742`, guest-attested Microsoft UEFI Secure Boot ON and `testsigning=OFF` via `NtQuerySystemInformation(103/145)`, `CODE_INTEGRITY 0x0000C005`, host `swtpm` TPM 2.0 ON, `foreign_driver_ran_in_ring0=False`, zero unsigned `.sys`, zero third-party Ring-0 `.sys`, `64/64` on-disk PE32+ binaries verified zero-RWX, `92/96` boots matching current on-disk candidate EXE SHA-256 with `4/48` earlier-passing ARM64 arms explicitly marked `candidate_on_disk_sha_match=false`), JANUS added `+64` `L5-default-config` pairs (`+40` Cross-ISA `L5` pairs) with `32/32` bidirectional swap-mutation rejections under unmodified `B295` `evaluators.py` (`require_process_isolation=True`).
-- **Honest Execution-Depth & Ring-0 Transport Split (`20/20` Path B Classes):** Across all `20/20` Path B classes: **`6/20`** route the live hardware I/O datapath through unmodified W^X or statically AOT-lifted foreign `.sys` code in Ring 3 (`filesystem`, `filter` lower, `human_interface`, `network`, `storage`, `usb`), while **`14/20`** execute a statically AOT-lifted foreign `.sys` `DriverEntry` in an isolated Ring-3 sandbox alongside a clean-room Ring-3 C hardware/OS-subsystem executive (`audio`, `bluetooth`, `bus_system`, `camera_imaging`, `display`, `input`, `kernel_service`, `power_battery`, `printer`, `sensor`, `serial_parallel`, `smartcard_security`, `virtualization`, `wireless`; in Wave 41, `2/32` cells use unmodified W^X `usbstor.sys` and `30/32` use AOT-lifted reconstructions). Inbox Ring-0 transport split: **`11/20`** `WinUSB.sys`-only (`Start=4` native drivers: `bluetooth, camera_imaging, filesystem, filter, human_interface, network, printer, serial_parallel, storage, usb, wireless`); **`4/20`** `WmiAcpi.sys` `PNP0C14`-only (`bus_system, power_battery, sensor, virtualization`); and **`5/20`** inbox Windows OS subsystems (`audio, display, input, kernel_service, smartcard_security`).
-
-### Wave 40 Highlights (`B377`: Windows 11 `Wall E11` Bidirectional RX+TX incl. Cross-ISA `amd64->arm64`)
-
-- **Windows 11 `Wall E11` Bidirectional Wire-Only Ethernet `RX + TX`:** Extended live wire-only `0x88B5` -> `0x0806` bidirectional Ethernet RX+TX onto default-config Windows 11 24H2 across BOTH `win11_x64` (unmodified 2005 XP x64 `ne2000.sys`, W^X zero-RWX + Ring-3 VEH, RX caller RVA `+0x22d4`) AND `win11_arm64` (**Cross-ISA `amd64 -> arm64`** statically AOT-lifted `ne2000.sys`, RX caller RVA `+0x22d4`) over clean-room DP8390 -> inbox `WinUSB.sys` -> QEMU `usb-net` RNDIS -> `-netdev socket` -> host PCAP (`com2_nonce_delivery_used=False`). Cumulative `Wall E11`: **`10/10` positive + `5/5` `NEGCTL` across `5` OSes and `3` architectures (`x86`, `amd64`, `arm64`)**.
-
-### Wave 39 Highlights (`B375`: Wall E11 Broken, Turnkey T22 Partner Center CABs, and V78 Re-Seal)
-
-- **Wall E11 Broken (Ring-0 Multi-OS Dual-Arch):** Windows 7 x86 (`7600`), Windows 10 Build 19044 x86 (1994 NT 3.5 `ne2000.sys`), and Windows XP x64 (`3790`), adjudicated by unmodified `b375_e11_rx_oracle.py` (`+6 L5`, `5/5` expected-red mutations).
-- **Turnkey `T22` Microsoft Partner Center `.cab` Bundles (`x64` + `ARM64`):** Freestanding HVCI-clean Ring-0 `.sys` (`ExAllocatePool2`, `0` RWX, `SectionAlignment=4096`, `NX_COMPAT`) + deterministic `MSCF v1.3` `.cab` archives (`x64`: `f4195457b0bc0564...`, `ARM64`: `1c8203368d6f62b2...`), `cabextract`-verified (`signing_credit=False`, `arm64_ring0_l5_default_config_credit=False`).
-- **`V78` Tracked-Source Pin Re-Seal (`ES1370` + `T19`):** `T19` `6/6` incl. `aullrem_slow64` + live `win7_x86` `ES1370` (`cfg_reg=0x80002004`, `772,499` non-zero WAV samples; `PA` pins preserved).
-
-### Wave 38 & Wave 37 Highlights (`B373` & `B371`)
-
-- **Complete `20/20` Across All Four Major Tiers (`B373`):** `x86` (`20/20`), `amd64` (`20/20`), `win11_x64` (`20/20`), and `win11_arm64` (`20/20`) under default-config UEFI Secure Boot + TPM 2.0.
-- **`10/10` (`100.0%`) Live Catalog Architectures & Deep Causal ARM64 Cross-ISA (`B371`):** Including 16-bit Real-Mode DOS `MZ` (`x86_16_real`, `CR0.PE == 0`) and all `5/5` historical ISAs `alpha_axp_nt32->arm64, arm32->arm64, ia64->arm64, mips_nt32->arm64, ppc_nt32->arm64` (`13` live Cross-ISA pairs, `88` `L5` pairs).
-
----
-
-## 3. Complete 20-Class Device Matrix (`L5` + `L6` + `20/20` Path B Ring-3)
-
-| Device Class | `L5` Pairs | `L6` Pairs | Path B Transport | Target Arches | Target OSes (`count`) | Emulation Substrates |
+| Device Class | `L5` | `L6` | Path B Execution Depth | Path B Transport | Target Arches | Target OSes (`count`) |
 | :--- | ---: | ---: | :--- | :--- | :--- | :--- |
-| `storage` | `28` | `4` | `winusb_only` | `amd64, arm64, x86` | `8` (reactos_x86, srv2003_x64, srv2003r2_x64, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) | `custom_qemu_822_aha1542, custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `network` | `60` | `2` | `winusb_only` | `amd64, arm64, x86, x86_16_pm, x86_16_real` | `18` (nt4_x86, reactos_x86, srv2003_x86, srv2008_x86, vista_x86, win10_x86, win11_arm64, win11_x64, win2000_x86, win7_x86, win81_x86, win8_x86, win95_x86, win98_dos71_realmode, win98_x86, winme_x86, winxp_x86, xp_x64) | `custom_qemu_822_v5_win11_usbnet_socket_wire, stock_qemu_1114_macos, stock_qemu_822, stock_qemu_822_ne2k_isa_socket_wire` |
-| `display` | `18` | `2` | `inbox_os_subsystem_ring3` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `audio` | `14` | `0` | `inbox_os_subsystem_ring3` | `amd64, arm64, x86` | `5` (win10_x86, win11_arm64, win11_x64, win7_sp1_x64, win7_x86) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `input` | `16` | `2` | `inbox_os_subsystem_ring3` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `usb` | `30` | `2` | `winusb_only` | `amd64, arm64, x86` | `7` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_sp1_x64, win7_x86, xp_x64) | `stock_qemu_822` |
-| `serial_parallel` | `22` | `2` | `winusb_only` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `filesystem` | `18` | `2` | `winusb_only` | `amd64, arm64, x86` | `7` (reactos_x86, win10_x86, win11_arm64, win11_x64, win2000_x86, win7_x86, xp_x64) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `bus_system` | `16` | `2` | `wmiacpi_only` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `printer` | `14` | `0` | `winusb_only` | `amd64, arm64, x86` | `5` (win10_x86, win11_arm64, win11_x64, win7_sp1_x64, win7_x86) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `camera_imaging` | `18` | `2` | `winusb_only` | `amd64, arm64, x86` | `5` (win10_x86, win11_arm64, win11_x64, win7_sp1_x64, win7_x86) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `bluetooth` | `16` | `0` | `winusb_only` | `amd64, arm64, x86` | `4` (win11_arm64, win11_x64, win7_sp1_x64, win7_x86) | `custom_qemu_822_plus_extern_bmc, custom_qemu_822_v5_win11_universal` |
-| `wireless` | `12` | `0` | `winusb_only` | `amd64, arm64, x86` | `4` (win11_arm64, win11_x64, win7_sp1_x64, win7_x86) | `custom_qemu_822_plus_extern_bmc, custom_qemu_822_v5_win11_universal` |
-| `power_battery` | `12` | `0` | `wmiacpi_only` | `amd64, arm64, x86` | `4` (win11_arm64, win11_x64, win7_sp1_x64, win7_x86) | `custom_qemu_822_plus_extern_bmc, custom_qemu_822_v5_win11_universal` |
-| `sensor` | `12` | `0` | `wmiacpi_only` | `amd64, arm64, x86` | `4` (win11_arm64, win11_x64, win7_sp1_x64, win7_x86) | `custom_qemu_822_plus_extern_bmc, custom_qemu_822_v5_win11_universal, stock_ipmi_bmc_extern_on_custom_qemu_822_v5` |
-| `smartcard_security` | `12` | `0` | `inbox_os_subsystem_ring3` | `amd64, arm64, x86` | `4` (win10_x86, win11_arm64, win11_x64, win81_x86) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `virtualization` | `16` | `2` | `wmiacpi_only` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
-| `human_interface` | `18` | `2` | `winusb_only` | `amd64, arm64, x86` | `7` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_sp1_x64, win7_x86, xp_x64) | `stock_qemu_822, stock_qemu_822_nested_kvm` |
-| `kernel_service` | `12` | `0` | `inbox_os_subsystem_ring3` | `amd64, arm64, x86` | `4` (win11_arm64, win11_x64, win7_sp1_x64, win7_x86) | `custom_qemu_822_v5_win11_universal, stock_qemu_822_e12_pmemsave_oracle` |
-| `filter` | `16` | `2` | `winusb_only` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) | `custom_qemu_822_v5_win11_universal, stock_qemu_822` |
+| `storage` | `28` | `4` | `full_causal_foreign_sys_hardware_io` | `winusb_only` | `amd64, arm64, x86` | `8` (reactos_x86, srv2003_x64, srv2003r2_x64, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) |
+| `network` | `60` | `2` | `full_causal_foreign_sys_hardware_io` | `winusb_only` | `amd64, arm64, x86, x86_16_pm, x86_16_real` | `18` (nt4_x86, reactos_x86, srv2003_x86, srv2008_x86, vista_x86, win10_x86, win11_arm64, win11_x64, win2000_x86, win7_x86, win81_x86, win8_x86, win95_x86, win98_dos71_realmode, win98_x86, winme_x86, winxp_x86, xp_x64) |
+| `display` | `22` | `2` | `full_causal_foreign_sys_hardware_io` | `inbox_os_subsystem_ring3` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) |
+| `audio` | `18` | `0` | `lifted_pnp_hw_callbacks_plus_ring3_io` | `inbox_os_subsystem_ring3` | `amd64, arm64, x86` | `5` (win10_x86, win11_arm64, win11_x64, win7_sp1_x64, win7_x86) |
+| `input` | `20` | `2` | `full_causal_foreign_sys_hardware_io` | `inbox_os_subsystem_ring3` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) |
+| `usb` | `30` | `2` | `full_causal_foreign_sys_hardware_io` | `winusb_only` | `amd64, arm64, x86` | `7` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_sp1_x64, win7_x86, xp_x64) |
+| `serial_parallel` | `22` | `2` | `lifted_driverentry_plus_clean_room_ring3_io` | `winusb_only` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) |
+| `filesystem` | `18` | `2` | `full_causal_foreign_sys_hardware_io` | `winusb_only` | `amd64, arm64, x86` | `7` (reactos_x86, win10_x86, win11_arm64, win11_x64, win2000_x86, win7_x86, xp_x64) |
+| `bus_system` | `20` | `2` | `lifted_pnp_hw_callbacks_plus_ring3_io` | `wmiacpi_only` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) |
+| `printer` | `14` | `0` | `lifted_driverentry_plus_clean_room_ring3_io` | `winusb_only` | `amd64, arm64, x86` | `5` (win10_x86, win11_arm64, win11_x64, win7_sp1_x64, win7_x86) |
+| `camera_imaging` | `22` | `2` | `full_causal_foreign_sys_hardware_io` | `winusb_only` | `amd64, arm64, x86` | `5` (win10_x86, win11_arm64, win11_x64, win7_sp1_x64, win7_x86) |
+| `bluetooth` | `16` | `0` | `lifted_driverentry_plus_clean_room_ring3_io` | `winusb_only` | `amd64, arm64, x86` | `4` (win11_arm64, win11_x64, win7_sp1_x64, win7_x86) |
+| `wireless` | `16` | `0` | `full_causal_foreign_sys_hardware_io` | `winusb_only` | `amd64, arm64, x86` | `4` (win11_arm64, win11_x64, win7_sp1_x64, win7_x86) |
+| `power_battery` | `16` | `0` | `full_causal_foreign_sys_hardware_io` | `wmiacpi_only` | `amd64, arm64, x86` | `4` (win11_arm64, win11_x64, win7_sp1_x64, win7_x86) |
+| `sensor` | `16` | `0` | `full_causal_foreign_sys_hardware_io` | `wmiacpi_only` | `amd64, arm64, x86` | `4` (win11_arm64, win11_x64, win7_sp1_x64, win7_x86) |
+| `smartcard_security` | `12` | `0` | `lifted_driverentry_plus_clean_room_ring3_io` | `inbox_os_subsystem_ring3` | `amd64, arm64, x86` | `4` (win10_x86, win11_arm64, win11_x64, win81_x86) |
+| `virtualization` | `20` | `2` | `full_causal_foreign_sys_hardware_io` | `wmiacpi_only` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) |
+| `human_interface` | `18` | `2` | `full_causal_foreign_sys_hardware_io` | `winusb_only` | `amd64, arm64, x86` | `7` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_sp1_x64, win7_x86, xp_x64) |
+| `kernel_service` | `16` | `0` | `lifted_pnp_hw_callbacks_plus_ring3_io` | `inbox_os_subsystem_ring3` | `amd64, arm64, x86` | `4` (win11_arm64, win11_x64, win7_sp1_x64, win7_x86) |
+| `filter` | `16` | `2` | `full_causal_foreign_sys_hardware_io` | `winusb_only` | `amd64, arm64, x86` | `6` (reactos_x86, win10_x86, win11_arm64, win11_x64, win7_x86, xp_x64) |
 
 ---
 
-## 4. Wave-by-Wave Ledger Provenance (`37` Cleared Waves)
+## 4. Wave-by-Wave Ledger Provenance (`38` Cleared Waves)
 
 | Wave | `L5` | `L6` | Evidence Tier | Substrate | Ledger SHA-256 (12) |
 | :--- | ---: | ---: | :--- | :--- | :--- |
@@ -157,25 +113,17 @@ flowchart LR
 | `B375` | `6` | `0` | `L5-default-config` | `stock_qemu_822_ne2k_isa_socket_wire` | `62c59343e348` |
 | `B377` | `20` | `0` | `L5-default-config` | `custom_qemu_822_v5_win11_universal_plus_usbnet_socket_wire` | `ec2fa1b4347b` |
 | `B379` | `64` | `0` | `L5-default-config` | `custom_qemu_822_v5_win11_universal` | `e5ae890207d4` |
+| `B381` | `40` | `0` | `L5-default-config` | `custom_qemu_822_v5_win11_universal` | `e2389736eaa4` |
 
 ---
 
 ## 5. Evidence Non-Promotion Ladder & External Boundaries
 
-Every credit flag requiring external third-party authority remains strictly `False` in `B380-FINAL-MASTER-LEDGER-v1.json`:
+Every credit flag requiring external third-party authority remains strictly `False` in `B382-FINAL-MASTER-LEDGER-v1.json`:
 
-- `hardware_credit: False` (`T23`: physical silicon / SLICES-RI access pending admin approval).
-- `signing_credit: False` and `arm64_ring0_l5_default_config_credit: False` (`T22`: Microsoft Partner Center EV / WHQL attestation signing required for custom Ring-0 `.sys` binaries on default-config Secure Boot + HVCI Windows 11; turnkey `x64` and `ARM64` `.cab` bundles are ready for upload).
-- `legal_credit: False`, `publication_credit: False`, `public_repo_pushed: False` (`T24`: legal counsel sign-off on the clean `B347-T24` release packet and separate human authorization required before publishing `NellInc/janus-engine`).
-- `microsoft_historical_os_boot_credit: False` (proprietary Microsoft retail OS media/firmware for NT MIPS/Alpha/PPC, Server 2003/2008 IA-64, and Windows RT 8.1 remain outside autonomous acquisition; all 5 historical ISAs are proven via both live deep causal Cross-ISA AOT on real Microsoft Windows and native QEMU/`ski` clean-room NT-ABI executives).
-
----
-
-## 6. Reproducibility & Verification
-
-```bash
-cd research/win98-dvd-fix/ntmini/work/b380-final-master-closure-waves1-to-41-20261214-v1
-python3 -B build_b380_master_closure.py && shasum -a 256 -c SHA256SUMS
-```
+- `hardware_credit: False` (`T23`: physical silicon / SLICES-RI access).
+- `signing_credit: False` and `arm64_ring0_l5_default_config_credit: False` (`T22`: Microsoft Partner Center EV / WHQL attestation signing).
+- `legal_credit: False`, `publication_credit: False`, `public_repo_pushed: False` (`T24`: legal counsel sign-off and separate human authorization).
+- `microsoft_historical_os_boot_credit: False` (proprietary Microsoft retail OS media/firmware for NT MIPS/Alpha/PPC, Server 2003/2008 IA-64, and Windows RT 8.1).
 
 Local programme pass complete. Universal runtime compatibility remains incomplete.
