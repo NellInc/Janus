@@ -191,7 +191,7 @@ async function main() {
       pills: Array.from(document.querySelectorAll("#demo-prov-pills .prov-pill")).map((b) => b.textContent.trim()),
     }));
     report.demoBrowser = browserStats;
-    if (browserStats.tabCount !== 138) errors.push(`Expected 138 tabs, got ${browserStats.tabCount}`);
+    if (browserStats.tabCount !== 139) errors.push(`Expected 139 tabs, got ${browserStats.tabCount}`);
 
     async function selectDemo(key) {
       const drawerHidden = await page.evaluate(() => document.getElementById("demo-drawer").hidden);
@@ -270,7 +270,7 @@ async function main() {
       if (!vis.ok) errors.push(`${key} canvas blank: ${JSON.stringify(vis)}`);
     }
 
-    // D. Pass 80 Physical Handheld Hardware Shells (all 12 handhelds + Sega Mode 1 dynamic toggle + tactile button press)
+    // D. Pass 80+82 Physical Handheld & Pocket Synth Hardware Shells (all 13 shells + Sega Mode 1 dynamic toggle + tactile button press)
     const hhChecks = [
       ["tobu_gameboy", 0, 1],
       ["gba_arkanoid", 0, 1],
@@ -286,6 +286,9 @@ async function main() {
       ["palmpilot_palmos_68k_prc", 0, 1],
       ["symbian_psion_epoc_e32", 0, 1],
       ["ios_armv7_android_bilateral", 0, 1],
+      ["jieli_pi32v2_fm1_synth", 0, 1],
+      ["jieli_pi32v2_fm1_synth", 1, 1],
+      ["jieli_pi32v2_fm1_synth", 2, 1],
     ];
     report.handhelds = {};
     // Verify Sega SMS Mode 0 disables shell, Mode 1 activates Game Gear shell
