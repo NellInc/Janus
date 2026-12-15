@@ -1999,7 +1999,7 @@ pre {
   display: inline-block;
   margin-bottom: 5px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2007,7 +2007,7 @@ pre {
 }
 
 .wasm-history-block {
-  border-left: 3px solid #2563EB;
+  border-color: #BFDBFE;
   background-color: #F7FAFF;
 }
 
@@ -2016,11 +2016,11 @@ pre {
 }
 
 .wasm-tech-block {
-  border-left: 3px solid var(--border-light);
+  border-color: var(--border-light);
 }
 
 .wasm-instructions-block {
-  border-left: 3px solid #059669;
+  border-color: #A7F3D0;
   background-color: #F3FBF7;
 }
 
@@ -2038,8 +2038,7 @@ pre {
   margin: 10px 0 14px;
   padding: 8px 12px;
   background-color: var(--surface-white);
-  border: 1px solid var(--border-light);
-  border-left: 3px solid var(--accent-copper);
+  border: 1px solid rgba(201, 74, 30, 0.35);
   border-radius: var(--radius-sm);
   font-size: 13px;
   line-height: 1.45;
@@ -2048,7 +2047,7 @@ pre {
 
 .wasm-credit-label {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2719,7 +2718,7 @@ body.is-wasm-pseudo-fs {
   height: 8px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #ff9ea4, #e11d48 55%, #881337 100%);
-  box-shadow: 0 0 6px rgba(244, 63, 94, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.65);
   pointer-events: none;
 }
 
@@ -2743,7 +2742,7 @@ body.is-wasm-pseudo-fs {
   color: #fff5f9;
   border: 1px solid #590c2d;
   border-radius: 999px;
-  box-shadow: inset 0 2px 2px rgba(255, 210, 232, 0.42), 0 3px 0 #530b29, 0 5px 10px rgba(48, 8, 24, 0.38);
+  box-shadow: inset 0 2px 2px rgba(255, 210, 232, 0.42), 0 3px 0 #530b29, 0 5px 10px rgba(0, 0, 0, 0.38);
   padding-inline: 14px;
 }
 
@@ -2804,7 +2803,7 @@ body.is-wasm-pseudo-fs {
   height: 8px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #bbf7d0, #22c55e 55%, #15803d 100%);
-  box-shadow: 0 0 6px rgba(34, 197, 94, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.65);
   pointer-events: none;
 }
 

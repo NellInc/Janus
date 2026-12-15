@@ -733,8 +733,8 @@
     <section class="band band-paper" id="v39-win11-bridge" aria-labelledby="v39-bridge-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="v39-bridge-heading">Win11 26H2 ARM64 Additive ABI Bridges &amp; Live Ring-0 Evidence (V38 to V40)</h2>
-          <p class="prose">Additive zero-mutation bridges built against real Windows 11 26H2 ARM64 kernel exports raise ABI-111 complete import coverage from 29/111 to 111/111 (100.0%) with HVCI-compliant PE outputs and verified checksums, paired with 16 passing live QEMU aarch64 HVF Ring-0 runs (including multi-vendor i386 ScsiPort-to-StorPort DMA on VMware PVSCSI and LSI Fusion-MPT SAS1068) and a 17-region AWS zero-resource audit.</p>
+          <h2 id="v39-bridge-heading">Win11 26H2 ARM64 Additive ABI Bridges &amp; Live Ring-0 Evidence (V38 to V41)</h2>
+          <p class="prose">Additive zero-mutation bridges built against real Windows 11 26H2 ARM64 kernel exports raise ABI-111 complete import coverage from 29/111 to 111/111 (100.0%) with HVCI-compliant PE outputs and verified checksums, paired with 19 passing live QEMU aarch64 HVF Ring-0 runs (covering i386 NVMe, multi-vendor i386 ScsiPort-to-StorPort DMA, amd64 NDIS 5.1-to-6.30 live Ethernet, and Win2K i386 WDM USB mass-storage DMA) plus 4 honestly diagnosed boundaries and a 17-region AWS zero-resource audit.</p>
         </div>
 
         <div class="deck-grid">
@@ -782,7 +782,7 @@
           <div class="instrument-panel">
             <div class="panel-head">
               <h2>Live Win11 26H2 ARM64 Ring-0 Runs</h2>
-              <span class="tier-badge">16 Live Pass + 5 Diagnosed</span>
+              <span class="tier-badge">19 Live Pass + 4 Diagnosed</span>
             </div>
             <div class="ledger-card-table">
               <table>
@@ -814,10 +814,28 @@
                     <td>LSI SAS1068 (<code>VEN_1000&amp;DEV_0054</code>, zero inbox driver): <code>PhysicalDrive2</code> online, 4096 B DMA read/write + host LBA8-15 persistence, <code>start_io=2101</code>, <code>hw_int=4147</code>, <code>warm_serial_bytes=0</code>.</td>
                   </tr>
                   <tr>
+                    <td><code>STORNVME32</code></td>
+                    <td>i386 StorPort Ext (V41)</td>
+                    <td><span class="v39-status-pill is-pass">LIVE PASS</span></td>
+                    <td>NVMe controller: <code>PhysicalDrive1</code> online on attempt 0, 4096 B DMA read/write + host LBA8-15 persistence, <code>find_adapter=2</code>, <code>hw_init=2</code>, <code>build_io=117</code>, <code>start_io=63</code>, <code>hw_int=79</code>, <code>warm_serial_bytes=0</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>E1000E</code></td>
+                    <td>amd64 NDIS 5.1 to 6.30 (V41)</td>
+                    <td><span class="v39-status-pill is-pass">LIVE PASS</span></td>
+                    <td>Intel 82574L (<code>VEN_8086&amp;DEV_10D3</code>): live DHCP + DNS + UDP echo on attempt 0, host PCAP 93 frames (12,050 B, TX+RX sentinels), <code>init=1</code>, <code>oid=40</code>, <code>send=60</code>, <code>int=38</code>, <code>dpc=38</code>, <code>tx_comp=60</code>, <code>rx_ind=15</code>, <code>warm_serial_bytes=0</code>.</td>
+                  </tr>
+                  <tr>
                     <td><code>USBSTOR32</code></td>
-                    <td>i386 HAL/NTOS (V40)</td>
+                    <td>i386 Win2K WDM (V41)</td>
+                    <td><span class="v39-status-pill is-pass">LIVE PASS</span></td>
+                    <td>Unmodified 19,760 B Win2K <code>usbstor.sys</code> via additive WDM/SRBEX/URB bridge: <code>PhysicalDrive1</code> online on attempt 0, 4096 B Bulk-Only DMA read/write + host LBA8-15 persistence, <code>wdm_wrap=12</code>, <code>add_dev=2</code>, <code>pnp=79</code>, <code>ioctl=122</code>, <code>comp_wrap=410</code>, <code>call_drv=425</code>, <code>warm_serial_bytes=0</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><code>SYM_HI32</code></td>
+                    <td>i386 ScsiPort (V41)</td>
                     <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
-                    <td><code>DriverEntry=0x0</code>, bound to <code>JanusUsbStor32</code> (<code>dn_prob=0</code>); SHA-pinned <code>link_arm64_sys</code> restricts 32-bit WDM IRP/URB sync to HID drivers.</td>
+                    <td>QEMU <code>lsi53c810</code>: Ring-0 <code>DriverEntry=0</code>, <code>HwFindAdapter=1</code>, <code>HwInitialize=1</code>, <code>ISR32=1</code>, <code>HwStartIo</code> on BAR1 PA <code>0x3efedc00</code>; QEMU <code>CVE-2023-2680</code> <code>mem_reentrancy_guard</code> drops SCRIPTS self-MMIO <code>MEMORY MOVE</code> to <code>BAR1+0x10 (DSA)</code>.</td>
                   </tr>
                   <tr>
                     <td><code>NETKVM64</code></td>
@@ -832,12 +850,6 @@
                     <td><code>HwFindAdapter</code> finishes <code>MFI_CMD_INIT</code> (<code>SP_RETURN_FOUND</code>); QEMU rejects unmodified 2005 <code>MFI_DCMD_LD_GET_LIST</code> length 9556 &gt; 1032.</td>
                   </tr>
                   <tr>
-                    <td><code>STORNVME32</code></td>
-                    <td>i386 StorPort Ext (V40)</td>
-                    <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
-                    <td><code>0x5d</code> crash eliminated (<code>warm_serial_bytes=0</code>); passes NVMe reset/enable, polls 256 <code>0x5d</code> Admin Identify iterations, then logs <code>fc=0x10</code> and returns <code>0x2</code>.</td>
-                  </tr>
-                  <tr>
                     <td><code>VGA_IA64</code></td>
                     <td>IA-64 VideoPort</td>
                     <td><span class="v39-status-pill is-diag">DIAGNOSED</span></td>
@@ -847,7 +859,7 @@
               </table>
             </div>
             <div class="authority-divider">
-              <h3>V38 to V40 External Credit Boundaries</h3>
+              <h3>V38 to V41 External Credit Boundaries</h3>
               <span class="tier-badge is-gated">All 5 Closed</span>
             </div>
             <div class="pill-cloud">

@@ -202,6 +202,11 @@
                 <td>8/8 Windows x64 classes on Win7/Server 2012 (incl. <code>ac97</code>) + 8/8 Server 2019 NT 10.0 classes (9 verified drivers at N=2: <code>vioscsi</code> R+W, <code>ne2000_nt10</code> live wire ARP via pure ISA PIO <code>0x300</code>, <code>vgapnp_nt10</code>, <code>usbstor_nt10</code>, <code>hidusb_nt10</code>, <code>i8042</code>, <code>parport</code>, <code>serial</code>, <code>ac97</code>) + all 4 live negative controls (unsigned KMCS <code>Error 577</code>, HID no-inject, absent-AC'97, and absent-NIC <code>ne2000_nt10</code> <code>0xC000138B</code> / <code>0B</code> PCAP)</td>
               </tr>
               <tr>
+                <td>Win11 26H2 ARM64 Additive ABI Bridges &amp; Live Ring-0 Proofs (V38 to V41)</td>
+                <td>111-driver ABI-111 corpus (i386/amd64/IA-64) + live QEMU aarch64 HVF Win11 26H2 ARM64</td>
+                <td>111/111 (100.0%) complete import resolution across 82 zero-mutation HVCI-compliant bridged drivers + 19 passing live Ring-0 runs (14/14 post-V37 re-sweep, <code>PVSCSI32</code>, <code>SYMMPI32</code>, <code>STORNVME32</code> i386 NVMe DMA, <code>E1000E</code> amd64 NDIS 5.1-to-6.30 DHCP/DNS/UDP+PCAP, and <code>USBSTOR32</code> Win2K i386 WDM Bulk-Only DMA, all <code>warm_serial_bytes=0</code>) + 4 diagnosed boundaries (<code>SYM_HI32</code>, <code>NETKVM64</code>, <code>MEGASAS32</code>, <code>VGA_IA64</code>); all 5 external credit boundaries remain false (<a href="showcase.html#v39-win11-bridge">V41 Ledger</a>)</td>
+              </tr>
+              <tr>
                 <td>Live EDK2 UEFI &amp; Ring-0 QEMU</td>
                 <td>x86-64 &amp; ARM64 EDK2, Linux, FreeBSD, Android GKI 6.6</td>
                 <td>1975 PDP-11 &amp; 1977 Apple II 6502 booted live with serial/PCAP sentinels + negative controls</td>
@@ -339,6 +344,7 @@
           <dl class="margin-dl">
             <div><dt>Interactive playground</dt><dd><a href="index.html#live-wasm">Execute 132 live browser WASM tabs / 133 .wasm modules covering all 33/33 lifters and 56/56 binary format families (DirectX 9/10/11/12 WebGL2 3D, classic &amp; modern consoles, handhelds, sound cards, UNIX workstations, 18 unmodified upstream OS binaries across 9 CPU ISAs, playable Freedoom, and 1970s supercomputers)</a> &amp; <a href="index.html#drop-lifter">Drop your own binary</a></dd></div>
             <div><dt>Plain-English walkthrough</dt><dd><a href="explainer.html">Explainer &amp; 97-second film</a></dd></div>
+            <div><dt>Win11 ARM64 Ledger</dt><dd><a href="showcase.html#v39-win11-bridge">111/111 ABI-111 bridge coverage &amp; 19 live Ring-0 proofs (V41)</a></dd></div>
             <div><dt>Standalone Package</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener">github.com/NellInc/janus-aot</a> (<a href="https://github.com/NellInc/janus-aot/releases/tag/v0.45.0" rel="noopener">v0.45.0 3-OS binaries, wheel &amp; Docker</a>)</dd></div>
             <div><dt>Source &amp; CI</dt><dd><a href="https://github.com/NellInc/Janus" rel="noopener">github.com/NellInc/Janus</a></dd></div>
           </dl>
