@@ -145,7 +145,7 @@ EXPANDED_ISA_ZLIB_SPECS: Dict[str, Dict[str, Any]] = {
         "pkg_cache": "zlib1g_1.2.7_sparc.deb",
         "so_cache": "libz.so.1.2.7.sparc32",
         "url": "https://archive.debian.org/debian/pool/main/z/zlib/zlib1g_1.2.7.dfsg-13_sparc.deb",
-        "pkg_sha256": "ee8b4a21896455f7349ff4cee4488b1b4fecd47ed7068ae07153842ae4f2c07",
+        "pkg_sha256": "ee8b4a21896455f53749ff4cee4488b1b4fecd47ed7068ae07153842ae4f2c07",
         "member": "lib/sparc-linux-gnu/libz.so.1.2.7",
         "so_sha256": "6d8e12d9056dfa9cc8e73b97b2a76324b01b80961f56f0a852f96fb0bacfdc75",
         "so_size": 92320,
