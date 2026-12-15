@@ -3832,17 +3832,19 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
 
 def build_sbawe_emu8000_wasm(out_wasm: Path, work_dir: Optional[Path] = None) -> Dict[str, Any]:
     """Unmodified MIT schellingb/TinySoundFont (tsf.h) + Zlib tml.h + PD
-    florestan-subset.sf2 (all 17 presets) with a lifted x86-32 EMU8000 All-Voices
-    Symphonic Showcase exercising all 32 EMU8000 hardware voices on AWE32 and up to
-    64 voices on AWE64 Gold (plus 3 multi-instrument enhanced Mutopia classical scores)
-    at crisp native 44,100 Hz stereo."""
+    florestan-subset.sf2 (all 17 presets) with a lifted x86-32 EMU8000 MIDI
+    sequencer playing 4 genuine Public-Domain Mutopia classical scores
+    (defaulting on boot to Mozart Rondo Alla Turca, plus Bach WTC Prelude No. 1,
+    Beethoven Fur Elise, and Chopin Prelude Op. 28 No. 4) across warm 1994 AWE32
+    and clean 1996 AWE64 Gold 20-bit S/PDIF at native 44,100 Hz stereo."""
     tsf_dir = FIXTURES_P71 / "tsf"
     mids_dir = FIXTURES_P71 / "mids"
     tsf_sha = _sha256_file(tsf_dir / "tsf.h")
     sf2_bytes = (tsf_dir / "florestan-subset.sf2").read_bytes()
-    mid0 = (mids_dir / "wtk1-prelude1.mid").read_bytes()
-    mid1 = (mids_dir / "KV331_3_RondoAllaTurca.mid").read_bytes()
+    mid0 = (mids_dir / "KV331_3_RondoAllaTurca.mid").read_bytes()
+    mid1 = (mids_dir / "wtk1-prelude1.mid").read_bytes()
     mid2 = (mids_dir / "fur_Elise_WoO59.mid").read_bytes()
+    mid3 = (mids_dir / "Chop-28-4.mid").read_bytes()
 
     td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p72_awe_"))
     td.mkdir(parents=True, exist_ok=True)
@@ -3891,6 +3893,7 @@ void free(void *p) { (void)p; }
         + _bytes_to_c_array("MID_TRACK_0", mid0) + "\n"
         + _bytes_to_c_array("MID_TRACK_1", mid1) + "\n"
         + _bytes_to_c_array("MID_TRACK_2", mid2) + "\n"
+        + _bytes_to_c_array("MID_TRACK_3", mid3) + "\n"
         + r'''
 #define AWE_MAX_EVTS 192
 typedef struct {
@@ -3917,12 +3920,10 @@ static tml_message *g_mid_head = NULL;
 static tml_message *g_mid_cur = NULL;
 static uint32_t g_active_song = 99u;
 static double g_msec = 0.0;
-static double g_show_acc = 0.0;
 static uint32_t g_show_step = 0u;
 static uint32_t g_note_events = 0u;
 static uint8_t g_key_vel[128];
 static uint8_t g_ch_prog[16];
-static uint8_t g_held[16][6];
 
 static void awe_push(AweSeqOut *out, uint8_t type, uint8_t ch, uint8_t d1, uint8_t d2, uint16_t soff) {
     if (out->evt_count >= AWE_MAX_EVTS) return;
@@ -3931,23 +3932,6 @@ static void awe_push(AweSeqOut *out, uint8_t type, uint8_t ch, uint8_t d1, uint8
     if (type == 1u && d2 > 0u) { g_note_events++; g_key_vel[d1 & 127u] = d2; }
     else if (type == 2u) { g_key_vel[d1 & 127u] = 0u; }
     else if (type == 3u) { g_ch_prog[ch & 15u] = d1; }
-}
-
-static void awe_rel_ch(AweSeqOut *out, uint8_t ch, uint16_t soff) {
-    for (int k = 0; k < 6; k++) {
-        if (g_held[ch][k]) {
-            awe_push(out, 2u, ch, g_held[ch][k], 0u, soff);
-            g_held[ch][k] = 0u;
-        }
-    }
-}
-
-static void awe_play(AweSeqOut *out, uint8_t ch, int slot, uint8_t note, uint8_t vel, uint16_t soff) {
-    if (slot >= 0 && slot < 6) {
-        if (g_held[ch][slot]) awe_push(out, 2u, ch, g_held[ch][slot], 0u, soff);
-        g_held[ch][slot] = note;
-    }
-    awe_push(out, 1u, ch, note, vel, soff);
 }
 
 /* All 17 presets in Public-Domain florestan-subset.sf2:
@@ -3964,118 +3948,22 @@ static void setup_awe_all_voices_progs(AweSeqOut *out) {
     }
 }
 
-/* Tasteful 16-Channel EMU8000 Chamber & Orchestral Showcase:
- * Warm 1994 AWE32 (32-voice SoundFont) vs spacious 1996 AWE64 Gold (64-voice S/PDIF headroom)
- * with explicit musical phrasing, phrase rests for dynamic contrast, and clean voice spacing. */
-static void step_awe_symphony(AweSeqOut *out, uint32_t awe64_mode, uint16_t soff) {
-    /* 4-bar lyrical progression: Cmaj9 (0..7), Am9 (8..15), Fmaj7 (16..23), G6 (24..31) */
-    static const uint8_t ROOTS[4] = { 48, 45, 41, 43 };
-    static const int8_t  CHORDS[4][5] = {
-        { 0, 7, 12, 16, 19 }, /* Cmaj9 open voicing */
-        { 0, 7, 12, 15, 19 }, /* Am9 open voicing */
-        { 0, 7, 12, 16, 21 }, /* Fmaj7 open voicing */
-        { 0, 7, 11, 14, 19 }  /* G6 open voicing */
-    };
-    /* 0 = musical rest (lets reverb tail breathe cleanly between phrases!) */
-    static const uint8_t FLUTE_MEL[32] = {
-        76,  0, 79, 84,  0, 83,  0,  0,
-        72,  0, 76, 79,  0, 76,  0,  0,
-        69,  0, 72, 77, 76, 72,  0,  0,
-        74,  0, 79, 83,  0, 79,  0,  0
-    };
-    static const uint8_t PIANO_ARP[32] = {
-        0, 2, 3, 4, 3, 2, 99, 99,
-        0, 2, 3, 4, 3, 2, 99, 99,
-        0, 2, 3, 4, 3, 2, 99, 99,
-        0, 2, 3, 4, 2, 1, 99, 99
-    };
-
-    uint32_t st = g_show_step & 31u;
-    uint32_t bar = (st >> 3) & 3u;
-    uint32_t beat = st & 7u;
-    uint8_t rt = ROOTS[bar];
-
-    /* Downbeat of each bar (beat == 0): warm open-voiced Strings trio + grounded Bass */
-    if (beat == 0u) {
-        awe_rel_ch(out, 1u, soff);
-        awe_rel_ch(out, 4u, soff);
-        awe_rel_ch(out, 2u, soff);
-        awe_play(out, 1u, 0, (uint8_t)(rt + 12 + CHORDS[bar][0]), 48u, soff);
-        awe_play(out, 1u, 1, (uint8_t)(rt + 12 + CHORDS[bar][2]), 44u, soff);
-        awe_play(out, 1u, 2, (uint8_t)(rt + 12 + CHORDS[bar][3]), 42u, soff);
-        awe_play(out, 11u, 0, (uint8_t)(rt - 12), 68u, soff);
-        if (awe64_mode) {
-            /* AWE64 Gold: spacious airy Soundtrack shimmer + gentle distant Brass fifth */
-            awe_play(out, 4u, 0, (uint8_t)(rt + 12 + CHORDS[bar][1]), 34u, soff);
-            awe_play(out, 4u, 1, (uint8_t)(rt + 12 + CHORDS[bar][4]), 32u, soff);
-            if ((bar & 1u) == 0u) {
-                awe_play(out, 2u, 0, (uint8_t)(rt + CHORDS[bar][0]), 38u, soff);
-                awe_play(out, 2u, 1, (uint8_t)(rt + CHORDS[bar][1]), 34u, soff);
-            }
-        }
-    }
-
-    /* Phrase breathing room on beats 6..7: release sustained pads & melody cleanly so dynamic floor drops */
-    if (beat == 6u) {
-        awe_rel_ch(out, 1u, soff);
-        awe_rel_ch(out, 2u, soff);
-        awe_rel_ch(out, 4u, soff);
-        awe_rel_ch(out, 7u, soff);
-        awe_rel_ch(out, 11u, soff);
-    }
-
-    /* Expressive Concert Grand Piano arpeggio (Ch 0) with phrasing rests on beats 6..7 */
-    uint8_t pi = PIANO_ARP[st];
-    if (pi < 5u) {
-        uint8_t pvel = (beat == 0u || beat == 3u) ? 74u : 60u;
-        awe_play(out, 0u, (int)(beat & 3u), (uint8_t)(rt + 12 + CHORDS[bar][pi]), pvel, soff);
-    } else if (beat == 6u) {
-        awe_rel_ch(out, 0u, soff);
-    }
-
-    /* Gentle Nylon Guitar counter-pluck on off-beats 1 & 4 */
-    if (beat == 1u || beat == 4u) {
-        awe_play(out, 6u, (int)(beat & 1u), (uint8_t)(rt + 12 + CHORDS[bar][(beat == 1u) ? 1 : 3]), 52u, soff);
-    } else if (beat == 6u) {
-        awe_rel_ch(out, 6u, soff);
-    }
-
-    /* Lyrical Pan Flute melody (Ch 7) */
-    uint8_t fm = FLUTE_MEL[st];
-    if (fm > 0u) {
-        awe_play(out, 7u, 0, fm, 72u, soff);
-    }
-
-    /* Pizzicato bass pulse on beat 3 + delicate AWE64 Music Box / Marimba sparkle on beat 2 & 5 */
-    if (beat == 3u) {
-        awe_play(out, 9u, 0, (uint8_t)(rt + 7), 56u, soff);
-    }
-    if (awe64_mode && (beat == 2u || beat == 5u)) {
-        uint8_t sp_ch = (beat == 2u) ? 10u : 8u;
-        awe_play(out, sp_ch, (int)(bar & 1u), (uint8_t)(rt + 24 + CHORDS[bar][(beat == 2u) ? 4 : 2]), 44u, soff);
-    }
-    g_show_step++;
-}
-
 static void load_song(AweSeqOut *out, uint32_t song) {
     g_arena_pos = 0u;
     memset(g_key_vel, 0, sizeof(g_key_vel));
-    memset(g_held, 0, sizeof(g_held));
     g_mid_head = NULL;
     g_mid_cur = NULL;
     g_msec = 0.0;
-    g_show_acc = 0.0;
     g_show_step = 0u;
     g_active_song = song;
     awe_push(out, 4u, 0u, 0u, 0u, 0u);
     setup_awe_all_voices_progs(out);
-    if (song > 0u) {
-        const uint8_t *data = MID_TRACK_0; int sz = (int)sizeof(MID_TRACK_0);
-        if (song == 2u) { data = MID_TRACK_1; sz = (int)sizeof(MID_TRACK_1); }
-        else if (song == 3u) { data = MID_TRACK_2; sz = (int)sizeof(MID_TRACK_2); }
-        g_mid_head = tml_load_memory(data, sz);
-        g_mid_cur = g_mid_head;
-    }
+    const uint8_t *data = MID_TRACK_0; int sz = (int)sizeof(MID_TRACK_0);
+    if (song == 1u) { data = MID_TRACK_1; sz = (int)sizeof(MID_TRACK_1); }
+    else if (song == 2u) { data = MID_TRACK_2; sz = (int)sizeof(MID_TRACK_2); }
+    else if (song == 3u) { data = MID_TRACK_3; sz = (int)sizeof(MID_TRACK_3); }
+    g_mid_head = tml_load_memory(data, sz);
+    g_mid_cur = g_mid_head;
 }
 
 void awe_guest_entry(void) {
@@ -4091,65 +3979,57 @@ void awe_guest_entry(void) {
     }
 
     const double frame_ms = 1000.0 / 60.0;
-    if (song == 0u) {
-        const double step_ms = 210.0;
-        if (g_show_step == 0u && g_show_acc == 0.0) {
-            step_awe_symphony(out, mode == 1u ? 1u : 0u, 0u);
-        }
-        g_show_acc += frame_ms;
-        g_msec += frame_ms;
-        while (g_show_acc >= step_ms) {
-            g_show_acc -= step_ms;
-            double frac = (frame_ms - g_show_acc) / frame_ms;
-            if (frac < 0.0) frac = 0.0; if (frac > 1.0) frac = 1.0;
-            step_awe_symphony(out, mode == 1u ? 1u : 0u, (uint16_t)(frac * 734.0));
-        }
-    } else {
-        double start_ms = g_msec;
-        double end_ms = start_ms + frame_ms;
-        while (g_mid_cur && (double)g_mid_cur->time <= end_ms) {
-            double rel = ((double)g_mid_cur->time - start_ms) / frame_ms;
-            if (rel < 0.0) rel = 0.0; if (rel > 1.0) rel = 1.0;
-            uint16_t soff = (uint16_t)(rel * 734.0);
-            uint8_t ch = g_mid_cur->channel & 15u;
-            if (g_mid_cur->type == TML_NOTE_ON) {
-                uint8_t k = (uint8_t)g_mid_cur->key & 127u;
-                uint8_t v = (uint8_t)g_mid_cur->velocity & 127u;
-                if (v > 0u) {
-                    /* Normalize velocity gently across Bach / Mozart / Beethoven for balanced concert clarity */
-                    uint32_t nv = (song == 3u) ? (((uint32_t)v * 185u) / 100u)
-                                : ((song == 1u) ? (((uint32_t)v * 112u) / 100u) : (uint32_t)v);
-                    if (nv > 108u) nv = 108u;
-                    awe_push(out, 1u, 0u, k, (uint8_t)nv, soff);
-                    /* Subtle bass string warmth only on lower register; airy AWE64 harp touch on upper accents */
-                    if (k < 56u) {
-                        awe_push(out, 1u, 1u, k, (uint8_t)((nv * 30u) / 100u), soff);
-                    }
-                    if (mode == 1u && k >= 64u && nv >= 56u) {
-                        awe_push(out, 1u, 6u, k, (uint8_t)((nv * 28u) / 100u), soff);
-                    }
-                } else {
-                    awe_push(out, 2u, 0u, k, 0u, soff);
-                    awe_push(out, 2u, 1u, k, 0u, soff);
-                    awe_push(out, 2u, 6u, k, 0u, soff);
+    double start_ms = g_msec;
+    double end_ms = start_ms + frame_ms;
+    while (g_mid_cur && (double)g_mid_cur->time <= end_ms) {
+        double rel = ((double)g_mid_cur->time - start_ms) / frame_ms;
+        if (rel < 0.0) rel = 0.0; if (rel > 1.0) rel = 1.0;
+        uint16_t soff = (uint16_t)(rel * 734.0);
+        uint8_t ch = g_mid_cur->channel & 15u;
+        if (g_mid_cur->type == TML_NOTE_ON) {
+            uint8_t k = (uint8_t)g_mid_cur->key & 127u;
+            uint8_t v = (uint8_t)g_mid_cur->velocity & 127u;
+            if (v > 0u) {
+                /* Normalize velocity gently across Mozart / Bach / Beethoven / Chopin for balanced concert clarity */
+                uint32_t nv = (song == 2u) ? (((uint32_t)v * 185u) / 100u)
+                            : ((song == 1u) ? (((uint32_t)v * 112u) / 100u)
+                            : ((song == 3u) ? (((uint32_t)v * 125u) / 100u) : (uint32_t)v));
+                if (nv > 104u) nv = 104u;
+                awe_push(out, 1u, 0u, k, (uint8_t)nv, soff);
+                /* Subtle lower-register chamber Strings warmth; AWE64 Gold adds delicate upper Nylon/Celesta air */
+                if (k < 52u) {
+                    awe_push(out, 1u, 1u, k, (uint8_t)((nv * 24u) / 100u), soff);
                 }
-            } else if (g_mid_cur->type == TML_NOTE_OFF) {
-                uint8_t k = (uint8_t)g_mid_cur->key & 127u;
+                if (mode == 1u && k >= 64u && nv >= 52u) {
+                    awe_push(out, 1u, 6u, k, (uint8_t)((nv * 22u) / 100u), soff);
+                    if (k >= 74u && nv >= 68u) {
+                        awe_push(out, 1u, 10u, k, (uint8_t)((nv * 16u) / 100u), soff);
+                    }
+                }
+                g_show_step++;
+            } else {
                 awe_push(out, 2u, 0u, k, 0u, soff);
                 awe_push(out, 2u, 1u, k, 0u, soff);
                 awe_push(out, 2u, 6u, k, 0u, soff);
-            } else if (g_mid_cur->type == TML_CONTROL_CHANGE) {
-                awe_push(out, 5u, ch, (uint8_t)g_mid_cur->control, (uint8_t)g_mid_cur->control_value, soff);
+                awe_push(out, 2u, 10u, k, 0u, soff);
             }
-            g_mid_cur = g_mid_cur->next;
+        } else if (g_mid_cur->type == TML_NOTE_OFF) {
+            uint8_t k = (uint8_t)g_mid_cur->key & 127u;
+            awe_push(out, 2u, 0u, k, 0u, soff);
+            awe_push(out, 2u, 1u, k, 0u, soff);
+            awe_push(out, 2u, 6u, k, 0u, soff);
+            awe_push(out, 2u, 10u, k, 0u, soff);
+        } else if (g_mid_cur->type == TML_CONTROL_CHANGE) {
+            awe_push(out, 5u, ch, (uint8_t)g_mid_cur->control, (uint8_t)g_mid_cur->control_value, soff);
         }
-        g_msec = end_ms;
-        if (!g_mid_cur && g_mid_head) {
-            g_mid_cur = g_mid_head;
-            g_msec = 0.0;
-            awe_push(out, 4u, 0u, 0u, 0u, 0u);
-            memset(g_key_vel, 0, sizeof(g_key_vel));
-        }
+        g_mid_cur = g_mid_cur->next;
+    }
+    g_msec = end_ms;
+    if (!g_mid_cur && g_mid_head) {
+        g_mid_cur = g_mid_head;
+        g_msec = 0.0;
+        awe_push(out, 4u, 0u, 0u, 0u, 0u);
+        memset(g_key_vel, 0, sizeof(g_key_vel));
     }
 
     out->note_events = g_note_events;
@@ -4452,7 +4332,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (spc && !g_prev_spc) {{ g_song_off = (g_song_off + 1u) % 4u; song_chg = 1u; }}
     g_prev_spc = spc;
 
-    /* Default Song 0 is the EMU8000 All-Voices Symphony on every mode! Space cycles Bach/Mozart/Beethoven */
+    /* Default Song 0 is Mozart Rondo Alla Turca (PD Mutopia MIDI); Space cycles Bach, Beethoven, Chopin */
     uint32_t song = g_song_off % 4u;
     uint32_t cmd = (g_inited_seq == 0u) ? 0u : 1u;
     uint32_t mode_chg = (g_prev_mode != 99u && mode != g_prev_mode) ? 1u : 0u;
@@ -4502,11 +4382,11 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     for (int k = 0; k < 60; k++) g_roll[g_roll_head][k] = out->key_vel[36 + k];
 
     /* EMU8000 warm SVF low-pass + AWE32 ISA vs AWE64 Gold 20-bit S/PDIF output stage
-     * Balanced moderate loudness (~1,350-1,850 RMS), zero harsh resonance, click-free seams */
+     * Crisp concert hall ambience, balanced loudness (~1,400-1,900 RMS), zero harshness, click-free seams */
     float svf_f = 0.14f + 0.42f * g_cutoff_norm;
-    float svf_q = (mode == 2u) ? 1.05f : 1.20f;
-    float rev_w = 0.11f + 0.17f * g_reverb_norm;
-    float song_gain = (song == 3u) ? 1.62f : ((song == 1u) ? 1.04f : 1.00f);
+    float svf_q = (mode == 2u) ? 1.05f : 1.18f;
+    float rev_w = 0.07f + 0.13f * g_reverb_norm;
+    float song_gain = (song == 2u) ? 1.55f : ((song == 1u) ? 1.08f : ((song == 3u) ? 1.25f : 1.00f));
     for (uint32_t i = 0u; i < 735u; i++) {{
         float raw_l = (float)g_tsf_pcm[i * 2u] * ((1.06f * song_gain) / 18000.0f);
         float raw_r = (float)g_tsf_pcm[i * 2u + 1u] * ((1.06f * song_gain) / 18000.0f);
@@ -4580,10 +4460,10 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     uint8_t ab = (mode == 0u) ? 156 : (mode == 1u ?  82 : 178);
 
     static const char *PIECE_NAMES[4] = {{
-        "EMU8000 CHAMBER NOCTURNE (SF2)",
-        "BACH: PRELUDE BWV 846 (SF2)",
         "MOZART: RONDO K.331 (SF2)",
-        "BEETHOVEN: FUR ELISE (SF2)"
+        "BACH: PRELUDE BWV 846 (SF2)",
+        "BEETHOVEN: FUR ELISE (SF2)",
+        "CHOPIN: PRELUDE OP.28-4 (SF2)"
     }};
 
     if (mode != 2u) {{
