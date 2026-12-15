@@ -104,6 +104,53 @@ static void fb_line(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint8_t r, u
         if (e2 <= dx) {{ err += dx; y0 += sy; }}
     }}
 }}
+/* Pass 81: Xiaolin Wu coverage-blended antialiased line renderer for software 3D showcases */
+static void fb_line_aa(float x0, float y0, float x1, float y1, uint8_t r, uint8_t g, uint8_t b, int glow) {{
+    float dx = x1 - x0, dy = y1 - y0;
+    float adx = dx < 0.0f ? -dx : dx, ady = dy < 0.0f ? -dy : dy;
+    int steep = ady > adx;
+    if (steep) {{ float t = x0; x0 = y0; y0 = t; t = x1; x1 = y1; y1 = t; }}
+    if (x0 > x1) {{ float t = x0; x0 = x1; x1 = t; t = y0; y0 = y1; y1 = t; }}
+    dx = x1 - x0; dy = y1 - y0;
+    float grad = (dx < 0.0001f) ? 1.0f : (dy / dx);
+    int32_t ix0 = (int32_t)(x0 + 0.5f), ix1 = (int32_t)(x1 + 0.5f);
+    if (ix1 - ix0 > 480) ix1 = ix0 + 480;
+    float intery = y0 + grad * ((float)ix0 - x0);
+    for (int32_t x = ix0; x <= ix1; x++) {{
+        int32_t iy = (int32_t)(intery < 0.0f ? (intery - 1.0f) : intery);
+        float f = intery - (float)iy;
+        uint8_t a0 = (uint8_t)((1.0f - f) * 255.0f);
+        uint8_t a1 = (uint8_t)(f * 255.0f);
+        if (steep) {{
+            if (glow) {{
+                fb_add(iy, x, (uint8_t)(((uint32_t)r * a0) >> 8), (uint8_t)(((uint32_t)g * a0) >> 8), (uint8_t)(((uint32_t)b * a0) >> 8));
+                fb_add(iy + 1, x, (uint8_t)(((uint32_t)r * a1) >> 8), (uint8_t)(((uint32_t)g * a1) >> 8), (uint8_t)(((uint32_t)b * a1) >> 8));
+            }} else {{
+                fb_blend(iy, x, r, g, b, a0);
+                fb_blend(iy + 1, x, r, g, b, a1);
+            }}
+        }} else {{
+            if (glow) {{
+                fb_add(x, iy, (uint8_t)(((uint32_t)r * a0) >> 8), (uint8_t)(((uint32_t)g * a0) >> 8), (uint8_t)(((uint32_t)b * a0) >> 8));
+                fb_add(x, iy + 1, (uint8_t)(((uint32_t)r * a1) >> 8), (uint8_t)(((uint32_t)g * a1) >> 8), (uint8_t)(((uint32_t)b * a1) >> 8));
+            }} else {{
+                fb_blend(x, iy, r, g, b, a0);
+                fb_blend(x, iy + 1, r, g, b, a1);
+            }}
+        }}
+        intery += grad;
+    }}
+}}
+/* Pass 81: Analytic 2D anisotropic-filtered procedural floor/grid coverage (anti-aliased at grazing angles) */
+static inline float fb_aniso_checker(float u, float v, float du, float dv) {{
+    float fu = u - (float)((int32_t)(u < 0.0f ? (u - 1.0f) : u));
+    float fv = v - (float)((int32_t)(v < 0.0f ? (v - 1.0f) : v));
+    float wu = du < 0.0f ? -du : du; if (wu < 0.02f) wu = 0.02f;
+    float wv = dv < 0.0f ? -dv : dv; if (wv < 0.02f) wv = 0.02f;
+    float su = (wu >= 0.5f) ? 0.5f : ((fu < 0.5f) ? ((fu < wu) ? (0.5f + 0.5f * fu / wu) : ((0.5f - fu < wu) ? (0.5f + 0.5f * (0.5f - fu) / wu) : 1.0f)) : ((fu - 0.5f < wu) ? (0.5f - 0.5f * (fu - 0.5f) / wu) : ((1.0f - fu < wu) ? (0.5f - 0.5f * (1.0f - fu) / wu) : 0.0f)));
+    float sv = (wv >= 0.5f) ? 0.5f : ((fv < 0.5f) ? ((fv < wv) ? (0.5f + 0.5f * fv / wv) : ((0.5f - fv < wv) ? (0.5f + 0.5f * (0.5f - fv) / wv) : 1.0f)) : ((fv - 0.5f < wv) ? (0.5f - 0.5f * (fv - 0.5f) / wv) : ((1.0f - fv < wv) ? (0.5f - 0.5f * (1.0f - fv) / wv) : 0.0f)));
+    return su * sv + (1.0f - su) * (1.0f - sv);
+}}
 
 /* Compact 5x7 uppercase + digit + symbol bitmap font (column-major 5 bytes per glyph) */
 static void fb_glyph(int32_t x, int32_t y, char ch, uint8_t r, uint8_t g, uint8_t b, int scale) {{

@@ -1096,7 +1096,17 @@ static void render_backdrop_and_floor(uint32_t mode, int32_t splitX) {{
                 if (t > 0.45f && t < 44.0f) {{
                     float wx = g_cam_x + dx * t, wz = g_cam_z + dz * t;
                     float tr, tg, tb;
-                    sample_vtex(g_marble_tex, wx * 0.36f, wz * 0.36f, (!isSw) && g_tex_bilin, &tr, &tg, &tb);
+                    if (!isSw && g_tex_bilin && t > 3.5f) {{
+                        /* Pass 81: 2-tap grazing-angle anisotropic bilinear filtering on distant hardware Verite/Glint floor */
+                        float aniso = t * 0.0022f;
+                        if (aniso > 0.06f) aniso = 0.06f;
+                        float r0, g0, b0, r1, g1, b1;
+                        sample_vtex(g_marble_tex, (wx - dx * aniso) * 0.36f, (wz - dz * aniso) * 0.36f, 1, &r0, &g0, &b0);
+                        sample_vtex(g_marble_tex, (wx + dx * aniso) * 0.36f, (wz + dz * aniso) * 0.36f, 1, &r1, &g1, &b1);
+                        tr = 0.5f * (r0 + r1); tg = 0.5f * (g0 + g1); tb = 0.5f * (b0 + b1);
+                    }} else {{
+                        sample_vtex(g_marble_tex, wx * 0.36f, wz * 0.36f, (!isSw) && g_tex_bilin, &tr, &tg, &tb);
+                    }}
                     if (mode == 1u && !isSw) {{
                         /* Cool brushed metallic studio floor tint for Glint 300SX */
                         tr *= 0.72f; tg *= 0.94f; tb *= 1.08f;

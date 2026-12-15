@@ -2019,6 +2019,53 @@ pre {
   border-color: var(--border-light);
 }
 
+details.wasm-tech-block {
+  padding: 0;
+}
+
+details.wasm-tech-block > summary.wasm-tech-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 0;
+  padding: 10px 13px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+details.wasm-tech-block > summary.wasm-tech-summary::-webkit-details-marker {
+  display: none;
+}
+
+details.wasm-tech-block > summary.wasm-tech-summary::after {
+  content: "+";
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  line-height: 1;
+}
+
+details.wasm-tech-block[open] > summary.wasm-tech-summary {
+  border-bottom: 1px solid var(--border-light);
+}
+
+details.wasm-tech-block[open] > summary.wasm-tech-summary::after {
+  content: "-";
+}
+
+details.wasm-tech-block > summary.wasm-tech-summary:hover {
+  background-color: var(--surface-paper);
+  color: var(--ink-primary);
+}
+
+details.wasm-tech-block > .prose-sm {
+  padding: 10px 13px 11px;
+}
+
 .wasm-instructions-block {
   border-color: #A7F3D0;
   background-color: #F3FBF7;
@@ -2407,6 +2454,80 @@ body.is-wasm-pseudo-fs {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
+}
+
+.wasm-console .wasm-run-bar.wasm-stage-controls {
+  margin-top: 0;
+  padding: 10px 14px;
+  gap: 7px 8px;
+  background-color: #0D192B;
+  border-bottom: 1px solid rgba(120, 168, 212, 0.24);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wasm-console .wasm-run-bar.wasm-stage-controls .cta-primary {
+  padding: 6px 12px;
+  font-size: 13px;
+  min-height: 32px;
+}
+
+.wasm-console .wasm-run-bar.wasm-stage-controls .fault-btn {
+  background-color: #15253E;
+  border-color: rgba(148, 188, 226, 0.34);
+  color: #E8F2FC;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  min-height: 32px;
+}
+
+.wasm-console .wasm-run-bar.wasm-stage-controls .fault-btn:hover {
+  background-color: #1E3556;
+  border-color: #FFB287;
+  color: #FFFFFF;
+}
+
+.wasm-console .wasm-run-bar.wasm-stage-controls .fault-btn.is-active {
+  background-color: #C94A1E;
+  border-color: #F2784B;
+  color: #FFFFFF;
+}
+
+.wasm-console .wasm-run-bar.wasm-stage-controls .wasm-file-meta {
+  color: #9CB8D4;
+  font-size: 11.5px;
+  margin-left: auto;
+}
+
+.wasm-mode-cycle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+  background-color: rgba(8, 16, 29, 0.72);
+  border: 1px solid rgba(148, 188, 226, 0.28);
+}
+
+.wasm-mode-cycle-group[hidden] {
+  display: none;
+}
+
+.wasm-console .wasm-run-bar.wasm-stage-controls .wasm-mode-cycle-btn {
+  min-width: 28px;
+  padding: 4px 8px;
+  font-weight: 700;
+  text-align: center;
+  min-height: 28px;
+}
+
+.wasm-mode-cycle-indicator {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #C7DCF0;
+  padding: 0 3px;
+  white-space: nowrap;
 }
 
 .wasm-file-meta {

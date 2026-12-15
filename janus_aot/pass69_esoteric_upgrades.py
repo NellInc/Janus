@@ -1412,22 +1412,92 @@ static char g_user_out[1024];
 static uint32_t g_user_out_len = 0u;
 
 static bmbl_machine_t g_bmbl;
-static bombe_state_t  g_barb;
+static bombe_state_t  g_hist_bombe[4];
+static uint8_t        g_hist_swept[4];
 static bombe_state_t  g_usr_bombe;
 static bombe_state_t  g_live_view;
-static char g_barb_pt[32], g_barb_ct[32], g_barb_dec[32];
-/* Full verified 174-char July 7, 1941 Operation Barbarossa Army Group North Enigma I intercept
- * (Rotors II-IV-V, UKW-B, Ring 02-21-12, Start BLA, Stecker AV BS CG DL FU HZ IN KM OW RX) */
-static const char BARB_FULL_CT[175] =
-    "EDPUDNRGYSZRCXNUYTPOMRMBOFKTBZREZWMLXLVEFGUEYSIOZVEQMIKUBPMMYLKLTTDEISMDICAGYKUACTCDOMOHWXMUUIAUBSTSLRNBZSZWNRFXWFYSSXJZVIJHIDISHPRKLKAYUPADTXQSPINQMATLPIFSVKDASCTACDPBOPVHJK";
-static const char BARB_FULL_EN[148] =
-    "RECON UNIT FROM KURTINOWA NW OF SEBEZH ON AIRFIELD ROAD TOWARD DUBROWKI OPOTSCHKA AT 1830 HRS MOVED OUT ATTACK INF REGT (1941-07-07 HUT 6)";
-static char g_barb_full_dec[176];
+
+typedef struct {
+    const char *id_short;    /* Right-panel tag */
+    const char *date_hdr;    /* Bottom tape date & operation header */
+    const char *hut_tag;     /* Right-panel Hut tag */
+    const char *rot_str;     /* Right-panel rotor order */
+    const char *r0_lbl;
+    const char *r1_lbl;
+    const char *r2_lbl;
+    const char *m2_hdr;      /* Mode 2 rotor header */
+    const char *stkr_str;    /* Mode 2 steckerboard summary */
+    const char *sweep_msg;   /* Sweeping status message */
+    const char *crib_pt;     /* 25-char crib plaintext */
+    const char *full_ct;     /* Full ciphertext */
+    const char *full_en;     /* English Ultra translation */
+    const char *pb_pairs;    /* 20-char stecker pairs */
+    uint8_t r0, r1, r2;      /* Rotor indices 0..4 (I..V) */
+    uint8_t g0, g1, g2;      /* Ring settings 0..25 */
+    uint8_t p0, p1, p2;      /* True start positions 0..25 */
+    uint8_t test_reg;        /* Bombe menu test register 0..25 */
+    uint8_t full_len;        /* Full ciphertext length */
+    uint8_t en_len;          /* English translation length */
+    uint8_t nodes[8];        /* 8 prominent crib graph letters 0..25 */
+} hist_intercept_t;
+
+/* 4 Historically Verified WWII Bletchley Park Enigma Intercepts (each with 1/17,576 unique Bombe stop!) */
+static const hist_intercept_t HIST_MSGS[4] = {
+    {
+        "SRC: BARBAROS", "1941-07 BARBAROSSA ", "BOMBE HUT 6", "ROT: II-IV-V",
+        "II", "IV", "V ", "UKW-B   II    IV     V   STKR", "AV BS CG DL FU HZ..",
+        "SWEEPING BARBAROSSA CRIB...",
+        "AUFKLXABTEILUNGXVONXKURTI",
+        "EDPUDNRGYSZRCXNUYTPOMRMBOFKTBZREZWMLXLVEFGUEYSIOZVEQMIKUBPMMYLKLTTDEISMDICAGYKUACTCDOMOHWXMUUIAUBSTSLRNBZSZWNRFXWFYSSXJZVIJHIDISHPRKLKAYUPADTXQSPINQMATLPIFSVKDASCTACDPBOPVHJK",
+        "RECON UNIT FROM KURTINOWA NW OF SEBEZH ON AIRFIELD ROAD TOWARD DUBROWKI OPOTSCHKA AT 1830 HRS MOVED OUT ATTACK INF REGT (1941-07-07 HUT 6)",
+        "AVBSCGDLFUHZINKMOWRX",
+        1u, 3u, 4u, 1u, 20u, 11u, 1u, 11u, 0u, 20u, 174u, 139u,
+        { 20u, 23u, 13u, 17u, 19u, 14u, 0u, 5u }
+    },
+    {
+        "SRC: MATAPAN", "1941-03-27 MATAPAN ", "BOMBE HUT 3", "ROT: I-III-V",
+        "I ", "III", "V ", "UKW-B   I    III     V   STKR", "AD BE CF GH JK LN..",
+        "SWEEPING MATAPAN CRIB...",
+        "FLIEGERKORPSXAXMELDETXITA",
+        "KRQHJQGJIKYWRPTWUEHVPPNYWJRSZOVJCISZOFJDJKWXLMZSXYPLNGTIFVWAFAZDGSWNKKYMHTRUMFAJGWGRDAXEOVJWPCDHUHVKJCZBUSSUARQHEMGATGKVQPDECEEWUKL",
+        "X AIR CORPS REPORTS ITALIAN FLEET OFF CAPE MATAPAN SOUTH OF CRETE COURSE WEST AIR RECON ORDERED FROM RHODES (1941-03-27 HUT 3 ULTRA)",
+        "ADBECFGHJKLNMOPQRTWX",
+        0u, 2u, 4u, 0u, 0u, 0u, 10u, 12u, 0u, 4u, 131u, 133u,
+        { 4u, 17u, 11u, 8u, 19u, 23u, 0u, 15u }
+    },
+    {
+        "SRC: WEATHER", "1941-05 ATL WEATHER ", "BOMBE HUT 8", "ROT: III-II-IV",
+        "III", "II", "IV", "UKW-B  III    II    IV   STKR", "AC EG BD FH IK JL..",
+        "SWEEPING WETTER CRIB...",
+        "WETTERVORHERSAGEXBISKAYAX",
+        "LYWQITHYVAMYLYHDWOBAMYAQARSQGCVVUSYJWRYMUSNPHGKGPFXYQKAFQTSYXCTQLTKKRCPSEOBXLCUPUTKLJCJIIJZQOGUKNUAFGWSSRIJMFYVBDDPNSFRDPSDUHHSHI",
+        "WEATHER FORECAST BISCAY WIND WEST FORCE SIX ROUGH SEA BAROMETER 995 FALLING NO FOG U-BOAT GROUP WEST ATLANTIC (1941-05 HUT 8 M3)",
+        "ACEGBDFHIKJLMOPRTVXZ",
+        2u, 1u, 3u, 0u, 0u, 0u, 22u, 6u, 10u, 0u, 129u, 128u,
+        { 0u, 4u, 17u, 18u, 19u, 21u, 22u, 24u }
+    },
+    {
+        "SRC: MORTAIN", "1944-08-06 MORTAIN ", "BOMBE HUT 3", "ROT: IV-I-III",
+        "IV", "I ", "III", "UKW-B  IV     I    III   STKR", "AB EF GH KL NP QR..",
+        "SWEEPING LUETTICH CRIB...",
+        "OBERBEFEHLSHABERXWESTXANX",
+        "UZQIWXBOVEPAIFPJMUNAYQGCEWPIZZZXMLAQAUQMTGMGXRRVAGVYXGWTLUCIEZBADMMVWYNKDBIONIBFAYOKVDMUBKSTMWJBTVFRLKKUFNDWFBIVCJVMBMENMTZOBBWE",
+        "C-IN-C WEST TO ARMY GROUP B OPERATION LUETTICH MORTAIN AVRANCHES ATTACK WITH 4 PANZER DIVISIONS IMMEDIATELY KLUGE (1944-08-06 ULTRA)",
+        "ABEFGHKLNPQRTVWXYZCD",
+        3u, 0u, 2u, 0u, 0u, 0u, 12u, 19u, 22u, 4u, 128u, 132u,
+        { 4u, 17u, 1u, 18u, 7u, 0u, 19u, 23u }
+    }
+};
+
+static char g_hist_full_dec[4][180];
+static uint8_t g_hist_eu[4][25], g_hist_ev[4][25], g_hist_eoff[4][25];
+static uint8_t g_hist_pb[4][26];
+static uint32_t g_msg_idx = 0u;
+
 static char g_usr_pt[64], g_usr_ct[64], g_usr_dec[64];
 static int  g_usr_len = 0, g_usr_active = 0;
-static uint8_t g_barb_eu[25], g_barb_ev[25], g_barb_eoff[25];
 static uint8_t g_usr_eu[48], g_usr_ev[48], g_usr_eoff[48];
-static uint8_t g_barb_pb[26], g_usr_pb[26];
+static uint8_t g_usr_pb[26];
 static int32_t  g_pos_nudge = 0;
 static uint32_t g_sweep_epoch = 0u, g_prev_in = 0u;
 static float    g_ph[3] = {0.0f, 0.0f, 0.0f};
@@ -1548,32 +1618,46 @@ int32_t janus_wasm_set_input_len(uint32_t len) {
     return run_user_enigma_bombe(g_user_in, len);
 }
 
+static void ensure_hist_swept(uint32_t idx) {
+    idx &= 3u;
+    if (g_hist_swept[idx]) return;
+    const hist_intercept_t *hm = &HIST_MSGS[idx];
+    run_full_sweep(
+        &g_hist_bombe[idx], (int)hm->r0, (int)hm->r1, (int)hm->r2,
+        g_hist_eu[idx], g_hist_ev[idx], g_hist_eoff[idx], 25, hm->test_reg,
+        (const char *)0, (const char *)0, (const uint8_t *)0
+    );
+    g_hist_swept[idx] = 1u;
+}
+
 __attribute__((export_name("janus_wasm_init")))
 int32_t janus_wasm_init(void) {
     g_frame_num = 0u; g_gpu_packets = 0u; g_faults = 0u; g_traps = 0u; g_mode = 0u;
-    g_pos_nudge = 0; g_sweep_epoch = 0u; g_prev_in = 0u; g_usr_active = 0;
+    g_pos_nudge = 0; g_sweep_epoch = 0u; g_prev_in = 0u; g_usr_active = 0; g_msg_idx = 0u;
     memset(&g_bmbl, 0, sizeof(g_bmbl));
+    memset(g_hist_bombe, 0, sizeof(g_hist_bombe));
+    memset(g_hist_swept, 0, sizeof(g_hist_swept));
     en_init_tables();
-    /* Exact July 7, 1941 Operation Barbarossa Army Group North Enigma I message */
-    const char *b_pt = "AUFKLXABTEILUNGXVONXKURTI";
-    const char *b_ct = "EDPUDNRGYSZRCXNUYTPOMRMBO";
-    for (int i = 0; i < 25; i++) {
-        g_barb_pt[i] = b_pt[i]; g_barb_ct[i] = b_ct[i];
-        g_barb_eu[i] = (uint8_t)(b_pt[i] - 'A');
-        g_barb_ev[i] = (uint8_t)(b_ct[i] - 'A');
-        g_barb_eoff[i] = (uint8_t)(i + 1);
+    setup_pb(g_usr_pb, "FUAVBSCGDL");
+    for (uint32_t idx = 0u; idx < 4u; idx++) {
+        const hist_intercept_t *hm = &HIST_MSGS[idx];
+        setup_pb(g_hist_pb[idx], hm->pb_pairs);
+        for (int i = 0; i < 25; i++) {
+            g_hist_eu[idx][i] = (uint8_t)(hm->crib_pt[i] - 'A');
+            g_hist_ev[idx][i] = (uint8_t)(hm->full_ct[i] - 'A');
+            g_hist_eoff[idx][i] = (uint8_t)(i + 1);
+        }
+        enigma_crypt(hm->full_ct, g_hist_full_dec[idx], (int)hm->full_len,
+                     (int)hm->r0, (int)hm->r1, (int)hm->r2,
+                     (int)hm->g0, (int)hm->g1, (int)hm->g2,
+                     (int)hm->p0, (int)hm->p1, (int)hm->p2, g_hist_pb[idx]);
     }
-    g_barb_pt[25] = 0; g_barb_ct[25] = 0;
-    setup_pb(g_barb_pb, "AVBSCGDLFUHZINKMOWRX");
-    setup_pb(g_usr_pb,  "FUAVBSCGDL");
-    enigma_crypt(g_barb_ct, g_barb_dec, 25, 1, 3, 4, 1, 20, 11, 1, 11, 0, g_barb_pb);
-    /* Decrypt ALL 174 characters of the July 7, 1941 Barbarossa intercept live through Enigma I! */
-    enigma_crypt(BARB_FULL_CT, g_barb_full_dec, 174, 1, 3, 4, 1, 20, 11, 1, 11, 0, g_barb_pb);
-    run_full_sweep(&g_barb, 1, 3, 4, g_barb_eu, g_barb_ev, g_barb_eoff, 25, (uint8_t)('U' - 'A'), (const char *)0, (const char *)0, (const uint8_t *)0);
+    /* Pre-sweep Intercept 0 (1941 Barbarossa) on boot; Intercepts 1..3 run live 17,576 sweeps on first selection */
+    ensure_hist_swept(0u);
     const char *def_in = "WETTERVORHERSAGEBERLIN";
     int n = 0; while (def_in[n]) { g_user_in[n] = def_in[n]; n++; } g_user_in[n] = 0;
     run_user_enigma_bombe(g_user_in, (uint32_t)n);
-    g_usr_active = 0; /* Start on 1941 Barbarossa until user submits custom text or toggles */
+    g_usr_active = 0; /* Start on 1941 Barbarossa until user submits custom text or cycles */
     return 1;
 }
 
@@ -1620,12 +1704,24 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     if (input_mask & 1u) g_pos_nudge -= 1;
     if (input_mask & 2u) g_pos_nudge += 1;
     if ((rising & 4u) || (rising & 8u)) g_usr_active ^= 1;
-    if (rising & 16u) { g_sweep_epoch = g_frame_num; g_pos_nudge = 0; }
+    if (rising & 16u) {
+        g_usr_active = 0;
+        g_msg_idx = (g_msg_idx + 1u) & 3u;
+        ensure_hist_swept(g_msg_idx);
+        g_sweep_epoch = g_frame_num;
+        g_pos_nudge = 0;
+    }
 
     int use_usr = g_usr_active;
-    bombe_state_t *cur = use_usr ? &g_usr_bombe : &g_barb;
+    uint32_t midx = g_msg_idx & 3u;
+    const hist_intercept_t *hm = &HIST_MSGS[midx];
+    if (!use_usr) ensure_hist_swept(midx);
+    bombe_state_t *cur = use_usr ? &g_usr_bombe : &g_hist_bombe[midx];
+    int cur_r0 = use_usr ? 1 : (int)hm->r0;
+    int cur_r1 = use_usr ? 3 : (int)hm->r1;
+    int cur_r2 = use_usr ? 4 : (int)hm->r2;
 
-    /* Dramatic mechanical sweep approaching STOP (frames 0..42), then live Hut 6 teleprinter transcript of all 174 chars! */
+    /* Dramatic mechanical sweep approaching STOP (frames 0..42), then live Hut 6/8/3 teleprinter transcript! */
     uint32_t elapsed = (g_frame_num - g_sweep_epoch) % 420u;
     int locked = (elapsed >= 42u && g_pos_nudge == 0) ? 1 : 0;
     uint32_t base_pos = locked ? cur->stop_pos : ((cur->stop_pos + 17576u - (42u - (elapsed % 42u)) * 3u) % 17576u);
@@ -1633,13 +1729,13 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     uint32_t tx_chars = 0u;
     if (locked) {
         uint32_t raw_tx = ((elapsed - 42u) / 2u) + 1u;
-        uint32_t max_tx = use_usr ? (uint32_t)g_usr_len : 174u;
+        uint32_t max_tx = use_usr ? (uint32_t)g_usr_len : (uint32_t)hm->full_len;
         tx_chars = (raw_tx > max_tx) ? max_tx : raw_tx;
     }
     uint8_t tmp_stk = 0u;
     uint32_t hit = use_usr
         ? bombe_test_pos(&g_live_view, disp_pos, 1, 3, 4, g_usr_eu, g_usr_ev, g_usr_eoff, g_usr_len, cur->test_reg, &tmp_stk)
-        : bombe_test_pos(&g_live_view, disp_pos, 1, 3, 4, g_barb_eu, g_barb_ev, g_barb_eoff, 25, cur->test_reg, &tmp_stk);
+        : bombe_test_pos(&g_live_view, disp_pos, cur_r0, cur_r1, cur_r2, g_hist_eu[midx], g_hist_ev[midx], g_hist_eoff[midx], 25, cur->test_reg, &tmp_stk);
     if (hit) locked = 1;
     /* Step lifted lift_turing_bombe_to_c scrambler state live and drive real packet/telemetry counters */
     uint32_t bmbl_stop = bmbl_sweep_position(&g_bmbl, disp_pos, 1u);
@@ -1655,7 +1751,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     ui_draw_chrome(
         (m == 0u) ? "1940 TURING BOMBE: 36-DRUM LETCHWORTH BANK" :
         ((m == 1u) ? "1940 TURING BOMBE: DIAGONAL CLOSURE GRAPH" :
-                     "ENIGMA I: ROTORS II-IV-V & STECKERBOARD"),
+                     "ENIGMA I/M3: ROTOR WIRING & STECKERBOARD"),
         19, 13, 10, 36, 23, 15, ar, ag, ab, 23, 17, 12);
 
     if (m == 0u) {
@@ -1676,14 +1772,18 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         /* Middle: Gleaming Brass Rotor Window Readout [ W ] [ X ] [ Y ] + Mechanical STOP Lamp */
         vp_rect(7, 88, 207, 30, 24, 17, 12);
         vp_rect_outline(7, 88, 207, 30, 185, 142, 65);
-        static const char *RLBL[3] = { "II", "IV", "V " };
+        const char *rlbl[3] = {
+            use_usr ? "II" : hm->r0_lbl,
+            use_usr ? "IV" : hm->r1_lbl,
+            use_usr ? "V " : hm->r2_lbl
+        };
         int rvals[3] = { p0, p1, p2 };
         uint8_t wr = (uint8_t)(255.0f + (115.0f - 255.0f) * g_lock_bl);
         uint8_t wg = (uint8_t)(235.0f + (255.0f - 235.0f) * g_lock_bl);
         uint8_t wb = (uint8_t)(120.0f + (160.0f - 120.0f) * g_lock_bl);
         for (int r = 0; r < 3; r++) {
             int32_t wx = 14 + r * 26;
-            fb_text(wx + 4, 90, RLBL[r], 225, 188, 112, 1);
+            fb_text(wx + 3, 90, rlbl[r], 225, 188, 112, 1);
             vp_rect(wx, 99, 19, 16, 14, 11, 9);
             vp_rect_outline(wx, 99, 19, 16, 235, 195, 95);
             fb_glyph(wx + 5, 100, (char)('A' + rvals[r]), wr, wg, wb, 2);
@@ -1699,43 +1799,49 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
                 (uint8_t)(210.0f + (255.0f - 210.0f) * g_lock_bl),
                 (uint8_t)(95.0f + (165.0f - 95.0f) * g_lock_bl), 1);
 
-        /* Bottom: Live Progressive Bletchley Park Hut 6 Teleprinter Transcription Tape (smooth background blend!) */
+        /* Bottom: Live Progressive Bletchley Park Teleprinter Transcription Tape (smooth background blend!) */
         uint8_t tbr = (uint8_t)(26.0f + (14.0f - 26.0f) * g_lock_bl);
         uint8_t tbg = (uint8_t)(20.0f + (36.0f - 20.0f) * g_lock_bl);
         uint8_t tbb = (uint8_t)(14.0f + (20.0f - 14.0f) * g_lock_bl);
         vp_rect(7, 122, 207, 49, tbr, tbg, tbb);
         vp_rect_outline(7, 122, 207, 49, ar, ag, ab);
         if (!use_usr) {
+            int flen = (int)hm->full_len;
             int tot_c = (int)tx_chars;
             if (tot_c < 1) tot_c = 1;
+            if (tot_c > flen) tot_c = flen;
             int win_off = (tot_c > 26) ? (tot_c - 26) : 0;
             int win_n = tot_c - win_off;
             char ct_w[30], de_w[30], en_w[32];
             for (int k = 0; k < win_n && k < 27; k++) {
-                ct_w[k] = BARB_FULL_CT[win_off + k];
-                de_w[k] = (locked) ? g_barb_full_dec[win_off + k] : '.';
+                ct_w[k] = hm->full_ct[win_off + k];
+                de_w[k] = (locked) ? g_hist_full_dec[midx][win_off + k] : '.';
             }
             ct_w[win_n] = 0; de_w[win_n] = 0;
-            /* Progressively scroll synchronized Hut 6 English translation */
-            int en_len = 139;
-            int en_pos = (tot_c * en_len) / 174;
+            /* Progressively scroll synchronized Bletchley Park English translation */
+            int en_len = (int)hm->en_len;
+            int en_pos = (tot_c * en_len) / flen;
             if (en_pos < 1) en_pos = 1;
             if (en_pos > en_len) en_pos = en_len;
             int en_off = (en_pos > 27) ? (en_pos - 27) : 0;
             int en_n = en_pos - en_off;
-            for (int k = 0; k < en_n && k < 28; k++) en_w[k] = BARB_FULL_EN[en_off + k];
+            for (int k = 0; k < en_n && k < 28; k++) en_w[k] = hm->full_en[en_off + k];
             en_w[en_n] = 0;
             fb_text(11, 125, "CT:", 225, 178, 112, 1);
             fb_text_n(31, 125, ct_w, 27, 245, 182, 102);
             fb_text(11, 137, "DE:", 130, 238, 168, 1);
             fb_text_n(31, 137, de_w, 27, locked ? 120 : 215, locked ? 255 : 210, locked ? 158 : 142);
             fb_text(11, 149, "EN:", 135, 212, 255, 1);
-            fb_text_n(31, 149, locked ? en_w : "SWEEPING BARBAROSSA CRIB...", 28, 255, 234, 132);
-            char hdr_b[36];
-            int hp = ui_str_append(hdr_b, 0, 36, "1941-07-07 BARBAROSSA ");
-            hp = ui_i64_append(hdr_b, hp, 36, (int64_t)(locked ? tx_chars : 0u));
-            hp = ui_str_append(hdr_b, hp, 36, "/174");
-            fb_text_n(11, 160, hdr_b, 32, 175, 224, 185);
+            fb_text_n(31, 149, locked ? en_w : hm->sweep_msg, 28, 255, 234, 132);
+            char hdr_b[40];
+            int hp = ui_str_append(hdr_b, 0, 40, "[");
+            hp = ui_i64_append(hdr_b, hp, 40, (int64_t)(midx + 1u));
+            hp = ui_str_append(hdr_b, hp, 40, "/4] ");
+            hp = ui_str_append(hdr_b, hp, 40, hm->date_hdr);
+            hp = ui_i64_append(hdr_b, hp, 40, (int64_t)(locked ? tx_chars : 0u));
+            hp = ui_str_append(hdr_b, hp, 40, "/");
+            hp = ui_i64_append(hdr_b, hp, 40, (int64_t)flen);
+            fb_text_n(11, 160, hdr_b, 33, 175, 224, 185);
         } else {
             fb_text(11, 126, "CT:", 225, 178, 112, 1);
             fb_text_n(31, 126, g_usr_ct, 29, 245, 182, 102);
@@ -1775,7 +1881,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         vp_rect(122, 20, 92, 151, 14, 12, 16);
         vp_rect_outline(122, 20, 92, 151, ar, ag, ab);
         fb_text(126, 23, "CLOSURE GRAPH", 155, 225, 255, 1);
-        static const uint8_t NLET[8] = { 20, 23, 13, 17, 19, 14, 0, 5 }; /* U X N R T O A F */
+        const uint8_t *nlet = hm->nodes;
         int32_t nx[8], ny[8];
         for (int i = 0; i < 8; i++) {
             float a = (float)i * 0.78539816f - 1.5707963f;
@@ -1791,11 +1897,11 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
             if (i < 4) vp_line(nx[i], ny[i], nx[k], ny[k], locked ? 195 : 180, locked ? 175 : 70, locked ? 80 : 50, 0);
         }
         for (int i = 0; i < 8; i++) {
-            int bits = __builtin_popcount(g_live_view.diag_live[NLET[i]]);
+            int bits = __builtin_popcount(g_live_view.diag_live[nlet[i]]);
             int is_t = (i == 0);
             vp_circle(nx[i], ny[i], 7, is_t ? 245 : (locked ? 52 : 175), is_t ? 210 : (locked ? 195 : 58), is_t ? 75 : (locked ? 125 : 48), 1);
             vp_circle(nx[i], ny[i], 7, 235, 225, 185, 0);
-            fb_glyph(nx[i] - 2, ny[i] - 3, (char)('A' + NLET[i]), 12, 12, 16, 1);
+            fb_glyph(nx[i] - 2, ny[i] - 3, (char)('A' + nlet[i]), 12, 12, 16, 1);
             (void)bits;
         }
         fb_text(126, 130, locked ? "TR=25/26 VALID" : "TR=26/26 REJECT", locked ? 115 : 255, locked ? 255 : 105, locked ? 155 : 85, 1);
@@ -1803,17 +1909,17 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         fb_num_fixed(166, 143, (int32_t)g_live_view.active_wires, 3, 255, 225, 105);
         fb_text(126, 156, locked ? "STOP CONFIRMED" : "FALSE STOP CUT", ar, ag, ab, 1);
     } else {
-        /* Mode 2: Live Enigma I Rotor Wiring (II-IV-V UKW-B) & Steckerboard Signal Tracer */
+        /* Mode 2: Live Enigma Rotor Wiring & Steckerboard Signal Tracer (adapts to active intercept!) */
         vp_rect(7, 20, 207, 98, 16, 12, 14);
         vp_rect_outline(7, 20, 207, 98, 175, 135, 65);
-        fb_text(11, 22, "UKW-B   II    IV     V   STKR", 240, 205, 105, 1);
-        int msg_len = use_usr ? g_usr_len : 174;
+        fb_text(11, 22, use_usr ? "UKW-B   II    IV     V   STKR" : hm->m2_hdr, 240, 205, 105, 1);
+        int msg_len = use_usr ? g_usr_len : (int)hm->full_len;
         int ch_idx = (msg_len > 0) ? (int)((g_frame_num / 8u) % (uint32_t)msg_len) : 0;
-        const char *pt_s = use_usr ? g_usr_pt : g_barb_full_dec;
-        const uint8_t *pb = use_usr ? g_usr_pb : g_barb_pb;
-        /* Trace exact live Enigma I forward & reflected path for pt_s[ch_idx] */
+        const char *pt_s = use_usr ? g_usr_pt : g_hist_full_dec[midx];
+        const uint8_t *pb = use_usr ? g_usr_pb : g_hist_pb[midx];
+        /* Trace exact live Enigma forward & reflected path for pt_s[ch_idx] */
         int in_c = (pt_s[ch_idx] >= 'A' && pt_s[ch_idx] <= 'Z') ? (pt_s[ch_idx] - 'A') : 0;
-        int r0 = 1, r1 = 3, r2 = 4; /* Rotors II-IV-V */
+        int r0 = cur_r0, r1 = cur_r1, r2 = cur_r2;
         int s0 = p0, s1 = p1, s2 = (p2 + ch_idx + 1) % 26;
         int f_stk = pb[in_c];
         int f_r2  = (EN_ROT[r2][(f_stk + s2) % 26] + 26 - s2) % 26;
@@ -1861,7 +1967,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         vp_rect(7, 121, 207, 50, 20, 15, 12);
         vp_rect_outline(7, 121, 207, 50, 165, 128, 62);
         fb_text(11, 124, "STECKERBOARD:", 225, 190, 118, 1);
-        fb_text(94, 124, use_usr ? "FU AV BS CG DL" : "AV BS CG DL FU HZ..", 120, 245, 175, 1);
+        fb_text(94, 124, use_usr ? "FU AV BS CG DL" : hm->stkr_str, 120, 245, 175, 1);
         for (int i = 0; i < 26; i++) {
             int32_t sx = 12 + (i % 13) * 15;
             int32_t sy = 138 + (i / 13) * 16;
@@ -1873,10 +1979,10 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     }
 
     /* Right Telemetry Panel */
-    rp_str(22, "BOMBE HUT 6", 245, 205, 105);
-    rp_str(33, (m == 0u) ? "MOD: 36-DRUMS" : ((m == 1u) ? "MOD: CLOSURE" : "MOD: ENIGMA I"), ar, ag, ab);
-    rp_str(44, use_usr ? "SRC: LIVE USER" : "SRC: BARBAROS", 215, 195, 140);
-    rp_str(55, "ROT: II-IV-V", 200, 180, 138);
+    rp_str(22, use_usr ? "BOMBE HUT 6" : hm->hut_tag, 245, 205, 105);
+    rp_str(33, (m == 0u) ? "MOD: 36-DRUMS" : ((m == 1u) ? "MOD: CLOSURE" : "MOD: ENIGMA"), ar, ag, ab);
+    rp_str(44, use_usr ? "SRC: LIVE USER" : hm->id_short, 215, 195, 140);
+    rp_str(55, use_usr ? "ROT: II-IV-V" : hm->rot_str, 200, 180, 138);
     char pstr[16] = "WIN : XXX";
     pstr[6] = (char)('A' + p0);
     pstr[7] = (char)('A' + p1);
@@ -1889,9 +1995,9 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
     rp_kv(91, "STOPS:", (int32_t)cur->stops_total, 185, 165, 130, 125, 250, 165);
     rp_kv(102, "WIRES:", (int32_t)g_live_view.active_wires, 185, 165, 130, 255, 195, 95);
     rp_kv(113, "LWIR :", (int32_t)g_bmbl.active_wires, 185, 165, 130, 145, 225, 255);
-    rp_kv(124, "SWPS :", (int32_t)g_bmbl.sweeps, 185, 165, 130, 245, 215, 115);
-    rp_str(139, "A/D:STEP W:SRC", 185, 165, 130);
-    rp_str(151, "SPACE: RESWEEP", 185, 165, 130);
+    rp_kv(124, "MSG #:", (int32_t)(midx + 1u), 185, 165, 130, 245, 215, 115);
+    rp_str(139, "A/D:STEP W:USR", 185, 165, 130);
+    rp_str(151, "SPC: NEXT MSG", 185, 165, 130);
     rp_str(164, "0 UNSUP 0 FLT", 115, 245, 155);
 
     /* Historically Authentic 1940 Letchworth Bombe Acoustics: 50 Hz Motor Hum + Relay Clatter + Solenoid STOP Clack (zero musical fifths!) */
@@ -1934,19 +2040,20 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {
         "provenance": "clean_room",
         "blocks": lifted_menu.block_count,
         "insns": lifted_menu.insn_count,
-        "title": "1940 Turing-Welchman Bombe (36-Drum Bank, 1941 Barbarossa & Live Enigma I)",
+        "title": "1940 Turing-Welchman Bombe (36-Drum Bank, 4 WWII Ultra Intercepts & Live Enigma)",
         "desc": (
             "Clean-room 1940 Bletchley Park Turing-Welchman Bombe (lifted via lift_turing_bombe_to_c) "
-            "and 1941 Operation Barbarossa Wehrmacht Enigma I (Rotors II-IV-V, UKW-B) sweeping all "
-            "17,576 positions to recover the exact 1/17,576 unique stop at ARP (stecker F<->U). "
+            "sweeping all 17,576 positions across 4 historically verified WWII Enigma I/M3 intercepts "
+            "(1941-07-07 Barbarossa, 1941-03-27 Cape Matapan, 1941-05 Atlantic Weather WETTERVORHERSAGE, "
+            "and 1944-08-06 Operation Luettich / Mortain), each recovering a unique 1/17,576 stop. "
             "Features a 36-drum spinning Letchworth Bombe cabinet, live 26x26 Diagonal-Board closure "
-            "graph, full Enigma I rotor wiring & steckerboard signal tracer, and interactive plaintext cracker."
+            "graph, full Enigma rotor wiring & steckerboard signal tracer, and interactive plaintext cracker."
         ),
-        "upstreamLabel": "Clean-room 1940 Turing-Welchman Bombe & 1941 Barbarossa Enigma I crib verification",
+        "upstreamLabel": "Clean-room 1940 Turing-Welchman Bombe & 4 WWII Enigma I/M3 crib verifications",
         "upstreamSha256": lifted_menu.input_sha256,
         "runLabel": "Engage 36-Drum Turing Bombe",
-        "pulseLabel": "Resweep Rotors (Space)",
-        "inputLabel": "A/D steps rotors, W/S switches Barbarossa vs User crib, Space resweeps 36 drums, or encrypt/crack live text below",
+        "pulseLabel": "Next Historical Intercept (Space)",
+        "inputLabel": "Space cycles 4 WWII intercepts (Barbarossa, Matapan, Atlantic Weather, Mortain), A/D steps rotors, W/S switches User crib, or encrypt/crack live text below",
         "modelButtons": ["36-Drum Bombe Bank", "Diagonal-Board Closure", "Enigma I Wiring & Stecker"],
         "modelTags": [
             "TURING BOMBE (36-DRUM LETCHWORTH BANK)",

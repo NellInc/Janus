@@ -1048,7 +1048,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
                 float ang = (float)yaw * 0.024543693f + (float)(r + c) * 0.45f;
                 int32_t vx = (int32_t)(q_cosf(ang) * 8.0f);
                 int32_t vy = (int32_t)(q_sinf(ang) * 7.0f);
-                fb_line(px, py, px + vx, py + vy, 34, chain ? 236 : 172, 62, 0);
+                fb_line_aa((float)px, (float)py, (float)(px + vx), (float)(py + vy), 34, chain ? 236 : 172, 62, 0);
                 fb_px(px + vx, py + vy, 112, 255, 142);
             }}
         }}

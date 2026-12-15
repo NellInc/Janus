@@ -543,10 +543,10 @@ static void draw_saturn_cube(int cube_idx, int tex_mode, int wire_only) {{
         q0.u = 0.0f; q0.v = 0.0f; q1.u = 1.0f; q1.v = 0.0f;
         q2.u = 1.0f; q2.v = 1.0f; q3.u = 0.0f; q3.v = 1.0f;
         if (wire_only) {{
-            fb_line(SAT_VP_X + (int32_t)q0.sx, SAT_VP_Y + (int32_t)q0.sy, SAT_VP_X + (int32_t)q1.sx, SAT_VP_Y + (int32_t)q1.sy, C[f][0], C[f][1], C[f][2], 0);
-            fb_line(SAT_VP_X + (int32_t)q1.sx, SAT_VP_Y + (int32_t)q1.sy, SAT_VP_X + (int32_t)q2.sx, SAT_VP_Y + (int32_t)q2.sy, C[f][0], C[f][1], C[f][2], 0);
-            fb_line(SAT_VP_X + (int32_t)q2.sx, SAT_VP_Y + (int32_t)q2.sy, SAT_VP_X + (int32_t)q3.sx, SAT_VP_Y + (int32_t)q3.sy, C[f][0], C[f][1], C[f][2], 0);
-            fb_line(SAT_VP_X + (int32_t)q3.sx, SAT_VP_Y + (int32_t)q3.sy, SAT_VP_X + (int32_t)q0.sx, SAT_VP_Y + (int32_t)q0.sy, C[f][0], C[f][1], C[f][2], 0);
+            fb_line_aa((float)SAT_VP_X + q0.sx, (float)SAT_VP_Y + q0.sy, (float)SAT_VP_X + q1.sx, (float)SAT_VP_Y + q1.sy, C[f][0], C[f][1], C[f][2], 0);
+            fb_line_aa((float)SAT_VP_X + q1.sx, (float)SAT_VP_Y + q1.sy, (float)SAT_VP_X + q2.sx, (float)SAT_VP_Y + q2.sy, C[f][0], C[f][1], C[f][2], 0);
+            fb_line_aa((float)SAT_VP_X + q2.sx, (float)SAT_VP_Y + q2.sy, (float)SAT_VP_X + q3.sx, (float)SAT_VP_Y + q3.sy, C[f][0], C[f][1], C[f][2], 0);
+            fb_line_aa((float)SAT_VP_X + q3.sx, (float)SAT_VP_Y + q3.sy, (float)SAT_VP_X + q0.sx, (float)SAT_VP_Y + q0.sy, C[f][0], C[f][1], C[f][2], 0);
         }} else {{
             vdp1_tri(q0, q1, q2, C[f][0], C[f][1], C[f][2], tex_mode);
             vdp1_tri(q0, q2, q3, C[f][0], C[f][1], C[f][2], tex_mode);

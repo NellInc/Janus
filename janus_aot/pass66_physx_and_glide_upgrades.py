@@ -1265,8 +1265,16 @@ static void zbuf_tri(float x0, float y0, float z0, float x1, float y1, float z1,
                 float z = b0 * z0 + b1 * z1 + b2 * z2;
                 uint32_t zi = row + (uint32_t)(x - VP_X0);
                 if (z < g_zbuf[zi]) {{
-                    g_zbuf[zi] = z;
-                    fb_px(x, y, r, g, b);
+                    float m_edge = b0 < b1 ? (b0 < b2 ? b0 : b2) : (b1 < b2 ? b1 : b2);
+                    float cov = m_edge * fabsf(area) * 0.06f;
+                    if (cov >= 1.0f) {{
+                        g_zbuf[zi] = z;
+                        fb_px(x, y, r, g, b);
+                    }} else {{
+                        uint8_t ca = (uint8_t)(cov * 255.0f);
+                        if (ca > 180u) g_zbuf[zi] = z;
+                        fb_blend(x, y, r, g, b, ca);
+                    }}
                 }}
             }}
         }}
@@ -1287,17 +1295,20 @@ static void draw_physx_floor_and_sky(void) {{
                 if (t > 0.45f && t < 38.0f) {{
                     float wx = g_cx + dx * t;
                     float wz = g_cz + dz * t;
-                    int32_t tx = (int32_t)floorf(wx * 0.9f);
-                    int32_t tz = (int32_t)floorf(wz * 0.9f);
-                    int chk = (tx + tz) & 1;
+                    /* Pass 81: Analytic anisotropic checker + antialiased grid lines (zero horizon moire) */
+                    float du = t * 0.009f;
+                    float dv = t * 0.016f;
+                    float chk = fb_aniso_checker(wx * 0.45f, wz * 0.45f, du, dv);
                     float fog = expf_approx(-t * 0.055f);
                     float fx_line = fabsf(wx * 0.9f - floorf(wx * 0.9f + 0.5f));
                     float fz_line = fabsf(wz * 0.9f - floorf(wz * 0.9f + 0.5f));
-                    int grid = (fx_line < 0.03f || fz_line < 0.03f) && t < 18.0f;
-                    float baseR = chk ? 34.0f : 22.0f;
-                    float baseG = chk ? 44.0f : 30.0f;
-                    float baseB = chk ? 56.0f : 40.0f;
-                    if (grid) {{ baseR += 18.0f; baseG += 32.0f; baseB += 12.0f; }}
+                    float gw = 0.032f + t * 0.002f;
+                    float gx_a = (fx_line < gw) ? (1.0f - fx_line / gw) : 0.0f;
+                    float gz_a = (fz_line < gw) ? (1.0f - fz_line / gw) : 0.0f;
+                    float ga = (gx_a > gz_a ? gx_a : gz_a) * (t < 18.0f ? (1.0f - t * 0.052f) : 0.0f);
+                    float baseR = 22.0f + 12.0f * chk + 18.0f * ga;
+                    float baseG = 30.0f + 14.0f * chk + 32.0f * ga;
+                    float baseB = 40.0f + 16.0f * chk + 12.0f * ga;
                     float r = 12.0f + (baseR - 12.0f) * fog;
                     float g = 18.0f + (baseG - 18.0f) * fog;
                     float b = 28.0f + (baseB - 28.0f) * fog;
@@ -1543,7 +1554,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
                 if (project_pt(cts[k].x + cts[k].nx * 0.42f, cts[k].y + cts[k].ny * 0.42f, cts[k].z + cts[k].nz * 0.42f, &ex, &ey, &ez)) {{
                     int32_t iex = (int32_t)ex, iey = (int32_t)ey;
                     if (iex >= VP_X0 && iex < VP_X0 + VP_W && iey >= VP_Y0 && iey < VP_Y0 + VP_H)
-                        fb_line(ix, iy, iex, iey, 255, 130, 40, 0);
+                        fb_line_aa((float)ix, (float)iy, (float)iex, (float)iey, 255, 130, 40, 0);
                 }}
             }}
         }}

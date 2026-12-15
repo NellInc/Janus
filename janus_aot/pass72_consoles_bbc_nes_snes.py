@@ -1796,15 +1796,19 @@ OPCODES_65C816: Dict[int, Tuple[str, str, Optional[str]]] = {
     0x3A: ("DEC", "acc", None), 0x0A: ("ASL", "acc", None), 0x4A: ("LSR", "acc", None),
     0x48: ("PHA", "imp", None), 0x68: ("PLA", "imp", None), 0xDA: ("PHX", "imp", None),
     0xFA: ("PLX", "imp", None), 0x5A: ("PHY", "imp", None), 0x7A: ("PLY", "imp", None),
+    0x08: ("PHP", "imp", None), 0x28: ("PLP", "imp", None), 0x4B: ("PHK", "imp", None),
+    0xAB: ("PLB", "imp", None), 0x9A: ("TXS", "imp", None), 0x40: ("RTI", "imp", None),
     0x60: ("RTS", "imp", None), 0x6B: ("RTL", "imp", None),
     0x80: ("BRA", "rel", None), 0x10: ("BPL", "rel", None), 0x30: ("BMI", "rel", None),
     0x90: ("BCC", "rel", None), 0xB0: ("BCS", "rel", None), 0xD0: ("BNE", "rel", None),
     0xF0: ("BEQ", "rel", None),
     0x4C: ("JMP", "abs", None), 0x20: ("JSR", "abs", None),
+    0x89: ("BIT", "imm", "M"),  0x24: ("BIT", "dp", None),  0x2C: ("BIT", "abs", None),
     0xA9: ("LDA", "imm", "M"),  0xA5: ("LDA", "dp", None),  0xAD: ("LDA", "abs", None),
     0xBD: ("LDA", "abx", None), 0xB9: ("LDA", "aby", None), 0xAF: ("LDA", "long", None),
     0x85: ("STA", "dp", None),  0x8D: ("STA", "abs", None), 0x9D: ("STA", "abx", None),
     0x8F: ("STA", "long", None), 0x64: ("STZ", "dp", None), 0x9C: ("STZ", "abs", None),
+    0x74: ("STZ", "dpx", None), 0x9E: ("STZ", "abx", None),
     0xA2: ("LDX", "imm", "X"),  0xA6: ("LDX", "dp", None),  0xAE: ("LDX", "abs", None),
     0x86: ("STX", "dp", None),  0x8E: ("STX", "abs", None),
     0xA0: ("LDY", "imm", "X"),  0xA4: ("LDY", "dp", None),  0xAC: ("LDY", "abs", None),
@@ -2009,19 +2013,30 @@ def lift_65c816_driver(
             raise IndexError(f"65C816 VA ${va:04X} outside image")
         return img[off]
 
-    # Discover reachable (va, m16, x16) states & basic-block leaders
+    # Discover reachable (va, m16, x16) states & state-specialized basic-block leaders.
+    # Keying blocks by (va, m16, x16) lets real 65C816 ROMs share subroutines across 8-bit and
+    # 16-bit M/X caller states and restore caller flags dynamically via PHP/PLP and RTI.
     roots: List[Tuple[int, bool, bool]] = [(drv.entry_va, False, False)]
     for er in (extra_roots or []):
-        roots.append((er, False, False))
-    leaders: Dict[int, Tuple[bool, bool]] = {va: (m, x) for va, m, x in roots}
+        if isinstance(er, tuple):
+            roots.append((int(er[0]), bool(er[1]), bool(er[2])))
+        else:
+            roots.append((int(er), False, False))
+    leaders: Set[Tuple[int, bool, bool]] = set(roots)
     work: List[Tuple[int, bool, bool]] = list(roots)
-    visited_insns: Dict[int, Tuple[str, str, bytes, int, bool, bool]] = {}
+    visited_insns: Dict[Tuple[int, bool, bool], Tuple[str, str, bytes, int]] = {}
     unsupported: List[str] = []
+
+    def add_leader(st: Tuple[int, bool, bool]) -> None:
+        if st not in leaders:
+            leaders.add(st)
+            work.append(st)
 
     while work:
         va, m16, x16 = work.pop()
         while True:
-            if va in visited_insns:
+            key = (va, m16, x16)
+            if key in visited_insns:
                 break
             if va < base or va >= base + len(img):
                 break
@@ -2035,7 +2050,7 @@ def lift_65c816_driver(
             mn, mode, wf = OPCODES_65C816[opc]
             if mode in ("imp", "acc"):
                 sz = 1
-            elif mode in ("imm8", "dp", "rel"):
+            elif mode in ("imm8", "dp", "dpx", "rel"):
                 sz = 2
             elif mode == "imm":
                 sz = 3 if ((wf == "M" and m16) or (wf == "X" and x16)) else 2
@@ -2046,7 +2061,7 @@ def lift_65c816_driver(
             else:
                 sz = 1
             raw = img[va - base : va - base + sz]
-            visited_insns[va] = (mn, mode, raw, sz, m16, x16)
+            visited_insns[key] = (mn, mode, raw, sz)
 
             if mn == "REP":
                 imm = raw[1]
@@ -2065,36 +2080,34 @@ def lift_65c816_driver(
             if mode == "rel":
                 rel = raw[1] - 256 if raw[1] >= 128 else raw[1]
                 tgt = (nxt + rel) & 0xFFFF
-                if tgt not in leaders:
-                    leaders[tgt] = (m16, x16)
-                    work.append((tgt, m16, x16))
+                add_leader((tgt, m16, x16))
                 if mn == "BRA":
                     break
-                if nxt not in leaders:
-                    leaders[nxt] = (m16, x16)
-                    work.append((nxt, m16, x16))
+                add_leader((nxt, m16, x16))
                 break
             elif mn == "JMP":
                 tgt = raw[1] | (raw[2] << 8)
-                if tgt not in leaders:
-                    leaders[tgt] = (m16, x16)
-                    work.append((tgt, m16, x16))
+                add_leader((tgt, m16, x16))
                 break
             elif mn == "JSR":
                 tgt = raw[1] | (raw[2] << 8)
-                if tgt not in leaders:
-                    leaders[tgt] = (m16, x16)
-                    work.append((tgt, m16, x16))
-                if nxt not in leaders:
-                    leaders[nxt] = (m16, x16)
-                    work.append((nxt, m16, x16))
+                add_leader((tgt, m16, x16))
+                add_leader((nxt, m16, x16))
                 break
-            elif mn in ("RTS", "RTL"):
+            elif mn == "PLP":
+                # PLP dynamically restores M/X from the stack; terminate block and seed
+                # width-safe continuation across M/X states so subsequent RTS/CLC/SEC work.
+                for bm in (False, True):
+                    for bx in (False, True):
+                        add_leader((nxt, bm, bx))
+                break
+            elif mn in ("RTS", "RTL", "RTI"):
                 break
             va = nxt
 
-    sorted_leaders = sorted(v for v in leaders if v in visited_insns)
-    leader_set = set(sorted_leaders)
+    sorted_states = sorted(st for st in leaders if st in visited_insns)
+    leader_set = set(sorted_states)
+    sorted_vas = sorted({st[0] for st in sorted_states})
     up = prefix.upper()
     out: List[str] = [_W65816_RT_C]
     out.append(f"/* JANUS-AOT Clean-Room Lifted WDC 65C816 Driver: {drv.name} */")
@@ -2107,21 +2120,27 @@ def lift_65c816_driver(
         out.append("    " + ", ".join(f"0x{b:02x}" for b in img[i : i + 16]) + ",")
     out.append("};")
 
-    total_insns = 0
-    for lva in sorted_leaders:
-        out.append(f"static void {prefix}_bb_{lva:04x}(janus_65c816_cpu_t *c);")
+    def st_tag(va_i: int, m_b: bool, x_b: bool) -> str:
+        return f"{va_i:04x}_{1 if m_b else 0}{1 if x_b else 0}"
 
-    for lva in sorted_leaders:
-        out.append(f"static void {prefix}_bb_{lva:04x}(janus_65c816_cpu_t *c) {{")
+    def st_case(va_i: int, m_b: bool, x_b: bool) -> int:
+        return (va_i << 2) | (2 if m_b else 0) | (1 if x_b else 0)
+
+    total_insns = 0
+    for lva, lm16, lx16 in sorted_states:
+        out.append(f"static void {prefix}_bb_{st_tag(lva, lm16, lx16)}(janus_65c816_cpu_t *c);")
+
+    for lva, lm16, lx16 in sorted_states:
+        out.append(f"static void {prefix}_bb_{st_tag(lva, lm16, lx16)}(janus_65c816_cpu_t *c) {{")
         out.append("    c->block_count++;")
-        va = lva
+        va, m16, x16 = lva, lm16, lx16
         terminated = False
-        while va in visited_insns:
-            if va != lva and va in leader_set:
+        while (va, m16, x16) in visited_insns:
+            if (va, m16, x16) != (lva, lm16, lx16) and (va, m16, x16) in leader_set:
                 out.append(f"    c->pc = 0x{va:04x}u; return;")
                 terminated = True
                 break
-            mn, mode, raw, sz, m16, x16 = visited_insns[va]
+            mn, mode, raw, sz = visited_insns[(va, m16, x16)]
             total_insns += 1
             nxt = (va + sz) & 0xFFFF
             imm = raw[1] if sz == 2 else ((raw[1] | (raw[2] << 8)) if sz >= 3 else 0)
@@ -2131,6 +2150,8 @@ def lift_65c816_driver(
             def ea_expr() -> str:
                 if mode == "dp":
                     return f"((uint32_t)(c->d + 0x{imm:02x}u) & 0xFFFFu)"
+                if mode == "dpx":
+                    return f"((uint32_t)(c->d + 0x{imm:02x}u + c->x) & 0xFFFFu)"
                 if mode == "abs":
                     return f"(((uint32_t)c->dbr << 16) | 0x{imm:04x}u)"
                 if mode == "abx":
@@ -2154,12 +2175,31 @@ def lift_65c816_driver(
                 out.append("    { uint8_t oe = c->e; c->e = c->p & 1u; c->p = (uint8_t)((c->p & ~1u) | (oe & 1u)); if (c->e) { c->p |= (W816_M | W816_X); c->x &= 0xFFu; c->y &= 0xFFu; } }")
             elif mn == "REP":
                 out.append(f"    c->p &= (uint8_t)~0x{imm:02x}u;")
+                if imm & 0x20: m16 = True
+                if imm & 0x10: x16 = True
             elif mn == "SEP":
                 out.append(f"    c->p |= 0x{imm:02x}u; if (c->p & W816_X) {{ c->x &= 0xFFu; c->y &= 0xFFu; }}")
+                if imm & 0x20: m16 = False
+                if imm & 0x10: x16 = False
             elif mn == "XBA":
                 out.append("    c->a = (uint16_t)((c->a >> 8) | (c->a << 8)); w816_nz8(c, (uint8_t)(c->a & 0xFFu));")
             elif mn == "TCD": out.append("    c->d = c->a; w816_nz16(c, c->d);")
             elif mn == "TCS": out.append("    c->sp = c->a;")
+            elif mn == "TXS": out.append("    c->sp = c->e ? (uint16_t)(0x0100u | (c->x & 0xFFu)) : c->x;")
+            elif mn == "PHK": out.append("    w816_push8(c, c->pbr);")
+            elif mn == "PLB": out.append("    c->dbr = w816_pop8(c); w816_nz8(c, c->dbr);")
+            elif mn == "PHP": out.append("    w816_push8(c, c->p);")
+            elif mn == "PLP":
+                out.append(f"    c->p = w816_pop8(c); if (c->e) c->p |= (W816_M | W816_X); if (c->p & W816_X) {{ c->x &= 0xFFu; c->y &= 0xFFu; }} c->pc = 0x{nxt:04x}u; return;")
+                terminated = True
+                break
+            elif mn == "BIT":
+                if mode == "imm":
+                    if m16: out.append(f"    c->p = (uint8_t)((c->p & ~W816_Z) | (((c->a & 0x{imm:04x}u) == 0u) ? W816_Z : 0u));")
+                    else: out.append(f"    c->p = (uint8_t)((c->p & ~W816_Z) | ((((uint8_t)c->a & 0x{imm:02x}u) == 0u) ? W816_Z : 0u));")
+                else:
+                    if m16: out.append(f"    {{ uint16_t _bv = w816_r16(c, {ea_expr()}); c->p = (uint8_t)((c->p & ~(W816_N | W816_V | W816_Z)) | ((_bv >> 8) & (W816_N | W816_V)) | (((c->a & _bv) == 0u) ? W816_Z : 0u)); }}")
+                    else: out.append(f"    {{ uint8_t _bv = w816_r8(c, {ea_expr()}); c->p = (uint8_t)((c->p & ~(W816_N | W816_V | W816_Z)) | (_bv & (W816_N | W816_V)) | ((((uint8_t)c->a & _bv) == 0u) ? W816_Z : 0u)); }}")
             elif mn == "TAX":
                 out.append("    c->x = c->a; w816_nz16(c, c->x);" if x16 else "    c->x = c->a & 0xFFu; w816_nz8(c, (uint8_t)c->x);")
             elif mn == "TXA":
@@ -2265,6 +2305,10 @@ def lift_65c816_driver(
                 out.append("    c->pc = (uint16_t)(w816_pop16(c) + 1u); c->pbr = w816_pop8(c); return;")
                 terminated = True
                 break
+            elif mn == "RTI":
+                out.append("    c->p = w816_pop8(c); c->pc = w816_pop16(c); if (!c->e) c->pbr = w816_pop8(c); if (c->p & W816_X) { c->x &= 0xFFu; c->y &= 0xFFu; } return;")
+                terminated = True
+                break
             va = nxt
         if not terminated:
             out.append(f"    c->pc = 0x{va:04x}u; return;")
@@ -2274,9 +2318,10 @@ def lift_65c816_driver(
     out.append("    c->pc = entry;")
     out.append("    for (uint32_t _st = 0u; _st < 60000u && !c->halted; _st++) {")
     out.append("        if (c->pc == W816_RET_SENTINEL) return;")
-    out.append("        switch (c->pc) {")
-    for lva in sorted_leaders:
-        out.append(f"            case 0x{lva:04x}u: {prefix}_bb_{lva:04x}(c); break;")
+    out.append("        uint32_t _key = ((uint32_t)c->pc << 2) | ((c->p & W816_M) ? 0u : 2u) | ((c->p & W816_X) ? 0u : 1u);")
+    out.append("        switch (_key) {")
+    for lva, lm16, lx16 in sorted_states:
+        out.append(f"            case 0x{st_case(lva, lm16, lx16):06x}u: {prefix}_bb_{st_tag(lva, lm16, lx16)}(c); break;")
     out.append("            default: c->trap_count++; c->halted = 1; return;")
     out.append("        }")
     out.append("    }")
@@ -2292,9 +2337,9 @@ def lift_65c816_driver(
         input_sha256=drv.sha256,
         arch="w65c816",
         entry_va=drv.entry_va,
-        block_count=len(sorted_leaders),
+        block_count=len(sorted_states),
         insn_count=total_insns,
-        discovered_vas=sorted_leaders,
+        discovered_vas=sorted_vas,
         import_names=[],
         vmm_services=[],
         unsupported=unsupported,

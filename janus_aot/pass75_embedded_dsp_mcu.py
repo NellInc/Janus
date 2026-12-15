@@ -769,7 +769,46 @@ static janus_tms320_cpu_t g_cpu;
 static float g_ph[3];
 static float g_fcur[2];
 static float g_chime;
-static uint8_t g_waterfall[28][16];
+static uint8_t g_pw_spec[168][48];
+static uint8_t g_pw_env[168];
+static int8_t  g_ecg_hist[168];
+
+static inline float tms_exp_approx(float x) {{
+    /* Smooth positive bell curve e^(-x) for x >= 0 */
+    if (x <= 0.0f) return 1.0f;
+    if (x > 9.0f) return 0.0f;
+    float t = 1.0f + x * (0.25f + x * (0.03125f + x * 0.0026f));
+    float t2 = t * t;
+    return 1.0f / (t2 * t2);
+}}
+
+static inline float tms_ell(float x, float y, float cx, float cy, float rx, float ry) {{
+    float dx = (x - cx) / rx;
+    float dy = (y - cy) / ry;
+    return dx * dx + dy * dy;
+}}
+
+static inline float tms_speckle(int32_t x, int32_t y, uint32_t seed) {{
+    /* Coherent B-mode acoustic speckle (spatially correlated 2x2 grain) */
+    uint32_t gx = (uint32_t)(x >> 1), gy = (uint32_t)(y >> 1);
+    uint32_t h0 = (gx * 374761393u + gy * 668265263u + seed * 1442695041u);
+    h0 = (h0 ^ (h0 >> 13)) * 1274126177u;
+    uint32_t h1 = ((gx + 1u) * 374761393u + gy * 668265263u + seed * 1442695041u);
+    h1 = (h1 ^ (h1 >> 13)) * 1274126177u;
+    float v0 = (float)((h0 >> 16) & 255u) * (1.0f / 255.0f);
+    float v1 = (float)((h1 >> 16) & 255u) * (1.0f / 255.0f);
+    return 0.65f * v0 + 0.35f * v1;
+}}
+
+static inline float tms_ecg_sample(float ph) {{
+    /* Realistic clinical Lead-II ECG waveform (P wave, Q dip, tall R spike, S dip, T wave) */
+    float p = tms_exp_approx(((ph - 0.14f) * (ph - 0.14f)) / 0.0018f) * 0.18f;
+    float q = -tms_exp_approx(((ph - 0.24f) * (ph - 0.24f)) / 0.00035f) * 0.22f;
+    float r = tms_exp_approx(((ph - 0.27f) * (ph - 0.27f)) / 0.00045f) * 1.00f;
+    float s = -tms_exp_approx(((ph - 0.30f) * (ph - 0.30f)) / 0.00040f) * 0.32f;
+    float t = tms_exp_approx(((ph - 0.48f) * (ph - 0.48f)) / 0.0042f) * 0.34f;
+    return p + q + r + s + t;
+}}
 
 static uint16_t tms_rdw(uint32_t w) {{
     return (uint16_t)g_tms_dmem[w * 2u] | ((uint16_t)g_tms_dmem[w * 2u + 1u] << 8);
@@ -785,11 +824,31 @@ int32_t janus_wasm_init(void) {{
     memset(&g_bus, 0, sizeof(g_bus));
     memset(&g_cpu, 0, sizeof(g_cpu));
     memset(g_tms_dmem, 0, sizeof(g_tms_dmem));
-    memset(g_waterfall, 0, sizeof(g_waterfall));
+    memset(g_pw_spec, 0, sizeof(g_pw_spec));
+    memset(g_pw_env, 0, sizeof(g_pw_env));
+    memset(g_ecg_hist, 0, sizeof(g_ecg_hist));
     janus_bus_map(&g_bus, 0x0000u, sizeof(g_tms_dmem), g_tms_dmem, JANUS_MEM_RAM);
     g_cpu.bus = &g_bus;
     tms_wrw(3u, 32u); /* steer center */
     tms_wrw(4u, 64u); /* gain */
+    /* Pre-fill spectral Doppler & ECG buffers so Mode 0/1 look clinically rich on frame 1 */
+    for (int col = 0; col < 168; col++) {{
+        float ph = (float)((col * 2) % 50) * (1.0f / 50.0f);
+        g_ecg_hist[col] = (int8_t)(tms_ecg_sample(ph) * 14.0f);
+        float sys = tms_exp_approx(((ph - 0.36f) * (ph - 0.36f)) / 0.0055f);
+        float e_w = tms_exp_approx(((ph - 0.64f) * (ph - 0.64f)) / 0.0065f);
+        float a_w = tms_exp_approx(((ph - 0.84f) * (ph - 0.84f)) / 0.0040f) * 0.62f;
+        float v_vel = (e_w + a_w) * 0.86f - sys * 0.78f;
+        int cbin = 24 + (int)(v_vel * 20.0f);
+        if (cbin < 2) cbin = 2; if (cbin > 45) cbin = 45;
+        g_pw_env[col] = (uint8_t)cbin;
+        for (int b = 0; b < 48; b++) {{
+            int d = b - cbin; if (d < 0) d = -d;
+            int iv = (d <= 2) ? (220 - d * 48) : ((b >= 24 && b < cbin) || (b <= 24 && b > cbin) ? (115 - d * 4) : 0);
+            if (iv < 0) iv = 0;
+            g_pw_spec[col][b] = (uint8_t)iv;
+        }}
+    }}
     g_ph[0] = g_ph[1] = g_ph[2] = 0.0f;
     g_fcur[0] = 196.0f; g_fcur[1] = 293.66f; g_chime = 0.0f;
     return 1;
@@ -806,17 +865,47 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     uint32_t mode  = (uint32_t)tms_rdw(2u) % 3u;
     int32_t  steer = (int32_t)tms_rdw(3u) - 32;
     uint32_t gain  = (uint32_t)tms_rdw(4u);
-    uint32_t gate  = (uint32_t)tms_rdw(5u) & 1u;
+    uint32_t gate  = (uint32_t)tms_rdw(5u) & 1u; /* 0 = Apical 4-Chamber Heart, 1 = Obstetric Fetal Profile */
     uint32_t burst = (uint32_t)tms_rdw(7u);
     uint32_t env   = (uint32_t)tms_rdw(8u);
     uint32_t acc_l = (uint32_t)tms_rdw(10u);
     uint32_t acc_h = (uint32_t)tms_rdw(11u);
     uint32_t ni    = (uint32_t)tms_rdw(12u) & 7u;
 
-    if ((g_frame_num & 1u) == 0u) {{
-        for (int c = 0; c < 27; c++)
-            for (int b = 0; b < 16; b++) g_waterfall[c][b] = g_waterfall[c + 1][b];
-        for (int b = 0; b < 16; b++) g_waterfall[27][b] = (uint8_t)(tms_rdw(32u + (uint32_t)b) & 0xFFu);
+    /* Cardiac cycle phase: 72 BPM (~50 frames/beat @ 60 fps) for adult heart, 144 BPM (~25 f/beat) for fetal */
+    float period = gate ? 25.0f : 50.0f;
+    float cph = (float)(g_frame_num % (uint32_t)period) / period;
+    float systole = tms_exp_approx(((cph - 0.36f) * (cph - 0.36f)) / 0.0060f);
+    float e_wave  = tms_exp_approx(((cph - 0.64f) * (cph - 0.64f)) / 0.0068f);
+    float a_wave  = tms_exp_approx(((cph - 0.84f) * (cph - 0.84f)) / 0.0042f) * 0.62f;
+    float diastole = e_wave + a_wave;
+    float gain_f = 0.58f + (float)gain * (0.84f / 128.0f);
+    float fir_mod = 0.88f + (float)(env & 63u) * (0.24f / 63.0f);
+
+    /* Advance scrolling clinical PW Spectral Doppler waterfall + Lead-II ECG buffer */
+    for (int col = 0; col < 167; col++) {{
+        g_ecg_hist[col] = g_ecg_hist[col + 1];
+        g_pw_env[col] = g_pw_env[col + 1];
+        for (int b = 0; b < 48; b++) g_pw_spec[col][b] = g_pw_spec[col + 1][b];
+    }}
+    g_ecg_hist[167] = (int8_t)(tms_ecg_sample(cph) * 14.0f);
+    float steer_f = 1.0f + (float)steer * 0.008f;
+    float vel_norm = (diastole * 0.88f - systole * 0.82f) * steer_f * fir_mod;
+    if (vel_norm > 0.96f) vel_norm = 0.96f;
+    if (vel_norm < -0.96f) vel_norm = -0.96f;
+    int cbin = 24 + (int)(vel_norm * 20.0f);
+    if (cbin < 2) cbin = 2; if (cbin > 45) cbin = 45;
+    g_pw_env[167] = (uint8_t)cbin;
+    for (int b = 0; b < 48; b++) {{
+        int d = b - cbin; if (d < 0) d = -d;
+        uint32_t sp_bin = tms_rdw(32u + (uint32_t)(b % 16)) & 63u;
+        int inside = ((cbin >= 24 && b >= 24 && b <= cbin) || (cbin < 24 && b <= 24 && b >= cbin));
+        int iv = 0;
+        if (d <= 2) iv = 225 - d * 42 + (int)(sp_bin >> 1);
+        else if (inside) iv = 72 + (int)sp_bin - d * 2;
+        else if (b == 24) iv = 28;
+        if (iv < 0) iv = 0; if (iv > 255) iv = 255;
+        g_pw_spec[167][b] = (uint8_t)iv;
     }}
 
     /* Clinical Dark-Slate TI TMS320 Medical Ultrasound Console Bezel */
@@ -827,93 +916,307 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     fb_text(274, 3, "TMS320", 88, 218, 252, 1);
 
     hw_rrect_shaded(6, 17, 200, 158, 5, 58, 66, 78, 34, 40, 50, 74, 92, 114);
-    fb_rect(10, 21, 192, 126, 6, 10, 16);
+    fb_rect(10, 21, 192, 126, 4, 7, 12);
     fb_rect_outline(10, 21, 192, 126, 56, 142, 174);
 
     int32_t vx = 12, vy = 23, vw = 188, vh = 122;
     if (mode == 0u) {{
-        /* Mode 0: Phased-Array B-Mode & Color-Flow Doppler Sector Scan */
-        fb_rect(vx, vy, vw, vh, 4, 8, 14);
-        int32_t ox = vx + vw / 2, oy = vy + 10;
-        float sweep = fb_sinf((float)g_frame_num * 0.08f) * 0.45f + (float)steer * 0.012f;
-        /* Render 22 radial ultrasound rays with B-mode speckle + Color-Flow Doppler core */
-        for (int r_i = 0; r_i < 22; r_i++) {{
-            float ang = -0.66f + (float)r_i * 0.063f + (float)steer * 0.004f;
-            float sa = fb_sinf(ang), ca = fb_cosf(ang);
-            for (int d = 18; d < 102; d += 3) {{
-                int32_t px = ox + (int32_t)(sa * (float)d);
-                int32_t py = oy + (int32_t)(ca * (float)d);
-                if (px < vx + 2 || px >= vx + vw - 2 || py < vy + 2 || py >= vy + vh - 2) continue;
-                uint32_t h = (uint32_t)((r_i * 37 + d * 13 + (int32_t)env) & 63);
-                int in_vessel = (d > 42 && d < 78 && r_i >= 7 && r_i <= 14);
-                if (in_vessel) {{
-                    float flow = fb_sinf((float)g_frame_num * 0.14f + (float)d * 0.08f);
-                    uint8_t cr = (flow > 0.0f) ? fb_clamp8(140 + (int32_t)(flow * 115.0f)) : 32u;
-                    uint8_t cg = gate ? 196u : 92u;
-                    uint8_t cb = (flow <= 0.0f) ? fb_clamp8(150 + (int32_t)(-flow * 105.0f)) : 54u;
-                    fb_rect(px, py, 3, 2, cr, cg, cb);
+        /* Mode 0: True Clinical Curvilinear B-Mode + BART Color-Flow Doppler Anatomy */
+        fb_rect(vx, vy, vw, vh, 3, 5, 9);
+        int32_t ox = vx + vw / 2 - 4, oy = vy + 6;
+        float steer_ang = (float)steer * 0.008f;
+        uint32_t sp_seed = (g_frame_num >> 2) + (env & 15u);
+
+        /* Render full curvilinear phased-array sector pixel-by-pixel with true anatomical shape */
+        for (int32_t py = vy + 10; py < vy + vh - 16; py++) {{
+            float dy = (float)(py - oy);
+            for (int32_t px = vx + 6; px < vx + vw - 14; px++) {{
+                float dx = (float)(px - ox);
+                float r2 = dx * dx + dy * dy;
+                if (r2 < 144.0f || r2 > 10201.0f) continue; /* r in [12, 101] */
+                /* Phased-array sector wedge: |dx| <= dy * tan(43 deg) ~= 0.93 */
+                float sx_lim = dy * 0.94f;
+                if (dx < -sx_lim || dx > sx_lim) continue;
+
+                /* Subtle probe near-field tissue & coherent B-mode ultrasound speckle */
+                float sp = tms_speckle(px, py, sp_seed);
+                float r_norm = dy * (1.0f / 101.0f);
+                float tgc = 0.85f + 0.30f * r_norm;
+                float bmode = (18.0f + 16.0f * sp) * tgc; /* soft surrounding mediastinum/parenchyma */
+                float doppler_v = 0.0f;
+                int in_doppler = 0;
+
+                /* Local coordinates centered on anatomical organ inside sector */
+                float ux = dx - steer_ang * dy * 0.35f;
+                float uy = dy - 56.0f;
+
+                if (gate == 0u) {{
+                    /* === APICAL 4-CHAMBER CARDIAC ECHOCARDIOGRAM (BEATING HEART) === */
+                    float squeeze = 1.0f - 0.16f * systole;
+                    /* Outer pear/teardrop cardiac contour (narrow apex at top uy=-32, wider base at uy=+26) */
+                    float w_taper = 1.0f + 0.30f * (uy * (1.0f / 34.0f));
+                    if (w_taper < 0.56f) w_taper = 0.56f;
+                    float h_rx = 34.0f * w_taper * (uy < 4.0f ? (0.92f + 0.08f * squeeze) : 1.0f);
+                    float h_ry = 36.0f;
+                    float outer_e = tms_ell(ux, uy, 0.0f, 0.0f, h_rx, h_ry);
+
+                    if (outer_e <= 1.24f) {{
+                        /* Bright hyperechoic pericardial rim + thick muscular myocardium */
+                        if (outer_e > 0.86f && outer_e <= 1.18f) {{
+                            float rim = 1.0f - fabsf(outer_e - 1.00f) * 5.2f;
+                            if (rim < 0.0f) rim = 0.0f;
+                            bmode = 72.0f + 148.0f * rim * (0.68f + 0.50f * sp);
+                        }} else if (outer_e <= 0.86f) {{
+                            /* Myocardial wall base luminance (bright tissue between chambers) */
+                            bmode = 108.0f + 78.0f * sp;
+                            /* 4 distinct dark anechoic blood-filled chambers! */
+                            float lv = tms_ell(ux, uy,  13.5f, -11.5f, 12.2f * squeeze, 17.5f * (0.94f + 0.06f * squeeze));
+                            float rv = tms_ell(ux, uy, -13.0f, -10.0f, 10.2f * squeeze, 15.8f * (0.94f + 0.06f * squeeze));
+                            float la = tms_ell(ux, uy,  12.0f,  17.5f, 12.5f, 11.2f);
+                            float ra = tms_ell(ux, uy, -12.0f,  17.0f, 11.2f, 10.6f);
+                            /* Bright interventricular septum & AV valve crux highlights */
+                            int is_septum = (fabsf(ux) < 3.0f && uy > -27.0f && uy < 27.0f);
+                            int is_annulus = (fabsf(uy - 5.5f) < 2.6f && fabsf(ux) < 26.0f);
+                            if (lv < 1.0f || rv < 1.0f || la < 1.0f || ra < 1.0f) {{
+                                float edge = 1.0f;
+                                if (lv < 1.0f && lv > 0.72f) edge = (lv - 0.72f) * 3.5f;
+                                else if (rv < 1.0f && rv > 0.72f) edge = (rv - 0.72f) * 3.5f;
+                                else if (la < 1.0f && la > 0.72f) edge = (la - 0.72f) * 3.5f;
+                                else if (ra < 1.0f && ra > 0.72f) edge = (ra - 0.72f) * 3.5f;
+                                else edge = 0.0f;
+                                /* Dark anechoic blood pool with bright endocardial border */
+                                bmode = 9.0f + 12.0f * sp + edge * 112.0f;
+                            }}
+                            if (is_septum) bmode = 148.0f + 72.0f * sp;
+                            if (is_annulus) bmode = 165.0f + 68.0f * sp;
+
+                            /* Animated hinged Mitral & Tricuspid Valve Leaflets (open upward into ventricles in diastole!) */
+                            float v_open = diastole * 7.5f;
+                            if (ux > 4.0f && ux < 21.0f) {{
+                                float vy_mv = 5.5f - v_open * (1.0f - fabsf(ux - 12.5f) * 0.11f);
+                                if (fabsf(uy - vy_mv) < 1.7f && fabsf(ux - 12.5f) > 1.8f * diastole) {{
+                                    bmode = 232.0f;
+                                }}
+                            }}
+                            if (ux < -4.0f && ux > -20.0f) {{
+                                float vy_tv = 5.5f - v_open * 0.85f * (1.0f - fabsf(ux + 12.0f) * 0.11f);
+                                if (fabsf(uy - vy_tv) < 1.6f && fabsf(ux + 12.0f) > 1.6f * diastole) {{
+                                    bmode = 220.0f;
+                                }}
+                            }}
+
+                            /* Pulsatile BART Color-Flow Doppler transvalvular blood jet inside LV/LA & RV */
+                            float jet_lv = tms_ell(ux, uy, 12.8f, -1.0f - diastole * 5.0f, 6.4f, 14.5f);
+                            float jet_rv = tms_ell(ux, uy, -12.0f, 0.5f - diastole * 4.0f, 4.8f, 11.5f);
+                            if (jet_lv < 1.0f && (diastole > 0.18f || systole > 0.18f)) {{
+                                float prof = (1.0f - jet_lv);
+                                doppler_v = (diastole > systole) ? (diastole * prof * 1.15f) : (-systole * prof * 1.10f);
+                                in_doppler = 1;
+                            }} else if (jet_rv < 1.0f && (diastole > 0.22f || systole > 0.22f)) {{
+                                float prof = (1.0f - jet_rv);
+                                doppler_v = (diastole > systole) ? (diastole * prof * 0.85f) : (-systole * prof * 0.80f);
+                                in_doppler = 1;
+                            }}
+                        }}
+                    }}
                 }} else {{
-                    uint8_t gval = fb_clamp8((int32_t)((h * gain) >> 6) + 22);
-                    fb_rect(px, py, 2, 2, gval, fb_clamp8(gval + 8), fb_clamp8(gval + 18));
+                    /* === 2ND-TRIMESTER OBSTETRIC FETAL PROFILE SCAN (SPACE TOGGLE) === */
+                    /* Dark anechoic amniotic fluid gestational sac inside echogenic uterine wall */
+                    float sac = tms_ell(ux, uy, 0.0f, 3.0f, 52.0f, 38.0f);
+                    if (sac > 0.90f && sac < 1.16f) {{
+                        bmode = 135.0f + 78.0f * sp; /* Bright curved uterine wall & anterior placenta */
+                    }} else if (sac <= 0.90f) {{
+                        bmode = 8.0f + 10.0f * sp; /* Dark anechoic amniotic fluid */
+                        float breath = fb_sinf((float)g_frame_num * 0.08f) * 1.1f;
+                        /* Fetal Cranium (head on left, facing upward/right with unmistakable profile!) */
+                        float skull = tms_ell(ux, uy, -19.0f, -5.0f + breath * 0.5f, 14.5f, 13.0f);
+                        /* Facial profile: nose bridge, nose tip, lips, chin protruding above/right of skull */
+                        float nose  = tms_ell(ux, uy, -13.0f, -18.5f + breath * 0.5f, 4.2f, 3.6f);
+                        float chin  = tms_ell(ux, uy,  -7.5f, -14.5f + breath * 0.5f, 4.0f, 3.2f);
+                        /* Curved Fetal Torso / Thorax & Abdomen */
+                        float torso = tms_ell(ux, uy,   8.0f,   5.0f + breath, 21.5f, 13.8f);
+                        /* Fetal Limbs (tucked arm & bent knee) */
+                        float arm   = tms_ell(ux, uy,   0.0f, -10.0f + breath, 6.0f, 3.4f);
+                        float leg   = tms_ell(ux, uy,  25.0f,  -6.0f + breath, 7.5f, 4.2f);
+
+                        if (skull <= 1.0f) {{
+                            if (skull > 0.72f) bmode = 195.0f + 50.0f * sp; /* Bright hyperechoic calvarium bone! */
+                            else bmode = 52.0f + 38.0f * sp + (fabsf(uy + 5.0f - breath * 0.5f) < 1.2f ? 52.0f : 0.0f);
+                        }}
+                        if (nose <= 1.0f || chin <= 1.0f) bmode = 182.0f + 52.0f * sp;
+                        if (torso <= 1.0f) {{
+                            bmode = 92.0f + 64.0f * sp;
+                            if (torso > 0.78f) bmode += 44.0f;
+                            /* Echogenic beaded fetal vertebral spine along the lower-back curve */
+                            float sp_y = 14.5f + breath - (ux - 8.0f) * (ux - 8.0f) * 0.015f;
+                            if (ux > -8.0f && ux < 26.0f && fabsf(uy - sp_y) < 2.6f) {{
+                                int bead = (((int32_t)(ux + 20.0f)) % 5) < 3;
+                                bmode = bead ? 236.0f : 118.0f;
+                            }}
+                            /* Fetal cardiac chamber & umbilical Color-Flow Doppler */
+                            float fheart = tms_ell(ux, uy, 1.5f, 1.0f + breath, 4.8f, 4.2f);
+                            if (fheart < 1.0f) {{
+                                doppler_v = (diastole > systole) ? (0.95f * (1.0f - fheart)) : (-0.90f * (1.0f - fheart));
+                                in_doppler = 1;
+                            }}
+                        }}
+                        if (arm <= 1.0f || leg <= 1.0f) bmode = 148.0f + 58.0f * sp;
+                        /* Pulsing umbilical cord vessel loop above abdomen */
+                        float umb = tms_ell(ux, uy, 12.0f, -12.5f, 6.2f, 3.2f);
+                        if (umb < 1.0f) {{
+                            doppler_v = (ux > 12.0f ? 0.85f : -0.85f) * (0.45f + 0.55f * systole);
+                            in_doppler = 1;
+                        }}
+                    }}
+                }}
+
+                bmode *= gain_f * fir_mod;
+                uint8_t gv = fb_clamp8((int32_t)bmode);
+                if (in_doppler && fabsf(doppler_v) > 0.12f) {{
+                    float dv = doppler_v;
+                    if (dv > 1.0f) dv = 1.0f; if (dv < -1.0f) dv = -1.0f;
+                    uint8_t cr, cg, cb;
+                    if (dv > 0.0f) {{
+                        /* BART Red -> Orange -> Yellow (flow TOWARD transducer) */
+                        cr = fb_clamp8(120 + (int32_t)(dv * 135.0f));
+                        cg = fb_clamp8((int32_t)(dv * dv * 210.0f));
+                        cb = 26u;
+                    }} else {{
+                        /* BART Deep Blue -> Cyan (flow AWAY from transducer) */
+                        float nd = -dv;
+                        cr = 22u;
+                        cg = fb_clamp8((int32_t)(nd * nd * 215.0f));
+                        cb = fb_clamp8(130 + (int32_t)(nd * 125.0f));
+                    }}
+                    fb_px(px, py, (uint8_t)((cr * 3 + gv) >> 2), (uint8_t)((cg * 3 + gv) >> 2), (uint8_t)((cb * 3 + gv) >> 2));
+                }} else {{
+                    /* Subtle cool-blue clinical phosphor tint on crisp grayscale B-mode */
+                    fb_px(px, py, gv, fb_clamp8((int32_t)gv + 4), fb_clamp8((int32_t)gv + 11));
                 }}
             }}
         }}
-        /* Active Pulsed-Wave Doppler Beam Line + Sample Gate */
-        int32_t gx1 = ox + (int32_t)(fb_sinf(sweep) * 98.0f);
-        int32_t gy1 = oy + (int32_t)(fb_cosf(sweep) * 98.0f);
-        fb_line(ox, oy, gx1, gy1, gate ? 255 : 96, gate ? 216 : 232, gate ? 82 : 255, 0);
-        int32_t mx = ox + (int32_t)(fb_sinf(sweep) * 60.0f);
-        int32_t my = oy + (int32_t)(fb_cosf(sweep) * 60.0f);
-        fb_rect_outline(mx - 4, my - 3, 9, 7, 255, 224, 96);
-        fb_text(vx + 5, vy + 4, gate ? "PW DOPPLER GATE" : "COLOR FLOW 4-CH", 124, 242, 255, 1);
-        fb_text(vx + 5, vy + 111, "LT/MPY/APAC FIR LIVE", 132, 245, 178, 1);
+
+        /* Clinical Sector Arc Outline, cm Depth Ticks (right), BART Color Bar, TGC Curve (left) */
+        for (int s = 0; s < 24; s++) {{
+            float a = -0.75f + (float)s * (1.50f / 23.0f);
+            fb_px(ox + (int32_t)(fb_sinf(a) * 101.0f), oy + (int32_t)(fb_cosf(a) * 101.0f), 68, 128, 152);
+        }}
+        for (int cm = 1; cm <= 4; cm++) {{
+            int32_t ty = oy + cm * 22;
+            fb_hline(vx + vw - 11, vx + vw - 6, ty, 124, 206, 232);
+        }}
+        /* BART Color-Flow Legend Bar on right edge */
+        for (int k = 0; k < 44; k++) {{
+            float t = 1.0f - (float)k * (2.0f / 43.0f);
+            uint8_t lr = (t > 0.0f) ? fb_clamp8(130 + (int32_t)(t * 125.0f)) : 18u;
+            uint8_t lg = fb_clamp8((int32_t)(t * t * 210.0f));
+            uint8_t lb = (t < 0.0f) ? fb_clamp8(135 + (int32_t)(-t * 120.0f)) : 24u;
+            fb_rect(vx + vw - 7, vy + 20 + k, 4, 1, lr, lg, lb);
+        }}
+        /* Left-margin Time-Gain Compensation (TGC) curve */
+        for (int k = 0; k < 5; k++) {{
+            int32_t gy = vy + 26 + k * 14;
+            int32_t gx = vx + 4 + (int32_t)(((gain >> 4) + (uint32_t)k) & 7u);
+            fb_hline(vx + 3, gx + 2, gy, 74, 146, 178);
+            fb_rect(gx, gy - 1, 3, 3, 132, 236, 255);
+        }}
+        /* Chamber / Anatomy micro-labels + live green Lead-II ECG trace along bottom */
+        if (gate == 0u) {{
+            fb_text(vx + 4, vy + 3, "APICAL 4-CH HEART", 132, 242, 255, 1);
+            fb_text(vx + vw - 44, vy + 3, "72 BPM", 112, 248, 148, 1);
+            fb_text(ox + 16, oy + 42, "LV", 196, 236, 255, 1);
+            fb_text(ox - 26, oy + 42, "RV", 176, 218, 242, 1);
+            fb_text(ox + 15, oy + 71, "LA", 176, 218, 242, 1);
+            fb_text(ox - 25, oy + 71, "RA", 162, 206, 232, 1);
+        }} else {{
+            fb_text(vx + 4, vy + 3, "OB FETAL PROFILE", 255, 224, 118, 1);
+            fb_text(vx + vw - 46, vy + 3, "144 BPM", 112, 248, 148, 1);
+        }}
+        /* Live Synchronized Green Clinical Lead-II ECG Strip */
+        int32_t ecg_y0 = vy + vh - 7;
+        for (int col = 1; col < 168; col++) {{
+            int32_t y1 = ecg_y0 - (int32_t)g_ecg_hist[col - 1] / 2;
+            int32_t y2 = ecg_y0 - (int32_t)g_ecg_hist[col] / 2;
+            fb_line(vx + 10 + col - 1, y1, vx + 10 + col, y2, 72, 248, 138, 0);
+        }}
     }} else if (mode == 1u) {{
-        /* Mode 1: Spectral Doppler Waterfall & 16-Band Q15 FIR Bank */
-        fb_rect(vx, vy, vw, vh, 6, 10, 18);
-        fb_text(vx + 6, vy + 5, "SPECTRAL DOPPLER WATERFALL", 124, 240, 255, 1);
-        for (int c = 0; c < 28; c++) {{
-            for (int b = 0; b < 16; b++) {{
-                uint8_t v = g_waterfall[c][b];
-                uint8_t r = fb_clamp8((int32_t)v * 3);
-                uint8_t g = fb_clamp8((int32_t)v * 2 + 20);
-                uint8_t bl = fb_clamp8(64 + (int32_t)v * 3);
-                fb_rect(vx + 8 + c * 6, vy + 18 + (15 - b) * 5, 5, 4, r, g, bl);
+        /* Mode 1: Clinical Pulsed-Wave (PW) Spectral Doppler Velocity Waterfall + Synced ECG */
+        fb_rect(vx, vy, vw, vh, 4, 7, 13);
+        fb_text(vx + 5, vy + 4, "PW SPECTRAL DOPPLER", 124, 240, 255, 1);
+        fb_text(vx + vw - 42, vy + 4, "+120", 255, 188, 96, 1);
+        int32_t sy0 = vy + 16;
+        for (int col = 0; col < 168; col++) {{
+            for (int b = 0; b < 48; b++) {{
+                uint8_t v = g_pw_spec[col][b];
+                if (v < 8u) continue;
+                int32_t py = sy0 + (47 - b) + (47 - b) / 3;
+                if (py >= vy + vh - 22) continue;
+                uint8_t r = fb_clamp8((int32_t)v + 24);
+                uint8_t g = fb_clamp8((int32_t)v - 18);
+                uint8_t bl = fb_clamp8((int32_t)(v >> 2) + 26);
+                fb_px(vx + 10 + col, py, r, g, bl);
             }}
         }}
-        fb_text(vx + 6, vy + 106, "ENVELOPE:", 172, 206, 228, 1);
-        fb_num(vx + 66, vy + 106, (int32_t)env, 255, 218, 96, 1);
-        fb_text(vx + 104, vy + 106, "GAIN:", 172, 206, 228, 1);
-        fb_num(vx + 140, vy + 106, (int32_t)gain, 130, 245, 175, 1);
+        /* Zero-velocity baseline + yellow envelope peak trace */
+        int32_t base_y = sy0 + 24 + 8;
+        fb_hline(vx + 10, vx + 178, base_y, 76, 152, 186);
+        for (int col = 1; col < 168; col++) {{
+            int32_t e1 = sy0 + (47 - (int32_t)g_pw_env[col - 1]) + (47 - (int32_t)g_pw_env[col - 1]) / 3;
+            int32_t e2 = sy0 + (47 - (int32_t)g_pw_env[col]) + (47 - (int32_t)g_pw_env[col]) / 3;
+            fb_line(vx + 10 + col - 1, e1, vx + 10 + col, e2, 255, 232, 92, 0);
+        }}
+        /* Synced ECG trace below spectral waterfall */
+        int32_t ecg_y = vy + vh - 12;
+        for (int col = 1; col < 168; col++) {{
+            int32_t y1 = ecg_y - (int32_t)g_ecg_hist[col - 1] / 2;
+            int32_t y2 = ecg_y - (int32_t)g_ecg_hist[col] / 2;
+            fb_line(vx + 10 + col - 1, y1, vx + 10 + col, y2, 72, 248, 138, 0);
+        }}
+        fb_text(vx + 5, vy + vh - 8, "0 CM/S", 132, 192, 218, 1);
+        fb_text(vx + 56, vy + vh - 8, "ENV:", 172, 206, 228, 1);
+        fb_num(vx + 84, vy + vh - 8, (int32_t)env, 255, 218, 96, 1);
+        fb_text(vx + 120, vy + vh - 8, "GAIN:", 172, 206, 228, 1);
+        fb_num(vx + 154, vy + vh - 8, (int32_t)gain, 130, 245, 175, 1);
     }} else {{
-        /* Mode 2: TMS320 Harvard MAC Pipeline (ACC, PREG, TREG, AR0..AR7, BANZ) */
+        /* Mode 2: TMS320 Harvard MAC Pipeline (ACC, PREG, TREG, AR0..AR3 + Live 8-Tap FIR Taps) */
         hw_vgrad(vx, vy, vw, vh, 10, 16, 28, 14, 24, 38);
         fb_text(vx + 6, vy + 5, "TMS320 HARVARD MAC PIPE", 118, 236, 255, 1);
-        fb_text(vx + 6, vy + 20, "ACC:$", 164, 198, 222, 1);
-        hw_hex4(vx + 38, vy + 20, acc_h, 255, 224, 112);
-        hw_hex4(vx + 66, vy + 20, acc_l, 124, 244, 255);
-        fb_text(vx + 104, vy + 20, "T:$", 164, 198, 222, 1);
-        hw_hex4(vx + 124, vy + 20, (uint32_t)(uint16_t)g_cpu.t, 130, 245, 175);
-        fb_text(vx + 6, vy + 34, "PREG:$", 164, 198, 222, 1);
-        hw_hex4(vx + 44, vy + 34, (uint32_t)g_cpu.p >> 16, 248, 188, 112);
-        hw_hex4(vx + 72, vy + 34, (uint32_t)g_cpu.p & 0xFFFFu, 248, 188, 112);
-        fb_text(vx + 114, vy + 34, "ARP:", 164, 198, 222, 1);
-        fb_num(vx + 144, vy + 34, (int32_t)g_cpu.arp, 255, 224, 112, 1);
-        fb_text(vx + 6, vy + 52, "AUXILIARY REGS AR0-AR3:", 124, 236, 255, 1);
+        fb_text(vx + 6, vy + 18, "ACC:$", 164, 198, 222, 1);
+        hw_hex4(vx + 38, vy + 18, acc_h, 255, 224, 112);
+        hw_hex4(vx + 66, vy + 18, acc_l, 124, 244, 255);
+        fb_text(vx + 104, vy + 18, "T:$", 164, 198, 222, 1);
+        hw_hex4(vx + 124, vy + 18, (uint32_t)(uint16_t)g_cpu.t, 130, 245, 175);
+        fb_text(vx + 6, vy + 30, "PREG:$", 164, 198, 222, 1);
+        hw_hex4(vx + 44, vy + 30, (uint32_t)g_cpu.p >> 16, 248, 188, 112);
+        hw_hex4(vx + 72, vy + 30, (uint32_t)g_cpu.p & 0xFFFFu, 248, 188, 112);
+        fb_text(vx + 114, vy + 30, "ARP:", 164, 198, 222, 1);
+        fb_num(vx + 144, vy + 30, (int32_t)g_cpu.arp, 255, 224, 112, 1);
         for (int i = 0; i < 4; i++) {{
-            fb_text(vx + 6 + i * 46, vy + 66, "AR", 156, 188, 214, 1);
-            fb_num(vx + 18 + i * 46, vy + 66, i, 156, 188, 214, 1);
-            hw_hex4(vx + 6 + i * 46, vy + 78, g_cpu.ar[i], 232, 242, 255);
+            fb_text(vx + 6 + i * 46, vy + 44, "AR", 156, 188, 214, 1);
+            fb_num(vx + 18 + i * 46, vy + 44, i, 156, 188, 214, 1);
+            hw_hex4(vx + 6 + i * 46, vy + 54, g_cpu.ar[i], 232, 242, 255);
         }}
-        fb_text(vx + 6, vy + 96, "8-TAP HAMMING FIR MAC", 130, 245, 175, 1);
-        fb_text(vx + 6, vy + 108, "ZERO-OVERHEAD BANZ", 255, 218, 112, 1);
+        /* Live 8-Tap Hamming Q15 FIR Coefficients (w24..w31) & Echo Buffer (w16..w23) */
+        fb_text(vx + 6, vy + 68, "8-TAP HAMMING FIR + ECHO", 130, 245, 175, 1);
+        fb_rect(vx + 6, vy + 78, 176, 38, 7, 12, 20);
+        fb_rect_outline(vx + 6, vy + 78, 176, 38, 52, 126, 158);
+        for (int k = 0; k < 8; k++) {{
+            uint32_t wv = tms_rdw(24u + (uint32_t)k) & 127u;
+            uint32_t ev = tms_rdw(16u + (uint32_t)k) & 127u;
+            int32_t bh = (int32_t)(wv * 30u / 68u); if (bh > 32) bh = 32;
+            int32_t eh = (int32_t)(ev * 26u / 127u); if (eh > 30) eh = 30;
+            int32_t bx = vx + 12 + k * 21;
+            fb_rect(bx, vy + 114 - bh, 8, bh, 72, 224, 255);
+            fb_rect(bx + 9, vy + 114 - eh, 7, eh, 255, 198, 86);
+        }}
     }}
 
-    /* Lower Clinical Ultrasound Panel: Probe Emblem + Freeze/PW LEDs */
+    /* Lower Clinical Ultrasound Panel: Probe Emblem + Anatomy / PW LEDs */
     fb_rect(10, 150, 192, 21, 32, 38, 48);
     fb_rect_outline(10, 150, 192, 21, 74, 128, 158);
     fb_circle(24, 160, 6, 62, 182, 224, 1);
     fb_rect(21, 162, 6, 6, 186, 214, 234);
-    fb_text(38, 158, "C5X BEAMFORMER", 198, 234, 252, 1);
+    fb_text(38, 158, gate ? "C5X OB FETAL PROBE" : "P4X CARDIAC PROBE", 198, 234, 252, 1);
     p74_led(164, 160, 2, 74, 248, 152, 1);
     p74_led(182, 160, 2, 255, 206, 76, gate ? 1 : 0);
 
@@ -927,10 +1230,10 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     fb_text(217, 68, "ENV:", 164, 192, 216, 1);   fb_num(247, 68, (int32_t)env, 255, 224, 112, 1);
     fb_text(217, 80, "STEER:", 164, 192, 216, 1); fb_num(259, 80, steer, 124, 242, 255, 1);
     fb_text(217, 92, "GAIN:", 164, 192, 216, 1);  fb_num(253, 92, (int32_t)gain, 130, 245, 175, 1);
-    fb_text(217, 104, "GATE:", 164, 192, 216, 1); fb_text(253, 104, gate ? "PW" : "CF", 252, 206, 98, 1);
+    fb_text(217, 104, "SCAN:", 164, 192, 216, 1); fb_text(253, 104, gate ? "FETAL" : "HEART", 252, 206, 98, 1);
     fb_text(217, 116, "ACC:$", 164, 192, 216, 1); hw_hex4(251, 116, acc_l, 224, 236, 252);
     fb_text(217, 132, "ARROWS: BEAM", 168, 182, 208, 1);
-    fb_text(217, 142, "SPACE: GATE", 168, 182, 208, 1);
+    fb_text(217, 142, "SPACE: SCAN", 168, 182, 208, 1);
     fb_text(217, 153, "1-3: DSP MODE", 168, 182, 208, 1);
     fb_text(217, 165, "0 OEM ROM", 128, 238, 184, 1);
 
@@ -990,12 +1293,13 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             ),
             "instructions": (
                 "Use Left/Right arrows (or A/D) to steer the phased-array ultrasound beam, Up/Down (or "
-                "W/S) to adjust receiver gain, press Space to toggle Pulsed-Wave Doppler gate mode, or "
-                "press keys 1-3 (or click below) to switch Sector Scan, Spectral Waterfall, and MAC Pipeline."
+                "W/S) to adjust receiver gain, press Space to switch between Apical 4-Chamber Heart and "
+                "Obstetric Fetal Profile scans, or press keys 1-3 (or click below) to switch B-Mode + "
+                "Color Doppler, PW Spectral Waterfall, and TMS320 MAC Pipeline."
             ),
             "runLabel": "Boot TI TMS320 Doppler DSP",
-            "pulseLabel": "Toggle PW Gate / Pulse (Space)",
-            "modelButtons": ["Color-Flow Sector Scan", "Spectral Waterfall", "TMS320 MAC Pipeline"],
+            "pulseLabel": "Switch Heart / Fetal Scan (Space)",
+            "modelButtons": ["4-Ch Heart / Fetal B-Mode", "PW Spectral Waterfall", "TMS320 MAC Pipeline"],
             "modelTags": ["TI TMS320 (DOPPLER SECTOR)", "TI TMS320 (SPECTRAL FIR)", "TI TMS320 (MAC PIPELINE)"],
             "credit": "JANUS-AOT Clean-Room Implementation (TI TMS320 Ultrasound Doppler Beamformer)",
             "creditUrl": "https://github.com/NellInc/Janus",

@@ -633,15 +633,30 @@ static void sgi_line_clip(
     int32_t x0, int32_t y0, int32_t x1, int32_t y1,
     uint8_t r, uint8_t g, uint8_t b
 ) {{
-    int32_t dx = x1 > x0 ? (x1 - x0) : (x0 - x1), sx = x0 < x1 ? 1 : -1;
-    int32_t dy = -(y1 > y0 ? (y1 - y0) : (y0 - y1)), sy = y0 < y1 ? 1 : -1;
-    int32_t err = dx + dy;
-    for (int32_t st = 0; st < 260; st++) {{
-        if (x0 >= vx0 && x0 <= vx1 && y0 >= vy0 && y0 <= vy1) fb_px(x0, y0, r, g, b);
-        if (x0 == x1 && y0 == y1) break;
-        int32_t e2 = 2 * err;
-        if (e2 >= dy) {{ err += dy; x0 += sx; }}
-        if (e2 <= dx) {{ err += dx; y0 += sy; }}
+    /* Pass 81: Clipped Xiaolin Wu antialiased 3D wireframe line */
+    float fx0 = (float)x0, fy0 = (float)y0, fx1 = (float)x1, fy1 = (float)y1;
+    float dx = fx1 - fx0, dy = fy1 - fy0;
+    float adx = dx < 0.0f ? -dx : dx, ady = dy < 0.0f ? -dy : dy;
+    int steep = ady > adx;
+    if (steep) {{ float t = fx0; fx0 = fy0; fy0 = t; t = fx1; fx1 = fy1; fy1 = t; }}
+    if (fx0 > fx1) {{ float t = fx0; fx0 = fx1; fx1 = t; t = fy0; fy0 = fy1; fy1 = t; }}
+    dx = fx1 - fx0; dy = fy1 - fy0;
+    float grad = (dx < 0.0001f) ? 1.0f : (dy / dx);
+    int32_t ix0 = (int32_t)(fx0 + 0.5f), ix1 = (int32_t)(fx1 + 0.5f);
+    if (ix1 - ix0 > 260) ix1 = ix0 + 260;
+    float iy_f = fy0 + grad * ((float)ix0 - fx0);
+    for (int32_t x = ix0; x <= ix1; x++) {{
+        int32_t iy = (int32_t)(iy_f < 0.0f ? (iy_f - 1.0f) : iy_f);
+        float f = iy_f - (float)iy;
+        uint8_t a0 = (uint8_t)((1.0f - f) * 255.0f), a1 = (uint8_t)(f * 255.0f);
+        if (steep) {{
+            if (iy >= vx0 && iy <= vx1 && x >= vy0 && x <= vy1) fb_blend(iy, x, r, g, b, a0);
+            if (iy + 1 >= vx0 && iy + 1 <= vx1 && x >= vy0 && x <= vy1) fb_blend(iy + 1, x, r, g, b, a1);
+        }} else {{
+            if (x >= vx0 && x <= vx1 && iy >= vy0 && iy <= vy1) fb_blend(x, iy, r, g, b, a0);
+            if (x >= vx0 && x <= vx1 && iy + 1 >= vy0 && iy + 1 <= vy1) fb_blend(x, iy + 1, r, g, b, a1);
+        }}
+        iy_f += grad;
     }}
 }}
 
@@ -768,14 +783,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         /* Mode 0 (Shaded IRIS GL Studio) & Mode 1 (RealityEngine Wireframe + Z-Depth) */
         if (m == 0u) {{
             hw_vgrad(vx, vy, vw, vh, 16, 26, 46, 36, 56, 86);
-            /* Reflective SGI Studio Checker Floor near bottom */
+            /* Pass 81: Anisotropic-filtered SGI Studio Checker Floor (zero horizon shimmer) */
             for (int32_t fy = vy + 84; fy < vy + vh; fy++) {{
-                int32_t depth = fy - (vy + 83);
+                float depth = (float)(fy - (vy + 83));
+                float inv_d = 1.0f / (depth + 5.0f);
+                float gz = 70.0f * inv_d + (float)g_frame_num * 0.125f;
+                float dv = 70.0f * inv_d * inv_d;
+                float du = 4.0f * inv_d;
                 for (int32_t fx = vx; fx < vx + vw; fx++) {{
-                    int32_t gx = ((fx - (vx + vw / 2)) * 8) / (depth + 6);
-                    int32_t gz = (140 / (depth + 4)) + (int32_t)(g_frame_num >> 2);
-                    int chk = (gx + gz) & 1;
-                    fb_px(fx, fy, chk ? 34 : 18, chk ? 52 : 28, chk ? 82 : 48);
+                    float gx = ((float)(fx - (vx + vw / 2)) * 4.0f) * inv_d;
+                    float chk = fb_aniso_checker(gx, gz, du, dv);
+                    fb_px(fx, fy, (uint8_t)(18.0f + 16.0f * chk), (uint8_t)(28.0f + 24.0f * chk), (uint8_t)(48.0f + 34.0f * chk));
                 }}
             }}
         }} else {{
@@ -1785,15 +1803,30 @@ static void sp_line_clip(
     int32_t x0, int32_t y0, int32_t x1, int32_t y1,
     uint8_t r, uint8_t g, uint8_t b
 ) {{
-    int32_t dx = x1 > x0 ? (x1 - x0) : (x0 - x1), sx = x0 < x1 ? 1 : -1;
-    int32_t dy = -(y1 > y0 ? (y1 - y0) : (y0 - y1)), sy = y0 < y1 ? 1 : -1;
-    int32_t err = dx + dy;
-    for (int32_t st = 0; st < 260; st++) {{
-        if (x0 >= vx0 && x0 <= vx1 && y0 >= vy0 && y0 <= vy1) fb_px(x0, y0, r, g, b);
-        if (x0 == x1 && y0 == y1) break;
-        int32_t e2 = 2 * err;
-        if (e2 >= dy) {{ err += dy; x0 += sx; }}
-        if (e2 <= dx) {{ err += dx; y0 += sy; }}
+    /* Pass 81: Clipped Xiaolin Wu antialiased 3D wireframe line */
+    float fx0 = (float)x0, fy0 = (float)y0, fx1 = (float)x1, fy1 = (float)y1;
+    float dx = fx1 - fx0, dy = fy1 - fy0;
+    float adx = dx < 0.0f ? -dx : dx, ady = dy < 0.0f ? -dy : dy;
+    int steep = ady > adx;
+    if (steep) {{ float t = fx0; fx0 = fy0; fy0 = t; t = fx1; fx1 = fy1; fy1 = t; }}
+    if (fx0 > fx1) {{ float t = fx0; fx0 = fx1; fx1 = t; t = fy0; fy0 = fy1; fy1 = t; }}
+    dx = fx1 - fx0; dy = fy1 - fy0;
+    float grad = (dx < 0.0001f) ? 1.0f : (dy / dx);
+    int32_t ix0 = (int32_t)(fx0 + 0.5f), ix1 = (int32_t)(fx1 + 0.5f);
+    if (ix1 - ix0 > 260) ix1 = ix0 + 260;
+    float iy_f = fy0 + grad * ((float)ix0 - fx0);
+    for (int32_t x = ix0; x <= ix1; x++) {{
+        int32_t iy = (int32_t)(iy_f < 0.0f ? (iy_f - 1.0f) : iy_f);
+        float f = iy_f - (float)iy;
+        uint8_t a0 = (uint8_t)((1.0f - f) * 255.0f), a1 = (uint8_t)(f * 255.0f);
+        if (steep) {{
+            if (iy >= vx0 && iy <= vx1 && x >= vy0 && x <= vy1) fb_blend(iy, x, r, g, b, a0);
+            if (iy + 1 >= vx0 && iy + 1 <= vx1 && x >= vy0 && x <= vy1) fb_blend(iy + 1, x, r, g, b, a1);
+        }} else {{
+            if (x >= vx0 && x <= vx1 && iy >= vy0 && iy <= vy1) fb_blend(x, iy, r, g, b, a0);
+            if (x >= vx0 && x <= vx1 && iy + 1 >= vy0 && iy + 1 <= vy1) fb_blend(x, iy + 1, r, g, b, a1);
+        }}
+        iy_f += grad;
     }}
 }}
 

@@ -406,6 +406,67 @@ async function main() {
       errors.push(`Pass 80 pseudo-fullscreen layout failed: ${JSON.stringify(fsCheck)}`);
     }
 
+    // Pass 81: Verify top-docked controls, collapsed Technical Details, [ / ] mode cycling & guarded inputs, and WebGL2 MSAA + AF
+    await selectDemo("directx_9_10_11_12");
+    await page.waitForTimeout(350);
+    const p81Dx = await page.evaluate(() => {
+      const det = document.getElementById("wasm-module-desc-box");
+      const ctrl = document.getElementById("wasm-stage-controls");
+      const stage = document.getElementById("wasm-sdl-stage");
+      const prevBtn = document.getElementById("wasm-mode-prev-btn");
+      const nextBtn = document.getElementById("wasm-mode-next-btn");
+      const ind = document.getElementById("wasm-mode-cycle-indicator");
+      const cr = ctrl?.getBoundingClientRect();
+      const sr = stage?.getBoundingClientRect();
+      const aa = window.__JANUS_WEBGL_AA_AF || null;
+      return {
+        isDetails: det?.tagName === "DETAILS",
+        openByDefault: Boolean(det?.open),
+        controlsAboveStage: Boolean(cr && sr && cr.bottom <= sr.top + 2),
+        prevLabel: prevBtn?.getAttribute("aria-label") || "",
+        nextLabel: nextBtn?.getAttribute("aria-label") || "",
+        ind0: ind?.textContent?.trim() || "",
+        aa,
+        overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+      };
+    });
+    if (!p81Dx.isDetails || p81Dx.openByDefault || !p81Dx.controlsAboveStage || !p81Dx.prevLabel.includes("[") || !p81Dx.nextLabel.includes("]") || p81Dx.ind0 !== "1/6" || p81Dx.overflowX) {
+      errors.push(`Pass 81 DirectX stage UX check failed: ${JSON.stringify(p81Dx)}`);
+    }
+    // Verify clicking Technical Details summary opens it, then close it again
+    await page.click("#wasm-module-desc-box > summary");
+    const detOpened = await page.evaluate(() => Boolean(document.getElementById("wasm-module-desc-box")?.open));
+    await page.click("#wasm-module-desc-box > summary");
+    if (!detOpened) errors.push("Pass 81 Technical Details <details> did not expand on click");
+
+    // Verify ] button and [ keyboard shortcut cycle modes on SNES Coin Dash without hijacking input fields
+    await selectDemo("snes_65c816_mode7_spc700");
+    await page.waitForTimeout(350);
+    await page.click("#wasm-mode-next-btn");
+    await page.waitForTimeout(180);
+    const snesInd1 = await page.evaluate(() => document.getElementById("wasm-mode-cycle-indicator")?.textContent?.trim() || "");
+    await page.evaluate(() => document.getElementById("wasm-sdl-stage")?.focus());
+    await page.keyboard.press("]");
+    await page.waitForTimeout(180);
+    const snesInd2 = await page.evaluate(() => document.getElementById("wasm-mode-cycle-indicator")?.textContent?.trim() || "");
+    await page.keyboard.press("[");
+    await page.waitForTimeout(180);
+    const snesIndBack = await page.evaluate(() => document.getElementById("wasm-mode-cycle-indicator")?.textContent?.trim() || "");
+    if (snesInd1 !== "2/3" || snesInd2 !== "3/3" || snesIndBack !== "2/3") {
+      errors.push(`Pass 81 [ / ] mode cycling failed on SNES: ${snesInd1} -> ${snesInd2} -> ${snesIndBack}`);
+    }
+    // Verify typing [ ] inside Turing Bombe interactive input is NEVER hijacked
+    await selectDemo("turing_1940_bletchley_bombe");
+    await page.waitForTimeout(350);
+    const bombeBefore = await page.evaluate(() => document.getElementById("wasm-mode-cycle-indicator")?.textContent?.trim() || "");
+    await page.focus("#wasm-con6-io-input");
+    await page.keyboard.press("]");
+    await page.waitForTimeout(120);
+    const bombeAfter = await page.evaluate(() => document.getElementById("wasm-mode-cycle-indicator")?.textContent?.trim() || "");
+    if (bombeBefore !== bombeAfter) {
+      errors.push(`Pass 81 keyboard ] was hijacked while focused inside textarea: ${bombeBefore} -> ${bombeAfter}`);
+    }
+
     if (intErrs.length) errors.push(`Interactive console/network errors: ${intErrs.join("; ")}`);
     await ctx.close();
   } finally {

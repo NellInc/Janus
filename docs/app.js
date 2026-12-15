@@ -1169,28 +1169,28 @@
     ps1_r3000a_gte_3d: {
       url: "assets/wasm/mips_ps1_r3000a_gte_3d.wasm",
       file: "mips_ps1_r3000a_gte_3d.wasm",
-      sha256: "9ae549922979996c4b2b0bc5ac71dfe37846f68dca3a1805b097ecc28e909e3e",
+      sha256: "a66e588d213b7db2b340efb4386cf1d48d5035f62c9c8ebfee6d97bc2c4daede",
       provenance: "upstream_source",
-      upstreamLabel: "MIT spicyjpeg/ps1-bare-metal 10_mipmaps + 09_faceLighting + gte.c SHA-256",
-      upstreamSha256: "d31808a5a8361aee0374f2f2340a3d4f054c65b65d55dd8c51578916184a9311",
-      title: "PlayStation 1 R3000A (MIT ps1-bare-metal GTE Ordering-Table 3D)",
-      desc: "Unmodified MIT spicyjpeg/ps1-bare-metal (common/gte.c, common/trig.c, ps1/gpucmd.h) driving a multi-object 3-light Gouraud + mipmapped Ordering-Table scene (09_faceLighting, 10_mipmaps, 07_orderingTable) compiled to MIPS I LE ELF32 (1,615 MIPS I insns, 91 O(1) LUT blocks, 0 unsupported via lift_mips_driver, zero Sony PS1 BIOS). Executes live COP2 GTE RTPT/NCLIP/AVSZ4/NCCS/LZCS commands into a 64-bucket GP0 Ordering Table with authentic affine textures and 15-bit 4x4 Bayer dithering.",
-      meta: "mips_ps1_r3000a_gte_3d.wasm · 180.5 KB (18.7 KB gzip) · 0 host imports",
-      runLabel: "Boot PlayStation 1 GTE Showcase",
-      pulseLabel: "Pulse GTE 3-Light Bank (Space)",
+      upstreamLabel: "Unmodified MIT OpenSNES Breakout main.c (1,067 MIPS32 LE insns, 132 blks)",
+      upstreamSha256: "e34843697a2f2a7417463e512aacdf644358cddb188dbd07b67cc5e6f829dbaf",
+      title: "PlayStation 1 R3000A (Playable MIT OpenSNES Breakout + GTE Perspective Tilt)",
+      desc: "Unmodified MIT-licensed OpenSNES Breakout (main.c by Ulrich Hecht / Alekmaul) compiled natively to MIPS32 Little-Endian R3000A ELF32 (1,067 MIPS32 instructions, 132 basic blocks, 0 unsupported via lift_mips_driver, zero Sony PS1 BIOS). Executes live paddle physics, multi-color 10x10 brick destruction, scoring, and level progression directly in lifted MIPS32 code with 3D-beveled arcade view, PS1 GTE perspective tilt, MIPS R3000A register monitor, and click-free SPU stereo synth.",
+      meta: "mips_ps1_r3000a_gte_3d.wasm · 55.7 KB (17.8 KB gzip) · 0 host imports",
+      runLabel: "Boot PlayStation 1 Breakout",
+      pulseLabel: "Fast Launch / Speed Boost (Space)",
       defaultInput: "PSX",
-      inputLabel: "Orbit the PS1 GTE multi-object temple with WASD/Arrows, Space to boost 3-light NCCS, or switch PS1 Affine Tex+GTE / GTE Gouraud 15-Bit / OT Wireframe+Z",
+      inputLabel: "Move the paddle with Left/Right or A/D, hold Space for fast ball boost (or watch live autopilot), or press [ / ] / keys 1-3 to switch Arcade / GTE 3D Tilt / MIPS R3000A Regs",
       mode: "six_console_3d",
-      consoleTag: "PS1 R3000A (MIT PS1-BARE-METAL)",
-      gpuTag: "COP2 GTE + 64-Bucket OT GP0",
-      audioTag: "SPU 44.1 kHz",
-      modelButtons: ["PS1 Affine Tex+GTE", "GTE Gouraud 15-Bit", "OT Wireframe + Z"],
-      modelTags: ["PS1 R3000A (AFFINE TEX+GTE)", "PS1 R3000A (GOURAUD 15-BIT)", "PS1 R3000A (OT WIREFRAME)"],
-      credit: "spicyjpeg (ps1-bare-metal GTE & GPU examples)",
-      creditUrl: "https://github.com/spicyjpeg/ps1-bare-metal",
-      creditLicense: "MIT",
-      history: "Sony's original PlayStation debuted in Japan in December 1994, transforming home gaming from 2D cartridges to CD-ROM 3D worlds. Powered by a 33.87 MHz MIPS R3000A CPU with a dedicated Geometry Transformation Engine (GTE) coprocessor, its affine-mapped polygons and hardware ordering tables created an unforgettable 1990s 3D aesthetic.",
-      instructions: "Orbit the PS1 GTE multi-object temple with WASD/Arrows, Space to boost 3-light NCCS, or switch PS1 Affine Tex+GTE / GTE Gouraud 15-Bit / OT Wireframe+Z",
+      consoleTag: "PS1 R3000A (MIT BREAKOUT)",
+      gpuTag: "1,067 MIPS32 Insns + GTE Tilt",
+      audioTag: "PS1 SPU 44.1 kHz",
+      modelButtons: ["PS1 3D-Bevel Breakout", "GTE 3D Perspective Tilt", "MIPS R3000A + Map"],
+      modelTags: ["PS1 R3000A (MIT BREAKOUT)", "PS1 R3000A (GTE 3D TILT)", "PS1 R3000A (MIPS32 INSPECTOR)"],
+      credit: "Ulrich Hecht, Alekmaul & OpenSNES Contributors (Breakout main.c) & JANUS-AOT",
+      creditUrl: "https://github.com/OpenSNES/opensnes",
+      creditLicense: "MIT License (OpenSNES Breakout) + Apache-2.0 (JANUS-AOT)",
+      history: "Sony's original PlayStation debuted in Japan in December 1994, transforming home gaming from 2D cartridges to CD-ROM 3D worlds. Powered by a 33.87 MHz MIPS R3000A CPU with a dedicated Geometry Transformation Engine (GTE) coprocessor, it brought smooth arcade action and perspective-projected geometry into living rooms worldwide.",
+      instructions: "Steer the Breakout paddle with Left/Right or A/D, hold Space for fast speed boost (or watch autonomous attract play smash bricks), and use [ / ] or keys 1-3 to switch between 3D-Bevel Arcade, PS1 GTE 3D Perspective Tilt, and MIPS R3000A Register Telemetry.",
     },
     xbox360_xenon_xenos_3d: {
       url: "assets/wasm/ppc64_xbox360_xenon_xenos_3d.wasm",
@@ -1273,54 +1273,54 @@
     n64_r4300i_rdp_3d: {
       url: "assets/wasm/mips_n64_r4300i_rdp_3d.wasm",
       file: "mips_n64_r4300i_rdp_3d.wasm",
-      sha256: "fe4ba382d49d6a90ced75adba53053a68fb2faab872371afd369d1c96e992ec1",
+      sha256: "68b1f66bf1741868ee32d5c730ddfd75abdf1d345a1776d21fc48473a45296d7",
       provenance: "upstream_source",
-      upstreamLabel: "MIT jserv/tinygl (Fabrice Bellard OpenGL 1.1) compiled to MIPS32 BE ELF (35,661 insns)",
-      upstreamSha256: "d9449a1303cc324cc36e8d479557880c6b864e01fbada7c3c171f90de522698d",
-      title: "Nintendo 64 R4300i MIPS32 BE (Unmodified MIT jserv/tinygl 3D Castle + Expansion Pak)",
-      desc: "Unmodified upstream MIT jserv/tinygl (Fabrice Bellard's OpenGL 1.1 Z-buffered 3D rasterizer) rendering a sunlit 128x96 Nintendo 64 Floating Island Castle Courtyard (keep, stained-glass medallion, 4 red turrets with fluttering pennants, drifting clouds, drawbridge, animated moat, pine trees, and orbiting Golden Power Star), compiled natively to MIPS32 Big-Endian ELF with LLVM (35,661 MIPS32 BE instructions, 4,560 basic blocks, 0 unsupported, zero Nintendo SDK/IPL) and lifted strictly via lift_mips_be_driver inside a 1996 N64 charcoal console bezel with 4-color RGBY emblem and crimson 8 MB Expansion Pak telemetry bay.",
-      meta: "mips_n64_r4300i_rdp_3d.wasm \u00b7 2636.0 KB (240.1 KB gzip) \u00b7 0 host imports",
-      runLabel: "Boot N64 MIPS-BE TinyGL 3D Castle",
-      defaultInput: "TINYGL_N64",
-      inputLabel: "Orbit & pitch the sunlit N64 castle with Arrows/WASD, Space to pulse the Golden Star, or switch RDP VI Bilinear / 15-Bit RGB555 / Z-Wireframe",
+      upstreamLabel: "Unmodified CC0-1.0 drummyfish/Anarch 3D FPS (17,618 MIPS32 BE insns, 2,713 blks)",
+      upstreamSha256: "26ab105c4c77cf0c13b9fbadc399d55678398f0d4da19b0e99b9c1fbc3d4c5a2",
+      title: "Nintendo 64 R4300i MIPS32 BE (Playable CC0 drummyfish/Anarch 3D FPS + Exp Pak)",
+      desc: "Unmodified CC0-1.0 public-domain 3D Doom-like first-person shooter drummyfish/Anarch (game.h, raycastlib.h, levels.h, images.h, palette.h) compiled natively to MIPS32 Big-Endian ELF with LLVM (17,618 MIPS32 BE instructions, 2,713 basic blocks, 0 unsupported, zero Nintendo SDK/IPL) and lifted strictly via lift_mips_be_driver. Renders real-time textured 3D levels, sprites, weapons, and HUD with N64 RDP 3-point bilinear filtering, crisp RGB555 framebuffer mode, and live R4300i CPU telemetry inside a 1996 charcoal N64 console bezel with crimson 8 MB Expansion Pak.",
+      meta: "mips_n64_r4300i_rdp_3d.wasm · 528.3 KB (164.7 KB gzip) · 0 host imports",
+      runLabel: "Boot N64 Anarch 3D FPS",
+      defaultInput: "ANARCH_N64",
+      inputLabel: "Move and turn in 3D with Arrows/WASD, press Space to fire weapon (or watch autonomous FPS attract play), or use [ / ] / keys 1-3 to switch RDP Bilinear / Sharp RGB555 / R4300i Telemetry",
       mode: "six_console_3d",
-      consoleTag: "NINTENDO 64 R4300i (MIT TINYGL)",
-      gpuTag: "35,661 MIPS-BE Ops + 8MB Exp Pak",
+      consoleTag: "NINTENDO 64 R4300i (CC0 ANARCH 3D)",
+      gpuTag: "17,618 MIPS-BE Ops + 8MB Exp Pak",
       audioTag: "N64 AI Stereo 44.1 kHz",
-      modelButtons: ["RDP VI 3-Pt Bilinear", "15-Bit RGB555 Dither", "RSP Z-Buf Wireframe"],
-      modelTags: ["N64 TINYGL (RDP VI 3-PT BILINEAR)", "N64 TINYGL (15-BIT RGB555 DITHER)", "N64 TINYGL (RSP Z-BUF WIREFRAME)"],
-      pulseLabel: "Pulse Golden Star (Space)",
-      credit: "Fabrice Bellard, Jim Huang (jserv/tinygl)",
-      creditUrl: "https://github.com/jserv/tinygl",
-      creditLicense: "MIT",
-      history: "Released in 1996, the Nintendo 64 was one of the last major cartridge-based home consoles, driven by a 64-bit Silicon Graphics MIPS R4300i CPU and the Reality Coprocessor (RSP/RDP). It pioneered analog-stick 3D camera navigation, bilinear texture filtering, and Z-buffered 3D environments in titles that set the grammar of 3D games.",
-      instructions: "Orbit & pitch the sunlit N64 castle with Arrows/WASD, Space to pulse the Golden Star, or switch RDP VI Bilinear / 15-Bit RGB555 / Z-Wireframe",
+      modelButtons: ["RDP 3-Pt Bilinear FPS", "Sharp 15-Bit RGB555", "VR4300i Telemetry"],
+      modelTags: ["N64 ANARCH FPS (RDP 3-PT BILINEAR)", "N64 ANARCH FPS (SHARP RGB555)", "N64 VR4300I (MIPS-BE TELEMETRY)"],
+      pulseLabel: "Fire Weapon (Space)",
+      credit: "Miloslav Ciz / drummyfish (Anarch 3D FPS) & JANUS-AOT",
+      creditUrl: "https://codeberg.org/drummyfish/Anarch",
+      creditLicense: "CC0-1.0 Public Domain (Anarch) + Apache-2.0 (JANUS-AOT)",
+      history: "Released in 1996, the Nintendo 64 was powered by a 64-bit Silicon Graphics MIPS R4300i CPU and the Reality Coprocessor (RSP/RDP). It pioneered analog-stick 3D first-person navigation, bilinear texture filtering, and console FPS action that set the template for 3D games.",
+      instructions: "Walk and turn through the 3D textured world with Arrows or WASD, press Space to fire (or watch autonomous attract gameplay explore corridors), and use [ / ] or keys 1-3 to switch between RDP 3-Point Bilinear, Sharp 15-Bit RGB555, and VR4300i MIPS-BE Telemetry.",
     },
     snes_65c816_mode7_spc700: {
       url: "assets/wasm/snes_65c816_mode7_spc700.wasm",
       file: "snes_65c816_mode7_spc700.wasm",
-      sha256: "0b7574729e824846ab028a70e0acbc27453119ba6e1e4f791bb791d494fbd28b",
+      sha256: "54fe72c52d95f5bc4414efd0dd2c948e7588446b12d46ce4f0b0e937dfa138d7",
       provenance: "upstream_source",
-      upstreamLabel: "Unmodified MIT angelo-wf/LakeSnes dsp.c Sony S-DSP (141 65C816 insns, 21 blks)",
-      upstreamSha256: "b9ac27103a7aba446c05bd7c824ca7b488832460987b8e90e25ee44c7b175d0c",
-      title: "Super Nintendo / Super Famicom (Lifted WDC 65C816 + Mode 7 + MIT LakeSnes Sony S-DSP)",
-      history: "Launched in Japan as the Super Famicom in November 1990 and as the Super Nintendo Entertainment System in 1991, Nintendo's 16-bit flagship paired a 16-bit WDC 65C816-derived Ricoh 5A22 CPU with the versatile S-PPU and Ken Kutaragi's Sony SPC700/S-DSP sampled sound chip. Its Mode 7 hardware scaling and rotation plus rich 8-channel echoed audio defined 16-bit console artistry.",
-      desc: "Unmodified MIT angelo-wf/LakeSnes Sony S-DSP (dsp.c, 8-voice BRR Gaussian interpolation with 8-tap stereo FIR hardware echo) linked into zero-import WebAssembly and driven directly by lifted 16-bit WDC 65C816 (Ricoh 5A22) machine code (141 instructions, 21 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) via lift_65c816_driver. Drives live S-PPU Mode 7 affine matrix registers ($211B-$2120), HDMA twilight gradients, BGR555 CGRAM palettes, and all 8 Sony S-DSP BRR voices ($2140-$2143) at 44.1 kHz.",
-      instructions: "Steer the Mode 7 hover-racer with Left/Right or A/D, fire plasma boost with Up/W or Space, and press keys 1-3 (or click the buttons below) to switch between 1991 SNES Mode 7 GP, 1990 Super Famicom HDMA Matrix Inspector, and the MIT LakeSnes Sony S-DSP 8-Ch Echo Studio.",
-      meta: "snes_65c816_mode7_spc700.wasm · 52.8 KB (17.9 KB gzip) · 0 host imports",
-      runLabel: "Boot Super Nintendo 65C816 Mode 7",
-      pulseLabel: "Plasma Boost (Space)",
-      defaultInput: "SNES_65C816",
-      inputLabel: "Left/Right steers hover-racer; Up or Space fires plasma boost; keys 1-3 switch SNES Mode 7 / Super Famicom / MIT LakeSnes S-DSP",
+      upstreamLabel: "Unmodified MIT loic-laopane/Snes-game coindash.sfc (726 65C816 insns, 230 blks) + MIT LakeSnes dsp.c",
+      upstreamSha256: "5212dc38300e14dc4270296776109cc9e546d2ea83da0dc896c06403018753c5",
+      title: "Super Nintendo / Super Famicom (Playable MIT Coin Dash 65C816 ROM + LakeSnes S-DSP)",
+      history: "Launched in Japan as the Super Famicom in November 1990 and as the Super Nintendo Entertainment System in 1991, Nintendo's 16-bit flagship paired a 16-bit WDC 65C816-derived Ricoh 5A22 CPU with the versatile S-PPU and Ken Kutaragi's Sony SPC700/S-DSP sampled sound chip.",
+      desc: "Unmodified MIT-licensed SNES LoROM cartridge coindash.sfc (loic-laopane/Snes-game, 262,144 B ROM, 726 real WDC 65C816 instructions across state-specialized 8/16-bit M/X basic blocks, 230 basic blocks, 0 unsupported via lift_65c816_driver, zero proprietary Nintendo ROMs) executing real 60 Hz VBlank NMI handlers, $420B OAM DMA, BGR555 CGRAM palettes, 4bpp Mode 1 tiles/sprites, platform physics, coin collection, and goal flag detection, paired with unmodified MIT angelo-wf/LakeSnes Sony S-DSP (dsp.c) 8-voice BRR Gaussian audio.",
+      instructions: "Run left/right with Arrows or A/D, jump with Up/W or Space to collect all 3 coins and reach the flag (or watch live autonomous attract play), and use [ / ] or keys 1-3 to switch between Playable SNES Coin Dash, Super Famicom S-PPU CGRAM/CHR/OAM Inspector, and MIT LakeSnes Sony S-DSP 8-Ch Oscilloscopes.",
+      meta: "snes_65c816_mode7_spc700.wasm · 121.1 KB (21.7 KB gzip) · 0 host imports",
+      runLabel: "Boot SNES Coin Dash (65C816 ROM)",
+      pulseLabel: "Jump (Space)",
+      defaultInput: "COINDASH_SFC",
+      inputLabel: "Arrows or A/D run, Up/W or Space jumps to collect coins & reach the flag; [ / ] or keys 1-3 switch SNES Play / S-PPU VRAM+OAM / LakeSnes S-DSP",
       mode: "six_console_3d",
-      consoleTag: "SUPER NINTENDO (WDC 65C816 + S-DSP)",
-      gpuTag: "141 65C816 Insns -> Mode 7 + HDMA",
+      consoleTag: "SUPER NINTENDO (COINDASH.SFC 65C816)",
+      gpuTag: "726 65C816 Insns -> S-PPU Mode 1",
       audioTag: "MIT LakeSnes S-DSP 8-Ch BRR + FIR",
-      modelButtons: ["1991 SNES (Mode 7 GP)", "1990 Super Famicom (HDMA)", "MIT LakeSnes S-DSP 8-Ch"],
-      modelTags: ["SUPER NINTENDO (WDC 65C816 + MODE 7 GP)", "SUPER FAMICOM (S-PPU MATRIX + HDMA LAB)", "SONY S-DSP (MIT LAKESNES 8-CH + FIR)"],
-      credit: "angelo-wf (LakeSnes Sony S-DSP dsp.c) & JANUS-AOT",
-      creditUrl: "https://github.com/angelo-wf/LakeSnes",
-      creditLicense: "MIT License (LakeSnes S-DSP) + Apache-2.0 (JANUS-AOT)",
+      modelButtons: ["SNES Playable Coin Dash", "Super Famicom PPU+OAM", "MIT LakeSnes S-DSP 8-Ch"],
+      modelTags: ["SUPER NINTENDO (COINDASH.SFC 65C816)", "SUPER FAMICOM (S-PPU CGRAM + 4BPP OAM)", "SONY S-DSP (MIT LAKESNES 8-CH + FIR)"],
+      credit: "Loic Laopane (Snes-game coindash.sfc), angelo-wf (LakeSnes Sony S-DSP dsp.c) & JANUS-AOT",
+      creditUrl: "https://github.com/loic-laopane/Snes-game",
+      creditLicense: "MIT License (Coin Dash & LakeSnes S-DSP) + Apache-2.0 (JANUS-AOT)",
     },
     nes_2a03_ppu_apu: {
       url: "assets/wasm/nes_2a03_ppu_apu.wasm",
@@ -1429,13 +1429,13 @@
     saturn_sh2_vdp1_3d: {
       url: "assets/wasm/sh2_saturn_vdp1_quads_3d.wasm",
       file: "sh2_saturn_vdp1_quads_3d.wasm",
-      sha256: "d20c62a21bdf1e8b133f7543c0bb3ba626efa6995021c51501e1d962e2338057",
+      sha256: "80270e798d69350e3b06b67985a5a23ac6a054af3b2b15119af68ba9f1beb87b",
       provenance: "clean_room",
       upstreamLabel: "Vendored MIT buhman/saturn-examples vdp1/cube.cpp data SHA-256",
       upstreamSha256: "2ca5e67c107aefe8295cb09372a0d264e76df46af1dcb256f291582c48da6220",
       title: "Sega Saturn SH-2 BE (VDP2 RBG0 + VDP1 Quads with MIT saturn-examples Tables)",
       desc: "Clean-room bare-metal Big-Endian Hitachi SH-2 ELF (EM_SH=42 MSB, 223 SH-2 BE instructions, 25 basic blocks, 0 unsupported, zero Sega BIOS or proprietary SGL) computing dual-axis 3D yaw/pitch vertex rotation, scaling, and raytracer lighting over vendored MIT buhman/saturn-examples cos.hpp Q12 trig, cube.cpp geometry, and raytracing.cpp sphere tables, driving a VDP2 Mode-7 RBG0 rotating horizon plane, VDP1 distorted quads, and SCSP FM/PCM telemetry inside a 1995 Sega Saturn dark-metallic oval hardware deck.",
-      meta: "sh2_saturn_vdp1_quads_3d.wasm · 36.5 KB (12.5 KB gzip) · 0 host imports",
+      meta: "sh2_saturn_vdp1_quads_3d.wasm · 37.2 KB (12.7 KB gzip) · 0 host imports",
       runLabel: "Boot Sega Saturn SH-2 VDP1",
       pulseLabel: "Pulse VDP1 Quads (Space)",
       defaultInput: "SH-2 BE",
@@ -1611,27 +1611,27 @@
     sbawe_32_64_emu8000: {
       url: "assets/wasm/x86_sbawe_32_64_emu8000.wasm",
       file: "x86_sbawe_32_64_emu8000.wasm",
-      sha256: "a2b1c9b29a9e008a1798d4dd1c483d368ed011b6aa0583d5d48b1db9787d2200",
+      sha256: "a8f56fb8258d3d1b9414167965a185b027e9038e64388f7ab737e4c11d3da6d6",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT schellingb/TinySoundFont tsf.h SHA-256",
       upstreamSha256: "70d55963c98f60ebb81518eaa1f25d46888d5180eb5f5289fd6b74ffc177d197",
-      title: "Sound Blaster AWE32 / AWE64 Gold (All 32 & 64 Voices + MIT TinySoundFont SF2)",
-      desc: "Unmodified MIT TinySoundFont (tsf.h) + Zlib TinyMidiLoader (tml.h) with Public-Domain florestan-subset.sf2 compiled to x86-32 ELF32 and lifted via lift_x86_driver. Drives an interactive multi-preset SoundFont polyphony showcase lighting all 32 EMU8000 hardware voices in AWE32 Mode 0 (32/32 active) and all 64 EMU8000 + WaveGuide voices in AWE64 Gold Mode 1 (64/64 active) across all 17 SF2 presets with live resonant low-pass filter sweep, 256-sample click-free mode/score crossfade, stereo reverb/chorus, and sculpted piano visualization.",
-      meta: "x86_sbawe_32_64_emu8000.wasm · 830.9 KB (553.5 KB gzip) · 0 host imports",
+      title: "Sound Blaster AWE32 / AWE64 Gold (Rebalanced EMU8000 Chamber & S/PDIF SF2)",
+      desc: "Unmodified MIT TinySoundFont (tsf.h) + Zlib TinyMidiLoader (tml.h) with Public-Domain florestan-subset.sf2 compiled to x86-32 ELF32 and lifted via lift_x86_driver. Re-voiced with balanced moderate stereo gain staging, generous orchestral dynamic range, gentle EMU8000 SVF low-pass resonance, and clean stereo separation comparing warm 1994 AWE32 CT3900 chamber voicing (Mode 0) against spacious 1996 AWE64 Gold 20-bit S/PDIF orchestral layering (Mode 1) and the EMU8000 Resonant Filter & Reverb Lab (Mode 2) across 4 scores with click-free crossfade.",
+      meta: "x86_sbawe_32_64_emu8000.wasm · 805.6 KB (550.7 KB gzip) · 0 host imports",
       runLabel: "Boot Sound Blaster AWE32 / AWE64 Gold",
       pulseLabel: "Next .mid Score (Space)",
       defaultInput: "EMU8000",
-      inputLabel: "Keys 1-3 switch AWE32 (All 32 Voices) / AWE64 Gold (All 64 Voices) / EMU8000 Filter Lab; Space cycles scores; Left/Right sweeps resonant filter cutoff; Up/Down adjusts Reverb/Chorus",
+      inputLabel: "Use [ / ] or keys 1-3 to switch AWE32 Warm Chamber / AWE64 Gold S/PDIF / EMU8000 Filter Lab; Space cycles 4 scores; Left/Right sweeps filter cutoff; Up/Down adjusts Reverb/Chorus",
       mode: "six_console_3d",
       consoleTag: "SB AWE32 vs AWE64 GOLD A/B",
       gpuTag: "EMU8000 0x620 + Filter/Noise HUD",
       audioTag: "AWE32 ISA vs AWE64 Gold S/PDIF",
-      modelButtons: ["AWE32 (All 32 Voices)", "AWE64 Gold (All 64 Voices)", "EMU8000 Filter & Reverb"],
-      modelTags: ["SB AWE32 CT3900 (ALL 32 VOICES + SF2)", "SB AWE64 GOLD (ALL 64 VOICES + S/PDIF)", "EMU8000 (RESONANT FILTER + REVERB LAB)"],
+      modelButtons: ["AWE32 Warm (32-Voice)", "AWE64 Gold S/PDIF (64-Voice)", "EMU8000 Filter & Reverb"],
+      modelTags: ["SB AWE32 CT3900 (WARM CHAMBER SF2)", "SB AWE64 GOLD (20-BIT S/PDIF SF2)", "EMU8000 (RESONANT FILTER + REVERB LAB)"],
       credit: "Bernhard Schelling (TinySoundFont tsf.h & tml.h), Florestan SF2, Mutopia Project MIDI (Bach, Mozart, Beethoven)",
       creditUrl: "https://github.com/schellingb/TinySoundFont",
       creditLicense: "MIT (tsf.h) + Zlib (tml.h) + Public Domain (florestan-subset.sf2 & Mutopia MIDI)",
-      instructions: "Switch between AWE32 CT3900 (all 32 EMU8000 hardware voices active), AWE64 Gold (all 64 voices with 20-bit S/PDIF clarity), and the EMU8000 Resonant Filter & Reverb Lab using keys 1-3 or the buttons below. Press Space to switch scores, Left/Right to sweep filter cutoff, and Up/Down for Reverb/Chorus depth.",
+      instructions: "Switch between warm 1994 AWE32 CT3900 chamber voicing, clean 1996 AWE64 Gold 20-bit S/PDIF orchestral dynamics, and the EMU8000 Resonant Filter & Reverb Lab using [ / ] or keys 1-3. Press Space to switch across 4 scores (Chamber Nocturne, Bach, Mozart, Beethoven), Left/Right to sweep filter cutoff, and Up/Down for Reverb/Chorus depth.",
       history: "Creative Labs released the full-length Sound Blaster AWE32 in March 1994, combining Sound Blaster 16 compatibility with E-mu Systems' 32-voice EMU8000 wavetable synthesizer, hardware resonant low-pass filters, reverb/chorus DSP, and expandable SIMM RAM for SoundFont banks. In 1996, the obsidian-and-gold AWE64 Gold added 32 WaveGuide voices (64 total) and a 20-bit S/PDIF coaxial output.",
     },
     xbox_one_series_xs_3d: {
@@ -1669,7 +1669,7 @@
       upstreamSha256: "104f5fca8d0d08251ebfdbd92afd3a34e333cf575c89015da1491960589d132f",
       title: "Philips CD-i 210 (Clean-Room M68k 68070 Dual-Plane DYUV + MIT cdiNet CLUT7)",
       desc: "Clean-room bare-metal Philips CD-i Motorola SCC68070/68000 booter (650 M68k instructions, 164 basic blocks, 0 unsupported via lift_m68k_driver, zero Philips BIOS or CD-RTOS ROM) whose lifted M68k machine code renders Plane A CLUT7 UI, 6x10 font ROM, and 16x16 arrow cursor directly into VRAM using vendored MIT vs-sr-dev/cdinet assets, composited with Plane B 24-bit DYUV photography and Green Book ADPCM Level B audio inside a 1991 Philips CD-i 210 brushed Hi-Fi deck with mint-green VFD and spinning disc indicator.",
-      meta: "m68k_philips_cdi_mcd212.wasm · 102.2 KB (17.1 KB gzip) · 0 host imports",
+      meta: "m68k_philips_cdi_mcd212.wasm · 102.2 KB (17.2 KB gzip) · 0 host imports",
       runLabel: "Boot Philips CD-i 210 Booter",
       pulseLabel: "Cycle Disc Page (Space)",
       defaultInput: "CD-RTOS",
@@ -1799,7 +1799,7 @@
       upstreamSha256: "b37f58091800098e7929d3d55e1dc24471e57b932af349a5cca387094f6b00a7",
       title: "Acorn BBC Micro Model B (Unmodified MIT 1993 Onslaught Game.bin + MIT emu76489)",
       desc: "Unmodified 1993 MIT-licensed Acorn BBC Micro Model B 6502 binary Game.bin plus 5 original DFS disc assets (mattgodbolt/onslaught, 2,781 MOS 6502 instructions, 663 basic blocks, 0 unsupported, zero proprietary Acorn MOS/BASIC ROMs) lifted strictly via lift_6502_driver and linked to unmodified MIT digital-sound-antiques/emu76489 (4.0 MHz TI SN76489 PSG). Framed inside a 1981 BBC Micro Model B chassis with its 10 iconic crimson f0..f9 function keys across 3 modes: real playable Mode 5 Onslaught RGB action, 1983 Mode 7 SAA5050 CEEFAX Teletext, and green-phosphor CRT with live 4-channel emu76489 scopes.",
-      meta: "m6502_bbc_micro_sn76489.wasm · 244.0 KB (42.2 KB gzip) · 0 host imports",
+      meta: "m6502_bbc_micro_sn76489.wasm · 244.0 KB (42.1 KB gzip) · 0 host imports",
       runLabel: "Run BBC Micro Model B (MIT Onslaught)",
       pulseLabel: "Fire / Start / Flip CEEFAX (Space)",
       defaultInput: "BBC B",
@@ -1819,28 +1819,28 @@
     zx_spectrum_ula_ay: {
       url: "assets/wasm/z80_zx_spectrum_ula_ay.wasm",
       file: "z80_zx_spectrum_ula_ay.wasm",
-      sha256: "88b204a73f9418a6efc2d081b66bc385ef92ead03d8ce225ae0999641e85b28a",
+      sha256: "1189a02e3d150a2a7cffe830ea3e181a526f4b00a3f0e264b4d7f479e87b0b1f",
       provenance: "upstream_source",
-      upstreamLabel: "Unmodified MIT digital-sound-antiques/emu2149 emu2149.c (350 Z80 insns, 59 blks)",
-      upstreamSha256: "07fc71c1c43d37f36bc24e0ecddd3db3e2d25c89b8383360fcffaa12b4e82a79",
-      title: "Sinclair ZX Spectrum 48K / 128K (Lifted Z80 ULA + MIT emu2149 AY-3-8912)",
-      desc: "Unmodified MIT digital-sound-antiques/emu2149 (1.7734 MHz AY-3-8912 PSG) linked into zero-import WebAssembly and driven directly by lifted Zilog Z80 machine code (350 real Z80 instructions, 59 basic blocks, 0 unsupported, zero proprietary Sinclair BASIC ROMs) via lift_z80_driver. Writes real ULA border/beeper port $FE, 128K AY-3-8912 register ports $FFFD/$BFFD, Kempston joystick $1F, and 32x24 ULA attribute memory ($5800-$5AFF) inside a sculpted 1982 jet-black ZX Spectrum chassis with diagonal rainbow stripe and rubber chiclet key strip.",
-      meta: "z80_zx_spectrum_ula_ay.wasm \u00b7 41.4 KB (14.4 KB gzip) \u00b7 0 host imports",
-      runLabel: "Boot Sinclair ZX Spectrum Z80",
-      pulseLabel: "Jump / Fire (Space)",
-      defaultInput: "ZX48K",
-      inputLabel: "Arrows/WASD move the cavern explorer, Space jumps (or watch autonomous attract play); keys 1-3 switch 48K ULA Cavern / 128K Toastrack MIT emu2149 / $5800 ULA Map",
+      upstreamLabel: "Unmodified BSD-3-Clause soiaf/FallingBlocks fallingblocks.tap (3,402 Z80 insns, 1,179 blks) + MIT emu2149.c",
+      upstreamSha256: "ff140922f5495cf6c2ef2960da9032ce548583c50331f34bacdf3d74cb8cab4d",
+      title: "Sinclair ZX Spectrum 48K / 128K (Playable BSD-3 FallingBlocks Z80 TAP + MIT emu2149 AY)",
+      desc: "Unmodified BSD-3-Clause ZX Spectrum tape image fallingblocks.tap (soiaf/FallingBlocks by Peter McQuillan, 40,705 B Z80 machine code, 3,402 Z80 instructions, 1,179 basic blocks, 0 unsupported via lift_z80_driver, zero proprietary Sinclair BASIC ROM bytes) linked with unmodified MIT digital-sound-antiques/emu2149 AY-3-8912 PSG. Executes real Z80 IM2 50 Hz interrupts, interleaved $4000-$57FF ULA display bitmap + $5800-$5AFF 32x24 color attributes, UDG tetrominoes, keyboard/Kempston input, and 128K AY chiptune audio.",
+      meta: "z80_zx_spectrum_ula_ay.wasm · 285.4 KB (44.3 KB gzip) · 0 host imports",
+      runLabel: "Boot ZX Spectrum FallingBlocks (Z80)",
+      pulseLabel: "Rotate Tetromino (Space)",
+      defaultInput: "ZX_FALLING",
+      inputLabel: "Arrows/WASD move and drop tetrominoes, Space rotates (or watch autonomous attract play); [ / ] or keys 1-3 switch 48K FallingBlocks / 128K MIT emu2149 AY / $5800 ULA Map",
       mode: "six_console_3d",
-      consoleTag: "ZX SPECTRUM Z80 (ULA + EMU2149)",
-      gpuTag: "350 Z80 Insns + $5800 ULA Attrs",
+      consoleTag: "ZX SPECTRUM (FALLINGBLOCKS Z80)",
+      gpuTag: "3,402 Z80 Insns + $4000/$5800 ULA",
       audioTag: "MIT emu2149 AY-3-8912 + $FE Beeper",
-      modelButtons: ["48K ULA Cavern", "128K MIT emu2149 AY", "$5800 ULA Map"],
-      modelTags: ["ZX SPECTRUM 48K (ULA CAVERN)", "ZX SPECTRUM 128K (MIT EMU2149 AY)", "ZX SPECTRUM ($5800 ULA INSPECTOR)"],
-      credit: "Mitsutaka Okazaki (digital-sound-antiques/emu2149) & JANUS-AOT",
-      creditUrl: "https://github.com/digital-sound-antiques/emu2149",
-      creditLicense: "MIT License (emu2149) + Apache-2.0 (JANUS-AOT)",
-      history: "Designed by Clive Sinclair's Cambridge team with industrial design by Rick Dickinson and launched in April 1982, the ZX Spectrum brought affordable color home computing to millions across Europe. Powered by a 3.5 MHz Zilog Z80A, a clever Ferranti ULA chip sharing 256x192 bitmaps with 32x24 color attribute cells, and later the 128K Toastrack's AY-3-8912 sound chip, it launched the British bedroom-coder software industry.",
-      instructions: "Press keys 1-3 (or click the mode buttons below) to switch between the 1982 48K ULA Cavern arcade with tape-loading border stripes, the 1985 128K Toastrack MIT emu2149 AY-3-8912 chiptune studio, and the live $5800 ULA attribute inspector. Move with Arrows/WASD and jump with Space.",
+      modelButtons: ["48K FallingBlocks Play", "128K MIT emu2149 AY", "$5800 ULA Attr Map"],
+      modelTags: ["ZX SPECTRUM 48K (FALLINGBLOCKS.TAP)", "ZX SPECTRUM 128K (MIT EMU2149 AY)", "ZX SPECTRUM ($5800 ULA INSPECTOR)"],
+      credit: "Peter McQuillan (soiaf/FallingBlocks), Mitsutaka Okazaki (digital-sound-antiques/emu2149) & JANUS-AOT",
+      creditUrl: "https://github.com/soiaf/FallingBlocks",
+      creditLicense: "BSD-3-Clause (FallingBlocks) + MIT (emu2149) + Apache-2.0 (JANUS-AOT)",
+      history: "Designed by Clive Sinclair's Cambridge team with industrial design by Rick Dickinson and launched in April 1982, the ZX Spectrum brought affordable color home computing to millions across Europe. Powered by a 3.5 MHz Zilog Z80A, a Ferranti ULA sharing 256x192 bitmaps with 32x24 color attribute cells, and the 128K's AY-3-8912 sound chip, it launched the British bedroom-coder software industry.",
+      instructions: "Move tetrominoes with Left/Right (or A/D), drop with Down (S), rotate with Space or Up (W), or watch autonomous attract play. Use [ / ] or keys 1-3 to switch between live 48K FallingBlocks gameplay, 128K MIT emu2149 AY-3-8912 oscilloscopes, and the live $5800 ULA attribute map.",
     },
     apple2_hires_speaker: {
       url: "assets/wasm/m6502_apple2_hires_speaker.wasm",
@@ -2209,13 +2209,13 @@
     voodoo_glide_3dfx: {
       url: "assets/wasm/x86_3dfx_voodoo_glide2x.wasm",
       file: "x86_3dfx_voodoo_glide2x.wasm",
-      sha256: "6075fa39a139e7572fe94e2e8c573a16633254d266aa08b23fb047ee7fc05999",
+      sha256: "bb78c9d10bda02cfb6fae68b818114882d4d86af8108511e790fc3d682efd09c",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT prideout/par par_shapes.h SHA-256",
       upstreamSha256: "672cd5c0f26fbda832de8adab0a3de26eb9c3100fff7dd921163a93c44fab784",
       title: "3dfx Voodoo 2 SLI & Voodoo 1 (MIT par_shapes + zauonlok maths -> Glide 2.x)",
       desc: "Unmodified MIT prideout/par (par_shapes.h by Philip Rideout) parametric mesh generator and MIT zauonlok/renderer (maths.c by Zhou Le) compiled natively to freestanding x86-32 Pentium ELF32 (5,021 instructions, 590 blocks, 0 unsupported) issuing grGlideInit, grTexFilterMode, grColorCombine, grAlphaBlendFunction, grFogMode, grDrawTriangle, and grBufferSwap over an SST-1/SST-2 MMIO FIFO (0xFA000000). Renders gleaming chrome-gold torus, faceted sapphire crystal, bilinear veined cathedral marble with planar mirror reflections, anamorphic lens flares, amber/emerald TMU0+TMU1 pipeline badges, and a live SST-2 SLI even/odd scanline load gauge.",
-      meta: "x86_3dfx_voodoo_glide2x.wasm · 86.7 KB (21.5 KB gzip) · 0 host imports",
+      meta: "x86_3dfx_voodoo_glide2x.wasm · 447.8 KB (77.4 KB gzip) · 0 host imports",
       runLabel: "Boot 3dfx Voodoo 2 SLI Glide 2.x",
       pulseLabel: "Flare Surge (Space)",
       defaultInput: "GLIDE2X",
@@ -2235,7 +2235,7 @@
     creative_3dblaster_verite: {
       url: "assets/wasm/x86_creative_3dblaster_verite.wasm",
       file: "x86_creative_3dblaster_verite.wasm",
-      sha256: "feabea704dd9bb8b60e20364e2c436d79e7f3667f6b288f23a7d29ca0788f589",
+      sha256: "0838fd9051d02448106fd451569a432917b2753c0d9c20079c3baf5ae1dabb84",
       provenance: "upstream_source",
       upstreamLabel: "MIT prideout/par par_shapes.h + MIT zauonlok/renderer maths.c (Bare-Metal x86-32 Booter)",
       upstreamSha256: "672cd5c0f26fbda832de8adab0a3de26eb9c3100fff7dd921163a93c44fab784",
@@ -2267,7 +2267,7 @@
       upstreamSha256: "7cf6e04ed38b7168b06787184f7870786cedf24bae421964594832881c3ba300",
       title: "Sigma ReelMagic / Creative PC-DVD DXR3 (MIT pl_mpeg -> NASA Apollo 11 MPEG-1)",
       desc: "Unmodified upstream MIT phoboslab/pl_mpeg (Dominic Szablewski) compiled to x86-32 ELF32 (839 basic blocks, 5,185 real x86-32 instructions, 0 unsupported) and lifted strictly via lift_x86_driver with an O(1) LUT into zero-import WebAssembly. Decodes NASA's July 20, 1969 Apollo 11 Eagle and Moonwalk ISO/IEC 11172-2 MPEG-1 bitstream continuously at 15 FPS inside a 1998 Creative PC-DVD DXR3 / 1993 Sigma Designs ReelMagic analog VGA pass-through bezel with genuine guest I/P/B frame-type LEDs and live macroblock bitrate oscilloscope.",
-      meta: "x86_reelmagic_dxr3_mpeg2.wasm · 1526.6 KB (136.9 KB gzip) · 0 host imports",
+      meta: "x86_reelmagic_dxr3_mpeg2.wasm · 1526.9 KB (137.0 KB gzip) · 0 host imports",
       runLabel: "Boot ReelMagic / DXR3 (NASA Apollo 11)",
       defaultInput: "DXR3_MPEG2",
       inputLabel: "Switch live between Creative DXR3 Hardware Overlay, MPEG Macroblock/Motion Debug, and Sigma ReelMagic ISA 16-Bit Chroma-Key #FF00FF below; Left/Right nudges wipe curtain",
@@ -2313,13 +2313,13 @@
     physx_rigidbody_3d: {
       url: "assets/wasm/x64_physx_rigidbody_3d.wasm",
       file: "x64_physx_rigidbody_3d.wasm",
-      sha256: "bccb1f67412ee67af4cf30fc1176a4ff0b2963624c491bbf610a0d7bafb15166",
+      sha256: "8f5154c3e0d2a55682ecd99b35291816aa05c4417f1ea5a948009eef199c5403",
       provenance: "upstream_source",
       upstreamLabel: "Apache-2.0 NVIDIA-Omniverse/PhysX 5.x (physx/ component, 9 unmodified upstream C++ solver files) compiled to x86-64 ELF64 (12,381 insns, 1,066 blks, 0 unsup)",
       upstreamSha256: "8dfffe30b0700a622538195ac57becefce283da928f5be5630d3a995da2a83de",
       title: "NVIDIA PhysX 5.x (Real Unmodified Upstream Apache-2.0 C++ 3D Solver Lifted from 12,381 x86-64 Insns)",
       desc: "Genuine unmodified upstream NVIDIA PhysX 5.x (NVIDIA-Omniverse/PhysX physx/ component commit f87feb8a, Apache-2.0): 9 upstream C++ narrow-phase contact and PGS iterative constraint solver translation units (GuContactBoxBox, GuContactPlaneBox, GuContactSphereBox, GuContactSpherePlane, GuContactSphereSphere, DyRigidBodyToSolverBody, DyFrictionCorrelation, DyContactPrep, DySolverConstraints) compiled to freestanding x86-64 ELF64 (12,381 real x86-64 instructions, 1,066 basic blocks, 0 unsupported) and lifted strictly via lift_x64_driver into zero-import WebAssembly. Live WebCrypto random entropy seeds the 3D rigid-body layout, launch trajectories, and palette.",
-      meta: "x64_physx_rigidbody_3d.wasm · 794.4 KB (131.6 KB gzip) · 0 host imports",
+      meta: "x64_physx_rigidbody_3d.wasm · 795.8 KB (131.9 KB gzip) · 0 host imports",
       runLabel: "Boot Real NVIDIA PhysX 5.x (Randomized)",
       pulseLabel: "Randomize Drop (Space)",
       defaultInput: "PHYSX5_RAND",
@@ -2372,7 +2372,7 @@
       upstreamSha256: "205562fcd5bdf9de9ec513fd72742c132deb624011b0daf6cd28053ad147a381",
       title: "Surface-Code QEC (PyMatching d=5 Rotated Code + MIT Union-Find Syndrome Decoder)",
       desc: "Parses unmodified Apache-2.0 oscarhiggott/PyMatching surface_code_rotated_memory_x_5_0.005.stim (25 data qubits, 12 X-stabilizers, 12 Z-stabilizers) at build time, lifts the 24-stabilizer parity checks via lift_surface_code_qec_to_c, and executes a freestanding C port of MIT jcedrik/backlog's reference.cpp Delfosse-Nickerson Union-Find cluster-growth and leaf-peeling decoder live.",
-      meta: "quantum_surface_code_qec.wasm · 11.5 KB (4.9 KB gzip) · 0 host imports",
+      meta: "quantum_surface_code_qec.wasm · 31.0 KB (12.2 KB gzip) · 0 host imports",
       runLabel: "Run Surface-Code QEC Lab",
       pulseLabel: "Inject X/Z/Y Error (Space)",
       defaultInput: "QEC_D5",
@@ -2392,28 +2392,28 @@
     turing_1940_bletchley_bombe: {
       url: "assets/wasm/turing_1940_bletchley_bombe.wasm",
       file: "turing_1940_bletchley_bombe.wasm",
-      sha256: "11a31413ed994e4f1c18778a5f96ecdc98edef3a1dad0c09ac60447aba055c63",
+      sha256: "6b2afc14a8fd57c848add78eb928150fe4ada8e2bae4a34a021a50ff2baf4aaf",
       provenance: "clean_room",
-      upstreamLabel: "Clean-room 1940 Turing-Welchman Bombe & 1941 Barbarossa Enigma I crib verification",
+      upstreamLabel: "Clean-room 1940 Turing-Welchman Bombe & 4 WWII Enigma I/M3 crib verifications",
       upstreamSha256: "07a595000539db38e74afbab70ee7fc6bf35ada5b38320f635c85103eacf89fd",
-      title: "1940 Turing-Welchman Bombe (Live 1941 Barbarossa Transcript + 36-Drum Bank + Enigma I)",
-      desc: "Clean-room 1940 Bletchley Park Turing-Welchman Bombe (lifted via lift_turing_bombe_to_c) and authentic July 7, 1941 Operation Barbarossa Army Group North Wehrmacht Enigma I intercept (Rotors II-IV-V, UKW-B, exact 1/17,576 stop at ARP, stecker F<->U). Sweeps all 17,576 positions across a 36-drum Letchworth Bombe bank and transcribes the full 174-character historical German ciphertext, decrypted Wehrmacht plaintext, and Hut 6 English translation character by character alongside the 26x26 Diagonal-Board closure graph and Enigma I rotor wiring tracer.",
-      meta: "turing_1940_bletchley_bombe.wasm \u00b7 42.0 KB (17.0 KB gzip) \u00b7 0 host imports",
+      title: "1940 Turing-Welchman Bombe (4 WWII Ultra Intercepts + 36-Drum Bank + Enigma I)",
+      desc: "Clean-room 1940 Bletchley Park Turing-Welchman Bombe (lifted via lift_turing_bombe_to_c) sweeping all 17,576 rotor positions across 4 historically verified WWII Enigma I/M3 intercepts, each recovering a unique 1/17,576 Bombe stop: (1) July 7, 1941 Operation Barbarossa (Hut 6, II-IV-V, stop ARP), (2) March 27, 1941 Battle of Cape Matapan (Hut 3, I-III-V, stop KMA), (3) May 1941 Kriegsmarine Atlantic Weather WETTERVORHERSAGE (Hut 8, III-II-IV, stop WGK), and (4) August 6, 1944 Operation Luettich / Mortain counterattack (Hut 3, IV-I-III, stop MTW). Includes live 26x26 Diagonal-Board closure graph, Enigma rotor wiring tracer, and custom plaintext cracker.",
+      meta: "turing_1940_bletchley_bombe.wasm · 45.4 KB (18.9 KB gzip) · 0 host imports",
       runLabel: "Engage 36-Drum Turing Bombe",
-      pulseLabel: "Resweep Rotors (Space)",
+      pulseLabel: "Next Historical Intercept (Space)",
       defaultInput: "BOMBE_1940",
-      inputLabel: "A/D steps rotors; W/S toggles 1941 Barbarossa transcript vs your custom crib; Space resweeps 36 drums; or type text below to encrypt and crack live",
+      inputLabel: "Space cycles 4 WWII intercepts (Barbarossa, Cape Matapan, Atlantic Weather, Mortain); A/D steps rotors; W/S toggles custom crib; [ / ] or keys 1-3 switch 36-Drum Bank / Diagonal Board / Enigma Wiring",
       mode: "six_console_3d",
       consoleTag: "1940 TURING-WELCHMAN BOMBE",
-      gpuTag: "36-Drum Bank + Diagonal Closure",
+      gpuTag: "36-Drum Bank + 4 WWII Intercepts",
       audioTag: "Relay Drum Hum & STOP Bell 44.1 kHz",
       modelButtons: ["36-Drum Bombe Bank", "Diagonal-Board Closure", "Enigma I Wiring & Stecker"],
       modelTags: ["TURING BOMBE (36-DRUM LETCHWORTH BANK)", "TURING BOMBE (DIAGONAL CLOSURE GRAPH)", "ENIGMA I (ROTOR WIRING & STECKERBOARD)"],
-      interactive: {"label": "Interactive Enigma I (II-IV-V, UKW-B) plaintext to encrypt and crack live in the lifted Bombe", "buttonLabel": "Encrypt & Crack with Bombe", "rows": 2, "forceMode": 0, "defaultText": "WETTERVORHERSAGEBERLIN", "placeholder": "Enter >= 4 letters A-Z (e.g. WETTERVORHERSAGEBERLIN)", "hint": "The lifted Bombe encrypts your text with Enigma I rotors II-IV-V + stecker and sweeps all 17,576 drum positions to recover the stop.", "presets": [{"label": "Wetterschiff Berlin", "text": "WETTERVORHERSAGEBERLIN"}, {"label": "1941 Barbarossa Crib", "text": "AUFKLXABTEILUNGXVONXKURTI"}, {"label": "Bletchley Hut 6", "text": "BLETCHLEYPARKBOMBEHUTSIX"}]},
+      interactive: {"label": "Interactive Enigma I (II-IV-V, UKW-B) plaintext to encrypt and crack live in the lifted Bombe", "buttonLabel": "Encrypt & Crack with Bombe", "rows": 2, "forceMode": 0, "defaultText": "WETTERVORHERSAGEBERLIN", "placeholder": "Enter >= 4 letters A-Z (e.g. WETTERVORHERSAGEBERLIN)", "hint": "The lifted Bombe encrypts your text with Enigma I rotors II-IV-V + stecker and sweeps all 17,576 drum positions to recover the stop.", "presets": [{"label": "Wetterschiff Berlin", "text": "WETTERVORHERSAGEBERLIN"}, {"label": "1941 Barbarossa Crib", "text": "AUFKLXABTEILUNGXVONXKURTI"}, {"label": "1944 Mortain Crib", "text": "PANZERANGRIFFXMORTAIN"}]},
       credit: "JANUS-AOT Clean-Room Implementation (1940 Alan Turing & Gordon Welchman Bombe)",
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
-      instructions: "Watch the 36-drum Bombe recover the July 7, 1941 Operation Barbarossa Enigma I key and live-transcribe the historical German ciphertext, decrypted plaintext, and Hut 6 English translation. Use A/D to step rotors, W/S to toggle Barbarossa vs custom crib, Space to resweep, or type your own A-Z text below to encrypt and crack.",
+      instructions: "Press Space (or click Next Historical Intercept) to cycle across all 4 WWII Bletchley Park Enigma intercepts: July 1941 Barbarossa, March 1941 Cape Matapan, May 1941 Kriegsmarine Atlantic Weather (WETTERVORHERSAGE), and August 1944 Operation Luettich / Mortain. Use A/D to step rotors, W/S to toggle custom crib mode, [ / ] or keys 1-3 to switch views, or encrypt and crack your own A-Z message below.",
       history: "Designed by Alan Turing in late 1939 and enhanced with Gordon Welchman's Diagonal Board in 1940, the electromechanical Bombe at Bletchley Park automated the search for daily German Enigma rotor settings using known-plaintext 'cribs'. Over 200 Bombes operated around the clock in Britain and the United States, turning intercepted Axis traffic into decisive Allied intelligence.",
     },
     setun_1958_balanced_ternary: {
@@ -2998,7 +2998,7 @@
       provenance: "upstream_source",
       title: "1999 Paul Kellett mdaJX10 MIT Synthesizer (8-Voice Analog Synth, 64 Patches)",
       desc: "Paul Kellett's 1999 MIT-licensed mdaJX10 8-voice polyphonic analog synthesizer (elk-audio/mda-vst2, originally written for the VST2 plugin ABI; compiled here against a clean-room 60-line C++ stub with zero Steinberg SDK headers). All 3,796 x86-64 instructions (487 basic blocks including SSE4.1 roundss/insertps and float32 DSP math) lifted strictly and recompiled by JANUS-AOT with --harden into zero-import WebAssembly with live stereo WebAudio playback.",
-      meta: "x64_mda_jx10_vst2.wasm · 302 KB (53.6 KB gzip) · 0 host imports",
+      meta: "x64_mda_jx10_vst2.wasm · 302.1 KB (51.8 KB gzip) · 0 host imports",
       runLabel: "Synthesize 1999 mdaJX10 chord in WASM",
       defaultInput: "0,60",
       inputLabel: "Patch program (0..63) and root MIDI note (24..84) for 4-note major-7th stereo chord synthesis (e.g. 0,60 = 5th Sweep Pad; 6,60 = 808 State Lead; 15,40 = 303 Saw Bass)",
@@ -3381,13 +3381,13 @@
     sgi_indy_mips_iris_gl: {
       url: "assets/wasm/mips_be_sgi_indy_iris_gl.wasm",
       file: "mips_be_sgi_indy_iris_gl.wasm",
-      sha256: "fab6ec6db01d6c65179444891b8998db1928c5c8f2bce006aad278886654d220",
+      sha256: "f2421f9ac1533471b8ee8d8cbd5543923b50032c8957b5e2f5783c647d48bd83",
       provenance: "clean_room",
       upstreamLabel: "Clean-room MIPS32 BE SGI Indy R4400 ELF32 (2108 insns, 261 blks)",
       upstreamSha256: "742fbcb2cc0bdbdb6c7b5fc1073c4826dcf46bc101787398507b015a4cee6776",
       title: "1993 Silicon Graphics Indy (MIPS R4400 Big-Endian + IRIS GL 3D & IRIX 4Dwm)",
       desc: "Bare-metal clean-room 32-bit big-endian MIPS R4400 ELF32 (2,108 MIPS32 BE instructions, 261 basic blocks, 0 unsupported, zero IRIX ROM) lifted strictly via lift_mips_be_driver with O(1) LUT trampoline dispatch into zero-import WebAssembly. Computes fixed-point 3D Torus & Crystal projection, backface culling, Blinn-Phong lighting, and IRIX gr_osview telemetry inside a sculpted cobalt-indigo SGI Indy chassis with perched IndyCam.",
-      meta: "mips_be_sgi_indy_iris_gl.wasm · 82.5 KB (25.8 KB gzip) · 0 host imports",
+      meta: "mips_be_sgi_indy_iris_gl.wasm · 82.8 KB (25.9 KB gzip) · 0 host imports",
       runLabel: "Boot SGI Indy MIPS R4400",
       pulseLabel: "Cycle Material / Chime (Space)",
       defaultInput: "SGI_INDY",
@@ -3433,13 +3433,13 @@
     sun_sparcstation_gx_v8: {
       url: "assets/wasm/sparc_sun_sparcstation_gx.wasm",
       file: "sparc_sun_sparcstation_gx.wasm",
-      sha256: "e2acce06f60d9f39c9778aab148cd6428d4f49a39bff1ebdf3d3cf1ea73abbe8",
+      sha256: "839d0bf707902f304ec54d1634e67b55bc3c49c233c99301155761898ce9c986",
       provenance: "clean_room",
       upstreamLabel: "Clean-room Sun SPARC V8 32-bit BE ELF32 (1144 insns, 275 blks)",
       upstreamSha256: "952a6ae33ec8c9b1b6d29b4af813e2e9f8590084e7bb36b6f06966a72c22dc45",
       title: "1989 Sun SPARCstation 1 / 20 (32-Bit Big-Endian SPARC V8 + GX & OPEN LOOK)",
       desc: "Bare-metal clean-room 32-bit big-endian Sun SPARC V8 ELF32 (1,144 SPARC V8 instructions with hardware SAVE/RESTORE register windows and exact branch delay slots, 275 basic blocks, 0 unsupported, zero SunOS/OpenBoot ROM) lifted strictly via lift_sparc_driver with O(1) LUT trampoline dispatch into zero-import WebAssembly.",
-      meta: "sparc_sun_sparcstation_gx.wasm · 99.3 KB (23.4 KB gzip) · 0 host imports",
+      meta: "sparc_sun_sparcstation_gx.wasm · 99.5 KB (23.6 KB gzip) · 0 host imports",
       runLabel: "Boot Sun SPARCstation V8",
       pulseLabel: "Cycle Julia / GX Burst (Space)",
       defaultInput: "SPARC_GX",
@@ -3589,28 +3589,28 @@
     tms320_ultrasound_doppler_dsp: {
       url: "assets/wasm/tms320_ultrasound_doppler_dsp.wasm",
       file: "tms320_ultrasound_doppler_dsp.wasm",
-      sha256: "34c9ec977fd4df6b8209ef2170d9dde27431391e0fd27a886c8911964a825d7f",
+      sha256: "d86d95283d06fa06c3be3953e69ed4e466673b0d68b58bb39a7ae6f77c0c8c77",
       provenance: "clean_room",
       upstreamLabel: "Clean-room TI TMS320 COFF DSP binary (271 insns, 27 blks)",
       upstreamSha256: "2112c719b99fe10b620403711c53711b0c11cffd4177f0b867adbad715bac30c",
-      title: "TI TMS320 Fixed-Point DSP (Medical Ultrasound Doppler Beamformer & Q15 FIR)",
-      desc: "Bare-metal clean-room TI TMS320C2x/C5x fixed-point DSP COFF binary (271 TMS320 instructions executing single-cycle LT/MPY/APAC hardware multiply-accumulate and zero-overhead BANZ loops, 27 basic blocks, 0 unsupported) lifted strictly via lift_tms320_driver into zero-import WebAssembly.",
-      meta: "tms320_ultrasound_doppler_dsp.wasm \u00b7 34.5 KB (10.3 KB gzip) \u00b7 0 host imports",
-      runLabel: "Boot TI TMS320 Doppler DSP",
-      pulseLabel: "Toggle PW Gate / Pulse (Space)",
+      title: "TI TMS320 Fixed-Point DSP (Clinical 4-Chamber Cardiac & Fetal Ultrasound Doppler)",
+      desc: "Bare-metal clean-room TI TMS320C2x/C5x fixed-point DSP COFF binary (271 TMS320 instructions executing single-cycle LT/MPY/APAC hardware multiply-accumulate and zero-overhead BANZ loops, 27 basic blocks, 0 unsupported) lifted strictly via lift_tms320_driver into zero-import WebAssembly. Renders a curvilinear clinical B-mode anatomical scan with realistic acoustic speckle, hyperechoic myocardium/bone reflections, anechoic chambers/fluid, depth ticks, TGC gain curve, Lead-II ECG, and Red-Blue BART Color-Flow Doppler across Apical 4-Chamber Cardiac (72 BPM) and Obstetric Fetal Profile (144 BPM) phantoms, synchronized PW Spectral Doppler waterfall, and TMS320 Harvard Q15 MAC/FIR tap view.",
+      meta: "tms320_ultrasound_doppler_dsp.wasm · 38.3 KB (12.4 KB gzip) · 0 host imports",
+      runLabel: "Boot TI TMS320 Ultrasound DSP",
+      pulseLabel: "Switch Cardiac / Fetal Scan (Space)",
       defaultInput: "TMS320_DSP",
-      inputLabel: "Arrows steer beam/gain, Space toggles PW Doppler gate, keys 1-3 switch Sector / Waterfall / MAC",
+      inputLabel: "Space switches 4-Chamber Heart / Fetal Profile scan; Arrows steer probe angle & TGC gain; [ / ] or keys 1-3 switch B-Mode + BART / PW Spectral / TMS320 MAC",
       mode: "six_console_3d",
-      consoleTag: "TI TMS320 (ULTRASOUND DSP)",
-      gpuTag: "LT/MPY/APAC 8-Tap FIR Beamformer",
-      audioTag: "Doppler Harmonic Audio 44.1 kHz",
-      modelButtons: ["Color-Flow Sector Scan", "Spectral Waterfall", "TMS320 MAC Pipeline"],
-      modelTags: ["TI TMS320 (DOPPLER SECTOR)", "TI TMS320 (SPECTRAL FIR)", "TI TMS320 (MAC PIPELINE)"],
-      credit: "JANUS-AOT Clean-Room Implementation (TI TMS320 Ultrasound Doppler Beamformer)",
+      consoleTag: "TI TMS320 (CLINICAL ULTRASOUND)",
+      gpuTag: "B-Mode Anatomy + BART Doppler MAC",
+      audioTag: "Pulsed Doppler Heartbeat 44.1 kHz",
+      modelButtons: ["B-Mode + Color Doppler", "PW Spectral Waterfall", "TMS320 Q15 MAC / FIR"],
+      modelTags: ["TI TMS320 (4-CH HEART / FETAL B-MODE)", "TI TMS320 (PW SPECTRAL DOPPLER)", "TI TMS320 (HARVARD Q15 MAC / FIR)"],
+      credit: "JANUS-AOT Clean-Room Implementation (TI TMS320 Clinical Ultrasound Doppler Beamformer)",
       creditUrl: "https://github.com/NellInc/Janus",
       creditLicense: "Apache-2.0",
       history: "Introduced by Texas Instruments in 1983, the TMS320 fixed-point DSP family pioneered single-cycle Harvard multiply-accumulate (MAC) silicon, powering hospital diagnostic ultrasound beamformers, cellular base stations, voice codecs, and industrial servo loops where deterministic real-time math is mandatory.",
-      instructions: "Use Left/Right arrows (or A/D) to steer the phased-array ultrasound beam, Up/Down (or W/S) to adjust receiver gain, press Space to toggle Pulsed-Wave Doppler gate mode, or press keys 1-3 (or click below) to switch Sector Scan, Spectral Waterfall, and MAC Pipeline.",
+      instructions: "Press Space (or click Switch Cardiac / Fetal Scan) to toggle between the beating Apical 4-Chamber Cardiac Echocardiogram (72 BPM with mitral/tricuspid BART Color-Flow Doppler) and the Obstetric Fetal Profile scan (144 BPM with umbilical Doppler). Use Arrows to steer probe angle and TGC gain, and [ / ] or keys 1-3 to switch B-Mode Scan, PW Spectral Waterfall, and TMS320 Q15 MAC/FIR view.",
     },
     xtensa_esp32_wifi_ble_devkit: {
       url: "assets/wasm/xtensa_esp32_wifi_ble_devkit.wasm",
@@ -4098,28 +4098,28 @@
     sony_psp_allegrex_gu_3d: {
       url: "assets/wasm/mips_psp_allegrex_gu_3d.wasm",
       file: "mips_psp_allegrex_gu_3d.wasm",
-      sha256: "c19f69734af2d6aad445d867fc3eac852e4be21c1857dc22e92896cc355385b0",
+      sha256: "977f16b980c4ade089f7611979f12df945bb7d6bc2e2863c10258f56141b24ee",
       provenance: "upstream_source",
-      upstreamLabel: "Unmodified BSD-3-Clause pspdev/pspsdk cube.c (879 MIPS32 LE insns, 155 blks)",
-      upstreamSha256: "8103bb2a0f4420981bf626f7cf824c0cac4d5c2ecc7a66e80061cf5e16f809f7",
-      title: "2004 Sony PSP PlayStation Portable (MIPS32 LE + BSD-3 PSPSDK cube.c)",
-      desc: "Unmodified BSD-3-Clause pspdev/pspsdk samples/gu/cube/cube.c compiled natively to MIPS32 little-endian Allegrex ELF32 (879 MIPS32 instructions, 155 basic blocks, 0 unsupported) and lifted strictly via lift_mips_driver into zero-import WebAssembly. Every sceGu* display command and 3D rotation of all 36 cube vertices executes inside lifted MIPS32 machine code with zero Sony firmware bytes.",
-      meta: "mips_psp_allegrex_gu_3d.wasm \u00b7 56.7 KB (18.2 KB gzip) \u00b7 0 host imports",
-      runLabel: "Boot Sony PSP PSPSDK 3D",
-      pulseLabel: "Boost & Zoom Cube (Space)",
-      defaultInput: "PSP_MIPS32",
-      inputLabel: "Arrows orbit the 3D PSPSDK cube, Space boosts scale & spin speed, keys 1-3 switch PSP-1000 Piano Black / PSP-3000 Silver XMB / Allegrex MIPS32 Telemetry",
+      upstreamLabel: "Unmodified MIT jeromeberg/paper-psp (3,294 MIPS32 LE insns, 574 blks)",
+      upstreamSha256: "39fafb63a729f64b45d7e67f99979ad9546327eedd55758ab70027f52c63a127",
+      title: "2004 Sony PSP PlayStation Portable (Playable MIT paper-psp MIPS32 LE)",
+      desc: "Unmodified MIT-licensed PSP homebrew game jeromeberg/paper-psp (game.c, bot.c, area.c, entity.c, colors.c) compiled natively to MIPS32 Little-Endian Allegrex ELF32 (3,294 MIPS32 instructions, 574 basic blocks, 0 unsupported via lift_mips_driver, zero Sony firmware bytes). Executes live Paper.io territory flood-fill capture, 12 rival AI bots, trail cutting, and player collision inside the interactive PSP-1000 Piano Black and PSP-3000 Satin Silver handheld shells plus a full-arena territory map.",
+      meta: "mips_psp_allegrex_gu_3d.wasm · 107.2 KB (32.9 KB gzip) · 0 host imports",
+      runLabel: "Boot Sony PSP paper-psp",
+      pulseLabel: "Speed Boost / Action (Space)",
+      defaultInput: "PAPER_PSP",
+      inputLabel: "Steer your trail and capture territory with Arrows/WASD (or clickable PSP D-pad), Space boosts; [ / ] or keys 1-3 switch PSP-1000 / PSP-3000 Silver / Global Arena Map",
       mode: "six_console_3d",
-      consoleTag: "SONY PSP (MIPS32 ALLEGREX)",
-      gpuTag: "PSPSDK GU + 12-TRI 3D CUBE",
-      audioTag: "PSP Stereo Bell Synth 44.1 kHz",
-      modelButtons: ["PSP-1000 Piano Black", "PSP-3000 Silver + XMB", "Allegrex MIPS32 + GU"],
-      modelTags: ["SONY PSP-1000 (GU 3D CUBE)", "SONY PSP-3000 (SILVER XMB)", "ALLEGREX MIPS32 (VFPU + GU)"],
-      credit: "Jesper Svennevid / pspdev (PSPSDK samples/gu/cube/cube.c) & JANUS-AOT",
-      creditUrl: "https://github.com/pspdev/pspsdk",
-      creditLicense: "BSD-3-Clause (PSPSDK) + Apache-2.0 (JANUS-AOT)",
-      history: "Released in December 2004, the Sony PlayStation Portable paired a 333 MHz MIPS32 R4000-derived Allegrex CPU and VFPU vector coprocessor with a widescreen 480x272 TFT LCD and PlayStation 2-class Graphics Utility (GU) hardware, while the open-source pspdev PSPSDK enabled independent 3D homebrew.",
-      instructions: "Use Arrow keys or WASD to spin the PSPSDK 3D cube along X and Y axes inside lifted MIPS32 code, hold Space to zoom and accelerate cube rotation with a stereo bell chime, or press keys 1-3 (or click below) to switch PSP-1000 Piano Black, PSP-3000 Silver with animated XMB ribbon wave, and Allegrex MIPS32 + GU register telemetry.",
+      consoleTag: "SONY PSP (MIT PAPER-PSP MIPS32)",
+      gpuTag: "3,294 MIPS32 Insns + 12 AI Bots",
+      audioTag: "PSP Stereo Synth 44.1 kHz",
+      modelButtons: ["PSP-1000 Piano Black", "PSP-3000 Silver", "Global Arena Map"],
+      modelTags: ["SONY PSP-1000 (MIT PAPER-PSP)", "SONY PSP-3000 (MIT PAPER-PSP)", "SONY PSP (FULL ARENA MAP)"],
+      credit: "Jerome Berg (jeromeberg/paper-psp) & JANUS-AOT",
+      creditUrl: "https://github.com/jeromeberg/paper-psp",
+      creditLicense: "MIT License (paper-psp) + Apache-2.0 (JANUS-AOT)",
+      history: "Released in December 2004, the Sony PlayStation Portable paired a 333 MHz MIPS32 R4000-derived Allegrex CPU and VFPU vector coprocessor with a widescreen 480x272 TFT LCD, sparking one of the richest open-source portable homebrew communities.",
+      instructions: "Steer around the arena with Arrows/WASD (or click the PSP D-pad & action buttons) to carve loops and expand your territory against 12 rival bots, hold Space for speed boost, or use [ / ] and keys 1-3 to switch PSP-1000 Piano Black, PSP-3000 Satin Silver, and the Global Arena Map.",
     },
     amstrad_cpc_464_6128_z80: {
       url: "assets/wasm/z80_amstrad_cpc_emu2149_ay.wasm",
@@ -4176,28 +4176,28 @@
     nintendo_ds_arm9_dual_3d: {
       url: "assets/wasm/arm32_nds_dual_screen_3d.wasm",
       file: "arm32_nds_dual_screen_3d.wasm",
-      sha256: "3944474aa5608809aa6197cefb6761fef2b4fa746b79b069bc7f80e9f63446bb",
+      sha256: "954e19bc68017556557d6c037975bce07df0e3820399f1ee10e307b62d8594c9",
       provenance: "upstream_source",
-      upstreamLabel: "Unmodified CC0 viteo/small3dlib small3dlib.h + carModel.h (4,379 ARM32 insns, 545 blks)",
-      upstreamSha256: "0e3575da112327b6de14330803e586b83457dd52035a2d2c7c02d9e76b15c648",
-      title: "2004 Nintendo DS Dual-Screen 3D (ARM946E-S + CC0 small3dlib)",
-      desc: "Unmodified CC0-1.0 viteo/small3dlib 3D software rasterizer and carModel.h compiled natively to ARM32 Thumb-2 ELF32 (4,379 ARM32 instructions, 545 basic blocks, 0 unsupported) and lifted strictly via lift_arm32_driver into zero-import WebAssembly, driving a dual-screen Nintendo DS clamshell with Top 3D GX screen and Bottom resistive PictoChat stylus ink pad across DS Phat Silver, DS Lite Polar White, and DSi Matte Black modes.",
-      meta: "arm32_nds_dual_screen_3d.wasm \u00b7 269.2 KB (52.7 KB gzip) \u00b7 0 host imports",
-      runLabel: "Boot Nintendo DS Dual-Screen 3D",
-      pulseLabel: "Cycle 3D Paint & Ink Color (Space)",
-      defaultInput: "NDS_ARM9_3D",
-      inputLabel: "Arrows orbit the Top 3D car & draw stylus ink on Bottom touchscreen, Space cycles 4 car/ink colors, keys 1-3 switch DS Phat / DS Lite / DSi Nitro IPC",
+      upstreamLabel: "Unmodified MIT mdmrk/2048-nds main.c (1,832 ARM32 insns, 290 blks)",
+      upstreamSha256: "65f17c8122f939543284f0d8a5f2f7b11c0c5a57054dc05b5169c210e5884f8b",
+      title: "2004 Nintendo DS Dual-Screen (Playable MIT mdmrk/2048-nds ARM9)",
+      desc: "Unmodified MIT-licensed Nintendo DS homebrew game mdmrk/2048-nds (main.c) compiled natively to ARM32 ELF32 (1,832 ARM32 instructions, 290 basic blocks, 0 unsupported via lift_arm32_driver, zero Nintendo DS BIOS/firmware) inside the interactive dual-screen Nintendo DS clamshell. Executes genuine 4x4 tile sliding, merging, random tile spawns, and live score tracking on the Top LCD paired with live stats and controls on the Bottom screen across DS Phat Silver, DS Lite Polar White, and DSi Matte Black modes.",
+      meta: "arm32_nds_dual_screen_3d.wasm · 127.1 KB (27.8 KB gzip) · 0 host imports",
+      runLabel: "Boot Nintendo DS 2048-nds",
+      pulseLabel: "New 2048 Board (Space)",
+      defaultInput: "NDS_2048",
+      inputLabel: "Slide & merge tiles with Arrows/WASD (or clickable DS D-pad), Space resets board (or watch autonomous 2048 play); [ / ] or keys 1-3 switch DS Phat / DS Lite / DSi Black",
       mode: "six_console_3d",
-      consoleTag: "NINTENDO DS (ARM946E-S 3D)",
-      gpuTag: "DUAL LCD + CC0 SMALL3DLIB GX",
-      audioTag: "DS Stereo Bell Chime 44.1 kHz",
-      modelButtons: ["2004 DS Phat Silver", "2006 DS Lite White", "2009 DSi Nitro IPC"],
-      modelTags: ["NINTENDO DS PHAT (DUAL 3D)", "NINTENDO DS LITE (PICTOCHAT)", "NINTENDO DSI (ARM9/ARM7 IPC)"],
-      credit: "Miloslav Ciz / drummyfish (viteo/small3dlib) & JANUS-AOT",
-      creditUrl: "https://gitlab.com/drummyfish/small3dlib",
-      creditLicense: "CC0-1.0 Public Domain (small3dlib) + Apache-2.0 (JANUS-AOT)",
-      history: "Debuting in November 2004, the Nintendo DS paired a 67 MHz ARM946E-S main processor and hardware 3D geometry engine with a 33 MHz ARM7TDMI coprocessor, dual clamshell LCDs, and a resistive stylus touchscreen, becoming the best-selling handheld system in history across the DS Phat, DS Lite, and DSi revisions.",
-      instructions: "Use Arrow keys or WASD to steer the bottom-screen stylus cursor (leaving live PictoChat ink trails) while orbiting the 3D small3dlib vehicle on the top screen, press Space to switch between 4 car paint and stylus ink colors, or press keys 1-3 (or click below) to switch DS Phat Silver, DS Lite Polar White, and DSi Matte Black Nitro IPC monitor.",
+      consoleTag: "NINTENDO DS (MIT 2048-NDS ARM9)",
+      gpuTag: "1,832 ARM32 Insns + Dual LCD",
+      audioTag: "DS Stereo Merge Chime 44.1 kHz",
+      modelButtons: ["2004 DS Phat Silver", "2006 DS Lite White", "2009 DSi Matte Black"],
+      modelTags: ["NINTENDO DS PHAT (2048-NDS)", "NINTENDO DS LITE (2048-NDS)", "NINTENDO DSI (2048-NDS ARM9)"],
+      credit: "Mark / mdmrk (2048-nds main.c) & JANUS-AOT",
+      creditUrl: "https://github.com/mdmrk/2048-nds",
+      creditLicense: "MIT License (2048-nds) + Apache-2.0 (JANUS-AOT)",
+      history: "Debuting in November 2004, the Nintendo DS paired a 67 MHz ARM946E-S main processor with a 33 MHz ARM7TDMI coprocessor, dual clamshell LCDs, and a resistive stylus touchscreen, becoming the best-selling handheld system in history across the DS Phat, DS Lite, and DSi revisions.",
+      instructions: "Slide and merge 2048 tiles with Arrow keys, WASD, or the clickable DS D-pad (or watch autonomous attract play), press Space to start a fresh board, and use [ / ] or keys 1-3 to switch DS Phat Silver, DS Lite Polar White, and DSi Matte Black.",
     },
     sharp_x68000_opm_arcade: {
       url: "assets/wasm/m68k_sharp_x68000_opm_arcade.wasm",
@@ -4228,7 +4228,7 @@
     cray1_vector_supercomputer: {
       url: "assets/wasm/riscv64_cray1_vector_supercomputer.wasm",
       file: "riscv64_cray1_vector_supercomputer.wasm",
-      sha256: "066e151931e83626d9d4f87b906cbe981912c57b37efdf559230de1e33906893",
+      sha256: "0d97cd5461311570c9630f6367da9b4383fc63ff9cc6d8a69528799d9ea6cb58",
       provenance: "clean_room",
       upstreamLabel: "Clean-room 64-bit RISC-V RV64IMAC Cray-1 binary (172 insns, 13 blks)",
       upstreamSha256: "80248a3011ec0a5c5079823407693c63b4abcfdf3c2c64651af24a238ede98d7",
@@ -4535,7 +4535,97 @@
     document.getElementById("wasm-model-btn-4"),
     document.getElementById("wasm-model-btn-5"),
   ];
+  const wasmModeCycleGroup = document.getElementById("wasm-mode-cycle-group");
+  const wasmModePrevBtn = document.getElementById("wasm-mode-prev-btn");
+  const wasmModeNextBtn = document.getElementById("wasm-mode-next-btn");
+  const wasmModeCycleIndicator = document.getElementById("wasm-mode-cycle-indicator");
   const activeModelByDemo = {};
+  let activeSrPartId = 0;
+  let activeFrModeId = 0;
+
+  /* Pass 81: Shared WebGL2 MSAA + Trilinear Mipmap + up to 16x Anisotropic Filtering helper */
+  function applyWebglAnisotropicFilter(gl, target, maxAniso = 16, useMipmap = true) {
+    if (!gl) return { antialias: false, maxSupported: 1, applied: 1, trilinear: false };
+    const attrs = typeof gl.getContextAttributes === "function" ? gl.getContextAttributes() : null;
+    const antialias = Boolean(attrs && attrs.antialias);
+    if (useMipmap) {
+      try {
+        gl.generateMipmap(target);
+        gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      } catch (_) {
+        gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      }
+    }
+    const anisoExt =
+      gl.getExtension("EXT_texture_filter_anisotropic") ||
+      gl.getExtension("MOZ_EXT_texture_filter_anisotropic") ||
+      gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
+    let maxSupported = 1;
+    let applied = 1;
+    if (anisoExt) {
+      const lim = Number(gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) || 1;
+      maxSupported = Math.max(1, Math.round(lim));
+      applied = Math.max(1, Math.min(maxAniso, maxSupported));
+      gl.texParameterf(target, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, applied);
+    }
+    const info = { antialias, maxSupported, applied, trilinear: Boolean(useMipmap) };
+    window.__JANUS_WEBGL_AA_AF = info;
+    return info;
+  }
+
+  const DX_CYCLE_ACTIONS = ["dx_compare_4way", "dx_api_9", "dx_api_10", "dx_api_11", "dx_api_12", "dx_api_12u"];
+  const SR_CYCLE_PARTS = [0, 1, 2, 6, 3, 4, 5];
+  const FR_CYCLE_MODES = [0, 1, 2, 3];
+
+  function getActiveModeCycleInfo() {
+    const spec = WASM_MODULES[activeWasmKey];
+    if (!spec) return { count: 0, index: 0, apply: null };
+    if (spec.mode === "six_console_3d" && Array.isArray(spec.modelButtons) && spec.modelButtons.length >= 2) {
+      const count = spec.modelButtons.length;
+      const index = ((activeModelByDemo[activeWasmKey] || 0) % count + count) % count;
+      return { count, index, apply: (i) => executeActiveWasm(`hw_model_${i}`) };
+    }
+    if (spec.mode === "directx_9_10_11_12") {
+      let index = 0;
+      if (dxCompare4Way) index = 0;
+      else if (dxActiveApi === 9) index = 1;
+      else if (dxActiveApi === 10) index = 2;
+      else if (dxActiveApi === 11) index = 3;
+      else if (dxActiveApi === 12 && dxUltimateAgility) index = 5;
+      else index = 4;
+      return { count: DX_CYCLE_ACTIONS.length, index, apply: (i) => executeActiveWasm(DX_CYCLE_ACTIONS[i]) };
+    }
+    if (spec.mode === "second_reality") {
+      const idx = Math.max(0, SR_CYCLE_PARTS.indexOf(activeSrPartId));
+      return { count: SR_CYCLE_PARTS.length, index: idx, apply: (i) => executeActiveWasm(`sr_part_${SR_CYCLE_PARTS[i]}`) };
+    }
+    if (spec.mode === "farbrausch_ktg_v2") {
+      const idx = Math.max(0, FR_CYCLE_MODES.indexOf(activeFrModeId));
+      return { count: FR_CYCLE_MODES.length, index: idx, apply: (i) => executeActiveWasm(`fr_mode_${FR_CYCLE_MODES[i]}`) };
+    }
+    return { count: 0, index: 0, apply: null };
+  }
+
+  function syncModeCycleUi() {
+    if (!wasmModeCycleGroup) return;
+    const info = getActiveModeCycleInfo();
+    const show = info.count >= 2;
+    wasmModeCycleGroup.hidden = !show;
+    if (wasmModeCycleIndicator) {
+      wasmModeCycleIndicator.textContent = show ? `${info.index + 1}/${info.count}` : "";
+    }
+  }
+
+  function cycleActiveDemoMode(delta) {
+    const info = getActiveModeCycleInfo();
+    if (info.count < 2 || !info.apply) return false;
+    const nextIdx = (info.index + delta + info.count) % info.count;
+    info.apply(nextIdx);
+    syncModeCycleUi();
+    return true;
+  }
   const wasmGbaPauseBtn = document.getElementById("wasm-gba-pause-btn");
   const wasmGbaAudioBtn = document.getElementById("wasm-gba-audio-btn");
   const wasmGbaStartBtn = document.getElementById("wasm-gba-start-btn");
@@ -6807,6 +6897,7 @@
         wasmDx12uBtn.setAttribute("aria-pressed", String(uAct));
       }
     }
+    syncModeCycleUi();
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.hidden = !isGba;
     if (wasmGbaAudioBtn) wasmGbaAudioBtn.hidden = !isGba;
     if (wasmGbaStartBtn) wasmGbaStartBtn.hidden = !isGba;
@@ -7340,8 +7431,10 @@
         srLoopCount = 1;
         if (typeof actionMode === "string" && actionMode.startsWith("sr_part_")) {
           const p = Number.parseInt(actionMode.slice(8), 10) || 0;
+          activeSrPartId = p;
           srPlaylist = [p];
           srLoopAll = false;
+          syncModeCycleUi();
         } else {
           const rawIn = (wasmUserInput ? wasmUserInput.value : "all").trim().toLowerCase();
           if (rawIn !== "" && rawIn !== "all" && /^\d+/.test(rawIn)) {
@@ -7357,6 +7450,8 @@
         let srCurSteps = 0;
         const startCurrentScene = () => {
           const partId = srPlaylist[srPlayIdx % srPlaylist.length];
+          activeSrPartId = partId;
+          syncModeCycleUi();
           const maxF = srLoopAll ? srDurations[partId] : (partId === 5 ? 300 : Math.max(srDurations[partId], 240));
           srCurMaxF = maxF;
           srCurSteps = 0;
@@ -7684,7 +7779,9 @@
         if (typeof actionMode === "string" && actionMode.startsWith("fr_mode_")) {
           if (frAnimRafId) { cancelAnimationFrame(frAnimRafId); frAnimRafId = 0; }
           frMode = Number.parseInt(actionMode.slice(8), 10) || 0;
+          activeFrModeId = frMode;
           if (wasmUserInput) wasmUserInput.value = `${frMode},${frFrame},${frSeed}`;
+          syncModeCycleUi();
         }
         if (actionMode === "fr_anim_toggle" && frAnimRafId) {
           cancelAnimationFrame(frAnimRafId);
@@ -8059,6 +8156,7 @@
           wasmDx12uBtn.classList.toggle("is-active", active);
           wasmDx12uBtn.setAttribute("aria-pressed", String(active));
         }
+        syncModeCycleUi();
         stopDxAnim();
         dxExRef = ex;
         if (!wasmWebglCanvas) throw new Error("WebGL2 canvas missing");
@@ -8085,6 +8183,21 @@
           gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shTex, 0);
           gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shDepth);
           gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          /* Pass 81: Default WebGL2 MSAA + Trilinear Mipmap + 16x Anisotropic surface detail texture */
+          const anisoTex = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, anisoTex);
+          const detailData = new Uint8Array(64 * 64 * 4);
+          for (let py = 0; py < 64; py++) {
+            for (let px = 0; px < 64; px++) {
+              const o = (py * 64 + px) * 4;
+              const v = (((px ^ py) & 15) * 4 + 196) & 255;
+              detailData[o] = v; detailData[o + 1] = v; detailData[o + 2] = v; detailData[o + 3] = 255;
+            }
+          }
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 64, 0, gl.RGBA, gl.UNSIGNED_BYTE, detailData);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+          const aaAf = applyWebglAnisotropicFilter(gl, gl.TEXTURE_2D, 16, true);
           const mkSh = (t, s) => {
             const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh;
           };
@@ -8112,6 +8225,7 @@
           gl.linkProgram(shVisPr);
           dxGlState = {
             gl, shTex, shFbo, shVisPr, shVisU: gl.getUniformLocation(shVisPr, "uTex"),
+            anisoTex, aaAf,
             vbs: new Map(), ibs: new Map(), wireIbs: new Map(), progs: new Map(), progSrc: new Map(), curProg: null, curPass: 1,
           };
           return dxGlState;
@@ -8446,10 +8560,11 @@
               wasmStatusPill.textContent = dxLabel + " · " + cadence;
               const totalTris = dxCompare4Way ? tris * 4 : tris;
               wasmTimingEl.textContent = `init ${initMs.toFixed(1)} ms · ${dtCpu.toFixed(2)} ms/frame · ${totalTris.toLocaleString()} tris`;
+              const aaAfTag = `${st.aaAf && st.aaAf.antialias ? "MSAA" : "WebGL2"} + ${st.aaAf ? st.aaAf.applied : 1}x AF`;
               if (wasmSdlCaption) {
                 wasmSdlCaption.textContent = dxCompare4Way
-                  ? `4 synchronized lifted Windows PE32+ pipelines (DX9 SM3 | DX10 SM4 | DX11 SM5 | DX12 Ultimate DXR 1.1) -> WebGL2 (${totalTris.toLocaleString()} tris/fr) · Drag to orbit all 4 or click a quadrant label to zoom`
-                  : `Windows PE32+ ${dxLabel} -> WebGL2 (${draws} draws, ${tris.toLocaleString()} tris${dxActiveApi === 12 ? `, ${barriers} DX12 barriers` : ""}${dxUltimateAgility ? ", FL 12_2 Agility 1.614" : ""}) · Drag to orbit`;
+                  ? `4 synchronized lifted Windows PE32+ pipelines (DX9 SM3 | DX10 SM4 | DX11 SM5 | DX12 Ultimate DXR 1.1) -> WebGL2 (${aaAfTag}, ${totalTris.toLocaleString()} tris/fr) · Drag to orbit all 4 or click a quadrant label to zoom`
+                  : `Windows PE32+ ${dxLabel} -> WebGL2 (${aaAfTag}, ${draws} draws, ${tris.toLocaleString()} tris${dxActiveApi === 12 ? `, ${barriers} DX12 barriers` : ""}${dxUltimateAgility ? ", FL 12_2 Agility 1.614" : ""}) · Drag to orbit`;
               }
               // Inspect this frame without issuing another run or advancing a paused scene.
               dxInspectFrame = () => {
@@ -8459,10 +8574,10 @@
                   wasmOutputEl.textContent = [
                     `pe32_binary:    dx_citadel_engine.exe (34,638 B, imports d3d9/d3d10/d3d11/d3d12/dxgi.dll, 4 live WASM instances)`,
                     `quad_tl_dx9:    DirectX 9.0c (SM 3.0, 2004)  -> flat faceted normals, blocky 1-tap 144px shadow, linear gray fog, 8-bit LDR`,
-                    `quad_tr_dx10:   DirectX 10   (SM 4.0, 2006)  -> geometry-extruded crystal spikes, 3x3 PCF, tangent normal map, god rays, Reinhard`,
-                    `quad_bl_dx11:   DirectX 11   (SM 5.0, 2009)  -> Hull/Domain tessellation, 4-step POM parallax, 12-tap Poisson, SSAO, GGX PBR`,
-                    `quad_br_dx12u:  DirectX 12 Ultimate (DXR 1.1)-> analytical ray-traced floor & chrome reflections, multi-bounce GI, Vogel shadow, ACES`,
-                    `live_frame:     4x ${tris.toLocaleString()} = ${totalTris.toLocaleString()} tris/frame, ${barriers} DX12 barriers, ${execs} ExecuteCommandLists, faults=${faults}, host_imports=0`,
+                    `quad_tr_dx10:   DirectX 10   (SM 4.0, 2006)  -> geometry-extruded crystal spikes, 3x3 PCF, tangent normal map, god rays, ${aaAfTag}`,
+                    `quad_bl_dx11:   DirectX 11   (SM 5.0, 2009)  -> Hull/Domain tessellation, 4-step POM parallax, 12-tap Poisson, SSAO, GGX PBR, ${aaAfTag}`,
+                    `quad_br_dx12u:  DirectX 12 Ultimate (DXR 1.1)-> analytical ray-traced floor & chrome reflections, multi-bounce GI, ACES, ${aaAfTag}`,
+                    `live_frame:     4x ${tris.toLocaleString()} = ${totalTris.toLocaleString()} tris/frame, ${barriers} DX12 barriers, ${execs} ExecuteCommandLists, filter=${aaAfTag}, faults=${faults}, host_imports=0`,
                   ].join("\n");
                 } else {
                   const apiDesc = (dxActiveApi === 12 && dxUltimateAgility)
@@ -8477,7 +8592,7 @@
                     `pe32_binary:    dx_citadel_engine.exe (34,638 B, imports d3d9/d3d10/d3d11/d3d12/dxgi.dll)`,
                     `active_api:     ${apiDesc}`,
                     `lifted_x86_64:  4,031 x86-64 SSE2 instructions, 563 basic blocks, 0 unsupported, --harden active`,
-                    `live_frame:     ${comCalls} COM vtable calls, ${draws} indexed draws, ${tris.toLocaleString()} tris, ${shaders} translated shaders${dxActiveApi === 12 ? `, ${barriers} barriers, ${execs} ExecuteCommandLists` : ""}`,
+                    `live_frame:     ${comCalls} COM vtable calls, ${draws} indexed draws, ${tris.toLocaleString()} tris, ${shaders} translated shaders, filter=${aaAfTag}${dxActiveApi === 12 ? `, ${barriers} barriers, ${execs} ExecuteCommandLists` : ""}`,
                     `gpu_ring_hash:  fnv1a=0x${fnvHex}, ${blks.toLocaleString()} hardened blocks/frame, faults=${faults}, host_imports=0`,
                   ].join("\n");
                 }
@@ -8594,7 +8709,7 @@
         if ((ex.janus_wasm_ps5_init() | 0) !== 1) throw new Error("PS5 Prospero init failed");
         ex.janus_wasm_ps5_step_frame(0, 128, 128, 128, 128);
         const initMs = performance.now() - tInit0;
-        let texUp = false;
+        let texUp = false, ps5AaAf = { antialias: true, applied: 1 };
         ps5KeyDownFn = (e) => {
           if (!playerKey(e)) return;
           if (activeWasmKey !== "ps5_prospero_3d") return;
@@ -8630,6 +8745,7 @@
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(ex.memory.buffer, tp, 512 * 512 * 4));
+            ps5AaAf = applyWebglAnisotropicFilter(gl, gl.TEXTURE_2D, 16, true);
             texUp = true;
           }
           const vc = ex.janus_wasm_ps5_get_vert_count() >>> 0;
@@ -8679,7 +8795,7 @@
           wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
           wasmStatusPill.textContent = `PS5 RDNA2 LIVE · ${ps5Fps.toFixed(0)} FPS${vib ? " · HAPTICS" : ""}`;
           wasmTimingEl.textContent = `init ${initMs.toFixed(0)} ms · ${dtCpu.toFixed(2)} ms/frame · ${vc / 3} tris`;
-          if (wasmSdlCaption) wasmSdlCaption.textContent = `PlayStation 5 Prospero RDNA 2 -> WebGL2 (${vc / 3} indexed tris, ${vsOps.toLocaleString()} RDNA2 VS ops, 512x512 T#, EOP 0x${eop})`;
+          if (wasmSdlCaption) wasmSdlCaption.textContent = `PlayStation 5 Prospero RDNA 2 -> WebGL2 (MSAA + ${ps5AaAf.applied}x AF, ${vc / 3} indexed tris, ${vsOps.toLocaleString()} RDNA2 VS ops, 512x512 T#, EOP 0x${eop})`;
           if (ps5Cnt <= 2 || (ps5Cnt % 12) === 0 || vib) {
             wasmOutputEl.textContent = [
               `guest_silicon:  2020 Sony PlayStation 5 Prospero (AMD Zen 2 x86-64 + RDNA 2 GFX10.3 + FreeBSD 11 syscalls)`,
@@ -8795,7 +8911,7 @@
         ensurePs4Audio();
         ex.janus_wasm_ps4_step_frame(0, 128, 128, 128, 128);
         const initMs = performance.now() - tInit0;
-        let texUp = false;
+        let texUp = false, ps4AaAf = { antialias: true, applied: 1 };
         ps4KeyDownFn = (e) => {
           if (!playerKey(e)) return;
           if (activeWasmKey !== "ps4_orbis_gnm_3d") return;
@@ -8815,6 +8931,7 @@
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(ex.memory.buffer, tp, 256 * 256 * 4));
+            ps4AaAf = applyWebglAnisotropicFilter(gl, gl.TEXTURE_2D, 16, true);
             texUp = true;
           }
           const vc = ex.janus_wasm_ps4_get_vert_count() >>> 0;
@@ -8851,7 +8968,7 @@
           wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
           wasmStatusPill.textContent = `PS4 ORBIS GNM LIVE · ${ps4Fps.toFixed(0)} FPS`;
           wasmTimingEl.textContent = `init ${initMs.toFixed(0)} ms · ${dtCpu.toFixed(2)} ms/frame · ${vc / 3} tris`;
-          if (wasmSdlCaption) wasmSdlCaption.textContent = `PlayStation 4 Orbis OpenGNM -> WebGL2 (${vc / 3} tris, ${gVer} PM4 pkts/frame self-verified, EOP 0x${eopHex})`;
+          if (wasmSdlCaption) wasmSdlCaption.textContent = `PlayStation 4 Orbis OpenGNM -> WebGL2 (MSAA + ${ps4AaAf.applied}x AF, ${vc / 3} tris, ${gVer} PM4 pkts/frame self-verified, EOP 0x${eopHex})`;
           if (ps4Cnt <= 2 || (ps4Cnt % 12) === 0) {
             const audSub = typeof ex.janus_wasm_ps4_get_audio_submits === "function" ? (ex.janus_wasm_ps4_get_audio_submits() >>> 0) : 0;
             wasmOutputEl.textContent = [
@@ -8984,12 +9101,14 @@
             const p = ex.janus_wasm_ps3_get_tex1_ptr() >>> 0;
             gl.bindTexture(gl.TEXTURE_2D, tex1);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 128, 128, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(ex.memory.buffer, p, 128 * 128 * 4));
+            applyWebglAnisotropicFilter(gl, gl.TEXTURE_2D, 16, true);
             tex1Up = true;
           }
           if (!tex2Up && (ex.janus_wasm_ps3_get_tex2_ready() >>> 0)) {
             const p = ex.janus_wasm_ps3_get_tex2_ptr() >>> 0;
             gl.bindTexture(gl.TEXTURE_2D, tex2);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(ex.memory.buffer, p, 512 * 512 * 4));
+            applyWebglAnisotropicFilter(gl, gl.TEXTURE_2D, 16, true);
             tex2Up = true;
           }
         };
@@ -9156,6 +9275,7 @@
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, gsTex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(ex.memory.buffer, tp, 256 * 256 * 4));
+            applyWebglAnisotropicFilter(gl, gl.TEXTURE_2D, 16, true);
             texUploaded = true;
           }
           const vc = ex.janus_wasm_ps2_get_vert_count() >>> 0;
@@ -9646,6 +9766,7 @@
             b.classList.toggle("is-active", idx === mIdx);
           });
           syncHandheldShell(myKey, mIdx);
+          syncModeCycleUi();
           ensureCon6Audio();
           if (con6RafId && con6ExRef) {
             if (typeof con6ExRef.janus_wasm_set_seed === "function") con6ExRef.janus_wasm_set_seed(nextLiveSeed());
@@ -11023,6 +11144,30 @@
     if (wasmCon6ResetBtn) wasmCon6ResetBtn.addEventListener("click", (e) => { executeActiveWasm(false); refocusCon6Stage(e); });
     wasmModelBtns.forEach((btn, idx) => {
       if (btn) btn.addEventListener("click", (e) => { executeActiveWasm(`hw_model_${idx}`); refocusCon6Stage(e); });
+    });
+    if (wasmModePrevBtn) {
+      wasmModePrevBtn.addEventListener("click", (e) => { cycleActiveDemoMode(-1); refocusCon6Stage(e); });
+    }
+    if (wasmModeNextBtn) {
+      wasmModeNextBtn.addEventListener("click", (e) => { cycleActiveDemoMode(1); refocusCon6Stage(e); });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key !== "[" && e.key !== "]") return;
+      const ae = document.activeElement;
+      const tg = e.target;
+      const isEditable = (el) => {
+        if (!el || el.nodeType !== 1) return false;
+        const tag = (el.tagName || "").toUpperCase();
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+        if (el.isContentEditable) return true;
+        if (typeof el.closest === "function" && el.closest("#wasm-con6-io-box, #wasm-dx-glsl-editor-box, #wasm-input-row, #wasm-jq-filter-row, #demo-drawer")) return true;
+        return false;
+      };
+      if (isEditable(ae) || isEditable(tg)) return;
+      if (cycleActiveDemoMode(e.key === "[" ? -1 : 1)) {
+        e.preventDefault();
+      }
     });
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.addEventListener("click", () => executeActiveWasm("gba_pause_toggle"));
     if (wasmGbaAudioBtn) wasmGbaAudioBtn.addEventListener("click", () => executeActiveWasm("gba_audio_toggle"));

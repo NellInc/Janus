@@ -514,7 +514,45 @@ Eight additional unmodified pre-compiled upstream third-party binaries were lift
 
 ---
 
-## 21. Trademarks & Licensing Notes
+## 21. Pass 81: Playable Permissive FOSS Console Games (SNES, ZX Spectrum, Nintendo DS, Sony PSP, N64, PlayStation 1), AWE32/64 Rebalancing, Clinical Ultrasound Anatomy, 4 WWII Bombe Intercepts & Default AA/Anisotropic Filtering (`janus_aot/fixtures_p81/`)
+
+### Newly Vendored Permissive Upstream Games (`janus_aot/fixtures_p81/`)
+
+- **MIT `loic-laopane/Snes-game` (`coindash.sfc`):**
+  - **Upstream source & binary:** `loic-laopane/Snes-game` (`coindash.sfc` 262,144 B LoROM, `main.asm`, `graphics_data.asm`, `LICENSE`, `README.md`, https://github.com/loic-laopane/Snes-game).
+  - **License:** MIT License (Loic Laopane).
+  - **Used by:** `snes_65c816_mode7_spc700.wasm` (lifted strictly via state-specialized 8/16-bit WDC 65C816 `lift_65c816_driver`, 726 65C816 instructions, 230 basic blocks, 0 unsupported, paired with unmodified MIT `angelo-wf/LakeSnes` `dsp.c` Sony S-DSP audio; zero proprietary Nintendo ROM bytes).
+- **BSD-3-Clause `soiaf/FallingBlocks` (`fallingblocks.tap`):**
+  - **Upstream source & binary:** `soiaf/FallingBlocks` (`fallingblocks.tap` 40,733 B, `fallingblocks.asm`, `license.txt`, `README`, https://github.com/soiaf/FallingBlocks).
+  - **License:** BSD-3-Clause License (Peter McQuillan).
+  - **Used by:** `z80_zx_spectrum_ula_ay.wasm` (lifted strictly via `lift_z80_driver`, 3,402 Z80 instructions, 1,179 basic blocks, 0 unsupported, with a clean-room 6-call ZX Spectrum ROM bridge and unmodified MIT `digital-sound-antiques/emu2149` AY-3-8912 PSG; zero Sinclair BASIC ROM bytes).
+- **MIT `mdmrk/2048-nds` (`main.c`):**
+  - **Upstream source:** `mdmrk/2048-nds` (`main.c`, `LICENSE`, `README.md`, https://github.com/mdmrk/2048-nds).
+  - **License:** MIT License (Mark / mdmrk).
+  - **Used by:** `arm32_nds_dual_screen_3d.wasm` (compiled natively to ARM32 ELF32 and lifted strictly via `lift_arm32_driver`, 1,832 ARM32 instructions, 290 basic blocks, 0 unsupported, inside the Pass 80 Nintendo DS clamshell; zero Nintendo DS BIOS/firmware bytes).
+- **MIT `jeromeberg/paper-psp` (`src/*.c`, `include/*.h`):**
+  - **Upstream source:** `jeromeberg/paper-psp` (`game.c`, `bot.c`, `area.c`, `entity.c`, `colors.c`, headers, `LICENSE.txt`, `README.md`, https://github.com/jeromeberg/paper-psp).
+  - **License:** MIT License (Jerome Berg).
+  - **Used by:** `mips_psp_allegrex_gu_3d.wasm` (compiled natively to MIPS32 Little-Endian Allegrex ELF32 and lifted strictly via `lift_mips_driver`, 3,294 MIPS32 instructions, 574 basic blocks, 0 unsupported, inside the Pass 80 Sony PSP-1000/3000 handheld shell; zero Sony PSP firmware bytes).
+- **CC0-1.0 Public Domain `drummyfish/Anarch` (`game.h`, `raycastlib.h`, `levels.h`, `images.h`, `palette.h`, `sounds.h`, `constants.h`, `settings.h`, `texts.h`, `smallinput.h`):**
+  - **Upstream source:** `drummyfish/Anarch` (`LICENSE`, https://codeberg.org/drummyfish/Anarch).
+  - **License:** CC0-1.0 Universal Public Domain Dedication (Miloslav Ciz / drummyfish).
+  - **Used by:** `mips_n64_r4300i_rdp_3d.wasm` (compiled natively to MIPS32 Big-Endian ELF32 and lifted strictly via `lift_mips_be_driver`, 17,618 MIPS32 BE instructions, 2,713 basic blocks, 0 unsupported, with N64 RDP 3-point bilinear filtering; zero Nintendo 64 IPL/SDK bytes).
+- **MIT `OpenSNES` Breakout (`main.c`, `data.asm`):**
+  - **Upstream source:** `OpenSNES/opensnes` Breakout example (`main.c`, `data.asm`, `LICENSE`, `README.md`, https://github.com/OpenSNES/opensnes).
+  - **License:** MIT License (Ulrich Hecht, Alekmaul, and OpenSNES Contributors).
+  - **Used by:** `mips_ps1_r3000a_gte_3d.wasm` (compiled natively to MIPS32 Little-Endian R3000A ELF32 and lifted strictly via `lift_mips_driver`, 1,067 MIPS32 instructions, 132 basic blocks, 0 unsupported, with PS1 GTE 3D perspective tilt; zero Sony PS1 BIOS bytes).
+
+### Pass 81 Audio, Clinical DSP, Bombe, UX & 3D Filtering Upgrades
+
+- **Sound Blaster AWE32 / AWE64 Gold (`x86_sbawe_32_64_emu8000.wasm`):** Re-voiced EMU8000 chamber and 20-bit S/PDIF orchestral gain staging, balanced moderate stereo RMS across all 4 scores and 3 modes, restored dynamic contrast (`floor/max < 0.25` in rests), zero clipping, and click-free mode/song switching (`maxSeam <= 920`).
+- **TI TMS320 Medical Ultrasound (`tms320_ultrasound_doppler_dsp.wasm`):** Upgraded B-mode sector scan to unmistakable Apical 4-Chamber Cardiac Echocardiogram (72 BPM) and Obstetric Fetal Profile (144 BPM) anatomy with acoustic speckle, BART Color-Flow Doppler, depth ticks, TGC curve, Lead-II ECG, synchronized PW Spectral Doppler waterfall, and TMS320 Q15 MAC/FIR tap inspector.
+- **1940 Turing-Welchman Bombe (`turing_1940_bletchley_bombe.wasm`):** Expanded to 4 historically verified WWII Enigma I/M3 intercepts (1941-07-07 Barbarossa, 1941-03-27 Cape Matapan, 1941-05 Atlantic Weather `WETTERVORHERSAGE`, and 1944-08-06 Operation Luettich / Mortain), each recovering a unique 1/17,576 Bombe stop.
+- **Stage Controls UX & Default AA / Anisotropic Filtering (`docs/index.html`, `docs/styles.css`, `docs/app.js`, software 3D WASMs):** Docked interactive controls directly above the live stage, added `[` / `]` mode-cycling buttons and guarded keyboard shortcuts, collapsed Technical Details by default (`<details>`), enabled WebGL2 MSAA + trilinear mipmapping + up to 16x `EXT_texture_filter_anisotropic` by default on DirectX 4-Way Compare and PS5/PS4/PS3/PS2, and added Xiaolin Wu antialiased edges (`fb_line_aa`) and analytic/grazing-angle anisotropic floor filtering across software-rasterized 3D showcases (PhysX 5.x, Creative 3D Blaster Verite, 3dfx Voodoo 2 SLI, SGI Indy, Sun SPARCstation, Cray-1, and Sega Saturn).
+
+---
+
+## 22. Trademarks & Licensing Notes
 
 - **GNU GPL-2.0 source correspondence (`x64_doomgeneric_freedoom.wasm`):** Built directly from upstream `ozkl/doomgeneric` (commit `e257a09527062bfb986b6e5e0780839b6cbd5b71`, https://github.com/ozkl/doomgeneric) using the reproducible Apache-2.0 builder `janus_aot/wasm_demo_builders.py` (`janus-aot build-wasm-demo doomgeneric_freedoom`). Freedoom Phase 1 (`freedoom_e1m1.wad.gz`) is trimmed from official Freedoom v0.13.0 under its BSD-3-Clause license (zero proprietary id Software WAD data included).
 - **Zero proprietary console BIOS or ROMs:** `m68k_neogeo_skylance.wasm` uses strictly MIT-licensed *EagleBIOS* (`sp-s2.sp1` and `000-lo.lo`) and MIT-licensed *Sky Lance* from `eaglesoftware777/neogeosdk`. `sm83_tobu_tobu_girl.wasm` lifts the MIT/CC-BY freeware ROM *Tobu Tobu Girl* directly with zero Nintendo boot-ROM bytes. `arm32_gba_arkanoid.wasm`, `mips_ps2_cubes_3d.wasm`, `ppc64_ps3_rsxkit_3d.wasm`, `x86_64_ps4_orbis_gnm_3d.wasm`, and `x86_64_ps5_prospero_rdna2_3d.wasm` lift strictly MIT-licensed open-source homebrew binaries and sources (`benoror/gbadev`, `glampert/ps2-homebrew`, `ricowp81/rsxkit`, `PS4-OpenGNM/opengnm`, and `badrrx/ProsperoCore`) against clean-room hardware bridges with zero proprietary Nintendo or Sony BIOS, firmware, keys, or SDK bytes.

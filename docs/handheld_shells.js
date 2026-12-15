@@ -912,16 +912,16 @@
     },
     nintendo_ds_arm9_dual_3d: {
       isa: "ARM946E-S 67 MHz + ARM7TDMI",
-      lifted: "4,379 insns · 545 blks",
-      controlsHint: "Arrows/WASD or Touch = Stylus · Space/A/B = Paint · 1-3 = Model",
+      lifted: "1,832 insns · 290 blks",
+      controlsHint: "Arrows/WASD/Touch = Slide 2048 · Space = New Board · 1-3 = Edition",
       isActive: () => true,
       variant: (m) => (m === 2 ? "nds_dsi" : "nds_lite"),
       modelName: (m) =>
         m === 1
-          ? "Nintendo DS Lite Polar White (PictoChat)"
+          ? "Nintendo DS Lite Polar White (MIT 2048-nds)"
           : m === 2
-            ? "Nintendo DSi Onyx Black (Nitro IPC)"
-            : "Nintendo DS (Dual 3D GX · Polar Edition)",
+            ? "Nintendo DSi Onyx Black (MIT 2048-nds)"
+            : "Nintendo DS Phat (MIT 2048-nds · Dual LCD)",
       screens: () => [
         { role: "top", sx: 64, sy: 23, sw: 96, sh: 64 },
         { role: "bottom", sx: 64, sy: 106, sw: 96, sh: 56 },
@@ -930,16 +930,16 @@
     },
     sony_psp_allegrex_gu_3d: {
       isa: "MIPS32 Allegrex 333 MHz + VFPU",
-      lifted: "879 insns · 155 blks",
-      controlsHint: "D-Pad/Arrows = Orbit Cube · Space/X/O = Zoom · 1-3 = Edition",
+      lifted: "3,294 insns · 574 blks",
+      controlsHint: "D-Pad/Arrows = Steer Arena · Space/X = Boost · 1-3 = Edition",
       isActive: () => true,
       variant: (m) => (m === 0 ? "psp_1000" : "psp_3000"),
       modelName: (m) =>
         m === 0
-          ? "Sony PSP-1000 Piano Black (2004)"
+          ? "Sony PSP-1000 Piano Black (MIT paper-psp)"
           : m === 1
-            ? "Sony PSP-3000 Mystic Silver (XMB 3D)"
-            : "Sony PSP-3000 Mystic Silver (Allegrex GU)",
+            ? "Sony PSP-3000 Satin Silver (MIT paper-psp)"
+            : "Sony PSP-3000 Satin Silver (Global Arena Map)",
       screens: (m) =>
         m === 2
           ? [{ role: "main", sx: 8, sy: 20, sw: 208, sh: 152 }]
