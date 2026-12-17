@@ -1,5 +1,5 @@
 // Only the device and JANUS operation catalogue come from the site.
-export async function play({rom,canvas,signal,keys,onPCM,onStatus,onError,engine}) {
+export async function play({rom,canvas,signal,keys,paused,onPCM,onStatus,onError,engine}) {
   const res=await fetch("./mmc5.wasm",{signal});
   if(!res.ok) throw Error("MMC5 board unavailable.");
   const {instance}=await WebAssembly.instantiate(await res.arrayBuffer(),{});
@@ -20,7 +20,7 @@ export async function play({rom,canvas,signal,keys,onPCM,onStatus,onError,engine
   function paint(now) {
     if(signal.aborted)return;
     try {
-      if(now>=due){
+      if(!paused()&&now>=due){
         due=Math.max(due+1000/60,now-16);
         const pad=keys();
         // The shared control surface uses GBA button order.

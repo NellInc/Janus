@@ -6542,6 +6542,7 @@
     hh.syncKeyboardTokens(toks);
   }
   function handleHandheldControl({ key, token, down, gbBit, gbaBit }) {
+    if (key === "gba_arkanoid" && window.JanusGBA?.control(token,down,gbaBit)) return;
     if (key === "tobu_gameboy" && gbExRef) {
       const bitMap = { right: 0, left: 1, up: 2, down: 3, action: 4, b: 5, select: 6, start: 7 };
       const bit = gbBit >= 0 ? gbBit : (token in bitMap ? bitMap[token] : -1);
@@ -6824,7 +6825,7 @@
   function syncWasmSpec(key) {
     window.JanusGBA?.select(key, {
       stop() { wasmExecToken++; releaseKeys(); stopGbaAnim(); stopCon6Anim(); window.JanusLab?.clear(); },
-      restore(k) { syncWasmSpec(k); executeActiveWasm(false); },
+      restore(k) { syncWasmSpec(k); },
       sound: nes => createJanusAudioStream(nes?44100:32768, nes?1:2, 15000, 0.55)
     });
     wasmExecToken++;
@@ -7071,6 +7072,7 @@
     }
     if (wasmCon6ResetBtn) wasmCon6ResetBtn.hidden = !isCon6;
     const modelBtns = Array.isArray(spec.modelButtons) ? spec.modelButtons : [];
+    if(key==="nes_2a03_ppu_apu"&&window.JanusGBA?.ownsStage)activeModelByDemo[key]=0;
     const curModel = activeModelByDemo[key] || 0;
     wasmModelBtns.forEach((btn, idx) => {
       if (!btn) return;
@@ -7134,16 +7136,29 @@
       wasmSdlStage.classList.toggle("is-handheld-dmg", key === "tobu_gameboy");
       wasmSdlStage.classList.toggle("is-handheld-gba", key === "gba_arkanoid");
       syncHandheldShell(key, curModel);
-      window.JanusGBA?.picker();
+
     }
     if (wasmFullscreenBtn) wasmFullscreenBtn.hidden = !stageVisible;
     if (isDataVis) renderDataVisReady(spec);
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
+    if(key==="nes_2a03_ppu_apu")wasmModelBtns[0].textContent="1985 NES (Breathing Earth)";
+    window.JanusGBA?.picker();
   }
 
   async function executeActiveWasm(actionMode) {
-    if (window.JanusGBA?.ownsStage) return;
+    if (activeWasmKey==="nes_2a03_ppu_apu" && actionMode==="hw_model_0" && window.JanusGBA){
+      activeModelByDemo[activeWasmKey]=0;
+      if(window.JanusGBA.ownsStage)return;
+      window.JanusGBA.resume();
+      return;
+    }
+    if (window.JanusGBA?.ownsStage) {
+      if (!String(actionMode).startsWith("hw_model_")) return window.JanusGBA.action(actionMode);
+      if(window.JanusGBA.playing && !window.confirm("Leave Breathing Earth to inspect this hardware model? Unsaved progress will be lost."))return;
+      window.JanusGBA.legacy();
+      syncWasmSpec(activeWasmKey);
+    }
     if (wasmStatusPill) wasmStatusPill.ariaLive = "off";
     if (!wasmOutputEl || !wasmStatusPill || !wasmTimingEl) return;
     const isCorrupt = actionMode === true || actionMode === "corrupt";
@@ -11170,7 +11185,7 @@
       });
     }
     setupDemoBrowser();
-    wasmRunBtn.addEventListener("click", () => executeActiveWasm(false));
+    wasmRunBtn.addEventListener("click", () => window.JanusGBA?.ownsStage ? window.JanusGBA.boot() : executeActiveWasm(false));
     if (wasmTccVerBtn) {
       wasmTccVerBtn.addEventListener("click", () => executeActiveWasm("tcc_version"));
     }
@@ -11527,6 +11542,11 @@
     }
     if (wasmCopyVerifyBtn) {
       wasmCopyVerifyBtn.addEventListener("click", () => {
+        const cart = window.JanusGBA?.verification;
+        if(cart){
+          copyText(`node -e 'const b=require("node:fs").readFileSync(process.argv[1]);if(require("node:crypto").createHash("sha256").update(b).digest("hex")!=="${cart.hash}")throw Error("SHA-256 mismatch");console.log("Verified",WebAssembly.Module.imports(new WebAssembly.Module(b)))' ./${cart.file}`,wasmCopyVerifyBtn,"Copy Node verification command");
+          return;
+        }
         const spec = WASM_MODULES[activeWasmKey];
         // Verify an existing download offline. Never overwrite or fetch another build.
         if (!/^[\w.-]+\.wasm$/.test(spec.file) || !/^[a-f0-9]{64}$/.test(spec.sha256)) return;
@@ -11548,7 +11568,15 @@
       });
     }
     faultBtns.forEach((btn) => {
-      btn.addEventListener("click", () => injectWasmFault(Number(btn.dataset.fault)));
+      btn.addEventListener("click", async () => {
+        const cart=window.JanusGBA?.verification;
+        await injectWasmFault(Number(btn.dataset.fault));
+        if(cart&&cart===window.JanusGBA?.verification){
+          wasmOutputEl.textContent="Diagnostic module: "+WASM_MODULES[activeWasmKey].file+"\n"+wasmOutputEl.textContent;
+          wasmDownloadLink.href=cart.file==="mmc5.wasm"?cart.file:"assets/gba/"+cart.file;
+          wasmVerifyMeta.textContent="Cartridge module: "+cart.file+" · SHA-256 "+cart.hash;
+        }
+      });
     });
   }
 

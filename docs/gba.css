@@ -1,19 +1,10 @@
 #gba-launch:not([hidden]),#nes-launch:not([hidden]) { display:contents }
 #nes-launch[hidden],#nes-launch [hidden],#gba-launch [hidden],#gba-launch[hidden],#gba-link[hidden],
-#gba-player,#gba-notes { display:none!important }
-.is-gba-player .wasm-console > :not(#gba-player),
-.is-gba-player .wasm-controls > :not(#gba-notes):not(#wasm-info-stack),
-.is-gba-player #wasm-info-stack > :not(#wasm-module-history-box),
-.is-gba-player .wasm-console-col > :not(.wasm-console) { display:none!important }
-.is-gba-player #gba-player,.is-gba-player #gba-notes {
-  display:flex!important;
-  flex-direction:column;
-  min-width:0;
-}
-#gba-notes { gap:12px;overflow-wrap:anywhere }
-#gba-display { width:100%;max-height:64vh;object-fit:contain;image-rendering:pixelated;background:#000 }
-#gba-display:focus-visible { outline:2px solid #ffb287;outline-offset:-2px }
-#gba-status { padding:10px 14px;color:#ffcaab;font:14px/1.5 var(--font-mono);overflow-wrap:anywhere;user-select:text }
+#gba-engine[hidden],#gba-player[hidden],#gba-player [hidden] {display:none!important}
+#gba-player {padding:6px 0}
+#gba-engine,#gba-title,#gba-status {font:12px var(--font-mono);overflow-wrap:anywhere}
+
+#gba-download {color:#ffbd8e}
 #gba-code {
   background:#07101b;border:1px solid #587595;color:white;border-radius:4px;
   font:16px var(--font-mono);letter-spacing:.09em;width:9ch;padding:6px 8px;text-transform:uppercase
@@ -27,18 +18,7 @@
 }
 
 #gba-ready[hidden] { display:none!important }
-#gba-player [hidden],#gba-notes [hidden]{display:none!important}
+#gba-pad[hidden],#gba-pad [hidden]{display:none!important}
 
-.cartridge-default:not(.is-gba-player) .wasm-controls > :not(.wasm-title-row):not(#wasm-info-stack),
-.cartridge-default .wasm-title-row #wasm-prov-badge,
-.cartridge-default #wasm-info-stack > :not(#wasm-module-history-box),
-.cartridge-default:not(.is-gba-player) .wasm-console > :not(#wasm-stage-controls):not(#wasm-sdl-stage),
-.cartridge-default #wasm-stage-controls > :not(#gba-launch):not(#nes-launch),
-.cartridge-default .wasm-console-col > :not(.wasm-console),
-.cartridge-default #wasm-sdl-stage > :not(#wasm-handheld-mount):not(#wasm-sdl-canvas),
-.cartridge-default .hh-spec-chip,
-.cartridge-default:not(.nes-default) #wasm-sdl-canvas { display:none!important }
-.cartridge-default #wasm-stage-controls { justify-content:center; gap:16px; flex-wrap:wrap }
-.cartridge-default #gba-download {color:#ffbd8e}
-.cartridge-default #wasm-sdl-stage {cursor:pointer}
-.cartridge-default.nes-default #wasm-sdl-canvas {width:100%;height:auto;aspect-ratio:16/9;display:block}
+#wasm-sdl-stage.mmc5-running #wasm-sdl-canvas {display:block;margin:auto;width:min(100%,64vh);height:auto;max-height:none}
+#wasm-sdl-stage.mmc5-running:fullscreen #wasm-sdl-canvas {width:min(100%,80vh)}

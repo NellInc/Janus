@@ -17,7 +17,7 @@
     const {cartridge}=await import("./cartridge-store.js");
     return cartridge(hash,action,bytes);
   }
-  const bench = document.querySelector(".wasm-workbench");
+
   const el = name => document.getElementById("gba-" + name);
   const gbaLaunch=document.createElement("span"), nesLaunch=document.createElement("span");
   nesLaunch.id="nes-launch";
@@ -37,24 +37,28 @@
   document.getElementById("wasm-stage-controls").prepend(gbaLaunch,nesLaunch);
   el("apotris").hidden = !bundled;
   el("download").hidden = bundled;
-  const info = document.createElement("section");
-  info.id = "gba-notes";
-  info.innerHTML = `
-    <h3 id="gba-title"></h3>
-    <p class="prose-sm"><span id="gba-platform">Game Boy Advance</span> · <span id="gba-engine"></span><a id="gba-attribution" href="assets/gba/NOTICE.txt" target="_blank" rel="noopener">mGBA</a></p>
-    <p id="gba-privacy" class="prose-sm">Your cartridge stays in this browser. Linked players exchange controls and a cartridge fingerprint.</p>
-    <p class="prose-sm">Arrows move. Z and X press A and B. <span id="gba-shoulders">Q and E press L and R.</span> Enter is Start, Backspace is Select.</p>`;
-  bench.querySelector(".wasm-controls").prepend(info);
+  const ui=id=>document.getElementById("wasm-"+id);
+  const stage=ui("sdl-stage");
+  const mainScreen=ui("sdl-canvas");
+  const engine=document.createElement("span");
+  engine.id="gba-engine";
+  let paused=false,linked=false,legacy=false,verification,canvas,frames=0;
+  const button=action=>ui((nes?"con6":"gba")+"-"+action+"-btn");
+  const tokens=["action","b","select","start","right","left","up","down","r","l"];
+  function visuals(){
+    if(!nes&&active)window.JANUS_HANDHELD_SHELLS?.syncKeyboardTokens([...held.values()].map(v=>tokens[Math.log2(v)]));
+  }
   const panel = document.createElement("section");
   panel.id = "gba-player";
   panel.innerHTML = `
     <div class="wasm-run-bar wasm-stage-controls">
+      <span id="gba-title"></span>
       <button type="button" class="fault-btn" id="gba-exit">Return</button>
-      <button type="button" class="fault-btn" id="gba-sound">Sound on</button>
+
       <button type="button" class="fault-btn" id="gba-keep" hidden></button>
       <button type="button" class="fault-btn" id="gba-solo">Restart solo</button>
     </div>
-    <canvas id="gba-display" width="240" height="160" tabindex="0" aria-label="Game Boy Advance"></canvas>
+
     <div id="gba-pad" role="group" aria-label="Game Boy Advance controls"></div>
     <output id="gba-status"></output>
     <form id="gba-link" class="wasm-run-bar wasm-stage-controls" aria-label="Link cable">
@@ -65,8 +69,15 @@
         autocomplete="off" autocapitalize="characters" spellcheck="false" pattern="[A-Za-z0-9]{6}" required>
       <button type="submit" id="gba-join" class="fault-btn">Join</button>
     </form>`;
-  bench.querySelector(".wasm-console").prepend(panel);
-  const status = el("status"), sound = el("sound"), code = el("code");
+  ui("sdl-stage").after(panel);
+  stage.append(el("pad"));
+  el("pad").hidden=true;
+  panel.hidden=true;
+  ui("output").before(engine);
+  engine.hidden=true;
+  el("title").hidden=true;
+  const status = el("status"), code = el("code");
+  status.hidden=true;
   const keyMap = ["KeyZ","KeyX","Backspace","Enter","ArrowRight","ArrowLeft","ArrowUp","ArrowDown","KeyE","KeyQ"];
   const labels = ["A","B","Select","Start","→","←","↑","↓","R","L"];
   const held = new Map();
@@ -75,23 +86,24 @@
     held.set(id, 1 << i);
     taps |= 1 << i;
   }
-  function release() { held.clear(); taps = 0; }
+  function release() { held.clear(); taps = 0; visuals(); }
   function keys() {
     let mask = taps;
     taps = 0;
     for (const value of held.values()) mask |= value;
     return mask;
   }
-  for (const type of ["keydown","keyup"]) panel.addEventListener(type, e => {
-    if (e.target !== el("display") || e.altKey || e.metaKey || e.ctrlKey) return;
-    const i = keyMap.indexOf(e.code);
+  for (const type of ["keydown","keyup"]) stage.addEventListener(type, e => {
+    if (!active || e.altKey || e.metaKey || e.ctrlKey) return;
+    const i = e.code==="Space"?3:keyMap.indexOf(e.code);
     if (i < 0) return;
     e.preventDefault();
     e.stopPropagation();
     if (type === "keyup") held.delete(e.code);
     else if (!e.repeat) press(e.code, i);
+    visuals();
   });
-  function focusGame() { el("display").focus({preventScroll:true}); }
+  function focusGame() { stage.focus({preventScroll:true}); }
   for (const i of [5,6,7,4,9,8,1,0,2,3]) {
     const b = document.createElement("button");
     b.type = "button";
@@ -110,53 +122,67 @@
   function mute() {
     audio?.close();
     audio = null;
-    sound.textContent = "Sound on";
+    if(title)button("audio").textContent=nes?"Enable Console Audio":"Enable GBA Audio";
   }
-  sound.onclick = () => {
+  function toggleAudio() {
     if (audio) mute();
     else {
       audio = hooks.sound(nes);
-      audio?.ctx.resume();
-      sound.textContent = audio ? "Mute" : "Audio unavailable";
+
+      button("audio").textContent = audio ? "Mute" : "Audio unavailable";
     }
     focusGame();
   };
-  sound.onmousedown = e => e.preventDefault();
+
   function close() {
     active?.abort();
     active = rom = null;
     code.value = "";
     release();
     mute();
-    bench.classList.remove("is-gba-player");
+    panel.hidden=true;
+    el("pad").hidden=true;
+    if(title){button("pause").disabled=false;button("pause").textContent=nes?"Pause Console":"Pause GBA";}
+    paused=linked=false;
   }
   window.addEventListener("blur", () => { release(); mute(); });
   window.addEventListener("pagehide", () => {generation++;close();});
   document.addEventListener("visibilitychange", () => { if (document.hidden) { release(); mute(); } });
   el("exit").onclick = () => {
     close();
-    if(defaults){
-      el("play").hidden?el("open").focus({preventScroll:true}):el("play").focus({preventScroll:true});
-    }else hooks.restore(selectedKey);
+    picker();
+    el(stored?"play":"open").focus({preventScroll:true});
   };
   async function run(create = 0, join = "", source) {
     active?.abort();
     release();
     const {signal} = active = new AbortController();
     hooks.stop();
-    bench.classList.add("is-gba-player");
-    const canvas = el("display").cloneNode(false);
-    el("display").replaceWith(canvas);
+    if(audio)button("audio").textContent="Mute";
+    panel.hidden=false;
+    paused=false;linked=!!(create||join);frames=0;
+    button("pause").disabled=linked;
+    button("pause").textContent=nes?"Pause Console":"Pause GBA";
+    canvas=display();
     canvas.width=nes?256:240;
     canvas.height=nes?240:160;
-    canvas.setAttribute("aria-label",nes?"Nintendo NES":"Game Boy Advance");
-    canvas.onblur = release;
+    canvas.tabIndex=-1;
+    el("solo").hidden=!linked;
+    el("pad").hidden=!nes;
+    stage.onblur=release;
     focusGame();
-    const onStatus = text => { if (!signal.aborted) status.textContent = text; };
+    let stamp=performance.now();
+    const onStatus = text => { if (!signal.aborted) {
+      status.textContent=text;
+      ui("status-pill").textContent=text;
+      ui("timing").textContent="";
+    } };
     const onError = msg => {
       if (signal.aborted) return;
       onStatus(msg);
       active.abort();
+      if(!rom)active=null;
+      ui("status-pill").className="wasm-pill";
       mute();
     };
     if (source) {
@@ -166,18 +192,20 @@
       el("solo").disabled = true;
       el("link").hidden = true;
     }
-    el("engine").textContent="";
+    engine.textContent="";
     onStatus("Loading…");
     try {
       if (source) {
         const bytes = await source.read(signal);
         if (signal.aborted) return;
         if(!bytes)throw Error("Reopen the cartridge from your device.");
-        rom = new Uint8Array(bytes);
-        const digest=crypto.subtle && await crypto.subtle.digest("SHA-256",rom);
+        const candidate = new Uint8Array(bytes);
+        const digest=crypto.subtle && await crypto.subtle.digest("SHA-256",candidate);
         if(signal.aborted)return;
         const match=digest && Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("")===title.hash;
         if(nes&&!match)throw Error("Choose Breathing Earth v17 for NES.");
+        rom=candidate;
+        describe(match,source.name);
         if(match){
           el("title").textContent=title.name;
           el("keep").hidden=!storageAvailable() || (!nes&&bundled);
@@ -185,10 +213,25 @@
         el("solo").disabled = false;
         el("link").hidden = nes || !relay;
       }
-      const {play} = await (nes?import("./mmc5.js"):import("./gba-session.js"));
+      const {play} = await (nes?import("./mmc5.js?v=87-native"):import("./gba-session.js?v=87-native"));
       if (signal.aborted) return;
-      await play({rom, create, join, relay, janus, engine:el("engine"), canvas, keys, onStatus, signal, onError, ready:el("ready"),
-        onPCM: pcm => { if (!signal.aborted) audio?.pushInt16(pcm, nes?pcm.length:pcm.length/2); }});
+      await play({rom, create, join, relay, janus, engine, paused:()=>paused, canvas, keys, onStatus, signal, onError, ready:el("ready"),
+        onPCM: pcm => {
+          if(signal.aborted)return;
+          if(++frames===1){
+            ui("status-pill").className="wasm-pill is-ok";
+            ui("sdl-caption").textContent=el("title").textContent+" · "+canvas.width+" × "+canvas.height;
+            ui("output").textContent=engine.textContent+" · "+rom.length+" cartridge bytes";
+          }
+          if(!nes&&frames%30===0){
+            const metric=ui("handheld-mount").querySelector('[data-hh-spec="live"]');
+            const now=performance.now();
+            if(metric)metric.textContent=Math.round(30000/(now-stamp))+" FPS";
+            stamp=now;
+          }
+          if(frames%30===0||frames===1)ui("timing").textContent="Frame "+frames;
+          audio?.pushInt16(pcm, nes?pcm.length:pcm.length/2);
+        }});
     } catch (err) { onError(err.message || "Could not open the cartridge."); }
   }
   el("solo").onclick = () => run();
@@ -212,8 +255,8 @@
   }});
   function showStored(has) {
     stored=has;
-    if(defaults)queueMicrotask(picker);
-    el("play").hidden=!has;
+
+    el("play").hidden=true;
     el("download").hidden=has||(!nes&&bundled);
     el("keep").textContent=has?"Forget cartridge":"Keep in this browser";
   }
@@ -228,59 +271,124 @@
       await store(title.hash,next?"put":"delete",rom);
       if(id===generation)showStored(next);
     }catch{
-      if(id===generation)status.textContent="Browser storage unavailable.";
+      if(id===generation)ui("status-pill").textContent="Browser storage unavailable.";
     }finally{el("keep").disabled=false;}
   };
-  const mainScreen=document.getElementById("wasm-sdl-canvas");
-  const displayLabel=mainScreen.getAttribute("aria-label");
-  function picker(){
-    if(!defaults||!title)return;
-    const screen=nes?document.getElementById("wasm-sdl-canvas"):
-      document.querySelector("#wasm-handheld-mount .hh-screen-canvas");
-    if(!screen)return;
-    // A functional file selector in the handheld display, never a game frame.
-    if(nes){screen.hidden=false;screen.width=256;screen.height=144;}
-    const ctx=screen.getContext("2d"), w=screen.width, h=screen.height;
-    ctx.fillStyle=nes?"#191b24":"#101b30";
-    ctx.fillRect(0,0,w,h);
-    ctx.fillStyle=nes?"#ffae70":"#8ae6ce";
-    ctx.textAlign="center";
-    ctx.font="bold 12px monospace";
-    ctx.fillText(nes?"NES  /  MMC5":"GAME BOY ADVANCE",w/2,h/2-32);
-    ctx.fillStyle="#fff4db";
-    ctx.font="bold 23px sans-serif";
-    ctx.fillText(title.name,w/2,h/2+2);
-    ctx.font="13px monospace";
-    ctx.fillText(stored?"▶ Play":"Open "+title.ext+" cartridge",w/2,h/2+35);
+  const display=()=>nes?mainScreen:ui("handheld-mount").querySelector(".hh-screen-canvas");
+  function describe(match,name){
+    const url=nes?"mmc5.wasm":match?"assets/gba/janus.wasm":"assets/gba/mgba.wasm";
+    const hash=nes?"17cc0933ce64b0d5bb19ab413e8888b735cac976c4f95fe06b8eed6601fbc372":match?
+      "6d2b30d2f2ccfe5eba12fe66f82e954094f5c4f2fefe490b35a990339075ba9a":"e40a261e88b887a28080c4daea3e657a9adab55c6f398362a03432a427643f9c";
+    const file=url.split("/").pop();
+    const check=verification={file,hash};
+    ui("download-link").href=url;
+    ui("file-meta").textContent=file;
+    ui("verify-meta").textContent="Checking "+file;
+    fetch(url).then(r=>r.arrayBuffer()).then(async bytes=>{
+      const digest=await crypto.subtle.digest("SHA-256",bytes);
+      if(verification!==check)return;
+      const value=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
+      ui("verify-meta").textContent=(value===hash?"SHA-256 verified: ":"SHA-256 mismatch: ")+value;
+    }).catch(()=>{if(verification===check)ui("verify-meta").textContent="Verification unavailable";});
+    ui("module-title").textContent=(nes?"Nintendo NES / Famicom · ":"Game Boy Advance · ")+(match?title.name:name);
+    ui("module-desc").textContent=nes?"Breathing Earth switches tile banks while the NES draws the screen. The MMC5 cartridge holds 1 MiB of program ROM and 512 KiB of graphics.":match?"JANUS binds ARM and Thumb operations to your Apotris 4.2 cartridge. mGBA provides hardware, sound and cable emulation.":"mGBA compatibility mode";
+    ui("module-instructions").textContent="Arrows move. Z and X press A and B. Enter is Start, Backspace is Select."+(nes?"":" Q and E press L and R.");
+    ui("input-label").textContent=ui("module-instructions").textContent;
+    ui("credit-link").textContent=nes?"Benj Edwards · BX Foundry":match?"Apotris · akouzoukos":"mGBA";
+    ui("credit-link").href=match?title.url:"assets/gba/NOTICE.txt";
+    ui("credit-license").textContent=nes?"© BX Foundry":"mGBA · MPL 2.0";
+    ui("prov-badge").textContent="Local cartridge";
+    ui("prov-badge").title="Opened in this browser";
+    if(!nes){
+      const metric=id=>ui("handheld-mount").querySelector('[data-hh-spec="'+id+'"]');
+      if(metric("lifted")){
+        metric("lifted").textContent=match?"ARM + Thumb":"Compatibility";
+        metric("hint").textContent="Z / X · A / B · Enter · Start";
+        metric("live").textContent="Idle";
+        for(const chip of ui("handheld-mount").querySelectorAll(".hh-spec-chip.is-ok"))chip.hidden=true;
+      }
+    }
+    ui("run-btn").textContent="Boot "+(match?title.name:name);
   }
-  document.getElementById("wasm-sdl-stage").addEventListener("click",e=>{
-    if(defaults&&title&&!active&&e.target.closest(".hh-screen-canvas,#wasm-sdl-canvas,[data-hh-ctrl=action],[data-hh-ctrl=start]"))
-      el(stored?"play":"open").click();
-  });
+  function picker(){
+    if(!title||legacy)return;
+    ui("gba-pad").setAttribute("aria-label","Game Boy Advance controls");
+    describe(true,title.name);
+    ui("webgl-wrap").hidden=true;
+    if(nes){
+      ui("model-btn-0").textContent="1985 NES (Breathing Earth)";
+      for(let i=0;i<3;i++){
+        ui("model-btn-"+i).classList.toggle("is-active",i===0);
+        ui("model-btn-"+i).setAttribute("aria-pressed",String(i===0));
+      }
+      ui("mode-cycle-indicator").textContent="1/3";
+    }
+    stage.classList.toggle("mmc5-running",nes);
+    ui("con6-pulse-btn").textContent=nes?"Start (Space)":ui("con6-pulse-btn").textContent;
+    button("audio").textContent=nes?"Enable Console Audio":"Enable GBA Audio";
+    mainScreen.hidden=!nes;
+    ui("run-btn").textContent="Boot "+title.name;
+    ui("status-pill").className="wasm-pill";
+    ui("status-pill").textContent="Ready";
+    ui("timing").textContent="";
+    ui("sdl-caption").textContent=nes?"Nintendo NES · Ricoh 2A03 · MMC5":"Game Boy Advance · ARM7TDMI";
+    ui("output").textContent=title.name+" · "+(nes?"v17":"v4.2.0");
+    const screen=display();
+    if(!screen)return;
+    screen.width=nes?256:240;screen.height=nes?240:160;
+    const ctx=screen.getContext("2d");
+    ctx.fillStyle="#0a121c";ctx.fillRect(0,0,screen.width,screen.height);
+    ctx.fillStyle="#becbd5";ctx.font="12px monospace";ctx.textAlign="center";
+    ctx.fillText("Insert cartridge",screen.width/2,screen.height/2);
+  }
   window.JanusGBA = {
     picker,
-    get ownsStage(){return !!active || (defaults&&!!title);},
+    boot(){
+      if(active&&rom)run();
+      else el(stored?"play":"open").click();
+    },
+    get verification(){return verification;},
+    get ownsStage(){return !!title&&!legacy;},
+    legacy(){legacy=true;close();},
+    resume(){legacy=false;hooks.restore(selectedKey);},
+    control(token,down,bit){
+      if(!active||nes)return false;
+      const i=bit>=0?bit:tokens.indexOf(token);
+      if(i<0)return false;
+      if(down){focusGame();press("shell"+i,i);}else held.delete("shell"+i);
+      return true;
+    },
+    action(mode){
+      if(!active){
+        if(/pulse/.test(mode))el(stored?"play":"open").click();
+        return;
+      }
+      if(/audio_toggle/.test(mode))toggleAudio();
+      else if(/pause_toggle/.test(mode)&&!linked){
+        paused=!paused;
+        button("pause").textContent=(paused?"Resume ":"Pause ")+(nes?"Console":"GBA");
+        release();
+      }else if(/pulse/.test(mode)) taps|=8;
+      else if(mode===false&&rom)run();
+      focusGame();
+    },
     select(key, callbacks) {
       close();
+      verification=null;
+      stage.classList.remove("mmc5-running");
+      stage.onblur=null;
+      legacy=legacy&&selectedKey===key;
       hooks = callbacks;
       const id=++generation;
       selectedKey=key;
       title=titles[key];
       gbaLaunch.hidden=nesLaunch.hidden=true;
-      bench.classList.toggle("cartridge-default",defaults&&!!title);
-      if(defaults)mainScreen.setAttribute("aria-label",key==="nes_2a03_ppu_apu"?"Choose a Breathing Earth cartridge":displayLabel);
-      if(!title)return;
+      if(!title||legacy)return;
       nes=key==="nes_2a03_ppu_apu";
-      bench.classList.toggle("nes-default",nes);
       const target=nes?nesLaunch:gbaLaunch;
       if(launcher!==target)target.append(...launcher.childNodes);
       launcher=target;
       launcher.hidden=false;
-      el("platform").textContent=nes?"Nintendo NES":"Game Boy Advance";
-      el("privacy").textContent=nes?
-        "Each view was ray-traced in advance. The cartridge switches tile banks as the NES draws down the screen.":
-        "Your cartridge stays in this browser. Linked players exchange controls and a cartridge fingerprint.";
-      el("attribution").hidden=el("shoulders").hidden=nes;
       el("solo").textContent=nes?"Restart":"Restart solo";
       el("apotris").hidden=nes||!bundled;
       el("file").accept=title.ext;
@@ -291,7 +399,7 @@
       el("pad").setAttribute("aria-label",nes?"NES controls":"Game Boy Advance controls");
       for(const b of el("pad").children)b.hidden=nes&&["L","R"].includes(b.textContent);
       showStored(false);
-      if(defaults)el("open").className="cta-primary";
+
       if(storageAvailable()&&(nes||!bundled))store(title.hash,"get").then(bytes=>{
         if(id!==generation)return;
         showStored(!!bytes);
