@@ -10,6 +10,35 @@ function fail(error) {
   ws?.close();
   postMessage({error:error.message || String(error)});
 }
+// Sample changed battery RAM only. Wait for writes to settle before committing
+// the complete slot set, so sector erases are not mistaken for finished saves.
+let images=[],dirty=false,quiet=0,frames=0;
+function observe(group,initial=false) {
+  let changed=false;
+  for(let i=0;i<size;i++) {
+    const length=group.saveSize(i);
+    if(!length)continue;
+    const bytes=new Uint8Array(group.memory.buffer,group.sram(i),length);
+    const last=images[i];
+    let j=0;
+    if(last?.length===length){
+      while(j<length && last[j]===bytes[j])j++;
+      if(j===length)continue;
+    }
+    images[i]=bytes.slice();
+    changed=true;
+    if(i===seat && last?.length!==length)
+      postMessage({battery:length,color:gb && group.color()});
+  }
+  if(initial)return;
+  if(changed){
+    if(!dirty)postMessage({saving:true});
+    dirty=true;quiet=0;
+  }else if(dirty && ++quiet>=4){
+    dirty=false;
+    postMessage({checkpoint:images});
+  }
+}
 function render(masks) {
   if(together) {
     // One released frame followed by a short simultaneous A press.
@@ -23,6 +52,7 @@ function render(masks) {
     throw e;
   }
   if(count<0) throw Error("Link stalled ("+count+").");
+  if(++frames%6===0)observe(core);
   const ram=core.memory.buffer;
   const video=new Uint8ClampedArray(ram,core.screen(seat),(gb?160*144:240*160)*4).slice();
   for(let i=3;i<video.length;i+=4) video[i]=255;
@@ -45,21 +75,23 @@ async function start({rom,create,join,relay,janus,classic,saves}) {
     let group;
     try {group=boot(module,rom,n);}
     catch(error){if(gb)throw Error("Could not start this Game Boy cartridge.");throw error;}
-    if(gb) {
-      for(let i=0;i<n;i++)if(saves[i]){
-        if(saves[i].byteLength!==group.saveSize(i))
-          throw Error("Player "+(i+1)+" needs a "+group.saveSize(i)+" byte raw save.");
-        new Uint8Array(group.memory.buffer,group.sram(i),group.saveSize(i)).set(new Uint8Array(saves[i]));
-      }
-      postMessage({battery:group.saveSize(seat),color:group.color()});
+    if(saves.slice(n).some(Boolean))throw Error("More saves selected than players.");
+    for(let i=0;i<n;i++)if(saves[i]){
+      const bytes=new Uint8Array(saves[i]);
+      const length=gb ? group.saveSize(i) : group.prepareSave(i,bytes.length);
+      if(!length || bytes.length!==length)
+        throw Error(length ? "Player "+(i+1)+" needs a "+length+" byte raw save." : "Unsupported save for player "+(i+1)+".");
+      new Uint8Array(group.memory.buffer,group.sram(i),length).set(bytes);
     }
+    observe(group,true);
+    postMessage({started:true,seat,images:saves.some(Boolean)?images:null});
     return group;
   }
   const digest=async b=>new Uint8Array(await crypto.subtle.digest("SHA-256",b));
   const hex=b=>Array.from(b,v=>v.toString(16).padStart(2,"0")).join("");
   const cart=crypto.subtle?await digest(rom):null;
   const lifted=!gb && janus && cart && hex(cart)==="4691845d1b45608f162479b5e7d1eed56088dc7720d2591d74b274d5c103f83b";
-  const response=await fetch(gb?"./assets/gba/gb.wasm?v=95":lifted?(janus==="catalogue"?"./assets/gba/janus.wasm":"/local/guest.wasm"):"./assets/gba/mgba.wasm");
+  const response=await fetch(gb?"./assets/gba/gb.wasm?v=95":lifted?(janus==="catalogue"?"./assets/gba/janus.wasm?v=96":"/local/guest.wasm"):"./assets/gba/mgba.wasm?v=96");
   if(!response.ok)throw Error("GBA core unavailable.");
   const bytes=await response.arrayBuffer();
   const module=await WebAssembly.compile(bytes);
@@ -77,8 +109,8 @@ async function start({rom,create,join,relay,janus,classic,saves}) {
   if(!crypto.subtle)throw Error("Link play needs HTTPS or localhost.");
   // Both browsers supply the same ordered starting state. Only the
   // aggregate fingerprint goes to the relay, never any battery contents.
-  const pair=new Uint8Array(gb?128:64);
-  if(gb)for(let i=0;i<2;i++)if(saves[i])pair.set(await digest(saves[i]),64+32*i);
+  const pair=new Uint8Array(gb?128:192);
+  for(let i=0;i<(gb?2:4);i++)if(saves[i])pair.set(await digest(saves[i]),64+32*i);
   pair.set(await digest(bytes));pair.set(cart,32);
   const hash=hex(await digest(pair));
   const url=new URL(relay,location.href);
@@ -121,7 +153,7 @@ async function start({rom,create,join,relay,janus,classic,saves}) {
   };
 }
 onmessage=({data})=>{
-  if(data.exportSave && gb && core && core.saveSize(seat)) {
+  if(data.exportSave && core && core.saveSize(seat)) {
     const bytes=new Uint8Array(core.memory.buffer,core.sram(seat),core.saveSize(seat)).slice();
     postMessage({save:bytes},[bytes.buffer]);return;
   }

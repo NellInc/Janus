@@ -1,26 +1,32 @@
+import {downloadSave} from "./battery.js?v=96";
 // A session owns its whole cable. Only the worker opens a room, never the
 // file picker. Battery downloads are explicit.
-export async function play({rom, classic, saves, download, create, join, relay, janus, engine, canvas, paused, keys, onStatus, onPCM, onError, ready, signal}) {
+export async function play({rom, classic, battery, download, create, join, relay, janus, engine, canvas, paused, keys, onStatus, onPCM, onError, ready, signal}) {
   if (signal.aborted) return;
   let player=0;
+  const {saves}=battery;
   const ctx = canvas.getContext("2d",{alpha:false});
-  const worker = new Worker(new URL("./gba-worker.js?v=95",import.meta.url),{type:"module"});
+  const worker = new Worker(new URL("./gba-worker.js?v=96",import.meta.url),{type:"module"});
   const stop = () => {if(download){download.hidden=true;download.onclick=null;}ready.hidden=true;ready.onclick=null;worker.terminate();};
   signal.addEventListener("abort",stop,{once:true});
   worker.onerror = event => onError(event.message || "GBA worker unavailable.");
   worker.onmessage = ({data}) => {
     if (signal.aborted) return;
+    if(data.started){
+      player=data.seat;
+      battery.player=player;battery.started(data.images);
+      return;
+    }
+    if(data.saving){battery.saving();return;}
+    if(data.checkpoint){battery.commit(data.checkpoint);return;}
     if (data.battery!==undefined) {
-      engine.textContent="mGBA · "+(data.color?"Game Boy Color":"Game Boy");
+      if(classic)engine.textContent="mGBA · "+(data.color?"Game Boy Color":"Game Boy");
       download.hidden=!data.battery;
       download.onclick=()=>worker.postMessage({exportSave:true});
       return;
     }
     if(data.save) {
-      const a=document.createElement("a");
-      a.href=URL.createObjectURL(new Blob([data.save]));
-      a.download="janus-player-"+(player+1)+".sav";
-      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      downloadSave(data.save,"janus-player-"+(player+1));
       return;
     }
     if (data.engine) {
@@ -38,7 +44,7 @@ export async function play({rom, classic, saves, download, create, join, relay, 
     if (data.error) {
       // Keep an already running battery-backed core available for export
       // even when a peer leaves the room.
-      const recoverable=classic && !download.hidden;
+      const recoverable=!download.hidden;
       ready.hidden=true;
       return onError(data.error,recoverable);
     }

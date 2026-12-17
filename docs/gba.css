@@ -32,3 +32,9 @@
 #gba-battery label {display:block; margin:6px 0}
 #gba-battery input {max-width:100%}
 #gba-link [hidden] {display:none!important}
+
+#gba-link.solo-files > :not(details), #gba-link.solo-files .link-only,
+#gba-link.solo-files label ~ label {display:none!important}
+#gba-local {font-size:13px;color:#cedcea;overflow-wrap:anywhere}
+#gba-local:empty {display:none}
+#gba-battery button {margin:3px 2px}
