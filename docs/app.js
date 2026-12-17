@@ -6823,9 +6823,9 @@
 
   function syncWasmSpec(key) {
     window.JanusGBA?.select(key, {
-      stop() { wasmExecToken++; releaseKeys(); stopGbaAnim(); window.JanusLab?.clear(); },
+      stop() { wasmExecToken++; releaseKeys(); stopGbaAnim(); stopCon6Anim(); window.JanusLab?.clear(); },
       restore(k) { syncWasmSpec(k); executeActiveWasm(false); },
-      sound: () => createJanusAudioStream(32768, 2, 15000, 0.55)
+      sound: nes => createJanusAudioStream(nes?44100:32768, nes?1:2, 15000, 0.55)
     });
     wasmExecToken++;
     lastCompiledObjBytes = null;

@@ -5,26 +5,44 @@
   const bundled = document.currentScript.dataset.apotris === "1";
   // Static deployments opt in only after a dedicated relay has been provisioned.
   const relay = document.currentScript.dataset.link || (bundled ? "/link/v1" : "");
+  const titles = {
+    nes_2a03_ppu_apu:{name:"Breathing Earth", ext:".nes", url:"https://www.bxfoundry.com/breathing-earth-nes/",
+      hash:"58b0b4829f004db72c5dbe35f47feab196c0d847eead3b0962a9a3211b52eed6"},
+    gba_arkanoid:{name:"Apotris", ext:".gba", url:"https://akouzoukos.com/apotris/downloads",
+      hash:"4691845d1b45608f162479b5e7d1eed56088dc7720d2591d74b274d5c103f83b"}
+  };
+  let title, selectedKey, nes, stored=false, generation=0;
+  async function store(hash,action,bytes){
+    const {cartridge}=await import("./cartridge-store.js");
+    return cartridge(hash,action,bytes);
+  }
   const bench = document.querySelector(".wasm-workbench");
   const el = name => document.getElementById("gba-" + name);
-  const launcher = document.createElement("span");
+  const gbaLaunch=document.createElement("span"), nesLaunch=document.createElement("span");
+  nesLaunch.id="nes-launch";
+  nesLaunch.hidden=true;
+  let launcher=gbaLaunch;
+  function storageAvailable(){
+    try{return !!window.indexedDB;}catch{return false;}
+  }
   launcher.id = "gba-launch";
   launcher.hidden = true;
   launcher.innerHTML = `
     <button type="button" id="gba-apotris" class="cta-primary">Play Apotris</button>
+    <button type="button" id="gba-play" class="cta-primary" hidden></button>
     <button type="button" id="gba-open" class="fault-btn">Open .gba</button>
     <a id="gba-download" href="https://akouzoukos.com/apotris/downloads" target="_blank" rel="noopener">Get Apotris 4.2</a>
     <input type="file" id="gba-file" accept=".gba" hidden>`;
-  document.getElementById("wasm-stage-controls").prepend(launcher);
+  document.getElementById("wasm-stage-controls").prepend(gbaLaunch,nesLaunch);
   el("apotris").hidden = !bundled;
   el("download").hidden = bundled;
   const info = document.createElement("section");
   info.id = "gba-notes";
   info.innerHTML = `
     <h3 id="gba-title"></h3>
-    <p class="prose-sm">Game Boy Advance · <span id="gba-engine"></span><a href="assets/gba/NOTICE.txt" target="_blank" rel="noopener">mGBA</a></p>
-    <p class="prose-sm">Your cartridge stays in this browser. Linked players exchange controls and a cartridge fingerprint.</p>
-    <p class="prose-sm">Arrows move. Z and X press A and B. Q and E press L and R. Enter is Start, Backspace is Select.</p>`;
+    <p class="prose-sm"><span id="gba-platform">Game Boy Advance</span> · <span id="gba-engine"></span><a id="gba-attribution" href="assets/gba/NOTICE.txt" target="_blank" rel="noopener">mGBA</a></p>
+    <p id="gba-privacy" class="prose-sm">Your cartridge stays in this browser. Linked players exchange controls and a cartridge fingerprint.</p>
+    <p class="prose-sm">Arrows move. Z and X press A and B. <span id="gba-shoulders">Q and E press L and R.</span> Enter is Start, Backspace is Select.</p>`;
   bench.querySelector(".wasm-controls").prepend(info);
   const panel = document.createElement("section");
   panel.id = "gba-player";
@@ -32,6 +50,7 @@
     <div class="wasm-run-bar wasm-stage-controls">
       <button type="button" class="fault-btn" id="gba-exit">Return</button>
       <button type="button" class="fault-btn" id="gba-sound">Sound on</button>
+      <button type="button" class="fault-btn" id="gba-keep" hidden></button>
       <button type="button" class="fault-btn" id="gba-solo">Restart solo</button>
     </div>
     <canvas id="gba-display" width="240" height="160" tabindex="0" aria-label="Game Boy Advance"></canvas>
@@ -95,7 +114,7 @@
   sound.onclick = () => {
     if (audio) mute();
     else {
-      audio = hooks.sound();
+      audio = hooks.sound(nes);
       audio?.ctx.resume();
       sound.textContent = audio ? "Mute" : "Audio unavailable";
     }
@@ -115,7 +134,7 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) { release(); mute(); } });
   el("exit").onclick = () => {
     close();
-    hooks.restore("gba_arkanoid");
+    hooks.restore(selectedKey);
   };
   async function run(create = 0, join = "", source) {
     active?.abort();
@@ -125,6 +144,9 @@
     bench.classList.add("is-gba-player");
     const canvas = el("display").cloneNode(false);
     el("display").replaceWith(canvas);
+    canvas.width=nes?256:240;
+    canvas.height=nes?240:160;
+    canvas.setAttribute("aria-label",nes?"Nintendo NES":"Game Boy Advance");
     canvas.onblur = release;
     focusGame();
     const onStatus = text => { if (!signal.aborted) status.textContent = text; };
@@ -136,6 +158,7 @@
     };
     if (source) {
       rom = null;
+      el("keep").hidden=true;
       el("title").textContent = source.name;
       el("solo").disabled = true;
       el("link").hidden = true;
@@ -146,14 +169,23 @@
       if (source) {
         const bytes = await source.read(signal);
         if (signal.aborted) return;
+        if(!bytes)throw Error("Reopen the cartridge from your device.");
         rom = new Uint8Array(bytes);
+        const digest=crypto.subtle && await crypto.subtle.digest("SHA-256",rom);
+        if(signal.aborted)return;
+        const match=digest && Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("")===title.hash;
+        if(nes&&!match)throw Error("Choose Breathing Earth v17 for NES.");
+        if(match){
+          el("title").textContent=title.name;
+          el("keep").hidden=!storageAvailable() || (!nes&&bundled);
+        }
         el("solo").disabled = false;
-        el("link").hidden = !relay;
+        el("link").hidden = nes || !relay;
       }
-      const {play} = await import("./gba-session.js");
+      const {play} = await (nes?import("./mmc5.js"):import("./gba-session.js"));
       if (signal.aborted) return;
       await play({rom, create, join, relay, janus, engine:el("engine"), canvas, keys, onStatus, signal, onError, ready:el("ready"),
-        onPCM: pcm => { if (!signal.aborted) audio?.pushInt16(pcm, pcm.length / 2); }});
+        onPCM: pcm => { if (!signal.aborted) audio?.pushInt16(pcm, nes?pcm.length:pcm.length/2); }});
     } catch (err) { onError(err.message || "Could not open the cartridge."); }
   }
   el("solo").onclick = () => run();
@@ -165,8 +197,8 @@
     e.target.value = "";
     if (!file || launcher.hidden) return;
     run(0, "", {name:file.name, read() {
-      if (file.size < 192 || file.size > 32 * 1024 * 1024 || !/\.gba$/i.test(file.name))
-        throw Error("Choose a .gba cartridge up to 32 MiB.");
+      if (file.size < 192 || file.size > 32 * 1024 * 1024 || !file.name.toLowerCase().endsWith(title.ext))
+        throw Error("Choose a "+title.ext+" cartridge up to 32 MiB.");
       return file.arrayBuffer();
     }});
   };
@@ -175,11 +207,59 @@
     if (!response.ok) throw Error("Apotris is unavailable.");
     return response.arrayBuffer();
   }});
+  function showStored(has) {
+    stored=has;
+    el("play").hidden=!has;
+    el("download").hidden=has||(!nes&&bundled);
+    el("keep").textContent=has?"Forget cartridge":"Keep in this browser";
+  }
+  el("play").onclick=()=>{
+    const {hash,name}=title;
+    run(0,"",{name,read:()=>store(hash,"get")});
+  };
+  el("keep").onclick=async()=>{
+    const id=++generation, next=!stored;
+    el("keep").disabled=true;
+    try {
+      await store(title.hash,next?"put":"delete",rom);
+      if(id===generation)showStored(next);
+    }catch{
+      if(id===generation)status.textContent="Browser storage unavailable.";
+    }finally{el("keep").disabled=false;}
+  };
   window.JanusGBA = {
     select(key, callbacks) {
       close();
       hooks = callbacks;
-      launcher.hidden = key !== "gba_arkanoid";
+      const id=++generation;
+      selectedKey=key;
+      title=titles[key];
+      gbaLaunch.hidden=nesLaunch.hidden=true;
+      if(!title)return;
+      nes=key==="nes_2a03_ppu_apu";
+      const target=nes?nesLaunch:gbaLaunch;
+      if(launcher!==target)target.append(...launcher.childNodes);
+      launcher=target;
+      launcher.hidden=false;
+      el("platform").textContent=nes?"Nintendo NES":"Game Boy Advance";
+      el("privacy").textContent=nes?
+        "Each view was ray-traced in advance. The cartridge switches tile banks as the NES draws down the screen.":
+        "Your cartridge stays in this browser. Linked players exchange controls and a cartridge fingerprint.";
+      el("attribution").hidden=el("shoulders").hidden=nes;
+      el("solo").textContent=nes?"Restart":"Restart solo";
+      el("apotris").hidden=nes||!bundled;
+      el("file").accept=title.ext;
+      el("open").textContent="Open "+title.ext;
+      el("play").textContent="Play "+title.name;
+      el("download").textContent="Get "+title.name+(nes?"":" 4.2");
+      el("download").href=title.url;
+      el("pad").setAttribute("aria-label",nes?"NES controls":"Game Boy Advance controls");
+      for(const b of el("pad").children)b.hidden=nes&&["L","R"].includes(b.textContent);
+      showStored(false);
+      if(storageAvailable()&&(nes||!bundled))store(title.hash,"get").then(bytes=>{
+        if(id===generation)showStored(!!bytes);
+      }).catch(()=>{});
+
     },
     get playing() { return !!active; }
   };

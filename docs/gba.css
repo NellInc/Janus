@@ -1,5 +1,5 @@
-#gba-launch:not([hidden]) { display:contents }
-#gba-launch [hidden],#gba-launch[hidden],#gba-link[hidden],
+#gba-launch:not([hidden]),#nes-launch:not([hidden]) { display:contents }
+#nes-launch[hidden],#nes-launch [hidden],#gba-launch [hidden],#gba-launch[hidden],#gba-link[hidden],
 #gba-player,#gba-notes { display:none!important }
 .is-gba-player .wasm-console > :not(#gba-player),
 .is-gba-player .wasm-controls > :not(#gba-notes):not(#wasm-info-stack),
@@ -27,3 +27,4 @@
 }
 
 #gba-ready[hidden] { display:none!important }
+#gba-player [hidden],#gba-notes [hidden]{display:none!important}
