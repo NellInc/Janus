@@ -5133,7 +5133,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_frame_num++;
     g_mode = (input_mask >> 5) & 7u;
     uint32_t mode = g_mode % 3u;
-    uint32_t user_btns = input_mask & 0x1Fu;
+    uint32_t user_btns = input_mask & 0x11fu;
 
     uint32_t hw_pad = 0u;
     if (user_btns) {{

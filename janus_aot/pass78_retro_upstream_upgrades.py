@@ -3068,7 +3068,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         if (!g_prev_sp) {{ g_prev_sp = 1u; g_ceefax_page = (g_ceefax_page + 1u) & 3u; }}
     }} else g_prev_sp = 0u;
 
-    if (input_mask & 31u) g_key_bits = input_mask & 31u;
+    if (input_mask & 0x11fu) g_key_bits = input_mask & 31u;
     else {{
         uint32_t phase = (g_frame_num / 28u) & 3u;
         g_key_bits = (phase == 0u ? 1u : (phase == 2u ? 2u : 0u)) | (((g_frame_num % 18u) < 4u) ? 8u : 0u);

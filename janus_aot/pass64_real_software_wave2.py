@@ -593,7 +593,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     uint32_t is_dual = (m == 2u);
     /* Map Arrows/WASD + Space to active-low C64 CIA1 Port 2 Joystick ($DC00), with auto-pilot demo when idle! */
     uint8_t j = 0xFFu;
-    if (input_mask & 31u) {{
+    if (input_mask & 0x11fu) {{
         g_c64_quiet_frames = 0u;
         if (input_mask & 4u) j &= (uint8_t)~0x01u;  /* Up */
         if (input_mask & 8u) j &= (uint8_t)~0x02u;  /* Down */
@@ -609,7 +609,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_c64_yield = 0u;
     c64i_dispatch_pc(&g_cpu);
     /* Auto-reboot invaders.prg cleanly if idle game reaches Game Over or quiet screen stall! */
-    if ((input_mask & 31u) == 0u) {{
+    if ((input_mask & 0x11fu) == 0u) {{
         if (g_sid_writes == g_c64_last_sid_w && g_sid_env[0] < 0.04f && g_sid_env[1] < 0.04f && g_sid_env[2] < 0.04f) {{
             g_c64_quiet_frames++;
             if (g_c64_quiet_frames >= 75u) {{
