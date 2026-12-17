@@ -6881,7 +6881,8 @@
       const key = tab.dataset.wasm;
       updateDemoUrlHash(key);
       syncWasmSpec(key);
-      executeActiveWasm(key === "directx_9_10_11_12" ? "dx_compare_4way" : false);
+      startSelectedDemo(key);
+      if (guestFrame) return;
       const spec = WASM_MODULES[key];
       if (wasmSdlStage && !wasmSdlStage.hidden && !(spec && spec.interactive && spec.interactive.singleLine)) {
         wasmSdlStage.focus({ preventScroll: true });
@@ -7034,6 +7035,16 @@
         frame.focus();
       };
     }
+  }
+
+  // Only navigation opens the default game. Close and hardware commands
+  // must still reach the model without reopening the game.
+  function startSelectedDemo(key) {
+    if (key === "ppc_mac_6100_g3_g4_g5") {
+      const play = document.querySelector('[data-desktop-game="power"]');
+      if (play && !guestFrame) return play.click();
+    }
+    return executeActiveWasm(key === "directx_9_10_11_12" ? "dx_compare_4way" : false);
   }
 
   function syncWasmSpec(key, showModels = false) {
@@ -11285,7 +11296,7 @@
       updateDemoUrlHash(urlDemoKey);
     }
     syncWasmSpec(initialDemoKey);
-    Promise.resolve(executeActiveWasm(initialDemoKey === "directx_9_10_11_12" ? "dx_compare_4way" : false)).catch(() => {});
+    Promise.resolve(startSelectedDemo(initialDemoKey)).catch(() => {});
     if (initialDemoKey !== "directx_9_10_11_12") {
       const liveSec = document.getElementById("live-wasm");
       if (liveSec) setTimeout(() => liveSec.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
@@ -11294,7 +11305,7 @@
       const targetKey = readDemoKeyFromUrl();
       if (targetKey && targetKey !== activeWasmKey) {
         syncWasmSpec(targetKey);
-        Promise.resolve(executeActiveWasm(targetKey === "directx_9_10_11_12" ? "dx_compare_4way" : false)).catch(() => {});
+        Promise.resolve(startSelectedDemo(targetKey)).catch(() => {});
       }
     });
     if (wasmShareBtn) {
