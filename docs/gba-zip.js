@@ -1,7 +1,7 @@
 // Single-cartridge ZIPs only. Never extract to disk or trust a member path.
 // Stream decompression into a bounded destination, including on malformed input.
-export async function unpackCartridge(file,signal) {
-  const bad=()=>{throw Error("Choose a ZIP containing one .gba file, or open the .gba directly.")};
+export async function unpackCartridge(file,signal,accept) {
+  const bad=()=>{throw Error("Choose a ZIP containing one compatible cartridge, or open the cartridge directly.")};
   const limit=32*1024*1024;
   if(file.size<100 || file.size>limit+1024*1024)bad();
   const bytes=new Uint8Array(await file.arrayBuffer()), view=new DataView(bytes.buffer);
@@ -20,7 +20,7 @@ export async function unpackCartridge(file,signal) {
   const start=offset+30+n+u16(offset+28);
   const name=bytes.subarray(c+46,c+46+n);
   if(start+length>c || !name.every((v,i)=>bytes[offset+30+i]===v) ||
-     !/\.gba$/i.test(new TextDecoder().decode(name)))bad();
+     !(accept||/\.gba$/i).test(new TextDecoder().decode(name)))bad();
   let stream=file.slice(start,start+length).stream();
   if(method===8)stream=stream.pipeThrough(new DecompressionStream("deflate-raw"));
   else if(method!==0)bad();
@@ -45,5 +45,5 @@ export async function unpackCartridge(file,signal) {
   let crc=0xffffffff;
   for(const byte of rom)crc=(crc>>>8)^table[(crc^byte)&255];
   if((~crc>>>0)!==u32(c+16))throw Error("Cartridge ZIP checksum failed.");
-  return rom.buffer;
+  return accept ? {bytes:rom.buffer,name:new TextDecoder().decode(name)} : rom.buffer;
 }

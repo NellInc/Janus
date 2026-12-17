@@ -1,26 +1,47 @@
 // A session owns its whole cable. Only the worker opens a room, never the
-// file picker. Termination also discards SRAM and any queued inputs.
-export async function play({rom, create, join, relay, janus, engine, canvas, paused, keys, onStatus, onPCM, onError, ready, signal}) {
+// file picker. Battery downloads are explicit.
+export async function play({rom, classic, saves, download, create, join, relay, janus, engine, canvas, paused, keys, onStatus, onPCM, onError, ready, signal}) {
   if (signal.aborted) return;
+  let player=0;
   const ctx = canvas.getContext("2d",{alpha:false});
-  const worker = new Worker(new URL("./gba-worker.js",import.meta.url),{type:"module"});
-  const stop = () => {ready.hidden=true;ready.onclick=null;worker.terminate();};
+  const worker = new Worker(new URL("./gba-worker.js?v=95",import.meta.url),{type:"module"});
+  const stop = () => {if(download){download.hidden=true;download.onclick=null;}ready.hidden=true;ready.onclick=null;worker.terminate();};
   signal.addEventListener("abort",stop,{once:true});
   worker.onerror = event => onError(event.message || "GBA worker unavailable.");
   worker.onmessage = ({data}) => {
     if (signal.aborted) return;
+    if (data.battery!==undefined) {
+      engine.textContent="mGBA · "+(data.color?"Game Boy Color":"Game Boy");
+      download.hidden=!data.battery;
+      download.onclick=()=>worker.postMessage({exportSave:true});
+      return;
+    }
+    if(data.save) {
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([data.save]));
+      a.download="janus-player-"+(player+1)+".sav";
+      a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      return;
+    }
     if (data.engine) {
       engine.textContent=data.engine==="janus"?"JANUS AOT · hardware by mGBA":"mGBA";
       return;
     }
     if (data.votes) {
+      player=data.seat;
       const voted=data.votes.includes(data.seat);
       ready.hidden=false;
       ready.textContent=(voted?"Cancel":"Press A together")+" ("+data.votes.length+"/"+data.size+")";
       ready.onclick=()=>{worker.postMessage({vote:voted?"cancel":"ready"});canvas.focus({preventScroll:true});};
       return;
     }
-    if (data.error) return onError(data.error);
+    if (data.error) {
+      // Keep an already running battery-backed core available for export
+      // even when a peer leaves the room.
+      const recoverable=classic && !download.hidden;
+      ready.hidden=true;
+      return onError(data.error,recoverable);
+    }
     if (data.status) return onStatus(data.status);
     if (data.poll) {
       function send(){
@@ -30,8 +51,10 @@ export async function play({rom, create, join, relay, janus, engine, canvas, pau
       }
       send();return;
     }
-    ctx.putImageData(new ImageData(data.video,240,160),0,0);
+    // Centre the original 160 × 144 screen in the wider Advance LCD.
+    ctx.putImageData(new ImageData(data.video,classic?160:240,classic?144:160),
+      classic?(canvas.width-160)/2:0,classic?(canvas.height-144)/2:0);
     onPCM(data.audio);
   };
-  worker.postMessage({rom,create,join,relay,janus});
+  worker.postMessage({rom,classic,saves,create,join,relay,janus});
 }

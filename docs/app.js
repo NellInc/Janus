@@ -6618,6 +6618,7 @@
   }
   function handleHandheldControl({ key, token, down, gbBit, gbaBit }) {
     if (key === "gba_arkanoid" && window.JanusGBA?.control(token,down,gbaBit)) return;
+    if (key === "tobu_gameboy" && window.JanusGBA?.control(token,down,-1)) return;
     if (key === "tobu_gameboy" && gbExRef) {
       const bitMap = { right: 0, left: 1, up: 2, down: 3, action: 4, b: 5, select: 6, start: 7 };
       const bit = gbBit >= 0 ? gbBit : (token in bitMap ? bitMap[token] : -1);
@@ -6904,8 +6905,8 @@
       if (!showModels) activeModelByDemo[key] = 0;
     }
     window.JanusGBA?.select(key, {
-      stop() { wasmExecToken++; releaseKeys(); stopGbaAnim(); stopCon6Anim(); window.JanusLab?.clear(); },
-      restore(k) { syncWasmSpec(k); },
+      stop() { wasmExecToken++; releaseKeys(); if(key==="tobu_gameboy"){stopGbAnim();gbExRef=null;} stopGbaAnim(); stopCon6Anim(); window.JanusLab?.clear(); },
+      restore(k) { syncWasmSpec(k); if(k==="tobu_gameboy")executeActiveWasm(false); },
       builtIn() { if(activeWasmKey==="gba_arkanoid") executeActiveWasm(false); },
       sound: nes => createJanusAudioStream(nes?44100:32768, nes?1:2, 15000, 0.55)
     });
@@ -11591,6 +11592,7 @@
     wasmGbKeyBtns.forEach((btn) => {
       const bit = Number(btn.dataset.gbBit) | 0;
       const setBit = (down) => {
+        if (activeWasmKey === "tobu_gameboy" && window.JanusGBA?.control("",down,(bit+4)%8)) return;
         if (activeWasmKey === "tobu_gameboy" && gbExRef) {
           if (down && !gbAudio && !gbAudioMuted) executeActiveWasm("gb_audio_toggle");
           if (down) gbInputMask |= (1 << bit); else gbInputMask &= ~(1 << bit);

@@ -7,11 +7,13 @@
   // Static deployments opt in only after a dedicated relay has been provisioned.
   const relay = document.currentScript.dataset.link || (bundled ? "/link/v1" : "");
   const titles = {
+    tobu_gameboy:{name:"Game Boy",ext:".gb",url:"assets/gba/NOTICE.txt"},
     nes_2a03_ppu_apu:{name:"Breathing Earth", ext:".nes", url:"https://www.bxfoundry.com/breathing-earth-nes/",
       hash:"58b0b4829f004db72c5dbe35f47feab196c0d847eead3b0962a9a3211b52eed6"},
     gba_arkanoid:{name:"Apotris", ext:".gba", url:"https://akouzoukos.com/apotris/downloads",
       hash:"4691845d1b45608f162479b5e7d1eed56088dc7720d2591d74b274d5c103f83b"}
   };
+  let gb=false, classic=false;
   let builtIn=false, returning=false;
   let title, selectedKey, nes, stored=false, generation=0;
   async function store(hash,action,bytes){
@@ -45,7 +47,7 @@
   const engine=document.createElement("span");
   engine.id="gba-engine";
   let paused=false,linked=false,legacy=false,verification,canvas,frames=0;
-  const button=action=>ui((nes?"con6":"gba")+"-"+action+"-btn");
+  const button=action=>ui((nes?"con6":gb?"gb":"gba")+"-"+action+"-btn");
   const tokens=["action","b","select","start","right","left","up","down","r","l"];
   function visuals(){
     if(!nes&&active)window.JANUS_HANDHELD_SHELLS?.syncKeyboardTokens([...held.values()].map(v=>tokens[Math.log2(v)]));
@@ -55,6 +57,7 @@
   panel.innerHTML = `
     <div class="wasm-run-bar wasm-stage-controls">
       <span id="gba-title"></span>
+      <button type="button" class="fault-btn" id="gba-save" hidden>Download my .sav</button>
       <button type="button" class="fault-btn" id="gba-exit">Return</button>
 
       <button type="button" class="fault-btn" id="gba-keep" hidden></button>
@@ -65,6 +68,13 @@
     <output id="gba-status"></output>
     <form id="gba-link" class="wasm-run-bar wasm-stage-controls" aria-label="Remote multiplayer" hidden>
       <span id="gba-link-note"></span>
+      <details id="gba-battery">
+        <summary>Game Boy / Color saves (.sav)</summary>
+        For solo play, choose Player 1 before Open game. For link play, choose the same files in the same order on both devices. Leave blank for new games.
+        <label>Player 1 <input id="gba-p1" type="file" accept=".sav"></label>
+        <label>Player 2 <input id="gba-p2" type="file" accept=".sav"></label>
+        <button id="gba-clear" type="button" class="fault-btn">Clear files</button>
+      </details>
       <button type="button" class="fault-btn" id="gba-ready" hidden>Press A together</button>
       <button type="button" id="gba-2" class="fault-btn">Host 2 players</button>
       <button type="button" id="gba-4" class="fault-btn">Host 4 players</button>
@@ -75,13 +85,18 @@
   ui("sdl-stage").after(panel);
   const link=el("link"), remote=el("remote");
   ui("stage-controls").after(link);
+  const batteries=[el("p1"),el("p2")];
+  function clearFiles(){ for(const input of batteries)input.value=""; }
+  el("clear").onclick=clearFiles;
   function showLink(show) {
+    el("4").hidden=gb||classic;
+    el("battery").hidden=!!rom&&!classic;
     const visible=!!(show && relay && !nes);
     link.hidden=!visible;
     remote.setAttribute("aria-expanded",String(visible));
     el("link-note").textContent=rom
       ? "Each player needs the same game and revision. Share the six-character room code."
-      : "Host or join, then choose your .gba or ZIP. Each player needs the same game and revision.";
+      : "Host or join, then open the same "+(gb?".gb or .gbc":".gba, .gb or .gbc")+" on each device. ZIPs accepted.";
   }
   remote.onclick=()=>showLink(link.hidden);
   let pendingRoom=null;
@@ -91,6 +106,7 @@
   }
   function connect(create,join=""){
     if(!rom)return choose(create,join);
+    if(classic&&create===4)return;
     run(create,join);
   }
   stage.append(el("pad"));
@@ -145,7 +161,7 @@
   function mute() {
     audio?.close();
     audio = null;
-    if(title)button("audio").textContent=nes?"Enable Console Audio":"Enable GBA Audio";
+    if(title)button("audio").textContent=nes?"Enable Console Audio":gb?"Enable DMG Audio":"Enable GBA Audio";
   }
   function toggleAudio() {
     if (audio) mute();
@@ -160,6 +176,9 @@
   function close() {
     active?.abort();
     active = rom = null;
+    classic=false;
+    clearFiles();
+    el("battery").open=false;
     code.value = "";
     release();
     mute();
@@ -167,7 +186,7 @@
     pendingRoom=null;
     showLink(false);
     el("pad").hidden=true;
-    if(title){button("pause").disabled=false;button("pause").textContent=nes?"Pause Console":"Pause GBA";}
+    if(title){button("pause").disabled=false;button("pause").textContent=nes?"Pause Console":gb?"Pause GB":"Pause GBA";}
     paused=linked=false;
   }
   window.addEventListener("blur", () => { release(); mute(); });
@@ -193,10 +212,10 @@
     panel.hidden=false;
     paused=false;linked=!!(create||join);frames=0;
     button("pause").disabled=linked;
-    button("pause").textContent=nes?"Pause Console":"Pause GBA";
+    button("pause").textContent=nes?"Pause Console":gb?"Pause GB":"Pause GBA";
     canvas=display();
-    canvas.width=nes?256:240;
-    canvas.height=nes?240:160;
+    canvas.width=nes?256:gb?160:240;
+    canvas.height=nes?240:gb?144:160;
     canvas.tabIndex=-1;
     el("solo").hidden=!linked;
     el("pad").hidden=!nes;
@@ -208,11 +227,11 @@
       ui("status-pill").textContent=text;
       ui("timing").textContent="";
     } };
-    const onError = msg => {
+    const onError = (msg,recoverable=false) => {
       if (signal.aborted) return;
       onStatus(msg);
-      active.abort();
-      if(!rom)active=null;
+      if(!recoverable)active.abort();
+      if(!rom){active=null;builtIn=gb;showLink(!nes);}
       ui("status-pill").className="wasm-pill";
       mute();
     };
@@ -228,19 +247,24 @@
     onStatus("Loading…");
     try {
       if (source) {
-        const bytes = await source.read(signal);
+        const payload=await source.read(signal);
+        const bytes=payload?.bytes||payload;
+        const filename=payload?.name||source.name;
         if (signal.aborted) return;
         if(!bytes)throw Error("Reopen the cartridge from your device.");
+        classic=!nes && /\.gbc?$/i.test(filename);
+        if(classic && (bytes.byteLength<0x150||bytes.byteLength>8388608))throw Error("Choose a GB or GBC cartridge up to 8 MiB.");
+        if(!classic)clearFiles();
         const candidate = new Uint8Array(bytes);
         const digest=crypto.subtle && await crypto.subtle.digest("SHA-256",candidate);
         if(signal.aborted)return;
         const sha=digest && Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
-        const match=sha===title.hash;
+        const match=!!title.hash && sha===title.hash;
         const thwaite=nes&&sha==="3543ebf804f80abb19acfde4630a909a7485e2d69487900fd93b5698c412adc5";
         if(nes&&!match&&!thwaite)throw Error("Choose Thwaite 0.03 or Breathing Earth v17 for NES.");
         rom=candidate;
         describe(match,thwaite?"Thwaite":source.name);
-        if(!nes && /^(AWRE|AW2E|AWRP|AW2P)$/.test(String.fromCharCode(...candidate.subarray(172,176)))) {
+        if(!nes && !classic && /^(AWRE|AW2E|AWRP|AW2P)$/.test(String.fromCharCode(...candidate.subarray(172,176)))) {
           ui("module-instructions").textContent+=" For remote play, choose Link Mode or Link → Multi-Pak in the game. Player 1 presses Start once everyone joins.";
         }
         if(nes){
@@ -255,14 +279,21 @@
         el("solo").disabled = false;
         showLink(!nes);
       }
-      const {play} = await (nes?import("./mmc5.js?v=89-nes"):import("./gba-session.js?v=87-native"));
+      const saves=classic ? await Promise.all(batteries.map(async(input,i)=>{
+        const file=input.files[0];
+        if(!file || (!linked&&i===1))return null;
+        if(!file.size||file.size>131072) throw Error("Choose a raw Game Boy battery save up to 128 KiB.");
+        return file.arrayBuffer();
+      })) : [];
+      if(signal.aborted)return;
+      const {play} = await (nes?import("./mmc5.js?v=89-nes"):import("./gba-session.js?v=95"));
       if (signal.aborted) return;
-      await play({rom, create, join, relay, janus, engine, paused:()=>paused, canvas, keys, onStatus, signal, onError, ready:el("ready"),
+      await play({rom, classic, saves, download:el("save"), create, join, relay, janus, engine, paused:()=>paused, canvas, keys, onStatus, signal, onError, ready:el("ready"),
         onPCM: pcm => {
           if(signal.aborted)return;
           if(++frames===1){
             ui("status-pill").className="wasm-pill is-ok";
-            ui("sdl-caption").textContent=el("title").textContent+" · "+canvas.width+" × "+canvas.height;
+            ui("sdl-caption").textContent=el("title").textContent+" · "+(classic?"160 × 144":canvas.width+" × "+canvas.height);
             ui("output").textContent=engine.textContent+" · "+rom.length+" cartridge bytes";
           }
           if(!nes&&frames%30===0){
@@ -287,14 +318,15 @@
     if (!file || launcher.hidden) return;
     const {create,join}=pendingRoom || {create:0,join:""};
     pendingRoom=null;
+    const accept=nes?/\.nes$/i:gb?/\.gbc?$/i:/\.gb[ac]?$/i;
     const zipped=!nes && /\.zip$/i.test(file.name);
     run(create, join, {name:file.name.replace(/\.zip$/i,""), async read(signal) {
       if(zipped){
-        const {unpackCartridge}=await import("./gba-zip.js?v=93");
-        return unpackCartridge(file,signal);
+        const {unpackCartridge}=await import("./gba-zip.js?v=95");
+        return unpackCartridge(file,signal,accept);
       }
-      if (file.size < 192 || file.size > 32 * 1024 * 1024 || !file.name.toLowerCase().endsWith(title.ext))
-        throw Error("Choose a "+title.ext+" cartridge up to 32 MiB.");
+      if (file.size < 192 || file.size > 32 * 1024 * 1024 || !accept.test(file.name))
+        throw Error(nes?"Choose a .nes file.":gb?"Choose a .gb, .gbc or ZIP file.":"Choose a .gba, .gb, .gbc or ZIP file.");
       return file.arrayBuffer();
     }});
   };
@@ -307,7 +339,7 @@
     stored=has;
 
     el("play").hidden=true;
-    el("download").hidden=has||(!nes&&bundled);
+    el("download").hidden=gb||has||(!nes&&bundled);
     el("keep").textContent=has?"Forget cartridge":"Keep in this browser";
   }
   el("play").onclick=()=>{
@@ -327,10 +359,10 @@
   const display=()=>nes?mainScreen:ui("handheld-mount").querySelector(".hh-screen-canvas");
   function describe(match,name){
     const thwaite=nes&&!match;
-    const url=thwaite?"nrom.wasm":nes?"mmc5.wasm":match?"assets/gba/janus.wasm":"assets/gba/mgba.wasm";
-    const hash=thwaite?"a66b09dd17c2defc3cfac876958ea95b3a01e9943a77744ab7e8b03d0d48a439":nes?"17cc0933ce64b0d5bb19ab413e8888b735cac976c4f95fe06b8eed6601fbc372":match?
+    const url=classic?"assets/gba/gb.wasm?v=95":thwaite?"nrom.wasm":nes?"mmc5.wasm":match?"assets/gba/janus.wasm":"assets/gba/mgba.wasm";
+    const hash=classic?"ae9c15109899720444e950f23d119122edceebf992c6e78a1be94ba29e97cdc9":thwaite?"a66b09dd17c2defc3cfac876958ea95b3a01e9943a77744ab7e8b03d0d48a439":nes?"17cc0933ce64b0d5bb19ab413e8888b735cac976c4f95fe06b8eed6601fbc372":match?
       "6d2b30d2f2ccfe5eba12fe66f82e954094f5c4f2fefe490b35a990339075ba9a":"e40a261e88b887a28080c4daea3e657a9adab55c6f398362a03432a427643f9c";
-    const file=url.split("/").pop();
+    const file=url.split("/").pop().split("?")[0];
     const check=verification={file,hash};
     ui("download-link").href=url;
     ui("file-meta").textContent=file;
@@ -341,9 +373,9 @@
       const value=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
       ui("verify-meta").textContent=(value===hash?"SHA-256 verified: ":"SHA-256 mismatch: ")+value;
     }).catch(()=>{if(verification===check)ui("verify-meta").textContent="Verification unavailable";});
-    ui("module-title").textContent=(nes?"Nintendo NES / Famicom · ":"Game Boy Advance · ")+(match?title.name:name);
+    ui("module-title").textContent=(nes?"Nintendo NES / Famicom · ":classic?(rom[0x143]&128?"Game Boy Color · ":"Game Boy · "):"Game Boy Advance · ")+(match?title.name:name);
     ui("module-desc").textContent=nes?"Breathing Earth switches tile banks while the NES draws the screen. The MMC5 cartridge holds 1 MiB of program ROM and 512 KiB of graphics.":match?"JANUS binds ARM and Thumb operations to your Apotris 4.2 cartridge. mGBA provides hardware, sound and cable emulation.":"mGBA compatibility mode";
-    ui("module-instructions").textContent="Arrows move. Z and X press A and B. Enter is Start, Backspace is Select."+(nes?"":" Q and E press L and R.");
+    ui("module-instructions").textContent="Arrows move. Z and X press A and B. Enter is Start, Backspace is Select."+(nes||classic?"":" Q and E press L and R.");
     ui("input-label").textContent=ui("module-instructions").textContent;
     ui("credit-link").textContent=nes?"Benj Edwards · BX Foundry":match?"Apotris · akouzoukos":"mGBA";
     ui("credit-link").href=match?title.url:"assets/gba/NOTICE.txt";
@@ -386,7 +418,7 @@
     }
     stage.classList.toggle("mmc5-running",nes);
     ui("con6-pulse-btn").textContent=nes?"Start (Space)":ui("con6-pulse-btn").textContent;
-    button("audio").textContent=nes?"Enable Console Audio":"Enable GBA Audio";
+    button("audio").textContent=nes?"Enable Console Audio":gb?"Enable DMG Audio":"Enable GBA Audio";
     mainScreen.hidden=!nes;
     ui("run-btn").textContent="Boot "+title.name;
     ui("status-pill").className="wasm-pill";
@@ -427,7 +459,7 @@
       if(/audio_toggle/.test(mode))toggleAudio();
       else if(/pause_toggle/.test(mode)&&!linked){
         paused=!paused;
-        button("pause").textContent=(paused?"Resume ":"Pause ")+(nes?"Console":"GBA");
+        button("pause").textContent=(paused?"Resume ":"Pause ")+(nes?"Console":gb?"GB":"GBA");
         release();
       }else if(/pulse/.test(mode)) taps|=8;
       else if(mode===false&&rom)run();
@@ -446,6 +478,7 @@
       title=titles[key];
       gbaLaunch.hidden=nesLaunch.hidden=true;
       if(!title||legacy)return;
+      gb=key==="tobu_gameboy";
       nes=key==="nes_2a03_ppu_apu";
       const target=nes?nesLaunch:gbaLaunch;
       if(launcher!==target)target.append(...launcher.childNodes);
@@ -453,18 +486,19 @@
       launcher.hidden=false;
       el("exit").hidden=false;
       el("solo").textContent=nes?"Restart":"Restart solo";
-      el("apotris").hidden=nes||!bundled;
+      el("apotris").hidden=gb||nes||!bundled;
       remote.hidden=nes||!relay;
-      el("file").accept=nes?title.ext:".gba,.zip";
+      el("file").accept=nes?title.ext:gb?".gb,.gbc,.zip":".gba,.gb,.gbc,.zip";
       el("open").textContent=!nes && relay ? "Open game" : "Open "+title.ext;
-      el("open").title=!nes && relay ? "Open a local .gba or ZIP" : "Open "+title.ext;
+      el("open").title=!nes && relay ? (gb?"Open .gb, .gbc or ZIP":"Open .gba, .gb, .gbc or ZIP") : "Open "+title.ext;
       el("play").textContent="Play "+title.name;
       el("download").textContent="Get "+title.name+(nes?"":" 4.2");
       el("download").href=title.url;
-      el("pad").setAttribute("aria-label",nes?"NES controls":"Game Boy Advance controls");
-      for(const b of el("pad").children)b.hidden=nes&&["L","R"].includes(b.textContent);
+      el("pad").setAttribute("aria-label",nes?"NES controls":gb?"Game Boy controls":"Game Boy Advance controls");
+      for(const b of el("pad").children)b.hidden=(gb||nes)&&["L","R"].includes(b.textContent);
       const keep=returning&&stored;
       showStored(keep);
+      if(gb){builtIn=true;return;}
       function resolved(bytes){
         if(id!==generation||active)return;
         showStored(keep||!!bytes);

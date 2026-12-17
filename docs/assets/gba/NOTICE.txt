@@ -1,3 +1,8 @@
+Game Boy / Color compatibility: gb.wasm uses the same mGBA revision below,
+with the GB core enabled instead of GBA. Original serial adapter and WASI build:
+https://janusrecomp.org/assets/gba/gb-link.c
+https://janusrecomp.org/assets/gba/build-gb.py
+
 JANUS modified ARM scheduler and build source: https://janusrecomp.org/assets/gba/source.zip
 
 mGBA by Jeffrey Pfau and contributors, MPL 2.0.

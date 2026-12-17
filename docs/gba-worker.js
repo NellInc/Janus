@@ -1,7 +1,7 @@
 import {boot} from "./gba-core.mjs";
 
 let core, ws, seat=0, size=1, due, timer, pending=0, polling=false, ended=false;
-let together=0;
+let together=0, gb=false;
 const interval=1000*280896/16777216;
 function fail(error) {
   if (ended) return;
@@ -24,7 +24,7 @@ function render(masks) {
   }
   if(count<0) throw Error("Link stalled ("+count+").");
   const ram=core.memory.buffer;
-  const video=new Uint8ClampedArray(ram,core.screen(seat),240*160*4).slice();
+  const video=new Uint8ClampedArray(ram,core.screen(seat),(gb?160*144:240*160)*4).slice();
   for(let i=3;i<video.length;i+=4) video[i]=255;
   const audio=new Int16Array(ram,core.sound(),count*2).slice();
   postMessage({video,audio},[video.buffer,audio.buffer]);
@@ -37,12 +37,29 @@ function schedule() {
     timer=0; polling=true; postMessage({poll:true});
   },Math.max(0,due-performance.now()));
 }
-async function start({rom,create,join,relay,janus}) {
+async function start({rom,create,join,relay,janus,classic,saves}) {
+  gb=classic;
+  if (gb && create===4) throw Error("Game Boy link play needs two players.");
+  function startGroup(n){
+    if(gb && n>2)throw Error("Game Boy link play needs two players.");
+    let group;
+    try {group=boot(module,rom,n);}
+    catch(error){if(gb)throw Error("Could not start this Game Boy cartridge.");throw error;}
+    if(gb) {
+      for(let i=0;i<n;i++)if(saves[i]){
+        if(saves[i].byteLength!==group.saveSize(i))
+          throw Error("Player "+(i+1)+" needs a "+group.saveSize(i)+" byte raw save.");
+        new Uint8Array(group.memory.buffer,group.sram(i),group.saveSize(i)).set(new Uint8Array(saves[i]));
+      }
+      postMessage({battery:group.saveSize(seat),color:group.color()});
+    }
+    return group;
+  }
   const digest=async b=>new Uint8Array(await crypto.subtle.digest("SHA-256",b));
   const hex=b=>Array.from(b,v=>v.toString(16).padStart(2,"0")).join("");
   const cart=crypto.subtle?await digest(rom):null;
-  const lifted=janus && cart && hex(cart)==="4691845d1b45608f162479b5e7d1eed56088dc7720d2591d74b274d5c103f83b";
-  const response=await fetch(lifted?(janus==="catalogue"?"./assets/gba/janus.wasm":"/local/guest.wasm"):"./assets/gba/mgba.wasm");
+  const lifted=!gb && janus && cart && hex(cart)==="4691845d1b45608f162479b5e7d1eed56088dc7720d2591d74b274d5c103f83b";
+  const response=await fetch(gb?"./assets/gba/gb.wasm?v=95":lifted?(janus==="catalogue"?"./assets/gba/janus.wasm":"/local/guest.wasm"):"./assets/gba/mgba.wasm");
   if(!response.ok)throw Error("GBA core unavailable.");
   const bytes=await response.arrayBuffer();
   const module=await WebAssembly.compile(bytes);
@@ -51,14 +68,17 @@ async function start({rom,create,join,relay,janus}) {
   if(lifted && janus==="catalogue" && !exports.has("bind_cartridge"))throw Error("Missing cartridge binder.");
   postMessage({engine:lifted?"janus":"compatibility"});
   if(!create&&!join) {
-    core=boot(module,rom,1);
+    core=startGroup(1);
     postMessage({status:"Solo"});
     due=performance.now();
     schedule();
     return;
   }
   if(!crypto.subtle)throw Error("Link play needs HTTPS or localhost.");
-  const pair=new Uint8Array(64);
+  // Both browsers supply the same ordered starting state. Only the
+  // aggregate fingerprint goes to the relay, never any battery contents.
+  const pair=new Uint8Array(gb?128:64);
+  if(gb)for(let i=0;i<2;i++)if(saves[i])pair.set(await digest(saves[i]),64+32*i);
   pair.set(await digest(bytes));pair.set(cart,32);
   const hash=hex(await digest(pair));
   const url=new URL(relay,location.href);
@@ -87,7 +107,7 @@ async function start({rom,create,join,relay,janus}) {
         ({seat,size}=msg);
         postMessage({status:"Room "+msg.code+" · Player "+(seat+1)+" · "+msg.joined+"/"+size});
         if(msg.joined===size){
-          core=boot(module,rom,size);
+          core=startGroup(size);
           postMessage({votes:[],seat,size});
           due=performance.now();schedule();
         }
@@ -101,6 +121,10 @@ async function start({rom,create,join,relay,janus}) {
   };
 }
 onmessage=({data})=>{
+  if(data.exportSave && gb && core && core.saveSize(seat)) {
+    const bytes=new Uint8Array(core.memory.buffer,core.sram(seat),core.saveSize(seat)).slice();
+    postMessage({save:bytes},[bytes.buffer]);return;
+  }
   if(ended)return;
   if(data.rom)return start(data).catch(fail);
   if(data.vote && core && ws?.readyState===1) return ws.send(data.vote);

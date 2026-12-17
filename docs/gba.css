@@ -26,3 +26,9 @@
 #gba-link:not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 #gba-link-note { flex-basis:100%; font-size:13px; line-height:1.45; color:#cedcea }
 #gba-remote[aria-expanded="true"] { outline:2px solid currentColor; outline-offset:2px }
+
+#gba-battery {flex-basis:100%; min-width:0; font-size:13px; line-height:1.55}
+#gba-battery summary {cursor:pointer; color:#ffbd8e}
+#gba-battery label {display:block; margin:6px 0}
+#gba-battery input {max-width:100%}
+#gba-link [hidden] {display:none!important}
