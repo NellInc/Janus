@@ -12,6 +12,7 @@
     gba_arkanoid:{name:"Apotris", ext:".gba", url:"https://akouzoukos.com/apotris/downloads",
       hash:"4691845d1b45608f162479b5e7d1eed56088dc7720d2591d74b274d5c103f83b"}
   };
+  let builtIn=false, returning=false;
   let title, selectedKey, nes, stored=false, generation=0;
   async function store(hash,action,bytes){
     const {cartridge}=await import("./cartridge-store.js");
@@ -149,11 +150,17 @@
   window.addEventListener("pagehide", () => {generation++;close();});
   document.addEventListener("visibilitychange", () => { if (document.hidden) { release(); mute(); } });
   el("exit").onclick = () => {
+    if(!nes&&defaults){
+      returning=true;
+      try {hooks.restore(selectedKey);} finally {returning=false;}
+      return;
+    }
     close();
     picker();
     el(stored?"play":"open").focus({preventScroll:true});
   };
   async function run(create = 0, join = "", source) {
+    builtIn=false;
     active?.abort();
     release();
     const {signal} = active = new AbortController();
@@ -311,7 +318,7 @@
     ui("run-btn").textContent="Boot "+(match?title.name:name);
   }
   function picker(){
-    if(!title||legacy)return;
+    if(!title||legacy||(!nes&&defaults))return;
     ui("gba-pad").setAttribute("aria-label","Game Boy Advance controls");
     describe(true,title.name);
     ui("webgl-wrap").hidden=true;
@@ -348,7 +355,7 @@
       else el(stored?"play":"open").click();
     },
     get verification(){return verification;},
-    get ownsStage(){return !!title&&!legacy;},
+    get ownsStage(){return !!title&&!legacy&&!builtIn;},
     legacy(){legacy=true;close();},
     resume(){legacy=false;hooks.restore(selectedKey);},
     control(token,down,bit){
@@ -374,6 +381,7 @@
     },
     select(key, callbacks) {
       close();
+      builtIn=false;
       verification=null;
       stage.classList.remove("mmc5-running");
       stage.onblur=null;
@@ -398,13 +406,22 @@
       el("download").href=title.url;
       el("pad").setAttribute("aria-label",nes?"NES controls":"Game Boy Advance controls");
       for(const b of el("pad").children)b.hidden=nes&&["L","R"].includes(b.textContent);
-      showStored(false);
-
-      if(storageAvailable()&&(nes||!bundled))store(title.hash,"get").then(bytes=>{
-        if(id!==generation)return;
-        showStored(!!bytes);
-        if(defaults&&bytes&&!active)run(0,"",{name:title.name,read:()=>bytes});
-      }).catch(()=>{});
+      const keep=returning&&stored;
+      showStored(keep);
+      function resolved(bytes){
+        if(id!==generation||active)return;
+        showStored(keep||!!bytes);
+        if(!defaults)return;
+        if(bytes)return run(0,"",{name:title.name,read:()=>bytes});
+        if(nes||bundled)return;
+        builtIn=true;
+        el("play").hidden=!keep;
+        for(const chip of ui("handheld-mount").querySelectorAll(".hh-spec-chip.is-ok"))chip.hidden=false;
+        hooks.builtIn();
+      }
+      if(!returning&&storageAvailable()&&(nes||!bundled)){
+        store(title.hash,"get").then(resolved,()=>resolved(null));
+      }else queueMicrotask(()=>resolved(null));
 
     },
     get playing() { return !!active; }

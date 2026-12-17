@@ -2814,7 +2814,7 @@
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified GBA arkanoid_modern.gba ARM7TDMI ROM (MIT benoror/gbadev) SHA-256",
       upstreamSha256: "99ae825ffb1b7e8b48b33cd2715ceb8ca524858f99fee4b22938489460083d94",
-      title: "Game Boy Advance · Apotris",
+      title: "Game Boy Advance · @rkanoid MODERN",
       desc: "Unmodified 183,248-byte Nintendo Game Boy Advance cartridge ROM (@rkanoid MODERN by benoror/gbadev, MIT, zero Nintendo GBA BIOS). All 2,431 ARM7TDMI ARM32 instructions (524 basic blocks with full GCC byte-offset jump-table recovery for all power-up items, 0 unsupported) lifted strictly with --harden, a clean-room Mode-4 / OBJ OAM 240x160 PPU, and hardware GBA PSG Ch1+Ch2+Ch4 SFX audio into a 41.7 KB gzipped zero-import WebAssembly module. Boots directly into active brick-breaker gameplay (Left/Right arrows move the paddle, Enter/Z launches).",
       meta: "arm32_gba_arkanoid.wasm · 303.9 KB (41.7 KB gzip) · 0 host imports",
       runLabel: "Boot Game Boy Advance @rkanoid (ARM32)",
@@ -5198,6 +5198,7 @@
     stopGbaAudio();
     if (gbaKeyDownFn) { window.removeEventListener("keydown", gbaKeyDownFn); gbaKeyDownFn = null; }
     gbaKeyUpFn = null;
+    gbaExRef = null;
     if (wasmGbaPauseBtn) wasmGbaPauseBtn.textContent = "Pause GBA";
   }
 
@@ -6826,6 +6827,7 @@
     window.JanusGBA?.select(key, {
       stop() { wasmExecToken++; releaseKeys(); stopGbaAnim(); stopCon6Anim(); window.JanusLab?.clear(); },
       restore(k) { syncWasmSpec(k); },
+      builtIn() { if(activeWasmKey==="gba_arkanoid") executeActiveWasm(false); },
       sound: nes => createJanusAudioStream(nes?44100:32768, nes?1:2, 15000, 0.55)
     });
     wasmExecToken++;
@@ -9619,7 +9621,7 @@
           return;
         }
         stopGbaAnim();
-        gbaAudioMuted = false;
+        gbaAudioMuted = true;
         gbaExRef = ex;
         ensureGbaAudio();
         const tBoot0 = performance.now();
@@ -9675,7 +9677,7 @@
               `guest_silicon:  2001 Nintendo Game Boy Advance ARM7TDMI (32-bit ARM32 + Mode-4/OAM PPU + PSG Ch1/Ch2/Ch4)`,
               `source_rom:     Unmodified @rkanoid MODERN .gba ROM (183,248 B, MIT benoror/gbadev, zero Nintendo BIOS)`,
               `lifted_arm32:   2,431 ARM32 instructions, 524 basic blocks, full GCC byte-table switch recovery, 0 unsupported, --harden`,
-              `audio_psg:      44.1 kHz hardware GBA PSG (triggers=${psgCnt}, WebAudio=${gbaAudio ? "ON" : "AUTO ON START"}), faults=${faults}`,
+              `audio_psg:      44.1 kHz hardware GBA PSG (triggers=${psgCnt}, WebAudio=${gbaAudio ? "ON" : "OFF"}), faults=${faults}`,
               `live_runtime:   frame #${fn}, DISPCNT=0x${dispcnt.toString(16)}, fb_fnv1a=0x${fnvHex}, ${blks.toLocaleString()} blocks, imports=0`,
             ].join("\n");
           }
