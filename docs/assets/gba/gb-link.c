@@ -93,3 +93,91 @@ API(frame) int frame(int view,int a,int b) {
     }
     return frames;
 }
+
+// One console per remote player. The clock owner stops at the first edge.
+// Its peer can be speculatively ahead, but must replay to that guest time
+// before sampling SB. Only committed display frames leave the worker.
+static unsigned waiting, period, incoming;
+static uint32_t deadline, origin, edgeTime;
+static struct mTimingEvent fence;
+static uint32_t now(void) {return (uint32_t)mTimingCurrentTime(&gb[0]->timing);}
+static void fenceHit(struct mTiming *t, void *ctx, uint32_t late) {gb[0]->earlyExit=true;}
+static void cableEdge(struct mTiming *t, void *ctx, uint32_t late) {
+    struct GBSIO *s=ctx;
+    if (!s->remainingBits || !(s->p->memory.io[GB_REG_SC]&128)) return;
+    if (s->remainingBits==8) {
+        // The native mGBA event handles SC start, restart and cancellation.
+        waiting=1;gb[0]->earlyExit=true;
+        edgeTime=now()-late;
+        period=s->period*(2-s->p->doubleSpeed);
+        return;
+    }
+    shift(s,(incoming>>(s->remainingBits-1))&1);
+    if (s->remainingBits) mTimingSchedule(t,&s->event,period>late?period-late:1);
+    else transfers++;
+}
+API(cableAttach) int cableAttach(void) {
+    if(count!=1)return 0;
+    gb[0]->sio.event.callback=cableEdge;
+    fence.name="cable boundary";
+    fence.callback=fenceHit;
+    fence.priority=0xf0;
+    origin=deadline=now();
+    return 1;
+}
+API(cableWindow) void cableWindow(void) {origin=deadline;}
+API(cableBegin) void cableBegin(int keys) {
+    cores[0]->setKeys(cores[0],keys&255);
+    deadline+=140448;
+}
+// Packet zero is idle. Otherwise 18 bits of time in two-cycle units
+// followed by a two-bit clock selector. Max window: three display frames.
+API(cableRun) int cableRun(unsigned stop) {
+    uint32_t target=stop ? origin+2*((stop>>2)-1):deadline;
+    if ((int32_t)(target-deadline)>0)target=deadline;
+    struct mTiming *t=&gb[0]->timing;
+    if ((int32_t)(target-now())>0) {
+        mTimingSchedule(t,&fence,target-now());
+        int n=0;
+        while (!waiting && (int32_t)(target-now())>0) {
+            if (++n>300000)return -1;
+            cores[0]->runLoop(cores[0]);
+        }
+        mTimingDeschedule(t,&fence);
+    }
+    if(waiting) {
+        uint32_t offset=edgeTime-origin;
+        if (offset>421344)return -2;
+        return ((offset/2+1)<<2)|(period==16?0:period==32?1:period==512?2:3);
+    }
+    return stop && (int32_t)(deadline-(origin+2*((stop>>2)-1)))>=0 ? 1 : 0;
+}
+API(cableByte) unsigned cableByte(void) {
+    unsigned sc=gb[0]->memory.io[GB_REG_SC];
+    if (!(sc&128))return 0;
+    return ((sc&1)?512:256)|gb[0]->memory.io[GB_REG_SB];
+}
+API(cableExchange) int cableExchange(unsigned clock,unsigned other) {
+    struct GBSIO *s=&gb[0]->sio;
+    int master=waiting!=0;
+    waiting=0;origin+=2*((clock>>2)-1);
+    if(!master && (gb[0]->memory.io[GB_REG_SC]&0x81)!=0x80)return 0;
+    if(!master && (other>>8)!=2)return -1;
+    if(master && (other>>8)!=1)other=255;
+    static const unsigned rates[]={16,32,512,1024};
+    period=rates[clock&3];
+    incoming=other&255;
+    mTimingDeschedule(&gb[0]->timing,&s->event);
+    s->remainingBits=8;
+    shift(s,incoming>>7);
+    mTimingSchedule(&gb[0]->timing,&s->event,period);
+    return 0;
+}
+API(cableAudio) unsigned cableAudio(void) {
+    unsigned n=mAudioBufferRead(cores[0]->getAudioBuffer(cores[0]),samples,8192)/4;
+    for(unsigned i=0;i<n;i++) {
+        samples[2*i]=samples[8*i];
+        samples[2*i+1]=samples[8*i+1];
+    }
+    return n;
+}

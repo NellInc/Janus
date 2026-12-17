@@ -2835,7 +2835,7 @@
       creditUrl: "https://github.com/benoror/gbadev",
       creditLicense: "MIT",
       history: "Released by Nintendo in March 2001, the Game Boy Advance leaped from 8-bit handhelds to a 32-bit 16.78 MHz ARM7TDMI RISC processor with multi-layer affine hardware backgrounds and sprite scaling. It delivered 16-bit and 32-bit console-caliber 2D action in a pocket-sized form factor.",
-      instructions: "Left/Right or A/D moves the paddle. Enter starts, Z or Space launches. For 2 or 4 players, choose Remote multiplayer and open the same link-compatible game on each device.",
+      instructions: "Left/Right or A/D moves the paddle. Enter starts, Z or Space launches. For 2 or 4 players, choose Remote multiplayer and open compatible games on each device.",
     },
     macos_minisign: {
       url: "assets/wasm/macos_minisign_upstream.wasm",

@@ -72,8 +72,8 @@
       <span id="gba-link-note"></span>
       <details id="gba-battery">
         <summary>Save files (.sav)</summary>
-        Solo games resume automatically.<span class="link-only"> For link play, use the same starting files in the same order on every device.</span>
-        <label>Player 1 / solo <input id="gba-p1" type="file" accept=".sav"></label>
+        <span id="gba-auto">Local saves resume automatically.</span>
+        <label><span id="gba-owner">My save</span> <input id="gba-p1" type="file" accept=".sav"></label>
         <label>Player 2 <input id="gba-p2" type="file" accept=".sav"></label>
         <label>Player 3 <input id="gba-p3" type="file" accept=".sav"></label>
         <label>Player 4 <input id="gba-p4" type="file" accept=".sav"></label>
@@ -81,6 +81,7 @@
         <button id="gba-import" type="button" class="fault-btn">Import solo save</button>
         <button id="gba-previous" type="button" class="fault-btn" hidden>Download previous .sav</button>
         <button id="gba-clear" type="button" class="fault-btn">Clear files</button>
+        <label class="link-only"><input id="gba-shared" type="checkbox"> Shared simulation (same game and saves on every device)</label>
       </details>
       <button type="button" class="fault-btn" id="gba-ready" hidden>Press A together</button>
       <button type="button" id="gba-2" class="fault-btn">Host 2 players</button>
@@ -105,7 +106,7 @@
   };
   el("previous").onclick=async()=>{
     const {previousSave}=await import("./battery.js?v=96");
-    try{await previousSave(cartHash,linked,currentBattery?.player||0);}
+    try{await previousSave(cartHash,currentBattery?.shared,currentBattery?.player||0);}
     catch(e){el("local").textContent=e.message;}
   };
   function updateImport(){
@@ -117,17 +118,22 @@
   el("clear").onclick=clearFiles;
   function showLink(show,solo=false) {
     el("4").hidden=gb||classic;
-    for(const input of batteries.slice(2))input.parentElement.hidden=gb||classic;
+    const shared=!solo && el("shared").checked;
+    el("auto").hidden=shared;
+    el("owner").textContent=shared?"Player 1":"My save";
+    el("resume").parentElement.hidden=!shared;
+    for(const [i,input] of batteries.entries())input.parentElement.hidden=i>0 && (!shared || (i>1 && (gb||classic)));
     updateImport();
     const visible=!!(show && relay && !nes);
     link.hidden=!visible;
     link.classList.toggle("solo-files",solo);
     remote.setAttribute("aria-expanded",String(visible&&!solo));
     el("saves").setAttribute("aria-expanded",String(visible&&solo));
-    el("link-note").textContent=rom
+    el("link-note").textContent=!shared ? "Open your own game and save. Cable data can include trainer and party details." : rom
       ? "Each player needs the same game and revision. Share the six-character room code."
       : "Host or join, then open the same "+(gb?".gb or .gbc":".gba, .gb or .gbc")+" on each device. ZIPs accepted.";
   }
+  el("shared").onchange=()=>showLink(true);
   remote.onclick=()=>showLink(link.hidden||link.classList.contains("solo-files"));
   let pendingRoom=null;
   function choose(create=0,join=""){
@@ -243,6 +249,7 @@
     if(audio)button("audio").textContent="Mute";
     panel.hidden=false;
     paused=false;linked=!!(create||join);frames=0;
+    const shared=linked && el("shared").checked;
     button("pause").disabled=linked;
     button("pause").textContent=nes?"Pause Console":gb?"Pause GB":"Pause GBA";
     canvas=display();
@@ -319,21 +326,21 @@
         if(signal.aborted)return;
         const imports=await Promise.all(batteries.map(async(input,i)=>{
           const file=input.files[0];
-          if(!file || (!linked && i>0) || (classic&&i>1))return null;
+          if(!file || (!shared && i>0) || (classic&&i>1))return null;
           if(!file.size||file.size>131072)throw Error("Choose a raw battery save up to 128 KiB.");
           return file.arrayBuffer();
         }));
         if(signal.aborted)return;
-        const state=await battery({hash:cartHash,linked,imports,resume:el("resume").checked,signal,accepted:()=>{clearFiles();el("battery").open=false;},
+        const state=await battery({hash:cartHash,linked:shared,imports,resume:el("resume").checked,signal,accepted:()=>{clearFiles();el("battery").open=false;},
           report:text=>{if(!signal.aborted)el("local").textContent=text;},
           recovery:has=>{if(!signal.aborted)el("previous").hidden=!has;}});
         if(signal.aborted)return;
-        currentBattery=state;
+        state.shared=shared;currentBattery=state;
       }
       if(signal.aborted)return;
-      const {play} = await (nes?import("./mmc5.js?v=89-nes"):import("./gba-session.js?v=96"));
+      const {play} = await (nes?import("./mmc5.js?v=89-nes"):import("./gba-session.js?v=97"));
       if (signal.aborted) return;
-      await play({rom, classic, battery:currentBattery, download:el("save"), create, join, relay, janus, engine, paused:()=>paused, canvas, keys, onStatus, signal, onError, ready:el("ready"),
+      await play({independent:linked&&!shared,rom, classic, battery:currentBattery, download:el("save"), create, join, relay, janus, engine, paused:()=>paused, canvas, keys, onStatus, signal, onError, ready:el("ready"),
         onPCM: pcm => {
           if(signal.aborted)return;
           if(++frames===1){
@@ -404,9 +411,9 @@
   const display=()=>nes?mainScreen:ui("handheld-mount").querySelector(".hh-screen-canvas");
   function describe(match,name){
     const thwaite=nes&&!match;
-    const url=classic?"assets/gba/gb.wasm?v=95":thwaite?"nrom.wasm":nes?"mmc5.wasm":match?"assets/gba/janus.wasm?v=96":"assets/gba/mgba.wasm?v=96";
-    const hash=classic?"ae9c15109899720444e950f23d119122edceebf992c6e78a1be94ba29e97cdc9":thwaite?"a66b09dd17c2defc3cfac876958ea95b3a01e9943a77744ab7e8b03d0d48a439":nes?"17cc0933ce64b0d5bb19ab413e8888b735cac976c4f95fe06b8eed6601fbc372":match?
-      "9207da5a6bd8e838e7ceaa80044de4a6d46a86b1227471c484a9b20a3ccba2c9":"720dc47c49ea3d3abdcf142e2b5b7b69aacb6991af82970a41f5f165c14c2bb1";
+    const url=classic?"assets/gba/gb.wasm?v=97":thwaite?"nrom.wasm":nes?"mmc5.wasm":match?"assets/gba/janus.wasm?v=97":"assets/gba/mgba.wasm?v=97";
+    const hash=classic?"b6e2a7d438f8121e1df27317c695b6f0457d7f8db0c7ef45d64add09e41457e6":thwaite?"a66b09dd17c2defc3cfac876958ea95b3a01e9943a77744ab7e8b03d0d48a439":nes?"17cc0933ce64b0d5bb19ab413e8888b735cac976c4f95fe06b8eed6601fbc372":match?
+      "1caaaaba10085de4d80b784210d922d2376a3e706b35c868051c4e67b9747a0f":"be4484d74988cc72acdd2bd2af4f36ab1138bc39c34cab97d87151f1aaa8a771";
     const file=url.split("/").pop().split("?")[0];
     const check=verification={file,hash};
     ui("download-link").href=url;

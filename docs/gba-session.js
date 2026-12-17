@@ -1,12 +1,12 @@
 import {downloadSave} from "./battery.js?v=96";
 // A session owns its whole cable. Only the worker opens a room, never the
 // file picker. Battery downloads are explicit.
-export async function play({rom, classic, battery, download, create, join, relay, janus, engine, canvas, paused, keys, onStatus, onPCM, onError, ready, signal}) {
+export async function play({independent,rom, classic, battery, download, create, join, relay, janus, engine, canvas, paused, keys, onStatus, onPCM, onError, ready, signal}) {
   if (signal.aborted) return;
   let player=0;
   const {saves}=battery;
   const ctx = canvas.getContext("2d",{alpha:false});
-  const worker = new Worker(new URL("./gba-worker.js?v=96",import.meta.url),{type:"module"});
+  const worker = new Worker(new URL("./gba-worker.js?v=97",import.meta.url),{type:"module"});
   const stop = () => {if(download){download.hidden=true;download.onclick=null;}ready.hidden=true;ready.onclick=null;worker.terminate();};
   signal.addEventListener("abort",stop,{once:true});
   worker.onerror = event => onError(event.message || "GBA worker unavailable.");
@@ -62,5 +62,5 @@ export async function play({rom, classic, battery, download, create, join, relay
       classic?(canvas.width-160)/2:0,classic?(canvas.height-144)/2:0);
     onPCM(data.audio);
   };
-  worker.postMessage({rom,classic,saves,create,join,relay,janus});
+  worker.postMessage({independent,rom,classic,saves,create,join,relay,janus});
 }
