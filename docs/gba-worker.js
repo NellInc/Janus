@@ -1,0 +1,116 @@
+import {boot} from "./gba-core.mjs";
+
+let core, ws, seat=0, size=1, due, timer, pending=0, polling=false, ended=false;
+let together=0;
+const interval=1000*280896/16777216;
+function fail(error) {
+  if (ended) return;
+  ended=true;
+  clearTimeout(timer);
+  ws?.close();
+  postMessage({error:error.message || String(error)});
+}
+function render(masks) {
+  if(together) {
+    // One released frame followed by a short simultaneous A press.
+    for (let i=0;i<masks.length;i++) masks[i]=(masks[i]&~1)|(together<5?1:0);
+    together--;
+  }
+  let count;
+  try {count=core.frame(seat,...masks);}
+  catch(e) {
+    if(core.guest_pc)throw Error("JANUS stopped at 0x"+(core.guest_pc()>>>0).toString(16)+".");
+    throw e;
+  }
+  if(count<0) throw Error("Link stalled ("+count+").");
+  const ram=core.memory.buffer;
+  const video=new Uint8ClampedArray(ram,core.screen(seat),240*160*4).slice();
+  for(let i=3;i<video.length;i+=4) video[i]=255;
+  const audio=new Int16Array(ram,core.sound(),count*2).slice();
+  postMessage({video,audio},[video.buffer,audio.buffer]);
+}
+// Keep at most eight input frames in flight. No prediction, dropped guest
+// frames or clock-dependent input reordering when the slower peer catches up.
+function schedule() {
+  if(ended||polling||pending>=8||timer)return;
+  timer=setTimeout(()=>{
+    timer=0; polling=true; postMessage({poll:true});
+  },Math.max(0,due-performance.now()));
+}
+async function start({rom,create,join,relay,janus}) {
+  const digest=async b=>new Uint8Array(await crypto.subtle.digest("SHA-256",b));
+  const hex=b=>Array.from(b,v=>v.toString(16).padStart(2,"0")).join("");
+  const cart=crypto.subtle?await digest(rom):null;
+  const lifted=janus && cart && hex(cart)==="4691845d1b45608f162479b5e7d1eed56088dc7720d2591d74b274d5c103f83b";
+  const response=await fetch(lifted?(janus==="catalogue"?"./assets/gba/janus.wasm":"/local/guest.wasm"):"./assets/gba/mgba.wasm");
+  if(!response.ok)throw Error("GBA core unavailable.");
+  const bytes=await response.arrayBuffer();
+  const module=await WebAssembly.compile(bytes);
+  const exports=new Set(WebAssembly.Module.exports(module).map(e=>e.name));
+  if(lifted && !exports.has("lifted_count"))throw Error("JANUS cartridge build unavailable.");
+  if(lifted && janus==="catalogue" && !exports.has("bind_cartridge"))throw Error("Missing cartridge binder.");
+  postMessage({engine:lifted?"janus":"compatibility"});
+  if(!create&&!join) {
+    core=boot(module,rom,1);
+    postMessage({status:"Solo"});
+    due=performance.now();
+    schedule();
+    return;
+  }
+  if(!crypto.subtle)throw Error("Link play needs HTTPS or localhost.");
+  const pair=new Uint8Array(64);
+  pair.set(await digest(bytes));pair.set(cart,32);
+  const hash=hex(await digest(pair));
+  const url=new URL(relay,location.href);
+  if(url.protocol==="https:")url.protocol="wss:";
+  if(url.protocol==="http:"&&url.hostname==="127.0.0.1")url.protocol="ws:";
+  if(url.protocol!=="wss:"&&!(url.protocol==="ws:"&&url.hostname==="127.0.0.1"&&location.hostname==="127.0.0.1"))
+    throw Error("Link play requires a secure relay.");
+  ws=new WebSocket(url);
+  ws.binaryType="arraybuffer";
+  ws.onopen=()=>ws.send(JSON.stringify(create?{create,hash}:{join,hash}));
+  ws.onclose=()=>fail(core?"Link disconnected.":"Room closed or unavailable.");
+  ws.onerror=()=>fail("Link server unavailable.");
+  ws.onmessage=({data})=>{
+    if(ended)return;
+    try {
+      if(typeof data==="string") {
+        const msg=JSON.parse(data);
+        if(msg.error)return fail(msg.error);
+        if (core && Array.isArray(msg.votes)) {
+          if (msg.votes.length===size) together=5;
+          postMessage({votes:msg.votes.length===size?[]:msg.votes,seat,size});
+          return;
+        }
+        if(core||![2,4].includes(msg.size)||!Number.isInteger(msg.seat)||msg.seat<0||msg.seat>=msg.size)
+          return fail("Invalid link room.");
+        ({seat,size}=msg);
+        postMessage({status:"Room "+msg.code+" · Player "+(seat+1)+" · "+msg.joined+"/"+size});
+        if(msg.joined===size){
+          core=boot(module,rom,size);
+          postMessage({votes:[],seat,size});
+          due=performance.now();schedule();
+        }
+      } else {
+        if(!core||!pending||data.byteLength!==2*size)return fail("Link out of sync.");
+        const view=new DataView(data);
+        render(Array.from({length:size},(_,i)=>view.getUint16(i*2,true)));
+        pending--;schedule();
+      }
+    } catch(e){fail(e);}
+  };
+}
+onmessage=({data})=>{
+  if(ended)return;
+  if(data.rom)return start(data).catch(fail);
+  if(data.vote && core && ws?.readyState===1) return ws.send(data.vote);
+  if(!polling)return;
+  polling=false;
+  const mask=data.mask&1023;
+  try {
+    due=Math.max(due+interval,performance.now()-interval);
+    if(ws){pending++;ws.send(Uint8Array.of(mask&255,mask>>8));}
+    else render([mask]);
+    schedule();
+  }catch(e){fail(e);}
+};

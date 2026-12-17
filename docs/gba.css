@@ -1,0 +1,29 @@
+#gba-launch:not([hidden]) { display:contents }
+#gba-launch [hidden],#gba-launch[hidden],#gba-link[hidden],
+#gba-player,#gba-notes { display:none!important }
+.is-gba-player .wasm-console > :not(#gba-player),
+.is-gba-player .wasm-controls > :not(#gba-notes):not(#wasm-info-stack),
+.is-gba-player #wasm-info-stack > :not(#wasm-module-history-box),
+.is-gba-player .wasm-console-col > :not(.wasm-console) { display:none!important }
+.is-gba-player #gba-player,.is-gba-player #gba-notes {
+  display:flex!important;
+  flex-direction:column;
+  min-width:0;
+}
+#gba-notes { gap:12px;overflow-wrap:anywhere }
+#gba-display { width:100%;max-height:64vh;object-fit:contain;image-rendering:pixelated;background:#000 }
+#gba-display:focus-visible { outline:2px solid #ffb287;outline-offset:-2px }
+#gba-status { padding:10px 14px;color:#ffcaab;font:14px/1.5 var(--font-mono);overflow-wrap:anywhere;user-select:text }
+#gba-code {
+  background:#07101b;border:1px solid #587595;color:white;border-radius:4px;
+  font:16px var(--font-mono);letter-spacing:.09em;width:9ch;padding:6px 8px;text-transform:uppercase
+}
+#gba-code::placeholder { color:#b9cee4 }
+#gba-pad { display:none }
+@media (any-pointer:coarse), (max-width:700px) {
+  #gba-pad { display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 6px 0 }
+  #gba-pad button { touch-action:none;user-select:none;min-width:40px;min-height:42px;background:#15253e;color:white;border-color:#587595 }
+  #gba-pad button:active { background:#c94a1e }
+}
+
+#gba-ready[hidden] { display:none!important }

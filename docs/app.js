@@ -6822,6 +6822,11 @@
   }
 
   function syncWasmSpec(key) {
+    window.JanusGBA?.select(key, {
+      stop() { wasmExecToken++; releaseKeys(); stopGbaAnim(); window.JanusLab?.clear(); },
+      restore(k) { syncWasmSpec(k); executeActiveWasm(false); },
+      sound: () => createJanusAudioStream(32768, 2, 15000, 0.55)
+    });
     wasmExecToken++;
     lastCompiledObjBytes = null;
     const prevKey = activeWasmKey;
@@ -7137,6 +7142,7 @@
   }
 
   async function executeActiveWasm(actionMode) {
+    if (window.JanusGBA?.playing) return;
     if (wasmStatusPill) wasmStatusPill.ariaLive = "off";
     if (!wasmOutputEl || !wasmStatusPill || !wasmTimingEl) return;
     const isCorrupt = actionMode === true || actionMode === "corrupt";
