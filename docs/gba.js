@@ -111,7 +111,7 @@
   };
   function updateImport(){
     el("import").hidden=!batteries[0].files.length;
-    el("import").textContent=rom?"Import and restart solo":"Open game with save";
+    el("import").textContent=rom?"Import and restart solo":"Test Rom with save";
   }
   batteries[0].onchange=updateImport;
   function clearFiles(){ for(const input of batteries)input.value="";el("resume").checked=false;updateImport(); }
@@ -542,7 +542,7 @@
       el("saves").hidden=nes;
       remote.hidden=nes||!relay;
       el("file").accept=nes?title.ext:gb?".gb,.gbc,.zip":".gba,.gb,.gbc,.zip";
-      el("open").textContent=!nes && relay ? "Open game" : "Open "+title.ext;
+      el("open").textContent=!nes && relay ? "Test Rom" : "Open "+title.ext;
       el("open").title=!nes && relay ? (gb?"Open .gb, .gbc or ZIP":"Open .gba, .gb, .gbc or ZIP") : "Open "+title.ext;
       el("play").textContent="Play "+title.name;
       el("download").textContent="Get "+title.name+(nes?"":" 4.2");
