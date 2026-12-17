@@ -1329,7 +1329,7 @@
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT xram64/falling-nes falling.nes (2,006 6502 insns, 558 blks)",
       upstreamSha256: "e22b947542c2d7e595bf84725b333be7af8189c5965b9c53e356a249c7d79943",
-      title: "Nintendo NES / Famicom (Unmodified MIT falling.nes 6502 ROM + 2C02 PPU + 5-Ch APU)",
+      title: "Nintendo NES / Famicom · Breathing Earth",
       history: "Released in Japan as the Family Computer (Famicom) in July 1983 and in North America as the Nintendo Entertainment System in October 1985, the NES revived the home video game industry after the 1983 crash. Engineered around a custom Ricoh 2A03 MOS 6502 CPU with an integrated 5-channel audio unit and the 2C02 Picture Processing Unit, it established the blueprint for modern console hardware.",
       desc: "Unmodified MIT-licensed NES iNES ROM falling.nes (xram64/falling-nes, 40,976 B NROM cartridge, 2,006 real Ricoh 2A03 6502 instructions, 558 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) lifted strictly via lift_6502_driver into zero-import WebAssembly. Executes real 6502 VBlank NMI handlers, $4016 serial joypad shifts, $4014 64-sprite OAM DMA, 8 KB CHR-ROM tile rendering, and a live 5-channel Ricoh 2A03 APU ($4000-$4015) at 44.1 kHz.",
       instructions: "Steer left and right through falling gaps with Arrows or A/D, press Space/Start to restart or jump, and press keys 1-3 (or click the buttons below) to switch between the 1985 NES playable falling.nes cartridge, the 2C02 PPU OAM/CHR Palette Inspector, and the 1983 Famicom 5-Channel APU Studio.",
@@ -2814,7 +2814,7 @@
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified GBA arkanoid_modern.gba ARM7TDMI ROM (MIT benoror/gbadev) SHA-256",
       upstreamSha256: "99ae825ffb1b7e8b48b33cd2715ceb8ca524858f99fee4b22938489460083d94",
-      title: "Game Boy Advance (2001 ARM7TDMI 32-bit ARM32): @rkanoid MODERN (MIT)",
+      title: "Game Boy Advance · Apotris",
       desc: "Unmodified 183,248-byte Nintendo Game Boy Advance cartridge ROM (@rkanoid MODERN by benoror/gbadev, MIT, zero Nintendo GBA BIOS). All 2,431 ARM7TDMI ARM32 instructions (524 basic blocks with full GCC byte-offset jump-table recovery for all power-up items, 0 unsupported) lifted strictly with --harden, a clean-room Mode-4 / OBJ OAM 240x160 PPU, and hardware GBA PSG Ch1+Ch2+Ch4 SFX audio into a 41.7 KB gzipped zero-import WebAssembly module. Boots directly into active brick-breaker gameplay (Left/Right arrows move the paddle, Enter/Z launches).",
       meta: "arm32_gba_arkanoid.wasm · 303.9 KB (41.7 KB gzip) · 0 host imports",
       runLabel: "Boot Game Boy Advance @rkanoid (ARM32)",
@@ -7134,6 +7134,7 @@
       wasmSdlStage.classList.toggle("is-handheld-dmg", key === "tobu_gameboy");
       wasmSdlStage.classList.toggle("is-handheld-gba", key === "gba_arkanoid");
       syncHandheldShell(key, curModel);
+      window.JanusGBA?.picker();
     }
     if (wasmFullscreenBtn) wasmFullscreenBtn.hidden = !stageVisible;
     if (isDataVis) renderDataVisReady(spec);
@@ -7142,7 +7143,7 @@
   }
 
   async function executeActiveWasm(actionMode) {
-    if (window.JanusGBA?.playing) return;
+    if (window.JanusGBA?.ownsStage) return;
     if (wasmStatusPill) wasmStatusPill.ariaLive = "off";
     if (!wasmOutputEl || !wasmStatusPill || !wasmTimingEl) return;
     const isCorrupt = actionMode === true || actionMode === "corrupt";

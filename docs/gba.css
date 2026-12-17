@@ -28,3 +28,17 @@
 
 #gba-ready[hidden] { display:none!important }
 #gba-player [hidden],#gba-notes [hidden]{display:none!important}
+
+.cartridge-default:not(.is-gba-player) .wasm-controls > :not(.wasm-title-row):not(#wasm-info-stack),
+.cartridge-default .wasm-title-row #wasm-prov-badge,
+.cartridge-default #wasm-info-stack > :not(#wasm-module-history-box),
+.cartridge-default:not(.is-gba-player) .wasm-console > :not(#wasm-stage-controls):not(#wasm-sdl-stage),
+.cartridge-default #wasm-stage-controls > :not(#gba-launch):not(#nes-launch),
+.cartridge-default .wasm-console-col > :not(.wasm-console),
+.cartridge-default #wasm-sdl-stage > :not(#wasm-handheld-mount):not(#wasm-sdl-canvas),
+.cartridge-default .hh-spec-chip,
+.cartridge-default:not(.nes-default) #wasm-sdl-canvas { display:none!important }
+.cartridge-default #wasm-stage-controls { justify-content:center; gap:16px; flex-wrap:wrap }
+.cartridge-default #gba-download {color:#ffbd8e}
+.cartridge-default #wasm-sdl-stage {cursor:pointer}
+.cartridge-default.nes-default #wasm-sdl-canvas {width:100%;height:auto;aspect-ratio:16/9;display:block}

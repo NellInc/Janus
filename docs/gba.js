@@ -1,6 +1,7 @@
 // User-selected files never leave the page. Network sessions are explicit.
 (() => {
   "use strict";
+  const defaults = document.currentScript.dataset.defaults === "1";
   const janus = document.currentScript.dataset.janus;
   const bundled = document.currentScript.dataset.apotris === "1";
   // Static deployments opt in only after a dedicated relay has been provisioned.
@@ -130,11 +131,13 @@
     bench.classList.remove("is-gba-player");
   }
   window.addEventListener("blur", () => { release(); mute(); });
-  window.addEventListener("pagehide", close);
+  window.addEventListener("pagehide", () => {generation++;close();});
   document.addEventListener("visibilitychange", () => { if (document.hidden) { release(); mute(); } });
   el("exit").onclick = () => {
     close();
-    hooks.restore(selectedKey);
+    if(defaults){
+      el("play").hidden?el("open").focus({preventScroll:true}):el("play").focus({preventScroll:true});
+    }else hooks.restore(selectedKey);
   };
   async function run(create = 0, join = "", source) {
     active?.abort();
@@ -209,6 +212,7 @@
   }});
   function showStored(has) {
     stored=has;
+    if(defaults)queueMicrotask(picker);
     el("play").hidden=!has;
     el("download").hidden=has||(!nes&&bundled);
     el("keep").textContent=has?"Forget cartridge":"Keep in this browser";
@@ -227,7 +231,35 @@
       if(id===generation)status.textContent="Browser storage unavailable.";
     }finally{el("keep").disabled=false;}
   };
+  const mainScreen=document.getElementById("wasm-sdl-canvas");
+  const displayLabel=mainScreen.getAttribute("aria-label");
+  function picker(){
+    if(!defaults||!title)return;
+    const screen=nes?document.getElementById("wasm-sdl-canvas"):
+      document.querySelector("#wasm-handheld-mount .hh-screen-canvas");
+    if(!screen)return;
+    // A functional file selector in the handheld display, never a game frame.
+    if(nes){screen.hidden=false;screen.width=256;screen.height=144;}
+    const ctx=screen.getContext("2d"), w=screen.width, h=screen.height;
+    ctx.fillStyle=nes?"#191b24":"#101b30";
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle=nes?"#ffae70":"#8ae6ce";
+    ctx.textAlign="center";
+    ctx.font="bold 12px monospace";
+    ctx.fillText(nes?"NES  /  MMC5":"GAME BOY ADVANCE",w/2,h/2-32);
+    ctx.fillStyle="#fff4db";
+    ctx.font="bold 23px sans-serif";
+    ctx.fillText(title.name,w/2,h/2+2);
+    ctx.font="13px monospace";
+    ctx.fillText(stored?"▶ Play":"Open "+title.ext+" cartridge",w/2,h/2+35);
+  }
+  document.getElementById("wasm-sdl-stage").addEventListener("click",e=>{
+    if(defaults&&title&&!active&&e.target.closest(".hh-screen-canvas,#wasm-sdl-canvas,[data-hh-ctrl=action],[data-hh-ctrl=start]"))
+      el(stored?"play":"open").click();
+  });
   window.JanusGBA = {
+    picker,
+    get ownsStage(){return !!active || (defaults&&!!title);},
     select(key, callbacks) {
       close();
       hooks = callbacks;
@@ -235,8 +267,11 @@
       selectedKey=key;
       title=titles[key];
       gbaLaunch.hidden=nesLaunch.hidden=true;
+      bench.classList.toggle("cartridge-default",defaults&&!!title);
+      if(defaults)mainScreen.setAttribute("aria-label",key==="nes_2a03_ppu_apu"?"Choose a Breathing Earth cartridge":displayLabel);
       if(!title)return;
       nes=key==="nes_2a03_ppu_apu";
+      bench.classList.toggle("nes-default",nes);
       const target=nes?nesLaunch:gbaLaunch;
       if(launcher!==target)target.append(...launcher.childNodes);
       launcher=target;
@@ -256,8 +291,11 @@
       el("pad").setAttribute("aria-label",nes?"NES controls":"Game Boy Advance controls");
       for(const b of el("pad").children)b.hidden=nes&&["L","R"].includes(b.textContent);
       showStored(false);
+      if(defaults)el("open").className="cta-primary";
       if(storageAvailable()&&(nes||!bundled))store(title.hash,"get").then(bytes=>{
-        if(id===generation)showStored(!!bytes);
+        if(id!==generation)return;
+        showStored(!!bytes);
+        if(defaults&&bytes&&!active)run(0,"",{name:title.name,read:()=>bytes});
       }).catch(()=>{});
 
     },
