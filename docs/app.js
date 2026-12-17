@@ -1329,7 +1329,7 @@
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT xram64/falling-nes falling.nes (2,006 6502 insns, 558 blks)",
       upstreamSha256: "e22b947542c2d7e595bf84725b333be7af8189c5965b9c53e356a249c7d79943",
-      title: "Nintendo NES / Famicom · Breathing Earth",
+      title: "Nintendo NES / Famicom · Thwaite",
       history: "Released in Japan as the Family Computer (Famicom) in July 1983 and in North America as the Nintendo Entertainment System in October 1985, the NES revived the home video game industry after the 1983 crash. Engineered around a custom Ricoh 2A03 MOS 6502 CPU with an integrated 5-channel audio unit and the 2C02 Picture Processing Unit, it established the blueprint for modern console hardware.",
       desc: "Unmodified MIT-licensed NES iNES ROM falling.nes (xram64/falling-nes, 40,976 B NROM cartridge, 2,006 real Ricoh 2A03 6502 instructions, 558 basic blocks, 0 unsupported, zero proprietary Nintendo ROMs) lifted strictly via lift_6502_driver into zero-import WebAssembly. Executes real 6502 VBlank NMI handlers, $4016 serial joypad shifts, $4014 64-sprite OAM DMA, 8 KB CHR-ROM tile rendering, and a live 5-channel Ricoh 2A03 APU ($4000-$4015) at 44.1 kHz.",
       instructions: "Steer left and right through falling gaps with Arrows or A/D, press Space/Start to restart or jump, and press keys 1-3 (or click the buttons below) to switch between the 1985 NES playable falling.nes cartridge, the 2C02 PPU OAM/CHR Palette Inspector, and the 1983 Famicom 5-Channel APU Studio.",
@@ -7144,7 +7144,7 @@
     if (isDataVis) renderDataVisReady(spec);
     if (wasmCrcCorruptBtn) wasmCrcCorruptBtn.hidden = spec.mode !== "alpine_gzip";
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
-    if(key==="nes_2a03_ppu_apu")wasmModelBtns[0].textContent="1985 NES (Breathing Earth)";
+    if(key==="nes_2a03_ppu_apu")wasmModelBtns[0].textContent="1985 NES (Thwaite)";
     window.JanusGBA?.picker();
   }
 
@@ -7157,7 +7157,7 @@
     }
     if (window.JanusGBA?.ownsStage) {
       if (!String(actionMode).startsWith("hw_model_")) return window.JanusGBA.action(actionMode);
-      if(window.JanusGBA.playing && !window.confirm("Leave Breathing Earth to inspect this hardware model? Unsaved progress will be lost."))return;
+      if(window.JanusGBA.playing && !window.confirm("Leave the game to inspect this hardware model? Unsaved progress will be lost."))return;
       window.JanusGBA.legacy();
       syncWasmSpec(activeWasmKey);
     }

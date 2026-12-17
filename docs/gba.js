@@ -150,7 +150,7 @@
   window.addEventListener("pagehide", () => {generation++;close();});
   document.addEventListener("visibilitychange", () => { if (document.hidden) { release(); mute(); } });
   el("exit").onclick = () => {
-    if(!nes&&defaults){
+    if(defaults){
       returning=true;
       try {hooks.restore(selectedKey);} finally {returning=false;}
       return;
@@ -194,6 +194,7 @@
     };
     if (source) {
       rom = null;
+      if(nes)el("exit").hidden=false;
       el("keep").hidden=true;
       el("title").textContent = source.name;
       el("solo").disabled = true;
@@ -209,10 +210,17 @@
         const candidate = new Uint8Array(bytes);
         const digest=crypto.subtle && await crypto.subtle.digest("SHA-256",candidate);
         if(signal.aborted)return;
-        const match=digest && Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("")===title.hash;
-        if(nes&&!match)throw Error("Choose Breathing Earth v17 for NES.");
+        const sha=digest && Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,"0")).join("");
+        const match=sha===title.hash;
+        const thwaite=nes&&sha==="3543ebf804f80abb19acfde4630a909a7485e2d69487900fd93b5698c412adc5";
+        if(nes&&!match&&!thwaite)throw Error("Choose Thwaite 0.03 or Breathing Earth v17 for NES.");
         rom=candidate;
-        describe(match,source.name);
+        describe(match,thwaite?"Thwaite":source.name);
+        if(nes){
+          el("exit").hidden=thwaite;
+          el("play").hidden=!thwaite||!stored;
+        }
+        if(thwaite)el("title").textContent="Thwaite";
         if(match){
           el("title").textContent=title.name;
           el("keep").hidden=!storageAvailable() || (!nes&&bundled);
@@ -220,7 +228,7 @@
         el("solo").disabled = false;
         el("link").hidden = nes || !relay;
       }
-      const {play} = await (nes?import("./mmc5.js?v=87-native"):import("./gba-session.js?v=87-native"));
+      const {play} = await (nes?import("./mmc5.js?v=89-nes"):import("./gba-session.js?v=87-native"));
       if (signal.aborted) return;
       await play({rom, create, join, relay, janus, engine, paused:()=>paused, canvas, keys, onStatus, signal, onError, ready:el("ready"),
         onPCM: pcm => {
@@ -283,8 +291,9 @@
   };
   const display=()=>nes?mainScreen:ui("handheld-mount").querySelector(".hh-screen-canvas");
   function describe(match,name){
-    const url=nes?"mmc5.wasm":match?"assets/gba/janus.wasm":"assets/gba/mgba.wasm";
-    const hash=nes?"17cc0933ce64b0d5bb19ab413e8888b735cac976c4f95fe06b8eed6601fbc372":match?
+    const thwaite=nes&&!match;
+    const url=thwaite?"nrom.wasm":nes?"mmc5.wasm":match?"assets/gba/janus.wasm":"assets/gba/mgba.wasm";
+    const hash=thwaite?"a66b09dd17c2defc3cfac876958ea95b3a01e9943a77744ab7e8b03d0d48a439":nes?"17cc0933ce64b0d5bb19ab413e8888b735cac976c4f95fe06b8eed6601fbc372":match?
       "6d2b30d2f2ccfe5eba12fe66f82e954094f5c4f2fefe490b35a990339075ba9a":"e40a261e88b887a28080c4daea3e657a9adab55c6f398362a03432a427643f9c";
     const file=url.split("/").pop();
     const check=verification={file,hash};
@@ -306,6 +315,16 @@
     ui("credit-license").textContent=nes?"© BX Foundry":"mGBA · MPL 2.0";
     ui("prov-badge").textContent="Local cartridge";
     ui("prov-badge").title="Opened in this browser";
+    if(nes)ui("model-btn-0").textContent=thwaite?"1985 NES (Thwaite)":"1985 NES (Breathing Earth)";
+    if(thwaite){
+      ui("module-desc").textContent="Defend the town for seven nights with fireworks. Thwaite fits its entire program into 16 KiB, with another 8 KiB for the tiles that make up the houses, missiles and night sky.";
+      ui("module-instructions").textContent=ui("input-label").textContent="Enter or Space starts the game. Aim with the arrows. X fires from the left silo, Z from the right.";
+      ui("credit-link").textContent="Damian Yerrick · Thwaite 0.03 (source)";
+      ui("credit-link").href="assets/thwaite/thwaite-0.03.zip";
+      ui("credit-license").textContent="GPL-3.0-or-later";
+      ui("prov-badge").textContent="Original cartridge";
+      ui("prov-badge").title="Thwaite 0.03 · pineight.com";
+    }
     if(!nes){
       const metric=id=>ui("handheld-mount").querySelector('[data-hh-spec="'+id+'"]');
       if(metric("lifted")){
@@ -397,6 +416,7 @@
       if(launcher!==target)target.append(...launcher.childNodes);
       launcher=target;
       launcher.hidden=false;
+      el("exit").hidden=false;
       el("solo").textContent=nes?"Restart":"Restart solo";
       el("apotris").hidden=nes||!bundled;
       el("file").accept=title.ext;
@@ -413,7 +433,14 @@
         showStored(keep||!!bytes);
         if(!defaults)return;
         if(bytes)return run(0,"",{name:title.name,read:()=>bytes});
-        if(nes||bundled)return;
+        if(nes){
+          return run(0,"",{name:"Thwaite",async read(signal){
+            const response=await fetch("assets/thwaite/thwaite.nes",{signal});
+            if(!response.ok)throw Error("Thwaite is unavailable.");
+            return response.arrayBuffer();
+          }});
+        }
+        if(bundled)return;
         builtIn=true;
         el("play").hidden=!keep;
         for(const chip of ui("handheld-mount").querySelectorAll(".hh-spec-chip.is-ok"))chip.hidden=false;

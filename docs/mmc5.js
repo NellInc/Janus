@@ -1,21 +1,23 @@
-// Only the device and JANUS operation catalogue come from the site.
+// Both boards use the same JANUS controller, audio and video interface.
 export async function play({rom,canvas,signal,keys,paused,onPCM,onStatus,onError,engine}) {
-  const res=await fetch("./mmc5.wasm",{signal});
-  if(!res.ok) throw Error("MMC5 board unavailable.");
+  const nrom=rom.length===24592;
+  const board=nrom?"NROM":"MMC5";
+  const res=await fetch(nrom?"./nrom.wasm":"./mmc5.wasm",{signal});
+  if(!res.ok) throw Error(board+" board unavailable.");
   const {instance}=await WebAssembly.instantiate(await res.arrayBuffer(),{});
   if(signal.aborted)return;
   const x=instance.exports;
   x._initialize();
   const mem=x.memory.buffer;
   new Uint8Array(mem,x.rom(),rom.length).set(rom);
-  if(!x.boot())throw Error("Unsupported MMC5 cartridge.");
+  if(!x.boot())throw Error("Unsupported "+board+" cartridge.");
   const rgb=new Uint8Array(mem,x.screen(),256*240*3);
   const audio=new Int16Array(mem,x.audio(),735);
   const ctx=canvas.getContext("2d",{alpha:false});
   const video=ctx.createImageData(256,240);
   video.data.fill(255);
-  engine.textContent="JANUS · Ricoh 2A03 · MMC5";
-  onStatus("Breathing Earth · BX Foundry");
+  engine.textContent="JANUS · Ricoh 2A03 · "+board;
+  onStatus(nrom?"Thwaite · Damian Yerrick":"Breathing Earth · BX Foundry");
   let due=performance.now(),request;
   function paint(now) {
     if(signal.aborted)return;
