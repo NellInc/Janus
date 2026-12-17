@@ -982,11 +982,11 @@
   const HANDHELD_SPECS = {
     tobu_gameboy: {
       isa: "Sharp SM83 8-bit · 4.19 MHz",
-      lifted: "22,768 insns · 3,603 blks",
+      lifted: "29,304 insns · 4,035 blks",
       controlsHint: "Arrows/WASD = D-Pad · Z = A · X = B · Enter = Start",
       isActive: () => true,
       variant: () => "dmg",
-      modelName: () => "Nintendo Game Boy DMG-01 (1989)",
+      modelName: () => "Game Boy Color (1998) · DMG shell",
       screens: () => [{ role: "main", sx: 0, sy: 0, sw: 160, sh: 144 }],
       build: () => buildDmg01(),
     },

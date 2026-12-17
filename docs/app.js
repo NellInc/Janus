@@ -1043,23 +1043,23 @@
       history: "Released by SNK in 1990, the Neo Geo AES and MVS brought identical arcade-grade 16-bit Motorola 68000 hardware and massive ROM cartridges directly into living rooms and arcades. Its custom LSPC2 sprite engine could display up to 380 scaled sprites on screen alongside rich Yamaha YM2610 FM and ADPCM arcade sound.",
     },
     tobu_gameboy: {
-      url: "assets/wasm/sm83_tobu_tobu_girl.wasm",
-      file: "sm83_tobu_tobu_girl.wasm",
-      sha256: "3cd1d1852ac9ef3fb9bd238cf976ae065038e9bb7597f80fa2954203b17fd76b",
+      url: "assets/wasm/sm83_tobudx.wasm",
+      file: "sm83_tobudx.wasm",
+      sha256: "f436486e3f0db5deb505734e711f40002dfdec76ef7e169da3fca3ac1cbaa9b6",
       provenance: "upstream_binary",
-      upstreamLabel: "Unmodified Game Boy tobu.gb SM83 MBC1 ROM SHA-256",
-      upstreamSha256: "5d3871cae77db2287807e8914fd21f76203e73aa3fec20955489d45cb4571d8f",
-      title: "Nintendo Game Boy (1989 Sharp SM83 8-bit): Tobu Tobu Girl (MIT / CC-BY)",
-      desc: "Unmodified 262,144-byte MBC1 Nintendo Game Boy cartridge ROM (Tobu Tobu Girl by Simon Larsen / Tangram Games, MIT code + CC-BY assets, zero Nintendo boot ROM). All 22,768 Sharp SM83 8-bit instructions across 8 switched ROM banks (3,603 basic blocks, 0 unsupported) are lifted strictly ahead of time with --harden and O(log N) dispatch into a zero-import WebAssembly binary driving a VBlank-synced, scanline-accurate 160x144 DMG PPU and 4-channel DMG chiptune APU.",
-      meta: "sm83_tobu_tobu_girl.wasm · 1.05 MB (171 KB gzip) · 0 host imports",
-      runLabel: "Boot Game Boy Tobu Tobu Girl (SM83)",
-      defaultInput: "DMG",
-      inputLabel: "Keyboard active while tab is open (Arrows/WASD = D-pad, Z = A/Jump, X = B/Dash, Enter = Start, Shift = Select) or use the Game Boy pad",
+      upstreamLabel: "Tobu Tobu Girl Deluxe · Game Boy cartridge",
+      upstreamSha256: "0a0e8018dbbc8d7f8cd99f05e7cdc7b4cc9e358ecfe9377ebfb2291a84c6e310",
+      title: "Nintendo Game Boy · Tobu Tobu Girl Deluxe",
+      desc: "Tangram Games fitted both versions into one cartridge. The same game can run in four shades on a Game Boy or draw the mountains and clouds in colour on its successor.",
+      meta: "sm83_tobudx.wasm · 1,276,299 B · 0 host imports",
+      runLabel: "Play Tobu Tobu Girl Deluxe",
+      defaultInput: "CGB",
+      inputLabel: "Enter starts. Use the arrows to steer, Z to dash and X to boost.",
       mode: "tobu_gameboy",
-      credit: "Simon Larsen / Tangram Games (Tobu Tobu Girl)",
-      creditUrl: "https://github.com/SimonLarsen/tobutobugirl",
+      credit: "Tangram Games · Music and sound by potato-tan",
+      creditUrl: "assets/tobu-dx/NOTICE.txt",
       creditLicense: "MIT + CC BY 4.0",
-      instructions: "Press Enter (Start) to begin, move with Arrows or WASD, jump with Z (A button), dash with X (B button), and press Shift for Select, or tap the on-screen Game Boy pad.",
+      instructions: "Press Enter to start. Bounce on creatures to climb. Hold a direction and tap Z to dash, or hold X to boost.",
       history: "Nintendo's original Game Boy debuted in April 1989, designed by Gunpei Yokoi around a power-efficient Sharp SM83 8-bit CPU and a four-shade reflective green LCD. By prioritizing battery life, ruggedness, and great software over raw color specs, it sold over 118 million units across the Game Boy and Game Boy Color line.",
     },
     ps5_prospero_3d: {
@@ -2835,7 +2835,7 @@
       creditUrl: "https://github.com/benoror/gbadev",
       creditLicense: "MIT",
       history: "Released by Nintendo in March 2001, the Game Boy Advance leaped from 8-bit handhelds to a 32-bit 16.78 MHz ARM7TDMI RISC processor with multi-layer affine hardware backgrounds and sprite scaling. It delivered 16-bit and 32-bit console-caliber 2D action in a pocket-sized form factor.",
-      instructions: "Keyboard active while tab is open (Left/Right or A/D = Paddle, Enter = Start, Z/Space = Launch, X = B) with authentic GBA PSG audio",
+      instructions: "Left/Right or A/D moves the paddle. Enter starts, Z or Space launches. For multiplayer, open a link-compatible .gba file, then host or join below the handheld.",
     },
     macos_minisign: {
       url: "assets/wasm/macos_minisign_upstream.wasm",
@@ -5036,7 +5036,29 @@
     modelTags: ["CRATER CRACKDOWN · GX"], gpuTag: "19,919 PPC instructions + GX FIFO",
     audioTag: "DOL samples · 44.1 kHz"
   };
+  const snesKey = "snes_65c816_mode7_spc700";
+  const snesModels = WASM_MODULES[snesKey];
+  const batCave = {
+    ...snesModels,
+    title: "Super Nintendo · Bat Cave",
+    url: "assets/bat-cave/flight.wasm", file: "flight.wasm",
+    sha256: "c0c4b1419b550938369b354aaaf23627581878065e311437173f83df12f7ffb5",
+    provenance: "upstream_binary",
+    upstreamLabel: "Bat Cave v1.02 · SNES LoROM",
+    upstreamSha256: "ec0b3518dc1d388da6451f6dd5f87afa7153000b4ed8070d951799504e81d8f1",
+    desc: "The cave grows as you fly. To give the SNES time to draw the twisting passage, the game alternates jobs: one frame draws the map, the next works out what lies ahead.",
+    meta: "flight.wasm · 992,464 B · 0 host imports",
+    runLabel: "Play Bat Cave", pulseLabel: "Start (Space)",
+    defaultInput: "BAT_CAVE",
+    inputLabel: "Hold Up to climb, Down to dive. Left and Right change speed. Space pauses or restarts after a crash.",
+    instructions: "Hold Up to climb and Down to dive. Steer with Left and Right. Space pauses or restarts after a crash. The three model buttons open Coin Dash and its chip views.",
+    consoleTag: "SNES · BAT CAVE", modelTags: ["SUPER NINTENDO · BAT CAVE"],
+    gpuTag: "JANUS 65C816 · LakeSnes S-PPU", audioTag: "S-DSP · silent cartridge",
+    credit: "The UnDisbeliever · Bat art by MoikMellah · LakeSnes",
+    creditUrl: "https://github.com/undisbeliever/bat-cave", creditLicense: "MIT + CC0"
+  };
   const gameDefaults = new Map([
+    [snesKey, {game: batCave, models: snesModels}],
     [smsKey, {game: smsFlight, models: smsJet}],
     [gcKey, {game: gcGame, models: gcModels}]
   ]);
@@ -9984,13 +10006,13 @@
           wasmStatusPill.className = faults === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
           wasmStatusPill.textContent = `GAME BOY SM83 LIVE · ${gbFps.toFixed(0)} FPS`;
           wasmTimingEl.textContent = `boot ${bootMs.toFixed(0)} ms · ${dtMs.toFixed(1)} ms/frame`;
-          if (wasmSdlCaption) wasmSdlCaption.textContent = `Game Boy 160x144 DMG + 4-Ch APU LIVE (frame #${fn}, ${gbFps.toFixed(0)} FPS) · Enter=Start · Arrows + Z=Jump / X=Dash`;
+          if (wasmSdlCaption) wasmSdlCaption.textContent = `Game Boy Color 160x144 + 4-Ch APU LIVE (frame #${fn}, ${gbFps.toFixed(0)} FPS) · Enter=Start · Arrows + Z=Dash / X=Boost`;
           if (fn <= 1565 || (fn % 15) === 0) {
             wasmOutputEl.textContent = [
-              `guest_silicon:  1989 Sharp SM83 / LR35902 8-bit (Nintendo Game Boy DMG + MBC1 + 4-ch APU)`,
-              `source_rom:     Unmodified Tobu Tobu Girl tobu.gb (262,144 B, 16 banks, MIT + CC-BY)`,
-              `lifted_sm83:    22,768 SM83 instructions across 8 ROM banks, 3,603 basic blocks, 0 unsupported, --harden active`,
-              `audio_dmg:      44.1 kHz 4-ch DMG APU (DAC-paced 60 Hz, WebAudio=${gbAudio ? "ON" : "AUTO ON KEY/ENABLE"}), faults=${faults}`,
+              `guest_silicon:  Sharp SM83 8-bit (Game Boy Color + MBC1 + 4-ch APU)`,
+              `source_rom:     Unmodified Tobu Tobu Girl Deluxe tobudx.gb (262,144 B, 16 banks, MIT + CC-BY)`,
+              `lifted_sm83:    29,304 SM83 instructions across 10 ROM banks, 4,035 basic blocks, 0 unsupported, --harden active`,
+              `audio_cgb:      44.1 kHz 4-ch CGB APU (DAC-paced 60 Hz, WebAudio=${gbAudio ? "ON" : "AUTO ON KEY/ENABLE"}), faults=${faults}`,
               `live_runtime:   frame #${fn}, fb_fnv1a=0x${fnvHex}, ${blks.toLocaleString()} blocks/frame, host_imports=0`,
             ].join("\n");
           }
@@ -10030,7 +10052,16 @@
       } else if (spec.mode === "six_console_3d") {
         const myKey = activeWasmKey;
         // A released pad is still connected. Standalone modules retain attract mode.
-        const stepPort = mask => ex.janus_wasm_step_frame(mask | (spec.connectedPad ? 256 : 0));
+        // Bat Cave has no title screen. Hold the first playable scene until a
+        // direction arrives so nobody crashes while reading the controls.
+        let waitingForFlight = spec === batCave;
+        const stepPort = mask => {
+          if (waitingForFlight) {
+            if (mask & 15) waitingForFlight = false;
+            else if (ex.janus_wasm_get_frame_num() >= 45) return;
+          }
+          ex.janus_wasm_step_frame(mask | (spec.connectedPad ? 256 : 0));
+        };
         const aRate = typeof ex.janus_wasm_get_audio_rate === "function" ? (ex.janus_wasm_get_audio_rate() >>> 0) : 48000;
         const ensureCon6Audio = () => {
           if (con6Audio || con6AudioMuted) return;

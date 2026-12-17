@@ -196,6 +196,7 @@ def _sm83_insn_tcycles(ins: DecodedSm83) -> int:
 def discover_banked_sm83_blocks(
     rom: bytes,
     extra_roots: Optional[Sequence[Tuple[int, int]]] = None,
+    fixed_call_banks: Optional[Dict[int, int]] = None,
 ) -> BankedSm83Discovery:
     """Fixed-point recursive-descent discovery across MBC1 ROM banks (0..N-1).
 
@@ -224,6 +225,22 @@ def discover_banked_sm83_blocks(
     if len(rom) >= 0x4000 and rom[0x35BC:0x35BD] == b"\xe1" and rom[0x35CB:0x35CE] == b"\xea\x00\x20":
         banked_call_va = 0x35BC
 
+    # Older GBDK links this trampoline wherever it fits. Check the bank
+    # variable, saved return address and complete restore sequence together.
+    if banked_call_va is None:
+        fixed = rom[:0x4000]
+        start = fixed.find(b"\xe1\xfa")
+        while start >= 0:
+            var = fixed[start+2:start+4]
+            target = (start+25).to_bytes(2, "little")
+            signature = (b"\xe1\xfa" + var + bytes.fromhex("f5 5e 23 56 23 2a 23 e5 ea") +
+                         var + bytes.fromhex("ea 00 20 21") + target +
+                         bytes.fromhex("e5 6b 62 e9 e1 f1 ea 00 20 ea") + var + b"\xe9")
+            if fixed.startswith(signature, start):
+                banked_call_va = start
+                break
+            start = fixed.find(b"\xe1\xfa", start+1)
+
     # Detect GBDK switch_bank helper (`LD HL, SP+2 ; LD A, (HL) ... LD (DE), A ; RET`)
     switch_bank_va: Optional[int] = None
     if len(rom) >= 0x0643 and rom[0x0631:0x0634] == b"\xf8\x02\x7e" and rom[0x0641:0x0643] == b"\x12\xc9":
@@ -238,7 +255,7 @@ def discover_banked_sm83_blocks(
     }
     if banked_call_va is not None:
         roots.add((0, banked_call_va))
-        roots.add((0, 0x35D5))
+        roots.add((0, banked_call_va + 25))
     if extra_roots:
         for b, va in extra_roots:
             if 0 <= va < 0x8000:
@@ -287,6 +304,17 @@ def discover_banked_sm83_blocks(
                 nins = decode_sm83_insn(mem, base, nxt)
                 if nins and nins.op in (0x02, 0xEA) and 1 <= ins.imm < n_banks:
                     active_bank = ins.imm
+
+                # A shadow register write to HRAM via LDH preserves A.
+                # Only infer the bank if the next instruction really selects it.
+                if (b_idx == 0 and 0 < ins.imm < n_banks and
+                        mem[nxt:nxt+1] == b"\xe0" and mem[nxt+2:nxt+5] == b"\xea\x00\x20"):
+                    active_bank = ins.imm
+
+            # SDCC also emits LD HL,$2000; LD (HL),bank in the fixed window.
+            if b_idx == 0 and ins.op == 0x21 and ins.imm == 0x2000:
+                if nxt + 2 <= len(mem) and mem[nxt] == 0x36 and 0 < mem[nxt+1] < n_banks:
+                    active_bank = mem[nxt+1]
 
             # GBDK switch_bank(bank) immediately followed by ADD SP,+1 ; CALL 0x4000..0x7FFF
             if (
@@ -340,6 +368,31 @@ def discover_banked_sm83_blocks(
 
             # SDCC switch jump tables: `JP (HL)` followed by contiguous `C3 lo hi` entries
             if ins.op == 0xE9:
+                # SDCC also emits a dense word table. LD HL,table; ADD HL,DE
+                # twice; LD E,(HL); INC HL; LD H,(HL); LD L,E; JP (HL).
+                # Admit only tables with a matching unsigned range check.
+                off = nxt - base
+                prefix = bytes([0x21, nxt & 255, nxt >> 8, 0x19, 0x19, 0x5E, 0x23, 0x66, 0x6B, 0xE9])
+                if off >= 10 and mem[off-10:off] == prefix:
+                    end = nxt
+                    # For a register index use the immediately preceding guard:
+                    # LD A,max; SUB E; RET C; LD D,0.
+                    if off >= 16 and mem[off-16] == 0x3E and mem[off-14:off-10] == bytes.fromhex("93 d8 16 00"):
+                        end = nxt + 2 * (mem[off-15] + 1)
+                    # Memory index: LD A,max; LD HL,addr; SUB (HL); JP C,...
+                    # followed by a boolean test and LD A,(addr); LD E,A; LD D,0.
+                    elif (off >= 36 and mem[off-36] == 0x3E and mem[off-34] == 0x21
+                          and mem[off-31:off-29] == bytes.fromhex("96 da")
+                          and mem[off-27:off-16] == bytes.fromhex("79 d6 80 3e 01 28 01 af f8 00 77")
+                          and mem[off-16] == 0xFA and mem[off-15:off-13] == mem[off-33:off-31]
+                          and mem[off-13:off-10] == bytes.fromhex("5f 16 00")):
+                        end = nxt + 2 * (mem[off-35] + 1)
+                    if nxt < end <= base+len(mem):
+                        targets = [int.from_bytes(mem[i:i+2], "little") for i in range(off, end-base, 2)]
+                        if all(end <= t < base+len(mem) for t in targets):
+                            for t in targets:
+                                add(b_idx, t)
+                    break
                 tva = nxt
                 while tva + 3 <= base + len(mem) and mem[tva - base] == 0xC3:
                     tgt = mem[tva - base + 1] | (mem[tva - base + 2] << 8)
@@ -357,6 +410,12 @@ def discover_banked_sm83_blocks(
                 break
             if ins.call_target is not None:
                 tb = active_bank if (b_idx == 0 and ins.call_target >= 0x4000) else b_idx
+                # A call can split the block after a switch. A pinned cartridge
+                # profile may supply its continuation bank for discovery only.
+                if b_idx == 0 and ins.call_target >= 0x4000 and fixed_call_banks and va in fixed_call_banks:
+                    tb = fixed_call_banks[va]
+                    if not 0 < tb < n_banks:
+                        raise ValueError("Invalid fixed-window call bank")
                 add(tb, ins.call_target)
                 if ins.fallthrough:
                     add(b_idx, nxt)
@@ -370,6 +429,13 @@ def discover_banked_sm83_blocks(
     def to_key(b: int, va: int) -> int:
         return va if va < 0x4000 else ((b << 16) | va)
 
+    # A scanline poll can straddle the VBlank edge. Dispatch the I/O
+    # read separately so the ISR can run before the following comparison.
+    if rom[0x143] & 0x80:
+        for (bank, addr), ins in insns.items():
+            if ins.op == 0xF2 or (ins.op == 0xF0 and ins.imm == 0x44):
+                leaders.add((bank, addr))
+                leaders.add((bank, addr + ins.size))
     leader_set = {k for k in leaders if k in insns}
     sorted_tuples = sorted(leader_set, key=lambda kv: to_key(kv[0], kv[1]))
     blocks: Dict[int, List[DecodedSm83]] = {}
@@ -438,7 +504,7 @@ def _emit_banked_sm83_block(key: int, blk: List[DecodedSm83], prefix: str) -> st
             terminated = True
             break
         elif op == 0x10:  # STOP
-            lines.append(f"    c->pc = 0x{nxt:04x}u; c->halt_wait = 1u; return;")
+            lines.append(f"    c->pc = 0x{nxt:04x}u; sm83_stop(c); return;")
             terminated = True
             break
         elif op == 0xF3:
@@ -606,16 +672,55 @@ def build_tobu_gameboy_sm83_wasm(
     *,
     n_shards: int = 4,
     work_dir: Optional[str | Path] = None,
+    extra_roots: Sequence[Tuple[int, int]] = (),
+    gbdk_dma: Optional[int] = None,
+    dma_hram: int = 0xFF80,
+    inspect_ram: bool = False,
+    fixed_call_banks: Optional[Dict[int, int]] = None,
 ) -> Dict[str, Any]:
-    """Lift unmodified *Tobu Tobu Girl* (`tobu.gb`, Sharp SM83 MBC1) into hardened zero-import WASM."""
+    """Translate an SM83 cartridge. Default boot profile: Tangram's Tobu Tobu Girl.
+
+    Additional GBDK titles supply audited callback roots and a DMA source offset.
+    Use start(0) on these profiles to avoid Tangram's intro input sequence.
+    """
     t0 = time.monotonic()
     rom_p = Path(rom_path).resolve()
     out_wasm_p = Path(out_wasm).resolve()
     out_wasm_p.parent.mkdir(parents=True, exist_ok=True)
     rom = rom_p.read_bytes()
+    if len(rom) < 0x8000 or len(rom) % 0x4000:
+        raise ValueError("Expected complete 16 KiB SM83 ROM banks")
+    if 0x19 <= rom[0x147] <= 0x1e and (len(rom) > 0x400000 or rom[0x149] != 0):
+        raise ValueError("MBC5 profile requires no RAM and at most 256 banks")
     rom_sha = hashlib.sha256(rom).hexdigest()
 
-    disc = discover_banked_sm83_blocks(rom)
+    roots = list(extra_roots)
+    # GBDK copies this position-independent routine into the upper 127 bytes
+    # of RAM. Reuse its translated ROM body only while the copy still matches.
+    # The original Tangram cartridge has a different DMA routine.
+    dma = bytes.fromhex("f0 92 b7 c8 e0 46 3e 28 3d 20 fd c9")
+    if gbdk_dma is not None:
+        legacy = bytes.fromhex("3e c0 e0 46 3e 28 3d 20 fd c9")
+        caller_page = bytes.fromhex("e0 46 3e 28 3d 20 fd c9")
+        if (rom[gbdk_dma:gbdk_dma+1] == b"\x3e" and
+                rom[gbdk_dma+2:gbdk_dma+len(legacy)] == legacy[2:]):
+            dma = rom[gbdk_dma:gbdk_dma+len(legacy)]
+        elif rom.startswith(caller_page, gbdk_dma):
+            # Back to Color passes the source page in A, including custom OAM.
+            dma = caller_page
+        if not 0 <= gbdk_dma <= 0x4000 - len(dma) or rom[gbdk_dma:gbdk_dma+len(dma)] != dma:
+            raise ValueError("Unexpected GBDK DMA body")
+        if not 0xFF80 <= dma_hram <= 0xFFFF - len(dma):
+            raise ValueError("DMA routine does not fit in HRAM")
+        roots.append((0, gbdk_dma))
+    reader = """
+__attribute__((export_name("janus_gb_peek"))) int janus_gb_peek(uint32_t addr) {
+    if (addr >= 0xC000u && addr < 0xE000u) return g_wram[wram_offset(addr)];
+    if (addr >= 0x8000u && addr < 0xA000u) return g_vram[addr-0x8000u];
+    return -1;
+}
+""" if inspect_ram else ""
+    disc = discover_banked_sm83_blocks(rom, roots, fixed_call_banks)
     if disc.unsupported:
         raise RuntimeError(f"Unsupported SM83 opcodes in {rom_p.name}: {disc.unsupported[:8]}")
 
@@ -650,6 +755,7 @@ typedef struct janus_sm83_cpu {
     uint64_t cycles;
 } janus_sm83_cpu_t;
 
+extern void sm83_stop(janus_sm83_cpu_t *c);
 extern uint8_t sm83_r8(janus_sm83_cpu_t *c, uint16_t addr);
 extern void sm83_w8(janus_sm83_cpu_t *c, uint16_t addr, uint8_t v);
 
@@ -826,9 +932,20 @@ static int tobu_cfi_valid(uint32_t key) {{
 }}
 
 /* DMG Hardware Memory & State */
-static uint8_t g_vram[8192];
+#define CGB_MODE {int(bool(rom[0x143] & 0x80))}u
+static uint8_t g_vram[8192 * (1 + CGB_MODE)];
+static uint8_t g_cgb_colors[128];
+
+static uint32_t cgb_rgb(unsigned base, unsigned attr, unsigned color) {{
+    unsigned off = base + 8 * (attr & 7) + 2 * color;
+    unsigned v = g_cgb_colors[off] | ((unsigned)g_cgb_colors[off+1] << 8);
+    unsigned r = (v & 31) * 255 / 31;
+    unsigned g = ((v >> 5) & 31) * 255 / 31;
+    unsigned b = ((v >> 10) & 31) * 255 / 31;
+    return 0xff000000u | (b << 16) | (g << 8) | r;
+}}
 static uint8_t g_eram[8192];
-static uint8_t g_wram[8192];
+static uint8_t g_wram[CGB_MODE ? 32768 : 8192];
 static uint8_t g_oam[160];
 static uint8_t g_io[128];
 static uint8_t g_hram[127];
@@ -880,7 +997,21 @@ static uint32_t g_last_blocks = 0u;
 static int32_t  g_last_harden_err = 0;
 static int      g_booted = 0;
 
+void sm83_stop(janus_sm83_cpu_t *c) {{
+    if (CGB_MODE && (g_io[0x4d] & 1u)) {{
+        g_io[0x4d] = (g_io[0x4d] ^ 0x80u) & 0x80u;
+        g_io[4] = 0;
+        g_div_acc = 0;
+    }} else c->halt_wait = 1u;
+}}
+
+static uint32_t wram_offset(uint16_t addr) {{
+    unsigned bank = CGB_MODE ? (g_io[0x70] & 7u) : 1u;
+    return (addr & 4095u) + ((addr & 4096u) ? 4096u * (bank ? bank : 1u) : 0u);
+}}
+#define MBC5 {int(0x19 <= rom[0x147] <= 0x1e)}u
 static uint8_t active_rom_bank(void) {{
+    if (MBC5) return g_mbc_bank_lo % ROM_NUM_BANKS;
     uint8_t b = (uint8_t)((g_mbc_bank_lo & 0x1Fu) | ((g_mbc_mode == 0u) ? ((g_mbc_bank_hi & 3u) << 5) : 0u));
     if ((b & 0x1Fu) == 0u) b |= 1u;
     b = (uint8_t)(b % ROM_NUM_BANKS);
@@ -895,10 +1026,10 @@ uint8_t sm83_r8(janus_sm83_cpu_t *c, uint16_t addr) {{
         uint32_t off = (uint32_t)active_rom_bank() * 0x4000u + (uint32_t)(addr - 0x4000u);
         return (off < sizeof(g_rom)) ? g_rom[off] : 0xFFu;
     }}
-    if (addr < 0xA000u) return g_vram[addr - 0x8000u];
+    if (addr < 0xA000u) return g_vram[addr - 0x8000u + 8192u * (g_io[0x4Fu] & CGB_MODE)];
     if (addr < 0xC000u) return g_mbc_ram_en ? g_eram[addr - 0xA000u] : 0xFFu;
-    if (addr < 0xE000u) return g_wram[addr - 0xC000u];
-    if (addr < 0xFE00u) return g_wram[addr - 0xE000u];
+    if (addr < 0xE000u) return g_wram[wram_offset(addr)];
+    if (addr < 0xFE00u) return g_wram[wram_offset(addr)];
     if (addr < 0xFEA0u) return g_oam[addr - 0xFE00u];
     if (addr < 0xFF00u) return 0x00u;
     if (addr < 0xFF80u) {{
@@ -910,6 +1041,10 @@ uint8_t sm83_r8(janus_sm83_cpu_t *c, uint16_t addr) {{
             if ((sel & 0x20u) == 0u) lo &= (uint8_t)(~((g_pad_mask >> 4) & 0x0Fu)) & 0x0Fu;
             return (uint8_t)(0xC0u | sel | lo);
         }}
+        if (CGB_MODE && r == 0x4Du) return g_io[r] | 0x7eu;
+        if (CGB_MODE && r == 0x4Fu) return g_io[r] | 0xfeu;
+        if (CGB_MODE && (r == 0x69u || r == 0x6Bu))
+            return g_cgb_colors[(r == 0x69u ? 0 : 64) + (g_io[r-1] & 63u)];
         if (r == 0x44u) return g_ly;
         if (r == 0x0Fu) return (uint8_t)(g_io[0x0Fu] | 0xE0u);
         return g_io[r];
@@ -918,8 +1053,29 @@ uint8_t sm83_r8(janus_sm83_cpu_t *c, uint16_t addr) {{
     return g_ie;
 }}
 
+/* One CGB VRAM DMA unit is 16 bytes. FF55 counts remaining units
+ * minus one; the destination wraps within the selected VRAM bank. */
+static uint32_t dma_delay;
+static void cgb_dma_block(janus_sm83_cpu_t *c) {{
+    unsigned src = (g_io[0x51] << 8) | (g_io[0x52] & 0xf0u);
+    unsigned dst = ((g_io[0x53] & 31u) << 8) | (g_io[0x54] & 0xf0u);
+    unsigned bank = (g_io[0x4f] & 1u) * 8192u;
+    for (unsigned i = 0; i < 16; ++i)
+        g_vram[bank + dst + i] = sm83_r8(c, src + i);
+    src += 16; dst += 16;
+    g_io[0x51] = src >> 8; g_io[0x52] = src;
+    g_io[0x53] = (dst >> 8) & 31u; g_io[0x54] = dst;
+    --g_io[0x55];
+    dma_delay += (g_io[0x4d] & 128u) ? 64u : 32u;
+}}
+
 void sm83_w8(janus_sm83_cpu_t *c, uint16_t addr, uint8_t v) {{
     if (addr < 0x2000u) {{ g_mbc_ram_en = ((v & 0x0Fu) == 0x0Au) ? 1u : 0u; return; }}
+    if (MBC5 && addr < 0x8000u) {{
+        if (addr < 0x3000u) g_mbc_bank_lo = v;
+        c->rom_bank = active_rom_bank();
+        return;
+    }}
     if (addr < 0x4000u) {{
         uint8_t b = (uint8_t)(v & 0x1Fu);
         if (b == 0u) b = 1u;
@@ -929,14 +1085,27 @@ void sm83_w8(janus_sm83_cpu_t *c, uint16_t addr, uint8_t v) {{
     }}
     if (addr < 0x6000u) {{ g_mbc_bank_hi = (uint8_t)(v & 3u); c->rom_bank = active_rom_bank(); return; }}
     if (addr < 0x8000u) {{ g_mbc_mode = (uint8_t)(v & 1u); c->rom_bank = active_rom_bank(); return; }}
-    if (addr < 0xA000u) {{ g_vram[addr - 0x8000u] = v; return; }}
+    if (addr < 0xA000u) {{ g_vram[addr - 0x8000u + 8192u * (g_io[0x4Fu] & CGB_MODE)] = v; return; }}
     if (addr < 0xC000u) {{ if (g_mbc_ram_en) g_eram[addr - 0xA000u] = v; return; }}
-    if (addr < 0xE000u) {{ g_wram[addr - 0xC000u] = v; return; }}
-    if (addr < 0xFE00u) {{ g_wram[addr - 0xE000u] = v; return; }}
+    if (addr < 0xE000u) {{ g_wram[wram_offset(addr)] = v; return; }}
+    if (addr < 0xFE00u) {{ g_wram[wram_offset(addr)] = v; return; }}
     if (addr < 0xFEA0u) {{ g_oam[addr - 0xFE00u] = v; return; }}
     if (addr < 0xFF00u) return;
     if (addr < 0xFF80u) {{
         uint8_t r = (uint8_t)(addr & 0x7Fu);
+        if (CGB_MODE && (r == 0x69u || r == 0x6Bu)) {{
+            uint8_t index = g_io[r-1];
+            g_cgb_colors[(r == 0x69u ? 0 : 64) + (index & 63u)] = v;
+            if (index & 128u) g_io[r-1] = 128u | ((index+1u) & 63u);
+            return;
+        }}
+        if (CGB_MODE && r == 0x55u) {{
+            if (!(g_io[r] & 128u) && !(v & 128u)) {{ g_io[r] |= 128u; return; }}
+            g_io[r] = v & 127u;
+            if (!(v & 128u)) while (g_io[r] != 255u) cgb_dma_block(c);
+            return;
+        }}
+        if (CGB_MODE && r == 0x4Du) {{ g_io[r] = (g_io[r] & 128u) | (v & 1u); return; }}
         if (r == 0x04u) {{ g_io[0x04u] = 0u; g_div_acc = 0u; return; }}
         if (r == 0x46u) {{
             uint16_t src = (uint16_t)((uint16_t)v << 8);
@@ -1014,7 +1183,7 @@ static void render_scanline(uint8_t ly) {{
     uint8_t scy = g_io[0x42u], scx = g_io[0x43u];
     uint8_t bgp = g_io[0x47u];
     uint8_t wy = g_io[0x4Au], wx = g_io[0x4Bu];
-    int win_en = ((lcdc & 0x21u) == 0x21u) && (ly >= wy) && (wx <= 166u);
+    int win_en = (((lcdc | CGB_MODE) & 0x21u) == 0x21u) && (ly >= wy) && (wx <= 166u);
     int win_used = 0;
     uint16_t bg_map = (lcdc & 0x08u) ? 0x1C00u : 0x1800u;
     uint16_t win_map = (lcdc & 0x40u) ? 0x1C00u : 0x1800u;
@@ -1022,7 +1191,8 @@ static void render_scanline(uint8_t ly) {{
 
     for (uint32_t x = 0; x < 160u; ++x) {{
         uint8_t ci = 0u;
-        if (lcdc & 0x01u) {{
+        uint8_t attr = 0;
+        if (CGB_MODE || (lcdc & 0x01u)) {{
             uint8_t tx, ty;
             uint16_t map_base;
             if (win_en && (int32_t)x >= ((int32_t)wx - 7)) {{
@@ -1035,19 +1205,26 @@ static void render_scanline(uint8_t ly) {{
                 ty = (uint8_t)(ly + scy);
                 map_base = bg_map;
             }}
-            uint8_t tid = g_vram[map_base + ((uint16_t)(ty >> 3) << 5) + (uint16_t)(tx >> 3)];
+            unsigned cell = map_base + ((unsigned)(ty >> 3) << 5) + (tx >> 3);
+            uint8_t tid = g_vram[cell];
+            if (CGB_MODE) {{
+                attr = g_vram[cell+8192u];
+                if (attr & 32) tx ^= 7;
+                if (attr & 64) ty ^= 7;
+            }}
             uint16_t taddr = unsig_tiles
                 ? (uint16_t)((uint16_t)tid * 16u)
                 : (uint16_t)(0x1000 + (int32_t)(int8_t)tid * 16);
             uint16_t line_off = (uint16_t)(taddr + (uint16_t)(ty & 7u) * 2u);
-            uint8_t b0 = g_vram[line_off & 0x1FFFu];
-            uint8_t b1 = g_vram[(line_off + 1u) & 0x1FFFu];
+            if (attr & 8u) line_off += 8192;
+            uint8_t b0 = g_vram[line_off];
+            uint8_t b1 = g_vram[line_off + 1u];
             uint8_t bit = (uint8_t)(7u - (tx & 7u));
             ci = (uint8_t)(((b0 >> bit) & 1u) | (((b1 >> bit) & 1u) << 1));
         }}
-        bg_cidx[x] = ci;
+        bg_cidx[x] = ci ? ci | (attr & 0x80u) : 0;
         uint8_t shade = (uint8_t)((bgp >> (ci * 2u)) & 3u);
-        row[x] = g_dmg_pal[shade];
+        row[x] = CGB_MODE ? cgb_rgb(0, attr, ci) : g_dmg_pal[shade];
     }}
     if (win_used) g_win_line++;
 
@@ -1063,8 +1240,8 @@ static void render_scanline(uint8_t ly) {{
                 sel_idx[n_sel++] = i;
             }}
         }}
-        /* Draw back-to-front so lower X (then lower OAM index) wins */
-        for (uint32_t a = 0; a < n_sel; ++a) {{
+        /* Draw back to front. CGB favours lower OAM indices; DMG sorts by X. */
+        for (uint32_t a = 0; !CGB_MODE && a < n_sel; ++a) {{
             for (uint32_t b = a + 1u; b < n_sel; ++b) {{
                 uint8_t xa = g_oam[sel_idx[a] * 4u + 1u];
                 uint8_t xb = g_oam[sel_idx[b] * 4u + 1u];
@@ -1074,7 +1251,7 @@ static void render_scanline(uint8_t ly) {{
             }}
         }}
         for (uint32_t k = 0; k < n_sel; ++k) {{
-            uint8_t idx = sel_idx[k];
+            uint8_t idx = sel_idx[CGB_MODE ? n_sel - 1u - k : k];
             int32_t sy = (int32_t)g_oam[idx * 4u] - 16;
             int32_t sx = (int32_t)g_oam[idx * 4u + 1u] - 8;
             uint8_t tile = g_oam[idx * 4u + 2u];
@@ -1083,8 +1260,9 @@ static void render_scanline(uint8_t ly) {{
             int32_t row_y = (int32_t)ly - sy;
             if (attr & 0x40u) row_y = (int32_t)spr_h - 1 - row_y;
             uint16_t taddr = (uint16_t)((uint16_t)tile * 16u + (uint16_t)row_y * 2u);
-            uint8_t b0 = g_vram[taddr & 0x1FFFu];
-            uint8_t b1 = g_vram[(taddr + 1u) & 0x1FFFu];
+            if (CGB_MODE && (attr & 8u)) taddr += 8192;
+            uint8_t b0 = g_vram[taddr];
+            uint8_t b1 = g_vram[taddr + 1u];
             uint8_t pal = (attr & 0x10u) ? obp1 : obp0;
             for (int32_t px = 0; px < 8; ++px) {{
                 int32_t dx = sx + px;
@@ -1092,9 +1270,9 @@ static void render_scanline(uint8_t ly) {{
                 uint8_t bit = (attr & 0x20u) ? (uint8_t)px : (uint8_t)(7 - px);
                 uint8_t ci = (uint8_t)(((b0 >> bit) & 1u) | (((b1 >> bit) & 1u) << 1));
                 if (ci == 0u) continue;
-                if ((attr & 0x80u) && bg_cidx[dx] != 0u) continue;
+                if ((!CGB_MODE || (lcdc & 1u)) && ((attr | bg_cidx[dx]) & 0x80u) && bg_cidx[dx]) continue;
                 uint8_t shade = (uint8_t)((pal >> (ci * 2u)) & 3u);
-                row[dx] = g_dmg_pal[shade];
+                row[dx] = CGB_MODE ? cgb_rgb(64, attr, ci) : g_dmg_pal[shade];
             }}
         }}
     }}
@@ -1115,6 +1293,8 @@ static void step_hw(uint32_t dt) {{
             else g_io[0x05u]++;
         }}
     }}
+    /* KEY1 doubles the CPU and timer clocks only. */
+    if (CGB_MODE && (g_io[0x4d] & 128u)) dt /= 2u;
     /* APU 512 Hz frame sequencer (length + envelope) */
     g_apu_seq_acc += dt;
     while (g_apu_seq_acc >= 8192u) {{
@@ -1169,6 +1349,7 @@ static void step_hw(uint32_t dt) {{
         rem -= step;
         if (g_ly < 144u && old_dot < 252u && g_ppu_dot >= 252u) {{
             render_scanline(g_ly);
+            if (CGB_MODE && !(g_io[0x55] & 128u)) cgb_dma_block(&g_cpu);
             if (g_io[0x41u] & 0x08u) g_io[0x0Fu] |= 0x02u;
         }}
         if (g_ppu_dot >= 456u) {{
@@ -1274,6 +1455,13 @@ static void run_sm83_frame(void) {{
             g_last_harden_err = g_janus_harden.last_error;
             break;
         }}
+        if (CGB_MODE && dma_delay) {{
+            uint32_t cycles = dma_delay;
+            dma_delay = 0;
+            g_cpu.cycles += cycles;
+            step_hw(cycles);
+            goto check_vbl_end;
+        }}
         /* Promote delayed EI before checking interrupts so `EI; HALT` wakes cleanly */
         if (g_cpu.ime_delay) {{
             g_cpu.ime = 1u;
@@ -1303,7 +1491,14 @@ static void run_sm83_frame(void) {{
             goto check_vbl_end;
         }}
         /* Lifted HRAM OAM DMA wait routine copied from $34E8 to $FF80 */
-        if (g_cpu.pc == 0xFF80u) {{
+        if (g_cpu.pc == {dma_hram}u && {int(gbdk_dma is not None)}u) {{
+            for (uint32_t i = 0; i < {len(dma)}u; ++i) {{
+                if (g_hram[{dma_hram-0xFF80}u+i] != g_rom[{gbdk_dma or 0}u+i]) {{
+                    g_fault_count++; g_last_trap = g_cpu.pc; g_cpu.halted = 1; return;
+                }}
+            }}
+            g_cpu.pc = {gbdk_dma or 0}u;
+        }} else if ({int(gbdk_dma is None)}u && !MBC5 && g_cpu.pc == 0xFF80u) {{
             g_cpu.a = 0xC0u;
             sm83_w8(&g_cpu, 0xFF46u, 0xC0u);
             g_cpu.a = 0x00u;
@@ -1327,9 +1522,17 @@ static void run_sm83_frame(void) {{
             }}
             if (lo < {len(keys)}u && g_tobu_tbl[lo].key == key) {{
                 uint64_t prev_c = g_cpu.cycles;
+                /* LDH reads sample the port in the final machine cycle. */
+                uint32_t lead = 0u;
+                if (CGB_MODE) {{
+                    uint8_t op = sm83_r8(&g_cpu, g_cpu.pc);
+                    if (op == 0xf2u) lead = 8u;
+                    if (op == 0xf0u && sm83_r8(&g_cpu, g_cpu.pc+1u) == 0x44u) lead = 12u;
+                    if (lead) step_hw(lead);
+                }}
                 g_tobu_tbl[lo].fn(&g_cpu);
                 uint32_t dt = (uint32_t)(g_cpu.cycles - prev_c);
-                step_hw(dt ? dt : 4u);
+                if (dt > lead) step_hw(dt - lead);
                 goto check_vbl_end;
             }}
             g_fault_count++;
@@ -1352,23 +1555,30 @@ static void run_sm83_frame(void) {{
 }}
 
 __attribute__((export_name("janus_wasm_tobu_start"))) int janus_wasm_tobu_start(int skip_intro) {{
+    memset(g_cgb_colors, 0xff, sizeof(g_cgb_colors));
     memset(g_vram, 0, sizeof(g_vram));
     memset(g_eram, 0, sizeof(g_eram));
     memset(g_wram, 0, sizeof(g_wram));
     memset(g_oam, 0, sizeof(g_oam));
     memset(g_io, 0, sizeof(g_io));
     memset(g_hram, 0, sizeof(g_hram));
+    dma_delay = 0;
+    if (CGB_MODE) g_io[0x55] = 255u;
     memset(g_fb_rgba, 0, sizeof(g_fb_rgba));
     memset(g_audio_pcm, 0, sizeof(g_audio_pcm));
     g_ie = 0u; g_mbc_ram_en = 0u; g_mbc_bank_lo = 1u; g_mbc_bank_hi = 0u; g_mbc_mode = 0u;
     g_pad_mask = 0u; g_ppu_dot = 0u; g_ly = 0u; g_win_line = 0u; g_div_acc = 0u; g_tima_acc = 0u;
     g_ch1_en = g_ch2_en = g_ch3_en = g_ch4_en = 0u;
+    g_ch1_phase = g_ch2_phase = g_ch3_phase = g_ch4_acc = 0u;
+    g_ch1_vol = g_ch2_vol = g_ch4_vol = 0u;
+    g_ch1_len = g_ch2_len = g_ch3_len = g_ch4_len = 0u;
+    g_ch1_env_cnt = g_ch2_env_cnt = g_ch4_env_cnt = 0u;
     g_ch4_lfsr = 0x7FFFu; g_apu_seq_acc = 0u; g_apu_seq_step = 0u;
     g_frame_num = 0u; g_fault_count = 0u; g_last_trap = 0u; g_last_harden_err = 0;
 
     /* DMG post-bootrom register state */
     memset(&g_cpu, 0, sizeof(g_cpu));
-    g_cpu.a = 0x01u; g_cpu.f = 0xB0u; g_cpu.b = 0x00u; g_cpu.c = 0x13u;
+    g_cpu.a = CGB_MODE ? 0x11u : 0x01u; g_cpu.f = 0xB0u; g_cpu.b = 0x00u; g_cpu.c = 0x13u;
     g_cpu.d = 0x00u; g_cpu.e = 0xD8u; g_cpu.h = 0x01u; g_cpu.l = 0x4Du;
     g_cpu.sp = 0xFFFEu; g_cpu.pc = 0x0100u; g_cpu.rom_bank = 1u;
     g_io[0x40u] = 0x91u; g_io[0x47u] = 0xFCu; g_io[0x48u] = 0xFFu; g_io[0x49u] = 0xFFu;
@@ -1388,6 +1598,7 @@ __attribute__((export_name("janus_wasm_tobu_start"))) int janus_wasm_tobu_start(
     return g_booted;
 }}
 
+{reader}
 __attribute__((export_name("janus_wasm_tobu_set_input"))) void janus_wasm_tobu_set_input(uint32_t mask) {{
     g_pad_mask = (uint8_t)(mask & 0xFFu);
 }}
@@ -1450,7 +1661,7 @@ __attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fa
         )
         raw = out_wasm_p.read_bytes()
         return {
-            "demo": "tobu_gameboy_sm83",
+            "demo": "gbdk_sm83" if gbdk_dma is not None else "tobu_gameboy_sm83",
             "rom_sha256": rom_sha,
             "out_wasm": str(out_wasm_p),
             "wasm_bytes": len(raw),

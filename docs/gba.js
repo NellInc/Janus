@@ -420,7 +420,8 @@
       el("solo").textContent=nes?"Restart":"Restart solo";
       el("apotris").hidden=nes||!bundled;
       el("file").accept=title.ext;
-      el("open").textContent="Open "+title.ext;
+      el("open").textContent=!nes && relay ? "Open/Link" : "Open "+title.ext;
+      el("open").title=!nes && relay ? "Open .gba to play solo or link 2 or 4 players" : "Open "+title.ext;
       el("play").textContent="Play "+title.name;
       el("download").textContent="Get "+title.name+(nes?"":" 4.2");
       el("download").href=title.url;
