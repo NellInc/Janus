@@ -624,6 +624,32 @@ def decode_z80_insn(
                         "c->f = (uint8_t)(z80_szp(c->a) | (c->f & Z80_C)); }"
                     ],
                 )
+        elif ed == 0xA2:  # INI reads the port before decrementing B.
+            return DecodedZ80(
+                va=va, size=2, raw=drv.read_bytes(va, 2), disasm="INI",
+                stmts=[
+                    f"{{ uint8_t _v = z80_in8(c, {bc_port}); "
+                    "z80_w8(c, z80_hl(c), _v); c->b--; "
+                    "z80_set_hl(c, (uint16_t)(z80_hl(c) + 1u)); "
+                    "uint16_t _sum = (uint16_t)_v + (uint8_t)(c->c + 1u); "
+                    "c->f = (uint8_t)((c->b & 0xa8u) | (!c->b ? Z80_Z : 0u) | "
+                    "((_v & 0x80u) ? Z80_N : 0u) | (_sum > 255u ? Z80_C | Z80_H : 0u) | "
+                    "(z80_szp((uint8_t)((_sum & 7u) ^ c->b)) & Z80_PV)); }"
+                ],
+            )
+        elif ed == 0xA3:  # OUTI presents the decremented B.
+            return DecodedZ80(
+                va=va, size=2, raw=drv.read_bytes(va, 2), disasm="OUTI",
+                stmts=[
+                    "{ uint8_t _v = z80_r8(c, z80_hl(c)); "
+                    f"c->b--; z80_out8(c, c->c, _v); "
+                    "z80_set_hl(c, (uint16_t)(z80_hl(c) + 1u)); "
+                    "uint16_t _sum = (uint16_t)_v + c->l; "
+                    "c->f = (uint8_t)((c->b & 0xa8u) | (!c->b ? Z80_Z : 0u) | "
+                    "((_v & 0x80u) ? Z80_N : 0u) | (_sum > 255u ? Z80_C | Z80_H : 0u) | "
+                    "(z80_szp((uint8_t)((_sum & 7u) ^ c->b)) & Z80_PV)); }"
+                ],
+            )
         elif ed == 0xA0:
             return DecodedZ80(va=va, size=2, raw=drv.read_bytes(va, 2), disasm="LDI", stmts=["z80_ldi_step(c, 1);"])
         elif ed == 0xA8:
@@ -680,6 +706,23 @@ def decode_z80_insn(
         def ea_xy(d_u8: int) -> str:
             return f"(uint16_t)(c->{xy_field} + (uint16_t)(int16_t)(int8_t)0x{d_u8:02x}u)"
 
+        if op2 in (0x69, 0x4D):
+            low = op2 == 0x69
+            return DecodedZ80(
+                va=va, size=2, raw=drv.read_bytes(va, 2),
+                disasm=f"LD {xy_name}L, C" if low else f"LD C, {xy_name}L",
+                stmts=[f"c->{xy_field} = (uint16_t)((c->{xy_field} & 0xff00u) | c->c);"
+                       if low else f"c->c = (uint8_t)c->{xy_field};"],
+            )
+        if op2 == 0x2D:  # DEC IXL / IYL, preserving the high byte and carry
+            return DecodedZ80(
+                va=va, size=2, raw=drv.read_bytes(va, 2), disasm=f"DEC {xy_name}L",
+                stmts=[
+                    f"{{ uint8_t _lo = z80_dec8(c, (uint8_t)c->{xy_field}); "
+                    f"c->{xy_field} = (uint16_t)((c->{xy_field} & 0xff00u) | _lo); "
+                    "c->f |= _lo & 0x28u; }"
+                ],
+            )
         if op2 in (0x09, 0x19, 0x29, 0x39):
             p = (op2 >> 4) & 3
             rhs_name = xy_name if p == 2 else _DD_NAMES[p]
@@ -3160,6 +3203,23 @@ def run_z80_cpu(
                     regs["a"] = (a0 & 0xF0) | (m >> 4)
                     regs["f"] = szp(regs["a"]) | (regs["f"] & Z80_C)
                     continue
+            elif ed in (0xA2, 0xA3):
+                if ed == 0xA2:
+                    port = regs["c"]
+                    data = (port_in(port) & 255) if port_in else 255
+                    w8(get_dd(2), data)
+                else:
+                    data = r8(get_dd(2))
+                regs["b"] = (regs["b"] - 1) & 255
+                if ed == 0xA3 and port_out:
+                    port_out(regs["c"], data)
+                set_dd(2, (get_dd(2) + 1) & 65535)
+                total = data + (((regs["c"] + 1) & 255) if ed == 0xA2 else regs["l"])
+                regs["f"] = ((regs["b"] & 0xA8) | (Z80_Z if not regs["b"] else 0)
+                             | (Z80_N if data >= 128 else 0)
+                             | (Z80_H | Z80_C if total >= 256 else 0)
+                             | parity((total & 7) ^ regs["b"]))
+                continue
             elif ed in (0xA0, 0xA8, 0xB0, 0xB8):
                 delta = 1 if ed in (0xA0, 0xB0) else -1
                 repeat = ed in (0xB0, 0xB8)
@@ -3206,6 +3266,17 @@ def run_z80_cpu(
         if op in (0xDD, 0xFD):
             xy_key = "ix" if op == 0xDD else "iy"
             op2 = fetch8()
+            if op2 == 0x69:
+                regs[xy_key] = (regs[xy_key] & 0xff00) | regs["c"]
+                continue
+            if op2 == 0x4D:
+                regs["c"] = regs[xy_key] & 255
+                continue
+            if op2 == 0x2D:
+                low = do_dec8(regs[xy_key] & 255)
+                regs[xy_key] = (regs[xy_key] & 0xFF00) | low
+                regs["f"] |= low & 0x28
+                continue
             if op2 in (0x09, 0x19, 0x29, 0x39):
                 p = (op2 >> 4) & 3
                 regs[xy_key] = do_add16(regs[xy_key], get_dd(p, hl_key=xy_key))

@@ -6759,6 +6759,91 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 #     Visual polish: Real Crater Crackdown 3D Lunar Crater & 6-Wheeled Rover GX Arena!
 # ===========================================================================
 
+def build_crater_game_wasm(out_wasm: str | Path, work_dir: Optional[str | Path] = None) -> dict:
+    """Lift the original Crater Crackdown main loop, game, audio and GX renderer."""
+    dol_path = FIXTURES_P67_W2 / "gc" / "crater_crackdown.dol"
+    dol = dol_path.read_bytes()
+    dol_sha = hashlib.sha256(dol).hexdigest()
+    offs = struct.unpack(">18I", dol[0:72])
+    addrs = struct.unpack(">18I", dol[72:144])
+    sizes = struct.unpack(">18I", dol[144:216])
+    bss_addr, bss_sz, dol_entry = struct.unpack(">3I", dol[216:228])
+    min_va = min(a for a, s in zip(addrs, sizes) if s > 0)
+    max_va = max(max(a + s for a, s in zip(addrs, sizes) if s > 0), bss_addr + bss_sz)
+    img_dol = bytearray(max_va - min_va)
+    secs_dol: List[SectionInfo] = []
+    for i in range(18):
+        if sizes[i] > 0:
+            img_dol[addrs[i] - min_va : addrs[i] - min_va + sizes[i]] = dol[offs[i] : offs[i] + sizes[i]]
+            secs_dol.append(SectionInfo(f".{'text' if i < 7 else 'data'}{i}", addrs[i], sizes[i], sizes[i], 0x60000020 if i < 7 else 0xC0000040))
+
+    if dol_sha != "fd8a3bff60d74bdec3ca5b2c3f8072c76fc749da12055653896e4dbae1703367":
+        raise ValueError("Crater Crackdown device ABI requires the verified DOL")
+    # play_on_voice dispatches through a table of signed, table-relative offsets.
+    table = 0x800286D0
+    gc_extra_roots = {table + off for off in struct.unpack_from(">8i", img_dol, table - min_va)}
+    drv = LoadedDriver(
+        name="crater_crackdown.dol",
+        source_path=str(dol_path),
+        sha256=dol_sha,
+        raw_size=len(dol),
+        fmt="DOL",
+        arch="ppc_be",
+        image_base=min_va,
+        entry_va=dol_entry,
+        image=img_dol,
+        sections=secs_dol,
+    )
+    res = lift_ppc_be_driver(drv, prefix="gcdol", extra_roots=sorted(gc_extra_roots), strict=True, embed_image=False)
+    lifted = _strip_std_includes(res.c_source)
+    lifted = re.sub(r"JANUS_MUSTTAIL\s+return\s+gcdol_bb_([0-9a-fA-F]+)\(c\);", r"c->pc = 0x\1u; return;", lifted)
+    lifted = re.sub(r"JANUS_MUSTTAIL\s+return\s+gcdol_dispatch_pc\(c\);", "return;", lifted)
+    marker = "static JANUS_NOINLINE void gcdol_dispatch_pc(janus_ppc_be_cpu_t *c) {"
+    idx = lifted.index(marker)
+    min_lva = min(res.discovered_vas)
+    max_lva = max(res.discovered_vas)
+    lut_len = ((max_lva - min_lva) >> 2) + 1
+    lut_entries = ["0"] * lut_len
+    for va in res.discovered_vas:
+        lut_entries[(va - min_lva) >> 2] = f"gcdol_bb_{va:08x}"
+    lut_c = ", ".join(lut_entries)
+    if min_lva != 0x80003100:
+        raise ValueError("Unexpected DOL dispatch base")
+    # GameCube time base runs at 40.5 MHz, independently of lifted block count.
+    lifted = "static uint64_t ticks;\n" + lifted[:idx].replace(
+        "(uint32_t)c->block_count;", "(uint32_t)ticks;"
+    ).replace("(uint32_t)(c->block_count >> 32)", "(uint32_t)(ticks >> 32)")
+    lifted += (
+        "typedef void (*gcdol_blk_fn)(janus_ppc_be_cpu_t *c);\n"
+        f"static const gcdol_blk_fn g_gcdol_lut[{lut_len}] = {{ {lut_c} }};\n"
+    )
+    dol_hex = ",".join(str(b) for b in dol)
+    host_c = "static const uint8_t g_dol_raw[] = {" + dol_hex + "};\n"
+    host_c += Path(__file__).with_name("crater_gx.h").read_text()
+    full_c = (_wasm_freestanding_prologue() + fb_canvas_c(320, 180, 1) + lifted + host_c
+              + fb_exports_c(len(res.discovered_vas)).replace("return 36u;", "return 0u;"))
+    td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p68_gc_"))
+    sz, sha = _compile_wasm_sized(out_wasm, "gamecube_crater_rover", full_c, 33554432, 41943040, td)
+    return {
+        "key": "gamecube_wii_gx_3d",
+        "filename": Path(out_wasm).name,
+        "provenance": "upstream_binary",
+        "title": "Nintendo GameCube (Crater Crackdown)",
+        "desc": "The original GameCube executable runs from main. Its PowerPC code controls the ship, collisions, score, GX vertices and sound effects. JANUS supplies controller, timing, rasterisation and audio services.",
+        "upstreamLabel": "Unmodified MIT nxs8739/crater-crackdown crater_crackdown.dol SHA-256",
+        "upstreamSha256": dol_sha,
+        "runLabel": "Play Crater Crackdown",
+        "pulseLabel": "Fire (Space)",
+        "inputLabel": "Left and Right turn, Up thrusts, Space fires. Press Down after game over to restart.",
+        "modelButtons": ["Crater Crackdown"],
+        "modelTags": ["GAMECUBE GX"],
+        "blocks": len(res.discovered_vas),
+        "insns": res.insn_count,
+        "wasm_size": sz,
+        "wasm_sha256": sha,
+    }
+
+
 def build_gamecube_crater_rover_wasm(out_wasm: str | Path, work_dir: Optional[str | Path] = None) -> dict:
     """Keep EXACT unmodified MIT libOGC GameCube crater_crackdown.dol lifting (19,864 PPC-BE insns,
     3,539 blocks, 0 unsupported) and upgrade the viewport to a true Z-buffered 3D Crater Crackdown

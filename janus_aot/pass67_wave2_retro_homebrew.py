@@ -696,7 +696,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_msx_mem[0xFC9E]++;
     /* Map Arrows/WASD + Space to MSX NEWKEY[8] ($FBED, active-low: b0=Space, b4=Left, b5=Up, b6=Down, b7=Right) */
     uint8_t row8 = 0xFFu;
-    if (input_mask & 31u) {{
+    if (input_mask & 0x11fu) {{
         g_msx_stall = 0u;
         if (input_mask & 1u)  row8 &= (uint8_t)~0x10u; /* Left */
         if (input_mask & 2u)  row8 &= (uint8_t)~0x80u; /* Right */
@@ -713,7 +713,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_msx_mem[0xFBED] = row8;
     g_msx_yield = 0u;
     msxc0_dispatch_pc(&g_cpu);
-    if ((input_mask & 31u) == 0u) {{
+    if ((input_mask & 0x11fu) == 0u) {{
         if (g_vram_writes == g_last_vram_writes) {{
             g_msx_stall++;
             if (g_msx_stall >= 28u) {{

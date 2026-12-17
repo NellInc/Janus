@@ -1169,18 +1169,19 @@
     ps1_r3000a_gte_3d: {
       url: "assets/wasm/mips_ps1_r3000a_gte_3d.wasm",
       file: "mips_ps1_r3000a_gte_3d.wasm",
-      sha256: "a66e588d213b7db2b340efb4386cf1d48d5035f62c9c8ebfee6d97bc2c4daede",
+      sha256: "83accfca1198917adddb85c2fbaa43e4ec66b1a9989da0aee11ae647099150f4",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT OpenSNES Breakout main.c (1,067 MIPS32 LE insns, 132 blks)",
       upstreamSha256: "e34843697a2f2a7417463e512aacdf644358cddb188dbd07b67cc5e6f829dbaf",
       title: "PlayStation 1 R3000A (Playable MIT OpenSNES Breakout + GTE Perspective Tilt)",
       desc: "Unmodified MIT-licensed OpenSNES Breakout (main.c by Ulrich Hecht / Alekmaul) compiled natively to MIPS32 Little-Endian R3000A ELF32 (1,067 MIPS32 instructions, 132 basic blocks, 0 unsupported via lift_mips_driver, zero Sony PS1 BIOS). Executes live paddle physics, multi-color 10x10 brick destruction, scoring, and level progression directly in lifted MIPS32 code with 3D-beveled arcade view, PS1 GTE perspective tilt, MIPS R3000A register monitor, and click-free SPU stereo synth.",
-      meta: "mips_ps1_r3000a_gte_3d.wasm · 55.7 KB (17.8 KB gzip) · 0 host imports",
+      meta: "mips_ps1_r3000a_gte_3d.wasm · 59,765 B · 0 host imports",
       runLabel: "Boot PlayStation 1 Breakout",
       pulseLabel: "Fast Launch / Speed Boost (Space)",
       defaultInput: "PSX",
-      inputLabel: "Move the paddle with Left/Right or A/D, hold Space for fast ball boost (or watch live autopilot), or press [ / ] / keys 1-3 to switch Arcade / GTE 3D Tilt / MIPS R3000A Regs",
+      inputLabel: "Move the paddle with Left/Right or A/D, hold Space for fast ball boost, or press [ / ] / keys 1-3 to switch Arcade / GTE 3D Tilt / MIPS R3000A Regs",
       mode: "six_console_3d",
+      connectedPad: true,
       consoleTag: "PS1 R3000A (MIT BREAKOUT)",
       gpuTag: "1,067 MIPS32 Insns + GTE Tilt",
       audioTag: "PS1 SPU 44.1 kHz",
@@ -1190,7 +1191,7 @@
       creditUrl: "https://github.com/OpenSNES/opensnes",
       creditLicense: "MIT License (OpenSNES Breakout) + Apache-2.0 (JANUS-AOT)",
       history: "Sony's original PlayStation debuted in Japan in December 1994, transforming home gaming from 2D cartridges to CD-ROM 3D worlds. Powered by a 33.87 MHz MIPS R3000A CPU with a dedicated Geometry Transformation Engine (GTE) coprocessor, it brought smooth arcade action and perspective-projected geometry into living rooms worldwide.",
-      instructions: "Steer the Breakout paddle with Left/Right or A/D, hold Space for fast speed boost (or watch autonomous attract play smash bricks), and use [ / ] or keys 1-3 to switch between 3D-Bevel Arcade, PS1 GTE 3D Perspective Tilt, and MIPS R3000A Register Telemetry.",
+      instructions: "Steer the Breakout paddle with Left/Right or A/D, hold Space for fast speed boost, and use [ / ] or keys 1-3 to switch between 3D-Bevel Arcade, PS1 GTE 3D Perspective Tilt, and MIPS R3000A Register Telemetry.",
     },
     xbox360_xenon_xenos_3d: {
       url: "assets/wasm/ppc64_xbox360_xenon_xenos_3d.wasm",
@@ -1273,19 +1274,20 @@
     n64_r4300i_rdp_3d: {
       url: "assets/wasm/mips_n64_r4300i_rdp_3d.wasm",
       file: "mips_n64_r4300i_rdp_3d.wasm",
-      sha256: "251affd1137cb423392afbb3dadcfdb0a3a7ff82663fd4e4cc5a26f4ff5c4241",
+      sha256: "5cee1d2c2882e4b1744d206c845ad95eafc7dfc92bf6cfe8cfb810ffa475c920",
       provenance: "upstream_source",
-      upstreamLabel: "Unmodified CC0-1.0 drummyfish/Anarch 3D FPS (17,940 MIPS32 BE insns, 2,755 blks)",
+      upstreamLabel: "Unmodified CC0-1.0 drummyfish/Anarch 3D FPS (17,942 MIPS32 BE insns, 2,759 blks)",
       upstreamSha256: "26ab105c4c77cf0c13b9fbadc399d55678398f0d4da19b0e99b9c1fbc3d4c5a2",
       title: "Nintendo 64 R4300i MIPS32 BE (Playable CC0 drummyfish/Anarch 3D FPS + Exp Pak)",
-      desc: "Unmodified CC0-1.0 public-domain 3D Doom-like first-person shooter drummyfish/Anarch (game.h, raycastlib.h, levels.h, images.h, palette.h) compiled natively to MIPS32 Big-Endian ELF with LLVM (17,940 MIPS32 BE instructions, 2,755 basic blocks, 0 unsupported, zero Nintendo SDK/IPL) and lifted strictly via lift_mips_be_driver. Renders real-time textured 3D levels, sprites, weapons, and HUD with N64 RDP 3-point bilinear filtering, crisp RGB555 framebuffer mode, and live R4300i CPU telemetry inside a 1996 charcoal N64 console bezel with crimson 8 MB Expansion Pak.",
-      meta: "mips_n64_r4300i_rdp_3d.wasm · 535.7 KB (166.1 KB gzip) · 0 host imports",
+      desc: "Unmodified CC0-1.0 public-domain 3D Doom-like first-person shooter drummyfish/Anarch (game.h, raycastlib.h, levels.h, images.h, palette.h) compiled natively to MIPS32 Big-Endian ELF with LLVM (17,942 MIPS32 BE instructions, 2,759 basic blocks, 0 unsupported, zero Nintendo SDK/IPL) and lifted strictly via lift_mips_be_driver. Renders real-time textured 3D levels, sprites, weapons, and HUD with N64 RDP 3-point bilinear filtering, crisp RGB555 framebuffer mode, and live R4300i CPU telemetry inside a 1996 charcoal N64 console bezel with crimson 8 MB Expansion Pak.",
+      meta: "mips_n64_r4300i_rdp_3d.wasm · 548,797 B · 0 host imports",
       runLabel: "Boot N64 Anarch 3D FPS",
       defaultInput: "ANARCH_N64",
-      inputLabel: "Move and turn in 3D with Arrows/WASD, press Space to fire weapon (or watch autonomous FPS attract play), or use [ / ] / keys 1-3 to switch RDP Bilinear / Sharp RGB555 / R4300i Telemetry",
+      inputLabel: "Move and turn in 3D with Arrows/WASD, press Space to fire weapon, or use [ / ] / keys 1-3 to switch RDP Bilinear / Sharp RGB555 / R4300i Telemetry",
       mode: "six_console_3d",
+      connectedPad: true,
       consoleTag: "NINTENDO 64 R4300i (CC0 ANARCH 3D)",
-      gpuTag: "17,940 MIPS-BE Ops + 8MB Exp Pak",
+      gpuTag: "17,942 MIPS-BE Ops + 8MB Exp Pak",
       audioTag: "N64 AI Stereo 44.1 kHz",
       modelButtons: ["RDP 3-Pt Bilinear FPS", "Sharp 15-Bit RGB555", "VR4300i Telemetry"],
       modelTags: ["N64 ANARCH FPS (RDP 3-PT BILINEAR)", "N64 ANARCH FPS (SHARP RGB555)", "N64 VR4300I (MIPS-BE TELEMETRY)"],
@@ -1294,25 +1296,26 @@
       creditUrl: "https://codeberg.org/drummyfish/Anarch",
       creditLicense: "CC0-1.0 Public Domain (Anarch) + Apache-2.0 (JANUS-AOT)",
       history: "Released in 1996, the Nintendo 64 was powered by a 64-bit Silicon Graphics MIPS R4300i CPU and the Reality Coprocessor (RSP/RDP). It pioneered analog-stick 3D first-person navigation, bilinear texture filtering, and console FPS action that set the template for 3D games.",
-      instructions: "Walk and turn through the 3D textured world with Arrows or WASD, press Space to fire (or watch autonomous attract gameplay explore corridors), and use [ / ] or keys 1-3 to switch between RDP 3-Point Bilinear, Sharp 15-Bit RGB555, and VR4300i MIPS-BE Telemetry.",
+      instructions: "Walk and turn through the 3D textured world with Arrows or WASD, press Space to fire, and use [ / ] or keys 1-3 to switch between RDP 3-Point Bilinear, Sharp 15-Bit RGB555, and VR4300i MIPS-BE Telemetry.",
     },
     snes_65c816_mode7_spc700: {
       url: "assets/wasm/snes_65c816_mode7_spc700.wasm",
       file: "snes_65c816_mode7_spc700.wasm",
-      sha256: "8eebaf381c13d4d8bc05be9c89f7515d026f3b49e1f1448e5a32c63d5019522c",
+      sha256: "5934ab17f09585f3c401dadf3aa31d5a8c80e55e50dda26e1bcf03b82988bb9a",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT loic-laopane/Snes-game coindash.sfc (726 65C816 insns, 230 blks) + MIT LakeSnes dsp.c",
       upstreamSha256: "90bf4ef2d19513d3301e2619f26e6b2b5a803ef38a20d469f4a77d3b803fed25",
       title: "Super Nintendo / Super Famicom (Playable MIT Coin Dash 65C816 ROM + LakeSnes S-DSP)",
       history: "Launched in Japan as the Super Famicom in November 1990 and as the Super Nintendo Entertainment System in 1991, Nintendo's 16-bit flagship paired a 16-bit WDC 65C816-derived Ricoh 5A22 CPU with the versatile S-PPU and Ken Kutaragi's Sony SPC700/S-DSP sampled sound chip.",
-      desc: "Unmodified MIT-licensed SNES LoROM cartridge coindash.sfc (loic-laopane/Snes-game, 32,768 B ROM, 726 real WDC 65C816 instructions across state-specialized 8/16-bit M/X basic blocks, 230 basic blocks, 0 unsupported via lift_65c816_driver, zero proprietary Nintendo ROMs) executing real 60 Hz VBlank NMI handlers, $420B OAM DMA, BGR555 CGRAM palettes, 4bpp Mode 1 tiles/sprites, platform physics, coin collection, and goal flag detection, paired with unmodified MIT angelo-wf/LakeSnes Sony S-DSP (dsp.c) 8-voice BRR Gaussian audio.",
-      instructions: "Run left/right with Arrows or A/D, jump with Up/W or Space to collect all 3 coins and reach the flag (or watch live autonomous attract play), and use [ / ] or keys 1-3 to switch between Playable SNES Coin Dash, Super Famicom S-PPU CGRAM/CHR/OAM Inspector, and MIT LakeSnes Sony S-DSP 8-Ch Oscilloscopes.",
-      meta: "snes_65c816_mode7_spc700.wasm · 121.1 KB (21.7 KB gzip) · 0 host imports",
+      desc: "Coin Dash fits into a 32,768 B ROM. Each vertical blank, the SNES copies a fresh list of sprites into object memory. The PPU view shows the tiles and palettes behind the platforms. JANUS adds a soundtrack through the LakeSnes S-DSP.",
+      instructions: "Move with Left and Right. Jump with Up or Space. Collect the three coins and reach the flag. Reset Console starts another run.",
+      meta: "snes_65c816_mode7_spc700.wasm · 124,022 B · 0 host imports",
       runLabel: "Boot SNES Coin Dash (65C816 ROM)",
       pulseLabel: "Jump (Space)",
       defaultInput: "COINDASH_SFC",
       inputLabel: "Arrows or A/D run, Up/W or Space jumps to collect coins & reach the flag; [ / ] or keys 1-3 switch SNES Play / S-PPU VRAM+OAM / LakeSnes S-DSP",
       mode: "six_console_3d",
+      connectedPad: true,
       consoleTag: "SUPER NINTENDO (COINDASH.SFC 65C816)",
       gpuTag: "726 65C816 Insns -> S-PPU Mode 1",
       audioTag: "MIT LakeSnes S-DSP 8-Ch BRR + FIR",
@@ -1767,18 +1770,19 @@
     genesis_ym2612_vdp_stress: {
       url: "assets/wasm/m68k_genesis_ym2612_vdp_stress.wasm",
       file: "m68k_genesis_ym2612_vdp_stress.wasm",
-      sha256: "0af1f7cd412f7e9179ace8b09eb4e5e45b0d5a8e342ed1c74a888f90a0e3d1cd",
+      sha256: "e69c1f6c1fc2449106674abff42374bd3f32552bd8cc58a72a9f87434fd73385",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT monteslu/retro-homebrew-games battle-4tris.bin SHA-256",
       upstreamSha256: "57a979607940425a7e787c193bd97a8c7feb76a4ceb4bc366d023baf17413166",
       title: "Sega Genesis / Mega Drive 68000 (Unmodified MIT SGDK battle-4tris.bin)",
-      desc: "Unmodified MIT Sega Genesis SGDK ROM battle-4tris.bin (monteslu/retro-homebrew-games, 16,481 Motorola 68000 instructions, 3,386 blocks, 0 unsupported) lifted strictly via lift_m68k_driver, executing real VDP DMA Fill/Copy, HV counter and coherent VDP latches, Plane A/B tilemaps, hardware SAT sprites, 9-bit CRAM writes, and YM2612 FM audio with live 1-Player attract/gameplay (zero Sega TMSS ROM bytes).",
-      meta: "m68k_genesis_ym2612_vdp_stress.wasm · 1.03 MB (167.2 KB gzip) · 0 host imports",
+      desc: "Unmodified MIT Sega Genesis SGDK ROM battle-4tris.bin (monteslu/retro-homebrew-games, 16,481 Motorola 68000 instructions, 3,386 blocks, 0 unsupported) lifted strictly via lift_m68k_driver, executing real VDP DMA Fill/Copy, HV counter and coherent VDP latches, Plane A/B tilemaps, hardware SAT sprites, 9-bit CRAM writes, and YM2612 FM audio with 1-player controls (zero Sega TMSS ROM bytes).",
+      meta: "m68k_genesis_ym2612_vdp_stress.wasm · 1,080,117 B · 0 host imports",
       runLabel: "Boot Sega Genesis battle-4tris.bin",
       pulseLabel: "Start / Rotate (Space)",
       defaultInput: "SEGA MD",
-      inputLabel: "Unmodified MIT SGDK battle-4tris.bin with Arrows + Space, or switch RGB VDP / Mid-Scanline CRAM Dots / NTSC Composite below",
+      inputLabel: "Left and Right move, Down drops, Up hard drops, Space starts or rotates, or switch RGB VDP / Mid-Scanline CRAM Dots / NTSC Composite below",
       mode: "six_console_3d",
+      connectedPad: true,
       consoleTag: "SEGA GENESIS 68K (BATTLE-4TRIS)",
       gpuTag: "16,481 M68k Insns + VDP Plane/SAT/DMA",
       audioTag: "Yamaha YM2612 FM 44.1 kHz",
@@ -1788,7 +1792,7 @@
       creditUrl: "https://github.com/monteslu/retro-homebrew-games",
       creditLicense: "MIT",
       history: "Debuting as the Mega Drive in Japan in 1988 and the Sega Genesis in North America in 1989, Sega's 16-bit contender harnessed a 7.67 MHz Motorola 68000 alongside a Zilog Z80 sound coprocessor and Yamaha's punchy YM2612 6-channel FM synthesizer. Its fast scrolling and unmistakable metallic FM basslines fueled the 1990s console wars.",
-      instructions: "Unmodified MIT SGDK battle-4tris.bin with Arrows + Space, or switch RGB VDP / Mid-Scanline CRAM Dots / NTSC Composite below",
+      instructions: "Left and Right move, Down drops, Up hard drops, Space starts or rotates, or switch RGB VDP / Mid-Scanline CRAM Dots / NTSC Composite below",
     },
     bbc_micro_sn76489: {
       url: "assets/wasm/m6502_bbc_micro_sn76489.wasm",
@@ -1819,18 +1823,19 @@
     zx_spectrum_ula_ay: {
       url: "assets/wasm/z80_zx_spectrum_ula_ay.wasm",
       file: "z80_zx_spectrum_ula_ay.wasm",
-      sha256: "bdde9bef4a762e76bb24485819cc1d5bce86d4aad70e61ba00015b65d688f94a",
+      sha256: "fdb9beec23784743207706835d580a96af8944651d6855127ff878b95d117587",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified BSD-3-Clause soiaf/FallingBlocks fallingblocks.tap (3,402 Z80 insns, 1,179 blks) + MIT emu2149.c",
       upstreamSha256: "ff140922f5495cf6c2ef2960da9032ce548583c50331f34bacdf3d74cb8cab4d",
       title: "Sinclair ZX Spectrum 48K / 128K (Playable BSD-3 FallingBlocks Z80 TAP + MIT emu2149 AY)",
       desc: "Unmodified BSD-3-Clause ZX Spectrum tape image fallingblocks.tap (soiaf/FallingBlocks by Peter McQuillan, 40,705 B Z80 machine code, 3,402 Z80 instructions, 1,179 basic blocks, 0 unsupported via lift_z80_driver, zero proprietary Sinclair BASIC ROM bytes) linked with unmodified MIT digital-sound-antiques/emu2149 AY-3-8912 PSG. Executes real Z80 IM2 50 Hz interrupts, interleaved $4000-$57FF ULA display bitmap + $5800-$5AFF 32x24 color attributes, UDG tetrominoes, keyboard/Kempston input, and 128K AY chiptune audio.",
-      meta: "z80_zx_spectrum_ula_ay.wasm · 284.3 KB (44.3 KB gzip) · 0 host imports",
+      meta: "z80_zx_spectrum_ula_ay.wasm · 291,193 B · 0 host imports",
       runLabel: "Boot ZX Spectrum FallingBlocks (Z80)",
       pulseLabel: "Rotate Tetromino (Space)",
       defaultInput: "ZX_FALLING",
-      inputLabel: "Arrows/WASD move and drop tetrominoes, Space rotates (or watch autonomous attract play); [ / ] or keys 1-3 switch 48K FallingBlocks / 128K MIT emu2149 AY / $5800 ULA Map",
+      inputLabel: "Arrows/WASD move and drop tetrominoes, Space rotates; [ / ] or keys 1-3 switch 48K FallingBlocks / 128K MIT emu2149 AY / $5800 ULA Map",
       mode: "six_console_3d",
+      connectedPad: true,
       consoleTag: "ZX SPECTRUM (FALLINGBLOCKS Z80)",
       gpuTag: "3,402 Z80 Insns + $4000/$5800 ULA",
       audioTag: "MIT emu2149 AY-3-8912 + $FE Beeper",
@@ -1840,7 +1845,7 @@
       creditUrl: "https://github.com/soiaf/FallingBlocks",
       creditLicense: "BSD-3-Clause (FallingBlocks) + MIT (emu2149) + Apache-2.0 (JANUS-AOT)",
       history: "Designed by Clive Sinclair's Cambridge team with industrial design by Rick Dickinson and launched in April 1982, the ZX Spectrum brought affordable color home computing to millions across Europe. Powered by a 3.5 MHz Zilog Z80A, a Ferranti ULA sharing 256x192 bitmaps with 32x24 color attribute cells, and the 128K's AY-3-8912 sound chip, it launched the British bedroom-coder software industry.",
-      instructions: "Move tetrominoes with Left/Right (or A/D), drop with Down (S), rotate with Space or Up (W), or watch autonomous attract play. Use [ / ] or keys 1-3 to switch between live 48K FallingBlocks gameplay, 128K MIT emu2149 AY-3-8912 oscilloscopes, and the live $5800 ULA attribute map.",
+      instructions: "Move tetrominoes with Left/Right (or A/D), drop with Down (S), rotate with Space or Up (W). Use [ / ] or keys 1-3 to switch between live 48K FallingBlocks gameplay, 128K MIT emu2149 AY-3-8912 oscilloscopes, and the live $5800 ULA attribute map.",
     },
     apple2_hires_speaker: {
       url: "assets/wasm/m6502_apple2_hires_speaker.wasm",
@@ -2654,17 +2659,18 @@
     atari2600_tia_beam_racing: {
       url: "assets/wasm/atari2600_tia_beam_racing.wasm",
       file: "atari2600_tia_beam_racing.wasm",
-      sha256: "e3d0ba784205056f4277ca5e582ec20c7a372e920dabbd6867df4b644d48946b",
+      sha256: "2577d3074e265f8d053ce75d8a6230a9741abaf392d1a32d2dc60c955468e0de",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT Atari 2600 tetris26.bin (udibr/tetris26, 2,048 B, 790 6507 insns)",
       upstreamSha256: "3626726ac4f77516c20f1fbc42d2a9f881da5d362663987e84d11da07d6e27c6",
       title: "Atari 2600 VCS (Unmodified MIT tetris26.bin + 1977 Woodgrain 6-Switch Deck)",
-      desc: "Unmodified open-source MIT Atari 2600 cartridge ROM tetris26.bin (udibr/tetris26, 2,048 bytes, 144 basic blocks, 790 MOS 6507 instructions, 0 unsupported) lifted strictly via lift_6502_driver with --harden into zero-import WebAssembly. Wired to an asymmetric mid-scanline TIA + 6532 RIOT bridge inside an unmistakable 1977 Atari 2600 VCS Heavy Sixer walnut woodgrain & brushed-aluminum 6-switch bezel with live toggling Color/B&W TV Type & Difficulty chrome switches, smoked-glass TIA beam radar, and seamless auto-looping.",
-      meta: "atari2600_tia_beam_racing.wasm · 64.9 KB (16.3 KB gzip) · 0 host imports",
+      desc: "Unmodified open-source MIT Atari 2600 cartridge ROM tetris26.bin (udibr/tetris26, 2,048 bytes, 144 basic blocks, 790 MOS 6507 instructions, 0 unsupported) lifted strictly via lift_6502_driver with --harden into zero-import WebAssembly. Wired to an asymmetric mid-scanline TIA + 6532 RIOT bridge inside an unmistakable 1977 Atari 2600 VCS Heavy Sixer walnut woodgrain & brushed-aluminum 6-switch bezel with live toggling Color/B&W TV Type & Difficulty chrome switches, smoked-glass TIA beam radar.",
+      meta: "atari2600_tia_beam_racing.wasm · 67,247 B · 0 host imports",
       runLabel: "Boot Atari 2600 MIT Tetris",
       defaultInput: "A2600_TIA",
       inputLabel: "Play real lifted Atari 2600 Tetris with Arrows/WASD + Space (rotate), or flip NTSC Woodgrain / Warm Phosphor CRT / VCS B&W TV Switch",
       mode: "six_console_3d",
+      connectedPad: true,
       consoleTag: "ATARI 2600 VCS (REAL MIT TETRIS26)",
       gpuTag: "Mid-Scanline TIA + 6-Switch VCS Deck",
       audioTag: "TIA Poly-Counter 44.1 kHz",
@@ -2758,18 +2764,19 @@
     msx2_z80_v9938_ay8910: {
       url: "assets/wasm/z80_msx2_v9938_ay8910.wasm",
       file: "z80_msx2_v9938_ay8910.wasm",
-      sha256: "e09e214fc6b6990c50c48686a01f868533dffa447e857e83ec1032d57ad1f32d",
+      sha256: "b839e4cfcfebd3bf79758c6a1225a02fa2f5a5e4f3eed7a20b8936ec2e7b325d",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified Unlicense TFHFony/c0man c0man.rom SHA-256",
       upstreamSha256: "d92da3b749d658ba9911752ca13f731bfeed83cc64699aa119c029c724e0583e",
       title: "MSX / MSX2 Zilog Z80 (Unmodified Unlicense c0man.rom Playable Maze + AY-3-8910)",
-      desc: "Unmodified Unlicense MSX Z80 cartridge ROM c0man.rom (TFHFony/c0man, 2,013 Z80 instructions, 636 blocks, 0 unsupported) running live on a clean-room MSX TMS9918A/V9938 Screen 0 VDP + BIOS call trap + AY-3-8910 PSG bridge with continuous attract/game-over auto-reset (zero Microsoft MSX-BIOS ROM bytes).",
-      meta: "z80_msx2_v9938_ay8910.wasm \u00b7 167.4 KB (31.1 KB gzip) \u00b7 0 host imports",
+      desc: "Unmodified Unlicense MSX Z80 cartridge ROM c0man.rom (TFHFony/c0man, 2,013 Z80 instructions, 636 blocks, 0 unsupported) running live on a clean-room MSX TMS9918A/V9938 Screen 0 VDP + BIOS call trap + AY-3-8910 PSG bridge (zero Microsoft MSX-BIOS ROM bytes).",
+      meta: "z80_msx2_v9938_ay8910.wasm · 171,552 B · 0 host imports",
       runLabel: "Boot MSX Z80 c0man.rom",
       pulseLabel: "Start / Action (Space)",
       defaultInput: "MSX2",
       inputLabel: "Play unmodified Unlicense c0man.rom maze with Arrow keys + Space, or switch MSX1 TMS9918A / MSX2 V9938 / MSX2+ Warm CRT below",
       mode: "six_console_3d",
+      connectedPad: true,
       consoleTag: "MSX Z80 (UNLICENSE C0MAN.ROM)",
       gpuTag: "TMS9918A/V9938 Screen 0 + AY-3-8910",
       audioTag: "AY-3-8910 PSG 44.1 kHz",
@@ -4282,18 +4289,19 @@
     sony_psp_allegrex_gu_3d: {
       url: "assets/wasm/mips_psp_allegrex_gu_3d.wasm",
       file: "mips_psp_allegrex_gu_3d.wasm",
-      sha256: "dcf0f00513c54e151312c4b5b8287fe9e027e282d3fd6901ef512aeeaca2d886",
+      sha256: "8d2c07446f793f1134bbce6fa2379b848d6cbf8f62e8859e44957c313f92ae6f",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT jeromeberg/paper-psp (3,652 MIPS32 LE insns, 637 blks)",
       upstreamSha256: "39fafb63a729f64b45d7e67f99979ad9546327eedd55758ab70027f52c63a127",
       title: "2004 Sony PSP PlayStation Portable (Playable MIT paper-psp MIPS32 LE)",
       desc: "Unmodified MIT-licensed PSP homebrew game jeromeberg/paper-psp (game.c, bot.c, area.c, entity.c, colors.c) compiled natively to MIPS32 Little-Endian Allegrex ELF32 (3,652 MIPS32 instructions, 637 basic blocks, 0 unsupported via lift_mips_driver, zero Sony firmware bytes). Executes live Paper.io territory flood-fill capture, 12 rival AI bots, trail cutting, and player collision inside the interactive PSP-1000 Piano Black and PSP-3000 Satin Silver handheld shells plus a full-arena territory map.",
-      meta: "mips_psp_allegrex_gu_3d.wasm · 115.3 KB (35.5 KB gzip) · 0 host imports",
+      meta: "mips_psp_allegrex_gu_3d.wasm · 118,300 B · 0 host imports",
       runLabel: "Boot Sony PSP paper-psp",
       pulseLabel: "Speed Boost / Action (Space)",
       defaultInput: "PAPER_PSP",
       inputLabel: "Steer your trail and capture territory with Arrows/WASD (or clickable PSP D-pad), Space boosts; [ / ] or keys 1-3 switch PSP-1000 / PSP-3000 Silver / Global Arena Map",
       mode: "six_console_3d",
+      connectedPad: true,
       consoleTag: "SONY PSP (MIT PAPER-PSP MIPS32)",
       gpuTag: "3,652 MIPS32 Insns + 12 AI Bots",
       audioTag: "PSP Stereo Synth 44.1 kHz",
@@ -4360,20 +4368,21 @@
     nintendo_ds_arm9_dual_3d: {
       url: "assets/wasm/arm32_nds_dual_screen_3d.wasm",
       file: "arm32_nds_dual_screen_3d.wasm",
-      sha256: "954e19bc68017556557d6c037975bce07df0e3820399f1ee10e307b62d8594c9",
+      sha256: "9bcc068743b0d079e2db5df467530c107ca15dfd19452926b75dd92a31b74a3f",
       provenance: "upstream_source",
-      upstreamLabel: "Unmodified MIT mdmrk/2048-nds main.c (1,832 ARM32 insns, 290 blks)",
+      upstreamLabel: "Unmodified MIT mdmrk/2048-nds main.c (1,833 ARM32 insns, 290 blks)",
       upstreamSha256: "f15d5970b49cd8d0e40fccf9c81390dbe6227991899e5d892a6046adeebecf64",
       title: "2004 Nintendo DS Dual-Screen (Playable MIT mdmrk/2048-nds ARM9)",
-      desc: "Unmodified MIT-licensed Nintendo DS homebrew game mdmrk/2048-nds (main.c) compiled natively to ARM32 ELF32 (1,832 ARM32 instructions, 290 basic blocks, 0 unsupported via lift_arm32_driver, zero Nintendo DS BIOS/firmware) inside the interactive dual-screen Nintendo DS clamshell. Executes genuine 4x4 tile sliding, merging, random tile spawns, and resistive touch swipe controls on the Bottom LCD paired with live Score, Best, Max Tile, and Moves telemetry on the Top LCD across DS Phat Silver, DS Lite Polar White, and DSi Matte Black modes.",
-      meta: "arm32_nds_dual_screen_3d.wasm · 127.1 KB (27.8 KB gzip) · 0 host imports",
+      desc: "Unmodified MIT-licensed Nintendo DS homebrew game mdmrk/2048-nds (main.c) compiled natively to ARM32 ELF32 (1,833 ARM32 instructions, 290 basic blocks, 0 unsupported via lift_arm32_driver, zero Nintendo DS BIOS/firmware) inside the interactive dual-screen Nintendo DS clamshell. Executes genuine 4x4 tile sliding, merging, random tile spawns, and resistive touch swipe controls on the Bottom LCD paired with live Score, Best, Max Tile, and Moves telemetry on the Top LCD across DS Phat Silver, DS Lite Polar White, and DSi Matte Black modes.",
+      meta: "arm32_nds_dual_screen_3d.wasm · 130,373 B · 0 host imports",
       runLabel: "Boot Nintendo DS 2048-nds",
       pulseLabel: "New 2048 Board (Space)",
       defaultInput: "NDS_2048",
-      inputLabel: "Slide & merge tiles with Arrows/WASD (or clickable DS D-pad), Space resets board (or watch autonomous 2048 play); [ / ] or keys 1-3 switch DS Phat / DS Lite / DSi Black",
+      inputLabel: "Slide & merge tiles with Arrows/WASD (or clickable DS D-pad), Space resets board; [ / ] or keys 1-3 switch DS Phat / DS Lite / DSi Black",
       mode: "six_console_3d",
+      connectedPad: true,
       consoleTag: "NINTENDO DS (MIT 2048-NDS ARM9)",
-      gpuTag: "1,832 ARM32 Insns + Dual LCD",
+      gpuTag: "1,833 ARM32 Insns + Dual LCD",
       audioTag: "DS Stereo Merge Chime 44.1 kHz",
       modelButtons: ["2004 DS Phat Silver", "2006 DS Lite White", "2009 DSi Matte Black"],
       modelTags: ["NINTENDO DS PHAT (2048-NDS)", "NINTENDO DS LITE (2048-NDS)", "NINTENDO DSI (2048-NDS ARM9)"],
@@ -4381,7 +4390,7 @@
       creditUrl: "https://github.com/mdmrk/2048-nds",
       creditLicense: "MIT License (2048-nds) + Apache-2.0 (JANUS-AOT)",
       history: "Debuting in November 2004, the Nintendo DS paired a 67 MHz ARM946E-S main processor with a 33 MHz ARM7TDMI coprocessor, dual clamshell LCDs, and a resistive stylus touchscreen, becoming the best-selling handheld system in history across the DS Phat, DS Lite, and DSi revisions.",
-      instructions: "Slide and merge 2048 tiles with Arrow keys, WASD, or the clickable DS D-pad (or watch autonomous attract play), press Space to start a fresh board, and use [ / ] or keys 1-3 to switch DS Phat Silver, DS Lite Polar White, and DSi Matte Black.",
+      instructions: "Slide and merge 2048 tiles with Arrow keys, WASD, or the clickable DS D-pad, press Space to start a fresh board, and use [ / ] or keys 1-3 to switch DS Phat Silver, DS Lite Polar White, and DSi Matte Black.",
     },
     sharp_x68000_opm_arcade: {
       url: "assets/wasm/m68k_sharp_x68000_opm_arcade.wasm",
@@ -4989,6 +4998,46 @@
   let con6KeyDownFn = null;
   let con6KeyUpFn = null;
   const wasmCache = new Map();
+  const smsKey = "sega_master_system_gamegear";
+  const smsJet = WASM_MODULES[smsKey];
+  const smsFlight = {
+    ...smsJet,
+    title: "Sega Master System · Balloon Master",
+    url: "assets/balloon/flight.wasm", file: "flight.wasm",
+    sha256: "c22d3843c6c6149fe84759a3b4c1bb9ce4e0cd54e1edf8615705765f1153797d",
+    provenance: "upstream_binary",
+    upstreamLabel: "Balloon Master v0.2.2-beta · player cartridge",
+    upstreamSha256: "25ff474107fdfb879b11a65c696a4e29c31b1a8f4ca9939ef52ac1e54429ae13",
+    meta: "flight.wasm · 847,144 B · 0 host imports",
+    desc: "The balloon drifts over London. The game changes the horizontal scroll register as the television draws each picture, so the skyline and the street move at different speeds.",
+    runLabel: "Play Balloon Master", pulseLabel: "Burner (Space)", holdPulse: true,
+    inputLabel: "Space or Up fires the burner. Down lowers the fuel hook.",
+    instructions: "Press Space to start. Hold Up to climb, release to drift down, and hold Down to fish for fuel barrels. The model buttons open Horizon Jet and the sound chips.",
+    modelTags: ["BALLOON MASTER · SMS"], gpuTag: "10,943 Z80 instructions + Mode 4 VDP",
+    audioTag: "SN76489 PSG", credit: "Retro Computer Dresden · Balloon Master",
+    creditUrl: "https://github.com/joergsf4/balloon-master/tree/v0.2.2-beta",
+    creditLicense: "MIT · RCD and Mitsutaka Okazaki"
+  };
+  const gcKey = "gamecube_wii_gx_3d";
+  const gcModels = WASM_MODULES[gcKey];
+  const gcGame = {
+    ...gcModels,
+    title: "Nintendo GameCube · Crater Crackdown",
+    url: "assets/crater/game.wasm", file: "game.wasm",
+    sha256: "b0dd9d464e8c9f876b356422f3127ba6c92f51571853fd6991599a46b060ef1c",
+    meta: "game.wasm · 1,135,872 B · 0 host imports",
+    desc: "Crater Crackdown sends each line of the ship and rocks to the GameCube graphics chip as a pair of coloured points. The GX counter shows how much geometry the PowerPC sends each frame.",
+    runLabel: "Play Crater Crackdown", pulseLabel: "Fire (Space)", holdPulse: true,
+    inputLabel: "Left and Right turn, Up thrusts, Space fires.",
+    instructions: "Left and Right turn, Up thrusts, Space fires. Press Down after game over to restart. The model buttons open the rover visualiser.",
+    modelTags: ["CRATER CRACKDOWN · GX"], gpuTag: "19,919 PPC instructions + GX FIFO",
+    audioTag: "DOL samples · 44.1 kHz"
+  };
+  const gameDefaults = new Map([
+    [smsKey, {game: smsFlight, models: smsJet}],
+    [gcKey, {game: gcGame, models: gcModels}]
+  ]);
+  for (const {game, models} of gameDefaults.values()) models.runLabel = game.runLabel;
   const activeJanusAudioCtxs = new Set();
 
   function safeAudioResume(ctx) {
@@ -6400,8 +6449,8 @@
   }
 
   async function loadWasmModule(key) {
-    if (wasmCache.has(key)) return wasmCache.get(key);
     const spec = WASM_MODULES[key];
+    if (wasmCache.has(spec.url)) return wasmCache.get(spec.url);
     const fetchUrl = spec.sha256 ? `${spec.url}?v=${spec.sha256.slice(0, 8)}` : spec.url;
     const resp = await fetch(fetchUrl);
     if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${spec.url}`);
@@ -6415,8 +6464,8 @@
     const instance = await WebAssembly.instantiate(mod, {});
     const entry = { mod, instance, byteLength: bytes.byteLength, importCount: imports.length, exportsList, shaHex };
     // A second request can finish first. Keep the instance the active controls already use.
-    if (wasmCache.has(key)) return wasmCache.get(key);
-    wasmCache.set(key, entry);
+    if (wasmCache.has(spec.url)) return wasmCache.get(spec.url);
+    wasmCache.set(spec.url, entry);
     return entry;
   }
 
@@ -6823,7 +6872,12 @@
     document.getElementById("demo-next").addEventListener("click", () => move(1));
   }
 
-  function syncWasmSpec(key) {
+  function syncWasmSpec(key, showModels = false) {
+    const pair = gameDefaults.get(key);
+    if (pair) {
+      WASM_MODULES[key] = showModels ? pair.models : pair.game;
+      if (!showModels) activeModelByDemo[key] = 0;
+    }
     window.JanusGBA?.select(key, {
       stop() { wasmExecToken++; releaseKeys(); stopGbaAnim(); stopCon6Anim(); window.JanusLab?.clear(); },
       restore(k) { syncWasmSpec(k); },
@@ -7149,6 +7203,9 @@
   }
 
   async function executeActiveWasm(actionMode) {
+    if (gameDefaults.has(activeWasmKey) && WASM_MODULES[activeWasmKey] === gameDefaults.get(activeWasmKey).game && String(actionMode).startsWith("hw_model_")) {
+      syncWasmSpec(activeWasmKey, true);
+    }
     if (activeWasmKey==="nes_2a03_ppu_apu" && actionMode==="hw_model_0" && window.JanusGBA){
       activeModelByDemo[activeWasmKey]=0;
       if(window.JanusGBA.ownsStage)return;
@@ -7185,6 +7242,9 @@
       const loaded = await loadWasmModule(reqKey);
       if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
       renderVerifyStrip(spec, loaded);
+      if (!liveControl && (spec === gameDefaults.get(reqKey)?.game || spec.connectedPad)) {
+        loaded.instance = new WebAssembly.Instance(loaded.mod, {});
+      }
       const ex = loaded.instance.exports;
       const tExec0 = performance.now();
 
@@ -9966,6 +10026,8 @@
         gbRafId = requestAnimationFrame(stepGb);
       } else if (spec.mode === "six_console_3d") {
         const myKey = activeWasmKey;
+        // A released pad is still connected. Standalone modules retain attract mode.
+        const stepPort = mask => ex.janus_wasm_step_frame(mask | (spec.connectedPad ? 256 : 0));
         const aRate = typeof ex.janus_wasm_get_audio_rate === "function" ? (ex.janus_wasm_get_audio_rate() >>> 0) : 48000;
         const ensureCon6Audio = () => {
           if (con6Audio || con6AudioMuted) return;
@@ -9997,7 +10059,7 @@
             con6PulseFrames = 14;
             if (con6Paused) {
               const curM = activeModelByDemo[myKey] || 0;
-              con6ExRef.janus_wasm_step_frame(16 | ((curM & 7) << 5));
+              stepPort(16 | ((curM & 7) << 5));
               if (con6RenderFn) con6RenderFn();
             }
             return;
@@ -10019,7 +10081,7 @@
             if (typeof con6ExRef.janus_wasm_set_seed === "function") con6ExRef.janus_wasm_set_seed(nextLiveSeed());
             const audRunning = !con6Paused && con6Audio && con6Audio.ctx.state === "running";
             if (!audRunning || con6Audio.nextT < con6Audio.ctx.currentTime + 0.15) {
-              con6ExRef.janus_wasm_step_frame((mIdx & 7) << 5);
+              stepPort((mIdx & 7) << 5);
               if (
                 audRunning &&
                 typeof con6ExRef.janus_wasm_get_audio_frames === "function" &&
@@ -10118,7 +10180,7 @@
         if ((ex.janus_wasm_init() | 0) !== 1) throw new Error(`${spec.consoleTag || myKey} init failed`);
         if (typeof ex.janus_wasm_set_seed === "function") ex.janus_wasm_set_seed(nextLiveSeed());
         const curModelInit = activeModelByDemo[myKey] || 0;
-        ex.janus_wasm_step_frame(spec.modelButtons ? ((curModelInit & 7) << 5) : 0);
+        stepPort(spec.modelButtons ? ((curModelInit & 7) << 5) : 0);
         const initMs = performance.now() - tInit0;
         const mapCon6Key = (e) => {
           const c = e.code || "";
@@ -10170,7 +10232,7 @@
               con6PulseFrames = 14;
               if (con6Paused) {
                 const curM = activeModelByDemo[myKey] || 0;
-                ex.janus_wasm_step_frame(16 | ((curM & 7) << 5));
+                stepPort(16 | ((curM & 7) << 5));
                 if (con6RenderFn) con6RenderFn();
               }
             } else con6Keys.add(mapped);
@@ -10304,7 +10366,7 @@
               let dtCpu = 0;
               for (let s = 0; s < steps; s++) {
                 const t0 = performance.now();
-                ex.janus_wasm_step_frame(mask);
+                stepPort(mask);
                 dtCpu = performance.now() - t0;
                 if (con6Audio) {
                   const af = ex.janus_wasm_get_audio_frames() >>> 0;
@@ -11187,7 +11249,10 @@
       });
     }
     setupDemoBrowser();
-    wasmRunBtn.addEventListener("click", () => window.JanusGBA?.ownsStage ? window.JanusGBA.boot() : executeActiveWasm(false));
+    wasmRunBtn.addEventListener("click", () => {
+      if (gameDefaults.has(activeWasmKey) && WASM_MODULES[activeWasmKey] === gameDefaults.get(activeWasmKey).models) syncWasmSpec(activeWasmKey);
+      return window.JanusGBA?.ownsStage ? window.JanusGBA.boot() : executeActiveWasm(false);
+    });
     if (wasmTccVerBtn) {
       wasmTccVerBtn.addEventListener("click", () => executeActiveWasm("tcc_version"));
     }

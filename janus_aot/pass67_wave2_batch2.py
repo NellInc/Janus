@@ -1444,11 +1444,13 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_mode = (input_mask >> 5) & 7u;
     uint32_t m = g_mode % 3u;
     int title_or_go = md_plane_has_title_or_gameover();
-    if (input_mask & 31u) {{
+    if (input_mask & 0x11fu) {{
         uint32_t um = input_mask & 15u;
+        if ((input_mask & 256u) && (um & 4u)) um = (um & ~4u) | 64u; /* C */
         if (input_mask & 16u) {{
             /* Space rotates (A/B) in gameplay and pulses Start on title/Game-Over */
-            um |= (title_or_go || g_md_same_cnt > 180u) ? 16u : (32u | 128u);
+            um |= (input_mask & 256u) ? (title_or_go ? 16u : 128u) :
+                  ((title_or_go || g_md_same_cnt > 180u) ? 16u : (32u | 128u));
         }}
         g_joy_mask = um;
     }} else {{

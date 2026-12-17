@@ -65,6 +65,9 @@ from .pass78_retro_upstream_upgrades import (
 )
 from .pass79_hw_primitives import HANDHELD_HW_C
 
+# A connected controller sets bit 8 even when all five buttons are up.
+# Bits 5..7 still select the hardware view. Without a controller the
+# standalone modules retain their original attract sequences.
 PKG_DIR = Path(__file__).resolve().parent
 FIXTURES_P81 = PKG_DIR / "fixtures_p81"
 
@@ -646,6 +649,7 @@ static void blit_snes_fb(int32_t vx, int32_t vy, int32_t vw, int32_t vh) {{
     }}
 }}
 
+__attribute__((export_name("wram"))) uint32_t wram(void) {{ return (uint32_t)g_wram; }}
 static void snes_boot_coindash(void) {{
     memset(g_wram, 0, sizeof(g_wram));
     memset(g_vram, 0, sizeof(g_vram));
@@ -688,7 +692,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     g_mode = mode;
 
     uint32_t inp = input_mask & 31u;
-    if (inp != 0u) {{
+    if (inp != 0u || (input_mask & 256u)) {{
         g_user_idle = 0u;
         uint16_t j = 0u;
         if (inp & 1u) j |= 0x0200u;        /* Left -> PAD_LEFT */
@@ -715,7 +719,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (c_rem < g_prev_coins) g_sfx_coin = 8u;
     if (gstate && !g_prev_gstate) {{ g_sfx_win = 16u; g_runs_cleared++; g_win_hold = 0u; }}
     g_prev_coins = c_rem; g_prev_on_gnd = on_gnd; g_prev_gstate = gstate;
-    if (gstate) {{
+    if (gstate && !(input_mask & 256u)) {{
         g_win_hold++;
         if (g_win_hold >= 55u) {{
             /* Smoothly reset Coin Dash level for continuous play */
@@ -1333,7 +1337,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
 
     uint32_t inp = input_mask & 31u;
     uint8_t keys = 0u, k = 0u;
-    if (inp != 0u) {{
+    if (inp != 0u || (input_mask & 256u)) {{
         g_user_idle = 0u;
         keys = (uint8_t)inp;
         if (inp & 2u)  k |= 0x01u; /* Right */
@@ -1623,7 +1627,7 @@ void nds_arm9_step(uint32_t input_mask, uint32_t frame_num) {
     g_prev_mask = input_mask;
 
     long int mv = 0;
-    if (input_mask & 31u) {
+    if (input_mask & 0x11fu) {
         g_idle = 0u;
         if (rising & 1u) mv = KEY_LEFT;
         else if (rising & 2u) mv = KEY_RIGHT;
@@ -1864,7 +1868,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (g_styl_x < 6) g_styl_x = 6; if (g_styl_x > 89) g_styl_x = 89;
     if (g_styl_y < 6) g_styl_y = 6; if (g_styl_y > 49) g_styl_y = 49;
 
-    g_cpu.r[0] = input_mask & 31u;
+    g_cpu.r[0] = input_mask & 0x11fu;
     g_cpu.r[1] = g_frame_num;
     g_cpu.r[13] = 0x01003E00u;
     p81nds_call(&g_cpu, 0x{drv.entry_va:08x}u);
@@ -2190,7 +2194,7 @@ void psp_frame_entry(uint32_t input_mask, uint32_t frame_num) {
     }
 
     uint32_t btns = 0u;
-    if (input_mask & 31u) {
+    if (input_mask & 0x11fu) {
         g_idle = 0u;
         if (input_mask & 1u) btns |= BTN_LEFT;
         if (input_mask & 2u) btns |= BTN_RIGHT;
@@ -2414,7 +2418,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (mode > 2u) mode = 0u;
     g_mode = mode;
 
-    g_cpu.gpr[4] = (uint64_t)(input_mask & 31u);
+    g_cpu.gpr[4] = (uint64_t)(input_mask & 0x11fu);
     g_cpu.gpr[5] = (uint64_t)g_frame_num;
     g_cpu.gpr[29] = 0x01007C00ull;
     g_cpu.gpr[31] = 0xDEAD0000ull;
@@ -2703,11 +2707,12 @@ int8_t SFG_keyPressed(uint8_t key) {
 }
 
 void n64_anarch_entry(void) {
-    uint32_t inp = N64_MMIO[0] & 31u;
+    uint32_t inp = N64_MMIO[0] & 0x11fu;
     uint32_t fnum = N64_MMIO[1];
     g_snd_trig = 0u;
     if (!g_inited) {
         g_inited = 1u;
+        g_in_mask = inp & 256u;
         SFG_init();
         /* Jump directly into live 3D FPS gameplay & advance past black fade-in */
         SFG_setAndInitLevel(0);
@@ -2722,7 +2727,7 @@ void n64_anarch_entry(void) {
     else { if (g_idle < 1000u) g_idle++; g_in_mask = 0u; }
 
     /* Advance Anarch at 30 Hz internal sim rate (every even host frame or when user inputs) */
-    if ((fnum & 1u) == 0u || inp != 0u) {
+    if ((fnum & 1u) == 0u || (inp & 31u)) {
         if (g_back_ticks > 0u) g_back_ticks--;
         else if (g_turn_ticks > 0u) g_turn_ticks--;
         if (g_wpn_pulse > 0u) g_wpn_pulse--;
@@ -2995,7 +3000,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (mode > 2u) mode = 0u;
     g_mode = mode;
 
-    g_mmio[0] = input_mask & 31u;
+    g_mmio[0] = input_mask & 0x11fu;
     g_mmio[1] = g_frame_num;
     g_cpu.gpr[29] = 0x01007C00ull;
     g_cpu.gpr[31] = 0xDEAD0000ull;
@@ -3199,7 +3204,7 @@ void ps1_breakout_entry(uint32_t input_mask, uint32_t frame_num) {
         }
     }
 
-    if (input_mask & 31u) {
+    if (input_mask & 0x11fu) {
         g_idle = 0u;
         u16 p = 0u;
         if (input_mask & 1u) p |= KEY_LEFT;
@@ -3389,7 +3394,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
     if (mode > 2u) mode = 0u;
     g_mode = mode;
 
-    g_cpu.gpr[4] = (uint64_t)(input_mask & 31u);
+    g_cpu.gpr[4] = (uint64_t)(input_mask & 0x11fu);
     g_cpu.gpr[5] = (uint64_t)g_frame_num;
     g_cpu.gpr[29] = 0x01003C00ull;
     g_cpu.gpr[31] = 0xDEAD0000ull;
