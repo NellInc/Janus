@@ -6898,7 +6898,114 @@
     document.getElementById("demo-next").addEventListener("click", () => move(1));
   }
 
+  // Optional desktop applications run in an opaque, disposable frame.
+  // The original JANUS model, verification controls and history stay intact.
+  const desktopGames = {
+    win31_win98_os2_warp_ne_le_lx: [
+      ["building","Building Panic","BPANIC.EXE · Win32 PE · D-Yama · RetroTick",
+       "Enter confirms. C/B move left/right, F/V climb, E jumps, Q builds and R attacks. F2 pauses."],
+      ["bang","Bang! Bang!","BANGBANG.EXE · Win16 NE · David B. Lutton II · RetroTick",
+       "Choose Aim!, adjust the angle and velocity, then click Fire! Green and red take turns on the same screen."],
+    ],
+    m68k_classic_mac_aline_traps: [
+      ["glypha","Glypha III","Glypha III 1.0.1 · Macintosh 68k · John Calhoun · Executor",
+       "N starts a game. Steer with A and S. Tap Space to flap."],
+    ],
+  };
+  let guestFrame, restoreDesktop;
+  function stopDesktop(){
+    if(!guestFrame)return;
+    guestFrame.remove();
+    guestFrame=null;
+    restoreDesktop();
+    restoreDesktop=null;
+  }
+  function desktopChoices(key){
+    document.querySelectorAll("[data-desktop-game]").forEach(b=>b.remove());
+    for(const game of desktopGames[key]||[]){
+      const [id,name,caption,controls]=game;
+      const button=document.createElement("button");
+      button.type="button";
+      button.dataset.desktopGame=id;
+      button.className="fault-btn";
+      button.textContent="Play "+name;
+      wasmModelBtns[0].before(button);
+      button.onclick=()=>{
+        const close=guestFrame?.title===name;
+        stopDesktop();
+        if(close){executeActiveWasm(false);return;}
+        wasmExecToken++;releaseKeys();stopCon6Anim();
+        const mac=id==="glypha";
+        const frame=guestFrame=document.createElement("iframe");
+        frame.title=name;
+        frame.sandbox="allow-scripts";
+        frame.referrerPolicy="no-referrer";
+        frame.style.cssText="display:block;border:0;position:absolute;left:0;top:0;transform-origin:top left;width:800px;height:600px";
+        const mount=document.createElement("div");
+        mount.style.cssText="position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;max-height:90vh";
+        const resize=new ResizeObserver(()=>{
+          const scale=Math.min(mount.clientWidth/800,mount.clientHeight/600);
+          frame.style.transform="scale("+scale+")";
+          frame.style.left=(mount.clientWidth-scale*800)/2+"px";
+        });
+        resize.observe(mount);
+        const previous=[wasmInstructionsEl,wasmSdlCaption,wasmStatusPill,wasmTimingEl,wasmOutputEl,button].map(el=>[el,el.textContent]);
+        const oldClass=wasmStatusPill.className;
+        const suspended=[wasmCon6PulseBtn,wasmCon6PauseBtn,wasmCon6AudioBtn,wasmCon6ResetBtn];
+        const enabled=suspended.map(b=>b.disabled);
+        suspended.forEach(b=>b.disabled=true);
+        wasmWebglWrap.hidden=true;
+        wasmWebglWrap.before(mount);
+        button.textContent="Close "+name;
+        wasmInstructionsEl.textContent=controls;
+        wasmSdlCaption.textContent=caption;
+        wasmStatusPill.textContent="Opening "+name;
+        wasmTimingEl.textContent="Compatibility mode";
+        wasmOutputEl.textContent=caption+"\n"+controls+"\nSession only. Module checks below apply to the JANUS hardware demo.";
+        const notice=document.createElement("a");
+        notice.href="assets/desktop/NOTICES.txt";
+        notice.textContent="Sources and licences";
+        notice.target="_blank";notice.rel="noopener";
+        wasmSdlCaption.append(" · ",notice);
+        function message(e){
+          if(e.source!==frame.contentWindow)return;
+          if(e.data==="closed"){stopDesktop();executeActiveWasm(false);return;}
+          if(e.data==="ready"||e.data==="failed"){
+            wasmStatusPill.className="wasm-pill"+(e.data==="ready"?" is-ok":"");
+            wasmStatusPill.textContent=e.data==="ready"?name:"Could not open "+name;
+          }
+        }
+        addEventListener("message",message);
+        restoreDesktop=()=>{
+          removeEventListener("message",message);resize.disconnect();mount.remove();
+          wasmWebglWrap.hidden=false;
+          suspended.forEach((b,i)=>b.disabled=enabled[i]);
+          for(const [el,value] of previous)el.textContent=value;
+          wasmStatusPill.className=oldClass;
+        };
+        frame.srcdoc=`<!doctype html><meta name="referrer" content="no-referrer">
+
+          ${mac?"":'<link rel="stylesheet" href="assets/desktop/windows.css">'}
+          <style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${mac?"black":"#008080"}}
+          ${mac?"canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}":""}</style>
+          <body data-app="${id}"><script>
+          function failure(err){console.error(String(err));parent.postMessage('failed','*');document.body.textContent='Application unavailable.'}
+          async function checked(url,expected){
+            const r=await fetch(new URL(url,"${new URL("assets/desktop/",location.href)}"),{credentials:'omit',referrerPolicy:'no-referrer'});
+            if(!r.ok)throw Error('Download failed');
+            const b=await r.arrayBuffer(),bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',b));
+            if(Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('')!==expected)throw Error('Checksum mismatch');
+            return b;
+          }
+          <\/script><script src="assets/desktop/${mac?"mac":"windows"}.js" onerror="failure()"><\/script>`;
+        mount.append(frame);
+        frame.focus();
+      };
+    }
+  }
+
   function syncWasmSpec(key, showModels = false) {
+    stopDesktop();desktopChoices(key);
     const pair = gameDefaults.get(key);
     if (pair) {
       WASM_MODULES[key] = showModels ? pair.models : pair.game;
@@ -7229,6 +7336,7 @@
   }
 
   async function executeActiveWasm(actionMode) {
+    stopDesktop();
     if (gameDefaults.has(activeWasmKey) && WASM_MODULES[activeWasmKey] === gameDefaults.get(activeWasmKey).game && String(actionMode).startsWith("hw_model_")) {
       syncWasmSpec(activeWasmKey, true);
     }
