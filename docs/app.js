@@ -1057,7 +1057,7 @@
       inputLabel: "Enter starts. Use the arrows to steer, Z to dash and X to boost.",
       mode: "tobu_gameboy",
       credit: "Tangram Games · Music and sound by potato-tan",
-      creditUrl: "assets/tobu-dx/NOTICE.txt",
+      creditUrl: "https://janusrecomp.org/assets/tobu-dx/NOTICE.txt",
       creditLicense: "MIT + CC BY 4.0",
       instructions: "Press Enter to start. Bounce on creatures to climb. Hold a direction and tap Z to dash, or hold X to boost.",
       history: "Nintendo's original Game Boy debuted in April 1989, designed by Gunpei Yokoi around a power-efficient Sharp SM83 8-bit CPU and a four-shade reflective green LCD. By prioritizing battery life, ruggedness, and great software over raw color specs, it sold over 118 million units across the Game Boy and Game Boy Color line.",
