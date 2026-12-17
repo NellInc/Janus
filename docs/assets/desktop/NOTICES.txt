@@ -1,8 +1,14 @@
 JANUS | Desktop games
 
-The games execute in compatibility runtimes in a temporary browser frame.
-The gallery's JANUS translation checks cover the separate hardware models.
-Close the game to return to those models. No persistent saves.
+Power Macintosh: Glypha III, John Calhoun. Adapted from the MIT-licensed C
+sources and resources at https://github.com/softdorothy/Glypha3
+Compiled for big-endian PowerPC, then translated by JANUS to WebAssembly.
+Uses selected Macintosh Toolbox services. No Apple operating system is included.
+Save and Load retain a local JANUS checkpoint for this build.
+
+The Windows and 68k games execute in compatibility runtimes in a temporary
+browser frame. Their gallery checks cover the separate hardware models.
+Close the game to return to those models. These versions have no persistent saves.
 
 Building Panic 1.07 (Win32, DirectDraw), D-Yama
 https://archive.org/details/Building_Panic

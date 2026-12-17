@@ -6900,7 +6900,31 @@
 
   // Optional desktop applications run in an opaque, disposable frame.
   // The original JANUS model, verification controls and history stay intact.
+  // The sandbox has no storage access. Only its own versioned slot is reachable.
+  function powerCheckpoint(port,data){
+    const key="glypha-ppc-3c06e8b60a0205b72677";
+    const fail=()=>{port.postMessage({error:"Save storage unavailable"});port.close();};
+    if(data!==undefined&&(!(data?.memory instanceof Uint8Array)||data.memory.byteLength>32*1024*1024))return fail();
+    try{
+      const req=indexedDB.open("janus-power-checkpoint",1);
+      req.onupgradeneeded=()=>req.result.createObjectStore("game");
+      req.onerror=fail;
+      req.onsuccess=()=>{
+        const db=req.result;
+        try{
+          const tx=db.transaction("game",data?"readwrite":"readonly"),store=tx.objectStore("game");
+          const op=data?store.put(data,key):store.get(key);
+          tx.onabort=fail;
+          tx.oncomplete=()=>{port.postMessage({result:op.result});port.close();};
+        }catch{fail();}finally{db.close();}
+      };
+    }catch{fail();}
+  }
   const desktopGames = {
+    ppc_mac_6100_g3_g4_g5: [
+      ["power","Glypha III","Glypha III · PowerPC source port · John Calhoun · JANUS AOT",
+       "Steer with A and S or the arrow keys. Tap Space to flap. Save and Load use this browser."],
+    ],
     win31_win98_os2_warp_ne_le_lx: [
       ["building","Building Panic","BPANIC.EXE · Win32 PE · D-Yama · RetroTick",
        "Enter confirms. C/B move left/right, F/V climb, E jumps, Q builds and R attacks. F2 pauses."],
@@ -6929,13 +6953,14 @@
       button.dataset.desktopGame=id;
       button.className="fault-btn";
       button.textContent="Play "+name;
-      wasmModelBtns[0].before(button);
+      if(id==="power"&&matchMedia("(min-width: 900px)").matches)wasmCon6ResetBtn.after(button);
+      else wasmModelBtns[0].before(button);
       button.onclick=()=>{
         const close=guestFrame?.title===name;
         stopDesktop();
         if(close){executeActiveWasm(false);return;}
         wasmExecToken++;releaseKeys();stopCon6Anim();
-        const mac=id==="glypha";
+        const mac=id==="glypha",power=id==="power";
         const frame=guestFrame=document.createElement("iframe");
         frame.title=name;
         frame.sandbox="allow-scripts";
@@ -6960,8 +6985,8 @@
         wasmInstructionsEl.textContent=controls;
         wasmSdlCaption.textContent=caption;
         wasmStatusPill.textContent="Opening "+name;
-        wasmTimingEl.textContent="Compatibility mode";
-        wasmOutputEl.textContent=caption+"\n"+controls+"\nSession only. Module checks below apply to the JANUS hardware demo.";
+        wasmTimingEl.textContent=power?"JANUS AOT":"Compatibility mode";
+        wasmOutputEl.textContent=caption+"\n"+controls+(power?"\n":"\nSession only. ")+"Module checks below apply to the JANUS hardware demo.";
         const notice=document.createElement("a");
         notice.href="assets/desktop/NOTICES.txt";
         notice.textContent="Sources and licences";
@@ -6969,6 +6994,12 @@
         wasmSdlCaption.append(" · ",notice);
         function message(e){
           if(e.source!==frame.contentWindow)return;
+          if(power&&e.origin==="null"){
+            if(e.data==="restart-power"){frame.srcdoc=frame.srcdoc;frame.focus();return;}
+            if(e.data?.type==="checkpoint"&&e.ports.length===1){
+              powerCheckpoint(e.ports[0],e.data.data);return;
+            }
+          }
           if(e.data==="closed"){stopDesktop();executeActiveWasm(false);return;}
           if(e.data==="ready"||e.data==="failed"){
             wasmStatusPill.className="wasm-pill"+(e.data==="ready"?" is-ok":"");
@@ -6998,6 +7029,7 @@
             return b;
           }
           <\/script><script src="assets/desktop/${mac?"mac":"windows"}.js" onerror="failure()"><\/script>`;
+        if(power)frame.srcdoc='<!doctype html><meta name="referrer" content="no-referrer"><body><script src="assets/desktop/glypha-power.js?v=1adaa613a2b9" integrity="sha256-GtqmE6K5KAQ/qAuby3qk+r8udNzq2A5upH7CaVnJctw=" crossorigin="anonymous" onerror="parent.postMessage(\'failed\',\'*\')"><\/script>';
         mount.append(frame);
         frame.focus();
       };
