@@ -33,6 +33,7 @@
     <button type="button" id="gba-apotris" class="cta-primary">Play Apotris</button>
     <button type="button" id="gba-play" class="cta-primary" hidden></button>
     <button type="button" id="gba-open" class="fault-btn">Open .gba</button>
+    <button type="button" class="cta-primary" id="gba-remote" aria-controls="gba-link" aria-expanded="false" hidden>Remote multiplayer</button>
     <a id="gba-download" href="https://akouzoukos.com/apotris/downloads" target="_blank" rel="noopener">Get Apotris 4.2</a>
     <input type="file" id="gba-file" accept=".gba" hidden>`;
   document.getElementById("wasm-stage-controls").prepend(gbaLaunch,nesLaunch);
@@ -62,7 +63,8 @@
 
     <div id="gba-pad" role="group" aria-label="Game Boy Advance controls"></div>
     <output id="gba-status"></output>
-    <form id="gba-link" class="wasm-run-bar wasm-stage-controls" aria-label="Link cable">
+    <form id="gba-link" class="wasm-run-bar wasm-stage-controls" aria-label="Remote multiplayer" hidden>
+      <span id="gba-link-note"></span>
       <button type="button" class="fault-btn" id="gba-ready" hidden>Press A together</button>
       <button type="button" id="gba-2" class="fault-btn">Host 2 players</button>
       <button type="button" id="gba-4" class="fault-btn">Host 4 players</button>
@@ -71,6 +73,26 @@
       <button type="submit" id="gba-join" class="fault-btn">Join</button>
     </form>`;
   ui("sdl-stage").after(panel);
+  const link=el("link"), remote=el("remote");
+  ui("stage-controls").after(link);
+  function showLink(show) {
+    const visible=!!(show && relay && !nes);
+    link.hidden=!visible;
+    remote.setAttribute("aria-expanded",String(visible));
+    el("link-note").textContent=rom
+      ? "Each player needs the same game and revision. Share the six-character room code."
+      : "Host or join, then choose your .gba or ZIP. Each player needs the same game and revision.";
+  }
+  remote.onclick=()=>showLink(link.hidden);
+  let pendingRoom=null;
+  function choose(create=0,join=""){
+    pendingRoom={create,join};
+    el("file").click();
+  }
+  function connect(create,join=""){
+    if(!rom)return choose(create,join);
+    run(create,join);
+  }
   stage.append(el("pad"));
   el("pad").hidden=true;
   panel.hidden=true;
@@ -142,6 +164,8 @@
     release();
     mute();
     panel.hidden=true;
+    pendingRoom=null;
+    showLink(false);
     el("pad").hidden=true;
     if(title){button("pause").disabled=false;button("pause").textContent=nes?"Pause Console":"Pause GBA";}
     paused=linked=false;
@@ -198,7 +222,7 @@
       el("keep").hidden=true;
       el("title").textContent = source.name;
       el("solo").disabled = true;
-      el("link").hidden = true;
+      showLink(false);
     }
     engine.textContent="";
     onStatus("Loading…");
@@ -216,6 +240,9 @@
         if(nes&&!match&&!thwaite)throw Error("Choose Thwaite 0.03 or Breathing Earth v17 for NES.");
         rom=candidate;
         describe(match,thwaite?"Thwaite":source.name);
+        if(!nes && /^(AWRE|AW2E|AWRP|AW2P)$/.test(String.fromCharCode(...candidate.subarray(172,176)))) {
+          ui("module-instructions").textContent+=" For remote play, choose Link Mode or Link → Multi-Pak in the game. Player 1 presses Start once everyone joins.";
+        }
         if(nes){
           el("exit").hidden=thwaite;
           el("play").hidden=!thwaite||!stored;
@@ -226,7 +253,7 @@
           el("keep").hidden=!storageAvailable() || (!nes&&bundled);
         }
         el("solo").disabled = false;
-        el("link").hidden = nes || !relay;
+        showLink(!nes);
       }
       const {play} = await (nes?import("./mmc5.js?v=89-nes"):import("./gba-session.js?v=87-native"));
       if (signal.aborted) return;
@@ -250,14 +277,22 @@
     } catch (err) { onError(err.message || "Could not open the cartridge."); }
   }
   el("solo").onclick = () => run();
-  for (const size of [2,4]) el(size).onclick = () => run(size);
-  el("link").onsubmit = e => { e.preventDefault(); run(0, code.value.toUpperCase()); };
-  el("open").onclick = () => el("file").click();
+  for (const size of [2,4]) el(size).onclick = () => connect(size);
+  el("link").onsubmit = e => { e.preventDefault(); connect(0, code.value.toUpperCase()); };
+  el("open").onclick = () => choose();
+  el("file").oncancel = () => { pendingRoom=null; };
   el("file").onchange = e => {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file || launcher.hidden) return;
-    run(0, "", {name:file.name, read() {
+    const {create,join}=pendingRoom || {create:0,join:""};
+    pendingRoom=null;
+    const zipped=!nes && /\.zip$/i.test(file.name);
+    run(create, join, {name:file.name.replace(/\.zip$/i,""), async read(signal) {
+      if(zipped){
+        const {unpackCartridge}=await import("./gba-zip.js?v=93");
+        return unpackCartridge(file,signal);
+      }
       if (file.size < 192 || file.size > 32 * 1024 * 1024 || !file.name.toLowerCase().endsWith(title.ext))
         throw Error("Choose a "+title.ext+" cartridge up to 32 MiB.");
       return file.arrayBuffer();
@@ -419,9 +454,10 @@
       el("exit").hidden=false;
       el("solo").textContent=nes?"Restart":"Restart solo";
       el("apotris").hidden=nes||!bundled;
-      el("file").accept=title.ext;
-      el("open").textContent=!nes && relay ? "Open/Link" : "Open "+title.ext;
-      el("open").title=!nes && relay ? "Open .gba to play solo or link 2 or 4 players" : "Open "+title.ext;
+      remote.hidden=nes||!relay;
+      el("file").accept=nes?title.ext:".gba,.zip";
+      el("open").textContent=!nes && relay ? "Open game" : "Open "+title.ext;
+      el("open").title=!nes && relay ? "Open a local .gba or ZIP" : "Open "+title.ext;
       el("play").textContent="Play "+title.name;
       el("download").textContent="Get "+title.name+(nes?"":" 4.2");
       el("download").href=title.url;

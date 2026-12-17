@@ -22,3 +22,7 @@
 
 #wasm-sdl-stage.mmc5-running #wasm-sdl-canvas {display:block;margin:auto;width:min(100%,64vh);height:auto;max-height:none}
 #wasm-sdl-stage.mmc5-running:fullscreen #wasm-sdl-canvas {width:min(100%,80vh)}
+
+#gba-link:not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+#gba-link-note { flex-basis:100%; font-size:13px; line-height:1.45; color:#cedcea }
+#gba-remote[aria-expanded="true"] { outline:2px solid currentColor; outline-offset:2px }
