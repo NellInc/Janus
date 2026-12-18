@@ -35,17 +35,18 @@ if [[ ! -f "${KBUILD}/arch/x86/boot/bzImage" || ! -f "${KBUILD}/Module.symvers" 
     -d BT -d MEDIA_SUPPORT -d INFINIBAND -d USB_SUPPORT -d NETWORK_FILESYSTEMS \
     -d DEBUG_INFO_BTF -d X86_X32_ABI
   make -C "$KSRC" O="$KBUILD" olddefconfig
-  make -C "$KSRC" O="$KBUILD" -j"$(nproc)" bzImage modules_prepare
+  make -C "$KSRC" O="$KBUILD" -j"$(nproc)" bzImage modules
 fi
 
 echo "[janus-kasan-ci] 2. Generate JANUS-AOT lifted FreeBSD e1000/igc PCI kernel module (.ko)"
 python3 - <<'PY' "$REPO_ROOT" "$MOD_DIR"
-import os, subprocess, sys, tempfile
+import subprocess, sys, tempfile
 from pathlib import Path
 
 repo = Path(sys.argv[1])
 mod_dir = Path(sys.argv[2])
 sys.path.insert(0, str(repo))
+from janus_aot.parser_fuzzer_and_host_proxies import safe_load_driver_bytes
 from janus_aot.lift_x64 import lift_x64_driver
 from janus_aot.universal_hardening_and_raw_flash import harden_lifted_c
 
@@ -67,16 +68,22 @@ with tempfile.TemporaryDirectory(prefix="janus_kmod_lift_") as td:
          "-nostdlib", "-Wl,--entry=janus_e1000_probe_step", str(c_p), "-o", str(o_p)],
         check=True,
     )
-    lift = lift_x64_driver(o_p.read_bytes(), strict=True)
+    drv = safe_load_driver_bytes(o_p.read_bytes(), name="janus_e1000_probe.elf")
+    lift = lift_x64_driver(drv, prefix="e1k", strict=True)
     assert not lift.unsupported, f"Unsupported x64 opcodes: {lift.unsupported}"
     harden = harden_lifted_c(lift)
+    assert harden.instrumented_blocks >= 1, "Expected >=1 hardened basic block"
     (mod_dir / "lifted_guest.inc").write_text(
-        f"/* Lifted {lift.instruction_count} x86-64 insns, {lift.block_count} blocks, 0 unsup, --harden */\n"
-        f"#define JANUS_LIFTED_INSNS {lift.instruction_count}\n"
-        f"#define JANUS_LIFTED_BLOCKS {lift.block_count}\n",
+        f"/* Lifted {lift.insn_count} x86-64 insns, {lift.block_count} blocks, 0 unsup, --harden ({','.join(harden.applied_guards)}) */\n"
+        f"#define JANUS_LIFTED_INSNS {lift.insn_count}\n"
+        f"#define JANUS_LIFTED_BLOCKS {lift.block_count}\n"
+        f"#define JANUS_HARDENED_BLOCKS {harden.instrumented_blocks}\n",
         encoding="utf-8",
     )
-    print(f"Lifted guest probe: {lift.instruction_count} insns, {lift.block_count} blocks, harden={harden.hardened}")
+    print(
+        f"Lifted guest probe: {lift.insn_count} insns, {lift.block_count} blocks, "
+        f"hardened_blocks={harden.instrumented_blocks}, guards={harden.applied_guards}"
+    )
 PY
 
 cat <<'EOF' > "${MOD_DIR}/janus_lifted_drv.c"

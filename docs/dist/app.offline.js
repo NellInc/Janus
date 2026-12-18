@@ -5099,7 +5099,12 @@
   function createJanusAudioStream(sampleRate, channels, lowpassHz, gainLevel) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    const ctx = new AC({ sampleRate });
+    let ctx;
+    try {
+      ctx = new AC({ sampleRate });
+    } catch (_) {
+      return null;
+    }
     registerJanusAudioCtx(ctx);
     const hpf = ctx.createBiquadFilter();
     hpf.type = "highpass";

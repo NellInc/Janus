@@ -78,18 +78,15 @@ jobs:
 
           # 3. Mutation control: run qa_win11_verifier.ps1 on RWX PE32+ (must FAIL CLOSED)
           $mutPath = Join-Path $outDir "janus_lifted_rwx_mut.sys"
-          $mutCaught = $false
-          try {
-            & pwsh -File scripts/qa_win11_verifier.ps1 -BinaryPath $mutPath -DryRun
-          } catch {
-            if ($_.Exception.Message -match "W\^X VIOLATION") {
-              Write-Host "[janus-win11-qa] RWX mutation caught as expected: $($_.Exception.Message)"
-              $mutCaught = $true
-            } else {
-              throw
-            }
+          $prevEap = $ErrorActionPreference
+          $ErrorActionPreference = "Continue"
+          $mutOut = (& pwsh -File scripts/qa_win11_verifier.ps1 -BinaryPath $mutPath -DryRun 2>&1 | Out-String)
+          $mutExit = $LASTEXITCODE
+          $ErrorActionPreference = $prevEap
+          if ($mutExit -eq 0 -or ($mutOut -notmatch "W\^X VIOLATION")) {
+            throw "Mutation control FAILED (exit=$mutExit): $mutOut"
           }
-          if (-not $mutCaught) { throw "Mutation control FAILED: RWX section was not rejected!" }
+          Write-Host "[janus-win11-qa] RWX mutation caught as expected (exit=$mutExit)."
 
           # 4. Absent-device negative control via Win32 CreateFileW + verifier.exe query + Minidump check
           python -c @"
@@ -104,7 +101,9 @@ jobs:
           "@
 
           Write-Host "[janus-win11-qa] Querying Windows Driver Verifier settings (non-reboot runner boundary):"
-          & verifier.exe /querysettings || $true
+          $ErrorActionPreference = "Continue"
+          & verifier.exe /querysettings
+          $ErrorActionPreference = $prevEap
           $dumps = if (Test-Path "C:\Windows\Minidump") { @(Get-ChildItem "C:\Windows\Minidump" -Filter "*.dmp") } else { @() }
           if ($dumps.Count -ne 0) { throw "Unexpected kernel minidumps found: $($dumps.Count)" }
           Write-Host "[janus-win11-qa] Zero kernel minidumps confirmed; all non-reboot CI controls PASSED."

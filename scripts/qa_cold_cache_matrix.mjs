@@ -115,6 +115,7 @@ async function runProfile(baseUrl, prof) {
     const execPath = findInstalledBrowser(prof.engine);
     const launchOpts = { headless: true, ...(execPath ? { executablePath: execPath } : {}) };
     if (prof.engine === "chromium") launchOpts.args = ["--no-sandbox", "--disable-dev-shm-usage"];
+    if (prof.engine === "firefox") launchOpts.firefoxUserPrefs = { "webgl.force-enabled": true, "layers.acceleration.force-enabled": true };
     browser = await launcher.launch(launchOpts);
   } catch (err) {
     return { ...prof, status: "unavailable", reason: String(err.message || err).slice(0, 140) };
@@ -158,7 +159,7 @@ async function runProfile(baseUrl, prof) {
       const sw = document.documentElement.scrollWidth;
       const cw = document.documentElement.clientWidth;
       const modularReady = Boolean(window.JANUS_MODULAR);
-      const enhBtns = Array.from(document.querySelectorAll(".janus-enh-btn"));
+      const enhBtns = Array.from(document.querySelectorAll(".janus-enh-btn")).filter((b) => b.offsetParent !== null);
       const minBtnH = enhBtns.length ? Math.min(...enhBtns.map((b) => Math.round(b.getBoundingClientRect().height))) : 44;
       return {
         scrollWidth: sw,
