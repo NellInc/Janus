@@ -1,0 +1,17 @@
+section,name,raw_bytes,gzip_bytes,metric1_ms,metric2_ms,imports_or_digest
+core_6cfg,native_clang_o2,33480,,5.165,5.1634,290ef85e
+core_6cfg,janus_aot_c,33480,,4.723,5.1098,290ef85e
+core_6cfg,janus_aot_harden,33480,,6.1984,7.3811,290ef85e
+core_6cfg,janus_aot_harden_opt,33480,,4.9045,5.0838,290ef85e
+core_6cfg,janus_wasm_oz,465,,63.3353,70.2308,290ef85e
+core_6cfg,janus_wasm_harden_oz,452,,77.3932,82.4753,290ef85e
+upstream_10,SQLite 3.54 (ARM64),25928006,3586446,53.05,7.676,imports=0
+upstream_10,zlib 1.3 (RV64),851486,173933,5.75,0.13,imports=0
+upstream_10,zstd 1.6.0 (x64),8833015,1297076,14.86,1.657,imports=0
+upstream_10,libpng 1.6 (x64),1933990,353442,4.38,1.128,imports=0
+upstream_10,jq 1.8 (x64),2690250,542561,13.01,0.532,imports=0
+upstream_10,minisign 2.0 (Mach-O),1233611,255020,1.91,0.07,imports=0
+upstream_10,GNU bc 1.08 (x64),517399,113100,1.72,0.12,imports=0
+upstream_10,Lua 5.4 (x64),2064111,384810,12.36,0.087,imports=0
+upstream_10,Freedoom (x64),4008635,639633,6.12,1.176,imports=0
+upstream_10,PhysX 5.x (x64),481297,123584,1.66,0.054,imports=0

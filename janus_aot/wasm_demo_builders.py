@@ -92,12 +92,21 @@ def find_wasm_clang() -> Tuple[str, Dict[str, str]]:
     return clang, env
 
 
-def split_lifted_x64_for_wasm(c_source: str, prefix: str, n_shards: int = 8) -> WasmShardPlan:
+def split_lifted_x64_for_wasm(
+    c_source: str,
+    prefix: str,
+    n_shards: int = 8,
+    use_tail_calls: bool = False,
+) -> WasmShardPlan:
     """Transform hardened x86-64 lifted C into an O(1)-stack, O(log N)-dispatch sharded wasm32 plan.
 
     Replacing a multi-thousand-case `switch` with a sorted `{va, fn}` binary-search
     table cuts `clang --target=wasm32 -O2` compile time on the dispatcher TU by
     ~200x while keeping zero host imports and full `--harden` CFI/canary/loop checks.
+    When `use_tail_calls=True` (requires `-mtail-call`), direct block-to-block edges
+    emit WebAssembly `return_call` (`__attribute__((musttail))`) instead of bouncing
+    through the indirect dispatch loop, preserving O(1) stack depth and `--harden`
+    loop-budget traps while accelerating hot loops dramatically.
     """
     if n_shards < 1:
         raise ValueError("n_shards must be >= 1")
@@ -109,11 +118,18 @@ def split_lifted_x64_for_wasm(c_source: str, prefix: str, n_shards: int = 8) -> 
         flags=re.M,
     )
     src = re.sub(rf"JANUS_MUSTTAIL\s+return\s+{re.escape(prefix)}_dispatch\(c\);", "return;", src)
-    src = re.sub(
-        r"JANUS_MUSTTAIL\s+return\s+B64_([0-9a-fA-F]+)\(c\);",
-        lambda m: f"{{ c->rip = 0x{m.group(1)}ull; return; }}",
-        src,
-    )
+    if use_tail_calls:
+        src = re.sub(
+            r"JANUS_MUSTTAIL\s+return\s+B64_([0-9a-fA-F]+)\(c\);",
+            r"__attribute__((musttail)) return B64_\1(c);",
+            src,
+        )
+    else:
+        src = re.sub(
+            r"JANUS_MUSTTAIL\s+return\s+B64_([0-9a-fA-F]+)\(c\);",
+            lambda m: f"{{ c->rip = 0x{m.group(1)}ull; return; }}",
+            src,
+        )
 
     first_blk = re.search(r"^static JANUS_NOINLINE void B64_[0-9a-fA-F]+\(janus_x64_cpu_t \*c\)\s*\{", src, re.M)
     disp_m = re.search(
@@ -725,7 +741,7 @@ def build_doomgeneric_freedoom_wasm(
         if lift.unsupported:
             raise RuntimeError(f"Unsupported x86-64 opcodes in doomgeneric: {lift.unsupported}")
         h_res = harden_lifted_c(lift)
-        plan = split_lifted_x64_for_wasm(h_res.lift.c_source, prefix="dm93", n_shards=n_shards)
+        plan = split_lifted_x64_for_wasm(h_res.lift.c_source, prefix="dm93", n_shards=n_shards, use_tail_calls=True)
 
         slot_inits: List[str] = []
         case_blocks: List[str] = []
@@ -1310,24 +1326,52 @@ __attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fa
         )
 
         clang, env = find_wasm_clang()
+        # Hybrid profile (T031): -O2 + -mtail-call + dead-section GC/ICF + safe wasm-opt -Oz (zero -tnh)
         def _cc(cf: Path) -> Path:
             of = cf.with_suffix(".o")
-            subprocess.run([clang, "--target=wasm32", "-O2", "-mbulk-memory", "-c", str(cf), "-o", str(of)], check=True, env=env)
+            subprocess.run(
+                [
+                    clang, "--target=wasm32", "-O2", "-mtail-call",
+                    "-mbulk-memory", "-msign-ext", "-mnontrapping-fptoint",
+                    "-ffunction-sections", "-fdata-sections",
+                    "-c", str(cf), "-o", str(of),
+                ],
+                check=True,
+                env=env,
+            )
             return of
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
             objs = list(ex.map(_cc, [main_c, *shard_c_files]))
+        raw_linked = wdir / "doom_linked.wasm"
         subprocess.run(
             [
-                clang, "--target=wasm32", "-O2", "-mbulk-memory", "-nostdlib",
+                clang, "--target=wasm32", "-O2", "-mtail-call",
+                "-mbulk-memory", "-msign-ext", "-mnontrapping-fptoint", "-nostdlib",
                 "-Wl,--no-entry", "-Wl,--export-dynamic",
+                "-Wl,--gc-sections", "-Wl,--strip-all",
                 "-Wl,--initial-memory=50331648", "-Wl,--max-memory=67108864",
-                "-Wl,--strip-debug",
-                *[str(o) for o in objs], "-o", str(out_wasm_p),
+                *[str(o) for o in objs], "-o", str(raw_linked),
             ],
             check=True,
             env=env,
         )
+        wasm_opt = shutil.which("wasm-opt") or ("/opt/homebrew/bin/wasm-opt" if Path("/opt/homebrew/bin/wasm-opt").is_file() else None)
+        if wasm_opt:
+            subprocess.run(
+                [
+                    wasm_opt, "-Oz",
+                    "--enable-bulk-memory", "--enable-sign-ext", "--enable-nontrapping-float-to-int",
+                    "--enable-mutable-globals", "--enable-simd", "--enable-tail-call",
+                    "--enable-reference-types", "--enable-multivalue",
+                    "--duplicate-function-elimination", "--vacuum", "--dce",
+                    "--strip-debug", "--strip-producers",
+                    str(raw_linked), "-o", str(out_wasm_p),
+                ],
+                check=True,
+            )
+        else:
+            shutil.copyfile(raw_linked, out_wasm_p)
         raw = out_wasm_p.read_bytes()
         return {
             "demo": "doomgeneric_freedoom",

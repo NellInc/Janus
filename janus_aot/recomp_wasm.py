@@ -124,6 +124,11 @@ def build_wasm_opt_command(
         "--enable-bulk-memory",
         "--enable-sign-ext",
         "--enable-nontrapping-float-to-int",
+        "--enable-mutable-globals",
+        "--enable-simd",
+        "--enable-tail-call",
+        "--enable-reference-types",
+        "--enable-multivalue",
     ]
     if low_memory_unused:
         cmd.append("--low-memory-unused")

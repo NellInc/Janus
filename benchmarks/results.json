@@ -9,18 +9,18 @@
       "artifact_bytes": 33480,
       "workloads": {
         "crc32": {
-          "median_ms": 26.1659,
+          "median_ms": 5.165,
           "ci95_ms": [
-            13.582,
-            59.4376
+            4.6518,
+            158.7486
           ],
           "digest": "290ef85e"
         },
         "chacha_qround": {
-          "median_ms": 13.0015,
+          "median_ms": 5.1634,
           "ci95_ms": [
-            10.2626,
-            46.8249
+            4.7994,
+            5.9152
           ],
           "digest": "75de78e6"
         }
@@ -30,18 +30,18 @@
       "artifact_bytes": 33480,
       "workloads": {
         "crc32": {
-          "median_ms": 13.8322,
+          "median_ms": 4.723,
           "ci95_ms": [
-            12.0096,
-            77.0169
+            4.4273,
+            160.2802
           ],
           "digest": "290ef85e"
         },
         "chacha_qround": {
-          "median_ms": 17.2309,
+          "median_ms": 5.1098,
           "ci95_ms": [
-            11.3567,
-            26.0284
+            4.1528,
+            5.5182
           ],
           "digest": "75de78e6"
         }
@@ -51,18 +51,18 @@
       "artifact_bytes": 33480,
       "workloads": {
         "crc32": {
-          "median_ms": 14.0611,
+          "median_ms": 6.1984,
           "ci95_ms": [
-            12.7327,
-            69.7583
+            5.0468,
+            150.6425
           ],
           "digest": "290ef85e"
         },
         "chacha_qround": {
-          "median_ms": 14.4216,
+          "median_ms": 7.3811,
           "ci95_ms": [
-            7.7002,
-            16.5463
+            5.6234,
+            9.6635
           ],
           "digest": "75de78e6"
         }
@@ -72,18 +72,18 @@
       "artifact_bytes": 33480,
       "workloads": {
         "crc32": {
-          "median_ms": 15.5624,
+          "median_ms": 4.9045,
           "ci95_ms": [
-            9.7555,
-            34.1935
+            4.4016,
+            5.2575
           ],
           "digest": "290ef85e"
         },
         "chacha_qround": {
-          "median_ms": 20.2889,
+          "median_ms": 5.0838,
           "ci95_ms": [
-            11.0539,
-            41.4344
+            4.7046,
+            7.8356
           ],
           "digest": "75de78e6"
         }
@@ -93,18 +93,18 @@
       "artifact_bytes": 465,
       "workloads": {
         "crc32": {
-          "median_ms": 238.251,
+          "median_ms": 63.3353,
           "ci95_ms": [
-            227.3905,
-            316.576
+            58.7273,
+            70.9837
           ],
           "digest": "290ef85e"
         },
         "chacha_qround": {
-          "median_ms": 276.3917,
+          "median_ms": 70.2308,
           "ci95_ms": [
-            239.595,
-            411.2717
+            66.956,
+            87.255
           ],
           "digest": "75de78e6"
         }
@@ -114,23 +114,232 @@
       "artifact_bytes": 452,
       "workloads": {
         "crc32": {
-          "median_ms": 273.8939,
+          "median_ms": 77.3932,
           "ci95_ms": [
-            207.3799,
-            544.3267
+            64.5833,
+            82.9893
           ],
           "digest": "290ef85e"
         },
         "chacha_qround": {
-          "median_ms": 216.3756,
+          "median_ms": 82.4753,
           "ci95_ms": [
-            187.7786,
-            241.2491
+            71.6167,
+            92.4353
           ],
           "digest": "75de78e6"
         }
       }
     }
   },
-  "sha256_of_workloads": "c305454dc80ccc63ea1c514425bf7362135cb194d6ee9e74c4d76a9fd871436f"
+  "upstream_10_workloads": [
+    {
+      "workload": "SQLite 3.54 (ARM64)",
+      "file": "alpine_sqlite3_upstream.wasm",
+      "raw_bytes": 25928006,
+      "gzip_bytes": 3586446,
+      "imports": 0,
+      "compile_ms": 53.05,
+      "instantiate_median_ms": 7.676,
+      "instantiate_ci95_ms": [
+        5.8147,
+        10.6093
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "zlib 1.3 (RV64)",
+      "file": "alpine_riscv64_libz_upstream.wasm",
+      "raw_bytes": 851486,
+      "gzip_bytes": 173933,
+      "imports": 0,
+      "compile_ms": 5.75,
+      "instantiate_median_ms": 0.13,
+      "instantiate_ci95_ms": [
+        0.1003,
+        0.2515
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "zstd 1.6.0 (x64)",
+      "file": "alpine_zstd16_upstream.wasm",
+      "raw_bytes": 8833015,
+      "gzip_bytes": 1297076,
+      "imports": 0,
+      "compile_ms": 14.86,
+      "instantiate_median_ms": 1.657,
+      "instantiate_ci95_ms": [
+        1.4205,
+        2.7591
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "libpng 1.6 (x64)",
+      "file": "alpine_libpng16_upstream.wasm",
+      "raw_bytes": 1933990,
+      "gzip_bytes": 353442,
+      "imports": 0,
+      "compile_ms": 4.38,
+      "instantiate_median_ms": 1.128,
+      "instantiate_ci95_ms": [
+        0.824,
+        3.2667
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "jq 1.8 (x64)",
+      "file": "alpine_jq18_upstream.wasm",
+      "raw_bytes": 2690250,
+      "gzip_bytes": 542561,
+      "imports": 0,
+      "compile_ms": 13.01,
+      "instantiate_median_ms": 0.532,
+      "instantiate_ci95_ms": [
+        0.408,
+        32.8947
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "minisign 2.0 (Mach-O)",
+      "file": "macos_minisign_upstream.wasm",
+      "raw_bytes": 1233611,
+      "gzip_bytes": 255020,
+      "imports": 0,
+      "compile_ms": 1.91,
+      "instantiate_median_ms": 0.07,
+      "instantiate_ci95_ms": [
+        0.0612,
+        0.2182
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "GNU bc 1.08 (x64)",
+      "file": "alpine_bc_cli_upstream.wasm",
+      "raw_bytes": 517399,
+      "gzip_bytes": 113100,
+      "imports": 0,
+      "compile_ms": 1.72,
+      "instantiate_median_ms": 0.12,
+      "instantiate_ci95_ms": [
+        0.0685,
+        0.2447
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "Lua 5.4 (x64)",
+      "file": "alpine_lua54_upstream.wasm",
+      "raw_bytes": 2064111,
+      "gzip_bytes": 384810,
+      "imports": 0,
+      "compile_ms": 12.36,
+      "instantiate_median_ms": 0.087,
+      "instantiate_ci95_ms": [
+        0.0776,
+        0.2689
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "Freedoom (x64)",
+      "file": "x64_doomgeneric_freedoom.wasm",
+      "raw_bytes": 4008635,
+      "gzip_bytes": 639633,
+      "imports": 0,
+      "compile_ms": 6.12,
+      "instantiate_median_ms": 1.176,
+      "instantiate_ci95_ms": [
+        0.9123,
+        1.6844
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "PhysX 5.x (x64)",
+      "file": "x64_physx_rigidbody_3d.wasm",
+      "raw_bytes": 481297,
+      "gzip_bytes": 123584,
+      "imports": 0,
+      "compile_ms": 1.66,
+      "instantiate_median_ms": 0.054,
+      "instantiate_ci95_ms": [
+        0.0446,
+        0.1947
+      ],
+      "harden_traps": [
+        -2147483647,
+        -2147483646,
+        -2147483645,
+        -2147483644,
+        -2147483643
+      ]
+    }
+  ],
+  "host_runners": {
+    "native_clang_o2": true,
+    "node_v8_wasm": true,
+    "wasmtime": false,
+    "qemu_user": false,
+    "rosetta2_explicitly_disabled": true
+  },
+  "sha256_of_workloads": "57c9e3c6af2e56fb7f4fb2409879f3e056e8d05b8f0542ab68cf301edfd4be45"
 }

@@ -6,14 +6,21 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-echo "[janus-ae] Step 1/3: Building catalog manifest & verifying site parity..."
+echo "[janus-ae] Step 1/5: Building catalog manifest, lazy category splits & verifying site parity..."
 python3 scripts/build_catalog_manifest.py
+python3 scripts/split_app_modules.py
 python3 scripts/check_parity.py
 
-echo "[janus-ae] Step 2/3: Running 6-configuration benchmark suite (--quick)..."
+echo "[janus-ae] Step 2/5: Running legal clearance & forbidden-hash scanner..."
+python3 scripts/audit_legal_clearance.py --root . --notices THIRD_PARTY_NOTICES.md --manifest docs/data/catalog_manifest.json
+
+echo "[janus-ae] Step 3/5: Validating runnable developer guides..."
+python3 scripts/test_docs_snippets.py
+
+echo "[janus-ae] Step 4/5: Running 6-configuration + 10-upstream benchmark suite (--quick)..."
 python3 benchmarks/run_benchmarks.py --quick
 
-echo "[janus-ae] Step 3/3: Demonstrating mutation sensitivity on benchmark checksum..."
+echo "[janus-ae] Step 5/5: Demonstrating mutation sensitivity on benchmark checksum..."
 python3 - <<'PY'
 import hashlib, json, pathlib
 p = pathlib.Path("benchmarks/results.json")

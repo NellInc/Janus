@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "platforms_checked": 34,
+  "upstream_foss_platforms": 33,
+  "clean_room_platforms": 1,
+  "legal_scanner_mutation_caught": true,
+  "platforms": [
+    {
+      "task": "T112",
+      "platform": "NES",
+      "key": "nes_2a03_ppu_apu",
+      "provenance": "upstream_binary",
+      "label": "Nintendo NES / Famicom \u00b7 Breathing Earth"
+    },
+    {
+      "task": "T113",
+      "platform": "SNES",
+      "key": "snes_65c816_mode7_spc700",
+      "provenance": "upstream_source",
+      "label": "Super Nintendo / SFC 65C816 (MIT Coin Dash ROM + LakeSnes S-DSP)"
+    },
+    {
+      "task": "T114",
+      "platform": "N64",
+      "key": "n64_r4300i_rdp_3d",
+      "provenance": "upstream_source",
+      "label": "Nintendo 64 MIPS-BE (CC0 Anarch 3D FPS + Exp Pak)"
+    },
+    {
+      "task": "T115",
+      "platform": "GameCube / Wii (zero libogc)",
+      "key": "gamecube_wii_gx_3d",
+      "provenance": "upstream_binary",
+      "label": "GameCube / Wii PPC32 (MIT crater_crackdown.dol)"
+    },
+    {
+      "task": "T116",
+      "platform": "Game Boy",
+      "key": "tobu_gameboy",
+      "provenance": "upstream_binary",
+      "label": "Game Boy SM83 (Tobu Tobu Girl)"
+    },
+    {
+      "task": "T117",
+      "platform": "GBA",
+      "key": "gba_arkanoid",
+      "provenance": "upstream_binary",
+      "label": "Game Boy Advance \u00b7 @rkanoid MODERN / Apotris"
+    },
+    {
+      "task": "T118",
+      "platform": "Nintendo DS",
+      "key": "nintendo_ds_arm9_dual_3d",
+      "provenance": "upstream_source",
+      "label": "2004 Nintendo DS Dual-Screen ARM9 (MIT 2048-nds)"
+    },
+    {
+      "task": "T119",
+      "platform": "Virtual Boy",
+      "key": "virtualboy_v810_stereo_3d",
+      "provenance": "upstream_binary",
+      "label": "Virtual Boy NEC V810 (BSD-3 VBeat16k.vb)"
+    },
+    {
+      "task": "T120",
+      "platform": "Nintendo Switch 1",
+      "key": "switch_tegra_maxwell_3d",
+      "provenance": "upstream_source",
+      "label": "Nintendo Switch ARM64 (MIT TinyGL + Neon Joy-Con)"
+    },
+    {
+      "task": "T121",
+      "platform": "PS1",
+      "key": "ps1_r3000a_gte_3d",
+      "provenance": "upstream_source",
+      "label": "PlayStation 1 R3000A (MIT OpenSNES Breakout MIPS32)"
+    },
+    {
+      "task": "T122",
+      "platform": "PS2",
+      "key": "ps2_cubes_3d",
+      "provenance": "upstream_binary",
+      "label": "PlayStation 2 R5900+VU0 (MIT 3D Lit Cubes)"
+    },
+    {
+      "task": "T123",
+      "platform": "PS3",
+      "key": "ps3_rsxkit_3d",
+      "provenance": "upstream_binary",
+      "label": "PlayStation 3 Cell PPC64 (MIT rsxkit + XMB)"
+    },
+    {
+      "task": "T124",
+      "platform": "PSP",
+      "key": "sony_psp_allegrex_gu_3d",
+      "provenance": "upstream_source",
+      "label": "2004 Sony PSP Allegrex MIPS32 (MIT paper-psp)"
+    },
+    {
+      "task": "T125",
+      "platform": "PocketStation",
+      "key": "pocketstation_arm7_lcd",
+      "provenance": "upstream_binary",
+      "label": "Sony PocketStation ARM7 (MIT tetris.bin + STN LCD)"
+    },
+    {
+      "task": "T126",
+      "platform": "Sega Genesis",
+      "key": "genesis_ym2612_vdp_stress",
+      "provenance": "upstream_binary",
+      "label": "Sega Genesis 68k (MIT battle-4tris.bin)"
+    },
+    {
+      "task": "T127",
+      "platform": "Sega Master System / GG",
+      "key": "sega_master_system_gamegear",
+      "provenance": "upstream_source",
+      "label": "1985 Sega Master System / Game Gear Z80 (MIT emu2413 + emu76489)"
+    },
+    {
+      "task": "T128",
+      "platform": "Sega Saturn",
+      "key": "saturn_sh2_vdp1_3d",
+      "provenance": "clean_room",
+      "label": "Sega Saturn SH-2 BE (VDP2 RBG0 + VDP1 Quads)"
+    },
+    {
+      "task": "T129",
+      "platform": "Sega Dreamcast",
+      "key": "dreamcast_sh4_pvr2_3d",
+      "provenance": "upstream_binary",
+      "label": "Sega Dreamcast SH-4A (MIT chroma-circuit.elf)"
+    },
+    {
+      "task": "T130",
+      "platform": "PC Engine / TG-16",
+      "key": "pce_huc6280_vdc_psg",
+      "provenance": "upstream_binary",
+      "label": "PC Engine HuC6280 (MIT pce_test2.pce)"
+    },
+    {
+      "task": "T131",
+      "platform": "3DO",
+      "key": "3do_arm60_madam_3d",
+      "provenance": "upstream_source",
+      "label": "3DO ARM60 (CC0 small3dlib 3D City)"
+    },
+    {
+      "task": "T132",
+      "platform": "Atari 2600",
+      "key": "atari2600_tia_beam_racing",
+      "provenance": "upstream_binary",
+      "label": "Atari 2600 VCS 6507 (MIT tetris26.bin + Woodgrain)"
+    },
+    {
+      "task": "T133",
+      "platform": "Atari Jaguar",
+      "key": "jaguar_m68k_tom_jerry_3d",
+      "provenance": "upstream_binary",
+      "label": "Atari Jaguar 68k (PD jag_ball.cof)"
+    },
+    {
+      "task": "T134",
+      "platform": "Neo Geo",
+      "key": "neogeo_skylance",
+      "provenance": "upstream_binary",
+      "label": "SNK Neo Geo 68k (Sky Lance)"
+    },
+    {
+      "task": "T135",
+      "platform": "MSX2",
+      "key": "msx2_z80_v9938_ay8910",
+      "provenance": "upstream_binary",
+      "label": "MSX / MSX2 Z80 (Unlicense c0man.rom)"
+    },
+    {
+      "task": "T136",
+      "platform": "Commodore Amiga",
+      "key": "amiga_1000_4000_ocs_aga",
+      "provenance": "upstream_binary",
+      "label": "Amiga 68k (Unlicense CopperPlasma Hunk)"
+    },
+    {
+      "task": "T137",
+      "platform": "Atari ST",
+      "key": "atari_st_shifter_ym2149",
+      "provenance": "upstream_source",
+      "label": "Atari 520ST / 1040ST 68000 (Shifter + MIT emu2149 YM2149F)"
+    },
+    {
+      "task": "T138",
+      "platform": "Commodore 64",
+      "key": "c64_vic2_sid_6581_8580",
+      "provenance": "upstream_binary",
+      "label": "Commodore 64 (MIT Invaders + 6581/8580 SID)"
+    },
+    {
+      "task": "T139",
+      "platform": "BBC Micro",
+      "key": "bbc_micro_sn76489",
+      "provenance": "upstream_binary",
+      "label": "BBC Micro Model B 6502 (MIT 1993 Onslaught + MIT emu76489)"
+    },
+    {
+      "task": "T140",
+      "platform": "Apple II",
+      "key": "apple2_hires_speaker",
+      "provenance": "upstream_source",
+      "label": "Apple II / IIe 6502 (Hi-Res Brick-Out + MIT emu2149 Mockingboard)"
+    },
+    {
+      "task": "T141",
+      "platform": "Vectrex",
+      "key": "m6809_vectrex_vector_crt",
+      "provenance": "upstream_source",
+      "label": "GCE Vectrex 6809 (MIT AniFace CC 2024)"
+    },
+    {
+      "task": "T142",
+      "platform": "Original Xbox",
+      "key": "xbox_orig_nv2a_3d",
+      "provenance": "upstream_binary",
+      "label": "Original Xbox x86-32 (NV2A 3D X-Prism + MIT default.xbe)"
+    },
+    {
+      "task": "T143",
+      "platform": "Xbox 360",
+      "key": "xbox360_xenon_xenos_3d",
+      "provenance": "upstream_source",
+      "label": "Xbox 360 Xenon PPC (MIT xsdk + Xenos 3D)"
+    },
+    {
+      "task": "T144",
+      "platform": "Classic 68k Mac",
+      "key": "m68k_classic_mac_aline_traps",
+      "provenance": "upstream_binary",
+      "label": "Classic 68k Mac (MIT Minesweeper DA DRVR)"
+    },
+    {
+      "task": "T145",
+      "platform": "PowerPC Mac (Glypha III + TinyGL)",
+      "key": "ppc_mac_6100_g3_g4_g5",
+      "provenance": "upstream_source",
+      "label": "PowerPC Macs 6100 / G3 / G4 Cube / G5 (MIT TinyGL)"
+    }
+  ]
+}

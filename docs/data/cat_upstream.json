@@ -1,0 +1,150 @@
+{
+  "category": "upstream",
+  "count": 24,
+  "demos": [
+    {
+      "key": "win64_tcc",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Win64 TCC (.exe compiler)"
+    },
+    {
+      "key": "macos_minisign",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream macOS minisign (Mach-O Ed25519)"
+    },
+    {
+      "key": "win64_minisign_x64",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Win64 x64 minisign.exe (PE32+ Ed25519)"
+    },
+    {
+      "key": "win64_minisign_arm64",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Win64 ARM64 minisign.exe (PE32+ Ed25519)"
+    },
+    {
+      "key": "alpine_bc",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine GNU bc 1.08.2 (x86-64 PIE CLI)"
+    },
+    {
+      "key": "alpine_libpng16",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine libpng 1.6.59 (.so PNG)"
+    },
+    {
+      "key": "alpine_zstd16",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine libzstd 1.6 (.so 140.7K)"
+    },
+    {
+      "key": "alpine_lua54",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine Lua 5.4 (.so REPL)"
+    },
+    {
+      "key": "alpine_jq18",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine JQ 1.8 (.so JSON)"
+    },
+    {
+      "key": "alpine_sqlite3",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine SQLite 3.54.1 (.so SQL)"
+    },
+    {
+      "key": "alpine_riscv64_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine RISC-V 64 libz (.so)"
+    },
+    {
+      "key": "alpine_s390x_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine IBM s390x libz (.so)"
+    },
+    {
+      "key": "alpine_armv7_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine ARM32 Thumb-2 libz (.so)"
+    },
+    {
+      "key": "debian_ppc_be_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Debian PowerPC 32 BE libz (.so)"
+    },
+    {
+      "key": "debian_m68k_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Debian Motorola 68k libz (.so)"
+    },
+    {
+      "key": "debian_mips_be_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Debian MIPS32 BE libz (.so)"
+    },
+    {
+      "key": "debian_mips_le_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Debian MIPS32 LE libz (.so)"
+    },
+    {
+      "key": "alpine_x86_32_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine x86-32 i386 libz (.so)"
+    },
+    {
+      "key": "debian_sparc64_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Debian UltraSPARC V9 sparc64 libz (.so)"
+    },
+    {
+      "key": "debian_sparc32_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Debian SPARC V8 32-bit libz (.so)"
+    },
+    {
+      "key": "debian_alpha_libz",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Debian DEC Alpha AXP libz (.so)"
+    },
+    {
+      "key": "alpine_x64_libbz2",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine x86-64 libbz2 1.0.8 (.so BWT)"
+    },
+    {
+      "key": "alpine_x64_liblzma",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine x86-64 XZ liblzma 5.8.5 (.so LZMA2)"
+    },
+    {
+      "key": "alpine_gzip",
+      "category": "upstream",
+      "provenance": "upstream_binary",
+      "label": "Upstream Alpine gzip.static (ARM64 ELF)"
+    }
+  ]
+}

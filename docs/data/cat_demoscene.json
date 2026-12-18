@@ -1,0 +1,30 @@
+{
+  "category": "demoscene",
+  "count": 4,
+  "demos": [
+    {
+      "key": "second_reality",
+      "category": "demoscene",
+      "provenance": "upstream_source",
+      "label": "1993 Second Reality (7-Scene Demo)"
+    },
+    {
+      "key": "farbrausch_ktg_v2",
+      "category": "demoscene",
+      "provenance": "upstream_source",
+      "label": "Farbrausch .kkrieger (OpenKTG + V2)"
+    },
+    {
+      "key": "mda_jx10",
+      "category": "demoscene",
+      "provenance": "upstream_source",
+      "label": "1999 mdaJX10 MIT Synth (WebAudio)"
+    },
+    {
+      "key": "x64_sdl2",
+      "category": "demoscene",
+      "provenance": "upstream_source",
+      "label": "x86-64 SDL2 3D Demoscene (MIT Perlin + Trefoil)"
+    }
+  ]
+}

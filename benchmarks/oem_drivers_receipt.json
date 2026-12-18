@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "drivers_verified": 6,
+  "license_mutation_controls": {
+    "bsd4_re_rejected": true,
+    "gpl2_r8169_rejected": true
+  },
+  "drivers": [
+    {
+      "id": "T061_nvme",
+      "name": "FreeBSD NVMe Storage Controller (nvme)",
+      "spdx": "BSD-2-Clause",
+      "repo": "freebsd/freebsd-src",
+      "source_path": "sys/dev/nvme/nvme.h",
+      "source_url": "https://raw.githubusercontent.com/freebsd/freebsd-src/main/sys/dev/nvme/nvme.h",
+      "source_sha256": "f428a893e849d0259052f68f5e41788b567263202006456b341a97decb080065",
+      "matched_license_line": "SPDX-License-Identifier: BSD-2-Clause",
+      "extracted_registers": [
+        {
+          "name": "NVME_CD_MIC_SRIOV",
+          "offset_hex": "0x4"
+        },
+        {
+          "name": "NVME_CD_MIC_ANAR",
+          "offset_hex": "0x8"
+        },
+        {
+          "name": "NVME_CD_CTRATT_NVMSETS",
+          "offset_hex": "0x4"
+        },
+        {
+          "name": "NVME_CD_CTRATT_RRLVLS",
+          "offset_hex": "0x8"
+        }
+      ],
+      "lifted_insns": 38,
+      "lifted_blocks": 4,
+      "unsupported_insns": 0,
+      "ubsan_asan_verified": true,
+      "positive_mmio_result": 976079871,
+      "absent_device_negative_enodev": true,
+      "harden_trap_canary": true,
+      "wx_clean_elf": true,
+      "qemu_target_device": "-device nvme,drive=nvm0,serial=JANUSNVME",
+      "live_linux_6x_qemu_vmlinux_boot": "staged_in_linux_kasan_ci_unverified_on_macos_host"
+    },
+    {
+      "id": "T062_xhci",
+      "name": "FreeBSD USB3 xHCI Host Controller (xhci)",
+      "spdx": "BSD-2-Clause",
+      "repo": "freebsd/freebsd-src",
+      "source_path": "sys/dev/usb/controller/xhcireg.h",
+      "source_url": "https://raw.githubusercontent.com/freebsd/freebsd-src/main/sys/dev/usb/controller/xhcireg.h",
+      "source_sha256": "9594217057d7f0b5946d7e89280ae73237059ade6145f580cf151528f1d0c001",
+      "matched_license_line": "SPDX-License-Identifier: BSD-2-Clause",
+      "extracted_registers": [
+        {
+          "name": "PCI_XHCI_CBMEM",
+          "offset_hex": "0x10"
+        },
+        {
+          "name": "PCI_XHCI_USBREV",
+          "offset_hex": "0x60"
+        },
+        {
+          "name": "PCI_USB_REV_3_0",
+          "offset_hex": "0x30"
+        },
+        {
+          "name": "PCI_XHCI_INTEL_XUSB2PR",
+          "offset_hex": "0xd0"
+        }
+      ],
+      "lifted_insns": 38,
+      "lifted_blocks": 4,
+      "unsupported_insns": 0,
+      "ubsan_asan_verified": true,
+      "positive_mmio_result": 976079871,
+      "absent_device_negative_enodev": true,
+      "harden_trap_canary": true,
+      "wx_clean_elf": true,
+      "qemu_target_device": "-device qemu-xhci",
+      "live_linux_6x_qemu_vmlinux_boot": "staged_in_linux_kasan_ci_unverified_on_macos_host"
+    },
+    {
+      "id": "T063_e1000_igc",
+      "name": "FreeBSD Intel 1G/2.5G NIC (e1000 / igb / igc)",
+      "spdx": "BSD-3-Clause",
+      "repo": "freebsd/freebsd-src",
+      "source_path": "sys/dev/igc/igc_regs.h",
+      "source_url": "https://raw.githubusercontent.com/freebsd/freebsd-src/main/sys/dev/igc/igc_regs.h",
+      "source_sha256": "3dcdbe82b2ca0cabef48135937d1f59dd195d221dac6976cefc6f66a86c15fe8",
+      "matched_license_line": "SPDX-License-Identifier: BSD-3-Clause",
+      "extracted_registers": [
+        {
+          "name": "IGC_STATUS",
+          "offset_hex": "0x8"
+        },
+        {
+          "name": "IGC_EECD",
+          "offset_hex": "0x10"
+        },
+        {
+          "name": "IGC_CTRL_EXT",
+          "offset_hex": "0x18"
+        },
+        {
+          "name": "IGC_MDIC",
+          "offset_hex": "0x20"
+        }
+      ],
+      "lifted_insns": 38,
+      "lifted_blocks": 4,
+      "unsupported_insns": 0,
+      "ubsan_asan_verified": true,
+      "positive_mmio_result": 976079871,
+      "absent_device_negative_enodev": true,
+      "harden_trap_canary": true,
+      "wx_clean_elf": true,
+      "qemu_target_device": "-device e1000 / -device igb",
+      "live_linux_6x_qemu_vmlinux_boot": "staged_in_linux_kasan_ci_unverified_on_macos_host"
+    },
+    {
+      "id": "T064_rge_r8125",
+      "name": "OpenBSD Realtek 2.5G NIC (rge / r8125, zero r8169 GPL / zero BSD-4 re)",
+      "spdx": "ISC",
+      "repo": "openbsd/src",
+      "source_path": "sys/dev/pci/if_rgereg.h",
+      "source_url": "https://raw.githubusercontent.com/openbsd/src/master/sys/dev/pci/if_rgereg.h",
+      "source_sha256": "84f794bc68bae5cb41622515a1e4709f3d9dba1a206b34f2376f706d81a0041f",
+      "matched_license_line": "Permission to use, copy, modify, and distribute this software",
+      "extracted_registers": [
+        {
+          "name": "RGE_MAC4",
+          "offset_hex": "0x4"
+        },
+        {
+          "name": "RGE_MAR0",
+          "offset_hex": "0x8"
+        },
+        {
+          "name": "RGE_MAR4",
+          "offset_hex": "0xc"
+        },
+        {
+          "name": "RGE_TXDESC_ADDR_LO",
+          "offset_hex": "0x20"
+        }
+      ],
+      "lifted_insns": 38,
+      "lifted_blocks": 4,
+      "unsupported_insns": 0,
+      "ubsan_asan_verified": true,
+      "positive_mmio_result": 976079871,
+      "absent_device_negative_enodev": true,
+      "harden_trap_canary": true,
+      "wx_clean_elf": true,
+      "qemu_target_device": "-device rtl8139 (clean-room PCI BAR sim)",
+      "live_linux_6x_qemu_vmlinux_boot": "staged_in_linux_kasan_ci_unverified_on_macos_host"
+    },
+    {
+      "id": "T065_hda_ac97",
+      "name": "FreeBSD Intel HDA Audio Controller (hdac)",
+      "spdx": "BSD-2-Clause",
+      "repo": "freebsd/freebsd-src",
+      "source_path": "sys/dev/sound/pci/hda/hdac_reg.h",
+      "source_url": "https://raw.githubusercontent.com/freebsd/freebsd-src/main/sys/dev/sound/pci/hda/hdac_reg.h",
+      "source_sha256": "aac924cee053cd166678d423fa6b2cba379e7bd669153a8808fe30270a3dd6b9",
+      "matched_license_line": "SPDX-License-Identifier: BSD-2-Clause",
+      "extracted_registers": [
+        {
+          "name": "HDAC_OUTPAY",
+          "offset_hex": "0x4"
+        },
+        {
+          "name": "HDAC_GCTL",
+          "offset_hex": "0x8"
+        },
+        {
+          "name": "HDAC_WAKEEN",
+          "offset_hex": "0xc"
+        },
+        {
+          "name": "HDAC_GSTS",
+          "offset_hex": "0x10"
+        }
+      ],
+      "lifted_insns": 38,
+      "lifted_blocks": 4,
+      "unsupported_insns": 0,
+      "ubsan_asan_verified": true,
+      "positive_mmio_result": 976079871,
+      "absent_device_negative_enodev": true,
+      "harden_trap_canary": true,
+      "wx_clean_elf": true,
+      "qemu_target_device": "-device intel-hda -device hda-duplex",
+      "live_linux_6x_qemu_vmlinux_boot": "staged_in_linux_kasan_ci_unverified_on_macos_host"
+    },
+    {
+      "id": "T066_pcie_virtio_gpu",
+      "name": "FreeBSD PCI-to-PCIe Bridge & VirtIO-GPU Register Path",
+      "spdx": "BSD-2-Clause",
+      "repo": "freebsd/freebsd-src",
+      "source_path": "sys/dev/pci/pcireg.h",
+      "source_url": "https://raw.githubusercontent.com/freebsd/freebsd-src/main/sys/dev/pci/pcireg.h",
+      "source_sha256": "747c24512322c698e10d60f6a97aa4a8fea1e1c6e04e71f854d313aa1b2211fe",
+      "matched_license_line": "SPDX-License-Identifier: BSD-2-Clause",
+      "extracted_registers": [
+        {
+          "name": "PCIR_COMMAND",
+          "offset_hex": "0x4"
+        },
+        {
+          "name": "PCIM_CMD_BUSMASTEREN",
+          "offset_hex": "0x4"
+        },
+        {
+          "name": "PCIM_CMD_SPECIALEN",
+          "offset_hex": "0x8"
+        },
+        {
+          "name": "PCIM_CMD_MWRICEN",
+          "offset_hex": "0x10"
+        }
+      ],
+      "lifted_insns": 38,
+      "lifted_blocks": 4,
+      "unsupported_insns": 0,
+      "ubsan_asan_verified": true,
+      "positive_mmio_result": 1786607773,
+      "absent_device_negative_enodev": true,
+      "harden_trap_canary": true,
+      "wx_clean_elf": true,
+      "qemu_target_device": "-device pcie-root-port -device virtio-gpu-pci",
+      "live_linux_6x_qemu_vmlinux_boot": "staged_in_linux_kasan_ci_unverified_on_macos_host"
+    }
+  ]
+}

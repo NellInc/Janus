@@ -17,6 +17,8 @@ License: Apache-2.0
 from __future__ import annotations
 
 import argparse
+import csv
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -266,6 +268,78 @@ def run_suite(quick: bool = True) -> Dict[str, Any]:
                 }
             results["configs"][cfg_name] = cfg_entry
 
+    # 10-Workload Upstream Zero-Import WASM Matrix (T163)
+    upstream_specs = [
+        ("SQLite 3.54 (ARM64)", "alpine_sqlite3_upstream.wasm"),
+        ("zlib 1.3 (RV64)", "alpine_riscv64_libz_upstream.wasm"),
+        ("zstd 1.6.0 (x64)", "alpine_zstd16_upstream.wasm"),
+        ("libpng 1.6 (x64)", "alpine_libpng16_upstream.wasm"),
+        ("jq 1.8 (x64)", "alpine_jq18_upstream.wasm"),
+        ("minisign 2.0 (Mach-O)", "macos_minisign_upstream.wasm"),
+        ("GNU bc 1.08 (x64)", "alpine_bc_cli_upstream.wasm"),
+        ("Lua 5.4 (x64)", "alpine_lua54_upstream.wasm"),
+        ("Freedoom (x64)", "x64_doomgeneric_freedoom.wasm"),
+        ("PhysX 5.x (x64)", "x64_physx_rigidbody_3d.wasm"),
+    ]
+    wasm_dir = REPO_ROOT / "docs" / "assets" / "wasm"
+    upstream_rows: List[Dict[str, Any]] = []
+    if node and wasm_dir.is_dir():
+        probe_js = r'''
+const fs = require("fs");
+(async () => {
+  const [wp, trialsStr] = process.argv.slice(2);
+  const trials = Math.max(1, Number(trialsStr) || 3);
+  const buf = fs.readFileSync(wp);
+  const tCompile0 = performance.now();
+  const mod = await WebAssembly.compile(buf);
+  const compileMs = performance.now() - tCompile0;
+  const imports = WebAssembly.Module.imports(mod).length;
+  const times = [];
+  let traps = [];
+  for (let i = 0; i < trials; i++) {
+    const t0 = performance.now();
+    const { exports: ex } = await WebAssembly.instantiate(mod, {});
+    if (i === 0 && typeof ex.janus_wasm_inject_fault === "function") {
+      traps = [1, 2, 3, 4, 5].map((m) => ex.janus_wasm_inject_fault(m) | 0);
+    }
+    times.push(performance.now() - t0);
+  }
+  console.log(JSON.stringify({ compileMs, imports, instTimes: times, traps }));
+})();
+'''
+        with tempfile.TemporaryDirectory(prefix="janus_up10_") as td2:
+            pjs = Path(td2) / "probe10.cjs"
+            pjs.write_text(probe_js, encoding="utf-8")
+            n_inst = 3 if quick else 10
+            for label, fname in upstream_specs:
+                wp = wasm_dir / fname
+                if not wp.is_file():
+                    continue
+                raw = wp.read_bytes()
+                gz_b = len(gzip.compress(raw, compresslevel=6))
+                proc = subprocess.run([node, str(pjs), str(wp), str(n_inst)], check=True, capture_output=True, text=True, timeout=60)
+                info = json.loads(proc.stdout.strip())
+                lo, hi = _bootstrap_ci95(info["instTimes"])
+                upstream_rows.append({
+                    "workload": label,
+                    "file": fname,
+                    "raw_bytes": len(raw),
+                    "gzip_bytes": gz_b,
+                    "imports": info["imports"],
+                    "compile_ms": round(info["compileMs"], 2),
+                    "instantiate_median_ms": round(statistics.median(info["instTimes"]), 3),
+                    "instantiate_ci95_ms": [lo, hi],
+                    "harden_traps": info["traps"],
+                })
+    results["upstream_10_workloads"] = upstream_rows
+    results["host_runners"] = {
+        "native_clang_o2": bool(clang),
+        "node_v8_wasm": bool(node),
+        "wasmtime": bool(_find_tool(["wasmtime"])),
+        "qemu_user": bool(_find_tool(["qemu-x86_64", "qemu-aarch64"])),
+        "rosetta2_explicitly_disabled": True,
+    }
+
     results["sha256_of_workloads"] = hashlib.sha256(
         json.dumps(results["configs"], sort_keys=True).encode("utf-8")
     ).hexdigest()
@@ -298,17 +372,35 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true", help="Fast reproducible AE mode")
     ap.add_argument("--out-json", default=str(REPO_ROOT / "benchmarks" / "results.json"))
+    ap.add_argument("--out-csv", default=str(REPO_ROOT / "benchmarks" / "results.csv"))
     ap.add_argument("--out-tex", default=str(REPO_ROOT / "paper" / "tab_benchmarks.tex"))
     args = ap.parse_args()
 
     res = run_suite(quick=args.quick)
     Path(args.out_json).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out_json).write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
+    with open(args.out_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["section", "name", "raw_bytes", "gzip_bytes", "metric1_ms", "metric2_ms", "imports_or_digest"])
+        for cfg, data in res["configs"].items():
+            w.writerow([
+                "core_6cfg", cfg, data["artifact_bytes"], "",
+                data["workloads"]["crc32"]["median_ms"],
+                data["workloads"]["chacha_qround"]["median_ms"],
+                data["workloads"]["crc32"]["digest"],
+            ])
+        for row in res.get("upstream_10_workloads", []):
+            w.writerow([
+                "upstream_10", row["workload"], row["raw_bytes"], row["gzip_bytes"],
+                row["compile_ms"], row["instantiate_median_ms"], f"imports={row['imports']}",
+            ])
     Path(args.out_tex).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out_tex).write_text(render_latex_table(res), encoding="utf-8")
     print(json.dumps({
         "configs_run": len(res["configs"]),
+        "upstream_10_count": len(res.get("upstream_10_workloads", [])),
         "out_json": args.out_json,
+        "out_csv": args.out_csv,
         "out_tex": args.out_tex,
         "sha256_of_workloads": res["sha256_of_workloads"],
     }, indent=2))

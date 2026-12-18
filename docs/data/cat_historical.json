@@ -1,0 +1,144 @@
+{
+  "category": "historical",
+  "count": 23,
+  "demos": [
+    {
+      "key": "sgi_indy_mips_iris_gl",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1993 SGI Indy MIPS R4400 (IRIS GL 3D + IRIX 4Dwm)"
+    },
+    {
+      "key": "nextcube_m68k_dps_www",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1988 NeXTcube 68030 (MegaPixel DPS + 1990 CERN WWW)"
+    },
+    {
+      "key": "sun_sparcstation_gx_v8",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1989 Sun SPARCstation SPARC V8 (GX 3D + OPEN LOOK)"
+    },
+    {
+      "key": "dec_alphastation_21064_3d",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1994 DEC AlphaStation 200 Alpha AXP (3D + OpenVMS / Tru64)"
+    },
+    {
+      "key": "hp9000_parisc_gecko_712",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1994 HP 9000 Model 712 PA-RISC (HP-UX VUE + Starbase CAD)"
+    },
+    {
+      "key": "ppc_le_prep_rs6000_nt4",
+      "category": "historical",
+      "provenance": "upstream_source",
+      "label": "1995 IBM RS/6000 40P PReP PowerPC LE (NT 4.0 + Endian Lab)"
+    },
+    {
+      "key": "sun_ultra60_sparc64_creator3d",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1998 Sun Ultra 60 UltraSPARC V9 64-Bit (Creator3D + VIS)"
+    },
+    {
+      "key": "ppc_mac_6100_g3_g4_g5",
+      "category": "historical",
+      "provenance": "upstream_source",
+      "label": "PowerPC Macs 6100 / G3 / G4 Cube / G5 (MIT TinyGL)"
+    },
+    {
+      "key": "m68k_classic_mac_aline_traps",
+      "category": "historical",
+      "provenance": "upstream_binary",
+      "label": "Classic 68k Mac (MIT Minesweeper DA DRVR)"
+    },
+    {
+      "key": "ibm_sys360_2250_crt",
+      "category": "historical",
+      "provenance": "upstream_source",
+      "label": "1964 IBM System/360 + 2250 CRT (LINPACK LU)"
+    },
+    {
+      "key": "s390x",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "IBM s390x Mainframe CRC-32 (User-Space ELF64)"
+    },
+    {
+      "key": "linux_x64",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "Linux x86-64 CLI (POSIX syscalls)"
+    },
+    {
+      "key": "arm64",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "ARM64 ChaCha20 (RFC 7539)"
+    },
+    {
+      "key": "pdp11",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1975 PDP-11 (16-bit UNIBUS)"
+    },
+    {
+      "key": "pdp11_70_unix_v7_rt11",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1975 DEC PDP-11/70 Console (Unix V7 / RT-11 .SAV / RSX-11M .TSK)"
+    },
+    {
+      "key": "cpm80_altair_imsai_z80",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1974 IMSAI 8080 / CP/M-80 Z80 (BDOS + Kaypro II + S-100)"
+    },
+    {
+      "key": "symbian_psion_epoc_e32",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1997 Psion Series 5 / Nokia 9210 Symbian EPOC E32 (ARM32)"
+    },
+    {
+      "key": "win31_win98_os2_warp_ne_le_lx",
+      "category": "historical",
+      "provenance": "upstream_source",
+      "label": "Win 3.1 NE / Win98 VxD LE / IBM OS/2 Warp 4 LX (x86 Lineage)"
+    },
+    {
+      "key": "plan9_beos_haiku_oglinux",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1992 Plan 9 Glenda / BeOS R5 Haiku / 1994 Linux 1.2.13 a.out"
+    },
+    {
+      "key": "ibm_aix_netware_os9_servers",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "IBM AIX XCOFF / Novell NetWare NLM / Microware OS-9/68k VMEbus"
+    },
+    {
+      "key": "nec_pc9801_opna_gdc",
+      "category": "historical",
+      "provenance": "upstream_source",
+      "label": "1982 NEC PC-9801 / 9821 (uPD7220 GDC + MIT emu2413 Yamaha FM)"
+    },
+    {
+      "key": "cray1_vector_supercomputer",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1976 Cray-1 Vector Supercomputer (64-Bit RISC-V RV64IMAC)"
+    },
+    {
+      "key": "xerox_alto_parc_gui",
+      "category": "historical",
+      "provenance": "clean_room",
+      "label": "1973 Xerox PARC Alto (Portrait BitBlt GUI + Maze War + Ethernet)"
+    }
+  ]
+}

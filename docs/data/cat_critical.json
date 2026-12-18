@@ -1,0 +1,96 @@
+{
+  "category": "critical",
+  "count": 15,
+  "demos": [
+    {
+      "key": "mil1750a_avionics_hud",
+      "category": "critical",
+      "provenance": "clean_room",
+      "label": "MIL-STD-1750A Avionics (Flight-Stick PFD + 1553B)"
+    },
+    {
+      "key": "vax_openvms_banking_3d",
+      "category": "critical",
+      "provenance": "upstream_binary",
+      "label": "DEC VAX-11/780 (NetBSD EM_VAX libbz2 Microscope)"
+    },
+    {
+      "key": "ia64_epic_nonstop_3d",
+      "category": "critical",
+      "provenance": "upstream_binary",
+      "label": "Intel Itanium 2 IA-64 (Debian EM_IA_64 EPIC libz)"
+    },
+    {
+      "key": "plc_iec61131_scada_grid",
+      "category": "critical",
+      "provenance": "upstream_source",
+      "label": "IEC 61131-3 PLC (Apache OpenPLC + Nautilus)"
+    },
+    {
+      "key": "fpga_ice40_lut4_bitstream",
+      "category": "critical",
+      "provenance": "upstream_source",
+      "label": "Lattice iCEstick iCE40 FPGA (ISC IceStorm)"
+    },
+    {
+      "key": "asic_jedec_gal22v10_pld",
+      "category": "critical",
+      "provenance": "upstream_binary",
+      "label": "JEDEC GAL22V10 / GAL16V8 (3 MIT .jed Chips)"
+    },
+    {
+      "key": "mcs51_8051_gpib_instrument",
+      "category": "critical",
+      "provenance": "clean_room",
+      "label": "1980 Intel 8051 / MCS-51 (IEEE-488 GPIB Oscilloscope &amp; DDS)"
+    },
+    {
+      "key": "tms320_ultrasound_doppler_dsp",
+      "category": "critical",
+      "provenance": "clean_room",
+      "label": "TI TMS320 Fixed-Point DSP (Cardiac / Fetal Ultrasound Doppler)"
+    },
+    {
+      "key": "xtensa_esp32_wifi_ble_devkit",
+      "category": "critical",
+      "provenance": "clean_room",
+      "label": "ESP32 Tensilica Xtensa LX6/LX7 (Wi-Fi/BLE Radio Firewall)"
+    },
+    {
+      "key": "avr_atmega328p_arduino_uno",
+      "category": "critical",
+      "provenance": "clean_room",
+      "label": "Atmel AVR ATmega328P / Arduino Uno (OLED Arcade &amp; PWM)"
+    },
+    {
+      "key": "pic18_picdem_industrial_lab",
+      "category": "critical",
+      "provenance": "clean_room",
+      "label": "Microchip PIC18F4550 PICDEM 2 Plus (LCD, Stepper &amp; ECCP)"
+    },
+    {
+      "key": "tricore_aurix_ecu_etcs",
+      "category": "critical",
+      "provenance": "clean_room",
+      "label": "Infineon TriCore AURIX TC397 (Automotive ECU &amp; Rail ETCS)"
+    },
+    {
+      "key": "msp430_infusion_pump_medical",
+      "category": "critical",
+      "provenance": "clean_room",
+      "label": "TI MSP430 Ultra-Low-Power (Clinical Infusion Pump &amp; ECG)"
+    },
+    {
+      "key": "bluetooth_patchram_hci_firewall",
+      "category": "critical",
+      "provenance": "clean_room",
+      "label": "Bluetooth PatchRAM (.hcd / .sfi / nRF52 BLE &amp; HID Guard)"
+    },
+    {
+      "key": "openbmc_uefi_edk2_preboot",
+      "category": "critical",
+      "provenance": "clean_room",
+      "label": "OpenBMC AST2600 FIT / TianoCore EDK2 UEFI / PostScript WASM"
+    }
+  ]
+}

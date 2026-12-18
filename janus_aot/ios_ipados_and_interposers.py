@@ -436,6 +436,11 @@ def parse_ios_armv7_macho(
         )
 
     text_seg = next((s for s in segments if s["name"] == "__TEXT"), None)
+    if text_seg is None and filetype == 1:
+        text_seg = next(
+            (s for s in segments if s["name"] == "" and s["filesize"] > 0 and (s["initprot"] & VM_PROT_EXECUTE)),
+            None,
+        )
     if text_seg is None:
         raise ValueError("32-bit iOS ARMv7 Mach-O missing required __TEXT segment")
     if text_seg["vmsize"] == 0 or text_seg["filesize"] == 0:

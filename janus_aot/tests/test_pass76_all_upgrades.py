@@ -189,8 +189,8 @@ def _validate_pass76_frontend(
         "Footer must advertise >= 116 live zero-import .wasm demos"
     )
 
-    # 33/33 ISA live-demo mapping coverage
-    assert len(isa_ids) == 33, f"Expected 33 ISA_CATALOG entries, got {len(isa_ids)}"
+    # 33+ ISA (33 CPU ISAs + PLC IL = 34) live-demo mapping coverage
+    assert len(isa_ids) >= 33, f"Expected >= 33 ISA_CATALOG entries, got {len(isa_ids)}"
     for isa_id in isa_ids:
         assert isa_id in isa_demo_map, f"ISA_DEMO_MAP missing CPU ISA: {isa_id}"
         assert isa_demo_map[isa_id] in modules, f"ISA_DEMO_MAP[{isa_id}] points to unknown demo {isa_demo_map[isa_id]}"

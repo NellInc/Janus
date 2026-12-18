@@ -2,6 +2,8 @@
 // Lazily imports Power Tools, WebMIDI/Drop-In, W3C Gamepad, and Rack/Mainframe Shells
 // while adding '/' fuzzy search, URL deep-linking, and the dismissible 60-second tour.
 
+import { mountPointerLockBar } from "./controls.js";
+
 const TOUR_STOPS = [
   { key: "alpine_bc", label: "1. Unmodified GNU bc (WebCrypto SHA-256)" },
   { key: "doomgeneric_freedoom", label: "2. Playable 1993 Freedoom (35 Hz)" },
@@ -119,7 +121,11 @@ function mountFuzzySearch() {
       li.className = "janus-search-item";
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", idx === selIdx ? "true" : "false");
-      li.innerHTML = `<span>${t.label}</span><code>${t.prov}</code>`;
+      const sp = document.createElement("span");
+      sp.textContent = t.label;
+      const cd = document.createElement("code");
+      cd.textContent = t.prov;
+      li.append(sp, cd);
       li.addEventListener("click", () => { close(); selectDemoByKey(t.key); });
       list.appendChild(li);
     });
@@ -245,14 +251,22 @@ function boot() {
   rackHost.id = "janus-rack-shell-host";
   rackHost.hidden = true;
 
+  const progHost = document.createElement("div");
+  progHost.id = "janus-programmable-host";
+  progHost.hidden = true;
+
   const anchor = document.getElementById("wasm-status-pill") || stageRoot.firstElementChild;
   if (anchor && anchor.parentElement) {
     anchor.parentElement.insertAdjacentElement("afterend", bar);
     bar.insertAdjacentElement("afterend", tourBar);
     tourBar.insertAdjacentElement("afterend", rackHost);
+    rackHost.insertAdjacentElement("afterend", progHost);
   } else {
-    stageRoot.prepend(bar, tourBar, rackHost);
+    stageRoot.prepend(bar, tourBar, rackHost, progHost);
   }
+
+  // Freedoom Pointer Lock mouse-look with sensitivity slider & clean Escape release (T033)
+  const doomLookBar = mountPointerLockBar(progHost, getActiveDemoKey);
 
   // Lazy-load W3C Gamepad module when any gamepad wakes
   const loadPad = async () => {
@@ -261,22 +275,49 @@ function boot() {
   };
   window.addEventListener("gamepadconnected", loadPad, { once: true });
 
-  // Sync rack/mainframe interactive shell strip whenever active demo tab changes
+  // Sync rack/mainframe interactive shell strip + Wave 2 programmable guest panels whenever active demo changes
+  const PROG_KEYS = new Set([
+    "philips_cdi_mcd212", "xerox_alto_parc_gui", "mil1750a_avionics_hud",
+    "turing_1940_bletchley_bombe", "setun_1958_balanced_ternary", "babbage_1837_analytical_engine",
+    "i860_1989_dual_issue_pipeline", "cm2_1987_hypercube_simd", "cray1_vector_supercomputer",
+    "tms320_ultrasound_doppler_dsp", "tricore_aurix_ecu_etcs",
+  ]);
   const refreshRack = async () => {
     const k = getActiveDemoKey();
     if (!k) return;
+    doomLookBar.hidden = (k !== "doomgeneric_freedoom");
     if (["roland_mt32_sc88_studio", "pdp11", "pdp11_70_unix_v7_rt11", "cpm80_altair_imsai_z80", "agc_1966_apollo_dsky"].includes(k)) {
       const mod = await import("./shells_racks.js");
       mod.renderRackShell(rackHost, k);
     } else {
       rackHost.hidden = true;
     }
+    if (PROG_KEYS.has(k)) {
+      const pmod = await import("./programmable_guests.js");
+      pmod.renderProgrammableGuest(progHost, k);
+    } else {
+      progHost.hidden = true;
+      progHost.innerHTML = "";
+    }
   };
   document.addEventListener("click", (e) => {
-    if (e.target && e.target.closest && e.target.closest(".wasm-tab")) {
+    if (e.target && e.target.closest && e.target.closest(".wasm-tab, #demo-prev, #demo-next")) {
       setTimeout(refreshRack, 120);
     }
   });
+  const tabsWrap = document.querySelector(".wasm-tabs");
+  if (tabsWrap && typeof MutationObserver !== "undefined") {
+    let lastKey = "";
+    const obs = new MutationObserver(() => {
+      const k = getActiveDemoKey();
+      if (k && k !== lastKey) {
+        lastKey = k;
+        refreshRack();
+      }
+    });
+    obs.observe(tabsWrap, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+  }
+  setTimeout(refreshRack, 200);
 
   // Honor `?demo=<key>` deep links cleanly if present
   const params = new URLSearchParams(location.search);

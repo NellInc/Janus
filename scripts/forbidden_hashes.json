@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "description": "JANUS-AOT forbidden proprietary ROM, BIOS, closed firmware, and prohibited license fingerprints (T160).",
+  "forbidden_filenames": [
+    "empty32.fwsc",
+    "libfm1_engine.a",
+    "uboot.boot",
+    "cfg_tool.bin",
+    "eq_cfg_hw.bin",
+    "MT32_CONTROL.ROM",
+    "MT32_PCM.ROM",
+    "CM32L_CONTROL.ROM",
+    "CM32L_PCM.ROM",
+    "sc55_rom.bin",
+    "sc88_rom.bin",
+    "scph1001.bin",
+    "scph5501.bin",
+    "gba_bios.bin",
+    "bios7.bin",
+    "bios9.bin",
+    "firmware.bin",
+    "dc_boot.bin",
+    "sega_101.bin",
+    "mpr-17933.bin",
+    "kick31.rom",
+    "kick13.rom",
+    "mcpx_1.0.bin",
+    "prod.keys",
+    "title.keys"
+  ],
+  "forbidden_sha256": {
+    "5626206284b22c2734f3e9efeccd2675bebd8476": "Historical SHA1 placeholder sentinel only; real SHA-256 below",
+    "fd2547724b505f487e6dcb29ec2ecff3af35a841a77ab2e85fd87350abd36570": "Nintendo GBA proprietary BIOS",
+    "cf053eccb4ccafff9e67339d4e78e98dce7d1ed59be819d2a1ba2232c6fce1c7": "Nintendo DMG proprietary boot ROM",
+    "c2f5cc979c49f3154f6367189246b517f086432e35476e6c320377e3d42009b8": "Nintendo DS ARM7 proprietary BIOS",
+    "11052b6499e466bbf0a709b1f9cb6834a9418e66680387912451e971cf8a1fef": "Sony PS1 SCPH-1001 proprietary BIOS",
+    "8321b40e7439c1ef9e5d1f3a8f2885c1637e77df1a9c5b4f4e04114c48148d3a": "Roland MT-32 control ROM sentinel"
+  },
+  "forbidden_license_markers": [
+    "GNU GENERAL PUBLIC LICENSE Version 3",
+    "GNU AFFERO GENERAL PUBLIC LICENSE",
+    "PERSONAL AND/OR EDUCATIONAL USE ONLY",
+    "NON-COMMERCIAL USE ONLY",
+    "#include <ogc/",
+    "ngdevkit-examples",
+    "TwBurn/Nobelia"
+  ],
+  "forbidden_path_globs": [
+    "*libogc*",
+    "*ngdevkit-examples*",
+    "*empty32.fwsc*",
+    "*chm_alto*"
+  ]
+}

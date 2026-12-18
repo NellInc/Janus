@@ -30,7 +30,7 @@ const ROTATION = [
   "roland_mt32_sc88_studio",
   "gba_arkanoid",
   "tobu_gameboy",
-  "c64_vic2_sid",
+  "c64_vic2_sid_6581_8580",
   "directx_9_10_11_12",
   "doomgeneric_freedoom",
 ];

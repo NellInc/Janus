@@ -1,0 +1,42 @@
+{
+  "category": "soundcards",
+  "count": 6,
+  "demos": [
+    {
+      "key": "roland_mt32_sc88_studio",
+      "category": "soundcards",
+      "provenance": "upstream_source",
+      "label": "Roland MT-32 (1987/1988 Rev 2) / CM-32L / SC-55 / SC-88 Pro"
+    },
+    {
+      "key": "adlib_gold_opl3_studio",
+      "category": "soundcards",
+      "provenance": "upstream_source",
+      "label": "AdLib OPL2/Gold OPL3 (Native 49.7 kHz Nuked-OPL3 + HSC)"
+    },
+    {
+      "key": "gravis_gus_max_extreme",
+      "category": "soundcards",
+      "provenance": "upstream_source",
+      "label": "Gravis UltraSound (MIT pocketmod + CC0 MOD)"
+    },
+    {
+      "key": "sbawe_32_64_emu8000",
+      "category": "soundcards",
+      "provenance": "upstream_source",
+      "label": "SB AWE32 / AWE64 Gold (All 32/64 Voices + SF2)"
+    },
+    {
+      "key": "yamaha_dx7_msfa_fm",
+      "category": "soundcards",
+      "provenance": "upstream_source",
+      "label": "1983 Yamaha DX7 / DX7II 6-Op FM Synth (Apache-2.0 Google MSFA)"
+    },
+    {
+      "key": "jieli_pi32v2_fm1_synth",
+      "category": "soundcards",
+      "provenance": "clean_room",
+      "label": "M-VAVE FM-1 Pocket Synth (Zhuhai JieLi AC7911B Pi32v2)"
+    }
+  ]
+}
