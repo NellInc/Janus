@@ -848,9 +848,9 @@ def _emit_insn_x64(
         return lines, False
 
     if (mn in ("movsb", "movsw", "movsq", "stosb", "stosw", "stosd", "stosq",
-               "lodsb", "lodsw", "lodsd", "lodsq", "cmpsb", "cmpsw", "cmpsd", "cmpsq",
+               "lodsb", "lodsw", "lodsd", "lodsq", "cmpsb", "cmpsw", "cmpsq",
                "scasb", "scasw", "scasd", "scasq", "insb", "insw", "insd", "outsb", "outsw", "outsd")
-            or (mn == "movsd" and (len(ops) == 0 or (len(ops) == 2 and ops[0].type == X.X86_OP_MEM and ops[1].type == X.X86_OP_MEM)))):
+            or (mn in ("movsd", "cmpsd") and (len(ops) == 0 or (len(ops) == 2 and ops[0].type == X.X86_OP_MEM and ops[1].type == X.X86_OP_MEM)))):
         lines.extend(_emit_string_op64(pfx, mn))
         return lines, False
 
@@ -2005,9 +2005,14 @@ def _emit_insn_x64(
             )
         return lines, False
 
-    if mn in ("cmpps", "cmppd", "cmpss", "cmpsd") and len(ops) == 3:
+    # Capstone folds common imm8 predicates into the mnemonic (e.g. cmpeqss).
+    # Both spellings use the low three bits of the same trailing byte.
+    if (len(ops) == 2 and mn.startswith("cmp") and mn[-2:] in ("ss", "sd", "ps", "pd")
+            and mn[3:-2] in ("eq", "lt", "le", "unord", "neq", "nlt", "nle", "ord")):
+        mn = "cmp" + mn[-2:]
+    if mn in ("cmpps", "cmppd", "cmpss", "cmpsd") and len(ops) in (2, 3):
         d = _xmm_idx(ops[0])
-        imm = ops[2].imm & 7
+        imm = ins.raw[-1] & 7
         cmp_ops = {
             0: "(_a == _b)", 1: "(_a < _b)", 2: "(_a <= _b)", 3: "(_a != _a || _b != _b)",
             4: "(_a != _b)", 5: "!(_a < _b)", 6: "!(_a <= _b)", 7: "(_a == _a && _b == _b)",

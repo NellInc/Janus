@@ -66,10 +66,17 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
           PYTHONPATH: "."
         run: |
+          if [ "$RUNNER_OS" != "Windows" ]; then
+            python -B tools/build_browser_lifter.py --check
+            python -B -m pytest -q janus_aot/tests/test_recompiler_cpu_contract.py
+          fi
           pytest -m fast \
+            janus_aot/tests/test_arm64_scalar_fp.py \
+            janus_aot/tests/test_x64_predicates.py \
             janus_aot/tests/test_fast_smoke.py \
             janus_aot/tests/test_general_binary_benchmark.py \
             janus_aot/tests/test_syscall_userspace_exec.py \
+            janus_aot/tests/test_alpine_partition.py \
             janus_aot/tests/test_upstream_thirdparty_exec.py \
             janus_aot/tests/test_upstream_win32_pe_exec.py \
             janus_aot/tests/test_upstream_dynamic_elf_and_macho_exec.py \

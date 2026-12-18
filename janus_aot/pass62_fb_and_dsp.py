@@ -173,6 +173,55 @@ static void fb_hash_frame(void) {{
 '''
 
 
+def _frame_guard_c() -> str:
+    """Use the JANUS runtime in a private namespace, separate from any guest state."""
+    from .universal_hardening_and_raw_flash import HardeningPolicy, _build_hardening_preamble
+
+    runtime = _build_hardening_preamble(HardeningPolicy(), [0x1000])
+    # Freestanding builders supply their own integer and size types.
+    runtime = runtime.replace("#include <stdint.h>\n", "").replace("#include <stddef.h>\n", "")
+    runtime = runtime.replace("janus_harden", "janus_fb_harden").replace("JANUS_HARDEN", "JANUS_FB_HARDEN")
+    return runtime + r"""
+static uint32_t janus_fb_encode_error(int error) {
+    if (error == 0) return 0u;
+    if (error < -15 || error > -11) return (uint32_t)error;
+    return 0x80000000u | (uint32_t)(-10 - error);
+}
+
+__attribute__((export_name("janus_wasm_get_last_harden_err")))
+uint32_t janus_wasm_get_last_harden_err(void) {
+    return g_traps ? janus_fb_encode_error(g_janus_fb_harden.last_error) : 0u;
+}
+
+__attribute__((export_name("janus_wasm_inject_fault")))
+uint32_t janus_wasm_inject_fault(uint32_t mode) {
+    janus_fb_harden_canary_frame_t frame;
+    janus_fb_harden_canary_init(&frame);
+    janus_fb_harden_reset();
+    int rc = 0;
+    if (mode == 1u) {
+        frame.tail_canary ^= 1ull;
+        rc = janus_fb_harden_check_canary(&frame);
+    } else if (mode == 2u) {
+        uint8_t dst[8], src[8] = {0};
+        rc = janus_fb_harden_guard_buffer_write(dst, 8u, 4u, src, 8u, &frame);
+    } else if (mode == 3u) {
+        if (!janus_fb_harden_cfi_valid(0xDEADBEEFull)) {
+            g_janus_fb_harden.last_error = JANUS_FB_HARDEN_ERR_CFI;
+            rc = JANUS_FB_HARDEN_ERR_CFI;
+        }
+    } else if (mode == 4u) {
+        rc = janus_fb_harden_check_mmio(0xFFFFFFFFFFFFFFFCull, 8u, 0ull, 0xFFFFFFFFFFFFFFFFull);
+    } else if (mode == 5u) {
+        uint64_t steps = JANUS_FB_HARDEN_MAX_BLOCKS;
+        rc = janus_fb_harden_step_budget(&steps, JANUS_FB_HARDEN_MAX_BLOCKS);
+    }
+    if (g_janus_fb_harden.last_error != 0) g_traps++;
+    return janus_fb_encode_error(rc);
+}
+"""
+
+
 def fb_exports_c(block_count: int) -> str:
     """Standard zero-import six_console_3d + Hybrid Framebuffer WASM exports."""
     return f'''
@@ -193,10 +242,7 @@ __attribute__((export_name("janus_wasm_get_frame_num"))) uint32_t janus_wasm_get
 __attribute__((export_name("janus_wasm_get_block_count"))) uint32_t janus_wasm_get_block_count(void) {{ return {block_count}u; }}
 __attribute__((export_name("janus_wasm_get_fault_count"))) uint32_t janus_wasm_get_fault_count(void) {{ return g_faults; }}
 __attribute__((export_name("janus_wasm_get_trap_count"))) uint32_t janus_wasm_get_trap_count(void) {{ return g_traps; }}
-__attribute__((export_name("janus_wasm_inject_fault"))) uint32_t janus_wasm_inject_fault(uint32_t mode) {{
-    if (mode >= 1u && mode <= 5u) {{ g_traps++; return 0x80000000u | mode; }}
-    return 0u;
-}}
+{_frame_guard_c()}
 '''
 
 

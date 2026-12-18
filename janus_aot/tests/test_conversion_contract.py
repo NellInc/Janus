@@ -226,4 +226,3 @@ def test_browser_plc_and_flash():
     assert plc["ok"] and plc["lifted"] and plc["c_source"], plc.get("note", plc.get("error"))
     flash = inspect_and_lift_bytes(b"\x00\x20\x00\x20\x09\x00\x00\x08\x00\xbf\x70\x47" + bytes(256), harden=False)
     assert flash.get("parse_mode") == "raw_flash_autodiscovery", flash.get("error")
-

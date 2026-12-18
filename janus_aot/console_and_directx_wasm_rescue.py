@@ -45,7 +45,7 @@ from .marooned_micros_and_workstations import (
     _sm83_r8_write_c,
     decode_sm83_insn,
 )
-from .wasm_demo_builders import find_wasm_clang, split_lifted_x64_for_wasm
+from .wasm_demo_builders import _legacy_guard_c, find_wasm_clang, split_lifted_x64_for_wasm
 
 
 # ============================================================================
@@ -1414,15 +1414,7 @@ __attribute__((export_name("janus_wasm_get_fault_count"))) uint32_t janus_wasm_g
 __attribute__((export_name("janus_wasm_get_last_trap"))) uint32_t janus_wasm_get_last_trap(void) {{ return g_last_trap; }}
 __attribute__((export_name("janus_wasm_get_last_harden_err"))) int32_t janus_wasm_get_last_harden_err(void) {{ return g_last_harden_err; }}
 
-__attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fault(int mode) {{
-    janus_harden_canary_frame_t fr; janus_harden_canary_init(&fr);
-    if (mode == 1) {{ fr.tail_canary ^= 1ull; return janus_harden_check_canary(&fr); }}
-    if (mode == 2) {{ uint8_t d[8], s[16]; memset(s, 0x41, sizeof(s)); return janus_harden_guard_buffer_write(d, 8u, 4u, s, 8u, &fr); }}
-    if (mode == 3) {{ return tobu_cfi_valid(0x00FFDEADu) ? 0 : JANUS_HARDEN_ERR_CFI; }}
-    if (mode == 4) {{ return janus_harden_check_mmio(0xFFFFFFFFFFFFFFFCull, 8u, 0ull, 0x10000ull); }}
-    if (mode == 5) {{ uint64_t steps = 100ull; return janus_harden_step_budget(&steps, 100ull); }}
-    return 0;
-}}
+{_legacy_guard_c("tobu_cfi_valid(0x00FFDEADu)", "0x10000ull")}
 ''',
             encoding="utf-8",
         )
@@ -2595,15 +2587,7 @@ __attribute__((export_name("janus_wasm_get_last_trap"))) uint32_t janus_wasm_get
 __attribute__((export_name("janus_wasm_get_pc"))) uint32_t janus_wasm_get_pc(void) {{ return g_cpu.pc; }}
 __attribute__((export_name("janus_wasm_get_last_harden_err"))) int32_t janus_wasm_get_last_harden_err(void) {{ return g_last_harden_err; }}
 
-__attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fault(int mode) {{
-    janus_harden_canary_frame_t fr; janus_harden_canary_init(&fr);
-    if (mode == 1) {{ fr.tail_canary ^= 1ull; return janus_harden_check_canary(&fr); }}
-    if (mode == 2) {{ uint8_t d[8], s[16]; memset(s, 0x41, sizeof(s)); return janus_harden_guard_buffer_write(d, 8u, 4u, s, 8u, &fr); }}
-    if (mode == 3) {{ return ng_cfi_valid(0x00DEADBEu) ? 0 : JANUS_HARDEN_ERR_CFI; }}
-    if (mode == 4) {{ return janus_harden_check_mmio(0xFFFFFFFFFFFFFFFCull, 8u, 0ull, 0x1000000ull); }}
-    if (mode == 5) {{ uint64_t steps = 100ull; return janus_harden_step_budget(&steps, 100ull); }}
-    return 0;
-}}
+{_legacy_guard_c("ng_cfi_valid(0x00DEADBEu)", "0x1000000ull")}
 ''',
             encoding="utf-8",
         )
@@ -5032,15 +5016,7 @@ __attribute__((export_name("janus_wasm_get_total_insns"))) uint32_t janus_wasm_g
 __attribute__((export_name("janus_wasm_get_fault_count"))) uint32_t janus_wasm_get_fault_count(void) {{ return g_bus.fault_count + g_bus.trap_count; }}
 __attribute__((export_name("janus_wasm_get_last_harden_err"))) int32_t janus_wasm_get_last_harden_err(void) {{ return g_last_harden_err; }}
 
-__attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fault(int mode) {{
-    janus_harden_canary_frame_t fr; janus_harden_canary_init(&fr);
-    if (mode == 1) {{ fr.tail_canary ^= 1ull; return janus_harden_check_canary(&fr); }}
-    if (mode == 2) {{ uint8_t d[8], s[16]; memset(s, 0x41, sizeof(s)); return janus_harden_guard_buffer_write(d, 8u, 4u, s, 8u, &fr); }}
-    if (mode == 3) {{ return janus_harden_cfi_valid(0xDEADBEEF12345678ull) ? 0 : JANUS_HARDEN_ERR_CFI; }}
-    if (mode == 4) {{ return janus_harden_check_mmio(0xFFFFFFFFFFFFFFFCull, 8u, 0ull, 0x100000000ull); }}
-    if (mode == 5) {{ uint64_t steps = 100ull; return janus_harden_step_budget(&steps, 100ull); }}
-    return 0;
-}}
+{_legacy_guard_c("janus_harden_cfi_valid(0xDEADBEEF12345678ull)", "0x100000000ull")}
 ''',
             encoding="utf-8",
         )

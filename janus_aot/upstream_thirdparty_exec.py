@@ -41,6 +41,7 @@ import hashlib
 import io
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -442,10 +443,10 @@ int main(void) {{
     {"janus_harden_reset();" if hardened else ""}
     {pfx}_call(&cpu, {upfx}_ENTRY_VA);
 
-    fprintf(stderr, "META %d %d %u %u %u %u %u %u %u %u %u %u %u %zu\\n",
+    fprintf(stderr, "META %d %d %u %u %u %u %u %u %u %u %u %u %u %u\\n",
             g_exit_code, {"g_janus_harden.last_error" if hardened else "0"}, (unsigned)bus.fault_count,
             c_openat, c_read, c_write, c_writev, c_mmap, c_brk, c_close, c_fstat, c_ioctl, c_tid,
-            g_stderr_len);
+            0u);
     if (g_stderr_len > 0) fwrite(g_stderr, 1, g_stderr_len, stderr);
     if (g_stdout_len > 0) fwrite(g_stdout, 1, g_stdout_len, stdout);
     return 0;
@@ -615,18 +616,78 @@ int main(void) {{
 """
 
 
-def _compile_and_exec(host_clang: str, c_src: str, td: Path, stem: str, opt: str = "-O1") -> Tuple[Dict[str, Any], bytes, bytes]:
-    c_path = td / f"{stem}.c"
+def _alpine_units(source: str, group_size: int = 384):
+    """Partition JANUS's hardened ELF emitter output, never arbitrary C.
+
+    One definition of mutable guard state is shared by all translation units.
+    Image bytes and argv belong to the harness, so changing either need not
+    recompile the lifted functions. The dispatcher is a separate shared unit.
+    """
+    image = re.search(r"^static const uint8_t (\w+)_image_bytes\[\d+\] = \{", source, re.M)
+    if not image or group_size < 1:
+        raise ValueError("Expected embedded Alpine ELF image and positive group size")
+    prefix = re.escape(image[1])
+    image_end = source.index("\n};", image.end()) + 3
+    state = "static janus_harden_state_t g_janus_harden = {"
+    if source.count(state) != 1:
+        raise ValueError("Expected a single hardening state")
+    state_start = source.index(state)
+    state_end = source.index("\n};", state_start) + 3
+    if state_end >= image.start():
+        raise ValueError("Unexpected hardening state position")
+    front = (source[:state_start] + "extern janus_harden_state_t g_janus_harden;" +
+             source[state_end:image.start()])
+    shared = source[state_start + len("static "):state_end]
+    blocks = source[image_end:]
+    # External linkage only for generated block functions and the dispatcher.
+    names = rf"(?:(?:{prefix}_bb_|B64_)[a-f0-9]{{16}}|{prefix}_dispatch)"
+    fn = rf"JANUS_NOINLINE void ({names})\(janus_(?:arm64|x64)_cpu_t \*c\)"
+    blocks = re.sub(rf"^static (?={fn})", "", blocks, flags=re.M)
+    definitions = list(re.finditer(rf"^{fn} \{{", blocks, re.M))
+    decls = re.findall(rf"^{fn};", blocks, re.M)
+    if (len(definitions) < 2 or len(decls) != len(definitions) or
+            {m[1] for m in definitions} != set(decls) or len(set(decls)) != len(decls) or
+            definitions[-1][1] != image[1] + "_dispatch"):
+        raise ValueError("Inconsistent Alpine dispatch table")
+    header = front + blocks[:definitions[0].start()]
+    # A new file-local variable would silently acquire one copy per object.
+    if re.search(r"(?m)^[ \t]*static[ \t]+(?!const[ \t])[^()\n]*?(?:=|;)|\b(?:_Thread_local|__thread)\b", header):
+        raise ValueError("Unexpected mutable Alpine preamble storage")
+    for i in range(0, len(definitions) - 1, group_size):
+        end = definitions[min(i + group_size, len(definitions) - 1)].start()
+        yield header + blocks[definitions[i].start():end]
+    tail = blocks.index(f"\nstatic void {image[1]}_call(", definitions[-1].start())
+    yield header + blocks[definitions[-1].start():tail]
+    yield header + shared + "\n" + source[image.start():image_end] + blocks[tail:]
+
+
+def _compile_and_exec(host_clang: str, c_src: str, td: Path, stem: str, opt: str = "-O1",
+                      *, objects: Optional[Dict[str, Path]] = None) -> Tuple[Dict[str, Any], bytes, bytes]:
     b_path = td / (f"{stem}.exe" if sys.platform == "win32" else stem)
-    c_path.write_text(c_src, encoding="utf-8")
-    cc = subprocess.run(
-        [host_clang, opt, "-w", str(c_path), "-o", str(b_path)],
-        capture_output=True,
-        text=True,
-        timeout=240,
-    )
-    if cc.returncode != 0:
-        raise RuntimeError(f"Host compile failed ({stem}):\n{cc.stderr[:1200]}")
+
+    def compile_part(*args):
+        cc = subprocess.run([host_clang, opt, "-w", *args], capture_output=True, text=True, timeout=240)
+        if cc.returncode != 0:
+            raise RuntimeError(f"Host compile failed ({stem}):\n{cc.stderr[:1200]}")
+
+    if objects is None:
+        c_path = td / f"{stem}.c"
+        c_path.write_text(c_src, encoding="utf-8")
+        compile_part(str(c_path), "-o", str(b_path))
+    else:
+        # The caller owns this cache for one private temporary directory only.
+        paths = []
+        for unit in _alpine_units(c_src):
+            data = unit.encode()
+            key = hashlib.sha256(f"{host_clang}\0{opt}\0".encode() + data).hexdigest()
+            if key not in objects:
+                path = td / f"part{len(objects)}.c"
+                path.write_bytes(data)
+                obj = path.with_suffix(".o")
+                compile_part("-c", str(path), "-o", str(obj))
+                objects[key] = obj
+            paths.append(str(objects[key]))
+        compile_part(*paths, "-o", str(b_path))
     run = subprocess.run([str(b_path)], capture_output=True, timeout=30, check=True)
     nl = run.stderr.index(b"\n")
     parts = run.stderr[:nl].decode("ascii").split()
@@ -659,6 +720,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
     tini_elf = fetch_verified_upstream_elf(ALPINE_TINI_SPEC, cache_dir=cache_dir)
     tini_x64_elf = fetch_verified_upstream_elf(ALPINE_TINI_X64_SPEC, cache_dir=cache_dir)
 
+    objects: Dict[str, Path] = {}
     gz_payload = gzip.compress(_SAMPLE_PLAINTEXT, mtime=0)
     corrupt_gz = bytearray(gz_payload)
     corrupt_gz[-6] ^= 0xFF  # corrupt RFC 1952 CRC-32 trailer (bytes -8..-5; bytes -4..-1 are ISIZE)
@@ -688,6 +750,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
             ),
             td,
             "run_alpine_gzip_ok",
+            objects=objects,
         )
         gz_ok = (
             meta_gz["exit_code"] == 0
@@ -713,6 +776,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
             ),
             td,
             "run_alpine_gzip_enoent",
+            objects=objects,
         )
         gz_neg_enoent = (
             meta_gz_enoent["exit_code"] != 0
@@ -732,6 +796,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
             ),
             td,
             "run_alpine_gzip_crc_err",
+            objects=objects,
         )
         gz_neg_crc = (
             meta_gz_crc["exit_code"] != 0
@@ -750,7 +815,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
         assert needle_gz in h1_gz.lift.c_source, "Expected SYS_read immediate in lifted gzip.static"
         mut_c_gz = h1_gz.lift.c_source.replace(needle_gz, "a64_w32(c, 8, 0x3eu);", 1)
         meta_gz_mut, out_gz_mut, _err_gz_mut = _compile_and_exec(
-            host_clang, mut_c_gz + mut_harness_gz, td, "run_alpine_gzip_mut"
+            host_clang, mut_c_gz + mut_harness_gz, td, "run_alpine_gzip_mut", objects=objects
         )
         gz_mut_caught = (meta_gz_mut["exit_code"] != 0 or out_gz_mut != _SAMPLE_PLAINTEXT)
 
@@ -773,6 +838,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
             ),
             td,
             "run_alpine_tini_ok",
+            objects=objects,
         )
         tini_ok = (
             meta_tini["exit_code"] == 0
@@ -793,6 +859,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
             ),
             td,
             "run_alpine_tini_badflag",
+            objects=objects,
         )
         tini_neg_badflag = (
             meta_tini_bad["exit_code"] != 0
@@ -817,6 +884,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
             ),
             td,
             "run_alpine_tini_mut",
+            objects=objects,
         )
         tini_mut_caught = (out_tini_mut != b"tini version 0.19.0\n")
 
@@ -839,6 +907,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
             ),
             td,
             "run_alpine_tini_x64_ok",
+            objects=objects,
         )
         tx64_ok = (
             meta_tx64["exit_code"] == 0
@@ -859,6 +928,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
             ),
             td,
             "run_alpine_tini_x64_badflag",
+            objects=objects,
         )
         tx64_neg_badflag = (
             meta_tx64_bad["exit_code"] != 0
@@ -877,6 +947,7 @@ def verify_upstream_thirdparty_binaries(cache_dir: Optional[Path] = None) -> Dic
             ),
             td,
             "run_alpine_tini_x64_mut",
+            objects=objects,
         )
         tx64_mut_caught = (out_tx64_mut != b"tini version 0.19.0\n")
 

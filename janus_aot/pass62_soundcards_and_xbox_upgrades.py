@@ -18,7 +18,7 @@ from typing import Optional
 from .formats import load_driver
 from .lift_x64 import lift_x64_driver
 from .pass60_extreme_wasm import _shared_3d_geo_c
-from .pass62_fb_and_dsp import compile_p62_wasm, fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
+from .pass62_fb_and_dsp import _frame_guard_c, compile_p62_wasm, fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
 from .pass62_video_gpu_upgrades import _build_lifted_x86_32_kernel
 from .ps4_ps5_wasm_rescue import _wasm_freestanding_prologue
 
@@ -611,10 +611,7 @@ __attribute__((export_name("janus_wasm_get_frame_num"))) uint32_t janus_wasm_get
 __attribute__((export_name("janus_wasm_get_block_count"))) uint32_t janus_wasm_get_block_count(void) {{ return {len(res.discovered_vas)}u; }}
 __attribute__((export_name("janus_wasm_get_fault_count"))) uint32_t janus_wasm_get_fault_count(void) {{ return g_faults; }}
 __attribute__((export_name("janus_wasm_get_trap_count"))) uint32_t janus_wasm_get_trap_count(void) {{ return g_traps; }}
-__attribute__((export_name("janus_wasm_inject_fault"))) uint32_t janus_wasm_inject_fault(uint32_t mode) {{
-    if (mode >= 1u && mode <= 5u) {{ g_traps++; return 0x80000000u | mode; }}
-    return 0u;
-}}
+{_frame_guard_c()}
 '''
     full_c = _wasm_freestanding_prologue() + _shared_3d_geo_c("xsx", 16384) + studio_reverb_dsp_c() + lifted + host_c
     sz, sha = compile_p62_wasm(out_wasm, "xsx", full_c, td)

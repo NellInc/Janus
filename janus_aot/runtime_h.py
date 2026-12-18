@@ -1511,6 +1511,137 @@ struct janus_arm64_cpu {
     uint64_t block_count;
     uint64_t reservation;
 };
+/* Baseline A64 scalar binary32/binary64, non-trapping. No host FP state,
+ * implicit compiler rounding, libm or compiler-supplied 128-bit arithmetic.
+ * p is the stored fraction width (23 or 52). Keep three GRS bits. */
+static inline uint64_t janus_fp_jam(uint64_t v, unsigned n) {
+    if (!n) return v;
+    return n < 64 ? (v >> n) | ((v << (64-n)) != 0) : (v != 0);
+}
+static inline int janus_fp_up(unsigned rm, int neg, unsigned tail, unsigned odd) {
+    if (!tail) return 0;
+    if (rm == 0) return tail > 4 || (tail == 4 && odd);
+    if (rm == 4) return tail >= 4;
+    return rm == (neg ? 2u : 1u);
+}
+static inline uint64_t janus_fp_input(janus_arm64_cpu_t *c, uint64_t a, unsigned p) {
+    uint64_t sign = 1ull << (p == 23 ? 31 : 63);
+    a &= sign | (sign-1);
+    if ((c->fpcr & (1u<<24)) && (a & (sign-1)) && (a & (sign-1)) < (1ull<<p)) {
+        c->fpsr |= 128u;
+        return a & sign;
+    }
+    return a;
+}
+static inline uint64_t janus_fp_nan(janus_arm64_cpu_t *c, uint64_t a, uint64_t b, unsigned p) {
+    uint64_t q = 1ull<<(p-1), inf = (p == 23 ? 255ull : 2047ull)<<p;
+    uint64_t mask = inf | (2*q-1);
+    int sa = (a&mask) > inf && !(a&q), sb = (b&mask) > inf && !(b&q);
+    if (sa || sb) c->fpsr |= 1;
+    if (c->fpcr & (1u<<25)) return inf | q;
+    return q | (sa || (!sb && (a&mask) > inf) ? a : b);
+}
+static inline uint64_t janus_arm64_frint(janus_arm64_cpu_t *c, uint64_t a, unsigned p, unsigned op) {
+    unsigned bias = p == 23 ? 127 : 1023;
+    uint64_t one = (uint64_t)bias<<p, inf = (2*one) | (1ull<<p);
+    uint64_t sign = inf + (1ull<<p);
+    a = janus_fp_input(c,a,p);
+    uint64_t mag = a & (sign-1);
+    if (mag > inf) return janus_fp_nan(c,a,0,p);
+    int e = (int)(mag>>p) - (int)bias;
+    if (!mag || e >= (int)p) return a;
+    unsigned rm = op >= 14 ? ((c->fpcr >> 22) & 3u) : op-8;
+    uint64_t unit = e < 0 ? one : 1ull<<(p-e);
+    uint64_t rem = e < 0 ? mag : mag & (unit-1);
+    if (!rem) return a;
+    if (op == 14) c->fpsr |= 16;
+    uint64_t half = e < 0 ? one-(1ull<<p) : unit>>1;
+    unsigned tail = rem < half ? 1 : rem == half ? 4 : 5;
+    return (a-rem) + (janus_fp_up(rm, !!(a&sign), tail, e >= 0 && (mag&unit)) ? unit : 0);
+}
+/* Return (a*b) >> n with a sticky low bit. Both operands have at most 53 bits. */
+static inline uint64_t janus_fp_product(uint64_t a, uint64_t b, unsigned n) {
+    uint64_t cross = (a>>32)*(uint32_t)b + (b>>32)*(uint32_t)a;
+    uint64_t base = (uint64_t)(uint32_t)a*(uint32_t)b;
+    uint64_t lo = base + (cross<<32);
+    uint64_t hi = (a>>32)*(b>>32) + (cross>>32) + (lo<base);
+    return (hi<<(64-n)) | janus_fp_jam(lo,n);
+}
+static inline uint64_t janus_arm64_binary(janus_arm64_cpu_t *c, uint64_t a, uint64_t b,
+                                          unsigned p, unsigned op) {
+    int bias = p == 23 ? 127 : 1023;
+    uint64_t bit = 1ull<<p, inf = (uint64_t)(2*bias+1)<<p, sign = inf+bit;
+    unsigned rm = (c->fpcr>>22)&3;
+    a = janus_fp_input(c,a,p); b = janus_fp_input(c,b,p);
+    uint64_t x = a & (sign-1), y = b & (sign-1);
+    if (x>inf || y>inf) return janus_fp_nan(c,a,b,p);
+    if (op == 3) b ^= sign;
+    uint64_t s = (a^b)&sign;
+    if ((op==0 && ((!x && y==inf) || (!y && x==inf))) ||
+        (op==1 && x==y && (x==0 || x==inf)) ||
+        (op>=2 && x==inf && y==inf && s)) {
+        c->fpsr |= 1;
+        return inf|(bit>>1);
+    }
+    if (op==0) {
+        if (x==inf || y==inf) return s|inf;
+        if (!x || !y) return s;
+    } else if (op==1) {
+        if (x==inf) return s|inf;
+        if (y==inf) return s;
+        if (!y) { c->fpsr |= 2; return s|inf; }
+        if (!x) return s;
+    } else {
+        if (x==inf) return a;
+        if (y==inf) return b;
+        if (s && x==y) return rm==2 ? sign : 0;
+        if (!x) return b;
+        if (!y) return a;
+        if (x<y) { uint64_t t=x; x=y; y=t; a=b; }
+    }
+    int ex = (int)(x>>p)-bias, ey = (int)(y>>p)-bias;
+    if (x>=bit) x=(x&(bit-1))|bit;
+    else { ++ex; while (x<bit) { x<<=1; --ex; } }
+    if (y>=bit) y=(y&(bit-1))|bit;
+    else { ++ey; while (y<bit) { y<<=1; --ey; } }
+    uint64_t z;
+    int e;
+    if (op==0) {
+        e=ex+ey; z=janus_fp_product(x,y,p-3);
+    } else if (op==1) {
+        e=ex-ey;
+        if (x<y) { x<<=1; --e; }
+        z=0;
+        for (unsigned i=0; i<p+4; ++i) {
+            z<<=1;
+            if (x>=y) { x-=y; z|=1; }
+            x<<=1;
+        }
+        z |= x!=0;
+    } else {
+        e=ex;
+        uint64_t small = janus_fp_jam(y<<3,(unsigned)(ex-ey));
+        z = s ? (x<<3)-small : (x<<3)+small;
+        s = a&sign;
+        while (z<(bit<<3)) { z<<=1; --e; }
+    }
+    if (z>=(bit<<4)) { z=janus_fp_jam(z,1); ++e; }
+    if (e<1-bias) {
+        if (c->fpcr & (1u<<24)) { c->fpsr |= 8; return s; }
+        z=janus_fp_jam(z,(unsigned)(1-bias-e));
+        e=1-bias;
+        if (z&7) c->fpsr |= 8;
+    }
+    if (z&7) c->fpsr |= 16;
+    z=(z>>3)+janus_fp_up(rm,!!s,(unsigned)(z&7),(unsigned)((z>>3)&1));
+    if (z>=2*bit) { z>>=1; ++e; }
+    if (e>bias) {
+        c->fpsr |= 20;
+        return s | (rm==0 || rm==(s?2u:1u) ? inf : inf-1);
+    }
+    return s | (((uint64_t)(e+bias-1)<<p)+z);
+}
+
 JANUS_INLINE uint8_t *janus_arm64_atomic_ptr(janus_arm64_cpu_t *c, uint64_t addr, unsigned n,
                                           int store) {
     uint32_t flags = 0;

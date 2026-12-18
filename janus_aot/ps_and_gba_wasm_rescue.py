@@ -1415,8 +1415,10 @@ static void gba_warm_boot_to_play(void) {{
     g_keys = g_user_keys;
 }}
 
+static int32_t g_gba_probe_error;
 __attribute__((export_name("janus_wasm_gba_init")))
 int32_t janus_wasm_gba_init(void) {{
+    g_gba_probe_error = 0;
     g_cpu.block_count = 0ull;
     g_frame_num = 0u;
     g_user_keys = 0u;
@@ -1499,32 +1501,42 @@ uint32_t janus_wasm_get_frame_num(void) {{ return g_frame_num; }}
 __attribute__((export_name("janus_wasm_get_dispcnt")))
 uint32_t janus_wasm_get_dispcnt(void) {{ return (uint32_t)rd16_le(g_io, 0x00u); }}
 
+__attribute__((export_name("janus_wasm_get_last_harden_err")))
+int32_t janus_wasm_get_last_harden_err(void) {{ return g_gba_probe_error; }}
+
 __attribute__((export_name("janus_wasm_inject_fault")))
 int32_t janus_wasm_inject_fault(int32_t mode) {{
     gba_cpu_t t = g_cpu;
+    t.halted = 0;
+    g_gba_probe_error = 0;
     t.canary_lo = JANUS_CANARY_LO;
     t.canary_hi = JANUS_CANARY_HI;
     t.step_budget = t.block_count + 1000u;
     if (mode == 1) {{
         t.canary_hi ^= 1ull;
         A_{disc.leaders[0]:08x}(&t);
+        g_gba_probe_error = t.halted;
         return t.halted; /* -11 */
     }}
     if (mode == 2) {{
         uint32_t off = 0x18000u;
-        return (off >= 0x18000u) ? -12 : 0;
+        if (off >= 0x18000u) {{ g_gba_probe_error = -12; return -12; }}
+        return 0;
     }}
     if (mode == 3) {{
         gba_blk_fn fn = find_block(0x08FFFFFCu);
-        return fn ? 0 : -13;
+        if (!fn) {{ g_gba_probe_error = -13; return -13; }}
+        return 0;
     }}
     if (mode == 4) {{
         uint32_t mmio_va = 0x04000400u;
-        return (mmio_va >= 0x04000400u) ? -14 : 0;
+        if (mmio_va >= 0x04000400u) {{ g_gba_probe_error = -14; return -14; }}
+        return 0;
     }}
     if (mode == 5) {{
         t.step_budget = t.block_count;
         A_{disc.leaders[0]:08x}(&t);
+        g_gba_probe_error = t.halted;
         return t.halted; /* -15 */
     }}
     return 0;

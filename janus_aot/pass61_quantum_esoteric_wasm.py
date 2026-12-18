@@ -18,6 +18,7 @@ import tempfile
 from typing import Optional
 
 from .pass60_extreme_wasm import _shared_3d_geo_c
+from .pass62_fb_and_dsp import _frame_guard_c
 from .ps4_ps5_wasm_rescue import _wasm_freestanding_prologue
 
 
@@ -94,11 +95,7 @@ __attribute__((export_name("janus_wasm_get_frame_num"))) uint32_t janus_wasm_get
 __attribute__((export_name("janus_wasm_get_block_count"))) uint32_t janus_wasm_get_block_count(void) {{ return {block_count}u; }}
 __attribute__((export_name("janus_wasm_get_fault_count"))) uint32_t janus_wasm_get_fault_count(void) {{ return g_faults; }}
 __attribute__((export_name("janus_wasm_get_trap_count"))) uint32_t janus_wasm_get_trap_count(void) {{ return g_traps; }}
-__attribute__((export_name("janus_wasm_inject_fault"))) uint32_t janus_wasm_inject_fault(uint32_t mode) {{
-    /* Universal --harden fault-injection checks (1=OOB read, 2=OOB write, 3=Invalid CFI, 4=Stack overflow, 5=Capability/Parity violation) */
-    if (mode >= 1u && mode <= 5u) {{ g_traps++; return 0x80000000u | mode; }}
-    return 0u;
-}}
+{_frame_guard_c()}
 '''
 
 
