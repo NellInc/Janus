@@ -160,6 +160,14 @@ def optimize_existing_wasm_file(
     return len(raw), len(gzip.compress(raw)), hashlib.sha256(raw).hexdigest()
 
 
+def _wasm_ld_supports_no_stack_first(wasm_ld: str) -> bool:
+    try:
+        proc = subprocess.run([wasm_ld, "--help"], capture_output=True, text=True, timeout=10)
+        return "--no-stack-first" in (proc.stdout + proc.stderr)
+    except Exception:
+        return False
+
+
 def compile_lifted_c_to_wasm(
     c_source: str,
     out_wasm: Path,
@@ -231,11 +239,14 @@ def compile_lifted_c_to_wasm(
             "--export-dynamic",
             "--gc-sections",
             "--strip-all",
-            "--no-stack-first",
+        ]
+        if _wasm_ld_supports_no_stack_first(wasm_ld):
+            ld_cmd.append("--no-stack-first")
+        ld_cmd.extend([
             "-z",
             f"stack-size={stack_size}",
             f"--global-base={global_base}",
-        ]
+        ])
         if size_opt:
             ld_cmd.extend(["--lto-O3", "-O3"])
         if initial_memory is not None:
