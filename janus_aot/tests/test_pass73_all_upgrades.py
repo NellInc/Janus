@@ -82,7 +82,7 @@ def _validate_pass73_frontend(index_txt: str, app_txt: str, modules: dict[str, d
     assert len(html_cats) >= 89, f"Expected >= 89 HTML demo tabs, got {len(html_cats)}"
 
     for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
-        assert re.search(rf"{re.escape(asset)}\?v=(7[3-9]|[89]\d)", index_txt), (
+        assert re.search(rf"{re.escape(asset)}\?v=(7[3-9]|[89]\d|\d\d\d+)", index_txt), (
             f"Missing cache-busting query string (?v>=73) for {asset}"
         )
 

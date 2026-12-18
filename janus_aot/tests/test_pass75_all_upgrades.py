@@ -88,7 +88,7 @@ def _validate_pass75_frontend(
     )
 
     for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
-        assert re.search(rf"{re.escape(asset)}\?v=(7[5-9]|[89]\d)", index_txt), (
+        assert re.search(rf"{re.escape(asset)}\?v=(7[5-9]|[89]\d|\d\d\d+)", index_txt), (
             f"Missing Pass 75+ cache-busting query string (?v>=75) for {asset}"
         )
 
@@ -476,7 +476,7 @@ def test_pass75_roland_source_invariants_notices_and_frontend_parity():
     if showcase_p.exists():
         sc_txt = showcase_p.read_text(encoding="utf-8")
         for asset in ("styles.css", "navigation.js"):
-            assert re.search(rf"{re.escape(asset)}\?v=(7[5-9]|[89]\d)", sc_txt), (
+            assert re.search(rf"{re.escape(asset)}\?v=(7[5-9]|[89]\d|\d\d\d+)", sc_txt), (
                 f"Missing Pass 75+ cache-busting query string (?v>=75) for {asset} in showcase.html"
             )
 

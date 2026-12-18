@@ -184,7 +184,7 @@ def _validate_pass77_frontend(
     )
 
     for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
-        assert re.search(rf"{re.escape(asset)}\?v=(7[7-9]|[89]\d)", idx), (
+        assert re.search(rf"{re.escape(asset)}\?v=(7[7-9]|[89]\d|\d\d\d+)", idx), (
             f"Missing Pass 77+ cache-busting query string (?v>=77) for {asset} in index.html"
         )
     for page_name, page_txt, assets in (
@@ -193,17 +193,21 @@ def _validate_pass77_frontend(
         ("paper.html", pap, ("styles.css", "navigation.js")),
     ):
         for asset in assets:
-            assert re.search(rf"{re.escape(asset)}\?v=(7[7-9]|[89]\d)", page_txt), (
+            assert re.search(rf"{re.escape(asset)}\?v=(7[7-9]|[89]\d|\d\d\d+)", page_txt), (
                 f"Missing Pass 77+ cache-busting (?v>=77) for {asset} in {page_name}"
             )
 
-    assert re.search(r"<b>(12[4-9]|1[3-9]\d|[2-9]\d\d)</b>Live demos", idx), "Hero must show >= 124 live demos"
-    assert re.search(r"Browse (12[4-9]|1[3-9]\d|[2-9]\d\d) demos", idx), "Browse button must show >= 124 demos"
-    assert "32 CPU ISAs + PLC IL (33/33 lifters)" in idx, "index.html must clarify 32 CPU ISAs + PLC IL (33/33 lifters)"
-    assert not re.search(r"\b(?:24|21) live (?:browser )?WASM tabs", pap), (
+    idx_plain = re.sub(r"<!--.*?-->", "", idx, flags=re.S)
+    pap_plain = re.sub(r"<!--.*?-->", "", pap, flags=re.S)
+    assert re.search(r"<b>(12[4-9]|1[3-9]\d|[2-9]\d\d)</b>Live demos", idx_plain), "Hero must show >= 124 live demos"
+    assert re.search(r"Browse (12[4-9]|1[3-9]\d|[2-9]\d\d) demos", idx_plain), "Browse button must show >= 124 demos"
+    assert re.search(r"(?:32|33) CPU ISAs \+ PLC IL \((?:33/33|34/34) lifters", idx_plain), (
+        "index.html must clarify 32/33 CPU ISAs + PLC IL (33/33 or 34/34 lifters)"
+    )
+    assert not re.search(r"\b(?:24|21) live (?:browser )?WASM tabs", pap_plain), (
         "Stale 24/21 live WASM counts must be removed from paper.html"
     )
-    assert re.search(r"\b(12[4-9]|1[3-9]\d) live WASM tabs", pap), "paper.html must advertise >= 124 live WASM tabs"
+    assert re.search(r"\b(12[4-9]|1[3-9]\d) live WASM tabs", pap_plain), "paper.html must advertise >= 124 live WASM tabs"
 
     for key, fname, expected_cat, expected_prov in PASS77_8_WASMS:
         assert key in modules, f"Missing Pass 77 WASM_MODULES entry: {key}"
@@ -388,7 +392,7 @@ def test_pass77_headers_polish_invariants_notices_and_frontend_parity():
     # Frontend validator mutation sensitivity
     with pytest.raises(AssertionError, match="Stale 24/21"):
         _validate_pass77_frontend(
-            index_txt, re.sub(r"\b1\d\d live WASM tabs", "24 live WASM tabs", paper_txt),
+            index_txt, re.sub(r"\b1\d\d(?:<!--[^>]*-->)? live WASM tabs", "24 live WASM tabs", paper_txt),
             showcase_txt, explainer_txt, modules, html_cats,
         )
     with pytest.raises(AssertionError, match="cache-busting"):

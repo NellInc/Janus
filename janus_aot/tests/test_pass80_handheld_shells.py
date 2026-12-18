@@ -209,7 +209,7 @@ def _validate_pass80_frontend(
         ("showcase.html", showcase_html, ("styles.css", "navigation.js")),
     ):
         for asset in assets:
-            if not re.search(rf"{re.escape(asset)}\?v=(8\d|9\d)", html):
+            if not re.search(rf"{re.escape(asset)}\?v=(8\d|9\d|\d\d\d+)", html):
                 errs.append(f"Missing ?v=80+ cache-buster for {asset} in {page_name}")
 
     if 'id="wasm-handheld-mount"' not in index_html:

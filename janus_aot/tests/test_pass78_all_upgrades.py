@@ -169,7 +169,7 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
     for html_name in ("index.html", "explainer.html", "paper.html", "showcase.html"):
         p = DOCS_DIR / html_name
         if p.is_file():
-            assert re.search(r"\?v=(78r2|79|[89]\d)", p.read_text(encoding="utf-8")), f"Missing ?v>=78r2 in {html_name}"
+            assert re.search(r"\?v=(78r2|79|[89]\d|\d\d\d+)", p.read_text(encoding="utf-8")), f"Missing ?v>=78r2 in {html_name}"
 
     # >= 124 WASM_MODULES == HTML tabs + exact Pass 78 baseline provenance counts (or superset)
     modules = _extract_js_object(app_js, "WASM_MODULES")
@@ -246,7 +246,7 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
     assert 'id="demo-prov-pills"' in html_txt
     assert 'id="wasm-share-btn"' in html_txt
     assert 'id="wasm-fs-exit-btn"' in html_txt
-    assert re.search(r"1(2[4-9]|[3-9]\d) live browser WebAssembly showcases above", html_txt)
+    assert re.search(r"1(2[4-9]|[3-9]\d)(?:<!--[^>]*-->)? live browser WebAssembly showcases above", html_txt)
     assert "CLI fixtures (94)" in html_txt
     assert ".demo-prov-pills" in css_txt
     assert "#wasm-sdl-canvas.is-datavis" in css_txt

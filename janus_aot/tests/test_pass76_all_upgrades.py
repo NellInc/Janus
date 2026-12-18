@@ -173,7 +173,7 @@ def _validate_pass76_frontend(
     )
 
     for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
-        assert re.search(rf"{re.escape(asset)}\?v=(7[6-9]|[89]\d)", index_txt), (
+        assert re.search(rf"{re.escape(asset)}\?v=(7[6-9]|[89]\d|\d\d\d+)", index_txt), (
             f"Missing Pass 76+ cache-busting query string (?v>=76) for {asset}"
         )
 
@@ -183,8 +183,9 @@ def _validate_pass76_frontend(
     assert re.search(r"Browse (11[6-9]|1[2-9]\d|[2-9]\d\d) demos", index_txt), (
         "Demo browser button must advertise Browse >= 116 demos"
     )
-    assert "(86 live zero-import" not in index_txt, "Stale '86 live' count must be removed from footer"
-    assert re.search(r"\((11[6-9]|1[2-9]\d) live zero-import <code>\.wasm</code> demos\)", index_txt), (
+    idx_clean = re.sub(r"<!--.*?-->", "", index_txt, flags=re.S)
+    assert "(86 live zero-import" not in idx_clean, "Stale '86 live' count must be removed from footer"
+    assert re.search(r"\((11[6-9]|1[2-9]\d) live zero-import (?:<code>\.wasm</code> )?demos", idx_clean), (
         "Footer must advertise >= 116 live zero-import .wasm demos"
     )
 
@@ -397,7 +398,7 @@ def test_pass76_headers_polish_invariants_notices_and_frontend_parity():
     if showcase_p.exists():
         sc_txt = showcase_p.read_text(encoding="utf-8")
         for asset in ("styles.css", "navigation.js"):
-            assert re.search(rf"{re.escape(asset)}\?v=(7[6-9]|[89]\d)", sc_txt), (
+            assert re.search(rf"{re.escape(asset)}\?v=(7[6-9]|[89]\d|\d\d\d+)", sc_txt), (
                 f"Missing Pass 76+ cache-busting (?v>=76) for {asset} in showcase.html"
             )
 

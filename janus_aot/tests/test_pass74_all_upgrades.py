@@ -73,7 +73,7 @@ def _validate_pass74_frontend(
     )
 
     for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
-        assert re.search(rf"{re.escape(asset)}\?v=(7[4-9]|[89]\d)", index_txt), (
+        assert re.search(rf"{re.escape(asset)}\?v=(7[4-9]|[89]\d|\d\d\d+)", index_txt), (
             f"Missing Pass 74+ cache-busting query string (?v>=74) for {asset}"
         )
 
