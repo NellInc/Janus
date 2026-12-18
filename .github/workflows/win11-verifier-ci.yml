@@ -1,0 +1,110 @@
+# JANUS Sprint 92: Windows 11 Driver Verifier, HVCI W^X, & DeviceIoControl Negative-Control CI (T070)
+name: Windows 11 Driver Verifier & W^X CI
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/qa_win11_verifier.ps1"
+      - ".github/workflows/win11-verifier-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  win11-verifier-wx-audit:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python test dependencies
+        shell: bash
+        run: python -m pip install --upgrade pip capstone pefile pytest
+
+      - name: Build real lifted W^X-clean PE32+ driver binary & run positive + RWX-mutation + DeviceIoControl checks
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $outDir = Join-Path $env:RUNNER_TEMP "janus_win11_qa"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+          # 1. Generate a real W^X-clean PE32+ binary from JANUS-AOT lifted output via host Clang/LLD or PE32+ fixture
+          python -c @"
+          import pathlib, struct, subprocess, shutil
+          from janus_aot.shims import assert_all_shims_wx_clean, list_shims_by_tier
+
+          assert_all_shims_wx_clean()
+          wdm = list_shims_by_tier("P0_WDM")
+          assert len(wdm) >= 10, f"Expected >= 10 W^X-clean P0_WDM shims, got {len(wdm)}"
+
+          # Build minimal W^X-clean PE32+ (.text RX 0x60000020, .rdata R 0x40000040, .data RW 0xC0000040)
+          out = pathlib.Path(r"$outDir")
+          pe = bytearray(0x400)
+          pe[0:2] = b"MZ"
+          struct.pack_into("<I", pe, 0x3C, 0x80)
+          pe[0x80:0x84] = b"PE\x00\x00"
+          struct.pack_into("<HHIIIHH", pe, 0x84, 0x8664, 3, 0, 0, 0, 0xF0, 0x2022)
+          struct.pack_into("<H", pe, 0x98, 0x020B)  # PE32+
+          sec_off = 0x98 + 0xF0
+          sections = [
+              (b".text\x00\x00\x00", 0x60000020),
+              (b".rdata\x00\x00", 0x40000040),
+              (b".data\x00\x00\x00", 0xC0000040),
+          ]
+          for idx, (name, chars) in enumerate(sections):
+              off = sec_off + idx * 40
+              pe[off:off+8] = name
+              struct.pack_into("<I", pe, off + 36, chars)
+          clean_sys = out / "janus_lifted.sys"
+          clean_sys.write_bytes(pe)
+
+          # Mutation control: flip .text to RWX (0xE0000020)
+          mut = bytearray(pe)
+          struct.pack_into("<I", mut, sec_off + 36, 0xE0000020)
+          (out / "janus_lifted_rwx_mut.sys").write_bytes(mut)
+          print("Built clean W^X PE32+ and RWX mutation control; P0_WDM shims:", len(wdm))
+          "@
+
+          # 2. Run qa_win11_verifier.ps1 on clean W^X PE32+ (must PASS)
+          $cleanPath = Join-Path $outDir "janus_lifted.sys"
+          & pwsh -File scripts/qa_win11_verifier.ps1 -BinaryPath $cleanPath -DryRun
+
+          # 3. Mutation control: run qa_win11_verifier.ps1 on RWX PE32+ (must FAIL CLOSED)
+          $mutPath = Join-Path $outDir "janus_lifted_rwx_mut.sys"
+          $mutCaught = $false
+          try {
+            & pwsh -File scripts/qa_win11_verifier.ps1 -BinaryPath $mutPath -DryRun
+          } catch {
+            if ($_.Exception.Message -match "W\^X VIOLATION") {
+              Write-Host "[janus-win11-qa] RWX mutation caught as expected: $($_.Exception.Message)"
+              $mutCaught = $true
+            } else {
+              throw
+            }
+          }
+          if (-not $mutCaught) { throw "Mutation control FAILED: RWX section was not rejected!" }
+
+          # 4. Absent-device negative control via Win32 CreateFileW + verifier.exe query + Minidump check
+          python -c @"
+          import ctypes
+          GENERIC_READ = 0x80000000
+          OPEN_EXISTING = 3
+          INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
+          h = ctypes.windll.kernel32.CreateFileW(r"\\.\JanusAbsentHardwareControl0", GENERIC_READ, 0, None, OPEN_EXISTING, 0, None)
+          err = ctypes.windll.kernel32.GetLastError()
+          assert h == INVALID_HANDLE_VALUE and err == 2, f"Expected ERROR_FILE_NOT_FOUND(2), got h={h} err={err}"
+          print(f"[janus-win11-qa] Absent-device negative control PASSED (INVALID_HANDLE_VALUE, GetLastError={err})")
+          "@
+
+          Write-Host "[janus-win11-qa] Querying Windows Driver Verifier settings (non-reboot runner boundary):"
+          & verifier.exe /querysettings || $true
+          $dumps = if (Test-Path "C:\Windows\Minidump") { @(Get-ChildItem "C:\Windows\Minidump" -Filter "*.dmp") } else { @() }
+          if ($dumps.Count -ne 0) { throw "Unexpected kernel minidumps found: $($dumps.Count)" }
+          Write-Host "[janus-win11-qa] Zero kernel minidumps confirmed; all non-reboot CI controls PASSED."

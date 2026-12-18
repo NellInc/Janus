@@ -1,4 +1,4 @@
-# JANUS Sprint 91: Linux DKMS + KASAN/lockdep QEMU Driver Verification Workflow (T094-T095)
+# JANUS Sprint 91: Linux 6.12 DKMS + Live KASAN/UBSAN/lockdep/kmemleak QEMU Driver CI (T061-T068)
 name: Linux DKMS & KASAN Driver CI
 
 on:
@@ -7,25 +7,55 @@ on:
     paths:
       - "packaging/dkms/**"
       - "scripts/qa_linux_kasan_qemu.sh"
+      - "scripts/run_linux_kasan_live_ci.sh"
+      - "scripts/lift_oem_bsd_drivers.py"
       - ".github/workflows/linux-kasan-ci.yml"
   pull_request:
     paths:
       - "packaging/dkms/**"
       - "scripts/qa_linux_kasan_qemu.sh"
+      - "scripts/run_linux_kasan_live_ci.sh"
 
 permissions:
   contents: read
 
 jobs:
-  dkms-and-kasan-harness-check:
+  dkms-and-kasan-live-qemu:
     runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify DKMS manifest and KASAN harness self-test
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install QEMU, Clang, Kernel Build Dependencies, and BusyBox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-system-x86 busybox-static cpio \
+            build-essential flex bison libssl-dev libelf-dev bc kmod clang lld
+          python3 -m pip install --upgrade pip capstone pefile
+
+      - name: Verify DKMS manifest, 6 FreeBSD/OpenBSD OEM driver lifts, and harness self-test
         run: |
           bash -n scripts/qa_linux_kasan_qemu.sh
+          bash -n scripts/run_linux_kasan_live_ci.sh
           bash scripts/qa_linux_kasan_qemu.sh --self-test
           grep -q 'PACKAGE_NAME="janus-lifted-driver"' packaging/dkms/dkms.conf
           grep -q 'AUTOINSTALL="yes"' packaging/dkms/dkms.conf
+          python3 scripts/lift_oem_bsd_drivers.py
+
+      - name: Cache compiled Linux 6.12 KASAN kernel build
+        uses: actions/cache@v4
+        with:
+          path: /tmp/janus_kasan_live/kbuild
+          key: janus-linux-6.12.22-kasan-v1
+
+      - name: Boot live Linux 6.12 KASAN+UBSAN+lockdep+kmemleak QEMU proof (positive + ENODEV + OOB mutation)
+        run: |
+          chmod +x scripts/run_linux_kasan_live_ci.sh scripts/qa_linux_kasan_qemu.sh
+          bash scripts/run_linux_kasan_live_ci.sh

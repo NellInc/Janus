@@ -119,8 +119,9 @@ async function main() {
   const listPath = path.join(TMP_DIR, "concat.txt");
   fs.writeFileSync(listPath, concatLines.join("\n") + "\n", "utf8");
   fs.mkdirSync(path.dirname(OUT_MP4), { recursive: true });
+  const ffmpegBin = process.env.FFMPEG_BIN || (fs.existsSync("/opt/homebrew/bin/ffmpeg") ? "/opt/homebrew/bin/ffmpeg" : "ffmpeg");
   execFileSync(
-    "/opt/homebrew/bin/ffmpeg",
+    ffmpegBin,
     [
       "-y", "-f", "concat", "-safe", "0", "-i", listPath,
       "-vf", "scale=1920:1080:flags=lanczos,fps=60",

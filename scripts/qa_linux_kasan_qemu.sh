@@ -31,32 +31,33 @@ run_qemu_case() {
   local dev_args="$2"
   local extra_cmdline="$3"
   local log_file="$4"
-  timeout 120 "$QEMU_BIN" \
+  timeout 180 "$QEMU_BIN" \
     -nographic -no-reboot -m 1024 -smp 2 \
     -kernel "$KERNEL_IMG" -initrd "$INITRD_IMG" \
     $dev_args \
-    -append "console=ttyS0 panic=-1 nokaslr kasan.fault=panic lockdep.prove_locking=1 ${extra_cmdline}" \
+    -append "console=ttyS0 panic=-1 nokaslr kmemleak=on lockdep.prove_locking=1 ${extra_cmdline}" \
     > "$log_file" 2>&1 || true
   echo "[janus-kasan-qa] Completed case '${label}' -> ${log_file}"
+  tail -n 30 "$log_file" || true
 }
 
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
 
-# 1. Positive Hardware Execution Case
-run_qemu_case "positive" "-device ne2k_pci,netdev=n0 -netdev user,id=n0" "janus_ko=${MODULE_KO} janus_mode=positive" "$TMPDIR/pos.log"
-if grep -Eq "BUG: KASAN:|WARNING: possible circular locking|Kernel panic" "$TMPDIR/pos.log"; then
-  echo "FAIL: KASAN/lockdep/panic triggered on positive run!" >&2
+# 1. Positive Hardware Execution Case (real PCI 8086:100e e1000 device)
+run_qemu_case "positive" "-device e1000,netdev=n0 -netdev user,id=n0" "janus_ko=${MODULE_KO} janus_mode=positive" "$TMPDIR/pos.log"
+if grep -Eq "BUG: KASAN:|UBSAN:|WARNING: possible circular locking|Kernel panic" "$TMPDIR/pos.log"; then
+  echo "FAIL: KASAN/UBSAN/lockdep/panic triggered on positive run!" >&2
   exit 1
 fi
 grep -q "JANUS_KASAN_POSITIVE_OK" "$TMPDIR/pos.log"
 
-# 2. Absent-Device Negative Control
+# 2. Absent-Device Negative Control (zero PCI e1000 device attached -> must fail probe with -ENODEV)
 run_qemu_case "absent_device_negctl" "" "janus_ko=${MODULE_KO} janus_mode=JANUS_NEGCTL_ABSENT_DEVICE" "$TMPDIR/neg.log"
 grep -q "JANUS_NEGCTL_NO_DEVICE_ENODEV" "$TMPDIR/neg.log"
 
-# 3. 1-Byte OOB Mutation Control (must trigger KASAN!)
-run_qemu_case "kasan_oob_mutation" "-device ne2k_pci,netdev=n0 -netdev user,id=n0" "janus_ko=${MODULE_KO} janus_mode=JANUS_MUTATION_KASAN_OOB" "$TMPDIR/mut.log"
+# 3. 1-Byte Slab OOB Mutation Control (must trigger real Linux KASAN report!)
+run_qemu_case "kasan_oob_mutation" "-device e1000,netdev=n0 -netdev user,id=n0" "janus_ko=${MODULE_KO} janus_mode=JANUS_MUTATION_KASAN_OOB" "$TMPDIR/mut.log"
 if ! grep -q "BUG: KASAN:" "$TMPDIR/mut.log"; then
   echo "FAIL: Mutation control did NOT trigger KASAN report (kernel lacks KASAN or check is blind)!" >&2
   exit 1

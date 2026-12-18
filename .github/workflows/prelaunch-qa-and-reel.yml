@@ -1,0 +1,50 @@
+# JANUS Sprint 99: Cloud 5-Profile Cold-Cache QA (T171) & 1080p60 90s Launch Reel (T169)
+name: Pre-Launch 5-Browser QA & Launch Reel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cold-cache-qa-and-reel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install ffmpeg and Playwright browsers (Chromium, Firefox, WebKit)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium firefox webkit
+
+      - name: Execute 5-Profile Cold-Cache Launch Checklist (T171)
+        run: |
+          node scripts/qa_cold_cache_matrix.mjs .
+          cat launch/cold_cache_report.md
+
+      - name: Capture 1080p60 H.264 +faststart 90s Launch Demo Reel (T169)
+        run: |
+          node scripts/record_launch_reel.mjs .
+          ffprobe -v error -select_streams v:0 \
+            -show_entries stream=codec_name,width,height,r_frame_rate,pix_fmt \
+            -show_entries format=duration,size -of json launch/reel_90s.mp4
+          ls -lh launch/reel_90s.mp4 launch/cold_cache_report.md
+
+      - name: Upload Pre-Launch QA Report & 90s Reel Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: janus-prelaunch-qa-and-reel
+          path: |
+            launch/cold_cache_report.md
+            launch/reel_90s.mp4
+          retention-days: 30

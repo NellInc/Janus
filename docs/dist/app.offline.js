@@ -2194,7 +2194,7 @@
     avx2_f16c_neural_sr_mfg: {
       url: "assets/wasm/x64_avx2_f16c_neural_sr_mfg.wasm",
       file: "x64_avx2_f16c_neural_sr_mfg.wasm",
-      sha256: "96b7f78af0858ca7ec6ef7668e362e5201e0b225d541a14828e43a18af99108a",
+      sha256: "1041cb4fa854383a62df19564cb0d24dc5646b6c28a7393a08d267667c9af56e",
       provenance: "upstream_source",
       upstreamLabel: "Public-Domain/MIT nothings/stb stb_image_resize.h v0.97 -> x86-64 ELF64",
       upstreamSha256: "6a0e75adbabb48df9031c2e39ccd97437bb226fe31e7d4a01c7bf70a18d32ec6",

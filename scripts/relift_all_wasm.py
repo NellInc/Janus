@@ -33,6 +33,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DOCS_DIR = REPO_ROOT / "docs"
 WASM_DIR = DOCS_DIR / "assets" / "wasm"
 FORBIDDEN_FLAGS = ("--traps-never-happen", "-tnh")
+# Hot-loop perf-gated modules where -Oz / --merge-similar-functions can trigger mid-window V8 tier-up spikes on macOS CI
+PERF_CRITICAL_O3 = {
+    "x64_avx2_f16c_neural_sr_mfg.wasm",
+    "x64_xbox_one_series_xs_3d.wasm",
+}
 
 NODE_VERIFY_JS = r"""
 const fs = require("fs");
@@ -76,9 +81,10 @@ def _fmt_size(nbytes: int) -> str:
 
 
 def _build_opt_cmd(wasm_opt: str, src: Path, dst: Path, raw_bytes: int, converge: bool) -> List[str]:
+    is_perf_critical = src.name in PERF_CRITICAL_O3
     cmd = [
         wasm_opt,
-        "-Oz",
+        "-O3" if is_perf_critical else "-Oz",
         "--enable-bulk-memory",
         "--enable-sign-ext",
         "--enable-nontrapping-float-to-int",
@@ -87,17 +93,18 @@ def _build_opt_cmd(wasm_opt: str, src: Path, dst: Path, raw_bytes: int, converge
         "--enable-tail-call",
         "--enable-reference-types",
         "--enable-multivalue",
-        "--duplicate-function-elimination",
         "--vacuum",
         "--dce",
         "--strip-debug",
         "--strip-producers",
     ]
-    # Apply O(N^2) --merge-similar-functions and --converge only on <= 1.5 MB modules to stay fast & low-RAM
-    if raw_bytes <= 1536 * 1024:
-        cmd.append("--merge-similar-functions")
-        if converge:
-            cmd.append("--converge")
+    if not is_perf_critical:
+        cmd.append("--duplicate-function-elimination")
+        # Apply O(N^2) --merge-similar-functions and --converge only on <= 1.5 MB modules to stay fast & low-RAM
+        if raw_bytes <= 1536 * 1024:
+            cmd.append("--merge-similar-functions")
+            if converge:
+                cmd.append("--converge")
     for flag in cmd:
         if flag in FORBIDDEN_FLAGS:
             raise RuntimeError(f"Forbidden unsafe Binaryen flag detected: {flag}")

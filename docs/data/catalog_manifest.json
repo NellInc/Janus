@@ -8,7 +8,7 @@
   "target_count": 144,
   "tab_count": 139,
   "wasm_file_count": 141,
-  "total_wasm_bytes": 95385552,
+  "total_wasm_bytes": 95409048,
   "shell_count": 13,
   "shell_keys": [
     "gba_arkanoid",
@@ -1535,8 +1535,8 @@
     },
     {
       "file": "x64_avx2_f16c_neural_sr_mfg.wasm",
-      "bytes": 210052,
-      "sha256": "96b7f78af0858ca7ec6ef7668e362e5201e0b225d541a14828e43a18af99108a",
+      "bytes": 233548,
+      "sha256": "1041cb4fa854383a62df19564cb0d24dc5646b6c28a7393a08d267667c9af56e",
       "matches_sums": true
     },
     {
