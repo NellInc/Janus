@@ -1,0 +1,31 @@
+# JANUS Sprint 91: Linux DKMS + KASAN/lockdep QEMU Driver Verification Workflow (T094-T095)
+name: Linux DKMS & KASAN Driver CI
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "packaging/dkms/**"
+      - "scripts/qa_linux_kasan_qemu.sh"
+      - ".github/workflows/linux-kasan-ci.yml"
+  pull_request:
+    paths:
+      - "packaging/dkms/**"
+      - "scripts/qa_linux_kasan_qemu.sh"
+
+permissions:
+  contents: read
+
+jobs:
+  dkms-and-kasan-harness-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify DKMS manifest and KASAN harness self-test
+        run: |
+          bash -n scripts/qa_linux_kasan_qemu.sh
+          bash scripts/qa_linux_kasan_qemu.sh --self-test
+          grep -q 'PACKAGE_NAME="janus-lifted-driver"' packaging/dkms/dkms.conf
+          grep -q 'AUTOINSTALL="yes"' packaging/dkms/dkms.conf

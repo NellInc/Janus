@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "quick": true,
+  "iters": 120000,
+  "trials": 5,
+  "wasm_opt_used": true,
+  "configs": {
+    "native_clang_o2": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 26.1659,
+          "ci95_ms": [
+            13.582,
+            59.4376
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 13.0015,
+          "ci95_ms": [
+            10.2626,
+            46.8249
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_aot_c": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 13.8322,
+          "ci95_ms": [
+            12.0096,
+            77.0169
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 17.2309,
+          "ci95_ms": [
+            11.3567,
+            26.0284
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_aot_harden": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 14.0611,
+          "ci95_ms": [
+            12.7327,
+            69.7583
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 14.4216,
+          "ci95_ms": [
+            7.7002,
+            16.5463
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_aot_harden_opt": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 15.5624,
+          "ci95_ms": [
+            9.7555,
+            34.1935
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 20.2889,
+          "ci95_ms": [
+            11.0539,
+            41.4344
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_wasm_oz": {
+      "artifact_bytes": 465,
+      "workloads": {
+        "crc32": {
+          "median_ms": 238.251,
+          "ci95_ms": [
+            227.3905,
+            316.576
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 276.3917,
+          "ci95_ms": [
+            239.595,
+            411.2717
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_wasm_harden_oz": {
+      "artifact_bytes": 452,
+      "workloads": {
+        "crc32": {
+          "median_ms": 273.8939,
+          "ci95_ms": [
+            207.3799,
+            544.3267
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 216.3756,
+          "ci95_ms": [
+            187.7786,
+            241.2491
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    }
+  },
+  "sha256_of_workloads": "c305454dc80ccc63ea1c514425bf7362135cb194d6ee9e74c4d76a9fd871436f"
+}

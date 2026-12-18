@@ -190,8 +190,14 @@ async function main() {
       tabCount: document.querySelectorAll(".wasm-tab").length,
       pills: Array.from(document.querySelectorAll("#demo-prov-pills .prov-pill")).map((b) => b.textContent.trim()),
     }));
+    const mfPath = path.join(DOCS_DIR, "data", "catalog_manifest.json");
+    const expectedTabCount = fs.existsSync(mfPath)
+      ? JSON.parse(fs.readFileSync(mfPath, "utf8")).tab_count
+      : 139;
     report.demoBrowser = browserStats;
-    if (browserStats.tabCount !== 139) errors.push(`Expected 139 tabs, got ${browserStats.tabCount}`);
+    if (browserStats.tabCount !== expectedTabCount) {
+      errors.push(`Expected ${expectedTabCount} tabs (catalog_manifest.json), got ${browserStats.tabCount}`);
+    }
 
     async function selectDemo(key) {
       const drawerHidden = await page.evaluate(() => document.getElementById("demo-drawer").hidden);

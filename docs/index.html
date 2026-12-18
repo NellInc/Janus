@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JANUS: Universal Binary Recompilation Matrix (1973 to 2026+)</title>
-  <meta name="description" content="JANUS is a clean-room universal ahead-of-time binary recompilation and ABI transposition matrix spanning 32 CPU ISAs, 56 binary formats, 144 targets, and 94 cross-era binaries from 1973 DEC PDP-11 to Apple Silicon and Android 16, proved first on hardware drivers, firmware, and DSP plugins.">
+  <meta name="description" content="JANUS is a clean-room universal ahead-of-time binary recompilation and ABI transposition matrix spanning 33 CPU ISAs, 56 binary formats, 144 targets, and 139 live zero-import WebAssembly demos from 1973 DEC PDP-11 to Apple Silicon and Android 16, proved first on hardware drivers, firmware, and DSP plugins.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
   <link rel="canonical" href="https://janusrecomp.org/">
   <meta property="og:title" content="JANUS: Universal Binary Recompilation Matrix">
-  <meta property="og:description" content="Clean-room ahead-of-time binary recompilation spanning 32 CPU ISAs, 56 binary formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon, proved first on hardware drivers, firmware, and DSP plugins.">
+  <meta property="og:description" content="Clean-room ahead-of-time binary recompilation spanning 33 CPU ISAs, 56 binary formats, and 144 targets from 1973 DEC PDP-11 to Android 16 and Apple Silicon, proved first on hardware drivers, firmware, and DSP plugins.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://janusrecomp.org/">
   <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
@@ -19,7 +19,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="JANUS: Universal Binary Recompilation Matrix">
-  <meta name="twitter:description" content="Any binary. Any silicon. Universally. Clean-room AOT binary recompilation across 32 CPU ISAs, 56 formats, and 144 targets.">
+  <meta name="twitter:description" content="Any binary. Any silicon. Universally. Clean-room AOT binary recompilation across 33 CPU ISAs, 56 formats, and 144 targets.">
   <meta name="twitter:image" content="https://janusrecomp.org/assets/og-card.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +32,24 @@
   <link rel="stylesheet" href="gba.css?v=96-save">
   <script src="gba.js?v=98" data-defaults="1" data-janus="catalogue" data-link="wss://link.janusrecomp.org/link/v1" defer></script>
   <script src="app.js?v=102-power-default" defer></script>
+  <script type="module" src="js/stage_enhancements.js?v=103"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "JANUS-AOT",
+    "alternateName": "JANUS Universal Binary Recompilation Matrix",
+    "description": "Clean-room Apache-2.0 ahead-of-time binary recompilation, universal hardening, and ABI transposition across 33 CPU ISAs (+ IEC 61131-3 PLC IL), 56 binary formats, and 144 output targets.",
+    "url": "https://janusrecomp.org/",
+    "codeRepository": "https://github.com/NellInc/janus-aot",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "programmingLanguage": ["Python", "C", "WebAssembly"],
+    "author": {
+      "@type": "Person",
+      "name": "Eleanor 'Nell' Watson"
+    }
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#live-wasm">Skip to live WebAssembly demos</a>
@@ -85,7 +103,7 @@
       <div class="hero-inner">
         <a class="reading-link" href="explainer.html#walkthrough"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h6l4 4h11M1 12h6l4 4h11M1 19h5"/></svg> Live PDP-11 walkthrough</a>
         <h1 id="hero-title">Any binary.<br>Any silicon.<br><em>Universally.</em></h1>
-        <p class="hero-lede">Clean-room binary recompilation across ARM64, x86-64, RISC-V 64, Apple Silicon, Android 16, WebAssembly, and 53 years of silicon back to 1973 DEC PDP-11 (32 CPU ISAs, 56 formats, 144 targets).</p>
+        <p class="hero-lede">Clean-room binary recompilation across ARM64, x86-64, RISC-V 64, Apple Silicon, Android 16, WebAssembly, and 53 years of silicon back to 1973 DEC PDP-11 (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs, 56 formats, 144 targets).</p>
         <div class="hero-actions">
           <a class="cta-primary" href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Run live in browser WASM</a>
           <a class="cta-secondary" href="#drop-lifter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Drop your own binary</a>
@@ -95,10 +113,10 @@
 
     <nav class="index-strip" aria-label="JANUS-AOT">
       <div class="container">
-        <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b>32</b>CPU ISAs</span></a>
+        <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b><!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --></b>CPU ISAs</span></a>
         <a href="#catalogue" data-jump="formats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h2m3 0h1m-6 4h1m3 0h2"/></svg><span><b>56</b>Binary formats</span></a>
         <a href="#catalogue" data-jump="targets"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0h4v4"/></svg><span><b>144</b>Output targets</span></a>
-        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>139</b>Live demos</span></a>
+        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b><!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --></b>Live demos</span></a>
       </div>
     </nav>
 
@@ -106,7 +124,7 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute lifted binaries live in your browser</h2>
-          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore 139 demos covering all 32 CPU ISAs + PLC IL (33/33 lifters) plus Zhuhai JieLi Pi32v2 and all 56/56 binary format families across 1970s minicomputers and supercomputers, classic consoles, handhelds and microcomputers, legendary UNIX 3D workstations, embedded MCUs, DSPs, Bluetooth and pre-boot security, PC 3D and audio hardware, modern Windows/macOS/Linux/mobile software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
+          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore <!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --> demos (<!-- PARITY:WASM_FILE_COUNT -->141<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules) covering all <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL (34/34 lifters, including Zhuhai JieLi Pi32v2) and all 56/56 binary format families across 1970s minicomputers and supercomputers, classic consoles, handhelds and microcomputers, legendary UNIX 3D workstations, embedded MCUs, DSPs, Bluetooth and pre-boot security, PC 3D and audio hardware, modern Windows/macOS/Linux/mobile software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
         </div>
 
         <div class="demo-browser">
@@ -728,12 +746,12 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-cobalt" id="architectures" aria-labelledby="arch-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="arch-heading">32 CPU architectures (+ IEC 61131-3 PLC IL) lifted to readable, auditable C</h2>
-          <p class="prose">Filter by computing era and select any of the 32 CPU ISAs or IEC 61131-3 PLC Instruction List (33 lifters total) below to inspect its formats, showcase binaries, native recompiler, and differential certifier results.</p>
+          <h2 id="arch-heading"><!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU architectures (+ IEC 61131-3 PLC IL) lifted to readable, auditable C</h2>
+          <p class="prose">Filter by computing era and select any of the <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs or IEC 61131-3 PLC Instruction List (34 lifters total, including Zhuhai JieLi Pi32v2) below to inspect its formats, showcase binaries, native recompiler, and differential certifier results.</p>
         </div>
 
         <div class="era-filter-bar" role="radiogroup" aria-label="Filter architectures by era">
-          <button type="button" class="era-btn" role="radio" aria-checked="true" data-era="all">All 33 (32 CPU + PLC IL)</button>
+          <button type="button" class="era-btn" role="radio" aria-checked="true" data-era="all">All 34 (33 CPU + PLC IL)</button>
           <button type="button" class="era-btn" role="radio" aria-checked="false" data-era="retro">8/16-bit &amp; Minicomputer (9)</button>
           <button type="button" class="era-btn" role="radio" aria-checked="false" data-era="workstation">Workstation &amp; Big Iron (11)</button>
           <button type="button" class="era-btn" role="radio" aria-checked="false" data-era="modern">Modern 32/64-bit (5)</button>
@@ -767,7 +785,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
                 <rect x="-74" y="-34" width="148" height="68" rx="4" class="pipe-box"/>
                 <circle cx="0" cy="-34" r="4" class="pipe-pin"/>
                 <text x="0" y="-5" text-anchor="middle" class="pipe-title">Strict ISA lift</text>
-                <text x="0" y="16" text-anchor="middle" class="pipe-sub">32 ISAs + PLC IL</text>
+                <text x="0" y="16" text-anchor="middle" class="pipe-sub">33 ISAs + PLC IL</text>
               </g>
 
               <g class="pipe-node" data-stage="2" tabindex="0" role="button" aria-pressed="false" transform="translate(560, 82)">
@@ -802,7 +820,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
       <div class="container">
         <div class="section-intro">
           <h2 id="catalogue-heading">Every output target, CLI fixture, and binary format</h2>
-          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the 132 live browser WebAssembly showcases above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
+          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the <!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --> live browser WebAssembly showcases above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
         </div>
 
         <div class="catalogue-toolbar">
@@ -1050,7 +1068,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.48.0</code></a> (32 CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (139 live zero-import <code>.wasm</code> demos). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v0.48.0</code></a> (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --> live zero-import demos / <!-- PARITY:WASM_FILE_COUNT -->141<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
     </div>
   </footer>

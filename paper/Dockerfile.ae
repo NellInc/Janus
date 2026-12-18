@@ -1,0 +1,21 @@
+# JANUS Sprint 98: Reproducible Artifact Evaluation (AE) Container (T163)
+# Self-contained multi-arch container verifying 33-ISA UBSan matrix, --harden WASM -Oz,
+# legal/SBOM clearance, parity gate, and 6-configuration benchmarks inside ~20 minutes.
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    JANUS_NO_ROSETTA=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      python3 python3-pip python3-venv \
+      clang lld llvm binaryen nodejs \
+      git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /ae
+COPY . /ae
+
+RUN python3 -m pip install --no-cache-dir --break-system-packages pytest hypothesis pefile capstone
+
+CMD ["bash", "paper/reproduce_paper.sh"]

@@ -1,114 +1,42 @@
-# Security policy
+# Security Policy
 
-## Supported surface
+## Supported Versions
 
-Security fixes are applied to the current JANUS source and host tooling in this repository. Historical
-experiment artifacts are retained as evidence and are not silently rewritten. A finding in a historical
-artifact should identify the active code path, if any, that still consumes it.
+Security updates apply to the latest `0.x` and upcoming `1.x` release lines of `janus-aot` (`NellInc/janus-aot`) and the public showcase (`NellInc/Janus`, `https://janusrecomp.org`).
 
-## Reporting a vulnerability
+## Private Reporting Channel
 
-Please use GitHub's private security-advisory workflow for the repository rather than opening a public
-issue with exploit details. Include:
+Please report security vulnerabilities privately rather than opening public GitHub issues for unpatched flaws:
 
-1. The affected file, command, version, or commit.
-2. The required attacker access and trust boundary.
-3. A minimal reproduction that does not include third-party credentials or proprietary driver bytes.
-4. The impact on host files, guest images, runtime evidence, signing, or deployment.
-5. Any safe mitigation already tested.
+- **Primary channel:** GitHub Security Advisories at `https://github.com/NellInc/janus-aot/security/advisories/new`
+- **Email contact:** `security@janusrecomp.org`
 
-Do not send live credentials, Windows product keys, vendor binaries, private disk images, or another
-person's data. If a report exposes a secret, revoke it before further testing.
+Include the affected module/ISA/format, a minimal reproducing input or command, and the observed security impact.
 
-## Security properties
+## Coordinated Disclosure SLAs
 
-The maintained host tooling aims to preserve these properties:
+- **Acknowledgment:** Within 48 hours of receipt.
+- **Triage and CVSS 4.0 rating:** Within 5 business days.
+- **Coordinated disclosure embargo:** 90 days (extensible by 14 days for downstream coordination; accelerated to 7 days if active exploitation is verified).
 
-1. Compute-free commands do not launch Modal, QEMU, a VM, signing, deployment, or hardware access.
-2. MCP runtime commands fail closed unless `JANUS_MCP_ALLOW_RUNTIME=1` is set by the server operator.
-3. Driver and job identifiers cannot escape their intended path namespace.
-4. JSON authorities reject duplicate keys.
-5. Evidence and job files use complete, atomic publication and do not follow a final-component symlink.
-6. Detached requests are hash bound and one driver cannot concurrently overwrite its shared build
-   artifact through two JANUS jobs.
-7. A harness crash cannot be reported as a driver verdict.
-8. Failed and completed attempts are not automatically deleted or retried.
-9. Deployment refuses to mutate a disk while a QEMU process is present and never uses a broad process
-   kill.
-10. Secrets remain in the operator's credential store or provider configuration and are not written to
-    evidence receipts.
+## Threat Model Boundaries
 
-## Threat model
+### In Scope
+- Parser or lifter denial-of-service, unbounded allocation, or memory corruption across all 56 binary format families and 33 CPU ISAs (including `Pi32v2` 2/4/6-byte instruction streams).
+- Any `--harden` containment escape across all 10 fault classes (`-11` null-page/spatial bounds/wraparound/W^X/stack guard, `-12` div0/`INT_MIN/-1`, `-13` indirect CFI miss, `-14` loop/rep fuel exhaustion, `-15` disallowed MMIO/privileged syscall/illegal opcode), or any unexpected host import inside zero-import WebAssembly builds.
+- DNS rebinding, CSRF, bearer-auth bypass, path traversal, polyglot XSS, or command injection in `converter_app.py`.
+- Release supply-chain, attestation, or container worker isolation defects (`Dockerfile.worker`, `seccomp-janus.json`).
 
-JANUS processes untrusted driver binaries, INF text, captured logs, and caller-supplied paths. Those
-inputs are data, not instructions. The primary risks are:
+### Out of Scope
+- Guest application logic bugs confined strictly inside guest linear memory `M[0..L)` with zero host escape.
+- Microarchitectural transient-execution side channels (Spectre/Meltdown/BTB), addressed orthogonally by host hardware/compiler mitigations.
+- Binaries explicitly built or executed with `--no-harden` or opt-in `--fallback-interp`.
+- Target-OS code signing, OEM Secure Boot keys, hardware qualification, or statutory safety certifications (`FDA`, `IEC 62304`, `IEC 61508`, `ISO 26262`, `DO-178C`).
 
-1. Host path traversal, symlink replacement, or ambiguous serialization.
-2. Unintended paid compute or guest execution triggered through an MCP host.
-3. A malicious or malformed driver compromising the disposable guest or emulator process.
-4. Evidence confusion that promotes a load, shim-authored action, stale buffer, or worker failure into a
-   crossing.
-5. Concurrent jobs overwriting a shared candidate or mixing two runs.
-6. Exposure of credentials, licensed OS media, product keys, or proprietary driver bytes.
-7. Unsafe signing or deployment of a research artifact.
+## Container Isolation Note
 
-The local user and their credential store remain a high-trust boundary. JANUS does not claim to contain
-a malicious process already running as that user.
+`packaging/docker/Dockerfile.worker` runs rootless (`UID 65532:65532`) with `--network=none --read-only --cap-drop=ALL --security-opt no-new-privileges:true` and an allowlist-only `seccomp-janus.json` profile blocking `socket`, `connect`, `io_uring_setup`, `ptrace`, `mount`, `bpf`, `userfaultfd`, `keyctl`, `unshare`, and `setns`. Because Linux containers share the host kernel, multi-tenant deployments handling adversarial binaries should run the same worker image under gVisor (`--runtime=runsc`) or Firecracker microVMs.
 
-## Safe research requirements
+## Responsible Dual-Use and Digital Preservation Framing
 
-1. Use hardware, images, and drivers you own or are authorized to test.
-2. Start with snapshots or immutable base images and a fresh writable overlay.
-3. Keep network access absent unless the experiment requires and documents it.
-4. Bind every runtime to an exact candidate, target, timeout, and attempt count.
-5. Preserve raw failures and inspect them before any fresh attempt.
-6. Never weaken signing, Safe_Call, HVCI, DSE, or target security policy outside an explicitly approved
-   lab boundary.
-7. Never mount a writable image while its QEMU process is alive.
-8. Never use broad process-kill commands to manage QEMU or a user's desktop browser.
-9. Separate emulator success, real-hardware evidence, human acceptance, rights, and publication approval.
-
-## Dual-use boundary
-
-JANUS emits native kernel code and can host vendor drivers. It is intended for compatibility,
-preservation, and authorized security research. It must not be used to create a hosted BYOVD service,
-attack systems without permission, evade another party's signing policy, or distribute vendor binaries
-without rights. See [`RESPONSIBLE_USE.md`](RESPONSIBLE_USE.md).
-
-## Validation
-
-The supported host gate is:
-
-```bash
-python3 tools/host_gate.py
-```
-
-This proves only the host and static surface. Runtime, hardware, signing, human, rights, and publication
-claims require their own evidence.
-
-## Host proof integrity
-
-The maintained host proof surface enforces these additional properties:
-
-1. MCP smoke invariants use explicit exceptions and remain active under Python optimization.
-2. Package enumeration fails on any symlink or non-regular input. Both builds are materialized from
-   one regular-file snapshot, so an omitted link cannot be dereferenced into the wheel.
-3. Package, smoke, detached-worker, and host-gate children remove `PYTHONOPTIMIZE`, `PYTHONPATH`,
-   and `PYTHONHOME`, and disable the user site.
-4. The installed smoke passes the data root through `JANUS_NTMINI` without redirecting imports back
-   to the checkout.
-5. Host Git and shell checks use trusted absolute executable paths. Controlled internal argument
-   vectors are identified explicitly for security lint.
-6. Coverage data uses a private temporary directory and is removed before the receipt returns.
-7. Modal, snapshot, SSH, and KVM runner backends require fresh
-   `JANUS_MCP_ALLOW_RUNTIME=1`. Remote targets, paths, driver names, and time caps are validated
-   before a subprocess can start.
-8. The exact retained wheel is audited against both PyPI and OSV. Any known vulnerability or skipped
-   third-party dependency fails the dependency gate. Advisory cleanliness is only a seal-time claim.
-9. The universal sealer preflights unique outputs and holds a repository-scoped nonblocking kernel
-   lock across the complete authority sequence. Each receipt or retained artifact appears only after
-   its complete bytes are flushed and atomically published without replacement.
-10. Host-gate schema 4 names and bounds every subprocess, fixes the relevant environment, hashes
-    captured streams and the private coverage database, and binds exact tool declarations plus the
-    resolved executable descriptors. Captured command text can contain local paths or diagnostics and
-    must receive a separate secret and payload review before any publication.
+JANUS exists for defensive hardware-driver modernization (retiring unsupported legacy OSes while keeping physical industrial, medical, and laboratory hardware operational), auditable white-box binary verification, and lawful cultural and scientific software preservation without proprietary ROMs or BIOSes. JANUS categorically excludes copyrighted vendor firmware, DRM bypass keys, and malware-evasion or packing features; pull requests targeting offensive obfuscation or unauthorized copyright redistribution are rejected.
