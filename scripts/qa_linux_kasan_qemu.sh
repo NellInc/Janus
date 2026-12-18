@@ -53,7 +53,7 @@ fi
 grep -q "JANUS_KASAN_POSITIVE_OK" "$TMPDIR/pos.log"
 
 # 2. Absent-Device Negative Control (zero PCI e1000 device attached -> must fail probe with -ENODEV)
-run_qemu_case "absent_device_negctl" "" "janus_ko=${MODULE_KO} janus_mode=JANUS_NEGCTL_ABSENT_DEVICE" "$TMPDIR/neg.log"
+run_qemu_case "absent_device_negctl" "-nic none" "janus_ko=${MODULE_KO} janus_mode=JANUS_NEGCTL_ABSENT_DEVICE" "$TMPDIR/neg.log"
 grep -q "JANUS_NEGCTL_NO_DEVICE_ENODEV" "$TMPDIR/neg.log"
 
 # 3. 1-Byte Slab OOB Mutation Control (must trigger real Linux KASAN report!)

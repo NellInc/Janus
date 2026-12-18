@@ -120,8 +120,9 @@ def audit_tree(
                         notices_checked += 1
                         wfile = str(demo.get("wasm", ""))
                         key = str(demo.get("key", ""))
-                        if wfile and (wfile not in ntxt) and (key not in ntxt):
-                            violations.append(f"Upstream demo {key} ({wfile}) missing from THIRD_PARTY_NOTICES.md")
+                        found = (bool(wfile) and wfile in ntxt) or (bool(key) and key in ntxt)
+                        if not found:
+                            violations.append(f"Upstream demo {key} ({wfile or 'no-wasm'}) missing from THIRD_PARTY_NOTICES.md")
 
     return {
         "passed": len(violations) == 0,

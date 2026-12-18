@@ -23,13 +23,13 @@ jobs:
       - name: Install ffmpeg and Playwright browsers (Chromium, Firefox, WebKit)
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get install -y --no-install-recommends ffmpeg xvfb libgl1-mesa-dri libegl1
           npm install --no-save playwright
           npx playwright install --with-deps chromium firefox webkit
 
       - name: Execute 5-Profile Cold-Cache Launch Checklist (T171)
         run: |
-          node scripts/qa_cold_cache_matrix.mjs .
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a node scripts/qa_cold_cache_matrix.mjs .
           cat launch/cold_cache_report.md
 
       - name: Capture 1080p60 H.264 +faststart 90s Launch Demo Reel (T169)

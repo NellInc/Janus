@@ -10298,14 +10298,25 @@
         con6ExRef = ex;
         ensureCon6Audio();
         if (wasmSdlStage) wasmSdlStage.hidden = false;
-        if (wasmSdlCanvas) wasmSdlCanvas.hidden = true;
-        if (wasmWebglCanvas) wasmWebglCanvas.hidden = false;
-        wasmWebglCanvas.width = 960;
-        wasmWebglCanvas.height = 540;
-        const gl = wasmWebglCanvas.getContext("webgl2", { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true });
-        if (!gl) throw new Error("WebGL2 unavailable");
+        const gl = wasmWebglCanvas
+          ? wasmWebglCanvas.getContext("webgl2", { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true })
+          : null;
+        if (gl) {
+          if (wasmSdlCanvas) wasmSdlCanvas.hidden = true;
+          if (wasmWebglCanvas) wasmWebglCanvas.hidden = false;
+          wasmWebglCanvas.width = 960;
+          wasmWebglCanvas.height = 540;
+        } else {
+          if (wasmWebglCanvas) wasmWebglCanvas.hidden = true;
+          if (wasmSdlCanvas) wasmSdlCanvas.hidden = false;
+        }
+        const ctx2d = !gl && wasmSdlCanvas ? wasmSdlCanvas.getContext("2d") : null;
+        if (!gl && !ctx2d) throw new Error("Canvas rendering unavailable");
+        const hasFbExports = typeof ex.janus_wasm_get_fb_ptr === "function" && typeof ex.janus_wasm_get_fb_w === "function" && typeof ex.janus_wasm_get_fb_h === "function";
+        let prog = null, fbProg = null, fbVao = null, fbTex = null, uFbLoc = null, vao = null, vbo = null;
+        if (gl) {
         const mkSh = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; };
-        const prog = gl.createProgram();
+        prog = gl.createProgram();
         gl.attachShader(prog, mkSh(gl.VERTEX_SHADER, `#version 300 es
           layout(location=0) in vec3 aPos;
           layout(location=1) in vec3 aCol;
@@ -10341,7 +10352,7 @@
             oCol = vec4(acesTone(col * 1.12), 1.0);
           }`));
         gl.linkProgram(prog);
-        const fbProg = gl.createProgram();
+        fbProg = gl.createProgram();
         gl.attachShader(fbProg, mkSh(gl.VERTEX_SHADER, `#version 300 es
           const vec2 P[4] = vec2[4](vec2(-1.0,-1.0), vec2(1.0,-1.0), vec2(-1.0,1.0), vec2(1.0,1.0));
           const vec2 U[4] = vec2[4](vec2(0.0,1.0), vec2(1.0,1.0), vec2(0.0,0.0), vec2(1.0,0.0));
@@ -10356,20 +10367,20 @@
             oCol = vec4(texture(uFb, vUv).rgb, 1.0);
           }`));
         gl.linkProgram(fbProg);
-        const fbVao = gl.createVertexArray();
-        const fbTex = gl.createTexture();
+        fbVao = gl.createVertexArray();
+        fbTex = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, fbTex);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        const hasFbExports = typeof ex.janus_wasm_get_fb_ptr === "function" && typeof ex.janus_wasm_get_fb_w === "function" && typeof ex.janus_wasm_get_fb_h === "function";
-        const uFbLoc = gl.getUniformLocation(fbProg, "uFb");
-        const vao = gl.createVertexArray();
-        const vbo = gl.createBuffer();
+        uFbLoc = gl.getUniformLocation(fbProg, "uFb");
+        vao = gl.createVertexArray();
+        vbo = gl.createBuffer();
         gl.bindVertexArray(vao);
         gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
         gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0);
         gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12);
         gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24);
+        }
         const tInit0 = performance.now();
         if ((ex.janus_wasm_init() | 0) !== 1) throw new Error(`${spec.consoleTag || myKey} init failed`);
         if (typeof ex.janus_wasm_set_seed === "function") ex.janus_wasm_set_seed(nextLiveSeed());
@@ -10450,9 +10461,20 @@
           const fbH = hasFbExports ? (ex.janus_wasm_get_fb_h() >>> 0) : 0;
           const fbFlags = (hasFbExports && typeof ex.janus_wasm_get_fb_flags === "function") ? (ex.janus_wasm_get_fb_flags() >>> 0) : 0;
           const useFb = fbPtr > 0 && fbW > 0 && fbH > 0;
-          gl.viewport(0, 0, wasmWebglCanvas.width, wasmWebglCanvas.height);
-          gl.clearColor((clr & 0xFF) / 255.0, ((clr >> 8) & 0xFF) / 255.0, ((clr >> 16) & 0xFF) / 255.0, 1.0);
-          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          if (gl) {
+            gl.viewport(0, 0, wasmWebglCanvas.width, wasmWebglCanvas.height);
+            gl.clearColor((clr & 0xFF) / 255.0, ((clr >> 8) & 0xFF) / 255.0, ((clr >> 16) & 0xFF) / 255.0, 1.0);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          } else if (ctx2d && wasmSdlCanvas) {
+            const cw = useFb ? fbW : 320;
+            const ch = useFb ? fbH : 180;
+            if (wasmSdlCanvas.width !== cw || wasmSdlCanvas.height !== ch) {
+              wasmSdlCanvas.width = cw;
+              wasmSdlCanvas.height = ch;
+            }
+            ctx2d.fillStyle = `rgb(${clr & 0xFF},${(clr >> 8) & 0xFF},${(clr >> 16) & 0xFF})`;
+            ctx2d.fillRect(0, 0, cw, ch);
+          }
           if (useFb) {
             const fbBytes = new Uint8Array(ex.memory.buffer, fbPtr, fbW * fbH * 4);
             const curMNow = activeModelByDemo[myKey] || 0;
@@ -10462,19 +10484,24 @@
                 : null;
               window.JANUS_HANDHELD_SHELLS.blitFrame(myKey, curMNow, fbBytes, fbW, fbH, hhTelemetry);
             }
-            gl.disable(gl.DEPTH_TEST);
-            gl.useProgram(fbProg);
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, fbTex);
-            const filt = (fbFlags & 1) ? gl.NEAREST : gl.LINEAR;
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt);
-            gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fbW, fbH, 0, gl.RGBA, gl.UNSIGNED_BYTE, fbBytes);
-            gl.uniform1i(uFbLoc, 0);
-            gl.bindVertexArray(fbVao);
-            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-          } else if (vc >= 3 && vptr > 0) {
+            if (gl) {
+              gl.disable(gl.DEPTH_TEST);
+              gl.useProgram(fbProg);
+              gl.activeTexture(gl.TEXTURE0);
+              gl.bindTexture(gl.TEXTURE_2D, fbTex);
+              const filt = (fbFlags & 1) ? gl.NEAREST : gl.LINEAR;
+              gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filt);
+              gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filt);
+              gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fbW, fbH, 0, gl.RGBA, gl.UNSIGNED_BYTE, fbBytes);
+              gl.uniform1i(uFbLoc, 0);
+              gl.bindVertexArray(fbVao);
+              gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            } else if (ctx2d) {
+              const imgData = new ImageData(new Uint8ClampedArray(fbBytes), fbW, fbH);
+              ctx2d.putImageData(imgData, 0, 0);
+            }
+          } else if (gl && vc >= 3 && vptr > 0) {
             gl.enable(gl.DEPTH_TEST);
             gl.depthFunc(gl.LEQUAL);
             gl.disable(gl.CULL_FACE);

@@ -46,21 +46,26 @@ def _parse_sha256sums(sums_path: Path) -> Dict[str, str]:
     return out
 
 
-def _extract_app_provenance(app_js: Path) -> Dict[str, str]:
+def _extract_app_meta(app_js: Path) -> Dict[str, Dict[str, str]]:
     if not app_js.is_file():
         return {}
     txt = app_js.read_text(encoding="utf-8")
-    out: Dict[str, str] = {}
+    out: Dict[str, Dict[str, str]] = {}
     for m in re.finditer(r'^\s{4}(?:"([a-z0-9_]+)"|([a-z0-9_]+)):\s*\{', txt, re.M):
         key = m.group(1) or m.group(2)
         chunk = txt[m.end():m.end() + 2600]
         pm = re.search(r'provenance:\s*"(upstream_binary|upstream_source|clean_room)"', chunk)
-        if pm:
-            out[key] = pm.group(1)
+        um = re.search(r'url:\s*"([^"]+)"', chunk)
+        if pm or um:
+            wasm_name = Path(um.group(1)).name if um else ""
+            out[key] = {
+                "provenance": pm.group(1) if pm else "clean_room",
+                "wasm": wasm_name,
+            }
     return out
 
 
-def _extract_tabs_from_html(index_html: str, app_prov: Dict[str, str]) -> List[Dict[str, str]]:
+def _extract_tabs_from_html(index_html: str, app_meta: Dict[str, Dict[str, str]]) -> List[Dict[str, str]]:
     tabs: List[Dict[str, str]] = []
     for m in re.finditer(r'<button\b[^>]*class="[^"]*\bwasm-tab\b[^"]*"[^>]*>(.*?)</button>', index_html, re.S):
         tag = m.group(0)
@@ -71,11 +76,13 @@ def _extract_tabs_from_html(index_html: str, app_prov: Dict[str, str]) -> List[D
         label = re.sub(r"\s+", " ", label).strip()
         if key_m:
             k = key_m.group(1)
-            prov = prov_m.group(1) if prov_m else app_prov.get(k, "clean_room")
+            meta = app_meta.get(k, {})
+            prov = prov_m.group(1) if prov_m else meta.get("provenance", "clean_room")
             tabs.append({
                 "key": k,
                 "category": cat_m.group(1) if cat_m else "other",
                 "provenance": prov,
+                "wasm": meta.get("wasm", ""),
                 "label": label,
             })
     return tabs
@@ -97,8 +104,8 @@ def build_manifest(repo_root: Path = REPO_ROOT) -> Dict[str, Any]:
     wasm_dir = docs_dir / "assets" / "wasm"
     sums = _parse_sha256sums(wasm_dir / "SHA256SUMS.txt")
     index_html = (docs_dir / "index.html").read_text(encoding="utf-8")
-    app_prov = _extract_app_provenance(docs_dir / "app.js")
-    tabs = _extract_tabs_from_html(index_html, app_prov)
+    app_meta = _extract_app_meta(docs_dir / "app.js")
+    tabs = _extract_tabs_from_html(index_html, app_meta)
     shells = _extract_shell_keys(docs_dir / "handheld_shells.js")
 
     wasm_files: List[Dict[str, Any]] = []
