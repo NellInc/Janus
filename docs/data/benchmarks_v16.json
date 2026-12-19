@@ -794,8 +794,8 @@
   },
   "v16_frontend_boot": {
     "before_eager_raw_bytes": 910950,
-    "after_eager_raw_bytes": 355194,
-    "after_eager_gzip_bytes": 85366,
-    "reduction_pct": 61.0
+    "after_eager_raw_bytes": 379845,
+    "after_eager_gzip_bytes": 94037,
+    "reduction_pct": 58.3
   }
 }

@@ -38,6 +38,7 @@ EAGER_FIELDS = (
     "holdPulse",
     "connectedPad",
     "defaultFilter",
+    "modelButtons",
 )
 
 # Default landing demo stays 100% inline so frame-0 paint has zero text pop-in.

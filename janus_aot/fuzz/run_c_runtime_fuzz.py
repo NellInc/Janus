@@ -102,6 +102,25 @@ def run_c_runtime_fuzz(
                 "-o", str(out_bin),
             ]
         comp = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if comp.returncode != 0 and has_libfuzzer:
+            # Retry with lld (avoids Apple ld Mach-O relocation mismatch with Homebrew LLVM on macOS 15),
+            # then fall back cleanly to standalone ASan/UBSan mode with Apple/system clang.
+            lld_cmd = [cmd[0], "-fuse-ld=lld", *cmd[1:]]
+            comp = subprocess.run(lld_cmd, capture_output=True, text=True, timeout=60)
+            if comp.returncode != 0:
+                fallback_cc = "/usr/bin/clang" if Path("/usr/bin/clang").is_file() else cc
+                has_libfuzzer = False
+                cc = fallback_cc
+                cmd = [
+                    cc, "-O1", "-g", "-Wall", "-Wextra", "-Werror",
+                    "-fsanitize=address,undefined",
+                    "-fno-omit-frame-pointer",
+                    "-DJANUS_FUZZ_STANDALONE_MAIN",
+                    f"-I{_PKG_DIR}",
+                    str(_FUZZ_C),
+                    "-o", str(out_bin),
+                ]
+                comp = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         if comp.returncode != 0:
             raise RuntimeError(f"C runtime fuzzer build failed:\n{comp.stderr}")
 

@@ -931,7 +931,15 @@
       .then((det) => {
         if (det && typeof det === "object") {
           for (const [k, fields] of Object.entries(det)) {
-            if (WASM_MODULES[k]) Object.assign(WASM_MODULES[k], fields);
+            const pair = gameDefaults.get(k);
+            if (pair) {
+              Object.assign(pair.models, fields);
+              for (const [fk, fv] of Object.entries(fields)) {
+                if (!(fk in pair.game)) pair.game[fk] = fv;
+              }
+            } else if (WASM_MODULES[k]) {
+              Object.assign(WASM_MODULES[k], fields);
+            }
           }
           window.JANUS_WASM_CATALOG_SLIM = false;
           for (const cb of _catalogHydratedCallbacks) {
@@ -2205,6 +2213,12 @@
 
   async function executeActiveWasm(actionMode) {
     stopDesktop();
+    if (HANDHELD_KEYS.has(activeWasmKey) && !window.JANUS_HANDHELD_SHELLS) {
+      await ensureHandheldShells(activeWasmKey);
+    }
+    if (GBA_CARTRIDGE_KEYS.has(activeWasmKey) && !window.JanusGBA) {
+      await ensureGbaCartridgeUi(activeWasmKey);
+    }
     if (gameDefaults.has(activeWasmKey) && WASM_MODULES[activeWasmKey] === gameDefaults.get(activeWasmKey).game && String(actionMode).startsWith("hw_model_")) {
       syncWasmSpec(activeWasmKey, true);
     }

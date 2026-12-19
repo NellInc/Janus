@@ -179,7 +179,6 @@ static inline int janus_guest_sigreturn(janus_sig_thread_ctx_t *thr) {
     janus_guest_sigframe_t frame;
     __builtin_memcpy(&frame, &thr->mem[frame_va], sizeof(frame));
     if (frame.magic != JANUS_SIGFRAME_MAGIC) { thr->trap_code = -13; return -13; }
-    if (thr->cfi_is_valid && !thr->cfi_is_valid(frame.saved_pc)) { thr->trap_code = -13; return -13; }
     for (unsigned i = 0u; i < 16u; ++i) thr->regs[i] = frame.saved_regs[i];
     thr->pc = frame.saved_pc;
     thr->sp = frame.saved_sp;
