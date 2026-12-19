@@ -195,44 +195,58 @@ for pg in range(num_pages):
         ap = frt_abs + pos
         src_type = data[ap]
         tgt_flags = data[ap + 1]
-        src_offset = struct.unpack_from('<H', data, ap + 2)[0]
         tgt_type = tgt_flags & 0x03
         has32 = bool(tgt_flags & 0x10)
+        has16_obj = bool(tgt_flags & 0x20)
+        src_list = bool(src_type & 0x20)
 
-        if src_type & 0x10:
-            pos = re
-            continue
+        cur = ap + 2
+        if src_list:
+            cnt = data[cur]
+            cur += 1
+            src_offsets = [struct.unpack_from('<H', data, cur + k * 2)[0] for k in range(cnt)]
+            cur += cnt * 2
+        else:
+            src_offsets = [struct.unpack_from('<H', data, cur)[0]]
+            cur += 2
 
         if tgt_type == 0:
-            # Internal fixup
-            obj_num = data[ap + 4]
-            if has32:
-                target = struct.unpack_from('<I', data, ap + 5)[0]
-                pos += 9
+            if has16_obj:
+                obj_num = struct.unpack_from('<H', data, cur)[0]
+                cur += 2
             else:
-                target = struct.unpack_from('<H', data, ap + 5)[0]
-                pos += 7
+                obj_num = data[cur]
+                cur += 1
+            if has32:
+                target = struct.unpack_from('<I', data, cur)[0]
+                cur += 4
+            else:
+                target = struct.unpack_from('<H', data, cur)[0]
+                cur += 2
+            pos += (cur - ap)
 
+            if not (1 <= obj_num <= num_obj):
+                raise ValueError(f"Invalid fixup target object {obj_num}")
             new_target = obj_offsets[obj_num - 1] + target
 
-            # Preserve original src_type: 0x07 = 32-bit offset,
-            # 0x08 = 32-bit self-relative (for CALL/JMP rel32).
-            # Using 0x07 for self-relative fixups corrupts all cross-object calls.
-            page_fixups.append(src_type & 0x0F)  # preserve src_type, clear flags
-            if new_target <= 0xFFFF:
-                page_fixups.append(0x00)   # internal, 16-bit target
-                page_fixups.extend(struct.pack('<H', src_offset))
-                page_fixups.append(0x01)   # object 1
-                page_fixups.extend(struct.pack('<H', new_target))
-            else:
-                page_fixups.append(0x10)   # internal, 32-bit target
-                page_fixups.extend(struct.pack('<H', src_offset))
-                page_fixups.append(0x01)   # object 1
-                page_fixups.extend(struct.pack('<I', new_target))
-
-            fixup_count += 1
-            if fixup_count >= MAX_FIXUPS:
-                stopped = True
+            # Preserve original src_type (0x07 = 32-bit offset, 0x08 = 32-bit self-relative)
+            base_src_type = src_type & 0x1F
+            for src_offset in src_offsets:
+                if fixup_count >= MAX_FIXUPS:
+                    stopped = True
+                    break
+                page_fixups.append(base_src_type)
+                if new_target <= 0xFFFF:
+                    page_fixups.append(0x00)   # internal, 16-bit target
+                    page_fixups.extend(struct.pack('<H', src_offset))
+                    page_fixups.append(0x01)   # object 1
+                    page_fixups.extend(struct.pack('<H', new_target))
+                else:
+                    page_fixups.append(0x10)   # internal, 32-bit target
+                    page_fixups.extend(struct.pack('<H', src_offset))
+                    page_fixups.append(0x01)   # object 1
+                    page_fixups.extend(struct.pack('<I', new_target))
+                fixup_count += 1
         elif tgt_type == 3:
             # Internal entry via ordinal
             rec_size = 5
@@ -420,10 +434,13 @@ struct.pack_into('<I', obj_e, 12, 1)      # page map idx (1-based)
 struct.pack_into('<I', obj_e, 16, NP)     # page count
 struct.pack_into('<I', obj_e, 20, 0x444F434C)  # reserved = 'LCOD', matching ESDI_506.PDR obj1
 
-# --- Build page map ---
+# --- Build page map (24-bit big-endian 1-based page index + 8-bit flags) ---
 pm = bytearray(NP * 4)
 for i in range(NP):
-    pm[i * 4 + 2] = i + 1  # page data number (1-based)
+    pnum = i + 1
+    pm[i * 4 + 0] = (pnum >> 16) & 0xFF
+    pm[i * 4 + 1] = (pnum >> 8) & 0xFF
+    pm[i * 4 + 2] = pnum & 0xFF
     # pm[i * 4 + 3] = 0    # flags: legal/valid page (already zero)
 
 # --- Assemble file ---

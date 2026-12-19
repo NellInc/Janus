@@ -4,7 +4,7 @@ import struct
 import sys
 import os
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src')))
 import deploy_to_iosubsys as fat
 
 DISK = os.environ.get("WIN98_IMG", "/tmp/win98vm/win98.img")
@@ -56,42 +56,46 @@ def analyze_le(data, name):
           f"ldr=0x{ldr_size:X} fix=0x{fix_size:X} pre={preload}")
     return True
 
-with open(DISK, 'rb') as f:
-    fat.detect_fat32_geometry(f)
+def main():
+    with open(DISK, 'rb') as f:
+        fat.detect_fat32_geometry(f)
 
-    # Navigate to IOSUBSYS
-    win_entry, _ = fat.find_entry_in_dir(f, fat.ROOT_CLUSTER, b'WINDOWS    ')
-    win_cluster = fat.parse_entry_cluster(win_entry)
-    sys_entry, _ = fat.find_entry_in_dir(f, win_cluster, b'SYSTEM     ')
-    sys_cluster = fat.parse_entry_cluster(sys_entry)
-    ios_entry, _ = fat.find_entry_in_dir(f, sys_cluster, b'IOSUBSYS   ')
-    ios_cluster = fat.parse_entry_cluster(ios_entry)
+        # Navigate to IOSUBSYS
+        win_entry, _ = fat.find_entry_in_dir(f, fat.ROOT_CLUSTER, b'WINDOWS    ')
+        win_cluster = fat.parse_entry_cluster(win_entry)
+        sys_entry, _ = fat.find_entry_in_dir(f, win_cluster, b'SYSTEM     ')
+        sys_cluster = fat.parse_entry_cluster(sys_entry)
+        ios_entry, _ = fat.find_entry_in_dir(f, sys_cluster, b'IOSUBSYS   ')
+        ios_cluster = fat.parse_entry_cluster(ios_entry)
 
-    # List all VxD/PDR files
-    print("--- IOSUBSYS VxDs ---")
-    chain = fat.get_cluster_chain(f, ios_cluster)
-    for c in chain:
-        offset = fat.cluster_to_offset(c)
-        f.seek(offset)
-        for i in range(fat.CLUSTER_SIZE // 32):
-            entry = f.read(32)
-            if entry[0] == 0x00:
-                break
-            if entry[0] == 0xE5 or entry[11] == 0x0F or entry[11] & 0x08:
-                continue
-            if entry[11] & 0x10:  # directory
-                continue
-            name = entry[0:11].decode('ascii', errors='replace')
-            size = struct.unpack_from('<I', entry, 28)[0]
-            ext = name[8:11].strip()
-            if ext in ('VXD', 'PDR'):
-                data = extract_file(f, ios_cluster, entry[0:11])
-                if data:
-                    analyze_le(data, name.strip())
+        # List all VxD/PDR files
+        print("--- IOSUBSYS VxDs ---")
+        chain = fat.get_cluster_chain(f, ios_cluster)
+        for c in chain:
+            offset = fat.cluster_to_offset(c)
+            f.seek(offset)
+            for i in range(fat.CLUSTER_SIZE // 32):
+                entry = f.read(32)
+                if entry[0] == 0x00:
+                    break
+                if entry[0] == 0xE5 or entry[11] == 0x0F or entry[11] & 0x08:
+                    continue
+                if entry[11] & 0x10:  # directory
+                    continue
+                name = entry[0:11].decode('ascii', errors='replace')
+                ext = name[8:11].strip()
+                if ext in ('VXD', 'PDR'):
+                    data = extract_file(f, ios_cluster, entry[0:11])
+                    if data:
+                        analyze_le(data, name.strip())
 
-    # Also check a few SYSTEM VxDs
-    print("\n--- Select SYSTEM VxDs ---")
-    for name_83 in [b'VMM32   VXD', b'PCI     VXD', b'NDIS    VXD', b'VPOWERD VXD']:
-        data = extract_file(f, sys_cluster, name_83)
-        if data:
-            analyze_le(data, name_83.decode().strip())
+        # Also check a few SYSTEM VxDs
+        print("\n--- Select SYSTEM VxDs ---")
+        for name_83 in [b'VMM32   VXD', b'PCI     VXD', b'NDIS    VXD', b'VPOWERD VXD']:
+            data = extract_file(f, sys_cluster, name_83)
+            if data:
+                analyze_le(data, name_83.decode().strip())
+
+
+if __name__ == '__main__':
+    main()

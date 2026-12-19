@@ -4,7 +4,7 @@ import struct
 import sys
 import os
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src')))
 import deploy_to_iosubsys as fat
 
 DISK = os.environ.get("WIN98_IMG", "/tmp/win98vm/win98.img")
@@ -63,22 +63,27 @@ def check_extended(data, name):
         print(f"    LE+0xB8 == nrn_end? {ext[2] == nrn_end} (nrn_end=0x{nrn_end:X})")
     print()
 
-with open(DISK, 'rb') as f:
-    fat.detect_fat32_geometry(f)
-    win_entry, _ = fat.find_entry_in_dir(f, fat.ROOT_CLUSTER, b'WINDOWS    ')
-    win_cluster = fat.parse_entry_cluster(win_entry)
-    sys_entry, _ = fat.find_entry_in_dir(f, win_cluster, b'SYSTEM     ')
-    sys_cluster = fat.parse_entry_cluster(sys_entry)
-    ios_entry, _ = fat.find_entry_in_dir(f, sys_cluster, b'IOSUBSYS   ')
-    ios_cluster = fat.parse_entry_cluster(ios_entry)
+def main():
+    with open(DISK, 'rb') as f:
+        fat.detect_fat32_geometry(f)
+        win_entry, _ = fat.find_entry_in_dir(f, fat.ROOT_CLUSTER, b'WINDOWS    ')
+        win_cluster = fat.parse_entry_cluster(win_entry)
+        sys_entry, _ = fat.find_entry_in_dir(f, win_cluster, b'SYSTEM     ')
+        sys_cluster = fat.parse_entry_cluster(sys_entry)
+        ios_entry, _ = fat.find_entry_in_dir(f, sys_cluster, b'IOSUBSYS   ')
+        ios_cluster = fat.parse_entry_cluster(ios_entry)
 
-    for name_83 in [b'ESDI_506PDR', b'HSFLOP  PDR', b'RMM     PDR', b'SCSIPORTPDR',
-                     b'APIX    VXD', b'CDFS    VXD', b'DISKTSD VXD']:
-        data = extract_file(f, ios_cluster, name_83)
-        if data:
-            check_extended(data, name_83.decode().strip())
+        for name_83 in [b'ESDI_506PDR', b'HSFLOP  PDR', b'RMM     PDR', b'SCSIPORTPDR',
+                         b'APIX    VXD', b'CDFS    VXD', b'DISKTSD VXD']:
+            data = extract_file(f, ios_cluster, name_83)
+            if data:
+                check_extended(data, name_83.decode().strip())
 
-    for name_83 in [b'PCI     VXD', b'NDIS    VXD', b'VPOWERD VXD', b'ISAPNP  VXD']:
-        data = extract_file(f, sys_cluster, name_83)
-        if data:
-            check_extended(data, name_83.decode().strip())
+        for name_83 in [b'PCI     VXD', b'NDIS    VXD', b'VPOWERD VXD', b'ISAPNP  VXD']:
+            data = extract_file(f, sys_cluster, name_83)
+            if data:
+                check_extended(data, name_83.decode().strip())
+
+
+if __name__ == '__main__':
+    main()

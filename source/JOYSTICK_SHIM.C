@@ -159,7 +159,8 @@ NTSTATUS joystick_process_report(PVOID Report, ULONG ReportLen)
     PUCHAR data = (PUCHAR)Report;
     ULONG i;
 
-    if (!g_joystick.Registered || Report == NULL || ReportLen < 3) {
+    if (!g_joystick.Registered || Report == NULL ||
+        (ULONG)g_joystick.ButtonOffset >= ReportLen) {
         return STATUS_UNSUCCESSFUL;
     }
 
@@ -169,7 +170,11 @@ NTSTATUS joystick_process_report(PVOID Report, ULONG ReportLen)
 
     /* Read axes (scale 8-bit 0-255 to 32-bit 0-65535 for VJOYD) */
     for (i = 0; i < g_joystick.NumAxes && i < MAX_JOY_AXES; i++) {
-        ULONG raw = (ULONG)data[g_joystick.AxisOffset[i]];
+        ULONG raw;
+        if ((ULONG)g_joystick.AxisOffset[i] >= ReportLen) {
+            return STATUS_UNSUCCESSFUL;
+        }
+        raw = (ULONG)data[g_joystick.AxisOffset[i]];
         ULONG scaled = (raw * 65535) / 255;
         switch (i) {
             case 0: g_joystick.CurrentPos.dwXpos = scaled; break;

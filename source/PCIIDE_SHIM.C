@@ -58,6 +58,9 @@ unsigned long  _port_ind(unsigned short port);
 #pragma aux _port_ind = "in eax, dx" parm [dx] value [eax];
 void _port_outd(unsigned short port, unsigned long val);
 #pragma aux _port_outd = "out dx, eax" parm [dx] [eax];
+#else
+static unsigned long _port_ind(unsigned short port) { (void)port; return 0; }
+static void _port_outd(unsigned short port, unsigned long val) { (void)port; (void)val; }
 #endif
 
 /* ================================================================
@@ -335,23 +338,25 @@ static ULONG __stdcall pciide_XGetBusData(
 
     if (!Buffer || Length == 0) return 0;
 
-    for (i = 0; i < Length; i += 4) {
-        ULONG regOff = (ConfigOffset + i) & 0xFC;
-        ULONG val = pciide_pci_read32(g_pciide_state.PciBus,
-                                       g_pciide_state.PciDev,
-                                       g_pciide_state.PciFunc, regOff);
-        ULONG byte_off = (ConfigOffset + i) & 3;
-        ULONG j;
-        for (j = 0; j < 4 && (i + j) < Length; j++) {
-            buf[i + j] = (UCHAR)(val >> ((byte_off + j) * 8));
+    (void)DeviceExtension;
+    for (i = 0; i < Length; i++) {
+        ULONG cur = ConfigOffset + i;
+        ULONG val;
+        if (cur >= 0x100) {
+            buf[i] = 0xFF;
+            continue;
         }
+        val = pciide_pci_read32(g_pciide_state.PciBus,
+                                g_pciide_state.PciDev,
+                                g_pciide_state.PciFunc, cur & 0xFC);
+        buf[i] = (UCHAR)(val >> ((cur & 3) * 8));
     }
     return Length;
 }
 
 /*
  * PciIdeXSetBusData - 4 params (DeviceExtension, Buffer, ConfigOffset, Length)
- * Writes PCI configuration space.
+ * Writes PCI configuration space using read-modify-write for sub-dword safety.
  */
 static ULONG __stdcall pciide_XSetBusData(
     PVOID DeviceExtension,
@@ -362,21 +367,25 @@ static ULONG __stdcall pciide_XSetBusData(
     ULONG i;
     UCHAR *buf = (UCHAR *)Buffer;
 
+    (void)DeviceExtension;
     pciide_log_hex("PCIIDE: SetBusData off=", ConfigOffset, "");
     pciide_log_hex(" len=", Length, "\r\n");
 
     if (!Buffer || Length == 0) return 0;
 
-    for (i = 0; i < Length; i += 4) {
-        ULONG regOff = (ConfigOffset + i) & 0xFC;
-        ULONG val = 0;
-        ULONG j;
-        for (j = 0; j < 4 && (i + j) < Length; j++) {
-            val |= ((ULONG)buf[i + j]) << (j * 8);
-        }
+    for (i = 0; i < Length; i++) {
+        ULONG cur = ConfigOffset + i;
+        ULONG byte_shift = (cur & 3) * 8;
+        ULONG val;
+        if (cur >= 0x100) break;
+        val = pciide_pci_read32(g_pciide_state.PciBus,
+                                g_pciide_state.PciDev,
+                                g_pciide_state.PciFunc, cur & 0xFC);
+        val &= ~(0xFFUL << byte_shift);
+        val |= ((ULONG)buf[i]) << byte_shift;
         pciide_pci_write32(g_pciide_state.PciBus,
                            g_pciide_state.PciDev,
-                           g_pciide_state.PciFunc, regOff, val);
+                           g_pciide_state.PciFunc, cur & 0xFC, val);
     }
     return Length;
 }

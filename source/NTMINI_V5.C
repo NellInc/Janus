@@ -47,6 +47,20 @@ void _port_rep_outsb(unsigned short port, void *buf, unsigned long cnt);
 #pragma aux _port_rep_outsb = "rep outsb" parm [dx] [esi] [ecx] modify [esi ecx];
 void _port_stall(void);
 #pragma aux _port_stall = "in al, 0x80" modify [al];
+#else
+static unsigned char  _port_inb(unsigned short p) { (void)p; return 0; }
+static unsigned short _port_inw(unsigned short p) { (void)p; return 0; }
+static unsigned long  _port_ind(unsigned short p) { (void)p; return 0; }
+static void _port_outb(unsigned short p, unsigned char v) { (void)p; (void)v; }
+static void _port_outw(unsigned short p, unsigned short v) { (void)p; (void)v; }
+static void _port_outd(unsigned short p, unsigned long v) { (void)p; (void)v; }
+static void _port_rep_insw(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_rep_insd(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_rep_outsw(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_rep_outsd(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_rep_insb(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_rep_outsb(unsigned short p, void *b, unsigned long c) { (void)p; (void)b; (void)c; }
+static void _port_stall(void) {}
 #endif
 
 #define PORT_IN_BYTE(p)    _port_inb((unsigned short)(p))
@@ -5170,15 +5184,17 @@ static int iso9660_find_file(ULONG dir_lba, ULONG dir_size,
         if (r != 0) return -1;
 
         pos = 0;
-        while (pos + 33 < 2048) {
+        while (pos + 34 <= 2048) {
             UCHAR rec_len = iso_sector_buf[pos];
             UCHAR id_len;
             char *id;
             ULONG id_clean;
 
             if (rec_len < 34) break;  /* end of entries */
+            if (pos + rec_len > 2048) break;  /* record extends past sector */
 
             id_len = iso_sector_buf[pos + 32];
+            if (pos + 33 + id_len > 2048) break;  /* id extends past sector */
             id = (char *)(iso_sector_buf + pos + 33);
 
             /* Strip ";1" version suffix from ISO name */
@@ -5275,8 +5291,8 @@ static int iso9660_read_file(ULONG file_lba, ULONG file_size,
     ULONG start_sector, end_byte, bytes_read;
     ULONG sect_offset, i;
 
-    if (offset >= file_size) return 0;
-    if (offset + count > file_size) count = file_size - offset;
+    if (!buffer || count == 0 || offset >= file_size) return 0;
+    if (count > file_size - offset) count = file_size - offset;
 
     bytes_read = 0;
     while (count > 0) {

@@ -131,12 +131,13 @@ static PVOID __stdcall usbd_ParseConfigurationDescriptorEx(
     PUCHAR end;
     USHORT totalLen;
     VxD_Debug_Printf("USBD: ParseConfigDescEx\r\n");
-    if (!cd || !pos) return NULL;
+    if (!cd || !pos || pos < cd) return NULL;
     totalLen = (USHORT)(cd[USB_CD_wTotalLength] | (cd[USB_CD_wTotalLength+1] << 8));
+    if (totalLen < USB_ID_SIZE) return NULL;
     end = cd + totalLen;
-    while (pos + USB_ID_SIZE <= end) {
+    while (pos <= end && (ULONG)(end - pos) >= USB_ID_SIZE) {
         UCHAR bLen = pos[0], bType = pos[1];
-        if (bLen < 2) break;
+        if (bLen < 2 || bLen > (ULONG)(end - pos)) break;
         if (bType == USB_INTERFACE_DESCRIPTOR_TYPE && bLen >= USB_ID_SIZE) {
             if (InterfaceNumber != -1 && (LONG)pos[USB_ID_bInterfaceNumber] != InterfaceNumber) goto next;
             if (AlternateSetting != -1 && (LONG)pos[USB_ID_bAlternateSetting] != AlternateSetting) goto next;
@@ -157,10 +158,13 @@ static PVOID __stdcall usbd_ParseDescriptors(
 {
     PUCHAR buf = (PUCHAR)DescriptorBuffer;
     PUCHAR pos = (PUCHAR)StartPosition;
-    PUCHAR end = buf + TotalLength;
-    while (pos + 2 <= end) {
+    PUCHAR end;
+    if (!buf || !pos || pos < buf) return NULL;
+    end = buf + TotalLength;
+    if (end < buf) return NULL;
+    while (pos <= end && (ULONG)(end - pos) >= 2) {
         UCHAR bLen = pos[0];
-        if (bLen < 2 || pos + bLen > end) break;
+        if (bLen < 2 || bLen > (ULONG)(end - pos)) break;
         if ((LONG)pos[1] == DescriptorType) return (PVOID)pos;
         pos += bLen;
     }
