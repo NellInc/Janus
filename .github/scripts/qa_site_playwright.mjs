@@ -517,12 +517,15 @@ async function main() {
       const origByte = u8[16];
       let capturedBlob = null;
       const origCreate = URL.createObjectURL;
-      URL.createObjectURL = (blob) => { capturedBlob = blob; return "blob:qa-mock"; };
+      const origClick = HTMLAnchorElement.prototype.click;
+      URL.createObjectURL = (blob) => { capturedBlob = blob; return origCreate.call(URL, blob); };
+      HTMLAnchorElement.prototype.click = () => {};
       const st = document.createElement("span");
       try {
         await mod.exportStateSnapshot("second_reality", st);
       } finally {
         URL.createObjectURL = origCreate;
+        HTMLAnchorElement.prototype.click = origClick;
       }
       if (!capturedBlob) return { ok: false, reason: "no_blob_exported" };
       const snapBytes = new Uint8Array(await capturedBlob.arrayBuffer());
