@@ -11,15 +11,28 @@ from janus_aot.recomp_wasm import (
     WasmSafetyFlagError,
     assert_no_forbidden_wasm_opt_flags,
     compile_lifted_c_to_wasm,
+    find_wasm_clang,
+    find_wasm_ld,
     recomp_binary_to_wasm,
 )
 from janus_aot.wasm_and_packaging import SUPPORTED_SOURCE_ISAS, audit_wasm_module
+
+
+def _has_wasm_toolchain() -> bool:
+    try:
+        find_wasm_clang()
+        find_wasm_ld()
+        return True
+    except FileNotFoundError:
+        return False
 
 
 @pytest.mark.fast
 def test_recomp_wasm_supports_all_33_isas_and_builtin_pdp11(tmp_path: Path) -> None:
     assert "pi32v2" in SUPPORTED_SOURCE_ISAS
     assert len(SUPPORTED_SOURCE_ISAS) == 33
+    if not _has_wasm_toolchain():
+        pytest.skip("wasm-ld/clang wasm32 toolchain not installed on runner")
 
     out = tmp_path / "pdp11_v7.wasm"
     rep = recomp_binary_to_wasm(
@@ -42,6 +55,8 @@ def test_recomp_wasm_supports_all_33_isas_and_builtin_pdp11(tmp_path: Path) -> N
 
 @pytest.mark.fast
 def test_recomp_wasm_jieli_pi32v2_fwsc_live_zero_import(tmp_path: Path) -> None:
+    if not _has_wasm_toolchain():
+        pytest.skip("wasm-ld/clang wasm32 toolchain not installed on runner")
     asm = Pi32v2Asm(base_va=0x00010000)
     asm.mov_imm8(0, 19)
     asm.mov_imm8(1, 23)
@@ -73,12 +88,13 @@ def test_recomp_wasm_jieli_pi32v2_fwsc_live_zero_import(tmp_path: Path) -> None:
 @pytest.mark.fast
 def test_recomp_wasm_mutation_dead_stripped_and_import_fail_closed(tmp_path: Path) -> None:
     # Mutation 1: unexported static C gets dead-stripped to empty module -> audit_wasm_module MUST fail closed
-    empty_out = tmp_path / "dead.wasm"
-    rec = compile_lifted_c_to_wasm("static int hidden_fn(void) { return 7; }\n", empty_out, size_opt=True, use_lto=False)
-    assert rec.raw_bytes <= 64
-    aud = audit_wasm_module(empty_out, source_arch="x86_64", allow_imports=False)
-    assert aud.valid is False
-    assert any("janus_wasm_run_test" in e for e in aud.errors)
+    if _has_wasm_toolchain():
+        empty_out = tmp_path / "dead.wasm"
+        rec = compile_lifted_c_to_wasm("static int hidden_fn(void) { return 7; }\n", empty_out, size_opt=True, use_lto=False)
+        assert rec.raw_bytes <= 64
+        aud = audit_wasm_module(empty_out, source_arch="x86_64", allow_imports=False)
+        assert aud.valid is False
+        assert any("janus_wasm_run_test" in e for e in aud.errors)
 
     # Mutation 2: synthetic WASM with an import section (section id = 2) -> audit_wasm_module MUST reject
     imp_wasm = tmp_path / "has_import.wasm"

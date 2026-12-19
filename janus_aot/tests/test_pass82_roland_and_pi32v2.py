@@ -77,9 +77,9 @@ def test_pass82_pi32v2_lifter_differential_and_fail_closed_mutation():
     ref_b.run()
     assert ref_b.halted and mmio_a[10] > mmio_b[10]
 
-    # Demonstrated fail-closed mutation sensitivity on unassigned Group-0 opcode 0x0200
+    # Demonstrated fail-closed mutation sensitivity on unassigned Group-0 opcode 0x0250
     with pytest.raises(UnsupportedInstructionError):
-        decode_pi32v2_insn(struct.pack("<H", 0x0200), 0, 0x00010000)
+        decode_pi32v2_insn(struct.pack("<H", 0x0250), 0, 0x00010000)
 
 
 @pytest.mark.fast
