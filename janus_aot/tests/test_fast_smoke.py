@@ -133,7 +133,7 @@ def test_fast_pep517_wheel_build_and_clean_venv_install(tmp_path: Path) -> None:
             continue
         if p.is_file():
             shutil.copy2(p, stage / p.name)
-        elif p.is_dir() and p.name == "shims":
+        elif p.is_dir() and p.name in ("shims", "verification", "fuzz"):
             shutil.copytree(p, stage / p.name)
 
     dist_dir = tmp_path / "dist"
