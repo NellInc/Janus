@@ -1,4 +1,4 @@
-# JANUS-AOT Technical Report (v0.46.0)
+# JANUS-AOT Technical Report (v1.0.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) kernel driver, plugin, and firmware binary lifter, auto-hardener, host-side protocol interposer, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
 
@@ -7,7 +7,7 @@ Clean-room Apache-2.0 universal ahead-of-time (AOT) kernel driver, plugin, and f
 JANUS-AOT separates binary rescue into four auditable, fail-closed stages:
 
 1. **Bounded Format Parsing (`formats.py`, `universal_hardening_and_raw_flash.py`):** Auto-sniffs 56 binary format families (from 1973 DEC RT-11 `.SAV` and 1974 CP/M-80 `.COM` through PE32/PE32+/LE/LX/NE, Classic Mac `DRVR`/`PEF`, Mach-O, ELF32/ELF64, HP-UX `SOM`, TI `COFF`, IBM `GOFF`/`XCOFF`, Broadcom `.hcd`, Intel `.sfi`, Nordic nRF52 BLE, `INTEL_HEX`, and `MOTOROLA_SREC`) into a normalized `LoadedDriver` memory image under a hard 64 MiB allocation ceiling (`_MAX_IMAGE_ALLOC_BYTES`).
-2. **Deterministic Basic-Block-to-C Lifting (`lift_*.py`, `universal_converter.py`):** Performs fixed-point recursive-descent CFG discovery (including `.pdata` and ELF64 RIP-relative/absolute switch jump tables) across 32 CPU ISAs plus IEC 61131-3 PLC Instruction List. Every emitted statement carries its original guest virtual address, raw instruction bytes, and disassembly in adjacent C comments. Strict mode (`strict=True`) fails closed on any unrecognized opcode; runtime indirect dispatch fails closed on any target outside the discovered block set.
+2. **Deterministic Basic-Block-to-C Lifting (`lift_*.py`, `universal_converter.py`):** Performs fixed-point recursive-descent CFG discovery (including `.pdata` and ELF64 RIP-relative/absolute switch jump tables) across 33 CPU ISAs plus IEC 61131-3 PLC Instruction List. Every emitted statement carries its original guest virtual address, raw instruction bytes, and disassembly in adjacent C comments. Strict mode (`strict=True`) fails closed on any unrecognized opcode; runtime indirect dispatch fails closed on any target outside the discovered block set.
 3. **Universal `--harden` Auto-Hardening Pass (`universal_hardening_and_raw_flash.py`):** Idempotently transforms any lifted C translation unit across all 32 CPU ISAs to automatically enforce four deterministic runtime safety invariants (`stack_canary`, `cfi_allowlist`, `mmio_bounds`, `loop_budget`), plus an opt-in preamble checked buffer-write helper (`janus_harden_guard_buffer_write`, `-12`), without modifying the underlying `runtime_h.py` ABI.
 4. **Target-Native Shims, Native Retro Backends, and Host Interposers:** Emits 144 W^X-clean output targets (Linux `.ko`/DKMS, Windows `.sys`/`.inf`, macOS/iPadOS `.dext`/`.kext`, FreeBSD/Solaris/Android 1.0 to 16+, Audio VST2/VST3/AU/AUv3/CLAP, RTOS/embedded/pre-boot, zero-import `wasm32`, and native retro machine code for Z80, 6502, 8088, PDP-11, VAX, 68k, Alpha, SM83, PA-RISC, SH-4, 6809, MCS-51, TMS320, MIL-STD-1750A, Xtensa, AVR, PIC18, TriCore, and MSP430), paired with deployable host-side protocol interposer proxies (`TCP`, `stdio`, POSIX `PTY`, `USB/IP v1.1.1`) for locked silicon where flash cannot be rewritten.
 
@@ -154,78 +154,53 @@ Separate from `JANUS-AOT` static recompilation (`AOT-LIFTED`), the companion `IN
 
 ```bash
 # Fast smoke, parser, PTY/USB-IP/PCAP bridges, Web UI JS check, userland CLI, and PEP 517 wheel install (<60s)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m pytest -p no:cacheprovider -v research/win98-dvd-fix/ntmini/janus_aot/tests/test_fast_smoke.py
+python3 -B -m pytest -p no:cacheprovider -v tests/test_fast_smoke.py
 
 # Live reproducible benchmark tables (Markdown)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli benchmark --markdown
+janus-aot benchmark --markdown
 
 # Pass 29 (5-ISA FP/SIMD + 3-ISA Call-Graph/Switch + 8 Wild QEMU Firmwares)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which fp_depth
+janus-aot verify-reversible --which fp_depth
 
 # Pass 30 (Live Stock Linux 6.12 .ko QEMU Boot + PTY / USB-IP / PCAP / launchd / systemd)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which stock_linux_ko
+janus-aot verify-reversible --which stock_linux_ko
 
 # Generate hardened host interposer service unit
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli proxy-install --protocol scada_modbus --os linux
+janus-aot proxy-install --protocol scada_modbus --os linux
 
 # Recompile an x86_64 Mach-O or Linux ELF64 CLI binary to native ARM64 (with optional --harden / --sharded / --fallback-interp)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli recomp-userland /path/to/x64_tool --to macos_arm64 --out-dir /tmp/recomp --harden --sharded
+janus-aot recomp-userland /path/to/x64_tool --to macos_arm64 --out-dir /tmp/recomp --harden --sharded
 
 # Passes 33 to 35 (Same-OS Userland Recompiler, C++ AVX2/x87/TLS/Sharded Codec, Fallback Interp & Throughput Bench)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which userland_recomp
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which userland_scale
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which fallback_bench
+janus-aot verify-reversible --which userland_recomp
+janus-aot verify-reversible --which userland_scale
+janus-aot verify-reversible --which fallback_bench
 
 # Passes 36 to 39 (Wild Apple /usr/bin/* Rescue, Windows PE Userland, Reproducible Release Packaging)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which wild_userland
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which win_userland
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli package-release --out-dir /tmp/janus_dist --verify
+janus-aot verify-reversible --which wild_userland
+janus-aot verify-reversible --which win_userland
+janus-aot package-release --out-dir /tmp/janus_dist --verify
 
 # Passes 40 to 42 (Multi-Threaded pthreads/Atomics, Shared Library Rescue, Fast Binary Triage)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which userland_mt
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which userland_lib
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli triage /usr/bin/rev
+janus-aot verify-reversible --which userland_mt
+janus-aot verify-reversible --which userland_lib
+janus-aot triage /usr/bin/rev
 
 # Passes 43 to 46 (24/24 Wild /usr/bin/*, 6/6 Wild Alpine Linux x86_64->ARM64, setjmp/signals, Docker & Standalone Export, Chained dlopen/dlsym Plugins)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which heavyweight_wild
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which wild_dlopen
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which wild_linux_signals
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli export-standalone --out-dir /tmp/janus_aot_standalone
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which docker_release
+janus-aot verify-reversible --which heavyweight_wild
+janus-aot verify-reversible --which wild_dlopen
+janus-aot verify-reversible --which wild_linux_signals
+janus-aot export-standalone --out-dir /tmp/janus_aot_standalone
+janus-aot verify-reversible --which docker_release
 
-# Passes 47, 47B, 48, 49 & 50 (299K-insn libsqlite3, 140.7K-insn libzstd, 65.2K-insn Doom, 30.6K-insn libpng16, 1993 Second Reality, 1999 mdaJX10 VST2, 91.3K-insn liblua+libjq, cross-ISA SDL2, 5/5 Alpine i386, full-CRT MinGW PE)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which heavyweight_win64
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which wild_32bit
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which codec_sdl2
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which mega_doom
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m janus_aot.cli verify-reversible --which demoscene_vst2
+# Passes 47, 47B, 48, 49, 50 & 51 (299K-insn libsqlite3, 140.7K-insn libzstd, 65.2K-insn Doom, 30.6K-insn libpng16, 1993 Second Reality, Farbrausch OpenKTG + V2 synth, 1999 mdaJX10 MIT synth, 91.3K-insn liblua+libjq, cross-ISA SDL2, 5/5 Alpine i386, full-CRT MinGW PE)
+janus-aot verify-reversible --which heavyweight_win64
+janus-aot verify-reversible --which wild_32bit
+janus-aot verify-reversible --which codec_sdl2
+janus-aot verify-reversible --which mega_doom
+janus-aot verify-reversible --which demoscene_vst2
+janus-aot verify-reversible --which farbrausch_kkrieger
 
 # Full whole-project verification gate (104 tests)
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/win98-dvd-fix/ntmini \
-  python3.14 -B -m pytest -p no:cacheprovider -v research/win98-dvd-fix/ntmini/janus_aot/tests/
+python3 -B -m pytest -p no:cacheprovider -v tests/
 ```

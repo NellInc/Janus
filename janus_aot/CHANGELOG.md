@@ -2,7 +2,12 @@
 
 All notable changes to `janus-aot` and the `janusrecomp.org` verification showcase are documented here.
 
-## [1.0.0-rc1] (Staged Pre-Launch)
+## [1.0.0] (2026-12-19)
+
+### Pass 84 Production Release Highlights
+- **Sub-45 MB Zero-`-tnh` Live WASM Payload:** Shrunk all 141 zero-import `.wasm` modules on `https://janusrecomp.org` to `44.79 MB` raw (`46,962,532 B < 45.00 MB`) with strictly zero Binaryen `--traps-never-happen` (`-tnh`), including unmodified Alpine ARM64 `libsqlite3.so.3.54.1` at `4.68 MB` raw (`1.57 MB` gzip) and `x64_doomgeneric_freedoom.wasm` at `1.33 MB` running at `143.4 tics/s` (4.1x 35 Hz real-time).
+- **27 Wave-1 Permissive Upstream Swaps (92.1% Upstream Showcase):** Upgraded 27 additional demos to unmodified permissive upstream C/C++ sources (`fixtures_p84_wave1/` with root `LICENSE.txt` files and `PROVENANCE.txt`), bringing live site provenance to `128/139` (`92.1%` upstream: `52` Upstream Binary, `76` Upstream Source, `11` Clean-Room Wave-2 interactive programmable guests).
+- **Cloud Kernel Driver & 5-Browser Verification:** Verified `Linux DKMS & KASAN Driver CI` (Run `50392063488`), `Windows 11 Driver Verifier & W^X CI` (Run `50390113304`), `JANUS-AOT CI` 4/4 (Run `50415451667`), and `Pre-Launch 5-Browser QA & Launch Reel` (Run `50415451687`, 5/5 browser profiles PASS with 0 errors and `90.03 s` 1080p60 H.264 `+faststart` launch reel).
 
 ### Architecture, Lifters & Optimization
 - **33rd CPU ISA (Zhuhai JieLi Pi32v2, `EM_PI32V2 = 0xF1`):** Completed full clean-room SLEIGH-audited 16/32/48-bit variable-length decoder and lifter (`lift_pi32v2.py`, `lift_pi32v2_ext.py`), AC791N/AC7911B `.fwsc` container parser (`formats_jieli.py`), `tbb`/`tbh` switch-table bounds recovery across fallthrough blocks, and Apache-2.0 FM-1 6-op MSFA synthesis fixture (`fixtures_p83_pi32v2/`).

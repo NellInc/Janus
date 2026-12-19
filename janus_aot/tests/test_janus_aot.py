@@ -2469,3 +2469,566 @@ def test_pass28_standalone_packaging_raw_flash_ui_and_harden_diff(tmp_path: Path
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_pass29_fp_simd_callgraph_and_wild_firmware(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.fp_simd_and_callgraph_depth import verify_pass29_depth
+
+    rep = verify_pass29_depth()
+    assert rep["passed"] is True, rep
+    fp = rep["fp_simd_corpus"]
+    assert fp["passed"] is True and fp["target_passed"] == 5 and fp["mutation_control_caught"] is True
+    cg = rep["callgraph_jump_tables"]
+    assert cg["passed"] is True and cg["target_passed"] == 3 and cg["mutation_control_caught"] is True
+    fw = rep["wild_firmware_closure"]
+    assert fw["passed"] is True and fw["exact_100_count"] == 6
+    assert fw["s390_ccw_coverage_pct"] >= 99.95
+    assert fw["hppa_firmware_coverage_pct"] >= 99.50
+
+
+def test_pass30_stock_linux_ko_and_io_bridges(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.stock_linux_ko_and_io_bridges import verify_pass30_stock_linux_and_bridges
+
+    rep = verify_pass30_stock_linux_and_bridges()
+    assert rep["passed"] is True, rep
+    lk = rep["stock_linux_ko_boot"]
+    assert lk["passed"] is True and lk["mutation_control_caught"] is True
+    assert lk["baseline_boot"]["markers"]["insmod_ok"] is True
+    assert lk["baseline_boot"]["markers"]["pdp11_ok"] is True
+    assert lk["baseline_boot"]["markers"]["apple2_ok"] is True
+    assert lk["baseline_boot"]["markers"]["budget_trap_ok"] is True
+    assert lk["baseline_boot"]["markers"]["rmmod_ok"] is True
+    io = rep["io_bridges_and_deployment"]
+    assert io["passed"] is True
+    assert io["pty_serial_bridge"]["passed"] is True
+    assert io["usbip_v1_interposer"]["passed"] is True
+    assert io["pcap_exploit_capture"]["passed"] is True
+    assert io["service_templates"]["passed"] is True
+
+
+def test_pass31_packaging_web_ui_js_syntax_and_proxy_service(tmp_path: Path, monkeypatch):
+    """Verify packaging metadata (full wheel+venv install in test_fast_smoke.py), Web UI JS syntax, /api/proxy_service, and CLI --pcap-out."""
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    import shutil as _sh
+    import struct as _st
+    import subprocess as _sp
+    import sys as _sys
+
+    pkg_dir = Path(__file__).resolve().parent.parent
+    pyproject_txt = (pkg_dir / "pyproject.toml").read_text(encoding="utf-8")
+    assert 'version = "1.0.0"' in pyproject_txt
+    assert 'license = "Apache-2.0"' in pyproject_txt
+
+    srv = create_converter_server(host="127.0.0.1", port=0, work_dir=tmp_path / "ui_p31", quiet=True)
+    port = srv.server_address[1]
+    base = f"http://127.0.0.1:{port}"
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        with urllib.request.urlopen(f"{base}/", timeout=10) as resp:
+            html = resp.read().decode("utf-8")
+            assert "Host Interposer" in html
+            assert "\u2014" not in html and "\u2013" not in html
+            if _sh.which("node"):
+                s_idx = html.index("<script>") + len("<script>")
+                e_idx = html.index("</script>", s_idx)
+                js_file = tmp_path / "p31_ui.js"
+                js_file.write_text(html[s_idx:e_idx], encoding="utf-8")
+                chk = _sp.run(["node", "--check", str(js_file)], capture_output=True, text=True, timeout=10)
+                assert chk.returncode == 0, chk.stderr
+
+        req = urllib.request.Request(
+            f"{base}/api/proxy_service",
+            data=json.dumps({"protocol": "bt_hci", "os": "macos"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            svc = json.loads(resp.read().decode("utf-8"))
+            assert svc["service_kind"] == "launchd"
+            assert "org.janus-aot.proxy.bt-hci" in svc["content"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+    # Verify CLI proxy --proto --pcap-out in stdio mode writes valid Libpcap (0xA1B2C3D4) for blocked exploit
+    pcap_out = tmp_path / "cli_blocked.pcap"
+    import os as _os
+
+    env = dict(_os.environ)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONPATH"] = str(pkg_dir.parent)
+    ndjson_in = json.dumps({"payload_hex": b"%!PS-Adobe-3.0\n(/etc/passwd) deletefile\n".hex()}) + "\n"
+    pr = _sp.run(
+        [
+            _sys.executable, "-B", "-m", "janus_aot.cli", "proxy",
+            "--proto", "printer_ps_pcl", "--pcap-out", str(pcap_out), "--stdio",
+        ],
+        input=ndjson_in,
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=15,
+        check=True,
+    )
+    res_line = json.loads(pr.stdout.strip())
+    assert res_line["allowed"] is False
+    assert pcap_out.is_file()
+    pcap_raw = pcap_out.read_bytes()
+    assert len(pcap_raw) > 80 and _st.unpack_from("<I", pcap_raw, 0)[0] == 0xA1B2C3D4
+
+
+def test_pass32_benchmarks_technical_report_and_cli_wiring(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.benchmark_and_repro import verify_pass32_benchmarks_and_repro
+    from janus_aot.cli import main as cli_main
+
+    pkg_dir = Path(__file__).resolve().parent.parent
+    tech_rep = pkg_dir / "TECHNICAL_REPORT.md"
+    assert tech_rep.is_file()
+    tr_txt = tech_rep.read_text(encoding="utf-8")
+    assert "JANUS-AOT Technical Report (v1.0.0)" in tr_txt
+    assert "\u2014" not in tr_txt and "\u2013" not in tr_txt
+
+    rep = verify_pass32_benchmarks_and_repro()
+    assert rep["passed"] is True and rep["markdown_ok"] is True
+
+    unit_out = tmp_path / "scada.service"
+    assert cli_main(["proxy-install", "--protocol", "scada_modbus", "--os", "linux", "--out", str(unit_out)]) == 0
+    assert "NoNewPrivileges=yes" in unit_out.read_text(encoding="utf-8")
+    assert cli_main(["benchmark", "--markdown"]) == 0
+
+
+def test_pass33_userland_recompiler_macos_and_linux_arm64(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.userland_recompiler import verify_pass33_userland_recompiler
+
+    rep = verify_pass33_userland_recompiler()
+    assert rep["passed"] is True, rep
+    mac = rep["macos_x64_to_arm64"]
+    assert mac["passed"] is True and mac["hardened_passed"] is True and mac["mutation_control_caught"] is True
+    assert mac["callback_count"] >= 20
+    lin = rep["linux_x64_to_arm64"]
+    assert lin["passed"] is True and lin["output_e_machine"] == 183 and lin["hardened"] is True
+    assert lin["mutation_control_caught"] is True
+
+
+def test_pass34_userland_cpp_avx2_x87_tls_and_sharded_codec(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.userland_scale_and_depth import verify_pass34_userland_scale_and_depth
+
+    rep = verify_pass34_userland_scale_and_depth()
+    assert rep["passed"] is True, rep
+    cpp = rep["cpp_avx2_x87_tls"]
+    assert cpp["passed"] is True and cpp["plain_passed"] is True and cpp["hardened_passed"] is True
+    assert cpp["mutation_control_caught"] is True
+    assert cpp["has_avx2_insns"] is True and cpp["has_x87_insns"] is True
+    assert cpp["has_tls_guard"] is True and cpp["has_cpp_new_delete"] is True
+    cod = rep["codec_sharded_parallel"]
+    assert cod["passed"] is True and cod["monolithic_passed"] is True and cod["sharded_passed"] is True
+    assert cod["hardened_passed"] is True and cod["hardened_sharded_passed"] is True
+    assert cod["mutation_control_caught"] is True and cod["shard_count"] >= 3
+
+
+def test_pass35_fallback_interpreter_and_userland_benchmarks(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.fallback_interp_and_userland_bench import verify_pass35_fallback_and_benchmarks
+
+    rep = verify_pass35_fallback_and_benchmarks()
+    assert rep["passed"] is True, rep
+    fb = rep["fallback_interpreter"]
+    assert fb["passed"] is True and fb["strict_mode_failed_closed"] is True
+    assert fb["fallback_dynamic_stub_passed"] is True and fb["sharded_fallback_passed"] is True
+    assert fb["harden_fallback_conflict_rejected"] is True and fb["budget_tripwire_caught"] is True
+    bm = rep["userland_throughput_benchmark"]
+    assert bm["passed"] is True and bm["bit_exact"] is True and bm["shard_count"] >= 3
+
+
+def test_pass36_wild_macos_userland_rescue(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.wild_userland_rescue import verify_pass36_wild_macos_userland_rescue
+
+    rep = verify_pass36_wild_macos_userland_rescue()
+    assert rep["passed"] is True, rep
+    assert rep["utilities_passed"] == 6 and rep["utilities_total"] == 6
+    assert rep["cksum_input_mutation_caught"] is True
+
+
+def test_pass37_web_ui_userland_recompiler_endpoint(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    import shutil as _sh
+    import subprocess as _sp
+
+    srv = create_converter_server(host="127.0.0.1", port=0, work_dir=tmp_path / "ui_p37", quiet=True)
+    port = srv.server_address[1]
+    base = f"http://127.0.0.1:{port}"
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        # 1. HTML includes Userland App Recompiler panel, zero dashes, and valid inline JS syntax
+        with urllib.request.urlopen(f"{base}/", timeout=10) as resp:
+            html = resp.read().decode("utf-8")
+            assert "Userland App Recompiler" in html and "userland-run-btn" in html
+            assert "\u2014" not in html and "\u2013" not in html
+            if _sh.which("node"):
+                s_idx = html.index("<script>") + len("<script>")
+                e_idx = html.index("</script>", s_idx)
+                js_file = tmp_path / "p37_ui.js"
+                js_file.write_text(html[s_idx:e_idx], encoding="utf-8")
+                chk = _sp.run(["node", "--check", str(js_file)], capture_output=True, text=True, timeout=10)
+                assert chk.returncode == 0, chk.stderr
+
+        # 2. Live POST /api/recomp_userland with wild /usr/bin/rev + --harden -> verified ARM64 + download
+        req_rev = urllib.request.Request(
+            f"{base}/api/recomp_userland",
+            data=json.dumps({
+                "demo": "wild_rev",
+                "target_os": "macos_arm64",
+                "harden": True,
+                "sharded": False,
+                "fallback_interp": False,
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_rev, timeout=60) as resp:
+            r_rev = json.loads(resp.read().decode("utf-8"))
+            assert r_rev["passed"] is True and r_rev["hardened"] is True
+            assert r_rev["live_run_rc"] == 0
+            assert r_rev["live_run_stdout"] == "eucseR 46MRA dnalresU TOA-SUNAJ"
+            assert r_rev["download_url"].startswith("/api/download/")
+            dl_url = r_rev["download_url"]
+        with urllib.request.urlopen(f"{base}{dl_url}", timeout=10) as resp:
+            blob = resp.read()
+            assert len(blob) == r_rev["output_size"] and blob[:4] == b"\xcf\xfa\xed\xfe"
+
+        # 3. Live POST /api/recomp_userland with Windows PE32+ demo -> win_arm64 W^X-clean .exe
+        req_win = urllib.request.Request(
+            f"{base}/api/recomp_userland",
+            data=json.dumps({
+                "demo": "demo_win64_pe",
+                "target_os": "win_arm64",
+                "harden": True,
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_win, timeout=60) as resp:
+            r_win = json.loads(resp.read().decode("utf-8"))
+            assert r_win["passed"] is True and r_win["pe_audit"]["machine"] == "0xaa64"
+            assert r_win["pe_audit"]["wx_clean"] is True
+
+        # 4. Fail-closed conflict check: harden=True + fallback_interp=True MUST return HTTP 400
+        req_conflict = urllib.request.Request(
+            f"{base}/api/recomp_userland",
+            data=json.dumps({
+                "demo": "wild_rev",
+                "target_os": "macos_arm64",
+                "harden": True,
+                "fallback_interp": True,
+            }).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(urllib.error.HTTPError) as exc_cf:
+            urllib.request.urlopen(req_conflict, timeout=15)
+        assert exc_cf.value.code == 400
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        th.join(timeout=5)
+
+
+def test_pass38_windows_pe_userland_recompiler(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.cli import main as cli_main
+    from janus_aot.win_userland_recompiler import (
+        build_demo_win64_pe_bytes,
+        verify_pass38_windows_pe_userland,
+    )
+
+    rep = verify_pass38_windows_pe_userland()
+    assert rep["passed"] is True, rep
+    w64 = rep["win64_pe32plus"]
+    assert w64["passed"] is True and w64["plain_passed"] is True and w64["hardened_passed"] is True
+    assert w64["mutation_control_caught"] is True and w64["win_arm64_pe_valid"] is True
+    assert w64["pe_rwx_mutation_caught"] is True
+    w32 = rep["win32_pe32_marshaled"]
+    assert w32["passed"] is True and w32["plain_passed"] is True and w32["hardened_passed"] is True
+    assert w32["mutation_control_caught"] is True and w32["win_arm64_pe_valid"] is True
+
+    # CLI recomp-userland --to win_arm64 on real PE32+ .exe
+    pe_in = tmp_path / "cli_win64.exe"
+    pe_in.write_bytes(build_demo_win64_pe_bytes())
+    assert cli_main(["recomp-userland", str(pe_in), "--to", "win_arm64", "--out-dir", str(tmp_path / "cli_w_out"), "--harden"]) == 0
+    assert (tmp_path / "cli_w_out" / "cli_win64_win_arm64.exe").is_file()
+
+
+def test_pass39_release_packaging_docker_and_ci(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.cli import main as cli_main
+    from janus_aot.release_packager import verify_pass39_release_packaging
+
+    rep = verify_pass39_release_packaging()
+    assert rep["passed"] is True, rep
+    assert rep["warning_free_build"] is True and rep["venv_install_verified"] is True
+    assert rep["installed_version_matches"] is True and rep["version"] == "1.0.0"
+    assert rep["dockerfile_valid"] is True and rep["ci_workflow_valid"] is True
+    assert rep["oss_docs_present"] is True
+    assert rep["sha256sums_verified"] is True and rep["sha256_tamper_control_caught"] is True
+
+    # CLI package-release subcommand smoke
+    dist_out = tmp_path / "cli_release"
+    assert cli_main(["package-release", "--out-dir", str(dist_out), "--verify"]) == 0
+    assert (dist_out / "SHA256SUMS.txt").is_file()
+    assert (dist_out / "release_manifest.json").is_file()
+
+
+def test_pass40_multithreaded_pthreads_and_atomics(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.userland_mt_and_atomics import verify_pass40_multithreaded_pthreads_and_atomics
+
+    rep = verify_pass40_multithreaded_pthreads_and_atomics()
+    assert rep["passed"] is True, rep
+    mac = rep["macos_mt"]
+    assert mac["plain_passed"] is True and mac["hardened_passed"] is True and mac["hardened_sharded_passed"] is True
+    assert mac["lock_acquire_sites"] >= 2
+    assert mac["binary_mutation_caught"] is True and mac["nolock_race_mutation_caught"] is True
+    lin = rep["linux_arm64_mt"]
+    assert lin["passed"] is True and lin["output_e_machine"] == 183
+
+
+def test_pass41_shared_library_rescue_dylib_dll_so(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    import subprocess as _sp
+    from janus_aot.cli import main as cli_main
+    from janus_aot.userland_lib_and_linux_rescue import (
+        MACOS_DYLIB_C,
+        verify_pass41_shared_libs_and_linux_rescue,
+    )
+    from janus_aot.wild_binary_stress_and_gap_closure import _find_host_arm64_clang
+
+    rep = verify_pass41_shared_libs_and_linux_rescue()
+    assert rep["passed"] is True, rep
+    assert rep["macos_x64_dylib_to_arm64_ctypes"]["passed"] is True
+    assert rep["win64_dll_to_macos_arm64_ctypes"]["passed"] is True
+    assert rep["linux_x64_so_to_linux_arm64_dlopen"]["passed"] is True
+    assert rep["linux_x64_so_to_linux_arm64_dlopen"]["output_e_machine"] == 183
+
+    # CLI recomp-lib smoke on a compiled x86_64 .dylib
+    cc = _find_host_arm64_clang()
+    src_c = tmp_path / "cli_lib.c"
+    src_c.write_text(MACOS_DYLIB_C, encoding="utf-8")
+    x64_dl = tmp_path / "libcli_x64.dylib"
+    _sp.run([cc, "-arch", "x86_64", "-dynamiclib", "-O2", str(src_c), "-o", str(x64_dl)], check=True, timeout=60)
+    out_d = tmp_path / "cli_lib_out"
+    assert cli_main(["recomp-lib", str(x64_dl), "--to", "macos_arm64", "--out-dir", str(out_d), "--harden"]) == 0
+    assert (out_d / "liblibcli_x64_arm64.dylib").is_file()
+
+
+def test_pass42_binary_triage_web_ui_and_oss_hygiene(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    import shutil as _sh
+    import subprocess as _sp
+    from janus_aot.binary_triage import verify_pass42_binary_triage_and_oss_hygiene
+    from janus_aot.cli import main as cli_main
+
+    rep = verify_pass42_binary_triage_and_oss_hygiene()
+    assert rep["passed"] is True, rep
+    assert rep["missing_thunk_mutation_caught"] is True
+    assert rep["packed_entropy_mutation_caught"] is True
+    assert all(v["valid"] for v in rep["oss_hygiene_files"].values())
+
+    # CLI triage smoke on wild /usr/bin/rev
+    assert cli_main(["triage", "/usr/bin/rev"]) == 0
+
+    # Web UI POST /api/triage + node --check JS syntax
+    srv = create_converter_server(host="127.0.0.1", port=0, work_dir=tmp_path / "ui_p42", quiet=True)
+    port = srv.server_address[1]
+    base = f"http://127.0.0.1:{port}"
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        with urllib.request.urlopen(f"{base}/", timeout=10) as resp:
+            html = resp.read().decode("utf-8")
+            assert "userland-triage-btn" in html and "userland-triage-area" in html
+            assert "\u2014" not in html and "\u2013" not in html
+            if _sh.which("node"):
+                s_idx = html.index("<script>") + len("<script>")
+                e_idx = html.index("</script>", s_idx)
+                js_file = tmp_path / "p42_ui.js"
+                js_file.write_text(html[s_idx:e_idx], encoding="utf-8")
+                chk = _sp.run(["node", "--check", str(js_file)], capture_output=True, text=True, timeout=10)
+                assert chk.returncode == 0, chk.stderr
+
+        req_tr = urllib.request.Request(
+            f"{base}/api/triage",
+            data=json.dumps({"demo": "wild_rev"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_tr, timeout=15) as resp:
+            tr = json.loads(resp.read().decode("utf-8"))
+            assert tr["verdict"] == "READY" and tr["coverage_pct"] == 100.0 and tr["imports_missing"] == []
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        th.join(timeout=5)
+
+
+def test_pass43_heavyweight_wild_macos_utilities(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.heavyweight_wild_rescue import verify_pass43_heavyweight_wild_rescue
+
+    rep = verify_pass43_heavyweight_wild_rescue()
+    assert rep["passed"] is True, rep
+    assert rep["utilities_passed"] == 9 and rep["utilities_total"] == 9
+    assert rep["total_lifted_insns"] >= 25000
+    assert rep["bc_mutation_caught"] is True and rep["sed_mutation_caught"] is True
+
+
+def test_pass44_docker_live_build_and_standalone_export(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.cli import main as cli_main
+    from janus_aot.release_packager import verify_pass44_docker_and_standalone_release
+
+    rep = verify_pass44_docker_and_standalone_release()
+    assert rep["passed"] is True, rep
+    assert rep["standalone_export"]["passed"] is True
+    assert rep["release_bundle"]["passed"] is True and rep["release_bundle"]["version"] == "1.0.0"
+    dk = rep["docker_live_verification"]
+    assert dk["built"] is True and dk["cli_catalog_ok"] is True and dk["wasm_test_run_ok"] is True
+
+    # CLI export-standalone smoke
+    exp_out = tmp_path / "standalone_cli_out"
+    assert cli_main(["export-standalone", "--out-dir", str(exp_out)]) == 0
+    assert (exp_out / "Dockerfile").is_file()
+    assert (exp_out / ".github" / "workflows" / "janus-aot.yml").is_file()
+    assert (exp_out / "LICENSE").is_file()
+
+
+def test_pass45_wild_compression_and_chained_dlopen(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.wild_compression_and_chained_dlopen import verify_pass45_wild_compression_and_chained_dlopen
+
+    rep = verify_pass45_wild_compression_and_chained_dlopen()
+    assert rep["passed"] is True, rep
+    assert rep["wild_passed"] == 7 and rep["wild_total"] == 7
+    assert rep["bzip2_tamper_caught"] is True
+    assert rep["grep_mutation_caught"] is True
+    ch = rep["chained_dlopen_plugin"]
+    assert ch["passed"] is True and ch["host_hardened"] is True and ch["plugin_hardened"] is True
+    assert ch["plugin_mutation_caught"] is True
+
+
+def test_pass46_wild_linux_and_signals_setjmp_rescue(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.wild_linux_elf_and_signals_rescue import verify_pass46_wild_linux_and_signals_setjmp_rescue
+
+    rep = verify_pass46_wild_linux_and_signals_setjmp_rescue()
+    assert rep["passed"] is True, rep
+    assert rep["wild_linux_passed"] == 6 and rep["wild_linux_total"] == 6
+    assert rep["wild_linux_bzip2_tamper_caught"] is True
+    assert rep["wild_linux_xxd_mutation_caught"] is True
+    sj = rep["sigjmp_and_signals"]
+    assert sj["passed"] is True and sj["hardened"] is True and sj["mutation_caught"] is True
+    assert "ACC=1157 USR1=2 USR2=10" in sj["stdout"]
+    mac = rep["wild_macos_new"]
+    assert mac["diff"]["passed"] is True and mac["diff"]["hardened"] is True and mac["diff"]["mutation_caught"] is True
+    assert mac["gzip"]["passed"] is True and mac["gzip"]["hardened"] is True and mac["gzip"]["tamper_caught"] is True
+
+
+def test_pass47_heavyweight_shared_libs_and_full_crt_win64(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.heavyweight_and_32bit_rescue import verify_pass47_heavyweight_and_win64_crt_rescue
+
+    rep = verify_pass47_heavyweight_and_win64_crt_rescue()
+    assert rep["passed"] is True, rep
+    lua = rep["liblua54"]
+    assert lua["passed"] is True and lua["hardened"] is True and lua["sharded"] is True
+    assert lua["insns"] >= 35000 and lua["exports"] >= 150 and lua["output_elf_machine"] == 183
+    assert lua["mutation_caught"] is True
+    jq = rep["libjq"]
+    assert jq["passed"] is True and jq["hardened"] is True and jq["sharded"] is True
+    assert jq["insns"] >= 50000 and jq["exports"] >= 170 and jq["output_elf_machine"] == 183
+    assert jq["mutation_caught"] is True
+    w64 = rep["full_crt_win64_pe"]
+    assert w64["passed"] is True and w64["hardened"] is True and w64["imports"] >= 30
+    assert w64["mutation_caught"] is True and w64["win_arm64_wx_clean"] is True
+
+
+def test_pass47b_wild_32bit_linux_and_full_crt_win32(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.heavyweight_and_32bit_rescue import verify_pass47b_wild_32bit_userland_rescue
+
+    rep = verify_pass47b_wild_32bit_userland_rescue()
+    assert rep["passed"] is True, rep
+    assert rep["wild_linux_i386_passed"] == 5 and rep["wild_linux_i386_total"] == 5
+    assert rep["wild_linux_i386_total_insns"] >= 35000
+    assert rep["bzip2_tamper_caught"] is True and rep["xxd_mutation_caught"] is True
+    w32 = rep["full_crt_win32_pe"]
+    assert w32["passed"] is True and w32["hardened"] is True and w32["imports"] >= 30
+    assert w32["mutation_caught"] is True
+
+
+def test_pass48_libzstd_140k_and_sdl2_retro_demo(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.heavyweight_codec_and_sdl2_rescue import verify_pass48_libzstd_140k_and_sdl2
+
+    rep = verify_pass48_libzstd_140k_and_sdl2()
+    assert rep["passed"] is True, rep
+    zstd = rep["libzstd_140k"]
+    assert zstd["passed"] is True and zstd["hardened"] is True and zstd["sharded"] is True
+    assert zstd["insns"] >= 140000 and zstd["exports"] >= 180 and zstd["version_number"] == 10600
+    assert zstd["roundtrip_ok"] is True and zstd["level6_ok"] is True
+    assert zstd["frame_tamper_caught"] is True and zstd["plaintext_mutation_caught"] is True
+    sdl = rep["sdl2_retro_demo"]
+    assert sdl["passed"] is True and sdl["hardened"] is True
+    assert sdl["ppm_valid"] is True and sdl["mutation_caught"] is True
+
+
+def test_pass49_libsqlite3_299k_libpng_and_doom(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.mega_scale_and_doom_rescue import verify_pass49_libsqlite3_libpng_and_doom
+
+    rep = verify_pass49_libsqlite3_libpng_and_doom()
+    assert rep["passed"] is True, rep
+    sq = rep["libsqlite3_299k"]
+    assert sq["passed"] is True and sq["hardened"] is True and sq["sharded"] is True
+    assert sq["insns"] >= 290000 and sq["exports"] >= 330 and sq["version_number"] == 3048000
+    assert sq["cte_sum_value"] == 710 and sq["mutation_caught"] is True and sq["syntax_error_caught"] is True
+    png = rep["libpng16_30k"]
+    assert png["passed"] is True and png["hardened"] is True and png["sharded"] is True
+    assert png["insns"] >= 30000 and png["version_number"] == 10659
+    assert png["roundtrip_ok"] is True and png["chunk_tamper_caught"] is True
+    doom = rep["doomgeneric_65k"]
+    assert doom["passed"] is True and doom["hardened"] is True and doom["sharded"] is True
+    assert doom["insns"] >= 65000 and doom["ppm_bit_exact"] is True and doom["keystroke_mutation_caught"] is True
+
+
+def test_pass50_second_reality_1993_and_mda_jx10_vst2(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.demoscene_and_vst2_synth_rescue import verify_pass50_second_reality_and_mda_jx10
+
+    rep = verify_pass50_second_reality_and_mda_jx10()
+    assert rep["passed"] is True, rep
+    sr = rep["second_reality_1993"]
+    assert sr["passed"] is True and sr["hardened"] is True and sr["sharded"] is True
+    assert sr["insns"] >= 12000 and sr["scenes_bit_exact"] == 6 and sr["mutation_caught"] is True
+    jx = rep["mda_jx10_vst2_1999"]
+    assert jx["passed"] is True and jx["hardened"] is True
+    assert jx["insns"] >= 3700 and jx["mono_bit_exact"] is True and jx["poly_rms_match"] is True and jx["mutation_caught"] is True
+
+
+def test_pass51_farbrausch_ktg_and_v2_synth(monkeypatch):
+    monkeypatch.setenv("JANUS_NO_ROSETTA", "1")
+    from janus_aot.kkrieger_farbrausch_rescue import verify_pass51_farbrausch_ktg_and_v2
+
+    rep = verify_pass51_farbrausch_ktg_and_v2()
+    assert rep["passed"] is True, rep
+    assert rep["hardened"] is True and rep["sharded"] is True
+    assert rep["insns"] >= 13000
+    assert rep["ktg_modes_bit_exact"] == 4 and rep["ktg_mutation_caught"] is True
+    assert rep["v2_all_bit_exact"] is True and rep["v2_mutation_caught"] is True

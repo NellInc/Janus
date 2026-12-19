@@ -1,9 +1,9 @@
 {
-  "title": "JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 32 CPU Architectures (1973 to 2026+)",
-  "description": "Clean-room Apache-2.0 universal binary recompilation, universal --harden containment, Windows ring-0 ABI transposition, and interactive zero-import browser WebAssembly verification suite.",
+  "title": "JANUS-AOT: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 33 CPU Architectures",
+  "description": "Clean-room Apache-2.0 ahead-of-time binary recompilation, hardening, and ABI transposition framework spanning 33 CPU ISAs (+ IEC 61131-3 PLC IL), 56 binary format families, and 144 output targets.",
   "upload_type": "software",
-  "version": "0.46.0",
-  "publication_date": "2026-12-10",
+  "version": "1.0.0",
+  "publication_date": "2026-12-19",
   "license": "Apache-2.0",
   "access_right": "open",
   "creators": [
@@ -15,21 +15,21 @@
   "keywords": [
     "binary recompilation",
     "ahead-of-time lifting",
-    "ABI transposition",
     "hardware preservation",
     "kernel drivers",
     "WebAssembly",
-    "control-flow integrity"
+    "control-flow integrity",
+    "retrocomputing"
   ],
   "related_identifiers": [
     {
-      "identifier": "https://janusrecomp.org",
-      "relation": "isSupplementedBy",
+      "identifier": "https://janusrecomp.org/paper.html",
+      "relation": "isDocumentedBy",
       "scheme": "url"
     },
     {
-      "identifier": "https://github.com/NellInc/janus-aot",
-      "relation": "hasPart",
+      "identifier": "https://github.com/NellInc/Janus",
+      "relation": "isPartOf",
       "scheme": "url"
     }
   ]
