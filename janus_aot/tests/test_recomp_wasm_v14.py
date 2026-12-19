@@ -63,6 +63,7 @@ def _compile_freestanding_x64_elf(c_src: str, out_elf: Path, extra_c_files: list
             "-fno-pic",
             "-fno-pie",
             "-mno-sse",
+            "-mno-sse2",
             "-mno-mmx",
             "-mno-red-zone",
             "-c",
@@ -73,7 +74,7 @@ def _compile_freestanding_x64_elf(c_src: str, out_elf: Path, extra_c_files: list
         subprocess.run(cmd, check=True)
         objs.append(str(obj))
     subprocess.run(
-        [lld, "-static", "-nostdlib", "--image-base=0x400000", "-Ttext=0x401000", "-e", "_start", "-o", str(out_elf)] + objs,
+        [lld, "-m", "elf_x86_64", "--no-pie", "--image-base=0x400000", "-Ttext=0x401000", "-e", "_start", "-o", str(out_elf)] + objs,
         check=True,
     )
     return out_elf
@@ -467,13 +468,13 @@ void _start(void) {
     obj2 = tmp_path / "adler32.o"
     common = [
         clang, "--target=x86_64-unknown-linux-gnu", "-O1", "-ffreestanding", "-fno-builtin",
-        "-fno-stack-protector", "-fno-pic", "-fno-pie", "-mno-sse", "-mno-mmx", "-mno-red-zone",
+        "-fno-stack-protector", "-fno-pic", "-fno-pie", "-mno-sse", "-mno-sse2", "-mno-mmx", "-mno-red-zone",
         "-I", str(tmp_path),
     ]
     subprocess.run(common + ["-c", str(drv_c), "-o", str(obj1)], check=True)
     subprocess.run(common + ["-DNO_GZCOMPRESS", "-c", str(adler_c), "-o", str(obj2)], check=True)
     elf_p = tmp_path / "zlib_adler_x64.elf"
-    subprocess.run([lld, "-static", "-nostdlib", "--image-base=0x400000", "-Ttext=0x401000", "-e", "_start", "-o", str(elf_p), str(obj1), str(obj2)], check=True)
+    subprocess.run([lld, "-m", "elf_x86_64", "--no-pie", "--image-base=0x400000", "-Ttext=0x401000", "-e", "_start", "-o", str(elf_p), str(obj1), str(obj2)], check=True)
 
     import zlib as py_zlib
     payload = b"JANUS-AOT v1.4.0 unmodified upstream zlib Adler-32 verification payload!"

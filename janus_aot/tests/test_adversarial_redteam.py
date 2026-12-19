@@ -154,7 +154,7 @@ void _start(void) {
         ],
         check=True,
     )
-    subprocess.run([lld, "-static", "-nostdlib", "--image-base=0x400000", "-Ttext=0x401000", "-e", "_start", "-o", str(elf_p), str(o_p)], check=True)
+    subprocess.run([lld, "-m", "elf_x86_64", "--no-pie", "--image-base=0x400000", "-Ttext=0x401000", "-e", "_start", "-o", str(elf_p), str(o_p)], check=True)
 
     wasm_p = tmp_path / "dos_inf.wasm"
     rep = recomp_binary_to_wasm(elf_p, wasm_p, mode="posix", harden=True, size_opt=True, opt_hot_loops=True, verify_node=False)

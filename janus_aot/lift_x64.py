@@ -1924,6 +1924,23 @@ def _emit_insn_x64(
         )
         return lines, False
 
+    if mn == "pmaddwd" and len(ops) == 2:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        lines.append(
+            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
+            f"uint32_t _out[4]; "
+            f"for (int _k = 0; _k < 4; ++_k) {{ "
+            f"uint64_t _dw = (_k < 2) ? _dlo : _dhi, _sw = (_k < 2) ? _slo : _shi; "
+            f"int _sh = (_k & 1) * 32; "
+            f"int32_t _a0 = (int16_t)((_dw >> _sh) & 0xFFFFu), _a1 = (int16_t)((_dw >> (_sh + 16)) & 0xFFFFu); "
+            f"int32_t _b0 = (int16_t)((_sw >> _sh) & 0xFFFFu), _b1 = (int16_t)((_sw >> (_sh + 16)) & 0xFFFFu); "
+            f"_out[_k] = (uint32_t)(_a0 * _b0 + _a1 * _b1); }} "
+            f"janus_x64_xmm_lo[{d}] = (uint64_t)_out[0] | ((uint64_t)_out[1] << 32); "
+            f"janus_x64_xmm_hi[{d}] = (uint64_t)_out[2] | ((uint64_t)_out[3] << 32); }}"
+        )
+        return lines, False
+
     if mn == "palignr" and len(ops) == 3:
         d = _xmm_idx(ops[0])
         lo_e, hi_e = _read_xmm128(ops[1])
