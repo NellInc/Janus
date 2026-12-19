@@ -21,9 +21,12 @@ License: Apache-2.0
 from __future__ import annotations
 
 from dataclasses import dataclass
+import base64
 import gzip
 import hashlib
+import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -188,6 +191,7 @@ def compile_lifted_c_to_wasm(
     extra_wasm_opt_flags: Sequence[str] = (),
     run_wasm_opt: bool = True,
     use_lto: bool = True,
+    enable_simd128: bool = False,
 ) -> WasmBuildReceipt:
     """Compile lifted C into a zero-import hardened WebAssembly module."""
     if icf_mode not in ("all", "safe", "none"):
@@ -232,6 +236,8 @@ def compile_lifted_c_to_wasm(
             cc_cmd.append("-DJANUS_WASM_SIZE_OPT=1")
             if use_lto:
                 cc_cmd.append("-flto=full")
+        if enable_simd128:
+            cc_cmd.append("-msimd128")
         for inc in include_dirs:
             cc_cmd.extend(["-I", str(inc)])
         cc_cmd.extend(extra_cflags)
@@ -266,11 +272,14 @@ def compile_lifted_c_to_wasm(
         opt_ver = ""
         wasm_opt_bin = find_wasm_opt() if (run_wasm_opt and size_opt) else None
         if wasm_opt_bin:
+            opt_extras = list(extra_wasm_opt_flags)
+            if enable_simd128 and "--enable-simd" not in opt_extras:
+                opt_extras.append("--enable-simd")
             opt_cmd = build_wasm_opt_command(
                 raw_wasm,
                 out_wasm,
                 low_memory_unused=(global_base >= 4096),
-                extra_flags=extra_wasm_opt_flags,
+                extra_flags=opt_extras,
             )
             subprocess.run(opt_cmd, check=True)
             used_opt = True
@@ -292,6 +301,163 @@ def compile_lifted_c_to_wasm(
     )
 
 
+def _render_standalone_player_html(
+    wasm_bytes: bytes,
+    *,
+    driver_name: str,
+    arch: str,
+    mode: str,
+    sha256: str,
+    hardened: bool,
+    backend: str,
+) -> str:
+    """Render a self-contained single-file HTML5 player for any zero-import JANUS WASM binary."""
+    b64 = base64.b64encode(wasm_bytes).decode("ascii")
+    is_vfb = mode in ("vfb", "vfb_audio")
+    is_audio = mode == "vfb_audio"
+    is_posix = mode == "posix"
+    safe_name = driver_name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    safe_arch = arch.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    canvas_block = (
+        '<canvas id="vfb" width="320" height="200" style="width:640px;max-width:100%;height:auto;image-rendering:pixelated;border:1px solid #334155;border-radius:6px;background:#000;display:block;margin:12px 0"></canvas>'
+        if is_vfb
+        else ""
+    )
+    audio_btn = (
+        '<button id="btn-audio" type="button">Play 44.1 kHz Audio</button>'
+        if is_audio
+        else ""
+    )
+    stdin_block = (
+        '<div style="margin:10px 0"><label for="stdin-in">POSIX stdin:</label> <input id="stdin-in" type="text" value="janus-v14" style="width:260px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;padding:4px 8px;border-radius:4px"></div>'
+        if is_posix
+        else ""
+    )
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JANUS-AOT Player: {safe_name} ({safe_arch})</title>
+<style>
+  body{{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#0b1020;color:#e2e8f0;margin:0;padding:20px;line-height:1.5}}
+  .card{{max-width:860px;margin:0 auto;background:#111827;border:1px solid #1f2937;border-radius:10px;padding:20px}}
+  h1{{margin:0 0 8px;font-size:1.15rem;color:#38bdf8}}
+  .meta{{font-size:0.82rem;color:#94a3b8;margin-bottom:12px}}
+  button{{background:#0ea5e9;color:#082f49;border:0;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer;margin-right:8px}}
+  pre{{background:#020617;border:1px solid #1e293b;border-radius:6px;padding:12px;overflow:auto;max-height:300px;font-size:0.82rem}}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>JANUS-AOT Standalone Zero-Import WASM Player: {safe_name}</h1>
+  <div class="meta">ISA: <b>{safe_arch}</b> | Mode: <b>{mode}</b> | Backend: <b>{backend}</b> | Hardened: <b>{"yes (-11..-15)" if hardened else "no"}</b> | Size: <b>{len(wasm_bytes):,} B</b></div>
+  <div class="meta" id="sha-line">SHA-256 verifying via WebCrypto...</div>
+  {stdin_block}
+  <div><button id="btn-run" type="button">Run Lifted Binary</button>{audio_btn}</div>
+  {canvas_block}
+  <pre id="out">Ready.</pre>
+</div>
+<script>
+const EXPECTED_SHA = "{sha256}";
+const WASM_B64 = "{b64}";
+const MODE = "{mode}";
+function b64ToBytes(s){{const bin=atob(s);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}}
+async function sha256Hex(u8){{const d=await crypto.subtle.digest("SHA-256",u8);return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,"0")).join("");}}
+let inst = null;
+async function runGuest(){{
+  const out = document.getElementById("out");
+  const bytes = b64ToBytes(WASM_B64);
+  const gotSha = await sha256Hex(bytes);
+  document.getElementById("sha-line").textContent = "SHA-256: " + gotSha + (gotSha === EXPECTED_SHA ? " [VERIFIED]" : " [MISMATCH]");
+  const mod = await WebAssembly.compile(bytes);
+  const imports = WebAssembly.Module.imports(mod);
+  if (imports.length !== 0) throw new Error("Expected 0 imports, got " + imports.length);
+  inst = await WebAssembly.instantiate(mod, {{}});
+  const ex = inst.exports;
+  const mem = new Uint8Array(ex.memory.buffer);
+  const stdinEl = document.getElementById("stdin-in");
+  if (stdinEl && ex.janus_wasm_get_stdin_ptr && ex.janus_wasm_set_stdin_len) {{
+    const enc = new TextEncoder().encode(stdinEl.value + "\\n");
+    const ptr = ex.janus_wasm_get_stdin_ptr() >>> 0;
+    mem.set(enc, ptr);
+    ex.janus_wasm_set_stdin_len(enc.length);
+  }}
+  const rc = ex.janus_wasm_run_test();
+  const txPtr = ex.janus_wasm_get_tx_ptr ? (ex.janus_wasm_get_tx_ptr() >>> 0) : 0;
+  const txLen = ex.janus_wasm_get_tx_len ? (ex.janus_wasm_get_tx_len() >>> 0) : 0;
+  const txBytes = new Uint8Array(ex.memory.buffer, txPtr, txLen);
+  const txText = new TextDecoder("utf-8", {{fatal:false}}).decode(txBytes);
+  const blocks = ex.janus_wasm_get_block_count ? (ex.janus_wasm_get_block_count() >>> 0) : 0;
+  const faults = ex.janus_wasm_get_fault_count ? (ex.janus_wasm_get_fault_count() >>> 0) : 0;
+  const traps = ex.janus_wasm_get_trap_count ? (ex.janus_wasm_get_trap_count() >>> 0) : 0;
+  if (MODE === "vfb" || MODE === "vfb_audio") {{
+    const cv = document.getElementById("vfb");
+    if (cv && ex.janus_wasm_get_fb_ptr) {{
+      const fbPtr = ex.janus_wasm_get_fb_ptr() >>> 0;
+      const w = ex.janus_wasm_get_fb_width ? (ex.janus_wasm_get_fb_width() >>> 0) : 320;
+      const h = ex.janus_wasm_get_fb_height ? (ex.janus_wasm_get_fb_height() >>> 0) : 200;
+      cv.width = w; cv.height = h;
+      const rgba = new Uint8ClampedArray(ex.memory.buffer, fbPtr, w * h * 4);
+      cv.getContext("2d").putImageData(new ImageData(rgba, w, h), 0, 0);
+    }}
+  }}
+  out.textContent = "rc=" + rc + " | blocks=" + blocks + " | faults=" + faults + " | traps=" + traps + " | imports=0\\n\\n" + txText;
+}}
+document.getElementById("btn-run").addEventListener("click", () => runGuest().catch(e => {{ document.getElementById("out").textContent = String(e); }}));
+const audioBtn = document.getElementById("btn-audio");
+if (audioBtn) {{
+  audioBtn.addEventListener("click", async () => {{
+    if (!inst) await runGuest();
+    const ex = inst.exports;
+    if (!ex.janus_wasm_get_audio_ptr || !ex.janus_wasm_get_audio_frames) return;
+    const frames = ex.janus_wasm_get_audio_frames() >>> 0;
+    const rate = ex.janus_wasm_get_audio_rate ? (ex.janus_wasm_get_audio_rate() >>> 0) : 44100;
+    const ptr = ex.janus_wasm_get_audio_ptr() >>> 0;
+    const pcm = new Int16Array(ex.memory.buffer, ptr, frames * 2);
+    const ctx = new (window.AudioContext || window.webkitAudioContext)({{sampleRate: rate}});
+    const buf = ctx.createBuffer(2, frames, rate);
+    const L = buf.getChannelData(0), R = buf.getChannelData(1);
+    for (let i = 0; i < frames; i++) {{ L[i] = pcm[i*2] / 32768; R[i] = pcm[i*2+1] / 32768; }}
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start();
+  }});
+}}
+runGuest().catch(e => {{ document.getElementById("out").textContent = String(e); }});
+</script>
+</body>
+</html>
+"""
+
+
+def _write_wasip2_wit_sidecar(out_wasm: Path, driver_name: str, arch: str) -> Dict[str, Any]:
+    """Emit a standard WASI Preview 2 WIT component interface descriptor and optional component."""
+    safe_pkg = re.sub(r"[^a-z0-9-]+", "-", driver_name.lower()).strip("-") or "guest"
+    wit_path = out_wasm.with_suffix(".wit")
+    wit_text = f"""package janus:{safe_pkg}@1.4.0;
+
+/// WASI Preview 2 component world for JANUS-AOT lifted `{driver_name}` ({arch})
+world janus-guest {{
+  include wasi:cli/command@0.2.0;
+}}
+"""
+    wit_path.write_text(wit_text, encoding="utf-8")
+    component_path = out_wasm.with_suffix(".component.wasm")
+    component_built = False
+    wasm_tools = shutil.which("wasm-tools")
+    if wasm_tools:
+        proc = subprocess.run(
+            [wasm_tools, "component", "new", str(out_wasm), "-o", str(component_path)],
+            capture_output=True,
+            text=True,
+        )
+        component_built = proc.returncode == 0 and component_path.is_file()
+    return {
+        "wit_path": str(wit_path.resolve()),
+        "component_built": component_built,
+        "component_path": str(component_path.resolve()) if component_built else "",
+    }
+
+
 def recomp_binary_to_wasm(
     source: str | Path,
     out_wasm: str | Path,
@@ -303,13 +469,19 @@ def recomp_binary_to_wasm(
     prefix: Optional[str] = None,
     mode: str = "auto",
     target: str = "zero-import",
+    backend: str = "auto",
     opt_hot_loops: bool = True,
+    enable_simd128: bool = False,
+    emit_sourcemap: bool = False,
+    emit_html: Optional[str | Path] = None,
     stdin_bytes: Optional[bytes] = None,
     vfs_files: Optional[Dict[str, bytes]] = None,
     argv: Optional[Sequence[str]] = None,
+    preopens: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     """Lift any supported binary file or built-in showcase across 33 CPU ISAs into verified zero-import or WASI .wasm."""
     from .opt_passes import devirtualize_indirect_dispatch_c
+    from .sourcemap import GuestInsnLine, emit_line_maps, write_line_map_bundle
     from .universal_converter import _resolve_source_driver, lift_any_driver
     from .universal_hardening_and_raw_flash import harden_lifted_c
     from .wasm_and_packaging import (
@@ -322,16 +494,20 @@ def recomp_binary_to_wasm(
         _wasm_wasi_sandbox_c_source,
         audit_wasm_module,
         detect_wasm_runtime_mode,
+        extract_side_by_side_disasm,
         run_wasm32_live_node,
         run_wasm32_wasi_node,
     )
+    from .wasm_direct_emit import compile_lift_direct_to_wasm
 
     if mode not in ("auto", "sandbox", "posix", "vfb", "vfb_audio"):
         raise ValueError(
             f"Invalid recomp-wasm mode {mode!r}; expected auto, sandbox, posix, vfb, or vfb_audio"
         )
-    if target not in ("zero-import", "wasi"):
-        raise ValueError(f"Invalid recomp-wasm target {target!r}; expected zero-import or wasi")
+    if target not in ("zero-import", "wasi", "wasip2"):
+        raise ValueError(f"Invalid recomp-wasm target {target!r}; expected zero-import, wasi, or wasip2")
+    if backend not in ("auto", "clang", "direct-wasm"):
+        raise ValueError(f"Invalid recomp-wasm backend {backend!r}; expected auto, clang, or direct-wasm")
 
     drv = _resolve_source_driver(str(source))
     lifted = lift_any_driver(drv, prefix=prefix, strict=strict)
@@ -350,6 +526,8 @@ def recomp_binary_to_wasm(
         "dead_flags_eliminated": 0,
         "reg_loads_cached": 0,
         "reg_blocks_cached": 0,
+        "self_loops_lowered": 0,
+        "loop_regs_hoisted": 0,
         "verified_dispatch_targets": 0,
         "bytes_before": len(lifted.c_source),
         "bytes_after": len(lifted.c_source),
@@ -359,40 +537,100 @@ def recomp_binary_to_wasm(
         lifted.c_source = opt_c
 
     resolved_mode = detect_wasm_runtime_mode(lifted) if mode == "auto" else mode
-    if target == "wasi":
-        if resolved_mode == "posix":
-            sandbox_c = _wasm_posix_c_source(lifted, wasi_stdio=True)
-        elif resolved_mode in ("vfb", "vfb_audio"):
-            raise ValueError(f"--target wasi is supported for sandbox and posix modes, not {resolved_mode!r}")
-        else:
-            sandbox_c = _wasm_wasi_sandbox_c_source(lifted)
-    else:
-        if resolved_mode == "posix":
-            sandbox_c = _wasm_posix_c_source(lifted, wasi_stdio=False)
-        elif resolved_mode == "vfb":
-            sandbox_c = _wasm_vfb_c_source(lifted, enable_audio=False)
-        elif resolved_mode == "vfb_audio":
-            sandbox_c = _wasm_vfb_c_source(lifted, enable_audio=True)
-        else:
-            sandbox_c = _wasm_sandbox_c_source(lifted)
-
     out_path = Path(out_wasm)
-    receipt = compile_lifted_c_to_wasm(
-        sandbox_c,
-        out_path,
-        size_opt=bool(size_opt),
-        extra_cflags=(
-            "-DJANUS_NO_MUSTTAIL",
-            "-D__int128=_BitInt(128)",
-            "-D__uint128_t=unsigned _BitInt(128)",
-            "-D__int128_t=signed _BitInt(128)",
-            "-Wno-unused-const-variable",
-            "-Wno-parentheses-equality",
-        ),
-        use_lto=False,
-    )
+    is_wasi = target in ("wasi", "wasip2")
 
-    if target == "wasi":
+    # Select backend: direct-wasm (zero-toolchain) vs clang wasm32
+    chosen_backend = backend
+    if backend == "auto":
+        try:
+            find_wasm_clang()
+            find_wasm_ld()
+            chosen_backend = "clang"
+        except FileNotFoundError:
+            chosen_backend = "direct-wasm"
+
+    sourcemap_info: Optional[Dict[str, Any]] = None
+    if emit_sourcemap:
+        rows = extract_side_by_side_disasm(lifted.c_source)
+        insns = [
+            GuestInsnLine(
+                va=int(str(r.get("addr", "0")), 16),
+                raw_bytes=b"",
+                mnemonic=str(r.get("disasm", "")),
+                c_stmts=(str(r.get("c_code", "")),),
+            )
+            for r in rows
+        ]
+        bundle = emit_line_maps(
+            out_path.stem,
+            insns,
+            generated_file=out_path.name,
+        )
+        asm_p, c_p, map_p = write_line_map_bundle(bundle, out_path.parent, out_path.stem)
+        sourcemap_info = {
+            "mapping_count": len(bundle.va_to_asm_line),
+            "files": {
+                "guest_asm": str(asm_p.resolve()),
+                "lifted_c": str(c_p.resolve()),
+                "sourcemap": str(map_p.resolve()),
+            },
+        }
+
+    if chosen_backend == "direct-wasm":
+        if is_wasi:
+            raise ValueError("--backend direct-wasm currently targets zero-import WebAssembly 1.0")
+        raw_bytes, dw_rep = compile_lift_direct_to_wasm(
+            lifted,
+            out_path,
+            mode=resolved_mode,
+            harden=hardened_applied,
+        )
+        receipt = WasmBuildReceipt(
+            out_path=str(out_path),
+            raw_bytes=dw_rep["raw_bytes"],
+            pre_opt_bytes=dw_rep["raw_bytes"],
+            gzip_bytes=dw_rep["gzip_bytes"],
+            sha256=dw_rep["sha256"],
+            used_wasm_opt=False,
+            wasm_opt_version="",
+            size_opt=False,
+        )
+    else:
+        if is_wasi:
+            if resolved_mode == "posix":
+                sandbox_c = _wasm_posix_c_source(lifted, wasi_stdio=True)
+            elif resolved_mode in ("vfb", "vfb_audio"):
+                raise ValueError(f"--target {target} is supported for sandbox and posix modes, not {resolved_mode!r}")
+            else:
+                sandbox_c = _wasm_wasi_sandbox_c_source(lifted)
+        else:
+            if resolved_mode == "posix":
+                sandbox_c = _wasm_posix_c_source(lifted, wasi_stdio=False)
+            elif resolved_mode == "vfb":
+                sandbox_c = _wasm_vfb_c_source(lifted, enable_audio=False)
+            elif resolved_mode == "vfb_audio":
+                sandbox_c = _wasm_vfb_c_source(lifted, enable_audio=True)
+            else:
+                sandbox_c = _wasm_sandbox_c_source(lifted)
+
+        receipt = compile_lifted_c_to_wasm(
+            sandbox_c,
+            out_path,
+            size_opt=bool(size_opt),
+            extra_cflags=(
+                "-DJANUS_NO_MUSTTAIL",
+                "-D__int128=_BitInt(128)",
+                "-D__uint128_t=unsigned _BitInt(128)",
+                "-D__int128_t=signed _BitInt(128)",
+                "-Wno-unused-const-variable",
+                "-Wno-parentheses-equality",
+            ),
+            use_lto=False,
+            enable_simd128=bool(enable_simd128),
+        )
+
+    if is_wasi:
         audit = audit_wasm_module(
             out_path,
             source_arch=drv.arch,
@@ -409,9 +647,31 @@ def recomp_binary_to_wasm(
         )
     if not audit.valid or receipt.raw_bytes <= 64:
         raise RuntimeError(
-            f"WASM structural audit failed for {drv.name} ({drv.arch}, target={target}): "
+            f"WASM structural audit failed for {drv.name} ({drv.arch}, target={target}, backend={chosen_backend}): "
             f"raw_bytes={receipt.raw_bytes}, exports={audit.exports}, errors={audit.errors}"
         )
+
+    wasip2_info: Optional[Dict[str, Any]] = None
+    if target == "wasip2":
+        wasip2_info = _write_wasip2_wit_sidecar(out_path, drv.name, drv.arch)
+
+    html_out_str = ""
+    if emit_html is not None:
+        if is_wasi:
+            raise ValueError("--emit-html requires --target zero-import")
+        hp = Path(emit_html)
+        hp.parent.mkdir(parents=True, exist_ok=True)
+        html_doc = _render_standalone_player_html(
+            out_path.read_bytes(),
+            driver_name=drv.name,
+            arch=drv.arch,
+            mode=resolved_mode,
+            sha256=receipt.sha256,
+            hardened=hardened_applied,
+            backend=chosen_backend,
+        )
+        hp.write_text(html_doc, encoding="utf-8")
+        html_out_str = str(hp.resolve())
 
     result: Dict[str, Any] = {
         "driver": drv.name,
@@ -419,6 +679,8 @@ def recomp_binary_to_wasm(
         "format": drv.fmt,
         "runtime_mode": resolved_mode,
         "wasm_target": target,
+        "backend": chosen_backend,
+        "simd128": bool(enable_simd128 and chosen_backend == "clang"),
         "input_sha256": drv.sha256,
         "out_path": str(out_path.resolve()),
         "blocks": lifted.block_count,
@@ -439,9 +701,21 @@ def recomp_binary_to_wasm(
         "section_count": audit.section_count,
         "audit_valid": audit.valid,
     }
+    if sourcemap_info is not None:
+        result["sourcemap"] = sourcemap_info
+    if wasip2_info is not None:
+        result["wasip2"] = wasip2_info
+    if html_out_str:
+        result["html_path"] = html_out_str
+
     if verify_node:
-        if target == "wasi":
-            run_info = run_wasm32_wasi_node(out_path, stdin_bytes=stdin_bytes, argv=argv)
+        if is_wasi:
+            run_info = run_wasm32_wasi_node(
+                out_path,
+                stdin_bytes=stdin_bytes,
+                argv=argv,
+                preopens=preopens,
+            )
         else:
             run_info = run_wasm32_live_node(
                 out_path,

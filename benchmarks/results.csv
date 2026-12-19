@@ -1,17 +1,22 @@
 section,name,raw_bytes,gzip_bytes,metric1_ms,metric2_ms,imports_or_digest
-core_6cfg,native_clang_o2,33480,,5.165,5.1634,290ef85e
-core_6cfg,janus_aot_c,33480,,4.723,5.1098,290ef85e
-core_6cfg,janus_aot_harden,33480,,6.1984,7.3811,290ef85e
-core_6cfg,janus_aot_harden_opt,33480,,4.9045,5.0838,290ef85e
-core_6cfg,janus_wasm_oz,465,,63.3353,70.2308,290ef85e
-core_6cfg,janus_wasm_harden_oz,452,,77.3932,82.4753,290ef85e
-upstream_10,SQLite 3.54 (ARM64),25928006,3586446,53.05,7.676,imports=0
-upstream_10,zlib 1.3 (RV64),851486,173933,5.75,0.13,imports=0
-upstream_10,zstd 1.6.0 (x64),8833015,1297076,14.86,1.657,imports=0
-upstream_10,libpng 1.6 (x64),1933990,353442,4.38,1.128,imports=0
-upstream_10,jq 1.8 (x64),2690250,542561,13.01,0.532,imports=0
-upstream_10,minisign 2.0 (Mach-O),1233611,255020,1.91,0.07,imports=0
-upstream_10,GNU bc 1.08 (x64),517399,113100,1.72,0.12,imports=0
-upstream_10,Lua 5.4 (x64),2064111,384810,12.36,0.087,imports=0
-upstream_10,Freedoom (x64),4008635,639633,6.12,1.176,imports=0
-upstream_10,PhysX 5.x (x64),481297,123584,1.66,0.054,imports=0
+core_6cfg,native_clang_o2,33480,,17.1809,13.9897,290ef85e
+core_6cfg,janus_aot_c,33480,,13.6153,21.1815,290ef85e
+core_6cfg,janus_aot_harden,33480,,25.4358,21.8472,290ef85e
+core_6cfg,janus_aot_harden_opt,33480,,18.2678,13.0738,290ef85e
+core_6cfg,janus_wasm_oz,465,,242.435,329.5816,290ef85e
+core_6cfg,janus_wasm_harden_oz,452,,502.6155,388.1375,290ef85e
+upstream_10,SQLite 3.54 (ARM64),4903970,1645486,65.2,1.925,imports=0
+upstream_10,zlib 1.3 (RV64),397722,157495,6.77,1.477,imports=0
+upstream_10,zstd 1.6.0 (x64),2567109,751061,27.05,0.546,imports=0
+upstream_10,libpng 1.6 (x64),701121,299848,21.89,0.538,imports=0
+upstream_10,jq 1.8 (x64),1089191,452541,8.79,3.501,imports=0
+upstream_10,minisign 2.0 (Mach-O),823355,243306,8.58,0.999,imports=0
+upstream_10,GNU bc 1.08 (x64),216895,99969,1.99,0.855,imports=0
+upstream_10,Lua 5.4 (x64),683089,224626,13.44,0.5,imports=0
+upstream_10,Freedoom (x64),1396220,475982,5.7,0.789,imports=0
+upstream_10,PhysX 5.x (x64),481136,123538,6.63,0.106,imports=0
+v14_lifted,lifted_x64_harden_unopt,12465,5682,2621.01,14.1888,BENCH:500ddc76
+v14_lifted,lifted_x64_harden_pass_efg,11816,5638,2126.61,10.7653,BENCH:500ddc76
+v14_lifted,lifted_x64_harden_pass_efg_simd128,11816,5638,2768.98,7.8326,BENCH:500ddc76
+v14_lifted,pdp11_1975_direct_wasm,8012,1879,426.88,0.0,......RT...u..........RT...u.......JANUS-UNIX-V7-PDP11-1975!
+v14_lifted,pdp11_1975_clang,5012,2359,3365.59,0.0,......RT...u..........RT...u.......JANUS-UNIX-V7-PDP11-1975!

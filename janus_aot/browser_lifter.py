@@ -364,3 +364,77 @@ def inspect_and_lift_bytes(
         result["note"] = f"Parsed {drv.fmt} ({drv.arch}) cleanly; lifting stopped: {lift_err}"
 
     return result
+
+
+def compile_direct_wasm_bytes(
+    raw: bytes,
+    filename: str = "input.bin",
+    *,
+    harden: bool = True,
+    strict: bool = True,
+    opt_hot_loops: bool = True,
+    mode: str = "auto",
+) -> Dict[str, Any]:
+    """Lift + harden binary bytes and compile directly to zero-import WebAssembly 1.0 inside Pyodide (zero server/Clang)."""
+    import base64
+    from .wasm_direct_emit import compile_lift_direct_to_wasm
+
+    data = bytes(raw)
+    if len(data) == 0:
+        return {"ok": False, "error": "Input file is empty (0 bytes)"}
+    if len(data) > _MAX_BROWSER_BYTES:
+        return {"ok": False, "error": f"Input size ({len(data)} bytes) exceeds 16 MiB browser limit"}
+
+    try:
+        drv = load_driver_bytes(data, name=filename)
+    except Exception:
+        try:
+            drv = load_raw_flash_driver(data, source_name=filename)
+        except Exception as exc:
+            return {"ok": False, "error": f"Unable to parse input binary: {exc}"}
+
+    lifter = PURE_PYTHON_LIFTERS.get(drv.arch) or _get_capstone_lifter(drv.arch)
+    if lifter is None:
+        return {"ok": False, "error": f"No in-browser lifter available for ISA '{drv.arch}'"}
+
+    pfx = _safe_prefix(filename)
+    try:
+        import inspect as _insp
+        kwargs: Dict[str, Any] = {"prefix": pfx, "strict": strict}
+        sig = _insp.signature(lifter)
+        if "embed_image" in sig.parameters:
+            kwargs["embed_image"] = True
+        if "strict" not in sig.parameters:
+            kwargs.pop("strict", None)
+        if "prefix" not in sig.parameters:
+            kwargs.pop("prefix", None)
+        lift = lifter(drv, **kwargs)
+        if isinstance(lift, tuple):
+            lift = lift[0]
+        if harden and drv.arch != "plc_iec61131":
+            lift = harden_lifted_c(lift).lift
+        opt_stats: Dict[str, int] = {}
+        if opt_hot_loops:
+            opt_c, opt_stats = devirtualize_indirect_dispatch_c(lift.c_source)
+            lift.c_source = opt_c
+        resolved_mode = mode
+        if resolved_mode == "auto":
+            resolved_mode = "posix" if (drv.arch == "x86_64" and drv.fmt in ("ELF64", "ELF32")) else "sandbox"
+        emitted = compile_lift_direct_to_wasm(lift, mode=resolved_mode)
+        wasm_bytes = emitted[0] if isinstance(emitted, tuple) else emitted.wasm_bytes
+        return {
+            "ok": True,
+            "filename": filename,
+            "arch": drv.arch,
+            "format": drv.fmt,
+            "mode": resolved_mode,
+            "backend": "direct-wasm",
+            "wasm_size": len(wasm_bytes),
+            "wasm_sha256": hashlib.sha256(wasm_bytes).hexdigest(),
+            "wasm_b64": base64.b64encode(wasm_bytes).decode("ascii"),
+            "opt_stats": opt_stats,
+            "block_count": int(getattr(lift, "block_count", 0)),
+            "insn_count": int(getattr(lift, "insn_count", 0)),
+        }
+    except Exception as exc:
+        return {"ok": False, "arch": drv.arch, "format": drv.fmt, "error": str(exc)}

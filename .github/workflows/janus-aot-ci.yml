@@ -115,6 +115,10 @@ jobs:
             janus_aot/tests/test_recomp_wasm_v11.py \
             janus_aot/tests/test_recomp_wasm_v12.py \
             janus_aot/tests/test_recomp_wasm_v13.py \
+            janus_aot/tests/test_recomp_wasm_v14.py \
+            janus_aot/tests/test_diff_oracle.py \
+            janus_aot/tests/test_adversarial_redteam.py \
+            tests/test_audit_regressions.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js

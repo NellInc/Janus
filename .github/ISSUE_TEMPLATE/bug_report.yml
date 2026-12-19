@@ -1,0 +1,26 @@
+name: Bug Report
+description: Report a lifting, hardening, WASM runtime, or packaging defect in JANUS-AOT
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: JANUS-AOT version and install method
+      placeholder: "v1.4.0 (Homebrew / Docker / .deb / wheel)"
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: Source ISA / binary format and target output
+      placeholder: "e.g. x86_64 ELF64 -> recomp-wasm --mode posix --harden"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction steps and expected vs actual output
+      placeholder: "Paste exact command, trap code (-11..-15) or error output"
+    validations:
+      required: true

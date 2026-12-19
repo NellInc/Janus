@@ -1,0 +1,483 @@
+{
+  "schema_version": 1,
+  "quick": true,
+  "iters": 120000,
+  "trials": 5,
+  "wasm_opt_used": true,
+  "configs": {
+    "native_clang_o2": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 17.1809,
+          "ci95_ms": [
+            11.5869,
+            249.7237
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 13.9897,
+          "ci95_ms": [
+            12.3868,
+            15.8895
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_aot_c": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 13.6153,
+          "ci95_ms": [
+            11.5807,
+            59.7155
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 21.1815,
+          "ci95_ms": [
+            15.2292,
+            27.6469
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_aot_harden": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 25.4358,
+          "ci95_ms": [
+            15.8047,
+            75.9097
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 21.8472,
+          "ci95_ms": [
+            13.6496,
+            27.6423
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_aot_harden_opt": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 18.2678,
+          "ci95_ms": [
+            15.9591,
+            28.4966
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 13.0738,
+          "ci95_ms": [
+            11.4907,
+            14.962
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_wasm_oz": {
+      "artifact_bytes": 465,
+      "workloads": {
+        "crc32": {
+          "median_ms": 242.435,
+          "ci95_ms": [
+            235.7935,
+            275.9742
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 329.5816,
+          "ci95_ms": [
+            236.2887,
+            407.2732
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_wasm_harden_oz": {
+      "artifact_bytes": 452,
+      "workloads": {
+        "crc32": {
+          "median_ms": 502.6155,
+          "ci95_ms": [
+            336.6906,
+            999.3712
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 388.1375,
+          "ci95_ms": [
+            274.2648,
+            414.8163
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    }
+  },
+  "upstream_10_workloads": [
+    {
+      "workload": "SQLite 3.54 (ARM64)",
+      "file": "alpine_sqlite3_upstream.wasm",
+      "raw_bytes": 4903970,
+      "gzip_bytes": 1645486,
+      "imports": 0,
+      "compile_ms": 65.2,
+      "instantiate_median_ms": 1.925,
+      "instantiate_ci95_ms": [
+        0.7283,
+        10.9831
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "zlib 1.3 (RV64)",
+      "file": "alpine_riscv64_libz_upstream.wasm",
+      "raw_bytes": 397722,
+      "gzip_bytes": 157495,
+      "imports": 0,
+      "compile_ms": 6.77,
+      "instantiate_median_ms": 1.477,
+      "instantiate_ci95_ms": [
+        0.1595,
+        21.021
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "zstd 1.6.0 (x64)",
+      "file": "alpine_zstd16_upstream.wasm",
+      "raw_bytes": 2567109,
+      "gzip_bytes": 751061,
+      "imports": 0,
+      "compile_ms": 27.05,
+      "instantiate_median_ms": 0.546,
+      "instantiate_ci95_ms": [
+        0.4326,
+        0.5678
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "libpng 1.6 (x64)",
+      "file": "alpine_libpng16_upstream.wasm",
+      "raw_bytes": 701121,
+      "gzip_bytes": 299848,
+      "imports": 0,
+      "compile_ms": 21.89,
+      "instantiate_median_ms": 0.538,
+      "instantiate_ci95_ms": [
+        0.3445,
+        0.7233
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "jq 1.8 (x64)",
+      "file": "alpine_jq18_upstream.wasm",
+      "raw_bytes": 1089191,
+      "gzip_bytes": 452541,
+      "imports": 0,
+      "compile_ms": 8.79,
+      "instantiate_median_ms": 3.501,
+      "instantiate_ci95_ms": [
+        1.1308,
+        9.6562
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "minisign 2.0 (Mach-O)",
+      "file": "macos_minisign_upstream.wasm",
+      "raw_bytes": 823355,
+      "gzip_bytes": 243306,
+      "imports": 0,
+      "compile_ms": 8.58,
+      "instantiate_median_ms": 0.999,
+      "instantiate_ci95_ms": [
+        0.3305,
+        2.5528
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "GNU bc 1.08 (x64)",
+      "file": "alpine_bc_cli_upstream.wasm",
+      "raw_bytes": 216895,
+      "gzip_bytes": 99969,
+      "imports": 0,
+      "compile_ms": 1.99,
+      "instantiate_median_ms": 0.855,
+      "instantiate_ci95_ms": [
+        0.5745,
+        2.7648
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "Lua 5.4 (x64)",
+      "file": "alpine_lua54_upstream.wasm",
+      "raw_bytes": 683089,
+      "gzip_bytes": 224626,
+      "imports": 0,
+      "compile_ms": 13.44,
+      "instantiate_median_ms": 0.5,
+      "instantiate_ci95_ms": [
+        0.4771,
+        0.5091
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "Freedoom (x64)",
+      "file": "x64_doomgeneric_freedoom.wasm",
+      "raw_bytes": 1396220,
+      "gzip_bytes": 475982,
+      "imports": 0,
+      "compile_ms": 5.7,
+      "instantiate_median_ms": 0.789,
+      "instantiate_ci95_ms": [
+        0.7349,
+        1.829
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "PhysX 5.x (x64)",
+      "file": "x64_physx_rigidbody_3d.wasm",
+      "raw_bytes": 481136,
+      "gzip_bytes": 123538,
+      "imports": 0,
+      "compile_ms": 6.63,
+      "instantiate_median_ms": 0.106,
+      "instantiate_ci95_ms": [
+        0.087,
+        0.3346
+      ],
+      "harden_traps": [
+        -2147483647,
+        -2147483646,
+        -2147483645,
+        -2147483644,
+        -2147483643
+      ]
+    }
+  ],
+  "host_runners": {
+    "native_clang_o2": true,
+    "node_v8_wasm": true,
+    "wasmtime": false,
+    "qemu_user": false,
+    "rosetta2_explicitly_disabled": true
+  },
+  "v14_pass_efg_speedup_x": 1.32,
+  "v14_lifted_benchmarks": [
+    {
+      "name": "lifted_x64_harden_unopt",
+      "backend": "clang",
+      "raw_bytes": 12465,
+      "gzip_bytes": 5682,
+      "imports": 0,
+      "compile_ms": 2621.01,
+      "exec_median_ms": 14.1888,
+      "exec_ci95_ms": [
+        11.5397,
+        15.4834
+      ],
+      "output": "BENCH:500ddc76",
+      "opt_stats": {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 0,
+        "cold_hints_added": 0,
+        "dead_flags_eliminated": 0,
+        "reg_loads_cached": 0,
+        "reg_blocks_cached": 0,
+        "self_loops_lowered": 0,
+        "loop_regs_hoisted": 0,
+        "verified_dispatch_targets": 0,
+        "bytes_before": 236097,
+        "bytes_after": 236097
+      }
+    },
+    {
+      "name": "lifted_x64_harden_pass_efg",
+      "backend": "clang",
+      "raw_bytes": 11816,
+      "gzip_bytes": 5638,
+      "imports": 0,
+      "compile_ms": 2126.61,
+      "exec_median_ms": 10.7653,
+      "exec_ci95_ms": [
+        7.9135,
+        11.7968
+      ],
+      "output": "BENCH:500ddc76",
+      "opt_stats": {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 4,
+        "cold_hints_added": 2,
+        "dead_flags_eliminated": 31,
+        "reg_loads_cached": 68,
+        "reg_blocks_cached": 3,
+        "self_loops_lowered": 2,
+        "loop_regs_hoisted": 0,
+        "verified_dispatch_targets": 4,
+        "bytes_before": 236097,
+        "bytes_after": 241118
+      }
+    },
+    {
+      "name": "lifted_x64_harden_pass_efg_simd128",
+      "backend": "clang",
+      "raw_bytes": 11816,
+      "gzip_bytes": 5638,
+      "imports": 0,
+      "compile_ms": 2768.98,
+      "exec_median_ms": 7.8326,
+      "exec_ci95_ms": [
+        7.436,
+        10.5063
+      ],
+      "output": "BENCH:500ddc76",
+      "opt_stats": {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 4,
+        "cold_hints_added": 2,
+        "dead_flags_eliminated": 31,
+        "reg_loads_cached": 68,
+        "reg_blocks_cached": 3,
+        "self_loops_lowered": 2,
+        "loop_regs_hoisted": 0,
+        "verified_dispatch_targets": 4,
+        "bytes_before": 236097,
+        "bytes_after": 241118
+      }
+    },
+    {
+      "name": "pdp11_1975_direct_wasm",
+      "backend": "direct-wasm",
+      "raw_bytes": 8012,
+      "gzip_bytes": 1879,
+      "imports": 0,
+      "compile_ms": 426.88,
+      "exec_median_ms": 0.0,
+      "exec_ci95_ms": [
+        0.0,
+        0.0
+      ],
+      "output": "......RT...u..........RT...u.......JANUS-UNIX-V7-PDP11-1975!",
+      "opt_stats": {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 7,
+        "cold_hints_added": 1,
+        "dead_flags_eliminated": 15,
+        "reg_loads_cached": 0,
+        "reg_blocks_cached": 0,
+        "self_loops_lowered": 1,
+        "loop_regs_hoisted": 0,
+        "verified_dispatch_targets": 7,
+        "bytes_before": 203406,
+        "bytes_after": 202668
+      }
+    },
+    {
+      "name": "pdp11_1975_clang",
+      "backend": "clang",
+      "raw_bytes": 5012,
+      "gzip_bytes": 2359,
+      "imports": 0,
+      "compile_ms": 3365.59,
+      "exec_median_ms": 0.0,
+      "exec_ci95_ms": [
+        0.0,
+        0.0
+      ],
+      "output": "......RT...u..........RT...u.......JANUS-UNIX-V7-PDP11-1975!",
+      "opt_stats": {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 7,
+        "cold_hints_added": 1,
+        "dead_flags_eliminated": 15,
+        "reg_loads_cached": 0,
+        "reg_blocks_cached": 0,
+        "self_loops_lowered": 1,
+        "loop_regs_hoisted": 0,
+        "verified_dispatch_targets": 7,
+        "bytes_before": 203406,
+        "bytes_after": 202668
+      }
+    }
+  ],
+  "sha256_of_workloads": "0d7ed472b4b26b995211083897c7a0cd8ab5380634c1d91c3e6e4f997f5d25bb"
+}

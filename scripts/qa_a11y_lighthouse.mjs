@@ -61,7 +61,7 @@ async function main() {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     const page = await ctx.newPage();
 
-    for (const pg of ["index.html", "paper.html", "explainer.html"]) {
+    for (const pg of ["index.html", "paper.html", "explainer.html", "benchmarks.html"]) {
       await page.goto(`${baseUrl}/${pg}`, { waitUntil: "domcontentloaded", timeout: 30000 });
       await page.waitForTimeout(500);
       const res = await page.evaluate(() => {

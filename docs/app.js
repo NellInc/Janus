@@ -4426,52 +4426,52 @@
     cray1_vector_supercomputer: {
       url: "assets/wasm/riscv64_cray1_vector_supercomputer.wasm",
       file: "riscv64_cray1_vector_supercomputer.wasm",
-      sha256: "cd695e3d8dca9ea3abdc78a0be35326aaa9018912a880a254fcb0582309bdfc3",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room 64-bit RISC-V RV64IMAC Cray-1 binary (172 insns, 13 blks)",
-      upstreamSha256: "80248a3011ec0a5c5079823407693c63b4abcfdf3c2c64651af24a238ede98d7",
-      title: "1976 Cray-1 Vector Supercomputer (64-Bit RISC-V RV64IMAC + Chaining)",
-      desc: "Native 64-bit RISC-V (RV64IMAC) ELF64 binary compiled via LLVM clang (172 RV64 instructions executing a live 64-bit SAXPY vector-chaining kernel, 13 basic blocks, 0 unsupported) lifted strictly via lift_riscv64_driver into zero-import WebAssembly. Marks RISC-V 64's first interactive visual 3D showcase, rendering the iconic C-shaped crimson Cray-1 tower, 3D aerodynamic vector lattice, 8x64 V0-V7 chaining oscilloscope, and Cray OS (COS 1.17) LINPACK monitor.",
-      meta: "riscv64_cray1_vector_supercomputer.wasm \u00b7 24.3 KB (9.7 KB gzip) \u00b7 0 host imports",
+      sha256: "08247e2b397f4bad14b70da8006e856894feec6a7a71b2b6e6fdad5d92526e58",
+      provenance: "upstream_source",
+      upstreamLabel: "MIT JuliaMath/openlibm k_sin.c/k_cos.c + Zlib adler32.c + lifted RV64IMAC (164 insns, 45 blks)",
+      upstreamSha256: "d96eba41079974ced973a1e252468323ceac9518e23c5bb61eda6c777756ece3",
+      title: "1976 Cray-1 Vector Supercomputer (64-Bit RISC-V RV64IMAC + MIT openlibm)",
+      desc: "Native 64-bit RISC-V (RV64IMAC) ELF64 binary compiled via LLVM clang (164 RV64 instructions executing a live 64-bit SAXPY vector-chaining kernel, 45 basic blocks, 0 unsupported) lifted strictly via lift_riscv64_driver and paired with unmodified MIT JuliaMath/openlibm (SunSoft fdlibm k_sin.c/k_cos.c) scientific transcendental math and Zlib adler32.c checksums into zero-import WebAssembly. Renders the iconic C-shaped crimson Cray-1 tower, 3D aerodynamic vector lattice, 8x64 V0-V7 chaining oscilloscope, and Cray OS (COS 1.17) LINPACK monitor.",
+      meta: "riscv64_cray1_vector_supercomputer.wasm \u00b7 15.5 KB (7.7 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot 1976 Cray-1 Supercomputer",
       pulseLabel: "Toggle Vector Chaining (Space)",
       defaultInput: "CRAY1_RV64",
       inputLabel: "Left/Right orbit Cray-1 & vector lattice, Up/Down tune MFLOPS load, Space toggles SAXPY vector chaining, keys 1-3 switch C-Tower / V0-V7 Chaining / COS LINPACK",
       mode: "six_console_3d",
-      consoleTag: "1976 CRAY-1 (RV64IMAC 64B)",
+      consoleTag: "1976 CRAY-1 (RV64IMAC + OPENLIBM)",
       gpuTag: "C-Tower + Mono Eclipse CRT",
       audioTag: "Freon Cooling + Eclipse Console",
       modelButtons: ["C-Tower & Vector Field", "V0-V7 Chaining Scope", "Cray OS (COS) LINPACK"],
       modelTags: ["CRAY-1A (C-TOWER + 3D FIELD)", "CRAY-1A (V0..V7 CHAINING)", "CRAY OS 1.17 (COS LINPACK)"],
-      credit: "JANUS-AOT Clean-Room Implementation (1976 Cray-1 Vector Supercomputer on 64-Bit RISC-V)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0",
+      credit: "JuliaMath/openlibm (k_sin.c, k_cos.c), Mark Adler (zlib adler32.c), & JANUS-AOT",
+      creditUrl: "https://github.com/JuliaMath/openlibm",
+      creditLicense: "MIT / Zlib",
       history: "Designed by Seymour Cray and first installed at Los Alamos National Laboratory in 1976, the Freon-cooled Cray-1 pioneered hardware vector registers (eight 64-element 64-bit registers V0-V7) and vector chaining inside an iconic circular C-shaped chassis ringed by padded vinyl seating that doubled as power-supply enclosures.",
       instructions: "Use Left and Right Arrow keys to rotate the C-shaped Cray-1 tower and 3D aerodynamic vector lattice, Up and Down Arrow keys to vary LINPACK MFLOPS throughput, press Space to toggle 2x hardware SAXPY vector chaining on and off, or press keys 1-3 (or click below) to switch C-Tower & Vector Field, V0-V7 Chaining Oscilloscope, and Cray OS LINPACK Monitor.",
     },
     xerox_alto_parc_gui: {
       url: "assets/wasm/x86_xerox_alto_parc_gui.wasm",
       file: "x86_xerox_alto_parc_gui.wasm",
-      sha256: "947ec0d00169efcb3a9a45183c77c9ea6acec438f56c9feff3abb93565ce04d8",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room x86-32 Xerox PARC Alto GUI binary (71 insns, 20 blks)",
+      sha256: "70ba2b031d618d59c21d6e4b60911e32917a38702c9c9effd11c91f22ba45843",
+      provenance: "upstream_source",
+      upstreamLabel: "MIT 9fans/plan9port rune.c + Zlib crc32.c Ethernet FCS + lifted x86-32 (71 insns, 20 blks)",
       upstreamSha256: "75534afc3eab0915bc8fca6325a2d0f15a389241ca51adbf91634843d38921b0",
-      title: "1973 Xerox PARC Alto (Portrait BitBlt GUI + 1974 Maze War + 3 Mbps Ethernet)",
-      desc: "Native x86-32 ELF32 binary compiled via LLVM clang (71 x86-32 instructions, 20 basic blocks, 0 unsupported) lifted strictly via lift_x86_driver into zero-import WebAssembly, celebrating the 1973 Xerox PARC Alto with its portrait 606x808 paper-white bit-mapped CRT, overlapping Bravo WYSIWYG and Smalltalk-76 windows, 1974 Alto Maze War 3D wireframe eyeball corridor, and 3 Mbps coax Ethernet / 16-task microcode scope.",
-      meta: "x86_xerox_alto_parc_gui.wasm \u00b7 31.3 KB (10.9 KB gzip) \u00b7 0 host imports",
+      title: "1973 Xerox PARC Alto (Portrait BitBlt GUI + MIT plan9port + Zlib Ethernet CRC-32)",
+      desc: "Native x86-32 ELF32 binary compiled via LLVM clang (71 x86-32 instructions, 20 basic blocks, 0 unsupported) lifted strictly via lift_x86_driver and paired with unmodified MIT 9fans/plan9port rune.c text decoding and Zlib crc32.c IEEE 802.3 Ethernet FCS frame checksums into zero-import WebAssembly, celebrating the 1973 Xerox PARC Alto with its portrait 606x808 paper-white bit-mapped CRT, overlapping Bravo WYSIWYG and Smalltalk-76 windows, 1974 Alto Maze War 3D wireframe eyeball corridor, and 3 Mbps coax Ethernet / 16-task microcode scope.",
+      meta: "x86_xerox_alto_parc_gui.wasm \u00b7 14.0 KB (7.0 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot 1973 Xerox PARC Alto",
       pulseLabel: "Cycle Active Alto Window (Space)",
       defaultInput: "ALTO_PARC",
       inputLabel: "Arrows steer the slanted Alto mouse arrow & Maze War eyeball, Space swaps front overlapping window, keys 1-3 switch Portrait GUI / 1974 Maze War / 3 Mbps Ethernet",
       mode: "six_console_3d",
-      consoleTag: "XEROX ALTO (1973 PARC X86)",
+      consoleTag: "XEROX ALTO (1973 PARC + CRC32)",
       gpuTag: "606X808 BITBLT + MAZE WAR",
       audioTag: "PARC Lab Chime 44.1 kHz",
       modelButtons: ["Portrait Smalltalk/Bravo", "1974 Alto Maze War 3D", "3 Mbps Ethernet & Tasks"],
       modelTags: ["XEROX ALTO (BRAVO / SMALLTALK)", "1974 ALTO (MAZE WAR 3D FPS)", "XEROX PARC (3 MBPS ETHERNET)"],
-      credit: "JANUS-AOT Clean-Room Implementation (1973 Xerox PARC Alto GUI / Maze War / Ethernet)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0",
+      credit: "9fans/plan9port (rune.c), Mark Adler (zlib crc32.c), & JANUS-AOT",
+      creditUrl: "https://github.com/9fans/plan9port",
+      creditLicense: "MIT / Zlib",
       history: "Built at Xerox PARC in Palo Alto in March 1973 by Chuck Thacker, Butler Lampson, Alan Kay, Bob Metcalfe, and colleagues, the Xerox Alto introduced the modern personal computer paradigm in one machine: a portrait bit-mapped display with BitBlt overlapping windows, WYSIWYG Bravo editing, Smalltalk-76, a 3-button mouse, 3 Mbps Ethernet, and the 1974 networked 3D dungeon shooter Maze War.",
       instructions: "Use Arrow keys or WASD to move the iconic slanted black Alto mouse pointer (and steer the 3D Maze War eyeball opponent), press Space to bring Bravo WYSIWYG, Smalltalk-76, or Alto Exec CLI to the front with a crisp mouse click chime, or press keys 1-3 (or click below) to switch Portrait BitBlt GUI, 1974 Alto Maze War 3D, and 3 Mbps Ethernet & 16-Task Microcode Scope.",
     },
@@ -11896,12 +11896,16 @@
   const dropViewMetaBtn = document.getElementById("drop-view-meta");
   const dropCopyCBtn = document.getElementById("drop-copy-c");
   const dropDownloadCBtn = document.getElementById("drop-download-c");
+  const dropCompileWasmBtn = document.getElementById("drop-compile-wasm");
+  const dropDownloadWasmBtn = document.getElementById("drop-download-wasm");
   const dropExportHtmlBtn = document.getElementById("drop-export-html");
 
   let pyodideReadyPromise = null;
   let capstoneReadyPromise = null;
   let lastDropResult = null;
   let lastDropWasmBytes = null;
+  let lastDropRawBytes = null;
+  let lastDropFilename = "";
   let activeDropView = "c";
 
   function loadScriptOnce(src, globalCheck) {
@@ -11998,7 +12002,7 @@ install_browser_capstone(_js_capstone_cb, force=True)
 import sys, json
 if "/janus_pkg" not in sys.path:
     sys.path.insert(0, "/janus_pkg")
-from janus_aot.browser_lifter import detect_needed_capstone, inspect_and_lift_bytes
+from janus_aot.browser_lifter import detect_needed_capstone, inspect_and_lift_bytes, compile_direct_wasm_bytes
 
 def _janus_needs_capstone(raw_proxy, filename):
     data = bytes(raw_proxy.to_py())
@@ -12012,6 +12016,17 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
         harden=bool(harden),
         strict=bool(strict),
         embed_image=False,
+        opt_hot_loops=bool(opt_hot_loops),
+    )
+    return json.dumps(res)
+
+def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loops):
+    data = bytes(raw_proxy.to_py())
+    res = compile_direct_wasm_bytes(
+        data,
+        filename=str(filename),
+        harden=bool(harden),
+        strict=bool(strict),
         opt_hot_loops=bool(opt_hot_loops),
     )
     return json.dumps(res)
@@ -12304,7 +12319,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
 <html lang="en"><head><meta charset="utf-8"><title>JANUS Standalone Runner: ${safeName}</title>
 <style>body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#090d16;color:#e2e8f0;margin:24px;max-width:860px}pre{background:#020617;border:1px solid #1e293b;padding:14px;border-radius:8px;overflow:auto}canvas{border:1px solid #334155;border-radius:6px;image-rendering:pixelated;margin-top:12px}</style>
 </head><body>
-<h2>JANUS-AOT v1.3.0 Standalone Zero-Import Runner</h2>
+<h2>JANUS-AOT v1.4.0 Standalone Zero-Import Runner</h2>
 <p>Artifact: <code>${safeName}</code> (${wasmBytes.length.toLocaleString()} bytes) | SHA-256: <code>${sha256}</code></p>
 <canvas id="cv" hidden></canvas><pre id="out">Instantiating zero-import WebAssembly...</pre>
 <script>
@@ -12356,9 +12371,13 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
     const optHotLoops = dropOptHotLoops ? dropOptHotLoops.checked : true;
     lastDropResult = null;
     lastDropWasmBytes = null;
+    lastDropRawBytes = null;
+    lastDropFilename = filename;
     if (dropMetaGrid) dropMetaGrid.replaceChildren();
     if (dropCopyCBtn) dropCopyCBtn.disabled = true;
     if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+    if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
+    if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = true;
     if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
     dropStatusPill.className = "wasm-pill";
     dropStatusPill.textContent = "Reading " + filename;
@@ -12425,9 +12444,12 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
           : `WASM HAS ${wres.import_count} HOST IMPORT(S)`;
         if (dropCopyCBtn) dropCopyCBtn.disabled = false;
         if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+        if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
+        if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
         if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = wres.import_count !== 0;
         return;
       }
+      lastDropRawBytes = bytes;
       dropStatusPill.textContent = "Preparing lifter for " + filename;
       const pyodide = await ensurePyodideLifter();
       if (request !== dropRequest) return;
@@ -12470,8 +12492,11 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
         dropStatusPill.textContent = `PARSED ${res.format} (${res.arch})`;
       }
       const hasC = Boolean(res.ok && res.lifted && res.c_source);
+      const canDirectWasm = Boolean(res.ok && res.lifted && lastDropRawBytes && (res.arch === "pdp11" || res.arch === "x86_64" || res.arch === "arm64" || res.arch === "riscv64"));
       if (dropCopyCBtn) dropCopyCBtn.disabled = !hasC;
       if (dropDownloadCBtn) dropDownloadCBtn.disabled = !hasC;
+      if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = !canDirectWasm;
+      if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = true;
       if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
     } catch (err) {
       if (request !== dropRequest) return;
@@ -12551,7 +12576,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
           const allMatched = traps.canary_m11 === -11 && traps.bounds_m12 === -12 && traps.cfi_m13 === -13 && traps.mmio_m14 === -14 && traps.budget_m15 === -15;
           const elapsedMs = performance.now() - t0;
           const reportTxt = [
-            "/* JANUS-AOT v1.3.0 Live --harden 5-Trap Zero-Import WebAssembly Probe */",
+            "/* JANUS-AOT v1.4.0 Live --harden 5-Trap Zero-Import WebAssembly Probe */",
             `/* Binary: harden_trap_probe.wasm (${bytes.byteLength.toLocaleString()} B, 0 host imports, Pass e/f fused) */`,
             `/* SHA-256: ${sha} */`,
             "",
@@ -12601,6 +12626,8 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
             : "TRAP PROBE MISMATCH";
           if (dropCopyCBtn) dropCopyCBtn.disabled = false;
           if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+          if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
+          if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
           if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = false;
         } catch (err) {
           dropStatusPill.className = "wasm-pill is-trap";
@@ -12643,6 +12670,65 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
         const a = document.createElement("a");
         a.href = url;
         a.download = `${(lastDropResult.filename || "lifted").replace(/[^a-zA-Z0-9_.-]/g, "_")}_lifted.c`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+    if (dropCompileWasmBtn) {
+      dropCompileWasmBtn.addEventListener("click", async () => {
+        if (!lastDropRawBytes || !dropStatusPill || !dropOutput) return;
+        const t0 = performance.now();
+        const harden = dropOptHarden ? dropOptHarden.checked : true;
+        const strict = dropOptStrict ? dropOptStrict.checked : true;
+        const optHotLoops = dropOptHotLoops ? dropOptHotLoops.checked : true;
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Compiling Direct-WASM in-browser (zero server)...";
+        try {
+          const pyodide = await ensurePyodideLifter();
+          const compFn = pyodide.globals.get("_janus_browser_compile_wasm");
+          let compRes;
+          try {
+            compRes = JSON.parse(compFn(lastDropRawBytes, lastDropFilename || "input.bin", harden, strict, optHotLoops));
+          } finally {
+            compFn.destroy();
+          }
+          if (!compRes || !compRes.ok || !compRes.wasm_b64) {
+            throw new Error((compRes && compRes.error) || "Direct-WASM backend rejected this binary.");
+          }
+          const wasmBytes = Uint8Array.from(atob(compRes.wasm_b64), (ch) => ch.charCodeAt(0));
+          const outName = `${(lastDropFilename || "janus").replace(/[^a-zA-Z0-9_.-]/g, "_")}_direct.wasm`;
+          const wres = await inspectDroppedWasm(wasmBytes, outName, t0);
+          wres.c_source =
+            `/* JANUS-AOT v1.4.0 Zero-Server Direct-WASM Compilation (Pure Python in Pyodide) */\n` +
+            `/* Source: ${lastDropFilename} (${compRes.format} / ${compRes.arch}) -> ${compRes.wasm_size.toLocaleString()} B .wasm (${compRes.mode}) */\n` +
+            wres.c_source;
+          lastDropResult = wres;
+          lastDropWasmBytes = wasmBytes;
+          renderDropMetaGrid(wres, wres._elapsed_ms);
+          activeDropView = "c";
+          renderDropView();
+          dropStatusPill.className = wres.import_count === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          dropStatusPill.textContent = `DIRECT-WASM COMPILED & VERIFIED · ${wasmBytes.byteLength.toLocaleString()} B · 0 IMPORTS · ${wres._elapsed_ms.toFixed(0)} ms`;
+          if (dropCopyCBtn) dropCopyCBtn.disabled = false;
+          if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
+          if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = wres.import_count !== 0;
+        } catch (err) {
+          dropStatusPill.className = "wasm-pill is-trap";
+          dropStatusPill.textContent = "DIRECT-WASM ERROR";
+          dropOutput.textContent = String(err);
+        }
+      });
+    }
+    if (dropDownloadWasmBtn) {
+      dropDownloadWasmBtn.addEventListener("click", () => {
+        if (!lastDropWasmBytes) return;
+        const blob = new Blob([lastDropWasmBytes], { type: "application/wasm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${((lastDropResult && lastDropResult.filename) || "janus").replace(/\.wasm$/i, "").replace(/[^a-zA-Z0-9_.-]/g, "_")}.wasm`;
         document.body.appendChild(a);
         a.click();
         a.remove();

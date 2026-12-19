@@ -1,0 +1,19 @@
+name: New ISA or Format Request
+description: Request support for an additional CPU architecture, binary format, or output target
+title: "[isa]: "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: isa
+    attributes:
+      label: Architecture / binary format name
+      placeholder: "e.g. Motorola 6809 FLEX / DEC PDP-10"
+    validations:
+      required: true
+  - type: textarea
+    id: spec
+    attributes:
+      label: Open technical specification and permissive test fixture
+      description: Please link public ISA manuals and Apache/MIT/BSD/PD test binaries (zero proprietary BIOS/ROMs).
+    validations:
+      required: true

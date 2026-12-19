@@ -1730,6 +1730,56 @@ def _prepare_wave1_upstream_unit(
         )
         return incs, [*z_srcs, unit], z_cf
 
+    # 13. MIT JuliaMath/openlibm k_sin.c + k_cos.c + Zlib adler32.c (1976 Cray-1 Vector Supercomputer)
+    if key == "cray1_vector_supercomputer":
+        incs, srcs, cf = prepare_openlibm_shims(inc, bits=32)
+        _, z_srcs, z_cf = prepare_zlib_shims(inc, bits=32)
+        unit.write_text(
+            '#include <stdint.h>\n#include "math_private.h"\n#include "zutil.h"\n'
+            'uint32_t p84_upstream_tick(uint32_t frame, uint32_t mode) {\n'
+            '    double x = ((double)((frame * 17u + mode * 53u) & 255u) / 256.0 - 0.5) * 1.50;\n'
+            '    double ks = __kernel_sin(x, 0.0, 0);\n'
+            '    double kc = __kernel_cos(x, 0.0);\n'
+            '    double saxpy = 2.5 * ks + kc;\n'
+            '    union { double d; uint8_t b[8]; } u0 = { ks }, u1 = { kc }, u2 = { saxpy };\n'
+            '    uLong a = adler32_z(1UL, u0.b, 8u);\n'
+            '    a = adler32_z(a, u1.b, 8u);\n'
+            '    a = adler32_z(a, u2.b, 8u);\n'
+            '    return (uint32_t)a ^ 0xC1A90001u;\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        return incs, [*srcs, *z_srcs, unit], [*cf, *z_cf]
+
+    # 14. MIT 9fans/plan9port rune.c + Zlib crc32.c (1973 Xerox PARC Alto Ethernet CRC-32 & Text)
+    if key == "xerox_alto_parc_gui":
+        incs, p9_srcs, p9_cf = prepare_plan9_shims(inc, bits=32)
+        _, z_srcs, z_cf = prepare_zlib_shims(inc, bits=32)
+        z_crc = FIXTURES_W1 / "zlib" / "crc32.c"
+        unit.write_text(
+            '#include <stdint.h>\n#include "plan9.h"\n#include "utf.h"\n#include "zutil.h"\n'
+            'extern uLong crc32(uLong crc, const Bytef *buf, uInt len);\n'
+            'uint32_t p84_upstream_tick(uint32_t frame, uint32_t mode) {\n'
+            '    static const char *const WINS[3] = { "Bravo WYSIWYG 1973", "Smalltalk-76 BitBlt", "Alto Ethernet 3Mbps" };\n'
+            '    const char *s = WINS[mode % 3u];\n'
+            '    uint8_t eth_pkt[24];\n'
+            '    uint32_t n = 0u;\n'
+            '    for (int pos = 0; s[pos] && n < 20u; ) {\n'
+            '        Rune r = 0;\n'
+            '        int adv = chartorune(&r, (char *)(s + pos));\n'
+            '        if (adv <= 0) break;\n'
+            '        eth_pkt[n++] = (uint8_t)(r & 0xFFu);\n'
+            '        pos += adv;\n'
+            '    }\n'
+            '    eth_pkt[n++] = (uint8_t)(frame & 0xFFu);\n'
+            '    eth_pkt[n++] = (uint8_t)((frame >> 8) & 0xFFu);\n'
+            '    eth_pkt[n++] = (uint8_t)(mode & 0xFFu);\n'
+            '    return (uint32_t)crc32(0UL, eth_pkt, (uInt)n);\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        return incs, [*p9_srcs, *z_srcs, z_crc, unit], [*p9_cf, *z_cf, "-DDYNAMIC_CRC_TABLE"]
+
     raise ValueError(f"Unknown Pass 84 Wave 1 key: {key}")
 
 

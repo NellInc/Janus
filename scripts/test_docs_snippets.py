@@ -26,6 +26,7 @@ REQUIRED_GUIDES = [
     "lift-kernel-driver.md",
     "embed-zero-import-wasm.md",
     "new-isa-sleigh-pi32v2.md",
+    "python-sdk.md",
 ]
 VALID_CLI_CMDS = {
     "--help", "list", "convert", "test-run", "recomp-wasm",

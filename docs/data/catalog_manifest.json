@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.0.0",
+  "version": "1.4.0",
   "isa_count": 33,
   "plc_language_count": 1,
   "total_lifter_count": 34,
@@ -8,7 +8,7 @@
   "target_count": 144,
   "tab_count": 139,
   "wasm_file_count": 141,
-  "total_wasm_bytes": 46962532,
+  "total_wasm_bytes": 46935867,
   "shell_count": 13,
   "shell_keys": [
     "gba_arkanoid",
@@ -27,8 +27,8 @@
   ],
   "provenance_counts": {
     "upstream_binary": 52,
-    "upstream_source": 76,
-    "clean_room": 11
+    "upstream_source": 78,
+    "clean_room": 9
   },
   "demos": [
     {
@@ -993,14 +993,14 @@
     {
       "key": "cray1_vector_supercomputer",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "riscv64_cray1_vector_supercomputer.wasm",
       "label": "1976 Cray-1 Vector Supercomputer (64-Bit RISC-V RV64IMAC)"
     },
     {
       "key": "xerox_alto_parc_gui",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "x86_xerox_alto_parc_gui.wasm",
       "label": "1973 Xerox PARC Alto (Portrait BitBlt GUI + Maze War + Ethernet)"
     }
@@ -1530,8 +1530,8 @@
     },
     {
       "file": "riscv64_cray1_vector_supercomputer.wasm",
-      "bytes": 24901,
-      "sha256": "cd695e3d8dca9ea3abdc78a0be35326aaa9018912a880a254fcb0582309bdfc3",
+      "bytes": 15891,
+      "sha256": "08247e2b397f4bad14b70da8006e856894feec6a7a71b2b6e6fdad5d92526e58",
       "matches_sums": true
     },
     {
@@ -1806,8 +1806,8 @@
     },
     {
       "file": "x86_xerox_alto_parc_gui.wasm",
-      "bytes": 32013,
-      "sha256": "947ec0d00169efcb3a9a45183c77c9ea6acec438f56c9feff3abb93565ce04d8",
+      "bytes": 14358,
+      "sha256": "70ba2b031d618d59c21d6e4b60911e32917a38702c9c9effd11c91f22ba45843",
       "matches_sums": true
     },
     {

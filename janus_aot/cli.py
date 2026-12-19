@@ -354,11 +354,15 @@ def main(argv: list[str] | None = None) -> int:
     p_rw.add_argument("--out", required=True, help="Output .wasm path")
     p_rw.add_argument("--prefix", default=None, help="Optional C symbol prefix")
     p_rw.add_argument("--mode", choices=("auto", "sandbox", "posix", "vfb", "vfb_audio"), default="auto", help="WASM runtime shim (auto, sandbox, posix+VFS, vfb 320x200, or vfb_audio)")
-    p_rw.add_argument("--target", choices=("zero-import", "wasi"), default="zero-import", help="WebAssembly target ABI (zero-import sandbox or wasi_snapshot_preview1)")
+    p_rw.add_argument("--target", choices=("zero-import", "wasi", "wasip2"), default="zero-import", help="WebAssembly target ABI (zero-import, wasi Preview 1, or wasip2 WIT)")
+    p_rw.add_argument("--backend", choices=("auto", "clang", "direct-wasm"), default="auto", help="WASM emitter backend (auto, clang, or zero-toolchain direct-wasm)")
     p_rw.add_argument("--harden", action="store_true", help="Apply universal --harden containment")
     p_rw.add_argument("--non-strict", action="store_true", help="Allow partial lifting on unsupported opcodes")
     p_rw.add_argument("--wasm-size-opt", dest="wasm_size_opt", action="store_true", help="Apply -Oz size convergence")
-    p_rw.add_argument("--no-opt-hot-loops", dest="no_opt_hot_loops", action="store_true", help="Disable dead-flag elimination, register caching, devirtualization, and hot-loop gate fusion")
+    p_rw.add_argument("--wasm-simd128", dest="wasm_simd128", action="store_true", help="Enable WebAssembly SIMD128 (-msimd128)")
+    p_rw.add_argument("--no-opt-hot-loops", dest="no_opt_hot_loops", action="store_true", help="Disable Pass (e)/(f)/(g) dead-flag, reg-cache, self-loop, and gate-fusion passes")
+    p_rw.add_argument("--emit-sourcemap", dest="emit_sourcemap", action="store_true", help="Emit SourceMap v3 (.wasm.map) and guest-VA mapping bundle")
+    p_rw.add_argument("--emit-html", dest="emit_html", default=None, help="Emit a self-contained single-file HTML5 player embedding the compiled .wasm")
     p_rw.add_argument("--verify", action="store_true", help="Instantiate and execute emitted .wasm live in Node.js")
 
     args = ap.parse_args(argv)
@@ -594,7 +598,11 @@ def main(argv: list[str] | None = None) -> int:
             prefix=args.prefix,
             mode=str(args.mode),
             target=str(args.target),
+            backend=str(args.backend),
             opt_hot_loops=(not bool(args.no_opt_hot_loops)),
+            enable_simd128=bool(args.wasm_simd128),
+            emit_sourcemap=bool(args.emit_sourcemap),
+            emit_html=args.emit_html,
         )
         print(json.dumps(rep, indent=2))
         return 0 if rep.get("passed") else 1

@@ -39,6 +39,7 @@ from .lift_m68k import lift_m68k_driver
 from .lift_riscv64 import lift_riscv64_driver
 from .pass62_fb_and_dsp import fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
 from .pass71_audio_pc import _HW_UI_C, _WASM_PRELUDE_C, _compile_wasm
+from .pass84_wave1_upstream import compile_wave1_with_upstream
 from .pass74_workstations_and_polish import _P74_UI_HELPERS_C, _find_llvm_tools, _strip_std_includes
 from .pass76_os_security_and_mobile import _compile_and_lift_x86_32
 from .victory_lap_consoles_wasm import _M68kAsm, _rewrite_m68k_to_trampoline
@@ -1136,15 +1137,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + host_c + "\n"
         + fb_exports_c(blks)
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "riscv64_cray1_vector_supercomputer")
+    sz, gz_sz, sha = compile_wave1_with_upstream(
+        "cray1_vector_supercomputer", full_c, out_wasm, td, "riscv64_cray1_vector_supercomputer"
+    )
     return {
         "key": "cray1_vector_supercomputer",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
-        "upstreamLabel": f"Clean-room 64-bit RISC-V RV64IMAC Cray-1 binary ({insns} insns, {blks} blks)",
+        "provenance": "upstream_source",
+        "upstreamLabel": f"MIT JuliaMath/openlibm k_sin.c/k_cos.c + Zlib adler32.c + lifted RV64IMAC ({insns} insns, {blks} blks)",
         "upstreamSha256": elf_sha,
         "blocks": blks,
         "insns": insns,
@@ -1438,15 +1441,17 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + host_c + "\n"
         + fb_exports_c(blks)
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "x86_xerox_alto_parc_gui")
+    sz, gz_sz, sha = compile_wave1_with_upstream(
+        "xerox_alto_parc_gui", full_c, out_wasm, td, "x86_xerox_alto_parc_gui"
+    )
     return {
         "key": "xerox_alto_parc_gui",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
-        "upstreamLabel": f"Clean-room x86-32 Xerox PARC Alto GUI binary ({insns} insns, {blks} blks)",
+        "provenance": "upstream_source",
+        "upstreamLabel": f"MIT 9fans/plan9port rune.c + Zlib crc32.c Ethernet FCS + lifted x86-32 ({insns} insns, {blks} blks)",
         "upstreamSha256": elf_sha,
         "blocks": blks,
         "insns": insns,

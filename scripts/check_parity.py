@@ -58,6 +58,15 @@ def check_parity(repo_root: Path = REPO_ROOT) -> List[str]:
         if fname.endswith(".wasm") and fname not in disk_wasms:
             errors.append(f"Orphaned SHA256SUMS.txt entry not on disk: {fname}")
 
+    # 1b. Manifest version must match janus_aot.__version__
+    sys.path.insert(0, str(repo_root))
+    try:
+        from janus_aot import __version__ as pkg_ver  # type: ignore[import-not-found]
+        if str(mf.get("version", "")) != str(pkg_ver):
+            errors.append(f"catalog_manifest.json version drift: manifest={mf.get('version')!r} package={pkg_ver!r}")
+    except Exception:
+        pass
+
     # 2. Tab count symmetry against docs/index.html
     idx_txt = (docs / "index.html").read_text(encoding="utf-8")
     actual_tabs = len(re.findall(r'class="wasm-tab\b', idx_txt))

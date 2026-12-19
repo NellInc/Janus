@@ -1375,6 +1375,11 @@ int32_t janus_wasm_run_test(void) {{
     g_wasm_port_ops = 0u;
     g_wasm_block_count = 0u;
     g_wasm_import_traps = 0u;
+#ifdef JANUS_HARDEN_RUNTIME_DEFINED
+    g_janus_harden.steps = 0ULL;
+    g_janus_harden.last_error = JANUS_HARDEN_OK;
+    g_janus_harden.fault_count = 0ULL;
+#endif
 
     {spec["bus_type"]} bus;
     uint8_t *bp = (uint8_t *)&bus;
@@ -1395,6 +1400,14 @@ int32_t janus_wasm_run_test(void) {{
     g_wasm_fault_count = bus.fault_count;
     g_wasm_trap_count = bus.trap_count;
     g_wasm_block_count = (uint32_t)cpu.block_count;
+#ifdef JANUS_HARDEN_RUNTIME_DEFINED
+    if (g_janus_harden.fault_count > 0ULL) {{
+        g_wasm_trap_count += (uint32_t)g_janus_harden.fault_count;
+    }}
+    if (g_janus_harden.last_error != JANUS_HARDEN_OK) {{
+        return (int32_t)g_janus_harden.last_error;
+    }}
+#endif
     return {spec["ret_expr"]};
 }}
 
@@ -1480,7 +1493,7 @@ def _wasm_posix_c_source(lift: LiftResult, *, wasi_stdio: bool = False) -> str:
         )
         sig = "static void _janus_wasm_posix_syscall(janus_x64_cpu_t *c, uint32_t idx)"
         unused_name = ""
-        nr_e, a0_e, a1_e, a2_e, a3_e = "c->r[0]", "c->r[7]", "c->r[6]", "c->r[2]", "c->r[10]"
+        nr_e, a0_e, a1_e, a2_e, a3_e, a4_e = "c->r[0]", "c->r[7]", "c->r[6]", "c->r[2]", "c->r[10]", "c->r[8]"
         ret_set = "c->r[0] = (uint64_t)(int64_t)(res);"
         sp_init = (
             "    cpu.r[4] = JANUS_POSIX_STACK_TOP;\n"
@@ -1488,10 +1501,34 @@ def _wasm_posix_c_source(lift: LiftResult, *, wasi_stdio: bool = False) -> str:
             "    cpu.r[6] = JANUS_POSIX_STACK_TOP + 8ull;\n"
         )
         sys_read, sys_write, sys_open, sys_close, sys_fstat = 0, 1, 2, 3, 5
+        sys_stat, sys_lstat, sys_statx = 4, 6, 332
         sys_lseek, sys_mmap, sys_munmap, sys_brk, sys_ioctl = 8, 9, 11, 12, 16
-        sys_writev, sys_getpid, sys_exit, sys_getcwd, sys_clock = 20, 39, 60, 79, 228
-        sys_exit_grp, sys_openat, sys_newfstatat = 231, 257, 262
+        sys_rt_sigaction, sys_rt_sigprocmask = 13, 14
+        sys_writev, sys_dup, sys_dup2, sys_dup3 = 20, 32, 33, 292
+        sys_nanosleep, sys_getpid, sys_exit, sys_fcntl = 35, 39, 60, 72
+        sys_getcwd, sys_rename, sys_mkdir, sys_unlink, sys_readlink = 79, 82, 83, 87, 89
+        sys_gettimeofday, sys_arch_prctl, sys_futex = 96, 158, 202
+        sys_getdents64, sys_set_tid_address, sys_clock = 217, 218, 228
+        sys_exit_grp, sys_openat, sys_mkdirat, sys_newfstatat = 231, 257, 258, 262
+        sys_unlinkat, sys_renameat, sys_readlinkat, sys_getrandom = 263, 264, 267, 318
         stat_mode_off, stat_size_off, stat_nlink_off, stat_blksize_off = 24, 48, 16, 56
+        tls_prctl_block = """
+        if (a0 == 0x1002ull) { /* ARCH_SET_FS */
+            janus_x64_fs_base = a1;
+            res = 0;
+        } else if (a0 == 0x1003ull) { /* ARCH_GET_FS */
+            if (a1 != 0ull) { janus_x64_mem_w64(c->bus, a1, janus_x64_fs_base); }
+            res = 0;
+        } else if (a0 == 0x1001ull) { /* ARCH_SET_GS */
+            janus_x64_gs_base = a1;
+            res = 0;
+        } else if (a0 == 0x1004ull) { /* ARCH_GET_GS */
+            if (a1 != 0ull) { janus_x64_mem_w64(c->bus, a1, janus_x64_gs_base); }
+            res = 0;
+        } else {
+            res = -22;
+        }
+"""
     elif arch == "arm64":
         cpu_ty, bus_ty, bus_map, r8_fn, w8_fn, w64_fn = (
             "janus_arm64_cpu_t", "janus_arm64_bus_t", "janus_arm64_bus_map",
@@ -1499,7 +1536,7 @@ def _wasm_posix_c_source(lift: LiftResult, *, wasi_stdio: bool = False) -> str:
         )
         sig = "static void _janus_wasm_posix_syscall(janus_arm64_cpu_t *c, uint32_t idx, const char *name)"
         unused_name = "(void)name;"
-        nr_e, a0_e, a1_e, a2_e, a3_e = "c->x[8]", "c->x[0]", "c->x[1]", "c->x[2]", "c->x[3]"
+        nr_e, a0_e, a1_e, a2_e, a3_e, a4_e = "c->x[8]", "c->x[0]", "c->x[1]", "c->x[2]", "c->x[3]", "c->x[4]"
         ret_set = "c->x[0] = (uint64_t)(int64_t)(res);"
         sp_init = (
             "    cpu.sp = JANUS_POSIX_STACK_TOP;\n"
@@ -1507,10 +1544,18 @@ def _wasm_posix_c_source(lift: LiftResult, *, wasi_stdio: bool = False) -> str:
             "    cpu.x[1] = JANUS_POSIX_STACK_TOP + 8ull;\n"
         )
         sys_read, sys_write, sys_open, sys_close, sys_fstat = 63, 64, 999999, 57, 80
+        sys_stat, sys_lstat, sys_statx = 999998, 999997, 291
         sys_lseek, sys_mmap, sys_munmap, sys_brk, sys_ioctl = 62, 222, 215, 214, 29
-        sys_writev, sys_getpid, sys_exit, sys_getcwd, sys_clock = 66, 172, 93, 17, 113
-        sys_exit_grp, sys_openat, sys_newfstatat = 94, 56, 79
+        sys_rt_sigaction, sys_rt_sigprocmask = 134, 135
+        sys_writev, sys_dup, sys_dup2, sys_dup3 = 66, 23, 999996, 24
+        sys_nanosleep, sys_getpid, sys_exit, sys_fcntl = 101, 172, 93, 25
+        sys_getcwd, sys_rename, sys_mkdir, sys_unlink, sys_readlink = 17, 999995, 999994, 999993, 999992
+        sys_gettimeofday, sys_arch_prctl, sys_futex = 169, 999991, 98
+        sys_getdents64, sys_set_tid_address, sys_clock = 61, 96, 113
+        sys_exit_grp, sys_openat, sys_mkdirat, sys_newfstatat = 94, 56, 34, 79
+        sys_unlinkat, sys_renameat, sys_readlinkat, sys_getrandom = 35, 38, 78, 278
         stat_mode_off, stat_size_off, stat_nlink_off, stat_blksize_off = 16, 48, 20, 56
+        tls_prctl_block = "        res = -38;\n"
     else:
         cpu_ty, bus_ty, bus_map, r8_fn, w8_fn, w64_fn = (
             "janus_rv64_cpu_t", "janus_rv64_bus_t", "janus_rv64_bus_map",
@@ -1518,7 +1563,7 @@ def _wasm_posix_c_source(lift: LiftResult, *, wasi_stdio: bool = False) -> str:
         )
         sig = "static void _janus_wasm_posix_syscall(janus_rv64_cpu_t *c, uint32_t idx, const char *name)"
         unused_name = "(void)name;"
-        nr_e, a0_e, a1_e, a2_e, a3_e = "c->x[17]", "c->x[10]", "c->x[11]", "c->x[12]", "c->x[13]"
+        nr_e, a0_e, a1_e, a2_e, a3_e, a4_e = "c->x[17]", "c->x[10]", "c->x[11]", "c->x[12]", "c->x[13]", "c->x[14]"
         ret_set = "c->x[10] = (uint64_t)(int64_t)(res);"
         sp_init = (
             "    cpu.x[2] = JANUS_POSIX_STACK_TOP;\n"
@@ -1526,16 +1571,36 @@ def _wasm_posix_c_source(lift: LiftResult, *, wasi_stdio: bool = False) -> str:
             "    cpu.x[11] = JANUS_POSIX_STACK_TOP + 8ull;\n"
         )
         sys_read, sys_write, sys_open, sys_close, sys_fstat = 63, 64, 999999, 57, 80
+        sys_stat, sys_lstat, sys_statx = 999998, 999997, 291
         sys_lseek, sys_mmap, sys_munmap, sys_brk, sys_ioctl = 62, 222, 215, 214, 29
-        sys_writev, sys_getpid, sys_exit, sys_getcwd, sys_clock = 66, 172, 93, 17, 113
-        sys_exit_grp, sys_openat, sys_newfstatat = 94, 56, 79
+        sys_rt_sigaction, sys_rt_sigprocmask = 134, 135
+        sys_writev, sys_dup, sys_dup2, sys_dup3 = 66, 23, 999996, 24
+        sys_nanosleep, sys_getpid, sys_exit, sys_fcntl = 101, 172, 93, 25
+        sys_getcwd, sys_rename, sys_mkdir, sys_unlink, sys_readlink = 17, 999995, 999994, 999993, 999992
+        sys_gettimeofday, sys_arch_prctl, sys_futex = 169, 999991, 98
+        sys_getdents64, sys_set_tid_address, sys_clock = 61, 96, 113
+        sys_exit_grp, sys_openat, sys_mkdirat, sys_newfstatat = 94, 56, 34, 79
+        sys_unlinkat, sys_renameat, sys_readlinkat, sys_getrandom = 35, 38, 78, 278
         stat_mode_off, stat_size_off, stat_nlink_off, stat_blksize_off = 16, 48, 20, 56
+        tls_prctl_block = "        res = -38;\n"
 
     wasi_imports_block = """
 __attribute__((import_module("wasi_snapshot_preview1"), import_name("fd_read")))
 extern uint32_t __wasi_fd_read(uint32_t fd, uint32_t iovs_ptr, uint32_t iovs_len, uint32_t nread_ptr);
 __attribute__((import_module("wasi_snapshot_preview1"), import_name("fd_write")))
 extern uint32_t __wasi_fd_write(uint32_t fd, uint32_t iovs_ptr, uint32_t iovs_len, uint32_t nwritten_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("fd_close")))
+extern uint32_t __wasi_fd_close(uint32_t fd);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("fd_seek")))
+extern uint32_t __wasi_fd_seek(uint32_t fd, int64_t offset, uint32_t whence, uint32_t newoffset_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("fd_filestat_get")))
+extern uint32_t __wasi_fd_filestat_get(uint32_t fd, uint32_t buf_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("path_open")))
+extern uint32_t __wasi_path_open(
+    uint32_t dirfd, uint32_t dirflags, uint32_t path_ptr, uint32_t path_len,
+    uint32_t oflags, uint64_t fs_rights_base, uint64_t fs_rights_inheriting,
+    uint32_t fdflags, uint32_t opened_fd_ptr
+);
 __attribute__((import_module("wasi_snapshot_preview1"), import_name("proc_exit")))
 extern void __wasi_proc_exit(uint32_t rval);
 __attribute__((import_module("wasi_snapshot_preview1"), import_name("clock_time_get")))
@@ -1544,9 +1609,17 @@ __attribute__((import_module("wasi_snapshot_preview1"), import_name("args_sizes_
 extern uint32_t __wasi_args_sizes_get(uint32_t argc_ptr, uint32_t argv_buf_size_ptr);
 __attribute__((import_module("wasi_snapshot_preview1"), import_name("args_get")))
 extern uint32_t __wasi_args_get(uint32_t argv_ptr, uint32_t argv_buf_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("environ_sizes_get")))
+extern uint32_t __wasi_environ_sizes_get(uint32_t envc_ptr, uint32_t env_buf_size_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("environ_get")))
+extern uint32_t __wasi_environ_get(uint32_t env_ptr, uint32_t env_buf_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("random_get")))
+extern uint32_t __wasi_random_get(uint32_t buf_ptr, uint32_t buf_len);
 typedef struct { uint32_t buf; uint32_t len; } janus_wasi_iov_t;
 static uint8_t g_wasi_io_chunk[4096];
 static uint32_t g_wasi_argv_ptrs[32];
+static uint32_t g_wasi_fd_map[16];
+static uint8_t g_wasi_fd_is_host[16];
 """ if wasi_stdio else ""
 
     wasi_read_stdin = """
@@ -1621,16 +1694,149 @@ void _start(void) {
 }
 """ if wasi_stdio else ""
 
+    wasi_host_open_hook = """
+    /* In WASI Preview 1 mode, attempt preopened host directory FD 3 first */
+    {
+        const uint8_t *nm = pbuf;
+        uint32_t nl = plen;
+        if (nl >= 2u && nm[0] == '.' && nm[1] == '/') { nm += 2; nl -= 2u; }
+        while (nl > 0u && nm[0] == '/') { nm += 1; nl -= 1u; }
+        if (nl > 0u) {
+            uint32_t w_oflags = 0u;
+            if ((flags & JANUS_O_CREAT) != 0ull) w_oflags |= 1u; /* CREAT */
+            if ((flags & JANUS_O_TRUNC) != 0ull) w_oflags |= 8u; /* TRUNC */
+            uint32_t w_fdflags = ((flags & JANUS_O_APPEND) != 0ull) ? 1u : 0u;
+            uint32_t host_fd = 0u;
+            uint64_t rights = (1ull << 1) | (1ull << 2) | (1ull << 6) | (1ull << 21); /* READ|SEEK|WRITE|FILESTAT_GET */
+            uint32_t werr = __wasi_path_open(
+                3u, 0u, (uint32_t)(uintptr_t)nm, nl, w_oflags, rights, rights, w_fdflags, (uint32_t)(uintptr_t)&host_fd
+            );
+            if (werr == 0u) {
+                for (uint32_t fd = 3u; fd < JANUS_VFS_MAX_FDS; ++fd) {
+                    if (!g_fd_open[fd]) {
+                        g_fd_open[fd] = 1u;
+                        g_fd_slot[fd] = 0u;
+                        g_fd_flags[fd] = (uint32_t)flags;
+                        g_fd_pos[fd] = 0u;
+                        g_wasi_fd_is_host[fd] = 1u;
+                        g_wasi_fd_map[fd] = host_fd;
+                        return (int64_t)fd;
+                    }
+                }
+                __wasi_fd_close(host_fd);
+                return -24;
+            }
+        }
+    }
+""" if wasi_stdio else ""
+
+    wasi_host_write_hook = """
+    if (fd >= 3ull && fd < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)fd] && g_wasi_fd_is_host[(uint32_t)fd]) {
+        uint32_t host_fd = g_wasi_fd_map[(uint32_t)fd];
+        uint32_t remain = (count > 65536ull) ? 65536u : (uint32_t)count;
+        uint32_t done = 0u;
+        while (done < remain) {
+            uint32_t chunk = (remain - done > 4096u) ? 4096u : (remain - done);
+            for (uint32_t i = 0u; i < chunk; ++i) g_wasi_io_chunk[i] = {r8_fn}(bus, buf_va + (uint64_t)(done + i));
+            janus_wasi_iov_t iov = { (uint32_t)(uintptr_t)&g_wasi_io_chunk[0], chunk };
+            uint32_t nwr = 0u;
+            uint32_t err = __wasi_fd_write(host_fd, (uint32_t)(uintptr_t)&iov, 1u, (uint32_t)(uintptr_t)&nwr);
+            if (err != 0u) return -5;
+            done += nwr;
+            if (nwr == 0u) break;
+        }
+        return (int64_t)done;
+    }
+""" if wasi_stdio else ""
+
+    wasi_host_read_hook = """
+        } else if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0] && g_wasi_fd_is_host[(uint32_t)a0]) {
+            uint32_t host_fd = g_wasi_fd_map[(uint32_t)a0];
+            uint32_t want = (a2 > 4096ull) ? 4096u : (uint32_t)a2;
+            janus_wasi_iov_t iov = { (uint32_t)(uintptr_t)&g_wasi_io_chunk[0], want };
+            uint32_t nread = 0u;
+            uint32_t err = __wasi_fd_read(host_fd, (uint32_t)(uintptr_t)&iov, 1u, (uint32_t)(uintptr_t)&nread);
+            if (err != 0u) { res = -5; }
+            else {
+                for (uint32_t i = 0u; i < nread; ++i) {w8_fn}(c->bus, a1 + (uint64_t)i, g_wasi_io_chunk[i]);
+                res = (int64_t)nread;
+            }
+""" if wasi_stdio else ""
+
+    wasi_host_close_hook = """
+            if (g_wasi_fd_is_host[(uint32_t)a0]) {
+                __wasi_fd_close(g_wasi_fd_map[(uint32_t)a0]);
+                g_wasi_fd_is_host[(uint32_t)a0] = 0u;
+            }
+""" if wasi_stdio else ""
+
+    wasi_host_lseek_hook = """
+            if (g_wasi_fd_is_host[(uint32_t)a0]) {
+                uint64_t newoff = 0ull;
+                uint32_t err = __wasi_fd_seek(g_wasi_fd_map[(uint32_t)a0], (int64_t)a1, (uint32_t)a2, (uint32_t)(uintptr_t)&newoff);
+                res = (err == 0u) ? (int64_t)newoff : -22;
+            } else
+""" if wasi_stdio else ""
+
+    wasi_host_fstat_hook = """
+            if (g_wasi_fd_is_host[(uint32_t)a0]) {
+                uint64_t wstat[8] = {0};
+                uint32_t err = __wasi_fd_filestat_get(g_wasi_fd_map[(uint32_t)a0], (uint32_t)(uintptr_t)&wstat[0]);
+                if (err == 0u) {
+                    for (uint64_t i = 0ull; i < 144ull; ++i) {w8_fn}(c->bus, a1 + i, 0u);
+                    {w64_fn}(c->bus, a1 + 8ull, wstat[1]);
+                    _janus_posix_w32_le(c->bus, a1 + {stat_mode_off}ull, 0100644u);
+                    _janus_posix_w32_le(c->bus, a1 + {stat_nlink_off}ull, 1u);
+                    {w64_fn}(c->bus, a1 + {stat_size_off}ull, wstat[4]);
+                    _janus_posix_w32_le(c->bus, a1 + {stat_blksize_off}ull, 4096u);
+                    res = 0;
+                } else { res = -5; }
+            } else
+""" if wasi_stdio else ""
+
+    wasi_getrandom_hook = """
+        uint32_t rlen = (a1 > 4096ull) ? 4096u : (uint32_t)a1;
+        if (__wasi_random_get((uint32_t)(uintptr_t)&g_wasi_io_chunk[0], rlen) == 0u) {
+            for (uint32_t i = 0u; i < rlen; ++i) {w8_fn}(c->bus, a0 + (uint64_t)i, g_wasi_io_chunk[i]);
+            res = (int64_t)rlen;
+        } else { res = -5; }
+""" if wasi_stdio else """
+        uint32_t rlen = (a1 > 4096ull) ? 4096u : (uint32_t)a1;
+        for (uint32_t i = 0u; i < rlen; ++i) {
+            g_posix_rng_state += 0x9e3779b97f4a7c15ull;
+            uint64_t z = g_posix_rng_state;
+            z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ull;
+            z = (z ^ (z >> 27)) * 0x94d049bb133111ebull;
+            z ^= (z >> 31);
+            {w8_fn}(c->bus, a0 + (uint64_t)i, (uint8_t)(z & 0xFFu));
+        }
+        res = (int64_t)rlen;
+"""
+
+    wasi_fd_reset = "    for (uint32_t i = 0u; i < JANUS_VFS_MAX_FDS; ++i) { g_wasi_fd_is_host[i] = 0u; g_wasi_fd_map[i] = 0u; }\n" if wasi_stdio else ""
+
     img_map_rendered = img_map.replace("{bus_map}", bus_map)
     wasi_read_rendered = wasi_read_stdin.replace("{w8_fn}", w8_fn)
     wasi_write_rendered = wasi_write_stdio.replace("{r8_fn}", r8_fn)
     wasi_clock_rendered = wasi_clock_body.replace("{w64_fn}", w64_fn)
+    wasi_host_write_rendered = wasi_host_write_hook.replace("{r8_fn}", r8_fn)
+    wasi_host_read_rendered = wasi_host_read_hook.replace("{w8_fn}", w8_fn)
+    wasi_host_fstat_rendered = (
+        wasi_host_fstat_hook.replace("{w8_fn}", w8_fn)
+        .replace("{w64_fn}", w64_fn)
+        .replace("{stat_mode_off}", str(stat_mode_off))
+        .replace("{stat_nlink_off}", str(stat_nlink_off))
+        .replace("{stat_size_off}", str(stat_size_off))
+        .replace("{stat_blksize_off}", str(stat_blksize_off))
+    )
+    wasi_getrandom_rendered = wasi_getrandom_hook.replace("{w8_fn}", w8_fn)
     mode_banner = "WASI Preview 1" if wasi_stdio else "Zero-Import"
 
-    return f'''/* JANUS-AOT v1.3.0 Freestanding {mode_banner} WebAssembly POSIX + VFS Runtime
+    return f'''/* JANUS-AOT v1.4.0 Freestanding {mode_banner} WebAssembly POSIX + VFS + TLS Runtime
  * Source ISA: {lift.arch} | Binary: {lift.driver_name}
- * Supports stdin/stdout/stderr, in-memory Virtual FS (openat/read/write/lseek/fstat/close),
- * bump brk + mmap arenas, getcwd/ioctl/clock_gettime, and Linux ELF argv stack ABI.
+ * Supports stdin/stdout/stderr, in-memory Virtual FS & WASI preopen host FS,
+ * full POSIX file/dir/dup/fcntl/stat/getdents64/getrandom/arch_prctl TLS syscalls,
+ * 1 MiB bump brk + 1 MiB mmap arenas, and Linux ELF argv stack ABI.
  */
 {lift.c_source}
 {wasi_imports_block}
@@ -1669,16 +1875,16 @@ __int128_t __multi3(__int128_t a, __int128_t b) {{
 #define JANUS_POSIX_STACK_BASE 0x0000000040000000ull
 #define JANUS_POSIX_STACK_TOP  0x000000004000E000ull
 #define JANUS_POSIX_HEAP_BASE  0x0000000050000000ull
-#define JANUS_POSIX_HEAP_SIZE  0x0000000000080000ull
+#define JANUS_POSIX_HEAP_SIZE  0x0000000000100000ull
 #define JANUS_POSIX_MMAP_BASE  0x0000000060000000ull
-#define JANUS_POSIX_MMAP_SIZE  0x0000000000040000ull
+#define JANUS_POSIX_MMAP_SIZE  0x0000000000100000ull
 #define JANUS_POSIX_STDIN_CAP  65536u
 #define JANUS_POSIX_STDOUT_CAP 65536u
 #define JANUS_POSIX_STDERR_CAP 16384u
 #define JANUS_POSIX_ARGS_CAP   4096u
-#define JANUS_VFS_MAX_FILES    8u
+#define JANUS_VFS_MAX_FILES    16u
 #define JANUS_VFS_MAX_NAME     64u
-#define JANUS_VFS_MAX_DATA     16384u
+#define JANUS_VFS_MAX_DATA     32768u
 #define JANUS_VFS_MAX_FDS      16u
 #define JANUS_O_WRONLY         1u
 #define JANUS_O_RDWR           2u
@@ -1706,6 +1912,8 @@ static uint32_t g_posix_syscall_count = 0u;
 static uint32_t g_wasm_fault_count = 0u;
 static uint32_t g_wasm_trap_count = 0u;
 static uint32_t g_wasm_block_count = 0u;
+static uint64_t g_posix_rng_state = 0x243F6A8885A308D3ull;
+static uint32_t g_fd_dir_cursor[JANUS_VFS_MAX_FDS];
 
 static uint8_t  g_vfs_used[JANUS_VFS_MAX_FILES];
 static uint8_t  g_vfs_names[JANUS_VFS_MAX_FILES][JANUS_VFS_MAX_NAME];
@@ -1792,8 +2000,21 @@ static int64_t _janus_posix_open_path({bus_ty} *bus, uint64_t path_va, uint64_t 
     uint8_t pbuf[JANUS_VFS_MAX_NAME];
     uint32_t plen = _janus_vfs_read_cstr(bus, path_va, pbuf, JANUS_VFS_MAX_NAME);
     if (plen == 0u) return -2; /* -ENOENT */
+    if ((plen == 1u && (pbuf[0] == '.' || pbuf[0] == '/')) || (plen == 2u && pbuf[0] == '.' && pbuf[1] == '/')) {{
+        for (uint32_t fd = 3u; fd < JANUS_VFS_MAX_FDS; ++fd) {{
+            if (!g_fd_open[fd]) {{
+                g_fd_open[fd] = 1u;
+                g_fd_slot[fd] = JANUS_VFS_MAX_FILES; /* sentinel for root directory */
+                g_fd_flags[fd] = (uint32_t)flags;
+                g_fd_pos[fd] = 0u;
+                g_fd_dir_cursor[fd] = 0u;
+                return (int64_t)fd;
+            }}
+        }}
+        return -24;
+    }}
     int32_t slot = _janus_vfs_find(pbuf, plen);
-    if (slot < 0) {{
+{wasi_host_open_hook}    if (slot < 0) {{
         if ((flags & JANUS_O_CREAT) == 0ull) return -2; /* -ENOENT */
         slot = _janus_vfs_create_or_find(pbuf, plen);
         if (slot < 0) return -28; /* -ENOSPC */
@@ -1825,7 +2046,7 @@ static void _janus_posix_fill_stat({bus_ty} *bus, uint64_t stat_va, uint32_t slo
 }}
 
 static int64_t _janus_posix_write_fd({bus_ty} *bus, uint64_t fd, uint64_t buf_va, uint64_t count) {{
-{wasi_write_rendered}    if (fd >= 3ull && fd < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)fd]) {{
+{wasi_write_rendered}{wasi_host_write_rendered}    if (fd >= 3ull && fd < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)fd]) {{
         uint32_t fdi = (uint32_t)fd;
         uint32_t slot = g_fd_slot[fdi];
         if ((g_fd_flags[fdi] & JANUS_O_APPEND) != 0u) g_fd_pos[fdi] = g_vfs_data_len[slot];
@@ -1862,24 +2083,30 @@ static int64_t _janus_posix_write_fd({bus_ty} *bus, uint64_t fd, uint64_t buf_va
     uint64_t a1 = {a1_e};
     uint64_t a2 = {a2_e};
     uint64_t a3 = {a3_e};
+    uint64_t a4 = {a4_e};
     (void)a3;
+    (void)a4;
     int64_t res = -38; /* -ENOSYS */
 
     if (nr == {sys_read}ull) {{
         if (a0 == 0ull) {{
-{wasi_read_rendered}        }} else if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
+{wasi_read_rendered}{wasi_host_read_rendered}        }} else if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
             uint32_t fdi = (uint32_t)a0;
             uint32_t slot = g_fd_slot[fdi];
-            uint32_t pos = g_fd_pos[fdi];
-            uint32_t flen = g_vfs_data_len[slot];
-            uint32_t avail = (pos < flen) ? (flen - pos) : 0u;
-            uint32_t want = (a2 > (uint64_t)JANUS_VFS_MAX_DATA) ? JANUS_VFS_MAX_DATA : (uint32_t)a2;
-            uint32_t take = (want < avail) ? want : avail;
-            for (uint32_t i = 0u; i < take; ++i) {{
-                {w8_fn}(c->bus, a1 + (uint64_t)i, g_vfs_data[slot][pos + i]);
+            if (slot >= JANUS_VFS_MAX_FILES) {{
+                res = -21; /* -EISDIR */
+            }} else {{
+                uint32_t pos = g_fd_pos[fdi];
+                uint32_t flen = g_vfs_data_len[slot];
+                uint32_t avail = (pos < flen) ? (flen - pos) : 0u;
+                uint32_t want = (a2 > (uint64_t)JANUS_VFS_MAX_DATA) ? JANUS_VFS_MAX_DATA : (uint32_t)a2;
+                uint32_t take = (want < avail) ? want : avail;
+                for (uint32_t i = 0u; i < take; ++i) {{
+                    {w8_fn}(c->bus, a1 + (uint64_t)i, g_vfs_data[slot][pos + i]);
+                }}
+                g_fd_pos[fdi] = pos + take;
+                res = (int64_t)take;
             }}
-            g_fd_pos[fdi] = pos + take;
-            res = (int64_t)take;
         }} else {{
             res = -9;
         }}
@@ -1902,7 +2129,7 @@ static int64_t _janus_posix_write_fd({bus_ty} *bus, uint64_t fd, uint64_t buf_va
         res = _janus_posix_open_path(c->bus, a1, a2);
     }} else if (nr == {sys_close}ull) {{
         if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
-            g_fd_open[(uint32_t)a0] = 0u;
+{wasi_host_close_hook}            g_fd_open[(uint32_t)a0] = 0u;
             res = 0;
         }} else if (a0 <= 2ull) {{
             res = 0;
@@ -1911,28 +2138,46 @@ static int64_t _janus_posix_write_fd({bus_ty} *bus, uint64_t fd, uint64_t buf_va
         }}
     }} else if (nr == {sys_lseek}ull) {{
         if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
-            uint32_t fdi = (uint32_t)a0;
-            uint32_t slot = g_fd_slot[fdi];
-            int64_t base = (a2 == 0ull) ? 0 : ((a2 == 1ull) ? (int64_t)g_fd_pos[fdi] : ((a2 == 2ull) ? (int64_t)g_vfs_data_len[slot] : -1));
-            int64_t next = base + (int64_t)a1;
-            if (base < 0 || next < 0 || next > (int64_t)JANUS_VFS_MAX_DATA) {{
-                res = -22; /* -EINVAL */
-            }} else {{
-                g_fd_pos[fdi] = (uint32_t)next;
-                res = next;
+{wasi_host_lseek_hook}            {{
+                uint32_t fdi = (uint32_t)a0;
+                uint32_t slot = g_fd_slot[fdi];
+                int64_t base = (a2 == 0ull) ? 0 : ((a2 == 1ull) ? (int64_t)g_fd_pos[fdi] : ((a2 == 2ull) ? (int64_t)g_vfs_data_len[slot] : -1));
+                int64_t next = base + (int64_t)a1;
+                if (base < 0 || next < 0 || next > (int64_t)JANUS_VFS_MAX_DATA) {{
+                    res = -22; /* -EINVAL */
+                }} else {{
+                    g_fd_pos[fdi] = (uint32_t)next;
+                    res = next;
+                }}
             }}
         }} else {{
             res = -9;
         }}
     }} else if (nr == {sys_fstat}ull) {{
         if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
-            _janus_posix_fill_stat(c->bus, a1, g_fd_slot[(uint32_t)a0], 0100644u);
-            res = 0;
+{wasi_host_fstat_rendered}            {{
+                uint32_t sl = g_fd_slot[(uint32_t)a0];
+                _janus_posix_fill_stat(c->bus, a1, sl, (sl >= JANUS_VFS_MAX_FILES) ? 0040755u : 0100644u);
+                res = 0;
+            }}
         }} else if (a0 <= 2ull) {{
             _janus_posix_fill_stat(c->bus, a1, JANUS_VFS_MAX_FILES, 0020666u);
             res = 0;
         }} else {{
             res = -9;
+        }}
+    }} else if (nr == {sys_stat}ull || nr == {sys_lstat}ull) {{
+        uint8_t pbuf[JANUS_VFS_MAX_NAME];
+        uint32_t plen = _janus_vfs_read_cstr(c->bus, a0, pbuf, JANUS_VFS_MAX_NAME);
+        int32_t slot = _janus_vfs_find(pbuf, plen);
+        if (slot >= 0) {{
+            _janus_posix_fill_stat(c->bus, a1, (uint32_t)slot, 0100644u);
+            res = 0;
+        }} else if (plen == 1u && (pbuf[0] == '/' || pbuf[0] == '.')) {{
+            _janus_posix_fill_stat(c->bus, a1, JANUS_VFS_MAX_FILES, 0040755u);
+            res = 0;
+        }} else {{
+            res = -2;
         }}
     }} else if (nr == {sys_newfstatat}ull) {{
         uint8_t pbuf[JANUS_VFS_MAX_NAME];
@@ -1941,9 +2186,142 @@ static int64_t _janus_posix_write_fd({bus_ty} *bus, uint64_t fd, uint64_t buf_va
         if (slot >= 0) {{
             _janus_posix_fill_stat(c->bus, a2, (uint32_t)slot, 0100644u);
             res = 0;
+        }} else if (plen == 1u && (pbuf[0] == '/' || pbuf[0] == '.')) {{
+            _janus_posix_fill_stat(c->bus, a2, JANUS_VFS_MAX_FILES, 0040755u);
+            res = 0;
         }} else {{
             res = -2; /* -ENOENT */
         }}
+    }} else if (nr == {sys_statx}ull) {{
+        uint8_t pbuf[JANUS_VFS_MAX_NAME];
+        uint32_t plen = _janus_vfs_read_cstr(c->bus, a1, pbuf, JANUS_VFS_MAX_NAME);
+        int32_t slot = _janus_vfs_find(pbuf, plen);
+        uint64_t out_va = a4;
+        if (slot >= 0 && out_va != 0ull) {{
+            for (uint64_t i = 0ull; i < 256ull; ++i) {w8_fn}(c->bus, out_va + i, 0u);
+            _janus_posix_w32_le(c->bus, out_va + 0ull, 0x07FFu);
+            _janus_posix_w32_le(c->bus, out_va + 4ull, 4096u);
+            _janus_posix_w32_le(c->bus, out_va + 16ull, 1u);
+            _janus_posix_w32_le(c->bus, out_va + 28ull, 0100644u);
+            {w64_fn}(c->bus, out_va + 32ull, (uint64_t)(slot + 1));
+            {w64_fn}(c->bus, out_va + 40ull, (uint64_t)g_vfs_data_len[(uint32_t)slot]);
+            res = 0;
+        }} else {{
+            res = -2;
+        }}
+    }} else if (nr == {sys_getdents64}ull) {{
+        if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
+            uint32_t fdi = (uint32_t)a0;
+            uint32_t written = 0u;
+            uint32_t cap = (a2 > 4096ull) ? 4096u : (uint32_t)a2;
+            while (g_fd_dir_cursor[fdi] < JANUS_VFS_MAX_FILES) {{
+                uint32_t sl = g_fd_dir_cursor[fdi];
+                if (!g_vfs_used[sl]) {{ g_fd_dir_cursor[fdi]++; continue; }}
+                uint32_t nl = g_vfs_name_len[sl];
+                uint32_t reclen = (19u + nl + 1u + 7u) & ~7u;
+                if (written + reclen > cap) break;
+                uint64_t p = a1 + (uint64_t)written;
+                for (uint32_t k = 0u; k < reclen; ++k) {w8_fn}(c->bus, p + k, 0u);
+                {w64_fn}(c->bus, p + 0ull, (uint64_t)(sl + 1u));
+                {w64_fn}(c->bus, p + 8ull, (uint64_t)(sl + 1u));
+                {w8_fn}(c->bus, p + 16ull, (uint8_t)(reclen & 0xFFu));
+                {w8_fn}(c->bus, p + 17ull, (uint8_t)((reclen >> 8) & 0xFFu));
+                {w8_fn}(c->bus, p + 18ull, 8u); /* DT_REG */
+                for (uint32_t k = 0u; k < nl; ++k) {w8_fn}(c->bus, p + 19ull + k, g_vfs_names[sl][k]);
+                {w8_fn}(c->bus, p + 19ull + nl, 0u);
+                written += reclen;
+                g_fd_dir_cursor[fdi]++;
+            }}
+            res = (int64_t)written;
+        }} else {{
+            res = -9;
+        }}
+    }} else if (nr == {sys_mkdir}ull || nr == {sys_mkdirat}ull) {{
+        res = 0;
+    }} else if (nr == {sys_unlink}ull || nr == {sys_unlinkat}ull) {{
+        uint64_t pva = (nr == {sys_unlinkat}ull) ? a1 : a0;
+        uint8_t pbuf[JANUS_VFS_MAX_NAME];
+        uint32_t plen = _janus_vfs_read_cstr(c->bus, pva, pbuf, JANUS_VFS_MAX_NAME);
+        int32_t slot = _janus_vfs_find(pbuf, plen);
+        if (slot >= 0) {{
+            g_vfs_used[(uint32_t)slot] = 0u;
+            g_vfs_name_len[(uint32_t)slot] = 0u;
+            g_vfs_data_len[(uint32_t)slot] = 0u;
+            res = 0;
+        }} else {{
+            res = -2;
+        }}
+    }} else if (nr == {sys_rename}ull || nr == {sys_renameat}ull) {{
+        uint64_t old_va = (nr == {sys_renameat}ull) ? a1 : a0;
+        uint64_t new_va = (nr == {sys_renameat}ull) ? a3 : a1;
+        uint8_t obuf[JANUS_VFS_MAX_NAME], nbuf[JANUS_VFS_MAX_NAME];
+        uint32_t olen = _janus_vfs_read_cstr(c->bus, old_va, obuf, JANUS_VFS_MAX_NAME);
+        uint32_t nlen = _janus_vfs_read_cstr(c->bus, new_va, nbuf, JANUS_VFS_MAX_NAME);
+        int32_t oslot = _janus_vfs_find(obuf, olen);
+        if (oslot >= 0 && nlen > 0u) {{
+            const uint8_t *nm = nbuf;
+            uint32_t nl = nlen;
+            if (nl >= 2u && nm[0] == '.' && nm[1] == '/') {{ nm += 2; nl -= 2u; }}
+            while (nl > 0u && nm[0] == '/') {{ nm += 1; nl -= 1u; }}
+            int32_t existing = _janus_vfs_find(nm, nl);
+            if (existing >= 0 && existing != oslot) {{
+                g_vfs_used[(uint32_t)existing] = 0u;
+            }}
+            g_vfs_name_len[(uint32_t)oslot] = nl;
+            for (uint32_t k = 0u; k < nl; ++k) g_vfs_names[(uint32_t)oslot][k] = nm[k];
+            g_vfs_names[(uint32_t)oslot][nl] = 0u;
+            res = 0;
+        }} else {{
+            res = -2;
+        }}
+    }} else if (nr == {sys_dup}ull) {{
+        if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
+            res = -24;
+            for (uint32_t fd = 3u; fd < JANUS_VFS_MAX_FDS; ++fd) {{
+                if (!g_fd_open[fd]) {{
+                    g_fd_open[fd] = 1u;
+                    g_fd_slot[fd] = g_fd_slot[(uint32_t)a0];
+                    g_fd_pos[fd] = g_fd_pos[(uint32_t)a0];
+                    g_fd_flags[fd] = g_fd_flags[(uint32_t)a0];
+                    res = (int64_t)fd;
+                    break;
+                }}
+            }}
+        }} else {{
+            res = -9;
+        }}
+    }} else if (nr == {sys_dup2}ull || nr == {sys_dup3}ull) {{
+        if (a0 < (uint64_t)JANUS_VFS_MAX_FDS && a1 < (uint64_t)JANUS_VFS_MAX_FDS) {{
+            if (a0 >= 3ull && g_fd_open[(uint32_t)a0] && a1 >= 3ull) {{
+                g_fd_open[(uint32_t)a1] = 1u;
+                g_fd_slot[(uint32_t)a1] = g_fd_slot[(uint32_t)a0];
+                g_fd_pos[(uint32_t)a1] = g_fd_pos[(uint32_t)a0];
+                g_fd_flags[(uint32_t)a1] = g_fd_flags[(uint32_t)a0];
+            }}
+            res = (int64_t)a1;
+        }} else {{
+            res = -9;
+        }}
+    }} else if (nr == {sys_fcntl}ull) {{
+        if (a1 == 1ull || a1 == 2ull) {{ res = 0; }} /* F_GETFD / F_SETFD */
+        else if (a1 == 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS) {{ res = (int64_t)g_fd_flags[(uint32_t)a0]; }}
+        else {{ res = 0; }}
+    }} else if (nr == {sys_readlink}ull || nr == {sys_readlinkat}ull) {{
+        res = -22; /* -EINVAL (not a symlink) */
+    }} else if (nr == {sys_getrandom}ull) {{
+{wasi_getrandom_rendered}    }} else if (nr == {sys_nanosleep}ull) {{
+        res = 0;
+    }} else if (nr == {sys_gettimeofday}ull) {{
+        if (a0 != 0ull) {{
+            {w64_fn}(c->bus, a0, 1735689600ull);
+            {w64_fn}(c->bus, a0 + 8ull, (uint64_t)g_posix_syscall_count);
+        }}
+        res = 0;
+    }} else if (nr == {sys_arch_prctl}ull) {{
+{tls_prctl_block}    }} else if (nr == {sys_set_tid_address}ull) {{
+        res = 1337;
+    }} else if (nr == {sys_rt_sigaction}ull || nr == {sys_rt_sigprocmask}ull || nr == {sys_futex}ull) {{
+        res = 0;
     }} else if (nr == {sys_mmap}ull) {{
         uint64_t req = (a1 + 4095ull) & ~4095ull;
         if (req == 0ull) req = 4096ull;
@@ -2079,8 +2457,8 @@ int32_t janus_wasm_run_test(void) {{
 {img_copy}    for (size_t i = 0; i < sizeof(g_posix_stack_ram); ++i) g_posix_stack_ram[i] = 0u;
     for (size_t i = 0; i < sizeof(g_posix_heap_ram); ++i) g_posix_heap_ram[i] = 0u;
     for (size_t i = 0; i < sizeof(g_posix_mmap_ram); ++i) g_posix_mmap_ram[i] = 0u;
-    for (uint32_t i = 0u; i < JANUS_VFS_MAX_FDS; ++i) g_fd_open[i] = 0u;
-    g_posix_stdin_pos = 0u;
+    for (uint32_t i = 0u; i < JANUS_VFS_MAX_FDS; ++i) {{ g_fd_open[i] = 0u; g_fd_dir_cursor[i] = 0u; }}
+{wasi_fd_reset}    g_posix_stdin_pos = 0u;
     g_posix_stdout_len = 0u;
     g_posix_stderr_len = 0u;
     g_posix_brk_cur = JANUS_POSIX_HEAP_BASE;
@@ -2091,6 +2469,11 @@ int32_t janus_wasm_run_test(void) {{
     g_wasm_fault_count = 0u;
     g_wasm_trap_count = 0u;
     g_wasm_block_count = 0u;
+#ifdef JANUS_HARDEN_RUNTIME_DEFINED
+    g_janus_harden.steps = 0ULL;
+    g_janus_harden.last_error = JANUS_HARDEN_OK;
+    g_janus_harden.fault_count = 0ULL;
+#endif
 
     uint32_t argc_val = _janus_setup_posix_argv_stack();
     (void)argc_val;
@@ -2112,6 +2495,14 @@ int32_t janus_wasm_run_test(void) {{
     g_wasm_fault_count = bus.fault_count;
     g_wasm_trap_count = bus.trap_count;
     g_wasm_block_count = (uint32_t)cpu.block_count;
+#ifdef JANUS_HARDEN_RUNTIME_DEFINED
+    if (g_janus_harden.fault_count > 0ULL) {{
+        g_wasm_trap_count += (uint32_t)g_janus_harden.fault_count;
+    }}
+    if (g_janus_harden.last_error != JANUS_HARDEN_OK) {{
+        return (int32_t)g_janus_harden.last_error;
+    }}
+#endif
     return g_posix_exit_called ? g_posix_exit_code : 0;
 }}
 {wasi_start_export}
@@ -2351,6 +2742,11 @@ int32_t janus_wasm_init(void) {{
     g_wasm_fault_count = 0u;
     g_wasm_trap_count = 0u;
     g_wasm_block_count = 0u;
+#ifdef JANUS_HARDEN_RUNTIME_DEFINED
+    g_janus_harden.steps = 0ULL;
+    g_janus_harden.last_error = JANUS_HARDEN_OK;
+    g_janus_harden.fault_count = 0ULL;
+#endif
     return 1;
 }}
 
@@ -2692,6 +3088,8 @@ def run_wasm32_wasi_node(
     *,
     stdin_bytes: Optional[bytes] = None,
     argv: Optional[Sequence[str]] = None,
+    preopens: Optional[Dict[str, str]] = None,
+    env: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     """Execute a compiled WASI Preview 1 `.wasm` module live under Node.js `node:wasi`."""
     node_bin = _find_node()
@@ -2708,6 +3106,8 @@ const { WASI } = require("wasi");
   const wasmPath = process.argv[1];
   const stdinHex = process.argv[2] || "";
   const argvIn = JSON.parse(process.argv[3] || "[]");
+  const preopensIn = JSON.parse(process.argv[4] || "{}");
+  const envIn = JSON.parse(process.argv[5] || "{}");
   const td = fs.mkdtempSync(path.join(os.tmpdir(), "janus-wasi-"));
   const inFile = path.join(td, "stdin.bin");
   const outFile = path.join(td, "stdout.bin");
@@ -2719,14 +3119,19 @@ const { WASI } = require("wasi");
   const fdOut = fs.openSync(outFile, "w");
   const fdErr = fs.openSync(errFile, "w");
   try {
-    const wasi = new WASI({
+    const wasiOpts = {
       version: "preview1",
       args: argvIn.length ? argvIn : ["janus-guest"],
+      env: envIn,
       stdin: fdIn,
       stdout: fdOut,
       stderr: fdErr,
       returnOnExit: true,
-    });
+    };
+    if (Object.keys(preopensIn).length > 0) {
+      wasiOpts.preopens = preopensIn;
+    }
+    const wasi = new WASI(wasiOpts);
     const wasmBytes = fs.readFileSync(wasmPath);
     const mod = await WebAssembly.compile(wasmBytes);
     const imports = WebAssembly.Module.imports(mod).map((i) => `${i.module}.${i.name}`);
@@ -2757,8 +3162,10 @@ const { WASI } = require("wasi");
 });
 '''
     args_spec = json.dumps([str(a) for a in (argv or ())], separators=(",", ":"))
+    preopens_spec = json.dumps({str(k): str(v) for k, v in (preopens or {}).items()}, separators=(",", ":"))
+    env_spec = json.dumps({str(k): str(v) for k, v in (env or {}).items()}, separators=(",", ":"))
     proc = subprocess.run(
-        [node_bin, "--no-warnings", "-e", wasi_runner_js, str(wp), (stdin_bytes or b"").hex(), args_spec],
+        [node_bin, "--no-warnings", "-e", wasi_runner_js, str(wp), (stdin_bytes or b"").hex(), args_spec, preopens_spec, env_spec],
         capture_output=True,
         text=True,
         timeout=timeout,

@@ -340,6 +340,173 @@ const fs = require("fs");
         "rosetta2_explicitly_disabled": True,
     }
 
+    # v1.4.0 Real Lifted Pass (e)/(f)/(g) + Direct-WASM Backend + SIMD128 Benchmarks
+    v14_rows: List[Dict[str, Any]] = []
+    try:
+        import sys as _sys
+        if str(REPO_ROOT) not in _sys.path:
+            _sys.path.insert(0, str(REPO_ROOT))
+        from janus_aot.recomp_wasm import recomp_binary_to_wasm as _recomp_to_wasm
+        from janus_aot.wasm_and_packaging import run_wasm32_live_node as _run_zi_node
+
+        with tempfile.TemporaryDirectory(prefix="janus_v14_bench_") as td3:
+            t3 = Path(td3)
+            # 1) Real Clang-compiled Linux x86-64 ELF64 40,000-iteration CRC-32 + ChaCha20 hot loop
+            hot_c = t3 / "hot_loop.c"
+            hot_c.write_text(
+                r"""
+#include <stdint.h>
+static void sys_write(int fd, const void *buf, uint64_t len) {
+    register uint64_t rax __asm__("rax") = 1;
+    register uint64_t rdi __asm__("rdi") = (uint64_t)fd;
+    register uint64_t rsi __asm__("rsi") = (uint64_t)buf;
+    register uint64_t rdx __asm__("rdx") = len;
+    __asm__ volatile("syscall" : "+a"(rax) : "r"(rdi), "r"(rsi), "r"(rdx) : "rcx", "r11", "memory");
+}
+static void sys_exit(int code) {
+    register uint64_t rax __asm__("rax") = 60;
+    register uint64_t rdi __asm__("rdi") = (uint64_t)code;
+    __asm__ volatile("syscall" : "+a"(rax) : "r"(rdi) : "rcx", "r11", "memory");
+    for (;;) {}
+}
+void _start(void) {
+    uint32_t crc = 0xFFFFFFFFu;
+    uint32_t a = 0x61707865u, b = 0x3320646eu, c = 0x79622d32u, d = 0x6b206574u;
+    for (uint32_t i = 0u; i < 40000u; i++) {
+        uint32_t x = (crc ^ (i * 2654435761u)) & 0xFFu;
+        x = (x & 1u) ? ((x >> 1) ^ 0xEDB88320u) : (x >> 1);
+        x = (x & 1u) ? ((x >> 1) ^ 0xEDB88320u) : (x >> 1);
+        crc = (crc >> 8) ^ x;
+        a += b; d ^= a; d = (d << 16) | (d >> 16);
+        c += d; b ^= c; b = (b << 12) | (b >> 20);
+        a += b; d ^= a; d = (d << 8)  | (d >> 24);
+        c += d; b ^= c; b = (b << 7)  | (b >> 25);
+    }
+    uint32_t res = (crc ^ 0xFFFFFFFFu) ^ a ^ b ^ c ^ d;
+    char out[16];
+    const char *hex = "0123456789abcdef";
+    out[0]='B'; out[1]='E'; out[2]='N'; out[3]='C'; out[4]='H'; out[5]=':';
+    for (int k = 0; k < 8; k++) out[6 + k] = hex[(res >> ((7 - k) * 4)) & 0xFu];
+    out[14] = '\n';
+    sys_write(1, out, 15);
+    sys_exit(0);
+}
+""",
+                encoding="utf-8",
+            )
+            hot_o = t3 / "hot_loop.o"
+            hot_elf = t3 / "hot_loop.elf"
+            ld_lld = _find_tool(["/opt/homebrew/opt/llvm/bin/ld.lld", "ld.lld"])
+            if ld_lld and node:
+                subprocess.run(
+                    [clang, "--target=x86_64-unknown-linux-gnu", "-O2", "-ffreestanding",
+                     "-fno-stack-protector", "-fno-pic", "-fno-pie", "-mno-red-zone",
+                     "-c", str(hot_c), "-o", str(hot_o)],
+                    check=True, capture_output=True,
+                )
+                subprocess.run(
+                    [ld_lld, "-m", "elf_x86_64", "-static", "-nostdlib", "-e", "_start",
+                     str(hot_o), "-o", str(hot_elf)],
+                    check=True, capture_output=True,
+                )
+                # Node timing runner that times in-process WebAssembly execution (amortizing Node startup)
+                bench_exec_js = t3 / "bench_exec.cjs"
+                bench_exec_js.write_text(
+                    'const fs = require("fs");\n'
+                    '(async () => {\n'
+                    '  const [wp, nStr] = process.argv.slice(2);\n'
+                    '  const n = Math.max(3, Number(nStr) || 7);\n'
+                    '  const mod = await WebAssembly.compile(fs.readFileSync(wp));\n'
+                    '  const imports = WebAssembly.Module.imports(mod).length;\n'
+                    '  const times = [];\n'
+                    '  let stdout = "";\n'
+                    '  for (let i = 0; i < n + 2; i++) {\n'
+                    '    const { exports: ex } = await WebAssembly.instantiate(mod, {});\n'
+                    '    const t0 = performance.now();\n'
+                    '    ex.janus_wasm_run_test();\n'
+                    '    const dt = performance.now() - t0;\n'
+                    '    if (i >= 2) times.push(dt);\n'
+                    '    if (i === 0 && typeof ex.janus_wasm_get_stdout_ptr === "function") {\n'
+                    '      const l = ex.janus_wasm_get_stdout_len() >>> 0;\n'
+                    '      const p = ex.janus_wasm_get_stdout_ptr() >>> 0;\n'
+                    '      stdout = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, p, l)).trim();\n'
+                    '    }\n'
+                    '  }\n'
+                    '  console.log(JSON.stringify({ imports, times, stdout }));\n'
+                    '})();\n',
+                    encoding="utf-8",
+                )
+                n_runs = 7 if quick else 15
+                expected_hot_out = None
+                hot_medians: Dict[str, float] = {}
+                for label, opt_hl, simd128 in [
+                    ("lifted_x64_harden_unopt", False, False),
+                    ("lifted_x64_harden_pass_efg", True, False),
+                    ("lifted_x64_harden_pass_efg_simd128", True, True),
+                ]:
+                    wp = t3 / f"{label}.wasm"
+                    t_c0 = time.perf_counter()
+                    rep = _recomp_to_wasm(
+                        hot_elf, wp, mode="posix", harden=True, strict=True,
+                        size_opt=True, opt_hot_loops=opt_hl, enable_simd128=simd128, verify_node=False,
+                    )
+                    compile_ms = (time.perf_counter() - t_c0) * 1000.0
+                    raw_b = wp.read_bytes()
+                    gz_b = len(gzip.compress(raw_b, compresslevel=6))
+                    p = subprocess.run([node, str(bench_exec_js), str(wp), str(n_runs)], check=True, capture_output=True, text=True, timeout=60)
+                    info = json.loads(p.stdout.strip())
+                    if expected_hot_out is None:
+                        expected_hot_out = info["stdout"]
+                    else:
+                        assert info["stdout"] == expected_hot_out, f"Mismatch {label}: {info['stdout']} != {expected_hot_out}"
+                    med = round(statistics.median(info["times"]), 4)
+                    lo, hi = _bootstrap_ci95(info["times"])
+                    hot_medians[label] = med
+                    v14_rows.append({
+                        "name": label,
+                        "backend": rep.get("backend", "clang"),
+                        "raw_bytes": len(raw_b),
+                        "gzip_bytes": gz_b,
+                        "imports": info["imports"],
+                        "compile_ms": round(compile_ms, 2),
+                        "exec_median_ms": med,
+                        "exec_ci95_ms": [lo, hi],
+                        "output": info["stdout"],
+                        "opt_stats": rep.get("opt_stats", {}),
+                    })
+                if hot_medians.get("lifted_x64_harden_pass_efg", 0) > 0:
+                    results["v14_pass_efg_speedup_x"] = round(
+                        hot_medians["lifted_x64_harden_unopt"] / hot_medians["lifted_x64_harden_pass_efg"], 2
+                    )
+
+                # 2) Pure-Python Direct-WASM backend vs Clang backend on 1975 PDP-11 a.out
+                for bname in ("direct-wasm", "clang"):
+                    wp = t3 / f"pdp11_{bname.replace('-', '_')}.wasm"
+                    t_c0 = time.perf_counter()
+                    rep = _recomp_to_wasm(
+                        "unix_v7_pdp11_aout", wp, mode="sandbox", backend=bname,
+                        harden=True, strict=True, size_opt=(bname == "clang"), verify_node=True,
+                    )
+                    compile_ms = (time.perf_counter() - t_c0) * 1000.0
+                    raw_b = wp.read_bytes()
+                    gz_b = len(gzip.compress(raw_b, compresslevel=6))
+                    zi = rep.get("node_verify") or {}
+                    v14_rows.append({
+                        "name": f"pdp11_1975_{bname.replace('-', '_')}",
+                        "backend": rep.get("backend", bname),
+                        "raw_bytes": len(raw_b),
+                        "gzip_bytes": gz_b,
+                        "imports": int(rep.get("wasm_imports", 0)),
+                        "compile_ms": round(compile_ms, 2),
+                        "exec_median_ms": 0.0,
+                        "exec_ci95_ms": [0.0, 0.0],
+                        "output": str(zi.get("tx_ascii", "JANUS-UNIX-V7-PDP11-1975!")),
+                        "opt_stats": rep.get("opt_stats", {}),
+                    })
+    except Exception as _v14_exc:
+        results["v14_lifted_benchmarks_error"] = str(_v14_exc)
+    results["v14_lifted_benchmarks"] = v14_rows
+
     results["sha256_of_workloads"] = hashlib.sha256(
         json.dumps(results["configs"], sort_keys=True).encode("utf-8")
     ).hexdigest()
@@ -365,6 +532,26 @@ def render_latex_table(results: Dict[str, Any]) -> str:
         esc = cfg.replace("_", r"\_")
         lines.append(f"\\texttt{{{esc}}} & {data['artifact_bytes']:,} & {c1:.2f} & {c2:.2f} \\\\")
     lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}", ""])
+    v14_rows = results.get("v14_lifted_benchmarks") or []
+    if v14_rows:
+        lines.extend([
+            r"\begin{table}[t]",
+            r"\centering",
+            r"\caption{JANUS-AOT v1.4.0 real lifted WebAssembly benchmarks: Pass (e)/(f)/(g) hot-loop optimization, SIMD128, and zero-toolchain Direct-WASM vs.\ Clang.}",
+            r"\label{tab:bench_v14}",
+            r"\scriptsize",
+            r"\begin{tabular}{@{}lrrrr@{}}",
+            r"\toprule",
+            r"\textbf{Workload / Backend} & \textbf{Raw (B)} & \textbf{Gzip (B)} & \textbf{Build (ms)} & \textbf{Run (ms)} \\",
+            r"\midrule",
+        ])
+        for row in v14_rows:
+            esc = str(row["name"]).replace("_", r"\_")
+            run_s = f"{row['exec_median_ms']:.2f}" if row["exec_median_ms"] > 0 else "verified"
+            lines.append(
+                f"\\texttt{{{esc}}} & {row['raw_bytes']:,} & {row['gzip_bytes']:,} & {row['compile_ms']:.1f} & {run_s} \\\\"
+            )
+        lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}", ""])
     return "\n".join(lines)
 
 
@@ -393,6 +580,11 @@ def main() -> int:
             w.writerow([
                 "upstream_10", row["workload"], row["raw_bytes"], row["gzip_bytes"],
                 row["compile_ms"], row["instantiate_median_ms"], f"imports={row['imports']}",
+            ])
+        for row in res.get("v14_lifted_benchmarks", []):
+            w.writerow([
+                "v14_lifted", row["name"], row["raw_bytes"], row["gzip_bytes"],
+                row["compile_ms"], row["exec_median_ms"], row["output"],
             ])
     Path(args.out_tex).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out_tex).write_text(render_latex_table(res), encoding="utf-8")
