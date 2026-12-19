@@ -6502,6 +6502,18 @@
   }
 
   function renderVerifyStrip(spec, loaded) {
+    if (loaded) {
+      window.__janusActiveWasm = {
+        url: spec.url,
+        title: spec.title || "",
+        sha256: loaded.shaHex,
+        byteLength: loaded.byteLength,
+        importCount: loaded.importCount,
+        exportsList: loaded.exportsList,
+        memory: (loaded.instance && loaded.instance.exports && loaded.instance.exports.memory) || null,
+        exports: (loaded.instance && loaded.instance.exports) || null,
+      };
+    }
     if (wasmDownloadLink) wasmDownloadLink.href = spec.url;
     if (wasmVerifyMeta && loaded) {
       const upstreamLine = spec.upstreamSha256
@@ -12063,6 +12075,134 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       .join("");
   }
 
+  function parseWasmSectionsClient(bytes) {
+    const names = {
+      0: "Custom", 1: "Type", 2: "Import", 3: "Function", 4: "Table",
+      5: "Memory", 6: "Global", 7: "Export", 8: "Start", 9: "Element",
+      10: "Code", 11: "Data", 12: "DataCount", 13: "Tag",
+    };
+    const out = [];
+    let pos = 8;
+    const n = bytes.length;
+    while (pos < n) {
+      const id = bytes[pos++];
+      let size = 0;
+      let shift = 0;
+      for (let k = 0; k < 5 && pos < n; k++) {
+        const b = bytes[pos++];
+        size |= (b & 0x7f) << shift;
+        if ((b & 0x80) === 0) break;
+        shift += 7;
+      }
+      if (pos + size > n) break;
+      out.push({ name: names[id] || `Section_${id}`, vaddr: `0x${(pos).toString(16)}`, vsize: size, raw_size: size, flags: id === 10 ? "R-X" : "R--" });
+      pos += size;
+    }
+    return out;
+  }
+
+  async function inspectDroppedWasm(bytes, filename, t0) {
+    const sha = await sha256Hex(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const mod = await WebAssembly.compile(bytes);
+    const imports = WebAssembly.Module.imports(mod);
+    const exportsRaw = WebAssembly.Module.exports(mod);
+    const sections = parseWasmSectionsClient(bytes);
+    let galleryMatch = null;
+    for (const [k, s] of Object.entries(WASM_MODULES)) {
+      if (s && s.sha256 && s.sha256.toLowerCase() === sha.toLowerCase()) {
+        galleryMatch = `${k} (${s.title || s.url})`;
+        break;
+      }
+    }
+    let sandboxReport = null;
+    if (imports.length === 0) {
+      try {
+        const inst = await WebAssembly.instantiate(mod, {});
+        const ex = inst.exports || {};
+        const memPages = ex.memory && ex.memory.buffer ? (ex.memory.buffer.byteLength / 65536) : 0;
+        sandboxReport = {
+          instantiated: true,
+          memory_pages: memPages,
+          memory_kib: memPages * 64,
+        };
+        if (typeof ex.janus_wasm_run_test === "function") {
+          const guestRet = ex.janus_wasm_run_test() | 0;
+          const txLen = typeof ex.janus_wasm_get_tx_len === "function" ? (ex.janus_wasm_get_tx_len() >>> 0) : 0;
+          const txPtr = typeof ex.janus_wasm_get_tx_ptr === "function" ? (ex.janus_wasm_get_tx_ptr() >>> 0) : 0;
+          let txAscii = "";
+          if (ex.memory && txLen > 0 && txPtr + txLen <= ex.memory.buffer.byteLength) {
+            const view = new Uint8Array(ex.memory.buffer, txPtr, Math.min(txLen, 256));
+            txAscii = Array.from(view, (b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ".")).join("");
+          }
+          sandboxReport.janus_wasm_run_test = {
+            guest_ret: guestRet,
+            tx_len: txLen,
+            tx_ascii: txAscii,
+            block_count: typeof ex.janus_wasm_get_block_count === "function" ? (ex.janus_wasm_get_block_count() >>> 0) : null,
+            mmio_ops: typeof ex.janus_wasm_get_mmio_ops === "function" ? (ex.janus_wasm_get_mmio_ops() >>> 0) : null,
+            port_ops: typeof ex.janus_wasm_get_port_ops === "function" ? (ex.janus_wasm_get_port_ops() >>> 0) : null,
+            fault_count: typeof ex.janus_wasm_get_fault_count === "function" ? (ex.janus_wasm_get_fault_count() >>> 0) : null,
+            trap_count: typeof ex.janus_wasm_get_trap_count === "function" ? (ex.janus_wasm_get_trap_count() >>> 0) : null,
+          };
+        }
+      } catch (instErr) {
+        sandboxReport = { instantiated: false, error: String(instErr) };
+      }
+    }
+    const elapsedMs = performance.now() - t0;
+    const summaryLines = [
+      `/* JANUS Client-Side WebAssembly Zero-Import Verifier (${filename}) */`,
+      `/* SHA-256 (WebCrypto): ${sha} */`,
+      `/* Gallery Digest Match: ${galleryMatch || "Custom / locally compiled module (not in pinned gallery list)"} */`,
+      `/* WebAssembly.Module.imports(): ${imports.length} (${imports.length === 0 ? "ZERO HOST IMPORTS VERIFIED" : "HOST IMPORTS PRESENT"}) */`,
+      `/* Exports (${exportsRaw.length}): ${exportsRaw.map((e) => `${e.name}(${e.kind})`).join(", ") || "(none)"} */`,
+      "",
+      JSON.stringify({
+        filename,
+        size_bytes: bytes.byteLength,
+        sha256: sha,
+        gallery_match: galleryMatch,
+        zero_imports_verified: imports.length === 0,
+        imports: imports.map((i) => `${i.module}.${i.name}(${i.kind})`),
+        exports: exportsRaw.map((e) => ({ name: e.name, kind: e.kind })),
+        sections,
+        live_sandbox: sandboxReport,
+      }, null, 2),
+    ].join("\n");
+    return {
+      ok: true,
+      filename,
+      size_bytes: bytes.byteLength,
+      sha256: sha,
+      parse_mode: "wasm_native_verifier",
+      format: "WASM32",
+      arch: "wasm32",
+      image_base: "0x0",
+      entry_va: exportsRaw.some((e) => e.name === "janus_wasm_run_test") ? "janus_wasm_run_test()" : "(module)",
+      section_count: sections.length,
+      sections,
+      import_count: imports.length,
+      imports: imports.map((i, idx) => ({ index: idx, dll: i.module, name: i.name, iat_va: i.kind })),
+      export_count: exportsRaw.length,
+      exports: exportsRaw.map((e) => ({ name: e.name, vaddr: e.kind })),
+      raw_flash: null,
+      lifted: true,
+      hardened: imports.length === 0,
+      applied_guards: imports.length === 0 ? ["zero_host_imports"] : [],
+      cfi_target_count: exportsRaw.length,
+      block_count: sections.length,
+      insn_count: exportsRaw.length,
+      unsupported_count: imports.length,
+      unsupported: imports.map((i) => `host import ${i.module}.${i.name}`),
+      c_source: summaryLines,
+      c_lines: summaryLines.split("\n").length,
+      note: imports.length === 0 ? "Verified zero-import WebAssembly binary in-browser." : `Found ${imports.length} host import(s).`,
+      cli_command: "",
+      _wasm_verified: true,
+      _elapsed_ms: elapsedMs,
+    };
+  }
+
   let dropRequest = 0;
   async function runBrowserLift(read, filename) {
     if (!dropStatusPill || !dropOutput) return;
@@ -12081,6 +12221,23 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       const bytes = new Uint8Array(await read());
       if (request !== dropRequest) return;
       if (bytes.byteLength > 16 * 1024 * 1024) throw new Error("Files must be 16 MiB or smaller.");
+      // Instant zero-Pyodide client-side WebAssembly (.wasm) verifier & sandbox runner
+      if (bytes.byteLength >= 8 && bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d) {
+        dropStatusPill.textContent = "Verifying WebAssembly " + filename;
+        const wres = await inspectDroppedWasm(bytes, filename, t0);
+        if (request !== dropRequest) return;
+        lastDropResult = wres;
+        renderDropMetaGrid(wres, wres._elapsed_ms);
+        activeDropView = "c";
+        renderDropView();
+        dropStatusPill.className = wres.import_count === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        dropStatusPill.textContent = wres.import_count === 0
+          ? `ZERO-IMPORT WASM VERIFIED · ${wres.export_count} EXPORTS · ${wres._elapsed_ms.toFixed(0)} ms`
+          : `WASM HAS ${wres.import_count} HOST IMPORT(S)`;
+        if (dropCopyCBtn) dropCopyCBtn.disabled = false;
+        if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+        return;
+      }
       dropStatusPill.textContent = "Preparing lifter for " + filename;
       const pyodide = await ensurePyodideLifter();
       if (request !== dropRequest) return;

@@ -27,7 +27,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from typing import List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 # Constructed without emitting forbidden flag tokens verbatim in source comments/greps
 _FORBIDDEN_OPT_FLAGS = (
@@ -292,6 +292,100 @@ def compile_lifted_c_to_wasm(
     )
 
 
+def recomp_binary_to_wasm(
+    source: str | Path,
+    out_wasm: str | Path,
+    *,
+    harden: bool = True,
+    strict: bool = True,
+    size_opt: bool = True,
+    verify_node: bool = False,
+    prefix: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Lift any supported binary file or built-in showcase across 33 CPU ISAs into a verified zero-import .wasm."""
+    from .universal_converter import _resolve_source_driver, lift_any_driver
+    from .universal_hardening_and_raw_flash import harden_lifted_c
+    from .wasm_and_packaging import (
+        REQUIRED_WASM_EXPORTS,
+        _bytes_to_ascii_preview,
+        _detect_sentinel,
+        _wasm_sandbox_c_source,
+        audit_wasm_module,
+        run_wasm32_live_node,
+    )
+
+    drv = _resolve_source_driver(str(source))
+    lifted = lift_any_driver(drv, prefix=prefix, strict=strict)
+    hardened_applied = False
+    applied_guards: List[str] = []
+    if harden and lifted.arch != "plc_iec61131":
+        hres = harden_lifted_c(lifted)
+        lifted = hres.lift
+        hardened_applied = True
+        applied_guards = list(hres.applied_guards)
+
+    sandbox_c = _wasm_sandbox_c_source(lifted)
+    out_path = Path(out_wasm)
+    receipt = compile_lifted_c_to_wasm(
+        sandbox_c,
+        out_path,
+        size_opt=bool(size_opt),
+        extra_cflags=(
+            "-DJANUS_NO_MUSTTAIL",
+            "-D__int128=_BitInt(128)",
+            "-D__uint128_t=unsigned _BitInt(128)",
+            "-D__int128_t=signed _BitInt(128)",
+            "-Wno-unused-const-variable",
+            "-Wno-parentheses-equality",
+        ),
+        use_lto=False,
+    )
+
+    audit = audit_wasm_module(
+        out_path,
+        source_arch=drv.arch,
+        required_exports=REQUIRED_WASM_EXPORTS,
+        allow_imports=False,
+    )
+    if not audit.valid or receipt.raw_bytes <= 64:
+        raise RuntimeError(
+            f"Zero-import WASM structural audit failed for {drv.name} ({drv.arch}): "
+            f"raw_bytes={receipt.raw_bytes}, exports={audit.exports}, errors={audit.errors}"
+        )
+
+    result: Dict[str, Any] = {
+        "driver": drv.name,
+        "arch": drv.arch,
+        "format": drv.fmt,
+        "input_sha256": drv.sha256,
+        "out_path": str(out_path.resolve()),
+        "blocks": lifted.block_count,
+        "insns": lifted.insn_count,
+        "hardened": hardened_applied,
+        "applied_guards": applied_guards,
+        "wasm_bytes": receipt.raw_bytes,
+        "pre_opt_bytes": receipt.pre_opt_bytes,
+        "gzip_bytes": receipt.gzip_bytes,
+        "sha256": receipt.sha256,
+        "used_wasm_opt": receipt.used_wasm_opt,
+        "wasm_opt_version": receipt.wasm_opt_version,
+        "import_count": 0,
+        "exports": list(audit.exports),
+        "section_count": audit.section_count,
+        "audit_valid": audit.valid,
+    }
+    if verify_node:
+        run_info = run_wasm32_live_node(out_path)
+        tx_raw = bytes.fromhex(run_info.get("tx_hex", "")) if run_info.get("tx_hex") else b""
+        run_info["tx_ascii"] = _bytes_to_ascii_preview(tx_raw)
+        run_info["detected_sentinel"] = _detect_sentinel(tx_raw)
+        result["node_verify"] = run_info
+        result["passed"] = bool(audit.valid)
+    else:
+        result["passed"] = bool(audit.valid)
+    return result
+
+
 __all__ = [
     "WasmBuildReceipt",
     "WasmSafetyFlagError",
@@ -302,4 +396,5 @@ __all__ = [
     "find_wasm_ld",
     "find_wasm_opt",
     "optimize_existing_wasm_file",
+    "recomp_binary_to_wasm",
 ]

@@ -233,6 +233,24 @@ struct.pack_into("<IIIIIIHHI", pe32, sec32 + 8, 6, 0x200, 6, 0x200, 0, 0, 0, 0, 
 pe32[0x200:0x206] = bytes([0xB8, 0x2A, 0x00, 0x00, 0x00, 0xC3])
 res_x86 = inspect_and_lift_bytes(bytes(pe32), "mini_x86.sys", harden=True, strict=True)
 assert res_x86["ok"] and res_x86["lifted"] and res_x86["arch"] == "x86_32" and res_x86["insn_count"] == 2, res_x86
+
+# 4. Zhuhai JieLi Pi32v2 clean-room .fwsc lifts purely in Python with capstone and pefile blocked (33rd CPU ISA)
+from janus_aot.formats_jieli import build_clean_fwsc_container
+from janus_aot.lift_pi32v2 import Pi32v2Asm
+assert "pi32v2" in PURE_PYTHON_LIFTERS
+pa = Pi32v2Asm(base_va=0x00010000)
+pa.mov_imm8(0, 19)
+pa.mov_imm8(1, 23)
+pa.add_rr(0, 1)
+pa.rts()
+pcode, _ = pa.assemble()
+fwsc = build_clean_fwsc_container(pcode, entry_va=0x00010000, load_va=0x00010000)
+det_pi = detect_needed_capstone(fwsc, "fm1_sample.fwsc")
+assert det_pi == {{"arch": "pi32v2", "needs_capstone": False}}, det_pi
+res_pi = inspect_and_lift_bytes(fwsc, "fm1_sample.fwsc", harden=True, strict=True)
+assert res_pi["ok"] and res_pi["lifted"] and res_pi["hardened"] and res_pi["arch"] == "pi32v2", res_pi
+assert res_pi["format"] == "JIELI_FWSC" and res_pi["insn_count"] == 4 and res_pi["unsupported_count"] == 0, res_pi
+assert "JANUS_HARDEN_APPLIED_V1" in res_pi["c_source"]
 print("PYODIDE_ISOLATED_OK")
 """
         r = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=False)

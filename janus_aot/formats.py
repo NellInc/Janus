@@ -325,7 +325,7 @@ def load_driver_bytes(
         return _load_le(raw, 0, name, source_path, sha)
     if raw[:2] == b"NE":
         return _load_ne(raw, 0, name, source_path, sha)
-    # 2a. Specialized ELF32 executables: SuperH SH-4 (EM_SH=42), Infineon TriCore (EM_TRICORE=44), TI MSP430 (EM_MSP430=105)
+    # 2a. Specialized ELF32 executables: SuperH SH-4 (EM_SH=42), Infineon TriCore (EM_TRICORE=44), TI MSP430 (EM_MSP430=105), Zhuhai JieLi Pi32v2 (EM_PI32V2=0xF1)
     if len(raw) >= 52 and raw[:4] == b"\x7fELF" and raw[4] == 1:
         _e_type_le = struct.unpack_from("<H", raw, 16)[0]
         _e_mach_le = struct.unpack_from("<H", raw, 18)[0]
@@ -338,6 +338,20 @@ def load_driver_bytes(
         if _e_mach_le == 105 and _e_type_le != 1:
             from .lift_infra_medical_isas import parse_msp430_elf
             return parse_msp430_elf(raw, name=name, source_path=source_path)
+        if _e_mach_le == 0xF1 and _e_type_le != 1:
+            from .lift_pi32v2 import load_pi32v2_elf32
+            return load_pi32v2_elf32(raw, name=name)
+    # 2k. Clean-room Zhuhai JieLi Pi32v2 .fwsc and raw SPI-flash headers
+    if len(raw) >= 16 and raw[:4] == b"FWSC":
+        from .formats_jieli import parse_jieli_fwsc
+        return parse_jieli_fwsc(raw, name=name, source_path=source_path)
+    if (len(raw) >= 20 and raw[:4] == b"JLBT") or (len(raw) >= 0x60 and raw[0x40:0x48] == b"AC79BLID"):
+        from .formats_jieli import parse_jieli_raw_flash
+        return parse_jieli_raw_flash(raw, name=name, source_path=source_path)
+    if len(raw) >= 0x400:
+        from .formats_jieli import looks_like_weaved_fwsc, parse_jieli_fwsc
+        if looks_like_weaved_fwsc(raw):
+            return parse_jieli_fwsc(raw, name=name, source_path=source_path)
     # 2. Linux / BSD / Solaris / RTEMS / NonStop / IBM z ELF32 / ELF64 (.ko, .o, executable, shared)
     if len(raw) >= 52 and raw[:4] == b"\x7fELF":
         return _load_elf(raw, name, source_path, sha)
@@ -1813,6 +1827,7 @@ def _load_elf(raw: bytes, name: str, source_path: str, sha: str) -> LoadedDriver
         83: "avr",
         105: "msp430",
         183: "arm64",
+        241: "pi32v2",
         243: "riscv64",
         0x9026: "alpha_le",
     }

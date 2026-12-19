@@ -337,11 +337,34 @@ def main(argv: list[str] | None = None) -> int:
     p_wd.add_argument("--work-dir", dest="work_dir", default=None, help="Optional persistent build scratch directory")
     p_wd.add_argument("--shards", type=int, default=8, help="Parallel wasm32 C translation unit shard count")
 
+    p_rw = sub.add_parser("recomp-wasm", help="Lift any of 33 CPU ISAs (file or built-in) and compile verified zero-import WebAssembly (.wasm)")
+    p_rw.add_argument("binary_path", help="Input guest binary path or built-in showcase name (e.g. unix_v7_pdp11_aout)")
+    p_rw.add_argument("--out", required=True, help="Output .wasm path")
+    p_rw.add_argument("--prefix", default=None, help="Optional C symbol prefix")
+    p_rw.add_argument("--harden", action="store_true", help="Apply universal --harden containment")
+    p_rw.add_argument("--non-strict", action="store_true", help="Allow partial lifting on unsupported opcodes")
+    p_rw.add_argument("--wasm-size-opt", dest="wasm_size_opt", action="store_true", help="Apply -Oz size convergence")
+    p_rw.add_argument("--verify", action="store_true", help="Instantiate and execute emitted .wasm in zero-import Node.js sandbox")
+
     args = ap.parse_args(argv)
 
     if args.cmd == "inspect":
         print(json.dumps(inspect_driver_source(args.driver), indent=2))
         return 0
+
+    if args.cmd == "recomp-wasm":
+        from .recomp_wasm import recomp_binary_to_wasm
+        rep = recomp_binary_to_wasm(
+            args.binary_path,
+            args.out,
+            harden=bool(args.harden),
+            strict=(not bool(args.non_strict)),
+            size_opt=bool(args.wasm_size_opt),
+            verify_node=bool(args.verify),
+            prefix=args.prefix,
+        )
+        print(json.dumps(rep, indent=2))
+        return 0 if rep.get("passed") else 1
 
     if args.cmd == "inspect-raw-flash":
         from .universal_hardening_and_raw_flash import discover_raw_flash

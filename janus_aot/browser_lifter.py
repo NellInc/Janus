@@ -1,15 +1,17 @@
-"""Lightweight Browser Lifter Entrypoint for Pyodide (WebAssembly) covering all 32 CPU ISAs.
+"""Lightweight Browser Lifter Entrypoint for Pyodide (WebAssembly) covering all 33 CPU ISAs.
 
 Runs 100% client-side inside Pyodide on static hosting (zero server, binaries
 never leave the visitor's browser). Parses all 56 JANUS-AOT binary formats
 (including PE32/PE32+ `.sys`/`.dll`/`.exe`, ELF32/ELF64, Mach-O, Intel HEX,
-Motorola S-Record, a.out, ECOFF, XCOFF, PEF, Hunk, Game Boy `.gb`, and raw
-bare-metal flash/EPROM images via `discover_raw_flash`).
+Motorola S-Record, a.out, ECOFF, XCOFF, PEF, Hunk, Game Boy `.gb`, JieLi
+Pi32v2 `.fwsc`/`EM_PI32V2`, and raw bare-metal flash/EPROM images via
+`discover_raw_flash`).
 
-Lifts 25 pure-Python ISAs instantaneously with zero extra download, and lifts
-the remaining 7 Capstone-backed ISAs (`x86_64`, `x86_32`, `x86_16`, `arm32`,
-`mips_le`, `mips_be`, `s390x`) lazily via `@alexaltea/capstone-js@5.0.9` WASM
-bridged through `janus_aot._browser_capstone_shim` -> all 32 CPU ISAs live in-browser!
+Lifts 26 pure-Python ISAs (including Zhuhai JieLi Pi32v2) instantaneously with
+zero extra download, and lifts the remaining 7 Capstone-backed ISAs (`x86_64`,
+`x86_32`, `x86_16`, `arm32`, `mips_le`, `mips_be`, `s390x`) lazily via
+`@alexaltea/capstone-js@5.0.9` WASM bridged through
+`janus_aot._browser_capstone_shim` -> all 33 CPU ISAs live in-browser!
 
 Clean-room Apache-2.0 implementation.
 """
@@ -47,6 +49,7 @@ from .lift_obscure_isas import (
     lift_sh4_driver,
 )
 from .lift_pdp11 import lift_pdp11_driver
+from .lift_pi32v2 import lift_pi32v2_driver
 from .lift_ppc import lift_ppc_driver
 from .lift_ppc_be import lift_ppc_be_driver
 from .lift_riscv64 import lift_riscv64_driver
@@ -91,6 +94,7 @@ PURE_PYTHON_LIFTERS: Dict[str, Callable[..., Any]] = {
     "m6809": lift_m6809_driver,
     "parisc": lift_parisc_driver,
     "sh4": lift_sh4_driver,
+    "pi32v2": lift_pi32v2_driver,
 }
 
 # Lazy import SM83 (Game Boy) if marooned_micros_and_workstations is bundled
@@ -300,6 +304,8 @@ def inspect_and_lift_bytes(
                 result.update(ok=False, error="PLC IL hardening unavailable; C is unguarded.")
             return result
         lift = lifter(drv, **kwargs)
+        if isinstance(lift, tuple):
+            lift = lift[0]
         unsupported = list(getattr(lift, "unsupported", []))
         if strict and unsupported:
             result.update(ok=False, unsupported_count=len(unsupported), unsupported=unsupported[:32],

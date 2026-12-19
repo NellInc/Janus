@@ -3132,6 +3132,18 @@ def _lift_plc_iec61131_driver(
     )
 
 
+def _lift_pi32v2_adapter(
+    drv: LoadedDriver,
+    prefix: Optional[str] = None,
+    strict: bool = True,
+) -> LiftResult:
+    from .lift_pi32v2 import lift_pi32v2_driver
+
+    eff = _sanitize_prefix(prefix) if prefix else _sanitize_prefix(drv.name)
+    res, _ = lift_pi32v2_driver(drv, prefix=eff, strict=strict)
+    return res
+
+
 _LIFTER_BY_ARCH: Dict[str, Callable[..., LiftResult]] = {
     "x86_16": lift_x86_16_driver,
     "x86_32": lift_x86_driver,
@@ -3165,6 +3177,7 @@ _LIFTER_BY_ARCH: Dict[str, Callable[..., LiftResult]] = {
     "pic18": lift_pic18_driver,
     "tricore": lift_tricore_driver,
     "msp430": lift_msp430_driver,
+    "pi32v2": _lift_pi32v2_adapter,
     "plc_iec61131": _lift_plc_iec61131_driver,
 }
 
@@ -3183,7 +3196,7 @@ def lift_any_driver(
     prefix: Optional[str] = None,
     strict: bool = True,
 ) -> LiftResult:
-    """Dispatch ANY LoadedDriver across ALL 32 JANUS-AOT CPU ISAs (+ IEC 61131-3 PLC IL) into portable C."""
+    """Dispatch ANY LoadedDriver across ALL 33 JANUS-AOT CPU ISAs (+ IEC 61131-3 PLC IL) into portable C."""
     lifter = _LIFTER_BY_ARCH.get(drv.arch)
     if lifter is None:
         raise ValueError(

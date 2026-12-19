@@ -108,6 +108,7 @@ SUPPORTED_SOURCE_ISAS: Tuple[str, ...] = (
     "pic18",
     "tricore",
     "msp430",
+    "pi32v2",
 )
 
 WASM_ACTIVATION_NOTE = (
@@ -278,19 +279,24 @@ def audit_wasm_module(
     if magic_ok and version == WASM_VERSION:
         pos = 8
         total = len(raw)
+        # WebAssembly 2.0 canonical non-custom section order (DataCount=12 precedes Code=10)
+        _sec_rank = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 13: 6, 6: 7, 7: 8, 8: 9, 9: 10, 12: 11, 10: 12, 11: 13}
+        last_non_custom_rank = 0
         last_non_custom_id = 0
         try:
             while pos < total:
                 sec_id = raw[pos]
                 pos += 1
-                if sec_id > 12:
+                if sec_id != 0 and sec_id not in _sec_rank:
                     errors.append(f"Invalid WASM section id {sec_id} at offset 0x{pos - 1:x}")
                     break
                 if sec_id != 0:
-                    if sec_id <= last_non_custom_id:
+                    rank = _sec_rank[sec_id]
+                    if rank <= last_non_custom_rank:
                         errors.append(
                             f"Out-of-order/duplicate WASM section id {sec_id} after {last_non_custom_id}"
                         )
+                    last_non_custom_rank = rank
                     last_non_custom_id = sec_id
                 sec_size, pos = _read_uleb128(raw, pos, total)
                 sec_end = pos + sec_size
@@ -1021,6 +1027,33 @@ def _wasm_isa_spec(lift: LiftResult) -> Dict[str, Any]:
             "import_sig": "janus_msp430_cpu_t *c, uint32_t import_id, const char *name",
             "import_body": "(void)import_id; (void)name; c->r[12] = 0u;",
         }
+    if arch == "pi32v2":
+        return {
+            "bus_type": "janus_bus_t",
+            "bus_map": "janus_bus_map",
+            "cpu_type": "janus_pi32v2_cpu_t",
+            "addr_type": "uint32_t",
+            "val_type": "uint32_t",
+            "has_port_io": False,
+            "has_on_import": False,
+            "stack_base": "0x00100000u",
+            "stack_size": "0x00010000u",
+            "scratch_base": "0x00200000u",
+            "scratch_size": "0x00004000u",
+            "mmio_regions": [("0xE0000000u", "0x00001000u")],
+            "extra_init": (
+                "    cpu.sp = 0x0010F000u;\n"
+                "    cpu.usp = 0x0010F000u;\n"
+                "    cpu.ssp = 0x0010F000u;\n"
+                "    cpu.rets = 0xDEAD0000u;\n"
+                f"    cpu.pc = 0x{lift.entry_va:08x}u;\n"
+                "    cpu.rep_fuel = 65536u;\n"
+            ),
+            "call_stmt": f"    {lift.prefix}_dispatch(&cpu);\n",
+            "ret_expr": "(int32_t)cpu.r[0]",
+            "import_sig": "janus_pi32v2_cpu_t *c, uint32_t import_id, const char *name",
+            "import_body": "(void)c; (void)import_id; (void)name;",
+        }
     # sparc / sparc64
     is64 = arch == "sparc64"
     sp_init = "0x000000004000E000ull - 2047ull" if is64 else "0x000000004000E000ull"
@@ -1055,6 +1088,26 @@ def _wasm_sandbox_c_source(lift: LiftResult) -> str:
     spec = _wasm_isa_spec(lift)
     pfx = lift.prefix
     upfx = pfx.upper()
+    has_image = f"{upfx}_IMAGE_SIZE" in lift.c_source
+    has_on_import = bool(spec.get("has_on_import", True))
+    call_stmt = str(spec.get("call_stmt") or f"    {pfx}_call(&cpu, {upfx}_ENTRY_VA);\n")
+    img_decl = f"static uint8_t g_wasm_img_ram[{upfx}_IMAGE_SIZE];\n" if has_image else ""
+    img_copy = (
+        f"    for (size_t i = 0; i < {upfx}_IMAGE_SIZE; ++i) g_wasm_img_ram[i] = {pfx}_image_bytes[i];\n"
+        if has_image
+        else ""
+    )
+    img_map = (
+        f"    {spec['bus_map']}(&bus, {upfx}_IMAGE_BASE, {upfx}_IMAGE_SIZE, g_wasm_img_ram, JANUS_MEM_RAM);\n"
+        if has_image
+        else ""
+    )
+    import_func = (
+        f"static void _janus_wasm_on_import({spec['import_sig']}) {{\n    {spec['import_body']}\n}}\n"
+        if has_on_import
+        else ""
+    )
+    import_assign = "    cpu.on_import = _janus_wasm_on_import;\n" if has_on_import else ""
 
     mmio_map_lines = "\n".join(
         f"    {spec['bus_map']}(&bus, {base}, {size}, (uint8_t *)0, JANUS_MEM_MMIO);"
@@ -1140,8 +1193,7 @@ typedef struct janus_wasm_dp8390 {{
 }} janus_wasm_dp8390_t;
 
 static janus_wasm_dp8390_t g_wasm_nic;
-static uint8_t g_wasm_img_ram[{upfx}_IMAGE_SIZE];
-static uint8_t g_wasm_stack_ram[{spec["stack_size"]}];
+{img_decl}static uint8_t g_wasm_stack_ram[{spec["stack_size"]}];
 static uint8_t g_wasm_scratch_ram[0x4000];
 static uint32_t g_wasm_fault_count = 0u;
 static uint32_t g_wasm_trap_count = 0u;
@@ -1303,15 +1355,11 @@ static void _janus_wasm_mmio_write({spec["bus_type"]} *bus, {spec["addr_type"]} 
     _wasm_dp8390_write(&g_wasm_nic, off, (uint32_t)val, width, 1);
 }}
 {port_funcs}
-static void _janus_wasm_on_import({spec["import_sig"]}) {{
-    {spec["import_body"]}
-}}
-
+{import_func}
 __attribute__((visibility("default")))
 int32_t janus_wasm_run_test(void) {{
     _wasm_dp8390_init(&g_wasm_nic);
-    for (size_t i = 0; i < {upfx}_IMAGE_SIZE; ++i) g_wasm_img_ram[i] = {pfx}_image_bytes[i];
-    for (size_t i = 0; i < sizeof(g_wasm_stack_ram); ++i) g_wasm_stack_ram[i] = 0u;
+{img_copy}    for (size_t i = 0; i < sizeof(g_wasm_stack_ram); ++i) g_wasm_stack_ram[i] = 0u;
     for (size_t i = 0; i < sizeof(g_wasm_scratch_ram); ++i) g_wasm_scratch_ram[i] = 0u;
     g_wasm_fault_count = 0u;
     g_wasm_trap_count = 0u;
@@ -1326,8 +1374,7 @@ int32_t janus_wasm_run_test(void) {{
     bus.user_ctx = &g_wasm_nic;
     bus.mmio_read = _janus_wasm_mmio_read;
     bus.mmio_write = _janus_wasm_mmio_write;
-{port_assign}    {spec["bus_map"]}(&bus, {upfx}_IMAGE_BASE, {upfx}_IMAGE_SIZE, g_wasm_img_ram, JANUS_MEM_RAM);
-    {spec["bus_map"]}(&bus, {spec["stack_base"]}, {spec["stack_size"]}, g_wasm_stack_ram, JANUS_MEM_RAM);
+{port_assign}{img_map}    {spec["bus_map"]}(&bus, {spec["stack_base"]}, {spec["stack_size"]}, g_wasm_stack_ram, JANUS_MEM_RAM);
     {spec["bus_map"]}(&bus, {spec["scratch_base"]}, {spec["scratch_size"]}, g_wasm_scratch_ram, JANUS_MEM_RAM);
 {mmio_map_lines}
 
@@ -1335,8 +1382,7 @@ int32_t janus_wasm_run_test(void) {{
     uint8_t *cp = (uint8_t *)&cpu;
     for (size_t i = 0; i < sizeof(cpu); ++i) cp[i] = 0u;
     cpu.bus = &bus;
-    cpu.on_import = _janus_wasm_on_import;
-{spec["extra_init"]}    {pfx}_call(&cpu, {upfx}_ENTRY_VA);
+{import_assign}{spec["extra_init"]}{call_stmt}
 
     g_wasm_fault_count = bus.fault_count;
     g_wasm_trap_count = bus.trap_count;
@@ -1691,6 +1737,26 @@ def _kernel_guest_runner_snippet(lift: LiftResult) -> str:
     spec = _wasm_isa_spec(lift)
     pfx = lift.prefix
     upfx = pfx.upper()
+    has_image = f"{upfx}_IMAGE_SIZE" in lift.c_source
+    has_on_import = bool(spec.get("has_on_import", True))
+    call_stmt = str(spec.get("call_stmt") or f"    {pfx}_call(&cpu, {upfx}_ENTRY_VA);\n")
+    img_decl = f"static uint8_t g_wasm_img_ram[{upfx}_IMAGE_SIZE];\n" if has_image else ""
+    img_copy = (
+        f"    for (size_t i = 0; i < {upfx}_IMAGE_SIZE; ++i) g_wasm_img_ram[i] = {pfx}_image_bytes[i];\n"
+        if has_image
+        else ""
+    )
+    img_map = (
+        f"    {spec['bus_map']}(&bus, {upfx}_IMAGE_BASE, {upfx}_IMAGE_SIZE, g_wasm_img_ram, JANUS_MEM_RAM);\n"
+        if has_image
+        else ""
+    )
+    import_func = (
+        f"static void _janus_wasm_on_import({spec['import_sig']}) {{\n    {spec['import_body']}\n}}\n"
+        if has_on_import
+        else ""
+    )
+    import_assign = "    cpu.on_import = _janus_wasm_on_import;\n" if has_on_import else ""
     return f'''
 static uint8_t g_janus_pkg_ram[{upfx}_IMAGE_SIZE];
 static uint8_t g_janus_pkg_stack[{spec["stack_size"]}];

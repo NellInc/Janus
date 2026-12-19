@@ -2,6 +2,13 @@
 
 All notable changes to `janus-aot` and the `janusrecomp.org` verification showcase are documented here.
 
+## [1.1.0] (2026-12-19)
+
+### Post-Launch Engineering & Supply-Chain Hardening
+- **33-ISA Zero-Import `janus-aot recomp-wasm` Engine Fix (`recomp_wasm.py`, `wasm_and_packaging.py`, `cli.py`):** Fixed the `v1.0.0` `recomp-wasm` dead-stripping defect (where raw lifted C compiled under `-fvisibility=hidden --gc-sections` produced an empty 53-byte `.wasm`), added Zhuhai JieLi Pi32v2 (`pi32v2`, `EM_PI32V2 = 0xF1` / `.fwsc`) to `SUPPORTED_SOURCE_ISAS` (33/33 CPU ISAs), enabled built-in showcase names alongside file paths, fixed WebAssembly 2.0 `DataCount` (section 12 before Code section 10) validation in `audit_wasm_module`, silenced Clang `musttail` warnings, and added `--verify` live zero-import Node.js execution receipts with mutation-sensitivity tests (`tests/test_recomp_wasm_v11.py`).
+- **SLSA Level 2 Provenance & Optional Code-Signing Hooks (`.github/workflows/`):** Added `actions/attest-build-provenance@v2` across standalone 3-OS binaries (`build-binaries.yml`), multi-arch GHCR container (`publish-ghcr.yml`), and PyPI wheel/sdist (`publish-pypi.yml`), plus graceful optional macOS Developer ID (`codesign --options runtime`) and Windows Authenticode (`signtool`) hooks.
+- **33-ISA Browser Drop-Lifter, Instant `.wasm` Verifier & Real WASM Memory Save/Load (`janusrecomp.org`):** Upgraded `janus_browser_lifter.zip` from `v0.48.0` (32 ISAs) to `v1.1.0` (all 33 CPU ISAs including pure-Python JieLi Pi32v2 `.fwsc` with one-click `fm1_pi32v2_synth.fwsc` sample), added an instant zero-Pyodide `.wasm` zero-import verifier and live `janus_wasm_run_test()` sandbox runner in `#drop-lifter`, and upgraded Power Tools (`power_tools.js`) with real compressed WebAssembly linear-memory `Save`/`Load .janus-state` (SHA-256 fail-closed) and `Inspect Live WASM`.
+
 ## [1.0.0] (2026-12-19)
 
 ### Pass 84 Production Release Highlights

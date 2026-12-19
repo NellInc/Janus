@@ -2518,7 +2518,7 @@ def test_pass31_packaging_web_ui_js_syntax_and_proxy_service(tmp_path: Path, mon
 
     pkg_dir = Path(__file__).resolve().parent.parent
     pyproject_txt = (pkg_dir / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'version = "1.0.0"' in pyproject_txt
+    assert 'version = "1.1.0"' in pyproject_txt
     assert 'license = "Apache-2.0"' in pyproject_txt
 
     srv = create_converter_server(host="127.0.0.1", port=0, work_dir=tmp_path / "ui_p31", quiet=True)
@@ -2589,7 +2589,7 @@ def test_pass32_benchmarks_technical_report_and_cli_wiring(tmp_path: Path, monke
     tech_rep = pkg_dir / "TECHNICAL_REPORT.md"
     assert tech_rep.is_file()
     tr_txt = tech_rep.read_text(encoding="utf-8")
-    assert "JANUS-AOT Technical Report (v1.0.0)" in tr_txt
+    assert "JANUS-AOT Technical Report (v1.1.0)" in tr_txt
     assert "\u2014" not in tr_txt and "\u2013" not in tr_txt
 
     rep = verify_pass32_benchmarks_and_repro()
@@ -2774,7 +2774,7 @@ def test_pass39_release_packaging_docker_and_ci(tmp_path: Path, monkeypatch):
     rep = verify_pass39_release_packaging()
     assert rep["passed"] is True, rep
     assert rep["warning_free_build"] is True and rep["venv_install_verified"] is True
-    assert rep["installed_version_matches"] is True and rep["version"] == "1.0.0"
+    assert rep["installed_version_matches"] is True and rep["version"] == "1.1.0"
     assert rep["dockerfile_valid"] is True and rep["ci_workflow_valid"] is True
     assert rep["oss_docs_present"] is True
     assert rep["sha256sums_verified"] is True and rep["sha256_tamper_control_caught"] is True
@@ -2897,7 +2897,7 @@ def test_pass44_docker_live_build_and_standalone_export(tmp_path: Path, monkeypa
     rep = verify_pass44_docker_and_standalone_release()
     assert rep["passed"] is True, rep
     assert rep["standalone_export"]["passed"] is True
-    assert rep["release_bundle"]["passed"] is True and rep["release_bundle"]["version"] == "1.0.0"
+    assert rep["release_bundle"]["passed"] is True and rep["release_bundle"]["version"] == "1.1.0"
     dk = rep["docker_live_verification"]
     assert dk["built"] is True and dk["cli_catalog_ok"] is True and dk["wasm_test_run_ok"] is True
 

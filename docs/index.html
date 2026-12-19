@@ -31,8 +31,8 @@
   <script src="handheld_shells.js?v=103" defer></script>
   <link rel="stylesheet" href="gba.css?v=103">
   <script src="gba.js?v=98" data-defaults="1" data-janus="catalogue" data-link="wss://link.janusrecomp.org/link/v1" defer></script>
-  <script src="app.js?v=105" defer></script>
-  <script type="module" src="js/main.js?v=105"></script>
+  <script src="app.js?v=106" defer></script>
+  <script type="module" src="js/main.js?v=106"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -691,9 +691,9 @@ int main(void) { return add_nums(20, 22); }</textarea>
         <div class="drop-workbench">
           <div class="drop-controls">
             <label class="drop-zone" id="drop-zone" for="drop-file-input">
-              <input type="file" id="drop-file-input" class="drop-file-input" accept=".elf,.o,.ko,.so,.sys,.dll,.exe,.hex,.srec,.s19,.s28,.s37,.bin,.rom,.aout,.com,.gb,.prg,.prc,.nlm,.out">
-              <span class="drop-zone-title">Drop a binary file here or click to browse</span>
-              <span class="drop-zone-sub">100% client-side in Pyodide WebAssembly (up to 16 MiB)</span>
+              <input type="file" id="drop-file-input" class="drop-file-input" accept=".elf,.o,.ko,.so,.sys,.dll,.exe,.hex,.srec,.s19,.s28,.s37,.bin,.rom,.aout,.com,.gb,.prg,.prc,.nlm,.out,.fwsc,.wasm">
+              <span class="drop-zone-title">Drop a binary or .wasm file here or click to browse</span>
+              <span class="drop-zone-sub">100% client-side across 33 CPU ISAs in Pyodide WebAssembly, plus instant zero-import .wasm verification (up to 16 MiB)</span>
             </label>
 
             <div class="drop-options">
@@ -715,6 +715,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/crc32_arm64.elf" data-name="crc32_arm64.elf">ARM64 ELF</button>
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/crc32_riscv64.elf" data-name="crc32_riscv64.elf">RISC-V 64 ELF</button>
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/unix_v7_1975_pdp11.aout" data-name="unix_v7_1975_pdp11.aout">1975 PDP-11 a.out</button>
+                <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/fm1_pi32v2_synth.fwsc" data-name="fm1_pi32v2_synth.fwsc">M-VAVE FM-1 Pi32v2 .fwsc</button>
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/sensor_avr.hex" data-name="sensor_avr.hex">Intel HEX AVR</button>
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/sensor_avr.srec" data-name="sensor_avr.srec">Motorola SREC</button>
               </div>
