@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field
+import re
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 # Standard condition-flag bitmask (x86 / ARM / m68k / PPC / SPARC / 6502 / Z80 / Pi32v2)
@@ -664,6 +665,180 @@ def partition_cfg_functions(
     return partitions
 
 
+# ---------------------------------------------------------------------------
+# Pass (e): Indirect-Branch Devirtualization & Hot-Loop Hardening Gate Fusion
+# ---------------------------------------------------------------------------
+_CASE_DISPATCH_RE = re.compile(
+    r"case\s+0x([0-9a-fA-F]+)(?:u|ul|ull)?:\s*(?:JANUS_MUSTTAIL\s+)?return\s+([A-Za-z_][A-Za-z0-9_]*)\(c\);"
+)
+_BB_TRIPLE_GUARD_RE = re.compile(
+    r"(?P<indent>[ \t]*)if\s*\(g_janus_harden\.last_error\s*!=\s*JANUS_HARDEN_OK\)\s*\{\s*(?P<halt>[^}]+?)\s*return;\s*\}\n"
+    r"[ \t]*if\s*\(g_janus_harden\.canary_enabled\s*&&\s*janus_harden_check_canary\(&g_janus_harden\.frame\)\s*!=\s*JANUS_HARDEN_OK\)\s*\{\s*(?P=halt)\s*return;\s*\}\n"
+    r"[ \t]*if\s*\(g_janus_harden\.budget_enabled\s*&&\s*janus_harden_step_budget\(&g_janus_harden\.steps,\s*g_janus_harden\.max_blocks\)\s*!=\s*JANUS_HARDEN_OK\)\s*\{\s*(?P=halt)\s*return;\s*\}"
+)
+
+_FAST_BB_GATE_HELPER_C = """
+#ifndef JANUS_HARDEN_FAST_BB_GATE_DEFINED
+#define JANUS_HARDEN_FAST_BB_GATE_DEFINED 1
+static __attribute__((cold, noinline)) int janus_harden_bb_gate_slow(void) {
+    if (g_janus_harden.last_error != JANUS_HARDEN_OK) {
+        return g_janus_harden.last_error;
+    }
+    if (g_janus_harden.canary_enabled &&
+        janus_harden_check_canary(&g_janus_harden.frame) != JANUS_HARDEN_OK) {
+        return g_janus_harden.last_error;
+    }
+    if (g_janus_harden.budget_enabled &&
+        janus_harden_step_budget(&g_janus_harden.steps, g_janus_harden.max_blocks) != JANUS_HARDEN_OK) {
+        return g_janus_harden.last_error;
+    }
+    return JANUS_HARDEN_OK;
+}
+
+static inline int janus_harden_bb_gate_fast(void) {
+    int fault_cond = (g_janus_harden.last_error != JANUS_HARDEN_OK);
+    if (g_janus_harden.canary_enabled) {
+        fault_cond |= (
+            g_janus_harden.frame.head_canary != JANUS_HARDEN_CANARY_VALUE ||
+            g_janus_harden.frame.magic_xor != (JANUS_HARDEN_CANARY_VALUE ^ JANUS_HARDEN_CANARY_XOR_MASK) ||
+            g_janus_harden.frame.tail_canary != (~JANUS_HARDEN_CANARY_VALUE)
+        );
+    }
+    if (g_janus_harden.budget_enabled) {
+        fault_cond |= (g_janus_harden.steps >= g_janus_harden.max_blocks);
+    }
+    if (__builtin_expect(fault_cond, 0)) {
+        return janus_harden_bb_gate_slow();
+    }
+    if (g_janus_harden.budget_enabled) {
+        g_janus_harden.steps++;
+    }
+    return JANUS_HARDEN_OK;
+}
+#endif /* JANUS_HARDEN_FAST_BB_GATE_DEFINED */
+"""
+
+
+def devirtualize_indirect_dispatch_c(
+    c_source: str,
+    *,
+    fuse_bb_gates: bool = True,
+) -> Tuple[str, Dict[str, int]]:
+    """Apply semantics-preserving indirect-branch devirtualization and hot-loop hints to lifted C.
+
+    Strictly preserves every `--harden` check (stack canary, CFI allowlist, MMIO bounds,
+    loop budget) with zero trap elision:
+      1. Devirtualizes static constant-target dispatch tails whose VA is present in the
+         verified dispatcher case map into direct basic-block tail calls.
+      2. Fuses the 3 per-block `--harden` conditionals into a single branch-predicted
+         `janus_harden_bb_gate_fast()` backed by a `cold, noinline` slow trap path.
+      3. Adds `__builtin_expect(..., 0)` hints to cold halt/CFI guards in hot dispatch loops.
+    """
+    bytes_before = len(c_source)
+    out = c_source
+    direct_fastpaths = 0
+    bb_gates_fused = 0
+    cold_hints_added = 0
+
+    # 1. Build verified VA -> basic-block function map from dispatcher switch arms
+    va_to_fn: Dict[int, str] = {}
+    for m in _CASE_DISPATCH_RE.finditer(out):
+        va_to_fn[int(m.group(1), 16)] = m.group(2)
+
+    if va_to_fn:
+        # Discover dispatcher function names that contain a switch over verified VAs
+        disp_names: Set[str] = set()
+        for dm in re.finditer(
+            r"(?:static\s+|JANUS_NOINLINE\s+)*void\s+([A-Za-z_][A-Za-z0-9_]*_dispatch(?:_pc)?)\s*\([^)]*\)\s*\{",
+            out,
+        ):
+            disp_names.add(dm.group(1))
+        if disp_names:
+            disp_alt = "|".join(re.escape(n) for n in sorted(disp_names))
+            # Pattern A: constant PC assignment immediately followed by `return <disp>(c);`
+            pat_a = re.compile(
+                r"(?P<pc_assign>c->(?:rip|eip|pc|ip|r\[7\])\s*=\s*0x(?P<va>[0-9a-fA-F]+)(?:u|ul|ull)?;\s*)"
+                r"(?P<mt>(?:JANUS_MUSTTAIL\s+)?)return\s+(?:" + disp_alt + r")\(c\);"
+            )
+
+            def _repl_a(m: re.Match[str]) -> str:
+                nonlocal direct_fastpaths
+                va = int(m.group("va"), 16)
+                fn = va_to_fn.get(va)
+                if not fn:
+                    return m.group(0)
+                direct_fastpaths += 1
+                return f"{m.group('pc_assign')}{m.group('mt')}return {fn}(c);"
+
+            out = pat_a.sub(_repl_a, out)
+
+            # Pattern B: 2-arg constant dispatch `return <disp>(c, 0x<va>u);` when wrapper's PC assign is visible
+            wrapper_pc_map: Dict[str, str] = {}
+            for wm in re.finditer(
+                r"void\s+(" + disp_alt + r")\s*\([^,]+,\s*[^)]*\b(?:tgt|target)\b[^)]*\)\s*\{\s*(c->[A-Za-z0-9_\[\]]+)\s*=\s*(?:tgt|target);",
+                out,
+            ):
+                wrapper_pc_map[wm.group(1)] = wm.group(2)
+            if wrapper_pc_map:
+                w_alt = "|".join(re.escape(n) for n in sorted(wrapper_pc_map))
+                pat_b = re.compile(
+                    r"(?P<mt>(?:JANUS_MUSTTAIL\s+)?)return\s+(?P<wfn>" + w_alt + r")\(c,\s*0x(?P<va>[0-9a-fA-F]+)(?:u|ul|ull)?\);"
+                )
+
+                def _repl_b(m: re.Match[str]) -> str:
+                    nonlocal direct_fastpaths
+                    va = int(m.group("va"), 16)
+                    fn = va_to_fn.get(va)
+                    if not fn:
+                        return m.group(0)
+                    pc_lhs = wrapper_pc_map[m.group("wfn")]
+                    direct_fastpaths += 1
+                    return f"{pc_lhs} = 0x{va:x}u; {m.group('mt')}return {fn}(c);"
+
+                out = pat_b.sub(_repl_b, out)
+
+    # 2. Fuse 3-branch per-block --harden guard sequence into single branch-predicted fast gate
+    harden_end = "#endif /* JANUS_HARDEN_RUNTIME_DEFINED */"
+    if fuse_bb_gates and harden_end in out and "JANUS_HARDEN_FAST_BB_GATE_DEFINED" not in out:
+        def _repl_gate(m: re.Match[str]) -> str:
+            nonlocal bb_gates_fused
+            bb_gates_fused += 1
+            ind = m.group("indent")
+            halt = m.group("halt").strip()
+            return f"{ind}if (__builtin_expect(janus_harden_bb_gate_fast() != JANUS_HARDEN_OK, 0)) {{ {halt} return; }}"
+
+        new_out = _BB_TRIPLE_GUARD_RE.sub(_repl_gate, out)
+        if bb_gates_fused > 0:
+            out = new_out.replace(harden_end, harden_end + _FAST_BB_GATE_HELPER_C, 1)
+
+    # 3. Cold-path __builtin_expect hints on dispatcher halt and CFI failure guards
+    for raw_cond, opt_cond in (
+        ("if (c->halted)", "if (__builtin_expect(!!(c->halted), 0))"),
+        ("if (!janus_harden_cfi_valid(", "if (__builtin_expect(!janus_harden_cfi_valid("),
+    ):
+        if raw_cond == "if (!janus_harden_cfi_valid(":
+            pat_cfi = re.compile(r"if\s*\(!janus_harden_cfi_valid\(([^)]+)\)\)")
+            new_out, n_sub = pat_cfi.subn(r"if (__builtin_expect(!janus_harden_cfi_valid(\1), 0))", out)
+            if n_sub:
+                cold_hints_added += n_sub
+                out = new_out
+        else:
+            n_sub = out.count(raw_cond)
+            if n_sub:
+                cold_hints_added += n_sub
+                out = out.replace(raw_cond, opt_cond)
+
+    stats = {
+        "direct_fastpaths": direct_fastpaths,
+        "bb_gates_fused": bb_gates_fused,
+        "cold_hints_added": cold_hints_added,
+        "verified_dispatch_targets": len(va_to_fn),
+        "bytes_before": bytes_before,
+        "bytes_after": len(out),
+    }
+    return out, stats
+
+
 __all__ = [
     "FLAG_AF",
     "FLAG_CF",
@@ -683,6 +858,7 @@ __all__ = [
     "TRAP_FUEL_EXHAUSTED",
     "TRAP_MEM_BOUNDS",
     "TRAP_PRIV_OR_ILLEGAL",
+    "devirtualize_indirect_dispatch_c",
     "emit_optimized_function_c",
     "emit_outlined_harden_helpers_c",
     "get_isa_flag_semantics",

@@ -24,15 +24,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=84">
+  <link rel="stylesheet" href="styles.css?v=107">
   <link rel="stylesheet" href="handhelds.css?v=84">
   <script src="navigation.js?v=84" defer></script>
   <script src="data/janus-data.js?v=84" defer></script>
   <script src="handheld_shells.js?v=103" defer></script>
   <link rel="stylesheet" href="gba.css?v=103">
   <script src="gba.js?v=98" data-defaults="1" data-janus="catalogue" data-link="wss://link.janusrecomp.org/link/v1" defer></script>
-  <script src="app.js?v=106" defer></script>
-  <script type="module" src="js/main.js?v=106"></script>
+  <script src="app.js?v=107" defer></script>
+  <script type="module" src="js/main.js?v=107"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -107,6 +107,14 @@
         <div class="hero-actions">
           <a class="cta-primary" href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Run live in browser WASM</a>
           <a class="cta-secondary" href="#drop-lifter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Drop your own binary</a>
+        </div>
+        <div class="hero-quick-strip" role="navigation" aria-label="Try JANUS in 30 seconds">
+          <span class="hero-quick-label">Try in 30s</span>
+          <a class="hero-quick-chip" href="#live-wasm" data-quick-demo="directx_9_10_11_12">DirectX 9 to 12</a>
+          <a class="hero-quick-chip" href="#live-wasm" data-quick-demo="second_reality">1993 Second Reality</a>
+          <a class="hero-quick-chip" href="#live-wasm" data-quick-demo="doomgeneric_freedoom">Freedoom (x64)</a>
+          <a class="hero-quick-chip" href="#live-wasm" data-quick-demo="jieli_pi32v2_fm1_synth">FM-1 Pi32v2 Synth</a>
+          <a class="hero-quick-chip" href="#drop-lifter">Verify .wasm / binary</a>
         </div>
       </div>
     </section>
@@ -969,11 +977,11 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-cobalt" id="tooling" aria-labelledby="tooling-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="tooling-heading">Install JANUS-AOT v1.0.0 and run locally without Rosetta 2</h2>
-          <p class="prose">The standalone <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> Apache-2.0 package ships zero-Python single-file executables for macOS ARM64, Linux x86-64, and Windows x64, a Homebrew tap, prebuilt PEP 517 wheels, an Alpine 3.21 multi-arch Docker image, and a loopback-only local Web UI runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
+          <h2 id="tooling-heading">Install JANUS-AOT v1.2.0 and run locally without Rosetta 2</h2>
+          <p class="prose">The standalone <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> Apache-2.0 package ships SLSA L2 attested zero-Python executables for macOS ARM64, Linux x86-64, and Windows x64, a Homebrew tap, prebuilt PEP 517 wheels, an Alpine 3.21 multi-arch Docker image, multi-mode <code>recomp-wasm</code> (<code>sandbox</code>, <code>posix</code>, <code>vfb</code>), and a loopback-only local Web UI runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
         </div>
 
-        <div class="release-highlights" aria-label="JANUS-AOT v1.0.0 standalone release highlights">
+        <div class="release-highlights" aria-label="JANUS-AOT v1.2.0 standalone release highlights">
           <article class="release-card">
             <h3>299K <code>libsqlite3</code>, 140.7K <code>libzstd</code> &amp; <code>libpng16</code></h3>
             <p class="prose-sm">Unmodified Alpine Linux <code>libsqlite3.so.0.8.6</code> (299,021 insns), <code>libzstd.so.1.6.0</code> (140,675 insns), <code>libjq.so.1</code> (53,312 insns), <code>liblua-5.4.so.0</code> (38,036 insns), and <code>libpng16</code> (30,572 insns) recompiled to ARM64 under <code>--harden --sharded</code> with 0 unsupported opcodes.</p>
@@ -987,8 +995,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
             <p class="prose-sm">Full-CRT Win64/Win32 UCRT PE rescue, 8/8 Windows x64 classes on Server 2019 (<code>NT 10.0</code>), plus 111/111 (100.0%) Win11 26H2 ARM64 ABI-111 bridge coverage and 22 passing live Ring-0 driver proofs (<a class="inline-dark-link" href="showcase.html#v39-win11-bridge">V42 Ledger</a>).</p>
           </article>
           <article class="release-card">
-            <h3>Zero-Python Binaries, Homebrew &amp; GHCR</h3>
-            <p class="prose-sm">Single-file <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v1.0.0" rel="noopener"><code>v1.0.0</code> binaries &amp; wheel</a>, <a class="inline-dark-link" href="https://github.com/NellInc/homebrew-tap" rel="noopener"><code>brew install nellinc/tap/janus-aot</code></a>, <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot:1.0.0</code></a> (<code>amd64</code> + <code>arm64</code>), and <code>SHA256SUMS</code>.</p>
+            <h3>Zero-Python Binaries, SLSA L2, Homebrew &amp; GHCR</h3>
+            <p class="prose-sm">Single-file <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v1.2.0" rel="noopener"><code>v1.2.0</code> binaries &amp; wheel</a>, <a class="inline-dark-link" href="https://github.com/NellInc/homebrew-tap" rel="noopener"><code>brew install nellinc/tap/janus-aot</code></a>, <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot:1.2.0</code></a> (<code>amd64</code> + <code>arm64</code>), and <code>SHA256SUMS</code>.</p>
           </article>
         </div>
 
@@ -1024,9 +1032,9 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
           <div class="command-block">
             <div class="command-head">
               <h3>Run prebuilt multi-arch Docker image (no install)</h3>
-              <button type="button" class="copy-btn" data-copy="docker run --rm ghcr.io/nellinc/janus-aot:1.0.0 test-run unix_v7_pdp11_aout">Copy</button>
+              <button type="button" class="copy-btn" data-copy="docker run --rm ghcr.io/nellinc/janus-aot:1.2.0 test-run unix_v7_pdp11_aout">Copy</button>
             </div>
-            <pre><code>docker run --rm ghcr.io/nellinc/janus-aot:1.0.0 test-run unix_v7_pdp11_aout</code></pre>
+            <pre><code>docker run --rm ghcr.io/nellinc/janus-aot:1.2.0 test-run unix_v7_pdp11_aout</code></pre>
             <p class="prose-sm">Pulls the prebuilt <code>linux/amd64</code> / <code>linux/arm64</code> Alpine 3.21 image from GHCR and runs 1975 PDP-11 live in WebAssembly with zero local setup.</p>
           </div>
         </div>
@@ -1036,9 +1044,9 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
             <span class="resource-title">JANUS-AOT Standalone Repo</span>
             <span class="resource-desc">Installable Apache-2.0 package, CLI, Web UI, Docker image, and green macOS + Ubuntu CI</span>
           </a>
-          <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v1.0.0" rel="noopener">
-            <span class="resource-title">Download v1.0.0 Binaries &amp; Wheel</span>
-            <span class="resource-desc">Zero-Python macOS/Linux/Windows binaries, PEP 517 .whl, .tar.gz, SBOMs, and SHA256SUMS</span>
+          <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v1.2.0" rel="noopener">
+            <span class="resource-title">Download v1.2.0 Binaries &amp; Wheel</span>
+            <span class="resource-desc">Zero-Python macOS/Linux/Windows binaries, PEP 517 .whl, .tar.gz, SLSA L2 provenance, SBOMs, and SHA256SUMS</span>
           </a>
           <a class="resource-link" href="explainer.html">
             <span class="resource-title">How JANUS works (Explainer &amp; Film)</span>
@@ -1069,7 +1077,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v1.0.0</code></a> (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --> live zero-import demos / <!-- PARITY:WASM_FILE_COUNT -->141<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v1.2.0</code></a> (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --> live zero-import demos / <!-- PARITY:WASM_FILE_COUNT -->141<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
     </div>
   </footer>

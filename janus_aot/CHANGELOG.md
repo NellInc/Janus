@@ -2,6 +2,13 @@
 
 All notable changes to `janus-aot` and the `janusrecomp.org` verification showcase are documented here.
 
+## [1.2.0] (2026-12-19)
+
+### Multi-Mode User-Binary WASM Runtime, Hot-Loop Devirtualization & Launch Readiness
+- **Multi-Mode `janus-aot recomp-wasm --mode auto|sandbox|posix|vfb` (`recomp_wasm.py`, `wasm_and_packaging.py`, `cli.py`):** Extended zero-import WebAssembly emission beyond driver sandboxes to multi-section Linux ELF64 POSIX user binaries (`--mode posix`: in-memory `stdin`/`stdout`/`stderr`, `read`/`write`/`writev`/`brk`/`getpid`/`clock_gettime`/`exit`/`exit_group` across x86-64, ARM64, and RISC-V 64) and interactive `320x200` RGBA32 Virtual Framebuffer graphics binaries (`--mode vfb`: VRAM at `0xF0000000` and pad/frame MMIO at `0xF0040000`), with automatic mode detection (`--mode auto`) and live Node.js verification (`tests/test_recomp_wasm_v12.py`).
+- **Indirect-Branch Devirtualization & Fused Hot-Loop `--harden` Gates (`opt_passes.py`):** Added `devirtualize_indirect_dispatch_c` (enabled by default in `recomp-wasm`, opt-out via `--no-opt-hot-loops`) to devirtualize static verified dispatcher targets into direct basic-block calls, fuse per-block `--harden` checks into a single branch-predicted fast gate backed by a `cold, noinline` trap handler, and inject `__builtin_expect(..., 0)` cold-path hints with zero trap elision (demonstrated live mutation sensitivity for canary `-11` and loop budget `-15`).
+- **CI Node 24 Modernization & Site Alignment (`.github/workflows/`, `janusrecomp.org`):** Upgraded all GitHub Actions across `NellInc/janus-aot` and `NellInc/Janus` to Node 24 action majors, added live `vfb` canvas and `posix` stdout rendering to the zero-Pyodide browser `.wasm` verifier, added a 30-second quick-try hero strip on `janusrecomp.org`, and extended headless Chromium QA to cover `Inspect Live WASM`, `JNST` v1 linear-memory save/load roundtrip + SHA-256 tamper refusal, and instant `.wasm` drop verification.
+
 ## [1.1.0] (2026-12-19)
 
 ### Post-Launch Engineering & Supply-Chain Hardening

@@ -482,6 +482,84 @@ async function main() {
       errors.push(`Pass 81 keyboard ] was hijacked while focused inside textarea: ${bombeBefore} -> ${bombeAfter}`);
     }
 
+    // E. v1.2.0 Site Alignment, 30s Hero Quick-Try Strip, Power Tools JNST v1 Save/Load, & Instant .wasm Verifier
+    const v12Check = await page.evaluate(() => {
+      const tooling = document.getElementById("tooling")?.textContent || "";
+      const footer = document.querySelector(".site-footer")?.textContent || "";
+      const hasPi32Btn = Boolean(document.querySelector('.drop-sample-btn[data-name="fm1_pi32v2_synth.fwsc"]'));
+      const quickChips = document.querySelectorAll(".hero-quick-chip").length;
+      return {
+        hasV120Tooling: tooling.includes("v1.2.0") && tooling.includes("janus-aot:1.2.0"),
+        hasV120Footer: footer.includes("JANUS-AOT v1.2.0"),
+        hasPi32Btn,
+        quickChips,
+      };
+    });
+    report.v12 = v12Check;
+    if (!v12Check.hasV120Tooling || !v12Check.hasV120Footer || !v12Check.hasPi32Btn || v12Check.quickChips < 4) {
+      errors.push(`v1.2.0 site alignment check failed: ${JSON.stringify(v12Check)}`);
+    }
+
+    // Verify 30s quick-try chip switches active demo directly
+    await page.click('.hero-quick-chip[data-quick-demo="second_reality"]');
+    await page.waitForTimeout(400);
+    const activeAfterQuick = await page.evaluate(() => window.__janusActiveWasm?.url || "");
+    if (!activeAfterQuick.includes("second_reality")) {
+      errors.push(`v1.2.0 hero quick-try chip failed to activate second_reality: got ${activeAfterQuick}`);
+    }
+
+    // Verify Inspect Live WASM + JNST v1 linear-memory save/load roundtrip & SHA-256 mismatch rejection
+    const jnstCheck = await page.evaluate(async () => {
+      const mod = await import("./js/power_tools.js");
+      const active = window.__janusActiveWasm;
+      if (!active || !active.memory || !active.sha256) return { ok: false, reason: "no_active_wasm" };
+      const u8 = new Uint8Array(active.memory.buffer);
+      const origByte = u8[16];
+      let capturedBlob = null;
+      const origCreate = URL.createObjectURL;
+      URL.createObjectURL = (blob) => { capturedBlob = blob; return "blob:qa-mock"; };
+      const st = document.createElement("span");
+      try {
+        await mod.exportStateSnapshot("second_reality", st);
+      } finally {
+        URL.createObjectURL = origCreate;
+      }
+      if (!capturedBlob) return { ok: false, reason: "no_blob_exported" };
+      const snapBytes = new Uint8Array(await capturedBlob.arrayBuffer());
+      // Mutate live memory, restore from snapshot, confirm byte restored
+      u8[16] = (origByte ^ 0xA5) & 0xFF;
+      const stLoad = document.createElement("span");
+      await mod.importStateSnapshot(new File([snapBytes], "ok.janus-state"), stLoad);
+      const restoredOk = (new Uint8Array(active.memory.buffer)[16] === origByte) && stLoad.textContent.includes("Restored");
+      // Tamper SHA-256 in uncompressed JNST header -> must refuse restore
+      const badHdr = new Uint8Array(64);
+      badHdr.set([0x4A, 0x4E, 0x53, 0x54], 0);
+      new DataView(badHdr.buffer).setUint32(4, 1, true);
+      badHdr[8] = 0xDE;
+      const stBad = document.createElement("span");
+      await mod.importStateSnapshot(new File([badHdr], "bad.janus-state"), stBad);
+      const refusedBad = stBad.textContent.includes("Refused restore");
+      return { ok: restoredOk && refusedBad, restoredOk, refusedBad, loadMsg: stLoad.textContent, badMsg: stBad.textContent };
+    });
+    report.v12.jnst = jnstCheck;
+    if (!jnstCheck.ok) {
+      errors.push(`v1.2.0 JNST v1 linear-memory check failed: ${JSON.stringify(jnstCheck)}`);
+    }
+
+    // Verify instant zero-Pyodide .wasm verifier & live sandbox runner via #drop-file-input
+    const pdpWasmPath = path.join(DOCS_DIR, "assets", "wasm", "pdp11_v7_1975.wasm");
+    await page.setInputFiles("#drop-file-input", pdpWasmPath);
+    await page.waitForFunction(
+      () => (document.getElementById("drop-status-pill")?.textContent || "").includes("ZERO-IMPORT WASM VERIFIED"),
+      null,
+      { timeout: 10000 }
+    );
+    const dropOutTxt = await page.textContent("#drop-output");
+    report.v12.wasmDropOk = dropOutTxt.includes("ZERO HOST IMPORTS VERIFIED") && dropOutTxt.includes("JANUS-UNIX-V7-PDP11-1975!");
+    if (!report.v12.wasmDropOk) {
+      errors.push("v1.2.0 instant .wasm drop verifier did not run pdp11_v7_1975.wasm cleanly");
+    }
+
     if (intErrs.length) errors.push(`Interactive console/network errors: ${intErrs.join("; ")}`);
     await ctx.close();
   } finally {

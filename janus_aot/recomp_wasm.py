@@ -301,18 +301,28 @@ def recomp_binary_to_wasm(
     size_opt: bool = True,
     verify_node: bool = False,
     prefix: Optional[str] = None,
+    mode: str = "auto",
+    opt_hot_loops: bool = True,
+    stdin_bytes: Optional[bytes] = None,
 ) -> Dict[str, Any]:
     """Lift any supported binary file or built-in showcase across 33 CPU ISAs into a verified zero-import .wasm."""
+    from .opt_passes import devirtualize_indirect_dispatch_c
     from .universal_converter import _resolve_source_driver, lift_any_driver
     from .universal_hardening_and_raw_flash import harden_lifted_c
     from .wasm_and_packaging import (
         REQUIRED_WASM_EXPORTS,
         _bytes_to_ascii_preview,
         _detect_sentinel,
+        _wasm_posix_c_source,
         _wasm_sandbox_c_source,
+        _wasm_vfb_c_source,
         audit_wasm_module,
+        detect_wasm_runtime_mode,
         run_wasm32_live_node,
     )
+
+    if mode not in ("auto", "sandbox", "posix", "vfb"):
+        raise ValueError(f"Invalid recomp-wasm mode {mode!r}; expected auto, sandbox, posix, or vfb")
 
     drv = _resolve_source_driver(str(source))
     lifted = lift_any_driver(drv, prefix=prefix, strict=strict)
@@ -324,7 +334,26 @@ def recomp_binary_to_wasm(
         hardened_applied = True
         applied_guards = list(hres.applied_guards)
 
-    sandbox_c = _wasm_sandbox_c_source(lifted)
+    opt_stats: Dict[str, int] = {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 0,
+        "cold_hints_added": 0,
+        "verified_dispatch_targets": 0,
+        "bytes_before": len(lifted.c_source),
+        "bytes_after": len(lifted.c_source),
+    }
+    if opt_hot_loops:
+        opt_c, opt_stats = devirtualize_indirect_dispatch_c(lifted.c_source)
+        lifted.c_source = opt_c
+
+    resolved_mode = detect_wasm_runtime_mode(lifted) if mode == "auto" else mode
+    if resolved_mode == "posix":
+        sandbox_c = _wasm_posix_c_source(lifted)
+    elif resolved_mode == "vfb":
+        sandbox_c = _wasm_vfb_c_source(lifted)
+    else:
+        sandbox_c = _wasm_sandbox_c_source(lifted)
+
     out_path = Path(out_wasm)
     receipt = compile_lifted_c_to_wasm(
         sandbox_c,
@@ -357,12 +386,15 @@ def recomp_binary_to_wasm(
         "driver": drv.name,
         "arch": drv.arch,
         "format": drv.fmt,
+        "runtime_mode": resolved_mode,
         "input_sha256": drv.sha256,
         "out_path": str(out_path.resolve()),
         "blocks": lifted.block_count,
         "insns": lifted.insn_count,
         "hardened": hardened_applied,
         "applied_guards": applied_guards,
+        "opt_hot_loops": bool(opt_hot_loops),
+        "opt_stats": opt_stats,
         "wasm_bytes": receipt.raw_bytes,
         "pre_opt_bytes": receipt.pre_opt_bytes,
         "gzip_bytes": receipt.gzip_bytes,
@@ -375,7 +407,7 @@ def recomp_binary_to_wasm(
         "audit_valid": audit.valid,
     }
     if verify_node:
-        run_info = run_wasm32_live_node(out_path)
+        run_info = run_wasm32_live_node(out_path, stdin_bytes=stdin_bytes)
         tx_raw = bytes.fromhex(run_info.get("tx_hex", "")) if run_info.get("tx_hex") else b""
         run_info["tx_ascii"] = _bytes_to_ascii_preview(tx_raw)
         run_info["detected_sentinel"] = _detect_sentinel(tx_raw)

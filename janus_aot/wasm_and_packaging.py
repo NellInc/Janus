@@ -1427,6 +1427,466 @@ uint32_t janus_wasm_get_block_count(void) {{
 '''
 
 
+POSIX_WASM_ARCHES: Tuple[str, ...] = ("x86_64", "arm64", "riscv64")
+
+
+def detect_wasm_runtime_mode(lift: LiftResult) -> str:
+    """Auto-select zero-import WASM runtime mode ('posix', 'vfb', or 'sandbox')."""
+    src = lift.c_source
+    if lift.arch in POSIX_WASM_ARCHES and "0xFFFF0000u" in src:
+        return "posix"
+    if "0xF0000000" in src or "0xf0000000" in src or "0xF0040000" in src or "0xf0040000" in src:
+        if "0x0300" not in src and "0xE300" not in src and lift.arch not in ("mips_be", "s390x", "parisc", "sh4", "tricore"):
+            return "vfb"
+    return "sandbox"
+
+
+def _wasm_posix_c_source(lift: LiftResult) -> str:
+    """Emit zero-import WebAssembly POSIX syscall shim for multi-section Linux ELF64 user binaries."""
+    arch = lift.arch
+    if arch not in POSIX_WASM_ARCHES:
+        raise ValueError(
+            f"POSIX WASM mode supports {POSIX_WASM_ARCHES}, got {arch!r}"
+        )
+    pfx = lift.prefix
+    upfx = pfx.upper()
+    has_image = f"{upfx}_IMAGE_SIZE" in lift.c_source
+    img_decl = f"static uint8_t g_posix_img_ram[{upfx}_IMAGE_SIZE];\n" if has_image else ""
+    img_copy = (
+        f"    for (size_t i = 0; i < {upfx}_IMAGE_SIZE; ++i) g_posix_img_ram[i] = {pfx}_image_bytes[i];\n"
+        if has_image
+        else ""
+    )
+    img_map = (
+        f"    {{bus_map}}(&bus, {upfx}_IMAGE_BASE, {upfx}_IMAGE_SIZE, g_posix_img_ram, JANUS_MEM_RAM);\n"
+        if has_image
+        else ""
+    )
+
+    if arch == "x86_64":
+        cpu_ty, bus_ty, bus_map, r8_fn, w8_fn, w64_fn = (
+            "janus_x64_cpu_t", "janus_x64_bus_t", "janus_x64_bus_map",
+            "janus_x64_mem_r8", "janus_x64_mem_w8", "janus_x64_mem_w64",
+        )
+        sig = "static void _janus_wasm_posix_syscall(janus_x64_cpu_t *c, uint32_t idx)"
+        unused_name = ""
+        nr_e, a0_e, a1_e, a2_e = "c->r[0]", "c->r[7]", "c->r[6]", "c->r[2]"
+        ret_set = "c->r[0] = (uint64_t)(int64_t)(res);"
+        sp_init = "    cpu.r[4] = 0x000000004000E000ull;\n"
+        sys_read, sys_write, sys_writev, sys_brk, sys_getpid, sys_clock, sys_exit, sys_exit_grp = (
+            0, 1, 20, 12, 39, 228, 60, 231
+        )
+    elif arch == "arm64":
+        cpu_ty, bus_ty, bus_map, r8_fn, w8_fn, w64_fn = (
+            "janus_arm64_cpu_t", "janus_arm64_bus_t", "janus_arm64_bus_map",
+            "janus_arm64_mem_r8", "janus_arm64_mem_w8", "janus_arm64_mem_w64",
+        )
+        sig = "static void _janus_wasm_posix_syscall(janus_arm64_cpu_t *c, uint32_t idx, const char *name)"
+        unused_name = "(void)name;"
+        nr_e, a0_e, a1_e, a2_e = "c->x[8]", "c->x[0]", "c->x[1]", "c->x[2]"
+        ret_set = "c->x[0] = (uint64_t)(int64_t)(res);"
+        sp_init = "    cpu.sp = 0x000000004000E000ull;\n"
+        sys_read, sys_write, sys_writev, sys_brk, sys_getpid, sys_clock, sys_exit, sys_exit_grp = (
+            63, 64, 66, 214, 172, 113, 93, 94
+        )
+    else:
+        cpu_ty, bus_ty, bus_map, r8_fn, w8_fn, w64_fn = (
+            "janus_rv64_cpu_t", "janus_rv64_bus_t", "janus_rv64_bus_map",
+            "janus_rv64_mem_r8", "janus_rv64_mem_w8", "janus_rv64_mem_w64",
+        )
+        sig = "static void _janus_wasm_posix_syscall(janus_rv64_cpu_t *c, uint32_t idx, const char *name)"
+        unused_name = "(void)name;"
+        nr_e, a0_e, a1_e, a2_e = "c->x[17]", "c->x[10]", "c->x[11]", "c->x[12]"
+        ret_set = "c->x[10] = (uint64_t)(int64_t)(res);"
+        sp_init = "    cpu.x[2] = 0x000000004000E000ull;\n"
+        sys_read, sys_write, sys_writev, sys_brk, sys_getpid, sys_clock, sys_exit, sys_exit_grp = (
+            63, 64, 66, 214, 172, 113, 93, 94
+        )
+
+    img_map_rendered = img_map.format(bus_map=bus_map)
+    return f'''/* JANUS-AOT v1.2.0 Freestanding Zero-Import WebAssembly POSIX Syscall Runtime
+ * Source ISA: {lift.arch} | Binary: {lift.driver_name}
+ * Zero host imports; stdin/stdout/stderr, bump brk heap, and exit code live in linear memory.
+ */
+{lift.c_source}
+
+void *memcpy(void *dst, const void *src, size_t n) {{
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    for (size_t i = 0; i < n; ++i) d[i] = s[i];
+    return dst;
+}}
+void *memset(void *dst, int c, size_t n) {{
+    uint8_t *d = (uint8_t *)dst;
+    uint8_t v = (uint8_t)c;
+    for (size_t i = 0; i < n; ++i) d[i] = v;
+    return dst;
+}}
+void *memmove(void *dst, const void *src, size_t n) {{
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    if (d < s) {{ for (size_t i = 0; i < n; ++i) d[i] = s[i]; }}
+    else if (d > s) {{ for (size_t i = n; i > 0; --i) d[i - 1] = s[i - 1]; }}
+    return dst;
+}}
+
+#define JANUS_POSIX_HEAP_BASE 0x0000000050000000ull
+#define JANUS_POSIX_HEAP_SIZE 0x0000000000080000ull
+#define JANUS_POSIX_STDIN_CAP  65536u
+#define JANUS_POSIX_STDOUT_CAP 65536u
+#define JANUS_POSIX_STDERR_CAP 16384u
+
+{img_decl}static uint8_t g_posix_stack_ram[0x10000];
+static uint8_t g_posix_heap_ram[JANUS_POSIX_HEAP_SIZE];
+static uint8_t g_posix_stdin[JANUS_POSIX_STDIN_CAP];
+static uint8_t g_posix_stdout[JANUS_POSIX_STDOUT_CAP];
+static uint8_t g_posix_stderr[JANUS_POSIX_STDERR_CAP];
+static uint32_t g_posix_stdin_len = 0u;
+static uint32_t g_posix_stdin_pos = 0u;
+static uint32_t g_posix_stdout_len = 0u;
+static uint32_t g_posix_stderr_len = 0u;
+static uint64_t g_posix_brk_cur = JANUS_POSIX_HEAP_BASE;
+static int32_t  g_posix_exit_code = 0;
+static uint32_t g_posix_exit_called = 0u;
+static uint32_t g_posix_syscall_count = 0u;
+static uint32_t g_wasm_fault_count = 0u;
+static uint32_t g_wasm_trap_count = 0u;
+static uint32_t g_wasm_block_count = 0u;
+
+static uint64_t _janus_posix_r64_le({bus_ty} *bus, uint64_t va) {{
+    uint64_t v = 0ull;
+    for (uint64_t i = 0ull; i < 8ull; ++i) {{
+        v |= ((uint64_t){r8_fn}(bus, va + i)) << (i * 8ull);
+    }}
+    return v;
+}}
+
+static int64_t _janus_posix_write_fd({bus_ty} *bus, uint64_t fd, uint64_t buf_va, uint64_t count) {{
+    uint8_t *dst = (fd == 1ull) ? g_posix_stdout : ((fd == 2ull) ? g_posix_stderr : (uint8_t *)0);
+    uint32_t *len_p = (fd == 1ull) ? &g_posix_stdout_len : ((fd == 2ull) ? &g_posix_stderr_len : (uint32_t *)0);
+    uint32_t cap = (fd == 1ull) ? JANUS_POSIX_STDOUT_CAP : ((fd == 2ull) ? JANUS_POSIX_STDERR_CAP : 0u);
+    if (!dst || !len_p) return -9; /* -EBADF */
+    uint32_t room = (cap > *len_p) ? (cap - *len_p) : 0u;
+    uint32_t want = (count > (uint64_t)cap) ? cap : (uint32_t)count;
+    uint32_t take = (want < room) ? want : room;
+    for (uint32_t i = 0u; i < take; ++i) {{
+        dst[(*len_p)++] = {r8_fn}(bus, buf_va + (uint64_t)i);
+    }}
+    return (int64_t)take;
+}}
+
+{sig} {{
+    {unused_name}
+    if (idx != 0xFFFF0000u) {{ c->halted = 1; return; }}
+    g_posix_syscall_count++;
+    uint64_t nr = {nr_e};
+    uint64_t a0 = {a0_e};
+    uint64_t a1 = {a1_e};
+    uint64_t a2 = {a2_e};
+    int64_t res = -38; /* -ENOSYS */
+
+    if (nr == {sys_read}ull) {{
+        if (a0 == 0ull) {{
+            uint32_t avail = (g_posix_stdin_pos < g_posix_stdin_len) ? (g_posix_stdin_len - g_posix_stdin_pos) : 0u;
+            uint32_t want = (a2 > (uint64_t)JANUS_POSIX_STDIN_CAP) ? JANUS_POSIX_STDIN_CAP : (uint32_t)a2;
+            uint32_t take = (want < avail) ? want : avail;
+            for (uint32_t i = 0u; i < take; ++i) {{
+                {w8_fn}(c->bus, a1 + (uint64_t)i, g_posix_stdin[g_posix_stdin_pos + i]);
+            }}
+            g_posix_stdin_pos += take;
+            res = (int64_t)take;
+        }} else {{
+            res = -9;
+        }}
+    }} else if (nr == {sys_write}ull) {{
+        res = _janus_posix_write_fd(c->bus, a0, a1, a2);
+    }} else if (nr == {sys_writev}ull) {{
+        int64_t total = 0;
+        uint32_t iovcnt = (a2 > 64ull) ? 64u : (uint32_t)a2;
+        for (uint32_t i = 0u; i < iovcnt; ++i) {{
+            uint64_t base = _janus_posix_r64_le(c->bus, a1 + (uint64_t)i * 16ull);
+            uint64_t ilen = _janus_posix_r64_le(c->bus, a1 + (uint64_t)i * 16ull + 8ull);
+            int64_t w = _janus_posix_write_fd(c->bus, a0, base, ilen);
+            if (w < 0) {{ total = w; break; }}
+            total += w;
+        }}
+        res = total;
+    }} else if (nr == {sys_brk}ull) {{
+        if (a0 >= JANUS_POSIX_HEAP_BASE && a0 <= JANUS_POSIX_HEAP_BASE + JANUS_POSIX_HEAP_SIZE) {{
+            g_posix_brk_cur = a0;
+        }}
+        res = (int64_t)g_posix_brk_cur;
+    }} else if (nr == {sys_getpid}ull) {{
+        res = 1337;
+    }} else if (nr == {sys_clock}ull) {{
+        if (a1 != 0ull) {{
+            {w64_fn}(c->bus, a1, 1735689600ull);
+            {w64_fn}(c->bus, a1 + 8ull, (uint64_t)g_posix_syscall_count * 1000ull);
+        }}
+        res = 0;
+    }} else if (nr == {sys_exit}ull || nr == {sys_exit_grp}ull) {{
+        g_posix_exit_called = 1u;
+        g_posix_exit_code = (int32_t)(uint32_t)a0;
+        c->halted = 1;
+        return;
+    }}
+    {ret_set}
+}}
+
+__attribute__((visibility("default")))
+uint8_t *janus_wasm_get_stdin_ptr(void) {{ return &g_posix_stdin[0]; }}
+
+__attribute__((visibility("default")))
+void janus_wasm_set_stdin_len(uint32_t n) {{
+    g_posix_stdin_len = (n > JANUS_POSIX_STDIN_CAP) ? JANUS_POSIX_STDIN_CAP : n;
+}}
+
+__attribute__((visibility("default")))
+int32_t janus_wasm_run_test(void) {{
+{img_copy}    for (size_t i = 0; i < sizeof(g_posix_stack_ram); ++i) g_posix_stack_ram[i] = 0u;
+    for (size_t i = 0; i < sizeof(g_posix_heap_ram); ++i) g_posix_heap_ram[i] = 0u;
+    g_posix_stdin_pos = 0u;
+    g_posix_stdout_len = 0u;
+    g_posix_stderr_len = 0u;
+    g_posix_brk_cur = JANUS_POSIX_HEAP_BASE;
+    g_posix_exit_code = 0;
+    g_posix_exit_called = 0u;
+    g_posix_syscall_count = 0u;
+    g_wasm_fault_count = 0u;
+    g_wasm_trap_count = 0u;
+    g_wasm_block_count = 0u;
+
+    {bus_ty} bus;
+    uint8_t *bp = (uint8_t *)&bus;
+    for (size_t i = 0; i < sizeof(bus); ++i) bp[i] = 0u;
+{img_map_rendered}    {bus_map}(&bus, 0x0000000040000000ull, sizeof(g_posix_stack_ram), g_posix_stack_ram, JANUS_MEM_RAM);
+    {bus_map}(&bus, JANUS_POSIX_HEAP_BASE, sizeof(g_posix_heap_ram), g_posix_heap_ram, JANUS_MEM_RAM);
+
+    {cpu_ty} cpu;
+    uint8_t *cp = (uint8_t *)&cpu;
+    for (size_t i = 0; i < sizeof(cpu); ++i) cp[i] = 0u;
+    cpu.bus = &bus;
+    cpu.on_import = _janus_wasm_posix_syscall;
+{sp_init}    {pfx}_call(&cpu, {upfx}_ENTRY_VA);
+
+    g_wasm_fault_count = bus.fault_count;
+    g_wasm_trap_count = bus.trap_count;
+    g_wasm_block_count = (uint32_t)cpu.block_count;
+    return g_posix_exit_called ? g_posix_exit_code : 0;
+}}
+
+__attribute__((visibility("default")))
+const uint8_t *janus_wasm_get_stdout_ptr(void) {{ return &g_posix_stdout[0]; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_stdout_len(void) {{ return g_posix_stdout_len; }}
+__attribute__((visibility("default")))
+const uint8_t *janus_wasm_get_stderr_ptr(void) {{ return &g_posix_stderr[0]; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_stderr_len(void) {{ return g_posix_stderr_len; }}
+__attribute__((visibility("default")))
+int32_t janus_wasm_get_exit_code(void) {{ return g_posix_exit_code; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_syscall_count(void) {{ return g_posix_syscall_count; }}
+/* Alias standard REQUIRED_WASM_EXPORTS tx buffer to stdout for universal browser/Node runner support */
+__attribute__((visibility("default")))
+const uint8_t *janus_wasm_get_tx_ptr(void) {{ return &g_posix_stdout[0]; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_tx_len(void) {{ return g_posix_stdout_len; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_fault_count(void) {{ return g_wasm_fault_count; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_trap_count(void) {{ return g_wasm_trap_count; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_block_count(void) {{ return g_wasm_block_count; }}
+'''
+
+
+def _wasm_vfb_c_source(lift: LiftResult, width: int = 320, height: int = 200) -> str:
+    """Emit zero-import WebAssembly Virtual Framebuffer (320x200 RGBA32) runtime across 32/64-bit ISAs."""
+    spec = _wasm_isa_spec(lift)
+    pfx = lift.prefix
+    upfx = pfx.upper()
+    has_image = f"{upfx}_IMAGE_SIZE" in lift.c_source
+    has_on_import = bool(spec.get("has_on_import", True))
+    call_stmt = str(spec.get("call_stmt") or f"    {pfx}_call(&cpu, {upfx}_ENTRY_VA);\n")
+    img_decl = f"static uint8_t g_vfb_img_ram[{upfx}_IMAGE_SIZE];\n" if has_image else ""
+    img_copy = (
+        f"    for (size_t i = 0; i < {upfx}_IMAGE_SIZE; ++i) g_vfb_img_ram[i] = {pfx}_image_bytes[i];\n"
+        if has_image
+        else ""
+    )
+    img_map = (
+        f"    {spec['bus_map']}(&bus, {upfx}_IMAGE_BASE, {upfx}_IMAGE_SIZE, g_vfb_img_ram, JANUS_MEM_RAM);\n"
+        if has_image
+        else ""
+    )
+    import_func = (
+        f"static void _janus_vfb_on_import({spec['import_sig']}) {{\n    {spec['import_body']}\n}}\n"
+        if has_on_import
+        else ""
+    )
+    import_assign = "    cpu.on_import = _janus_vfb_on_import;\n" if has_on_import else ""
+    vram_bytes = int(width) * int(height) * 4
+    vram_base = "0x00000000F0000000ull" if spec["addr_type"] == "uint64_t" else "0xF0000000u"
+    ctrl_base = "0x00000000F0040000ull" if spec["addr_type"] == "uint64_t" else "0xF0040000u"
+    vram_sz_lit = f"0x{vram_bytes:08x}ull" if spec["addr_type"] == "uint64_t" else f"0x{vram_bytes:08x}u"
+    ctrl_sz_lit = "0x00000100ull" if spec["addr_type"] == "uint64_t" else "0x00000100u"
+
+    return f'''/* JANUS-AOT v1.2.0 Freestanding Zero-Import WebAssembly Virtual Framebuffer (VFB) Runtime
+ * Source ISA: {lift.arch} | Binary: {lift.driver_name}
+ * Linear RGBA32 framebuffer at 0xF0000000 ({width}x{height}) + control/pad MMIO at 0xF0040000.
+ */
+{lift.c_source}
+
+void *memcpy(void *dst, const void *src, size_t n) {{
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    for (size_t i = 0; i < n; ++i) d[i] = s[i];
+    return dst;
+}}
+void *memset(void *dst, int c, size_t n) {{
+    uint8_t *d = (uint8_t *)dst;
+    uint8_t v = (uint8_t)c;
+    for (size_t i = 0; i < n; ++i) d[i] = v;
+    return dst;
+}}
+void *memmove(void *dst, const void *src, size_t n) {{
+    uint8_t *d = (uint8_t *)dst;
+    const uint8_t *s = (const uint8_t *)src;
+    if (d < s) {{ for (size_t i = 0; i < n; ++i) d[i] = s[i]; }}
+    else if (d > s) {{ for (size_t i = n; i > 0; --i) d[i - 1] = s[i - 1]; }}
+    return dst;
+}}
+
+#define JANUS_VFB_W {int(width)}u
+#define JANUS_VFB_H {int(height)}u
+#define JANUS_VFB_BYTES {vram_bytes}u
+
+{img_decl}static uint8_t g_vfb_stack_ram[{spec["stack_size"]}];
+static uint8_t g_vfb_scratch_ram[0x4000];
+static uint8_t g_vfb_rgba[JANUS_VFB_BYTES];
+static uint32_t g_vfb_ctrl[64];
+static uint8_t g_vfb_tx_summary[128];
+static uint32_t g_vfb_tx_len = 0u;
+static uint32_t g_vfb_frame = 0u;
+static uint32_t g_vfb_fnv_lo = 0u;
+static uint32_t g_vfb_fnv_hi = 0u;
+static uint32_t g_wasm_fault_count = 0u;
+static uint32_t g_wasm_trap_count = 0u;
+static uint32_t g_wasm_block_count = 0u;
+static uint32_t g_wasm_import_traps = 0u;
+
+static {spec["val_type"]} _janus_vfb_mmio_read({spec["bus_type"]} *bus, {spec["addr_type"]} addr, int width) {{
+    (void)bus; (void)width;
+    uint64_t off = (uint64_t)addr - 0xF0040000ull;
+    uint32_t idx = (uint32_t)(off >> 2);
+    if (idx < 64u) return ({spec["val_type"]})g_vfb_ctrl[idx];
+    return 0;
+}}
+
+static void _janus_vfb_mmio_write({spec["bus_type"]} *bus, {spec["addr_type"]} addr, {spec["val_type"]} val, int width) {{
+    (void)bus; (void)width;
+    uint64_t off = (uint64_t)addr - 0xF0040000ull;
+    uint32_t idx = (uint32_t)(off >> 2);
+    if (idx < 64u) g_vfb_ctrl[idx] = (uint32_t)val;
+}}
+{import_func}
+static void _janus_vfb_update_hash(void) {{
+    uint64_t h = 0xcbf29ce484222325ull;
+    for (uint32_t i = 0u; i < JANUS_VFB_BYTES; ++i) {{
+        h ^= (uint64_t)g_vfb_rgba[i];
+        h *= 0x100000001b3ull;
+    }}
+    g_vfb_fnv_lo = (uint32_t)(h & 0xFFFFFFFFull);
+    g_vfb_fnv_hi = (uint32_t)(h >> 32);
+    static const char tag[] = "JANUS-VFB-320x200-OK";
+    g_vfb_tx_len = (uint32_t)(sizeof(tag) - 1u);
+    for (uint32_t i = 0u; i < g_vfb_tx_len; ++i) g_vfb_tx_summary[i] = (uint8_t)tag[i];
+}}
+
+__attribute__((visibility("default")))
+int32_t janus_wasm_init(void) {{
+    for (uint32_t i = 0u; i < JANUS_VFB_BYTES; ++i) g_vfb_rgba[i] = 0u;
+    for (uint32_t i = 0u; i < 64u; ++i) g_vfb_ctrl[i] = 0u;
+    g_vfb_ctrl[2] = JANUS_VFB_W;
+    g_vfb_ctrl[3] = JANUS_VFB_H;
+    g_vfb_frame = 0u;
+    g_wasm_fault_count = 0u;
+    g_wasm_trap_count = 0u;
+    g_wasm_block_count = 0u;
+    return 1;
+}}
+
+__attribute__((visibility("default")))
+int32_t janus_wasm_step_frame(uint32_t pad_bits) {{
+{img_copy}    for (size_t i = 0; i < sizeof(g_vfb_stack_ram); ++i) g_vfb_stack_ram[i] = 0u;
+    for (size_t i = 0; i < sizeof(g_vfb_scratch_ram); ++i) g_vfb_scratch_ram[i] = 0u;
+    g_vfb_ctrl[0] = g_vfb_frame;
+    g_vfb_ctrl[1] = pad_bits;
+    g_vfb_ctrl[2] = JANUS_VFB_W;
+    g_vfb_ctrl[3] = JANUS_VFB_H;
+    g_wasm_import_traps = 0u;
+
+    {spec["bus_type"]} bus;
+    uint8_t *bp = (uint8_t *)&bus;
+    for (size_t i = 0; i < sizeof(bus); ++i) bp[i] = 0u;
+    bus.mmio_read = _janus_vfb_mmio_read;
+    bus.mmio_write = _janus_vfb_mmio_write;
+{img_map}    {spec["bus_map"]}(&bus, {spec["stack_base"]}, {spec["stack_size"]}, g_vfb_stack_ram, JANUS_MEM_RAM);
+    {spec["bus_map"]}(&bus, {spec["scratch_base"]}, {spec["scratch_size"]}, g_vfb_scratch_ram, JANUS_MEM_RAM);
+    {spec["bus_map"]}(&bus, {vram_base}, {vram_sz_lit}, g_vfb_rgba, JANUS_MEM_RAM);
+    {spec["bus_map"]}(&bus, {ctrl_base}, {ctrl_sz_lit}, (uint8_t *)0, JANUS_MEM_MMIO);
+
+    {spec["cpu_type"]} cpu;
+    uint8_t *cp = (uint8_t *)&cpu;
+    for (size_t i = 0; i < sizeof(cpu); ++i) cp[i] = 0u;
+    cpu.bus = &bus;
+{import_assign}{spec["extra_init"]}{call_stmt}
+
+    g_vfb_frame++;
+    g_wasm_fault_count = bus.fault_count;
+    g_wasm_trap_count = bus.trap_count;
+    g_wasm_block_count = (uint32_t)cpu.block_count;
+    _janus_vfb_update_hash();
+    return 1;
+}}
+
+__attribute__((visibility("default")))
+int32_t janus_wasm_run_test(void) {{
+    janus_wasm_init();
+    janus_wasm_step_frame(0u);
+    uint32_t nz = 0u;
+    for (uint32_t i = 0u; i < JANUS_VFB_BYTES; i += 4u) {{
+        if (g_vfb_rgba[i] | g_vfb_rgba[i + 1u] | g_vfb_rgba[i + 2u] | g_vfb_rgba[i + 3u]) nz++;
+    }}
+    return (int32_t)nz;
+}}
+
+__attribute__((visibility("default")))
+const uint8_t *janus_wasm_get_fb_ptr(void) {{ return &g_vfb_rgba[0]; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_fb_w(void) {{ return JANUS_VFB_W; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_fb_h(void) {{ return JANUS_VFB_H; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_fb_fnv_lo(void) {{ return g_vfb_fnv_lo; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_fb_fnv_hi(void) {{ return g_vfb_fnv_hi; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_frame_count(void) {{ return g_vfb_frame; }}
+__attribute__((visibility("default")))
+const uint8_t *janus_wasm_get_tx_ptr(void) {{ return &g_vfb_tx_summary[0]; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_tx_len(void) {{ return g_vfb_tx_len; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_fault_count(void) {{ return g_wasm_fault_count; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_trap_count(void) {{ return g_wasm_trap_count; }}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_block_count(void) {{ return g_wasm_block_count; }}
+'''
+
+
 def build_wasm32_target(
     lift: LiftResult,
     out_dir: str | Path = ".",
@@ -1510,7 +1970,13 @@ def _detect_sentinel(tx_bytes: bytes) -> str:
     return max(runs, key=len).decode("ascii", errors="ignore") if runs else ""
 
 
-def run_wasm32_live_node(wasm_path: str | Path, timeout: float = 10.0) -> Dict[str, Any]:
+def run_wasm32_live_node(
+    wasm_path: str | Path,
+    timeout: float = 10.0,
+    *,
+    stdin_bytes: Optional[bytes] = None,
+    pad_bits: int = 0,
+) -> Dict[str, Any]:
     """Execute a compiled `.wasm` module live in local Node.js via WebAssembly.instantiate."""
     node_bin = _find_node()
     wp = Path(wasm_path).resolve()
@@ -1521,12 +1987,25 @@ def run_wasm32_live_node(wasm_path: str | Path, timeout: float = 10.0) -> Dict[s
 const fs = require("fs");
 (async () => {
   const wasmBytes = fs.readFileSync(process.argv[1]);
+  const stdinHex = process.argv[2] || "";
+  const padBits = Number(process.argv[3] || "0") >>> 0;
   const { instance } = await WebAssembly.instantiate(wasmBytes, {});
   const ex = instance.exports;
   if (typeof ex.janus_wasm_run_test !== "function") {
     throw new Error("Missing export janus_wasm_run_test");
   }
-  const guestRet = ex.janus_wasm_run_test() | 0;
+  if (stdinHex && typeof ex.janus_wasm_get_stdin_ptr === "function" && typeof ex.janus_wasm_set_stdin_len === "function") {
+    const sb = Buffer.from(stdinHex, "hex");
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_stdin_ptr() >>> 0, sb.length).set(sb);
+    ex.janus_wasm_set_stdin_len(sb.length >>> 0);
+  }
+  let guestRet;
+  if (padBits !== 0 && typeof ex.janus_wasm_init === "function" && typeof ex.janus_wasm_step_frame === "function") {
+    ex.janus_wasm_init();
+    guestRet = ex.janus_wasm_step_frame(padBits) | 0;
+  } else {
+    guestRet = ex.janus_wasm_run_test() | 0;
+  }
   const txLen = (typeof ex.janus_wasm_get_tx_len === "function") ? (ex.janus_wasm_get_tx_len() >>> 0) : 0;
   const txPtr = (typeof ex.janus_wasm_get_tx_ptr === "function") ? (ex.janus_wasm_get_tx_ptr() >>> 0) : 0;
   const faultCount = (typeof ex.janus_wasm_get_fault_count === "function") ? (ex.janus_wasm_get_fault_count() >>> 0) : 0;
@@ -1550,6 +2029,33 @@ const fs = require("fs");
     block_count: blockCount,
     node_version: process.version
   };
+  if (typeof ex.janus_wasm_get_stdout_ptr === "function" && typeof ex.janus_wasm_get_stdout_len === "function") {
+    const sLen = ex.janus_wasm_get_stdout_len() >>> 0;
+    const sPtr = ex.janus_wasm_get_stdout_ptr() >>> 0;
+    payload.stdout = sLen > 0 ? Buffer.from(ex.memory.buffer, sPtr, sLen).toString("utf8") : "";
+    const eLen = (typeof ex.janus_wasm_get_stderr_len === "function") ? (ex.janus_wasm_get_stderr_len() >>> 0) : 0;
+    const ePtr = (typeof ex.janus_wasm_get_stderr_ptr === "function") ? (ex.janus_wasm_get_stderr_ptr() >>> 0) : 0;
+    payload.stderr = eLen > 0 ? Buffer.from(ex.memory.buffer, ePtr, eLen).toString("utf8") : "";
+    payload.exit_code = (typeof ex.janus_wasm_get_exit_code === "function") ? (ex.janus_wasm_get_exit_code() | 0) : guestRet;
+    payload.syscall_count = (typeof ex.janus_wasm_get_syscall_count === "function") ? (ex.janus_wasm_get_syscall_count() >>> 0) : 0;
+  }
+  if (typeof ex.janus_wasm_get_fb_ptr === "function" && typeof ex.janus_wasm_get_fb_w === "function" && typeof ex.janus_wasm_get_fb_h === "function") {
+    const fw = ex.janus_wasm_get_fb_w() >>> 0;
+    const fh = ex.janus_wasm_get_fb_h() >>> 0;
+    const fp = ex.janus_wasm_get_fb_ptr() >>> 0;
+    const fb = new Uint8Array(ex.memory.buffer, fp, fw * fh * 4);
+    let nz = 0;
+    for (let i = 0; i < fb.length; i += 4) {
+      if (fb[i] | fb[i + 1] | fb[i + 2] | fb[i + 3]) nz++;
+    }
+    payload.fb_w = fw;
+    payload.fb_h = fh;
+    payload.fb_nonzero_pixels = nz;
+    if (typeof ex.janus_wasm_get_fb_fnv_hi === "function" && typeof ex.janus_wasm_get_fb_fnv_lo === "function") {
+      const h = (BigInt(ex.janus_wasm_get_fb_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fb_fnv_lo() >>> 0);
+      payload.fb_fnv = h.toString(16).padStart(16, "0");
+    }
+  }
   process.stdout.write(JSON.stringify(payload) + "\n");
 })().catch((err) => {
   process.stderr.write(String(err && err.stack ? err.stack : err) + "\n");
@@ -1557,7 +2063,7 @@ const fs = require("fs");
 });
 '''
     proc = subprocess.run(
-        [node_bin, "-e", runner_js, str(wp)],
+        [node_bin, "-e", runner_js, str(wp), (stdin_bytes or b"").hex(), str(int(pad_bits))],
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -1576,7 +2082,7 @@ const fs = require("fs");
     block_count = int(data.get("block_count", 0))
     passed = (fault_count == 0) and (trap_count == 0) and (block_count > 0)
 
-    return {
+    out_dict: Dict[str, Any] = {
         "passed": passed,
         "guest_ret": int(data.get("guest_ret", 0)),
         "tx_len": int(data.get("tx_len", 0)),
@@ -1589,6 +2095,10 @@ const fs = require("fs");
         "block_count": block_count,
         "node_version": str(data.get("node_version", "")),
     }
+    for extra_k in ("stdout", "stderr", "exit_code", "syscall_count", "fb_w", "fb_h", "fb_nonzero_pixels", "fb_fnv"):
+        if extra_k in data:
+            out_dict[extra_k] = data[extra_k]
+    return out_dict
 
 
 # ---------------------------------------------------------------------------

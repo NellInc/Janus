@@ -1,4 +1,4 @@
-# JANUS-AOT Release Notes (v1.1.0)
+# JANUS-AOT Release Notes (v1.2.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) kernel driver, plugin, and firmware binary lifter, hardener, host-side protocol interposer, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
 

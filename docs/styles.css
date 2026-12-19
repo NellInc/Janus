@@ -1901,6 +1901,44 @@ pre {
   border-color: rgba(243, 246, 250, 0.6);
 }
 
+.hero-quick-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  max-width: 100%;
+}
+
+.hero-quick-label {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8ecaff;
+  margin-right: 2px;
+}
+
+.hero-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 246, 250, 0.24);
+  background: rgba(11, 23, 38, 0.58);
+  color: #e6eef7;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+.hero-quick-chip:hover {
+  background: rgba(142, 202, 255, 0.16);
+  border-color: rgba(142, 202, 255, 0.55);
+}
+
 .prov-dot {
   display: inline-block;
   width: 8px;

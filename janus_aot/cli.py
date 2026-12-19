@@ -1,4 +1,4 @@
-"""Command-line interface for JANUS-AOT (32 ISAs, 56 formats, 144 targets, Rosetta-free).
+"""Command-line interface for JANUS-AOT (33 ISAs, 56 formats, 144 targets, Rosetta-free).
 
 Usage:
   python3.14 -m janus_aot.cli inspect <driver_path_or_builtin>
@@ -134,23 +134,8 @@ def _lift_by_arch(driver, prefix: str | None, strict: bool):
     return lift_any_driver(driver, prefix=prefix, strict=strict)
 
 
-def _import_release_packager(command: str):
-    import importlib
-
-    target = f"{__package__}.release_packager" if __package__ else "release_packager"
-    try:
-        return importlib.import_module(".release_packager", __package__)
-    except ModuleNotFoundError as exc:
-        if exc.name in {target, "janus_aot.release_packager", "release_packager"}:
-            raise RuntimeError(
-                f"'{command}' requires janus_aot.release_packager, which is only shipped "
-                "in the standalone janus-aot packaging checkout (not this Janus checkout)"
-            ) from None
-        raise
-
-
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="janus-aot", description="JANUS-AOT clean-room universal driver converter (32 ISAs, 56 formats, 144 targets, Rosetta-free)")
+    ap = argparse.ArgumentParser(prog="janus-aot", description="JANUS-AOT clean-room universal driver converter (33 ISAs, 56 formats, 144 targets, Rosetta-free)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p_ins = sub.add_parser("inspect", help="Inspect any of 56 JANUS-AOT binary format families")
@@ -161,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     p_irf.add_argument("--arch", dest="hint_arch", default=None, help="Optional ISA hint")
     p_irf.add_argument("--base", dest="hint_base", default=None, help="Optional load base address (e.g. 0x8000)")
 
-    p_lift = sub.add_parser("lift", help="Lift driver (any of 32 CPU ISAs + PLC IL) to portable C")
+    p_lift = sub.add_parser("lift", help="Lift driver (any of 33 CPU ISAs + PLC IL) to portable C")
     p_lift.add_argument("driver")
     p_lift.add_argument("--out", required=True)
     p_lift.add_argument("--prefix", default=None)
@@ -243,6 +228,18 @@ def main(argv: list[str] | None = None) -> int:
     p_ui.add_argument("--host", default="127.0.0.1")
     p_ui.add_argument("--port", type=int, default=8765)
     p_ui.add_argument("--open", action="store_true")
+    p_ui.add_argument("--allow-lan", dest="allow_lan", action="store_true")
+    p_ui.add_argument("--bearer-token", dest="bearer_token", default=None)
+    p_ui.add_argument("--public-host", dest="public_host", default=None)
+    p_ui.add_argument("--max-upload-mb", dest="max_upload_mb", type=int, default=32)
+
+    p_batch = sub.add_parser("batch", help="Execute deterministic multi-target lifting from a schema_version: 1 YAML/JSON manifest")
+    p_batch.add_argument("manifest", help="Path to YAML or JSON batch manifest")
+    p_batch.add_argument("--report-json", dest="report_json", default=None)
+    p_batch.add_argument("--report-html", dest="report_html", default=None)
+    p_batch.add_argument("--out-dir", dest="out_dir", default=None)
+
+    sub.add_parser("plugins", help="List discovered external lifter and shim plugins via importlib.metadata entry points")
 
     p_bld = sub.add_parser("build", help="Lift and compile static PE32/PE32+ .sys, macOS Mach-O, or Linux .ko artifact")
     p_bld.add_argument("driver")
@@ -314,12 +311,6 @@ def main(argv: list[str] | None = None) -> int:
     p_w64.add_argument("--arch", choices=("x86_64", "arm64", "both"), default="x86_64")
     p_w64.add_argument("--verify-rosetta", action="store_true")
 
-    p_pb = sub.add_parser("build-pathb", help="Lift a legacy driver into a Ring-3 Path B zero-signing cross-ISA bundle for Windows 11 x64 or ARM64")
-    p_pb.add_argument("--source", required=True, help="Path to source driver binary or built-in driver key")
-    p_pb.add_argument("--target", choices=("win11-x64", "win11-arm64"), default="win11-x64")
-    p_pb.add_argument("--out-dir", required=True)
-    p_pb.add_argument("--non-strict", action="store_true")
-
     p_wd = sub.add_parser("build-wasm-demo", help="Reproducibly lift & compile zero-import browser WebAssembly showcase modules")
     p_wd.add_argument(
         "demo",
@@ -332,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_wd.add_argument("--out", required=True, help="Output .wasm file path")
     p_wd.add_argument("--out-wad-gz", dest="out_wad_gz", default=None, help="Optional trimmed E1M1 .wad.gz path (doomgeneric_freedoom)")
-    p_wd.add_argument("--rom-path", dest="rom_path", default=None, help="Input ROM/ELF file or directory (tobu_gameboy_sm83, neogeo_skylance_m68k, gba_arkanoid_arm32, ps2_cubes_r5900, ps3_rsxkit_ppc64, ps4_orbis_gnm_3d, ps5_prospero_rdna2_3d)")
+    p_wd.add_argument("--rom-path", dest="rom_path", default=None, help="Input ROM/ELF/repo path (tobu_gameboy_sm83, neogeo_skylance_m68k, gba_arkanoid_arm32, ps2_cubes_r5900, ps3_rsxkit_ppc64, ps4_orbis_gnm_3d, ps5_prospero_rdna2_3d)")
     p_wd.add_argument("--out-gfx-gz", dest="out_gfx_gz", default=None, help="Optional packed graphics .bin.gz path (neogeo_skylance_m68k)")
     p_wd.add_argument("--work-dir", dest="work_dir", default=None, help="Optional persistent build scratch directory")
     p_wd.add_argument("--shards", type=int, default=8, help="Parallel wasm32 C translation unit shard count")
@@ -341,9 +332,11 @@ def main(argv: list[str] | None = None) -> int:
     p_rw.add_argument("binary_path", help="Input guest binary path or built-in showcase name (e.g. unix_v7_pdp11_aout)")
     p_rw.add_argument("--out", required=True, help="Output .wasm path")
     p_rw.add_argument("--prefix", default=None, help="Optional C symbol prefix")
+    p_rw.add_argument("--mode", choices=("auto", "sandbox", "posix", "vfb"), default="auto", help="Zero-import WASM runtime shim (auto, sandbox, posix, or vfb 320x200)")
     p_rw.add_argument("--harden", action="store_true", help="Apply universal --harden containment")
     p_rw.add_argument("--non-strict", action="store_true", help="Allow partial lifting on unsupported opcodes")
     p_rw.add_argument("--wasm-size-opt", dest="wasm_size_opt", action="store_true", help="Apply -Oz size convergence")
+    p_rw.add_argument("--no-opt-hot-loops", dest="no_opt_hot_loops", action="store_true", help="Disable indirect-branch devirtualization and hot-loop gate fusion")
     p_rw.add_argument("--verify", action="store_true", help="Instantiate and execute emitted .wasm in zero-import Node.js sandbox")
 
     args = ap.parse_args(argv)
@@ -351,20 +344,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "inspect":
         print(json.dumps(inspect_driver_source(args.driver), indent=2))
         return 0
-
-    if args.cmd == "recomp-wasm":
-        from .recomp_wasm import recomp_binary_to_wasm
-        rep = recomp_binary_to_wasm(
-            args.binary_path,
-            args.out,
-            harden=bool(args.harden),
-            strict=(not bool(args.non_strict)),
-            size_opt=bool(args.wasm_size_opt),
-            verify_node=bool(args.verify),
-            prefix=args.prefix,
-        )
-        print(json.dumps(rep, indent=2))
-        return 0 if rep.get("passed") else 1
 
     if args.cmd == "inspect-raw-flash":
         from .universal_hardening_and_raw_flash import discover_raw_flash
@@ -375,7 +354,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if disc.detected_arch != "unknown" else 1
 
     if args.cmd == "catalog":
-        print(json.dumps({"targets": list_supported_targets(), "builtins": list_builtin_drivers()}, indent=2))
+        from .catalog import get_catalog_summary
+        summary = get_catalog_summary()
+        summary["targets"] = list_supported_targets()
+        summary["builtins"] = list_builtin_drivers()
+        print(json.dumps(summary, indent=2))
         return 0
 
     if args.cmd == "test-run":
@@ -504,15 +487,8 @@ def main(argv: list[str] | None = None) -> int:
             from .win_userland_recompiler import verify_pass38_windows_pe_userland
             out_rev["win_userland"] = verify_pass38_windows_pe_userland()
         if args.which in ("release_pkg", "all"):
-            try:
-                rp = _import_release_packager("verify-reversible --which release_pkg")
-            except RuntimeError as exc:
-                if args.which == "release_pkg":
-                    print(f"error: {exc}", file=sys.stderr)
-                    return 2
-                out_rev["release_pkg"] = {"passed": False, "error": str(exc)}
-            else:
-                out_rev["release_pkg"] = rp.verify_pass39_release_packaging()
+            from .release_packager import verify_pass39_release_packaging
+            out_rev["release_pkg"] = verify_pass39_release_packaging()
         if args.which in ("userland_mt", "all"):
             from .userland_mt_and_atomics import verify_pass40_multithreaded_pthreads_and_atomics
             out_rev["userland_mt"] = verify_pass40_multithreaded_pthreads_and_atomics()
@@ -526,15 +502,8 @@ def main(argv: list[str] | None = None) -> int:
             from .heavyweight_wild_rescue import verify_pass43_heavyweight_wild_rescue
             out_rev["heavyweight_wild"] = verify_pass43_heavyweight_wild_rescue()
         if args.which in ("docker_release", "all"):
-            try:
-                rp = _import_release_packager("verify-reversible --which docker_release")
-            except RuntimeError as exc:
-                if args.which == "docker_release":
-                    print(f"error: {exc}", file=sys.stderr)
-                    return 2
-                out_rev["docker_release"] = {"passed": False, "error": str(exc)}
-            else:
-                out_rev["docker_release"] = rp.verify_pass44_docker_and_standalone_release()
+            from .release_packager import verify_pass44_docker_and_standalone_release
+            out_rev["docker_release"] = verify_pass44_docker_and_standalone_release()
         if args.which in ("wild_dlopen", "all"):
             from .wild_compression_and_chained_dlopen import verify_pass45_wild_compression_and_chained_dlopen
             out_rev["wild_dlopen"] = verify_pass45_wild_compression_and_chained_dlopen()
@@ -591,6 +560,22 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.write(txt)
         return 0
 
+    if args.cmd == "recomp-wasm":
+        from .recomp_wasm import recomp_binary_to_wasm
+        rep = recomp_binary_to_wasm(
+            args.binary_path,
+            args.out,
+            harden=bool(args.harden),
+            strict=(not bool(args.non_strict)),
+            size_opt=bool(args.wasm_size_opt),
+            verify_node=bool(args.verify),
+            prefix=args.prefix,
+            mode=str(args.mode),
+            opt_hot_loops=(not bool(args.no_opt_hot_loops)),
+        )
+        print(json.dumps(rep, indent=2))
+        return 0 if rep.get("passed") else 1
+
     if args.cmd == "recomp-userland":
         bp = Path(args.binary_path)
         raw = bp.read_bytes()
@@ -638,22 +623,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if res.passed else 1
 
     if args.cmd == "package-release":
-        try:
-            rp = _import_release_packager("package-release")
-        except RuntimeError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 2
-        rep = rp.build_release_bundle(args.out_dir, verify_venv=bool(args.verify))
+        from .release_packager import build_release_bundle
+        rep = build_release_bundle(args.out_dir, verify_venv=bool(args.verify))
         print(json.dumps(rep, indent=2))
         return 0 if rep.get("passed") else 1
 
     if args.cmd == "export-standalone":
-        try:
-            rp = _import_release_packager("export-standalone")
-        except RuntimeError as exc:
-            print(f"error: {exc}", file=sys.stderr)
-            return 2
-        rep = rp.export_standalone_repo(args.out_dir)
+        from .release_packager import export_standalone_repo
+        rep = export_standalone_repo(args.out_dir)
         print(json.dumps(rep, indent=2))
         return 0 if rep.get("passed") else 1
 
@@ -933,42 +910,26 @@ def main(argv: list[str] | None = None) -> int:
         ok = all(a["valid"] for a in audits) and (not args.verify_rosetta or out["rosetta_bridge"]["exit_code"] == 0)
         return 0 if ok else 1
 
-    if args.cmd == "build-pathb":
-        import hashlib
-        from .universal_converter import _resolve_source_driver
-        drv = _resolve_source_driver(args.source)
-        lifted = lift_any_driver(drv, strict=(not args.non_strict))
-        out_dir = Path(args.out_dir)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        stem = Path(drv.name).stem
-        c_path = out_dir / f"{stem}_lifted_{args.target.replace('-', '_')}_pathb.c"
-        c_path.write_text(lifted.c_source, encoding="utf-8")
-        target_arch = "amd64" if args.target == "win11-x64" else "arm64"
-        manifest = {
-            "schema": "janus.aot.pathb_bundle.v1",
-            "source_name": drv.name,
-            "source_arch": drv.arch,
-            "source_format": drv.fmt,
-            "target": args.target,
-            "target_arch": target_arch,
-            "execution_ring": "ring3_user_mode_nt_executive_over_inbox_winusb_cross_isa_aot",
-            "foreign_driver_ran_in_ring0": False,
-            "lifted_blocks": lifted.block_count,
-            "lifted_insns": lifted.insn_count,
-            "unsupported_insns": len(getattr(lifted, "unsupported", [])),
-            "c_file": c_path.name,
-            "c_sha256": hashlib.sha256(c_path.read_bytes()).hexdigest(),
-            "credits": {
-                "hardware_credit": False,
-                "signing_credit": False,
-                "legal_credit": False,
-                "publication_credit": False,
-            },
-        }
-        m_path = out_dir / f"{stem}_pathb_manifest.json"
-        m_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        print(json.dumps(manifest, indent=2, sort_keys=True))
-        return 0 if manifest["unsupported_insns"] == 0 else 1
+    if args.cmd == "batch":
+        from .batch import run_batch_manifest
+        summary = run_batch_manifest(
+            Path(args.manifest),
+            report_json=Path(args.report_json) if args.report_json else None,
+            report_html=Path(args.report_html) if args.report_html else None,
+            out_dir=Path(args.out_dir) if args.out_dir else None,
+        )
+        print(json.dumps(summary, indent=2))
+        return 0 if summary["all_passed"] else 1
+
+    if args.cmd == "plugins":
+        from .plugins import discover_plugins
+        rep = discover_plugins()
+        print(json.dumps({
+            "lifters": {k: {"name": v.name, "abi": v.abi_version} for k, v in rep.lifters.items()},
+            "shims": {k: {"name": v.name, "abi": v.abi_version} for k, v in rep.shims.items()},
+            "warnings": rep.warnings,
+        }, indent=2))
+        return 0
 
     if args.cmd == "build-wasm-demo":
         from .wasm_demo_builders import build_wasm_demo

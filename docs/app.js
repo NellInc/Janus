@@ -12144,6 +12144,28 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
             fault_count: typeof ex.janus_wasm_get_fault_count === "function" ? (ex.janus_wasm_get_fault_count() >>> 0) : null,
             trap_count: typeof ex.janus_wasm_get_trap_count === "function" ? (ex.janus_wasm_get_trap_count() >>> 0) : null,
           };
+          if (typeof ex.janus_wasm_get_stdout_ptr === "function" && typeof ex.janus_wasm_get_stdout_len === "function") {
+            const sLen = ex.janus_wasm_get_stdout_len() >>> 0;
+            const sPtr = ex.janus_wasm_get_stdout_ptr() >>> 0;
+            const sTxt = (ex.memory && sLen > 0 && sPtr + sLen <= ex.memory.buffer.byteLength)
+              ? new TextDecoder().decode(new Uint8Array(ex.memory.buffer, sPtr, Math.min(sLen, 4096)))
+              : "";
+            sandboxReport.posix = {
+              stdout: sTxt,
+              exit_code: typeof ex.janus_wasm_get_exit_code === "function" ? (ex.janus_wasm_get_exit_code() | 0) : guestRet,
+              syscall_count: typeof ex.janus_wasm_get_syscall_count === "function" ? (ex.janus_wasm_get_syscall_count() >>> 0) : 0,
+            };
+          }
+          if (typeof ex.janus_wasm_get_fb_ptr === "function" && typeof ex.janus_wasm_get_fb_w === "function" && typeof ex.janus_wasm_get_fb_h === "function") {
+            const fw = ex.janus_wasm_get_fb_w() >>> 0;
+            const fh = ex.janus_wasm_get_fb_h() >>> 0;
+            const fp = ex.janus_wasm_get_fb_ptr() >>> 0;
+            const fbytes = fw * fh * 4;
+            if (ex.memory && fw > 0 && fh > 0 && fp + fbytes <= ex.memory.buffer.byteLength) {
+              sandboxReport.vfb = { width: fw, height: fh, nonzero_pixels: guestRet };
+              sandboxReport._vfb_rgba = new Uint8ClampedArray(ex.memory.buffer.slice(fp, fp + fbytes));
+            }
+          }
         }
       } catch (instErr) {
         sandboxReport = { instantiated: false, error: String(instErr) };
@@ -12166,7 +12188,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
         imports: imports.map((i) => `${i.module}.${i.name}(${i.kind})`),
         exports: exportsRaw.map((e) => ({ name: e.name, kind: e.kind })),
         sections,
-        live_sandbox: sandboxReport,
+        live_sandbox: sandboxReport ? { ...sandboxReport, _vfb_rgba: undefined } : null,
       }, null, 2),
     ].join("\n");
     return {
@@ -12200,6 +12222,9 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       cli_command: "",
       _wasm_verified: true,
       _elapsed_ms: elapsedMs,
+      _vfb_preview: sandboxReport && sandboxReport.vfb && sandboxReport._vfb_rgba
+        ? { width: sandboxReport.vfb.width, height: sandboxReport.vfb.height, rgba: sandboxReport._vfb_rgba }
+        : null,
     };
   }
 
@@ -12228,6 +12253,16 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
         if (request !== dropRequest) return;
         lastDropResult = wres;
         renderDropMetaGrid(wres, wres._elapsed_ms);
+        if (wres._vfb_preview && dropMetaGrid) {
+          const vCanvas = document.createElement("canvas");
+          vCanvas.id = "drop-vfb-canvas";
+          vCanvas.width = wres._vfb_preview.width;
+          vCanvas.height = wres._vfb_preview.height;
+          vCanvas.style.cssText = "grid-column:1/-1;width:100%;max-width:320px;height:auto;border-radius:6px;border:1px solid #334155;background:#020617;image-rendering:pixelated;";
+          const vCtx = vCanvas.getContext("2d");
+          if (vCtx) vCtx.putImageData(new ImageData(wres._vfb_preview.rgba, vCanvas.width, vCanvas.height), 0, 0);
+          dropMetaGrid.appendChild(vCanvas);
+        }
         activeDropView = "c";
         renderDropView();
         dropStatusPill.className = wres.import_count === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
@@ -12387,5 +12422,15 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
 
   document.querySelectorAll(".copy-btn").forEach((btn) => {
     btn.addEventListener("click", () => copyText(btn.dataset.copy || "", btn, "Copy"));
+  });
+
+  // 12. 30-second hero quick-try chips
+  document.querySelectorAll(".hero-quick-chip[data-quick-demo]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const key = chip.getAttribute("data-quick-demo");
+      if (!key) return;
+      const tab = document.querySelector(`.wasm-tab[data-wasm="${key}"]`);
+      if (tab) tab.click();
+    });
   });
 })();
