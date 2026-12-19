@@ -894,6 +894,8 @@ struct janus_x64_cpu {
     uint64_t fp_ymm_hi_lo[16];
     uint64_t fp_ymm_hi_hi[16];
     double fp_st[8];
+    uint32_t fp_st_top;
+    uint16_t fp_fsw;
     unsigned fp_ftop;
     uint16_t fp_fcw;
     uint32_t mxcsr_flags;
