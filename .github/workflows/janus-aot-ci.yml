@@ -26,6 +26,11 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
       - name: Install LLVM clang and lld (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -109,6 +114,7 @@ jobs:
             janus_aot/tests/test_pass82_roland_and_pi32v2.py \
             janus_aot/tests/test_recomp_wasm_v11.py \
             janus_aot/tests/test_recomp_wasm_v12.py \
+            janus_aot/tests/test_recomp_wasm_v13.py \
             -v
 
       - name: Verify live zero-import WebAssembly modules in Node.js

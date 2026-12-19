@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use JANUS or JANUS-AOT in your research or engineering work, please cite this software and preprint."
 title: "JANUS-AOT: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 33 CPU Architectures"
-version: "1.2.0"
+version: "1.3.0"
 date-released: "2026-12-19"
 license: "Apache-2.0"
 type: software
@@ -29,4 +29,4 @@ preferred-citation:
       affiliation: "Creed Space; European Responsible AI Office (EURAIO); University of Gloucestershire"
   year: 2026
   url: "https://janusrecomp.org/paper.html"
-  notes: "Technical Preprint, JANUS-AOT v1.2.0"
+  notes: "Technical Preprint, JANUS-AOT v1.3.0"

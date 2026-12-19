@@ -723,6 +723,8 @@ def devirtualize_indirect_dispatch_c(
     c_source: str,
     *,
     fuse_bb_gates: bool = True,
+    opt_dead_flags: bool = True,
+    opt_reg_cache: bool = True,
 ) -> Tuple[str, Dict[str, int]]:
     """Apply semantics-preserving indirect-branch devirtualization and hot-loop hints to lifted C.
 
@@ -828,15 +830,517 @@ def devirtualize_indirect_dispatch_c(
                 cold_hints_added += n_sub
                 out = out.replace(raw_cond, opt_cond)
 
+    # 4. Pass (f): Semantics-preserving lifted-C dead-flag elimination & block-local register caching
+    df_stats = {
+        "dead_flags_eliminated": 0,
+        "reg_loads_cached": 0,
+        "reg_blocks_cached": 0,
+    }
+    if opt_dead_flags or opt_reg_cache:
+        out, df_stats = optimize_lifted_c_dead_flags_and_regs(
+            out,
+            enable_dead_flags=opt_dead_flags,
+            enable_reg_cache=opt_reg_cache,
+        )
+
     stats = {
         "direct_fastpaths": direct_fastpaths,
         "bb_gates_fused": bb_gates_fused,
         "cold_hints_added": cold_hints_added,
+        "dead_flags_eliminated": df_stats["dead_flags_eliminated"],
+        "reg_loads_cached": df_stats["reg_loads_cached"],
+        "reg_blocks_cached": df_stats["reg_blocks_cached"],
         "verified_dispatch_targets": len(va_to_fn),
         "bytes_before": bytes_before,
         "bytes_after": len(out),
     }
     return out, stats
+
+
+# ---------------------------------------------------------------------------
+# Pass (f): Lifted-C Intra-Block Dead-Flag Elimination & Register Caching
+# ---------------------------------------------------------------------------
+_NOFLAG_X64_HELPERS_C = """
+#ifndef JANUS_V13_NOFLAG_HELPERS_DEFINED
+#define JANUS_V13_NOFLAG_HELPERS_DEFINED 1
+#include <stdint.h>
+static inline uint64_t janus_x64_nf_mask(uint64_t v, int bits) {
+    return (bits == 64) ? v : (v & ((1ull << bits) - 1ull));
+}
+static inline uint64_t janus_x64_nf_add(uint64_t a, uint64_t b, int bits) {
+    return janus_x64_nf_mask(a + b, bits);
+}
+static inline uint64_t janus_x64_nf_sub(uint64_t a, uint64_t b, int bits) {
+    return janus_x64_nf_mask(a - b, bits);
+}
+static inline uint64_t janus_x64_nf_shl(uint64_t a, uint32_t cnt, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    cnt &= (bits == 64) ? 63u : 31u;
+    if (cnt == 0u) return a & mask;
+    return (cnt >= (uint32_t)bits) ? 0ull : (((a & mask) << cnt) & mask);
+}
+static inline uint64_t janus_x64_nf_shr(uint64_t a, uint32_t cnt, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    cnt &= (bits == 64) ? 63u : 31u;
+    if (cnt == 0u) return a & mask;
+    return (cnt >= (uint32_t)bits) ? 0ull : ((a & mask) >> cnt);
+}
+static inline uint64_t janus_x64_nf_sar(uint64_t a, uint32_t cnt, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    cnt &= (bits == 64) ? 63u : 31u;
+    if (cnt == 0u) return a & mask;
+    int64_t sa = (bits == 8) ? (int64_t)(int8_t)a :
+                 (bits == 16) ? (int64_t)(int16_t)a :
+                 (bits == 32) ? (int64_t)(int32_t)a : (int64_t)a;
+    if (cnt >= (uint32_t)bits) return (sa < 0) ? mask : 0ull;
+    return ((uint64_t)(sa >> cnt)) & mask;
+}
+#endif /* JANUS_V13_NOFLAG_HELPERS_DEFINED */
+"""
+
+_BB_FN_HEADER_RE = re.compile(
+    r"^static\s+(?:JANUS_NOINLINE\s+)?void\s+"
+    r"(?P<fn>(?:B64_[0-9a-fA-F]+|B32_[0-9a-fA-F]+|[A-Za-z_][A-Za-z0-9_]*_bb_[0-9a-fA-F]+))"
+    r"\s*\(\s*(?P<ty>janus_(?:x64|pdp11|arm64)_cpu_t)\s*\*c\s*\)\s*\{$",
+    re.MULTILINE,
+)
+
+_X64_FLAG_CALL_RE = re.compile(
+    r"\b(x64_(?:logic|add|sub|inc|dec|shl|shr|sar)_flags)\s*\("
+)
+_X64_FLAG_READ_TOKENS = (
+    "x64_cc_",
+    "c->rflags",
+    "x64_adc",
+    "x64_sbb",
+    "x64_rcl",
+    "x64_rcr",
+    "x64_rol",
+    "x64_ror",
+    "x64_bt",
+    "x64_cmov",
+    "x64_set",
+    "on_import",
+    "return ",
+    "goto ",
+    "switch (",
+)
+_PDP11_PSW_FULL_CLOBBER_RE = re.compile(
+    r"c->psw\s*=\s*\(uint16_t\)\(\(c->psw\s*&\s*\(uint16_t\)~0x000Fu\)\s*\|"
+)
+_PDP11_SET_NZ_RE = re.compile(r"\s*pdp11_set_nz(?:8|16)\(c,\s*[^;)]+\);")
+_PDP11_READ_TOKENS = (
+    "pdp11_adc",
+    "pdp11_sbc",
+    "pdp11_rol",
+    "pdp11_ror",
+    "pdp11_sxt",
+    "pdp11_add",
+    "pdp11_sub",
+    "pdp11_asl",
+    "pdp11_asr",
+    "on_import",
+    "return ",
+    "goto ",
+    "if (",
+    "switch (",
+)
+
+
+def _find_call_span(line: str, open_paren_idx: int) -> Tuple[int, List[str]]:
+    """Parse balanced C call arguments starting at `open_paren_idx` (the '(')."""
+    depth = 0
+    args: List[str] = []
+    cur: List[str] = []
+    i = open_paren_idx
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if ch == "(":
+            if depth > 0:
+                cur.append(ch)
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                args.append("".join(cur).strip())
+                return i, args
+            cur.append(ch)
+        elif ch == "," and depth == 1:
+            args.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(ch)
+        i += 1
+    return -1, []
+
+
+def _optimize_x64_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
+    """Intra-block backward dead-flag elimination on lifted `janus_x64_cpu_t` lines."""
+    out = list(body)
+    flags_live = True
+    eliminated = 0
+
+    for idx in range(len(out) - 1, -1, -1):
+        line = out[idx]
+        s = line.strip()
+        if not s or s.startswith("/*") or s.startswith("//") or s == "c->block_count++;":
+            continue
+        if "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
+            continue
+
+        # Conservative barrier on any flag read, branch, control transfer, or unknown helper
+        has_flag_read = any(tok in s for tok in _X64_FLAG_READ_TOKENS)
+        if not has_flag_read and "if (" in s:
+            has_flag_read = True
+        if has_flag_read:
+            flags_live = True
+            continue
+
+        m = _X64_FLAG_CALL_RE.search(line)
+        if not m:
+            # Any unknown call taking `c` (other than pure register/mem/flagless ops) is conservative
+            if re.search(r"\b(?!x64_[rw](?:64|32|16|8l|8h)\b|janus_x64_mem_|janus_x64_nf_)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]", s):
+                flags_live = True
+            continue
+
+        # Only rewrite single flag-call statements so ordering within one line stays exact
+        if len(list(_X64_FLAG_CALL_RE.finditer(line))) != 1:
+            flags_live = True
+            continue
+
+        fn_name = m.group(1)
+        open_idx = line.find("(", m.start())
+        close_idx, args = _find_call_span(line, open_idx)
+        if close_idx < 0 or not args or args[0] != "c":
+            flags_live = True
+            continue
+
+        # Check whether this call reads carry/flags itself (e.g. adc/sbb non-zero cin)
+        is_full_overwrite = False
+        replacement: Optional[str] = None
+        if fn_name == "x64_logic_flags" and len(args) == 3:
+            is_full_overwrite = True
+            if not flags_live:
+                replacement = f"janus_x64_nf_mask({args[1]}, {args[2]})"
+        elif fn_name == "x64_add_flags" and len(args) == 5:
+            if args[3] in ("0ull", "0u", "0"):
+                is_full_overwrite = True
+                if not flags_live:
+                    replacement = f"janus_x64_nf_add({args[1]}, {args[2]}, {args[4]})"
+            else:
+                flags_live = True
+                continue
+        elif fn_name == "x64_sub_flags" and len(args) == 5:
+            if args[3] in ("0ull", "0u", "0"):
+                is_full_overwrite = True
+                if not flags_live:
+                    replacement = f"janus_x64_nf_sub({args[1]}, {args[2]}, {args[4]})"
+            else:
+                flags_live = True
+                continue
+        elif fn_name == "x64_inc_flags" and len(args) == 3:
+            if not flags_live:
+                replacement = f"janus_x64_nf_add({args[1]}, 1ull, {args[2]})"
+        elif fn_name == "x64_dec_flags" and len(args) == 3:
+            if not flags_live:
+                replacement = f"janus_x64_nf_sub({args[1]}, 1ull, {args[2]})"
+        elif fn_name == "x64_shl_flags" and len(args) == 4:
+            if not flags_live:
+                replacement = f"janus_x64_nf_shl({args[1]}, {args[2]}, {args[3]})"
+        elif fn_name == "x64_shr_flags" and len(args) == 4:
+            if not flags_live:
+                replacement = f"janus_x64_nf_shr({args[1]}, {args[2]}, {args[3]})"
+        elif fn_name == "x64_sar_flags" and len(args) == 4:
+            if not flags_live:
+                replacement = f"janus_x64_nf_sar({args[1]}, {args[2]}, {args[3]})"
+
+        if replacement is not None:
+            out[idx] = line[: m.start()] + replacement + line[close_idx + 1 :]
+            eliminated += 1
+
+        if is_full_overwrite:
+            flags_live = False
+
+    return out, eliminated
+
+
+def _optimize_pdp11_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
+    """Intra-block backward dead-flag elimination on lifted `janus_pdp11_cpu_t` lines."""
+    out = list(body)
+    nzv_live = True
+    eliminated = 0
+
+    for idx in range(len(out) - 1, -1, -1):
+        line = out[idx]
+        s = line.strip()
+        if not s or s.startswith("/*") or s.startswith("//") or s == "c->block_count++;":
+            continue
+        if "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
+            continue
+        if any(tok in s for tok in _PDP11_READ_TOKENS):
+            nzv_live = True
+            continue
+        if _PDP11_PSW_FULL_CLOBBER_RE.search(s):
+            nzv_live = False
+            continue
+        if "c->psw" in s or "PDP11_" in s:
+            nzv_live = True
+            continue
+        if "pdp11_cmp8(" in s or "pdp11_cmp16(" in s:
+            nzv_live = False
+            continue
+        if _PDP11_SET_NZ_RE.search(line):
+            if not nzv_live:
+                out[idx] = _PDP11_SET_NZ_RE.sub("", line)
+                eliminated += 1
+            nzv_live = False
+            continue
+        if re.search(r"\b(?!pdp11_[rw](?:8|16)\b)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]", s):
+            nzv_live = True
+
+    return out, eliminated
+
+
+def _is_safe_regcache_line(s: str, isa: str) -> bool:
+    """Return True iff `s` never aliases or passes `c` outside whitelisted full-register accessors."""
+    if not s or s.startswith("/*") or s.startswith("//"):
+        return True
+    for bad in (
+        "return ", "return;", "goto ", "if (", "else", "for (", "while (", "switch (",
+        "on_import", "janus_harden", "g_janus_harden", "c->block_count", "c->halted",
+        "c->r[", "c->x[", "c->rip", "c->pc", "c->sp", "c->rflags", "c->nzcv",
+    ):
+        if bad in s:
+            return False
+    if isa == "x64":
+        for bad in ("x64_r8", "x64_w8", "x64_r16", "x64_w16", "x64_push", "x64_pop"):
+            if bad in s:
+                return False
+        # Reject any other call passing `c` (other than x64_r64/r32/w64/w32)
+        if re.search(r"\b(?!x64_[rw](?:64|32)\b)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]", s):
+            return False
+    else:
+        for bad in ("a64_sp", "a64_sub64_flags", "a64_add64_flags", "a64_sub32_flags", "a64_add32_flags"):
+            if bad in s:
+                return False
+        if re.search(r"\b(?!a64_[rw](?:32)?\b)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]", s):
+            return False
+    return True
+
+
+def _rewrite_regcache_line(line: str, cached: Dict[int, str], isa: str) -> Tuple[str, int]:
+    """Rewrite full-width register reads and writes in a single line using balanced-paren parsing."""
+    if isa == "x64":
+        r64_fn, r32_fn, w64_fn, w32_fn = "x64_r64", "x64_r32", "x64_w64", "x64_w32"
+    else:
+        r64_fn, r32_fn, w64_fn, w32_fn = "a64_r", "a64_r32", "a64_w", "a64_w32"
+
+    accesses = 0
+    s = line
+    # 1. Replace reads first (simple constant-index calls with no nested commas)
+    for rfn, is32 in ((r64_fn, False), (r32_fn, True)):
+        pat = re.compile(r"\b" + rfn + r"\(\s*c\s*,\s*(\d+)\s*\)")
+
+        def _repl_r(m: re.Match[str], _is32: bool = is32) -> str:
+            nonlocal accesses
+            reg = int(m.group(1))
+            var = cached.get(reg)
+            if not var:
+                return m.group(0)
+            accesses += 1
+            return f"((uint32_t){var})" if _is32 else var
+
+        s = pat.sub(_repl_r, s)
+
+    # 2. Replace writes with balanced-paren value expressions
+    for wfn, is32 in ((w64_fn, False), (w32_fn, True)):
+        pat = re.compile(r"\b" + wfn + r"\(\s*c\s*,\s*(\d+)\s*,")
+        pos = 0
+        while True:
+            m = pat.search(s, pos)
+            if not m:
+                break
+            reg = int(m.group(1))
+            var = cached.get(reg)
+            if not var:
+                pos = m.end()
+                continue
+            open_idx = s.find("(", m.start())
+            close_idx, args = _find_call_span(s, open_idx)
+            if close_idx < 0 or len(args) != 3:
+                pos = m.end()
+                continue
+            val_expr = args[2]
+            repl = (
+                f"({var} = (uint64_t)(uint32_t)({val_expr}))"
+                if is32
+                else f"({var} = (uint64_t)({val_expr}))"
+            )
+            s = s[: m.start()] + repl + s[close_idx + 1 :]
+            accesses += 1
+            pos = m.start() + len(repl)
+
+    return s, accesses
+
+
+def _optimize_block_reg_cache(body: List[str], isa: str) -> Tuple[List[str], int, int]:
+    """Promote hot `c->r[k]` / `c->x[k]` registers to C locals across pure ALU spans."""
+    if isa == "x64":
+        reg_pat = re.compile(r"\bx64_(?P<rw>[rw])(?:64|32)\(\s*c\s*,\s*(?P<idx>\d+)\b")
+        field_name = "r"
+        skip_regs: Set[int] = set()
+    elif isa == "arm64":
+        reg_pat = re.compile(r"\ba64_(?P<rw>[rw])(?:32)?\(\s*c\s*,\s*(?P<idx>\d+)\b")
+        field_name = "x"
+        skip_regs = {31}  # XZR / WZR is hardwired zero
+    else:
+        return body, 0, 0
+
+    out: List[str] = []
+    n = len(body)
+    i = 0
+    span_id = 0
+    total_saved = 0
+    did_cache = False
+
+    while i < n:
+        if not _is_safe_regcache_line(body[i].strip(), isa):
+            out.append(body[i])
+            i += 1
+            continue
+
+        start = i
+        while i < n and _is_safe_regcache_line(body[i].strip(), isa):
+            i += 1
+        span = body[start:i]
+
+        counts: Counter = Counter()
+        written: Set[int] = set()
+        for ln in span:
+            s = ln.strip()
+            if not s or s.startswith("/*") or s.startswith("//"):
+                continue
+            for rm in reg_pat.finditer(s):
+                ridx = int(rm.group("idx"))
+                if ridx in skip_regs:
+                    continue
+                counts[ridx] += 1
+                if rm.group("rw") == "w":
+                    written.add(ridx)
+
+        hot_regs = [r for r, cnt in counts.most_common(12) if cnt >= 2]
+        if not hot_regs:
+            out.extend(span)
+            continue
+
+        span_id += 1
+        cached = {r: f"_jrc{span_id}_{r}" for r in sorted(hot_regs)}
+        rewritten_span: List[str] = []
+        span_accesses = 0
+        for ln in span:
+            s = ln.strip()
+            if not s or s.startswith("/*") or s.startswith("//"):
+                rewritten_span.append(ln)
+                continue
+            new_ln, acc = _rewrite_regcache_line(ln, cached, isa)
+            rewritten_span.append(new_ln)
+            span_accesses += acc
+
+        # Net saved pointer accesses = promoted accesses minus 1 entry load per reg minus 1 exit store per dirty reg
+        dirty_hot = sorted(r for r in hot_regs if r in written)
+        overhead = len(hot_regs) + len(dirty_hot)
+        if span_accesses > overhead:
+            for r in sorted(hot_regs):
+                out.append(f"    uint64_t {cached[r]} = c->{field_name}[{r}];")
+            out.extend(rewritten_span)
+            for r in dirty_hot:
+                out.append(f"    c->{field_name}[{r}] = {cached[r]};")
+            total_saved += span_accesses - overhead
+            did_cache = True
+        else:
+            out.extend(span)
+
+    return out, total_saved, (1 if did_cache else 0)
+
+
+def optimize_lifted_c_dead_flags_and_regs(
+    c_source: str,
+    *,
+    enable_dead_flags: bool = True,
+    enable_reg_cache: bool = True,
+) -> Tuple[str, Dict[str, int]]:
+    """Run Pass (f): intra-block dead-flag elimination and block-local register caching on lifted C.
+
+    Strictly preserves all `--harden` guards (canary, bounds, CFI, MMIO, fuel) and flushes
+    cached registers before every control transfer, helper call, or hardening gate.
+    """
+    lines = c_source.splitlines()
+    out_lines: List[str] = []
+    dead_flags_total = 0
+    reg_loads_total = 0
+    reg_blocks_total = 0
+    need_x64_nf_helpers = False
+
+    n = len(lines)
+    i = 0
+    while i < n:
+        ln = lines[i]
+        m = _BB_FN_HEADER_RE.match(ln)
+        if not m:
+            out_lines.append(ln)
+            i += 1
+            continue
+
+        cpu_ty = m.group("ty")
+        body_start = i + 1
+        j = body_start
+        while j < n and lines[j] != "}":
+            j += 1
+        if j >= n:
+            out_lines.extend(lines[i:])
+            break
+
+        body = lines[body_start:j]
+        if enable_dead_flags:
+            if cpu_ty == "janus_x64_cpu_t":
+                body, df = _optimize_x64_block_dead_flags(body)
+                if df > 0:
+                    dead_flags_total += df
+                    need_x64_nf_helpers = True
+            elif cpu_ty == "janus_pdp11_cpu_t":
+                body, df = _optimize_pdp11_block_dead_flags(body)
+                dead_flags_total += df
+
+        if enable_reg_cache and cpu_ty in ("janus_x64_cpu_t", "janus_arm64_cpu_t"):
+            isa = "x64" if cpu_ty == "janus_x64_cpu_t" else "arm64"
+            body, saved, blk = _optimize_block_reg_cache(body, isa)
+            reg_loads_total += saved
+            reg_blocks_total += blk
+
+        out_lines.append(ln)
+        out_lines.extend(body)
+        out_lines.append("}")
+        i = j + 1
+
+    result = "\n".join(out_lines) + ("\n" if c_source.endswith("\n") else "")
+    if need_x64_nf_helpers and "JANUS_V13_NOFLAG_HELPERS_DEFINED" not in result:
+        anchor = "#endif /* JANUS_X64_RUNTIME_DEFINED */"
+        if anchor in result:
+            result = result.replace(anchor, anchor + _NOFLAG_X64_HELPERS_C, 1)
+        else:
+            # Insert right before first basic block definition
+            first_bb = _BB_FN_HEADER_RE.search(result)
+            if first_bb:
+                result = result[: first_bb.start()] + _NOFLAG_X64_HELPERS_C + "\n" + result[first_bb.start() :]
+            else:
+                result = _NOFLAG_X64_HELPERS_C + "\n" + result
+
+    return result, {
+        "dead_flags_eliminated": dead_flags_total,
+        "reg_loads_cached": reg_loads_total,
+        "reg_blocks_cached": reg_blocks_total,
+    }
 
 
 __all__ = [
@@ -862,6 +1366,7 @@ __all__ = [
     "emit_optimized_function_c",
     "emit_outlined_harden_helpers_c",
     "get_isa_flag_semantics",
+    "optimize_lifted_c_dead_flags_and_regs",
     "pass_dead_flag_elimination",
     "pass_hot_register_ssa_promotion",
     "partition_cfg_functions",

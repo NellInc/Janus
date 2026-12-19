@@ -482,22 +482,32 @@ async function main() {
       errors.push(`Pass 81 keyboard ] was hijacked while focused inside textarea: ${bombeBefore} -> ${bombeAfter}`);
     }
 
-    // E. v1.2.0 Site Alignment, 30s Hero Quick-Try Strip, Power Tools JNST v1 Save/Load, & Instant .wasm Verifier
-    const v12Check = await page.evaluate(() => {
+    // E. v1.3.0 Site Alignment, 30s Hero Quick-Try Strip, Power Tools JNST v1 Save/Load, & Interactive Playground Proofs
+    const v13Check = await page.evaluate(() => {
       const tooling = document.getElementById("tooling")?.textContent || "";
       const footer = document.querySelector(".site-footer")?.textContent || "";
       const hasPi32Btn = Boolean(document.querySelector('.drop-sample-btn[data-name="fm1_pi32v2_synth.fwsc"]'));
+      const hasVfsWasmBtn = Boolean(document.querySelector('.drop-sample-btn[data-name="posix_vfs_upper_x64.wasm"]'));
+      const hasVfbAudBtn = Boolean(document.querySelector('.drop-sample-btn[data-name="vfb_audio_pi32v2.wasm"]'));
+      const hasTrapProbeBtn = Boolean(document.getElementById("drop-probe-traps-btn"));
+      const hasDiffTab = Boolean(document.getElementById("drop-view-diff"));
+      const hasExportHtml = Boolean(document.getElementById("drop-export-html"));
       const quickChips = document.querySelectorAll(".hero-quick-chip").length;
       return {
-        hasV120Tooling: tooling.includes("v1.2.0") && tooling.includes("janus-aot:1.2.0"),
-        hasV120Footer: footer.includes("JANUS-AOT v1.2.0"),
+        hasV130Tooling: tooling.includes("v1.3.0") && tooling.includes("janus-aot:1.3.0"),
+        hasV130Footer: footer.includes("JANUS-AOT v1.3.0"),
         hasPi32Btn,
+        hasVfsWasmBtn,
+        hasVfbAudBtn,
+        hasTrapProbeBtn,
+        hasDiffTab,
+        hasExportHtml,
         quickChips,
       };
     });
-    report.v12 = v12Check;
-    if (!v12Check.hasV120Tooling || !v12Check.hasV120Footer || !v12Check.hasPi32Btn || v12Check.quickChips < 4) {
-      errors.push(`v1.2.0 site alignment check failed: ${JSON.stringify(v12Check)}`);
+    report.v13 = v13Check;
+    if (!v13Check.hasV130Tooling || !v13Check.hasV130Footer || !v13Check.hasPi32Btn || !v13Check.hasVfsWasmBtn || !v13Check.hasVfbAudBtn || !v13Check.hasTrapProbeBtn || !v13Check.hasDiffTab || !v13Check.hasExportHtml || v13Check.quickChips < 4) {
+      errors.push(`v1.3.0 site alignment check failed: ${JSON.stringify(v13Check)}`);
     }
 
     // Verify 30s quick-try chip switches active demo directly
@@ -505,7 +515,7 @@ async function main() {
     await page.waitForTimeout(400);
     const activeAfterQuick = await page.evaluate(() => window.__janusActiveWasm?.url || "");
     if (!activeAfterQuick.includes("second_reality")) {
-      errors.push(`v1.2.0 hero quick-try chip failed to activate second_reality: got ${activeAfterQuick}`);
+      errors.push(`v1.3.0 hero quick-try chip failed to activate second_reality: got ${activeAfterQuick}`);
     }
 
     // Verify Inspect Live WASM + JNST v1 linear-memory save/load roundtrip & SHA-256 mismatch rejection
@@ -529,12 +539,10 @@ async function main() {
       }
       if (!capturedBlob) return { ok: false, reason: "no_blob_exported" };
       const snapBytes = new Uint8Array(await capturedBlob.arrayBuffer());
-      // Mutate live memory, restore from snapshot, confirm byte restored
       u8[16] = (origByte ^ 0xA5) & 0xFF;
       const stLoad = document.createElement("span");
       await mod.importStateSnapshot(new File([snapBytes], "ok.janus-state"), stLoad);
       const restoredOk = (new Uint8Array(active.memory.buffer)[16] === origByte) && stLoad.textContent.includes("Restored");
-      // Tamper SHA-256 in uncompressed JNST header -> must refuse restore
       const badHdr = new Uint8Array(64);
       badHdr.set([0x4A, 0x4E, 0x53, 0x54], 0);
       new DataView(badHdr.buffer).setUint32(4, 1, true);
@@ -544,12 +552,52 @@ async function main() {
       const refusedBad = stBad.textContent.includes("Refused restore");
       return { ok: restoredOk && refusedBad, restoredOk, refusedBad, loadMsg: stLoad.textContent, badMsg: stBad.textContent };
     });
-    report.v12.jnst = jnstCheck;
+    report.v13.jnst = jnstCheck;
     if (!jnstCheck.ok) {
-      errors.push(`v1.2.0 JNST v1 linear-memory check failed: ${JSON.stringify(jnstCheck)}`);
+      errors.push(`v1.3.0 JNST v1 linear-memory check failed: ${JSON.stringify(jnstCheck)}`);
     }
 
-    // Verify instant zero-Pyodide .wasm verifier & live sandbox runner via #drop-file-input
+    // Verify 1-click zero-import POSIX+VFS .wasm execution in #drop-lifter
+    await page.click('.drop-sample-btn[data-name="posix_vfs_upper_x64.wasm"]');
+    await page.waitForFunction(
+      () => (document.getElementById("drop-output")?.textContent || "").includes("VFS-OK:13:out.txt"),
+      null,
+      { timeout: 10000 }
+    );
+    const vfsDropTxt = await page.textContent("#drop-output");
+    const exportEnabled = await page.evaluate(() => !document.getElementById("drop-export-html").disabled);
+    report.v13.vfsWasmOk = vfsDropTxt.includes("VFS-OK:13:out.txt") && vfsDropTxt.includes("JANUS-VFS-V13") && exportEnabled;
+    if (!report.v13.vfsWasmOk) {
+      errors.push("v1.3.0 1-click POSIX+VFS .wasm sample check failed");
+    }
+
+    // Verify 1-click zero-import VFB+Audio .wasm canvas + PCM button
+    await page.click('.drop-sample-btn[data-name="vfb_audio_pi32v2.wasm"]');
+    await page.waitForFunction(
+      () => Boolean(document.getElementById("drop-vfb-canvas")) && Boolean(document.getElementById("drop-play-pcm-btn")),
+      null,
+      { timeout: 10000 }
+    );
+    const vfbCanvasOk = await isCanvasNonBlank(page, "#drop-vfb-canvas");
+    report.v13.vfbAudioOk = vfbCanvasOk.ok;
+    if (!vfbCanvasOk.ok) {
+      errors.push(`v1.3.0 VFB+Audio canvas blank: ${JSON.stringify(vfbCanvasOk)}`);
+    }
+
+    // Verify live 5-trap --harden WASM probe button (-11..-15)
+    await page.click("#drop-probe-traps-btn");
+    await page.waitForFunction(
+      () => (document.getElementById("drop-status-pill")?.textContent || "").includes("5/5 --HARDEN TRAPS FIRED"),
+      null,
+      { timeout: 10000 }
+    );
+    const trapTxt = await page.textContent("#drop-output");
+    report.v13.trapProbeOk = trapTxt.includes('"all_five_traps_verified": true') && trapTxt.includes("-11") && trapTxt.includes("-15");
+    if (!report.v13.trapProbeOk) {
+      errors.push("v1.3.0 live 5-trap --harden probe failed");
+    }
+
+    // Verify instant zero-Pyodide .wasm verifier via #drop-file-input
     const pdpWasmPath = path.join(DOCS_DIR, "assets", "wasm", "pdp11_v7_1975.wasm");
     await page.setInputFiles("#drop-file-input", pdpWasmPath);
     await page.waitForFunction(
@@ -558,9 +606,9 @@ async function main() {
       { timeout: 10000 }
     );
     const dropOutTxt = await page.textContent("#drop-output");
-    report.v12.wasmDropOk = dropOutTxt.includes("ZERO HOST IMPORTS VERIFIED") && dropOutTxt.includes("JANUS-UNIX-V7-PDP11-1975!");
-    if (!report.v12.wasmDropOk) {
-      errors.push("v1.2.0 instant .wasm drop verifier did not run pdp11_v7_1975.wasm cleanly");
+    report.v13.wasmDropOk = dropOutTxt.includes("ZERO HOST IMPORTS VERIFIED") && dropOutTxt.includes("JANUS-UNIX-V7-PDP11-1975!");
+    if (!report.v13.wasmDropOk) {
+      errors.push("v1.3.0 instant .wasm drop verifier did not run pdp11_v7_1975.wasm cleanly");
     }
 
     if (intErrs.length) errors.push(`Interactive console/network errors: ${intErrs.join("; ")}`);

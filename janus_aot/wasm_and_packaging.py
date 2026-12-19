@@ -216,6 +216,7 @@ class WasmAudit:
     activation_note: str
     valid: bool
     errors: List[str] = field(default_factory=list)
+    imports: List[str] = field(default_factory=list)
 
 
 def _read_uleb128(data: bytes, pos: int, end: int) -> Tuple[int, int]:
@@ -240,6 +241,7 @@ def audit_wasm_module(
     c_source_path: str = "",
     required_exports: Sequence[str] = REQUIRED_WASM_EXPORTS,
     allow_imports: bool = False,
+    allowed_import_modules: Optional[Sequence[str]] = None,
 ) -> WasmAudit:
     """Pure-Python WebAssembly binary parser & structural auditor."""
     p = Path(wasm_path)
@@ -376,6 +378,11 @@ def audit_wasm_module(
 
     if not allow_imports and imports_found:
         errors.append(f"Freestanding WASM module has unexpected host imports: {imports_found}")
+    elif allow_imports and allowed_import_modules is not None:
+        allowed_mods = set(allowed_import_modules)
+        bad_imps = [imp for imp in imports_found if imp.split(".", 1)[0] not in allowed_mods]
+        if bad_imps:
+            errors.append(f"WASM module has imports outside allowed modules {sorted(allowed_mods)}: {bad_imps}")
 
     export_set = set(exports)
     for req in required_exports:
@@ -384,7 +391,7 @@ def audit_wasm_module(
 
     return WasmAudit(
         path=str(p),
-        target="wasm32_sandbox",
+        target="wasm32_wasi" if (allow_imports and allowed_import_modules) else "wasm32_sandbox",
         source_arch=source_arch,
         size_bytes=len(raw),
         sha256=sha,
@@ -396,6 +403,7 @@ def audit_wasm_module(
         activation_note=WASM_ACTIVATION_NOTE,
         valid=(len(errors) == 0),
         errors=errors,
+        imports=imports_found,
     )
 
 
@@ -1431,18 +1439,20 @@ POSIX_WASM_ARCHES: Tuple[str, ...] = ("x86_64", "arm64", "riscv64")
 
 
 def detect_wasm_runtime_mode(lift: LiftResult) -> str:
-    """Auto-select zero-import WASM runtime mode ('posix', 'vfb', or 'sandbox')."""
+    """Auto-select zero-import WASM runtime mode ('posix', 'vfb_audio', 'vfb', or 'sandbox')."""
     src = lift.c_source
     if lift.arch in POSIX_WASM_ARCHES and "0xFFFF0000u" in src:
         return "posix"
     if "0xF0000000" in src or "0xf0000000" in src or "0xF0040000" in src or "0xf0040000" in src:
         if "0x0300" not in src and "0xE300" not in src and lift.arch not in ("mips_be", "s390x", "parisc", "sh4", "tricore"):
+            if "0xF0050000" in src or "0xf0050000" in src:
+                return "vfb_audio"
             return "vfb"
     return "sandbox"
 
 
-def _wasm_posix_c_source(lift: LiftResult) -> str:
-    """Emit zero-import WebAssembly POSIX syscall shim for multi-section Linux ELF64 user binaries."""
+def _wasm_posix_c_source(lift: LiftResult, *, wasi_stdio: bool = False) -> str:
+    """Emit zero-import (or WASI Preview 1) WebAssembly POSIX + Virtual FS runtime for Linux ELF64 binaries."""
     arch = lift.arch
     if arch not in POSIX_WASM_ARCHES:
         raise ValueError(
@@ -1470,12 +1480,18 @@ def _wasm_posix_c_source(lift: LiftResult) -> str:
         )
         sig = "static void _janus_wasm_posix_syscall(janus_x64_cpu_t *c, uint32_t idx)"
         unused_name = ""
-        nr_e, a0_e, a1_e, a2_e = "c->r[0]", "c->r[7]", "c->r[6]", "c->r[2]"
+        nr_e, a0_e, a1_e, a2_e, a3_e = "c->r[0]", "c->r[7]", "c->r[6]", "c->r[2]", "c->r[10]"
         ret_set = "c->r[0] = (uint64_t)(int64_t)(res);"
-        sp_init = "    cpu.r[4] = 0x000000004000E000ull;\n"
-        sys_read, sys_write, sys_writev, sys_brk, sys_getpid, sys_clock, sys_exit, sys_exit_grp = (
-            0, 1, 20, 12, 39, 228, 60, 231
+        sp_init = (
+            "    cpu.r[4] = JANUS_POSIX_STACK_TOP;\n"
+            "    cpu.r[7] = (uint64_t)argc_val;\n"
+            "    cpu.r[6] = JANUS_POSIX_STACK_TOP + 8ull;\n"
         )
+        sys_read, sys_write, sys_open, sys_close, sys_fstat = 0, 1, 2, 3, 5
+        sys_lseek, sys_mmap, sys_munmap, sys_brk, sys_ioctl = 8, 9, 11, 12, 16
+        sys_writev, sys_getpid, sys_exit, sys_getcwd, sys_clock = 20, 39, 60, 79, 228
+        sys_exit_grp, sys_openat, sys_newfstatat = 231, 257, 262
+        stat_mode_off, stat_size_off, stat_nlink_off, stat_blksize_off = 24, 48, 16, 56
     elif arch == "arm64":
         cpu_ty, bus_ty, bus_map, r8_fn, w8_fn, w64_fn = (
             "janus_arm64_cpu_t", "janus_arm64_bus_t", "janus_arm64_bus_map",
@@ -1483,12 +1499,18 @@ def _wasm_posix_c_source(lift: LiftResult) -> str:
         )
         sig = "static void _janus_wasm_posix_syscall(janus_arm64_cpu_t *c, uint32_t idx, const char *name)"
         unused_name = "(void)name;"
-        nr_e, a0_e, a1_e, a2_e = "c->x[8]", "c->x[0]", "c->x[1]", "c->x[2]"
+        nr_e, a0_e, a1_e, a2_e, a3_e = "c->x[8]", "c->x[0]", "c->x[1]", "c->x[2]", "c->x[3]"
         ret_set = "c->x[0] = (uint64_t)(int64_t)(res);"
-        sp_init = "    cpu.sp = 0x000000004000E000ull;\n"
-        sys_read, sys_write, sys_writev, sys_brk, sys_getpid, sys_clock, sys_exit, sys_exit_grp = (
-            63, 64, 66, 214, 172, 113, 93, 94
+        sp_init = (
+            "    cpu.sp = JANUS_POSIX_STACK_TOP;\n"
+            "    cpu.x[0] = (uint64_t)argc_val;\n"
+            "    cpu.x[1] = JANUS_POSIX_STACK_TOP + 8ull;\n"
         )
+        sys_read, sys_write, sys_open, sys_close, sys_fstat = 63, 64, 999999, 57, 80
+        sys_lseek, sys_mmap, sys_munmap, sys_brk, sys_ioctl = 62, 222, 215, 214, 29
+        sys_writev, sys_getpid, sys_exit, sys_getcwd, sys_clock = 66, 172, 93, 17, 113
+        sys_exit_grp, sys_openat, sys_newfstatat = 94, 56, 79
+        stat_mode_off, stat_size_off, stat_nlink_off, stat_blksize_off = 16, 48, 20, 56
     else:
         cpu_ty, bus_ty, bus_map, r8_fn, w8_fn, w64_fn = (
             "janus_rv64_cpu_t", "janus_rv64_bus_t", "janus_rv64_bus_map",
@@ -1496,20 +1518,122 @@ def _wasm_posix_c_source(lift: LiftResult) -> str:
         )
         sig = "static void _janus_wasm_posix_syscall(janus_rv64_cpu_t *c, uint32_t idx, const char *name)"
         unused_name = "(void)name;"
-        nr_e, a0_e, a1_e, a2_e = "c->x[17]", "c->x[10]", "c->x[11]", "c->x[12]"
+        nr_e, a0_e, a1_e, a2_e, a3_e = "c->x[17]", "c->x[10]", "c->x[11]", "c->x[12]", "c->x[13]"
         ret_set = "c->x[10] = (uint64_t)(int64_t)(res);"
-        sp_init = "    cpu.x[2] = 0x000000004000E000ull;\n"
-        sys_read, sys_write, sys_writev, sys_brk, sys_getpid, sys_clock, sys_exit, sys_exit_grp = (
-            63, 64, 66, 214, 172, 113, 93, 94
+        sp_init = (
+            "    cpu.x[2] = JANUS_POSIX_STACK_TOP;\n"
+            "    cpu.x[10] = (uint64_t)argc_val;\n"
+            "    cpu.x[11] = JANUS_POSIX_STACK_TOP + 8ull;\n"
         )
+        sys_read, sys_write, sys_open, sys_close, sys_fstat = 63, 64, 999999, 57, 80
+        sys_lseek, sys_mmap, sys_munmap, sys_brk, sys_ioctl = 62, 222, 215, 214, 29
+        sys_writev, sys_getpid, sys_exit, sys_getcwd, sys_clock = 66, 172, 93, 17, 113
+        sys_exit_grp, sys_openat, sys_newfstatat = 94, 56, 79
+        stat_mode_off, stat_size_off, stat_nlink_off, stat_blksize_off = 16, 48, 20, 56
 
-    img_map_rendered = img_map.format(bus_map=bus_map)
-    return f'''/* JANUS-AOT v1.2.0 Freestanding Zero-Import WebAssembly POSIX Syscall Runtime
+    wasi_imports_block = """
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("fd_read")))
+extern uint32_t __wasi_fd_read(uint32_t fd, uint32_t iovs_ptr, uint32_t iovs_len, uint32_t nread_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("fd_write")))
+extern uint32_t __wasi_fd_write(uint32_t fd, uint32_t iovs_ptr, uint32_t iovs_len, uint32_t nwritten_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("proc_exit")))
+extern void __wasi_proc_exit(uint32_t rval);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("clock_time_get")))
+extern uint32_t __wasi_clock_time_get(uint32_t id, uint64_t precision, uint32_t time_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("args_sizes_get")))
+extern uint32_t __wasi_args_sizes_get(uint32_t argc_ptr, uint32_t argv_buf_size_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("args_get")))
+extern uint32_t __wasi_args_get(uint32_t argv_ptr, uint32_t argv_buf_ptr);
+typedef struct { uint32_t buf; uint32_t len; } janus_wasi_iov_t;
+static uint8_t g_wasi_io_chunk[4096];
+static uint32_t g_wasi_argv_ptrs[32];
+""" if wasi_stdio else ""
+
+    wasi_read_stdin = """
+            uint32_t want = (a2 > 4096ull) ? 4096u : (uint32_t)a2;
+            janus_wasi_iov_t iov = { (uint32_t)(uintptr_t)&g_wasi_io_chunk[0], want };
+            uint32_t nread = 0u;
+            uint32_t err = __wasi_fd_read(0u, (uint32_t)(uintptr_t)&iov, 1u, (uint32_t)(uintptr_t)&nread);
+            if (err != 0u) { res = -5; }
+            else {
+                for (uint32_t i = 0u; i < nread; ++i) {
+                    {w8_fn}(c->bus, a1 + (uint64_t)i, g_wasi_io_chunk[i]);
+                }
+                res = (int64_t)nread;
+            }
+""" if wasi_stdio else """
+            uint32_t avail = (g_posix_stdin_pos < g_posix_stdin_len) ? (g_posix_stdin_len - g_posix_stdin_pos) : 0u;
+            uint32_t want = (a2 > (uint64_t)JANUS_POSIX_STDIN_CAP) ? JANUS_POSIX_STDIN_CAP : (uint32_t)a2;
+            uint32_t take = (want < avail) ? want : avail;
+            for (uint32_t i = 0u; i < take; ++i) {
+                {w8_fn}(c->bus, a1 + (uint64_t)i, g_posix_stdin[g_posix_stdin_pos + i]);
+            }
+            g_posix_stdin_pos += take;
+            res = (int64_t)take;
+"""
+
+    wasi_write_stdio = """
+    if (fd == 1ull || fd == 2ull) {
+        uint32_t remain = (count > 65536ull) ? 65536u : (uint32_t)count;
+        uint32_t done = 0u;
+        while (done < remain) {
+            uint32_t chunk = (remain - done > 4096u) ? 4096u : (remain - done);
+            for (uint32_t i = 0u; i < chunk; ++i) {
+                g_wasi_io_chunk[i] = {r8_fn}(bus, buf_va + (uint64_t)(done + i));
+            }
+            janus_wasi_iov_t iov = { (uint32_t)(uintptr_t)&g_wasi_io_chunk[0], chunk };
+            uint32_t nwr = 0u;
+            uint32_t err = __wasi_fd_write((uint32_t)fd, (uint32_t)(uintptr_t)&iov, 1u, (uint32_t)(uintptr_t)&nwr);
+            if (err != 0u) return -5;
+            done += nwr;
+            if (nwr == 0u) break;
+        }
+        return (int64_t)done;
+    }
+""" if wasi_stdio else ""
+
+    wasi_clock_body = """
+        if (a1 != 0ull) {
+            uint64_t ns = 0ull;
+            __wasi_clock_time_get(0u, 1000ull, (uint32_t)(uintptr_t)&ns);
+            {w64_fn}(c->bus, a1, ns / 1000000000ull);
+            {w64_fn}(c->bus, a1 + 8ull, ns % 1000000000ull);
+        }
+""" if wasi_stdio else """
+        if (a1 != 0ull) {
+            {w64_fn}(c->bus, a1, 1735689600ull);
+            {w64_fn}(c->bus, a1 + 8ull, (uint64_t)g_posix_syscall_count * 1000ull);
+        }
+"""
+
+    wasi_start_export = """
+__attribute__((visibility("default"), export_name("_start")))
+void _start(void) {
+    uint32_t w_argc = 0u, w_bufsz = 0u;
+    if (__wasi_args_sizes_get((uint32_t)(uintptr_t)&w_argc, (uint32_t)(uintptr_t)&w_bufsz) == 0u &&
+        w_argc > 0u && w_argc <= 32u && w_bufsz > 0u && w_bufsz <= JANUS_POSIX_ARGS_CAP) {
+        if (__wasi_args_get((uint32_t)(uintptr_t)&g_wasi_argv_ptrs[0], (uint32_t)(uintptr_t)&g_posix_args_buf[0]) == 0u) {
+            g_posix_args_len = w_bufsz;
+        }
+    }
+    int32_t rc = janus_wasm_run_test();
+    __wasi_proc_exit((uint32_t)(rc & 0xFF));
+}
+""" if wasi_stdio else ""
+
+    img_map_rendered = img_map.replace("{bus_map}", bus_map)
+    wasi_read_rendered = wasi_read_stdin.replace("{w8_fn}", w8_fn)
+    wasi_write_rendered = wasi_write_stdio.replace("{r8_fn}", r8_fn)
+    wasi_clock_rendered = wasi_clock_body.replace("{w64_fn}", w64_fn)
+    mode_banner = "WASI Preview 1" if wasi_stdio else "Zero-Import"
+
+    return f'''/* JANUS-AOT v1.3.0 Freestanding {mode_banner} WebAssembly POSIX + VFS Runtime
  * Source ISA: {lift.arch} | Binary: {lift.driver_name}
- * Zero host imports; stdin/stdout/stderr, bump brk heap, and exit code live in linear memory.
+ * Supports stdin/stdout/stderr, in-memory Virtual FS (openat/read/write/lseek/fstat/close),
+ * bump brk + mmap arenas, getcwd/ioctl/clock_gettime, and Linux ELF argv stack ABI.
  */
 {lift.c_source}
-
+{wasi_imports_block}
 void *memcpy(void *dst, const void *src, size_t n) {{
     uint8_t *d = (uint8_t *)dst;
     const uint8_t *s = (const uint8_t *)src;
@@ -1529,29 +1653,72 @@ void *memmove(void *dst, const void *src, size_t n) {{
     else if (d > s) {{ for (size_t i = n; i > 0; --i) d[i - 1] = s[i - 1]; }}
     return dst;
 }}
+__int128_t __multi3(__int128_t a, __int128_t b) {{
+    __uint128_t ua = (__uint128_t)a, ub = (__uint128_t)b;
+    uint64_t al = (uint64_t)ua, ah = (uint64_t)(ua >> 64);
+    uint64_t bl = (uint64_t)ub, bh = (uint64_t)(ub >> 64);
+    uint64_t al0 = al & 0xFFFFFFFFull, al1 = al >> 32;
+    uint64_t bl0 = bl & 0xFFFFFFFFull, bl1 = bl >> 32;
+    uint64_t p0 = al0 * bl0, p1 = al0 * bl1, p2 = al1 * bl0, p3 = al1 * bl1;
+    uint64_t mid = (p0 >> 32) + (p1 & 0xFFFFFFFFull) + (p2 & 0xFFFFFFFFull);
+    uint64_t lo = (p0 & 0xFFFFFFFFull) | (mid << 32);
+    uint64_t hi = p3 + (p1 >> 32) + (p2 >> 32) + (mid >> 32) + al * bh + ah * bl;
+    return (__int128_t)(((__uint128_t)hi << 64) | (__uint128_t)lo);
+}}
 
-#define JANUS_POSIX_HEAP_BASE 0x0000000050000000ull
-#define JANUS_POSIX_HEAP_SIZE 0x0000000000080000ull
+#define JANUS_POSIX_STACK_BASE 0x0000000040000000ull
+#define JANUS_POSIX_STACK_TOP  0x000000004000E000ull
+#define JANUS_POSIX_HEAP_BASE  0x0000000050000000ull
+#define JANUS_POSIX_HEAP_SIZE  0x0000000000080000ull
+#define JANUS_POSIX_MMAP_BASE  0x0000000060000000ull
+#define JANUS_POSIX_MMAP_SIZE  0x0000000000040000ull
 #define JANUS_POSIX_STDIN_CAP  65536u
 #define JANUS_POSIX_STDOUT_CAP 65536u
 #define JANUS_POSIX_STDERR_CAP 16384u
+#define JANUS_POSIX_ARGS_CAP   4096u
+#define JANUS_VFS_MAX_FILES    8u
+#define JANUS_VFS_MAX_NAME     64u
+#define JANUS_VFS_MAX_DATA     16384u
+#define JANUS_VFS_MAX_FDS      16u
+#define JANUS_O_WRONLY         1u
+#define JANUS_O_RDWR           2u
+#define JANUS_O_CREAT          64u
+#define JANUS_O_TRUNC          512u
+#define JANUS_O_APPEND         1024u
 
 {img_decl}static uint8_t g_posix_stack_ram[0x10000];
 static uint8_t g_posix_heap_ram[JANUS_POSIX_HEAP_SIZE];
+static uint8_t g_posix_mmap_ram[JANUS_POSIX_MMAP_SIZE];
 static uint8_t g_posix_stdin[JANUS_POSIX_STDIN_CAP];
 static uint8_t g_posix_stdout[JANUS_POSIX_STDOUT_CAP];
 static uint8_t g_posix_stderr[JANUS_POSIX_STDERR_CAP];
+static uint8_t g_posix_args_buf[JANUS_POSIX_ARGS_CAP];
+static uint32_t g_posix_args_len = 0u;
 static uint32_t g_posix_stdin_len = 0u;
 static uint32_t g_posix_stdin_pos = 0u;
 static uint32_t g_posix_stdout_len = 0u;
 static uint32_t g_posix_stderr_len = 0u;
 static uint64_t g_posix_brk_cur = JANUS_POSIX_HEAP_BASE;
+static uint64_t g_posix_mmap_cur = JANUS_POSIX_MMAP_BASE;
 static int32_t  g_posix_exit_code = 0;
 static uint32_t g_posix_exit_called = 0u;
 static uint32_t g_posix_syscall_count = 0u;
 static uint32_t g_wasm_fault_count = 0u;
 static uint32_t g_wasm_trap_count = 0u;
 static uint32_t g_wasm_block_count = 0u;
+
+static uint8_t  g_vfs_used[JANUS_VFS_MAX_FILES];
+static uint8_t  g_vfs_names[JANUS_VFS_MAX_FILES][JANUS_VFS_MAX_NAME];
+static uint32_t g_vfs_name_len[JANUS_VFS_MAX_FILES];
+static uint8_t  g_vfs_data[JANUS_VFS_MAX_FILES][JANUS_VFS_MAX_DATA];
+static uint32_t g_vfs_data_len[JANUS_VFS_MAX_FILES];
+static uint8_t  g_vfs_name_tmp[JANUS_VFS_MAX_NAME];
+static uint8_t  g_vfs_data_tmp[JANUS_VFS_MAX_DATA];
+
+static uint8_t  g_fd_open[JANUS_VFS_MAX_FDS];
+static uint32_t g_fd_slot[JANUS_VFS_MAX_FDS];
+static uint32_t g_fd_pos[JANUS_VFS_MAX_FDS];
+static uint32_t g_fd_flags[JANUS_VFS_MAX_FDS];
 
 static uint64_t _janus_posix_r64_le({bus_ty} *bus, uint64_t va) {{
     uint64_t v = 0ull;
@@ -1561,7 +1728,118 @@ static uint64_t _janus_posix_r64_le({bus_ty} *bus, uint64_t va) {{
     return v;
 }}
 
+static void _janus_posix_w32_le({bus_ty} *bus, uint64_t va, uint32_t v) {{
+    for (uint64_t i = 0ull; i < 4ull; ++i) {{
+        {w8_fn}(bus, va + i, (uint8_t)((v >> (i * 8ull)) & 0xFFu));
+    }}
+}}
+
+static void _janus_stack_put_u64(uint32_t off, uint64_t v) {{
+    for (uint32_t i = 0u; i < 8u; ++i) {{
+        g_posix_stack_ram[off + i] = (uint8_t)((v >> (i * 8u)) & 0xFFu);
+    }}
+}}
+
+static uint32_t _janus_vfs_read_cstr({bus_ty} *bus, uint64_t va, uint8_t *dst, uint32_t cap) {{
+    uint32_t n = 0u;
+    while (n + 1u < cap) {{
+        uint8_t b = {r8_fn}(bus, va + (uint64_t)n);
+        if (b == 0u) break;
+        dst[n++] = b;
+    }}
+    dst[n] = 0u;
+    return n;
+}}
+
+static int32_t _janus_vfs_find(const uint8_t *name, uint32_t nlen) {{
+    const uint8_t *nm = name;
+    uint32_t nl = nlen;
+    if (nl >= 2u && nm[0] == '.' && nm[1] == '/') {{ nm += 2; nl -= 2u; }}
+    while (nl > 0u && nm[0] == '/') {{ nm += 1; nl -= 1u; }}
+    for (uint32_t i = 0u; i < JANUS_VFS_MAX_FILES; ++i) {{
+        if (!g_vfs_used[i] || g_vfs_name_len[i] != nl) continue;
+        uint32_t match = 1u;
+        for (uint32_t j = 0u; j < nl; ++j) {{
+            if (g_vfs_names[i][j] != nm[j]) {{ match = 0u; break; }}
+        }}
+        if (match) return (int32_t)i;
+    }}
+    return -1;
+}}
+
+static int32_t _janus_vfs_create_or_find(const uint8_t *name, uint32_t nlen) {{
+    const uint8_t *nm = name;
+    uint32_t nl = nlen;
+    if (nl >= 2u && nm[0] == '.' && nm[1] == '/') {{ nm += 2; nl -= 2u; }}
+    while (nl > 0u && nm[0] == '/') {{ nm += 1; nl -= 1u; }}
+    if (nl == 0u || nl >= JANUS_VFS_MAX_NAME) return -1;
+    int32_t existing = _janus_vfs_find(nm, nl);
+    if (existing >= 0) return existing;
+    for (uint32_t i = 0u; i < JANUS_VFS_MAX_FILES; ++i) {{
+        if (!g_vfs_used[i]) {{
+            g_vfs_used[i] = 1u;
+            g_vfs_name_len[i] = nl;
+            for (uint32_t j = 0u; j < nl; ++j) g_vfs_names[i][j] = nm[j];
+            g_vfs_names[i][nl] = 0u;
+            g_vfs_data_len[i] = 0u;
+            return (int32_t)i;
+        }}
+    }}
+    return -1;
+}}
+
+static int64_t _janus_posix_open_path({bus_ty} *bus, uint64_t path_va, uint64_t flags) {{
+    uint8_t pbuf[JANUS_VFS_MAX_NAME];
+    uint32_t plen = _janus_vfs_read_cstr(bus, path_va, pbuf, JANUS_VFS_MAX_NAME);
+    if (plen == 0u) return -2; /* -ENOENT */
+    int32_t slot = _janus_vfs_find(pbuf, plen);
+    if (slot < 0) {{
+        if ((flags & JANUS_O_CREAT) == 0ull) return -2; /* -ENOENT */
+        slot = _janus_vfs_create_or_find(pbuf, plen);
+        if (slot < 0) return -28; /* -ENOSPC */
+    }} else if ((flags & JANUS_O_TRUNC) != 0ull) {{
+        g_vfs_data_len[(uint32_t)slot] = 0u;
+    }}
+    for (uint32_t fd = 3u; fd < JANUS_VFS_MAX_FDS; ++fd) {{
+        if (!g_fd_open[fd]) {{
+            g_fd_open[fd] = 1u;
+            g_fd_slot[fd] = (uint32_t)slot;
+            g_fd_flags[fd] = (uint32_t)flags;
+            g_fd_pos[fd] = ((flags & JANUS_O_APPEND) != 0ull) ? g_vfs_data_len[(uint32_t)slot] : 0u;
+            return (int64_t)fd;
+        }}
+    }}
+    return -24; /* -EMFILE */
+}}
+
+static void _janus_posix_fill_stat({bus_ty} *bus, uint64_t stat_va, uint32_t slot, uint32_t mode) {{
+    for (uint64_t i = 0ull; i < 144ull; ++i) {{
+        {w8_fn}(bus, stat_va + i, 0u);
+    }}
+    uint64_t sz = (slot < JANUS_VFS_MAX_FILES) ? (uint64_t)g_vfs_data_len[slot] : 0ull;
+    {w64_fn}(bus, stat_va + 8ull, (uint64_t)(slot + 1u));
+    _janus_posix_w32_le(bus, stat_va + {stat_mode_off}ull, mode);
+    _janus_posix_w32_le(bus, stat_va + {stat_nlink_off}ull, 1u);
+    {w64_fn}(bus, stat_va + {stat_size_off}ull, sz);
+    _janus_posix_w32_le(bus, stat_va + {stat_blksize_off}ull, 4096u);
+}}
+
 static int64_t _janus_posix_write_fd({bus_ty} *bus, uint64_t fd, uint64_t buf_va, uint64_t count) {{
+{wasi_write_rendered}    if (fd >= 3ull && fd < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)fd]) {{
+        uint32_t fdi = (uint32_t)fd;
+        uint32_t slot = g_fd_slot[fdi];
+        if ((g_fd_flags[fdi] & JANUS_O_APPEND) != 0u) g_fd_pos[fdi] = g_vfs_data_len[slot];
+        uint32_t pos = g_fd_pos[fdi];
+        uint32_t room = (pos < JANUS_VFS_MAX_DATA) ? (JANUS_VFS_MAX_DATA - pos) : 0u;
+        uint32_t want = (count > (uint64_t)JANUS_VFS_MAX_DATA) ? JANUS_VFS_MAX_DATA : (uint32_t)count;
+        uint32_t take = (want < room) ? want : room;
+        for (uint32_t i = 0u; i < take; ++i) {{
+            g_vfs_data[slot][pos + i] = {r8_fn}(bus, buf_va + (uint64_t)i);
+        }}
+        g_fd_pos[fdi] = pos + take;
+        if (g_fd_pos[fdi] > g_vfs_data_len[slot]) g_vfs_data_len[slot] = g_fd_pos[fdi];
+        return (int64_t)take;
+    }}
     uint8_t *dst = (fd == 1ull) ? g_posix_stdout : ((fd == 2ull) ? g_posix_stderr : (uint8_t *)0);
     uint32_t *len_p = (fd == 1ull) ? &g_posix_stdout_len : ((fd == 2ull) ? &g_posix_stderr_len : (uint32_t *)0);
     uint32_t cap = (fd == 1ull) ? JANUS_POSIX_STDOUT_CAP : ((fd == 2ull) ? JANUS_POSIX_STDERR_CAP : 0u);
@@ -1583,17 +1861,24 @@ static int64_t _janus_posix_write_fd({bus_ty} *bus, uint64_t fd, uint64_t buf_va
     uint64_t a0 = {a0_e};
     uint64_t a1 = {a1_e};
     uint64_t a2 = {a2_e};
+    uint64_t a3 = {a3_e};
+    (void)a3;
     int64_t res = -38; /* -ENOSYS */
 
     if (nr == {sys_read}ull) {{
         if (a0 == 0ull) {{
-            uint32_t avail = (g_posix_stdin_pos < g_posix_stdin_len) ? (g_posix_stdin_len - g_posix_stdin_pos) : 0u;
-            uint32_t want = (a2 > (uint64_t)JANUS_POSIX_STDIN_CAP) ? JANUS_POSIX_STDIN_CAP : (uint32_t)a2;
+{wasi_read_rendered}        }} else if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
+            uint32_t fdi = (uint32_t)a0;
+            uint32_t slot = g_fd_slot[fdi];
+            uint32_t pos = g_fd_pos[fdi];
+            uint32_t flen = g_vfs_data_len[slot];
+            uint32_t avail = (pos < flen) ? (flen - pos) : 0u;
+            uint32_t want = (a2 > (uint64_t)JANUS_VFS_MAX_DATA) ? JANUS_VFS_MAX_DATA : (uint32_t)a2;
             uint32_t take = (want < avail) ? want : avail;
             for (uint32_t i = 0u; i < take; ++i) {{
-                {w8_fn}(c->bus, a1 + (uint64_t)i, g_posix_stdin[g_posix_stdin_pos + i]);
+                {w8_fn}(c->bus, a1 + (uint64_t)i, g_vfs_data[slot][pos + i]);
             }}
-            g_posix_stdin_pos += take;
+            g_fd_pos[fdi] = pos + take;
             res = (int64_t)take;
         }} else {{
             res = -9;
@@ -1611,19 +1896,84 @@ static int64_t _janus_posix_write_fd({bus_ty} *bus, uint64_t fd, uint64_t buf_va
             total += w;
         }}
         res = total;
+    }} else if (nr == {sys_open}ull) {{
+        res = _janus_posix_open_path(c->bus, a0, a1);
+    }} else if (nr == {sys_openat}ull) {{
+        res = _janus_posix_open_path(c->bus, a1, a2);
+    }} else if (nr == {sys_close}ull) {{
+        if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
+            g_fd_open[(uint32_t)a0] = 0u;
+            res = 0;
+        }} else if (a0 <= 2ull) {{
+            res = 0;
+        }} else {{
+            res = -9;
+        }}
+    }} else if (nr == {sys_lseek}ull) {{
+        if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
+            uint32_t fdi = (uint32_t)a0;
+            uint32_t slot = g_fd_slot[fdi];
+            int64_t base = (a2 == 0ull) ? 0 : ((a2 == 1ull) ? (int64_t)g_fd_pos[fdi] : ((a2 == 2ull) ? (int64_t)g_vfs_data_len[slot] : -1));
+            int64_t next = base + (int64_t)a1;
+            if (base < 0 || next < 0 || next > (int64_t)JANUS_VFS_MAX_DATA) {{
+                res = -22; /* -EINVAL */
+            }} else {{
+                g_fd_pos[fdi] = (uint32_t)next;
+                res = next;
+            }}
+        }} else {{
+            res = -9;
+        }}
+    }} else if (nr == {sys_fstat}ull) {{
+        if (a0 >= 3ull && a0 < (uint64_t)JANUS_VFS_MAX_FDS && g_fd_open[(uint32_t)a0]) {{
+            _janus_posix_fill_stat(c->bus, a1, g_fd_slot[(uint32_t)a0], 0100644u);
+            res = 0;
+        }} else if (a0 <= 2ull) {{
+            _janus_posix_fill_stat(c->bus, a1, JANUS_VFS_MAX_FILES, 0020666u);
+            res = 0;
+        }} else {{
+            res = -9;
+        }}
+    }} else if (nr == {sys_newfstatat}ull) {{
+        uint8_t pbuf[JANUS_VFS_MAX_NAME];
+        uint32_t plen = _janus_vfs_read_cstr(c->bus, a1, pbuf, JANUS_VFS_MAX_NAME);
+        int32_t slot = _janus_vfs_find(pbuf, plen);
+        if (slot >= 0) {{
+            _janus_posix_fill_stat(c->bus, a2, (uint32_t)slot, 0100644u);
+            res = 0;
+        }} else {{
+            res = -2; /* -ENOENT */
+        }}
+    }} else if (nr == {sys_mmap}ull) {{
+        uint64_t req = (a1 + 4095ull) & ~4095ull;
+        if (req == 0ull) req = 4096ull;
+        if (g_posix_mmap_cur + req <= JANUS_POSIX_MMAP_BASE + JANUS_POSIX_MMAP_SIZE) {{
+            res = (int64_t)g_posix_mmap_cur;
+            g_posix_mmap_cur += req;
+        }} else {{
+            res = -12; /* -ENOMEM */
+        }}
+    }} else if (nr == {sys_munmap}ull) {{
+        res = 0;
     }} else if (nr == {sys_brk}ull) {{
         if (a0 >= JANUS_POSIX_HEAP_BASE && a0 <= JANUS_POSIX_HEAP_BASE + JANUS_POSIX_HEAP_SIZE) {{
             g_posix_brk_cur = a0;
         }}
         res = (int64_t)g_posix_brk_cur;
+    }} else if (nr == {sys_getcwd}ull) {{
+        if (a1 >= 2ull) {{
+            {w8_fn}(c->bus, a0, (uint8_t)'/');
+            {w8_fn}(c->bus, a0 + 1ull, 0u);
+            res = (int64_t)a0;
+        }} else {{
+            res = -34; /* -ERANGE */
+        }}
+    }} else if (nr == {sys_ioctl}ull) {{
+        res = -25; /* -ENOTTY */
     }} else if (nr == {sys_getpid}ull) {{
         res = 1337;
     }} else if (nr == {sys_clock}ull) {{
-        if (a1 != 0ull) {{
-            {w64_fn}(c->bus, a1, 1735689600ull);
-            {w64_fn}(c->bus, a1 + 8ull, (uint64_t)g_posix_syscall_count * 1000ull);
-        }}
-        res = 0;
+{wasi_clock_rendered}        res = 0;
     }} else if (nr == {sys_exit}ull || nr == {sys_exit_grp}ull) {{
         g_posix_exit_called = 1u;
         g_posix_exit_code = (int32_t)(uint32_t)a0;
@@ -1635,20 +1985,106 @@ static int64_t _janus_posix_write_fd({bus_ty} *bus, uint64_t fd, uint64_t buf_va
 
 __attribute__((visibility("default")))
 uint8_t *janus_wasm_get_stdin_ptr(void) {{ return &g_posix_stdin[0]; }}
-
 __attribute__((visibility("default")))
 void janus_wasm_set_stdin_len(uint32_t n) {{
     g_posix_stdin_len = (n > JANUS_POSIX_STDIN_CAP) ? JANUS_POSIX_STDIN_CAP : n;
+}}
+__attribute__((visibility("default")))
+uint8_t *janus_wasm_get_args_ptr(void) {{ return &g_posix_args_buf[0]; }}
+__attribute__((visibility("default")))
+void janus_wasm_set_args_len(uint32_t n) {{
+    g_posix_args_len = (n > JANUS_POSIX_ARGS_CAP) ? JANUS_POSIX_ARGS_CAP : n;
+}}
+__attribute__((visibility("default")))
+void janus_wasm_vfs_reset(void) {{
+    for (uint32_t i = 0u; i < JANUS_VFS_MAX_FILES; ++i) {{
+        g_vfs_used[i] = 0u;
+        g_vfs_name_len[i] = 0u;
+        g_vfs_data_len[i] = 0u;
+    }}
+}}
+__attribute__((visibility("default")))
+uint8_t *janus_wasm_vfs_get_name_buf_ptr(void) {{ return &g_vfs_name_tmp[0]; }}
+__attribute__((visibility("default")))
+uint8_t *janus_wasm_vfs_get_data_buf_ptr(void) {{ return &g_vfs_data_tmp[0]; }}
+__attribute__((visibility("default")))
+int32_t janus_wasm_vfs_add_file(uint32_t name_len, uint32_t data_len) {{
+    if (name_len == 0u || name_len >= JANUS_VFS_MAX_NAME || data_len > JANUS_VFS_MAX_DATA) return -1;
+    g_vfs_name_tmp[name_len] = 0u;
+    int32_t slot = _janus_vfs_create_or_find(g_vfs_name_tmp, name_len);
+    if (slot < 0) return -1;
+    uint32_t s = (uint32_t)slot;
+    for (uint32_t i = 0u; i < data_len; ++i) g_vfs_data[s][i] = g_vfs_data_tmp[i];
+    g_vfs_data_len[s] = data_len;
+    return slot;
+}}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_vfs_file_count(void) {{
+    uint32_t c = 0u;
+    for (uint32_t i = 0u; i < JANUS_VFS_MAX_FILES; ++i) if (g_vfs_used[i]) c++;
+    return c;
+}}
+__attribute__((visibility("default")))
+const uint8_t *janus_wasm_vfs_get_file_name_ptr(uint32_t slot) {{
+    return (slot < JANUS_VFS_MAX_FILES && g_vfs_used[slot]) ? &g_vfs_names[slot][0] : (const uint8_t *)0;
+}}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_vfs_get_file_name_len(uint32_t slot) {{
+    return (slot < JANUS_VFS_MAX_FILES && g_vfs_used[slot]) ? g_vfs_name_len[slot] : 0u;
+}}
+__attribute__((visibility("default")))
+const uint8_t *janus_wasm_vfs_get_file_data_ptr(uint32_t slot) {{
+    return (slot < JANUS_VFS_MAX_FILES && g_vfs_used[slot]) ? &g_vfs_data[slot][0] : (const uint8_t *)0;
+}}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_vfs_get_file_data_len(uint32_t slot) {{
+    return (slot < JANUS_VFS_MAX_FILES && g_vfs_used[slot]) ? g_vfs_data_len[slot] : 0u;
+}}
+
+static uint32_t _janus_setup_posix_argv_stack(void) {{
+    uint32_t str_off = 0xE800u;
+    uint32_t argc = 0u;
+    if (g_posix_args_len == 0u) {{
+        static const char def0[] = "guest";
+        uint64_t va0 = JANUS_POSIX_STACK_BASE + (uint64_t)str_off;
+        for (uint32_t i = 0u; i < sizeof(def0); ++i) g_posix_stack_ram[str_off + i] = (uint8_t)def0[i];
+        _janus_stack_put_u64(0xE000u, 1ull);
+        _janus_stack_put_u64(0xE008u, va0);
+        _janus_stack_put_u64(0xE010u, 0ull);
+        _janus_stack_put_u64(0xE018u, 0ull);
+        return 1u;
+    }}
+    uint32_t pos = 0u;
+    while (pos < g_posix_args_len && argc < 32u && str_off < 0xFF00u) {{
+        uint64_t arg_va = JANUS_POSIX_STACK_BASE + (uint64_t)str_off;
+        while (pos < g_posix_args_len && str_off + 1u < 0xFF00u) {{
+            uint8_t b = g_posix_args_buf[pos++];
+            g_posix_stack_ram[str_off++] = b;
+            if (b == 0u) break;
+        }}
+        if (str_off > 0u && g_posix_stack_ram[str_off - 1u] != 0u) {{
+            g_posix_stack_ram[str_off++] = 0u;
+        }}
+        _janus_stack_put_u64(0xE008u + argc * 8u, arg_va);
+        argc++;
+    }}
+    _janus_stack_put_u64(0xE000u, (uint64_t)argc);
+    _janus_stack_put_u64(0xE008u + argc * 8u, 0ull);
+    _janus_stack_put_u64(0xE010u + argc * 8u, 0ull);
+    return argc;
 }}
 
 __attribute__((visibility("default")))
 int32_t janus_wasm_run_test(void) {{
 {img_copy}    for (size_t i = 0; i < sizeof(g_posix_stack_ram); ++i) g_posix_stack_ram[i] = 0u;
     for (size_t i = 0; i < sizeof(g_posix_heap_ram); ++i) g_posix_heap_ram[i] = 0u;
+    for (size_t i = 0; i < sizeof(g_posix_mmap_ram); ++i) g_posix_mmap_ram[i] = 0u;
+    for (uint32_t i = 0u; i < JANUS_VFS_MAX_FDS; ++i) g_fd_open[i] = 0u;
     g_posix_stdin_pos = 0u;
     g_posix_stdout_len = 0u;
     g_posix_stderr_len = 0u;
     g_posix_brk_cur = JANUS_POSIX_HEAP_BASE;
+    g_posix_mmap_cur = JANUS_POSIX_MMAP_BASE;
     g_posix_exit_code = 0;
     g_posix_exit_called = 0u;
     g_posix_syscall_count = 0u;
@@ -1656,11 +2092,15 @@ int32_t janus_wasm_run_test(void) {{
     g_wasm_trap_count = 0u;
     g_wasm_block_count = 0u;
 
+    uint32_t argc_val = _janus_setup_posix_argv_stack();
+    (void)argc_val;
+
     {bus_ty} bus;
     uint8_t *bp = (uint8_t *)&bus;
     for (size_t i = 0; i < sizeof(bus); ++i) bp[i] = 0u;
-{img_map_rendered}    {bus_map}(&bus, 0x0000000040000000ull, sizeof(g_posix_stack_ram), g_posix_stack_ram, JANUS_MEM_RAM);
+{img_map_rendered}    {bus_map}(&bus, JANUS_POSIX_STACK_BASE, sizeof(g_posix_stack_ram), g_posix_stack_ram, JANUS_MEM_RAM);
     {bus_map}(&bus, JANUS_POSIX_HEAP_BASE, sizeof(g_posix_heap_ram), g_posix_heap_ram, JANUS_MEM_RAM);
+    {bus_map}(&bus, JANUS_POSIX_MMAP_BASE, sizeof(g_posix_mmap_ram), g_posix_mmap_ram, JANUS_MEM_RAM);
 
     {cpu_ty} cpu;
     uint8_t *cp = (uint8_t *)&cpu;
@@ -1674,7 +2114,7 @@ int32_t janus_wasm_run_test(void) {{
     g_wasm_block_count = (uint32_t)cpu.block_count;
     return g_posix_exit_called ? g_posix_exit_code : 0;
 }}
-
+{wasi_start_export}
 __attribute__((visibility("default")))
 const uint8_t *janus_wasm_get_stdout_ptr(void) {{ return &g_posix_stdout[0]; }}
 __attribute__((visibility("default")))
@@ -1701,8 +2141,41 @@ uint32_t janus_wasm_get_block_count(void) {{ return g_wasm_block_count; }}
 '''
 
 
-def _wasm_vfb_c_source(lift: LiftResult, width: int = 320, height: int = 200) -> str:
-    """Emit zero-import WebAssembly Virtual Framebuffer (320x200 RGBA32) runtime across 32/64-bit ISAs."""
+def _wasm_wasi_sandbox_c_source(lift: LiftResult) -> str:
+    """Wrap any non-POSIX ISA sandbox into a runnable WASI Preview 1 (`_start`) binary."""
+    base_c = _wasm_sandbox_c_source(lift)
+    wasi_glue = """
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("fd_write")))
+extern uint32_t __wasi_fd_write(uint32_t fd, uint32_t iovs_ptr, uint32_t iovs_len, uint32_t nwritten_ptr);
+__attribute__((import_module("wasi_snapshot_preview1"), import_name("proc_exit")))
+extern void __wasi_proc_exit(uint32_t rval);
+typedef struct { uint32_t buf; uint32_t len; } janus_wasi_sb_iov_t;
+
+__attribute__((visibility("default"), export_name("_start")))
+void _start(void) {
+    (void)janus_wasm_run_test();
+    uint32_t tx_len = janus_wasm_get_tx_len();
+    const uint8_t *tx_ptr = janus_wasm_get_tx_ptr();
+    if (tx_len > 0u && tx_ptr != (const uint8_t *)0) {
+        janus_wasi_sb_iov_t iov = { (uint32_t)(uintptr_t)tx_ptr, tx_len };
+        uint32_t nw = 0u;
+        __wasi_fd_write(1u, (uint32_t)(uintptr_t)&iov, 1u, (uint32_t)(uintptr_t)&nw);
+    }
+    uint32_t bad = (janus_wasm_get_fault_count() != 0u || janus_wasm_get_trap_count() != 0u) ? 1u : 0u;
+    __wasi_proc_exit(bad);
+}
+"""
+    return base_c + "\n" + wasi_glue
+
+
+def _wasm_vfb_c_source(
+    lift: LiftResult,
+    width: int = 320,
+    height: int = 200,
+    *,
+    enable_audio: bool = False,
+) -> str:
+    """Emit zero-import WebAssembly Virtual Framebuffer (320x200 RGBA32 + optional 44.1 kHz stereo PCM audio) runtime."""
     spec = _wasm_isa_spec(lift)
     pfx = lift.prefix
     upfx = pfx.upper()
@@ -1729,12 +2202,64 @@ def _wasm_vfb_c_source(lift: LiftResult, width: int = 320, height: int = 200) ->
     vram_bytes = int(width) * int(height) * 4
     vram_base = "0x00000000F0000000ull" if spec["addr_type"] == "uint64_t" else "0xF0000000u"
     ctrl_base = "0x00000000F0040000ull" if spec["addr_type"] == "uint64_t" else "0xF0040000u"
+    audio_base = "0x00000000F0050000ull" if spec["addr_type"] == "uint64_t" else "0xF0050000u"
     vram_sz_lit = f"0x{vram_bytes:08x}ull" if spec["addr_type"] == "uint64_t" else f"0x{vram_bytes:08x}u"
     ctrl_sz_lit = "0x00000100ull" if spec["addr_type"] == "uint64_t" else "0x00000100u"
+    audio_sz_lit = "0x00001000ull" if spec["addr_type"] == "uint64_t" else "0x00001000u"
+    audio_map_line = (
+        f"    {spec['bus_map']}(&bus, {audio_base}, {audio_sz_lit}, (uint8_t *)g_vfb_audio_pcm, JANUS_MEM_RAM);\n"
+        if enable_audio
+        else ""
+    )
+    audio_clear_init = (
+        "    for (uint32_t i = 0u; i < 2048u; ++i) g_vfb_audio_pcm[i] = 0;\n"
+        "    g_vfb_ctrl[8] = 44100u; g_vfb_ctrl[9] = 2u; g_vfb_ctrl[10] = 735u; g_vfb_ctrl[11] = 0u;\n"
+        "    g_vfb_audio_rms_x1000 = 0u;\n"
+        if enable_audio
+        else ""
+    )
+    audio_step_pre = (
+        "    for (uint32_t i = 0u; i < 1470u; ++i) g_vfb_audio_pcm[i] = 0;\n"
+        "    g_vfb_ctrl[8] = 44100u; g_vfb_ctrl[9] = 2u; g_vfb_ctrl[10] = 735u;\n"
+        if enable_audio
+        else ""
+    )
+    audio_step_post = (
+        "    uint64_t _acc = 0ull;\n"
+        "    for (uint32_t i = 0u; i < 1470u; ++i) { int64_t s = (int64_t)g_vfb_audio_pcm[i]; _acc += (uint64_t)(s * s); }\n"
+        "    uint64_t _mean = _acc / 1470ull;\n"
+        "    uint64_t _r = 0ull;\n"
+        "    for (uint64_t _b = 1ull << 30; _b > 0ull; _b >>= 2) {\n"
+        "        if (_mean >= _r + _b) { _mean -= _r + _b; _r = (_r >> 1) + _b; } else { _r >>= 1; }\n"
+        "    }\n"
+        "    g_vfb_audio_rms_x1000 = (uint32_t)((_r * 1000ull) / 32768ull);\n"
+        if enable_audio
+        else ""
+    )
+    audio_decls = (
+        "static int16_t g_vfb_audio_pcm[2048];\n"
+        "static uint32_t g_vfb_audio_rms_x1000 = 0u;\n"
+        if enable_audio
+        else ""
+    )
+    audio_exports = (
+        """
+__attribute__((visibility("default")))
+const int16_t *janus_wasm_get_audio_ptr(void) { return &g_vfb_audio_pcm[0]; }
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_audio_frames(void) { return 735u; }
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_audio_rate(void) { return 44100u; }
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_audio_rms_x1000(void) { return g_vfb_audio_rms_x1000; }
+"""
+        if enable_audio
+        else ""
+    )
 
-    return f'''/* JANUS-AOT v1.2.0 Freestanding Zero-Import WebAssembly Virtual Framebuffer (VFB) Runtime
+    return f'''/* JANUS-AOT v1.3.0 Freestanding Zero-Import WebAssembly Virtual Framebuffer (VFB{' + Stereo Audio' if enable_audio else ''}) Runtime
  * Source ISA: {lift.arch} | Binary: {lift.driver_name}
- * Linear RGBA32 framebuffer at 0xF0000000 ({width}x{height}) + control/pad MMIO at 0xF0040000.
+ * Linear RGBA32 framebuffer at 0xF0000000 ({width}x{height}) + control/pad MMIO at 0xF0040000{' + 44.1 kHz stereo PCM ring at 0xF0050000' if enable_audio else ''}.
  */
 {lift.c_source}
 
@@ -1757,6 +2282,18 @@ void *memmove(void *dst, const void *src, size_t n) {{
     else if (d > s) {{ for (size_t i = n; i > 0; --i) d[i - 1] = s[i - 1]; }}
     return dst;
 }}
+__int128_t __multi3(__int128_t a, __int128_t b) {{
+    __uint128_t ua = (__uint128_t)a, ub = (__uint128_t)b;
+    uint64_t al = (uint64_t)ua, ah = (uint64_t)(ua >> 64);
+    uint64_t bl = (uint64_t)ub, bh = (uint64_t)(ub >> 64);
+    uint64_t al0 = al & 0xFFFFFFFFull, al1 = al >> 32;
+    uint64_t bl0 = bl & 0xFFFFFFFFull, bl1 = bl >> 32;
+    uint64_t p0 = al0 * bl0, p1 = al0 * bl1, p2 = al1 * bl0, p3 = al1 * bl1;
+    uint64_t mid = (p0 >> 32) + (p1 & 0xFFFFFFFFull) + (p2 & 0xFFFFFFFFull);
+    uint64_t lo = (p0 & 0xFFFFFFFFull) | (mid << 32);
+    uint64_t hi = p3 + (p1 >> 32) + (p2 >> 32) + (mid >> 32) + al * bh + ah * bl;
+    return (__int128_t)(((__uint128_t)hi << 64) | (__uint128_t)lo);
+}}
 
 #define JANUS_VFB_W {int(width)}u
 #define JANUS_VFB_H {int(height)}u
@@ -1766,7 +2303,7 @@ void *memmove(void *dst, const void *src, size_t n) {{
 static uint8_t g_vfb_scratch_ram[0x4000];
 static uint8_t g_vfb_rgba[JANUS_VFB_BYTES];
 static uint32_t g_vfb_ctrl[64];
-static uint8_t g_vfb_tx_summary[128];
+{audio_decls}static uint8_t g_vfb_tx_summary[128];
 static uint32_t g_vfb_tx_len = 0u;
 static uint32_t g_vfb_frame = 0u;
 static uint32_t g_vfb_fnv_lo = 0u;
@@ -1799,7 +2336,7 @@ static void _janus_vfb_update_hash(void) {{
     }}
     g_vfb_fnv_lo = (uint32_t)(h & 0xFFFFFFFFull);
     g_vfb_fnv_hi = (uint32_t)(h >> 32);
-    static const char tag[] = "JANUS-VFB-320x200-OK";
+    static const char tag[] = "JANUS-VFB-320x200{'-AUDIO' if enable_audio else ''}-OK";
     g_vfb_tx_len = (uint32_t)(sizeof(tag) - 1u);
     for (uint32_t i = 0u; i < g_vfb_tx_len; ++i) g_vfb_tx_summary[i] = (uint8_t)tag[i];
 }}
@@ -1810,7 +2347,7 @@ int32_t janus_wasm_init(void) {{
     for (uint32_t i = 0u; i < 64u; ++i) g_vfb_ctrl[i] = 0u;
     g_vfb_ctrl[2] = JANUS_VFB_W;
     g_vfb_ctrl[3] = JANUS_VFB_H;
-    g_vfb_frame = 0u;
+{audio_clear_init}    g_vfb_frame = 0u;
     g_wasm_fault_count = 0u;
     g_wasm_trap_count = 0u;
     g_wasm_block_count = 0u;
@@ -1821,7 +2358,7 @@ __attribute__((visibility("default")))
 int32_t janus_wasm_step_frame(uint32_t pad_bits) {{
 {img_copy}    for (size_t i = 0; i < sizeof(g_vfb_stack_ram); ++i) g_vfb_stack_ram[i] = 0u;
     for (size_t i = 0; i < sizeof(g_vfb_scratch_ram); ++i) g_vfb_scratch_ram[i] = 0u;
-    g_vfb_ctrl[0] = g_vfb_frame;
+{audio_step_pre}    g_vfb_ctrl[0] = g_vfb_frame;
     g_vfb_ctrl[1] = pad_bits;
     g_vfb_ctrl[2] = JANUS_VFB_W;
     g_vfb_ctrl[3] = JANUS_VFB_H;
@@ -1836,7 +2373,7 @@ int32_t janus_wasm_step_frame(uint32_t pad_bits) {{
     {spec["bus_map"]}(&bus, {spec["scratch_base"]}, {spec["scratch_size"]}, g_vfb_scratch_ram, JANUS_MEM_RAM);
     {spec["bus_map"]}(&bus, {vram_base}, {vram_sz_lit}, g_vfb_rgba, JANUS_MEM_RAM);
     {spec["bus_map"]}(&bus, {ctrl_base}, {ctrl_sz_lit}, (uint8_t *)0, JANUS_MEM_MMIO);
-
+{audio_map_line}
     {spec["cpu_type"]} cpu;
     uint8_t *cp = (uint8_t *)&cpu;
     for (size_t i = 0; i < sizeof(cpu); ++i) cp[i] = 0u;
@@ -1847,7 +2384,7 @@ int32_t janus_wasm_step_frame(uint32_t pad_bits) {{
     g_wasm_fault_count = bus.fault_count;
     g_wasm_trap_count = bus.trap_count;
     g_wasm_block_count = (uint32_t)cpu.block_count;
-    _janus_vfb_update_hash();
+{audio_step_post}    _janus_vfb_update_hash();
     return 1;
 }}
 
@@ -1874,7 +2411,7 @@ __attribute__((visibility("default")))
 uint32_t janus_wasm_get_fb_fnv_hi(void) {{ return g_vfb_fnv_hi; }}
 __attribute__((visibility("default")))
 uint32_t janus_wasm_get_frame_count(void) {{ return g_vfb_frame; }}
-__attribute__((visibility("default")))
+{audio_exports}__attribute__((visibility("default")))
 const uint8_t *janus_wasm_get_tx_ptr(void) {{ return &g_vfb_tx_summary[0]; }}
 __attribute__((visibility("default")))
 uint32_t janus_wasm_get_tx_len(void) {{ return g_vfb_tx_len; }}
@@ -1976,12 +2513,20 @@ def run_wasm32_live_node(
     *,
     stdin_bytes: Optional[bytes] = None,
     pad_bits: int = 0,
+    vfs_files: Optional[Dict[str, bytes]] = None,
+    argv: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
-    """Execute a compiled `.wasm` module live in local Node.js via WebAssembly.instantiate."""
+    """Execute a compiled zero-import `.wasm` module live in local Node.js via WebAssembly.instantiate."""
     node_bin = _find_node()
     wp = Path(wasm_path).resolve()
     if not wp.is_file():
         raise FileNotFoundError(f"WASM module not found: {wp}")
+
+    vfs_spec = json.dumps(
+        {str(k): bytes(v).hex() for k, v in (vfs_files or {}).items()},
+        separators=(",", ":"),
+    )
+    args_spec = json.dumps([str(a) for a in (argv or ())], separators=(",", ":"))
 
     runner_js = r'''
 const fs = require("fs");
@@ -1989,6 +2534,8 @@ const fs = require("fs");
   const wasmBytes = fs.readFileSync(process.argv[1]);
   const stdinHex = process.argv[2] || "";
   const padBits = Number(process.argv[3] || "0") >>> 0;
+  const vfsIn = JSON.parse(process.argv[4] || "{}");
+  const argvIn = JSON.parse(process.argv[5] || "[]");
   const { instance } = await WebAssembly.instantiate(wasmBytes, {});
   const ex = instance.exports;
   if (typeof ex.janus_wasm_run_test !== "function") {
@@ -1998,6 +2545,22 @@ const fs = require("fs");
     const sb = Buffer.from(stdinHex, "hex");
     new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_stdin_ptr() >>> 0, sb.length).set(sb);
     ex.janus_wasm_set_stdin_len(sb.length >>> 0);
+  }
+  if (argvIn.length > 0 && typeof ex.janus_wasm_get_args_ptr === "function" && typeof ex.janus_wasm_set_args_len === "function") {
+    const ab = Buffer.from(argvIn.join("\0") + "\0", "utf8");
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_args_ptr() >>> 0, ab.length).set(ab);
+    ex.janus_wasm_set_args_len(ab.length >>> 0);
+  }
+  if (Object.keys(vfsIn).length > 0 && typeof ex.janus_wasm_vfs_add_file === "function") {
+    if (typeof ex.janus_wasm_vfs_reset === "function") ex.janus_wasm_vfs_reset();
+    for (const [fname, fhex] of Object.entries(vfsIn)) {
+      const nb = Buffer.from(fname, "utf8");
+      const db = Buffer.from(fhex, "hex");
+      new Uint8Array(ex.memory.buffer, ex.janus_wasm_vfs_get_name_buf_ptr() >>> 0, nb.length).set(nb);
+      new Uint8Array(ex.memory.buffer, ex.janus_wasm_vfs_get_data_buf_ptr() >>> 0, db.length).set(db);
+      const slot = ex.janus_wasm_vfs_add_file(nb.length >>> 0, db.length >>> 0) | 0;
+      if (slot < 0) throw new Error(`VFS add failed for ${fname}`);
+    }
   }
   let guestRet;
   if (padBits !== 0 && typeof ex.janus_wasm_init === "function" && typeof ex.janus_wasm_step_frame === "function") {
@@ -2039,6 +2602,19 @@ const fs = require("fs");
     payload.exit_code = (typeof ex.janus_wasm_get_exit_code === "function") ? (ex.janus_wasm_get_exit_code() | 0) : guestRet;
     payload.syscall_count = (typeof ex.janus_wasm_get_syscall_count === "function") ? (ex.janus_wasm_get_syscall_count() >>> 0) : 0;
   }
+  if (typeof ex.janus_wasm_vfs_file_count === "function") {
+    const filesOut = {};
+    for (let slot = 0; slot < 8; slot++) {
+      const nl = ex.janus_wasm_vfs_get_file_name_len(slot) >>> 0;
+      if (!nl) continue;
+      const np = ex.janus_wasm_vfs_get_file_name_ptr(slot) >>> 0;
+      const dl = ex.janus_wasm_vfs_get_file_data_len(slot) >>> 0;
+      const dp = ex.janus_wasm_vfs_get_file_data_ptr(slot) >>> 0;
+      const nm = Buffer.from(ex.memory.buffer, np, nl).toString("utf8");
+      filesOut[nm] = dl > 0 ? Buffer.from(ex.memory.buffer, dp, dl).toString("hex") : "";
+    }
+    payload.vfs_files_hex = filesOut;
+  }
   if (typeof ex.janus_wasm_get_fb_ptr === "function" && typeof ex.janus_wasm_get_fb_w === "function" && typeof ex.janus_wasm_get_fb_h === "function") {
     const fw = ex.janus_wasm_get_fb_w() >>> 0;
     const fh = ex.janus_wasm_get_fb_h() >>> 0;
@@ -2056,6 +2632,11 @@ const fs = require("fs");
       payload.fb_fnv = h.toString(16).padStart(16, "0");
     }
   }
+  if (typeof ex.janus_wasm_get_audio_ptr === "function" && typeof ex.janus_wasm_get_audio_frames === "function") {
+    payload.audio_rate = (typeof ex.janus_wasm_get_audio_rate === "function") ? (ex.janus_wasm_get_audio_rate() >>> 0) : 44100;
+    payload.audio_frames = ex.janus_wasm_get_audio_frames() >>> 0;
+    payload.audio_rms_x1000 = (typeof ex.janus_wasm_get_audio_rms_x1000 === "function") ? (ex.janus_wasm_get_audio_rms_x1000() >>> 0) : 0;
+  }
   process.stdout.write(JSON.stringify(payload) + "\n");
 })().catch((err) => {
   process.stderr.write(String(err && err.stack ? err.stack : err) + "\n");
@@ -2063,7 +2644,7 @@ const fs = require("fs");
 });
 '''
     proc = subprocess.run(
-        [node_bin, "-e", runner_js, str(wp), (stdin_bytes or b"").hex(), str(int(pad_bits))],
+        [node_bin, "-e", runner_js, str(wp), (stdin_bytes or b"").hex(), str(int(pad_bits)), vfs_spec, args_spec],
         capture_output=True,
         text=True,
         timeout=timeout,
@@ -2095,10 +2676,102 @@ const fs = require("fs");
         "block_count": block_count,
         "node_version": str(data.get("node_version", "")),
     }
-    for extra_k in ("stdout", "stderr", "exit_code", "syscall_count", "fb_w", "fb_h", "fb_nonzero_pixels", "fb_fnv"):
+    for extra_k in (
+        "stdout", "stderr", "exit_code", "syscall_count",
+        "vfs_files_hex", "fb_w", "fb_h", "fb_nonzero_pixels", "fb_fnv",
+        "audio_rate", "audio_frames", "audio_rms_x1000",
+    ):
         if extra_k in data:
             out_dict[extra_k] = data[extra_k]
     return out_dict
+
+
+def run_wasm32_wasi_node(
+    wasm_path: str | Path,
+    timeout: float = 10.0,
+    *,
+    stdin_bytes: Optional[bytes] = None,
+    argv: Optional[Sequence[str]] = None,
+) -> Dict[str, Any]:
+    """Execute a compiled WASI Preview 1 `.wasm` module live under Node.js `node:wasi`."""
+    node_bin = _find_node()
+    wp = Path(wasm_path).resolve()
+    if not wp.is_file():
+        raise FileNotFoundError(f"WASI WASM module not found: {wp}")
+
+    wasi_runner_js = r'''
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { WASI } = require("wasi");
+(async () => {
+  const wasmPath = process.argv[1];
+  const stdinHex = process.argv[2] || "";
+  const argvIn = JSON.parse(process.argv[3] || "[]");
+  const td = fs.mkdtempSync(path.join(os.tmpdir(), "janus-wasi-"));
+  const inFile = path.join(td, "stdin.bin");
+  const outFile = path.join(td, "stdout.bin");
+  const errFile = path.join(td, "stderr.bin");
+  fs.writeFileSync(inFile, Buffer.from(stdinHex, "hex"));
+  fs.writeFileSync(outFile, Buffer.alloc(0));
+  fs.writeFileSync(errFile, Buffer.alloc(0));
+  const fdIn = fs.openSync(inFile, "r");
+  const fdOut = fs.openSync(outFile, "w");
+  const fdErr = fs.openSync(errFile, "w");
+  try {
+    const wasi = new WASI({
+      version: "preview1",
+      args: argvIn.length ? argvIn : ["janus-guest"],
+      stdin: fdIn,
+      stdout: fdOut,
+      stderr: fdErr,
+      returnOnExit: true,
+    });
+    const wasmBytes = fs.readFileSync(wasmPath);
+    const mod = await WebAssembly.compile(wasmBytes);
+    const imports = WebAssembly.Module.imports(mod).map((i) => `${i.module}.${i.name}`);
+    const instance = await WebAssembly.instantiate(mod, wasi.getImportObject());
+    const exitCode = wasi.start(instance) | 0;
+    fs.closeSync(fdIn);
+    fs.closeSync(fdOut);
+    fs.closeSync(fdErr);
+    const stdoutBuf = fs.readFileSync(outFile);
+    const stderrBuf = fs.readFileSync(errFile);
+    const payload = {
+      passed: true,
+      exit_code: exitCode,
+      stdout: stdoutBuf.toString("utf8"),
+      stderr: stderrBuf.toString("utf8"),
+      tx_hex: stdoutBuf.toString("hex"),
+      tx_len: stdoutBuf.length,
+      wasi_imports: imports,
+      node_version: process.version,
+    };
+    process.stdout.write(JSON.stringify(payload) + "\n");
+  } finally {
+    try { fs.rmSync(td, { recursive: true, force: true }); } catch (_) {}
+  }
+})().catch((err) => {
+  process.stderr.write(String(err && err.stack ? err.stack : err) + "\n");
+  process.exit(1);
+});
+'''
+    args_spec = json.dumps([str(a) for a in (argv or ())], separators=(",", ":"))
+    proc = subprocess.run(
+        [node_bin, "--no-warnings", "-e", wasi_runner_js, str(wp), (stdin_bytes or b"").hex(), args_spec],
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"Node.js WASI Preview 1 execution failed (rc={proc.returncode}):\n{proc.stderr}"
+        )
+    data = json.loads(proc.stdout.strip().splitlines()[-1])
+    tx_bytes = bytes.fromhex(data.get("tx_hex", "")) if data.get("tx_hex") else b""
+    data["tx_ascii"] = _bytes_to_ascii_preview(tx_bytes)
+    data["detected_sentinel"] = _detect_sentinel(tx_bytes)
+    return data
 
 
 # ---------------------------------------------------------------------------

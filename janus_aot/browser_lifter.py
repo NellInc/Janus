@@ -61,6 +61,7 @@ from .lift_wireless_mcu_isas import (
     lift_xtensa_driver,
 )
 from .lift_z80 import lift_z80_driver
+from .opt_passes import devirtualize_indirect_dispatch_c
 from .universal_hardening_and_raw_flash import (
     discover_raw_flash,
     load_raw_flash_driver,
@@ -172,6 +173,7 @@ def inspect_and_lift_bytes(
     harden: bool = True,
     strict: bool = True,
     embed_image: bool = False,
+    opt_hot_loops: bool = True,
 ) -> Dict[str, Any]:
     """Parse and (when pure-Python ISA is supported) lift + harden arbitrary binary bytes."""
     if not isinstance(raw, (bytes, bytearray, memoryview)):
@@ -265,10 +267,13 @@ def inspect_and_lift_bytes(
         "applied_guards": [],
         "c_source": "",
         "c_lines": 0,
+        "opt_hot_loops": bool(opt_hot_loops),
+        "opt_stats": {},
+        "opt_diff": "",
         "note": "",
-        "cli_command": f"janus-aot lift --out {_safe_prefix(filename)}_lifted.c"
-                       + (" --harden" if harden else "") + ("" if strict else " --non-strict")
-                       + " -- " + shlex.quote(str(filename)),
+        "cli_command": f"janus-aot recomp-wasm {shlex.quote(str(filename))} --out {_safe_prefix(filename)}.wasm"
+                       + (" --harden" if harden else "")
+                       + (" --wasm-size-opt --verify" if strict else " --non-strict --wasm-size-opt --verify"),
     }
 
     lifter = PURE_PYTHON_LIFTERS.get(drv.arch) or _get_capstone_lifter(drv.arch)
@@ -321,6 +326,27 @@ def inspect_and_lift_bytes(
             cfi_count = len(hres.valid_cfi_targets)
             result["hardened"] = True
 
+        opt_stats: Dict[str, int] = {}
+        opt_diff = ""
+        if opt_hot_loops:
+            import difflib
+            unopt_c = c_out
+            c_out, opt_stats = devirtualize_indirect_dispatch_c(unopt_c)
+            if c_out != unopt_c:
+                diff_lines = list(
+                    difflib.unified_diff(
+                        unopt_c.splitlines(),
+                        c_out.splitlines(),
+                        fromfile=f"{pfx}_unopt.c",
+                        tofile=f"{pfx}_v13_opt.c",
+                        n=2,
+                        lineterm="",
+                    )
+                )
+                opt_diff = "\n".join(diff_lines[:220])
+                if len(diff_lines) > 220:
+                    opt_diff += f"\n/* ... {len(diff_lines) - 220} more diff lines truncated ... */"
+
         result["lifted"] = True
         result["block_count"] = int(getattr(lift, "block_count", 0))
         result["insn_count"] = int(getattr(lift, "insn_count", 0))
@@ -329,6 +355,8 @@ def inspect_and_lift_bytes(
         result["unsupported"] = unsup[:32]
         result["applied_guards"] = applied_guards
         result["cfi_target_count"] = cfi_count
+        result["opt_stats"] = opt_stats
+        result["opt_diff"] = opt_diff
         result["c_source"] = c_out
         result["c_lines"] = c_out.count("\n") + 1
     except Exception as lift_err:

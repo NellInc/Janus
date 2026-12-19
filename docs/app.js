@@ -11885,18 +11885,23 @@
   const dropFileInput = document.getElementById("drop-file-input");
   const dropOptHarden = document.getElementById("drop-opt-harden");
   const dropOptStrict = document.getElementById("drop-opt-strict");
+  const dropOptHotLoops = document.getElementById("drop-opt-hotloops");
   const dropSampleBtns = Array.from(document.querySelectorAll(".drop-sample-btn"));
+  const dropProbeTrapsBtn = document.getElementById("drop-probe-traps-btn");
   const dropMetaGrid = document.getElementById("drop-meta-grid");
   const dropStatusPill = document.getElementById("drop-status-pill");
   const dropOutput = document.getElementById("drop-output");
   const dropViewCBtn = document.getElementById("drop-view-c");
+  const dropViewDiffBtn = document.getElementById("drop-view-diff");
   const dropViewMetaBtn = document.getElementById("drop-view-meta");
   const dropCopyCBtn = document.getElementById("drop-copy-c");
   const dropDownloadCBtn = document.getElementById("drop-download-c");
+  const dropExportHtmlBtn = document.getElementById("drop-export-html");
 
   let pyodideReadyPromise = null;
   let capstoneReadyPromise = null;
   let lastDropResult = null;
+  let lastDropWasmBytes = null;
   let activeDropView = "c";
 
   function loadScriptOnce(src, globalCheck) {
@@ -11999,9 +12004,16 @@ def _janus_needs_capstone(raw_proxy, filename):
     data = bytes(raw_proxy.to_py())
     return json.dumps(detect_needed_capstone(data, filename=str(filename)))
 
-def _janus_browser_lift(raw_proxy, filename, harden, strict):
+def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
     data = bytes(raw_proxy.to_py())
-    res = inspect_and_lift_bytes(data, filename=str(filename), harden=bool(harden), strict=bool(strict), embed_image=False)
+    res = inspect_and_lift_bytes(
+        data,
+        filename=str(filename),
+        harden=bool(harden),
+        strict=bool(strict),
+        embed_image=False,
+        opt_hot_loops=bool(opt_hot_loops),
+    )
     return json.dumps(res)
 `);
       return pyodide;
@@ -12015,6 +12027,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
   function renderDropView() {
     if (!lastDropResult || !dropOutput) return;
     if (dropViewCBtn) dropViewCBtn.classList.toggle("is-active", activeDropView === "c");
+    if (dropViewDiffBtn) dropViewDiffBtn.classList.toggle("is-active", activeDropView === "diff");
     if (dropViewMetaBtn) dropViewMetaBtn.classList.toggle("is-active", activeDropView === "meta");
 
     if (activeDropView === "c") {
@@ -12030,6 +12043,14 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
           lastDropResult.note || lastDropResult.error || "No C output generated.",
           lastDropResult.cli_command ? `\nLocal CLI command:\n  ${lastDropResult.cli_command}` : "",
         ].join("\n");
+      }
+    } else if (activeDropView === "diff") {
+      if (lastDropResult.opt_diff) {
+        const st = lastDropResult.opt_stats || {};
+        const hdr = `/* Pass (e)/(f) Live Optimizer Diff: dead_flags=${st.dead_flags_eliminated || 0}, reg_loads_cached=${st.reg_loads_cached || 0}, bb_gates_fused=${st.bb_gates_fused || 0}, direct_fastpaths=${st.direct_fastpaths || 0} */\n\n`;
+        dropOutput.textContent = hdr + lastDropResult.opt_diff;
+      } else {
+        dropOutput.textContent = "/* No Pass (e)/(f) diff available for this input (enable Pass e/f hot-loop opt and lift a binary sample such as Linux x86-64 ELF, POSIX+VFS x64 ELF, or 1975 PDP-11 a.out). */";
       }
     } else {
       const summary = {
@@ -12047,6 +12068,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
         exports: lastDropResult.exports,
         unsupported: lastDropResult.unsupported,
         applied_guards: lastDropResult.applied_guards,
+        opt_stats: lastDropResult.opt_stats || {},
       };
       dropOutput.textContent = JSON.stringify(summary, null, 2);
     }
@@ -12058,6 +12080,10 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       dropMetaGrid.innerHTML = `<div class="drop-meta-placeholder">Conversion stopped: ${String(res.error || "unknown error").replace(/</g, "&lt;")}</div>`;
       return;
     }
+    const os = res.opt_stats || {};
+    const optLabel = res.opt_hot_loops && (os.dead_flags_eliminated || os.reg_loads_cached || os.bb_gates_fused)
+      ? `${os.dead_flags_eliminated || 0} dead flags, ${os.reg_loads_cached || 0} reg caches, ${os.bb_gates_fused || 0} fused gates`
+      : (res._wasm_verified ? "Verified .wasm binary" : "Off / none");
     const items = [
       ["Format", `${res.format} (${res.parse_mode === "raw_flash_autodiscovery" ? "raw flash" : "container"})`],
       ["CPU ISA", res.arch],
@@ -12067,6 +12093,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       ["Lifted Blocks", res.lifted ? `${res.block_count.toLocaleString()} blocks / ${res.insn_count.toLocaleString()} insns` : "Metadata only (needs Capstone)"],
       ["Unsupported", res.lifted ? `${res.unsupported_count} opcodes` : "N/A"],
       ["Hardening", res.hardened ? `${res.applied_guards.length} guards (${res.cfi_target_count} CFI targets)` : "Off"],
+      ["Pass e/f Opt", optLabel],
       ["SHA-256", `${res.sha256.slice(0, 24)}...`],
       ["Client Time", `${elapsedMs.toFixed(0)} ms in-browser`],
     ];
@@ -12126,6 +12153,18 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
           memory_kib: memPages * 64,
         };
         if (typeof ex.janus_wasm_run_test === "function") {
+          if (typeof ex.janus_wasm_vfs_add_file === "function" && typeof ex.janus_wasm_get_args_ptr === "function") {
+            const enc = new TextEncoder();
+            if (typeof ex.janus_wasm_vfs_reset === "function") ex.janus_wasm_vfs_reset();
+            const nm = enc.encode("in.txt");
+            const payload = enc.encode("janus-vfs-v13");
+            new Uint8Array(ex.memory.buffer, ex.janus_wasm_vfs_get_name_buf_ptr() >>> 0, nm.length).set(nm);
+            new Uint8Array(ex.memory.buffer, ex.janus_wasm_vfs_get_data_buf_ptr() >>> 0, payload.length).set(payload);
+            ex.janus_wasm_vfs_add_file(nm.length, payload.length);
+            const argsBytes = enc.encode("vfs_upper\0in.txt\0out.txt\0");
+            new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_args_ptr() >>> 0, argsBytes.length).set(argsBytes);
+            ex.janus_wasm_set_args_len(argsBytes.length);
+          }
           const guestRet = ex.janus_wasm_run_test() | 0;
           const txLen = typeof ex.janus_wasm_get_tx_len === "function" ? (ex.janus_wasm_get_tx_len() >>> 0) : 0;
           const txPtr = typeof ex.janus_wasm_get_tx_ptr === "function" ? (ex.janus_wasm_get_tx_ptr() >>> 0) : 0;
@@ -12156,6 +12195,20 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
               syscall_count: typeof ex.janus_wasm_get_syscall_count === "function" ? (ex.janus_wasm_get_syscall_count() >>> 0) : 0,
             };
           }
+          if (typeof ex.janus_wasm_vfs_file_count === "function") {
+            const dec = new TextDecoder();
+            const vfsOut = {};
+            for (let slot = 0; slot < 8; slot++) {
+              const nl = ex.janus_wasm_vfs_get_file_name_len(slot) >>> 0;
+              if (!nl) continue;
+              const np = ex.janus_wasm_vfs_get_file_name_ptr(slot) >>> 0;
+              const dl = ex.janus_wasm_vfs_get_file_data_len(slot) >>> 0;
+              const dp = ex.janus_wasm_vfs_get_file_data_ptr(slot) >>> 0;
+              const nm = dec.decode(new Uint8Array(ex.memory.buffer, np, nl));
+              vfsOut[nm] = dl > 0 ? dec.decode(new Uint8Array(ex.memory.buffer, dp, Math.min(dl, 4096))) : "";
+            }
+            sandboxReport.vfs_files = vfsOut;
+          }
           if (typeof ex.janus_wasm_get_fb_ptr === "function" && typeof ex.janus_wasm_get_fb_w === "function" && typeof ex.janus_wasm_get_fb_h === "function") {
             const fw = ex.janus_wasm_get_fb_w() >>> 0;
             const fh = ex.janus_wasm_get_fb_h() >>> 0;
@@ -12164,6 +12217,17 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
             if (ex.memory && fw > 0 && fh > 0 && fp + fbytes <= ex.memory.buffer.byteLength) {
               sandboxReport.vfb = { width: fw, height: fh, nonzero_pixels: guestRet };
               sandboxReport._vfb_rgba = new Uint8ClampedArray(ex.memory.buffer.slice(fp, fp + fbytes));
+            }
+          }
+          if (typeof ex.janus_wasm_get_audio_ptr === "function" && typeof ex.janus_wasm_get_audio_frames === "function") {
+            const rate = typeof ex.janus_wasm_get_audio_rate === "function" ? (ex.janus_wasm_get_audio_rate() >>> 0) : 44100;
+            const frames = ex.janus_wasm_get_audio_frames() >>> 0;
+            const rms = typeof ex.janus_wasm_get_audio_rms_x1000 === "function" ? (ex.janus_wasm_get_audio_rms_x1000() >>> 0) : 0;
+            const ap = ex.janus_wasm_get_audio_ptr() >>> 0;
+            const pcmBytes = frames * 4;
+            sandboxReport.audio = { rate_hz: rate, stereo_frames: frames, rms_x1000: rms };
+            if (ex.memory && frames > 0 && ap + pcmBytes <= ex.memory.buffer.byteLength) {
+              sandboxReport._audio_pcm = new Int16Array(ex.memory.buffer.slice(ap, ap + pcmBytes));
             }
           }
         }
@@ -12188,7 +12252,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
         imports: imports.map((i) => `${i.module}.${i.name}(${i.kind})`),
         exports: exportsRaw.map((e) => ({ name: e.name, kind: e.kind })),
         sections,
-        live_sandbox: sandboxReport ? { ...sandboxReport, _vfb_rgba: undefined } : null,
+        live_sandbox: sandboxReport ? { ...sandboxReport, _vfb_rgba: undefined, _audio_pcm: undefined } : null,
       }, null, 2),
     ].join("\n");
     return {
@@ -12225,7 +12289,62 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       _vfb_preview: sandboxReport && sandboxReport.vfb && sandboxReport._vfb_rgba
         ? { width: sandboxReport.vfb.width, height: sandboxReport.vfb.height, rgba: sandboxReport._vfb_rgba }
         : null,
+      _audio_preview: sandboxReport && sandboxReport.audio && sandboxReport._audio_pcm
+        ? { rate: sandboxReport.audio.rate_hz, frames: sandboxReport.audio.stereo_frames, rms: sandboxReport.audio.rms_x1000, pcm: sandboxReport._audio_pcm }
+        : null,
     };
+  }
+
+  function buildStandaloneHtmlRunner(wasmBytes, filename, sha256) {
+    let bin = "";
+    for (let i = 0; i < wasmBytes.length; i++) bin += String.fromCharCode(wasmBytes[i]);
+    const b64 = btoa(bin);
+    const safeName = String(filename || "janus.wasm").replace(/[<>&"]/g, "_");
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>JANUS Standalone Runner: ${safeName}</title>
+<style>body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#090d16;color:#e2e8f0;margin:24px;max-width:860px}pre{background:#020617;border:1px solid #1e293b;padding:14px;border-radius:8px;overflow:auto}canvas{border:1px solid #334155;border-radius:6px;image-rendering:pixelated;margin-top:12px}</style>
+</head><body>
+<h2>JANUS-AOT v1.3.0 Standalone Zero-Import Runner</h2>
+<p>Artifact: <code>${safeName}</code> (${wasmBytes.length.toLocaleString()} bytes) | SHA-256: <code>${sha256}</code></p>
+<canvas id="cv" hidden></canvas><pre id="out">Instantiating zero-import WebAssembly...</pre>
+<script>
+(async()=>{
+  const raw=Uint8Array.from(atob("${b64}"),c=>c.charCodeAt(0));
+  const dig=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw)),b=>b.toString(16).padStart(2,"0")).join("");
+  const mod=await WebAssembly.compile(raw);
+  const imps=WebAssembly.Module.imports(mod);
+  if(imps.length!==0) throw new Error("Expected 0 host imports, got "+imps.length);
+  const {exports:ex}=await WebAssembly.instantiate(mod,{});
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  if(typeof ex.janus_wasm_vfs_add_file==="function"&&typeof ex.janus_wasm_get_args_ptr==="function"){
+    if(typeof ex.janus_wasm_vfs_reset==="function") ex.janus_wasm_vfs_reset();
+    const n=enc.encode("in.txt"),p=enc.encode("janus-vfs-v13");
+    new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_name_buf_ptr()>>>0,n.length).set(n);
+    new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_data_buf_ptr()>>>0,p.length).set(p);
+    ex.janus_wasm_vfs_add_file(n.length,p.length);
+    const a=enc.encode("vfs_upper\\0in.txt\\0out.txt\\0");
+    new Uint8Array(ex.memory.buffer,ex.janus_wasm_get_args_ptr()>>>0,a.length).set(a);
+    ex.janus_wasm_set_args_len(a.length);
+  }
+  const ret=typeof ex.janus_wasm_run_test==="function"?(ex.janus_wasm_run_test()|0):0;
+  const rep={sha256:dig,zero_imports:true,guest_ret:ret};
+  if(typeof ex.janus_wasm_get_stdout_ptr==="function"){
+    const l=ex.janus_wasm_get_stdout_len()>>>0,p=ex.janus_wasm_get_stdout_ptr()>>>0;
+    rep.stdout=l?dec.decode(new Uint8Array(ex.memory.buffer,p,l)):"";
+  }
+  if(typeof ex.janus_wasm_vfs_file_count==="function"){
+    rep.vfs={};
+    for(let s=0;s<8;s++){const nl=ex.janus_wasm_vfs_get_file_name_len(s)>>>0;if(!nl)continue;const nm=dec.decode(new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_file_name_ptr(s)>>>0,nl));const dl=ex.janus_wasm_vfs_get_file_data_len(s)>>>0;rep.vfs[nm]=dl?dec.decode(new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_file_data_ptr(s)>>>0,dl)):"";}
+  }
+  if(typeof ex.janus_wasm_get_fb_ptr==="function"){
+    const w=ex.janus_wasm_get_fb_w()>>>0,h=ex.janus_wasm_get_fb_h()>>>0,p=ex.janus_wasm_get_fb_ptr()>>>0;
+    const cv=document.getElementById("cv");cv.hidden=false;cv.width=w;cv.height=h;
+    cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(ex.memory.buffer.slice(p,p+w*h*4)),w,h),0,0);
+    rep.vfb={width:w,height:h};
+  }
+  document.getElementById("out").textContent=JSON.stringify(rep,null,2);
+})().catch(e=>{document.getElementById("out").textContent="ERROR: "+e;});
+</script></body></html>`;
   }
 
   let dropRequest = 0;
@@ -12234,10 +12353,13 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
     const request = ++dropRequest;
     const harden = dropOptHarden ? dropOptHarden.checked : true;
     const strict = dropOptStrict ? dropOptStrict.checked : true;
+    const optHotLoops = dropOptHotLoops ? dropOptHotLoops.checked : true;
     lastDropResult = null;
+    lastDropWasmBytes = null;
     if (dropMetaGrid) dropMetaGrid.replaceChildren();
     if (dropCopyCBtn) dropCopyCBtn.disabled = true;
     if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+    if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
     dropStatusPill.className = "wasm-pill";
     dropStatusPill.textContent = "Reading " + filename;
     dropOutput.textContent = "";
@@ -12252,6 +12374,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
         const wres = await inspectDroppedWasm(bytes, filename, t0);
         if (request !== dropRequest) return;
         lastDropResult = wres;
+        lastDropWasmBytes = bytes;
         renderDropMetaGrid(wres, wres._elapsed_ms);
         if (wres._vfb_preview && dropMetaGrid) {
           const vCanvas = document.createElement("canvas");
@@ -12263,6 +12386,37 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
           if (vCtx) vCtx.putImageData(new ImageData(wres._vfb_preview.rgba, vCanvas.width, vCanvas.height), 0, 0);
           dropMetaGrid.appendChild(vCanvas);
         }
+        if (wres._audio_preview && dropMetaGrid) {
+          const audBtn = document.createElement("button");
+          audBtn.type = "button";
+          audBtn.id = "drop-play-pcm-btn";
+          audBtn.className = "fault-btn";
+          audBtn.style.cssText = "grid-column:1/-1;justify-self:start;";
+          audBtn.textContent = `Play ${wres._audio_preview.rate} Hz Stereo PCM (RMS ${wres._audio_preview.rms})`;
+          audBtn.addEventListener("click", () => {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ac = new Ctx({ sampleRate: wres._audio_preview.rate });
+            const repeats = 15;
+            const frames = wres._audio_preview.frames;
+            const buf = ac.createBuffer(2, frames * repeats, wres._audio_preview.rate);
+            const chL = buf.getChannelData(0);
+            const chR = buf.getChannelData(1);
+            const pcm = wres._audio_preview.pcm;
+            for (let r = 0; r < repeats; r++) {
+              for (let i = 0; i < frames; i++) {
+                chL[r * frames + i] = (pcm[i * 2] / 32768) * 0.25;
+                chR[r * frames + i] = (pcm[i * 2 + 1] / 32768) * 0.25;
+              }
+            }
+            const src = ac.createBufferSource();
+            src.buffer = buf;
+            src.connect(ac.destination);
+            src.start();
+            src.onended = () => { ac.close().catch(() => {}); };
+          });
+          dropMetaGrid.appendChild(audBtn);
+        }
         activeDropView = "c";
         renderDropView();
         dropStatusPill.className = wres.import_count === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
@@ -12271,6 +12425,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
           : `WASM HAS ${wres.import_count} HOST IMPORT(S)`;
         if (dropCopyCBtn) dropCopyCBtn.disabled = false;
         if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+        if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = wres.import_count !== 0;
         return;
       }
       dropStatusPill.textContent = "Preparing lifter for " + filename;
@@ -12291,7 +12446,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       const liftFn = pyodide.globals.get("_janus_browser_lift");
       let res;
       try {
-        res = JSON.parse(liftFn(bytes, filename, harden, strict));
+        res = JSON.parse(liftFn(bytes, filename, harden, strict, optHotLoops));
       } finally {
         liftFn.destroy();
       }
@@ -12317,6 +12472,7 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       const hasC = Boolean(res.ok && res.lifted && res.c_source);
       if (dropCopyCBtn) dropCopyCBtn.disabled = !hasC;
       if (dropDownloadCBtn) dropDownloadCBtn.disabled = !hasC;
+      if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
     } catch (err) {
       if (request !== dropRequest) return;
       lastDropResult = null;
@@ -12369,9 +12525,100 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
       });
     });
 
+    if (dropProbeTrapsBtn) {
+      dropProbeTrapsBtn.addEventListener("click", async () => {
+        if (!dropStatusPill || !dropOutput) return;
+        const t0 = performance.now();
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Running live 5-trap --harden WASM probe...";
+        try {
+          const resp = await fetch("assets/samples/harden_trap_probe.wasm");
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const bytes = new Uint8Array(await resp.arrayBuffer());
+          const sha = await sha256Hex(bytes.buffer);
+          const mod = await WebAssembly.compile(bytes);
+          const imps = WebAssembly.Module.imports(mod);
+          if (imps.length !== 0) throw new Error("Expected zero host imports");
+          const inst = await WebAssembly.instantiate(mod, {});
+          const ex = inst.exports;
+          const traps = {
+            canary_m11: ex.janus_probe_canary_m11() | 0,
+            bounds_m12: ex.janus_probe_bounds_m12() | 0,
+            cfi_m13: ex.janus_probe_cfi_m13() | 0,
+            mmio_m14: ex.janus_probe_mmio_m14() | 0,
+            budget_m15: ex.janus_probe_budget_m15() | 0,
+          };
+          const allMatched = traps.canary_m11 === -11 && traps.bounds_m12 === -12 && traps.cfi_m13 === -13 && traps.mmio_m14 === -14 && traps.budget_m15 === -15;
+          const elapsedMs = performance.now() - t0;
+          const reportTxt = [
+            "/* JANUS-AOT v1.3.0 Live --harden 5-Trap Zero-Import WebAssembly Probe */",
+            `/* Binary: harden_trap_probe.wasm (${bytes.byteLength.toLocaleString()} B, 0 host imports, Pass e/f fused) */`,
+            `/* SHA-256: ${sha} */`,
+            "",
+            JSON.stringify({
+              all_five_traps_verified: allMatched,
+              traps: {
+                "-11 Canary / Shadow Stack": traps.canary_m11,
+                "-12 Buffer Bounds / Overflow": traps.bounds_m12,
+                "-13 Forward-Edge CFI": traps.cfi_m13,
+                "-14 MMIO / DMA Window": traps.mmio_m14,
+                "-15 Loop Fuel Budget": traps.budget_m15,
+              },
+              elapsed_ms: Number(elapsedMs.toFixed(2)),
+            }, null, 2),
+          ].join("\n");
+          lastDropResult = {
+            ok: true,
+            filename: "harden_trap_probe.wasm",
+            size_bytes: bytes.byteLength,
+            sha256: sha,
+            parse_mode: "wasm_harden_probe",
+            format: "WASM32",
+            arch: "pdp11 -> wasm32",
+            image_base: "0x0",
+            entry_va: "janus_probe_*()",
+            section_count: 10,
+            import_count: 0,
+            export_count: WebAssembly.Module.exports(mod).length,
+            lifted: true,
+            block_count: 7,
+            insn_count: 5,
+            unsupported_count: 0,
+            hardened: true,
+            applied_guards: ["canary_-11", "bounds_-12", "cfi_-13", "mmio_-14", "budget_-15"],
+            cfi_target_count: 7,
+            c_source: reportTxt,
+            c_lines: reportTxt.split("\n").length,
+            _wasm_verified: true,
+          };
+          lastDropWasmBytes = bytes;
+          renderDropMetaGrid(lastDropResult, elapsedMs);
+          activeDropView = "c";
+          renderDropView();
+          dropStatusPill.className = allMatched ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          dropStatusPill.textContent = allMatched
+            ? `5/5 --HARDEN TRAPS FIRED (-11..-15) · ${elapsedMs.toFixed(1)} ms`
+            : "TRAP PROBE MISMATCH";
+          if (dropCopyCBtn) dropCopyCBtn.disabled = false;
+          if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+          if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = false;
+        } catch (err) {
+          dropStatusPill.className = "wasm-pill is-trap";
+          dropStatusPill.textContent = "PROBE ERROR";
+          dropOutput.textContent = String(err);
+        }
+      });
+    }
+
     if (dropViewCBtn) {
       dropViewCBtn.addEventListener("click", () => {
         activeDropView = "c";
+        renderDropView();
+      });
+    }
+    if (dropViewDiffBtn) {
+      dropViewDiffBtn.addEventListener("click", () => {
+        activeDropView = "diff";
         renderDropView();
       });
     }
@@ -12396,6 +12643,21 @@ def _janus_browser_lift(raw_proxy, filename, harden, strict):
         const a = document.createElement("a");
         a.href = url;
         a.download = `${(lastDropResult.filename || "lifted").replace(/[^a-zA-Z0-9_.-]/g, "_")}_lifted.c`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+    if (dropExportHtmlBtn) {
+      dropExportHtmlBtn.addEventListener("click", () => {
+        if (!lastDropWasmBytes || !lastDropResult) return;
+        const html = buildStandaloneHtmlRunner(lastDropWasmBytes, lastDropResult.filename, lastDropResult.sha256);
+        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(lastDropResult.filename || "janus").replace(/\.wasm$/i, "").replace(/[^a-zA-Z0-9_.-]/g, "_")}_standalone.html`;
         document.body.appendChild(a);
         a.click();
         a.remove();

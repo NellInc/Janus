@@ -302,10 +302,13 @@ def recomp_binary_to_wasm(
     verify_node: bool = False,
     prefix: Optional[str] = None,
     mode: str = "auto",
+    target: str = "zero-import",
     opt_hot_loops: bool = True,
     stdin_bytes: Optional[bytes] = None,
+    vfs_files: Optional[Dict[str, bytes]] = None,
+    argv: Optional[Sequence[str]] = None,
 ) -> Dict[str, Any]:
-    """Lift any supported binary file or built-in showcase across 33 CPU ISAs into a verified zero-import .wasm."""
+    """Lift any supported binary file or built-in showcase across 33 CPU ISAs into verified zero-import or WASI .wasm."""
     from .opt_passes import devirtualize_indirect_dispatch_c
     from .universal_converter import _resolve_source_driver, lift_any_driver
     from .universal_hardening_and_raw_flash import harden_lifted_c
@@ -316,13 +319,19 @@ def recomp_binary_to_wasm(
         _wasm_posix_c_source,
         _wasm_sandbox_c_source,
         _wasm_vfb_c_source,
+        _wasm_wasi_sandbox_c_source,
         audit_wasm_module,
         detect_wasm_runtime_mode,
         run_wasm32_live_node,
+        run_wasm32_wasi_node,
     )
 
-    if mode not in ("auto", "sandbox", "posix", "vfb"):
-        raise ValueError(f"Invalid recomp-wasm mode {mode!r}; expected auto, sandbox, posix, or vfb")
+    if mode not in ("auto", "sandbox", "posix", "vfb", "vfb_audio"):
+        raise ValueError(
+            f"Invalid recomp-wasm mode {mode!r}; expected auto, sandbox, posix, vfb, or vfb_audio"
+        )
+    if target not in ("zero-import", "wasi"):
+        raise ValueError(f"Invalid recomp-wasm target {target!r}; expected zero-import or wasi")
 
     drv = _resolve_source_driver(str(source))
     lifted = lift_any_driver(drv, prefix=prefix, strict=strict)
@@ -338,6 +347,9 @@ def recomp_binary_to_wasm(
         "direct_fastpaths": 0,
         "bb_gates_fused": 0,
         "cold_hints_added": 0,
+        "dead_flags_eliminated": 0,
+        "reg_loads_cached": 0,
+        "reg_blocks_cached": 0,
         "verified_dispatch_targets": 0,
         "bytes_before": len(lifted.c_source),
         "bytes_after": len(lifted.c_source),
@@ -347,12 +359,22 @@ def recomp_binary_to_wasm(
         lifted.c_source = opt_c
 
     resolved_mode = detect_wasm_runtime_mode(lifted) if mode == "auto" else mode
-    if resolved_mode == "posix":
-        sandbox_c = _wasm_posix_c_source(lifted)
-    elif resolved_mode == "vfb":
-        sandbox_c = _wasm_vfb_c_source(lifted)
+    if target == "wasi":
+        if resolved_mode == "posix":
+            sandbox_c = _wasm_posix_c_source(lifted, wasi_stdio=True)
+        elif resolved_mode in ("vfb", "vfb_audio"):
+            raise ValueError(f"--target wasi is supported for sandbox and posix modes, not {resolved_mode!r}")
+        else:
+            sandbox_c = _wasm_wasi_sandbox_c_source(lifted)
     else:
-        sandbox_c = _wasm_sandbox_c_source(lifted)
+        if resolved_mode == "posix":
+            sandbox_c = _wasm_posix_c_source(lifted, wasi_stdio=False)
+        elif resolved_mode == "vfb":
+            sandbox_c = _wasm_vfb_c_source(lifted, enable_audio=False)
+        elif resolved_mode == "vfb_audio":
+            sandbox_c = _wasm_vfb_c_source(lifted, enable_audio=True)
+        else:
+            sandbox_c = _wasm_sandbox_c_source(lifted)
 
     out_path = Path(out_wasm)
     receipt = compile_lifted_c_to_wasm(
@@ -370,15 +392,24 @@ def recomp_binary_to_wasm(
         use_lto=False,
     )
 
-    audit = audit_wasm_module(
-        out_path,
-        source_arch=drv.arch,
-        required_exports=REQUIRED_WASM_EXPORTS,
-        allow_imports=False,
-    )
+    if target == "wasi":
+        audit = audit_wasm_module(
+            out_path,
+            source_arch=drv.arch,
+            required_exports=("_start", "memory"),
+            allow_imports=True,
+            allowed_import_modules=("wasi_snapshot_preview1",),
+        )
+    else:
+        audit = audit_wasm_module(
+            out_path,
+            source_arch=drv.arch,
+            required_exports=REQUIRED_WASM_EXPORTS,
+            allow_imports=False,
+        )
     if not audit.valid or receipt.raw_bytes <= 64:
         raise RuntimeError(
-            f"Zero-import WASM structural audit failed for {drv.name} ({drv.arch}): "
+            f"WASM structural audit failed for {drv.name} ({drv.arch}, target={target}): "
             f"raw_bytes={receipt.raw_bytes}, exports={audit.exports}, errors={audit.errors}"
         )
 
@@ -387,6 +418,7 @@ def recomp_binary_to_wasm(
         "arch": drv.arch,
         "format": drv.fmt,
         "runtime_mode": resolved_mode,
+        "wasm_target": target,
         "input_sha256": drv.sha256,
         "out_path": str(out_path.resolve()),
         "blocks": lifted.block_count,
@@ -401,18 +433,27 @@ def recomp_binary_to_wasm(
         "sha256": receipt.sha256,
         "used_wasm_opt": receipt.used_wasm_opt,
         "wasm_opt_version": receipt.wasm_opt_version,
-        "import_count": 0,
+        "import_count": len(audit.imports),
+        "imports": list(audit.imports),
         "exports": list(audit.exports),
         "section_count": audit.section_count,
         "audit_valid": audit.valid,
     }
     if verify_node:
-        run_info = run_wasm32_live_node(out_path, stdin_bytes=stdin_bytes)
-        tx_raw = bytes.fromhex(run_info.get("tx_hex", "")) if run_info.get("tx_hex") else b""
-        run_info["tx_ascii"] = _bytes_to_ascii_preview(tx_raw)
-        run_info["detected_sentinel"] = _detect_sentinel(tx_raw)
+        if target == "wasi":
+            run_info = run_wasm32_wasi_node(out_path, stdin_bytes=stdin_bytes, argv=argv)
+        else:
+            run_info = run_wasm32_live_node(
+                out_path,
+                stdin_bytes=stdin_bytes,
+                vfs_files=vfs_files,
+                argv=argv,
+            )
+            tx_raw = bytes.fromhex(run_info.get("tx_hex", "")) if run_info.get("tx_hex") else b""
+            run_info["tx_ascii"] = _bytes_to_ascii_preview(tx_raw)
+            run_info["detected_sentinel"] = _detect_sentinel(tx_raw)
         result["node_verify"] = run_info
-        result["passed"] = bool(audit.valid)
+        result["passed"] = bool(audit.valid and run_info.get("passed", True))
     else:
         result["passed"] = bool(audit.valid)
     return result
