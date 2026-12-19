@@ -492,22 +492,24 @@ async function main() {
       const hasTrapProbeBtn = Boolean(document.getElementById("drop-probe-traps-btn"));
       const hasDiffTab = Boolean(document.getElementById("drop-view-diff"));
       const hasExportHtml = Boolean(document.getElementById("drop-export-html"));
+      const hasDirectWasmBtn = Boolean(document.getElementById("drop-compile-wasm"));
       const quickChips = document.querySelectorAll(".hero-quick-chip").length;
       return {
-        hasV130Tooling: tooling.includes("v1.3.0") && tooling.includes("janus-aot:1.3.0"),
-        hasV130Footer: footer.includes("JANUS-AOT v1.3.0"),
+        hasV140Tooling: tooling.includes("v1.4.0") && tooling.includes("janus-aot:1.4.0"),
+        hasV140Footer: footer.includes("JANUS-AOT v1.4.0"),
         hasPi32Btn,
         hasVfsWasmBtn,
         hasVfbAudBtn,
         hasTrapProbeBtn,
         hasDiffTab,
         hasExportHtml,
+        hasDirectWasmBtn,
         quickChips,
       };
     });
     report.v13 = v13Check;
-    if (!v13Check.hasV130Tooling || !v13Check.hasV130Footer || !v13Check.hasPi32Btn || !v13Check.hasVfsWasmBtn || !v13Check.hasVfbAudBtn || !v13Check.hasTrapProbeBtn || !v13Check.hasDiffTab || !v13Check.hasExportHtml || v13Check.quickChips < 4) {
-      errors.push(`v1.3.0 site alignment check failed: ${JSON.stringify(v13Check)}`);
+    if (!v13Check.hasV140Tooling || !v13Check.hasV140Footer || !v13Check.hasPi32Btn || !v13Check.hasVfsWasmBtn || !v13Check.hasVfbAudBtn || !v13Check.hasTrapProbeBtn || !v13Check.hasDiffTab || !v13Check.hasExportHtml || !v13Check.hasDirectWasmBtn || v13Check.quickChips < 4) {
+      errors.push(`v1.4.0 site alignment check failed: ${JSON.stringify(v13Check)}`);
     }
 
     // Verify 30s quick-try chip switches active demo directly
