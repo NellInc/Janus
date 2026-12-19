@@ -1,22 +1,22 @@
 section,name,raw_bytes,gzip_bytes,metric1_ms,metric2_ms,imports_or_digest
-core_6cfg,native_clang_o2,33480,,17.1809,13.9897,290ef85e
-core_6cfg,janus_aot_c,33480,,13.6153,21.1815,290ef85e
-core_6cfg,janus_aot_harden,33480,,25.4358,21.8472,290ef85e
-core_6cfg,janus_aot_harden_opt,33480,,18.2678,13.0738,290ef85e
-core_6cfg,janus_wasm_oz,465,,242.435,329.5816,290ef85e
-core_6cfg,janus_wasm_harden_oz,452,,502.6155,388.1375,290ef85e
-upstream_10,SQLite 3.54 (ARM64),4903970,1645486,65.2,1.925,imports=0
-upstream_10,zlib 1.3 (RV64),397722,157495,6.77,1.477,imports=0
-upstream_10,zstd 1.6.0 (x64),2567109,751061,27.05,0.546,imports=0
-upstream_10,libpng 1.6 (x64),701121,299848,21.89,0.538,imports=0
-upstream_10,jq 1.8 (x64),1089191,452541,8.79,3.501,imports=0
-upstream_10,minisign 2.0 (Mach-O),823355,243306,8.58,0.999,imports=0
-upstream_10,GNU bc 1.08 (x64),216895,99969,1.99,0.855,imports=0
-upstream_10,Lua 5.4 (x64),683089,224626,13.44,0.5,imports=0
-upstream_10,Freedoom (x64),1396220,475982,5.7,0.789,imports=0
-upstream_10,PhysX 5.x (x64),481136,123538,6.63,0.106,imports=0
-v14_lifted,lifted_x64_harden_unopt,12465,5682,2621.01,14.1888,BENCH:500ddc76
-v14_lifted,lifted_x64_harden_pass_efg,11816,5638,2126.61,10.7653,BENCH:500ddc76
-v14_lifted,lifted_x64_harden_pass_efg_simd128,11816,5638,2768.98,7.8326,BENCH:500ddc76
-v14_lifted,pdp11_1975_direct_wasm,8012,1879,426.88,0.0,......RT...u..........RT...u.......JANUS-UNIX-V7-PDP11-1975!
-v14_lifted,pdp11_1975_clang,5012,2359,3365.59,0.0,......RT...u..........RT...u.......JANUS-UNIX-V7-PDP11-1975!
+core_6cfg,native_clang_o2,33480,,6.9838,6.5068,290ef85e
+core_6cfg,janus_aot_c,33480,,6.4337,6.0621,290ef85e
+core_6cfg,janus_aot_harden,33480,,6.053,6.0498,290ef85e
+core_6cfg,janus_aot_harden_opt,33480,,6.1028,6.3803,290ef85e
+core_6cfg,janus_wasm_oz,465,,80.2647,73.7811,290ef85e
+core_6cfg,janus_wasm_harden_oz,452,,64.3733,61.1372,290ef85e
+upstream_10,SQLite 3.54 (ARM64),4903970,1645486,8.47,0.34,imports=0
+upstream_10,zlib 1.3 (RV64),397722,157495,0.86,0.248,imports=0
+upstream_10,zstd 1.6.0 (x64),2567109,751061,3.47,0.281,imports=0
+upstream_10,libpng 1.6 (x64),701121,299848,1.06,0.268,imports=0
+upstream_10,jq 1.8 (x64),1089191,452541,1.21,0.253,imports=0
+upstream_10,minisign 2.0 (Mach-O),823355,243306,1.31,0.226,imports=0
+upstream_10,GNU bc 1.08 (x64),216895,99969,0.5,0.203,imports=0
+upstream_10,Lua 5.4 (x64),683089,224626,1.19,0.219,imports=0
+upstream_10,Freedoom (x64),1396220,475982,1.6,0.267,imports=0
+upstream_10,PhysX 5.x (x64),481136,123538,1.52,0.051,imports=0
+v14_lifted,lifted_x64_harden_unopt,12491,5707,364.12,17.4905,BENCH:0debb061
+v14_lifted,lifted_x64_harden_pass_efg,11703,5668,397.86,7.2605,BENCH:0debb061
+v14_lifted,lifted_x64_harden_pass_efg_simd128,11703,5668,479.81,6.527,BENCH:0debb061
+v14_lifted,pdp11_1975_direct_wasm,8012,1879,118.71,0.0,......RT...u..........RT...u.......JANUS-UNIX-V7-PDP11-1975!
+v14_lifted,pdp11_1975_clang,5088,2397,451.07,0.0,......RT...u..........RT...u.......JANUS-UNIX-V7-PDP11-1975!

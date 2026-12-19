@@ -50,6 +50,8 @@ PASS76_12_WASMS = [
 
 
 def _extract_js_object(app_js: Path, const_name: str) -> dict:
+    from janus_aot.tests._frontend_js import resolve_js_const_path
+    app_js = resolve_js_const_path(app_js.parent, const_name)
     """Extract a top-level const object literal from docs/app.js via Node vm."""
     script = (
         "const fs=require('fs'),vm=require('vm');"
@@ -80,6 +82,8 @@ def _extract_site_data(data_js: Path) -> dict:
 
 
 def _extract_isa_ids(app_js: Path) -> list[str]:
+    from janus_aot.tests._frontend_js import resolve_js_const_path
+    app_js = resolve_js_const_path(app_js.parent, "ISA_CATALOG")
     txt = app_js.read_text(encoding="utf-8").replace("\r\n", "\n")
     s = txt.index("const ISA_CATALOG = [")
     e = txt.index("\n  ];", s)
@@ -373,7 +377,8 @@ def test_pass76_headers_polish_invariants_notices_and_frontend_parity():
         pytest.skip("Standalone janus-aot checkout without docs/")
 
     index_txt = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
-    app_txt = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_txt = read_all_frontend_js(DOCS_DIR)
     for name, txt in (("index.html", index_txt), ("app.js", app_txt)):
         assert "\u2014" not in txt and "\u2013" not in txt, f"Forbidden em/en dash in {name}"
 

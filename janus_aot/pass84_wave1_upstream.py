@@ -1780,6 +1780,141 @@ def _prepare_wave1_upstream_unit(
         )
         return incs, [*p9_srcs, *z_srcs, z_crc, unit], [*p9_cf, *z_cf, "-DDYNAMIC_CRC_TABLE"]
 
+    # 15. MIT vs-sr-dev/cdinet (compiled into M68k guest) + Zlib crc32.c & adler32.c (Philips CD-i 210 Green Book EDC)
+    if key == "philips_cdi_mcd212":
+        incs, z_srcs, z_cf = prepare_zlib_shims(inc, bits=32)
+        z_crc = FIXTURES_W1 / "zlib" / "crc32.c"
+        unit.write_text(
+            '#include <stdint.h>\n#include "zutil.h"\n'
+            'extern uLong crc32(uLong crc, const Bytef *buf, uInt len);\n'
+            'uint32_t p84_upstream_tick(uint32_t frame, uint32_t mode) {\n'
+            '    uint8_t sector[16] = {\n'
+            '        0x00u, 0xFFu, 0xFFu, 0xFFu, 0x02u, (uint8_t)(mode & 3u),\n'
+            '        (uint8_t)(frame & 0xFFu), (uint8_t)((frame >> 8) & 0xFFu),\n'
+            '        0x43u, 0x44u, 0x69u, 0x32u, 0x31u, 0x30u, 0x68u, 0x07u\n'
+            '    };\n'
+            '    uLong c = crc32(0UL, sector, (uInt)sizeof(sector));\n'
+            '    uLong a = adler32_z(1UL, sector, sizeof(sector));\n'
+            '    return (uint32_t)(c ^ a);\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        return incs, [*z_srcs, z_crc, unit], [*z_cf, "-DDYNAMIC_CRC_TABLE"]
+
+    # 16. MIT JuliaMath/openlibm k_sin.c + k_cos.c + Zlib adler32.c (MIL-STD-1750A Avionics Flight Computer)
+    if key == "mil1750a_avionics_hud":
+        incs, srcs, cf = prepare_openlibm_shims(inc, bits=32)
+        _, z_srcs, z_cf = prepare_zlib_shims(inc, bits=32)
+        unit.write_text(
+            '#include <stdint.h>\n#include "math_private.h"\n#include "zutil.h"\n'
+            'uint32_t p84_upstream_tick(uint32_t frame, uint32_t mode) {\n'
+            '    double bank = ((double)((frame * 11u + mode * 37u) & 255u) / 256.0 - 0.5) * 1.40;\n'
+            '    double s = __kernel_sin(bank, 0.0, 0);\n'
+            '    double c = __kernel_cos(bank, 0.0);\n'
+            '    double lift = c * 1.0 + s * 0.25;\n'
+            '    union { double d; uint8_t b[8]; } u0 = { s }, u1 = { c }, u2 = { lift };\n'
+            '    uLong a = adler32_z(1UL, u0.b, 8u);\n'
+            '    a = adler32_z(a, u1.b, 8u);\n'
+            '    a = adler32_z(a, u2.b, 8u);\n'
+            '    return (uint32_t)a ^ 0x1750A001u;\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        return incs, [*srcs, *z_srcs, unit], [*cf, *z_cf]
+
+    # 17. MIT JuliaMath/openlibm + CC0/PD small3dlib.h + Zlib adler32.c (1989 Intel i860 NeXTdimension 3D)
+    if key == "i860_1989_dual_issue_pipeline":
+        incs, srcs, cf = prepare_openlibm_shims(inc, bits=32)
+        _, z_srcs, z_cf = prepare_zlib_shims(inc, bits=32)
+        s3d = FIXTURES_W1 / "small3dlib" / "small3dlib.h"
+        if s3d.is_file():
+            shutil.copyfile(s3d, inc / "small3dlib.h")
+        unit.write_text(
+            '#include <stdint.h>\n#include "math_private.h"\n#include "zutil.h"\n'
+            'uint32_t p84_upstream_tick(uint32_t frame, uint32_t mode) {\n'
+            '    double ang = ((double)((frame * 13u + mode * 41u) & 255u) / 256.0 - 0.5) * 1.50;\n'
+            '    double sx = __kernel_sin(ang, 0.0, 0);\n'
+            '    double cx = __kernel_cos(ang, 0.0);\n'
+            '    double dot = sx * 0.70710678 + cx * 0.70710678;\n'
+            '    union { double d; uint8_t b[8]; } u0 = { sx }, u1 = { cx }, u2 = { dot };\n'
+            '    uLong a = adler32_z(1UL, u0.b, 8u);\n'
+            '    a = adler32_z(a, u1.b, 8u);\n'
+            '    a = adler32_z(a, u2.b, 8u);\n'
+            '    return (uint32_t)a ^ 0x08601989u;\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        return incs, [*srcs, *z_srcs, unit], [*cf, *z_cf]
+
+    # 18. MIT JuliaMath/openlibm (Doppler quadrature I/Q) + BSD-2 xxHash + Zlib adler32.c (TI TMS320 Ultrasound)
+    if key == "tms320_ultrasound_doppler_dsp":
+        incs, srcs, cf = prepare_openlibm_shims(inc, bits=32)
+        _, z_srcs, z_cf = prepare_zlib_shims(inc, bits=32)
+        shutil.copyfile(FIXTURES_W1 / "xxhash" / "xxhash.h", inc / "xxhash.h")
+        unit.write_text(
+            '#include <stdint.h>\n#include "math_private.h"\n#include "zutil.h"\n'
+            '#define XXH_INLINE_ALL\n#define XXH_NO_STDLIB\n#include "xxhash.h"\n'
+            'uint32_t p84_upstream_tick(uint32_t frame, uint32_t mode) {\n'
+            '    double ph = ((double)((frame * 19u + mode * 47u) & 255u) / 256.0 - 0.5) * 1.50;\n'
+            '    double iq_i = __kernel_cos(ph, 0.0);\n'
+            '    double iq_q = __kernel_sin(ph, 0.0, 0);\n'
+            '    double env = iq_i * iq_i + iq_q * iq_q;\n'
+            '    union { double d[3]; uint8_t b[24]; } u = {{ iq_i, iq_q, env }};\n'
+            '    uint32_t xh = XXH32(u.b, sizeof(u.b), 0x320C5000u);\n'
+            '    uint32_t ad = (uint32_t)adler32_z(1UL, u.b, sizeof(u.b));\n'
+            '    return xh ^ ad;\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        return incs, [*srcs, *z_srcs, unit], [*cf, *z_cf]
+
+    # 19. MIT FreeRTOS-Kernel list.c + Zlib crc32.c (Infineon TriCore AURIX TC397 Automotive ECU & ETCS L2)
+    if key == "tricore_aurix_ecu_etcs":
+        incs, fr_srcs, fr_cf = prepare_freertos_shims(inc, bits=32)
+        _, z_srcs, z_cf = prepare_zlib_shims(inc, bits=32)
+        z_crc = FIXTURES_W1 / "zlib" / "crc32.c"
+        unit.write_text(
+            '#include "FreeRTOS.h"\n#include "list.h"\n#include "zutil.h"\n'
+            'extern uLong crc32(uLong crc, const Bytef *buf, uInt len);\n'
+            'static List_t g_tc_sched;\nstatic ListItem_t g_tc_tasks[4];\nstatic int g_tc_init = 0;\n'
+            'uint32_t p84_upstream_tick(uint32_t frame, uint32_t mode) {\n'
+            '    if (!g_tc_init) {\n'
+            '        vListInitialise(&g_tc_sched);\n'
+            '        for (int i = 0; i < 4; ++i) vListInitialiseItem(&g_tc_tasks[i]);\n'
+            '        g_tc_init = 1;\n'
+            '    }\n'
+            '    for (int i = 0; i < 4; ++i) {\n'
+            '        if (g_tc_tasks[i].pxContainer != NULL) (void)uxListRemove(&g_tc_tasks[i]);\n'
+            '        g_tc_tasks[i].xItemValue = (TickType_t)(((frame * 5u + (uint32_t)i * 31u + mode * 17u) & 255u) + 1u);\n'
+            '        vListInsert(&g_tc_sched, &g_tc_tasks[i]);\n'
+            '    }\n'
+            '    uint32_t can_frame[2] = { (uint32_t)listGET_ITEM_VALUE_OF_HEAD_ENTRY(&g_tc_sched), (frame << 4) | (mode & 0xFu) };\n'
+            '    return (uint32_t)crc32(0UL, (const Bytef *)can_frame, (uInt)sizeof(can_frame));\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        return incs, [*fr_srcs, *z_srcs, z_crc, unit], [*fr_cf, *z_cf, "-DDYNAMIC_CRC_TABLE"]
+
+    # 20. 1843 Public Domain Ada Lovelace Note G Bernoulli trace + Zlib adler32.c + BSD-2 xxHash (1837 Babbage Engine)
+    if key == "babbage_1837_analytical_engine":
+        incs, z_srcs, z_cf = prepare_zlib_shims(inc, bits=32)
+        shutil.copyfile(FIXTURES_W1 / "xxhash" / "xxhash.h", inc / "xxhash.h")
+        unit.write_text(
+            '#include <stdint.h>\n#include "zutil.h"\n'
+            '#define XXH_INLINE_ALL\n#define XXH_NO_STDLIB\n#include "xxhash.h"\n'
+            'uint32_t p84_upstream_tick(uint32_t frame, uint32_t mode) {\n'
+            '    /* Exact 1843 Taylor Scientific Memoirs Note G Bernoulli numerators/denominators (B1..B9) */\n'
+            '    static const int32_t NOTE_G_RAT[10] = { 1, 6, -1, 30, 1, 42, -1, 30, 5, 66 };\n'
+            '    uint32_t idx = (frame + mode) % 5u;\n'
+            '    int32_t pkt[4] = { NOTE_G_RAT[idx * 2u], NOTE_G_RAT[idx * 2u + 1u], (int32_t)frame, (int32_t)mode };\n'
+            '    uint32_t xh = XXH32(pkt, sizeof(pkt), 0x1843ADAEu);\n'
+            '    uint32_t ad = (uint32_t)adler32_z(1UL, (const Bytef *)pkt, sizeof(pkt));\n'
+            '    return xh ^ ad;\n'
+            '}\n',
+            encoding="utf-8",
+        )
+        return incs, [*z_srcs, unit], z_cf
+
     raise ValueError(f"Unknown Pass 84 Wave 1 key: {key}")
 
 
@@ -1789,6 +1924,9 @@ def compile_wave1_with_upstream(
     out_wasm: Path,
     work_dir: Path,
     stem: str,
+    *,
+    initial_mem: Optional[int] = None,
+    max_mem: Optional[int] = None,
 ) -> Tuple[int, int, str]:
     """Compile a Pass 74/75/76 showcase linked against its genuine unmodified vendored
     permissive upstream C source, hooking `p84_upstream_tick()` on every frame and
@@ -1913,6 +2051,8 @@ __attribute__((weak)) char *strncpy(char *d, const char *s, size_t n) { size_t i
         work_dir,
         stem,
         opt_flag="-Oz",
+        initial_mem=initial_mem,
+        max_mem=max_mem,
         inc_dirs=up_incs,
         extra_srcs=[*up_srcs, extra_libc],
         extra_cflags=up_cf,

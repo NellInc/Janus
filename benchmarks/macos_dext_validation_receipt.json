@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "version": "1.5.0",
+  "environment": "apple_silicon_driverkit_sdk_build_and_wx_audit",
+  "honest_boundary": "Compiled and linked with Apple iig and clang++ against installed DriverKit.sdk 27.3, verified W^X Mach-O clean (PLATFORM_DRIVERKIT=10, zero RWX segments), valid Info.plist, and ad-hoc codesign verified. Live systemextensionsctl activation and physical PCIe/USB device attachment require Apple-approved com.apple.developer.driverkit entitlements and Developer ID signing on bare-metal macOS.",
+  "host": "Darwin arm64 (27.3.0)",
+  "source_driver": "docs/assets/samples/win64_ne2000_x64.pe",
+  "source_driver_sha256": "c2f5b34e3ee38ea47253d6813f8ca42911783b57bae9b1d45d8d367a2028ee7b",
+  "bundle_id": "org.janus-aot.driverkit.win64-ne2000-x64-network",
+  "driver_class": "JanusWin64Ne2000X64NetworkDriver",
+  "target": "macos_arm64",
+  "sdk_version": "27.3",
+  "deployment_target": "23.0",
+  "binary_bytes": 88064,
+  "binary_sha256": "80ef5dabf1c609188864dae801d3fa977a65ea5bb69bac785776edfdc55a8cf4",
+  "linked_libraries": [
+    "/System/DriverKit/System/Library/Frameworks/DriverKit.framework/DriverKit (compatibility version 1.0.0, current version 1.0.0)",
+    "/System/DriverKit/System/Library/Frameworks/PCIDriverKit.framework/PCIDriverKit (compatibility version 1.0.0, current version 1.0.0)",
+    "/System/DriverKit/System/Library/Frameworks/NetworkingDriverKit.framework/NetworkingDriverKit (compatibility version 1.0.0, current version 1.0.0)",
+    "/System/DriverKit/usr/lib/libc++.dylib (compatibility version 1.0.0, current version 2200.32.0)"
+  ],
+  "wx_clean": true,
+  "rwx_segments": [],
+  "plutil_lint": "/tmp/janus_dext_v15/org.janus-aot.driverkit.win64-ne2000-x64-network.dext/Info.plist: OK",
+  "qa_macos_dext_tart_output": "[janus-dext-qa] W^X Mach-O check PASSED for /tmp/janus_dext_v15/org.janus-aot.driverkit.win64-ne2000-x64-network.dext/org.janus-aot.driverkit.win64-ne2000-x64-network\n[janus-dext-qa] tart CLI not installed; static W^X + bundle validation complete.",
+  "adhoc_codesign_verified": true,
+  "entitlements_bytes": 393,
+  "activation_requires_apple_entitlements": true
+}

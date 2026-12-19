@@ -187,7 +187,8 @@ def test_pass69_zero_em_en_dashes_notices_and_dx12_first_layout():
         for i in range(1, len(bands)):
             assert bands[i][0] != bands[i - 1][0], f"Adjacent identical band classes: {bands[i - 1]} and {bands[i]}"
 
-        app_txt = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+        from janus_aot.tests._frontend_js import read_all_frontend_js
+        app_txt = read_all_frontend_js(DOCS_DIR)
         assert "let dxCompare4Way = true;" in app_txt
         assert "let dxActiveApi = 12;" in app_txt
         assert "let dxUltimateAgility = true;" in app_txt
@@ -231,7 +232,8 @@ def test_pass69_all_16_staged_wasms_runtime_perf_and_domain_proofs():
         f"WASM files missing from SHA256SUMS.txt: {sorted(all_disk_wasms - set(sums_map.keys()))}"
     )
 
-    app_js = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_js = read_all_frontend_js(DOCS_DIR)
     entries = re.findall(
         r'^\s*"?([\w-]+)"?:\s*\{\s*url:\s*"assets/wasm/([^"]+)"(.*?)(?=\n    "?[\w-]+"?:\s*\{\s*url:|\n  \};)',
         app_js,

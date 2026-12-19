@@ -92,7 +92,15 @@ def check_parity(repo_root: Path = REPO_ROOT) -> List[str]:
         if page in ("index.html", "paper.html") and "32 CPU ISAs" in ptxt:
             errors.append(f"Stale '32 CPU ISAs' text remaining in docs/{page}")
 
-    # 4. Security & notices presence and zero-dash checks
+    # 4. Security & notices presence and zero-dash checks + modular app.js < 300 KB check
+    app_js_p = docs / "app.js"
+    if app_js_p.is_file() and app_js_p.stat().st_size >= 300 * 1024:
+        errors.append(f"docs/app.js exceeds 300 KB budget: {app_js_p.stat().st_size} B")
+    for js_p in [app_js_p] + sorted((docs / "js").glob("*.js")):
+        if js_p.is_file():
+            jt = js_p.read_text(encoding="utf-8")
+            if "\u2014" in jt or "\u2013" in jt:
+                errors.append(f"Em/en dash detected in {js_p.relative_to(repo_root)}")
     for req_rel in ("SECURITY.md", "THIRD_PARTY_NOTICES.md", "docs/THIRD_PARTY_NOTICES.md", "docs/.well-known/security.txt"):
         rp = repo_root / req_rel
         if not rp.is_file():

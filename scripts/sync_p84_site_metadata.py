@@ -208,7 +208,7 @@ def _fmt_size(n: int) -> str:
 
 
 def update_app_js() -> Tuple[int, int, int]:
-    app_p = DOCS_DIR / "app.js"
+    app_p = (DOCS_DIR / "js" / "wasm_catalog.js") if (DOCS_DIR / "js" / "wasm_catalog.js").is_file() else (DOCS_DIR / "app.js")
     txt = app_p.read_text(encoding="utf-8")
 
     # Build map of file -> (sha256, raw_bytes, gz_bytes) from disk

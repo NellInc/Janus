@@ -2565,11 +2565,16 @@ def _wasm_vfb_c_source(
     height: int = 200,
     *,
     enable_audio: bool = False,
+    profile: str = "vfb",
 ) -> str:
-    """Emit zero-import WebAssembly Virtual Framebuffer (320x200 RGBA32 + optional 44.1 kHz stereo PCM audio) runtime."""
+    """Emit zero-import WebAssembly interactive graphics/audio runtime (`vfb`, `vfb_audio`, `sdl_vfb`, `glide`, `dx_webgl2`)."""
     spec = _wasm_isa_spec(lift)
     pfx = lift.prefix
     upfx = pfx.upper()
+    profile_clean = str(profile or ("vfb_audio" if enable_audio else "vfb")).strip().lower()
+    if profile_clean in ("vfb_audio", "sdl_vfb", "glide", "dx_webgl2"):
+        enable_audio = True
+    profile_id = {"vfb": 0, "vfb_audio": 1, "sdl_vfb": 2, "glide": 3, "dx_webgl2": 4}.get(profile_clean, 0)
     has_image = f"{upfx}_IMAGE_SIZE" in lift.c_source
     has_on_import = bool(spec.get("has_on_import", True))
     call_stmt = str(spec.get("call_stmt") or f"    {pfx}_call(&cpu, {upfx}_ENTRY_VA);\n")
@@ -2591,12 +2596,33 @@ def _wasm_vfb_c_source(
     )
     import_assign = "    cpu.on_import = _janus_vfb_on_import;\n" if has_on_import else ""
     vram_bytes = int(width) * int(height) * 4
-    vram_base = "0x00000000F0000000ull" if spec["addr_type"] == "uint64_t" else "0xF0000000u"
-    ctrl_base = "0x00000000F0040000ull" if spec["addr_type"] == "uint64_t" else "0xF0040000u"
-    audio_base = "0x00000000F0050000ull" if spec["addr_type"] == "uint64_t" else "0xF0050000u"
-    vram_sz_lit = f"0x{vram_bytes:08x}ull" if spec["addr_type"] == "uint64_t" else f"0x{vram_bytes:08x}u"
-    ctrl_sz_lit = "0x00000100ull" if spec["addr_type"] == "uint64_t" else "0x00000100u"
-    audio_sz_lit = "0x00001000ull" if spec["addr_type"] == "uint64_t" else "0x00001000u"
+    is64 = spec["addr_type"] == "uint64_t"
+    vram_base = "0x00000000F0000000ull" if is64 else "0xF0000000u"
+    ctrl_base = "0x00000000F0040000ull" if is64 else "0xF0040000u"
+    audio_base = "0x00000000F0050000ull" if is64 else "0xF0050000u"
+    dx_cmd_base = "0x00000000F0060000ull" if is64 else "0xF0060000u"
+    glide_base = "0x00000000FA000000ull" if is64 else "0xFA000000u"
+    vram_sz_lit = f"0x{vram_bytes:08x}ull" if is64 else f"0x{vram_bytes:08x}u"
+    ctrl_sz_lit = "0x00000100ull" if is64 else "0x00000100u"
+    audio_sz_lit = "0x00001000ull" if is64 else "0x00001000u"
+    aux_sz_lit = "0x00010000ull" if is64 else "0x00010000u"
+    aux_decls = ""
+    aux_map = ""
+    aux_exports = ""
+    if profile_clean == "glide":
+        aux_decls = "static uint8_t g_glide_fifo[0x10000];\n"
+        aux_map = f"    {spec['bus_map']}(&bus, {glide_base}, {aux_sz_lit}, g_glide_fifo, JANUS_MEM_RAM);\n"
+        aux_exports = (
+            '__attribute__((visibility("default")))\n'
+            "const uint8_t *janus_wasm_get_glide_fifo_ptr(void) { return &g_glide_fifo[0]; }\n"
+        )
+    elif profile_clean == "dx_webgl2":
+        aux_decls = "static uint8_t g_dx_cmd_buf[0x10000];\n"
+        aux_map = f"    {spec['bus_map']}(&bus, {dx_cmd_base}, {aux_sz_lit}, g_dx_cmd_buf, JANUS_MEM_RAM);\n"
+        aux_exports = (
+            '__attribute__((visibility("default")))\n'
+            "const uint8_t *janus_wasm_get_dx_cmd_ptr(void) { return &g_dx_cmd_buf[0]; }\n"
+        )
     audio_map_line = (
         f"    {spec['bus_map']}(&bus, {audio_base}, {audio_sz_lit}, (uint8_t *)g_vfb_audio_pcm, JANUS_MEM_RAM);\n"
         if enable_audio
@@ -2694,7 +2720,7 @@ __int128_t __multi3(__int128_t a, __int128_t b) {{
 static uint8_t g_vfb_scratch_ram[0x4000];
 static uint8_t g_vfb_rgba[JANUS_VFB_BYTES];
 static uint32_t g_vfb_ctrl[64];
-{audio_decls}static uint8_t g_vfb_tx_summary[128];
+{aux_decls}{audio_decls}static uint8_t g_vfb_tx_summary[128];
 static uint32_t g_vfb_tx_len = 0u;
 static uint32_t g_vfb_frame = 0u;
 static uint32_t g_vfb_fnv_lo = 0u;
@@ -2727,7 +2753,7 @@ static void _janus_vfb_update_hash(void) {{
     }}
     g_vfb_fnv_lo = (uint32_t)(h & 0xFFFFFFFFull);
     g_vfb_fnv_hi = (uint32_t)(h >> 32);
-    static const char tag[] = "JANUS-VFB-320x200{'-AUDIO' if enable_audio else ''}-OK";
+    static const char tag[] = "JANUS-{profile_clean.upper()}-320x200-OK";
     g_vfb_tx_len = (uint32_t)(sizeof(tag) - 1u);
     for (uint32_t i = 0u; i < g_vfb_tx_len; ++i) g_vfb_tx_summary[i] = (uint8_t)tag[i];
 }}
@@ -2769,7 +2795,7 @@ int32_t janus_wasm_step_frame(uint32_t pad_bits) {{
     {spec["bus_map"]}(&bus, {spec["scratch_base"]}, {spec["scratch_size"]}, g_vfb_scratch_ram, JANUS_MEM_RAM);
     {spec["bus_map"]}(&bus, {vram_base}, {vram_sz_lit}, g_vfb_rgba, JANUS_MEM_RAM);
     {spec["bus_map"]}(&bus, {ctrl_base}, {ctrl_sz_lit}, (uint8_t *)0, JANUS_MEM_MMIO);
-{audio_map_line}
+{audio_map_line}{aux_map}
     {spec["cpu_type"]} cpu;
     uint8_t *cp = (uint8_t *)&cpu;
     for (size_t i = 0; i < sizeof(cpu); ++i) cp[i] = 0u;
@@ -2807,7 +2833,16 @@ __attribute__((visibility("default")))
 uint32_t janus_wasm_get_fb_fnv_hi(void) {{ return g_vfb_fnv_hi; }}
 __attribute__((visibility("default")))
 uint32_t janus_wasm_get_frame_count(void) {{ return g_vfb_frame; }}
-{audio_exports}__attribute__((visibility("default")))
+__attribute__((visibility("default")))
+void janus_wasm_set_input(uint32_t keys, int32_t mx, int32_t my, uint32_t mbtn) {{
+    g_vfb_ctrl[1] = keys;
+    g_vfb_ctrl[4] = (uint32_t)mx;
+    g_vfb_ctrl[5] = (uint32_t)my;
+    g_vfb_ctrl[6] = mbtn;
+}}
+__attribute__((visibility("default")))
+uint32_t janus_wasm_get_profile_id(void) {{ return {profile_id}u; }}
+{aux_exports}{audio_exports}__attribute__((visibility("default")))
 const uint8_t *janus_wasm_get_tx_ptr(void) {{ return &g_vfb_tx_summary[0]; }}
 __attribute__((visibility("default")))
 uint32_t janus_wasm_get_tx_len(void) {{ return g_vfb_tx_len; }}
@@ -3179,6 +3214,60 @@ const { WASI } = require("wasi");
     data["tx_ascii"] = _bytes_to_ascii_preview(tx_bytes)
     data["detected_sentinel"] = _detect_sentinel(tx_bytes)
     return data
+
+
+def _find_wasmtime() -> Optional[str]:
+    for cand in ("/opt/homebrew/bin/wasmtime", "/usr/local/bin/wasmtime", "/usr/bin/wasmtime"):
+        if Path(cand).is_file():
+            return cand
+    return shutil.which("wasmtime")
+
+
+def run_wasm32_wasi_wasmtime(
+    wasm_path: str | Path,
+    timeout: float = 15.0,
+    *,
+    stdin_bytes: Optional[bytes] = None,
+    argv: Optional[Sequence[str]] = None,
+    preopens: Optional[Dict[str, str]] = None,
+    env: Optional[Dict[str, str]] = None,
+) -> Dict[str, Any]:
+    """Execute a compiled WASI Preview 1 `.wasm` module live under Wasmtime CLI."""
+    wt = _find_wasmtime()
+    if not wt:
+        raise FileNotFoundError("wasmtime CLI not found on PATH")
+    wp = Path(wasm_path).resolve()
+    if not wp.is_file():
+        raise FileNotFoundError(f"WASI WASM module not found: {wp}")
+    cmd: List[str] = [wt, "run"]
+    for guest_dir, host_dir in (preopens or {}).items():
+        cmd.extend(["--dir", f"{Path(host_dir).resolve()}::{guest_dir}"])
+    for k, v in (env or {}).items():
+        cmd.extend(["--env", f"{k}={v}"])
+    cmd.append(str(wp))
+    if argv:
+        # First argv element is argv[0]; pass remaining args to guest
+        cmd.extend(str(a) for a in argv[1:])
+    proc = subprocess.run(
+        cmd,
+        input=(stdin_bytes or b""),
+        capture_output=True,
+        timeout=timeout,
+    )
+    wt_ver = subprocess.run([wt, "--version"], capture_output=True, text=True, timeout=5).stdout.strip()
+    stdout_bytes = proc.stdout or b""
+    stderr_bytes = proc.stderr or b""
+    return {
+        "passed": proc.returncode == 0,
+        "exit_code": int(proc.returncode),
+        "stdout": stdout_bytes.decode("utf-8", errors="replace"),
+        "stderr": stderr_bytes.decode("utf-8", errors="replace"),
+        "tx_hex": stdout_bytes.hex(),
+        "tx_len": len(stdout_bytes),
+        "tx_ascii": _bytes_to_ascii_preview(stdout_bytes),
+        "detected_sentinel": _detect_sentinel(stdout_bytes),
+        "wasmtime_version": wt_ver,
+    }
 
 
 # ---------------------------------------------------------------------------

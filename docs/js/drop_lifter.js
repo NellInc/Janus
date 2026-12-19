@@ -1,0 +1,894 @@
+/* JANUS-AOT Drop-Your-Own-Binary Browser Lifter & Direct-WASM Compiler (lazy-loaded in v1.5.0). */
+(function () {
+  "use strict";
+  const WASM_MODULES = window.JANUS_WASM_MODULES || {};
+  const sha256Hex = window.JANUS_SHA256_HEX || (async (buf) => {
+    const dig = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(dig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  });
+  const copyText = (text, btn, label) => (window.JANUS_COPY_TEXT ? window.JANUS_COPY_TEXT(text, btn, label) : Promise.resolve());
+  // 10b. Drop-Your-Own-Binary Browser Lifter (Pyodide WebAssembly, lazy-loaded 100% client-side)
+  const dropZone = document.getElementById("drop-zone");
+  const dropFileInput = document.getElementById("drop-file-input");
+  const dropOptHarden = document.getElementById("drop-opt-harden");
+  const dropOptStrict = document.getElementById("drop-opt-strict");
+  const dropOptHotLoops = document.getElementById("drop-opt-hotloops");
+  const dropSampleBtns = Array.from(document.querySelectorAll(".drop-sample-btn"));
+  const dropProbeTrapsBtn = document.getElementById("drop-probe-traps-btn");
+  const dropMetaGrid = document.getElementById("drop-meta-grid");
+  const dropStatusPill = document.getElementById("drop-status-pill");
+  const dropOutput = document.getElementById("drop-output");
+  const dropViewCBtn = document.getElementById("drop-view-c");
+  const dropViewDiffBtn = document.getElementById("drop-view-diff");
+  const dropViewMetaBtn = document.getElementById("drop-view-meta");
+  const dropCopyCBtn = document.getElementById("drop-copy-c");
+  const dropDownloadCBtn = document.getElementById("drop-download-c");
+  const dropCompileWasmBtn = document.getElementById("drop-compile-wasm");
+  const dropDownloadWasmBtn = document.getElementById("drop-download-wasm");
+  const dropExportHtmlBtn = document.getElementById("drop-export-html");
+
+  let pyodideReadyPromise = null;
+  let capstoneReadyPromise = null;
+  let lastDropResult = null;
+  let lastDropWasmBytes = null;
+  let lastDropRawBytes = null;
+  let lastDropFilename = "";
+  let activeDropView = "c";
+
+  function loadScriptOnce(src, globalCheck) {
+    return new Promise((resolve, reject) => {
+      if (globalCheck && globalCheck()) {
+        resolve();
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureCapstoneWasm(pyodide) {
+    if (capstoneReadyPromise) return capstoneReadyPromise;
+    capstoneReadyPromise = (async () => {
+      if (dropStatusPill) {
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Loading Capstone WASM (x86/ARM32/MIPS/s390x)...";
+      }
+      const base = "https://cdn.jsdelivr.net/npm/@alexaltea/capstone-js@5.0.9/dist/";
+      await loadScriptOnce(base + "capstone.js", () => typeof window.MCapstone === "function");
+      const cs = await window.MCapstone({ locateFile: (p) => base + p });
+      const handleCache = new Map();
+      window.__janusCapstoneDisasm = (arch, mode, codeProxy, addr, count) => {
+        const key = `${arch}:${mode}`;
+        let d = handleCache.get(key);
+        if (!d) {
+          d = new cs.Capstone(Number(arch), Number(mode) | 0);
+          handleCache.set(key, d);
+        }
+        const u8 = codeProxy instanceof Uint8Array ? codeProxy : new Uint8Array(codeProxy.toJs());
+        const insns = d.disasm(u8, BigInt(addr), Number(count) || 0);
+        const out = new Array(insns.length);
+        for (let i = 0; i < insns.length; i++) {
+          const ins = insns[i];
+          out[i] = {
+            id: Number(ins.id || 0),
+            address: Number(ins.address),
+            size: Number(ins.size),
+            bytes: Array.from(ins.bytes || []),
+            mnemonic: String(ins.mnemonic || ""),
+            op_str: String(ins.op_str || ""),
+          };
+        }
+        return JSON.stringify(out);
+      };
+      await pyodide.runPythonAsync(`
+import json
+import js
+from janus_aot._browser_capstone_shim import install_browser_capstone
+
+def _js_capstone_cb(arch, mode, code_bytes, addr, count):
+    raw_json = js.__janusCapstoneDisasm(int(arch), int(mode), code_bytes, int(addr), int(count))
+    items = json.loads(raw_json)
+    for it in items:
+        it["bytes"] = bytes(it["bytes"])
+    return items
+
+install_browser_capstone(_js_capstone_cb, force=True)
+`);
+    })();
+    capstoneReadyPromise.catch(() => {
+      capstoneReadyPromise = null;
+    });
+    return capstoneReadyPromise;
+  }
+
+  async function ensurePyodideLifter() {
+    if (pyodideReadyPromise) return pyodideReadyPromise;
+    pyodideReadyPromise = (async () => {
+      if (dropStatusPill) {
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Loading Pyodide runtime...";
+      }
+      await loadScriptOnce("https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js", () => typeof window.loadPyodide === "function");
+      const pyodide = await window.loadPyodide({
+        indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/",
+      });
+      const manifest = await fetch("assets/janus_browser_lifter.sha256", { cache: "no-cache" });
+      if (!manifest.ok) throw new Error("Browser bundle checksum unavailable");
+      const expected = (await manifest.text()).trim();
+      if (!/^[a-f0-9]{64}$/.test(expected)) throw new Error("Invalid browser bundle checksum");
+      const resp = await fetch("assets/janus_browser_lifter.zip?v=" + expected);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching janus_browser_lifter.zip`);
+      const zipBuf = await resp.arrayBuffer();
+      if (await sha256Hex(zipBuf) !== expected) throw new Error("Cannot verify browser bundle. Check HTTPS and reload.");
+      pyodide.unpackArchive(zipBuf, "zip", { extractDir: "/janus_pkg" });
+      await pyodide.runPythonAsync(`
+import sys, json
+if "/janus_pkg" not in sys.path:
+    sys.path.insert(0, "/janus_pkg")
+from janus_aot.browser_lifter import detect_needed_capstone, inspect_and_lift_bytes, compile_direct_wasm_bytes
+
+def _janus_needs_capstone(raw_proxy, filename):
+    data = bytes(raw_proxy.to_py())
+    return json.dumps(detect_needed_capstone(data, filename=str(filename)))
+
+def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
+    data = bytes(raw_proxy.to_py())
+    res = inspect_and_lift_bytes(
+        data,
+        filename=str(filename),
+        harden=bool(harden),
+        strict=bool(strict),
+        embed_image=False,
+        opt_hot_loops=bool(opt_hot_loops),
+    )
+    return json.dumps(res)
+
+def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loops):
+    data = bytes(raw_proxy.to_py())
+    res = compile_direct_wasm_bytes(
+        data,
+        filename=str(filename),
+        harden=bool(harden),
+        strict=bool(strict),
+        opt_hot_loops=bool(opt_hot_loops),
+    )
+    return json.dumps(res)
+`);
+      return pyodide;
+    })();
+    pyodideReadyPromise.catch(() => {
+      pyodideReadyPromise = null;
+    });
+    return pyodideReadyPromise;
+  }
+
+  function renderDropView() {
+    if (!lastDropResult || !dropOutput) return;
+    if (dropViewCBtn) dropViewCBtn.classList.toggle("is-active", activeDropView === "c");
+    if (dropViewDiffBtn) dropViewDiffBtn.classList.toggle("is-active", activeDropView === "diff");
+    if (dropViewMetaBtn) dropViewMetaBtn.classList.toggle("is-active", activeDropView === "meta");
+
+    if (activeDropView === "c") {
+      if (lastDropResult.lifted && lastDropResult.c_source) {
+        const maxPreviewChars = 48000;
+        const src = lastDropResult.c_source;
+        dropOutput.textContent = src.length > maxPreviewChars
+          ? src.slice(0, maxPreviewChars) + `\n\n/* ... truncated preview at 48 KB (full ${lastDropResult.c_lines.toLocaleString()} lines available via Copy C / Download .c) ... */\n`
+          : src;
+      } else {
+        dropOutput.textContent = [
+          `/* ${lastDropResult.filename}: parsed cleanly (${lastDropResult.format} / ${lastDropResult.arch}) */`,
+          lastDropResult.note || lastDropResult.error || "No C output generated.",
+          lastDropResult.cli_command ? `\nLocal CLI command:\n  ${lastDropResult.cli_command}` : "",
+        ].join("\n");
+      }
+    } else if (activeDropView === "diff") {
+      if (lastDropResult.opt_diff) {
+        const st = lastDropResult.opt_stats || {};
+        const hdr = `/* Pass (e)/(f) Live Optimizer Diff: dead_flags=${st.dead_flags_eliminated || 0}, reg_loads_cached=${st.reg_loads_cached || 0}, bb_gates_fused=${st.bb_gates_fused || 0}, direct_fastpaths=${st.direct_fastpaths || 0} */\n\n`;
+        dropOutput.textContent = hdr + lastDropResult.opt_diff;
+      } else {
+        dropOutput.textContent = "/* No Pass (e)/(f) diff available for this input (enable Pass e/f hot-loop opt and lift a binary sample such as Linux x86-64 ELF, POSIX+VFS x64 ELF, or 1975 PDP-11 a.out). */";
+      }
+    } else {
+      const summary = {
+        filename: lastDropResult.filename,
+        size_bytes: lastDropResult.size_bytes,
+        sha256: lastDropResult.sha256,
+        parse_mode: lastDropResult.parse_mode,
+        format: lastDropResult.format,
+        arch: lastDropResult.arch,
+        image_base: lastDropResult.image_base,
+        entry_va: lastDropResult.entry_va,
+        raw_flash: lastDropResult.raw_flash,
+        sections: lastDropResult.sections,
+        imports: lastDropResult.imports,
+        exports: lastDropResult.exports,
+        unsupported: lastDropResult.unsupported,
+        applied_guards: lastDropResult.applied_guards,
+        opt_stats: lastDropResult.opt_stats || {},
+      };
+      dropOutput.textContent = JSON.stringify(summary, null, 2);
+    }
+  }
+
+  function renderDropMetaGrid(res, elapsedMs) {
+    if (!dropMetaGrid) return;
+    if (!res.ok) {
+      dropMetaGrid.innerHTML = `<div class="drop-meta-placeholder">Conversion stopped: ${String(res.error || "unknown error").replace(/</g, "&lt;")}</div>`;
+      return;
+    }
+    const os = res.opt_stats || {};
+    const optLabel = res.opt_hot_loops && (os.dead_flags_eliminated || os.reg_loads_cached || os.bb_gates_fused)
+      ? `${os.dead_flags_eliminated || 0} dead flags, ${os.reg_loads_cached || 0} reg caches, ${os.bb_gates_fused || 0} fused gates`
+      : (res._wasm_verified ? "Verified .wasm binary" : "Off / none");
+    const items = [
+      ["Format", `${res.format} (${res.parse_mode === "raw_flash_autodiscovery" ? "raw flash" : "container"})`],
+      ["CPU ISA", res.arch],
+      ["Entry VA", res.entry_va],
+      ["Image Base", res.image_base],
+      ["Sections", `${res.section_count} (${res.import_count} imports, ${res.export_count} exports)`],
+      ["Lifted Blocks", res.lifted ? `${res.block_count.toLocaleString()} blocks / ${res.insn_count.toLocaleString()} insns` : "Metadata only (needs Capstone)"],
+      ["Unsupported", res.lifted ? `${res.unsupported_count} opcodes` : "N/A"],
+      ["Hardening", res.hardened ? `${res.applied_guards.length} guards (${res.cfi_target_count} CFI targets)` : "Off"],
+      ["Pass e/f Opt", optLabel],
+      ["SHA-256", `${res.sha256.slice(0, 24)}...`],
+      ["Client Time", `${elapsedMs.toFixed(0)} ms in-browser`],
+    ];
+    dropMetaGrid.innerHTML = items
+      .map(([k, v]) => `<div class="drop-meta-cell"><span class="drop-meta-k">${k}</span><span class="drop-meta-v">${String(v).replace(/</g, "&lt;")}</span></div>`)
+      .join("");
+  }
+
+  function parseWasmSectionsClient(bytes) {
+    const names = {
+      0: "Custom", 1: "Type", 2: "Import", 3: "Function", 4: "Table",
+      5: "Memory", 6: "Global", 7: "Export", 8: "Start", 9: "Element",
+      10: "Code", 11: "Data", 12: "DataCount", 13: "Tag",
+    };
+    const out = [];
+    let pos = 8;
+    const n = bytes.length;
+    while (pos < n) {
+      const id = bytes[pos++];
+      let size = 0;
+      let shift = 0;
+      for (let k = 0; k < 5 && pos < n; k++) {
+        const b = bytes[pos++];
+        size |= (b & 0x7f) << shift;
+        if ((b & 0x80) === 0) break;
+        shift += 7;
+      }
+      if (pos + size > n) break;
+      out.push({ name: names[id] || `Section_${id}`, vaddr: `0x${(pos).toString(16)}`, vsize: size, raw_size: size, flags: id === 10 ? "R-X" : "R--" });
+      pos += size;
+    }
+    return out;
+  }
+
+  async function inspectDroppedWasm(bytes, filename, t0) {
+    const sha = await sha256Hex(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const mod = await WebAssembly.compile(bytes);
+    const imports = WebAssembly.Module.imports(mod);
+    const exportsRaw = WebAssembly.Module.exports(mod);
+    const sections = parseWasmSectionsClient(bytes);
+    let galleryMatch = null;
+    for (const [k, s] of Object.entries(WASM_MODULES)) {
+      if (s && s.sha256 && s.sha256.toLowerCase() === sha.toLowerCase()) {
+        galleryMatch = `${k} (${s.title || s.url})`;
+        break;
+      }
+    }
+    let sandboxReport = null;
+    if (imports.length === 0) {
+      try {
+        const inst = await WebAssembly.instantiate(mod, {});
+        const ex = inst.exports || {};
+        const memPages = ex.memory && ex.memory.buffer ? (ex.memory.buffer.byteLength / 65536) : 0;
+        sandboxReport = {
+          instantiated: true,
+          memory_pages: memPages,
+          memory_kib: memPages * 64,
+        };
+        if (typeof ex.janus_wasm_run_test === "function") {
+          if (typeof ex.janus_wasm_vfs_add_file === "function" && typeof ex.janus_wasm_get_args_ptr === "function") {
+            const enc = new TextEncoder();
+            if (typeof ex.janus_wasm_vfs_reset === "function") ex.janus_wasm_vfs_reset();
+            const nm = enc.encode("in.txt");
+            const payload = enc.encode("janus-vfs-v13");
+            new Uint8Array(ex.memory.buffer, ex.janus_wasm_vfs_get_name_buf_ptr() >>> 0, nm.length).set(nm);
+            new Uint8Array(ex.memory.buffer, ex.janus_wasm_vfs_get_data_buf_ptr() >>> 0, payload.length).set(payload);
+            ex.janus_wasm_vfs_add_file(nm.length, payload.length);
+            const argsBytes = enc.encode("vfs_upper\0in.txt\0out.txt\0");
+            new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_args_ptr() >>> 0, argsBytes.length).set(argsBytes);
+            ex.janus_wasm_set_args_len(argsBytes.length);
+          }
+          const guestRet = ex.janus_wasm_run_test() | 0;
+          const txLen = typeof ex.janus_wasm_get_tx_len === "function" ? (ex.janus_wasm_get_tx_len() >>> 0) : 0;
+          const txPtr = typeof ex.janus_wasm_get_tx_ptr === "function" ? (ex.janus_wasm_get_tx_ptr() >>> 0) : 0;
+          let txAscii = "";
+          if (ex.memory && txLen > 0 && txPtr + txLen <= ex.memory.buffer.byteLength) {
+            const view = new Uint8Array(ex.memory.buffer, txPtr, Math.min(txLen, 256));
+            txAscii = Array.from(view, (b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ".")).join("");
+          }
+          sandboxReport.janus_wasm_run_test = {
+            guest_ret: guestRet,
+            tx_len: txLen,
+            tx_ascii: txAscii,
+            block_count: typeof ex.janus_wasm_get_block_count === "function" ? (ex.janus_wasm_get_block_count() >>> 0) : null,
+            mmio_ops: typeof ex.janus_wasm_get_mmio_ops === "function" ? (ex.janus_wasm_get_mmio_ops() >>> 0) : null,
+            port_ops: typeof ex.janus_wasm_get_port_ops === "function" ? (ex.janus_wasm_get_port_ops() >>> 0) : null,
+            fault_count: typeof ex.janus_wasm_get_fault_count === "function" ? (ex.janus_wasm_get_fault_count() >>> 0) : null,
+            trap_count: typeof ex.janus_wasm_get_trap_count === "function" ? (ex.janus_wasm_get_trap_count() >>> 0) : null,
+          };
+          if (typeof ex.janus_wasm_get_stdout_ptr === "function" && typeof ex.janus_wasm_get_stdout_len === "function") {
+            const sLen = ex.janus_wasm_get_stdout_len() >>> 0;
+            const sPtr = ex.janus_wasm_get_stdout_ptr() >>> 0;
+            const sTxt = (ex.memory && sLen > 0 && sPtr + sLen <= ex.memory.buffer.byteLength)
+              ? new TextDecoder().decode(new Uint8Array(ex.memory.buffer, sPtr, Math.min(sLen, 4096)))
+              : "";
+            sandboxReport.posix = {
+              stdout: sTxt,
+              exit_code: typeof ex.janus_wasm_get_exit_code === "function" ? (ex.janus_wasm_get_exit_code() | 0) : guestRet,
+              syscall_count: typeof ex.janus_wasm_get_syscall_count === "function" ? (ex.janus_wasm_get_syscall_count() >>> 0) : 0,
+            };
+          }
+          if (typeof ex.janus_wasm_vfs_file_count === "function") {
+            const dec = new TextDecoder();
+            const vfsOut = {};
+            for (let slot = 0; slot < 8; slot++) {
+              const nl = ex.janus_wasm_vfs_get_file_name_len(slot) >>> 0;
+              if (!nl) continue;
+              const np = ex.janus_wasm_vfs_get_file_name_ptr(slot) >>> 0;
+              const dl = ex.janus_wasm_vfs_get_file_data_len(slot) >>> 0;
+              const dp = ex.janus_wasm_vfs_get_file_data_ptr(slot) >>> 0;
+              const nm = dec.decode(new Uint8Array(ex.memory.buffer, np, nl));
+              vfsOut[nm] = dl > 0 ? dec.decode(new Uint8Array(ex.memory.buffer, dp, Math.min(dl, 4096))) : "";
+            }
+            sandboxReport.vfs_files = vfsOut;
+          }
+          if (typeof ex.janus_wasm_get_fb_ptr === "function" && typeof ex.janus_wasm_get_fb_w === "function" && typeof ex.janus_wasm_get_fb_h === "function") {
+            const fw = ex.janus_wasm_get_fb_w() >>> 0;
+            const fh = ex.janus_wasm_get_fb_h() >>> 0;
+            const fp = ex.janus_wasm_get_fb_ptr() >>> 0;
+            const fbytes = fw * fh * 4;
+            if (ex.memory && fw > 0 && fh > 0 && fp + fbytes <= ex.memory.buffer.byteLength) {
+              sandboxReport.vfb = { width: fw, height: fh, nonzero_pixels: guestRet };
+              sandboxReport._vfb_rgba = new Uint8ClampedArray(ex.memory.buffer.slice(fp, fp + fbytes));
+            }
+          }
+          if (typeof ex.janus_wasm_get_audio_ptr === "function" && typeof ex.janus_wasm_get_audio_frames === "function") {
+            const rate = typeof ex.janus_wasm_get_audio_rate === "function" ? (ex.janus_wasm_get_audio_rate() >>> 0) : 44100;
+            const frames = ex.janus_wasm_get_audio_frames() >>> 0;
+            const rms = typeof ex.janus_wasm_get_audio_rms_x1000 === "function" ? (ex.janus_wasm_get_audio_rms_x1000() >>> 0) : 0;
+            const ap = ex.janus_wasm_get_audio_ptr() >>> 0;
+            const pcmBytes = frames * 4;
+            sandboxReport.audio = { rate_hz: rate, stereo_frames: frames, rms_x1000: rms };
+            if (ex.memory && frames > 0 && ap + pcmBytes <= ex.memory.buffer.byteLength) {
+              sandboxReport._audio_pcm = new Int16Array(ex.memory.buffer.slice(ap, ap + pcmBytes));
+            }
+          }
+        }
+      } catch (instErr) {
+        sandboxReport = { instantiated: false, error: String(instErr) };
+      }
+    }
+    const elapsedMs = performance.now() - t0;
+    const summaryLines = [
+      `/* JANUS Client-Side WebAssembly Zero-Import Verifier (${filename}) */`,
+      `/* SHA-256 (WebCrypto): ${sha} */`,
+      `/* Gallery Digest Match: ${galleryMatch || "Custom / locally compiled module (not in pinned gallery list)"} */`,
+      `/* WebAssembly.Module.imports(): ${imports.length} (${imports.length === 0 ? "ZERO HOST IMPORTS VERIFIED" : "HOST IMPORTS PRESENT"}) */`,
+      `/* Exports (${exportsRaw.length}): ${exportsRaw.map((e) => `${e.name}(${e.kind})`).join(", ") || "(none)"} */`,
+      "",
+      JSON.stringify({
+        filename,
+        size_bytes: bytes.byteLength,
+        sha256: sha,
+        gallery_match: galleryMatch,
+        zero_imports_verified: imports.length === 0,
+        imports: imports.map((i) => `${i.module}.${i.name}(${i.kind})`),
+        exports: exportsRaw.map((e) => ({ name: e.name, kind: e.kind })),
+        sections,
+        live_sandbox: sandboxReport ? { ...sandboxReport, _vfb_rgba: undefined, _audio_pcm: undefined } : null,
+      }, null, 2),
+    ].join("\n");
+    return {
+      ok: true,
+      filename,
+      size_bytes: bytes.byteLength,
+      sha256: sha,
+      parse_mode: "wasm_native_verifier",
+      format: "WASM32",
+      arch: "wasm32",
+      image_base: "0x0",
+      entry_va: exportsRaw.some((e) => e.name === "janus_wasm_run_test") ? "janus_wasm_run_test()" : "(module)",
+      section_count: sections.length,
+      sections,
+      import_count: imports.length,
+      imports: imports.map((i, idx) => ({ index: idx, dll: i.module, name: i.name, iat_va: i.kind })),
+      export_count: exportsRaw.length,
+      exports: exportsRaw.map((e) => ({ name: e.name, vaddr: e.kind })),
+      raw_flash: null,
+      lifted: true,
+      hardened: imports.length === 0,
+      applied_guards: imports.length === 0 ? ["zero_host_imports"] : [],
+      cfi_target_count: exportsRaw.length,
+      block_count: sections.length,
+      insn_count: exportsRaw.length,
+      unsupported_count: imports.length,
+      unsupported: imports.map((i) => `host import ${i.module}.${i.name}`),
+      c_source: summaryLines,
+      c_lines: summaryLines.split("\n").length,
+      note: imports.length === 0 ? "Verified zero-import WebAssembly binary in-browser." : `Found ${imports.length} host import(s).`,
+      cli_command: "",
+      _wasm_verified: true,
+      _elapsed_ms: elapsedMs,
+      _vfb_preview: sandboxReport && sandboxReport.vfb && sandboxReport._vfb_rgba
+        ? { width: sandboxReport.vfb.width, height: sandboxReport.vfb.height, rgba: sandboxReport._vfb_rgba }
+        : null,
+      _audio_preview: sandboxReport && sandboxReport.audio && sandboxReport._audio_pcm
+        ? { rate: sandboxReport.audio.rate_hz, frames: sandboxReport.audio.stereo_frames, rms: sandboxReport.audio.rms_x1000, pcm: sandboxReport._audio_pcm }
+        : null,
+    };
+  }
+
+  function buildStandaloneHtmlRunner(wasmBytes, filename, sha256) {
+    let bin = "";
+    for (let i = 0; i < wasmBytes.length; i++) bin += String.fromCharCode(wasmBytes[i]);
+    const b64 = btoa(bin);
+    const safeName = String(filename || "janus.wasm").replace(/[<>&"]/g, "_");
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>JANUS Standalone Runner: ${safeName}</title>
+<style>body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#090d16;color:#e2e8f0;margin:24px;max-width:860px}pre{background:#020617;border:1px solid #1e293b;padding:14px;border-radius:8px;overflow:auto}canvas{border:1px solid #334155;border-radius:6px;image-rendering:pixelated;margin-top:12px}</style>
+</head><body>
+<h2>JANUS-AOT v1.5.0 Standalone Zero-Import Runner</h2>
+<p>Artifact: <code>${safeName}</code> (${wasmBytes.length.toLocaleString()} bytes) | SHA-256: <code>${sha256}</code></p>
+<canvas id="cv" hidden></canvas><pre id="out">Instantiating zero-import WebAssembly...</pre>
+<script>
+(async()=>{
+  const raw=Uint8Array.from(atob("${b64}"),c=>c.charCodeAt(0));
+  const dig=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw)),b=>b.toString(16).padStart(2,"0")).join("");
+  const mod=await WebAssembly.compile(raw);
+  const imps=WebAssembly.Module.imports(mod);
+  if(imps.length!==0) throw new Error("Expected 0 host imports, got "+imps.length);
+  const {exports:ex}=await WebAssembly.instantiate(mod,{});
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  if(typeof ex.janus_wasm_vfs_add_file==="function"&&typeof ex.janus_wasm_get_args_ptr==="function"){
+    if(typeof ex.janus_wasm_vfs_reset==="function") ex.janus_wasm_vfs_reset();
+    const n=enc.encode("in.txt"),p=enc.encode("janus-vfs-v13");
+    new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_name_buf_ptr()>>>0,n.length).set(n);
+    new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_data_buf_ptr()>>>0,p.length).set(p);
+    ex.janus_wasm_vfs_add_file(n.length,p.length);
+    const a=enc.encode("vfs_upper\\0in.txt\\0out.txt\\0");
+    new Uint8Array(ex.memory.buffer,ex.janus_wasm_get_args_ptr()>>>0,a.length).set(a);
+    ex.janus_wasm_set_args_len(a.length);
+  }
+  const ret=typeof ex.janus_wasm_run_test==="function"?(ex.janus_wasm_run_test()|0):0;
+  const rep={sha256:dig,zero_imports:true,guest_ret:ret};
+  if(typeof ex.janus_wasm_get_stdout_ptr==="function"){
+    const l=ex.janus_wasm_get_stdout_len()>>>0,p=ex.janus_wasm_get_stdout_ptr()>>>0;
+    rep.stdout=l?dec.decode(new Uint8Array(ex.memory.buffer,p,l)):"";
+  }
+  if(typeof ex.janus_wasm_vfs_file_count==="function"){
+    rep.vfs={};
+    for(let s=0;s<8;s++){const nl=ex.janus_wasm_vfs_get_file_name_len(s)>>>0;if(!nl)continue;const nm=dec.decode(new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_file_name_ptr(s)>>>0,nl));const dl=ex.janus_wasm_vfs_get_file_data_len(s)>>>0;rep.vfs[nm]=dl?dec.decode(new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_file_data_ptr(s)>>>0,dl)):"";}
+  }
+  if(typeof ex.janus_wasm_get_fb_ptr==="function"){
+    const w=ex.janus_wasm_get_fb_w()>>>0,h=ex.janus_wasm_get_fb_h()>>>0,p=ex.janus_wasm_get_fb_ptr()>>>0;
+    const cv=document.getElementById("cv");cv.hidden=false;cv.width=w;cv.height=h;
+    cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(ex.memory.buffer.slice(p,p+w*h*4)),w,h),0,0);
+    rep.vfb={width:w,height:h};
+  }
+  document.getElementById("out").textContent=JSON.stringify(rep,null,2);
+})().catch(e=>{document.getElementById("out").textContent="ERROR: "+e;});
+</script></body></html>`;
+  }
+
+  let dropRequest = 0;
+  async function runBrowserLift(read, filename) {
+    if (!dropStatusPill || !dropOutput) return;
+    const request = ++dropRequest;
+    const harden = dropOptHarden ? dropOptHarden.checked : true;
+    const strict = dropOptStrict ? dropOptStrict.checked : true;
+    const optHotLoops = dropOptHotLoops ? dropOptHotLoops.checked : true;
+    lastDropResult = null;
+    lastDropWasmBytes = null;
+    lastDropRawBytes = null;
+    lastDropFilename = filename;
+    if (dropMetaGrid) dropMetaGrid.replaceChildren();
+    if (dropCopyCBtn) dropCopyCBtn.disabled = true;
+    if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+    if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
+    if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = true;
+    if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
+    dropStatusPill.className = "wasm-pill";
+    dropStatusPill.textContent = "Reading " + filename;
+    dropOutput.textContent = "";
+    const t0 = performance.now();
+    try {
+      const bytes = new Uint8Array(await read());
+      if (request !== dropRequest) return;
+      if (bytes.byteLength > 16 * 1024 * 1024) throw new Error("Files must be 16 MiB or smaller.");
+      // Instant zero-Pyodide client-side WebAssembly (.wasm) verifier & sandbox runner
+      if (bytes.byteLength >= 8 && bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d) {
+        dropStatusPill.textContent = "Verifying WebAssembly " + filename;
+        const wres = await inspectDroppedWasm(bytes, filename, t0);
+        if (request !== dropRequest) return;
+        lastDropResult = wres;
+        lastDropWasmBytes = bytes;
+        renderDropMetaGrid(wres, wres._elapsed_ms);
+        if (wres._vfb_preview && dropMetaGrid) {
+          const vCanvas = document.createElement("canvas");
+          vCanvas.id = "drop-vfb-canvas";
+          vCanvas.width = wres._vfb_preview.width;
+          vCanvas.height = wres._vfb_preview.height;
+          vCanvas.style.cssText = "grid-column:1/-1;width:100%;max-width:320px;height:auto;border-radius:6px;border:1px solid #334155;background:#020617;image-rendering:pixelated;";
+          const vCtx = vCanvas.getContext("2d");
+          if (vCtx) vCtx.putImageData(new ImageData(wres._vfb_preview.rgba, vCanvas.width, vCanvas.height), 0, 0);
+          dropMetaGrid.appendChild(vCanvas);
+        }
+        if (wres._audio_preview && dropMetaGrid) {
+          const audBtn = document.createElement("button");
+          audBtn.type = "button";
+          audBtn.id = "drop-play-pcm-btn";
+          audBtn.className = "fault-btn";
+          audBtn.style.cssText = "grid-column:1/-1;justify-self:start;";
+          audBtn.textContent = `Play ${wres._audio_preview.rate} Hz Stereo PCM (RMS ${wres._audio_preview.rms})`;
+          audBtn.addEventListener("click", () => {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ac = new Ctx({ sampleRate: wres._audio_preview.rate });
+            const repeats = 15;
+            const frames = wres._audio_preview.frames;
+            const buf = ac.createBuffer(2, frames * repeats, wres._audio_preview.rate);
+            const chL = buf.getChannelData(0);
+            const chR = buf.getChannelData(1);
+            const pcm = wres._audio_preview.pcm;
+            for (let r = 0; r < repeats; r++) {
+              for (let i = 0; i < frames; i++) {
+                chL[r * frames + i] = (pcm[i * 2] / 32768) * 0.25;
+                chR[r * frames + i] = (pcm[i * 2 + 1] / 32768) * 0.25;
+              }
+            }
+            const src = ac.createBufferSource();
+            src.buffer = buf;
+            src.connect(ac.destination);
+            src.start();
+            src.onended = () => { ac.close().catch(() => {}); };
+          });
+          dropMetaGrid.appendChild(audBtn);
+        }
+        activeDropView = "c";
+        renderDropView();
+        dropStatusPill.className = wres.import_count === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        dropStatusPill.textContent = wres.import_count === 0
+          ? `ZERO-IMPORT WASM VERIFIED · ${wres.export_count} EXPORTS · ${wres._elapsed_ms.toFixed(0)} ms`
+          : `WASM HAS ${wres.import_count} HOST IMPORT(S)`;
+        if (dropCopyCBtn) dropCopyCBtn.disabled = false;
+        if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+        if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
+        if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
+        if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = wres.import_count !== 0;
+        return;
+      }
+      lastDropRawBytes = bytes;
+      dropStatusPill.textContent = "Preparing lifter for " + filename;
+      const pyodide = await ensurePyodideLifter();
+      if (request !== dropRequest) return;
+      const probeFn = pyodide.globals.get("_janus_needs_capstone");
+      let probe;
+      try {
+        probe = JSON.parse(probeFn(bytes, filename));
+      } finally {
+        probeFn.destroy();
+      }
+      if (probe && probe.needs_capstone) {
+        await ensureCapstoneWasm(pyodide);
+        if (request !== dropRequest) return;
+      }
+      dropStatusPill.textContent = "Lifting " + filename;
+      const liftFn = pyodide.globals.get("_janus_browser_lift");
+      let res;
+      try {
+        res = JSON.parse(liftFn(bytes, filename, harden, strict, optHotLoops));
+      } finally {
+        liftFn.destroy();
+      }
+      const elapsedMs = performance.now() - t0;
+      lastDropResult = res;
+      renderDropMetaGrid(res, elapsedMs);
+      activeDropView = res.lifted ? "c" : "meta";
+      renderDropView();
+
+      if (!res.ok) {
+        dropStatusPill.className = "wasm-pill is-trap";
+        dropStatusPill.textContent = "CONVERSION STOPPED";
+      } else if (res.lifted && res.unsupported_count > 0) {
+        dropStatusPill.className = "wasm-pill is-trap";
+        dropStatusPill.textContent = "PARTIAL C · " + res.unsupported_count + " UNSUPPORTED";
+      } else if (res.lifted) {
+        dropStatusPill.className = "wasm-pill is-ok";
+        dropStatusPill.textContent = `LIFTED ${res.arch.toUpperCase()} · ${res.insn_count} INSNS · ${res.c_lines.toLocaleString()} LINES C`;
+      } else {
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = `PARSED ${res.format} (${res.arch})`;
+      }
+      const hasC = Boolean(res.ok && res.lifted && res.c_source);
+      const canDirectWasm = Boolean(res.ok && res.lifted && lastDropRawBytes && (res.arch === "pdp11" || res.arch === "x86_64" || res.arch === "arm64" || res.arch === "riscv64"));
+      if (dropCopyCBtn) dropCopyCBtn.disabled = !hasC;
+      if (dropDownloadCBtn) dropDownloadCBtn.disabled = !hasC;
+      if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = !canDirectWasm;
+      if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = true;
+      if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
+    } catch (err) {
+      if (request !== dropRequest) return;
+      lastDropResult = null;
+      dropStatusPill.className = "wasm-pill is-trap";
+      dropStatusPill.textContent = "LIFTER ERROR";
+      dropOutput.textContent = String(err);
+    }
+  }
+
+  function liftFile(file) {
+    return runBrowserLift(() => {
+      if (file.size > 16 * 1024 * 1024) throw new Error("Files must be 16 MiB or smaller.");
+      return file.arrayBuffer();
+    }, file.name);
+  }
+
+  if (dropFileInput && dropZone) {
+    dropFileInput.addEventListener("change", async () => {
+      const file = dropFileInput.files && dropFileInput.files[0];
+      dropFileInput.value = "";
+      if (!file) return;
+      await liftFile(file);
+    });
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("is-dragover");
+    });
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("is-dragover");
+    });
+    dropZone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("is-dragover");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      await liftFile(file);
+    });
+
+    dropSampleBtns.forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const url = btn.dataset.sample;
+        const name = btn.dataset.name || "sample.bin";
+        if (!url) return;
+        await runBrowserLift(async () => {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error("Sample unavailable: HTTP " + resp.status);
+          return resp.arrayBuffer();
+        }, name);
+      });
+    });
+
+    if (dropProbeTrapsBtn) {
+      dropProbeTrapsBtn.addEventListener("click", async () => {
+        if (!dropStatusPill || !dropOutput) return;
+        const t0 = performance.now();
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Running live 5-trap --harden WASM probe...";
+        try {
+          const resp = await fetch("assets/samples/harden_trap_probe.wasm");
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const bytes = new Uint8Array(await resp.arrayBuffer());
+          const sha = await sha256Hex(bytes.buffer);
+          const mod = await WebAssembly.compile(bytes);
+          const imps = WebAssembly.Module.imports(mod);
+          if (imps.length !== 0) throw new Error("Expected zero host imports");
+          const inst = await WebAssembly.instantiate(mod, {});
+          const ex = inst.exports;
+          const traps = {
+            canary_m11: ex.janus_probe_canary_m11() | 0,
+            bounds_m12: ex.janus_probe_bounds_m12() | 0,
+            cfi_m13: ex.janus_probe_cfi_m13() | 0,
+            mmio_m14: ex.janus_probe_mmio_m14() | 0,
+            budget_m15: ex.janus_probe_budget_m15() | 0,
+          };
+          const allMatched = traps.canary_m11 === -11 && traps.bounds_m12 === -12 && traps.cfi_m13 === -13 && traps.mmio_m14 === -14 && traps.budget_m15 === -15;
+          const elapsedMs = performance.now() - t0;
+          const reportTxt = [
+            "/* JANUS-AOT v1.5.0 Live --harden 5-Trap Zero-Import WebAssembly Probe */",
+            `/* Binary: harden_trap_probe.wasm (${bytes.byteLength.toLocaleString()} B, 0 host imports, Pass e/f fused) */`,
+            `/* SHA-256: ${sha} */`,
+            "",
+            JSON.stringify({
+              all_five_traps_verified: allMatched,
+              traps: {
+                "-11 Canary / Shadow Stack": traps.canary_m11,
+                "-12 Buffer Bounds / Overflow": traps.bounds_m12,
+                "-13 Forward-Edge CFI": traps.cfi_m13,
+                "-14 MMIO / DMA Window": traps.mmio_m14,
+                "-15 Loop Fuel Budget": traps.budget_m15,
+              },
+              elapsed_ms: Number(elapsedMs.toFixed(2)),
+            }, null, 2),
+          ].join("\n");
+          lastDropResult = {
+            ok: true,
+            filename: "harden_trap_probe.wasm",
+            size_bytes: bytes.byteLength,
+            sha256: sha,
+            parse_mode: "wasm_harden_probe",
+            format: "WASM32",
+            arch: "pdp11 -> wasm32",
+            image_base: "0x0",
+            entry_va: "janus_probe_*()",
+            section_count: 10,
+            import_count: 0,
+            export_count: WebAssembly.Module.exports(mod).length,
+            lifted: true,
+            block_count: 7,
+            insn_count: 5,
+            unsupported_count: 0,
+            hardened: true,
+            applied_guards: ["canary_-11", "bounds_-12", "cfi_-13", "mmio_-14", "budget_-15"],
+            cfi_target_count: 7,
+            c_source: reportTxt,
+            c_lines: reportTxt.split("\n").length,
+            _wasm_verified: true,
+          };
+          lastDropWasmBytes = bytes;
+          renderDropMetaGrid(lastDropResult, elapsedMs);
+          activeDropView = "c";
+          renderDropView();
+          dropStatusPill.className = allMatched ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          dropStatusPill.textContent = allMatched
+            ? `5/5 --HARDEN TRAPS FIRED (-11..-15) · ${elapsedMs.toFixed(1)} ms`
+            : "TRAP PROBE MISMATCH";
+          if (dropCopyCBtn) dropCopyCBtn.disabled = false;
+          if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+          if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
+          if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
+          if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = false;
+        } catch (err) {
+          dropStatusPill.className = "wasm-pill is-trap";
+          dropStatusPill.textContent = "PROBE ERROR";
+          dropOutput.textContent = String(err);
+        }
+      });
+    }
+
+    if (dropViewCBtn) {
+      dropViewCBtn.addEventListener("click", () => {
+        activeDropView = "c";
+        renderDropView();
+      });
+    }
+    if (dropViewDiffBtn) {
+      dropViewDiffBtn.addEventListener("click", () => {
+        activeDropView = "diff";
+        renderDropView();
+      });
+    }
+    if (dropViewMetaBtn) {
+      dropViewMetaBtn.addEventListener("click", () => {
+        activeDropView = "meta";
+        renderDropView();
+      });
+    }
+    if (dropCopyCBtn) {
+      dropCopyCBtn.addEventListener("click", () => {
+        if (lastDropResult && lastDropResult.c_source) {
+          copyText(lastDropResult.c_source, dropCopyCBtn, "Copy C");
+        }
+      });
+    }
+    if (dropDownloadCBtn) {
+      dropDownloadCBtn.addEventListener("click", () => {
+        if (!lastDropResult || !lastDropResult.c_source) return;
+        const blob = new Blob([lastDropResult.c_source], { type: "text/x-c;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(lastDropResult.filename || "lifted").replace(/[^a-zA-Z0-9_.-]/g, "_")}_lifted.c`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+    if (dropCompileWasmBtn) {
+      dropCompileWasmBtn.addEventListener("click", async () => {
+        if (!lastDropRawBytes || !dropStatusPill || !dropOutput) return;
+        const t0 = performance.now();
+        const harden = dropOptHarden ? dropOptHarden.checked : true;
+        const strict = dropOptStrict ? dropOptStrict.checked : true;
+        const optHotLoops = dropOptHotLoops ? dropOptHotLoops.checked : true;
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Compiling Direct-WASM in-browser (zero server)...";
+        try {
+          const pyodide = await ensurePyodideLifter();
+          const compFn = pyodide.globals.get("_janus_browser_compile_wasm");
+          let compRes;
+          try {
+            compRes = JSON.parse(compFn(lastDropRawBytes, lastDropFilename || "input.bin", harden, strict, optHotLoops));
+          } finally {
+            compFn.destroy();
+          }
+          if (!compRes || !compRes.ok || !compRes.wasm_b64) {
+            throw new Error((compRes && compRes.error) || "Direct-WASM backend rejected this binary.");
+          }
+          const wasmBytes = Uint8Array.from(atob(compRes.wasm_b64), (ch) => ch.charCodeAt(0));
+          const outName = `${(lastDropFilename || "janus").replace(/[^a-zA-Z0-9_.-]/g, "_")}_direct.wasm`;
+          const wres = await inspectDroppedWasm(wasmBytes, outName, t0);
+          wres.c_source =
+            `/* JANUS-AOT v1.5.0 Zero-Server Direct-WASM Compilation (Pure Python in Pyodide) */\n` +
+            `/* Source: ${lastDropFilename} (${compRes.format} / ${compRes.arch}) -> ${compRes.wasm_size.toLocaleString()} B .wasm (${compRes.mode}) */\n` +
+            wres.c_source;
+          lastDropResult = wres;
+          lastDropWasmBytes = wasmBytes;
+          renderDropMetaGrid(wres, wres._elapsed_ms);
+          activeDropView = "c";
+          renderDropView();
+          dropStatusPill.className = wres.import_count === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          dropStatusPill.textContent = `DIRECT-WASM COMPILED & VERIFIED · ${wasmBytes.byteLength.toLocaleString()} B · 0 IMPORTS · ${wres._elapsed_ms.toFixed(0)} ms`;
+          if (dropCopyCBtn) dropCopyCBtn.disabled = false;
+          if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
+          if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = wres.import_count !== 0;
+        } catch (err) {
+          dropStatusPill.className = "wasm-pill is-trap";
+          dropStatusPill.textContent = "DIRECT-WASM ERROR";
+          dropOutput.textContent = String(err);
+        }
+      });
+    }
+    if (dropDownloadWasmBtn) {
+      dropDownloadWasmBtn.addEventListener("click", () => {
+        if (!lastDropWasmBytes) return;
+        const blob = new Blob([lastDropWasmBytes], { type: "application/wasm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${((lastDropResult && lastDropResult.filename) || "janus").replace(/\.wasm$/i, "").replace(/[^a-zA-Z0-9_.-]/g, "_")}.wasm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+    if (dropExportHtmlBtn) {
+      dropExportHtmlBtn.addEventListener("click", () => {
+        if (!lastDropWasmBytes || !lastDropResult) return;
+        const html = buildStandaloneHtmlRunner(lastDropWasmBytes, lastDropResult.filename, lastDropResult.sha256);
+        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(lastDropResult.filename || "janus").replace(/\.wasm$/i, "").replace(/[^a-zA-Z0-9_.-]/g, "_")}_standalone.html`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+  }
+
+  window.JANUS_DROP_LIFTER = {
+    runBrowserLift,
+    liftFile,
+    triggerSample: async (url, name) => {
+      await runBrowserLift(async () => {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error("Sample unavailable: HTTP " + resp.status);
+        return resp.arrayBuffer();
+      }, name);
+    },
+    probeTraps: () => { if (dropProbeTrapsBtn) dropProbeTrapsBtn.click(); },
+  };
+})();

@@ -180,7 +180,8 @@ def test_pass68_zero_em_en_dashes_and_notices_sync():
         for mirror in (REPO_ROOT / "THIRD_PARTY_NOTICES.md", DOCS_DIR / "THIRD_PARTY_NOTICES.md"):
             assert mirror.read_text(encoding="utf-8") == notices_pkg, f"THIRD_PARTY_NOTICES.md out of sync: {mirror}"
 
-        app_txt = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+        from janus_aot.tests._frontend_js import read_all_frontend_js
+        app_txt = read_all_frontend_js(DOCS_DIR)
         for key in ("ppc_mac_6100_g3_g4_g5", "apple_pippin_ppc603_qd3d"):
             m = re.search(rf"^    {key}:\s*\{{.*?^    \}},", app_txt, re.M | re.S)
             assert m, f"Missing {key} in docs/app.js"
@@ -243,7 +244,8 @@ def test_pass68_all_19_staged_wasms_runtime_perf_and_interactive():
     all_disk_wasms = {p.name for p in WASM_DIR.glob("*.wasm")}
     assert all_disk_wasms <= set(sums_map.keys()), f"WASM files missing from SHA256SUMS.txt: {sorted(all_disk_wasms - set(sums_map.keys()))}"
 
-    app_js = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_js = read_all_frontend_js(DOCS_DIR)
     entries = re.findall(
         r'^\s*"?([\w-]+)"?:\s*\{\s*url:\s*"assets/wasm/([^"]+)"(.*?)(?=\n    "?[\w-]+"?:\s*\{\s*url:|\n  \};)',
         app_js,

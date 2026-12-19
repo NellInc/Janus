@@ -89,6 +89,9 @@ def _validate_pass72_catalog(modules: dict[str, dict], html_cats: dict[str, str]
 
 
 def _extract_app_modules(app_js: Path) -> dict[str, dict]:
+    _cat = app_js.parent / "js" / "wasm_catalog.js"
+    if _cat.is_file():
+        app_js = _cat
     if not shutil.which("node"):
         pytest.skip("Node.js not available")
     script = (
@@ -199,7 +202,8 @@ def test_pass72_website_structure_categories_notices_and_mutation_checks():
 
     index_txt = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
     css_txt = (DOCS_DIR / "styles.css").read_text(encoding="utf-8")
-    app_txt = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_txt = read_all_frontend_js(DOCS_DIR)
 
     # Zero em/en dashes across all frontend docs
     for name, txt in (("index.html", index_txt), ("styles.css", css_txt), ("app.js", app_txt)):

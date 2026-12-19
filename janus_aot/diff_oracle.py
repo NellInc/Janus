@@ -1,15 +1,17 @@
-"""JANUS-AOT v1.4.0 Differential Lockstep ISA Verification Oracle (`diff_oracle.py`).
+"""JANUS-AOT v1.5.0 Differential Lockstep ISA Verification Oracle (`diff_oracle.py`).
 
 Generates randomized instruction sequences (including boundary values: 0, 1, -1, INT_MIN,
-INT_MAX, carry/borrow/overflow/shift edges) across multiple CPU ISAs, lifts each binary
-with JANUS-AOT (`--harden` + Pass e/f/g), compiles & executes the lifted C natively, and
-compares every architectural register and condition-code flag bit-for-bit against an
-independent Python architectural reference model.
+INT_MAX, carry/borrow/overflow/shift edges) across 14 Tier-1 CPU ISAs (`x86_64`, `x86`,
+`arm64`, `arm32`, `riscv64`, `mips_be`, `ppc_be`, `m68k`, `sh4`, `s390x`, `pdp11`,
+`6502`, `z80`, `pi32v2`), lifts each binary with JANUS-AOT (`--harden` + Pass e/f/g),
+compiles & executes the lifted C natively, and compares every architectural register and
+condition-code flag bit-for-bit against an independent Python architectural reference model.
 
 License: Apache-2.0
 """
 from __future__ import annotations
 
+import argparse
 from dataclasses import dataclass
 import hashlib
 import json
@@ -21,7 +23,8 @@ import struct
 import subprocess
 import sys
 import tempfile
-from typing import Any, Dict, List, Sequence, Tuple
+import time
+from typing import Any, Dict, List, Tuple
 
 from .formats import IMAGE_SCN_MEM_EXECUTE, IMAGE_SCN_MEM_READ, LoadedDriver, SectionInfo
 from .lift_pi32v2 import Pi32v2Asm, build_pi32v2_elf32, lift_pi32v2_driver, load_pi32v2_elf32
@@ -97,12 +100,12 @@ def _run_native_c(c_src: str, td: Path, stem: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 1. x86-64 Lockstep Oracle (ALU + shifts + carry/overflow/zero/sign flags)
+# 1 & 2. x86-64 and x86-32 Lockstep Oracles (ALU + adc/sbb + EFLAGS)
 # ---------------------------------------------------------------------------
-def _encode_x64_trial(rng: random.Random, n_ops: int = 18) -> Tuple[bytes, Dict[str, int]]:
-    """Emit raw x86-64 machine code operating on EAX/EBX/ECX/EDX + EFLAGS and return reference state."""
+def _encode_x86_family_trial(rng: random.Random, n_ops: int = 24) -> Tuple[bytes, Dict[str, int]]:
+    """Emit raw x86-32/x86-64 compatible machine code on EAX/ECX/EDX/EBX + EFLAGS."""
     code = bytearray()
-    regs = [0, 0, 0, 0]  # 0=rax, 1=rcx, 2=rdx, 3=rbx
+    regs = [0, 0, 0, 0]  # 0=eax, 1=ecx, 2=edx, 3=ebx
     cf = zf = sf = of = 0
 
     def set_add_flags(a: int, b: int, cin: int = 0) -> int:
@@ -134,7 +137,6 @@ def _encode_x64_trial(rng: random.Random, n_ops: int = 18) -> Tuple[bytes, Dict[
         sf = 1 if (res & 0x80000000) else 0
         return res
 
-    # Seed all 4 registers with boundary or random 32-bit values: mov reg32, imm32 (0xB8 + reg)
     for r in range(4):
         val = rng.choice(BOUNDARY_U32) if rng.random() < 0.6 else rng.getrandbits(32)
         code.append(0xB8 + r)
@@ -176,14 +178,20 @@ def _encode_x64_trial(rng: random.Random, n_ops: int = 18) -> Tuple[bytes, Dict[
     }
 
 
-def run_x64_diff_oracle(trials: int = 20, seed: int = 1401, *, mutate_bug: bool = False) -> OracleTrialResult:
+def run_x64_diff_oracle(
+    trials: int = 12,
+    seed: int = 1401,
+    *,
+    ops_per_trial: int = 24,
+    mutate_bug: bool = False,
+) -> OracleTrialResult:
     rng = random.Random(seed)
     mismatches: List[str] = []
     total_insns = 0
     with tempfile.TemporaryDirectory(prefix="janus_diff_x64_") as td:
         tdp = Path(td)
         for t in range(trials):
-            raw, ref = _encode_x64_trial(rng, n_ops=20)
+            raw, ref = _encode_x86_family_trial(rng, n_ops=ops_per_trial)
             base_va = 0x00401000
             drv = _make_raw_driver(f"diff_x64_{t}", "x86_64", raw, base_va)
             lifted = lift_any_driver(drv, prefix=f"dx64_{t}", strict=True)
@@ -229,17 +237,66 @@ int main(void) {{
     return OracleTrialResult("x86_64", trials, total_insns, mismatches, len(mismatches) == 0)
 
 
+def run_x86_diff_oracle(
+    trials: int = 12,
+    seed: int = 1407,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
+    rng = random.Random(seed)
+    mismatches: List[str] = []
+    total_insns = 0
+    with tempfile.TemporaryDirectory(prefix="janus_diff_x86_") as td:
+        tdp = Path(td)
+        for t in range(trials):
+            raw, ref = _encode_x86_family_trial(rng, n_ops=ops_per_trial)
+            base_va = 0x00401000
+            drv = _make_raw_driver(f"diff_x86_{t}", "x86_32", raw, base_va)
+            lifted = lift_any_driver(drv, prefix=f"dx86_{t}", strict=True)
+            total_insns += lifted.insn_count
+            h = harden_lifted_c(lifted).lift
+            opt_c, _ = devirtualize_indirect_dispatch_c(h.c_source)
+            harness = f"""
+#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t stk[4096];
+    janus_bus_t bus = {{0}};
+    janus_bus_map(&bus, 0x40000000u, sizeof(stk), stk, JANUS_MEM_RAM);
+    janus_x86_cpu_t cpu = {{0}};
+    cpu.bus = &bus;
+    cpu.r[4] = 0x40000FF0u;
+    janus_mem_w32(&bus, 0x40000FF0u, JANUS_RET_SENTINEL);
+    dx86_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u %u %u %u\\n",
+        (unsigned)cpu.r[0], (unsigned)cpu.r[1],
+        (unsigned)cpu.r[2], (unsigned)cpu.r[3],
+        (unsigned)((cpu.eflags & X86_CF) != 0),
+        (unsigned)((cpu.eflags & X86_ZF) != 0),
+        (unsigned)((cpu.eflags & X86_SF) != 0),
+        (unsigned)((cpu.eflags & X86_OF) != 0));
+    return 0;
+}}
+"""
+            got_parts = [int(x) for x in _run_native_c(harness, tdp, f"x86_{t}").split()]
+            got = dict(zip(("r0", "r1", "r2", "r3", "cf", "zf", "sf", "of"), got_parts))
+            if got != ref:
+                mismatches.append(f"trial {t}: got={got} ref={ref}")
+                if len(mismatches) >= 5:
+                    break
+    return OracleTrialResult("x86", trials, total_insns, mismatches, len(mismatches) == 0)
+
+
 # ---------------------------------------------------------------------------
-# 2. ARM64 Lockstep Oracle (ADDS/SUBS/AND/ORR/EOR + NZCV + XZR=0)
+# 3. ARM64 Lockstep Oracle (ADDS/SUBS/ADD/SUB/AND/ORR/EOR + NZCV)
 # ---------------------------------------------------------------------------
-def _encode_arm64_trial(rng: random.Random, n_ops: int = 18) -> Tuple[bytes, Dict[str, int]]:
+def _encode_arm64_trial(rng: random.Random, n_ops: int = 24) -> Tuple[bytes, Dict[str, int]]:
     insns: List[int] = []
-    regs = [0] * 8  # x0..x7
+    regs = [0] * 8
     n_f = z_f = c_f = v_f = 0
 
     for r in range(6):
         val = rng.choice(BOUNDARY_U16) if rng.random() < 0.6 else rng.getrandbits(16)
-        # MOVZ Xr, #imm16 -> 0xD2800000 | (imm16 << 5) | r
         insns.append(0xD2800000 | ((val & 0xFFFF) << 5) | r)
         regs[r] = val
 
@@ -249,7 +306,6 @@ def _encode_arm64_trial(rng: random.Random, n_ops: int = 18) -> Tuple[bytes, Dic
         rn = rng.randrange(6)
         rm = rng.randrange(6)
         if op == "adds":
-            # ADDS Wd, Wn, Wm (32-bit): 0x2B000000 | (rm<<16) | (rn<<5) | rd
             insns.append(0x2B000000 | (rm << 16) | (rn << 5) | rd)
             a, b = regs[rn] & 0xFFFFFFFF, regs[rm] & 0xFFFFFFFF
             full = a + b
@@ -260,7 +316,6 @@ def _encode_arm64_trial(rng: random.Random, n_ops: int = 18) -> Tuple[bytes, Dic
             v_f = 1 if (~(a ^ b) & (a ^ res) & 0x80000000) else 0
             regs[rd] = res
         elif op == "subs":
-            # SUBS Wd, Wn, Wm (32-bit): 0x6B000000
             insns.append(0x6B000000 | (rm << 16) | (rn << 5) | rd)
             a, b = regs[rn] & 0xFFFFFFFF, regs[rm] & 0xFFFFFFFF
             res = (a - b) & 0xFFFFFFFF
@@ -293,14 +348,19 @@ def _encode_arm64_trial(rng: random.Random, n_ops: int = 18) -> Tuple[bytes, Dic
     }
 
 
-def run_arm64_diff_oracle(trials: int = 20, seed: int = 1402) -> OracleTrialResult:
+def run_arm64_diff_oracle(
+    trials: int = 12,
+    seed: int = 1402,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
     rng = random.Random(seed)
     mismatches: List[str] = []
     total_insns = 0
     with tempfile.TemporaryDirectory(prefix="janus_diff_a64_") as td:
         tdp = Path(td)
         for t in range(trials):
-            raw, ref = _encode_arm64_trial(rng, n_ops=20)
+            raw, ref = _encode_arm64_trial(rng, n_ops=ops_per_trial)
             base_va = 0x00401000
             drv = _make_raw_driver(f"diff_a64_{t}", "arm64", raw, base_va)
             lifted = lift_any_driver(drv, prefix=f"da64_{t}", strict=True)
@@ -336,9 +396,128 @@ int main(void) {{
 
 
 # ---------------------------------------------------------------------------
-# 3. RISC-V 64 Lockstep Oracle (ADD/SUB/AND/OR/XOR/SLT/SLTU + x0=0)
+# 4. ARM32 (ARMv7 Thumb-2) Lockstep Oracle (MOVS/ADDS/SUBS/ANDS/ORRS/EORS + NZCV)
 # ---------------------------------------------------------------------------
-def _encode_rv64_trial(rng: random.Random, n_ops: int = 20) -> Tuple[bytes, Dict[str, int]]:
+def _encode_arm32_trial(rng: random.Random, n_ops: int = 24) -> Tuple[bytes, Dict[str, int]]:
+    insns: List[int] = []
+    regs = [0] * 8
+    n_f = z_f = c_f = v_f = 0
+
+    for r in range(6):
+        val = rng.choice(BOUNDARY_U8) if rng.random() < 0.6 else rng.getrandbits(8)
+        # Thumb MOVS Rd, #imm8 -> 0x2000 | (r << 8) | imm8
+        insns.append(0x2000 | (r << 8) | (val & 0xFF))
+        regs[r] = val
+        n_f = 1 if (val & 0x80000000) else 0
+        z_f = 1 if val == 0 else 0
+
+    for _ in range(n_ops):
+        op = rng.choice(("adds", "subs", "ands", "orrs", "eors"))
+        rd = rng.randrange(6)
+        rn = rng.randrange(6)
+        rm = rng.randrange(6)
+        if op == "adds":
+            # Thumb ADDS Rd, Rn, Rm -> 0x1800 | (rm << 6) | (rn << 3) | rd
+            insns.append(0x1800 | (rm << 6) | (rn << 3) | rd)
+            a, b = regs[rn] & 0xFFFFFFFF, regs[rm] & 0xFFFFFFFF
+            full = a + b
+            res = full & 0xFFFFFFFF
+            c_f = 1 if full > 0xFFFFFFFF else 0
+            z_f = 1 if res == 0 else 0
+            n_f = 1 if (res & 0x80000000) else 0
+            v_f = 1 if (~(a ^ b) & (a ^ res) & 0x80000000) else 0
+            regs[rd] = res
+        elif op == "subs":
+            # Thumb SUBS Rd, Rn, Rm -> 0x1A00 | (rm << 6) | (rn << 3) | rd
+            insns.append(0x1A00 | (rm << 6) | (rn << 3) | rd)
+            a, b = regs[rn] & 0xFFFFFFFF, regs[rm] & 0xFFFFFFFF
+            res = (a - b) & 0xFFFFFFFF
+            c_f = 1 if a >= b else 0
+            z_f = 1 if res == 0 else 0
+            n_f = 1 if (res & 0x80000000) else 0
+            v_f = 1 if ((a ^ b) & (a ^ res) & 0x80000000) else 0
+            regs[rd] = res
+        elif op == "ands":
+            # Thumb ANDS Rd, Rm -> 0x4000 | (rm << 3) | rd
+            insns.append(0x4000 | (rm << 3) | rd)
+            res = (regs[rd] & regs[rm]) & 0xFFFFFFFF
+            regs[rd] = res
+            z_f = 1 if res == 0 else 0
+            n_f = 1 if (res & 0x80000000) else 0
+        elif op == "orrs":
+            # Thumb ORRS Rd, Rm -> 0x4300 | (rm << 3) | rd
+            insns.append(0x4300 | (rm << 3) | rd)
+            res = (regs[rd] | regs[rm]) & 0xFFFFFFFF
+            regs[rd] = res
+            z_f = 1 if res == 0 else 0
+            n_f = 1 if (res & 0x80000000) else 0
+        else:
+            # Thumb EORS Rd, Rm -> 0x4040 | (rm << 3) | rd
+            insns.append(0x4040 | (rm << 3) | rd)
+            res = (regs[rd] ^ regs[rm]) & 0xFFFFFFFF
+            regs[rd] = res
+            z_f = 1 if res == 0 else 0
+            n_f = 1 if (res & 0x80000000) else 0
+
+    insns.append(0x4770)  # BX LR
+    raw = b"".join(struct.pack("<H", w) for w in insns)
+    return raw, {
+        "r0": regs[0], "r1": regs[1], "r2": regs[2], "r3": regs[3],
+        "n": n_f, "z": z_f, "c": c_f, "v": v_f,
+    }
+
+
+def run_arm32_diff_oracle(
+    trials: int = 12,
+    seed: int = 1408,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
+    rng = random.Random(seed)
+    mismatches: List[str] = []
+    total_insns = 0
+    with tempfile.TemporaryDirectory(prefix="janus_diff_a32_") as td:
+        tdp = Path(td)
+        for t in range(trials):
+            raw, ref = _encode_arm32_trial(rng, n_ops=ops_per_trial)
+            base_va = 0x00401000
+            drv = _make_raw_driver(f"diff_a32_{t}", "arm32", raw, base_va)
+            lifted = lift_any_driver(drv, prefix=f"da32_{t}", strict=True)
+            total_insns += lifted.insn_count
+            h = harden_lifted_c(lifted).lift
+            opt_c, _ = devirtualize_indirect_dispatch_c(h.c_source)
+            harness = f"""
+#include <stdio.h>
+{opt_c}
+int main(void) {{
+    janus_bus_t bus = {{0}};
+    janus_arm32_cpu_t cpu = {{0}};
+    cpu.bus = &bus;
+    cpu.r[14] = JANUS_RET_SENTINEL;
+    da32_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u %u %u %u\\n",
+        (unsigned)cpu.r[0], (unsigned)cpu.r[1],
+        (unsigned)cpu.r[2], (unsigned)cpu.r[3],
+        (unsigned)((cpu.nzcv >> 31) & 1u),
+        (unsigned)((cpu.nzcv >> 30) & 1u),
+        (unsigned)((cpu.nzcv >> 29) & 1u),
+        (unsigned)((cpu.nzcv >> 28) & 1u));
+    return 0;
+}}
+"""
+            got_parts = [int(x) for x in _run_native_c(harness, tdp, f"a32_{t}").split()]
+            got = dict(zip(("r0", "r1", "r2", "r3", "n", "z", "c", "v"), got_parts))
+            if got != ref:
+                mismatches.append(f"trial {t}: got={got} ref={ref}")
+                if len(mismatches) >= 5:
+                    break
+    return OracleTrialResult("arm32", trials, total_insns, mismatches, len(mismatches) == 0)
+
+
+# ---------------------------------------------------------------------------
+# 5. RISC-V 64 Lockstep Oracle (ADD/SUB/AND/OR/XOR/SLT/SLTU + x0=0)
+# ---------------------------------------------------------------------------
+def _encode_rv64_trial(rng: random.Random, n_ops: int = 24) -> Tuple[bytes, Dict[str, int]]:
     insns: List[int] = []
     regs = [0] * 32
 
@@ -348,7 +527,6 @@ def _encode_rv64_trial(rng: random.Random, n_ops: int = 20) -> Tuple[bytes, Dict
     def enc_r(funct7: int, rs2: int, rs1: int, funct3: int, rd: int, opcode: int) -> int:
         return ((funct7 << 25) | (rs2 << 20) | (rs1 << 15) | (funct3 << 12) | (rd << 7) | opcode) & 0xFFFFFFFF
 
-    # Seed x10..x15 via ADDI rd, x0, imm12
     for r in range(10, 16):
         imm = rng.randint(-2048, 2047)
         insns.append(enc_i(imm, 0, 0, r, 0x13))
@@ -360,7 +538,7 @@ def _encode_rv64_trial(rng: random.Random, n_ops: int = 20) -> Tuple[bytes, Dict
 
     for _ in range(n_ops):
         op = rng.choice(("add", "sub", "and", "or", "xor", "slt", "sltu"))
-        rd = rng.choice([0, 10, 11, 12, 13, 14, 15])  # includes x0 write test!
+        rd = rng.choice([0, 10, 11, 12, 13, 14, 15])
         rs1 = rng.randint(10, 15)
         rs2 = rng.randint(10, 15)
         if op == "add":
@@ -387,19 +565,24 @@ def _encode_rv64_trial(rng: random.Random, n_ops: int = 20) -> Tuple[bytes, Dict
         if rd != 0:
             regs[rd] = val
 
-    insns.append(0x00008067)  # RET (jalr x0, x1, 0)
+    insns.append(0x00008067)  # RET
     raw = b"".join(struct.pack("<I", w) for w in insns)
     return raw, {"x0": 0, "x10": regs[10], "x11": regs[11], "x12": regs[12], "x13": regs[13]}
 
 
-def run_riscv64_diff_oracle(trials: int = 20, seed: int = 1403) -> OracleTrialResult:
+def run_riscv64_diff_oracle(
+    trials: int = 12,
+    seed: int = 1403,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
     rng = random.Random(seed)
     mismatches: List[str] = []
     total_insns = 0
     with tempfile.TemporaryDirectory(prefix="janus_diff_rv64_") as td:
         tdp = Path(td)
         for t in range(trials):
-            raw, ref = _encode_rv64_trial(rng, n_ops=20)
+            raw, ref = _encode_rv64_trial(rng, n_ops=ops_per_trial)
             base_va = 0x00401000
             drv = _make_raw_driver(f"diff_rv64_{t}", "riscv64", raw, base_va)
             lifted = lift_any_driver(drv, prefix=f"drv64_{t}", strict=True)
@@ -432,9 +615,469 @@ int main(void) {{
 
 
 # ---------------------------------------------------------------------------
-# 4. PDP-11 & 6502 & Pi32v2 Lockstep Oracles
+# 6. MIPS32 Big-Endian Lockstep Oracle (LUI/ORI/ADDU/SUBU/AND/OR/XOR/SLT + $zero=0)
 # ---------------------------------------------------------------------------
-def run_pdp11_diff_oracle(trials: int = 15, seed: int = 1404) -> OracleTrialResult:
+def _encode_mips_be_trial(rng: random.Random, n_ops: int = 24) -> Tuple[bytes, Dict[str, int]]:
+    insns: List[int] = []
+    regs = [0] * 32
+
+    def s32(v: int) -> int:
+        v &= 0xFFFFFFFF
+        return v - 0x100000000 if (v & 0x80000000) else v
+
+    for r in range(2, 8):
+        val = rng.choice(BOUNDARY_U32) if rng.random() < 0.5 else rng.getrandbits(32)
+        hi, lo = (val >> 16) & 0xFFFF, val & 0xFFFF
+        insns.append((0x0F << 26) | (r << 16) | hi)               # LUI r, hi
+        insns.append((0x0D << 26) | (r << 21) | (r << 16) | lo)   # ORI r, r, lo
+        regs[r] = val
+
+    for _ in range(n_ops):
+        op = rng.choice(("addu", "subu", "and", "or", "xor", "slt", "sltu"))
+        rd = rng.choice([0, 2, 3, 4, 5, 6, 7])
+        rs = rng.randint(2, 7)
+        rt = rng.randint(2, 7)
+        funct = {"addu": 0x21, "subu": 0x23, "and": 0x24, "or": 0x25, "xor": 0x26, "slt": 0x2A, "sltu": 0x2B}[op]
+        insns.append((rs << 21) | (rt << 16) | (rd << 11) | funct)
+        if op == "addu":
+            val = (regs[rs] + regs[rt]) & 0xFFFFFFFF
+        elif op == "subu":
+            val = (regs[rs] - regs[rt]) & 0xFFFFFFFF
+        elif op == "and":
+            val = regs[rs] & regs[rt]
+        elif op == "or":
+            val = regs[rs] | regs[rt]
+        elif op == "xor":
+            val = regs[rs] ^ regs[rt]
+        elif op == "slt":
+            val = 1 if s32(regs[rs]) < s32(regs[rt]) else 0
+        else:
+            val = 1 if (regs[rs] & 0xFFFFFFFF) < (regs[rt] & 0xFFFFFFFF) else 0
+        if rd != 0:
+            regs[rd] = val
+
+    insns.append(0x03E00008)  # JR $ra
+    insns.append(0x00000000)  # NOP (delay slot)
+    raw = b"".join(struct.pack(">I", w) for w in insns)
+    return raw, {"r0": 0, "r2": regs[2], "r3": regs[3], "r4": regs[4], "r5": regs[5]}
+
+
+def run_mips_be_diff_oracle(
+    trials: int = 12,
+    seed: int = 1409,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
+    rng = random.Random(seed)
+    mismatches: List[str] = []
+    total_insns = 0
+    with tempfile.TemporaryDirectory(prefix="janus_diff_mips_") as td:
+        tdp = Path(td)
+        for t in range(trials):
+            raw, ref = _encode_mips_be_trial(rng, n_ops=ops_per_trial)
+            base_va = 0x00401000
+            drv = _make_raw_driver(f"diff_mips_{t}", "mips_be", raw, base_va)
+            lifted = lift_any_driver(drv, prefix=f"dmips_{t}", strict=True)
+            total_insns += lifted.insn_count
+            h = harden_lifted_c(lifted).lift
+            opt_c, _ = devirtualize_indirect_dispatch_c(h.c_source)
+            harness = f"""
+#include <stdio.h>
+{opt_c}
+int main(void) {{
+    janus_bus_t bus = {{0}};
+    janus_mips_cpu_t cpu = {{0}};
+    cpu.bus = &bus;
+    cpu.gpr[31] = 0xDEADBEEFu;
+    dmips_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u\\n",
+        (unsigned)(uint32_t)cpu.gpr[0], (unsigned)(uint32_t)cpu.gpr[2],
+        (unsigned)(uint32_t)cpu.gpr[3], (unsigned)(uint32_t)cpu.gpr[4],
+        (unsigned)(uint32_t)cpu.gpr[5]);
+    return 0;
+}}
+"""
+            got_parts = [int(x) for x in _run_native_c(harness, tdp, f"mips_{t}").split()]
+            got = dict(zip(("r0", "r2", "r3", "r4", "r5"), got_parts))
+            if got != ref:
+                mismatches.append(f"trial {t}: got={got} ref={ref}")
+                if len(mismatches) >= 5:
+                    break
+    return OracleTrialResult("mips_be", trials, total_insns, mismatches, len(mismatches) == 0)
+
+
+# ---------------------------------------------------------------------------
+# 7. PowerPC 32-bit Big-Endian Lockstep Oracle (LIS/ORI/ADD/SUBF/AND/OR/XOR)
+# ---------------------------------------------------------------------------
+def _encode_ppc_be_trial(rng: random.Random, n_ops: int = 24) -> Tuple[bytes, Dict[str, int]]:
+    insns: List[int] = []
+    regs = [0] * 32
+
+    for r in range(3, 9):
+        val = rng.choice(BOUNDARY_U32) if rng.random() < 0.5 else rng.getrandbits(32)
+        hi, lo = (val >> 16) & 0xFFFF, val & 0xFFFF
+        insns.append((15 << 26) | (r << 21) | (0 << 16) | hi)     # ADDIS r, 0, hi
+        insns.append((24 << 26) | (r << 21) | (r << 16) | lo)     # ORI r, r, lo
+        regs[r] = val
+
+    for _ in range(n_ops):
+        op = rng.choice(("add", "subf", "and", "or", "xor", "mullw"))
+        rd = rng.randint(3, 8)
+        ra = rng.randint(3, 8)
+        rb = rng.randint(3, 8)
+        if op == "add":
+            insns.append((31 << 26) | (rd << 21) | (ra << 16) | (rb << 11) | (266 << 1))
+            regs[rd] = (regs[ra] + regs[rb]) & 0xFFFFFFFF
+        elif op == "subf":
+            insns.append((31 << 26) | (rd << 21) | (ra << 16) | (rb << 11) | (40 << 1))
+            regs[rd] = (regs[rb] - regs[ra]) & 0xFFFFFFFF
+        elif op == "mullw":
+            insns.append((31 << 26) | (rd << 21) | (ra << 16) | (rb << 11) | (235 << 1))
+            regs[rd] = (regs[ra] * regs[rb]) & 0xFFFFFFFF
+        elif op == "and":
+            # AND ra, rs, rb -> (31<<26) | (rs<<21) | (ra<<16) | (rb<<11) | (28<<1)
+            insns.append((31 << 26) | (ra << 21) | (rd << 16) | (rb << 11) | (28 << 1))
+            regs[rd] = regs[ra] & regs[rb]
+        elif op == "or":
+            insns.append((31 << 26) | (ra << 21) | (rd << 16) | (rb << 11) | (444 << 1))
+            regs[rd] = regs[ra] | regs[rb]
+        else:
+            insns.append((31 << 26) | (ra << 21) | (rd << 16) | (rb << 11) | (316 << 1))
+            regs[rd] = regs[ra] ^ regs[rb]
+
+    insns.append(0x4E800020)  # BLR
+    raw = b"".join(struct.pack(">I", w) for w in insns)
+    return raw, {"r3": regs[3], "r4": regs[4], "r5": regs[5], "r6": regs[6], "r7": regs[7]}
+
+
+def run_ppc_be_diff_oracle(
+    trials: int = 12,
+    seed: int = 1410,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
+    rng = random.Random(seed)
+    mismatches: List[str] = []
+    total_insns = 0
+    with tempfile.TemporaryDirectory(prefix="janus_diff_ppc_") as td:
+        tdp = Path(td)
+        for t in range(trials):
+            raw, ref = _encode_ppc_be_trial(rng, n_ops=ops_per_trial)
+            base_va = 0x00401000
+            drv = _make_raw_driver(f"diff_ppc_{t}", "ppc_be", raw, base_va)
+            lifted = lift_any_driver(drv, prefix=f"dppc_{t}", strict=True)
+            total_insns += lifted.insn_count
+            h = harden_lifted_c(lifted).lift
+            opt_c, _ = devirtualize_indirect_dispatch_c(h.c_source)
+            harness = f"""
+#include <stdio.h>
+{opt_c}
+int main(void) {{
+    janus_bus_t bus = {{0}};
+    janus_ppc_be_cpu_t cpu = {{0}};
+    cpu.bus = &bus;
+    cpu.lr = 0xDEADBEEFu;
+    dppc_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u\\n",
+        (unsigned)cpu.gpr[3], (unsigned)cpu.gpr[4],
+        (unsigned)cpu.gpr[5], (unsigned)cpu.gpr[6], (unsigned)cpu.gpr[7]);
+    return 0;
+}}
+"""
+            got_parts = [int(x) for x in _run_native_c(harness, tdp, f"ppc_{t}").split()]
+            got = dict(zip(("r3", "r4", "r5", "r6", "r7"), got_parts))
+            if got != ref:
+                mismatches.append(f"trial {t}: got={got} ref={ref}")
+                if len(mismatches) >= 5:
+                    break
+    return OracleTrialResult("ppc_be", trials, total_insns, mismatches, len(mismatches) == 0)
+
+
+# ---------------------------------------------------------------------------
+# 8. Motorola 68000 Lockstep Oracle (MOVEQ/ADD.L/SUB.L/AND.L/OR.L/EOR.L/SWAP)
+# ---------------------------------------------------------------------------
+def _encode_m68k_trial(rng: random.Random, n_ops: int = 24) -> Tuple[bytes, Dict[str, int]]:
+    words: List[int] = []
+    d = [0] * 6
+    z_f = n_f = 0
+
+    def upd_nz(v: int) -> int:
+        nonlocal z_f, n_f
+        v &= 0xFFFFFFFF
+        z_f = 1 if v == 0 else 0
+        n_f = 1 if (v & 0x80000000) else 0
+        return v
+
+    for r in range(6):
+        imm8 = rng.randint(-128, 127)
+        # MOVEQ #imm8, Dr -> 0x7000 | (r << 9) | (imm8 & 0xFF)
+        words.append(0x7000 | (r << 9) | (imm8 & 0xFF))
+        d[r] = upd_nz(imm8 & 0xFFFFFFFF)
+
+    for _ in range(n_ops):
+        op = rng.choice(("addl", "subl", "andl", "orl", "eorl", "swap"))
+        dst = rng.randrange(6)
+        src = rng.randrange(6)
+        if op == "addl":
+            # ADD.L Dsrc, Ddst -> 0xD080 | (dst << 9) | src
+            words.append(0xD080 | (dst << 9) | src)
+            d[dst] = upd_nz(d[dst] + d[src])
+        elif op == "subl":
+            # SUB.L Dsrc, Ddst -> 0x9080 | (dst << 9) | src
+            words.append(0x9080 | (dst << 9) | src)
+            d[dst] = upd_nz(d[dst] - d[src])
+        elif op == "andl":
+            # AND.L Dsrc, Ddst -> 0xC080 | (dst << 9) | src
+            words.append(0xC080 | (dst << 9) | src)
+            d[dst] = upd_nz(d[dst] & d[src])
+        elif op == "orl":
+            # OR.L Dsrc, Ddst -> 0x8080 | (dst << 9) | src
+            words.append(0x8080 | (dst << 9) | src)
+            d[dst] = upd_nz(d[dst] | d[src])
+        elif op == "eorl":
+            # EOR.L Dsrc, Ddst -> 0xB180 | (src << 9) | dst
+            words.append(0xB180 | (src << 9) | dst)
+            d[dst] = upd_nz(d[dst] ^ d[src])
+        else:
+            # SWAP Ddst -> 0x4840 | dst
+            words.append(0x4840 | dst)
+            d[dst] = upd_nz(((d[dst] & 0xFFFF) << 16) | (d[dst] >> 16))
+
+    words.append(0x4E75)  # RTS
+    raw = b"".join(struct.pack(">H", w) for w in words)
+    return raw, {"d0": d[0], "d1": d[1], "d2": d[2], "d3": d[3], "n": n_f, "z": z_f}
+
+
+def run_m68k_diff_oracle(
+    trials: int = 12,
+    seed: int = 1411,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
+    rng = random.Random(seed)
+    mismatches: List[str] = []
+    total_insns = 0
+    with tempfile.TemporaryDirectory(prefix="janus_diff_m68k_") as td:
+        tdp = Path(td)
+        for t in range(trials):
+            raw, ref = _encode_m68k_trial(rng, n_ops=ops_per_trial)
+            base_va = 0x00401000
+            drv = _make_raw_driver(f"diff_m68k_{t}", "m68k", raw, base_va)
+            lifted = lift_any_driver(drv, prefix=f"dm68k_{t}", strict=True)
+            total_insns += lifted.insn_count
+            h = harden_lifted_c(lifted).lift
+            opt_c, _ = devirtualize_indirect_dispatch_c(h.c_source)
+            harness = f"""
+#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t stk[4096];
+    janus_bus_t bus = {{0}};
+    janus_bus_map(&bus, 0x00800000u, sizeof(stk), stk, JANUS_MEM_RAM);
+    janus_m68k_cpu_t cpu = {{0}};
+    cpu.bus = &bus;
+    cpu.a[7] = 0x00800FF0u;
+    janus_be_w32(&bus, 0x00800FF0u, 0xDEADBEEFu);
+    dm68k_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u %u\\n",
+        (unsigned)cpu.d[0], (unsigned)cpu.d[1],
+        (unsigned)cpu.d[2], (unsigned)cpu.d[3],
+        (unsigned)((cpu.sr >> 3) & 1u),
+        (unsigned)((cpu.sr >> 2) & 1u));
+    return 0;
+}}
+"""
+            got_parts = [int(x) for x in _run_native_c(harness, tdp, f"m68k_{t}").split()]
+            got = dict(zip(("d0", "d1", "d2", "d3", "n", "z"), got_parts))
+            if got != ref:
+                mismatches.append(f"trial {t}: got={got} ref={ref}")
+                if len(mismatches) >= 5:
+                    break
+    return OracleTrialResult("m68k", trials, total_insns, mismatches, len(mismatches) == 0)
+
+
+# ---------------------------------------------------------------------------
+# 9. SuperH SH-4 Lockstep Oracle (MOV/ADD/SUB/AND/OR/XOR/SHLL/SHLR/CMP/EQ)
+# ---------------------------------------------------------------------------
+def _encode_sh4_trial(rng: random.Random, n_ops: int = 24) -> Tuple[bytes, Dict[str, int]]:
+    words: List[int] = []
+    r = [0] * 6
+    t_bit = 0
+
+    for i in range(6):
+        imm8 = rng.randint(-128, 127)
+        # MOV #imm8, Rn -> 0xE000 | (n << 8) | (imm8 & 0xFF)
+        words.append(0xE000 | (i << 8) | (imm8 & 0xFF))
+        r[i] = imm8 & 0xFFFFFFFF
+
+    for _ in range(n_ops):
+        op = rng.choice(("add", "sub", "and", "or", "xor", "shll8", "shlr8", "cmpeq"))
+        rn = rng.randrange(6)
+        rm = rng.randrange(6)
+        if op == "add":
+            words.append(0x300C | (rn << 8) | (rm << 4))
+            r[rn] = (r[rn] + r[rm]) & 0xFFFFFFFF
+        elif op == "sub":
+            words.append(0x3008 | (rn << 8) | (rm << 4))
+            r[rn] = (r[rn] - r[rm]) & 0xFFFFFFFF
+        elif op == "and":
+            words.append(0x2009 | (rn << 8) | (rm << 4))
+            r[rn] = r[rn] & r[rm]
+        elif op == "or":
+            words.append(0x200B | (rn << 8) | (rm << 4))
+            r[rn] = r[rn] | r[rm]
+        elif op == "xor":
+            words.append(0x200A | (rn << 8) | (rm << 4))
+            r[rn] = r[rn] ^ r[rm]
+        elif op == "shll8":
+            words.append(0x4018 | (rn << 8))
+            r[rn] = (r[rn] << 8) & 0xFFFFFFFF
+        elif op == "shlr8":
+            words.append(0x4019 | (rn << 8))
+            r[rn] = (r[rn] >> 8) & 0xFFFFFFFF
+        else:
+            words.append(0x3000 | (rn << 8) | (rm << 4))
+            t_bit = 1 if r[rn] == r[rm] else 0
+
+    words.append(0x000B)  # RTS
+    words.append(0x0009)  # NOP (delay slot)
+    raw = b"".join(struct.pack("<H", w) for w in words)
+    return raw, {"r0": r[0], "r1": r[1], "r2": r[2], "r3": r[3], "t": t_bit}
+
+
+def run_sh4_diff_oracle(
+    trials: int = 12,
+    seed: int = 1412,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
+    rng = random.Random(seed)
+    mismatches: List[str] = []
+    total_insns = 0
+    with tempfile.TemporaryDirectory(prefix="janus_diff_sh4_") as td:
+        tdp = Path(td)
+        for t in range(trials):
+            raw, ref = _encode_sh4_trial(rng, n_ops=ops_per_trial)
+            base_va = 0x00010000
+            drv = _make_raw_driver(f"diff_sh4_{t}", "sh4", raw, base_va)
+            lifted = lift_any_driver(drv, prefix=f"dsh4_{t}", strict=True)
+            total_insns += lifted.insn_count
+            h = harden_lifted_c(lifted).lift
+            opt_c, _ = devirtualize_indirect_dispatch_c(h.c_source)
+            harness = f"""
+#include <stdio.h>
+{opt_c}
+int main(void) {{
+    janus_bus_t bus = {{0}};
+    janus_sh4_cpu_t cpu = {{0}};
+    cpu.bus = &bus;
+    cpu.pr = 0xDEADBEEFu;
+    dsh4_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u\\n",
+        (unsigned)cpu.r[0], (unsigned)cpu.r[1],
+        (unsigned)cpu.r[2], (unsigned)cpu.r[3], (unsigned)(cpu.t_bit & 1u));
+    return 0;
+}}
+"""
+            got_parts = [int(x) for x in _run_native_c(harness, tdp, f"sh4_{t}").split()]
+            got = dict(zip(("r0", "r1", "r2", "r3", "t"), got_parts))
+            if got != ref:
+                mismatches.append(f"trial {t}: got={got} ref={ref}")
+                if len(mismatches) >= 5:
+                    break
+    return OracleTrialResult("sh4", trials, total_insns, mismatches, len(mismatches) == 0)
+
+
+# ---------------------------------------------------------------------------
+# 10. IBM z/Architecture (s390x) Lockstep Oracle (LGHI/AGR/SGR/NGR/OGR/XGR)
+# ---------------------------------------------------------------------------
+def _encode_s390x_trial(rng: random.Random, n_ops: int = 24) -> Tuple[bytes, Dict[str, int]]:
+    code = bytearray()
+    r = [0] * 16
+
+    for i in range(1, 6):
+        imm16 = rng.randint(-32768, 32767)
+        # LGHI Ri, imm16 -> 0xA7, (i << 4) | 0x9, imm16_be
+        code.extend(struct.pack(">BBh", 0xA7, (i << 4) | 0x9, imm16))
+        r[i] = imm16 & 0xFFFFFFFFFFFFFFFF
+
+    for _ in range(n_ops):
+        op = rng.choice(("agr", "sgr", "ngr", "ogr", "xgr", "msgr"))
+        r1 = rng.randint(1, 5)
+        r2 = rng.randint(1, 5)
+        op2 = {"agr": 0x08, "sgr": 0x09, "msgr": 0x0C, "ngr": 0x80, "ogr": 0x81, "xgr": 0x82}[op]
+        # RRE format: 0xB9, op2, 0x00, (r1 << 4) | r2
+        code.extend(bytes([0xB9, op2, 0x00, (r1 << 4) | r2]))
+        if op == "agr":
+            r[r1] = (r[r1] + r[r2]) & 0xFFFFFFFFFFFFFFFF
+        elif op == "sgr":
+            r[r1] = (r[r1] - r[r2]) & 0xFFFFFFFFFFFFFFFF
+        elif op == "msgr":
+            r[r1] = (r[r1] * r[r2]) & 0xFFFFFFFFFFFFFFFF
+        elif op == "ngr":
+            r[r1] = r[r1] & r[r2]
+        elif op == "ogr":
+            r[r1] = r[r1] | r[r2]
+        else:
+            r[r1] = r[r1] ^ r[r2]
+
+    code.extend(b"\x07\xFE")  # BR %r14
+    return bytes(code), {"r1": r[1], "r2": r[2], "r3": r[3], "r4": r[4], "r5": r[5]}
+
+
+def run_s390x_diff_oracle(
+    trials: int = 12,
+    seed: int = 1413,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
+    rng = random.Random(seed)
+    mismatches: List[str] = []
+    total_insns = 0
+    with tempfile.TemporaryDirectory(prefix="janus_diff_s390x_") as td:
+        tdp = Path(td)
+        for t in range(trials):
+            raw, ref = _encode_s390x_trial(rng, n_ops=ops_per_trial)
+            base_va = 0x00401000
+            drv = _make_raw_driver(f"diff_s390x_{t}", "s390x", raw, base_va)
+            lifted = lift_any_driver(drv, prefix=f"ds390_{t}", strict=True)
+            total_insns += lifted.insn_count
+            h = harden_lifted_c(lifted).lift
+            opt_c, _ = devirtualize_indirect_dispatch_c(h.c_source)
+            harness = f"""
+#include <stdio.h>
+{opt_c}
+int main(void) {{
+    janus_s390x_bus_t bus = {{0}};
+    janus_s390x_cpu_t cpu = {{0}};
+    cpu.bus = &bus;
+    cpu.r[14] = JANUS_RET_SENTINEL;
+    ds390_{t}_call(&cpu, 0x{base_va:x}ull);
+    printf("%llu %llu %llu %llu %llu\\n",
+        (unsigned long long)cpu.r[1], (unsigned long long)cpu.r[2],
+        (unsigned long long)cpu.r[3], (unsigned long long)cpu.r[4],
+        (unsigned long long)cpu.r[5]);
+    return 0;
+}}
+"""
+            got_parts = [int(x) for x in _run_native_c(harness, tdp, f"s390x_{t}").split()]
+            got = dict(zip(("r1", "r2", "r3", "r4", "r5"), got_parts))
+            if got != ref:
+                mismatches.append(f"trial {t}: got={got} ref={ref}")
+                if len(mismatches) >= 5:
+                    break
+    return OracleTrialResult("s390x", trials, total_insns, mismatches, len(mismatches) == 0)
+
+
+# ---------------------------------------------------------------------------
+# 11, 12, 13, 14. PDP-11, MOS 6502, Zilog Z80, and JieLi Pi32v2 Oracles
+# ---------------------------------------------------------------------------
+def run_pdp11_diff_oracle(
+    trials: int = 12,
+    seed: int = 1404,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
     rng = random.Random(seed)
     mismatches: List[str] = []
     total_insns = 0
@@ -445,11 +1088,10 @@ def run_pdp11_diff_oracle(trials: int = 15, seed: int = 1404) -> OracleTrialResu
             regs = [0] * 6
             for r in range(4):
                 val = rng.choice(BOUNDARY_U16) if rng.random() < 0.5 else rng.getrandbits(16)
-                # MOV #imm, Rr -> 0o012700 | r, imm16
                 words.append(0o012700 | r)
                 words.append(val)
                 regs[r] = val
-            for _ in range(14):
+            for _ in range(ops_per_trial):
                 op = rng.choice(("add", "sub", "mov"))
                 s, d = rng.randrange(4), rng.randrange(4)
                 if op == "add":
@@ -492,7 +1134,12 @@ int main(void) {{
     return OracleTrialResult("pdp11", trials, total_insns, mismatches, len(mismatches) == 0)
 
 
-def run_6502_diff_oracle(trials: int = 15, seed: int = 1405) -> OracleTrialResult:
+def run_6502_diff_oracle(
+    trials: int = 12,
+    seed: int = 1405,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
     rng = random.Random(seed)
     mismatches: List[str] = []
     total_insns = 0
@@ -504,8 +1151,8 @@ def run_6502_diff_oracle(trials: int = 15, seed: int = 1405) -> OracleTrialResul
             x = rng.choice(BOUNDARY_U8)
             y = rng.choice(BOUNDARY_U8)
             c_flag = 0
-            code.extend([0x18, 0xA9, a, 0xA2, x, 0xA0, y])  # CLC; LDA #a; LDX #x; LDY #y
-            for _ in range(14):
+            code.extend([0x18, 0xA9, a, 0xA2, x, 0xA0, y])
+            for _ in range(ops_per_trial):
                 op = rng.choice(("adc", "and", "ora", "eor", "inx", "iny", "dex", "dey"))
                 imm = rng.choice(BOUNDARY_U8)
                 if op == "adc":
@@ -558,7 +1205,99 @@ int main(void) {{
     return OracleTrialResult("6502", trials, total_insns, mismatches, len(mismatches) == 0)
 
 
-def run_pi32v2_diff_oracle(trials: int = 15, seed: int = 1406) -> OracleTrialResult:
+def run_z80_diff_oracle(
+    trials: int = 12,
+    seed: int = 1414,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
+    rng = random.Random(seed)
+    mismatches: List[str] = []
+    total_insns = 0
+    with tempfile.TemporaryDirectory(prefix="janus_diff_z80_") as td:
+        tdp = Path(td)
+        for t in range(trials):
+            code = bytearray()
+            a = rng.choice(BOUNDARY_U8)
+            b = rng.choice(BOUNDARY_U8)
+            c_reg = rng.choice(BOUNDARY_U8)
+            d_reg = rng.choice(BOUNDARY_U8)
+            cf = zf = 0
+            # LD A,a; LD B,b; LD C,c; LD D,d
+            code.extend([0x3E, a, 0x06, b, 0x0E, c_reg, 0x16, d_reg])
+            for _ in range(ops_per_trial):
+                op = rng.choice(("add_b", "adc_c", "sub_d", "and_b", "or_c", "xor_d", "inc_b", "dec_c"))
+                if op == "add_b":
+                    code.append(0x80)
+                    s = a + b
+                    cf = 1 if s > 0xFF else 0
+                    a = s & 0xFF
+                    zf = 1 if a == 0 else 0
+                elif op == "adc_c":
+                    code.append(0x89)
+                    s = a + c_reg + cf
+                    cf = 1 if s > 0xFF else 0
+                    a = s & 0xFF
+                    zf = 1 if a == 0 else 0
+                elif op == "sub_d":
+                    code.append(0x92)
+                    cf = 1 if a < d_reg else 0
+                    a = (a - d_reg) & 0xFF
+                    zf = 1 if a == 0 else 0
+                elif op == "and_b":
+                    code.append(0xA0)
+                    a &= b; cf = 0; zf = 1 if a == 0 else 0
+                elif op == "or_c":
+                    code.append(0xB1)
+                    a |= c_reg; cf = 0; zf = 1 if a == 0 else 0
+                elif op == "xor_d":
+                    code.append(0xAA)
+                    a ^= d_reg; cf = 0; zf = 1 if a == 0 else 0
+                elif op == "inc_b":
+                    code.append(0x04)
+                    b = (b + 1) & 0xFF; zf = 1 if b == 0 else 0
+                else:
+                    code.append(0x0D)
+                    c_reg = (c_reg - 1) & 0xFF; zf = 1 if c_reg == 0 else 0
+            code.append(0xC9)  # RET
+            base_va = 0x0100
+            drv = _make_raw_driver(f"diff_z80_{t}", "z80", bytes(code), base_va)
+            lifted = lift_any_driver(drv, prefix=f"dz80_{t}", strict=True)
+            total_insns += lifted.insn_count
+            h = harden_lifted_c(lifted).lift
+            opt_c, _ = devirtualize_indirect_dispatch_c(h.c_source)
+            harness = f"""
+#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t ram[65536];
+    janus_bus_t bus = {{0}};
+    janus_bus_map(&bus, 0, sizeof(ram), ram, JANUS_MEM_RAM);
+    janus_z80_cpu_t cpu = {{0}};
+    cpu.bus = &bus;
+    cpu.sp = 0xEFFEu;
+    ram[0xEFFE] = 0xFFu; ram[0xEFFF] = 0xFFu;
+    dz80_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u %u\\n",
+        (unsigned)cpu.a, (unsigned)cpu.b, (unsigned)cpu.c, (unsigned)cpu.d,
+        (unsigned)((cpu.f >> 6) & 1u), (unsigned)(cpu.f & 1u));
+    return 0;
+}}
+"""
+            got = [int(v) for v in _run_native_c(harness, tdp, f"z80_{t}").split()]
+            if got != [a, b, c_reg, d_reg, zf, cf]:
+                mismatches.append(f"trial {t}: got={got} ref={[a, b, c_reg, d_reg, zf, cf]}")
+                if len(mismatches) >= 5:
+                    break
+    return OracleTrialResult("z80", trials, total_insns, mismatches, len(mismatches) == 0)
+
+
+def run_pi32v2_diff_oracle(
+    trials: int = 12,
+    seed: int = 1406,
+    *,
+    ops_per_trial: int = 24,
+) -> OracleTrialResult:
     rng = random.Random(seed)
     mismatches: List[str] = []
     total_insns = 0
@@ -571,7 +1310,7 @@ def run_pi32v2_diff_oracle(trials: int = 15, seed: int = 1406) -> OracleTrialRes
                 val = rng.choice(BOUNDARY_U32) if rng.random() < 0.5 else rng.getrandbits(32)
                 asm.mov_imm32(r, val)
                 regs[r] = val
-            for _ in range(14):
+            for _ in range(ops_per_trial):
                 op = rng.choice(("add", "sub3", "xor3", "and3", "or3", "mul", "add_i8"))
                 d, s, s2 = rng.randrange(5), rng.randrange(5), rng.randrange(5)
                 if op == "add":
@@ -626,19 +1365,35 @@ int main(void) {{
     return OracleTrialResult("pi32v2", trials, total_insns, mismatches, len(mismatches) == 0)
 
 
-def run_all_diff_oracles(trials_per_isa: int = 12) -> Dict[str, Any]:
-    results = [
-        run_x64_diff_oracle(trials=trials_per_isa),
-        run_arm64_diff_oracle(trials=trials_per_isa),
-        run_riscv64_diff_oracle(trials=trials_per_isa),
-        run_pdp11_diff_oracle(trials=trials_per_isa),
-        run_6502_diff_oracle(trials=trials_per_isa),
-        run_pi32v2_diff_oracle(trials=trials_per_isa),
-    ]
+ALL_ORACLE_RUNNERS = (
+    run_x64_diff_oracle,
+    run_x86_diff_oracle,
+    run_arm64_diff_oracle,
+    run_arm32_diff_oracle,
+    run_riscv64_diff_oracle,
+    run_mips_be_diff_oracle,
+    run_ppc_be_diff_oracle,
+    run_m68k_diff_oracle,
+    run_sh4_diff_oracle,
+    run_s390x_diff_oracle,
+    run_pdp11_diff_oracle,
+    run_6502_diff_oracle,
+    run_z80_diff_oracle,
+    run_pi32v2_diff_oracle,
+)
+
+
+def run_all_diff_oracles(trials_per_isa: int = 12, ops_per_trial: int = 24) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    results = [fn(trials=trials_per_isa, ops_per_trial=ops_per_trial) for fn in ALL_ORACLE_RUNNERS]
+    elapsed_s = round(time.perf_counter() - t0, 3)
     return {
+        "schema_version": 2,
+        "isa_count": len(results),
         "passed": all(r.passed for r in results),
         "total_trials": sum(r.trials for r in results),
         "total_instructions_checked": sum(r.instructions_checked for r in results),
+        "elapsed_s": elapsed_s,
         "isas": {
             r.isa: {
                 "trials": r.trials,
@@ -651,13 +1406,46 @@ def run_all_diff_oracles(trials_per_isa: int = 12) -> Dict[str, Any]:
     }
 
 
+def main(argv: List[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="JANUS-AOT 14-ISA Differential Lockstep Verification Oracle")
+    ap.add_argument("--trials", type=int, default=5, help="Trials per ISA (default 5)")
+    ap.add_argument("--ops", type=int, default=160, help="Randomized instructions per trial (default 160)")
+    ap.add_argument("--full", action="store_true", help="Run 10,000+ instruction 14-ISA sweep (5 trials x 160 ops/ISA)")
+    ap.add_argument("--out-json", default=None, help="Optional JSON receipt output path")
+    args = ap.parse_args(argv)
+    trials = 5 if args.full else args.trials
+    ops = 160 if args.full else args.ops
+    report = run_all_diff_oracles(trials_per_isa=trials, ops_per_trial=ops)
+    mut = run_x64_diff_oracle(trials=2, ops_per_trial=20, mutate_bug=True)
+    report["mutation_sensitivity_caught"] = (not mut.passed) and len(mut.mismatches) >= 1
+    txt = json.dumps(report, indent=2) + "\n"
+    if args.out_json:
+        p = Path(args.out_json)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(txt, encoding="utf-8")
+    print(txt)
+    return 0 if (report["passed"] and report["mutation_sensitivity_caught"]) else 1
+
+
 __all__ = [
+    "ALL_ORACLE_RUNNERS",
     "OracleTrialResult",
     "run_6502_diff_oracle",
     "run_all_diff_oracles",
+    "run_arm32_diff_oracle",
     "run_arm64_diff_oracle",
+    "run_m68k_diff_oracle",
+    "run_mips_be_diff_oracle",
     "run_pdp11_diff_oracle",
     "run_pi32v2_diff_oracle",
+    "run_ppc_be_diff_oracle",
     "run_riscv64_diff_oracle",
+    "run_s390x_diff_oracle",
+    "run_sh4_diff_oracle",
     "run_x64_diff_oracle",
+    "run_x86_diff_oracle",
+    "run_z80_diff_oracle",
 ]
+
+if __name__ == "__main__":
+    raise SystemExit(main())

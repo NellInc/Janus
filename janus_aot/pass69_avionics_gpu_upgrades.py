@@ -1095,8 +1095,21 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
     return 36u;
 }}
 '''
-        sz, gz_sz, sha = _assemble_p69_wasm(
-            out_p, "p69_1750a", lifted, host_c, res.block_count, td, need_multi3=True
+        from .pass84_wave1_upstream import compile_wave1_with_upstream
+        full_c = (
+            _wasm_freestanding_prologue().replace("#pragma once\n", "")
+            + _LIMITS_HDR_C
+            + _wasm_multi3_c()
+            + fb_canvas_c(320, 180, 1)
+            + studio_reverb_dsp_c()
+            + _SHARED_UI_C
+            + lifted
+            + host_c
+            + fb_exports_c(max(1, int(res.block_count)))
+        )
+        sz, gz_sz, sha = compile_wave1_with_upstream(
+            "mil1750a_avionics_hud", full_c, out_p, td, "p69_1750a",
+            initial_mem=2097152, max_mem=8388608,
         )
         return {
             "key": "mil1750a_avionics_hud",
@@ -1104,7 +1117,7 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "blocks": res.block_count,
             "insns": res.insn_count,
             "title": "MIL-STD-1750A Avionics Flight Computer (True Flight-Stick PFD + MIL-STD-1553B)",

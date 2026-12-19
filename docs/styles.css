@@ -2318,11 +2318,20 @@ body.is-wasm-pseudo-fs {
   align-items: center;
 }
 
+.demo-pill-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 10px;
+}
+
 .demo-prov-pills {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 0;
 }
 
 .demo-browser .prov-pill {
@@ -2330,7 +2339,7 @@ body.is-wasm-pseudo-fs {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  min-height: 36px;
+  min-height: 40px;
   border-radius: 999px;
   font-family: var(--font-mono);
   font-size: 12px;

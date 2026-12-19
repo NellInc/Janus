@@ -1,0 +1,38 @@
+{
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "name": "janus-aot-1.2.0",
+  "documentNamespace": "https://janusrecomp.org/spdx/janus-aot-1.2.0",
+  "creationInfo": {
+    "creators": [
+      "Tool: janus-aot-audit_legal_clearance"
+    ]
+  },
+  "packages": [
+    {
+      "name": "janus-aot",
+      "SPDXID": "SPDXRef-Package-janus-aot",
+      "versionInfo": "1.2.0",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "downloadLocation": "https://github.com/NellInc/janus-aot"
+    },
+    {
+      "name": "capstone",
+      "SPDXID": "SPDXRef-Package-capstone",
+      "versionInfo": ">=5.0.0",
+      "licenseConcluded": "BSD-3-Clause",
+      "licenseDeclared": "BSD-3-Clause",
+      "downloadLocation": "https://pypi.org/project/capstone/"
+    },
+    {
+      "name": "pefile",
+      "SPDXID": "SPDXRef-Package-pefile",
+      "versionInfo": ">=2023.2.7",
+      "licenseConcluded": "MIT",
+      "licenseDeclared": "MIT",
+      "downloadLocation": "https://pypi.org/project/pefile/"
+    }
+  ]
+}

@@ -49,7 +49,18 @@ def main() -> int:
     banner = (
         "/* JANUS Offline Single-File IIFE Bundle (file:// fallback; zero build step required on GitHub Pages) */\n"
     )
-    offline_js.write_text(banner + app_js.read_text(encoding="utf-8"), encoding="utf-8")
+    bundle_parts = [
+        JS_DIR / "wasm_catalog.js",
+        JS_DIR / "page_shell.js",
+        JS_DIR / "wasm_visualizers.js",
+        JS_DIR / "wasm_cli_runners.js",
+        JS_DIR / "drop_lifter.js",
+        app_js,
+    ]
+    offline_js.write_text(
+        banner + "\n".join(p.read_text(encoding="utf-8") for p in bundle_parts if p.is_file()),
+        encoding="utf-8",
+    )
 
     # Measure critical ES boot payload (T019/T021 <= 45 KB gzipped)
     critical_files = [

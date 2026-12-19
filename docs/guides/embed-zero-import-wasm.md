@@ -1,6 +1,6 @@
 # Embed a Zero-Import or WASI WebAssembly Module
 
-JANUS v1.4.0 emits standalone `wasm32` modules with zero host imports (`WebAssembly.Module.imports(mod).length === 0`) across `sandbox`, `posix` (with 16-file in-memory Virtual FS, Linux ELF `argv`, and `arch_prctl` TLS), `vfb` (`320x200` RGBA32), and `vfb_audio` (`320x200` RGBA32 + 44.1 kHz stereo PCM) runtimes, plus `--backend direct-wasm` (zero-toolchain pure-Python Wasm 1.0 emitter), `--wasm-simd128`, `--emit-sourcemap`, `--emit-html`, `--target wasi` (with host preopen directories), and `--target wasip2` (WIT interface generation).
+JANUS v1.5.0 emits standalone `wasm32` modules with zero host imports (`WebAssembly.Module.imports(mod).length === 0`) across `sandbox`, `posix` (with 16-file in-memory Virtual FS, Linux ELF `argv`, and `arch_prctl` TLS), `vfb` (`320x200` RGBA32), and `vfb_audio` (`320x200` RGBA32 + 44.1 kHz stereo PCM) runtimes, plus `--backend direct-wasm` (zero-toolchain pure-Python Wasm 1.0 emitter), `--wasm-simd128`, `--emit-sourcemap`, `--emit-html`, `--target wasi` (with host preopen directories), and `--target wasip2` (WIT interface generation).
 
 ## 1. Lift and Compile with `recomp-wasm`
 

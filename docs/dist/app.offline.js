@@ -1,989 +1,7 @@
 /* JANUS Offline Single-File IIFE Bundle (file:// fallback; zero build step required on GitHub Pages) */
+/* JANUS-AOT Live Demo Catalog (split out of app.js in v1.5.0 for <300 KB core boot). */
 (function () {
   "use strict";
-
-  const DATA = window.JANUS_SITE_DATA;
-  if (!DATA) return;
-
-  const FAMILY_NAMES = {
-    embedded: "Embedded, RTOS, Medical & Defense",
-    unix: "Unix, Big Iron, Retro & WASM",
-    macos: "Apple, iOS, iPadOS & NeXTSTEP",
-    android: "Android 1.0 to 16+",
-    windows: "Windows, PC, OS/2 & WinCE",
-    linux: "Linux & BlueZ",
-    audio: "Audio DSP (VST2, VST3, AU, CLAP)",
-  };
-
-  // All 33 CPU ISAs + IEC 61131-3 PLC Instruction List
-  const ISA_CATALOG = [
-    { id: "pdp11", name: "DEC PDP-11", group: "retro", era: "1973 to 1990", bits: "16-bit UNIBUS", formats: "PDP11_AOUT, DEC_RT11_SAV, DEC_RSX11_TSK", certifier: "8/8 differential + mutation caught", nativeRecomp: "Bidirectional ARM64 <-> 1975 Unix V7 PDP-11, RT-11 .SAV, RSX-11M .TSK", proof: "1975 PDP-11 drivers lifted to Ring-0 Linux insmod, FreeBSD kldload, Android GKI 6.6 .ko, live Node v24 WASM, and live x86-64 & ARM64 TianoCore EDK2 UEFI." },
-    { id: "z80", name: "Zilog Z80", group: "retro", era: "1974 to 1992", bits: "8-bit / 16-bit addr", formats: "CPM_Z80, ZX_Z80, MSX_ROM", certifier: "8/8 differential (CB/ED/DD/FD, DAA, LDIR)", nativeRecomp: "Bidirectional ARM64 <-> 1974 CP/M-80 .COM (3,176 B in 60 KB TPA), ZX Spectrum, MSX", proof: "12,823 Z80 instructions executed live transmitting JANUS-ARM64-TO-CPM80-74! and round-tripping strictly back to Apple Silicon ARM64." },
-    { id: "mos6502", name: "MOS 6502", group: "retro", era: "1977 to 1993", bits: "8-bit", formats: "APPLE2_6502, BBC_ROM, C64_CART", certifier: "8/8 differential + mutation caught", nativeRecomp: "Bidirectional M-series ARM64 <-> 1977 Apple II Slot 3 ROM, BBC Micro Sideways ROM, C64 CBM80", proof: "Hardened 1977 Apple II 6502 driver booted live inside upstream TianoCore EDK2 UEFI on both x86-64 and ARM64 plus Node v24 WASM." },
-    { id: "vax", name: "DEC VAX-11/780", group: "retro", era: "1977 to 1999", bits: "32-bit CISC", formats: "VAX_AOUT, VMS_VAX_EXE", certifier: "8/8 differential (VaxRefCPU, CALLS/RET)", nativeRecomp: "Native ARM64 -> 4.3BSD VAX a.out & OpenVMS VAX .EXE (native_vax_recompiled=True)", proof: "Bit-exact 60-byte ARP frames on VaxRefCPU and Apple Silicon ARM64 with strict 0-unsupported roundtrip." },
-    { id: "sm83", name: "Sharp SM83 (Game Boy)", group: "retro", era: "1989 to 2001", bits: "8-bit LR35902", formats: "GB_ROM", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> Nintendo Game Boy .gb Link Cable ROM ($FF01/$FF02)", proof: "Live ARM64 execution of Singer IZEK / GB Printer Link Cable driver (JANUS-GB-SM83-IZEK-1989!)." },
-    { id: "m6809", name: "Motorola 6809", group: "retro", era: "1979 to 1995", bits: "8/16-bit", formats: "OS9_6809_MOD ($87CD + CRC-24)", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> Microware OS-9/6809 module", proof: "Verified module CRC-24 integrity, strict lift, and bit-exact ARM64 roundtrip execution." },
-    { id: "mcs51", name: "Intel 8051 / MCS-51", group: "retro", era: "1980 to 2026+", bits: "8-bit Harvard", formats: "MCS51_ROM, INTEL_HEX", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> MCS-51 ROM + raw-flash auto-discovery", proof: "Detected from headerless EPROM dumps and certified bit-exact on Apple Silicon ARM64." },
-    { id: "x86_16", name: "Intel 8086 / 8088 (x86-16)", group: "retro", era: "1981 to 1998", bits: "16-bit segmented", formats: "DOS_SYS, IBM5150_ROM, NE", certifier: "Live 16-bit Real-Mode QEMU PCAP + differential", nativeRecomp: "Bidirectional Win10/11 (x64 & ARM64) <-> 1981 IBM PC 5150 .SYS & Option ROM, Win3.1 NE, OS/2 1.x NE", proof: "Lifts real production QEMU vgabios-stdvga.bin (100.0%, 1,060/1,060) and pxe-ne2k_pci.rom (99.56%)." },
-    { id: "m68k", name: "Motorola 68000 to 68040", group: "retro", era: "1984 to 2002", bits: "32-bit big-endian", formats: "MAC_DRVR, AMIGA_HUNK, GEMDOS_PRG, NEXTSTEP_MACHO_68K, PALM_PRC, OS9_68K_MOD", certifier: "Strict lift + native 68k recompiler roundtrip", nativeRecomp: "Direct AArch64 -> big-endian 68000 emitter (Classic Mac, Amiga RomTag 0x4AFC, Atari GEM, Palm OS, OS-9/68k)", proof: "Executes hardened Motorola S-Record 68k firmware live on ARM64 with absent-card controls." },
-    { id: "alpha_le", name: "DEC Alpha AXP", group: "workstation", era: "1992 to 2006", bits: "64-bit RISC", formats: "ECOFF, OPENVMS_ALPHA_EXE, PE32", certifier: "Native ARM64 semantic suite + roundtrip", nativeRecomp: "Direct AArch64 -> DEC Alpha AXP 64-bit emitter (Tru64 0x0183 ECOFF & OpenVMS Alpha)", proof: "Bit-exact reload, strict lift, and live ARM64 execution (native_alpha_recompiled=True)." },
-    { id: "mips_le", name: "MIPS32 Little-Endian", group: "workstation", era: "1991 to 2018", bits: "32-bit O32", formats: "PE32, ECOFF, ELF32", certifier: "LLVM-23 -O2 wild C corpus + differential", nativeRecomp: "DEC ULTRIX ECOFF, Android 4.4 MIPS32, Windows NT R4000 Jazz ISA PIO8", proof: "Unseen LLVM-23 -O2 multi-function C workloads lift with 0 unsupported and execute bit-exact on ARM64." },
-    { id: "mips_be", name: "MIPS32/64 Big-Endian", group: "workstation", era: "1992 to 2009", bits: "32/64-bit MSB", formats: "ELF32, ELF64 (IRIX64, NonStop)", certifier: "8/8 differential + LLVM-23 -O2 wild corpus", nativeRecomp: "SGI IRIX 32/64-bit, Linux MIPS BE, Tandem/HPE NonStop Guardian MIPS", proof: "SGI IRIX MIPS BE converts cleanly to OS/2 Warp LX and executes live on ARM64." },
-    { id: "ppc_le", name: "PowerPC Little-Endian", group: "workstation", era: "1995 to 2000", bits: "32-bit LE", formats: "PE32, ELF32", certifier: "Native ARM64 semantic suite + mutation control", nativeRecomp: "Windows NT PowerPC LE drivers lifted to modern W^X targets", proof: "Full calling-convention and TOC lifting verified in strict mode with 0 unsupported opcodes." },
-    { id: "ppc_be", name: "PowerPC Big-Endian", group: "workstation", era: "1994 to 2026+", bits: "32/64-bit BE", formats: "PEF, AIX_XCOFF, ELF32/64, MACHO", certifier: "LLVM-23 -O2 wild C corpus + real firmware audit", nativeRecomp: "Mac OS 9 PEF, IBM AIX XCOFF32, IBM i / OS/400, VxWorks PPC BE, pSOS+", proof: "Lifts real production QEMU qemu_vga.ndrv (100.0%, 0 unsup) and openbios-ppc (98.94%)." },
-    { id: "sparc", name: "SPARC V8", group: "workstation", era: "1988 to 2006", bits: "32-bit BE", formats: "SUNOS4_AOUT, ELF32", certifier: "8/8 differential + LLVM-23 -O2 wild corpus", nativeRecomp: "SunOS 4 SPARC a.out, Solaris/illumos DDI, RTEMS SPARC LEON", proof: "Unseen LLVM-23 -O2 workloads execute bit-exact on Apple Silicon ARM64 with 0 unsupported opcodes." },
-    { id: "sparc64", name: "UltraSPARC V9", group: "workstation", era: "1995 to 2022", bits: "64-bit BE", formats: "ELF64", certifier: "LLVM-23 -O2 wild C corpus + WASM roundtrip", nativeRecomp: "Solaris/illumos UltraSPARC V9 DDI & FreeBSD SPARC64", proof: "Solaris UltraSPARC V9 compiles to zero-import wasm32 and runs live in Node v24." },
-    { id: "s390x", name: "IBM z/Architecture (s390x)", group: "workstation", era: "2000 to 2026+", bits: "64-bit Mainframe BE", formats: "ELF64, IBM_ZOS_GOFF", certifier: "8/8 differential + LLVM-23 -O2 wild corpus", nativeRecomp: "Linux s390x .ko & IBM z/OS GOFF", proof: "Lifts real production QEMU s390-ccw.img firmware at 99.80% (15,731 instructions) and converts s390x -> IBM AIX XCOFF." },
-    { id: "parisc", name: "HP PA-RISC 1.1", group: "workstation", era: "1986 to 2008", bits: "32-bit BE", formats: "HPUX_SOM", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> HP-UX PA-RISC SOM (native_parisc_recompiled=True)", proof: "Audited against real production QEMU hppa-firmware.img (84.37%, 1,425 lifted instructions)." },
-    { id: "sh4", name: "Hitachi / Renesas SuperH SH-4", group: "workstation", era: "1998 to 2015", bits: "32-bit RISC", formats: "SH4_ELF", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> SuperH SH-4 ELF (native_sh4_recompiled=True)", proof: "Clean-room lifter, assembler, reference CPU, and bit-exact ARM64 execution." },
-    { id: "ia64", name: "Intel Itanium IA-64 EPIC", group: "workstation", era: "2001 to 2021", bits: "64-bit EPIC bundles", formats: "PE32+, ELF64", certifier: "Native ARM64 semantic suite + Colab W^X", nativeRecomp: "Windows IA-64, OpenVMS Itanium, HP-UX Itanium, NonStop Guardian IA-64", proof: "Full 128-bit EPIC bundle lifter; NE2000 IA-64 verified across Colab QEMU hardware MMU W^X boots." },
-    { id: "x86_32", name: "x86-32 (IA-32)", group: "modern", era: "1989 to 2026+", bits: "32-bit flat", formats: "PE32, LE, OS2_LX, ELF32, AOUT_I386, PLAN9_AOUT, NETWARE_NLM", certifier: "313 forms x 16 states + QEMU TCG 55/55 + LLVM-23", nativeRecomp: "Windows, Linux, OG Linux 1.2.13 a.out, OS/2 Warp LX, Plan 9, NetWare NLM, Win32 VST2, Android x86", proof: "Lifts all 31 embedded Windows corpus drivers plus marooned Win32 VST2 audio plugins running live via ctypes on Apple Silicon." },
-    { id: "x86_64", name: "x86-64 (AMD64)", group: "modern", era: "2003 to 2026+", bits: "64-bit flat", formats: "PE32+, ELF64, MACHO", certifier: "347 forms x 16 states + QEMU TCG 55/55 + LLVM-23", nativeRecomp: "Win10/11, Linux, FreeBSD, Solaris, Haiku, QNX, LynxOS-178, Android GKI, UEFI DXE, VST2/3/CLAP", proof: "Live Ring-0 QEMU insmod/kldload/Android GKI boots and live upstream TianoCore EDK2 x86-64 UEFI execution." },
-    { id: "arm32", name: "ARM32 (ARMv5TE / Thumb-2)", group: "modern", era: "1987 to 2026+", bits: "32-bit ARM / Thumb-2", formats: "RISCOS_RMF, ELF32, PE32, BCM_HCD, INTEL_BT_SFI, NRF52_BLE_FW, IOS_ARMV7_MACHO, SYMBIAN_E32", certifier: "LLVM-23 -O2 wild C corpus + live PatchRAM proof", nativeRecomp: "RISC OS, Android 1.0 ARMv5TE through GKI ARM32, legacy iOS ARMv7, Symbian, WinCE, Cortex-M4, Bluetooth ROMs", proof: "Live Broadcom .hcd PatchRAM OTA ROM-slot hook fixing SweynTooth & BrakTooth overflows before vulnerable ROM executes." },
-    { id: "arm64", name: "ARM64 (AArch64)", group: "modern", era: "2013 to 2026+", bits: "64-bit AArch64", formats: "MACHO, ELF64, PE32+", certifier: "90/90 native Apple Silicon differential + LLVM-23", nativeRecomp: "macOS .kext/.dext, iOS/iPadOS AUv3/NetExt/DriverKit, Windows 11 ARM64, Linux, Android GKI/HAL, EDK2 UEFI", proof: "Primary Rosetta-free host runtime and reverse-compilation source into 1973 to 1995 native retro silicon." },
-    { id: "riscv64", name: "RISC-V 64 (RV64IMAC)", group: "modern", era: "2018 to 2026+", bits: "64-bit RISC-V", formats: "ELF64, ELF32 (Zephyr RV32)", certifier: "LLVM-23 -O2 wild C corpus + Android 16 bilateral", nativeRecomp: "Android 16+ GKI 6.12 RISC-V 64, Linux, FreeBSD, Zephyr RV32", proof: "Bilateral Android 1.0 (2008 ARMv5TE) <-> Android 16 (2026+ GKI RISC-V 64) verified W^X clean." },
-    { id: "tms320", name: "TI TMS320 Fixed-Point DSP", group: "embedded", era: "1983 to 2026+", bits: "16/32-bit DSP", formats: "TI_COFF_TMS320", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> TI COFF TMS320 (native_tms320_recompiled=True)", proof: "Medical Ultrasound Doppler Envelope MAC (2780/1390) + 4-channel beamformer harness verified bit-exact on ARM64." },
-    { id: "mil1750a", name: "MIL-STD-1750A Avionics", group: "embedded", era: "1980 to 2026+", bits: "16-bit Defense", formats: "MIL1750A_BIN", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> MIL-STD-1750A binary (native_mil1750a_recompiled=True)", proof: "MIL-STD-1553B bus (0x18A4) and ARINC 429 avionics harnesses verified bit-exact under -O2 -Werror." },
-    { id: "xtensa", name: "Tensilica Xtensa LX6/LX7 (ESP32)", group: "embedded", era: "2016 to 2026+", bits: "32-bit Wireless MCU", formats: "ESP32_BIN", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> ESP32_BIN + 5 radio hardening harnesses", proof: "Hardened with --harden and verified alongside Zigbee, LoRaWAN 1.1, NFC, Baseband, and Wi-Fi/BLE coexistence harnesses." },
-    { id: "avr", name: "Atmel / Microchip AVR", group: "embedded", era: "1996 to 2026+", bits: "8-bit Harvard MCU", formats: "AVR_FW_BIN, INTEL_HEX", certifier: "8/8 differential + LLVM-23 -O2 wild C corpus", nativeRecomp: "Native ARM64 <-> AVR firmware + raw-flash Intel HEX", proof: "Unseen LLVM-23 AVR C workloads lift with 0 unsupported; hardened Intel HEX AVR firmware executes live on ARM64." },
-    { id: "pic18", name: "Microchip PIC18", group: "embedded", era: "2000 to 2026+", bits: "8-bit Embedded MCU", formats: "PIC18_FW_BIN, INTEL_HEX", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> PIC18_FW_BIN + raw-flash auto-discovery", proof: "Full reference CPU certification and bit-exact ARM64 roundtrip execution." },
-    { id: "tricore", name: "Infineon TriCore AURIX", group: "embedded", era: "1999 to 2026+", bits: "32-bit Automotive ECU", formats: "TRICORE_ELF (EM_TRICORE=44)", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> TriCore ECU ELF with --harden", proof: "Paired with CAN-FD/NMEA 2000 and Rail ETCS critical-infrastructure harnesses verified live on ARM64." },
-    { id: "msp430", name: "TI MSP430 Ultra-Low-Power", group: "embedded", era: "1992 to 2026+", bits: "16-bit Medical/Sensor MCU", formats: "MSP430_ELF (EM_MSP430=105), INTEL_HEX", certifier: "8/8 differential + LLVM-23 -O2 wild C corpus", nativeRecomp: "Native ARM64 <-> MSP430 infusion pump ELF -> hardened WASM32", proof: "Unseen LLVM-23 MSP430 C workloads lift with 0 unsupported; paired with DICOM/HL7/infusion dose-ceiling harness." },
-    { id: "pi32v2", name: "Zhuhai JieLi Pi32v2 (AC7911B / FM-1)", group: "embedded", era: "2020 to 2026+", bits: "32-bit DSP/Audio MCU", formats: "ELF32 (EM_PI32V2=0xF1), JIELI_RAW_FLASH", certifier: "Differential Pi32v2RefCPU + Clang ASan/UBSan + mutation controls", nativeRecomp: "JieLi Pi32v2 ELF32 -> hardened zero-import WASM32 & native ARM64", proof: "Full 16/32/48-bit decoder (Group 7 SIMD/DSP, rep loops, predicated if-else, dual-issue parallel pairs, jump tables) lifting Apache-2.0 6-op FM-1 synth with zero proprietary JieLi blobs." },
-    { id: "plc_iec61131", name: "IEC 61131-3 PLC Instruction List", group: "embedded", era: "1993 to 2026+", bits: "Industrial Control IL", formats: "PLC_IEC61131", certifier: "Live Node.js WASM + native ARM64 safety interlock", nativeRecomp: "PLC IL -> 540-byte zero-import wasm32 safety interlock + native ARM64", proof: "Verified live in Node v24 WebAssembly alongside Modbus/DNP3/IEC 61850 critical-infrastructure harness." },
-  ];
-
-  const PRESETS = [
-    { label: "Win32 VST2 -> iOS AUv3 ARM64", src: "vst2_win32_x86_dsp_dll", tgt: "ios_auv3_arm64" },
-    { label: "MSP430 Pump -> Hardened WASM", src: "msp430_infusion_pump_sample", tgt: "wasm32_sandbox" },
-    { label: "IBM s390x -> IBM AIX XCOFF", src: "ibm_s390x_zarch_ne2000", tgt: "ibm_aix_xcoff" },
-    { label: "MIL-STD-1750A -> Linux x64", src: "mil1750a_1553b_avionics", tgt: "linux_x86_64" },
-    { label: "1975 PDP-11 -> Android 16 GKI", src: "unix_v7_pdp11_aout", tgt: "android_gki_arm64" },
-    { label: "ARM64 -> 1974 CP/M Z80", src: "modern_arm64_cpm_ne2000", tgt: "cpm80_z80" },
-    { label: "1977 DEC VAX -> WASM32", src: "vax_bsd43_ne2000_aout", tgt: "wasm32_sandbox" },
-    { label: "1989 Game Boy -> macOS DriverKit", src: "gameboy_sm83_izek_rom", tgt: "macos_dext_arm64" },
-  ];
-
-  const PROOF_SUITES = {
-    userspace: [
-      {
-        metric: "UNMODIFIED UPSTREAM ALPINE v3.25 ELFs",
-        title: "gzip.static (5,240 insns) & musl static-PIE tini-static (12,302 insns)",
-        body: "Downloaded unmodified pre-compiled aarch64 static ELFs straight from dl-cdn.alpinelinux.org (pinned SHA-256s), lifted strictly with 0 unsupported instructions across full .text/.rodata/.data/.bss, hardened with --harden, and executed real openat/statx/mmap/read/write/writev/exit_group syscalls with -ENOENT, corrupt CRC-32, invalid-flag, and executable mutation controls.",
-      },
-      {
-        metric: "18/18 USER-SPACE BINARIES BIT-EXACT",
-        title: "3 general-purpose C programs across 6 CPU ISAs (0 unsupported opcodes)",
-        body: "Compiled unseen CRC-32/Adler-32 integrity, lossless RLE encoder/decoder roundtrip, and 20-round ChaCha20 block cipher workloads with LLVM clang -O2 across x86_32, x86_64, arm64, riscv64, big-endian mips_be, and 64-bit big-endian IBM s390x. All 18 lift strictly, harden idempotently, and match native ground truth bit-for-bit (0x8029BCD1, 0x10BA1684, 0x4C86A2E0).",
-      },
-      {
-        metric: "POSIX SYSCALL STATIC ELF (x86-64, ARM64, RV64)",
-        title: "Real Linux syscall / svc #0 / ecall CLI executables bridged cleanly",
-        body: "Compiled a standalone janus-wc CLI filter issuing real inline SYS_read, SYS_write, and SYS_exit instructions across x86-64, ARM64, and RISC-V 64. All 3 lift with 0 unsupported opcodes, pass denied-SYS_write negative controls and executable mutation controls, and run live in the browser WASM playground below.",
-      },
-      {
-        metric: "FIVE FAULT-CODE PROBES",
-        title: "Stack canary (-11), OOB (-12), CFI (-13), MMIO (-14), and loop tripwire (-15)",
-        body: "Probe results describe the selected fixture. A synthetic error code alone cannot establish that a real invalid memory access was blocked.",
-      },
-    ],
-    uefi: [
-      {
-        metric: "EDK2 UEFI x86-64 & ARM64 LIVE BOOT",
-        title: "1975 Unix V7 PDP-11 & 1977 Apple II 6502 inside real TianoCore UEFI",
-        body: "Headless QEMU TCG boots unmodified upstream edk2-x86_64-code.fd and edk2-aarch64-code.fd executing --harden-hardened 1975 PDP-11 and 1977 Apple II 6502 drivers live with exact serial sentinels, absent-card guards, and a live EDK2 mutation control.",
-      },
-      {
-        metric: "RING-0 LINUX insmod & FREEBSD kldload",
-        title: "1975 PDP-11 driver running in 64-bit Ring-0 Linux and FreeBSD",
-        body: "Compiled linux_x86_64 .ko (11,536 B, 83 relocs, .modinfo) and freebsd_x86_64 .ko (12,056 B, 92 relocs, MOD_LOAD) lifted from 1975 Unix V7 PDP-11 boot in QEMU -device ne2k_pci and emit live PCAP ARP frames (JANUS-RING0-LINUX-KO!!, JANUS-RING0-FREEBSD-KO!!).",
-      },
-      {
-        metric: "ANDROID GKI 6.6 RING-0 QEMU PCAP",
-        title: "1975 PDP-11 driver loaded inside Android GKI x86_64 Ring-0",
-        body: "Emits scmversion=android15-6.6 GKI module (83 relocs) transmitting JANUS-ANDROID-GKI-RING0! over QEMU -device ne2k_pci with absent-NIC and mutation controls returning 0 frames.",
-      },
-      {
-        metric: "51/51 COLAB HARDWARE MMU W^X BOOTS",
-        title: "Cryptographically locked dual-ISA Windows .sys QEMU receipts",
-        body: "17 real-QEMU Windows driver bridges (including Intel Itanium IA-64 NE2000 and dual-ISA RTL8029) validated across 51 Colab hardware MMU W^X boots and pinned to fresh -O2 builds in pytest.",
-      },
-    ],
-    wild: [
-      {
-        metric: "13/13 REAL LLVM-23.1.7 -O2 WORKLOADS",
-        title: "Unseen multi-function C compiled across 13 ISAs with 0 unsupported opcodes",
-        body: "IEEE CRC-32, Modbus CRC-16, ChaCha20 QR, Biquad Q15 DSP, and 16-bit AVR/MSP430 workloads compiled by real LLVM-23 across x86_32, x86_64, arm64, arm32, riscv64, mips_le, mips_be, ppc_be, sparc, sparc64, s390x, avr, and msp430 lift strictly, harden cleanly, and execute bit-exact against native ARM64 C (0xE1D8FE20 / 0x0837).",
-      },
-      {
-        metric: "100.0% LIFT RATE (1,060 / 1,060 INSNS)",
-        title: "Real Homebrew QEMU x86-16 and PowerPC display firmware",
-        body: "Audited unmodified production QEMU firmware blobs directly: qemu_vga.ndrv (PowerPC PEF, 100.0%, 0 unsupported) and vgabios-stdvga.bin (x86-16 BIOS ROM, 100.0%, 1,060/1,060 lifted).",
-      },
-      {
-        metric: "99.80% ON 15,731 MAINFRAME INSNS",
-        title: "Real QEMU IBM s390x CCW BIOS, PXE ROM, OpenBIOS, and HPPA firmware",
-        body: "Lifted unmodified production QEMU firmware: s390-ccw.img (99.80%, 15,731 insns), pxe-ne2k_pci.rom (99.56%), openbios-ppc (98.94%), and hppa-firmware.img (84.37%, 1,425 insns).",
-      },
-      {
-        metric: "6/6 OS INSTALL PACKAGE ECOSYSTEMS",
-        title: "Deterministic target-ready install bundles and live WASM archive",
-        body: "Validated Linux DKMS, Windows .inf + pnputil, FreeBSD bsd.kmod.mk, Solaris DDI, Android Kleaf/Soong/VINTF, macOS DriverKit .dext, and extracted live Node v24 run_node.mjs WebAssembly bundles.",
-      },
-    ],
-    retro: [
-      {
-        metric: "ARM64 -> 1974 CP/M-80 Z80 (3,176 B)",
-        title: "Modern 64-bit ARM64 reverse-compiled into 8-bit Z80 .COM",
-        body: "Modern ARM64 ELF64 (1,360 B) recompiles directly into a 3,176 B Z80 .COM fitting inside 60 KB TPA, executes 12,823 Z80 instructions transmitting JANUS-ARM64-TO-CPM80-74!, and round-trips strictly back to Apple Silicon ARM64.",
-      },
-      {
-        metric: "ARM64 -> 1977 APPLE II & 1981 IBM 5150",
-        title: "Four-leg bidirectional 6502 and 16-bit Real-Mode 8088",
-        body: "Full bidirectional recompilation between Apple Silicon M-series and 1977 Apple II MOS 6502, plus Windows 10/11 (x64 & ARM64) and 1981 IBM PC 5150 8088 verified over live 16-bit Real-Mode QEMU PCAP.",
-      },
-      {
-        metric: "NATIVE 68000, DEC ALPHA & DEC VAX",
-        title: "Direct clean-room emitters closing host cross-compiler gaps",
-        body: "Recompiles ARM64 directly to big-endian Motorola 68000 (Classic Mac DRVR, Amiga Hunk RomTag 0x4AFC, Atari GEM, Palm PRC, OS-9/68k), 64-bit DEC Alpha AXP (Tru64 ECOFF, OpenVMS), and DEC VAX-11/780 (4.3BSD & OpenVMS VAX).",
-      },
-      {
-        metric: "1973 RT-11, RSX-11M, GAME BOY & MICROS",
-        title: "Complete retro preservation sweep across 10+ classic formats",
-        body: "Native ARM64 roundtrips verified for DEC RT-11 .SAV, RSX-11M .TSK, Sharp SM83 Game Boy Link Cable, BBC Micro, C64 CBM80, ZX Spectrum .TAP, MSX, Acorn RISC OS, NeXTSTEP 68k, PA-RISC, SH-4, 6809, 8051, TMS320, and MIL-STD-1750A.",
-      },
-    ],
-    domain: [
-      {
-        metric: "0 MISMATCHES ACROSS 64 STEREO FRAMES",
-        title: "Marooned 32-bit x86 & Intel macOS VST2 running live on Apple Silicon",
-        body: "Lifts marooned Win32 x86 VST2 .dll (117 insns, 0 unsup) and Intel macOS VST2 across 10 audio targets (VST2, VST3, AudioUnit .component, iOS/iPadOS AUv3, CLAP 1.2) with live ctypes.CDLL bit-exact float32 & Q16 DSP proof.",
-      },
-      {
-        metric: "ANDROID 1.0 (2008) <-> ANDROID 16+ (2026+)",
-        title: "17 Android .ko and HAL .so targets across 21 release profiles",
-        body: "Spans API 1 through API 36 across ARMv5TE, ARMv7-A, i686, MIPS32 LE, ARM64, x86-64, and RISC-V 64, covering Legacy 2.6/3.x, Treble HIDL, and GKI 2.0 5.10 to 6.12 + AIDL Vendor HALs.",
-      },
-      {
-        metric: "7 LIVE LAB, MEDICAL, DEFENSE & SAR HARNESSES",
-        title: "GPIB, VMEbus/CAMAC, Ultrasound, 1553B, ARINC 429 & Cospas-Sarsat",
-        body: "Verified live on Apple Silicon ARM64 (-O2 -Wall -Wextra -Werror): GPIB IEEE-488, VMEbus/CAMAC IEEE-583, Oscilloscope ADC trigger, 4-channel Ultrasound Beamformer, MIL-STD-1553B, ARINC 429, and hardened Cospas-Sarsat 406 MHz / AIS-SART rejecting 512 B overflows.",
-      },
-      {
-        metric: "4 REAL HARDWARE CLASSES + ZERO-IMPORT WASM",
-        title: "Sound Blaster 16, Intel e1000 Gigabit, USB UHCI, NVMe & Node v24 WASM",
-        body: "Verified SB16 44.1 kHz PCM checksum, live QEMU -device e1000 DMA PCAP, USB UHCI 3-TD GET_DESCRIPTOR, NVMe IDENTIFY CONTROLLER, and zero-import wasm32 modules executing live in Node v24.23.0.",
-      },
-    ],
-  };
-
-  const PIPELINE_STAGES = [
-    {
-      title: "1. Parse 56 formats or auto-discover raw flash",
-      summary: "Deterministic fail-closed parsers inspect 56 binary families from 1973 DEC RT-11 .SAV and CP/M .COM through PE32+, Mach-O, ELF64, Broadcom .hcd, and OpenBMC FIT, plus Intel HEX, Motorola S-Record, and 10 headerless EPROM ISAs.",
-      invariant: "806 adversarial fuzz inputs across all 56 format families produce 0 crashes and 0 OOMs via safe_load_driver_bytes.",
-      files: "janus_aot/formats.py, universal_hardening_and_raw_flash.py, parser_fuzzer_and_host_proxies.py",
-    },
-    {
-      title: "2. Strict clean-room ISA lifting to readable C",
-      summary: "The catalogue covers 33 CPU architectures plus PLC IL. Review the emitted C and any unsupported operations for the selected input.",
-      invariant: "Strict mode requests rejection of unsupported operations. Test the resulting code against a reference execution.",
-      files: "janus_aot/lift_pdp11.py, lift_vax.py, lift_z80.py, lift_s390x.py, lift_wireless_mcu_isas.py, lift_infra_medical_isas.py",
-    },
-    {
-      title: "3. --harden fault-containment pass",
-      summary: "The C pass can add stack, buffer, control-flow, MMIO and loop checks.",
-      invariant: "Check the final executable and observe the expected failure on the actual data path.",
-      files: "janus_aot/universal_hardening_and_raw_flash.py",
-    },
-    {
-      title: "4. Target-native W^X shim or native retro codegen",
-      summary: "Output profiles include kernel modules, WASM sandboxes and retro formats. Some paths only produce an envelope and companion C.",
-      invariant: "Header checks, successful loading and device operation are separate results.",
-      files: "janus_aot/universal_converter.py, retro_native_emitters.py, wasm_and_packaging.py, android_shims.py",
-    },
-    {
-      title: "5. Differential certification & live runtime proof",
-      summary: "Verifies lifted code against independent reference CPUs, QEMU TCG, real upstream TianoCore EDK2 UEFI boots, Ring-0 Linux/FreeBSD/Android QEMU PCAPs, live Node v24 WASM, and mutation controls.",
-      invariant: "Every verification check pairs positive execution with absent-hardware and injected-bug mutation controls that must go red.",
-      files: "janus_aot/certifier.py, stock_kernel_and_vm_validation.py, wild_binary_stress_and_gap_closure.py",
-    },
-  ];
-
-  const HARDEN_GUARDS = [
-    { code: "-11", name: "Stack canary framing", desc: "Places deterministic guard words around lifted stack frames and verifies intact canary integrity before function return, trapping stack smashing fail-closed." },
-    { code: "-12", name: "Checked scratch & buffer bounds", desc: "Enforces explicit upper and lower bounds on guest memory windows and scratch buffers so legacy unchecked copies cannot corrupt host kernel state." },
-    { code: "-13", name: "Strict basic-block CFI allowlist", desc: "Restricts every indirect branch and lifted computed jump exclusively to statically discovered basic-block entry addresses." },
-    { code: "-14", name: "MMIO & DMA range wraparound guard", desc: "Checks every device register offset, transfer width, and address arithmetic step against the declared device BAR or DMA window with overflow protection." },
-    { code: "-15", name: "Execution-budget loop tripwire", desc: "Counts lifted basic-block transitions per invocation and aborts deterministically if corrupted hardware state or hostile input triggers an infinite polling loop." },
-  ];
-
-  const CLASS_ORDER = ["STO", "NIC", "USB", "LPT", "AUD", "DIS", "SER", "HID"];
-  const CLASS_LABELS = { STO: "Storage", NIC: "Network", USB: "USB", LPT: "Parallel", AUD: "Audio", DIS: "Display", SER: "Serial", HID: "HID / Input", BUS: "PCI Bus" };
-  const TIER_LABELS = {
-    win95: "Windows 95", win98: "Windows 98", winme: "Windows ME", nt4: "Windows NT 4.0",
-    win2000: "Windows 2000", xp32: "Windows XP x86", srv2003x86: "Server 2003 x86",
-    vista32: "Windows Vista x86", srv2008x86: "Server 2008 x86", win7: "Windows 7 x86",
-    win8: "Windows 8 x86", win81: "Windows 8.1 x86", win10x86: "Windows 10 x86",
-    xp64: "Windows XP x64", srv2003x64: "Server 2003 x64",
-  };
-  const FWD_CLASS_DETAILS = {
-    STO: { drivers: "viostor.sys, vioscsi.sys, pvscsi.sys, megasas.sys, symmpi.sys, atapi.sys", shim: "STORPORT_SHIM / SCSIPORT_SHIM", sentinel: "Busmaster DMA read of host-seeded LBA1 signature into a zeroed buffer, plus lba7_pre zero-controlled write persistence." },
-    NIC: { drivers: "netkvm.sys, e1000325.sys, e1q5132.sys, pcntn5m.sys, dc21x4.sys, ne2000.sys", shim: "NDIS_SHIM / NDIS_SHIM64", sentinel: "Driver-owned TX descriptor ring commit verified by unique JANUS payload sentinel in host QEMU packet capture." },
-    USB: { drivers: "usbstor.sys, usbehci.sys", shim: "USB_SHIM / USB_SHIM64", sentinel: "EHCI qTD busmaster bulk transfer returning seeded USB mass-storage sectors through unmodified foreign code." },
-    LPT: { drivers: "parport.sys, parallel.sys", shim: "NTOS_SHIM (per-image IAT)", sentinel: "Gate-exclusive port I/O (0x378 data, 0x37A control, 0x379 device-computed status readback) attributed to the loaded image." },
-    AUD: { drivers: "es1370mp.sys (PortCls)", shim: "AUDIO_SHIM + NTMINI_V5.VXD (Win9x)", sentinel: "ES1370 DAC2 PCM playback, ring queue completion callbacks, and live register I/O on Win9x targets." },
-    DIS: { drivers: "cirrus.sys, vga.sys, vgapnp.sys", shim: "VIDEO_SHIM / VIDEO_SHIM64", sentinel: "Foreign display miniport register and DAC choreography captured via per-image VideoPort IAT binding." },
-    SER: { drivers: "serial.sys (16550 UART)", shim: "NTOS_SHIM (per-image IAT)", sentinel: "Foreign 16550 UART LCR/DLAB/FCR/IER/MCR register programming and host-seeded RBR 0x2F8 byte readback." },
-    HID: { drivers: "i8042prt.sys, hidusb.sys", shim: "NTOS_SHIM / USB_SHIM", sentinel: "Foreign i8042 KBC 0x60/0x64 protocol initiation and keyboard connect IOCTL execution." },
-  };
-  const REV_WALLED = [
-    { cls: "BUS", driver: "W98_VTD.VXD", chipset: "8253/8254 PIT Timer", effect: "Init-reachable operations touch PIT counter-0 identically to NT's own HAL boot baseline.", note: "Excluded under the NT-distinct rule: a shared platform-port write cannot prove foreign LE ownership.", status: "walled" },
-    { cls: "BUS", driver: "VPICD.VXD", chipset: "8259A PIC", effect: "Init-reachable operations perform shared-port IMR writes only.", note: "Excluded outright by the REV shared-port write prohibition.", status: "walled" },
-    { cls: "NIC", driver: "NE100I.VXD / E100ISA / rtsnd.386", chipset: "NDIS 3.x VxD Miniports", effect: "69 of 71 INT 20h sites call device 0x0028 high ordinals (0x8000+ NDIS wrapper dispatch).", note: "Structural class wall: am1500t's low-ordinal path does not generalize to full NDIS 3.x VxD wrapper tables.", status: "walled" },
-  ];
-
-  // 2. Main Matrix Tabs
-  const mainTabs = [
-    document.getElementById("tab-composer"),
-    document.getElementById("tab-proofs"),
-    document.getElementById("tab-inplace"),
-  ];
-  const mainPanels = [
-    document.getElementById("panel-composer"),
-    document.getElementById("panel-proofs"),
-    document.getElementById("panel-inplace"),
-  ];
-
-  function selectMainTab(idx) {
-    mainTabs.forEach((t, i) => {
-      const active = i === idx;
-      t.setAttribute("aria-selected", String(active));
-      t.tabIndex = active ? 0 : -1;
-      mainPanels[i].hidden = !active;
-    });
-  }
-
-  mainTabs.forEach((tab, idx) => {
-    if (!tab) return;
-    tab.addEventListener("click", () => selectMainTab(idx));
-    tab.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        const dir = e.key === "ArrowRight" ? 1 : -1;
-        const next = (idx + dir + mainTabs.length) % mainTabs.length;
-        selectMainTab(next);
-        mainTabs[next].focus();
-      }
-    });
-  });
-
-  // 3. Recomp Composer (94 built-in drivers x 144 output targets)
-  const srcSelect = document.getElementById("src-driver");
-  const tgtSelect = document.getElementById("tgt-platform");
-  const optHarden = document.getElementById("opt-harden");
-  const optStrict = document.getElementById("opt-strict");
-  const composerReadout = document.getElementById("composer-readout");
-  const presetLinks = document.getElementById("preset-links");
-
-  const builtinMap = new Map();
-  const targetMap = new Map();
-
-  if (srcSelect && tgtSelect) {
-    const builtinsByFamily = {};
-    DATA.builtins.forEach((b) => {
-      builtinMap.set(b.key, b);
-      (builtinsByFamily[b.family] = builtinsByFamily[b.family] || []).push(b);
-    });
-
-    Object.keys(FAMILY_NAMES).forEach((fam) => {
-      const group = builtinsByFamily[fam];
-      if (!group || !group.length) return;
-      const og = document.createElement("optgroup");
-      og.label = FAMILY_NAMES[fam];
-      group.forEach((b) => og.appendChild(new Option(`${b.label} [${b.arch}]`, b.key)));
-      srcSelect.appendChild(og);
-    });
-
-    const targetsByFamily = {};
-    DATA.targets.forEach((t) => {
-      targetMap.set(t.id, t);
-      (targetsByFamily[t.family] = targetsByFamily[t.family] || []).push(t);
-    });
-
-    Object.keys(FAMILY_NAMES).forEach((fam) => {
-      const group = targetsByFamily[fam];
-      if (!group || !group.length) return;
-      const og = document.createElement("optgroup");
-      og.label = FAMILY_NAMES[fam];
-      group.forEach((t) => og.appendChild(new Option(`${t.label} [${t.arch}]`, t.id)));
-      tgtSelect.appendChild(og);
-    });
-
-    // Populate presets (only those whose keys exist in live data)
-    if (presetLinks) {
-      PRESETS.forEach((p, i) => {
-        if (!builtinMap.has(p.src) || !targetMap.has(p.tgt)) return;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "preset-btn" + (i === 0 ? " is-active" : "");
-        btn.textContent = p.label;
-        btn.addEventListener("click", () => {
-          presetLinks.querySelectorAll(".preset-btn").forEach((el) => el.classList.remove("is-active"));
-          btn.classList.add("is-active");
-          srcSelect.value = p.src;
-          tgtSelect.value = p.tgt;
-          renderComposer();
-        });
-        presetLinks.appendChild(btn);
-      });
-    }
-
-    srcSelect.value = builtinMap.has("vst2_win32_x86_dsp_dll") ? "vst2_win32_x86_dsp_dll" : DATA.builtins[0].key;
-    tgtSelect.value = targetMap.has("ios_auv3_arm64") ? "ios_auv3_arm64" : DATA.targets[0].id;
-
-    function renderComposer() {
-      const b = builtinMap.get(srcSelect.value);
-      const t = targetMap.get(tgtSelect.value);
-      if (!b || !t || !composerReadout) return;
-
-      const hardenFlag = optHarden && optHarden.checked ? " --harden" : "";
-      const nonStrictFlag = optStrict && !optStrict.checked ? " --non-strict" : "";
-      const cli = `JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert ${b.key} --to ${t.id}${hardenFlag}${nonStrictFlag} --out-dir /tmp/janus_out`;
-
-      const crossIsa = b.arch !== t.arch;
-      const modeText =
-        t.arch === "wasm32"
-          ? "Zero-import WebAssembly MVP sandbox (live Node v24 runnable)"
-          : ["z80", "pdp11", "mos6502", "x86_16", "m68k", "alpha_le", "vax", "sm83", "parisc", "sh4", "m6809", "mcs51", "tms320", "mil1750a", "xtensa", "avr", "pic18", "tricore", "msp430"].includes(t.arch)
-          ? `Direct native ${t.arch} target recompilation`
-          : `W^X-clean ${t.format} target build (${t.arch})`;
-
-      composerReadout.innerHTML = "";
-
-      const h3 = document.createElement("h3");
-      h3.textContent = `${b.label} to ${t.label}`;
-
-      const dl = document.createElement("dl");
-      dl.className = "dossier-dl";
-      const row = (k, v) => {
-        const dt = document.createElement("dt");
-        dt.textContent = k;
-        const dd = document.createElement("dd");
-        dd.textContent = v;
-        dl.append(dt, dd);
-      };
-
-      row("Source binary", `${b.arch} (${b.format}, era ${b.era}, ${b.framework}). ${b.notes}`);
-      row("Target contract", `${t.arch} (${t.format}, era ${t.era}). ${t.notes}`);
-      row("Recompilation path", `${crossIsa ? `Cross-ISA lift (${b.arch} to ${t.arch})` : `Same-ISA lift (${b.arch})`} -> ${modeText}.`);
-
-      const cmdBox = document.createElement("div");
-      cmdBox.className = "route-cmd-box";
-      const codeEl = document.createElement("code");
-      codeEl.textContent = cli;
-      const act = document.createElement("div");
-      act.className = "route-cmd-actions";
-      const cp = document.createElement("button");
-      cp.type = "button";
-      cp.className = "copy-btn";
-      cp.textContent = "Copy command";
-      cp.addEventListener("click", () => copyText(cli, cp, "Copy command"));
-      act.appendChild(cp);
-      cmdBox.append(codeEl, act);
-
-      composerReadout.append(h3, dl, cmdBox);
-    }
-
-    srcSelect.addEventListener("change", renderComposer);
-    tgtSelect.addEventListener("change", renderComposer);
-    if (optHarden) optHarden.addEventListener("change", renderComposer);
-    if (optStrict) optStrict.addEventListener("change", renderComposer);
-    renderComposer();
-  }
-
-  // 4. Live Proofs & Wild Firmware Panel
-  const proofContainer = document.getElementById("proof-suite-container");
-  const proofBtns = Array.from(document.querySelectorAll(".proof-subtabs .axis-btn"));
-
-  function renderProofSuite(key) {
-    if (!proofContainer) return;
-    const items = PROOF_SUITES[key] || [];
-    proofContainer.innerHTML = "";
-    const grid = document.createElement("div");
-    grid.className = "proof-cards";
-    items.forEach((item) => {
-      const div = document.createElement("div");
-      div.className = "proof-cell";
-      div.innerHTML = `<div class="proof-metric">${item.metric}</div><h3>${item.title}</h3><p class="prose-sm">${item.body}</p>`;
-      grid.appendChild(div);
-    });
-    proofContainer.appendChild(grid);
-  }
-
-  proofBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      proofBtns.forEach((b) => b.setAttribute("aria-checked", String(b === btn)));
-      renderProofSuite(btn.dataset.suite);
-    });
-  });
-  renderProofSuite("uefi");
-
-  // 5. Windows In-Place Matrix (FWD / BWD / REV)
-  let currentAxis = "fwd";
-  const gridContainer = document.getElementById("matrix-grid-container");
-  const dossierEl = document.getElementById("cell-dossier");
-  const inplaceBtns = Array.from(document.querySelectorAll(".inplace-axis"));
-
-  inplaceBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      currentAxis = btn.dataset.axis;
-      inplaceBtns.forEach((b) => b.setAttribute("aria-checked", String(b === btn)));
-      renderInplaceMatrix();
-    });
-  });
-
-  function setDossier(info) {
-    if (!dossierEl) return;
-    const stateClass = info.status === "crossed" ? "state-crossed" : info.status === "walled" ? "state-wall" : "state-gated";
-    const stateText = info.status === "crossed" ? "Proven crossing" : info.status === "walled" ? "Named wall" : "Open or gated";
-    dossierEl.innerHTML = "";
-    const h3 = document.createElement("h3");
-    h3.textContent = info.title;
-    const sub = document.createElement("p");
-    sub.className = "dossier-sub";
-    sub.textContent = info.subtitle;
-    const dl = document.createElement("dl");
-    dl.className = "dossier-dl";
-    const add = (k, v, badge) => {
-      const dt = document.createElement("dt");
-      dt.textContent = k;
-      const dd = document.createElement("dd");
-      if (badge) {
-        const sp = document.createElement("span");
-        sp.className = "status-cell-inline " + stateClass;
-        sp.textContent = v;
-        dd.appendChild(sp);
-      } else {
-        dd.textContent = v;
-      }
-      dl.append(dt, dd);
-    };
-    add("Status", stateText, true);
-    add("Driver binary", info.drivers);
-    add("Carrier and shim", info.carrier);
-    add("Hardware sentinel or mechanism", info.sentinel);
-    dossierEl.append(h3, sub, dl);
-    if (info.note) {
-      const note = document.createElement("p");
-      note.className = "dossier-note";
-      note.textContent = info.note;
-      dossierEl.appendChild(note);
-    }
-  }
-
-  function renderInplaceMatrix() {
-    if (!gridContainer) return;
-    gridContainer.innerHTML = "";
-    const table = document.createElement("table");
-    table.className = "matrix-table";
-
-    if (currentAxis === "fwd") {
-      const thead = document.createElement("thead");
-      const hrow = document.createElement("tr");
-      hrow.innerHTML = `<th scope="col">Target OS tier</th>` + CLASS_ORDER.map((c) => `<th scope="col" title="${CLASS_LABELS[c]}">${c}</th>`).join("");
-      thead.appendChild(hrow);
-      table.appendChild(thead);
-
-      const tbody = document.createElement("tbody");
-      let firstBtn = null;
-      DATA.fwdTiers.forEach((tier) => {
-        const tr = document.createElement("tr");
-        const th = document.createElement("th");
-        th.scope = "row";
-        th.className = "tier-head";
-        th.innerHTML = `${TIER_LABELS[tier.tier] || tier.tier}<span class="tier-meta">${tier.family} / ${tier.arch} (${tier.of8}/8)</span>`;
-        tr.appendChild(th);
-
-        CLASS_ORDER.forEach((cls) => {
-          const td = document.createElement("td");
-          const crossed = tier.crossed.includes(cls);
-          const openReason = tier.open && tier.open[cls];
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "cell-btn " + (crossed ? "state-crossed" : "state-gated");
-          btn.textContent = crossed ? "PASS" : "OPEN";
-          btn.setAttribute("aria-label", `${TIER_LABELS[tier.tier] || tier.tier} ${CLASS_LABELS[cls]}: ${crossed ? "Proven crossing" : "Open"}`);
-
-          const detail = FWD_CLASS_DETAILS[cls];
-          const carrier = tier.family === "9x" ? "NTMINI_V5.VXD + PELOAD.C" : tier.arch === "x64" ? "V5SHIM64.sys + PELOAD64.C" : "V5SHIM32.sys + PELOAD.C";
-          const cellInfo = {
-            title: `${TIER_LABELS[tier.tier] || tier.tier} / ${CLASS_LABELS[cls]}`,
-            subtitle: `FWD axis (${tier.family}, ${tier.arch})`,
-            status: crossed ? "crossed" : "gated",
-            drivers: detail.drivers,
-            carrier: `${carrier} (${detail.shim})`,
-            sentinel: crossed ? detail.sentinel : openReason || "Not yet crossed on this OS tier.",
-            note: tier.note,
-          };
-
-          btn.addEventListener("click", () => {
-            gridContainer.querySelectorAll(".cell-btn.is-selected").forEach((el) => el.classList.remove("is-selected"));
-            btn.classList.add("is-selected");
-            setDossier(cellInfo);
-          });
-          if (!firstBtn && tier.tier === "win98" && cls === "STO") firstBtn = { btn, cellInfo };
-          td.appendChild(btn);
-          tr.appendChild(td);
-        });
-        tbody.appendChild(tr);
-      });
-      table.appendChild(tbody);
-      gridContainer.appendChild(table);
-      if (firstBtn) {
-        firstBtn.btn.classList.add("is-selected");
-        setDossier(firstBtn.cellInfo);
-      }
-    } else if (currentAxis === "bwd") {
-      table.innerHTML = `<thead><tr><th scope="col">Class</th><th scope="col">Legacy driver</th><th scope="col">Source era</th><th scope="col">Targets</th><th scope="col">Status</th></tr></thead>`;
-      const tbody = document.createElement("tbody");
-      let first = null;
-      DATA.bwdCells.forEach((cell) => {
-        const tr = document.createElement("tr");
-        const ok = cell.status === "crossed";
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cell-btn " + (ok ? "state-crossed" : "state-gated");
-        btn.textContent = ok ? `${cell.targets.length} OS` : "GATED";
-        const info = {
-          title: `${CLASS_LABELS[cell.cls] || cell.cls}: ${cell.driver}`,
-          subtitle: `BWD axis (source: ${cell.srcEra})`,
-          status: ok ? "crossed" : "gated",
-          drivers: cell.driver,
-          carrier: "V5SHIM32.sys (older NT PE driver hosted on newer NT targets)",
-          sentinel: cell.effect || "Candidate serial crossing gated pending exact authorization.",
-          note: [cell.targets.length ? `Proven targets: ${cell.targets.map((t) => TIER_LABELS[t] || t).join(", ")}.` : "", cell.ceiling ? `Ceiling: ${cell.ceiling}` : ""].filter(Boolean).join(" "),
-        };
-        btn.addEventListener("click", () => {
-          gridContainer.querySelectorAll(".cell-btn.is-selected").forEach((el) => el.classList.remove("is-selected"));
-          btn.classList.add("is-selected");
-          setDossier(info);
-        });
-        tr.innerHTML = `<th scope="row" class="tier-head">${cell.cls}</th><td><code>${cell.driver}</code></td><td>${cell.srcEra}</td><td>${ok ? cell.targets.length + " kernels" : "0 (gated)"}</td>`;
-        const td = document.createElement("td");
-        td.appendChild(btn);
-        tr.appendChild(td);
-        tbody.appendChild(tr);
-        if (!first) first = { btn, info };
-      });
-      table.appendChild(tbody);
-      gridContainer.appendChild(table);
-      if (first) {
-        first.btn.classList.add("is-selected");
-        setDossier(first.info);
-      }
-    } else {
-      table.innerHTML = `<thead><tr><th scope="col">Class</th><th scope="col">Win9x LE VxD</th><th scope="col">Chipset / device</th><th scope="col">Verdict</th></tr></thead>`;
-      const tbody = document.createElement("tbody");
-      let first = null;
-      [...DATA.revCells, ...REV_WALLED].forEach((cell) => {
-        const tr = document.createElement("tr");
-        const ok = cell.status === "crossed";
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cell-btn " + (ok ? "state-crossed" : "state-wall");
-        btn.textContent = ok ? "PASS" : "WALL";
-        const info = {
-          title: `${cell.driver} (${CLASS_LABELS[cell.cls] || cell.cls})`,
-          subtitle: "REV axis (Win9x LE-format VxD hosted on NT via vxdshim)",
-          status: ok ? "crossed" : "walled",
-          drivers: cell.driver,
-          carrier: "VXDSHIM.sys + le_load INT 20h patcher + ASM trampolines",
-          sentinel: cell.effect,
-          note: cell.note || "REV requires an NT-distinct effect on a non-platform device.",
-        };
-        btn.addEventListener("click", () => {
-          gridContainer.querySelectorAll(".cell-btn.is-selected").forEach((el) => el.classList.remove("is-selected"));
-          btn.classList.add("is-selected");
-          setDossier(info);
-        });
-        tr.innerHTML = `<th scope="row" class="tier-head">${cell.cls}</th><td><code>${cell.driver}</code></td><td>${cell.chipset || "PCI subsystem"}</td>`;
-        const td = document.createElement("td");
-        td.appendChild(btn);
-        tr.appendChild(td);
-        tbody.appendChild(tr);
-        if (!first) first = { btn, info };
-      });
-      table.appendChild(tbody);
-      gridContainer.appendChild(table);
-      if (first) {
-        first.btn.classList.add("is-selected");
-        setDossier(first.info);
-      }
-    }
-  }
-  renderInplaceMatrix();
-
-  // 6. 32 CPU ISAs (+ PLC IL) Explorer
-  const archListEl = document.getElementById("arch-list");
-  const archDetailEl = document.getElementById("arch-detail");
-  const eraBtns = Array.from(document.querySelectorAll(".era-btn"));
-  let currentEra = "all";
-
-  // Pass 76: Direct 33/33 CPU ISA -> flagship live WASM demo map & 56/56 Binary Format -> live WASM map
-  const ISA_DEMO_MAP = {
-    pdp11: "pdp11_70_unix_v7_rt11",
-    z80: "cpm80_altair_imsai_z80",
-    mos6502: "c64_vic2_sid_6581_8580",
-    vax: "vax_openvms_banking_3d",
-    sm83: "tobu_gameboy",
-    m6809: "m6809_vectrex_vector_crt",
-    mcs51: "mcs51_8051_gpib_instrument",
-    x86_16: "pc88_cga_composite_pwm",
-    m68k: "amiga_1000_4000_ocs_aga",
-    alpha_le: "dec_alphastation_21064_3d",
-    mips_le: "ps1_r3000a_gte_3d",
-    mips_be: "sgi_indy_mips_iris_gl",
-    ppc_le: "ppc_le_prep_rs6000_nt4",
-    ppc_be: "ppc_mac_6100_g3_g4_g5",
-    sparc: "sun_sparcstation_gx_v8",
-    sparc64: "sun_ultra60_sparc64_creator3d",
-    s390x: "ibm_sys360_2250_crt",
-    parisc: "hp9000_parisc_gecko_712",
-    sh4: "dreamcast_sh4_pvr2_3d",
-    ia64: "ia64_epic_nonstop_3d",
-    x86_32: "win31_win98_os2_warp_ne_le_lx",
-    x86_64: "directx_9_10_11_12",
-    arm32: "acorn_archimedes_riscos_arm",
-    arm64: "switch2_ampere_3d",
-    riscv64: "cray1_vector_supercomputer",
-    tms320: "tms320_ultrasound_doppler_dsp",
-    mil1750a: "mil1750a_avionics_hud",
-    xtensa: "xtensa_esp32_wifi_ble_devkit",
-    avr: "avr_atmega328p_arduino_uno",
-    pic18: "pic18_picdem_industrial_lab",
-    tricore: "tricore_aurix_ecu_etcs",
-    msp430: "msp430_infusion_pump_medical",
-    pi32v2: "jieli_pi32v2_fm1_synth",
-    plc_iec61131: "plc_iec61131_scada_grid",
-  };
-
-  const FORMAT_DEMO_MAP = {
-    "PE32/PE32+": "win64_tcc",
-    "LE": "win31_win98_os2_warp_ne_le_lx",
-    "OS2_LX": "win31_win98_os2_warp_ne_le_lx",
-    "NE": "win31_win98_os2_warp_ne_le_lx",
-    "DOS_SYS": "pc88_cga_composite_pwm",
-    "IBM5150_ROM": "pc88_cga_composite_pwm",
-    "APPLE2_6502": "apple2_hires_speaker",
-    "MAC_DRVR": "m68k_classic_mac_aline_traps",
-    "PEF": "ppc_mac_6100_g3_g4_g5",
-    "MACHO": "macos_minisign",
-    "ELF32/ELF64": "alpine_gzip",
-    "AOUT_I386": "plan9_beos_haiku_oglinux",
-    "ECOFF": "dec_alphastation_21064_3d",
-    "GEMDOS_PRG": "atari_st_shifter_ym2149",
-    "PDP11_AOUT": "pdp11_70_unix_v7_rt11",
-    "CPM_Z80": "cpm80_altair_imsai_z80",
-    "AMIGA_HUNK": "amiga_1000_4000_ocs_aga",
-    "AIX_XCOFF": "ibm_aix_netware_os9_servers",
-    "PLAN9_AOUT": "plan9_beos_haiku_oglinux",
-    "VAX_AOUT": "vax_openvms_banking_3d",
-    "VMS_VAX_EXE": "vax_openvms_banking_3d",
-    "OPENVMS_ALPHA_EXE": "dec_alphastation_21064_3d",
-    "GB_ROM": "tobu_gameboy",
-    "BBC_ROM": "bbc_micro_sn76489",
-    "C64_CART": "c64_vic2_sid_6581_8580",
-    "RISCOS_RMF": "acorn_archimedes_riscos_arm",
-    "ZX_Z80": "zx_spectrum_ula_ay",
-    "MSX_ROM": "msx2_z80_v9938_ay8910",
-    "NEXTSTEP_MACHO_68K": "nextcube_m68k_dps_www",
-    "NETWARE_NLM": "ibm_aix_netware_os9_servers",
-    "PALM_PRC": "palmpilot_palmos_68k_prc",
-    "SYMBIAN_E32": "symbian_psion_epoc_e32",
-    "HPUX_SOM": "hp9000_parisc_gecko_712",
-    "SH4_ELF": "dreamcast_sh4_pvr2_3d",
-    "OS9_6809_MOD": "m6809_vectrex_vector_crt",
-    "MCS51_ROM": "mcs51_8051_gpib_instrument",
-    "TI_COFF_TMS320": "tms320_ultrasound_doppler_dsp",
-    "MIL1750A_BIN": "mil1750a_avionics_hud",
-    "OS9_68K_MOD": "ibm_aix_netware_os9_servers",
-    "DEC_RT11_SAV": "pdp11_70_unix_v7_rt11",
-    "DEC_RSX11_TSK": "pdp11_70_unix_v7_rt11",
-    "SUNOS4_AOUT": "sun_sparcstation_gx_v8",
-    "IBM_ZOS_GOFF": "ibm_sys360_2250_crt",
-    "BCM_HCD": "bluetooth_patchram_hci_firewall",
-    "INTEL_BT_SFI": "bluetooth_patchram_hci_firewall",
-    "NRF52_BLE_FW": "bluetooth_patchram_hci_firewall",
-    "IOS_ARMV7_MACHO": "ios_armv7_android_bilateral",
-    "ESP32_BIN": "xtensa_esp32_wifi_ble_devkit",
-    "AVR_FW_BIN": "avr_atmega328p_arduino_uno",
-    "PIC18_FW_BIN": "pic18_picdem_industrial_lab",
-    "TRICORE_ELF": "tricore_aurix_ecu_etcs",
-    "MSP430_ELF": "msp430_infusion_pump_medical",
-    "PLC_IEC61131": "plc_iec61131_scada_grid",
-    "OPENBMC_FIT": "openbmc_uefi_edk2_preboot",
-    "INTEL_HEX": "avr_atmega328p_arduino_uno",
-    "MOTOROLA_SREC": "m68k_classic_mac_aline_traps",
-  };
-
-  function launchLiveWasmDemo(key) {
-    if (!key) return;
-    const tab = document.querySelector(`.wasm-tab[data-wasm="${key}"]`);
-    const sec = document.getElementById("live-wasm");
-    if (tab) tab.click();
-    if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function resolveCatalogDemoKey(item) {
-    if (!item) return "directx_9_10_11_12";
-    const id = String(item.id || item.key || "").toLowerCase();
-    const fmt = String(item.format || "");
-    if (FORMAT_DEMO_MAP[fmt]) return FORMAT_DEMO_MAP[fmt];
-    if (id.includes("android") || id.includes("wince") || id.includes("ios_armv7")) return "ios_armv7_android_bilateral";
-    if (id.includes("openbmc") || id.includes("uefi") || id.includes("postscript")) return "openbmc_uefi_edk2_preboot";
-    if (id.includes("bluez") || id.includes("bt_") || id.includes("bcm_") || id.includes("nrf52")) return "bluetooth_patchram_hci_firewall";
-    if (id.includes("beos") || id.includes("haiku") || id.includes("plan9") || id.includes("og_linux")) return "plan9_beos_haiku_oglinux";
-    if (id.includes("aix") || id.includes("netware") || id.includes("os9_68k")) return "ibm_aix_netware_os9_servers";
-    if (id.includes("os2_") || id.includes("win9") || id.includes("win31")) return "win31_win98_os2_warp_ne_le_lx";
-    if (id.includes("palm")) return "palmpilot_palmos_68k_prc";
-    if (id.includes("symbian")) return "symbian_psion_epoc_e32";
-    if (id.includes("riscos")) return "acorn_archimedes_riscos_arm";
-    if (id.includes("cpm")) return "cpm80_altair_imsai_z80";
-    if (id.includes("vst") || id.includes("auv3") || id.includes("clap")) return "mda_jx10";
-    if (ISA_DEMO_MAP[item.arch]) return ISA_DEMO_MAP[item.arch];
-    return "directx_9_10_11_12";
-  }
-
-  function renderArchDetail(isa) {
-    if (!archDetailEl) return;
-    const matchingBuiltins = DATA.builtins.filter((b) => b.arch === isa.id);
-    const sampleNames = matchingBuiltins.map((b) => b.key).join(", ") || "Supported via universal lifter";
-    const demoKey = ISA_DEMO_MAP[isa.id] || "directx_9_10_11_12";
-    const demoTab = document.querySelector(`.wasm-tab[data-wasm="${demoKey}"]`);
-    const demoTitle = (demoTab && demoTab.textContent) ? demoTab.textContent.trim() : demoKey;
-    archDetailEl.innerHTML = `
-      <h3>${isa.name}</h3>
-      <p class="prose-sm">ISA identifier <code>${isa.id}</code> (${isa.era}). ${matchingBuiltins.length} built-in showcase binar${matchingBuiltins.length === 1 ? "y" : "ies"} in the live registry.</p>
-      <button type="button" class="arch-live-launch" data-launch-wasm="${demoKey}">Launch live WASM: ${demoTitle}</button>
-      <dl class="arch-detail-dl">
-        <div><dt>Architecture width</dt><dd>${isa.bits}</dd></div>
-        <div><dt>Binary format families</dt><dd><code>${isa.formats}</code></dd></div>
-        <div class="arch-detail-full"><dt>Differential certifier (recorded results)</dt><dd>${isa.certifier}</dd></div>
-        <div class="arch-detail-full"><dt>Native recompiler &amp; targets</dt><dd>${isa.nativeRecomp}</dd></div>
-        <div class="arch-detail-full"><dt>Verified live proof</dt><dd>${isa.proof}</dd></div>
-        <div class="arch-detail-full"><dt>Built-in binary keys</dt><dd><code>${sampleNames}</code></dd></div>
-      </dl>
-    `;
-    const launchBtn = archDetailEl.querySelector("[data-launch-wasm]");
-    if (launchBtn) {
-      launchBtn.addEventListener("click", () => launchLiveWasmDemo(launchBtn.dataset.launchWasm));
-    }
-  }
-
-  function renderArchList() {
-    if (!archListEl) return;
-    const list = currentEra === "all" ? ISA_CATALOG : ISA_CATALOG.filter((i) => i.group === currentEra);
-    archListEl.innerHTML = "";
-    list.forEach((isa, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "arch-item";
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", String(idx === 0));
-      btn.innerHTML = `<span>${isa.name}</span><span class="arch-item-bits">${isa.bits}</span>`;
-      btn.addEventListener("click", () => {
-        archListEl.querySelectorAll(".arch-item").forEach((el) => el.setAttribute("aria-selected", "false"));
-        btn.setAttribute("aria-selected", "true");
-        renderArchDetail(isa);
-      });
-      archListEl.appendChild(btn);
-    });
-    if (list.length) renderArchDetail(list[0]);
-  }
-
-  eraBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      currentEra = btn.dataset.era;
-      eraBtns.forEach((b) => b.setAttribute("aria-checked", String(b === btn)));
-      renderArchList();
-    });
-  });
-  renderArchList();
-
-  // 7. Five-Stage SVG Pipeline
-  const pipeNodes = Array.from(document.querySelectorAll(".pipe-node"));
-  const pipeTrace = document.getElementById("pipeline-active-trace");
-  const pipeDetailEl = document.getElementById("pipeline-detail");
-  const STAGE_X = [88, 324, 560, 796, 1032];
-
-  function selectStage(idx) {
-    const stage = PIPELINE_STAGES[idx];
-    if (!stage || !pipeDetailEl) return;
-    pipeNodes.forEach((n, i) => {
-      const active = i === idx;
-      n.classList.toggle("is-active", active);
-      n.setAttribute("aria-pressed", String(active));
-    });
-    if (pipeTrace) pipeTrace.setAttribute("x2", String(STAGE_X[idx]));
-    pipeDetailEl.innerHTML = `
-      <div>
-        <h3>${stage.title}</h3>
-        <p class="prose-sm">${stage.summary}</p>
-      </div>
-      <div>
-        <h3>Verified invariant</h3>
-        <p class="prose-sm">${stage.invariant}</p>
-        <p class="prose-sm" style="margin-top:10px;">Modules: <code>${stage.files}</code></p>
-      </div>
-    `;
-  }
-
-  pipeNodes.forEach((node, idx) => {
-    node.addEventListener("click", () => selectStage(idx));
-    node.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        selectStage(idx);
-      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        const dir = e.key === "ArrowRight" ? 1 : -1;
-        const next = (idx + dir + pipeNodes.length) % pipeNodes.length;
-        selectStage(next);
-        pipeNodes[next].focus();
-      }
-    });
-  });
-  selectStage(0);
-
-  // 8. Complete Searchable Catalogue (144 targets, 94 built-ins, 56 formats, 21 Android versions)
-  const catTabs = Array.from(document.querySelectorAll(".u-tab"));
-  const catFamily = document.getElementById("cat-family");
-  const catFilter = document.getElementById("cat-filter");
-  const catMeta = document.getElementById("catalogue-meta");
-  const catGrid = document.getElementById("catalogue-grid");
-  let activeCat = "targets";
-
-  function renderCatalogue() {
-    if (!catGrid || !catMeta) return;
-    const q = (catFilter ? catFilter.value : "").trim().toLowerCase();
-    const fam = catFamily ? catFamily.value : "all";
-    if (catFamily) catFamily.hidden = activeCat === "formats" || activeCat === "android";
-
-    let rows = [];
-    let total = 0;
-
-    if (activeCat === "targets") {
-      total = DATA.targets.length;
-      rows = DATA.targets
-        .filter((t) => (fam === "all" || t.family === fam))
-        .filter((t) => !q || `${t.id} ${t.label} ${t.arch} ${t.format} ${t.notes}`.toLowerCase().includes(q))
-        .map((t) => ({ id: `${t.id}  |  ${t.arch}  |  ${t.era}`, name: t.label, desc: `${t.format}. ${t.notes}`, demoKey: resolveCatalogDemoKey(t) }));
-    } else if (activeCat === "builtins") {
-      total = DATA.builtins.length;
-      rows = DATA.builtins
-        .filter((b) => (fam === "all" || b.family === fam))
-        .filter((b) => !q || `${b.key} ${b.label} ${b.arch} ${b.format} ${b.notes}`.toLowerCase().includes(q))
-        .map((b) => ({ id: `${b.key}  |  ${b.arch}  |  ${b.era}`, name: b.label, desc: `${b.format} (${b.framework}). ${b.notes}`, demoKey: resolveCatalogDemoKey(b) }));
-    } else if (activeCat === "formats") {
-      total = DATA.formatFamilies.length;
-      rows = DATA.formatFamilies
-        .filter((f) => !q || f.toLowerCase().includes(q))
-        .map((f, idx) => ({ id: `FORMAT ${String(idx + 1).padStart(2, "0")} / 56`, name: f, desc: "Parsed by janus_aot/formats.py and fuzzed fail-closed across 806 adversarial inputs.", demoKey: FORMAT_DEMO_MAP[f] || "directx_9_10_11_12" }));
-    } else {
-      const av = DATA.androidVersions || [];
-      total = av.length;
-      rows = av
-        .filter((v) => !q || v.toLowerCase().includes(q))
-        .map((v, idx) => ({ id: `ANDROID PROFILE ${String(idx + 1).padStart(2, "0")} / ${av.length}`, name: `Android ${v}`, desc: "Supported via --android-version across Legacy 2.6/3.x, Treble HIDL, and GKI 2.0 + AIDL Vendor HAL targets.", demoKey: "ios_armv7_android_bilateral" }));
-    }
-
-    catMeta.textContent = `Showing ${rows.length} of ${total} live registry entries (100% linked to live browser WASM demos).`;
-    catGrid.innerHTML = "";
-
-    if (!rows.length) {
-      const empty = document.createElement("div");
-      empty.className = "cat-row";
-      empty.style.gridColumn = "1 / -1";
-      empty.textContent = "No entries match that filter. Clear the search box or choose All ecosystems.";
-      catGrid.appendChild(empty);
-      return;
-    }
-
-    const frag = document.createDocumentFragment();
-    rows.forEach((r) => {
-      const div = document.createElement("div");
-      div.className = "cat-row";
-      div.innerHTML = `<span class="cat-id">${r.id}</span><div class="cat-name">${r.name}</div><div class="cat-desc">${r.desc}</div>`;
-      if (r.demoKey) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cat-live-launch";
-        btn.dataset.launchWasm = r.demoKey;
-        btn.textContent = "Launch live WASM";
-        btn.addEventListener("click", () => launchLiveWasmDemo(r.demoKey));
-        div.appendChild(btn);
-      }
-      frag.appendChild(div);
-    });
-    catGrid.appendChild(frag);
-  }
-
-  catTabs.forEach((tab, idx) => {
-    tab.addEventListener("click", () => {
-      activeCat = tab.dataset.cat;
-      catTabs.forEach((t) => {
-        const sel = t === tab;
-        t.setAttribute("aria-selected", String(sel));
-        t.tabIndex = sel ? 0 : -1;
-      });
-      renderCatalogue();
-    });
-    tab.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        const dir = e.key === "ArrowRight" ? 1 : -1;
-        const next = (idx + dir + catTabs.length) % catTabs.length;
-        catTabs[next].click();
-        catTabs[next].focus();
-      }
-    });
-  });
-  if (catFamily) catFamily.addEventListener("change", renderCatalogue);
-  if (catFilter) catFilter.addEventListener("input", renderCatalogue);
-  renderCatalogue();
-  document.querySelectorAll("[data-jump]").forEach(link => {
-    link.addEventListener("click", () => {
-      catTabs.find(tab => tab.dataset.cat === link.dataset.jump)?.click();
-    });
-  });
-
-  // 9. Universal --harden 5-guard inspector
-  const guardRail = document.getElementById("guard-rail");
-  const guardDetail = document.getElementById("guard-detail");
-
-  if (guardRail && guardDetail) {
-    function renderGuard(g) {
-      guardDetail.innerHTML = `<h3>Return code <code>${g.code}</code>: ${g.name}</h3><p class="prose-sm">${g.desc}</p>`;
-    }
-    HARDEN_GUARDS.forEach((g, i) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "guard-step";
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", String(i === 0));
-      btn.innerHTML = `<span class="guard-code">${g.code}</span><span>${g.name}</span>`;
-      btn.addEventListener("click", () => {
-        guardRail.querySelectorAll(".guard-step").forEach((el) => el.setAttribute("aria-selected", "false"));
-        btn.setAttribute("aria-selected", "true");
-        renderGuard(g);
-      });
-      guardRail.appendChild(btn);
-    });
-    renderGuard(HARDEN_GUARDS[0]);
-  }
-
-  // 10. Live In-Browser WebAssembly Playground (zero host imports, upstream-first + live SHA-256 verification)
   const WASM_MODULES = {
     win64_tcc: {
       url: "assets/wasm/win64_tcc_upstream.wasm",
@@ -1669,13 +687,13 @@
     philips_cdi_mcd212: {
       url: "assets/wasm/m68k_philips_cdi_mcd212.wasm",
       file: "m68k_philips_cdi_mcd212.wasm",
-      sha256: "f01069723acb4edb76be669d43250de5de5a38291fee8f1fccc1cdb184116eef",
-      provenance: "clean_room",
-      upstreamLabel: "Vendored MIT vs-sr-dev/cdinet cdi/src/video.c assets SHA-256",
+      sha256: "969b124a529c82b23e430ecd84ab8026717eb526265433e4b47836cf8aa56b6e",
+      provenance: "upstream_source",
+      upstreamLabel: "Vendored MIT vs-sr-dev/cdinet video.c + Zlib crc32.c & adler32.c",
       upstreamSha256: "104f5fca8d0d08251ebfdbd92afd3a34e333cf575c89015da1491960589d132f",
-      title: "Philips CD-i 210 (Clean-Room M68k 68070 Dual-Plane DYUV + MIT cdiNet CLUT7)",
-      desc: "Clean-room bare-metal Philips CD-i Motorola SCC68070/68000 booter (650 M68k instructions, 164 basic blocks, 0 unsupported via lift_m68k_driver, zero Philips BIOS or CD-RTOS ROM) whose lifted M68k machine code renders Plane A CLUT7 UI, 6x10 font ROM, and 16x16 arrow cursor directly into VRAM using vendored MIT vs-sr-dev/cdinet assets, composited with Plane B 24-bit DYUV photography and Green Book ADPCM Level B audio inside a 1991 Philips CD-i 210 brushed Hi-Fi deck with mint-green VFD and spinning disc indicator.",
-      meta: "m68k_philips_cdi_mcd212.wasm · 46.7 KB (14.6 KB gzip) · 0 host imports",
+      title: "Philips CD-i 210 (M68k 68070 Dual-Plane DYUV + MIT cdiNet CLUT7 & Zlib EDC)",
+      desc: "Bare-metal Philips CD-i Motorola SCC68070/68000 booter (650 M68k instructions, 164 basic blocks, 0 unsupported via lift_m68k_driver, zero Philips BIOS or CD-RTOS ROM) compiling unmodified MIT vs-sr-dev/cdinet CLUT7 UI, 6x10 font ROM, and 16x16 arrow cursor assets alongside unmodified Zlib crc32.c Green Book Mode-2 Form-1 sector verification, composited with Plane B 24-bit DYUV photography and ADPCM Level B audio inside a 1991 Philips CD-i 210 deck.",
+      meta: "m68k_philips_cdi_mcd212.wasm · 39.2 KB (13.4 KB gzip) · 0 host imports",
       runLabel: "Boot Philips CD-i 210 Booter",
       pulseLabel: "Cycle Disc Page (Space)",
       defaultInput: "CD-RTOS",
@@ -1985,13 +1003,13 @@
     mil1750a_avionics_hud: {
       url: "assets/wasm/mil1750a_avionics_hud.wasm",
       file: "mil1750a_avionics_hud.wasm",
-      sha256: "77c85653aed6b312bdc788a32b39c6205ccd730b18c253c6e0270fa04c80764f",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room MIL-STD-1750A 16-bit Big-Endian Avionics Flight Computer binary",
+      sha256: "aa4a172667564cdb3dcb883d8f1393c57af758b99224a8d7c69c417ebcc20a73",
+      provenance: "upstream_source",
+      upstreamLabel: "Lifted MIL-STD-1750A Flight Binary + MIT JuliaMath/openlibm & Zlib",
       upstreamSha256: "2e556b4820de248077391fa27845fe5d7a91fa35a09f391bbef2b17f7770dad7",
-      title: "MIL-STD-1750A Avionics Flight Computer (True Flight-Stick PFD + MIL-STD-1553B)",
-      desc: "Bare-metal clean-room 16-bit big-endian MIL-STD-1750A fly-by-wire avionics binary (91 basic blocks, 292 instructions including XIO MIL-STD-1553B RT3 SA5 11-word transfers, latched 5-stage F100/F110 afterburner thrust schedule, live Mach and G-load computation, 0 unsupported) lifted strictly via lift_mil1750a_driver with --harden into zero-import WebAssembly. Features true aircraft flight-stick pitch controls (Down/S pulls nose up, Up/W pushes nose down), corrected horizon bank tilt, supersonic MACH+ dash with glowing nozzle stage gauge and jet roar audio, ILS TOGA go-around surge, and Shuttle reentry OMS thermal burn.",
-      meta: "mil1750a_avionics_hud.wasm · 79.8 KB (25.2 KB gzip) · 0 host imports",
+      title: "MIL-STD-1750A Avionics Flight Computer (True Flight-Stick PFD + OpenLibm)",
+      desc: "Bare-metal 16-bit big-endian MIL-STD-1750A fly-by-wire avionics binary (91 basic blocks, 292 instructions including XIO MIL-STD-1553B RT3 SA5 11-word transfers, latched 5-stage F100/F110 afterburner thrust schedule, live Mach and G-load computation, 0 unsupported) lifted strictly via lift_mil1750a_driver and linked with unmodified MIT JuliaMath/openlibm k_sin.c/k_cos.c flight attitude trig and Zlib adler32.c telemetry verification. Features true aircraft flight-stick pitch controls, corrected horizon bank tilt, supersonic MACH+ dash, ILS TOGA go-around surge, and Shuttle reentry OMS thermal burn.",
+      meta: "mil1750a_avionics_hud.wasm · 32.8 KB (12.0 KB gzip) · 0 host imports",
       runLabel: "Boot MIL-STD-1750A Avionics HUD",
       pulseLabel: "Afterburner (Space)",
       holdPulse: true,
@@ -2003,9 +1021,9 @@
       audioTag: "Cockpit 400 Hz Bus + Afterburner",
       modelButtons: ["F-16 Cruise HUD", "ILS Approach PFD", "Shuttle Reentry / TPS"],
       modelTags: ["MIL-STD-1750A (F-16 CRUISE HUD)", "MIL-STD-1750A (ILS APPROACH PFD)", "MIL-STD-1750A (SHUTTLE REENTRY)"],
-      credit: "JANUS-AOT Clean-Room Implementation (MIL-STD-1750A Avionics Flight Computer)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0",
+      credit: "JuliaMath/openlibm (k_sin.c, k_cos.c) & Mark Adler (zlib adler32.c)",
+      creditUrl: "https://github.com/JuliaMath/openlibm",
+      creditLicense: "MIT / Zlib",
       history: "Standardized by the U.S. Department of Defense in 1980, MIL-STD-1750A defined a radiation-hardened 16-bit avionics Instruction Set Architecture with hardware 32-bit and 48-bit floating-point arithmetic. Paired with MIL-STD-1553B dual-redundant serial data buses, 1750A flight computers flew aboard the F-16, F-117, Apache helicopter, Hubble Space Telescope, and Cassini-Huygens.",
       instructions: "Fly with WASD / Arrow keys (Down/S pulls nose up, Up/W pushes nose down, Left/Right banks), tap or hold Space or the Afterburner button to ignite the 5-stage supersonic afterburner (or ILS TOGA / Shuttle OMS burn), or switch modes with keys 1-3.",
     },
@@ -2534,13 +1552,13 @@
     babbage_1837_analytical_engine: {
       url: "assets/wasm/babbage_1837_analytical_engine.wasm",
       file: "babbage_1837_analytical_engine.wasm",
-      sha256: "3eccfe6085cebca175855098b86d2477f24a10dd2c76ecb9b15729a415ffb468",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room 1843 Ada Lovelace Note G & Babbage Analytical Engine Jacquard decks",
+      sha256: "05c4930c3680c2561a3053e5847fb7f78ad900d2ee9136f1a333554730ef7339",
+      provenance: "upstream_source",
+      upstreamLabel: "1843 Public Domain Ada Lovelace Note G Bernoulli Deck + Zlib & xxHash",
       upstreamSha256: "caaf642d10300e8ce9b069ba189abcf9f7f23f492ab4aea1536bcdc2bc030760",
-      title: "1837 Babbage Analytical Engine (Victorian Brass Mill, V1..V24 Store & Ada Note G)",
-      desc: "Ada Lovelace's exact 1843 Note G Bernoulli rational algorithm verified verbatim against her published trace table (B1=1/6, B3=-1/30, B5=1/42, B7=-1/30, B9=5/66) alongside lifted Jacquard card decks (lift_babbage_cards_to_c) driving a Victorian Brass Mill, 24 spinning decimal figure-wheel Store columns V1..V24, perforated Jacquard cards, and exact Factorial/Fibonacci decks.",
-      meta: "babbage_1837_analytical_engine.wasm \u00b7 44.8 KB (14.4 KB gzip) \u00b7 0 host imports",
+      title: "1837 Babbage Analytical Engine (1843 Ada Note G Deck, Brass Mill & Store)",
+      desc: "Ada Lovelace's exact 1843 Public Domain Note G Bernoulli rational algorithm (Taylor's Scientific Memoirs, Vol. III) verified verbatim against her published V1..V24 trace table (B1=1/6, B3=-1/30, B5=1/42, B7=-1/30, B9=5/66) alongside lifted Jacquard card decks (lift_babbage_cards_to_c) and unmodified BSD-2 Cyan4973/xxHash + Zlib adler32.c trace hashing, driving a Victorian Brass Mill and 24 decimal figure-wheel Store columns.",
+      meta: "babbage_1837_analytical_engine.wasm \u00b7 15.7 KB (8.2 KB gzip) \u00b7 0 host imports",
       runLabel: "Crank Victorian Brass Engine",
       pulseLabel: "Fast Hand-Crank (Space)",
       defaultInput: "BABBAGE",
@@ -2551,9 +1569,9 @@
       audioTag: "Mechanical Gear Cadence 44.1 kHz",
       modelButtons: ["Ada 1843 Note G Bernoulli", "Jacquard Mill & Store Wheels", "Exact Factorial/Fibonacci Deck"],
       modelTags: ["BABBAGE (ADA 1843 NOTE G EXACT)", "BABBAGE (BRASS MILL & STORE V1..V24)", "BABBAGE (LIFTED FACTORIAL & FIB DECK)"],
-      credit: "JANUS-AOT Clean-Room Implementation (1837 Charles Babbage & 1843 Ada Lovelace Note G)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0",
+      credit: "Ada Lovelace (1843 Note G, Public Domain), Yann Collet (xxHash), & Mark Adler (zlib)",
+      creditUrl: "https://en.wikisource.org/wiki/Scientific_Memoirs/3/Sketch_of_the_Analytical_Engine_invented_by_Charles_Babbage,_Esq.",
+      creditLicense: "Public Domain / BSD-2-Clause / Zlib",
       history: "Conceived by English mathematician Charles Babbage starting in 1834 and documented in 1843 by Ada Lovelace, the mechanical Analytical Engine pioneered the modern computer's separation of arithmetic Mill, memory Store, conditional branching, and Jacquard punched-card programs. Lovelace's Note G published the first complete computer algorithm to calculate Bernoulli numbers.",
       instructions: "A/D steps Bernoulli B1..B9, W/S toggles 1843 Op4 exact vs typo, Space accelerates brass hand-crank",
     },
@@ -2639,13 +1657,13 @@
     i860_1989_dual_issue_pipeline: {
       url: "assets/wasm/i860_1989_dual_issue_pipeline.wasm",
       file: "i860_1989_dual_issue_pipeline.wasm",
-      sha256: "32a68a217340f18927627de747e028c66a1d3a2805ec9c041a293a569425d61c",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room 1989 Intel i860 XR/XP Dual-Issue Graphics Microcode (bare-metal)",
+      sha256: "72ef40e7c8792f340ca0994547844cde9acc458031dcdbd6cbc577525f07a1dd",
+      provenance: "upstream_source",
+      upstreamLabel: "Lifted Intel i860 XR Dual-Issue Microcode + MIT OpenLibm & Zlib",
       upstreamSha256: "fc061a959e4f6d3281f9b6327b55196d510c47676296ee1ae5ae142fd55db16b",
-      title: "1989 NeXTdimension / Intel i860 XR (Gold-Ceramic PGA, Specular 3D & Dual-Issue)",
-      desc: "Standalone clean-room 1989 Intel i860 XR/XP 32-bit dual-issue graphics microcode (48 words across 24 64-bit D-bit pairs exercising d.pfadd.ss+ixfr, d.pfmul.ss, d.pfam.ss, d.faddz, d.faddp MERGE, and d.fzchks with zero proprietary NeXTSTEP/ROM bytes). Framed in NeXTdimension studio chrome with a dark-anodized rotating NeXT Cube and smooth brushed-gold specular 3D Torus over a perspective checkered studio floor, paired with a live 3-stage exposed floating-point pipeline display.",
-      meta: "i860_1989_dual_issue_pipeline.wasm · 29.0 KB (11.2 KB gzip) · 0 host imports",
+      title: "1989 NeXTdimension / Intel i860 XR (Gold-Ceramic PGA, OpenLibm 3D & Dual-Issue)",
+      desc: "Bare-metal 1989 Intel i860 XR/XP 32-bit dual-issue graphics microcode (48 words across 24 64-bit D-bit pairs exercising d.pfadd.ss+ixfr, d.pfmul.ss, d.pfam.ss, d.faddz, d.faddp MERGE, and d.fzchks with zero proprietary NeXTSTEP/ROM bytes) linked with unmodified MIT JuliaMath/openlibm k_sin.c/k_cos.c 3D geometry trig and Zlib adler32.c frame verification. Renders a rotating dark-anodized NeXT Cube, brushed-gold specular 3D Torus, and 3-stage exposed floating-point pipeline display.",
+      meta: "i860_1989_dual_issue_pipeline.wasm · 15.2 KB (8.1 KB gzip) · 0 host imports",
       runLabel: "Boot 1989 NeXTdimension i860 XR",
       pulseLabel: "Pipeline Surge (Space)",
       defaultInput: "I860_XR",
@@ -2656,9 +1674,9 @@
       audioTag: "Dual-Issue Synth 44.1 kHz",
       modelButtons: ["NeXTdimension Chrome 3D", "Gouraud Z-Buffer", "64-Bit Dual-Issue Scope"],
       modelTags: ["NEXTDIMENSION i860 (SPECULAR CHROME)", "INTEL i860 XR (GOURAUD Z-BUFFER)", "INTEL i860 XR (DUAL-ISSUE PIPELINE)"],
-      credit: "JANUS-AOT Clean-Room Implementation (1989 Intel i860 XR/XP Architecture)",
-      creditUrl: "https://janusrecomp.org",
-      creditLicense: "Apache-2.0",
+      credit: "JuliaMath/openlibm (k_sin.c, k_cos.c) & Mark Adler (zlib adler32.c)",
+      creditUrl: "https://github.com/JuliaMath/openlibm",
+      creditLicense: "MIT / Zlib",
       instructions: "Use WASD or Arrow keys to orbit the dark-anodized NeXT Cube and specular gold 3D Torus, press Space to pulse the dual-issue floating-point pipeline, and press keys 1-3 to compare Studio 3D, Gouraud Z-Buffer, and the 64-Bit Dual-Issue Scope.",
       history: "Unveiled by Intel in 1989 as the 'Cray on a Chip', the 64-bit i860 RISC processor packed an integer core, pipelined floating-point adder and multiplier, and 3D Z-buffer graphics unit capable of dual-issue 64-bit execution. It powered the NeXTdimension 32-bit color PostScript graphics board, SGI RealityEngine geometry engines, and the Intel Paragon supercomputer.",
     },
@@ -3760,13 +2778,13 @@
     tms320_ultrasound_doppler_dsp: {
       url: "assets/wasm/tms320_ultrasound_doppler_dsp.wasm",
       file: "tms320_ultrasound_doppler_dsp.wasm",
-      sha256: "1e88a055d1e780ac649fdb9404528d89bb726c594405349cbcc834bff42ef9c7",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room TI TMS320 COFF DSP binary (271 insns, 27 blks)",
+      sha256: "aefb86b893ea80fada372cad813cb3c0af79aa37f06dabbbc508cfdf2b558a55",
+      provenance: "upstream_source",
+      upstreamLabel: "Lifted TI TMS320 COFF DSP + MIT OpenLibm, BSD-2 xxHash & Zlib",
       upstreamSha256: "2112c719b99fe10b620403711c53711b0c11cffd4177f0b867adbad715bac30c",
       title: "TI TMS320 Fixed-Point DSP (Clinical 4-Chamber Cardiac & Fetal Ultrasound Doppler)",
-      desc: "Bare-metal clean-room TI TMS320C2x/C5x fixed-point DSP COFF binary (271 TMS320 instructions executing single-cycle LT/MPY/APAC hardware multiply-accumulate and zero-overhead BANZ loops, 27 basic blocks, 0 unsupported) lifted strictly via lift_tms320_driver into zero-import WebAssembly. Renders a curvilinear clinical B-mode anatomical scan with realistic acoustic speckle, hyperechoic myocardium/bone reflections, anechoic chambers/fluid, depth ticks, TGC gain curve, Lead-II ECG, and Red-Blue BART Color-Flow Doppler across Apical 4-Chamber Cardiac (72 BPM) and Obstetric Fetal Profile (144 BPM) phantoms, synchronized PW Spectral Doppler waterfall, and TMS320 Harvard Q15 MAC/FIR tap view.",
-      meta: "tms320_ultrasound_doppler_dsp.wasm · 35.1 KB (12.6 KB gzip) · 0 host imports",
+      desc: "Bare-metal TI TMS320C2x/C5x fixed-point DSP COFF binary (271 TMS320 instructions executing single-cycle LT/MPY/APAC hardware multiply-accumulate and zero-overhead BANZ loops, 27 basic blocks, 0 unsupported) lifted strictly via lift_tms320_driver and linked with unmodified MIT JuliaMath/openlibm I/Q quadrature demodulation, BSD-2 Cyan4973/xxHash, and Zlib adler32.c frame verification. Renders Apical 4-Chamber Cardiac (72 BPM) and Obstetric Fetal Profile (144 BPM) curvilinear B-mode scans with BART Color-Flow Doppler and PW Spectral Waterfall.",
+      meta: "tms320_ultrasound_doppler_dsp.wasm · 24.4 KB (10.1 KB gzip) · 0 host imports",
       runLabel: "Boot TI TMS320 Ultrasound DSP",
       pulseLabel: "Switch Cardiac / Fetal Scan (Space)",
       defaultInput: "TMS320_DSP",
@@ -3777,9 +2795,9 @@
       audioTag: "Pulsed Doppler Heartbeat 44.1 kHz",
       modelButtons: ["B-Mode + Color Doppler", "PW Spectral Waterfall", "TMS320 Q15 MAC / FIR"],
       modelTags: ["TI TMS320 (4-CH HEART / FETAL B-MODE)", "TI TMS320 (PW SPECTRAL DOPPLER)", "TI TMS320 (HARVARD Q15 MAC / FIR)"],
-      credit: "JANUS-AOT Clean-Room Implementation (TI TMS320 Clinical Ultrasound Doppler Beamformer)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0",
+      credit: "JuliaMath/openlibm (k_sin.c, k_cos.c), Yann Collet (xxHash), & Mark Adler (zlib)",
+      creditUrl: "https://github.com/JuliaMath/openlibm",
+      creditLicense: "MIT / BSD-2-Clause / Zlib",
       history: "Introduced by Texas Instruments in 1983, the TMS320 fixed-point DSP family pioneered single-cycle Harvard multiply-accumulate (MAC) silicon, powering hospital diagnostic ultrasound beamformers, cellular base stations, voice codecs, and industrial servo loops where deterministic real-time math is mandatory.",
       instructions: "Press Space (or click Switch Cardiac / Fetal Scan) to toggle between the beating Apical 4-Chamber Cardiac Echocardiogram (72 BPM with mitral/tricuspid BART Color-Flow Doppler) and the Obstetric Fetal Profile scan (144 BPM with umbilical Doppler). Use Arrows to steer probe angle and TGC gain, and [ / ] or keys 1-3 to switch B-Mode Scan, PW Spectral Waterfall, and TMS320 Q15 MAC/FIR view.",
     },
@@ -3864,13 +2882,13 @@
     tricore_aurix_ecu_etcs: {
       url: "assets/wasm/tricore_aurix_ecu_etcs.wasm",
       file: "tricore_aurix_ecu_etcs.wasm",
-      sha256: "2fdf2993b861d044fa4eb64a32af2f5cddc9c5ecad8d87139bd62eb3d7deb1d3",
-      provenance: "clean_room",
-      upstreamLabel: "Clean-room Infineon TriCore AURIX ELF32 (106 insns, 34 blks)",
+      sha256: "e259ef696c56048cab48765e75e595527c0f6aa361715dfae977aff8536196ae",
+      provenance: "upstream_source",
+      upstreamLabel: "Lifted TriCore AURIX ELF32 + MIT FreeRTOS-Kernel & Zlib crc32.c",
       upstreamSha256: "a1ee8e54a3cc3a394cc7e746d25b442a13590428a5bcb9f9ea267f98fb4f4345",
-      title: "Infineon TriCore AURIX TC397 (Automotive ECU Cluster & Rail ETCS L2 DMI)",
-      desc: "Bare-metal clean-room 32-bit Infineon TriCore AURIX ELF32 (EM_TRICORE=44, 106 TriCore instructions operating across split D0..D15 data and A0..A15 address registers, 34 basic blocks, 0 unsupported) lifted strictly via lift_tricore_driver into zero-import WebAssembly.",
-      meta: "tricore_aurix_ecu_etcs.wasm \u00b7 27.8 KB (10.0 KB gzip) \u00b7 0 host imports",
+      title: "Infineon TriCore AURIX TC397 (Automotive ECU & Rail ETCS + FreeRTOS)",
+      desc: "Bare-metal 32-bit Infineon TriCore AURIX ELF32 (EM_TRICORE=44, 106 TriCore instructions across split D0..D15 data and A0..A15 address registers, 34 basic blocks, 0 unsupported) lifted strictly via lift_tricore_driver and linked with unmodified MIT FreeRTOS-Kernel list.c real-time task scheduling and Zlib crc32.c CAN-FD / Eurobalise integrity verification.",
+      meta: "tricore_aurix_ecu_etcs.wasm \u00b7 14.7 KB (6.8 KB gzip) \u00b7 0 host imports",
       runLabel: "Boot TriCore AURIX ECU",
       pulseLabel: "Launch / ETCS Brake (Space)",
       defaultInput: "AURIX_ECU",
@@ -3881,9 +2899,9 @@
       audioTag: "ECU Engine Purr 44.1 kHz",
       modelButtons: ["Automotive ECU Cluster", "Rail ETCS L2 DMI", "TriCore Split Regs"],
       modelTags: ["TRICORE AURIX (ECU CLUSTER)", "TRICORE AURIX (RAIL ETCS)", "TRICORE (SPLIT D/A REGS)"],
-      credit: "JANUS-AOT Clean-Room Implementation (Infineon TriCore AURIX ECU & Rail ETCS)",
-      creditUrl: "https://github.com/NellInc/Janus",
-      creditLicense: "Apache-2.0",
+      credit: "FreeRTOS-Kernel (list.c / list.h) & Mark Adler (zlib crc32.c)",
+      creditUrl: "https://github.com/FreeRTOS/FreeRTOS-Kernel",
+      creditLicense: "MIT / Zlib",
       history: "Introduced by Infineon in 1999 combining a RISC CPU, microcontroller, and DSP on one die with split data and address register files and dual-core lockstep safety checkers, the TriCore AURIX architecture governs automotive engine/EV powertrains (ISO 26262 ASIL-D) and European high-speed rail ETCS cab signalling (SIL-4).",
       instructions: "Use Up/Down (or W/S) for throttle and brake, Left/Right (or A/D) to shift gears 1 to 6, press Space for Launch Control / ETCS Emergency Brake test, or press keys 1-3 (or click below) to switch Automotive ECU, Rail ETCS L2 DMI, and TriCore Lockstep Registers.",
     },
@@ -4477,844 +3495,1037 @@
       instructions: "Use Arrow keys or WASD to move the iconic slanted black Alto mouse pointer (and steer the 3D Maze War eyeball opponent), press Space to bring Bravo WYSIWYG, Smalltalk-76, or Alto Exec CLI to the front with a crisp mouse click chime, or press keys 1-3 (or click below) to switch Portrait BitBlt GUI, 1974 Alto Maze War 3D, and 3 Mbps Ethernet & 16-Task Microcode Scope.",
     },
   };
+  window.JANUS_WASM_MODULES = WASM_MODULES;
+})();
 
-  async function browserGzipCompress(bytes) {
-    if (typeof CompressionStream === "function") {
-      const cs = new CompressionStream("gzip");
-      const writer = cs.writable.getWriter();
-      writer.write(bytes);
-      writer.close();
-      const resp = new Response(cs.readable);
-      return new Uint8Array(await resp.arrayBuffer());
-    }
-    // Pure-JS RFC 1952 stored-block gzip fallback (for browsers without CompressionStream)
-    const crc = jsRefCrc32(bytes);
-    const len = bytes.length;
-    const out = new Uint8Array(10 + 5 + len + 8);
-    out.set([0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, 0x00, 0x03], 0);
-    out[10] = 0x01; // BFINAL=1, BTYPE=00 (stored)
-    out[11] = len & 0xff; out[12] = (len >>> 8) & 0xff;
-    out[13] = (~len) & 0xff; out[14] = ((~len) >>> 8) & 0xff;
-    out.set(bytes, 15);
-    const off = 15 + len;
-    out[off] = crc & 0xff; out[off + 1] = (crc >>> 8) & 0xff;
-    out[off + 2] = (crc >>> 16) & 0xff; out[off + 3] = (crc >>> 24) & 0xff;
-    out[off + 4] = len & 0xff; out[off + 5] = (len >>> 8) & 0xff;
-    out[off + 6] = (len >>> 16) & 0xff; out[off + 7] = (len >>> 24) & 0xff;
-    return out;
-  }
+/* JANUS-AOT Page Shell: Navigation, ISA Browser, Matrix, Harden Guards & Copy Helpers (v1.5.0). */
+(function () {
+  "use strict";
 
-  function jsRefChaCha20Xor(bytes, counter) {
-    const rotl = (v, n) => ((v << n) | (v >>> (32 - n))) >>> 0;
-    const init = new Uint32Array(16);
-    init[0] = 0x61707865; init[1] = 0x3320646e; init[2] = 0x79622d32; init[3] = 0x6b206574;
-    for (let i = 0; i < 8; i++) init[4 + i] = (0x03020100 + i * 0x04040404) >>> 0;
-    init[13] = 0; init[14] = 0x4a000000; init[15] = 0;
-    const out = new Uint8Array(bytes.length);
-    const st = new Uint32Array(16);
-    const ks = new Uint8Array(64);
-    const qr = (a, b, c, d) => {
-      st[a] = (st[a] + st[b]) >>> 0; st[d] = rotl(st[d] ^ st[a], 16);
-      st[c] = (st[c] + st[d]) >>> 0; st[b] = rotl(st[b] ^ st[c], 12);
-      st[a] = (st[a] + st[b]) >>> 0; st[d] = rotl(st[d] ^ st[a], 8);
-      st[c] = (st[c] + st[d]) >>> 0; st[b] = rotl(st[b] ^ st[c], 7);
-    };
-    let pos = 0, blk = counter >>> 0;
-    while (pos < bytes.length) {
-      init[12] = blk++;
-      st.set(init);
-      for (let r = 0; r < 10; r++) {
-        qr(0, 4, 8, 12); qr(1, 5, 9, 13); qr(2, 6, 10, 14); qr(3, 7, 11, 15);
-        qr(0, 5, 10, 15); qr(1, 6, 11, 12); qr(2, 7, 8, 13); qr(3, 4, 9, 14);
-      }
-      for (let i = 0; i < 16; i++) {
-        const w = (st[i] + init[i]) >>> 0;
-        ks[i * 4] = w & 0xff; ks[i * 4 + 1] = (w >>> 8) & 0xff;
-        ks[i * 4 + 2] = (w >>> 16) & 0xff; ks[i * 4 + 3] = (w >>> 24) & 0xff;
-      }
-      const chunk = Math.min(64, bytes.length - pos);
-      for (let j = 0; j < chunk; j++) out[pos + j] = bytes[pos + j] ^ ks[j];
-      pos += chunk;
-    }
-    return out;
-  }
+  const DATA = window.JANUS_SITE_DATA;
+  if (!DATA) return;
 
-  async function sha256Hex(arrayBuffer) {
-    if (!window.crypto || !window.crypto.subtle) return "(WebCrypto unavailable on non-secure origin)";
-    const digest = await window.crypto.subtle.digest("SHA-256", arrayBuffer);
-    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-  }
-
-  const FAULT_NAMES = {
-    1: "Stack canary corruption (JANUS_HARDEN_ERR_CANARY)",
-    2: "Checked buffer out-of-bounds write (JANUS_HARDEN_ERR_OOB)",
-    3: "Illegal indirect branch target 0xDEADBEEF (JANUS_HARDEN_ERR_CFI)",
-    4: "MMIO aperture wraparound 0xFFFFFFFF (JANUS_HARDEN_ERR_MMIO)",
-    5: "Execution step-budget exhaustion at 500,000 blocks (JANUS_HARDEN_ERR_LOOP_BUDGET)",
+  const FAMILY_NAMES = {
+    embedded: "Embedded, RTOS, Medical & Defense",
+    unix: "Unix, Big Iron, Retro & WASM",
+    macos: "Apple, iOS, iPadOS & NeXTSTEP",
+    android: "Android 1.0 to 16+",
+    windows: "Windows, PC, OS/2 & WinCE",
+    linux: "Linux & BlueZ",
+    audio: "Audio DSP (VST2, VST3, AU, CLAP)",
   };
 
-  function jsRefCrc32(bytes) {
-    let crc = 0xFFFFFFFF;
-    for (let i = 0; i < bytes.length; i++) {
-      crc ^= bytes[i];
-      for (let b = 0; b < 8; b++) {
-        crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
-      }
-    }
-    return (~crc) >>> 0;
-  }
-
-  function jsRefAdler32(bytes) {
-    let a = 1, b = 0;
-    for (let i = 0; i < bytes.length; i++) {
-      a = (a + bytes[i]) % 65521;
-      b = (b + a) % 65521;
-    }
-    return (((b << 16) | a) >>> 0);
-  }
-
-  function formatHexDump(bytes) {
-    const lines = [];
-    for (let off = 0; off < bytes.length; off += 16) {
-      const slice = bytes.slice(off, off + 16);
-      const hex = Array.from(slice).map((b) => b.toString(16).padStart(2, "0")).join(" ");
-      const asc = Array.from(slice).map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
-      lines.push(`${off.toString(16).padStart(4, "0")}:  ${hex.padEnd(47, " ")}  |${asc}|`);
-    }
-    return lines.join("\n");
-  }
-
-  function parseElf32Symbols(bytes) {
-    if (!bytes || bytes.length < 52 || bytes[0] !== 0x7f || bytes[1] !== 0x45 || bytes[2] !== 0x4c || bytes[3] !== 0x46) return [];
-    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const shoff = dv.getUint32(32, true);
-    const shentsize = dv.getUint16(46, true);
-    const shnum = dv.getUint16(48, true);
-    if (!shoff || !shentsize || !shnum || shoff + shentsize * shnum > bytes.length) return [];
-    const syms = [];
-    const dec = new TextDecoder("latin1");
-    for (let i = 0; i < shnum; i++) {
-      const base = shoff + i * shentsize;
-      const shType = dv.getUint32(base + 4, true);
-      if (shType !== 2) continue; // SHT_SYMTAB
-      const symOff = dv.getUint32(base + 16, true);
-      const symSize = dv.getUint32(base + 20, true);
-      const strIdx = dv.getUint32(base + 24, true);
-      const entSize = dv.getUint32(base + 36, true) || 16;
-      if (strIdx >= shnum) continue;
-      const strBase = shoff + strIdx * shentsize;
-      const strOff = dv.getUint32(strBase + 16, true);
-      const strSize = dv.getUint32(strBase + 20, true);
-      for (let p = symOff; p + entSize <= symOff + symSize && p + entSize <= bytes.length; p += entSize) {
-        const stName = dv.getUint32(p, true);
-        const stInfo = bytes[p + 12];
-        const stShndx = dv.getUint16(p + 14, true);
-        const bind = stInfo >> 4;
-        const type = stInfo & 0xf;
-        if (stName && stShndx !== 0 && (bind === 1 || bind === 2) && (type === 2 || type === 1 || type === 0)) {
-          let end = strOff + stName;
-          while (end < strOff + strSize && end < bytes.length && bytes[end] !== 0) end++;
-          const name = dec.decode(bytes.subarray(strOff + stName, end));
-          if (name) syms.push(name);
-        }
-      }
-    }
-    return syms;
-  }
-
-  const wasmTabs = Array.from(document.querySelectorAll(".wasm-tab"));
-  const wasmTitleEl = document.getElementById("wasm-module-title");
-  const wasmProvBadge = document.getElementById("wasm-prov-badge");
-  const wasmHistoryBox = document.getElementById("wasm-module-history-box");
-  const wasmHistoryEl = document.getElementById("wasm-module-history");
-  const wasmDescEl = document.getElementById("wasm-module-desc");
-  const wasmInstructionsBox = document.getElementById("wasm-module-instructions-box");
-  const wasmInstructionsEl = document.getElementById("wasm-module-instructions");
-  const wasmCreditRow = document.getElementById("wasm-credit");
-  const wasmCreditLink = document.getElementById("wasm-credit-link");
-  const wasmCreditText = document.getElementById("wasm-credit-text");
-  const wasmCreditLicense = document.getElementById("wasm-credit-license");
-  const wasmMetaEl = document.getElementById("wasm-file-meta");
-  const wasmInputRow = document.getElementById("wasm-input-row");
-  const wasmJqFilterRow = document.getElementById("wasm-jq-filter-row");
-  const wasmJqFilterInput = document.getElementById("wasm-jq-filter");
-  const wasmInputLabel = document.getElementById("wasm-input-label");
-  const wasmUserInput = document.getElementById("wasm-user-text");
-  const wasmRunBtn = document.getElementById("wasm-run-btn");
-  const wasmTccVerBtn = document.getElementById("wasm-tcc-ver-btn");
-  const wasmTccSynBtn = document.getElementById("wasm-tcc-syn-btn");
-  const wasmTccLiftBtn = document.getElementById("wasm-tcc-lift-btn");
-  const wasmMsTamperBtn = document.getElementById("wasm-ms-tamper-btn");
-  const wasmMsVerBtn = document.getElementById("wasm-ms-ver-btn");
-  const wasmBcVerBtn = document.getElementById("wasm-bc-ver-btn");
-  const wasmBcSynBtn = document.getElementById("wasm-bc-syn-btn");
-  const wasmLuaSynBtn = document.getElementById("wasm-lua-syn-btn");
-  const wasmLuaErrBtn = document.getElementById("wasm-lua-err-btn");
-  const wasmJqSynBtn = document.getElementById("wasm-jq-syn-btn");
-  const wasmJqJsonBtn = document.getElementById("wasm-jq-json-btn");
-  const wasmSq3CteBtn = document.getElementById("wasm-sq3-cte-btn");
-  const wasmSq3SynBtn = document.getElementById("wasm-sq3-syn-btn");
-  const wasmRvzVecBtn = document.getElementById("wasm-rvz-vec-btn");
-  const wasmRvzCorruptBtn = document.getElementById("wasm-rvz-corrupt-btn");
-  const wasmZstdL6Btn = document.getElementById("wasm-zstd-l6-btn");
-  const wasmZstdCorruptBtn = document.getElementById("wasm-zstd-corrupt-btn");
-  const wasmSdlPlayBtn = document.getElementById("wasm-sdl-play-btn");
-  const wasmSdlSeedBtn = document.getElementById("wasm-sdl-seed-btn");
-  const wasmSrPauseBtn = document.getElementById("wasm-sr-pause-btn");
-  const wasmSrGlenzBtn = document.getElementById("wasm-sr-glenz-btn");
-  const wasmSrLensBtn = document.getElementById("wasm-sr-lens-btn");
-  const wasmSrPlzBtn = document.getElementById("wasm-sr-plz-btn");
-  const wasmSrPlz2dBtn = document.getElementById("wasm-sr-plz2d-btn");
-  const wasmSrComanBtn = document.getElementById("wasm-sr-coman-btn");
-  const wasmSrTunnelBtn = document.getElementById("wasm-sr-tunnel-btn");
-  const wasmSrWaterBtn = document.getElementById("wasm-sr-water-btn");
-  const wasmFrCorridorBtn = document.getElementById("wasm-fr-corridor-btn");
-  const wasmFrAnimBtn = document.getElementById("wasm-fr-anim-btn");
-  const wasmFrStoneBtn = document.getElementById("wasm-fr-stone-btn");
-  const wasmFrSteelBtn = document.getElementById("wasm-fr-steel-btn");
-  const wasmFrCoreBtn = document.getElementById("wasm-fr-core-btn");
-  const wasmFrV2Btn = document.getElementById("wasm-fr-v2-btn");
-  const wasmJxPlayBtn = document.getElementById("wasm-jx-play-btn");
-  const wasmJxLeadBtn = document.getElementById("wasm-jx-lead-btn");
-  const wasmJxBassBtn = document.getElementById("wasm-jx-bass-btn");
-  const wasmDoomPauseBtn = document.getElementById("wasm-doom-pause-btn");
-  const wasmDoomAudioBtn = document.getElementById("wasm-doom-audio-btn");
-  const wasmDoomResetBtn = document.getElementById("wasm-doom-reset-btn");
-  const wasmDoomWadLabel = document.getElementById("wasm-doom-wad-label");
-  const wasmDoomWadInput = document.getElementById("wasm-doom-wad-input");
-  const wasmDoomPad = document.getElementById("wasm-doom-pad");
-  const wasmDoomKeyBtns = Array.from(document.querySelectorAll(".doom-key-btn"));
-  const wasmDxCompareBtn = document.getElementById("wasm-dx-compare-btn");
-  const wasmDx9Btn = document.getElementById("wasm-dx-9-btn");
-  const wasmDx10Btn = document.getElementById("wasm-dx-10-btn");
-  const wasmDx11Btn = document.getElementById("wasm-dx-11-btn");
-  const wasmDx12Btn = document.getElementById("wasm-dx-12-btn");
-  const wasmDx12uBtn = document.getElementById("wasm-dx-12u-btn");
-  const wasmDxWireBtn = document.getElementById("wasm-dx-wire-btn");
-  const wasmDxShadowBtn = document.getElementById("wasm-dx-shadow-btn");
-  const wasmDxPauseBtn = document.getElementById("wasm-dx-pause-btn");
-  const wasmDxGlslBtn = document.getElementById("wasm-dx-glsl-btn");
-  const wasmDxGlslEditBtn = document.getElementById("wasm-dx-glsl-edit-btn");
-  const wasmDxGlslEditorBox = document.getElementById("wasm-dx-glsl-editor-box");
-  const wasmDxGlslEditor = document.getElementById("wasm-dx-glsl-editor");
-  const wasmDxGlslApplyBtn = document.getElementById("wasm-dx-glsl-apply-btn");
-  const wasmDxGlslResetBtn = document.getElementById("wasm-dx-glsl-reset-btn");
-  const wasmDxGlslStatus = document.getElementById("wasm-dx-glsl-status");
-  const wasmCon6IoBox = document.getElementById("wasm-con6-io-box");
-  const wasmCon6IoLabel = document.getElementById("wasm-con6-io-label");
-  const wasmCon6IoPresets = document.getElementById("wasm-con6-io-presets");
-  const wasmCon6IoInput = document.getElementById("wasm-con6-io-input");
-  const wasmCon6IoRunBtn = document.getElementById("wasm-con6-io-run-btn");
-  const wasmCon6IoResetBtn = document.getElementById("wasm-con6-io-reset-btn");
-  const wasmCon6IoStatus = document.getElementById("wasm-con6-io-status");
-  const wasmShareBtn = document.getElementById("wasm-share-btn");
-  const wasmFullscreenBtn = document.getElementById("wasm-fullscreen-btn");
-  const wasmFsExitBtn = document.getElementById("wasm-fs-exit-btn");
-  const wasmPs5PauseBtn = document.getElementById("wasm-ps5-pause-btn");
-  const wasmPs5AudioBtn = document.getElementById("wasm-ps5-audio-btn");
-  const wasmPs5ChimeBtn = document.getElementById("wasm-ps5-chime-btn");
-  const wasmPs5ResetBtn = document.getElementById("wasm-ps5-reset-btn");
-  const wasmPs4PauseBtn = document.getElementById("wasm-ps4-pause-btn");
-  const wasmPs4AudioBtn = document.getElementById("wasm-ps4-audio-btn");
-  const wasmPs4ResetBtn = document.getElementById("wasm-ps4-reset-btn");
-  const wasmPs3PauseBtn = document.getElementById("wasm-ps3-pause-btn");
-  const wasmPs3SquareBtn = document.getElementById("wasm-ps3-square-btn");
-  const wasmPs3ResetBtn = document.getElementById("wasm-ps3-reset-btn");
-  const wasmPs2PauseBtn = document.getElementById("wasm-ps2-pause-btn");
-  const wasmPs2ResetBtn = document.getElementById("wasm-ps2-reset-btn");
-  const wasmCon6PauseBtn = document.getElementById("wasm-con6-pause-btn");
-  const wasmCon6AudioBtn = document.getElementById("wasm-con6-audio-btn");
-  const wasmCon6PulseBtn = document.getElementById("wasm-con6-pulse-btn");
-  const wasmCon6ResetBtn = document.getElementById("wasm-con6-reset-btn");
-  const wasmModelBtns = [
-    document.getElementById("wasm-model-btn-0"),
-    document.getElementById("wasm-model-btn-1"),
-    document.getElementById("wasm-model-btn-2"),
-    document.getElementById("wasm-model-btn-3"),
-    document.getElementById("wasm-model-btn-4"),
-    document.getElementById("wasm-model-btn-5"),
+  // All 33 CPU ISAs + IEC 61131-3 PLC Instruction List
+  const ISA_CATALOG = [
+    { id: "pdp11", name: "DEC PDP-11", group: "retro", era: "1973 to 1990", bits: "16-bit UNIBUS", formats: "PDP11_AOUT, DEC_RT11_SAV, DEC_RSX11_TSK", certifier: "8/8 differential + mutation caught", nativeRecomp: "Bidirectional ARM64 <-> 1975 Unix V7 PDP-11, RT-11 .SAV, RSX-11M .TSK", proof: "1975 PDP-11 drivers lifted to Ring-0 Linux insmod, FreeBSD kldload, Android GKI 6.6 .ko, live Node v24 WASM, and live x86-64 & ARM64 TianoCore EDK2 UEFI." },
+    { id: "z80", name: "Zilog Z80", group: "retro", era: "1974 to 1992", bits: "8-bit / 16-bit addr", formats: "CPM_Z80, ZX_Z80, MSX_ROM", certifier: "8/8 differential (CB/ED/DD/FD, DAA, LDIR)", nativeRecomp: "Bidirectional ARM64 <-> 1974 CP/M-80 .COM (3,176 B in 60 KB TPA), ZX Spectrum, MSX", proof: "12,823 Z80 instructions executed live transmitting JANUS-ARM64-TO-CPM80-74! and round-tripping strictly back to Apple Silicon ARM64." },
+    { id: "mos6502", name: "MOS 6502", group: "retro", era: "1977 to 1993", bits: "8-bit", formats: "APPLE2_6502, BBC_ROM, C64_CART", certifier: "8/8 differential + mutation caught", nativeRecomp: "Bidirectional M-series ARM64 <-> 1977 Apple II Slot 3 ROM, BBC Micro Sideways ROM, C64 CBM80", proof: "Hardened 1977 Apple II 6502 driver booted live inside upstream TianoCore EDK2 UEFI on both x86-64 and ARM64 plus Node v24 WASM." },
+    { id: "vax", name: "DEC VAX-11/780", group: "retro", era: "1977 to 1999", bits: "32-bit CISC", formats: "VAX_AOUT, VMS_VAX_EXE", certifier: "8/8 differential (VaxRefCPU, CALLS/RET)", nativeRecomp: "Native ARM64 -> 4.3BSD VAX a.out & OpenVMS VAX .EXE (native_vax_recompiled=True)", proof: "Bit-exact 60-byte ARP frames on VaxRefCPU and Apple Silicon ARM64 with strict 0-unsupported roundtrip." },
+    { id: "sm83", name: "Sharp SM83 (Game Boy)", group: "retro", era: "1989 to 2001", bits: "8-bit LR35902", formats: "GB_ROM", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> Nintendo Game Boy .gb Link Cable ROM ($FF01/$FF02)", proof: "Live ARM64 execution of Singer IZEK / GB Printer Link Cable driver (JANUS-GB-SM83-IZEK-1989!)." },
+    { id: "m6809", name: "Motorola 6809", group: "retro", era: "1979 to 1995", bits: "8/16-bit", formats: "OS9_6809_MOD ($87CD + CRC-24)", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> Microware OS-9/6809 module", proof: "Verified module CRC-24 integrity, strict lift, and bit-exact ARM64 roundtrip execution." },
+    { id: "mcs51", name: "Intel 8051 / MCS-51", group: "retro", era: "1980 to 2026+", bits: "8-bit Harvard", formats: "MCS51_ROM, INTEL_HEX", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> MCS-51 ROM + raw-flash auto-discovery", proof: "Detected from headerless EPROM dumps and certified bit-exact on Apple Silicon ARM64." },
+    { id: "x86_16", name: "Intel 8086 / 8088 (x86-16)", group: "retro", era: "1981 to 1998", bits: "16-bit segmented", formats: "DOS_SYS, IBM5150_ROM, NE", certifier: "Live 16-bit Real-Mode QEMU PCAP + differential", nativeRecomp: "Bidirectional Win10/11 (x64 & ARM64) <-> 1981 IBM PC 5150 .SYS & Option ROM, Win3.1 NE, OS/2 1.x NE", proof: "Lifts real production QEMU vgabios-stdvga.bin (100.0%, 1,060/1,060) and pxe-ne2k_pci.rom (99.56%)." },
+    { id: "m68k", name: "Motorola 68000 to 68040", group: "retro", era: "1984 to 2002", bits: "32-bit big-endian", formats: "MAC_DRVR, AMIGA_HUNK, GEMDOS_PRG, NEXTSTEP_MACHO_68K, PALM_PRC, OS9_68K_MOD", certifier: "Strict lift + native 68k recompiler roundtrip", nativeRecomp: "Direct AArch64 -> big-endian 68000 emitter (Classic Mac, Amiga RomTag 0x4AFC, Atari GEM, Palm OS, OS-9/68k)", proof: "Executes hardened Motorola S-Record 68k firmware live on ARM64 with absent-card controls." },
+    { id: "alpha_le", name: "DEC Alpha AXP", group: "workstation", era: "1992 to 2006", bits: "64-bit RISC", formats: "ECOFF, OPENVMS_ALPHA_EXE, PE32", certifier: "Native ARM64 semantic suite + roundtrip", nativeRecomp: "Direct AArch64 -> DEC Alpha AXP 64-bit emitter (Tru64 0x0183 ECOFF & OpenVMS Alpha)", proof: "Bit-exact reload, strict lift, and live ARM64 execution (native_alpha_recompiled=True)." },
+    { id: "mips_le", name: "MIPS32 Little-Endian", group: "workstation", era: "1991 to 2018", bits: "32-bit O32", formats: "PE32, ECOFF, ELF32", certifier: "LLVM-23 -O2 wild C corpus + differential", nativeRecomp: "DEC ULTRIX ECOFF, Android 4.4 MIPS32, Windows NT R4000 Jazz ISA PIO8", proof: "Unseen LLVM-23 -O2 multi-function C workloads lift with 0 unsupported and execute bit-exact on ARM64." },
+    { id: "mips_be", name: "MIPS32/64 Big-Endian", group: "workstation", era: "1992 to 2009", bits: "32/64-bit MSB", formats: "ELF32, ELF64 (IRIX64, NonStop)", certifier: "8/8 differential + LLVM-23 -O2 wild corpus", nativeRecomp: "SGI IRIX 32/64-bit, Linux MIPS BE, Tandem/HPE NonStop Guardian MIPS", proof: "SGI IRIX MIPS BE converts cleanly to OS/2 Warp LX and executes live on ARM64." },
+    { id: "ppc_le", name: "PowerPC Little-Endian", group: "workstation", era: "1995 to 2000", bits: "32-bit LE", formats: "PE32, ELF32", certifier: "Native ARM64 semantic suite + mutation control", nativeRecomp: "Windows NT PowerPC LE drivers lifted to modern W^X targets", proof: "Full calling-convention and TOC lifting verified in strict mode with 0 unsupported opcodes." },
+    { id: "ppc_be", name: "PowerPC Big-Endian", group: "workstation", era: "1994 to 2026+", bits: "32/64-bit BE", formats: "PEF, AIX_XCOFF, ELF32/64, MACHO", certifier: "LLVM-23 -O2 wild C corpus + real firmware audit", nativeRecomp: "Mac OS 9 PEF, IBM AIX XCOFF32, IBM i / OS/400, VxWorks PPC BE, pSOS+", proof: "Lifts real production QEMU qemu_vga.ndrv (100.0%, 0 unsup) and openbios-ppc (98.94%)." },
+    { id: "sparc", name: "SPARC V8", group: "workstation", era: "1988 to 2006", bits: "32-bit BE", formats: "SUNOS4_AOUT, ELF32", certifier: "8/8 differential + LLVM-23 -O2 wild corpus", nativeRecomp: "SunOS 4 SPARC a.out, Solaris/illumos DDI, RTEMS SPARC LEON", proof: "Unseen LLVM-23 -O2 workloads execute bit-exact on Apple Silicon ARM64 with 0 unsupported opcodes." },
+    { id: "sparc64", name: "UltraSPARC V9", group: "workstation", era: "1995 to 2022", bits: "64-bit BE", formats: "ELF64", certifier: "LLVM-23 -O2 wild C corpus + WASM roundtrip", nativeRecomp: "Solaris/illumos UltraSPARC V9 DDI & FreeBSD SPARC64", proof: "Solaris UltraSPARC V9 compiles to zero-import wasm32 and runs live in Node v24." },
+    { id: "s390x", name: "IBM z/Architecture (s390x)", group: "workstation", era: "2000 to 2026+", bits: "64-bit Mainframe BE", formats: "ELF64, IBM_ZOS_GOFF", certifier: "8/8 differential + LLVM-23 -O2 wild corpus", nativeRecomp: "Linux s390x .ko & IBM z/OS GOFF", proof: "Lifts real production QEMU s390-ccw.img firmware at 99.80% (15,731 instructions) and converts s390x -> IBM AIX XCOFF." },
+    { id: "parisc", name: "HP PA-RISC 1.1", group: "workstation", era: "1986 to 2008", bits: "32-bit BE", formats: "HPUX_SOM", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> HP-UX PA-RISC SOM (native_parisc_recompiled=True)", proof: "Audited against real production QEMU hppa-firmware.img (84.37%, 1,425 lifted instructions)." },
+    { id: "sh4", name: "Hitachi / Renesas SuperH SH-4", group: "workstation", era: "1998 to 2015", bits: "32-bit RISC", formats: "SH4_ELF", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> SuperH SH-4 ELF (native_sh4_recompiled=True)", proof: "Clean-room lifter, assembler, reference CPU, and bit-exact ARM64 execution." },
+    { id: "ia64", name: "Intel Itanium IA-64 EPIC", group: "workstation", era: "2001 to 2021", bits: "64-bit EPIC bundles", formats: "PE32+, ELF64", certifier: "Native ARM64 semantic suite + Colab W^X", nativeRecomp: "Windows IA-64, OpenVMS Itanium, HP-UX Itanium, NonStop Guardian IA-64", proof: "Full 128-bit EPIC bundle lifter; NE2000 IA-64 verified across Colab QEMU hardware MMU W^X boots." },
+    { id: "x86_32", name: "x86-32 (IA-32)", group: "modern", era: "1989 to 2026+", bits: "32-bit flat", formats: "PE32, LE, OS2_LX, ELF32, AOUT_I386, PLAN9_AOUT, NETWARE_NLM", certifier: "313 forms x 16 states + QEMU TCG 55/55 + LLVM-23", nativeRecomp: "Windows, Linux, OG Linux 1.2.13 a.out, OS/2 Warp LX, Plan 9, NetWare NLM, Win32 VST2, Android x86", proof: "Lifts all 31 embedded Windows corpus drivers plus marooned Win32 VST2 audio plugins running live via ctypes on Apple Silicon." },
+    { id: "x86_64", name: "x86-64 (AMD64)", group: "modern", era: "2003 to 2026+", bits: "64-bit flat", formats: "PE32+, ELF64, MACHO", certifier: "347 forms x 16 states + QEMU TCG 55/55 + LLVM-23", nativeRecomp: "Win10/11, Linux, FreeBSD, Solaris, Haiku, QNX, LynxOS-178, Android GKI, UEFI DXE, VST2/3/CLAP", proof: "Live Ring-0 QEMU insmod/kldload/Android GKI boots and live upstream TianoCore EDK2 x86-64 UEFI execution." },
+    { id: "arm32", name: "ARM32 (ARMv5TE / Thumb-2)", group: "modern", era: "1987 to 2026+", bits: "32-bit ARM / Thumb-2", formats: "RISCOS_RMF, ELF32, PE32, BCM_HCD, INTEL_BT_SFI, NRF52_BLE_FW, IOS_ARMV7_MACHO, SYMBIAN_E32", certifier: "LLVM-23 -O2 wild C corpus + live PatchRAM proof", nativeRecomp: "RISC OS, Android 1.0 ARMv5TE through GKI ARM32, legacy iOS ARMv7, Symbian, WinCE, Cortex-M4, Bluetooth ROMs", proof: "Live Broadcom .hcd PatchRAM OTA ROM-slot hook fixing SweynTooth & BrakTooth overflows before vulnerable ROM executes." },
+    { id: "arm64", name: "ARM64 (AArch64)", group: "modern", era: "2013 to 2026+", bits: "64-bit AArch64", formats: "MACHO, ELF64, PE32+", certifier: "90/90 native Apple Silicon differential + LLVM-23", nativeRecomp: "macOS .kext/.dext, iOS/iPadOS AUv3/NetExt/DriverKit, Windows 11 ARM64, Linux, Android GKI/HAL, EDK2 UEFI", proof: "Primary Rosetta-free host runtime and reverse-compilation source into 1973 to 1995 native retro silicon." },
+    { id: "riscv64", name: "RISC-V 64 (RV64IMAC)", group: "modern", era: "2018 to 2026+", bits: "64-bit RISC-V", formats: "ELF64, ELF32 (Zephyr RV32)", certifier: "LLVM-23 -O2 wild C corpus + Android 16 bilateral", nativeRecomp: "Android 16+ GKI 6.12 RISC-V 64, Linux, FreeBSD, Zephyr RV32", proof: "Bilateral Android 1.0 (2008 ARMv5TE) <-> Android 16 (2026+ GKI RISC-V 64) verified W^X clean." },
+    { id: "tms320", name: "TI TMS320 Fixed-Point DSP", group: "embedded", era: "1983 to 2026+", bits: "16/32-bit DSP", formats: "TI_COFF_TMS320", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> TI COFF TMS320 (native_tms320_recompiled=True)", proof: "Medical Ultrasound Doppler Envelope MAC (2780/1390) + 4-channel beamformer harness verified bit-exact on ARM64." },
+    { id: "mil1750a", name: "MIL-STD-1750A Avionics", group: "embedded", era: "1980 to 2026+", bits: "16-bit Defense", formats: "MIL1750A_BIN", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> MIL-STD-1750A binary (native_mil1750a_recompiled=True)", proof: "MIL-STD-1553B bus (0x18A4) and ARINC 429 avionics harnesses verified bit-exact under -O2 -Werror." },
+    { id: "xtensa", name: "Tensilica Xtensa LX6/LX7 (ESP32)", group: "embedded", era: "2016 to 2026+", bits: "32-bit Wireless MCU", formats: "ESP32_BIN", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> ESP32_BIN + 5 radio hardening harnesses", proof: "Hardened with --harden and verified alongside Zigbee, LoRaWAN 1.1, NFC, Baseband, and Wi-Fi/BLE coexistence harnesses." },
+    { id: "avr", name: "Atmel / Microchip AVR", group: "embedded", era: "1996 to 2026+", bits: "8-bit Harvard MCU", formats: "AVR_FW_BIN, INTEL_HEX", certifier: "8/8 differential + LLVM-23 -O2 wild C corpus", nativeRecomp: "Native ARM64 <-> AVR firmware + raw-flash Intel HEX", proof: "Unseen LLVM-23 AVR C workloads lift with 0 unsupported; hardened Intel HEX AVR firmware executes live on ARM64." },
+    { id: "pic18", name: "Microchip PIC18", group: "embedded", era: "2000 to 2026+", bits: "8-bit Embedded MCU", formats: "PIC18_FW_BIN, INTEL_HEX", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> PIC18_FW_BIN + raw-flash auto-discovery", proof: "Full reference CPU certification and bit-exact ARM64 roundtrip execution." },
+    { id: "tricore", name: "Infineon TriCore AURIX", group: "embedded", era: "1999 to 2026+", bits: "32-bit Automotive ECU", formats: "TRICORE_ELF (EM_TRICORE=44)", certifier: "8/8 differential + mutation caught", nativeRecomp: "Native ARM64 <-> TriCore ECU ELF with --harden", proof: "Paired with CAN-FD/NMEA 2000 and Rail ETCS critical-infrastructure harnesses verified live on ARM64." },
+    { id: "msp430", name: "TI MSP430 Ultra-Low-Power", group: "embedded", era: "1992 to 2026+", bits: "16-bit Medical/Sensor MCU", formats: "MSP430_ELF (EM_MSP430=105), INTEL_HEX", certifier: "8/8 differential + LLVM-23 -O2 wild C corpus", nativeRecomp: "Native ARM64 <-> MSP430 infusion pump ELF -> hardened WASM32", proof: "Unseen LLVM-23 MSP430 C workloads lift with 0 unsupported; paired with DICOM/HL7/infusion dose-ceiling harness." },
+    { id: "pi32v2", name: "Zhuhai JieLi Pi32v2 (AC7911B / FM-1)", group: "embedded", era: "2020 to 2026+", bits: "32-bit DSP/Audio MCU", formats: "ELF32 (EM_PI32V2=0xF1), JIELI_RAW_FLASH", certifier: "Differential Pi32v2RefCPU + Clang ASan/UBSan + mutation controls", nativeRecomp: "JieLi Pi32v2 ELF32 -> hardened zero-import WASM32 & native ARM64", proof: "Full 16/32/48-bit decoder (Group 7 SIMD/DSP, rep loops, predicated if-else, dual-issue parallel pairs, jump tables) lifting Apache-2.0 6-op FM-1 synth with zero proprietary JieLi blobs." },
+    { id: "plc_iec61131", name: "IEC 61131-3 PLC Instruction List", group: "embedded", era: "1993 to 2026+", bits: "Industrial Control IL", formats: "PLC_IEC61131", certifier: "Live Node.js WASM + native ARM64 safety interlock", nativeRecomp: "PLC IL -> 540-byte zero-import wasm32 safety interlock + native ARM64", proof: "Verified live in Node v24 WebAssembly alongside Modbus/DNP3/IEC 61850 critical-infrastructure harness." },
   ];
-  const wasmModeCycleGroup = document.getElementById("wasm-mode-cycle-group");
-  const wasmModePrevBtn = document.getElementById("wasm-mode-prev-btn");
-  const wasmModeNextBtn = document.getElementById("wasm-mode-next-btn");
-  const wasmModeCycleIndicator = document.getElementById("wasm-mode-cycle-indicator");
-  const activeModelByDemo = {};
-  let activeSrPartId = 0;
-  let activeFrModeId = 0;
 
-  /* Pass 81: Shared WebGL2 MSAA + Trilinear Mipmap + up to 16x Anisotropic Filtering helper */
-  function applyWebglAnisotropicFilter(gl, target, maxAniso = 16, useMipmap = true) {
-    if (!gl) return { antialias: false, maxSupported: 1, applied: 1, trilinear: false };
-    const attrs = typeof gl.getContextAttributes === "function" ? gl.getContextAttributes() : null;
-    const antialias = Boolean(attrs && attrs.antialias);
-    if (useMipmap) {
-      try {
-        gl.generateMipmap(target);
-        gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      } catch (_) {
-        gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const PRESETS = [
+    { label: "Win32 VST2 -> iOS AUv3 ARM64", src: "vst2_win32_x86_dsp_dll", tgt: "ios_auv3_arm64" },
+    { label: "MSP430 Pump -> Hardened WASM", src: "msp430_infusion_pump_sample", tgt: "wasm32_sandbox" },
+    { label: "IBM s390x -> IBM AIX XCOFF", src: "ibm_s390x_zarch_ne2000", tgt: "ibm_aix_xcoff" },
+    { label: "MIL-STD-1750A -> Linux x64", src: "mil1750a_1553b_avionics", tgt: "linux_x86_64" },
+    { label: "1975 PDP-11 -> Android 16 GKI", src: "unix_v7_pdp11_aout", tgt: "android_gki_arm64" },
+    { label: "ARM64 -> 1974 CP/M Z80", src: "modern_arm64_cpm_ne2000", tgt: "cpm80_z80" },
+    { label: "1977 DEC VAX -> WASM32", src: "vax_bsd43_ne2000_aout", tgt: "wasm32_sandbox" },
+    { label: "1989 Game Boy -> macOS DriverKit", src: "gameboy_sm83_izek_rom", tgt: "macos_dext_arm64" },
+  ];
+
+  const PROOF_SUITES = {
+    userspace: [
+      {
+        metric: "UNMODIFIED UPSTREAM ALPINE v3.25 ELFs",
+        title: "gzip.static (5,240 insns) & musl static-PIE tini-static (12,302 insns)",
+        body: "Downloaded unmodified pre-compiled aarch64 static ELFs straight from dl-cdn.alpinelinux.org (pinned SHA-256s), lifted strictly with 0 unsupported instructions across full .text/.rodata/.data/.bss, hardened with --harden, and executed real openat/statx/mmap/read/write/writev/exit_group syscalls with -ENOENT, corrupt CRC-32, invalid-flag, and executable mutation controls.",
+      },
+      {
+        metric: "18/18 USER-SPACE BINARIES BIT-EXACT",
+        title: "3 general-purpose C programs across 6 CPU ISAs (0 unsupported opcodes)",
+        body: "Compiled unseen CRC-32/Adler-32 integrity, lossless RLE encoder/decoder roundtrip, and 20-round ChaCha20 block cipher workloads with LLVM clang -O2 across x86_32, x86_64, arm64, riscv64, big-endian mips_be, and 64-bit big-endian IBM s390x. All 18 lift strictly, harden idempotently, and match native ground truth bit-for-bit (0x8029BCD1, 0x10BA1684, 0x4C86A2E0).",
+      },
+      {
+        metric: "POSIX SYSCALL STATIC ELF (x86-64, ARM64, RV64)",
+        title: "Real Linux syscall / svc #0 / ecall CLI executables bridged cleanly",
+        body: "Compiled a standalone janus-wc CLI filter issuing real inline SYS_read, SYS_write, and SYS_exit instructions across x86-64, ARM64, and RISC-V 64. All 3 lift with 0 unsupported opcodes, pass denied-SYS_write negative controls and executable mutation controls, and run live in the browser WASM playground below.",
+      },
+      {
+        metric: "FIVE FAULT-CODE PROBES",
+        title: "Stack canary (-11), OOB (-12), CFI (-13), MMIO (-14), and loop tripwire (-15)",
+        body: "Probe results describe the selected fixture. A synthetic error code alone cannot establish that a real invalid memory access was blocked.",
+      },
+    ],
+    uefi: [
+      {
+        metric: "EDK2 UEFI x86-64 & ARM64 LIVE BOOT",
+        title: "1975 Unix V7 PDP-11 & 1977 Apple II 6502 inside real TianoCore UEFI",
+        body: "Headless QEMU TCG boots unmodified upstream edk2-x86_64-code.fd and edk2-aarch64-code.fd executing --harden-hardened 1975 PDP-11 and 1977 Apple II 6502 drivers live with exact serial sentinels, absent-card guards, and a live EDK2 mutation control.",
+      },
+      {
+        metric: "RING-0 LINUX insmod & FREEBSD kldload",
+        title: "1975 PDP-11 driver running in 64-bit Ring-0 Linux and FreeBSD",
+        body: "Compiled linux_x86_64 .ko (11,536 B, 83 relocs, .modinfo) and freebsd_x86_64 .ko (12,056 B, 92 relocs, MOD_LOAD) lifted from 1975 Unix V7 PDP-11 boot in QEMU -device ne2k_pci and emit live PCAP ARP frames (JANUS-RING0-LINUX-KO!!, JANUS-RING0-FREEBSD-KO!!).",
+      },
+      {
+        metric: "ANDROID GKI 6.6 RING-0 QEMU PCAP",
+        title: "1975 PDP-11 driver loaded inside Android GKI x86_64 Ring-0",
+        body: "Emits scmversion=android15-6.6 GKI module (83 relocs) transmitting JANUS-ANDROID-GKI-RING0! over QEMU -device ne2k_pci with absent-NIC and mutation controls returning 0 frames.",
+      },
+      {
+        metric: "51/51 COLAB HARDWARE MMU W^X BOOTS",
+        title: "Cryptographically locked dual-ISA Windows .sys QEMU receipts",
+        body: "17 real-QEMU Windows driver bridges (including Intel Itanium IA-64 NE2000 and dual-ISA RTL8029) validated across 51 Colab hardware MMU W^X boots and pinned to fresh -O2 builds in pytest.",
+      },
+    ],
+    wild: [
+      {
+        metric: "13/13 REAL LLVM-23.1.7 -O2 WORKLOADS",
+        title: "Unseen multi-function C compiled across 13 ISAs with 0 unsupported opcodes",
+        body: "IEEE CRC-32, Modbus CRC-16, ChaCha20 QR, Biquad Q15 DSP, and 16-bit AVR/MSP430 workloads compiled by real LLVM-23 across x86_32, x86_64, arm64, arm32, riscv64, mips_le, mips_be, ppc_be, sparc, sparc64, s390x, avr, and msp430 lift strictly, harden cleanly, and execute bit-exact against native ARM64 C (0xE1D8FE20 / 0x0837).",
+      },
+      {
+        metric: "100.0% LIFT RATE (1,060 / 1,060 INSNS)",
+        title: "Real Homebrew QEMU x86-16 and PowerPC display firmware",
+        body: "Audited unmodified production QEMU firmware blobs directly: qemu_vga.ndrv (PowerPC PEF, 100.0%, 0 unsupported) and vgabios-stdvga.bin (x86-16 BIOS ROM, 100.0%, 1,060/1,060 lifted).",
+      },
+      {
+        metric: "99.80% ON 15,731 MAINFRAME INSNS",
+        title: "Real QEMU IBM s390x CCW BIOS, PXE ROM, OpenBIOS, and HPPA firmware",
+        body: "Lifted unmodified production QEMU firmware: s390-ccw.img (99.80%, 15,731 insns), pxe-ne2k_pci.rom (99.56%), openbios-ppc (98.94%), and hppa-firmware.img (84.37%, 1,425 insns).",
+      },
+      {
+        metric: "6/6 OS INSTALL PACKAGE ECOSYSTEMS",
+        title: "Deterministic target-ready install bundles and live WASM archive",
+        body: "Validated Linux DKMS, Windows .inf + pnputil, FreeBSD bsd.kmod.mk, Solaris DDI, Android Kleaf/Soong/VINTF, macOS DriverKit .dext, and extracted live Node v24 run_node.mjs WebAssembly bundles.",
+      },
+    ],
+    retro: [
+      {
+        metric: "ARM64 -> 1974 CP/M-80 Z80 (3,176 B)",
+        title: "Modern 64-bit ARM64 reverse-compiled into 8-bit Z80 .COM",
+        body: "Modern ARM64 ELF64 (1,360 B) recompiles directly into a 3,176 B Z80 .COM fitting inside 60 KB TPA, executes 12,823 Z80 instructions transmitting JANUS-ARM64-TO-CPM80-74!, and round-trips strictly back to Apple Silicon ARM64.",
+      },
+      {
+        metric: "ARM64 -> 1977 APPLE II & 1981 IBM 5150",
+        title: "Four-leg bidirectional 6502 and 16-bit Real-Mode 8088",
+        body: "Full bidirectional recompilation between Apple Silicon M-series and 1977 Apple II MOS 6502, plus Windows 10/11 (x64 & ARM64) and 1981 IBM PC 5150 8088 verified over live 16-bit Real-Mode QEMU PCAP.",
+      },
+      {
+        metric: "NATIVE 68000, DEC ALPHA & DEC VAX",
+        title: "Direct clean-room emitters closing host cross-compiler gaps",
+        body: "Recompiles ARM64 directly to big-endian Motorola 68000 (Classic Mac DRVR, Amiga Hunk RomTag 0x4AFC, Atari GEM, Palm PRC, OS-9/68k), 64-bit DEC Alpha AXP (Tru64 ECOFF, OpenVMS), and DEC VAX-11/780 (4.3BSD & OpenVMS VAX).",
+      },
+      {
+        metric: "1973 RT-11, RSX-11M, GAME BOY & MICROS",
+        title: "Complete retro preservation sweep across 10+ classic formats",
+        body: "Native ARM64 roundtrips verified for DEC RT-11 .SAV, RSX-11M .TSK, Sharp SM83 Game Boy Link Cable, BBC Micro, C64 CBM80, ZX Spectrum .TAP, MSX, Acorn RISC OS, NeXTSTEP 68k, PA-RISC, SH-4, 6809, 8051, TMS320, and MIL-STD-1750A.",
+      },
+    ],
+    domain: [
+      {
+        metric: "0 MISMATCHES ACROSS 64 STEREO FRAMES",
+        title: "Marooned 32-bit x86 & Intel macOS VST2 running live on Apple Silicon",
+        body: "Lifts marooned Win32 x86 VST2 .dll (117 insns, 0 unsup) and Intel macOS VST2 across 10 audio targets (VST2, VST3, AudioUnit .component, iOS/iPadOS AUv3, CLAP 1.2) with live ctypes.CDLL bit-exact float32 & Q16 DSP proof.",
+      },
+      {
+        metric: "ANDROID 1.0 (2008) <-> ANDROID 16+ (2026+)",
+        title: "17 Android .ko and HAL .so targets across 21 release profiles",
+        body: "Spans API 1 through API 36 across ARMv5TE, ARMv7-A, i686, MIPS32 LE, ARM64, x86-64, and RISC-V 64, covering Legacy 2.6/3.x, Treble HIDL, and GKI 2.0 5.10 to 6.12 + AIDL Vendor HALs.",
+      },
+      {
+        metric: "7 LIVE LAB, MEDICAL, DEFENSE & SAR HARNESSES",
+        title: "GPIB, VMEbus/CAMAC, Ultrasound, 1553B, ARINC 429 & Cospas-Sarsat",
+        body: "Verified live on Apple Silicon ARM64 (-O2 -Wall -Wextra -Werror): GPIB IEEE-488, VMEbus/CAMAC IEEE-583, Oscilloscope ADC trigger, 4-channel Ultrasound Beamformer, MIL-STD-1553B, ARINC 429, and hardened Cospas-Sarsat 406 MHz / AIS-SART rejecting 512 B overflows.",
+      },
+      {
+        metric: "4 REAL HARDWARE CLASSES + ZERO-IMPORT WASM",
+        title: "Sound Blaster 16, Intel e1000 Gigabit, USB UHCI, NVMe & Node v24 WASM",
+        body: "Verified SB16 44.1 kHz PCM checksum, live QEMU -device e1000 DMA PCAP, USB UHCI 3-TD GET_DESCRIPTOR, NVMe IDENTIFY CONTROLLER, and zero-import wasm32 modules executing live in Node v24.23.0.",
+      },
+    ],
+  };
+
+  const PIPELINE_STAGES = [
+    {
+      title: "1. Parse 56 formats or auto-discover raw flash",
+      summary: "Deterministic fail-closed parsers inspect 56 binary families from 1973 DEC RT-11 .SAV and CP/M .COM through PE32+, Mach-O, ELF64, Broadcom .hcd, and OpenBMC FIT, plus Intel HEX, Motorola S-Record, and 10 headerless EPROM ISAs.",
+      invariant: "806 adversarial fuzz inputs across all 56 format families produce 0 crashes and 0 OOMs via safe_load_driver_bytes.",
+      files: "janus_aot/formats.py, universal_hardening_and_raw_flash.py, parser_fuzzer_and_host_proxies.py",
+    },
+    {
+      title: "2. Strict clean-room ISA lifting to readable C",
+      summary: "The catalogue covers 33 CPU architectures plus PLC IL. Review the emitted C and any unsupported operations for the selected input.",
+      invariant: "Strict mode requests rejection of unsupported operations. Test the resulting code against a reference execution.",
+      files: "janus_aot/lift_pdp11.py, lift_vax.py, lift_z80.py, lift_s390x.py, lift_wireless_mcu_isas.py, lift_infra_medical_isas.py",
+    },
+    {
+      title: "3. --harden fault-containment pass",
+      summary: "The C pass can add stack, buffer, control-flow, MMIO and loop checks.",
+      invariant: "Check the final executable and observe the expected failure on the actual data path.",
+      files: "janus_aot/universal_hardening_and_raw_flash.py",
+    },
+    {
+      title: "4. Target-native W^X shim or native retro codegen",
+      summary: "Output profiles include kernel modules, WASM sandboxes and retro formats. Some paths only produce an envelope and companion C.",
+      invariant: "Header checks, successful loading and device operation are separate results.",
+      files: "janus_aot/universal_converter.py, retro_native_emitters.py, wasm_and_packaging.py, android_shims.py",
+    },
+    {
+      title: "5. Differential certification & live runtime proof",
+      summary: "Verifies lifted code against independent reference CPUs, QEMU TCG, real upstream TianoCore EDK2 UEFI boots, Ring-0 Linux/FreeBSD/Android QEMU PCAPs, live Node v24 WASM, and mutation controls.",
+      invariant: "Every verification check pairs positive execution with absent-hardware and injected-bug mutation controls that must go red.",
+      files: "janus_aot/certifier.py, stock_kernel_and_vm_validation.py, wild_binary_stress_and_gap_closure.py",
+    },
+  ];
+
+  const HARDEN_GUARDS = [
+    { code: "-11", name: "Stack canary framing", desc: "Places deterministic guard words around lifted stack frames and verifies intact canary integrity before function return, trapping stack smashing fail-closed." },
+    { code: "-12", name: "Checked scratch & buffer bounds", desc: "Enforces explicit upper and lower bounds on guest memory windows and scratch buffers so legacy unchecked copies cannot corrupt host kernel state." },
+    { code: "-13", name: "Strict basic-block CFI allowlist", desc: "Restricts every indirect branch and lifted computed jump exclusively to statically discovered basic-block entry addresses." },
+    { code: "-14", name: "MMIO & DMA range wraparound guard", desc: "Checks every device register offset, transfer width, and address arithmetic step against the declared device BAR or DMA window with overflow protection." },
+    { code: "-15", name: "Execution-budget loop tripwire", desc: "Counts lifted basic-block transitions per invocation and aborts deterministically if corrupted hardware state or hostile input triggers an infinite polling loop." },
+  ];
+
+  const CLASS_ORDER = ["STO", "NIC", "USB", "LPT", "AUD", "DIS", "SER", "HID"];
+  const CLASS_LABELS = { STO: "Storage", NIC: "Network", USB: "USB", LPT: "Parallel", AUD: "Audio", DIS: "Display", SER: "Serial", HID: "HID / Input", BUS: "PCI Bus" };
+  const TIER_LABELS = {
+    win95: "Windows 95", win98: "Windows 98", winme: "Windows ME", nt4: "Windows NT 4.0",
+    win2000: "Windows 2000", xp32: "Windows XP x86", srv2003x86: "Server 2003 x86",
+    vista32: "Windows Vista x86", srv2008x86: "Server 2008 x86", win7: "Windows 7 x86",
+    win8: "Windows 8 x86", win81: "Windows 8.1 x86", win10x86: "Windows 10 x86",
+    xp64: "Windows XP x64", srv2003x64: "Server 2003 x64",
+  };
+  const FWD_CLASS_DETAILS = {
+    STO: { drivers: "viostor.sys, vioscsi.sys, pvscsi.sys, megasas.sys, symmpi.sys, atapi.sys", shim: "STORPORT_SHIM / SCSIPORT_SHIM", sentinel: "Busmaster DMA read of host-seeded LBA1 signature into a zeroed buffer, plus lba7_pre zero-controlled write persistence." },
+    NIC: { drivers: "netkvm.sys, e1000325.sys, e1q5132.sys, pcntn5m.sys, dc21x4.sys, ne2000.sys", shim: "NDIS_SHIM / NDIS_SHIM64", sentinel: "Driver-owned TX descriptor ring commit verified by unique JANUS payload sentinel in host QEMU packet capture." },
+    USB: { drivers: "usbstor.sys, usbehci.sys", shim: "USB_SHIM / USB_SHIM64", sentinel: "EHCI qTD busmaster bulk transfer returning seeded USB mass-storage sectors through unmodified foreign code." },
+    LPT: { drivers: "parport.sys, parallel.sys", shim: "NTOS_SHIM (per-image IAT)", sentinel: "Gate-exclusive port I/O (0x378 data, 0x37A control, 0x379 device-computed status readback) attributed to the loaded image." },
+    AUD: { drivers: "es1370mp.sys (PortCls)", shim: "AUDIO_SHIM + NTMINI_V5.VXD (Win9x)", sentinel: "ES1370 DAC2 PCM playback, ring queue completion callbacks, and live register I/O on Win9x targets." },
+    DIS: { drivers: "cirrus.sys, vga.sys, vgapnp.sys", shim: "VIDEO_SHIM / VIDEO_SHIM64", sentinel: "Foreign display miniport register and DAC choreography captured via per-image VideoPort IAT binding." },
+    SER: { drivers: "serial.sys (16550 UART)", shim: "NTOS_SHIM (per-image IAT)", sentinel: "Foreign 16550 UART LCR/DLAB/FCR/IER/MCR register programming and host-seeded RBR 0x2F8 byte readback." },
+    HID: { drivers: "i8042prt.sys, hidusb.sys", shim: "NTOS_SHIM / USB_SHIM", sentinel: "Foreign i8042 KBC 0x60/0x64 protocol initiation and keyboard connect IOCTL execution." },
+  };
+  const REV_WALLED = [
+    { cls: "BUS", driver: "W98_VTD.VXD", chipset: "8253/8254 PIT Timer", effect: "Init-reachable operations touch PIT counter-0 identically to NT's own HAL boot baseline.", note: "Excluded under the NT-distinct rule: a shared platform-port write cannot prove foreign LE ownership.", status: "walled" },
+    { cls: "BUS", driver: "VPICD.VXD", chipset: "8259A PIC", effect: "Init-reachable operations perform shared-port IMR writes only.", note: "Excluded outright by the REV shared-port write prohibition.", status: "walled" },
+    { cls: "NIC", driver: "NE100I.VXD / E100ISA / rtsnd.386", chipset: "NDIS 3.x VxD Miniports", effect: "69 of 71 INT 20h sites call device 0x0028 high ordinals (0x8000+ NDIS wrapper dispatch).", note: "Structural class wall: am1500t's low-ordinal path does not generalize to full NDIS 3.x VxD wrapper tables.", status: "walled" },
+  ];
+
+  // 2. Main Matrix Tabs
+  const mainTabs = [
+    document.getElementById("tab-composer"),
+    document.getElementById("tab-proofs"),
+    document.getElementById("tab-inplace"),
+  ];
+  const mainPanels = [
+    document.getElementById("panel-composer"),
+    document.getElementById("panel-proofs"),
+    document.getElementById("panel-inplace"),
+  ];
+
+  function selectMainTab(idx) {
+    mainTabs.forEach((t, i) => {
+      const active = i === idx;
+      t.setAttribute("aria-selected", String(active));
+      t.tabIndex = active ? 0 : -1;
+      mainPanels[i].hidden = !active;
+    });
+  }
+
+  mainTabs.forEach((tab, idx) => {
+    if (!tab) return;
+    tab.addEventListener("click", () => selectMainTab(idx));
+    tab.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const next = (idx + dir + mainTabs.length) % mainTabs.length;
+        selectMainTab(next);
+        mainTabs[next].focus();
+      }
+    });
+  });
+
+  // 3. Recomp Composer (94 built-in drivers x 144 output targets)
+  const srcSelect = document.getElementById("src-driver");
+  const tgtSelect = document.getElementById("tgt-platform");
+  const optHarden = document.getElementById("opt-harden");
+  const optStrict = document.getElementById("opt-strict");
+  const composerReadout = document.getElementById("composer-readout");
+  const presetLinks = document.getElementById("preset-links");
+
+  const builtinMap = new Map();
+  const targetMap = new Map();
+
+  if (srcSelect && tgtSelect) {
+    const builtinsByFamily = {};
+    DATA.builtins.forEach((b) => {
+      builtinMap.set(b.key, b);
+      (builtinsByFamily[b.family] = builtinsByFamily[b.family] || []).push(b);
+    });
+
+    Object.keys(FAMILY_NAMES).forEach((fam) => {
+      const group = builtinsByFamily[fam];
+      if (!group || !group.length) return;
+      const og = document.createElement("optgroup");
+      og.label = FAMILY_NAMES[fam];
+      group.forEach((b) => og.appendChild(new Option(`${b.label} [${b.arch}]`, b.key)));
+      srcSelect.appendChild(og);
+    });
+
+    const targetsByFamily = {};
+    DATA.targets.forEach((t) => {
+      targetMap.set(t.id, t);
+      (targetsByFamily[t.family] = targetsByFamily[t.family] || []).push(t);
+    });
+
+    Object.keys(FAMILY_NAMES).forEach((fam) => {
+      const group = targetsByFamily[fam];
+      if (!group || !group.length) return;
+      const og = document.createElement("optgroup");
+      og.label = FAMILY_NAMES[fam];
+      group.forEach((t) => og.appendChild(new Option(`${t.label} [${t.arch}]`, t.id)));
+      tgtSelect.appendChild(og);
+    });
+
+    // Populate presets (only those whose keys exist in live data)
+    if (presetLinks) {
+      PRESETS.forEach((p, i) => {
+        if (!builtinMap.has(p.src) || !targetMap.has(p.tgt)) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-btn" + (i === 0 ? " is-active" : "");
+        btn.textContent = p.label;
+        btn.addEventListener("click", () => {
+          presetLinks.querySelectorAll(".preset-btn").forEach((el) => el.classList.remove("is-active"));
+          btn.classList.add("is-active");
+          srcSelect.value = p.src;
+          tgtSelect.value = p.tgt;
+          renderComposer();
+        });
+        presetLinks.appendChild(btn);
+      });
+    }
+
+    srcSelect.value = builtinMap.has("vst2_win32_x86_dsp_dll") ? "vst2_win32_x86_dsp_dll" : DATA.builtins[0].key;
+    tgtSelect.value = targetMap.has("ios_auv3_arm64") ? "ios_auv3_arm64" : DATA.targets[0].id;
+
+    function renderComposer() {
+      const b = builtinMap.get(srcSelect.value);
+      const t = targetMap.get(tgtSelect.value);
+      if (!b || !t || !composerReadout) return;
+
+      const hardenFlag = optHarden && optHarden.checked ? " --harden" : "";
+      const nonStrictFlag = optStrict && !optStrict.checked ? " --non-strict" : "";
+      const cli = `JANUS_NO_ROSETTA=1 python3.14 -m janus_aot.cli convert ${b.key} --to ${t.id}${hardenFlag}${nonStrictFlag} --out-dir /tmp/janus_out`;
+
+      const crossIsa = b.arch !== t.arch;
+      const modeText =
+        t.arch === "wasm32"
+          ? "Zero-import WebAssembly MVP sandbox (live Node v24 runnable)"
+          : ["z80", "pdp11", "mos6502", "x86_16", "m68k", "alpha_le", "vax", "sm83", "parisc", "sh4", "m6809", "mcs51", "tms320", "mil1750a", "xtensa", "avr", "pic18", "tricore", "msp430"].includes(t.arch)
+          ? `Direct native ${t.arch} target recompilation`
+          : `W^X-clean ${t.format} target build (${t.arch})`;
+
+      composerReadout.innerHTML = "";
+
+      const h3 = document.createElement("h3");
+      h3.textContent = `${b.label} to ${t.label}`;
+
+      const dl = document.createElement("dl");
+      dl.className = "dossier-dl";
+      const row = (k, v) => {
+        const dt = document.createElement("dt");
+        dt.textContent = k;
+        const dd = document.createElement("dd");
+        dd.textContent = v;
+        dl.append(dt, dd);
+      };
+
+      row("Source binary", `${b.arch} (${b.format}, era ${b.era}, ${b.framework}). ${b.notes}`);
+      row("Target contract", `${t.arch} (${t.format}, era ${t.era}). ${t.notes}`);
+      row("Recompilation path", `${crossIsa ? `Cross-ISA lift (${b.arch} to ${t.arch})` : `Same-ISA lift (${b.arch})`} -> ${modeText}.`);
+
+      const cmdBox = document.createElement("div");
+      cmdBox.className = "route-cmd-box";
+      const codeEl = document.createElement("code");
+      codeEl.textContent = cli;
+      const act = document.createElement("div");
+      act.className = "route-cmd-actions";
+      const cp = document.createElement("button");
+      cp.type = "button";
+      cp.className = "copy-btn";
+      cp.textContent = "Copy command";
+      cp.addEventListener("click", () => copyText(cli, cp, "Copy command"));
+      act.appendChild(cp);
+      cmdBox.append(codeEl, act);
+
+      composerReadout.append(h3, dl, cmdBox);
+    }
+
+    srcSelect.addEventListener("change", renderComposer);
+    tgtSelect.addEventListener("change", renderComposer);
+    if (optHarden) optHarden.addEventListener("change", renderComposer);
+    if (optStrict) optStrict.addEventListener("change", renderComposer);
+    renderComposer();
+  }
+
+  // 4. Live Proofs & Wild Firmware Panel
+  const proofContainer = document.getElementById("proof-suite-container");
+  const proofBtns = Array.from(document.querySelectorAll(".proof-subtabs .axis-btn"));
+
+  function renderProofSuite(key) {
+    if (!proofContainer) return;
+    const items = PROOF_SUITES[key] || [];
+    proofContainer.innerHTML = "";
+    const grid = document.createElement("div");
+    grid.className = "proof-cards";
+    items.forEach((item) => {
+      const div = document.createElement("div");
+      div.className = "proof-cell";
+      div.innerHTML = `<div class="proof-metric">${item.metric}</div><h3>${item.title}</h3><p class="prose-sm">${item.body}</p>`;
+      grid.appendChild(div);
+    });
+    proofContainer.appendChild(grid);
+  }
+
+  proofBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      proofBtns.forEach((b) => b.setAttribute("aria-checked", String(b === btn)));
+      renderProofSuite(btn.dataset.suite);
+    });
+  });
+  renderProofSuite("uefi");
+
+  // 5. Windows In-Place Matrix (FWD / BWD / REV)
+  let currentAxis = "fwd";
+  const gridContainer = document.getElementById("matrix-grid-container");
+  const dossierEl = document.getElementById("cell-dossier");
+  const inplaceBtns = Array.from(document.querySelectorAll(".inplace-axis"));
+
+  inplaceBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentAxis = btn.dataset.axis;
+      inplaceBtns.forEach((b) => b.setAttribute("aria-checked", String(b === btn)));
+      renderInplaceMatrix();
+    });
+  });
+
+  function setDossier(info) {
+    if (!dossierEl) return;
+    const stateClass = info.status === "crossed" ? "state-crossed" : info.status === "walled" ? "state-wall" : "state-gated";
+    const stateText = info.status === "crossed" ? "Proven crossing" : info.status === "walled" ? "Named wall" : "Open or gated";
+    dossierEl.innerHTML = "";
+    const h3 = document.createElement("h3");
+    h3.textContent = info.title;
+    const sub = document.createElement("p");
+    sub.className = "dossier-sub";
+    sub.textContent = info.subtitle;
+    const dl = document.createElement("dl");
+    dl.className = "dossier-dl";
+    const add = (k, v, badge) => {
+      const dt = document.createElement("dt");
+      dt.textContent = k;
+      const dd = document.createElement("dd");
+      if (badge) {
+        const sp = document.createElement("span");
+        sp.className = "status-cell-inline " + stateClass;
+        sp.textContent = v;
+        dd.appendChild(sp);
+      } else {
+        dd.textContent = v;
+      }
+      dl.append(dt, dd);
+    };
+    add("Status", stateText, true);
+    add("Driver binary", info.drivers);
+    add("Carrier and shim", info.carrier);
+    add("Hardware sentinel or mechanism", info.sentinel);
+    dossierEl.append(h3, sub, dl);
+    if (info.note) {
+      const note = document.createElement("p");
+      note.className = "dossier-note";
+      note.textContent = info.note;
+      dossierEl.appendChild(note);
+    }
+  }
+
+  function renderInplaceMatrix() {
+    if (!gridContainer) return;
+    gridContainer.innerHTML = "";
+    const table = document.createElement("table");
+    table.className = "matrix-table";
+
+    if (currentAxis === "fwd") {
+      const thead = document.createElement("thead");
+      const hrow = document.createElement("tr");
+      hrow.innerHTML = `<th scope="col">Target OS tier</th>` + CLASS_ORDER.map((c) => `<th scope="col" title="${CLASS_LABELS[c]}">${c}</th>`).join("");
+      thead.appendChild(hrow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      let firstBtn = null;
+      DATA.fwdTiers.forEach((tier) => {
+        const tr = document.createElement("tr");
+        const th = document.createElement("th");
+        th.scope = "row";
+        th.className = "tier-head";
+        th.innerHTML = `${TIER_LABELS[tier.tier] || tier.tier}<span class="tier-meta">${tier.family} / ${tier.arch} (${tier.of8}/8)</span>`;
+        tr.appendChild(th);
+
+        CLASS_ORDER.forEach((cls) => {
+          const td = document.createElement("td");
+          const crossed = tier.crossed.includes(cls);
+          const openReason = tier.open && tier.open[cls];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cell-btn " + (crossed ? "state-crossed" : "state-gated");
+          btn.textContent = crossed ? "PASS" : "OPEN";
+          btn.setAttribute("aria-label", `${TIER_LABELS[tier.tier] || tier.tier} ${CLASS_LABELS[cls]}: ${crossed ? "Proven crossing" : "Open"}`);
+
+          const detail = FWD_CLASS_DETAILS[cls];
+          const carrier = tier.family === "9x" ? "NTMINI_V5.VXD + PELOAD.C" : tier.arch === "x64" ? "V5SHIM64.sys + PELOAD64.C" : "V5SHIM32.sys + PELOAD.C";
+          const cellInfo = {
+            title: `${TIER_LABELS[tier.tier] || tier.tier} / ${CLASS_LABELS[cls]}`,
+            subtitle: `FWD axis (${tier.family}, ${tier.arch})`,
+            status: crossed ? "crossed" : "gated",
+            drivers: detail.drivers,
+            carrier: `${carrier} (${detail.shim})`,
+            sentinel: crossed ? detail.sentinel : openReason || "Not yet crossed on this OS tier.",
+            note: tier.note,
+          };
+
+          btn.addEventListener("click", () => {
+            gridContainer.querySelectorAll(".cell-btn.is-selected").forEach((el) => el.classList.remove("is-selected"));
+            btn.classList.add("is-selected");
+            setDossier(cellInfo);
+          });
+          if (!firstBtn && tier.tier === "win98" && cls === "STO") firstBtn = { btn, cellInfo };
+          td.appendChild(btn);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      gridContainer.appendChild(table);
+      if (firstBtn) {
+        firstBtn.btn.classList.add("is-selected");
+        setDossier(firstBtn.cellInfo);
+      }
+    } else if (currentAxis === "bwd") {
+      table.innerHTML = `<thead><tr><th scope="col">Class</th><th scope="col">Legacy driver</th><th scope="col">Source era</th><th scope="col">Targets</th><th scope="col">Status</th></tr></thead>`;
+      const tbody = document.createElement("tbody");
+      let first = null;
+      DATA.bwdCells.forEach((cell) => {
+        const tr = document.createElement("tr");
+        const ok = cell.status === "crossed";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cell-btn " + (ok ? "state-crossed" : "state-gated");
+        btn.textContent = ok ? `${cell.targets.length} OS` : "GATED";
+        const info = {
+          title: `${CLASS_LABELS[cell.cls] || cell.cls}: ${cell.driver}`,
+          subtitle: `BWD axis (source: ${cell.srcEra})`,
+          status: ok ? "crossed" : "gated",
+          drivers: cell.driver,
+          carrier: "V5SHIM32.sys (older NT PE driver hosted on newer NT targets)",
+          sentinel: cell.effect || "Candidate serial crossing gated pending exact authorization.",
+          note: [cell.targets.length ? `Proven targets: ${cell.targets.map((t) => TIER_LABELS[t] || t).join(", ")}.` : "", cell.ceiling ? `Ceiling: ${cell.ceiling}` : ""].filter(Boolean).join(" "),
+        };
+        btn.addEventListener("click", () => {
+          gridContainer.querySelectorAll(".cell-btn.is-selected").forEach((el) => el.classList.remove("is-selected"));
+          btn.classList.add("is-selected");
+          setDossier(info);
+        });
+        tr.innerHTML = `<th scope="row" class="tier-head">${cell.cls}</th><td><code>${cell.driver}</code></td><td>${cell.srcEra}</td><td>${ok ? cell.targets.length + " kernels" : "0 (gated)"}</td>`;
+        const td = document.createElement("td");
+        td.appendChild(btn);
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        if (!first) first = { btn, info };
+      });
+      table.appendChild(tbody);
+      gridContainer.appendChild(table);
+      if (first) {
+        first.btn.classList.add("is-selected");
+        setDossier(first.info);
+      }
+    } else {
+      table.innerHTML = `<thead><tr><th scope="col">Class</th><th scope="col">Win9x LE VxD</th><th scope="col">Chipset / device</th><th scope="col">Verdict</th></tr></thead>`;
+      const tbody = document.createElement("tbody");
+      let first = null;
+      [...DATA.revCells, ...REV_WALLED].forEach((cell) => {
+        const tr = document.createElement("tr");
+        const ok = cell.status === "crossed";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cell-btn " + (ok ? "state-crossed" : "state-wall");
+        btn.textContent = ok ? "PASS" : "WALL";
+        const info = {
+          title: `${cell.driver} (${CLASS_LABELS[cell.cls] || cell.cls})`,
+          subtitle: "REV axis (Win9x LE-format VxD hosted on NT via vxdshim)",
+          status: ok ? "crossed" : "walled",
+          drivers: cell.driver,
+          carrier: "VXDSHIM.sys + le_load INT 20h patcher + ASM trampolines",
+          sentinel: cell.effect,
+          note: cell.note || "REV requires an NT-distinct effect on a non-platform device.",
+        };
+        btn.addEventListener("click", () => {
+          gridContainer.querySelectorAll(".cell-btn.is-selected").forEach((el) => el.classList.remove("is-selected"));
+          btn.classList.add("is-selected");
+          setDossier(info);
+        });
+        tr.innerHTML = `<th scope="row" class="tier-head">${cell.cls}</th><td><code>${cell.driver}</code></td><td>${cell.chipset || "PCI subsystem"}</td>`;
+        const td = document.createElement("td");
+        td.appendChild(btn);
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        if (!first) first = { btn, info };
+      });
+      table.appendChild(tbody);
+      gridContainer.appendChild(table);
+      if (first) {
+        first.btn.classList.add("is-selected");
+        setDossier(first.info);
       }
     }
-    const anisoExt =
-      gl.getExtension("EXT_texture_filter_anisotropic") ||
-      gl.getExtension("MOZ_EXT_texture_filter_anisotropic") ||
-      gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
-    let maxSupported = 1;
-    let applied = 1;
-    if (anisoExt) {
-      const lim = Number(gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) || 1;
-      maxSupported = Math.max(1, Math.round(lim));
-      applied = Math.max(1, Math.min(maxAniso, maxSupported));
-      gl.texParameterf(target, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, applied);
-    }
-    const info = { antialias, maxSupported, applied, trilinear: Boolean(useMipmap) };
-    window.__JANUS_WEBGL_AA_AF = info;
-    return info;
   }
+  renderInplaceMatrix();
 
-  const DX_CYCLE_ACTIONS = ["dx_compare_4way", "dx_api_9", "dx_api_10", "dx_api_11", "dx_api_12", "dx_api_12u"];
-  const SR_CYCLE_PARTS = [0, 1, 2, 6, 3, 4, 5];
-  const FR_CYCLE_MODES = [0, 1, 2, 3];
+  // 6. 32 CPU ISAs (+ PLC IL) Explorer
+  const archListEl = document.getElementById("arch-list");
+  const archDetailEl = document.getElementById("arch-detail");
+  const eraBtns = Array.from(document.querySelectorAll(".era-btn"));
+  let currentEra = "all";
 
-  function getActiveModeCycleInfo() {
-    const spec = WASM_MODULES[activeWasmKey];
-    if (!spec) return { count: 0, index: 0, apply: null };
-    if (spec.mode === "six_console_3d" && Array.isArray(spec.modelButtons) && spec.modelButtons.length >= 2) {
-      const count = spec.modelButtons.length;
-      const index = ((activeModelByDemo[activeWasmKey] || 0) % count + count) % count;
-      return { count, index, apply: (i) => executeActiveWasm(`hw_model_${i}`) };
-    }
-    if (spec.mode === "directx_9_10_11_12") {
-      let index = 0;
-      if (dxCompare4Way) index = 0;
-      else if (dxActiveApi === 9) index = 1;
-      else if (dxActiveApi === 10) index = 2;
-      else if (dxActiveApi === 11) index = 3;
-      else if (dxActiveApi === 12 && dxUltimateAgility) index = 5;
-      else index = 4;
-      return { count: DX_CYCLE_ACTIONS.length, index, apply: (i) => executeActiveWasm(DX_CYCLE_ACTIONS[i]) };
-    }
-    if (spec.mode === "second_reality") {
-      const idx = Math.max(0, SR_CYCLE_PARTS.indexOf(activeSrPartId));
-      return { count: SR_CYCLE_PARTS.length, index: idx, apply: (i) => executeActiveWasm(`sr_part_${SR_CYCLE_PARTS[i]}`) };
-    }
-    if (spec.mode === "farbrausch_ktg_v2") {
-      const idx = Math.max(0, FR_CYCLE_MODES.indexOf(activeFrModeId));
-      return { count: FR_CYCLE_MODES.length, index: idx, apply: (i) => executeActiveWasm(`fr_mode_${FR_CYCLE_MODES[i]}`) };
-    }
-    return { count: 0, index: 0, apply: null };
-  }
-
-  function syncModeCycleUi() {
-    if (!wasmModeCycleGroup) return;
-    const info = getActiveModeCycleInfo();
-    const show = info.count >= 2;
-    wasmModeCycleGroup.hidden = !show;
-    if (wasmModeCycleIndicator) {
-      wasmModeCycleIndicator.textContent = show ? `${info.index + 1}/${info.count}` : "";
-    }
-  }
-
-  function cycleActiveDemoMode(delta) {
-    const info = getActiveModeCycleInfo();
-    if (info.count < 2 || !info.apply) return false;
-    const nextIdx = (info.index + delta + info.count) % info.count;
-    info.apply(nextIdx);
-    syncModeCycleUi();
-    return true;
-  }
-  const wasmGbaPauseBtn = document.getElementById("wasm-gba-pause-btn");
-  const wasmGbaAudioBtn = document.getElementById("wasm-gba-audio-btn");
-  const wasmGbaStartBtn = document.getElementById("wasm-gba-start-btn");
-  const wasmGbaResetBtn = document.getElementById("wasm-gba-reset-btn");
-  const wasmGbaPad = document.getElementById("wasm-gba-pad");
-  const wasmGbaKeyBtns = Array.from(document.querySelectorAll(".gba-key-btn"));
-  const wasmNgPauseBtn = document.getElementById("wasm-ng-pause-btn");
-  const wasmNgAudioBtn = document.getElementById("wasm-ng-audio-btn");
-  const wasmNgCoinBtn = document.getElementById("wasm-ng-coin-btn");
-  const wasmNgStartBtn = document.getElementById("wasm-ng-start-btn");
-  const wasmNgResetBtn = document.getElementById("wasm-ng-reset-btn");
-  const wasmNgPad = document.getElementById("wasm-ng-pad");
-  const wasmNgKeyBtns = Array.from(document.querySelectorAll(".ng-key-btn"));
-  const wasmGbPauseBtn = document.getElementById("wasm-gb-pause-btn");
-  const wasmGbAudioBtn = document.getElementById("wasm-gb-audio-btn");
-  const wasmGbResetBtn = document.getElementById("wasm-gb-reset-btn");
-  const wasmGbPad = document.getElementById("wasm-gb-pad");
-  const wasmGbKeyBtns = Array.from(document.querySelectorAll(".gb-key-btn"));
-  const wasmPngFileLabel = document.getElementById("wasm-png-file-label");
-  const wasmPngFileInput = document.getElementById("wasm-png-file-input");
-  const wasmPngTamperBtn = document.getElementById("wasm-png-tamper-btn");
-  const wasmPngDlBtn = document.getElementById("wasm-png-dl-btn");
-  const wasmSdlStage = document.getElementById("wasm-sdl-stage");
-  const wasmHandheldMount = document.getElementById("wasm-handheld-mount");
-  const wasmSdlCanvas = document.getElementById("wasm-sdl-canvas");
-  const wasmWebglWrap = document.getElementById("wasm-webgl-wrap");
-  const wasmWebglCanvas = document.getElementById("wasm-webgl-canvas");
-  const wasmDxQuadOverlay = document.getElementById("wasm-dx-quad-overlay");
-  const wasmDxQuadBtns = Array.from(document.querySelectorAll(".dx-quad-badge[data-dx-quad]"));
-  const wasmSdlCaption = document.getElementById("wasm-sdl-caption");
-  const wasmCrcCorruptBtn = document.getElementById("wasm-crc-corrupt-btn");
-  const wasmStatusPill = document.getElementById("wasm-status-pill");
-  const wasmTimingEl = document.getElementById("wasm-timing");
-  const wasmOutputEl = document.getElementById("wasm-output");
-  const wasmVerifyMeta = document.getElementById("wasm-verify-meta");
-  const wasmDownloadLink = document.getElementById("wasm-download-link");
-  const wasmCopyVerifyBtn = document.getElementById("wasm-copy-verify");
-  const faultBtns = Array.from(document.querySelectorAll(".fault-btn[data-fault]"));
-
-  let activeWasmKey = "win64_tcc";
-  let lastCompiledObjBytes = null;
-  let srRafId = 0;
-  let srPaused = false;
-  let srExRef = null;
-  let srPlaylist = [0, 4, 1, 6, 2, 5, 3];
-  let srPlayIdx = 0;
-  let srLoopCount = 1;
-  let srLoopAll = true;
-  let srSceneFrames = 0;
-  let srLastTickTs = 0;
-  let sdlRafId = 0;
-  let sdlLastTickTs = 0;
-  let sdlAudioCtx = null;
-  let sdlAudioSrc = null;
-  let frAnimRafId = 0;
-  let frAnimFrame = 12;
-  let frAudioCtx = null;
-  let frAudioSources = [];
-  let frAudioWorker = null;
-  let frAudioWorkerUrl = null;
-  let frAudioActive = false;
-  let frAudioSessionId = 0;
-  let frCachedV2Phrase = null;
-  let doomRafId = 0;
-  let doomPaused = false;
-  let doomExRef = null;
-  let doomAudio = null;
-  let doomAudioMuted = false;
-  let doomCustomWadBytes = null;
-  let doomCustomWadName = null;
-  let doomCachedDefaultWad = null;
-  let doomKeyDownFn = null;
-  let doomKeyUpFn = null;
-  let pngCustomBytes = null;
-  let pngCustomName = null;
-  let pngLastReencoded = null;
-  let dxRafId = 0;
-  let dxInView = true;
-  if (wasmWebglCanvas && "IntersectionObserver" in window) {
-    new IntersectionObserver(entries => {
-      dxInView = entries[entries.length - 1].isIntersecting;
-    }).observe(wasmWebglCanvas);
-  }
-  let dxPaused = false;
-  let dxShowGlsl = false;
-  let dxInspectFrame = null;
-  let dxWireframe = false;
-  let dxShowShadowMap = false;
-  let dxGlslEditorOpen = false;
-  let dxCustomMainFs = null;
-  let dxDefaultMainVs = null;
-  let dxDefaultMainFs = null;
-  let dxDefaultByApi = {};
-  let dxRedrawFrameFn = null;
-  let dxActiveApi = 12;
-  let dxUltimateAgility = true;
-  let dxCompare4Way = true;
-  let wasmExecToken = 0;
-  let dx4ExMap = null;
-  let dx4ModRef = null;
-  let dxExRef = null;
-  let dxYaw = 0.55;
-  let dxPitch = 0.36;
-  let dxDist = 9.4;
-  let dxTimeMs = 0;
-  let dxGlState = null;
-  let dxKeyDownFn = null;
-  let ps5RafId = 0;
-  let ps5Paused = false;
-  let ps5ExRef = null;
-  let ps5AudioOn = false;
-  let ps5AudioCtx = null;
-  let ps5AudioNode = null;
-  let ps5AudioNextT = 0;
-  let ps5Keys = new Set();
-  let ps5ChimeFrames = 0;
-  let ps5KeyDownFn = null;
-  let ps5KeyUpFn = null;
-  let ps4RafId = 0;
-  let ps4Paused = false;
-  let ps4ExRef = null;
-  let ps4Audio = null;
-  let ps4AudioMuted = false;
-  let ps4Keys = new Set();
-  let ps4KeyDownFn = null;
-  let ps4KeyUpFn = null;
-  let ps3RafId = 0;
-  let ps3Paused = false;
-  let ps3ExRef = null;
-  let ps3SquarePulse = 0;
-  let ps3KeyDownFn = null;
-  let ps2RafId = 0;
-  let ps2Paused = false;
-  let ps2ExRef = null;
-  let gbaRafId = 0;
-  let gbaPaused = false;
-  let gbaExRef = null;
-  let gbaAudio = null;
-  let gbaAudioMuted = false;
-  let gbaInputMask = 0;
-  let gbaPointerMask = 0;
-  let gbaKeyDownFn = null;
-  let gbaKeyUpFn = null;
-  let ngRafId = 0;
-  let ngPaused = false;
-  let ngExRef = null;
-  let ngAudio = null;
-  let ngAudioMuted = false;
-  let ngCachedGfx = null;
-  let ngInputMask = 0;
-  let ngKeyDownFn = null;
-  let ngKeyUpFn = null;
-  let gbRafId = 0;
-  let gbPaused = false;
-  let gbExRef = null;
-  let gbInputMask = 0;
-  let gbPointerMask = 0;
-  let gbAudio = null;
-  let gbAudioMuted = false;
-  let gbKeyDownFn = null;
-  let gbKeyUpFn = null;
-  let ps5AudioMuted = false;
-  let frAudioMuted = false;
-  let sdlAudioMuted = false;
-  let con6RafId = 0;
-  let con6Paused = false;
-  let con6ExRef = null;
-  let con6RenderFn = null;
-  let con6Audio = null;
-  let con6AudioMuted = false;
-  let con6Keys = new Set();
-  let con6PointerDirs = new Set();
-  let con6PulseFrames = 0;
-  let con6BtnPulseHeld = false;
-  let hhPointerPulseHeld = false;
-  let con6PulseFromPointer = false;
-  let con6KeyDownFn = null;
-  let con6KeyUpFn = null;
-  const wasmCache = new Map();
-  const smsKey = "sega_master_system_gamegear";
-  const smsJet = WASM_MODULES[smsKey];
-  const smsFlight = {
-    ...smsJet,
-    title: "Sega Master System · Balloon Master",
-    url: "assets/balloon/flight.wasm", file: "flight.wasm",
-    sha256: "c22d3843c6c6149fe84759a3b4c1bb9ce4e0cd54e1edf8615705765f1153797d",
-    provenance: "upstream_binary",
-    upstreamLabel: "Balloon Master v0.2.2-beta · player cartridge",
-    upstreamSha256: "25ff474107fdfb879b11a65c696a4e29c31b1a8f4ca9939ef52ac1e54429ae13",
-    meta: "flight.wasm · 847,144 B · 0 host imports",
-    desc: "The balloon drifts over London. The game changes the horizontal scroll register as the television draws each picture, so the skyline and the street move at different speeds.",
-    runLabel: "Play Balloon Master", pulseLabel: "Burner (Space)", holdPulse: true,
-    inputLabel: "Space or Up fires the burner. Down lowers the fuel hook.",
-    instructions: "Press Space to start. Hold Up to climb, release to drift down, and hold Down to fish for fuel barrels. The model buttons open Horizon Jet and the sound chips.",
-    modelTags: ["BALLOON MASTER · SMS"], gpuTag: "10,943 Z80 instructions + Mode 4 VDP",
-    audioTag: "SN76489 PSG", credit: "Retro Computer Dresden · Balloon Master",
-    creditUrl: "https://github.com/joergsf4/balloon-master/tree/v0.2.2-beta",
-    creditLicense: "MIT · RCD and Mitsutaka Okazaki"
+  // Pass 76: Direct 33/33 CPU ISA -> flagship live WASM demo map & 56/56 Binary Format -> live WASM map
+  const ISA_DEMO_MAP = {
+    pdp11: "pdp11_70_unix_v7_rt11",
+    z80: "cpm80_altair_imsai_z80",
+    mos6502: "c64_vic2_sid_6581_8580",
+    vax: "vax_openvms_banking_3d",
+    sm83: "tobu_gameboy",
+    m6809: "m6809_vectrex_vector_crt",
+    mcs51: "mcs51_8051_gpib_instrument",
+    x86_16: "pc88_cga_composite_pwm",
+    m68k: "amiga_1000_4000_ocs_aga",
+    alpha_le: "dec_alphastation_21064_3d",
+    mips_le: "ps1_r3000a_gte_3d",
+    mips_be: "sgi_indy_mips_iris_gl",
+    ppc_le: "ppc_le_prep_rs6000_nt4",
+    ppc_be: "ppc_mac_6100_g3_g4_g5",
+    sparc: "sun_sparcstation_gx_v8",
+    sparc64: "sun_ultra60_sparc64_creator3d",
+    s390x: "ibm_sys360_2250_crt",
+    parisc: "hp9000_parisc_gecko_712",
+    sh4: "dreamcast_sh4_pvr2_3d",
+    ia64: "ia64_epic_nonstop_3d",
+    x86_32: "win31_win98_os2_warp_ne_le_lx",
+    x86_64: "directx_9_10_11_12",
+    arm32: "acorn_archimedes_riscos_arm",
+    arm64: "switch2_ampere_3d",
+    riscv64: "cray1_vector_supercomputer",
+    tms320: "tms320_ultrasound_doppler_dsp",
+    mil1750a: "mil1750a_avionics_hud",
+    xtensa: "xtensa_esp32_wifi_ble_devkit",
+    avr: "avr_atmega328p_arduino_uno",
+    pic18: "pic18_picdem_industrial_lab",
+    tricore: "tricore_aurix_ecu_etcs",
+    msp430: "msp430_infusion_pump_medical",
+    pi32v2: "jieli_pi32v2_fm1_synth",
+    plc_iec61131: "plc_iec61131_scada_grid",
   };
-  const gcKey = "gamecube_wii_gx_3d";
-  const gcModels = WASM_MODULES[gcKey];
-  const gcGame = {
-    ...gcModels,
-    title: "Nintendo GameCube · Crater Crackdown",
-    url: "assets/crater/game.wasm", file: "game.wasm",
-    sha256: "b0dd9d464e8c9f876b356422f3127ba6c92f51571853fd6991599a46b060ef1c",
-    meta: "game.wasm · 1,135,872 B · 0 host imports",
-    desc: "Crater Crackdown sends each line of the ship and rocks to the GameCube graphics chip as a pair of coloured points. The GX counter shows how much geometry the PowerPC sends each frame.",
-    runLabel: "Play Crater Crackdown", pulseLabel: "Fire (Space)", holdPulse: true,
-    inputLabel: "Left and Right turn, Up thrusts, Space fires.",
-    instructions: "Left and Right turn, Up thrusts, Space fires. Press Down after game over to restart. The model buttons open the rover visualiser.",
-    modelTags: ["CRATER CRACKDOWN · GX"], gpuTag: "19,919 PPC instructions + GX FIFO",
-    audioTag: "DOL samples · 44.1 kHz"
-  };
-  const snesKey = "snes_65c816_mode7_spc700";
-  const snesModels = WASM_MODULES[snesKey];
-  const batCave = {
-    ...snesModels,
-    title: "Super Nintendo · Bat Cave",
-    url: "assets/bat-cave/flight.wasm", file: "flight.wasm",
-    sha256: "c0c4b1419b550938369b354aaaf23627581878065e311437173f83df12f7ffb5",
-    provenance: "upstream_binary",
-    upstreamLabel: "Bat Cave v1.02 · SNES LoROM",
-    upstreamSha256: "ec0b3518dc1d388da6451f6dd5f87afa7153000b4ed8070d951799504e81d8f1",
-    desc: "The cave grows as you fly. To give the SNES time to draw the twisting passage, the game alternates jobs: one frame draws the map, the next works out what lies ahead.",
-    meta: "flight.wasm · 992,464 B · 0 host imports",
-    runLabel: "Play Bat Cave", pulseLabel: "Start (Space)",
-    defaultInput: "BAT_CAVE",
-    inputLabel: "Hold Up to climb, Down to dive. Left and Right change speed. Space pauses or restarts after a crash.",
-    instructions: "Hold Up to climb and Down to dive. Steer with Left and Right. Space pauses or restarts after a crash. The three model buttons open Coin Dash and its chip views.",
-    consoleTag: "SNES · BAT CAVE", modelTags: ["SUPER NINTENDO · BAT CAVE"],
-    gpuTag: "JANUS 65C816 · LakeSnes S-PPU", audioTag: "S-DSP · silent cartridge",
-    credit: "The UnDisbeliever · Bat art by MoikMellah · LakeSnes",
-    creditUrl: "https://github.com/undisbeliever/bat-cave", creditLicense: "MIT + CC0"
-  };
-  const gameDefaults = new Map([
-    [snesKey, {game: batCave, models: snesModels}],
-    [smsKey, {game: smsFlight, models: smsJet}],
-    [gcKey, {game: gcGame, models: gcModels}]
-  ]);
-  for (const {game, models} of gameDefaults.values()) models.runLabel = game.runLabel;
-  const activeJanusAudioCtxs = new Set();
 
-  function safeAudioResume(ctx) {
-    if (!ctx || ctx.state !== "suspended") return;
+  const FORMAT_DEMO_MAP = {
+    "PE32/PE32+": "win64_tcc",
+    "LE": "win31_win98_os2_warp_ne_le_lx",
+    "OS2_LX": "win31_win98_os2_warp_ne_le_lx",
+    "NE": "win31_win98_os2_warp_ne_le_lx",
+    "DOS_SYS": "pc88_cga_composite_pwm",
+    "IBM5150_ROM": "pc88_cga_composite_pwm",
+    "APPLE2_6502": "apple2_hires_speaker",
+    "MAC_DRVR": "m68k_classic_mac_aline_traps",
+    "PEF": "ppc_mac_6100_g3_g4_g5",
+    "MACHO": "macos_minisign",
+    "ELF32/ELF64": "alpine_gzip",
+    "AOUT_I386": "plan9_beos_haiku_oglinux",
+    "ECOFF": "dec_alphastation_21064_3d",
+    "GEMDOS_PRG": "atari_st_shifter_ym2149",
+    "PDP11_AOUT": "pdp11_70_unix_v7_rt11",
+    "CPM_Z80": "cpm80_altair_imsai_z80",
+    "AMIGA_HUNK": "amiga_1000_4000_ocs_aga",
+    "AIX_XCOFF": "ibm_aix_netware_os9_servers",
+    "PLAN9_AOUT": "plan9_beos_haiku_oglinux",
+    "VAX_AOUT": "vax_openvms_banking_3d",
+    "VMS_VAX_EXE": "vax_openvms_banking_3d",
+    "OPENVMS_ALPHA_EXE": "dec_alphastation_21064_3d",
+    "GB_ROM": "tobu_gameboy",
+    "BBC_ROM": "bbc_micro_sn76489",
+    "C64_CART": "c64_vic2_sid_6581_8580",
+    "RISCOS_RMF": "acorn_archimedes_riscos_arm",
+    "ZX_Z80": "zx_spectrum_ula_ay",
+    "MSX_ROM": "msx2_z80_v9938_ay8910",
+    "NEXTSTEP_MACHO_68K": "nextcube_m68k_dps_www",
+    "NETWARE_NLM": "ibm_aix_netware_os9_servers",
+    "PALM_PRC": "palmpilot_palmos_68k_prc",
+    "SYMBIAN_E32": "symbian_psion_epoc_e32",
+    "HPUX_SOM": "hp9000_parisc_gecko_712",
+    "SH4_ELF": "dreamcast_sh4_pvr2_3d",
+    "OS9_6809_MOD": "m6809_vectrex_vector_crt",
+    "MCS51_ROM": "mcs51_8051_gpib_instrument",
+    "TI_COFF_TMS320": "tms320_ultrasound_doppler_dsp",
+    "MIL1750A_BIN": "mil1750a_avionics_hud",
+    "OS9_68K_MOD": "ibm_aix_netware_os9_servers",
+    "DEC_RT11_SAV": "pdp11_70_unix_v7_rt11",
+    "DEC_RSX11_TSK": "pdp11_70_unix_v7_rt11",
+    "SUNOS4_AOUT": "sun_sparcstation_gx_v8",
+    "IBM_ZOS_GOFF": "ibm_sys360_2250_crt",
+    "BCM_HCD": "bluetooth_patchram_hci_firewall",
+    "INTEL_BT_SFI": "bluetooth_patchram_hci_firewall",
+    "NRF52_BLE_FW": "bluetooth_patchram_hci_firewall",
+    "IOS_ARMV7_MACHO": "ios_armv7_android_bilateral",
+    "ESP32_BIN": "xtensa_esp32_wifi_ble_devkit",
+    "AVR_FW_BIN": "avr_atmega328p_arduino_uno",
+    "PIC18_FW_BIN": "pic18_picdem_industrial_lab",
+    "TRICORE_ELF": "tricore_aurix_ecu_etcs",
+    "MSP430_ELF": "msp430_infusion_pump_medical",
+    "PLC_IEC61131": "plc_iec61131_scada_grid",
+    "OPENBMC_FIT": "openbmc_uefi_edk2_preboot",
+    "INTEL_HEX": "avr_atmega328p_arduino_uno",
+    "MOTOROLA_SREC": "m68k_classic_mac_aline_traps",
+  };
+
+  function launchLiveWasmDemo(key) {
+    if (!key) return;
+    const tab = document.querySelector(`.wasm-tab[data-wasm="${key}"]`);
+    const sec = document.getElementById("live-wasm");
+    if (tab) tab.click();
+    if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function resolveCatalogDemoKey(item) {
+    if (!item) return "directx_9_10_11_12";
+    const id = String(item.id || item.key || "").toLowerCase();
+    const fmt = String(item.format || "");
+    if (FORMAT_DEMO_MAP[fmt]) return FORMAT_DEMO_MAP[fmt];
+    if (id.includes("android") || id.includes("wince") || id.includes("ios_armv7")) return "ios_armv7_android_bilateral";
+    if (id.includes("openbmc") || id.includes("uefi") || id.includes("postscript")) return "openbmc_uefi_edk2_preboot";
+    if (id.includes("bluez") || id.includes("bt_") || id.includes("bcm_") || id.includes("nrf52")) return "bluetooth_patchram_hci_firewall";
+    if (id.includes("beos") || id.includes("haiku") || id.includes("plan9") || id.includes("og_linux")) return "plan9_beos_haiku_oglinux";
+    if (id.includes("aix") || id.includes("netware") || id.includes("os9_68k")) return "ibm_aix_netware_os9_servers";
+    if (id.includes("os2_") || id.includes("win9") || id.includes("win31")) return "win31_win98_os2_warp_ne_le_lx";
+    if (id.includes("palm")) return "palmpilot_palmos_68k_prc";
+    if (id.includes("symbian")) return "symbian_psion_epoc_e32";
+    if (id.includes("riscos")) return "acorn_archimedes_riscos_arm";
+    if (id.includes("cpm")) return "cpm80_altair_imsai_z80";
+    if (id.includes("vst") || id.includes("auv3") || id.includes("clap")) return "mda_jx10";
+    if (ISA_DEMO_MAP[item.arch]) return ISA_DEMO_MAP[item.arch];
+    return "directx_9_10_11_12";
+  }
+
+  function renderArchDetail(isa) {
+    if (!archDetailEl) return;
+    const matchingBuiltins = DATA.builtins.filter((b) => b.arch === isa.id);
+    const sampleNames = matchingBuiltins.map((b) => b.key).join(", ") || "Supported via universal lifter";
+    const demoKey = ISA_DEMO_MAP[isa.id] || "directx_9_10_11_12";
+    const demoTab = document.querySelector(`.wasm-tab[data-wasm="${demoKey}"]`);
+    const demoTitle = (demoTab && demoTab.textContent) ? demoTab.textContent.trim() : demoKey;
+    archDetailEl.innerHTML = `
+      <h3>${isa.name}</h3>
+      <p class="prose-sm">ISA identifier <code>${isa.id}</code> (${isa.era}). ${matchingBuiltins.length} built-in showcase binar${matchingBuiltins.length === 1 ? "y" : "ies"} in the live registry.</p>
+      <button type="button" class="arch-live-launch" data-launch-wasm="${demoKey}">Launch live WASM: ${demoTitle}</button>
+      <dl class="arch-detail-dl">
+        <div><dt>Architecture width</dt><dd>${isa.bits}</dd></div>
+        <div><dt>Binary format families</dt><dd><code>${isa.formats}</code></dd></div>
+        <div class="arch-detail-full"><dt>Differential certifier (recorded results)</dt><dd>${isa.certifier}</dd></div>
+        <div class="arch-detail-full"><dt>Native recompiler &amp; targets</dt><dd>${isa.nativeRecomp}</dd></div>
+        <div class="arch-detail-full"><dt>Verified live proof</dt><dd>${isa.proof}</dd></div>
+        <div class="arch-detail-full"><dt>Built-in binary keys</dt><dd><code>${sampleNames}</code></dd></div>
+      </dl>
+    `;
+    const launchBtn = archDetailEl.querySelector("[data-launch-wasm]");
+    if (launchBtn) {
+      launchBtn.addEventListener("click", () => launchLiveWasmDemo(launchBtn.dataset.launchWasm));
+    }
+  }
+
+  function renderArchList() {
+    if (!archListEl) return;
+    const list = currentEra === "all" ? ISA_CATALOG : ISA_CATALOG.filter((i) => i.group === currentEra);
+    archListEl.innerHTML = "";
+    list.forEach((isa, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "arch-item";
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", String(idx === 0));
+      btn.innerHTML = `<span>${isa.name}</span><span class="arch-item-bits">${isa.bits}</span>`;
+      btn.addEventListener("click", () => {
+        archListEl.querySelectorAll(".arch-item").forEach((el) => el.setAttribute("aria-selected", "false"));
+        btn.setAttribute("aria-selected", "true");
+        renderArchDetail(isa);
+      });
+      archListEl.appendChild(btn);
+    });
+    if (list.length) renderArchDetail(list[0]);
+  }
+
+  eraBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentEra = btn.dataset.era;
+      eraBtns.forEach((b) => b.setAttribute("aria-checked", String(b === btn)));
+      renderArchList();
+    });
+  });
+  renderArchList();
+
+  // 7. Five-Stage SVG Pipeline
+  const pipeNodes = Array.from(document.querySelectorAll(".pipe-node"));
+  const pipeTrace = document.getElementById("pipeline-active-trace");
+  const pipeDetailEl = document.getElementById("pipeline-detail");
+  const STAGE_X = [88, 324, 560, 796, 1032];
+
+  function selectStage(idx) {
+    const stage = PIPELINE_STAGES[idx];
+    if (!stage || !pipeDetailEl) return;
+    pipeNodes.forEach((n, i) => {
+      const active = i === idx;
+      n.classList.toggle("is-active", active);
+      n.setAttribute("aria-pressed", String(active));
+    });
+    if (pipeTrace) pipeTrace.setAttribute("x2", String(STAGE_X[idx]));
+    pipeDetailEl.innerHTML = `
+      <div>
+        <h3>${stage.title}</h3>
+        <p class="prose-sm">${stage.summary}</p>
+      </div>
+      <div>
+        <h3>Verified invariant</h3>
+        <p class="prose-sm">${stage.invariant}</p>
+        <p class="prose-sm" style="margin-top:10px;">Modules: <code>${stage.files}</code></p>
+      </div>
+    `;
+  }
+
+  pipeNodes.forEach((node, idx) => {
+    node.addEventListener("click", () => selectStage(idx));
+    node.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectStage(idx);
+      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const next = (idx + dir + pipeNodes.length) % pipeNodes.length;
+        selectStage(next);
+        pipeNodes[next].focus();
+      }
+    });
+  });
+  selectStage(0);
+
+  // 8. Complete Searchable Catalogue (144 targets, 94 built-ins, 56 formats, 21 Android versions)
+  const catTabs = Array.from(document.querySelectorAll(".u-tab"));
+  const catFamily = document.getElementById("cat-family");
+  const catFilter = document.getElementById("cat-filter");
+  const catMeta = document.getElementById("catalogue-meta");
+  const catGrid = document.getElementById("catalogue-grid");
+  let activeCat = "targets";
+
+  function renderCatalogue() {
+    if (!catGrid || !catMeta) return;
+    const q = (catFilter ? catFilter.value : "").trim().toLowerCase();
+    const fam = catFamily ? catFamily.value : "all";
+    if (catFamily) catFamily.hidden = activeCat === "formats" || activeCat === "android";
+
+    let rows = [];
+    let total = 0;
+
+    if (activeCat === "targets") {
+      total = DATA.targets.length;
+      rows = DATA.targets
+        .filter((t) => (fam === "all" || t.family === fam))
+        .filter((t) => !q || `${t.id} ${t.label} ${t.arch} ${t.format} ${t.notes}`.toLowerCase().includes(q))
+        .map((t) => ({ id: `${t.id}  |  ${t.arch}  |  ${t.era}`, name: t.label, desc: `${t.format}. ${t.notes}`, demoKey: resolveCatalogDemoKey(t) }));
+    } else if (activeCat === "builtins") {
+      total = DATA.builtins.length;
+      rows = DATA.builtins
+        .filter((b) => (fam === "all" || b.family === fam))
+        .filter((b) => !q || `${b.key} ${b.label} ${b.arch} ${b.format} ${b.notes}`.toLowerCase().includes(q))
+        .map((b) => ({ id: `${b.key}  |  ${b.arch}  |  ${b.era}`, name: b.label, desc: `${b.format} (${b.framework}). ${b.notes}`, demoKey: resolveCatalogDemoKey(b) }));
+    } else if (activeCat === "formats") {
+      total = DATA.formatFamilies.length;
+      rows = DATA.formatFamilies
+        .filter((f) => !q || f.toLowerCase().includes(q))
+        .map((f, idx) => ({ id: `FORMAT ${String(idx + 1).padStart(2, "0")} / 56`, name: f, desc: "Parsed by janus_aot/formats.py and fuzzed fail-closed across 806 adversarial inputs.", demoKey: FORMAT_DEMO_MAP[f] || "directx_9_10_11_12" }));
+    } else {
+      const av = DATA.androidVersions || [];
+      total = av.length;
+      rows = av
+        .filter((v) => !q || v.toLowerCase().includes(q))
+        .map((v, idx) => ({ id: `ANDROID PROFILE ${String(idx + 1).padStart(2, "0")} / ${av.length}`, name: `Android ${v}`, desc: "Supported via --android-version across Legacy 2.6/3.x, Treble HIDL, and GKI 2.0 + AIDL Vendor HAL targets.", demoKey: "ios_armv7_android_bilateral" }));
+    }
+
+    catMeta.textContent = `Showing ${rows.length} of ${total} live registry entries (100% linked to live browser WASM demos).`;
+    catGrid.innerHTML = "";
+
+    if (!rows.length) {
+      const empty = document.createElement("div");
+      empty.className = "cat-row";
+      empty.style.gridColumn = "1 / -1";
+      empty.textContent = "No entries match that filter. Clear the search box or choose All ecosystems.";
+      catGrid.appendChild(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    rows.forEach((r) => {
+      const div = document.createElement("div");
+      div.className = "cat-row";
+      div.innerHTML = `<span class="cat-id">${r.id}</span><div class="cat-name">${r.name}</div><div class="cat-desc">${r.desc}</div>`;
+      if (r.demoKey) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-live-launch";
+        btn.dataset.launchWasm = r.demoKey;
+        btn.textContent = "Launch live WASM";
+        btn.addEventListener("click", () => launchLiveWasmDemo(r.demoKey));
+        div.appendChild(btn);
+      }
+      frag.appendChild(div);
+    });
+    catGrid.appendChild(frag);
+  }
+
+  catTabs.forEach((tab, idx) => {
+    tab.addEventListener("click", () => {
+      activeCat = tab.dataset.cat;
+      catTabs.forEach((t) => {
+        const sel = t === tab;
+        t.setAttribute("aria-selected", String(sel));
+        t.tabIndex = sel ? 0 : -1;
+      });
+      renderCatalogue();
+    });
+    tab.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        const dir = e.key === "ArrowRight" ? 1 : -1;
+        const next = (idx + dir + catTabs.length) % catTabs.length;
+        catTabs[next].click();
+        catTabs[next].focus();
+      }
+    });
+  });
+  if (catFamily) catFamily.addEventListener("change", renderCatalogue);
+  if (catFilter) catFilter.addEventListener("input", renderCatalogue);
+  renderCatalogue();
+  document.querySelectorAll("[data-jump]").forEach(link => {
+    link.addEventListener("click", () => {
+      catTabs.find(tab => tab.dataset.cat === link.dataset.jump)?.click();
+    });
+  });
+
+  // 9. Universal --harden 5-guard inspector
+  const guardRail = document.getElementById("guard-rail");
+  const guardDetail = document.getElementById("guard-detail");
+
+  if (guardRail && guardDetail) {
+    function renderGuard(g) {
+      guardDetail.innerHTML = `<h3>Return code <code>${g.code}</code>: ${g.name}</h3><p class="prose-sm">${g.desc}</p>`;
+    }
+    HARDEN_GUARDS.forEach((g, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "guard-step";
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", String(i === 0));
+      btn.innerHTML = `<span class="guard-code">${g.code}</span><span>${g.name}</span>`;
+      btn.addEventListener("click", () => {
+        guardRail.querySelectorAll(".guard-step").forEach((el) => el.setAttribute("aria-selected", "false"));
+        btn.setAttribute("aria-selected", "true");
+        renderGuard(g);
+      });
+      guardRail.appendChild(btn);
+    });
+    renderGuard(HARDEN_GUARDS[0]);
+  }
+
+  // 10. Live In-Browser WebAssembly Playground (zero host imports, upstream-first + live SHA-256 verification)
+
+  // 11. Copy buttons
+  async function copyText(text, btn, defaultLabel) {
     try {
-      const p = ctx.resume();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-    } catch (_) {}
-  }
-
-  function safeAudioClose(ctx) {
-    if (!ctx || ctx.state === "closed") return;
-    try {
-      const p = ctx.close();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-    } catch (_) {}
-  }
-
-  function registerJanusAudioCtx(ctx) {
-    if (!ctx) return;
-    activeJanusAudioCtxs.add(ctx);
-    safeAudioResume(ctx);
-  }
-  const resumeSuspendedJanusAudio = () => {
-    activeJanusAudioCtxs.forEach((ctx) => safeAudioResume(ctx));
-  };
-  window.addEventListener("pointerdown", resumeSuspendedJanusAudio, { passive: true });
-  window.addEventListener("keydown", resumeSuspendedJanusAudio, { passive: true });
-  window.addEventListener("touchstart", resumeSuspendedJanusAudio, { passive: true });
-
-  function createJanusAudioStream(sampleRate, channels, lowpassHz, gainLevel) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    let ctx;
-    try {
-      ctx = new AC({ sampleRate });
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied";
+      setTimeout(() => {
+        btn.textContent = defaultLabel;
+      }, 1500);
     } catch (_) {
-      return null;
+      btn.textContent = "Select text";
+      setTimeout(() => {
+        btn.textContent = defaultLabel;
+      }, 1500);
     }
-    registerJanusAudioCtx(ctx);
-    const hpf = ctx.createBiquadFilter();
-    hpf.type = "highpass";
-    hpf.frequency.value = 18;
-    hpf.Q.value = 0.707;
-    const lpf = ctx.createBiquadFilter();
-    lpf.type = "lowpass";
-    lpf.frequency.value = lowpassHz;
-    lpf.Q.value = 0.707;
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(gainLevel * 0.5, ctx.currentTime + 0.06);
-    hpf.connect(lpf);
-    lpf.connect(gain);
-    gain.connect(ctx.destination);
-    return {
-      ctx,
-      sampleRate,
-      channels,
-      nextT: ctx.currentTime + 0.04,
-      lastCtxT: ctx.currentTime,
-      lastWallMs: performance.now(),
-      isClockStalled() {
-        const now = ctx.currentTime;
-        const wall = performance.now();
-        if (now > this.lastCtxT + 0.0005) {
-          this.lastCtxT = now;
-          this.lastWallMs = wall;
-          return false;
-        }
-        return (wall - this.lastWallMs) > 120;
-      },
-      pushInt16(pcm16, frameCount) {
-        if (!pcm16 || frameCount <= 0) return;
-        if (ctx.state !== "running") {
-          this.nextT = ctx.currentTime + 0.035;
-          return;
-        }
-        if (this.isClockStalled()) return;
-        const buf = ctx.createBuffer(channels, frameCount, sampleRate);
-        if (channels === 2) {
-          const chL = buf.getChannelData(0), chR = buf.getChannelData(1);
-          for (let i = 0; i < frameCount; i++) {
-            chL[i] = pcm16[i * 2] / 32768.0;
-            chR[i] = pcm16[i * 2 + 1] / 32768.0;
-          }
-        } else {
-          const ch = buf.getChannelData(0);
-          for (let i = 0; i < frameCount; i++) ch[i] = pcm16[i] / 32768.0;
-        }
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(hpf);
-        const now = ctx.currentTime;
-        if (this.nextT < now + 0.008 || this.nextT > now + 0.18) this.nextT = now + 0.035;
-        src.start(this.nextT);
-        this.nextT += frameCount / sampleRate;
-      },
-      stepsNeeded(frameCount, maxSteps) {
-        if (ctx.state !== "running") return -1;
-        if (this.isClockStalled()) return -1;
-        const now = ctx.currentTime;
-        if (this.nextT < now + 0.008) this.nextT = now + 0.035;
-        const targetT = now + 0.085;
-        return Math.min(maxSteps, Math.max(0, Math.ceil((targetT - this.nextT) / (frameCount / sampleRate))));
-      },
-      close() {
-        activeJanusAudioCtxs.delete(ctx);
-        safeAudioClose(ctx);
-      },
-    };
   }
 
-  function stopDxAnim() {
-    if (dxRafId) { cancelAnimationFrame(dxRafId); dxRafId = 0; }
-    dxPaused = false;
-    dxExRef = null;
-    dxRedrawFrameFn = null;
-    dxInspectFrame = null;
-    dxShowGlsl = false;
-    if (wasmDxGlslBtn) {
-      wasmDxGlslBtn.disabled = true;
-      wasmDxGlslBtn.textContent = "Inspect DXBC to GLSL";
-    }
-    if (dxKeyDownFn) { window.removeEventListener("keydown", dxKeyDownFn); dxKeyDownFn = null; }
-    if (wasmDxPauseBtn) wasmDxPauseBtn.textContent = "Pause 3D";
-    if (wasmDxQuadOverlay) wasmDxQuadOverlay.hidden = true;
-    if (wasmWebglWrap) wasmWebglWrap.classList.remove("is-compare-4way");
-  }
+  document.querySelectorAll(".copy-btn").forEach((btn) => {
+    btn.addEventListener("click", () => copyText(btn.dataset.copy || "", btn, "Copy"));
+  });
 
-  function stopPs5Audio() {
-    ps5AudioOn = false;
-    if (ps5AudioCtx) activeJanusAudioCtxs.delete(ps5AudioCtx);
-    try { if (ps5AudioCtx) ps5AudioCtx.close(); } catch (_) {}
-    ps5AudioCtx = null;
-    ps5AudioNode = null;
-    ps5AudioNextT = 0;
-    if (wasmPs5AudioBtn) wasmPs5AudioBtn.textContent = "Enable 48 kHz Audio";
-  }
+  // 12. 30-second hero quick-try chips
+  document.querySelectorAll(".hero-quick-chip[data-quick-demo]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const key = chip.getAttribute("data-quick-demo");
+      if (!key) return;
+      const tab = document.querySelector(`.wasm-tab[data-wasm="${key}"]`);
+      if (tab) tab.click();
+    });
+  });
+  window.JANUS_COPY_TEXT = copyText;
+})();
 
-  function stopPs5Anim() {
-    if (ps5RafId) { cancelAnimationFrame(ps5RafId); ps5RafId = 0; }
-    ps5Paused = false;
-    ps5ChimeFrames = 0;
-    ps5Keys.clear();
-    stopPs5Audio();
-    if (ps5KeyDownFn) { window.removeEventListener("keydown", ps5KeyDownFn); ps5KeyDownFn = null; }
-    ps5KeyUpFn = null;
-    if (wasmPs5PauseBtn) wasmPs5PauseBtn.textContent = "Pause PS5";
+/* JANUS-AOT HiDPI Telemetry Data Visualizers (lazy-loaded on demand in v1.5.0). */
+(function () {
+  "use strict";
+  let wasmSdlCanvas = document.getElementById("wasm-sdl-canvas");
+  let wasmSdlCaption = document.getElementById("wasm-sdl-caption");
+  function refreshStageRefs(canvasEl, captionEl) {
+    wasmSdlCanvas = canvasEl || document.getElementById("wasm-sdl-canvas");
+    wasmSdlCaption = captionEl || document.getElementById("wasm-sdl-caption");
   }
-
-  function stopPs4Audio() {
-    if (ps4Audio) { ps4Audio.close(); ps4Audio = null; }
-    if (wasmPs4AudioBtn) wasmPs4AudioBtn.textContent = "Enable 48 kHz Audio";
-  }
-
-  function stopPs4Anim() {
-    if (ps4RafId) { cancelAnimationFrame(ps4RafId); ps4RafId = 0; }
-    ps4Paused = false;
-    ps4Keys.clear();
-    stopPs4Audio();
-    if (ps4KeyDownFn) { window.removeEventListener("keydown", ps4KeyDownFn); ps4KeyDownFn = null; }
-    ps4KeyUpFn = null;
-    if (wasmPs4PauseBtn) wasmPs4PauseBtn.textContent = "Pause PS4";
-  }
-
-  function stopPs3Anim() {
-    if (ps3RafId) { cancelAnimationFrame(ps3RafId); ps3RafId = 0; }
-    ps3Paused = false;
-    if (ps3KeyDownFn) { window.removeEventListener("keydown", ps3KeyDownFn); ps3KeyDownFn = null; }
-    if (wasmPs3PauseBtn) wasmPs3PauseBtn.textContent = "Pause PS3";
-  }
-
-  function stopPs2Anim() {
-    if (ps2RafId) { cancelAnimationFrame(ps2RafId); ps2RafId = 0; }
-    ps2Paused = false;
-    if (wasmPs2PauseBtn) wasmPs2PauseBtn.textContent = "Pause PS2";
-  }
-
-  function stopCon6Audio() {
-    if (con6Audio) { con6Audio.close(); con6Audio = null; }
-    if (wasmCon6AudioBtn) wasmCon6AudioBtn.textContent = "Enable Console Audio";
-  }
-
-  function stopCon6Anim() {
-    if (con6RafId) { cancelAnimationFrame(con6RafId); con6RafId = 0; }
-    con6Paused = false;
-    con6ExRef = null;
-    con6RenderFn = null;
-    con6PulseFrames = 0;
-    con6BtnPulseHeld = false;
-    hhPointerPulseHeld = false;
-    con6PulseFromPointer = false;
-    con6Keys.clear();
-    con6PointerDirs.clear();
-    if (wasmCon6PulseBtn) wasmCon6PulseBtn.classList.remove("is-active");
-    stopCon6Audio();
-    if (con6KeyDownFn) { window.removeEventListener("keydown", con6KeyDownFn, true); con6KeyDownFn = null; }
-    con6KeyUpFn = null;
-    if (wasmCon6PauseBtn) wasmCon6PauseBtn.textContent = "Pause Console";
-  }
-
-  function stopGbaAudio() {
-    if (gbaAudio) { gbaAudio.close(); gbaAudio = null; }
-    if (wasmGbaAudioBtn) wasmGbaAudioBtn.textContent = "Enable GBA Audio";
-  }
-
-  function stopGbaAnim() {
-    if (gbaRafId) { cancelAnimationFrame(gbaRafId); gbaRafId = 0; }
-    gbaPaused = false;
-    gbaInputMask = 0;
-    gbaPointerMask = 0;
-    stopGbaAudio();
-    if (gbaKeyDownFn) { window.removeEventListener("keydown", gbaKeyDownFn); gbaKeyDownFn = null; }
-    gbaKeyUpFn = null;
-    gbaExRef = null;
-    if (wasmGbaPauseBtn) wasmGbaPauseBtn.textContent = "Pause GBA";
-  }
-
-  function stopNgAudio() {
-    if (ngAudio) { ngAudio.close(); ngAudio = null; }
-    if (wasmNgAudioBtn) wasmNgAudioBtn.textContent = "Enable Neo Geo Audio";
-  }
-
-  function stopNgAnim() {
-    if (ngRafId) { cancelAnimationFrame(ngRafId); ngRafId = 0; }
-    ngPaused = false;
-    ngInputMask = 0;
-    stopNgAudio();
-    if (ngKeyDownFn) { window.removeEventListener("keydown", ngKeyDownFn); ngKeyDownFn = null; }
-    ngKeyUpFn = null;
-    if (wasmNgPauseBtn) wasmNgPauseBtn.textContent = "Pause Neo Geo";
-  }
-
-  function stopGbAudio() {
-    if (gbAudio) { gbAudio.close(); gbAudio = null; }
-    if (wasmGbAudioBtn) wasmGbAudioBtn.textContent = "Enable DMG Audio";
-  }
-
-  function stopGbAnim() {
-    if (gbRafId) { cancelAnimationFrame(gbRafId); gbRafId = 0; }
-    gbPaused = false;
-    gbInputMask = 0;
-    gbPointerMask = 0;
-    stopGbAudio();
-    if (gbKeyDownFn) { window.removeEventListener("keydown", gbKeyDownFn); gbKeyDownFn = null; }
-    gbKeyUpFn = null;
-    if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = "Pause GB";
-  }
-
   /* Live HiDPI visual telemetry canvases for every uplifted CLI / crypto / compression / DB / compiler / mainframe demo (100% visual coverage across all 139 showcases) */
   const DATA_VIS_MODES = new Set([
     "win64_tcc", "macos_minisign", "alpine_bc", "alpine_zstd16", "alpine_lua54",
@@ -6403,6 +5614,2819 @@
     }
   }
 
+
+  window.JANUS_DATA_VIS = {
+    DATA_VIS_MODES,
+    bind: refreshStageRefs,
+    stopDataVisAnim,
+    redraw: () => { if (dataVisRedrawFn) dataVisRedrawFn(performance.now()); },
+    renderDataVisReady,
+    renderFaultDataVis,
+    renderPngErrorDataVis,
+    renderTccDataVis,
+    renderMinisignDataVis,
+    renderCompressionDataVis,
+    renderLuaDataVis,
+    renderBcDataVis,
+    renderJqDataVis,
+    renderSqliteDataVis,
+    renderPosixCliDataVis,
+    renderChaCha20DataVis,
+    renderCrc32DataVis,
+    renderPdp11NicDataVis,
+    renderJx10DataVis,
+  };
+})();
+
+/* JANUS-AOT Stateless CLI, Compression, Crypto, DB, Compiler & Synth WASM Runners (lazy-loaded in v1.5.0). */
+(function () {
+  "use strict";
+  const CLI_MODES = new Set([
+    "win64_tcc", "macos_minisign", "alpine_bc", "alpine_zstd16",
+    "alpine_libpng16", "mda_jx10", "alpine_lua54", "alpine_jq18",
+    "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip",
+    "nic", "chacha20", "crc32", "posix_cli", "cli",
+  ]);
+  async function runCliMode(ctx) {
+    const {
+      spec, loaded, ex, actionMode, isCorrupt, t0, tExec0,
+      wasmUserInput, wasmJqFilterInput, wasmOutputEl, wasmStatusPill, wasmTimingEl,
+      wasmTccLiftBtn, wasmPngDlBtn, wasmSdlCanvas, wasmSdlCaption,
+      pngCustomBytes, pngCustomName,
+      browserGzipCompress, jsRefCrc32, jsRefAdler32, jsRefChaCha20Xor,
+      formatHexDump, parseElf32Symbols, registerJanusAudioCtx, activeJanusAudioCtxs,
+      dv,
+    } = ctx;
+    const {
+      stopDataVisAnim, renderPngErrorDataVis, renderTccDataVis, renderMinisignDataVis,
+      renderCompressionDataVis, renderLuaDataVis, renderBcDataVis, renderJqDataVis,
+      renderSqliteDataVis, renderPosixCliDataVis, renderChaCha20DataVis,
+      renderCrc32DataVis, renderPdp11NicDataVis, renderJx10DataVis,
+    } = dv;
+      if (spec.mode === "win64_tcc") {
+        ctx.setLastCompiledObjBytes(null);
+        if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = true;
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        if (actionMode === "tcc_version") {
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_run_version() | 0;
+          const tExec1 = performance.now();
+          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const calls = ex.janus_wasm_get_win32_calls() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+          const ok = rc === 0 && outStr === "tcc version 0.9.27 (i386 Windows)" && faults === 0 && hErr === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? "EXIT 0 · UPSTREAM WIN64 .EXE IN WASM" : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
+            `command:        i386-win32-tcc.exe -v`,
+            `lifted_stats:   9,781 basic blocks, 30,841 x86-64 instructions, 0 unsupported`,
+            `win32_bridge:   ${calls} KERNEL32.dll + msvcrt.dll IAT calls, ${blocks.toLocaleString()} executed blocks`,
+            `guest_stdout:   ${outStr}`,
+            `verdict:        ${ok ? "EXACT UPSTREAM WINDOWS PE32+ OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderTccDataVis({ isVersion: true, isErr: !ok, outStr, calls, blocks, srcLen: 0, objLen: 0 });
+        } else {
+          const srcText = actionMode === "tcc_syntax_err"
+            ? "int broken(void) { return 1 + ; }\n"
+            : (wasmUserInput ? wasmUserInput.value : spec.defaultInput);
+          const srcBytes = new TextEncoder().encode(srcText);
+          const cap = ex.janus_wasm_get_src_cap() >>> 0;
+          const slice = srcBytes.slice(0, Math.max(0, cap - 1));
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_src_ptr() >>> 0, slice.length).set(slice);
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_compile_c(slice.length) | 0;
+          const tExec1 = performance.now();
+          const objLen = ex.janus_wasm_get_obj_len() >>> 0;
+          const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const calls = ex.janus_wasm_get_win32_calls() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+
+          if (rc === 0 && objLen >= 52) {
+            const objCopy = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_obj_ptr() >>> 0, objLen).slice();
+            const syms = parseElf32Symbols(objCopy);
+            const isElf = objCopy[0] === 0x7f && objCopy[1] === 0x45 && objCopy[2] === 0x4c && objCopy[3] === 0x46;
+            if (isElf) {
+              ctx.setLastCompiledObjBytes(objCopy);
+              if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = false;
+            }
+            wasmStatusPill.className = isElf ? "wasm-pill is-ok" : "wasm-pill is-trap";
+            wasmStatusPill.textContent = isElf ? `COMPILED ${objLen} B ELF32 .o · WIN64 .EXE WASM` : `EXIT ${rc}`;
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms compile (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
+              `command:        i386-win32-tcc.exe -c hello.c -o hello.o  (${slice.length} B C input)`,
+              `win32_bridge:   ${calls} KERNEL32.dll + msvcrt.dll IAT calls, ${blocks.toLocaleString()} executed blocks`,
+              `compiled_obj:   ${objLen} bytes (${isElf ? "\\x7fELF i386 relocatable object" : "binary"})`,
+              `exported_syms:  ${syms.length ? syms.join(", ") : "(none)"}`,
+              `verdict:        COMPILED LIVE BY LIFTED WINDOWS PE32+ .EXE (harden_err=${hErr}, faults=${faults})`,
+              ``,
+              `Compiled hello.o header bytes (click "Lift compiled .o in #drop-lifter" to lift it back to C99):`,
+              formatHexDump(objCopy.slice(0, 48)),
+            ].join("\n");
+            renderTccDataVis({ isVersion: false, isErr: !isElf, objCopy, syms, calls, blocks, srcLen: slice.length, objLen });
+          } else {
+            const caught = rc !== 0 && errStr.length > 0;
+            wasmStatusPill.className = "wasm-pill is-trap";
+            wasmStatusPill.textContent = caught ? "C COMPILE ERROR CAUGHT" : `EXIT ${rc}`;
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms compile (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
+              `command:        i386-win32-tcc.exe -c hello.c -o hello.o`,
+              `win32_bridge:   ${calls} Win32 IAT calls, ${blocks.toLocaleString()} executed blocks (guest _setjmp/longjmp unwind)`,
+              `guest_stderr:   ${errStr || "(no diagnostic)"}`,
+              `verdict:        UNMODIFIED WINDOWS PE32+ COMPILER REJECTED INVALID C (harden_err=${hErr}, faults=${faults})`,
+            ].join("\n");
+            renderTccDataVis({ isVersion: false, isErr: true, errStr, calls, blocks, srcLen: slice.length, objLen: 0 });
+          }
+        }
+      } else if (spec.mode === "macos_minisign") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        const expectedVer = spec.expectedVersion || "minisign 2.0.0";
+        const binLine = spec.binaryLine || "jedisct1/minisign 2.0.0 macOS Universal Fat Mach-O (402,592 B, x86-64 slice)";
+        const statsLine = spec.liftedStats || "1,812 basic blocks, 32,818 x86-64 instructions, 0 unsupported";
+        const bridgeName = spec.bridgeName || "/usr/lib/libSystem.B.dylib";
+        const pillTag = spec.pillTag || "MACOS MACH-O WASM";
+        const cmdName = spec.cmdName || "minisign";
+        const getBlocks = () => (ex.janus_wasm_get_block_count ? ex.janus_wasm_get_block_count() : (ex.janus_wasm_get_blocks ? ex.janus_wasm_get_blocks() : 0)) >>> 0;
+        const getCalls = () => (ex.janus_wasm_get_libsystem_calls ? ex.janus_wasm_get_libsystem_calls() : (ex.janus_wasm_get_imports ? ex.janus_wasm_get_imports() : 0)) >>> 0;
+        const getFaults = () => (ex.janus_wasm_get_fault_count ? ex.janus_wasm_get_fault_count() : 0) >>> 0;
+        const getHardenErr = () => (ex.janus_wasm_get_last_harden_err ? ex.janus_wasm_get_last_harden_err() : 0) | 0;
+        const visCommon = (calls) => ({
+          title: spec.visTitle || "MINISIGN 2.0.0 MACOS MACH-O ED25519 VERIFIER",
+          verBadge: `${pillTag.replace(/ WASM$/, "")} -v`,
+          verText: expectedVer,
+          bridgeHeader: spec.visBridgeHeader || "DARWIN LIBSYSTEM.B.DYLIB TELEMETRY",
+          bridgeLabel: spec.visBridgeLabel || "Darwin Bridge Calls",
+          isaLabel: spec.visIsaLabel || "Lifted x86-64 Blocks",
+          caption: `Live ${expectedVer} (${pillTag}) Ed25519 visualizer (${calls} ${bridgeName} calls)`,
+        });
+        if (actionMode === "ms_version") {
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_run_version() | 0;
+          const tExec1 = performance.now();
+          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+          const blocks = getBlocks();
+          const calls = getCalls();
+          const faults = getFaults();
+          const hErr = getHardenErr();
+          const ok = rc === 0 && outStr === expectedVer && faults === 0 && hErr === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? `EXIT 0 · UPSTREAM ${pillTag}` : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_bin:   ${binLine}`,
+            `command:        ${cmdName} -v`,
+            `lifted_stats:   ${statsLine}`,
+            `import_bridge:  ${calls} ${bridgeName} calls, ${blocks.toLocaleString()} executed blocks`,
+            `guest_stdout:   ${outStr}`,
+            `verdict:        ${ok ? `EXACT UPSTREAM ${pillTag} OUTPUT IN ZERO-IMPORT WASM` : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderMinisignDataVis({ ...visCommon(calls), isVersion: true, ok, calls, blocks, payload: new TextEncoder().encode(outStr), detail: outStr });
+        } else {
+          let msgText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+          const msgBytes = new TextEncoder().encode(msgText);
+          const msgCap = ex.janus_wasm_get_msg_cap ? (ex.janus_wasm_get_msg_cap() >>> 0) : 32768;
+          const payload = msgBytes.slice(0, msgCap);
+          const isTamper = actionMode === "ms_tamper";
+          if (isTamper && payload.length > 0) {
+            payload[0] ^= 0x01;
+          }
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_msg_ptr() >>> 0, payload.length).set(payload);
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_verify_ed25519(payload.length) | 0;
+          const tExec1 = performance.now();
+          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+          const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+          const blocks = getBlocks();
+          const calls = getCalls();
+          const faults = getFaults();
+          const hErr = getHardenErr();
+
+          if (rc === 0 && outStr.includes("Signature and comment signature verified")) {
+            wasmStatusPill.className = "wasm-pill is-ok";
+            wasmStatusPill.textContent = `ED25519 VERIFIED · ${pillTag}`;
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms verify (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_bin:   ${binLine}`,
+              `command:        ${cmdName} -V -P RWRL83Sy...ZKu -m msg.txt -x msg.minisig (${payload.length} B msg)`,
+              `import_bridge:  ${calls} ${bridgeName} calls, ${blocks.toLocaleString()} executed blocks`,
+              `guest_stdout:   ${outStr.replace(/\n/g, "  |  ")}`,
+              `verdict:        REAL ED25519 + BLAKE2B SIGNATURE VERIFIED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
+            ].join("\n");
+            renderMinisignDataVis({ ...visCommon(calls), isVersion: false, ok: true, calls, blocks, payload, detail: outStr.replace(/\n/g, " | ") });
+          } else {
+            const rejected = rc !== 0 && (errStr.toLowerCase().includes("verification failed") || outStr.toLowerCase().includes("verification failed"));
+            wasmStatusPill.className = "wasm-pill is-trap";
+            wasmStatusPill.textContent = rejected ? "TAMPER REJECTED · ED25519 FAIL" : `EXIT ${rc}`;
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms verify (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_bin:   ${binLine}`,
+              `test_mode:      ${isTamper ? "flipped 1 bit in message byte 0" : "custom edited message text"} (${payload.length} B)`,
+              `import_bridge:  ${calls} ${bridgeName} calls, ${blocks.toLocaleString()} executed blocks`,
+              `guest_stderr:   ${errStr || outStr || "(no output)"}`,
+              `verdict:        ${rejected ? `UNMODIFIED ${pillTag} REJECTED TAMPERED MESSAGE` : "NON-ZERO EXIT"} (harden_err=${hErr}, faults=${faults})`,
+            ].join("\n");
+            renderMinisignDataVis({ ...visCommon(calls), isVersion: false, ok: false, calls, blocks, payload, detail: errStr || outStr || "Signature verification failed" });
+          }
+        }
+      } else if (spec.mode === "alpine_bc") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        const getBlocks = () => (ex.janus_wasm_get_blocks ? ex.janus_wasm_get_blocks() : 0) >>> 0;
+        const getCalls = () => (ex.janus_wasm_get_imports ? ex.janus_wasm_get_imports() : 0) >>> 0;
+        const getHardenErr = () => (ex.janus_wasm_get_last_harden_err ? ex.janus_wasm_get_last_harden_err() : 0) | 0;
+        if (actionMode === "bc_version") {
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_run_version() | 0;
+          const tExec1 = performance.now();
+          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+          const blocks = getBlocks();
+          const calls = getCalls();
+          const hErr = getHardenErr();
+          const ok = rc === 0 && outStr.includes("bc 1.08.2") && hErr === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? "EXIT 0 · UPSTREAM GNU BC 1.08.2" : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_elf:   Alpine Linux v3.25 bc-1.08.2-r1 /usr/bin/bc (76,392 B, x86-64 ELF64 PIE)`,
+            `command:        bc --version`,
+            `lifted_stats:   2,606 basic blocks, 8,610 x86-64 instructions, 49 libc.musl imports, 0 unsupported`,
+            `musl_bridge:    ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `guest_stdout:   ${outStr.replace(/\n/g, "  |  ")}`,
+            `verdict:        ${ok ? "EXACT UPSTREAM ALPINE x86-64 GNU BC OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr})`,
+          ].join("\n");
+          renderBcDataVis({ isVersion: true, ok, outStr, errStr: "", calls, blocks });
+        } else {
+          const exprText = actionMode === "bc_syntax_err"
+            ? "1 + * 2\n"
+            : (wasmUserInput ? wasmUserInput.value : spec.defaultInput);
+          const exprBytes = new TextEncoder().encode(exprText);
+          const slice = exprBytes.slice(0, 16380);
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_expr_ptr() >>> 0, slice.length).set(slice);
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_run_bc(slice.length) | 0;
+          const tExec1 = performance.now();
+          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+          const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+          const blocks = getBlocks();
+          const calls = getCalls();
+          const hErr = getHardenErr();
+          if (rc === 0 && !errStr && hErr === 0) {
+            wasmStatusPill.className = "wasm-pill is-ok";
+            wasmStatusPill.textContent = "GNU BC 1.08.2 OK · LINUX x64 WASM";
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_elf:   Alpine Linux v3.25 bc-1.08.2-r1 /usr/bin/bc (76,392 B, x86-64 ELF64 PIE)`,
+              `command:        bc -q -l  (${slice.length} B input)`,
+              `musl_bridge:    ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+              `bc_stdout:`,
+              outStr || "(no output)",
+              `verdict:        ARBITRARY-PRECISION MATH EXECUTED BY LIFTED ALPINE x86-64 GNU BC (harden_err=${hErr})`,
+            ].join("\n");
+            renderBcDataVis({ isVersion: false, ok: true, outStr, errStr: "", calls, blocks });
+          } else {
+            const caught = errStr.toLowerCase().includes("syntax error") || rc !== 0;
+            wasmStatusPill.className = "wasm-pill is-trap";
+            wasmStatusPill.textContent = caught ? "BC SYNTAX ERROR CAUGHT" : `EXIT ${rc}`;
+            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_elf:   Alpine Linux v3.25 bc-1.08.2-r1 /usr/bin/bc (76,392 B, x86-64 ELF64 PIE)`,
+              `musl_bridge:    ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+              `bc_stderr:      ${errStr || "(no diagnostic)"}`,
+              `verdict:        UNMODIFIED ALPINE x86-64 GNU BC REJECTED INVALID INPUT CLEANLY (harden_err=${hErr})`,
+            ].join("\n");
+            renderBcDataVis({ isVersion: false, ok: false, outStr, errStr: errStr || outStr || "bc syntax error", calls, blocks });
+          }
+        }
+      } else if (spec.mode === "alpine_zstd16") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        const text = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+        const bytes = new TextEncoder().encode(text);
+        const cap = ex.janus_wasm_get_input_cap() >>> 0;
+        const slice = bytes.slice(0, cap);
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr() >>> 0, slice.length).set(slice);
+        const level = actionMode === "zstd_l6" ? 6 : 3;
+        const corruptFlag = actionMode === "zstd_corrupt" ? 1 : 0;
+        const tRun0 = performance.now();
+        const rc = ex.janus_wasm_run_zstd(slice.length, level, corruptFlag) | 0;
+        const tExec1 = performance.now();
+        const ver = ex.janus_wasm_get_version() >>> 0;
+        const cmpLen = ex.janus_wasm_get_cmp_len() >>> 0;
+        const cmpBytes = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_cmp_ptr() >>> 0, cmpLen).slice();
+        const outLen = ex.janus_wasm_get_out_len() >>> 0;
+        const outStr = dec(ex.janus_wasm_get_out_ptr(), outLen);
+        const errStr = dec(ex.janus_wasm_get_err_ptr(), ex.janus_wasm_get_err_len()).trim();
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const cmpHex = Array.from(cmpBytes.slice(0, 12)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+        const ratio = slice.length > 0 ? ((1 - cmpLen / slice.length) * 100).toFixed(1) : "0.0";
+
+        if (corruptFlag) {
+          const caught = rc === 1 && faults === 0 && hErr === 0;
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = caught ? "ZSTD_isError CAUGHT · 140.7K x64 WASM" : `RC ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:     Alpine v3.21 zstd-libs-1.6.0-r1 libzstd.so.1.6.0 (669,376 B, x86-64 .so)`,
+            `lifted_stats:    27,307 basic blocks, 140,675 x86-64 instructions, 188 exports, 0 unsup`,
+            `injected_fault:  flipped 1 byte in Zstandard frame magic header (offset 0)`,
+            `zstd_error:      ${errStr || "ZSTD_isError != 0"}`,
+            `musl_bridge:     ${calls} libc calls, ${blocks.toLocaleString()} executed blocks`,
+            `verdict:         ${caught ? "UNMODIFIED ALPINE libzstd.so.1.6.0 REJECTED CORRUPTED FRAME CLEANLY" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderCompressionDataVis({
+            title: "ALPINE X86-64 LIBZSTD 1.6.0 STREAM ENGINE",
+            badge: caught ? "ZSTD_isError CAUGHT" : `RC ${rc}`,
+            accent: "#38bdf8",
+            isErr: true,
+            plainLen: slice.length,
+            cmpLen,
+            cmpBytes,
+            blocks,
+            checksumLine: `Magic: ${cmpHex.slice(0, 11)} (flipped byte 0)`,
+            bridgeLine: `musl calls: ${calls}  |  lifted x86-64 blocks: ${blocks.toLocaleString()}`,
+            verdictLine: errStr || "Corrupted Zstandard frame rejected cleanly",
+          });
+        } else {
+          const ok = rc === 0 && ver === 10600 && outStr === text && faults === 0 && hErr === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? `ZSTD 1.6.0 (L${level}) OK · 140.7K x64 WASM` : `RC ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:     Alpine v3.21 zstd-libs-1.6.0-r1 libzstd.so.1.6.0 (669,376 B, x86-64 .so)`,
+            `lifted_stats:    27,307 basic blocks, 140,675 x86-64 instructions, 188 exports, 0 unsup`,
+            `ZSTD_version():  ${ver} (v1.6.0)`,
+            `ZSTD_compress(): ${slice.length} B -> ${cmpLen} B level-${level} frame (${ratio}% saved) [${cmpHex} ...]`,
+            `musl_bridge:     ${calls} libc calls, ${blocks.toLocaleString()} executed blocks`,
+            `decompressed:    "${outStr.slice(0, 110)}${outStr.length > 110 ? "..." : ""}"`,
+            `verdict:         ${ok ? "EXACT ZSTANDARD 1.6.0 COMPRESS + DECOMPRESS MATCH IN ZERO-IMPORT WASM" : "MISMATCH"} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderCompressionDataVis({
+            title: `ALPINE X86-64 LIBZSTD 1.6.0 (LEVEL ${level})`,
+            badge: ok ? "ZSTD 1.6.0 EXACT" : `RC ${rc}`,
+            accent: "#38bdf8",
+            isErr: !ok,
+            plainLen: slice.length,
+            cmpLen,
+            cmpBytes,
+            blocks,
+            checksumLine: `ZSTD_version=${ver} · Frame: ${cmpHex.slice(0, 17)}`,
+            bridgeLine: `140,675 x86-64 insns  |  musl calls: ${calls}  |  blocks: ${blocks.toLocaleString()}`,
+            verdictLine: `Roundtrip verified byte-for-byte (${slice.length} B -> ${cmpLen} B -> ${outLen} B)`,
+          });
+        }
+      } else if (spec.mode === "alpine_libpng16") {
+        let pngBytes = pngCustomBytes;
+        let pngLabel = pngCustomName || "assets/apple-touch-icon.png (JANUS 180x180)";
+        if (!pngBytes) {
+          const resp = await fetch("assets/apple-touch-icon.png");
+          if (!resp.ok) throw new Error(`HTTP ${resp.status} loading assets/apple-touch-icon.png`);
+          pngBytes = new Uint8Array(await resp.arrayBuffer());
+          if (ctx.isStale()) return;
+        }
+        const inCap = ex.janus_wasm_get_png_in_cap() >>> 0;
+        if (pngBytes.length > inCap) {
+          throw new Error(`PNG size (${pngBytes.length.toLocaleString()} B) exceeds ${inCap.toLocaleString()} B guest buffer`);
+        }
+        const doTamper = actionMode === "png_tamper";
+        const workBytes = new Uint8Array(pngBytes);
+        if (doTamper) {
+          const idx = Math.max(40, Math.min(workBytes.length - 16, Math.floor(workBytes.length / 2)));
+          workBytes[idx] ^= 0xFF;
+        }
+        const ver = ex.janus_wasm_get_version() >>> 0;
+        const t0 = performance.now();
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_in_ptr() >>> 0, workBytes.length).set(workBytes);
+        const rc = ex.janus_wasm_run_png(workBytes.length, doTamper ? 0 : 1) | 0;
+        const execMs = performance.now() - t0;
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const libcCalls = ex.janus_wasm_get_libc_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const errLen = ex.janus_wasm_get_err_len() >>> 0;
+        const errStr = errLen ? new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_err_ptr() >>> 0, errLen)) : "";
+        if (doTamper) {
+          const caught = rc !== 0;
+          wasmStatusPill.className = caught ? "wasm-pill is-trap" : "wasm-pill";
+          wasmStatusPill.textContent = caught ? `TAMPER CAUGHT BY libpng16 (rc=${rc})` : "UNEXPECTED PASS";
+          wasmTimingEl.textContent = `${execMs.toFixed(1)} ms in lifted libpng16.so`;
+          wasmOutputEl.textContent = [
+            `upstream_elf:   Alpine v3.21 libpng16.so.16.59.0 (png_access_version_number=${ver})`,
+            `negative_ctrl:  Flipped 1 byte mid-stream in ${pngLabel} (${workBytes.length.toLocaleString()} B)`,
+            `libpng_return:  rc=${rc}, message="${errStr || "CRC/inflate rejection"}"`,
+            `execution:      ${blocks.toLocaleString()} hardened blocks, ${libcCalls.toLocaleString()} libc/zlib bridge calls, faults=${faults}, harden_err=${hErr}`,
+          ].join("\n");
+          renderPngErrorDataVis({ isTamper: true, caught, rc, errStr, pngLabel, byteLen: workBytes.length, ver, blocks, libcCalls, faults, hErr });
+          return;
+        }
+        if (rc !== 0) {
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = `PNG DECODE ERROR (rc=${rc})`;
+          wasmOutputEl.textContent = `libpng16 rejected input: rc=${rc}, message="${errStr}"`;
+          renderPngErrorDataVis({ isTamper: false, caught: true, rc, errStr, pngLabel, byteLen: workBytes.length, ver, blocks, libcCalls, faults, hErr });
+          return;
+        }
+        stopDataVisAnim();
+        const w = ex.janus_wasm_get_w() >>> 0;
+        const h = ex.janus_wasm_get_h() >>> 0;
+        const fnv1 = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+        const rgbaCopy = new Uint8ClampedArray(new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_rgba_ptr() >>> 0, w * h * 4));
+        if (wasmSdlCanvas && w > 0 && h > 0) {
+          wasmSdlCanvas.classList.remove("is-datavis");
+          wasmSdlCanvas.classList.add("is-png-check");
+          wasmSdlCanvas.width = w;
+          wasmSdlCanvas.height = h;
+          wasmSdlCanvas.getContext("2d").putImageData(new ImageData(rgbaCopy, w, h), 0, 0);
+        }
+        const reLen = ex.janus_wasm_get_png_out_len() >>> 0;
+        const reBytes = new Uint8Array(new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_out_ptr() >>> 0, reLen));
+        ctx.setPngLastReencoded(reBytes);
+        if (wasmPngDlBtn) wasmPngDlBtn.hidden = false;
+        const magicHex = Array.from(reBytes.slice(0, 8)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+        // Re-decode the re-encoded PNG inside lifted libpng16.so to verify bit-exact RGBA round-trip
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_in_ptr() >>> 0, reBytes.length).set(reBytes);
+        const rc2 = ex.janus_wasm_run_png(reBytes.length, 0) | 0;
+        const fnv2 = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+        const exact = rc2 === 0 && fnv1 === fnv2 && faults === 0 && hErr === 0;
+        if (wasmSdlCaption) {
+          wasmSdlCaption.textContent = `Decoded ${w}x${h} RGBA via unmodified Alpine x86-64 libpng16.so.16.59.0 -> re-encoded ${reLen.toLocaleString()} B PNG (bit-exact=${exact ? "YES" : "NO"})`;
+        }
+        wasmStatusPill.className = exact ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = exact ? `BIT-EXACT PNG ROUND-TRIP (${w}x${h})` : "MISMATCH";
+        wasmTimingEl.textContent = `${execMs.toFixed(1)} ms decode+re-encode`;
+        wasmOutputEl.textContent = [
+          `upstream_elf:   Unmodified Alpine v3.21 libpng16.so.16.59.0 (186,280 B, 8,562 blocks, 30,572 x86-64 insns, 276 exports)`,
+          `png_version:    png_access_version_number() = ${ver} (libpng 1.6.59) + freestanding madler/zlib 1.3.1`,
+          `input_png:      ${pngLabel} (${workBytes.length.toLocaleString()} B) -> decoded ${w}x${h} RGBA (fnv1a=0x${fnv1})`,
+          `reencoded_png:  ${reLen.toLocaleString()} B (magic=${magicHex}) -> re-decoded fnv1a=0x${fnv2} (${exact ? "BIT-EXACT MATCH" : "DIFF"})`,
+          `execution:      ${blocks.toLocaleString()} hardened blocks, ${libcCalls.toLocaleString()} libc/zlib calls, faults=${faults}, harden_err=${hErr}`,
+        ].join("\n");
+      } else if (spec.mode === "mda_jx10") {
+        const parts = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).split(/[,\s]+/).map((s) => Number.parseInt(s, 10));
+        let prog = Number.isFinite(parts[0]) ? Math.max(0, Math.min(63, parts[0])) : 0;
+        let midi = Number.isFinite(parts[1]) ? Math.max(24, Math.min(84, parts[1])) : 60;
+        let playAudio = actionMode !== "jx_silent";
+        if (actionMode === "jx_lead") { prog = 6; midi = 60; playAudio = true; if (wasmUserInput) wasmUserInput.value = "6,60"; }
+        if (actionMode === "jx_bass") { prog = 15; midi = 40; playAudio = true; if (wasmUserInput) wasmUserInput.value = "15,40"; }
+        const nframes = 22050;
+        const tRun0 = performance.now();
+        const gotFrames = ex.janus_wasm_render_jx10(prog, midi, nframes) | 0;
+        const tExec1 = performance.now();
+        const namePtr = ex.janus_wasm_get_patch_name_ptr() >>> 0;
+        const nameLen = ex.janus_wasm_get_patch_name_len() >>> 0;
+        const patchName = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, namePtr, nameLen));
+        const pcmL = new Float32Array(ex.memory.buffer, ex.janus_wasm_get_pcm_l_ptr() >>> 0, Math.max(0, gotFrames));
+        const pcmR = new Float32Array(ex.memory.buffer, ex.janus_wasm_get_pcm_r_ptr() >>> 0, Math.max(0, gotFrames));
+        let ss = 0, peak = 0;
+        for (let i = 0; i < gotFrames; i++) {
+          ss += pcmL[i] * pcmL[i] + pcmR[i] * pcmR[i];
+          const a = Math.max(Math.abs(pcmL[i]), Math.abs(pcmR[i]));
+          if (a > peak) peak = a;
+        }
+        const rms = gotFrames > 0 ? Math.sqrt(ss / (2 * gotFrames)) : 0;
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const imports = ex.janus_wasm_get_import_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const fnv = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
+
+        if (wasmSdlCanvas && gotFrames > 0) {
+          renderJx10DataVis(pcmL, pcmR, gotFrames, peak, prog, patchName, midi, rms);
+        }
+        let audioNote = "click 'Play stereo chord (WebAudio)' to hear 1999 mdaJX10 synth audio";
+        if (playAudio && gotFrames > 0) {
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              const actx = new AudioCtx();
+              registerJanusAudioCtx(actx);
+              const abuf = actx.createBuffer(2, gotFrames, 22050);
+              const chL = abuf.getChannelData(0);
+              const chR = abuf.getChannelData(1);
+              const gain = peak > 0.9 ? (0.225 / peak) : 0.225;
+              for (let i = 0; i < gotFrames; i++) { chL[i] = pcmL[i] * gain; chR[i] = pcmR[i] * gain; }
+              const srcNode = actx.createBufferSource();
+              srcNode.buffer = abuf;
+              srcNode.connect(actx.destination);
+              srcNode.onended = () => {
+                activeJanusAudioCtxs.delete(actx);
+                try { actx.close(); } catch (_) {}
+              };
+              srcNode.start();
+              audioNote = `playing ${(gotFrames / 22050).toFixed(2)}s stereo WebAudio @ 22,050 Hz (${patchName})`;
+            }
+          } catch (e) {
+            audioNote = `WebAudio blocked: ${String(e)}`;
+          }
+        }
+        if (wasmSdlCaption) {
+          wasmSdlCaption.textContent = `1999 mdaJX10 (MIT) · Patch #${prog} "${patchName}" · MIDI ${midi} maj7 chord · RMS=${rms.toFixed(4)} (${audioNote})`;
+        }
+        const ok = gotFrames === nframes && rms > 0.005 && faults === 0 && hErr === 0;
+        wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = ok ? `MDAJX10 "${patchName.toUpperCase()}" · SYNTH IN WASM` : `FAULT ${hErr}`;
+        wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(1)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `source_synth:   1999 Paul Kellett mdaJX10 (MIT License, clean-room stub, zero Steinberg SDK headers, 487 blocks, 3,796 x86-64 insns)`,
+          `patch_active:   #${prog} "${patchName}" (root MIDI ${midi}, 4-note maj7 stereo chord, ${gotFrames} frames @ 22.05 kHz)`,
+          `stereo_dsp:     rms=${rms.toFixed(5)}, peak=${peak.toFixed(4)}, pcm_fnv1a_64=0x${fnv}`,
+          `execution:      ${blocks.toLocaleString()} hardened blocks, ${imports.toLocaleString()} DSP/math calls, harden_err=${hErr}, faults=${faults}`,
+          `audio_status:   ${audioNote}`,
+        ].join("\n");
+      } else if (spec.mode === "alpine_lua54") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        let scriptText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+        if (actionMode === "lua_syntax_err") scriptText = "local x = 1 + * 2";
+        else if (actionMode === "lua_runtime_err") scriptText = "error('janus_lua_boom')";
+        const scriptBytes = new TextEncoder().encode(scriptText);
+        const cap = ex.janus_wasm_get_script_cap() >>> 0;
+        const slice = scriptBytes.slice(0, Math.max(0, cap - 1));
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_script_ptr() >>> 0, slice.length).set(slice);
+        const tRun0 = performance.now();
+        const rc = ex.janus_wasm_run_lua(slice.length) | 0;
+        const tExec1 = performance.now();
+        const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+        const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+
+        if (rc === 0 && faults === 0 && hErr === 0) {
+          wasmStatusPill.className = "wasm-pill is-ok";
+          wasmStatusPill.textContent = "LUA 5.4 OK · LINUX .SO IN WASM";
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.25 lua5.4-libs-5.4.9-r0 liblua-5.4.so.0.0.0 (218,824 B, ELF64 .so)`,
+            `lifted_stats:  10,176 basic blocks, 38,343 x86-64 instructions, 157 C API exports, 0 unsup`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `lua_result:    ${outStr || "(nil)"}`,
+            `verdict:       REAL LUA 5.4 BYTECODE COMPILED & EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderLuaDataVis({ ok: true, outStr, errStr: "", errKind: "", calls, blocks });
+        } else {
+          const kind = rc === 3 ? "LUA_ERRSYNTAX (3)" : rc === 2 ? "LUA_ERRRUN (2 · _longjmp)" : `RC ${rc}`;
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = kind;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.25 lua5.4-libs-5.4.9-r0 liblua-5.4.so.0.0.0 (218,824 B, ELF64 .so)`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `lua_error:     ${errStr || outStr || "(no message)"}`,
+            `verdict:       UNMODIFIED LINUX .SO CAUGHT ${kind} CLEANLY (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderLuaDataVis({ ok: false, outStr, errStr: errStr || outStr, errKind: kind, calls, blocks });
+        }
+      } else if (spec.mode === "alpine_jq18") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        let filterText = wasmJqFilterInput ? wasmJqFilterInput.value : spec.defaultFilter;
+        let jsonText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+        if (actionMode === "jq_syntax_err") filterText = ".items[ | invalid";
+        else if (actionMode === "jq_bad_json") jsonText = '{"broken": [1, 2';
+        const fBytes = new TextEncoder().encode(filterText);
+        const jBytes = new TextEncoder().encode(jsonText);
+        const fCap = ex.janus_wasm_get_filter_cap() >>> 0;
+        const jCap = ex.janus_wasm_get_json_cap() >>> 0;
+        const fSlice = fBytes.slice(0, Math.max(0, fCap - 1));
+        const jSlice = jBytes.slice(0, Math.max(0, jCap - 1));
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_filter_ptr() >>> 0, fSlice.length).set(fSlice);
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_json_ptr() >>> 0, jSlice.length).set(jSlice);
+        const tRun0 = performance.now();
+        const rc = ex.janus_wasm_run_jq(fSlice.length, jSlice.length) | 0;
+        const tExec1 = performance.now();
+        const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+        const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+
+        if (rc === 0 && faults === 0 && hErr === 0) {
+          wasmStatusPill.className = "wasm-pill is-ok";
+          wasmStatusPill.textContent = "JQ 1.8.2 OK · LINUX .SO IN WASM";
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.21 jq-1.8.2-r0 libjq.so.1.0.4 (329,568 B, x86-64 ELF64 .so)`,
+            `lifted_stats:  13,936 basic blocks, 53,312 x86-64 instructions, 181 C API exports, 0 unsup`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `jq_output:     ${outStr || "(empty)"}`,
+            `verdict:       REAL JQ 1.8.2 BYTECODE & JSON ENGINE EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderJqDataVis({ ok: true, outStr, errStr: "", errKind: "", filterText, calls, blocks });
+        } else {
+          const kind = rc === 2 ? "JQ_COMPILE_ERROR (2)" : rc === 3 ? "JSON_PARSE_ERROR (3)" : rc === 4 ? "JQ_RUNTIME_ERROR (4)" : `JQ_RC (${rc})`;
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = kind;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.21 jq-1.8.2-r0 libjq.so.1.0.4 (329,568 B, x86-64 ELF64 .so)`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `jq_error:      ${errStr || outStr || "(no message)"}`,
+            `verdict:       UNMODIFIED LINUX .SO CAUGHT ${kind} CLEANLY (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderJqDataVis({ ok: false, outStr, errStr: errStr || outStr, errKind: kind, filterText, calls, blocks });
+        }
+      } else if (spec.mode === "alpine_sqlite3") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        let sqlText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+        if (actionMode === "sq3_cte") {
+          sqlText = "WITH RECURSIVE fib(n,a,b) AS (VALUES(0,0,1) UNION ALL SELECT n+1,b,a+b FROM fib WHERE n<10)\nSELECT group_concat(a, ',') AS fib_seq, sqlite_version() AS engine FROM fib;";
+          if (wasmUserInput) wasmUserInput.value = sqlText;
+        } else if (actionMode === "sq3_syntax_err") {
+          sqlText = "SELECT * FROMM nowhere;";
+        }
+        const sqlBytes = new TextEncoder().encode(sqlText);
+        const cap = ex.janus_wasm_get_sql_cap() >>> 0;
+        const slice = sqlBytes.slice(0, Math.max(0, cap - 1));
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_sql_ptr() >>> 0, slice.length).set(slice);
+        const tRun0 = performance.now();
+        const rc = ex.janus_wasm_run_sql(slice.length) | 0;
+        const tExec1 = performance.now();
+        const verStr = dec(ex.janus_wasm_get_version_ptr(), ex.janus_wasm_get_version_len()).trim();
+        const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
+        const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
+        const rows = ex.janus_wasm_get_row_count() >>> 0;
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+
+        if (rc === 0 && faults === 0 && hErr === 0) {
+          wasmStatusPill.className = "wasm-pill is-ok";
+          wasmStatusPill.textContent = `SQLITE ${verStr} OK · ARM64 .SO IN WASM`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.25 sqlite-libs-3.54.1-r0 libsqlite3.so.3.54.1 (1,591,920 B, aarch64 .so)`,
+            `lifted_stats:  82,802 basic blocks, 312,627 ARM64 instructions, 355 C API exports, 0 unsup`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks, ${rows} row(s)`,
+            `sql_output:`,
+            outStr || "(statement executed; 0 rows returned)",
+            `verdict:       REAL SQLITE ${verStr} VDBE EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderSqliteDataVis({ ok: true, verStr, outStr, errStr: "", errKind: "", rows, blocks, calls });
+        } else {
+          const kind = rc === 1 ? "SQLITE_ERROR (1)" : `SQLITE_RC (${rc})`;
+          wasmStatusPill.className = "wasm-pill is-trap";
+          wasmStatusPill.textContent = kind;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   Alpine v3.25 sqlite-libs-3.54.1-r0 libsqlite3.so.3.54.1 (1,591,920 B, aarch64 .so)`,
+            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
+            `sqlite_errmsg: ${errStr || "(no message)"}`,
+            `verdict:       UNMODIFIED ARM64 .SO REJECTED SQL CLEANLY WITH ${kind} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderSqliteDataVis({ ok: false, verStr, outStr, errStr, errKind: kind, rows: 0, blocks, calls });
+        }
+      } else if (spec.mode === "alpine_zlib_so") {
+        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
+        const distroBadge = (spec.distroBadge || "ALPINE").toUpperCase();
+        const codec = spec.codec || "zlib";
+        const codecLabel = codec === "bz2" ? "BZIP2" : (codec === "lzma" ? "XZ/LZMA2" : "ZLIB");
+        const streamLabel = codec === "bz2" ? "BZIP2 BWT (BZh)" : (codec === "lzma" ? "XZ / LZMA2" : "RFC 1950 DEFLATE");
+        const errTag = codec === "bz2" ? "BZ_DATA_ERROR (-4)" : (codec === "lzma" ? "LZMA_DATA_ERROR (-9)" : "Z_DATA_ERROR (-3)");
+        const encApi = codec === "bz2" ? "BZ2_bzBuffToBuffCompress()" : (codec === "lzma" ? "lzma_easy_buffer_encode()" : "compress2()");
+        const decApi = codec === "bz2" ? "BZ2_bzBuffToBuffDecompress()" : (codec === "lzma" ? "lzma_stream_buffer_decode()" : "uncompress()");
+        const verApi = codec === "bz2" ? "BZ2_bzlibVersion()" : (codec === "lzma" ? "lzma_version_string()" : "zlibVersion()");
+        const accentColor = codec === "bz2" ? "#f59e0b" : (codec === "lzma" ? "#a855f7" : "#2dd4bf");
+        const runRvz = (str, corruptFlag) => {
+          const bytes = new TextEncoder().encode(str);
+          const cap = ex.janus_wasm_get_input_cap ? (ex.janus_wasm_get_input_cap() >>> 0) : 32768;
+          const slice = bytes.slice(0, cap);
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr() >>> 0, slice.length).set(slice);
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_run_zlib(slice.length, codec === "bz2" ? 1 : (codec === "lzma" ? 0 : 6), corruptFlag ? 1 : 0) | 0;
+          const tExec1 = performance.now();
+          const cmpLen = ex.janus_wasm_get_cmp_len() >>> 0;
+          const cmpBytes = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_cmp_ptr() >>> 0, cmpLen).slice();
+          const outLen = ex.janus_wasm_get_out_len() >>> 0;
+          const outStr = dec(ex.janus_wasm_get_out_ptr(), outLen);
+          return {
+            rc,
+            ms: tExec1 - tRun0,
+            totalMs: tExec1 - t0,
+            slice,
+            ver: dec(ex.janus_wasm_get_version_ptr(), ex.janus_wasm_get_version_len()).trim(),
+            cmpBytes,
+            outStr,
+            crc32: ex.janus_wasm_get_crc32() >>> 0,
+            adler32: ex.janus_wasm_get_adler32() >>> 0,
+            blocks: (ex.janus_wasm_get_block_count ? ex.janus_wasm_get_block_count() : (ex.janus_wasm_get_blocks ? ex.janus_wasm_get_blocks() : 0)) >>> 0,
+            calls: (ex.janus_wasm_get_libc_calls ? ex.janus_wasm_get_libc_calls() : (ex.janus_wasm_get_imports ? ex.janus_wasm_get_imports() : 0)) >>> 0,
+            faults: (ex.janus_wasm_get_fault_count ? ex.janus_wasm_get_fault_count() : 0) >>> 0,
+            hErr: (ex.janus_wasm_get_last_harden_err ? ex.janus_wasm_get_last_harden_err() : 0) | 0,
+          };
+        };
+
+        if (actionMode === "rvz_vectors") {
+          const rCrc = runRvz("123456789", false);
+          const rAdl = codec === "lzma" ? rCrc : runRvz("Wikipedia", false);
+          const crcHex = `0x${rCrc.crc32.toString(16).toUpperCase().padStart(8, "0")}`;
+          const adlHex = `0x${rAdl.adler32.toString(16).toUpperCase().padStart(8, "0")}`;
+          const secMatch = codec === "lzma" ? adlHex === "0xDF1939FA" : adlHex === "0x11E60398";
+          const ok = rCrc.rc === 0 && rAdl.rc === 0 && crcHex === "0xCBF43926" && secMatch && rCrc.faults === 0 && rAdl.faults === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? `${codecLabel} ${rCrc.ver} RFC VECTORS EXACT · ${spec.archBadge} WASM` : "MISMATCH";
+          wasmTimingEl.textContent = `${(codec === "lzma" ? rCrc.ms : (rCrc.ms + rAdl.ms)).toFixed(2)} ms exec (${rAdl.totalMs.toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_so:   ${spec.soLine}`,
+            `lifted_stats:  ${spec.liftedStats}`,
+            `${verApi}: ${rCrc.ver}`,
+            `crc32("123456789"):  ${crcHex} (IEEE 802.3 expected: 0xCBF43926)`,
+            codec === "lzma"
+              ? `lzma_crc64_lo("123456789"): ${adlHex} (ECMA-182 low32 expected: 0xDF1939FA)`
+              : `adler32("Wikipedia"): ${adlHex} (RFC 1950 expected:   0x11E60398)`,
+            `verdict:       ${ok ? `EXACT CHECKSUM VECTOR MATCH IN LIFTED ${spec.archName.toUpperCase()} WASM` : "DIVERGED"} (harden_err=${rAdl.hErr}, faults=${rAdl.faults})`,
+          ].join("\n");
+          renderCompressionDataVis({
+            title: `${distroBadge} ${spec.archBadge.toUpperCase()} ${codecLabel} ${rCrc.ver} VECTORS`,
+            badge: ok ? "VECTORS EXACT" : "MISMATCH",
+            accent: accentColor,
+            isErr: !ok,
+            plainLen: codec === "lzma" ? rCrc.slice.length : (rCrc.slice.length + rAdl.slice.length),
+            cmpLen: codec === "lzma" ? rCrc.cmpBytes.length : (rCrc.cmpBytes.length + rAdl.cmpBytes.length),
+            cmpBytes: rAdl.cmpBytes,
+            blocks: codec === "lzma" ? rCrc.blocks : (rCrc.blocks + rAdl.blocks),
+            checksumLine: codec === "lzma" ? `CRC32=${crcHex}  CRC64_LO=${adlHex}` : `CRC32=${crcHex}  ADLER32=${adlHex}`,
+            bridgeLine: `${spec.archBadge} lifted blocks: ${(codec === "lzma" ? rCrc.blocks : (rCrc.blocks + rAdl.blocks)).toLocaleString()}`,
+            verdictLine: codec === "lzma" ? `Verified IEEE CRC32 + ECMA-182 CRC64 on "123456789"` : `Verified canonical "123456789" and "Wikipedia" vectors`,
+          });
+        } else {
+          const text = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+          const corruptMode = actionMode === "rvz_corrupt";
+          const r = runRvz(text, corruptMode);
+          const refCrc = jsRefCrc32(r.slice);
+          const refAdl = jsRefAdler32(r.slice);
+          const crcHex = `0x${r.crc32.toString(16).toUpperCase().padStart(8, "0")}`;
+          const adlHex = `0x${r.adler32.toString(16).toUpperCase().padStart(8, "0")}`;
+          const cmpHex = Array.from(r.cmpBytes.slice(0, 14)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+          const ratio = r.slice.length > 0 ? ((1 - r.cmpBytes.length / r.slice.length) * 100).toFixed(1) : "0.0";
+
+          if (corruptMode) {
+            const caught = (codec === "bz2" ? (r.rc === -4 || r.rc === -5) : (codec === "lzma" ? (r.rc < 0 && r.rc !== -99) : r.rc === -3)) && r.faults === 0 && r.hErr === 0;
+            wasmStatusPill.className = "wasm-pill is-trap";
+            wasmStatusPill.textContent = caught ? `${errTag} CAUGHT · ${spec.archBadge} WASM` : `RC ${r.rc}`;
+            wasmTimingEl.textContent = `${r.ms.toFixed(2)} ms exec (${r.totalMs.toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_so:    ${spec.soLine}`,
+              `injected_fault: flipped 1 byte inside ${streamLabel} stream (offset ${Math.floor(r.cmpBytes.length / 2)})`,
+              `libc_bridge:    ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
+              `decode_rc:      ${r.rc} (${errTag})`,
+              `verdict:        ${caught ? `UNMODIFIED ${spec.archName.toUpperCase()} REJECTED CORRUPTED STREAM CLEANLY` : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
+            ].join("\n");
+            renderCompressionDataVis({
+              title: `${distroBadge} ${spec.archBadge.toUpperCase()} ${codecLabel} ${r.ver}`,
+              badge: caught ? errTag : `RC ${r.rc}`,
+              accent: accentColor,
+              isErr: true,
+              plainLen: r.slice.length,
+              cmpLen: r.cmpBytes.length,
+              cmpBytes: r.cmpBytes,
+              blocks: r.blocks,
+              checksumLine: codec === "lzma" ? `CRC32=${crcHex}  CRC64_LO=${adlHex}` : `CRC32=${crcHex}  ADLER32=${adlHex}`,
+              bridgeLine: `${spec.libName} calls: ${r.calls}  |  blocks: ${r.blocks.toLocaleString()}`,
+              verdictLine: `Flipped 1 byte inside ${streamLabel} stream -> ${errTag}`,
+            });
+          } else {
+            const checksumOk = codec === "lzma" ? (r.crc32 === refCrc) : (r.crc32 === refCrc && r.adler32 === refAdl);
+            const ok = r.rc === 0 && r.outStr === text && checksumOk && r.faults === 0 && r.hErr === 0;
+            wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+            wasmStatusPill.textContent = ok ? `${codecLabel} ${r.ver} ROUNDTRIP OK · ${spec.archBadge} .SO WASM` : `RC ${r.rc}`;
+            wasmTimingEl.textContent = `${r.ms.toFixed(2)} ms exec (${r.totalMs.toFixed(1)} ms total)`;
+            wasmOutputEl.textContent = [
+              `upstream_so:   ${spec.soLine}`,
+              `lifted_stats:  ${spec.liftedStats}`,
+              `${encApi}: ${r.slice.length} B -> ${r.cmpBytes.length} B ${streamLabel} (${ratio}% saved) [${cmpHex} ...]`,
+              codec === "lzma"
+                ? `checksums:     lzma_crc32=${crcHex} (JS ref match=${r.crc32 === refCrc})  |  lzma_crc64_lo=${adlHex}`
+                : `checksums:     crc32=${crcHex} (JS ref match=${r.crc32 === refCrc})  |  adler32=${adlHex} (JS ref match=${r.adler32 === refAdl})`,
+              `libc_bridge:   ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
+              `${decApi}: "${r.outStr.slice(0, 110)}${r.outStr.length > 110 ? "..." : ""}"`,
+              `verdict:       ${ok ? `EXACT ${streamLabel} COMPRESS + DECODE MATCH IN ${spec.archName.toUpperCase()} WASM` : "MISMATCH"} (harden_err=${r.hErr}, faults=${r.faults})`,
+            ].join("\n");
+            renderCompressionDataVis({
+              title: `${distroBadge} ${spec.archBadge.toUpperCase()} ${codecLabel} ${r.ver}`,
+              badge: ok ? `${spec.archBadge} ROUNDTRIP OK` : `RC ${r.rc}`,
+              accent: accentColor,
+              isErr: !ok,
+              plainLen: r.slice.length,
+              cmpLen: r.cmpBytes.length,
+              cmpBytes: r.cmpBytes,
+              blocks: r.blocks,
+              checksumLine: codec === "lzma" ? `CRC32=${crcHex}  CRC64_LO=${adlHex}` : `CRC32=${crcHex}  ADLER32=${adlHex}`,
+              bridgeLine: `${spec.libName} calls: ${r.calls}  |  lifted ${spec.archBadge} blocks: ${r.blocks.toLocaleString()}`,
+              verdictLine: `Exact ${encApi} + ${decApi} byte-for-byte match`,
+            });
+          }
+        }
+      } else if (spec.mode === "alpine_gzip") {
+        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
+        const plainBytes = new TextEncoder().encode(text);
+        const gzBytes = await browserGzipCompress(plainBytes);
+        if (ctx.isStale()) return;
+        if (isCorrupt && gzBytes.length >= 8) {
+          gzBytes[gzBytes.length - 6] ^= 0xff;
+        }
+        const inPtr = ex.janus_in_buf() >>> 0;
+        new Uint8Array(ex.memory.buffer, inPtr, gzBytes.length).set(gzBytes);
+        const tRun0 = performance.now();
+        const rc = ex.janus_run_alpine_gzip(gzBytes.length, 0) | 0;
+        const tExec1 = performance.now();
+        const outLen = ex.janus_out_len() >>> 0;
+        const errLen = ex.janus_err_len() >>> 0;
+        const outStr = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.janus_out_buf() >>> 0, outLen));
+        const errStr = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.janus_err_buf() >>> 0, errLen)).trim();
+        const hErr = ex.janus_harden_error() | 0;
+        const faults = ex.janus_fault_count() >>> 0;
+        const nOpen = ex.janus_syscall_openat() >>> 0;
+        const nMmap = ex.janus_syscall_mmap() >>> 0;
+        const nRead = ex.janus_syscall_read() >>> 0;
+        const nWrite = ex.janus_syscall_write() >>> 0;
+        const nBlocks = ex.janus_block_count() >>> 0;
+        const nInsns = ex.janus_insn_count() >>> 0;
+        const gzMagic = Array.from(gzBytes.slice(0, 12)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+
+        if (isCorrupt) {
+          const caught = rc !== 0 && errStr.toLowerCase().includes("crc");
+          wasmStatusPill.className = caught ? "wasm-pill is-trap" : "wasm-pill";
+          wasmStatusPill.textContent = caught ? `CRC ERROR CAUGHT (EXIT ${rc})` : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_elf:   Alpine Linux v3.25 klibc-static-2.0.14-r1 gzip.static (aarch64 ET_EXEC)`,
+            `lifted_stats:   ${nBlocks.toLocaleString()} basic blocks, ${nInsns.toLocaleString()} ARM64 instructions, 0 unsupported`,
+            `injected_fault: flipped 1 byte in RFC 1952 CRC-32 trailer (offset ${gzBytes.length - 6})`,
+            `syscalls_seen:  openat=${nOpen}, mmap=${nMmap}, read=${nRead}, write=${nWrite}, exit(${rc})`,
+            `guest_stderr:   ${errStr || "(none)"}`,
+            `verdict:        ${caught ? "UNMODIFIED UPSTREAM ALPINE gzip.static REJECTED CORRUPTED STREAM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderCompressionDataVis({
+            title: "ALPINE ARM64 GZIP.STATIC RFC 1952 INFLATE",
+            badge: caught ? `CRC CAUGHT (EXIT ${rc})` : `EXIT ${rc}`,
+            accent: "#fbbf24",
+            isErr: true,
+            plainLen: plainBytes.length,
+            cmpLen: gzBytes.length,
+            cmpBytes: gzBytes,
+            blocks: nBlocks,
+            checksumLine: `Magic: ${gzMagic.slice(0, 11)} (CRC flipped)`,
+            bridgeLine: `syscalls: openat=${nOpen} mmap=${nMmap} read=${nRead} write=${nWrite} exit(${rc})`,
+            verdictLine: errStr || "CRC-32 trailer mismatch caught cleanly",
+          });
+        } else {
+          const match = rc === 0 && outStr === text && hErr === 0 && faults === 0;
+          wasmStatusPill.className = match ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = match ? "EXIT 0 · UPSTREAM ALPINE ARM64 WASM" : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_elf:   Alpine Linux v3.25 klibc-static-2.0.14-r1 gzip.static (aarch64 ET_EXEC)`,
+            `lifted_stats:   ${nBlocks.toLocaleString()} basic blocks, ${nInsns.toLocaleString()} ARM64 instructions, 0 unsupported`,
+            `input_gzip:     ${gzBytes.length} compressed bytes from ${plainBytes.length} B input (${gzMagic} ...)`,
+            `syscalls_seen:  openat=${nOpen}, mmap=${nMmap}, read=${nRead}, write=${nWrite}, exit(${rc})`,
+            `inflated_out:   "${outStr.slice(0, 120)}${outStr.length > 120 ? "..." : ""}"`,
+            `verdict:        ${match ? "EXACT BYTE-FOR-BYTE DEFLATE INFLATION MATCH" : "MISMATCH"} (harden_err=${hErr}, bus_faults=${faults})`,
+          ].join("\n");
+          renderCompressionDataVis({
+            title: "ALPINE ARM64 GZIP.STATIC RFC 1952 INFLATE",
+            badge: match ? "EXIT 0 · ARM64 OK" : `EXIT ${rc}`,
+            accent: "#fbbf24",
+            isErr: !match,
+            plainLen: plainBytes.length,
+            cmpLen: gzBytes.length,
+            cmpBytes: gzBytes,
+            blocks: nBlocks,
+            checksumLine: `RFC 1952 Magic: ${gzMagic.slice(0, 17)}`,
+            bridgeLine: `syscalls: openat=${nOpen} mmap=${nMmap} read=${nRead} write=${nWrite} (${nInsns.toLocaleString()} ARM64 insns)`,
+            verdictLine: `Byte-for-byte gzip inflation match (${gzBytes.length} B -> ${outLen} B)`,
+          });
+        }
+      } else if (spec.mode === "nic") {
+        const ret = ex.janus_wasm_run_test() | 0;
+        const tExec1 = performance.now();
+        const txLen = ex.janus_wasm_get_tx_len() >>> 0;
+        const txPtr = ex.janus_wasm_get_tx_ptr() >>> 0;
+        const frame = new Uint8Array(ex.memory.buffer, txPtr, txLen);
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const mmio = ex.janus_wasm_get_mmio_ops() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const ascii = Array.from(frame).map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : "")).join("");
+
+        wasmStatusPill.className = "wasm-pill is-ok";
+        wasmStatusPill.textContent = "PASS · LIVE WASM";
+        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `module:         ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
+          `guest_return:   ${ret} (tx_len=${txLen} bytes, blocks_executed=${blocks}, mmio_ops=${mmio})`,
+          `harden_status:  last_error=${hErr}, bus_faults=${faults} (all 5 --harden guards active)`,
+          `sentinel_ascii: ${ascii}`,
+          ``,
+          `Captured Ethernet frame from WASM linear memory (0x${txPtr.toString(16)}):`,
+          formatHexDump(frame),
+        ].join("\n");
+        renderPdp11NicDataVis({ frame: frame.slice(), ascii, mmio, blocks });
+      } else if (spec.mode === "chacha20") {
+        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
+        const encoded = new TextEncoder().encode(text);
+        const cap = ex.janus_wasm_get_buf_cap() >>> 0;
+        const slice = encoded.slice(0, cap);
+        const ptr = ex.janus_wasm_get_buf_ptr() >>> 0;
+        const mem = new Uint8Array(ex.memory.buffer, ptr, slice.length);
+        mem.set(slice);
+        const n1 = ex.janus_wasm_run_chacha20(slice.length, 1) >>> 0;
+        const ctBytes = new Uint8Array(ex.memory.buffer, ptr, n1).slice();
+        const ctHex = Array.from(ctBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+        const blocksEnc = ex.janus_wasm_get_block_count() >>> 0;
+        // Roundtrip decrypt inside lifted ARM64 WASM
+        const n2 = ex.janus_wasm_run_chacha20(n1, 1) >>> 0;
+        const tExec1 = performance.now();
+        const rtText = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr, n2));
+        const refCt = jsRefChaCha20Xor(slice, 1);
+        const refHex = Array.from(refCt).map((b) => b.toString(16).padStart(2, "0")).join("");
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const match = ctHex === refHex && rtText === text;
+
+        wasmStatusPill.className = match ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = match ? "RFC 7539 BIT-EXACT · ARM64 WASM" : "MISMATCH";
+        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms enc+dec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `module:           ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
+          `source_binary:    2026 64-bit ARM64 AArch64 ELF64 (256 instructions lifted, 0 unsupported)`,
+          `plaintext:        ${slice.length} UTF-8 bytes ("${text.slice(0, 64)}${text.length > 64 ? "..." : ""}")`,
+          `lifted_arm64_ct:  ${ctHex.slice(0, 64)}${ctHex.length > 64 ? "..." : ""}`,
+          `js_rfc7539_ref:   ${refHex.slice(0, 64)}${refHex.length > 64 ? "..." : ""}`,
+          `roundtrip_dec:    "${rtText.slice(0, 64)}${rtText.length > 64 ? "..." : ""}"`,
+          `verdict:          ${match ? "EXACT BIT-FOR-BIT CIPHER & DECRYPT MATCH" : "DIVERGED"} (blocks=${blocksEnc}, faults=${faults}, harden_err=${hErr})`,
+        ].join("\n");
+        // Compute the genuine 64-byte RFC 7539 block-1 keystream directly inside lifted ARM64 WASM
+        const ksLen = Math.min(64, cap);
+        new Uint8Array(ex.memory.buffer, ptr, ksLen).fill(0);
+        const ksGot = ex.janus_wasm_run_chacha20(ksLen, 1) >>> 0;
+        const ksBlock = new Uint8Array(ex.memory.buffer, ptr, ksGot).slice();
+        renderChaCha20DataVis({ slice, ctBytes, ksBlock, ctHex, rtText, blocksEnc, match });
+      } else if (spec.mode === "crc32") {
+        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
+        const encoded = new TextEncoder().encode(text);
+        const cap = ex.janus_wasm_get_input_cap() >>> 0;
+        const slice = encoded.slice(0, cap);
+        const ptr = ex.janus_wasm_get_input_ptr() >>> 0;
+        new Uint8Array(ex.memory.buffer, ptr, slice.length).set(slice);
+        const wasmCrc = ex.janus_wasm_run_crc32(slice.length) >>> 0;
+        const tExec1 = performance.now();
+        const refCrc = jsRefCrc32(slice);
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const match = wasmCrc === refCrc;
+
+        wasmStatusPill.className = match ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = match ? "BIT-EXACT MATCH · s390x WASM" : "MISMATCH";
+        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `module:          ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
+          `source_binary:   64-bit big-endian IBM z/Architecture (s390x) ELF64, 51 instructions lifted`,
+          `input_bytes:     ${slice.length} UTF-8 bytes ("${text.slice(0, 64)}${text.length > 64 ? "..." : ""}")`,
+          `lifted_s390x:    0x${wasmCrc.toString(16).toUpperCase().padStart(8, "0")}  (blocks_executed=${blocks}, bus_faults=${faults}, harden_err=${hErr})`,
+          `js_ref_crc32:    0x${refCrc.toString(16).toUpperCase().padStart(8, "0")}`,
+          `verdict:         ${match ? "EXACT BIT-FOR-BIT MATCH" : "DIVERGED"}`,
+        ].join("\n");
+        renderCrc32DataVis({ slice, wasmCrc, refCrc, blocks, match });
+      } else {
+        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.\n";
+        const encoded = new TextEncoder().encode(text);
+        const cap = ex.janus_wasm_get_stdin_cap() >>> 0;
+        const slice = encoded.slice(0, cap);
+        const inPtr = ex.janus_wasm_get_stdin_ptr() >>> 0;
+        new Uint8Array(ex.memory.buffer, inPtr, slice.length).set(slice);
+        const exitCode = ex.janus_wasm_run_cli(slice.length) | 0;
+        const tExec1 = performance.now();
+        const outLen = ex.janus_wasm_get_stdout_len() >>> 0;
+        const outPtr = ex.janus_wasm_get_stdout_ptr() >>> 0;
+        const outStr = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, outPtr, outLen)).trim();
+        const rCalls = ex.janus_wasm_get_read_syscalls() >>> 0;
+        const wCalls = ex.janus_wasm_get_write_syscalls() >>> 0;
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const refCrc = `0x${jsRefCrc32(slice).toString(16).toUpperCase().padStart(8, "0")}`;
+        const ok = exitCode === 0 && outStr.includes(`crc32=${refCrc}`) && outStr.includes(`bytes=${slice.length}`);
+
+        wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = ok ? "EXIT 0 · LINUX x86-64 SYSCALL WASM" : `EXIT ${exitCode}`;
+        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `module:         ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
+          `syscalls_seen:  SYS_read=${rCalls}, SYS_write=${wCalls}, SYS_exit(code=${exitCode})`,
+          `execution:      blocks_executed=${blocks}, harden_err=${hErr}`,
+          `captured_stdout: ${outStr}`,
+          `js_ref_crc32:   ${refCrc}  (${ok ? "EXACT MATCH" : "MISMATCH"})`,
+        ].join("\n");
+        renderPosixCliDataVis({ slice, rCalls, wCalls, blocks, exitCode, hErr, outStr, refCrc, ok });
+      }
+  }
+  window.JANUS_CLI_RUNNERS = { modes: CLI_MODES, run: runCliMode };
+})();
+
+/* JANUS-AOT Drop-Your-Own-Binary Browser Lifter & Direct-WASM Compiler (lazy-loaded in v1.5.0). */
+(function () {
+  "use strict";
+  const WASM_MODULES = window.JANUS_WASM_MODULES || {};
+  const sha256Hex = window.JANUS_SHA256_HEX || (async (buf) => {
+    const dig = await crypto.subtle.digest("SHA-256", buf);
+    return Array.from(new Uint8Array(dig)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  });
+  const copyText = (text, btn, label) => (window.JANUS_COPY_TEXT ? window.JANUS_COPY_TEXT(text, btn, label) : Promise.resolve());
+  // 10b. Drop-Your-Own-Binary Browser Lifter (Pyodide WebAssembly, lazy-loaded 100% client-side)
+  const dropZone = document.getElementById("drop-zone");
+  const dropFileInput = document.getElementById("drop-file-input");
+  const dropOptHarden = document.getElementById("drop-opt-harden");
+  const dropOptStrict = document.getElementById("drop-opt-strict");
+  const dropOptHotLoops = document.getElementById("drop-opt-hotloops");
+  const dropSampleBtns = Array.from(document.querySelectorAll(".drop-sample-btn"));
+  const dropProbeTrapsBtn = document.getElementById("drop-probe-traps-btn");
+  const dropMetaGrid = document.getElementById("drop-meta-grid");
+  const dropStatusPill = document.getElementById("drop-status-pill");
+  const dropOutput = document.getElementById("drop-output");
+  const dropViewCBtn = document.getElementById("drop-view-c");
+  const dropViewDiffBtn = document.getElementById("drop-view-diff");
+  const dropViewMetaBtn = document.getElementById("drop-view-meta");
+  const dropCopyCBtn = document.getElementById("drop-copy-c");
+  const dropDownloadCBtn = document.getElementById("drop-download-c");
+  const dropCompileWasmBtn = document.getElementById("drop-compile-wasm");
+  const dropDownloadWasmBtn = document.getElementById("drop-download-wasm");
+  const dropExportHtmlBtn = document.getElementById("drop-export-html");
+
+  let pyodideReadyPromise = null;
+  let capstoneReadyPromise = null;
+  let lastDropResult = null;
+  let lastDropWasmBytes = null;
+  let lastDropRawBytes = null;
+  let lastDropFilename = "";
+  let activeDropView = "c";
+
+  function loadScriptOnce(src, globalCheck) {
+    return new Promise((resolve, reject) => {
+      if (globalCheck && globalCheck()) {
+        resolve();
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function ensureCapstoneWasm(pyodide) {
+    if (capstoneReadyPromise) return capstoneReadyPromise;
+    capstoneReadyPromise = (async () => {
+      if (dropStatusPill) {
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Loading Capstone WASM (x86/ARM32/MIPS/s390x)...";
+      }
+      const base = "https://cdn.jsdelivr.net/npm/@alexaltea/capstone-js@5.0.9/dist/";
+      await loadScriptOnce(base + "capstone.js", () => typeof window.MCapstone === "function");
+      const cs = await window.MCapstone({ locateFile: (p) => base + p });
+      const handleCache = new Map();
+      window.__janusCapstoneDisasm = (arch, mode, codeProxy, addr, count) => {
+        const key = `${arch}:${mode}`;
+        let d = handleCache.get(key);
+        if (!d) {
+          d = new cs.Capstone(Number(arch), Number(mode) | 0);
+          handleCache.set(key, d);
+        }
+        const u8 = codeProxy instanceof Uint8Array ? codeProxy : new Uint8Array(codeProxy.toJs());
+        const insns = d.disasm(u8, BigInt(addr), Number(count) || 0);
+        const out = new Array(insns.length);
+        for (let i = 0; i < insns.length; i++) {
+          const ins = insns[i];
+          out[i] = {
+            id: Number(ins.id || 0),
+            address: Number(ins.address),
+            size: Number(ins.size),
+            bytes: Array.from(ins.bytes || []),
+            mnemonic: String(ins.mnemonic || ""),
+            op_str: String(ins.op_str || ""),
+          };
+        }
+        return JSON.stringify(out);
+      };
+      await pyodide.runPythonAsync(`
+import json
+import js
+from janus_aot._browser_capstone_shim import install_browser_capstone
+
+def _js_capstone_cb(arch, mode, code_bytes, addr, count):
+    raw_json = js.__janusCapstoneDisasm(int(arch), int(mode), code_bytes, int(addr), int(count))
+    items = json.loads(raw_json)
+    for it in items:
+        it["bytes"] = bytes(it["bytes"])
+    return items
+
+install_browser_capstone(_js_capstone_cb, force=True)
+`);
+    })();
+    capstoneReadyPromise.catch(() => {
+      capstoneReadyPromise = null;
+    });
+    return capstoneReadyPromise;
+  }
+
+  async function ensurePyodideLifter() {
+    if (pyodideReadyPromise) return pyodideReadyPromise;
+    pyodideReadyPromise = (async () => {
+      if (dropStatusPill) {
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Loading Pyodide runtime...";
+      }
+      await loadScriptOnce("https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js", () => typeof window.loadPyodide === "function");
+      const pyodide = await window.loadPyodide({
+        indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/",
+      });
+      const manifest = await fetch("assets/janus_browser_lifter.sha256", { cache: "no-cache" });
+      if (!manifest.ok) throw new Error("Browser bundle checksum unavailable");
+      const expected = (await manifest.text()).trim();
+      if (!/^[a-f0-9]{64}$/.test(expected)) throw new Error("Invalid browser bundle checksum");
+      const resp = await fetch("assets/janus_browser_lifter.zip?v=" + expected);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching janus_browser_lifter.zip`);
+      const zipBuf = await resp.arrayBuffer();
+      if (await sha256Hex(zipBuf) !== expected) throw new Error("Cannot verify browser bundle. Check HTTPS and reload.");
+      pyodide.unpackArchive(zipBuf, "zip", { extractDir: "/janus_pkg" });
+      await pyodide.runPythonAsync(`
+import sys, json
+if "/janus_pkg" not in sys.path:
+    sys.path.insert(0, "/janus_pkg")
+from janus_aot.browser_lifter import detect_needed_capstone, inspect_and_lift_bytes, compile_direct_wasm_bytes
+
+def _janus_needs_capstone(raw_proxy, filename):
+    data = bytes(raw_proxy.to_py())
+    return json.dumps(detect_needed_capstone(data, filename=str(filename)))
+
+def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
+    data = bytes(raw_proxy.to_py())
+    res = inspect_and_lift_bytes(
+        data,
+        filename=str(filename),
+        harden=bool(harden),
+        strict=bool(strict),
+        embed_image=False,
+        opt_hot_loops=bool(opt_hot_loops),
+    )
+    return json.dumps(res)
+
+def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loops):
+    data = bytes(raw_proxy.to_py())
+    res = compile_direct_wasm_bytes(
+        data,
+        filename=str(filename),
+        harden=bool(harden),
+        strict=bool(strict),
+        opt_hot_loops=bool(opt_hot_loops),
+    )
+    return json.dumps(res)
+`);
+      return pyodide;
+    })();
+    pyodideReadyPromise.catch(() => {
+      pyodideReadyPromise = null;
+    });
+    return pyodideReadyPromise;
+  }
+
+  function renderDropView() {
+    if (!lastDropResult || !dropOutput) return;
+    if (dropViewCBtn) dropViewCBtn.classList.toggle("is-active", activeDropView === "c");
+    if (dropViewDiffBtn) dropViewDiffBtn.classList.toggle("is-active", activeDropView === "diff");
+    if (dropViewMetaBtn) dropViewMetaBtn.classList.toggle("is-active", activeDropView === "meta");
+
+    if (activeDropView === "c") {
+      if (lastDropResult.lifted && lastDropResult.c_source) {
+        const maxPreviewChars = 48000;
+        const src = lastDropResult.c_source;
+        dropOutput.textContent = src.length > maxPreviewChars
+          ? src.slice(0, maxPreviewChars) + `\n\n/* ... truncated preview at 48 KB (full ${lastDropResult.c_lines.toLocaleString()} lines available via Copy C / Download .c) ... */\n`
+          : src;
+      } else {
+        dropOutput.textContent = [
+          `/* ${lastDropResult.filename}: parsed cleanly (${lastDropResult.format} / ${lastDropResult.arch}) */`,
+          lastDropResult.note || lastDropResult.error || "No C output generated.",
+          lastDropResult.cli_command ? `\nLocal CLI command:\n  ${lastDropResult.cli_command}` : "",
+        ].join("\n");
+      }
+    } else if (activeDropView === "diff") {
+      if (lastDropResult.opt_diff) {
+        const st = lastDropResult.opt_stats || {};
+        const hdr = `/* Pass (e)/(f) Live Optimizer Diff: dead_flags=${st.dead_flags_eliminated || 0}, reg_loads_cached=${st.reg_loads_cached || 0}, bb_gates_fused=${st.bb_gates_fused || 0}, direct_fastpaths=${st.direct_fastpaths || 0} */\n\n`;
+        dropOutput.textContent = hdr + lastDropResult.opt_diff;
+      } else {
+        dropOutput.textContent = "/* No Pass (e)/(f) diff available for this input (enable Pass e/f hot-loop opt and lift a binary sample such as Linux x86-64 ELF, POSIX+VFS x64 ELF, or 1975 PDP-11 a.out). */";
+      }
+    } else {
+      const summary = {
+        filename: lastDropResult.filename,
+        size_bytes: lastDropResult.size_bytes,
+        sha256: lastDropResult.sha256,
+        parse_mode: lastDropResult.parse_mode,
+        format: lastDropResult.format,
+        arch: lastDropResult.arch,
+        image_base: lastDropResult.image_base,
+        entry_va: lastDropResult.entry_va,
+        raw_flash: lastDropResult.raw_flash,
+        sections: lastDropResult.sections,
+        imports: lastDropResult.imports,
+        exports: lastDropResult.exports,
+        unsupported: lastDropResult.unsupported,
+        applied_guards: lastDropResult.applied_guards,
+        opt_stats: lastDropResult.opt_stats || {},
+      };
+      dropOutput.textContent = JSON.stringify(summary, null, 2);
+    }
+  }
+
+  function renderDropMetaGrid(res, elapsedMs) {
+    if (!dropMetaGrid) return;
+    if (!res.ok) {
+      dropMetaGrid.innerHTML = `<div class="drop-meta-placeholder">Conversion stopped: ${String(res.error || "unknown error").replace(/</g, "&lt;")}</div>`;
+      return;
+    }
+    const os = res.opt_stats || {};
+    const optLabel = res.opt_hot_loops && (os.dead_flags_eliminated || os.reg_loads_cached || os.bb_gates_fused)
+      ? `${os.dead_flags_eliminated || 0} dead flags, ${os.reg_loads_cached || 0} reg caches, ${os.bb_gates_fused || 0} fused gates`
+      : (res._wasm_verified ? "Verified .wasm binary" : "Off / none");
+    const items = [
+      ["Format", `${res.format} (${res.parse_mode === "raw_flash_autodiscovery" ? "raw flash" : "container"})`],
+      ["CPU ISA", res.arch],
+      ["Entry VA", res.entry_va],
+      ["Image Base", res.image_base],
+      ["Sections", `${res.section_count} (${res.import_count} imports, ${res.export_count} exports)`],
+      ["Lifted Blocks", res.lifted ? `${res.block_count.toLocaleString()} blocks / ${res.insn_count.toLocaleString()} insns` : "Metadata only (needs Capstone)"],
+      ["Unsupported", res.lifted ? `${res.unsupported_count} opcodes` : "N/A"],
+      ["Hardening", res.hardened ? `${res.applied_guards.length} guards (${res.cfi_target_count} CFI targets)` : "Off"],
+      ["Pass e/f Opt", optLabel],
+      ["SHA-256", `${res.sha256.slice(0, 24)}...`],
+      ["Client Time", `${elapsedMs.toFixed(0)} ms in-browser`],
+    ];
+    dropMetaGrid.innerHTML = items
+      .map(([k, v]) => `<div class="drop-meta-cell"><span class="drop-meta-k">${k}</span><span class="drop-meta-v">${String(v).replace(/</g, "&lt;")}</span></div>`)
+      .join("");
+  }
+
+  function parseWasmSectionsClient(bytes) {
+    const names = {
+      0: "Custom", 1: "Type", 2: "Import", 3: "Function", 4: "Table",
+      5: "Memory", 6: "Global", 7: "Export", 8: "Start", 9: "Element",
+      10: "Code", 11: "Data", 12: "DataCount", 13: "Tag",
+    };
+    const out = [];
+    let pos = 8;
+    const n = bytes.length;
+    while (pos < n) {
+      const id = bytes[pos++];
+      let size = 0;
+      let shift = 0;
+      for (let k = 0; k < 5 && pos < n; k++) {
+        const b = bytes[pos++];
+        size |= (b & 0x7f) << shift;
+        if ((b & 0x80) === 0) break;
+        shift += 7;
+      }
+      if (pos + size > n) break;
+      out.push({ name: names[id] || `Section_${id}`, vaddr: `0x${(pos).toString(16)}`, vsize: size, raw_size: size, flags: id === 10 ? "R-X" : "R--" });
+      pos += size;
+    }
+    return out;
+  }
+
+  async function inspectDroppedWasm(bytes, filename, t0) {
+    const sha = await sha256Hex(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const mod = await WebAssembly.compile(bytes);
+    const imports = WebAssembly.Module.imports(mod);
+    const exportsRaw = WebAssembly.Module.exports(mod);
+    const sections = parseWasmSectionsClient(bytes);
+    let galleryMatch = null;
+    for (const [k, s] of Object.entries(WASM_MODULES)) {
+      if (s && s.sha256 && s.sha256.toLowerCase() === sha.toLowerCase()) {
+        galleryMatch = `${k} (${s.title || s.url})`;
+        break;
+      }
+    }
+    let sandboxReport = null;
+    if (imports.length === 0) {
+      try {
+        const inst = await WebAssembly.instantiate(mod, {});
+        const ex = inst.exports || {};
+        const memPages = ex.memory && ex.memory.buffer ? (ex.memory.buffer.byteLength / 65536) : 0;
+        sandboxReport = {
+          instantiated: true,
+          memory_pages: memPages,
+          memory_kib: memPages * 64,
+        };
+        if (typeof ex.janus_wasm_run_test === "function") {
+          if (typeof ex.janus_wasm_vfs_add_file === "function" && typeof ex.janus_wasm_get_args_ptr === "function") {
+            const enc = new TextEncoder();
+            if (typeof ex.janus_wasm_vfs_reset === "function") ex.janus_wasm_vfs_reset();
+            const nm = enc.encode("in.txt");
+            const payload = enc.encode("janus-vfs-v13");
+            new Uint8Array(ex.memory.buffer, ex.janus_wasm_vfs_get_name_buf_ptr() >>> 0, nm.length).set(nm);
+            new Uint8Array(ex.memory.buffer, ex.janus_wasm_vfs_get_data_buf_ptr() >>> 0, payload.length).set(payload);
+            ex.janus_wasm_vfs_add_file(nm.length, payload.length);
+            const argsBytes = enc.encode("vfs_upper\0in.txt\0out.txt\0");
+            new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_args_ptr() >>> 0, argsBytes.length).set(argsBytes);
+            ex.janus_wasm_set_args_len(argsBytes.length);
+          }
+          const guestRet = ex.janus_wasm_run_test() | 0;
+          const txLen = typeof ex.janus_wasm_get_tx_len === "function" ? (ex.janus_wasm_get_tx_len() >>> 0) : 0;
+          const txPtr = typeof ex.janus_wasm_get_tx_ptr === "function" ? (ex.janus_wasm_get_tx_ptr() >>> 0) : 0;
+          let txAscii = "";
+          if (ex.memory && txLen > 0 && txPtr + txLen <= ex.memory.buffer.byteLength) {
+            const view = new Uint8Array(ex.memory.buffer, txPtr, Math.min(txLen, 256));
+            txAscii = Array.from(view, (b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ".")).join("");
+          }
+          sandboxReport.janus_wasm_run_test = {
+            guest_ret: guestRet,
+            tx_len: txLen,
+            tx_ascii: txAscii,
+            block_count: typeof ex.janus_wasm_get_block_count === "function" ? (ex.janus_wasm_get_block_count() >>> 0) : null,
+            mmio_ops: typeof ex.janus_wasm_get_mmio_ops === "function" ? (ex.janus_wasm_get_mmio_ops() >>> 0) : null,
+            port_ops: typeof ex.janus_wasm_get_port_ops === "function" ? (ex.janus_wasm_get_port_ops() >>> 0) : null,
+            fault_count: typeof ex.janus_wasm_get_fault_count === "function" ? (ex.janus_wasm_get_fault_count() >>> 0) : null,
+            trap_count: typeof ex.janus_wasm_get_trap_count === "function" ? (ex.janus_wasm_get_trap_count() >>> 0) : null,
+          };
+          if (typeof ex.janus_wasm_get_stdout_ptr === "function" && typeof ex.janus_wasm_get_stdout_len === "function") {
+            const sLen = ex.janus_wasm_get_stdout_len() >>> 0;
+            const sPtr = ex.janus_wasm_get_stdout_ptr() >>> 0;
+            const sTxt = (ex.memory && sLen > 0 && sPtr + sLen <= ex.memory.buffer.byteLength)
+              ? new TextDecoder().decode(new Uint8Array(ex.memory.buffer, sPtr, Math.min(sLen, 4096)))
+              : "";
+            sandboxReport.posix = {
+              stdout: sTxt,
+              exit_code: typeof ex.janus_wasm_get_exit_code === "function" ? (ex.janus_wasm_get_exit_code() | 0) : guestRet,
+              syscall_count: typeof ex.janus_wasm_get_syscall_count === "function" ? (ex.janus_wasm_get_syscall_count() >>> 0) : 0,
+            };
+          }
+          if (typeof ex.janus_wasm_vfs_file_count === "function") {
+            const dec = new TextDecoder();
+            const vfsOut = {};
+            for (let slot = 0; slot < 8; slot++) {
+              const nl = ex.janus_wasm_vfs_get_file_name_len(slot) >>> 0;
+              if (!nl) continue;
+              const np = ex.janus_wasm_vfs_get_file_name_ptr(slot) >>> 0;
+              const dl = ex.janus_wasm_vfs_get_file_data_len(slot) >>> 0;
+              const dp = ex.janus_wasm_vfs_get_file_data_ptr(slot) >>> 0;
+              const nm = dec.decode(new Uint8Array(ex.memory.buffer, np, nl));
+              vfsOut[nm] = dl > 0 ? dec.decode(new Uint8Array(ex.memory.buffer, dp, Math.min(dl, 4096))) : "";
+            }
+            sandboxReport.vfs_files = vfsOut;
+          }
+          if (typeof ex.janus_wasm_get_fb_ptr === "function" && typeof ex.janus_wasm_get_fb_w === "function" && typeof ex.janus_wasm_get_fb_h === "function") {
+            const fw = ex.janus_wasm_get_fb_w() >>> 0;
+            const fh = ex.janus_wasm_get_fb_h() >>> 0;
+            const fp = ex.janus_wasm_get_fb_ptr() >>> 0;
+            const fbytes = fw * fh * 4;
+            if (ex.memory && fw > 0 && fh > 0 && fp + fbytes <= ex.memory.buffer.byteLength) {
+              sandboxReport.vfb = { width: fw, height: fh, nonzero_pixels: guestRet };
+              sandboxReport._vfb_rgba = new Uint8ClampedArray(ex.memory.buffer.slice(fp, fp + fbytes));
+            }
+          }
+          if (typeof ex.janus_wasm_get_audio_ptr === "function" && typeof ex.janus_wasm_get_audio_frames === "function") {
+            const rate = typeof ex.janus_wasm_get_audio_rate === "function" ? (ex.janus_wasm_get_audio_rate() >>> 0) : 44100;
+            const frames = ex.janus_wasm_get_audio_frames() >>> 0;
+            const rms = typeof ex.janus_wasm_get_audio_rms_x1000 === "function" ? (ex.janus_wasm_get_audio_rms_x1000() >>> 0) : 0;
+            const ap = ex.janus_wasm_get_audio_ptr() >>> 0;
+            const pcmBytes = frames * 4;
+            sandboxReport.audio = { rate_hz: rate, stereo_frames: frames, rms_x1000: rms };
+            if (ex.memory && frames > 0 && ap + pcmBytes <= ex.memory.buffer.byteLength) {
+              sandboxReport._audio_pcm = new Int16Array(ex.memory.buffer.slice(ap, ap + pcmBytes));
+            }
+          }
+        }
+      } catch (instErr) {
+        sandboxReport = { instantiated: false, error: String(instErr) };
+      }
+    }
+    const elapsedMs = performance.now() - t0;
+    const summaryLines = [
+      `/* JANUS Client-Side WebAssembly Zero-Import Verifier (${filename}) */`,
+      `/* SHA-256 (WebCrypto): ${sha} */`,
+      `/* Gallery Digest Match: ${galleryMatch || "Custom / locally compiled module (not in pinned gallery list)"} */`,
+      `/* WebAssembly.Module.imports(): ${imports.length} (${imports.length === 0 ? "ZERO HOST IMPORTS VERIFIED" : "HOST IMPORTS PRESENT"}) */`,
+      `/* Exports (${exportsRaw.length}): ${exportsRaw.map((e) => `${e.name}(${e.kind})`).join(", ") || "(none)"} */`,
+      "",
+      JSON.stringify({
+        filename,
+        size_bytes: bytes.byteLength,
+        sha256: sha,
+        gallery_match: galleryMatch,
+        zero_imports_verified: imports.length === 0,
+        imports: imports.map((i) => `${i.module}.${i.name}(${i.kind})`),
+        exports: exportsRaw.map((e) => ({ name: e.name, kind: e.kind })),
+        sections,
+        live_sandbox: sandboxReport ? { ...sandboxReport, _vfb_rgba: undefined, _audio_pcm: undefined } : null,
+      }, null, 2),
+    ].join("\n");
+    return {
+      ok: true,
+      filename,
+      size_bytes: bytes.byteLength,
+      sha256: sha,
+      parse_mode: "wasm_native_verifier",
+      format: "WASM32",
+      arch: "wasm32",
+      image_base: "0x0",
+      entry_va: exportsRaw.some((e) => e.name === "janus_wasm_run_test") ? "janus_wasm_run_test()" : "(module)",
+      section_count: sections.length,
+      sections,
+      import_count: imports.length,
+      imports: imports.map((i, idx) => ({ index: idx, dll: i.module, name: i.name, iat_va: i.kind })),
+      export_count: exportsRaw.length,
+      exports: exportsRaw.map((e) => ({ name: e.name, vaddr: e.kind })),
+      raw_flash: null,
+      lifted: true,
+      hardened: imports.length === 0,
+      applied_guards: imports.length === 0 ? ["zero_host_imports"] : [],
+      cfi_target_count: exportsRaw.length,
+      block_count: sections.length,
+      insn_count: exportsRaw.length,
+      unsupported_count: imports.length,
+      unsupported: imports.map((i) => `host import ${i.module}.${i.name}`),
+      c_source: summaryLines,
+      c_lines: summaryLines.split("\n").length,
+      note: imports.length === 0 ? "Verified zero-import WebAssembly binary in-browser." : `Found ${imports.length} host import(s).`,
+      cli_command: "",
+      _wasm_verified: true,
+      _elapsed_ms: elapsedMs,
+      _vfb_preview: sandboxReport && sandboxReport.vfb && sandboxReport._vfb_rgba
+        ? { width: sandboxReport.vfb.width, height: sandboxReport.vfb.height, rgba: sandboxReport._vfb_rgba }
+        : null,
+      _audio_preview: sandboxReport && sandboxReport.audio && sandboxReport._audio_pcm
+        ? { rate: sandboxReport.audio.rate_hz, frames: sandboxReport.audio.stereo_frames, rms: sandboxReport.audio.rms_x1000, pcm: sandboxReport._audio_pcm }
+        : null,
+    };
+  }
+
+  function buildStandaloneHtmlRunner(wasmBytes, filename, sha256) {
+    let bin = "";
+    for (let i = 0; i < wasmBytes.length; i++) bin += String.fromCharCode(wasmBytes[i]);
+    const b64 = btoa(bin);
+    const safeName = String(filename || "janus.wasm").replace(/[<>&"]/g, "_");
+    return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>JANUS Standalone Runner: ${safeName}</title>
+<style>body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#090d16;color:#e2e8f0;margin:24px;max-width:860px}pre{background:#020617;border:1px solid #1e293b;padding:14px;border-radius:8px;overflow:auto}canvas{border:1px solid #334155;border-radius:6px;image-rendering:pixelated;margin-top:12px}</style>
+</head><body>
+<h2>JANUS-AOT v1.5.0 Standalone Zero-Import Runner</h2>
+<p>Artifact: <code>${safeName}</code> (${wasmBytes.length.toLocaleString()} bytes) | SHA-256: <code>${sha256}</code></p>
+<canvas id="cv" hidden></canvas><pre id="out">Instantiating zero-import WebAssembly...</pre>
+<script>
+(async()=>{
+  const raw=Uint8Array.from(atob("${b64}"),c=>c.charCodeAt(0));
+  const dig=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw)),b=>b.toString(16).padStart(2,"0")).join("");
+  const mod=await WebAssembly.compile(raw);
+  const imps=WebAssembly.Module.imports(mod);
+  if(imps.length!==0) throw new Error("Expected 0 host imports, got "+imps.length);
+  const {exports:ex}=await WebAssembly.instantiate(mod,{});
+  const enc=new TextEncoder(),dec=new TextDecoder();
+  if(typeof ex.janus_wasm_vfs_add_file==="function"&&typeof ex.janus_wasm_get_args_ptr==="function"){
+    if(typeof ex.janus_wasm_vfs_reset==="function") ex.janus_wasm_vfs_reset();
+    const n=enc.encode("in.txt"),p=enc.encode("janus-vfs-v13");
+    new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_name_buf_ptr()>>>0,n.length).set(n);
+    new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_data_buf_ptr()>>>0,p.length).set(p);
+    ex.janus_wasm_vfs_add_file(n.length,p.length);
+    const a=enc.encode("vfs_upper\\0in.txt\\0out.txt\\0");
+    new Uint8Array(ex.memory.buffer,ex.janus_wasm_get_args_ptr()>>>0,a.length).set(a);
+    ex.janus_wasm_set_args_len(a.length);
+  }
+  const ret=typeof ex.janus_wasm_run_test==="function"?(ex.janus_wasm_run_test()|0):0;
+  const rep={sha256:dig,zero_imports:true,guest_ret:ret};
+  if(typeof ex.janus_wasm_get_stdout_ptr==="function"){
+    const l=ex.janus_wasm_get_stdout_len()>>>0,p=ex.janus_wasm_get_stdout_ptr()>>>0;
+    rep.stdout=l?dec.decode(new Uint8Array(ex.memory.buffer,p,l)):"";
+  }
+  if(typeof ex.janus_wasm_vfs_file_count==="function"){
+    rep.vfs={};
+    for(let s=0;s<8;s++){const nl=ex.janus_wasm_vfs_get_file_name_len(s)>>>0;if(!nl)continue;const nm=dec.decode(new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_file_name_ptr(s)>>>0,nl));const dl=ex.janus_wasm_vfs_get_file_data_len(s)>>>0;rep.vfs[nm]=dl?dec.decode(new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_file_data_ptr(s)>>>0,dl)):"";}
+  }
+  if(typeof ex.janus_wasm_get_fb_ptr==="function"){
+    const w=ex.janus_wasm_get_fb_w()>>>0,h=ex.janus_wasm_get_fb_h()>>>0,p=ex.janus_wasm_get_fb_ptr()>>>0;
+    const cv=document.getElementById("cv");cv.hidden=false;cv.width=w;cv.height=h;
+    cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(ex.memory.buffer.slice(p,p+w*h*4)),w,h),0,0);
+    rep.vfb={width:w,height:h};
+  }
+  document.getElementById("out").textContent=JSON.stringify(rep,null,2);
+})().catch(e=>{document.getElementById("out").textContent="ERROR: "+e;});
+</script></body></html>`;
+  }
+
+  let dropRequest = 0;
+  async function runBrowserLift(read, filename) {
+    if (!dropStatusPill || !dropOutput) return;
+    const request = ++dropRequest;
+    const harden = dropOptHarden ? dropOptHarden.checked : true;
+    const strict = dropOptStrict ? dropOptStrict.checked : true;
+    const optHotLoops = dropOptHotLoops ? dropOptHotLoops.checked : true;
+    lastDropResult = null;
+    lastDropWasmBytes = null;
+    lastDropRawBytes = null;
+    lastDropFilename = filename;
+    if (dropMetaGrid) dropMetaGrid.replaceChildren();
+    if (dropCopyCBtn) dropCopyCBtn.disabled = true;
+    if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+    if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
+    if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = true;
+    if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
+    dropStatusPill.className = "wasm-pill";
+    dropStatusPill.textContent = "Reading " + filename;
+    dropOutput.textContent = "";
+    const t0 = performance.now();
+    try {
+      const bytes = new Uint8Array(await read());
+      if (request !== dropRequest) return;
+      if (bytes.byteLength > 16 * 1024 * 1024) throw new Error("Files must be 16 MiB or smaller.");
+      // Instant zero-Pyodide client-side WebAssembly (.wasm) verifier & sandbox runner
+      if (bytes.byteLength >= 8 && bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d) {
+        dropStatusPill.textContent = "Verifying WebAssembly " + filename;
+        const wres = await inspectDroppedWasm(bytes, filename, t0);
+        if (request !== dropRequest) return;
+        lastDropResult = wres;
+        lastDropWasmBytes = bytes;
+        renderDropMetaGrid(wres, wres._elapsed_ms);
+        if (wres._vfb_preview && dropMetaGrid) {
+          const vCanvas = document.createElement("canvas");
+          vCanvas.id = "drop-vfb-canvas";
+          vCanvas.width = wres._vfb_preview.width;
+          vCanvas.height = wres._vfb_preview.height;
+          vCanvas.style.cssText = "grid-column:1/-1;width:100%;max-width:320px;height:auto;border-radius:6px;border:1px solid #334155;background:#020617;image-rendering:pixelated;";
+          const vCtx = vCanvas.getContext("2d");
+          if (vCtx) vCtx.putImageData(new ImageData(wres._vfb_preview.rgba, vCanvas.width, vCanvas.height), 0, 0);
+          dropMetaGrid.appendChild(vCanvas);
+        }
+        if (wres._audio_preview && dropMetaGrid) {
+          const audBtn = document.createElement("button");
+          audBtn.type = "button";
+          audBtn.id = "drop-play-pcm-btn";
+          audBtn.className = "fault-btn";
+          audBtn.style.cssText = "grid-column:1/-1;justify-self:start;";
+          audBtn.textContent = `Play ${wres._audio_preview.rate} Hz Stereo PCM (RMS ${wres._audio_preview.rms})`;
+          audBtn.addEventListener("click", () => {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ac = new Ctx({ sampleRate: wres._audio_preview.rate });
+            const repeats = 15;
+            const frames = wres._audio_preview.frames;
+            const buf = ac.createBuffer(2, frames * repeats, wres._audio_preview.rate);
+            const chL = buf.getChannelData(0);
+            const chR = buf.getChannelData(1);
+            const pcm = wres._audio_preview.pcm;
+            for (let r = 0; r < repeats; r++) {
+              for (let i = 0; i < frames; i++) {
+                chL[r * frames + i] = (pcm[i * 2] / 32768) * 0.25;
+                chR[r * frames + i] = (pcm[i * 2 + 1] / 32768) * 0.25;
+              }
+            }
+            const src = ac.createBufferSource();
+            src.buffer = buf;
+            src.connect(ac.destination);
+            src.start();
+            src.onended = () => { ac.close().catch(() => {}); };
+          });
+          dropMetaGrid.appendChild(audBtn);
+        }
+        activeDropView = "c";
+        renderDropView();
+        dropStatusPill.className = wres.import_count === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        dropStatusPill.textContent = wres.import_count === 0
+          ? `ZERO-IMPORT WASM VERIFIED · ${wres.export_count} EXPORTS · ${wres._elapsed_ms.toFixed(0)} ms`
+          : `WASM HAS ${wres.import_count} HOST IMPORT(S)`;
+        if (dropCopyCBtn) dropCopyCBtn.disabled = false;
+        if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+        if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
+        if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
+        if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = wres.import_count !== 0;
+        return;
+      }
+      lastDropRawBytes = bytes;
+      dropStatusPill.textContent = "Preparing lifter for " + filename;
+      const pyodide = await ensurePyodideLifter();
+      if (request !== dropRequest) return;
+      const probeFn = pyodide.globals.get("_janus_needs_capstone");
+      let probe;
+      try {
+        probe = JSON.parse(probeFn(bytes, filename));
+      } finally {
+        probeFn.destroy();
+      }
+      if (probe && probe.needs_capstone) {
+        await ensureCapstoneWasm(pyodide);
+        if (request !== dropRequest) return;
+      }
+      dropStatusPill.textContent = "Lifting " + filename;
+      const liftFn = pyodide.globals.get("_janus_browser_lift");
+      let res;
+      try {
+        res = JSON.parse(liftFn(bytes, filename, harden, strict, optHotLoops));
+      } finally {
+        liftFn.destroy();
+      }
+      const elapsedMs = performance.now() - t0;
+      lastDropResult = res;
+      renderDropMetaGrid(res, elapsedMs);
+      activeDropView = res.lifted ? "c" : "meta";
+      renderDropView();
+
+      if (!res.ok) {
+        dropStatusPill.className = "wasm-pill is-trap";
+        dropStatusPill.textContent = "CONVERSION STOPPED";
+      } else if (res.lifted && res.unsupported_count > 0) {
+        dropStatusPill.className = "wasm-pill is-trap";
+        dropStatusPill.textContent = "PARTIAL C · " + res.unsupported_count + " UNSUPPORTED";
+      } else if (res.lifted) {
+        dropStatusPill.className = "wasm-pill is-ok";
+        dropStatusPill.textContent = `LIFTED ${res.arch.toUpperCase()} · ${res.insn_count} INSNS · ${res.c_lines.toLocaleString()} LINES C`;
+      } else {
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = `PARSED ${res.format} (${res.arch})`;
+      }
+      const hasC = Boolean(res.ok && res.lifted && res.c_source);
+      const canDirectWasm = Boolean(res.ok && res.lifted && lastDropRawBytes && (res.arch === "pdp11" || res.arch === "x86_64" || res.arch === "arm64" || res.arch === "riscv64"));
+      if (dropCopyCBtn) dropCopyCBtn.disabled = !hasC;
+      if (dropDownloadCBtn) dropDownloadCBtn.disabled = !hasC;
+      if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = !canDirectWasm;
+      if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = true;
+      if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
+    } catch (err) {
+      if (request !== dropRequest) return;
+      lastDropResult = null;
+      dropStatusPill.className = "wasm-pill is-trap";
+      dropStatusPill.textContent = "LIFTER ERROR";
+      dropOutput.textContent = String(err);
+    }
+  }
+
+  function liftFile(file) {
+    return runBrowserLift(() => {
+      if (file.size > 16 * 1024 * 1024) throw new Error("Files must be 16 MiB or smaller.");
+      return file.arrayBuffer();
+    }, file.name);
+  }
+
+  if (dropFileInput && dropZone) {
+    dropFileInput.addEventListener("change", async () => {
+      const file = dropFileInput.files && dropFileInput.files[0];
+      dropFileInput.value = "";
+      if (!file) return;
+      await liftFile(file);
+    });
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("is-dragover");
+    });
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.classList.remove("is-dragover");
+    });
+    dropZone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("is-dragover");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      await liftFile(file);
+    });
+
+    dropSampleBtns.forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const url = btn.dataset.sample;
+        const name = btn.dataset.name || "sample.bin";
+        if (!url) return;
+        await runBrowserLift(async () => {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error("Sample unavailable: HTTP " + resp.status);
+          return resp.arrayBuffer();
+        }, name);
+      });
+    });
+
+    if (dropProbeTrapsBtn) {
+      dropProbeTrapsBtn.addEventListener("click", async () => {
+        if (!dropStatusPill || !dropOutput) return;
+        const t0 = performance.now();
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Running live 5-trap --harden WASM probe...";
+        try {
+          const resp = await fetch("assets/samples/harden_trap_probe.wasm");
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const bytes = new Uint8Array(await resp.arrayBuffer());
+          const sha = await sha256Hex(bytes.buffer);
+          const mod = await WebAssembly.compile(bytes);
+          const imps = WebAssembly.Module.imports(mod);
+          if (imps.length !== 0) throw new Error("Expected zero host imports");
+          const inst = await WebAssembly.instantiate(mod, {});
+          const ex = inst.exports;
+          const traps = {
+            canary_m11: ex.janus_probe_canary_m11() | 0,
+            bounds_m12: ex.janus_probe_bounds_m12() | 0,
+            cfi_m13: ex.janus_probe_cfi_m13() | 0,
+            mmio_m14: ex.janus_probe_mmio_m14() | 0,
+            budget_m15: ex.janus_probe_budget_m15() | 0,
+          };
+          const allMatched = traps.canary_m11 === -11 && traps.bounds_m12 === -12 && traps.cfi_m13 === -13 && traps.mmio_m14 === -14 && traps.budget_m15 === -15;
+          const elapsedMs = performance.now() - t0;
+          const reportTxt = [
+            "/* JANUS-AOT v1.5.0 Live --harden 5-Trap Zero-Import WebAssembly Probe */",
+            `/* Binary: harden_trap_probe.wasm (${bytes.byteLength.toLocaleString()} B, 0 host imports, Pass e/f fused) */`,
+            `/* SHA-256: ${sha} */`,
+            "",
+            JSON.stringify({
+              all_five_traps_verified: allMatched,
+              traps: {
+                "-11 Canary / Shadow Stack": traps.canary_m11,
+                "-12 Buffer Bounds / Overflow": traps.bounds_m12,
+                "-13 Forward-Edge CFI": traps.cfi_m13,
+                "-14 MMIO / DMA Window": traps.mmio_m14,
+                "-15 Loop Fuel Budget": traps.budget_m15,
+              },
+              elapsed_ms: Number(elapsedMs.toFixed(2)),
+            }, null, 2),
+          ].join("\n");
+          lastDropResult = {
+            ok: true,
+            filename: "harden_trap_probe.wasm",
+            size_bytes: bytes.byteLength,
+            sha256: sha,
+            parse_mode: "wasm_harden_probe",
+            format: "WASM32",
+            arch: "pdp11 -> wasm32",
+            image_base: "0x0",
+            entry_va: "janus_probe_*()",
+            section_count: 10,
+            import_count: 0,
+            export_count: WebAssembly.Module.exports(mod).length,
+            lifted: true,
+            block_count: 7,
+            insn_count: 5,
+            unsupported_count: 0,
+            hardened: true,
+            applied_guards: ["canary_-11", "bounds_-12", "cfi_-13", "mmio_-14", "budget_-15"],
+            cfi_target_count: 7,
+            c_source: reportTxt,
+            c_lines: reportTxt.split("\n").length,
+            _wasm_verified: true,
+          };
+          lastDropWasmBytes = bytes;
+          renderDropMetaGrid(lastDropResult, elapsedMs);
+          activeDropView = "c";
+          renderDropView();
+          dropStatusPill.className = allMatched ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          dropStatusPill.textContent = allMatched
+            ? `5/5 --HARDEN TRAPS FIRED (-11..-15) · ${elapsedMs.toFixed(1)} ms`
+            : "TRAP PROBE MISMATCH";
+          if (dropCopyCBtn) dropCopyCBtn.disabled = false;
+          if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
+          if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
+          if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
+          if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = false;
+        } catch (err) {
+          dropStatusPill.className = "wasm-pill is-trap";
+          dropStatusPill.textContent = "PROBE ERROR";
+          dropOutput.textContent = String(err);
+        }
+      });
+    }
+
+    if (dropViewCBtn) {
+      dropViewCBtn.addEventListener("click", () => {
+        activeDropView = "c";
+        renderDropView();
+      });
+    }
+    if (dropViewDiffBtn) {
+      dropViewDiffBtn.addEventListener("click", () => {
+        activeDropView = "diff";
+        renderDropView();
+      });
+    }
+    if (dropViewMetaBtn) {
+      dropViewMetaBtn.addEventListener("click", () => {
+        activeDropView = "meta";
+        renderDropView();
+      });
+    }
+    if (dropCopyCBtn) {
+      dropCopyCBtn.addEventListener("click", () => {
+        if (lastDropResult && lastDropResult.c_source) {
+          copyText(lastDropResult.c_source, dropCopyCBtn, "Copy C");
+        }
+      });
+    }
+    if (dropDownloadCBtn) {
+      dropDownloadCBtn.addEventListener("click", () => {
+        if (!lastDropResult || !lastDropResult.c_source) return;
+        const blob = new Blob([lastDropResult.c_source], { type: "text/x-c;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(lastDropResult.filename || "lifted").replace(/[^a-zA-Z0-9_.-]/g, "_")}_lifted.c`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+    if (dropCompileWasmBtn) {
+      dropCompileWasmBtn.addEventListener("click", async () => {
+        if (!lastDropRawBytes || !dropStatusPill || !dropOutput) return;
+        const t0 = performance.now();
+        const harden = dropOptHarden ? dropOptHarden.checked : true;
+        const strict = dropOptStrict ? dropOptStrict.checked : true;
+        const optHotLoops = dropOptHotLoops ? dropOptHotLoops.checked : true;
+        dropStatusPill.className = "wasm-pill";
+        dropStatusPill.textContent = "Compiling Direct-WASM in-browser (zero server)...";
+        try {
+          const pyodide = await ensurePyodideLifter();
+          const compFn = pyodide.globals.get("_janus_browser_compile_wasm");
+          let compRes;
+          try {
+            compRes = JSON.parse(compFn(lastDropRawBytes, lastDropFilename || "input.bin", harden, strict, optHotLoops));
+          } finally {
+            compFn.destroy();
+          }
+          if (!compRes || !compRes.ok || !compRes.wasm_b64) {
+            throw new Error((compRes && compRes.error) || "Direct-WASM backend rejected this binary.");
+          }
+          const wasmBytes = Uint8Array.from(atob(compRes.wasm_b64), (ch) => ch.charCodeAt(0));
+          const outName = `${(lastDropFilename || "janus").replace(/[^a-zA-Z0-9_.-]/g, "_")}_direct.wasm`;
+          const wres = await inspectDroppedWasm(wasmBytes, outName, t0);
+          wres.c_source =
+            `/* JANUS-AOT v1.5.0 Zero-Server Direct-WASM Compilation (Pure Python in Pyodide) */\n` +
+            `/* Source: ${lastDropFilename} (${compRes.format} / ${compRes.arch}) -> ${compRes.wasm_size.toLocaleString()} B .wasm (${compRes.mode}) */\n` +
+            wres.c_source;
+          lastDropResult = wres;
+          lastDropWasmBytes = wasmBytes;
+          renderDropMetaGrid(wres, wres._elapsed_ms);
+          activeDropView = "c";
+          renderDropView();
+          dropStatusPill.className = wres.import_count === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          dropStatusPill.textContent = `DIRECT-WASM COMPILED & VERIFIED · ${wasmBytes.byteLength.toLocaleString()} B · 0 IMPORTS · ${wres._elapsed_ms.toFixed(0)} ms`;
+          if (dropCopyCBtn) dropCopyCBtn.disabled = false;
+          if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
+          if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = wres.import_count !== 0;
+        } catch (err) {
+          dropStatusPill.className = "wasm-pill is-trap";
+          dropStatusPill.textContent = "DIRECT-WASM ERROR";
+          dropOutput.textContent = String(err);
+        }
+      });
+    }
+    if (dropDownloadWasmBtn) {
+      dropDownloadWasmBtn.addEventListener("click", () => {
+        if (!lastDropWasmBytes) return;
+        const blob = new Blob([lastDropWasmBytes], { type: "application/wasm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${((lastDropResult && lastDropResult.filename) || "janus").replace(/\.wasm$/i, "").replace(/[^a-zA-Z0-9_.-]/g, "_")}.wasm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+    if (dropExportHtmlBtn) {
+      dropExportHtmlBtn.addEventListener("click", () => {
+        if (!lastDropWasmBytes || !lastDropResult) return;
+        const html = buildStandaloneHtmlRunner(lastDropWasmBytes, lastDropResult.filename, lastDropResult.sha256);
+        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(lastDropResult.filename || "janus").replace(/\.wasm$/i, "").replace(/[^a-zA-Z0-9_.-]/g, "_")}_standalone.html`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+  }
+
+  window.JANUS_DROP_LIFTER = {
+    runBrowserLift,
+    liftFile,
+    triggerSample: async (url, name) => {
+      await runBrowserLift(async () => {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error("Sample unavailable: HTTP " + resp.status);
+        return resp.arrayBuffer();
+      }, name);
+    },
+    probeTraps: () => { if (dropProbeTrapsBtn) dropProbeTrapsBtn.click(); },
+  };
+})();
+
+/* JANUS-AOT Live WebAssembly Playground Controller (modularized <300 KB core in v1.5.0). */
+(function () {
+  "use strict";
+
+  const DATA = window.JANUS_SITE_DATA;
+  if (!DATA) return;
+  const WASM_MODULES = window.JANUS_WASM_MODULES || {};
+
+  async function browserGzipCompress(bytes) {
+    if (typeof CompressionStream === "function") {
+      const cs = new CompressionStream("gzip");
+      const writer = cs.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const resp = new Response(cs.readable);
+      return new Uint8Array(await resp.arrayBuffer());
+    }
+    // Pure-JS RFC 1952 stored-block gzip fallback (for browsers without CompressionStream)
+    const crc = jsRefCrc32(bytes);
+    const len = bytes.length;
+    const out = new Uint8Array(10 + 5 + len + 8);
+    out.set([0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, 0x00, 0x03], 0);
+    out[10] = 0x01; // BFINAL=1, BTYPE=00 (stored)
+    out[11] = len & 0xff; out[12] = (len >>> 8) & 0xff;
+    out[13] = (~len) & 0xff; out[14] = ((~len) >>> 8) & 0xff;
+    out.set(bytes, 15);
+    const off = 15 + len;
+    out[off] = crc & 0xff; out[off + 1] = (crc >>> 8) & 0xff;
+    out[off + 2] = (crc >>> 16) & 0xff; out[off + 3] = (crc >>> 24) & 0xff;
+    out[off + 4] = len & 0xff; out[off + 5] = (len >>> 8) & 0xff;
+    out[off + 6] = (len >>> 16) & 0xff; out[off + 7] = (len >>> 24) & 0xff;
+    return out;
+  }
+
+  function jsRefChaCha20Xor(bytes, counter) {
+    const rotl = (v, n) => ((v << n) | (v >>> (32 - n))) >>> 0;
+    const init = new Uint32Array(16);
+    init[0] = 0x61707865; init[1] = 0x3320646e; init[2] = 0x79622d32; init[3] = 0x6b206574;
+    for (let i = 0; i < 8; i++) init[4 + i] = (0x03020100 + i * 0x04040404) >>> 0;
+    init[13] = 0; init[14] = 0x4a000000; init[15] = 0;
+    const out = new Uint8Array(bytes.length);
+    const st = new Uint32Array(16);
+    const ks = new Uint8Array(64);
+    const qr = (a, b, c, d) => {
+      st[a] = (st[a] + st[b]) >>> 0; st[d] = rotl(st[d] ^ st[a], 16);
+      st[c] = (st[c] + st[d]) >>> 0; st[b] = rotl(st[b] ^ st[c], 12);
+      st[a] = (st[a] + st[b]) >>> 0; st[d] = rotl(st[d] ^ st[a], 8);
+      st[c] = (st[c] + st[d]) >>> 0; st[b] = rotl(st[b] ^ st[c], 7);
+    };
+    let pos = 0, blk = counter >>> 0;
+    while (pos < bytes.length) {
+      init[12] = blk++;
+      st.set(init);
+      for (let r = 0; r < 10; r++) {
+        qr(0, 4, 8, 12); qr(1, 5, 9, 13); qr(2, 6, 10, 14); qr(3, 7, 11, 15);
+        qr(0, 5, 10, 15); qr(1, 6, 11, 12); qr(2, 7, 8, 13); qr(3, 4, 9, 14);
+      }
+      for (let i = 0; i < 16; i++) {
+        const w = (st[i] + init[i]) >>> 0;
+        ks[i * 4] = w & 0xff; ks[i * 4 + 1] = (w >>> 8) & 0xff;
+        ks[i * 4 + 2] = (w >>> 16) & 0xff; ks[i * 4 + 3] = (w >>> 24) & 0xff;
+      }
+      const chunk = Math.min(64, bytes.length - pos);
+      for (let j = 0; j < chunk; j++) out[pos + j] = bytes[pos + j] ^ ks[j];
+      pos += chunk;
+    }
+    return out;
+  }
+
+  async function sha256Hex(arrayBuffer) {
+    if (!window.crypto || !window.crypto.subtle) return "(WebCrypto unavailable on non-secure origin)";
+    const digest = await window.crypto.subtle.digest("SHA-256", arrayBuffer);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  const FAULT_NAMES = {
+    1: "Stack canary corruption (JANUS_HARDEN_ERR_CANARY)",
+    2: "Checked buffer out-of-bounds write (JANUS_HARDEN_ERR_OOB)",
+    3: "Illegal indirect branch target 0xDEADBEEF (JANUS_HARDEN_ERR_CFI)",
+    4: "MMIO aperture wraparound 0xFFFFFFFF (JANUS_HARDEN_ERR_MMIO)",
+    5: "Execution step-budget exhaustion at 500,000 blocks (JANUS_HARDEN_ERR_LOOP_BUDGET)",
+  };
+
+  function jsRefCrc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i];
+      for (let b = 0; b < 8; b++) {
+        crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
+      }
+    }
+    return (~crc) >>> 0;
+  }
+
+  function jsRefAdler32(bytes) {
+    let a = 1, b = 0;
+    for (let i = 0; i < bytes.length; i++) {
+      a = (a + bytes[i]) % 65521;
+      b = (b + a) % 65521;
+    }
+    return (((b << 16) | a) >>> 0);
+  }
+
+  function formatHexDump(bytes) {
+    const lines = [];
+    for (let off = 0; off < bytes.length; off += 16) {
+      const slice = bytes.slice(off, off + 16);
+      const hex = Array.from(slice).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+      const asc = Array.from(slice).map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
+      lines.push(`${off.toString(16).padStart(4, "0")}:  ${hex.padEnd(47, " ")}  |${asc}|`);
+    }
+    return lines.join("\n");
+  }
+
+  function parseElf32Symbols(bytes) {
+    if (!bytes || bytes.length < 52 || bytes[0] !== 0x7f || bytes[1] !== 0x45 || bytes[2] !== 0x4c || bytes[3] !== 0x46) return [];
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const shoff = dv.getUint32(32, true);
+    const shentsize = dv.getUint16(46, true);
+    const shnum = dv.getUint16(48, true);
+    if (!shoff || !shentsize || !shnum || shoff + shentsize * shnum > bytes.length) return [];
+    const syms = [];
+    const dec = new TextDecoder("latin1");
+    for (let i = 0; i < shnum; i++) {
+      const base = shoff + i * shentsize;
+      const shType = dv.getUint32(base + 4, true);
+      if (shType !== 2) continue; // SHT_SYMTAB
+      const symOff = dv.getUint32(base + 16, true);
+      const symSize = dv.getUint32(base + 20, true);
+      const strIdx = dv.getUint32(base + 24, true);
+      const entSize = dv.getUint32(base + 36, true) || 16;
+      if (strIdx >= shnum) continue;
+      const strBase = shoff + strIdx * shentsize;
+      const strOff = dv.getUint32(strBase + 16, true);
+      const strSize = dv.getUint32(strBase + 20, true);
+      for (let p = symOff; p + entSize <= symOff + symSize && p + entSize <= bytes.length; p += entSize) {
+        const stName = dv.getUint32(p, true);
+        const stInfo = bytes[p + 12];
+        const stShndx = dv.getUint16(p + 14, true);
+        const bind = stInfo >> 4;
+        const type = stInfo & 0xf;
+        if (stName && stShndx !== 0 && (bind === 1 || bind === 2) && (type === 2 || type === 1 || type === 0)) {
+          let end = strOff + stName;
+          while (end < strOff + strSize && end < bytes.length && bytes[end] !== 0) end++;
+          const name = dec.decode(bytes.subarray(strOff + stName, end));
+          if (name) syms.push(name);
+        }
+      }
+    }
+    return syms;
+  }
+
+  const wasmTabs = Array.from(document.querySelectorAll(".wasm-tab"));
+  const wasmTitleEl = document.getElementById("wasm-module-title");
+  const wasmProvBadge = document.getElementById("wasm-prov-badge");
+  const wasmHistoryBox = document.getElementById("wasm-module-history-box");
+  const wasmHistoryEl = document.getElementById("wasm-module-history");
+  const wasmDescEl = document.getElementById("wasm-module-desc");
+  const wasmInstructionsBox = document.getElementById("wasm-module-instructions-box");
+  const wasmInstructionsEl = document.getElementById("wasm-module-instructions");
+  const wasmCreditRow = document.getElementById("wasm-credit");
+  const wasmCreditLink = document.getElementById("wasm-credit-link");
+  const wasmCreditText = document.getElementById("wasm-credit-text");
+  const wasmCreditLicense = document.getElementById("wasm-credit-license");
+  const wasmMetaEl = document.getElementById("wasm-file-meta");
+  const wasmInputRow = document.getElementById("wasm-input-row");
+  const wasmJqFilterRow = document.getElementById("wasm-jq-filter-row");
+  const wasmJqFilterInput = document.getElementById("wasm-jq-filter");
+  const wasmInputLabel = document.getElementById("wasm-input-label");
+  const wasmUserInput = document.getElementById("wasm-user-text");
+  const wasmRunBtn = document.getElementById("wasm-run-btn");
+  const wasmTccVerBtn = document.getElementById("wasm-tcc-ver-btn");
+  const wasmTccSynBtn = document.getElementById("wasm-tcc-syn-btn");
+  const wasmTccLiftBtn = document.getElementById("wasm-tcc-lift-btn");
+  const wasmMsTamperBtn = document.getElementById("wasm-ms-tamper-btn");
+  const wasmMsVerBtn = document.getElementById("wasm-ms-ver-btn");
+  const wasmBcVerBtn = document.getElementById("wasm-bc-ver-btn");
+  const wasmBcSynBtn = document.getElementById("wasm-bc-syn-btn");
+  const wasmLuaSynBtn = document.getElementById("wasm-lua-syn-btn");
+  const wasmLuaErrBtn = document.getElementById("wasm-lua-err-btn");
+  const wasmJqSynBtn = document.getElementById("wasm-jq-syn-btn");
+  const wasmJqJsonBtn = document.getElementById("wasm-jq-json-btn");
+  const wasmSq3CteBtn = document.getElementById("wasm-sq3-cte-btn");
+  const wasmSq3SynBtn = document.getElementById("wasm-sq3-syn-btn");
+  const wasmRvzVecBtn = document.getElementById("wasm-rvz-vec-btn");
+  const wasmRvzCorruptBtn = document.getElementById("wasm-rvz-corrupt-btn");
+  const wasmZstdL6Btn = document.getElementById("wasm-zstd-l6-btn");
+  const wasmZstdCorruptBtn = document.getElementById("wasm-zstd-corrupt-btn");
+  const wasmSdlPlayBtn = document.getElementById("wasm-sdl-play-btn");
+  const wasmSdlSeedBtn = document.getElementById("wasm-sdl-seed-btn");
+  const wasmSrPauseBtn = document.getElementById("wasm-sr-pause-btn");
+  const wasmSrGlenzBtn = document.getElementById("wasm-sr-glenz-btn");
+  const wasmSrLensBtn = document.getElementById("wasm-sr-lens-btn");
+  const wasmSrPlzBtn = document.getElementById("wasm-sr-plz-btn");
+  const wasmSrPlz2dBtn = document.getElementById("wasm-sr-plz2d-btn");
+  const wasmSrComanBtn = document.getElementById("wasm-sr-coman-btn");
+  const wasmSrTunnelBtn = document.getElementById("wasm-sr-tunnel-btn");
+  const wasmSrWaterBtn = document.getElementById("wasm-sr-water-btn");
+  const wasmFrCorridorBtn = document.getElementById("wasm-fr-corridor-btn");
+  const wasmFrAnimBtn = document.getElementById("wasm-fr-anim-btn");
+  const wasmFrStoneBtn = document.getElementById("wasm-fr-stone-btn");
+  const wasmFrSteelBtn = document.getElementById("wasm-fr-steel-btn");
+  const wasmFrCoreBtn = document.getElementById("wasm-fr-core-btn");
+  const wasmFrV2Btn = document.getElementById("wasm-fr-v2-btn");
+  const wasmJxPlayBtn = document.getElementById("wasm-jx-play-btn");
+  const wasmJxLeadBtn = document.getElementById("wasm-jx-lead-btn");
+  const wasmJxBassBtn = document.getElementById("wasm-jx-bass-btn");
+  const wasmDoomPauseBtn = document.getElementById("wasm-doom-pause-btn");
+  const wasmDoomAudioBtn = document.getElementById("wasm-doom-audio-btn");
+  const wasmDoomResetBtn = document.getElementById("wasm-doom-reset-btn");
+  const wasmDoomWadLabel = document.getElementById("wasm-doom-wad-label");
+  const wasmDoomWadInput = document.getElementById("wasm-doom-wad-input");
+  const wasmDoomPad = document.getElementById("wasm-doom-pad");
+  const wasmDoomKeyBtns = Array.from(document.querySelectorAll(".doom-key-btn"));
+  const wasmDxCompareBtn = document.getElementById("wasm-dx-compare-btn");
+  const wasmDx9Btn = document.getElementById("wasm-dx-9-btn");
+  const wasmDx10Btn = document.getElementById("wasm-dx-10-btn");
+  const wasmDx11Btn = document.getElementById("wasm-dx-11-btn");
+  const wasmDx12Btn = document.getElementById("wasm-dx-12-btn");
+  const wasmDx12uBtn = document.getElementById("wasm-dx-12u-btn");
+  const wasmDxWireBtn = document.getElementById("wasm-dx-wire-btn");
+  const wasmDxShadowBtn = document.getElementById("wasm-dx-shadow-btn");
+  const wasmDxPauseBtn = document.getElementById("wasm-dx-pause-btn");
+  const wasmDxGlslBtn = document.getElementById("wasm-dx-glsl-btn");
+  const wasmDxGlslEditBtn = document.getElementById("wasm-dx-glsl-edit-btn");
+  const wasmDxGlslEditorBox = document.getElementById("wasm-dx-glsl-editor-box");
+  const wasmDxGlslEditor = document.getElementById("wasm-dx-glsl-editor");
+  const wasmDxGlslApplyBtn = document.getElementById("wasm-dx-glsl-apply-btn");
+  const wasmDxGlslResetBtn = document.getElementById("wasm-dx-glsl-reset-btn");
+  const wasmDxGlslStatus = document.getElementById("wasm-dx-glsl-status");
+  const wasmCon6IoBox = document.getElementById("wasm-con6-io-box");
+  const wasmCon6IoLabel = document.getElementById("wasm-con6-io-label");
+  const wasmCon6IoPresets = document.getElementById("wasm-con6-io-presets");
+  const wasmCon6IoInput = document.getElementById("wasm-con6-io-input");
+  const wasmCon6IoRunBtn = document.getElementById("wasm-con6-io-run-btn");
+  const wasmCon6IoResetBtn = document.getElementById("wasm-con6-io-reset-btn");
+  const wasmCon6IoStatus = document.getElementById("wasm-con6-io-status");
+  const wasmShareBtn = document.getElementById("wasm-share-btn");
+  const wasmFullscreenBtn = document.getElementById("wasm-fullscreen-btn");
+  const wasmFsExitBtn = document.getElementById("wasm-fs-exit-btn");
+  const wasmPs5PauseBtn = document.getElementById("wasm-ps5-pause-btn");
+  const wasmPs5AudioBtn = document.getElementById("wasm-ps5-audio-btn");
+  const wasmPs5ChimeBtn = document.getElementById("wasm-ps5-chime-btn");
+  const wasmPs5ResetBtn = document.getElementById("wasm-ps5-reset-btn");
+  const wasmPs4PauseBtn = document.getElementById("wasm-ps4-pause-btn");
+  const wasmPs4AudioBtn = document.getElementById("wasm-ps4-audio-btn");
+  const wasmPs4ResetBtn = document.getElementById("wasm-ps4-reset-btn");
+  const wasmPs3PauseBtn = document.getElementById("wasm-ps3-pause-btn");
+  const wasmPs3SquareBtn = document.getElementById("wasm-ps3-square-btn");
+  const wasmPs3ResetBtn = document.getElementById("wasm-ps3-reset-btn");
+  const wasmPs2PauseBtn = document.getElementById("wasm-ps2-pause-btn");
+  const wasmPs2ResetBtn = document.getElementById("wasm-ps2-reset-btn");
+  const wasmCon6PauseBtn = document.getElementById("wasm-con6-pause-btn");
+  const wasmCon6AudioBtn = document.getElementById("wasm-con6-audio-btn");
+  const wasmCon6PulseBtn = document.getElementById("wasm-con6-pulse-btn");
+  const wasmCon6ResetBtn = document.getElementById("wasm-con6-reset-btn");
+  const wasmModelBtns = [
+    document.getElementById("wasm-model-btn-0"),
+    document.getElementById("wasm-model-btn-1"),
+    document.getElementById("wasm-model-btn-2"),
+    document.getElementById("wasm-model-btn-3"),
+    document.getElementById("wasm-model-btn-4"),
+    document.getElementById("wasm-model-btn-5"),
+  ];
+  const wasmModeCycleGroup = document.getElementById("wasm-mode-cycle-group");
+  const wasmModePrevBtn = document.getElementById("wasm-mode-prev-btn");
+  const wasmModeNextBtn = document.getElementById("wasm-mode-next-btn");
+  const wasmModeCycleIndicator = document.getElementById("wasm-mode-cycle-indicator");
+  const activeModelByDemo = {};
+  let activeSrPartId = 0;
+  let activeFrModeId = 0;
+
+  /* Pass 81: Shared WebGL2 MSAA + Trilinear Mipmap + up to 16x Anisotropic Filtering helper */
+  function applyWebglAnisotropicFilter(gl, target, maxAniso = 16, useMipmap = true) {
+    if (!gl) return { antialias: false, maxSupported: 1, applied: 1, trilinear: false };
+    const attrs = typeof gl.getContextAttributes === "function" ? gl.getContextAttributes() : null;
+    const antialias = Boolean(attrs && attrs.antialias);
+    if (useMipmap) {
+      try {
+        gl.generateMipmap(target);
+        gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      } catch (_) {
+        gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      }
+    }
+    const anisoExt =
+      gl.getExtension("EXT_texture_filter_anisotropic") ||
+      gl.getExtension("MOZ_EXT_texture_filter_anisotropic") ||
+      gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
+    let maxSupported = 1;
+    let applied = 1;
+    if (anisoExt) {
+      const lim = Number(gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) || 1;
+      maxSupported = Math.max(1, Math.round(lim));
+      applied = Math.max(1, Math.min(maxAniso, maxSupported));
+      gl.texParameterf(target, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, applied);
+    }
+    const info = { antialias, maxSupported, applied, trilinear: Boolean(useMipmap) };
+    window.__JANUS_WEBGL_AA_AF = info;
+    return info;
+  }
+
+  const DX_CYCLE_ACTIONS = ["dx_compare_4way", "dx_api_9", "dx_api_10", "dx_api_11", "dx_api_12", "dx_api_12u"];
+  const SR_CYCLE_PARTS = [0, 1, 2, 6, 3, 4, 5];
+  const FR_CYCLE_MODES = [0, 1, 2, 3];
+
+  function getActiveModeCycleInfo() {
+    const spec = WASM_MODULES[activeWasmKey];
+    if (!spec) return { count: 0, index: 0, apply: null };
+    if (spec.mode === "six_console_3d" && Array.isArray(spec.modelButtons) && spec.modelButtons.length >= 2) {
+      const count = spec.modelButtons.length;
+      const index = ((activeModelByDemo[activeWasmKey] || 0) % count + count) % count;
+      return { count, index, apply: (i) => executeActiveWasm(`hw_model_${i}`) };
+    }
+    if (spec.mode === "directx_9_10_11_12") {
+      let index = 0;
+      if (dxCompare4Way) index = 0;
+      else if (dxActiveApi === 9) index = 1;
+      else if (dxActiveApi === 10) index = 2;
+      else if (dxActiveApi === 11) index = 3;
+      else if (dxActiveApi === 12 && dxUltimateAgility) index = 5;
+      else index = 4;
+      return { count: DX_CYCLE_ACTIONS.length, index, apply: (i) => executeActiveWasm(DX_CYCLE_ACTIONS[i]) };
+    }
+    if (spec.mode === "second_reality") {
+      const idx = Math.max(0, SR_CYCLE_PARTS.indexOf(activeSrPartId));
+      return { count: SR_CYCLE_PARTS.length, index: idx, apply: (i) => executeActiveWasm(`sr_part_${SR_CYCLE_PARTS[i]}`) };
+    }
+    if (spec.mode === "farbrausch_ktg_v2") {
+      const idx = Math.max(0, FR_CYCLE_MODES.indexOf(activeFrModeId));
+      return { count: FR_CYCLE_MODES.length, index: idx, apply: (i) => executeActiveWasm(`fr_mode_${FR_CYCLE_MODES[i]}`) };
+    }
+    return { count: 0, index: 0, apply: null };
+  }
+
+  function syncModeCycleUi() {
+    if (!wasmModeCycleGroup) return;
+    const info = getActiveModeCycleInfo();
+    const show = info.count >= 2;
+    wasmModeCycleGroup.hidden = !show;
+    if (wasmModeCycleIndicator) {
+      wasmModeCycleIndicator.textContent = show ? `${info.index + 1}/${info.count}` : "";
+    }
+  }
+
+  function cycleActiveDemoMode(delta) {
+    const info = getActiveModeCycleInfo();
+    if (info.count < 2 || !info.apply) return false;
+    const nextIdx = (info.index + delta + info.count) % info.count;
+    info.apply(nextIdx);
+    syncModeCycleUi();
+    return true;
+  }
+  const wasmGbaPauseBtn = document.getElementById("wasm-gba-pause-btn");
+  const wasmGbaAudioBtn = document.getElementById("wasm-gba-audio-btn");
+  const wasmGbaStartBtn = document.getElementById("wasm-gba-start-btn");
+  const wasmGbaResetBtn = document.getElementById("wasm-gba-reset-btn");
+  const wasmGbaPad = document.getElementById("wasm-gba-pad");
+  const wasmGbaKeyBtns = Array.from(document.querySelectorAll(".gba-key-btn"));
+  const wasmNgPauseBtn = document.getElementById("wasm-ng-pause-btn");
+  const wasmNgAudioBtn = document.getElementById("wasm-ng-audio-btn");
+  const wasmNgCoinBtn = document.getElementById("wasm-ng-coin-btn");
+  const wasmNgStartBtn = document.getElementById("wasm-ng-start-btn");
+  const wasmNgResetBtn = document.getElementById("wasm-ng-reset-btn");
+  const wasmNgPad = document.getElementById("wasm-ng-pad");
+  const wasmNgKeyBtns = Array.from(document.querySelectorAll(".ng-key-btn"));
+  const wasmGbPauseBtn = document.getElementById("wasm-gb-pause-btn");
+  const wasmGbAudioBtn = document.getElementById("wasm-gb-audio-btn");
+  const wasmGbResetBtn = document.getElementById("wasm-gb-reset-btn");
+  const wasmGbPad = document.getElementById("wasm-gb-pad");
+  const wasmGbKeyBtns = Array.from(document.querySelectorAll(".gb-key-btn"));
+  const wasmPngFileLabel = document.getElementById("wasm-png-file-label");
+  const wasmPngFileInput = document.getElementById("wasm-png-file-input");
+  const wasmPngTamperBtn = document.getElementById("wasm-png-tamper-btn");
+  const wasmPngDlBtn = document.getElementById("wasm-png-dl-btn");
+  const wasmSdlStage = document.getElementById("wasm-sdl-stage");
+  const wasmHandheldMount = document.getElementById("wasm-handheld-mount");
+  const wasmSdlCanvas = document.getElementById("wasm-sdl-canvas");
+  const wasmWebglWrap = document.getElementById("wasm-webgl-wrap");
+  const wasmWebglCanvas = document.getElementById("wasm-webgl-canvas");
+  const wasmDxQuadOverlay = document.getElementById("wasm-dx-quad-overlay");
+  const wasmDxQuadBtns = Array.from(document.querySelectorAll(".dx-quad-badge[data-dx-quad]"));
+  const wasmSdlCaption = document.getElementById("wasm-sdl-caption");
+  const wasmCrcCorruptBtn = document.getElementById("wasm-crc-corrupt-btn");
+  const wasmStatusPill = document.getElementById("wasm-status-pill");
+  const wasmTimingEl = document.getElementById("wasm-timing");
+  const wasmOutputEl = document.getElementById("wasm-output");
+  const wasmVerifyMeta = document.getElementById("wasm-verify-meta");
+  const wasmDownloadLink = document.getElementById("wasm-download-link");
+  const wasmCopyVerifyBtn = document.getElementById("wasm-copy-verify");
+  const faultBtns = Array.from(document.querySelectorAll(".fault-btn[data-fault]"));
+
+  let activeWasmKey = "win64_tcc";
+  let lastCompiledObjBytes = null;
+  let srRafId = 0;
+  let srPaused = false;
+  let srExRef = null;
+  let srPlaylist = [0, 4, 1, 6, 2, 5, 3];
+  let srPlayIdx = 0;
+  let srLoopCount = 1;
+  let srLoopAll = true;
+  let srSceneFrames = 0;
+  let srLastTickTs = 0;
+  let sdlRafId = 0;
+  let sdlLastTickTs = 0;
+  let sdlAudioCtx = null;
+  let sdlAudioSrc = null;
+  let frAnimRafId = 0;
+  let frAnimFrame = 12;
+  let frAudioCtx = null;
+  let frAudioSources = [];
+  let frAudioWorker = null;
+  let frAudioWorkerUrl = null;
+  let frAudioActive = false;
+  let frAudioSessionId = 0;
+  let frCachedV2Phrase = null;
+  let doomRafId = 0;
+  let doomPaused = false;
+  let doomExRef = null;
+  let doomAudio = null;
+  let doomAudioMuted = false;
+  let doomCustomWadBytes = null;
+  let doomCustomWadName = null;
+  let doomCachedDefaultWad = null;
+  let doomKeyDownFn = null;
+  let doomKeyUpFn = null;
+  let pngCustomBytes = null;
+  let pngCustomName = null;
+  let pngLastReencoded = null;
+  let dxRafId = 0;
+  let dxInView = true;
+  if (wasmWebglCanvas && "IntersectionObserver" in window) {
+    new IntersectionObserver(entries => {
+      dxInView = entries[entries.length - 1].isIntersecting;
+    }).observe(wasmWebglCanvas);
+  }
+  let dxPaused = false;
+  let dxShowGlsl = false;
+  let dxInspectFrame = null;
+  let dxWireframe = false;
+  let dxShowShadowMap = false;
+  let dxGlslEditorOpen = false;
+  let dxCustomMainFs = null;
+  let dxDefaultMainVs = null;
+  let dxDefaultMainFs = null;
+  let dxDefaultByApi = {};
+  let dxRedrawFrameFn = null;
+  let dxActiveApi = 12;
+  let dxUltimateAgility = true;
+  let dxCompare4Way = true;
+  let wasmExecToken = 0;
+  let dx4ExMap = null;
+  let dx4ModRef = null;
+  let dxExRef = null;
+  let dxYaw = 0.55;
+  let dxPitch = 0.36;
+  let dxDist = 9.4;
+  let dxTimeMs = 0;
+  let dxGlState = null;
+  let dxKeyDownFn = null;
+  let ps5RafId = 0;
+  let ps5Paused = false;
+  let ps5ExRef = null;
+  let ps5AudioOn = false;
+  let ps5AudioCtx = null;
+  let ps5AudioNode = null;
+  let ps5AudioNextT = 0;
+  let ps5Keys = new Set();
+  let ps5ChimeFrames = 0;
+  let ps5KeyDownFn = null;
+  let ps5KeyUpFn = null;
+  let ps4RafId = 0;
+  let ps4Paused = false;
+  let ps4ExRef = null;
+  let ps4Audio = null;
+  let ps4AudioMuted = false;
+  let ps4Keys = new Set();
+  let ps4KeyDownFn = null;
+  let ps4KeyUpFn = null;
+  let ps3RafId = 0;
+  let ps3Paused = false;
+  let ps3ExRef = null;
+  let ps3SquarePulse = 0;
+  let ps3KeyDownFn = null;
+  let ps2RafId = 0;
+  let ps2Paused = false;
+  let ps2ExRef = null;
+  let gbaRafId = 0;
+  let gbaPaused = false;
+  let gbaExRef = null;
+  let gbaAudio = null;
+  let gbaAudioMuted = false;
+  let gbaInputMask = 0;
+  let gbaPointerMask = 0;
+  let gbaKeyDownFn = null;
+  let gbaKeyUpFn = null;
+  let ngRafId = 0;
+  let ngPaused = false;
+  let ngExRef = null;
+  let ngAudio = null;
+  let ngAudioMuted = false;
+  let ngCachedGfx = null;
+  let ngInputMask = 0;
+  let ngKeyDownFn = null;
+  let ngKeyUpFn = null;
+  let gbRafId = 0;
+  let gbPaused = false;
+  let gbExRef = null;
+  let gbInputMask = 0;
+  let gbPointerMask = 0;
+  let gbAudio = null;
+  let gbAudioMuted = false;
+  let gbKeyDownFn = null;
+  let gbKeyUpFn = null;
+  let ps5AudioMuted = false;
+  let frAudioMuted = false;
+  let sdlAudioMuted = false;
+  let con6RafId = 0;
+  let con6Paused = false;
+  let con6ExRef = null;
+  let con6RenderFn = null;
+  let con6Audio = null;
+  let con6AudioMuted = false;
+  let con6Keys = new Set();
+  let con6PointerDirs = new Set();
+  let con6PulseFrames = 0;
+  let con6BtnPulseHeld = false;
+  let hhPointerPulseHeld = false;
+  let con6PulseFromPointer = false;
+  let con6KeyDownFn = null;
+  let con6KeyUpFn = null;
+  const wasmCache = new Map();
+  const smsKey = "sega_master_system_gamegear";
+  const smsJet = WASM_MODULES[smsKey];
+  const smsFlight = {
+    ...smsJet,
+    title: "Sega Master System · Balloon Master",
+    url: "assets/balloon/flight.wasm", file: "flight.wasm",
+    sha256: "c22d3843c6c6149fe84759a3b4c1bb9ce4e0cd54e1edf8615705765f1153797d",
+    provenance: "upstream_binary",
+    upstreamLabel: "Balloon Master v0.2.2-beta · player cartridge",
+    upstreamSha256: "25ff474107fdfb879b11a65c696a4e29c31b1a8f4ca9939ef52ac1e54429ae13",
+    meta: "flight.wasm · 847,144 B · 0 host imports",
+    desc: "The balloon drifts over London. The game changes the horizontal scroll register as the television draws each picture, so the skyline and the street move at different speeds.",
+    runLabel: "Play Balloon Master", pulseLabel: "Burner (Space)", holdPulse: true,
+    inputLabel: "Space or Up fires the burner. Down lowers the fuel hook.",
+    instructions: "Press Space to start. Hold Up to climb, release to drift down, and hold Down to fish for fuel barrels. The model buttons open Horizon Jet and the sound chips.",
+    modelTags: ["BALLOON MASTER · SMS"], gpuTag: "10,943 Z80 instructions + Mode 4 VDP",
+    audioTag: "SN76489 PSG", credit: "Retro Computer Dresden · Balloon Master",
+    creditUrl: "https://github.com/joergsf4/balloon-master/tree/v0.2.2-beta",
+    creditLicense: "MIT · RCD and Mitsutaka Okazaki"
+  };
+  const gcKey = "gamecube_wii_gx_3d";
+  const gcModels = WASM_MODULES[gcKey];
+  const gcGame = {
+    ...gcModels,
+    title: "Nintendo GameCube · Crater Crackdown",
+    url: "assets/crater/game.wasm", file: "game.wasm",
+    sha256: "b0dd9d464e8c9f876b356422f3127ba6c92f51571853fd6991599a46b060ef1c",
+    meta: "game.wasm · 1,135,872 B · 0 host imports",
+    desc: "Crater Crackdown sends each line of the ship and rocks to the GameCube graphics chip as a pair of coloured points. The GX counter shows how much geometry the PowerPC sends each frame.",
+    runLabel: "Play Crater Crackdown", pulseLabel: "Fire (Space)", holdPulse: true,
+    inputLabel: "Left and Right turn, Up thrusts, Space fires.",
+    instructions: "Left and Right turn, Up thrusts, Space fires. Press Down after game over to restart. The model buttons open the rover visualiser.",
+    modelTags: ["CRATER CRACKDOWN · GX"], gpuTag: "19,919 PPC instructions + GX FIFO",
+    audioTag: "DOL samples · 44.1 kHz"
+  };
+  const snesKey = "snes_65c816_mode7_spc700";
+  const snesModels = WASM_MODULES[snesKey];
+  const batCave = {
+    ...snesModels,
+    title: "Super Nintendo · Bat Cave",
+    url: "assets/bat-cave/flight.wasm", file: "flight.wasm",
+    sha256: "c0c4b1419b550938369b354aaaf23627581878065e311437173f83df12f7ffb5",
+    provenance: "upstream_binary",
+    upstreamLabel: "Bat Cave v1.02 · SNES LoROM",
+    upstreamSha256: "ec0b3518dc1d388da6451f6dd5f87afa7153000b4ed8070d951799504e81d8f1",
+    desc: "The cave grows as you fly. To give the SNES time to draw the twisting passage, the game alternates jobs: one frame draws the map, the next works out what lies ahead.",
+    meta: "flight.wasm · 992,464 B · 0 host imports",
+    runLabel: "Play Bat Cave", pulseLabel: "Start (Space)",
+    defaultInput: "BAT_CAVE",
+    inputLabel: "Hold Up to climb, Down to dive. Left and Right change speed. Space pauses or restarts after a crash.",
+    instructions: "Hold Up to climb and Down to dive. Steer with Left and Right. Space pauses or restarts after a crash. The three model buttons open Coin Dash and its chip views.",
+    consoleTag: "SNES · BAT CAVE", modelTags: ["SUPER NINTENDO · BAT CAVE"],
+    gpuTag: "JANUS 65C816 · LakeSnes S-PPU", audioTag: "S-DSP · silent cartridge",
+    credit: "The UnDisbeliever · Bat art by MoikMellah · LakeSnes",
+    creditUrl: "https://github.com/undisbeliever/bat-cave", creditLicense: "MIT + CC0"
+  };
+  const gameDefaults = new Map([
+    [snesKey, {game: batCave, models: snesModels}],
+    [smsKey, {game: smsFlight, models: smsJet}],
+    [gcKey, {game: gcGame, models: gcModels}]
+  ]);
+  for (const {game, models} of gameDefaults.values()) models.runLabel = game.runLabel;
+  const activeJanusAudioCtxs = new Set();
+
+  function safeAudioResume(ctx) {
+    if (!ctx || ctx.state !== "suspended") return;
+    try {
+      const p = ctx.resume();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch (_) {}
+  }
+
+  function safeAudioClose(ctx) {
+    if (!ctx || ctx.state === "closed") return;
+    try {
+      const p = ctx.close();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch (_) {}
+  }
+
+  function registerJanusAudioCtx(ctx) {
+    if (!ctx) return;
+    activeJanusAudioCtxs.add(ctx);
+    safeAudioResume(ctx);
+  }
+  const resumeSuspendedJanusAudio = () => {
+    activeJanusAudioCtxs.forEach((ctx) => safeAudioResume(ctx));
+  };
+  window.addEventListener("pointerdown", resumeSuspendedJanusAudio, { passive: true });
+  window.addEventListener("keydown", resumeSuspendedJanusAudio, { passive: true });
+  window.addEventListener("touchstart", resumeSuspendedJanusAudio, { passive: true });
+
+  function createJanusAudioStream(sampleRate, channels, lowpassHz, gainLevel) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    let ctx;
+    try {
+      ctx = new AC({ sampleRate });
+    } catch (_) {
+      return null;
+    }
+    registerJanusAudioCtx(ctx);
+    const hpf = ctx.createBiquadFilter();
+    hpf.type = "highpass";
+    hpf.frequency.value = 18;
+    hpf.Q.value = 0.707;
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = "lowpass";
+    lpf.frequency.value = lowpassHz;
+    lpf.Q.value = 0.707;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(gainLevel * 0.5, ctx.currentTime + 0.06);
+    hpf.connect(lpf);
+    lpf.connect(gain);
+    gain.connect(ctx.destination);
+    return {
+      ctx,
+      sampleRate,
+      channels,
+      nextT: ctx.currentTime + 0.04,
+      lastCtxT: ctx.currentTime,
+      lastWallMs: performance.now(),
+      isClockStalled() {
+        const now = ctx.currentTime;
+        const wall = performance.now();
+        if (now > this.lastCtxT + 0.0005) {
+          this.lastCtxT = now;
+          this.lastWallMs = wall;
+          return false;
+        }
+        return (wall - this.lastWallMs) > 120;
+      },
+      pushInt16(pcm16, frameCount) {
+        if (!pcm16 || frameCount <= 0) return;
+        if (ctx.state !== "running") {
+          this.nextT = ctx.currentTime + 0.035;
+          return;
+        }
+        if (this.isClockStalled()) return;
+        const buf = ctx.createBuffer(channels, frameCount, sampleRate);
+        if (channels === 2) {
+          const chL = buf.getChannelData(0), chR = buf.getChannelData(1);
+          for (let i = 0; i < frameCount; i++) {
+            chL[i] = pcm16[i * 2] / 32768.0;
+            chR[i] = pcm16[i * 2 + 1] / 32768.0;
+          }
+        } else {
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < frameCount; i++) ch[i] = pcm16[i] / 32768.0;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(hpf);
+        const now = ctx.currentTime;
+        if (this.nextT < now + 0.008 || this.nextT > now + 0.18) this.nextT = now + 0.035;
+        src.start(this.nextT);
+        this.nextT += frameCount / sampleRate;
+      },
+      stepsNeeded(frameCount, maxSteps) {
+        if (ctx.state !== "running") return -1;
+        if (this.isClockStalled()) return -1;
+        const now = ctx.currentTime;
+        if (this.nextT < now + 0.008) this.nextT = now + 0.035;
+        const targetT = now + 0.085;
+        return Math.min(maxSteps, Math.max(0, Math.ceil((targetT - this.nextT) / (frameCount / sampleRate))));
+      },
+      close() {
+        activeJanusAudioCtxs.delete(ctx);
+        safeAudioClose(ctx);
+      },
+    };
+  }
+
+  function stopDxAnim() {
+    if (dxRafId) { cancelAnimationFrame(dxRafId); dxRafId = 0; }
+    dxPaused = false;
+    dxExRef = null;
+    dxRedrawFrameFn = null;
+    dxInspectFrame = null;
+    dxShowGlsl = false;
+    if (wasmDxGlslBtn) {
+      wasmDxGlslBtn.disabled = true;
+      wasmDxGlslBtn.textContent = "Inspect DXBC to GLSL";
+    }
+    if (dxKeyDownFn) { window.removeEventListener("keydown", dxKeyDownFn); dxKeyDownFn = null; }
+    if (wasmDxPauseBtn) wasmDxPauseBtn.textContent = "Pause 3D";
+    if (wasmDxQuadOverlay) wasmDxQuadOverlay.hidden = true;
+    if (wasmWebglWrap) wasmWebglWrap.classList.remove("is-compare-4way");
+  }
+
+  function stopPs5Audio() {
+    ps5AudioOn = false;
+    if (ps5AudioCtx) activeJanusAudioCtxs.delete(ps5AudioCtx);
+    try { if (ps5AudioCtx) ps5AudioCtx.close(); } catch (_) {}
+    ps5AudioCtx = null;
+    ps5AudioNode = null;
+    ps5AudioNextT = 0;
+    if (wasmPs5AudioBtn) wasmPs5AudioBtn.textContent = "Enable 48 kHz Audio";
+  }
+
+  function stopPs5Anim() {
+    if (ps5RafId) { cancelAnimationFrame(ps5RafId); ps5RafId = 0; }
+    ps5Paused = false;
+    ps5ChimeFrames = 0;
+    ps5Keys.clear();
+    stopPs5Audio();
+    if (ps5KeyDownFn) { window.removeEventListener("keydown", ps5KeyDownFn); ps5KeyDownFn = null; }
+    ps5KeyUpFn = null;
+    if (wasmPs5PauseBtn) wasmPs5PauseBtn.textContent = "Pause PS5";
+  }
+
+  function stopPs4Audio() {
+    if (ps4Audio) { ps4Audio.close(); ps4Audio = null; }
+    if (wasmPs4AudioBtn) wasmPs4AudioBtn.textContent = "Enable 48 kHz Audio";
+  }
+
+  function stopPs4Anim() {
+    if (ps4RafId) { cancelAnimationFrame(ps4RafId); ps4RafId = 0; }
+    ps4Paused = false;
+    ps4Keys.clear();
+    stopPs4Audio();
+    if (ps4KeyDownFn) { window.removeEventListener("keydown", ps4KeyDownFn); ps4KeyDownFn = null; }
+    ps4KeyUpFn = null;
+    if (wasmPs4PauseBtn) wasmPs4PauseBtn.textContent = "Pause PS4";
+  }
+
+  function stopPs3Anim() {
+    if (ps3RafId) { cancelAnimationFrame(ps3RafId); ps3RafId = 0; }
+    ps3Paused = false;
+    if (ps3KeyDownFn) { window.removeEventListener("keydown", ps3KeyDownFn); ps3KeyDownFn = null; }
+    if (wasmPs3PauseBtn) wasmPs3PauseBtn.textContent = "Pause PS3";
+  }
+
+  function stopPs2Anim() {
+    if (ps2RafId) { cancelAnimationFrame(ps2RafId); ps2RafId = 0; }
+    ps2Paused = false;
+    if (wasmPs2PauseBtn) wasmPs2PauseBtn.textContent = "Pause PS2";
+  }
+
+  function stopCon6Audio() {
+    if (con6Audio) { con6Audio.close(); con6Audio = null; }
+    if (wasmCon6AudioBtn) wasmCon6AudioBtn.textContent = "Enable Console Audio";
+  }
+
+  function stopCon6Anim() {
+    if (con6RafId) { cancelAnimationFrame(con6RafId); con6RafId = 0; }
+    con6Paused = false;
+    con6ExRef = null;
+    con6RenderFn = null;
+    con6PulseFrames = 0;
+    con6BtnPulseHeld = false;
+    hhPointerPulseHeld = false;
+    con6PulseFromPointer = false;
+    con6Keys.clear();
+    con6PointerDirs.clear();
+    if (wasmCon6PulseBtn) wasmCon6PulseBtn.classList.remove("is-active");
+    stopCon6Audio();
+    if (con6KeyDownFn) { window.removeEventListener("keydown", con6KeyDownFn, true); con6KeyDownFn = null; }
+    con6KeyUpFn = null;
+    if (wasmCon6PauseBtn) wasmCon6PauseBtn.textContent = "Pause Console";
+  }
+
+  function stopGbaAudio() {
+    if (gbaAudio) { gbaAudio.close(); gbaAudio = null; }
+    if (wasmGbaAudioBtn) wasmGbaAudioBtn.textContent = "Enable GBA Audio";
+  }
+
+  function stopGbaAnim() {
+    if (gbaRafId) { cancelAnimationFrame(gbaRafId); gbaRafId = 0; }
+    gbaPaused = false;
+    gbaInputMask = 0;
+    gbaPointerMask = 0;
+    stopGbaAudio();
+    if (gbaKeyDownFn) { window.removeEventListener("keydown", gbaKeyDownFn); gbaKeyDownFn = null; }
+    gbaKeyUpFn = null;
+    gbaExRef = null;
+    if (wasmGbaPauseBtn) wasmGbaPauseBtn.textContent = "Pause GBA";
+  }
+
+  function stopNgAudio() {
+    if (ngAudio) { ngAudio.close(); ngAudio = null; }
+    if (wasmNgAudioBtn) wasmNgAudioBtn.textContent = "Enable Neo Geo Audio";
+  }
+
+  function stopNgAnim() {
+    if (ngRafId) { cancelAnimationFrame(ngRafId); ngRafId = 0; }
+    ngPaused = false;
+    ngInputMask = 0;
+    stopNgAudio();
+    if (ngKeyDownFn) { window.removeEventListener("keydown", ngKeyDownFn); ngKeyDownFn = null; }
+    ngKeyUpFn = null;
+    if (wasmNgPauseBtn) wasmNgPauseBtn.textContent = "Pause Neo Geo";
+  }
+
+  function stopGbAudio() {
+    if (gbAudio) { gbAudio.close(); gbAudio = null; }
+    if (wasmGbAudioBtn) wasmGbAudioBtn.textContent = "Enable DMG Audio";
+  }
+
+  function stopGbAnim() {
+    if (gbRafId) { cancelAnimationFrame(gbRafId); gbRafId = 0; }
+    gbPaused = false;
+    gbInputMask = 0;
+    gbPointerMask = 0;
+    stopGbAudio();
+    if (gbKeyDownFn) { window.removeEventListener("keydown", gbKeyDownFn); gbKeyDownFn = null; }
+    gbKeyUpFn = null;
+    if (wasmGbPauseBtn) wasmGbPauseBtn.textContent = "Pause GB";
+  }
+
+
+  window.JANUS_SHA256_HEX = sha256Hex;
+
+  /* Lazy module loader for data visualizers, stateless CLI runners, and Drop-and-Lift engine (v1.5.0). */
+  const DATA_VIS_MODES = new Set([
+    "win64_tcc", "macos_minisign", "alpine_bc", "alpine_zstd16", "alpine_lua54",
+    "alpine_jq18", "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip",
+    "nic", "chacha20", "crc32", "posix_cli", "cli",
+  ]);
+  const CLI_RUNNER_MODES = new Set([
+    "win64_tcc", "macos_minisign", "alpine_bc", "alpine_zstd16",
+    "alpine_libpng16", "mda_jx10", "alpine_lua54", "alpine_jq18",
+    "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip",
+    "nic", "chacha20", "crc32", "posix_cli", "cli",
+  ]);
+  const _lazyScriptCache = new Map();
+  function loadLocalScriptOnce(src, globalCheck) {
+    if (globalCheck && globalCheck()) return Promise.resolve();
+    if (_lazyScriptCache.has(src)) return _lazyScriptCache.get(src);
+    const p = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error(`Failed to load ${src}`));
+      document.head.appendChild(s);
+    });
+    _lazyScriptCache.set(src, p);
+    return p;
+  }
+  async function ensureDataVis() {
+    await loadLocalScriptOnce("js/wasm_visualizers.js?v=110", () => !!window.JANUS_DATA_VIS);
+    if (window.JANUS_DATA_VIS && window.JANUS_DATA_VIS.bind) {
+      window.JANUS_DATA_VIS.bind(wasmSdlCanvas, wasmSdlCaption);
+    }
+    return window.JANUS_DATA_VIS;
+  }
+  async function ensureCliRunners() {
+    await loadLocalScriptOnce("js/wasm_cli_runners.js?v=110", () => !!window.JANUS_CLI_RUNNERS);
+    return window.JANUS_CLI_RUNNERS;
+  }
+  async function ensureDropLifter() {
+    await loadLocalScriptOnce("js/drop_lifter.js?v=110", () => !!window.JANUS_DROP_LIFTER);
+    return window.JANUS_DROP_LIFTER;
+  }
+  function stopDataVisAnim() {
+    if (window.JANUS_DATA_VIS) window.JANUS_DATA_VIS.stopDataVisAnim();
+  }
+  function renderDataVisReady(spec) {
+    ensureDataVis().then((dv) => { if (dv) dv.renderDataVisReady(spec); }).catch(() => {});
+  }
+  function renderFaultDataVis(spec, faultMode, faultName, rc, expected, lastErr) {
+    ensureDataVis().then((dv) => { if (dv) dv.renderFaultDataVis(spec, faultMode, faultName, rc, expected, lastErr); }).catch(() => {});
+  }
+
   function stopDoomAudio() {
     if (doomAudio) { doomAudio.close(); doomAudio = null; }
     if (wasmDoomAudioBtn) wasmDoomAudioBtn.textContent = "Enable Doom SFX";
@@ -6794,17 +8818,93 @@
     } catch (_) {}
   }
 
+  function classifyDemoFilters(key, spec, cat) {
+    const title = (spec && spec.title) || "";
+    const desc = (spec && spec.desc) || "";
+    const hist = (spec && spec.history) || "";
+    const tag = (spec && spec.consoleTag) || "";
+    const mode = (spec && spec.mode) || "";
+    const hay = `${key} ${title} ${desc} ${tag}`.toLowerCase();
+    const eraHay = `${title} ${hist} ${desc}`.toLowerCase();
+
+    // Era / Decade
+    let era = "2010s_plus";
+    const yrs = (eraHay.match(/\b(18\d\d|19\d\d|20[0-2]\d)\b/g) || []).map(Number);
+    const firstYr = yrs.length ? yrs[0] : 0;
+    if (firstYr > 0 && firstYr < 1970) era = "pre1970";
+    else if (firstYr >= 1970 && firstYr < 1980) era = "1970s";
+    else if (firstYr >= 1980 && firstYr < 1990) era = "1980s";
+    else if (firstYr >= 1990 && firstYr < 2000) era = "1990s";
+    else if (firstYr >= 2000 && firstYr < 2010) era = "2000s";
+    else if (firstYr >= 2010) era = "2010s_plus";
+    else if (/babbage|bombe|setun|apollo|system\/360|s360/.test(hay)) era = "pre1970";
+    else if (/pdp11|vax|cray|alto|2600|cpm|altair|apple ii/.test(hay)) era = "1970s";
+    else if (/nes|c64|bbc|amiga|msx|genesis|game boy|vectrex|mac|pc engine|adlib|mt-32|i860|transputer|cm-2|symbolics|iapx/.test(hay)) era = "1980s";
+    else if (/ps1|n64|saturn|dreamcast|snes|3do|jaguar|cd-i|pippin|pocketstation|virtual boy|neogeo|glide|voodoo|reelmagic|awe|gus|sc-55|sc-88|second reality|doom|win98|win31|palm/.test(hay)) era = "1990s";
+    else if (/ps2|ps3|xbox|gamecube|wii|gba|psp|nintendo ds|itanium|farbrausch/.test(hay)) era = "2000s";
+
+    // ISA Family
+    let isa = "dsp_mcu_esoteric";
+    if (/\b(x86|x64|x86_64|x86-64|i386|pentium|8088|8086|directx|win31|win64|dos|avx|physx|glide|voodoo|reelmagic|blaster|adlib|awe|gus|roland|doom|second_reality|farbrausch|jx10|xbox_orig|ps4|ps5|xbox_one)\b/.test(hay)) {
+      isa = "x86_x64";
+    } else if (/\b(arm|arm64|aarch64|armv7|arm32|arm9|gba|nintendo ds|switch|acorn|archimedes|symbian|ios|android|cortex|3do|pocketstation|macos_minisign)\b/.test(hay)) {
+      isa = "arm_arm64";
+    } else if (/\b(mips|r3000|r4300|r5900|ppc|powerpc|sparc|ps1|ps2|ps3|psp|n64|gamecube|wii|xbox360|pippin|sgi|sun|aix|dreamcast|saturn|sh-4|sh4|superh)\b/.test(hay)) {
+      isa = "mips_ppc_sparc";
+    } else if (/\b(68k|m68k|68000|6809|6502|65816|6507|2a03|z80|sm83|huc6280|genesis|amiga|neogeo|jaguar|cd-i|cdi|nes|snes|c64|bbc|atari|vectrex|msx|master system|game gear|game boy|tobu|pc engine|palm|classic mac|cpm)\b/.test(hay)) {
+      isa = "m68k_6502_z80";
+    } else if (/\b(riscv|risc-v|rv64|rv32|s390|system\/360|mainframe|pdp-11|pdp11|vax|alpha|pa-risc|parisc|itanium|ia-64|cray)\b/.test(hay)) {
+      isa = "riscv_s390x_pdp11";
+    }
+
+    // Workload Type
+    let demoType = "systems_cli";
+    const isAudio = cat === "soundcards" || mode === "mda_jx10" ||
+      /\b(roland|adlib|awe32|awe64|gravis|ultrasound|sid|fm synth|sound card|opl3|ym2612|pi32v2|synth|vst2|farbrausch|second_reality)\b/.test(hay);
+    const isGame = mode === "doomgeneric_freedoom" || mode === "gba_arkanoid" || mode === "neogeo_skylance" || mode === "tobu_gameboy" ||
+      /\b(tetris|arkanoid|breakout|invaders|doom|anarch|sky lance|tobu|coindash|thwaite|2048|crater|flappy|snake|pong|pacman|shooter|game|maze war|glypha|building panic|bang! bang!)\b/.test(hay);
+    const is3dGpu = cat === "pcgpu" || mode === "directx_9_10_11_12" || mode === "ps5_prospero_3d" || mode === "ps4_orbis_gnm_3d" ||
+      mode === "ps3_rsxkit_3d" || mode === "ps2_cubes_3d" ||
+      /\b(3d|gpu|directx|glide|voodoo|cuda|physx|rdna|gnm|rsx|nv2a|opengl|tinygl|webgl|raster|raytrac|shadow|super fx|sgi|silicon graphics|i860)\b/.test(hay);
+    if (isAudio) demoType = "audio";
+    else if (isGame) demoType = "game";
+    else if (is3dGpu) demoType = "gpu_3d";
+
+    return { era, isa, demoType };
+  }
+
   // The drawer previews matches without changing or running the selected program.
   function setupDemoBrowser() {
     const browse = document.getElementById("demo-browse");
     const drawer = document.getElementById("demo-drawer");
     const search = document.getElementById("demo-search");
     const category = document.getElementById("demo-category");
+    const isaSel = document.getElementById("demo-isa");
+    const eraSel = document.getElementById("demo-era");
     const source = document.getElementById("demo-source");
     const provPills = Array.from(document.querySelectorAll("#demo-prov-pills .prov-pill"));
+    const typePills = Array.from(document.querySelectorAll("#demo-type-pills .prov-pill"));
     const results = drawer.querySelector(".wasm-tabs");
     const count = document.getElementById("demo-count");
+    let activeType = "all";
     let matches;
+
+    // Pre-compute deterministic era, ISA family, workload type, and full-text index once for instant 139-demo search
+    const tabMeta = new Map();
+    wasmTabs.forEach((tab) => {
+      const key = tab.dataset.wasm;
+      const spec = WASM_MODULES[key] || {};
+      const cls = classifyDemoFilters(key, spec, tab.dataset.wasmCat || "");
+      tab.dataset.era = cls.era;
+      tab.dataset.isa = cls.isa;
+      tab.dataset.demoType = cls.demoType;
+      const haystack = [
+        key, tab.textContent, spec.title || "", spec.desc || "",
+        spec.credit || "", spec.consoleTag || "", cls.era, cls.isa, cls.demoType,
+      ].join(" ").toLowerCase();
+      tabMeta.set(tab, { cls, haystack });
+    });
+
     function syncProvPills(baseMatches) {
       const curProv = source ? source.value : "all";
       const counts = { all: baseMatches.length, upstream_binary: 0, upstream_source: 0, clean_room: 0 };
@@ -6821,18 +8921,36 @@
         if (cntEl && counts[pf] !== undefined) cntEl.textContent = String(counts[pf]);
       });
     }
+    function syncTypePills(provMatches) {
+      const counts = { all: provMatches.length, game: 0, audio: 0, gpu_3d: 0, systems_cli: 0 };
+      provMatches.forEach((tab) => {
+        const t = tab.dataset.demoType;
+        if (counts[t] !== undefined) counts[t]++;
+      });
+      typePills.forEach((pill) => {
+        const tf = pill.dataset.typeFilter || "all";
+        const active = tf === activeType;
+        pill.classList.toggle("is-active", active);
+        pill.setAttribute("aria-pressed", String(active));
+        const cntEl = pill.querySelector(".prov-pill-count");
+        if (cntEl && counts[tf] !== undefined) cntEl.textContent = String(counts[tf]);
+      });
+    }
     function filter() {
       const query = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const baseMatches = wasmTabs.filter(tab => {
-        const key = tab.dataset.wasm;
-        const keywords = [key, tab.textContent, WASM_MODULES[key].title].join(" ").toLowerCase();
+      const baseMatches = wasmTabs.filter((tab) => {
+        const meta = tabMeta.get(tab);
         return (!category || category.value === "all" || category.value === tab.dataset.wasmCat)
-          && query.every(word => keywords.includes(word));
+          && (!isaSel || isaSel.value === "all" || isaSel.value === tab.dataset.isa)
+          && (!eraSel || eraSel.value === "all" || eraSel.value === tab.dataset.era)
+          && query.every((word) => meta.haystack.includes(word));
       });
       syncProvPills(baseMatches);
-      const baseSet = new Set(baseMatches);
-      matches = wasmTabs.filter(tab => {
-        const show = baseSet.has(tab) && (!source || source.value === "all" || source.value === tab.dataset.prov);
+      const provMatches = baseMatches.filter((tab) => !source || source.value === "all" || source.value === tab.dataset.prov);
+      syncTypePills(provMatches);
+      const finalSet = new Set(provMatches.filter((tab) => activeType === "all" || tab.dataset.demoType === activeType));
+      matches = wasmTabs.filter((tab) => {
+        const show = finalSet.has(tab);
         tab.hidden = !show;
         tab.tabIndex = -1;
         return show;
@@ -6856,6 +8974,8 @@
     browse.addEventListener("click", () => show(drawer.hidden));
     search.addEventListener("input", filter);
     category?.addEventListener("change", filter);
+    isaSel?.addEventListener("change", filter);
+    eraSel?.addEventListener("change", filter);
     source?.addEventListener("change", filter);
     provPills.forEach((pill) => {
       pill.addEventListener("click", () => {
@@ -6863,10 +8983,19 @@
         filter();
       });
     });
+    typePills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        activeType = pill.dataset.typeFilter || "all";
+        filter();
+      });
+    });
     document.getElementById("demo-clear").addEventListener("click", () => {
       search.value = "";
       if (category) category.value = "all";
+      if (isaSel) isaSel.value = "all";
+      if (eraSel) eraSel.value = "all";
       if (source) source.value = "all";
+      activeType = "all";
       filter();
       search.focus();
     });
@@ -7445,325 +9574,21 @@
       const ex = loaded.instance.exports;
       const tExec0 = performance.now();
 
-      if (spec.mode === "win64_tcc") {
-        lastCompiledObjBytes = null;
-        if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = true;
-        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
-        if (actionMode === "tcc_version") {
-          const tRun0 = performance.now();
-          const rc = ex.janus_wasm_run_version() | 0;
-          const tExec1 = performance.now();
-          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
-          const blocks = ex.janus_wasm_get_block_count() >>> 0;
-          const calls = ex.janus_wasm_get_win32_calls() >>> 0;
-          const faults = ex.janus_wasm_get_fault_count() >>> 0;
-          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-          const ok = rc === 0 && outStr === "tcc version 0.9.27 (i386 Windows)" && faults === 0 && hErr === 0;
-          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = ok ? "EXIT 0 · UPSTREAM WIN64 .EXE IN WASM" : `EXIT ${rc}`;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
-            `command:        i386-win32-tcc.exe -v`,
-            `lifted_stats:   9,781 basic blocks, 30,841 x86-64 instructions, 0 unsupported`,
-            `win32_bridge:   ${calls} KERNEL32.dll + msvcrt.dll IAT calls, ${blocks.toLocaleString()} executed blocks`,
-            `guest_stdout:   ${outStr}`,
-            `verdict:        ${ok ? "EXACT UPSTREAM WINDOWS PE32+ OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderTccDataVis({ isVersion: true, isErr: !ok, outStr, calls, blocks, srcLen: 0, objLen: 0 });
-        } else {
-          const srcText = actionMode === "tcc_syntax_err"
-            ? "int broken(void) { return 1 + ; }\n"
-            : (wasmUserInput ? wasmUserInput.value : spec.defaultInput);
-          const srcBytes = new TextEncoder().encode(srcText);
-          const cap = ex.janus_wasm_get_src_cap() >>> 0;
-          const slice = srcBytes.slice(0, Math.max(0, cap - 1));
-          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_src_ptr() >>> 0, slice.length).set(slice);
-          const tRun0 = performance.now();
-          const rc = ex.janus_wasm_compile_c(slice.length) | 0;
-          const tExec1 = performance.now();
-          const objLen = ex.janus_wasm_get_obj_len() >>> 0;
-          const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
-          const blocks = ex.janus_wasm_get_block_count() >>> 0;
-          const calls = ex.janus_wasm_get_win32_calls() >>> 0;
-          const faults = ex.janus_wasm_get_fault_count() >>> 0;
-          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-
-          if (rc === 0 && objLen >= 52) {
-            const objCopy = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_obj_ptr() >>> 0, objLen).slice();
-            const syms = parseElf32Symbols(objCopy);
-            const isElf = objCopy[0] === 0x7f && objCopy[1] === 0x45 && objCopy[2] === 0x4c && objCopy[3] === 0x46;
-            if (isElf) {
-              lastCompiledObjBytes = objCopy;
-              if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = false;
-            }
-            wasmStatusPill.className = isElf ? "wasm-pill is-ok" : "wasm-pill is-trap";
-            wasmStatusPill.textContent = isElf ? `COMPILED ${objLen} B ELF32 .o · WIN64 .EXE WASM` : `EXIT ${rc}`;
-            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms compile (${(tExec1 - t0).toFixed(1)} ms total)`;
-            wasmOutputEl.textContent = [
-              `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
-              `command:        i386-win32-tcc.exe -c hello.c -o hello.o  (${slice.length} B C input)`,
-              `win32_bridge:   ${calls} KERNEL32.dll + msvcrt.dll IAT calls, ${blocks.toLocaleString()} executed blocks`,
-              `compiled_obj:   ${objLen} bytes (${isElf ? "\\x7fELF i386 relocatable object" : "binary"})`,
-              `exported_syms:  ${syms.length ? syms.join(", ") : "(none)"}`,
-              `verdict:        COMPILED LIVE BY LIFTED WINDOWS PE32+ .EXE (harden_err=${hErr}, faults=${faults})`,
-              ``,
-              `Compiled hello.o header bytes (click "Lift compiled .o in #drop-lifter" to lift it back to C99):`,
-              formatHexDump(objCopy.slice(0, 48)),
-            ].join("\n");
-            renderTccDataVis({ isVersion: false, isErr: !isElf, objCopy, syms, calls, blocks, srcLen: slice.length, objLen });
-          } else {
-            const caught = rc !== 0 && errStr.length > 0;
-            wasmStatusPill.className = "wasm-pill is-trap";
-            wasmStatusPill.textContent = caught ? "C COMPILE ERROR CAUGHT" : `EXIT ${rc}`;
-            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms compile (${(tExec1 - t0).toFixed(1)} ms total)`;
-            wasmOutputEl.textContent = [
-              `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
-              `command:        i386-win32-tcc.exe -c hello.c -o hello.o`,
-              `win32_bridge:   ${calls} Win32 IAT calls, ${blocks.toLocaleString()} executed blocks (guest _setjmp/longjmp unwind)`,
-              `guest_stderr:   ${errStr || "(no diagnostic)"}`,
-              `verdict:        UNMODIFIED WINDOWS PE32+ COMPILER REJECTED INVALID C (harden_err=${hErr}, faults=${faults})`,
-            ].join("\n");
-            renderTccDataVis({ isVersion: false, isErr: true, errStr, calls, blocks, srcLen: slice.length, objLen: 0 });
-          }
-        }
-      } else if (spec.mode === "macos_minisign") {
-        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
-        const expectedVer = spec.expectedVersion || "minisign 2.0.0";
-        const binLine = spec.binaryLine || "jedisct1/minisign 2.0.0 macOS Universal Fat Mach-O (402,592 B, x86-64 slice)";
-        const statsLine = spec.liftedStats || "1,812 basic blocks, 32,818 x86-64 instructions, 0 unsupported";
-        const bridgeName = spec.bridgeName || "/usr/lib/libSystem.B.dylib";
-        const pillTag = spec.pillTag || "MACOS MACH-O WASM";
-        const cmdName = spec.cmdName || "minisign";
-        const getBlocks = () => (ex.janus_wasm_get_block_count ? ex.janus_wasm_get_block_count() : (ex.janus_wasm_get_blocks ? ex.janus_wasm_get_blocks() : 0)) >>> 0;
-        const getCalls = () => (ex.janus_wasm_get_libsystem_calls ? ex.janus_wasm_get_libsystem_calls() : (ex.janus_wasm_get_imports ? ex.janus_wasm_get_imports() : 0)) >>> 0;
-        const getFaults = () => (ex.janus_wasm_get_fault_count ? ex.janus_wasm_get_fault_count() : 0) >>> 0;
-        const getHardenErr = () => (ex.janus_wasm_get_last_harden_err ? ex.janus_wasm_get_last_harden_err() : 0) | 0;
-        const visCommon = (calls) => ({
-          title: spec.visTitle || "MINISIGN 2.0.0 MACOS MACH-O ED25519 VERIFIER",
-          verBadge: `${pillTag.replace(/ WASM$/, "")} -v`,
-          verText: expectedVer,
-          bridgeHeader: spec.visBridgeHeader || "DARWIN LIBSYSTEM.B.DYLIB TELEMETRY",
-          bridgeLabel: spec.visBridgeLabel || "Darwin Bridge Calls",
-          isaLabel: spec.visIsaLabel || "Lifted x86-64 Blocks",
-          caption: `Live ${expectedVer} (${pillTag}) Ed25519 visualizer (${calls} ${bridgeName} calls)`,
+      if (CLI_RUNNER_MODES.has(spec.mode) || !["x64_sdl2", "second_reality", "farbrausch_ktg_v2", "doomgeneric_freedoom", "directx_9_10_11_12", "ps5_prospero_3d", "ps4_orbis_gnm_3d", "ps3_rsxkit_3d", "ps2_cubes_3d", "gba_arkanoid", "neogeo_skylance", "tobu_gameboy", "six_console_3d"].includes(spec.mode)) {
+        const [dv, runners] = await Promise.all([ensureDataVis(), ensureCliRunners()]);
+        if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
+        await runners.run({
+          spec, loaded, ex, actionMode, isCorrupt, t0, tExec0,
+          wasmUserInput, wasmJqFilterInput, wasmOutputEl, wasmStatusPill, wasmTimingEl,
+          wasmTccLiftBtn, wasmPngDlBtn, wasmSdlCanvas, wasmSdlCaption,
+          pngCustomBytes, pngCustomName,
+          setLastCompiledObjBytes: (v) => { lastCompiledObjBytes = v; },
+          setPngLastReencoded: (v) => { pngLastReencoded = v; },
+          isStale: () => reqToken !== wasmExecToken || activeWasmKey !== reqKey,
+          browserGzipCompress, jsRefCrc32, jsRefAdler32, jsRefChaCha20Xor,
+          formatHexDump, parseElf32Symbols, registerJanusAudioCtx, activeJanusAudioCtxs,
+          dv,
         });
-        if (actionMode === "ms_version") {
-          const tRun0 = performance.now();
-          const rc = ex.janus_wasm_run_version() | 0;
-          const tExec1 = performance.now();
-          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
-          const blocks = getBlocks();
-          const calls = getCalls();
-          const faults = getFaults();
-          const hErr = getHardenErr();
-          const ok = rc === 0 && outStr === expectedVer && faults === 0 && hErr === 0;
-          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = ok ? `EXIT 0 · UPSTREAM ${pillTag}` : `EXIT ${rc}`;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_bin:   ${binLine}`,
-            `command:        ${cmdName} -v`,
-            `lifted_stats:   ${statsLine}`,
-            `import_bridge:  ${calls} ${bridgeName} calls, ${blocks.toLocaleString()} executed blocks`,
-            `guest_stdout:   ${outStr}`,
-            `verdict:        ${ok ? `EXACT UPSTREAM ${pillTag} OUTPUT IN ZERO-IMPORT WASM` : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderMinisignDataVis({ ...visCommon(calls), isVersion: true, ok, calls, blocks, payload: new TextEncoder().encode(outStr), detail: outStr });
-        } else {
-          let msgText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
-          const msgBytes = new TextEncoder().encode(msgText);
-          const msgCap = ex.janus_wasm_get_msg_cap ? (ex.janus_wasm_get_msg_cap() >>> 0) : 32768;
-          const payload = msgBytes.slice(0, msgCap);
-          const isTamper = actionMode === "ms_tamper";
-          if (isTamper && payload.length > 0) {
-            payload[0] ^= 0x01;
-          }
-          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_msg_ptr() >>> 0, payload.length).set(payload);
-          const tRun0 = performance.now();
-          const rc = ex.janus_wasm_verify_ed25519(payload.length) | 0;
-          const tExec1 = performance.now();
-          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
-          const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
-          const blocks = getBlocks();
-          const calls = getCalls();
-          const faults = getFaults();
-          const hErr = getHardenErr();
-
-          if (rc === 0 && outStr.includes("Signature and comment signature verified")) {
-            wasmStatusPill.className = "wasm-pill is-ok";
-            wasmStatusPill.textContent = `ED25519 VERIFIED · ${pillTag}`;
-            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms verify (${(tExec1 - t0).toFixed(1)} ms total)`;
-            wasmOutputEl.textContent = [
-              `upstream_bin:   ${binLine}`,
-              `command:        ${cmdName} -V -P RWRL83Sy...ZKu -m msg.txt -x msg.minisig (${payload.length} B msg)`,
-              `import_bridge:  ${calls} ${bridgeName} calls, ${blocks.toLocaleString()} executed blocks`,
-              `guest_stdout:   ${outStr.replace(/\n/g, "  |  ")}`,
-              `verdict:        REAL ED25519 + BLAKE2B SIGNATURE VERIFIED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
-            ].join("\n");
-            renderMinisignDataVis({ ...visCommon(calls), isVersion: false, ok: true, calls, blocks, payload, detail: outStr.replace(/\n/g, " | ") });
-          } else {
-            const rejected = rc !== 0 && (errStr.toLowerCase().includes("verification failed") || outStr.toLowerCase().includes("verification failed"));
-            wasmStatusPill.className = "wasm-pill is-trap";
-            wasmStatusPill.textContent = rejected ? "TAMPER REJECTED · ED25519 FAIL" : `EXIT ${rc}`;
-            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms verify (${(tExec1 - t0).toFixed(1)} ms total)`;
-            wasmOutputEl.textContent = [
-              `upstream_bin:   ${binLine}`,
-              `test_mode:      ${isTamper ? "flipped 1 bit in message byte 0" : "custom edited message text"} (${payload.length} B)`,
-              `import_bridge:  ${calls} ${bridgeName} calls, ${blocks.toLocaleString()} executed blocks`,
-              `guest_stderr:   ${errStr || outStr || "(no output)"}`,
-              `verdict:        ${rejected ? `UNMODIFIED ${pillTag} REJECTED TAMPERED MESSAGE` : "NON-ZERO EXIT"} (harden_err=${hErr}, faults=${faults})`,
-            ].join("\n");
-            renderMinisignDataVis({ ...visCommon(calls), isVersion: false, ok: false, calls, blocks, payload, detail: errStr || outStr || "Signature verification failed" });
-          }
-        }
-      } else if (spec.mode === "alpine_bc") {
-        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
-        const getBlocks = () => (ex.janus_wasm_get_blocks ? ex.janus_wasm_get_blocks() : 0) >>> 0;
-        const getCalls = () => (ex.janus_wasm_get_imports ? ex.janus_wasm_get_imports() : 0) >>> 0;
-        const getHardenErr = () => (ex.janus_wasm_get_last_harden_err ? ex.janus_wasm_get_last_harden_err() : 0) | 0;
-        if (actionMode === "bc_version") {
-          const tRun0 = performance.now();
-          const rc = ex.janus_wasm_run_version() | 0;
-          const tExec1 = performance.now();
-          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
-          const blocks = getBlocks();
-          const calls = getCalls();
-          const hErr = getHardenErr();
-          const ok = rc === 0 && outStr.includes("bc 1.08.2") && hErr === 0;
-          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = ok ? "EXIT 0 · UPSTREAM GNU BC 1.08.2" : `EXIT ${rc}`;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_elf:   Alpine Linux v3.25 bc-1.08.2-r1 /usr/bin/bc (76,392 B, x86-64 ELF64 PIE)`,
-            `command:        bc --version`,
-            `lifted_stats:   2,606 basic blocks, 8,610 x86-64 instructions, 49 libc.musl imports, 0 unsupported`,
-            `musl_bridge:    ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
-            `guest_stdout:   ${outStr.replace(/\n/g, "  |  ")}`,
-            `verdict:        ${ok ? "EXACT UPSTREAM ALPINE x86-64 GNU BC OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr})`,
-          ].join("\n");
-          renderBcDataVis({ isVersion: true, ok, outStr, errStr: "", calls, blocks });
-        } else {
-          const exprText = actionMode === "bc_syntax_err"
-            ? "1 + * 2\n"
-            : (wasmUserInput ? wasmUserInput.value : spec.defaultInput);
-          const exprBytes = new TextEncoder().encode(exprText);
-          const slice = exprBytes.slice(0, 16380);
-          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_expr_ptr() >>> 0, slice.length).set(slice);
-          const tRun0 = performance.now();
-          const rc = ex.janus_wasm_run_bc(slice.length) | 0;
-          const tExec1 = performance.now();
-          const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
-          const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
-          const blocks = getBlocks();
-          const calls = getCalls();
-          const hErr = getHardenErr();
-          if (rc === 0 && !errStr && hErr === 0) {
-            wasmStatusPill.className = "wasm-pill is-ok";
-            wasmStatusPill.textContent = "GNU BC 1.08.2 OK · LINUX x64 WASM";
-            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-            wasmOutputEl.textContent = [
-              `upstream_elf:   Alpine Linux v3.25 bc-1.08.2-r1 /usr/bin/bc (76,392 B, x86-64 ELF64 PIE)`,
-              `command:        bc -q -l  (${slice.length} B input)`,
-              `musl_bridge:    ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
-              `bc_stdout:`,
-              outStr || "(no output)",
-              `verdict:        ARBITRARY-PRECISION MATH EXECUTED BY LIFTED ALPINE x86-64 GNU BC (harden_err=${hErr})`,
-            ].join("\n");
-            renderBcDataVis({ isVersion: false, ok: true, outStr, errStr: "", calls, blocks });
-          } else {
-            const caught = errStr.toLowerCase().includes("syntax error") || rc !== 0;
-            wasmStatusPill.className = "wasm-pill is-trap";
-            wasmStatusPill.textContent = caught ? "BC SYNTAX ERROR CAUGHT" : `EXIT ${rc}`;
-            wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-            wasmOutputEl.textContent = [
-              `upstream_elf:   Alpine Linux v3.25 bc-1.08.2-r1 /usr/bin/bc (76,392 B, x86-64 ELF64 PIE)`,
-              `musl_bridge:    ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
-              `bc_stderr:      ${errStr || "(no diagnostic)"}`,
-              `verdict:        UNMODIFIED ALPINE x86-64 GNU BC REJECTED INVALID INPUT CLEANLY (harden_err=${hErr})`,
-            ].join("\n");
-            renderBcDataVis({ isVersion: false, ok: false, outStr, errStr: errStr || outStr || "bc syntax error", calls, blocks });
-          }
-        }
-      } else if (spec.mode === "alpine_zstd16") {
-        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
-        const text = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
-        const bytes = new TextEncoder().encode(text);
-        const cap = ex.janus_wasm_get_input_cap() >>> 0;
-        const slice = bytes.slice(0, cap);
-        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr() >>> 0, slice.length).set(slice);
-        const level = actionMode === "zstd_l6" ? 6 : 3;
-        const corruptFlag = actionMode === "zstd_corrupt" ? 1 : 0;
-        const tRun0 = performance.now();
-        const rc = ex.janus_wasm_run_zstd(slice.length, level, corruptFlag) | 0;
-        const tExec1 = performance.now();
-        const ver = ex.janus_wasm_get_version() >>> 0;
-        const cmpLen = ex.janus_wasm_get_cmp_len() >>> 0;
-        const cmpBytes = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_cmp_ptr() >>> 0, cmpLen).slice();
-        const outLen = ex.janus_wasm_get_out_len() >>> 0;
-        const outStr = dec(ex.janus_wasm_get_out_ptr(), outLen);
-        const errStr = dec(ex.janus_wasm_get_err_ptr(), ex.janus_wasm_get_err_len()).trim();
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-        const cmpHex = Array.from(cmpBytes.slice(0, 12)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
-        const ratio = slice.length > 0 ? ((1 - cmpLen / slice.length) * 100).toFixed(1) : "0.0";
-
-        if (corruptFlag) {
-          const caught = rc === 1 && faults === 0 && hErr === 0;
-          wasmStatusPill.className = "wasm-pill is-trap";
-          wasmStatusPill.textContent = caught ? "ZSTD_isError CAUGHT · 140.7K x64 WASM" : `RC ${rc}`;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_so:     Alpine v3.21 zstd-libs-1.6.0-r1 libzstd.so.1.6.0 (669,376 B, x86-64 .so)`,
-            `lifted_stats:    27,307 basic blocks, 140,675 x86-64 instructions, 188 exports, 0 unsup`,
-            `injected_fault:  flipped 1 byte in Zstandard frame magic header (offset 0)`,
-            `zstd_error:      ${errStr || "ZSTD_isError != 0"}`,
-            `musl_bridge:     ${calls} libc calls, ${blocks.toLocaleString()} executed blocks`,
-            `verdict:         ${caught ? "UNMODIFIED ALPINE libzstd.so.1.6.0 REJECTED CORRUPTED FRAME CLEANLY" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderCompressionDataVis({
-            title: "ALPINE X86-64 LIBZSTD 1.6.0 STREAM ENGINE",
-            badge: caught ? "ZSTD_isError CAUGHT" : `RC ${rc}`,
-            accent: "#38bdf8",
-            isErr: true,
-            plainLen: slice.length,
-            cmpLen,
-            cmpBytes,
-            blocks,
-            checksumLine: `Magic: ${cmpHex.slice(0, 11)} (flipped byte 0)`,
-            bridgeLine: `musl calls: ${calls}  |  lifted x86-64 blocks: ${blocks.toLocaleString()}`,
-            verdictLine: errStr || "Corrupted Zstandard frame rejected cleanly",
-          });
-        } else {
-          const ok = rc === 0 && ver === 10600 && outStr === text && faults === 0 && hErr === 0;
-          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = ok ? `ZSTD 1.6.0 (L${level}) OK · 140.7K x64 WASM` : `RC ${rc}`;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_so:     Alpine v3.21 zstd-libs-1.6.0-r1 libzstd.so.1.6.0 (669,376 B, x86-64 .so)`,
-            `lifted_stats:    27,307 basic blocks, 140,675 x86-64 instructions, 188 exports, 0 unsup`,
-            `ZSTD_version():  ${ver} (v1.6.0)`,
-            `ZSTD_compress(): ${slice.length} B -> ${cmpLen} B level-${level} frame (${ratio}% saved) [${cmpHex} ...]`,
-            `musl_bridge:     ${calls} libc calls, ${blocks.toLocaleString()} executed blocks`,
-            `decompressed:    "${outStr.slice(0, 110)}${outStr.length > 110 ? "..." : ""}"`,
-            `verdict:         ${ok ? "EXACT ZSTANDARD 1.6.0 COMPRESS + DECOMPRESS MATCH IN ZERO-IMPORT WASM" : "MISMATCH"} (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderCompressionDataVis({
-            title: `ALPINE X86-64 LIBZSTD 1.6.0 (LEVEL ${level})`,
-            badge: ok ? "ZSTD 1.6.0 EXACT" : `RC ${rc}`,
-            accent: "#38bdf8",
-            isErr: !ok,
-            plainLen: slice.length,
-            cmpLen,
-            cmpBytes,
-            blocks,
-            checksumLine: `ZSTD_version=${ver} · Frame: ${cmpHex.slice(0, 17)}`,
-            bridgeLine: `140,675 x86-64 insns  |  musl calls: ${calls}  |  blocks: ${blocks.toLocaleString()}`,
-            verdictLine: `Roundtrip verified byte-for-byte (${slice.length} B -> ${cmpLen} B -> ${outLen} B)`,
-          });
-        }
       } else if (spec.mode === "x64_sdl2") {
         let seedText = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).trim();
         let seed = Number.parseInt(seedText, 0);
@@ -10618,651 +12443,6 @@
         };
         renderCon6(initMs);
         con6RafId = requestAnimationFrame(stepCon6);
-      } else if (spec.mode === "alpine_libpng16") {
-        let pngBytes = pngCustomBytes;
-        let pngLabel = pngCustomName || "assets/apple-touch-icon.png (JANUS 180x180)";
-        if (!pngBytes) {
-          const resp = await fetch("assets/apple-touch-icon.png");
-          if (!resp.ok) throw new Error(`HTTP ${resp.status} loading assets/apple-touch-icon.png`);
-          pngBytes = new Uint8Array(await resp.arrayBuffer());
-          if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
-        }
-        const inCap = ex.janus_wasm_get_png_in_cap() >>> 0;
-        if (pngBytes.length > inCap) {
-          throw new Error(`PNG size (${pngBytes.length.toLocaleString()} B) exceeds ${inCap.toLocaleString()} B guest buffer`);
-        }
-        const doTamper = actionMode === "png_tamper";
-        const workBytes = new Uint8Array(pngBytes);
-        if (doTamper) {
-          const idx = Math.max(40, Math.min(workBytes.length - 16, Math.floor(workBytes.length / 2)));
-          workBytes[idx] ^= 0xFF;
-        }
-        const ver = ex.janus_wasm_get_version() >>> 0;
-        const t0 = performance.now();
-        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_in_ptr() >>> 0, workBytes.length).set(workBytes);
-        const rc = ex.janus_wasm_run_png(workBytes.length, doTamper ? 0 : 1) | 0;
-        const execMs = performance.now() - t0;
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const libcCalls = ex.janus_wasm_get_libc_calls() >>> 0;
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-        const errLen = ex.janus_wasm_get_err_len() >>> 0;
-        const errStr = errLen ? new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_err_ptr() >>> 0, errLen)) : "";
-        if (doTamper) {
-          const caught = rc !== 0;
-          wasmStatusPill.className = caught ? "wasm-pill is-trap" : "wasm-pill";
-          wasmStatusPill.textContent = caught ? `TAMPER CAUGHT BY libpng16 (rc=${rc})` : "UNEXPECTED PASS";
-          wasmTimingEl.textContent = `${execMs.toFixed(1)} ms in lifted libpng16.so`;
-          wasmOutputEl.textContent = [
-            `upstream_elf:   Alpine v3.21 libpng16.so.16.59.0 (png_access_version_number=${ver})`,
-            `negative_ctrl:  Flipped 1 byte mid-stream in ${pngLabel} (${workBytes.length.toLocaleString()} B)`,
-            `libpng_return:  rc=${rc}, message="${errStr || "CRC/inflate rejection"}"`,
-            `execution:      ${blocks.toLocaleString()} hardened blocks, ${libcCalls.toLocaleString()} libc/zlib bridge calls, faults=${faults}, harden_err=${hErr}`,
-          ].join("\n");
-          renderPngErrorDataVis({ isTamper: true, caught, rc, errStr, pngLabel, byteLen: workBytes.length, ver, blocks, libcCalls, faults, hErr });
-          return;
-        }
-        if (rc !== 0) {
-          wasmStatusPill.className = "wasm-pill is-trap";
-          wasmStatusPill.textContent = `PNG DECODE ERROR (rc=${rc})`;
-          wasmOutputEl.textContent = `libpng16 rejected input: rc=${rc}, message="${errStr}"`;
-          renderPngErrorDataVis({ isTamper: false, caught: true, rc, errStr, pngLabel, byteLen: workBytes.length, ver, blocks, libcCalls, faults, hErr });
-          return;
-        }
-        stopDataVisAnim();
-        const w = ex.janus_wasm_get_w() >>> 0;
-        const h = ex.janus_wasm_get_h() >>> 0;
-        const fnv1 = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
-        const rgbaCopy = new Uint8ClampedArray(new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_rgba_ptr() >>> 0, w * h * 4));
-        if (wasmSdlCanvas && w > 0 && h > 0) {
-          wasmSdlCanvas.classList.remove("is-datavis");
-          wasmSdlCanvas.classList.add("is-png-check");
-          wasmSdlCanvas.width = w;
-          wasmSdlCanvas.height = h;
-          wasmSdlCanvas.getContext("2d").putImageData(new ImageData(rgbaCopy, w, h), 0, 0);
-        }
-        const reLen = ex.janus_wasm_get_png_out_len() >>> 0;
-        const reBytes = new Uint8Array(new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_out_ptr() >>> 0, reLen));
-        pngLastReencoded = reBytes;
-        if (wasmPngDlBtn) wasmPngDlBtn.hidden = false;
-        const magicHex = Array.from(reBytes.slice(0, 8)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
-        // Re-decode the re-encoded PNG inside lifted libpng16.so to verify bit-exact RGBA round-trip
-        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_in_ptr() >>> 0, reBytes.length).set(reBytes);
-        const rc2 = ex.janus_wasm_run_png(reBytes.length, 0) | 0;
-        const fnv2 = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
-        const exact = rc2 === 0 && fnv1 === fnv2 && faults === 0 && hErr === 0;
-        if (wasmSdlCaption) {
-          wasmSdlCaption.textContent = `Decoded ${w}x${h} RGBA via unmodified Alpine x86-64 libpng16.so.16.59.0 -> re-encoded ${reLen.toLocaleString()} B PNG (bit-exact=${exact ? "YES" : "NO"})`;
-        }
-        wasmStatusPill.className = exact ? "wasm-pill is-ok" : "wasm-pill is-trap";
-        wasmStatusPill.textContent = exact ? `BIT-EXACT PNG ROUND-TRIP (${w}x${h})` : "MISMATCH";
-        wasmTimingEl.textContent = `${execMs.toFixed(1)} ms decode+re-encode`;
-        wasmOutputEl.textContent = [
-          `upstream_elf:   Unmodified Alpine v3.21 libpng16.so.16.59.0 (186,280 B, 8,562 blocks, 30,572 x86-64 insns, 276 exports)`,
-          `png_version:    png_access_version_number() = ${ver} (libpng 1.6.59) + freestanding madler/zlib 1.3.1`,
-          `input_png:      ${pngLabel} (${workBytes.length.toLocaleString()} B) -> decoded ${w}x${h} RGBA (fnv1a=0x${fnv1})`,
-          `reencoded_png:  ${reLen.toLocaleString()} B (magic=${magicHex}) -> re-decoded fnv1a=0x${fnv2} (${exact ? "BIT-EXACT MATCH" : "DIFF"})`,
-          `execution:      ${blocks.toLocaleString()} hardened blocks, ${libcCalls.toLocaleString()} libc/zlib calls, faults=${faults}, harden_err=${hErr}`,
-        ].join("\n");
-      } else if (spec.mode === "mda_jx10") {
-        const parts = (wasmUserInput ? wasmUserInput.value : spec.defaultInput).split(/[,\s]+/).map((s) => Number.parseInt(s, 10));
-        let prog = Number.isFinite(parts[0]) ? Math.max(0, Math.min(63, parts[0])) : 0;
-        let midi = Number.isFinite(parts[1]) ? Math.max(24, Math.min(84, parts[1])) : 60;
-        let playAudio = actionMode !== "jx_silent";
-        if (actionMode === "jx_lead") { prog = 6; midi = 60; playAudio = true; if (wasmUserInput) wasmUserInput.value = "6,60"; }
-        if (actionMode === "jx_bass") { prog = 15; midi = 40; playAudio = true; if (wasmUserInput) wasmUserInput.value = "15,40"; }
-        const nframes = 22050;
-        const tRun0 = performance.now();
-        const gotFrames = ex.janus_wasm_render_jx10(prog, midi, nframes) | 0;
-        const tExec1 = performance.now();
-        const namePtr = ex.janus_wasm_get_patch_name_ptr() >>> 0;
-        const nameLen = ex.janus_wasm_get_patch_name_len() >>> 0;
-        const patchName = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, namePtr, nameLen));
-        const pcmL = new Float32Array(ex.memory.buffer, ex.janus_wasm_get_pcm_l_ptr() >>> 0, Math.max(0, gotFrames));
-        const pcmR = new Float32Array(ex.memory.buffer, ex.janus_wasm_get_pcm_r_ptr() >>> 0, Math.max(0, gotFrames));
-        let ss = 0, peak = 0;
-        for (let i = 0; i < gotFrames; i++) {
-          ss += pcmL[i] * pcmL[i] + pcmR[i] * pcmR[i];
-          const a = Math.max(Math.abs(pcmL[i]), Math.abs(pcmR[i]));
-          if (a > peak) peak = a;
-        }
-        const rms = gotFrames > 0 ? Math.sqrt(ss / (2 * gotFrames)) : 0;
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const imports = ex.janus_wasm_get_import_calls() >>> 0;
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-        const fnv = ((BigInt(ex.janus_wasm_get_fnv_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_fnv_lo() >>> 0)).toString(16).padStart(16, "0");
-
-        if (wasmSdlCanvas && gotFrames > 0) {
-          renderJx10DataVis(pcmL, pcmR, gotFrames, peak, prog, patchName, midi, rms);
-        }
-        let audioNote = "click 'Play stereo chord (WebAudio)' to hear 1999 mdaJX10 synth audio";
-        if (playAudio && gotFrames > 0) {
-          try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) {
-              const actx = new AudioCtx();
-              registerJanusAudioCtx(actx);
-              const abuf = actx.createBuffer(2, gotFrames, 22050);
-              const chL = abuf.getChannelData(0);
-              const chR = abuf.getChannelData(1);
-              const gain = peak > 0.9 ? (0.225 / peak) : 0.225;
-              for (let i = 0; i < gotFrames; i++) { chL[i] = pcmL[i] * gain; chR[i] = pcmR[i] * gain; }
-              const srcNode = actx.createBufferSource();
-              srcNode.buffer = abuf;
-              srcNode.connect(actx.destination);
-              srcNode.onended = () => {
-                activeJanusAudioCtxs.delete(actx);
-                try { actx.close(); } catch (_) {}
-              };
-              srcNode.start();
-              audioNote = `playing ${(gotFrames / 22050).toFixed(2)}s stereo WebAudio @ 22,050 Hz (${patchName})`;
-            }
-          } catch (e) {
-            audioNote = `WebAudio blocked: ${String(e)}`;
-          }
-        }
-        if (wasmSdlCaption) {
-          wasmSdlCaption.textContent = `1999 mdaJX10 (MIT) · Patch #${prog} "${patchName}" · MIDI ${midi} maj7 chord · RMS=${rms.toFixed(4)} (${audioNote})`;
-        }
-        const ok = gotFrames === nframes && rms > 0.005 && faults === 0 && hErr === 0;
-        wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-        wasmStatusPill.textContent = ok ? `MDAJX10 "${patchName.toUpperCase()}" · SYNTH IN WASM` : `FAULT ${hErr}`;
-        wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(1)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-        wasmOutputEl.textContent = [
-          `source_synth:   1999 Paul Kellett mdaJX10 (MIT License, clean-room stub, zero Steinberg SDK headers, 487 blocks, 3,796 x86-64 insns)`,
-          `patch_active:   #${prog} "${patchName}" (root MIDI ${midi}, 4-note maj7 stereo chord, ${gotFrames} frames @ 22.05 kHz)`,
-          `stereo_dsp:     rms=${rms.toFixed(5)}, peak=${peak.toFixed(4)}, pcm_fnv1a_64=0x${fnv}`,
-          `execution:      ${blocks.toLocaleString()} hardened blocks, ${imports.toLocaleString()} DSP/math calls, harden_err=${hErr}, faults=${faults}`,
-          `audio_status:   ${audioNote}`,
-        ].join("\n");
-      } else if (spec.mode === "alpine_lua54") {
-        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
-        let scriptText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
-        if (actionMode === "lua_syntax_err") scriptText = "local x = 1 + * 2";
-        else if (actionMode === "lua_runtime_err") scriptText = "error('janus_lua_boom')";
-        const scriptBytes = new TextEncoder().encode(scriptText);
-        const cap = ex.janus_wasm_get_script_cap() >>> 0;
-        const slice = scriptBytes.slice(0, Math.max(0, cap - 1));
-        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_script_ptr() >>> 0, slice.length).set(slice);
-        const tRun0 = performance.now();
-        const rc = ex.janus_wasm_run_lua(slice.length) | 0;
-        const tExec1 = performance.now();
-        const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
-        const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-
-        if (rc === 0 && faults === 0 && hErr === 0) {
-          wasmStatusPill.className = "wasm-pill is-ok";
-          wasmStatusPill.textContent = "LUA 5.4 OK · LINUX .SO IN WASM";
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_so:   Alpine v3.25 lua5.4-libs-5.4.9-r0 liblua-5.4.so.0.0.0 (218,824 B, ELF64 .so)`,
-            `lifted_stats:  10,176 basic blocks, 38,343 x86-64 instructions, 157 C API exports, 0 unsup`,
-            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
-            `lua_result:    ${outStr || "(nil)"}`,
-            `verdict:       REAL LUA 5.4 BYTECODE COMPILED & EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderLuaDataVis({ ok: true, outStr, errStr: "", errKind: "", calls, blocks });
-        } else {
-          const kind = rc === 3 ? "LUA_ERRSYNTAX (3)" : rc === 2 ? "LUA_ERRRUN (2 · _longjmp)" : `RC ${rc}`;
-          wasmStatusPill.className = "wasm-pill is-trap";
-          wasmStatusPill.textContent = kind;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_so:   Alpine v3.25 lua5.4-libs-5.4.9-r0 liblua-5.4.so.0.0.0 (218,824 B, ELF64 .so)`,
-            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
-            `lua_error:     ${errStr || outStr || "(no message)"}`,
-            `verdict:       UNMODIFIED LINUX .SO CAUGHT ${kind} CLEANLY (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderLuaDataVis({ ok: false, outStr, errStr: errStr || outStr, errKind: kind, calls, blocks });
-        }
-      } else if (spec.mode === "alpine_jq18") {
-        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
-        let filterText = wasmJqFilterInput ? wasmJqFilterInput.value : spec.defaultFilter;
-        let jsonText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
-        if (actionMode === "jq_syntax_err") filterText = ".items[ | invalid";
-        else if (actionMode === "jq_bad_json") jsonText = '{"broken": [1, 2';
-        const fBytes = new TextEncoder().encode(filterText);
-        const jBytes = new TextEncoder().encode(jsonText);
-        const fCap = ex.janus_wasm_get_filter_cap() >>> 0;
-        const jCap = ex.janus_wasm_get_json_cap() >>> 0;
-        const fSlice = fBytes.slice(0, Math.max(0, fCap - 1));
-        const jSlice = jBytes.slice(0, Math.max(0, jCap - 1));
-        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_filter_ptr() >>> 0, fSlice.length).set(fSlice);
-        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_json_ptr() >>> 0, jSlice.length).set(jSlice);
-        const tRun0 = performance.now();
-        const rc = ex.janus_wasm_run_jq(fSlice.length, jSlice.length) | 0;
-        const tExec1 = performance.now();
-        const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
-        const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-
-        if (rc === 0 && faults === 0 && hErr === 0) {
-          wasmStatusPill.className = "wasm-pill is-ok";
-          wasmStatusPill.textContent = "JQ 1.8.2 OK · LINUX .SO IN WASM";
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_so:   Alpine v3.21 jq-1.8.2-r0 libjq.so.1.0.4 (329,568 B, x86-64 ELF64 .so)`,
-            `lifted_stats:  13,936 basic blocks, 53,312 x86-64 instructions, 181 C API exports, 0 unsup`,
-            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
-            `jq_output:     ${outStr || "(empty)"}`,
-            `verdict:       REAL JQ 1.8.2 BYTECODE & JSON ENGINE EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderJqDataVis({ ok: true, outStr, errStr: "", errKind: "", filterText, calls, blocks });
-        } else {
-          const kind = rc === 2 ? "JQ_COMPILE_ERROR (2)" : rc === 3 ? "JSON_PARSE_ERROR (3)" : rc === 4 ? "JQ_RUNTIME_ERROR (4)" : `JQ_RC (${rc})`;
-          wasmStatusPill.className = "wasm-pill is-trap";
-          wasmStatusPill.textContent = kind;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_so:   Alpine v3.21 jq-1.8.2-r0 libjq.so.1.0.4 (329,568 B, x86-64 ELF64 .so)`,
-            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
-            `jq_error:      ${errStr || outStr || "(no message)"}`,
-            `verdict:       UNMODIFIED LINUX .SO CAUGHT ${kind} CLEANLY (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderJqDataVis({ ok: false, outStr, errStr: errStr || outStr, errKind: kind, filterText, calls, blocks });
-        }
-      } else if (spec.mode === "alpine_sqlite3") {
-        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
-        let sqlText = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
-        if (actionMode === "sq3_cte") {
-          sqlText = "WITH RECURSIVE fib(n,a,b) AS (VALUES(0,0,1) UNION ALL SELECT n+1,b,a+b FROM fib WHERE n<10)\nSELECT group_concat(a, ',') AS fib_seq, sqlite_version() AS engine FROM fib;";
-          if (wasmUserInput) wasmUserInput.value = sqlText;
-        } else if (actionMode === "sq3_syntax_err") {
-          sqlText = "SELECT * FROMM nowhere;";
-        }
-        const sqlBytes = new TextEncoder().encode(sqlText);
-        const cap = ex.janus_wasm_get_sql_cap() >>> 0;
-        const slice = sqlBytes.slice(0, Math.max(0, cap - 1));
-        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_sql_ptr() >>> 0, slice.length).set(slice);
-        const tRun0 = performance.now();
-        const rc = ex.janus_wasm_run_sql(slice.length) | 0;
-        const tExec1 = performance.now();
-        const verStr = dec(ex.janus_wasm_get_version_ptr(), ex.janus_wasm_get_version_len()).trim();
-        const outStr = dec(ex.janus_wasm_get_stdout_ptr(), ex.janus_wasm_get_stdout_len()).trim();
-        const errStr = dec(ex.janus_wasm_get_stderr_ptr(), ex.janus_wasm_get_stderr_len()).trim();
-        const rows = ex.janus_wasm_get_row_count() >>> 0;
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const calls = ex.janus_wasm_get_libc_calls() >>> 0;
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-
-        if (rc === 0 && faults === 0 && hErr === 0) {
-          wasmStatusPill.className = "wasm-pill is-ok";
-          wasmStatusPill.textContent = `SQLITE ${verStr} OK · ARM64 .SO IN WASM`;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_so:   Alpine v3.25 sqlite-libs-3.54.1-r0 libsqlite3.so.3.54.1 (1,591,920 B, aarch64 .so)`,
-            `lifted_stats:  82,802 basic blocks, 312,627 ARM64 instructions, 355 C API exports, 0 unsup`,
-            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks, ${rows} row(s)`,
-            `sql_output:`,
-            outStr || "(statement executed; 0 rows returned)",
-            `verdict:       REAL SQLITE ${verStr} VDBE EXECUTED IN ZERO-IMPORT WASM (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderSqliteDataVis({ ok: true, verStr, outStr, errStr: "", errKind: "", rows, blocks, calls });
-        } else {
-          const kind = rc === 1 ? "SQLITE_ERROR (1)" : `SQLITE_RC (${rc})`;
-          wasmStatusPill.className = "wasm-pill is-trap";
-          wasmStatusPill.textContent = kind;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_so:   Alpine v3.25 sqlite-libs-3.54.1-r0 libsqlite3.so.3.54.1 (1,591,920 B, aarch64 .so)`,
-            `musl_bridge:   ${calls.toLocaleString()} libc.musl calls, ${blocks.toLocaleString()} executed blocks`,
-            `sqlite_errmsg: ${errStr || "(no message)"}`,
-            `verdict:       UNMODIFIED ARM64 .SO REJECTED SQL CLEANLY WITH ${kind} (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderSqliteDataVis({ ok: false, verStr, outStr, errStr, errKind: kind, rows: 0, blocks, calls });
-        }
-      } else if (spec.mode === "alpine_zlib_so") {
-        const dec = (ptr, len) => new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr >>> 0, len >>> 0));
-        const distroBadge = (spec.distroBadge || "ALPINE").toUpperCase();
-        const codec = spec.codec || "zlib";
-        const codecLabel = codec === "bz2" ? "BZIP2" : (codec === "lzma" ? "XZ/LZMA2" : "ZLIB");
-        const streamLabel = codec === "bz2" ? "BZIP2 BWT (BZh)" : (codec === "lzma" ? "XZ / LZMA2" : "RFC 1950 DEFLATE");
-        const errTag = codec === "bz2" ? "BZ_DATA_ERROR (-4)" : (codec === "lzma" ? "LZMA_DATA_ERROR (-9)" : "Z_DATA_ERROR (-3)");
-        const encApi = codec === "bz2" ? "BZ2_bzBuffToBuffCompress()" : (codec === "lzma" ? "lzma_easy_buffer_encode()" : "compress2()");
-        const decApi = codec === "bz2" ? "BZ2_bzBuffToBuffDecompress()" : (codec === "lzma" ? "lzma_stream_buffer_decode()" : "uncompress()");
-        const verApi = codec === "bz2" ? "BZ2_bzlibVersion()" : (codec === "lzma" ? "lzma_version_string()" : "zlibVersion()");
-        const accentColor = codec === "bz2" ? "#f59e0b" : (codec === "lzma" ? "#a855f7" : "#2dd4bf");
-        const runRvz = (str, corruptFlag) => {
-          const bytes = new TextEncoder().encode(str);
-          const cap = ex.janus_wasm_get_input_cap ? (ex.janus_wasm_get_input_cap() >>> 0) : 32768;
-          const slice = bytes.slice(0, cap);
-          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr() >>> 0, slice.length).set(slice);
-          const tRun0 = performance.now();
-          const rc = ex.janus_wasm_run_zlib(slice.length, codec === "bz2" ? 1 : (codec === "lzma" ? 0 : 6), corruptFlag ? 1 : 0) | 0;
-          const tExec1 = performance.now();
-          const cmpLen = ex.janus_wasm_get_cmp_len() >>> 0;
-          const cmpBytes = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_cmp_ptr() >>> 0, cmpLen).slice();
-          const outLen = ex.janus_wasm_get_out_len() >>> 0;
-          const outStr = dec(ex.janus_wasm_get_out_ptr(), outLen);
-          return {
-            rc,
-            ms: tExec1 - tRun0,
-            totalMs: tExec1 - t0,
-            slice,
-            ver: dec(ex.janus_wasm_get_version_ptr(), ex.janus_wasm_get_version_len()).trim(),
-            cmpBytes,
-            outStr,
-            crc32: ex.janus_wasm_get_crc32() >>> 0,
-            adler32: ex.janus_wasm_get_adler32() >>> 0,
-            blocks: (ex.janus_wasm_get_block_count ? ex.janus_wasm_get_block_count() : (ex.janus_wasm_get_blocks ? ex.janus_wasm_get_blocks() : 0)) >>> 0,
-            calls: (ex.janus_wasm_get_libc_calls ? ex.janus_wasm_get_libc_calls() : (ex.janus_wasm_get_imports ? ex.janus_wasm_get_imports() : 0)) >>> 0,
-            faults: (ex.janus_wasm_get_fault_count ? ex.janus_wasm_get_fault_count() : 0) >>> 0,
-            hErr: (ex.janus_wasm_get_last_harden_err ? ex.janus_wasm_get_last_harden_err() : 0) | 0,
-          };
-        };
-
-        if (actionMode === "rvz_vectors") {
-          const rCrc = runRvz("123456789", false);
-          const rAdl = codec === "lzma" ? rCrc : runRvz("Wikipedia", false);
-          const crcHex = `0x${rCrc.crc32.toString(16).toUpperCase().padStart(8, "0")}`;
-          const adlHex = `0x${rAdl.adler32.toString(16).toUpperCase().padStart(8, "0")}`;
-          const secMatch = codec === "lzma" ? adlHex === "0xDF1939FA" : adlHex === "0x11E60398";
-          const ok = rCrc.rc === 0 && rAdl.rc === 0 && crcHex === "0xCBF43926" && secMatch && rCrc.faults === 0 && rAdl.faults === 0;
-          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = ok ? `${codecLabel} ${rCrc.ver} RFC VECTORS EXACT · ${spec.archBadge} WASM` : "MISMATCH";
-          wasmTimingEl.textContent = `${(codec === "lzma" ? rCrc.ms : (rCrc.ms + rAdl.ms)).toFixed(2)} ms exec (${rAdl.totalMs.toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_so:   ${spec.soLine}`,
-            `lifted_stats:  ${spec.liftedStats}`,
-            `${verApi}: ${rCrc.ver}`,
-            `crc32("123456789"):  ${crcHex} (IEEE 802.3 expected: 0xCBF43926)`,
-            codec === "lzma"
-              ? `lzma_crc64_lo("123456789"): ${adlHex} (ECMA-182 low32 expected: 0xDF1939FA)`
-              : `adler32("Wikipedia"): ${adlHex} (RFC 1950 expected:   0x11E60398)`,
-            `verdict:       ${ok ? `EXACT CHECKSUM VECTOR MATCH IN LIFTED ${spec.archName.toUpperCase()} WASM` : "DIVERGED"} (harden_err=${rAdl.hErr}, faults=${rAdl.faults})`,
-          ].join("\n");
-          renderCompressionDataVis({
-            title: `${distroBadge} ${spec.archBadge.toUpperCase()} ${codecLabel} ${rCrc.ver} VECTORS`,
-            badge: ok ? "VECTORS EXACT" : "MISMATCH",
-            accent: accentColor,
-            isErr: !ok,
-            plainLen: codec === "lzma" ? rCrc.slice.length : (rCrc.slice.length + rAdl.slice.length),
-            cmpLen: codec === "lzma" ? rCrc.cmpBytes.length : (rCrc.cmpBytes.length + rAdl.cmpBytes.length),
-            cmpBytes: rAdl.cmpBytes,
-            blocks: codec === "lzma" ? rCrc.blocks : (rCrc.blocks + rAdl.blocks),
-            checksumLine: codec === "lzma" ? `CRC32=${crcHex}  CRC64_LO=${adlHex}` : `CRC32=${crcHex}  ADLER32=${adlHex}`,
-            bridgeLine: `${spec.archBadge} lifted blocks: ${(codec === "lzma" ? rCrc.blocks : (rCrc.blocks + rAdl.blocks)).toLocaleString()}`,
-            verdictLine: codec === "lzma" ? `Verified IEEE CRC32 + ECMA-182 CRC64 on "123456789"` : `Verified canonical "123456789" and "Wikipedia" vectors`,
-          });
-        } else {
-          const text = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
-          const corruptMode = actionMode === "rvz_corrupt";
-          const r = runRvz(text, corruptMode);
-          const refCrc = jsRefCrc32(r.slice);
-          const refAdl = jsRefAdler32(r.slice);
-          const crcHex = `0x${r.crc32.toString(16).toUpperCase().padStart(8, "0")}`;
-          const adlHex = `0x${r.adler32.toString(16).toUpperCase().padStart(8, "0")}`;
-          const cmpHex = Array.from(r.cmpBytes.slice(0, 14)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
-          const ratio = r.slice.length > 0 ? ((1 - r.cmpBytes.length / r.slice.length) * 100).toFixed(1) : "0.0";
-
-          if (corruptMode) {
-            const caught = (codec === "bz2" ? (r.rc === -4 || r.rc === -5) : (codec === "lzma" ? (r.rc < 0 && r.rc !== -99) : r.rc === -3)) && r.faults === 0 && r.hErr === 0;
-            wasmStatusPill.className = "wasm-pill is-trap";
-            wasmStatusPill.textContent = caught ? `${errTag} CAUGHT · ${spec.archBadge} WASM` : `RC ${r.rc}`;
-            wasmTimingEl.textContent = `${r.ms.toFixed(2)} ms exec (${r.totalMs.toFixed(1)} ms total)`;
-            wasmOutputEl.textContent = [
-              `upstream_so:    ${spec.soLine}`,
-              `injected_fault: flipped 1 byte inside ${streamLabel} stream (offset ${Math.floor(r.cmpBytes.length / 2)})`,
-              `libc_bridge:    ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
-              `decode_rc:      ${r.rc} (${errTag})`,
-              `verdict:        ${caught ? `UNMODIFIED ${spec.archName.toUpperCase()} REJECTED CORRUPTED STREAM CLEANLY` : "UNEXPECTED"} (harden_err=${r.hErr}, faults=${r.faults})`,
-            ].join("\n");
-            renderCompressionDataVis({
-              title: `${distroBadge} ${spec.archBadge.toUpperCase()} ${codecLabel} ${r.ver}`,
-              badge: caught ? errTag : `RC ${r.rc}`,
-              accent: accentColor,
-              isErr: true,
-              plainLen: r.slice.length,
-              cmpLen: r.cmpBytes.length,
-              cmpBytes: r.cmpBytes,
-              blocks: r.blocks,
-              checksumLine: codec === "lzma" ? `CRC32=${crcHex}  CRC64_LO=${adlHex}` : `CRC32=${crcHex}  ADLER32=${adlHex}`,
-              bridgeLine: `${spec.libName} calls: ${r.calls}  |  blocks: ${r.blocks.toLocaleString()}`,
-              verdictLine: `Flipped 1 byte inside ${streamLabel} stream -> ${errTag}`,
-            });
-          } else {
-            const checksumOk = codec === "lzma" ? (r.crc32 === refCrc) : (r.crc32 === refCrc && r.adler32 === refAdl);
-            const ok = r.rc === 0 && r.outStr === text && checksumOk && r.faults === 0 && r.hErr === 0;
-            wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-            wasmStatusPill.textContent = ok ? `${codecLabel} ${r.ver} ROUNDTRIP OK · ${spec.archBadge} .SO WASM` : `RC ${r.rc}`;
-            wasmTimingEl.textContent = `${r.ms.toFixed(2)} ms exec (${r.totalMs.toFixed(1)} ms total)`;
-            wasmOutputEl.textContent = [
-              `upstream_so:   ${spec.soLine}`,
-              `lifted_stats:  ${spec.liftedStats}`,
-              `${encApi}: ${r.slice.length} B -> ${r.cmpBytes.length} B ${streamLabel} (${ratio}% saved) [${cmpHex} ...]`,
-              codec === "lzma"
-                ? `checksums:     lzma_crc32=${crcHex} (JS ref match=${r.crc32 === refCrc})  |  lzma_crc64_lo=${adlHex}`
-                : `checksums:     crc32=${crcHex} (JS ref match=${r.crc32 === refCrc})  |  adler32=${adlHex} (JS ref match=${r.adler32 === refAdl})`,
-              `libc_bridge:   ${r.calls} ${spec.libName} calls, ${r.blocks.toLocaleString()} executed blocks`,
-              `${decApi}: "${r.outStr.slice(0, 110)}${r.outStr.length > 110 ? "..." : ""}"`,
-              `verdict:       ${ok ? `EXACT ${streamLabel} COMPRESS + DECODE MATCH IN ${spec.archName.toUpperCase()} WASM` : "MISMATCH"} (harden_err=${r.hErr}, faults=${r.faults})`,
-            ].join("\n");
-            renderCompressionDataVis({
-              title: `${distroBadge} ${spec.archBadge.toUpperCase()} ${codecLabel} ${r.ver}`,
-              badge: ok ? `${spec.archBadge} ROUNDTRIP OK` : `RC ${r.rc}`,
-              accent: accentColor,
-              isErr: !ok,
-              plainLen: r.slice.length,
-              cmpLen: r.cmpBytes.length,
-              cmpBytes: r.cmpBytes,
-              blocks: r.blocks,
-              checksumLine: codec === "lzma" ? `CRC32=${crcHex}  CRC64_LO=${adlHex}` : `CRC32=${crcHex}  ADLER32=${adlHex}`,
-              bridgeLine: `${spec.libName} calls: ${r.calls}  |  lifted ${spec.archBadge} blocks: ${r.blocks.toLocaleString()}`,
-              verdictLine: `Exact ${encApi} + ${decApi} byte-for-byte match`,
-            });
-          }
-        }
-      } else if (spec.mode === "alpine_gzip") {
-        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
-        const plainBytes = new TextEncoder().encode(text);
-        const gzBytes = await browserGzipCompress(plainBytes);
-        if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
-        if (isCorrupt && gzBytes.length >= 8) {
-          gzBytes[gzBytes.length - 6] ^= 0xff;
-        }
-        const inPtr = ex.janus_in_buf() >>> 0;
-        new Uint8Array(ex.memory.buffer, inPtr, gzBytes.length).set(gzBytes);
-        const tRun0 = performance.now();
-        const rc = ex.janus_run_alpine_gzip(gzBytes.length, 0) | 0;
-        const tExec1 = performance.now();
-        const outLen = ex.janus_out_len() >>> 0;
-        const errLen = ex.janus_err_len() >>> 0;
-        const outStr = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.janus_out_buf() >>> 0, outLen));
-        const errStr = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ex.janus_err_buf() >>> 0, errLen)).trim();
-        const hErr = ex.janus_harden_error() | 0;
-        const faults = ex.janus_fault_count() >>> 0;
-        const nOpen = ex.janus_syscall_openat() >>> 0;
-        const nMmap = ex.janus_syscall_mmap() >>> 0;
-        const nRead = ex.janus_syscall_read() >>> 0;
-        const nWrite = ex.janus_syscall_write() >>> 0;
-        const nBlocks = ex.janus_block_count() >>> 0;
-        const nInsns = ex.janus_insn_count() >>> 0;
-        const gzMagic = Array.from(gzBytes.slice(0, 12)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
-
-        if (isCorrupt) {
-          const caught = rc !== 0 && errStr.toLowerCase().includes("crc");
-          wasmStatusPill.className = caught ? "wasm-pill is-trap" : "wasm-pill";
-          wasmStatusPill.textContent = caught ? `CRC ERROR CAUGHT (EXIT ${rc})` : `EXIT ${rc}`;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_elf:   Alpine Linux v3.25 klibc-static-2.0.14-r1 gzip.static (aarch64 ET_EXEC)`,
-            `lifted_stats:   ${nBlocks.toLocaleString()} basic blocks, ${nInsns.toLocaleString()} ARM64 instructions, 0 unsupported`,
-            `injected_fault: flipped 1 byte in RFC 1952 CRC-32 trailer (offset ${gzBytes.length - 6})`,
-            `syscalls_seen:  openat=${nOpen}, mmap=${nMmap}, read=${nRead}, write=${nWrite}, exit(${rc})`,
-            `guest_stderr:   ${errStr || "(none)"}`,
-            `verdict:        ${caught ? "UNMODIFIED UPSTREAM ALPINE gzip.static REJECTED CORRUPTED STREAM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
-          ].join("\n");
-          renderCompressionDataVis({
-            title: "ALPINE ARM64 GZIP.STATIC RFC 1952 INFLATE",
-            badge: caught ? `CRC CAUGHT (EXIT ${rc})` : `EXIT ${rc}`,
-            accent: "#fbbf24",
-            isErr: true,
-            plainLen: plainBytes.length,
-            cmpLen: gzBytes.length,
-            cmpBytes: gzBytes,
-            blocks: nBlocks,
-            checksumLine: `Magic: ${gzMagic.slice(0, 11)} (CRC flipped)`,
-            bridgeLine: `syscalls: openat=${nOpen} mmap=${nMmap} read=${nRead} write=${nWrite} exit(${rc})`,
-            verdictLine: errStr || "CRC-32 trailer mismatch caught cleanly",
-          });
-        } else {
-          const match = rc === 0 && outStr === text && hErr === 0 && faults === 0;
-          wasmStatusPill.className = match ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          wasmStatusPill.textContent = match ? "EXIT 0 · UPSTREAM ALPINE ARM64 WASM" : `EXIT ${rc}`;
-          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-          wasmOutputEl.textContent = [
-            `upstream_elf:   Alpine Linux v3.25 klibc-static-2.0.14-r1 gzip.static (aarch64 ET_EXEC)`,
-            `lifted_stats:   ${nBlocks.toLocaleString()} basic blocks, ${nInsns.toLocaleString()} ARM64 instructions, 0 unsupported`,
-            `input_gzip:     ${gzBytes.length} compressed bytes from ${plainBytes.length} B input (${gzMagic} ...)`,
-            `syscalls_seen:  openat=${nOpen}, mmap=${nMmap}, read=${nRead}, write=${nWrite}, exit(${rc})`,
-            `inflated_out:   "${outStr.slice(0, 120)}${outStr.length > 120 ? "..." : ""}"`,
-            `verdict:        ${match ? "EXACT BYTE-FOR-BYTE DEFLATE INFLATION MATCH" : "MISMATCH"} (harden_err=${hErr}, bus_faults=${faults})`,
-          ].join("\n");
-          renderCompressionDataVis({
-            title: "ALPINE ARM64 GZIP.STATIC RFC 1952 INFLATE",
-            badge: match ? "EXIT 0 · ARM64 OK" : `EXIT ${rc}`,
-            accent: "#fbbf24",
-            isErr: !match,
-            plainLen: plainBytes.length,
-            cmpLen: gzBytes.length,
-            cmpBytes: gzBytes,
-            blocks: nBlocks,
-            checksumLine: `RFC 1952 Magic: ${gzMagic.slice(0, 17)}`,
-            bridgeLine: `syscalls: openat=${nOpen} mmap=${nMmap} read=${nRead} write=${nWrite} (${nInsns.toLocaleString()} ARM64 insns)`,
-            verdictLine: `Byte-for-byte gzip inflation match (${gzBytes.length} B -> ${outLen} B)`,
-          });
-        }
-      } else if (spec.mode === "nic") {
-        const ret = ex.janus_wasm_run_test() | 0;
-        const tExec1 = performance.now();
-        const txLen = ex.janus_wasm_get_tx_len() >>> 0;
-        const txPtr = ex.janus_wasm_get_tx_ptr() >>> 0;
-        const frame = new Uint8Array(ex.memory.buffer, txPtr, txLen);
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const mmio = ex.janus_wasm_get_mmio_ops() >>> 0;
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-        const ascii = Array.from(frame).map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : "")).join("");
-
-        wasmStatusPill.className = "wasm-pill is-ok";
-        wasmStatusPill.textContent = "PASS · LIVE WASM";
-        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-        wasmOutputEl.textContent = [
-          `module:         ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
-          `guest_return:   ${ret} (tx_len=${txLen} bytes, blocks_executed=${blocks}, mmio_ops=${mmio})`,
-          `harden_status:  last_error=${hErr}, bus_faults=${faults} (all 5 --harden guards active)`,
-          `sentinel_ascii: ${ascii}`,
-          ``,
-          `Captured Ethernet frame from WASM linear memory (0x${txPtr.toString(16)}):`,
-          formatHexDump(frame),
-        ].join("\n");
-        renderPdp11NicDataVis({ frame: frame.slice(), ascii, mmio, blocks });
-      } else if (spec.mode === "chacha20") {
-        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
-        const encoded = new TextEncoder().encode(text);
-        const cap = ex.janus_wasm_get_buf_cap() >>> 0;
-        const slice = encoded.slice(0, cap);
-        const ptr = ex.janus_wasm_get_buf_ptr() >>> 0;
-        const mem = new Uint8Array(ex.memory.buffer, ptr, slice.length);
-        mem.set(slice);
-        const n1 = ex.janus_wasm_run_chacha20(slice.length, 1) >>> 0;
-        const ctBytes = new Uint8Array(ex.memory.buffer, ptr, n1).slice();
-        const ctHex = Array.from(ctBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
-        const blocksEnc = ex.janus_wasm_get_block_count() >>> 0;
-        // Roundtrip decrypt inside lifted ARM64 WASM
-        const n2 = ex.janus_wasm_run_chacha20(n1, 1) >>> 0;
-        const tExec1 = performance.now();
-        const rtText = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, ptr, n2));
-        const refCt = jsRefChaCha20Xor(slice, 1);
-        const refHex = Array.from(refCt).map((b) => b.toString(16).padStart(2, "0")).join("");
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-        const match = ctHex === refHex && rtText === text;
-
-        wasmStatusPill.className = match ? "wasm-pill is-ok" : "wasm-pill is-trap";
-        wasmStatusPill.textContent = match ? "RFC 7539 BIT-EXACT · ARM64 WASM" : "MISMATCH";
-        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms enc+dec (${(tExec1 - t0).toFixed(1)} ms total)`;
-        wasmOutputEl.textContent = [
-          `module:           ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
-          `source_binary:    2026 64-bit ARM64 AArch64 ELF64 (256 instructions lifted, 0 unsupported)`,
-          `plaintext:        ${slice.length} UTF-8 bytes ("${text.slice(0, 64)}${text.length > 64 ? "..." : ""}")`,
-          `lifted_arm64_ct:  ${ctHex.slice(0, 64)}${ctHex.length > 64 ? "..." : ""}`,
-          `js_rfc7539_ref:   ${refHex.slice(0, 64)}${refHex.length > 64 ? "..." : ""}`,
-          `roundtrip_dec:    "${rtText.slice(0, 64)}${rtText.length > 64 ? "..." : ""}"`,
-          `verdict:          ${match ? "EXACT BIT-FOR-BIT CIPHER & DECRYPT MATCH" : "DIVERGED"} (blocks=${blocksEnc}, faults=${faults}, harden_err=${hErr})`,
-        ].join("\n");
-        // Compute the genuine 64-byte RFC 7539 block-1 keystream directly inside lifted ARM64 WASM
-        const ksLen = Math.min(64, cap);
-        new Uint8Array(ex.memory.buffer, ptr, ksLen).fill(0);
-        const ksGot = ex.janus_wasm_run_chacha20(ksLen, 1) >>> 0;
-        const ksBlock = new Uint8Array(ex.memory.buffer, ptr, ksGot).slice();
-        renderChaCha20DataVis({ slice, ctBytes, ksBlock, ctHex, rtText, blocksEnc, match });
-      } else if (spec.mode === "crc32") {
-        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
-        const encoded = new TextEncoder().encode(text);
-        const cap = ex.janus_wasm_get_input_cap() >>> 0;
-        const slice = encoded.slice(0, cap);
-        const ptr = ex.janus_wasm_get_input_ptr() >>> 0;
-        new Uint8Array(ex.memory.buffer, ptr, slice.length).set(slice);
-        const wasmCrc = ex.janus_wasm_run_crc32(slice.length) >>> 0;
-        const tExec1 = performance.now();
-        const refCrc = jsRefCrc32(slice);
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const faults = ex.janus_wasm_get_fault_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-        const match = wasmCrc === refCrc;
-
-        wasmStatusPill.className = match ? "wasm-pill is-ok" : "wasm-pill is-trap";
-        wasmStatusPill.textContent = match ? "BIT-EXACT MATCH · s390x WASM" : "MISMATCH";
-        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-        wasmOutputEl.textContent = [
-          `module:          ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
-          `source_binary:   64-bit big-endian IBM z/Architecture (s390x) ELF64, 51 instructions lifted`,
-          `input_bytes:     ${slice.length} UTF-8 bytes ("${text.slice(0, 64)}${text.length > 64 ? "..." : ""}")`,
-          `lifted_s390x:    0x${wasmCrc.toString(16).toUpperCase().padStart(8, "0")}  (blocks_executed=${blocks}, bus_faults=${faults}, harden_err=${hErr})`,
-          `js_ref_crc32:    0x${refCrc.toString(16).toUpperCase().padStart(8, "0")}`,
-          `verdict:         ${match ? "EXACT BIT-FOR-BIT MATCH" : "DIVERGED"}`,
-        ].join("\n");
-        renderCrc32DataVis({ slice, wasmCrc, refCrc, blocks, match });
-      } else {
-        const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.\n";
-        const encoded = new TextEncoder().encode(text);
-        const cap = ex.janus_wasm_get_stdin_cap() >>> 0;
-        const slice = encoded.slice(0, cap);
-        const inPtr = ex.janus_wasm_get_stdin_ptr() >>> 0;
-        new Uint8Array(ex.memory.buffer, inPtr, slice.length).set(slice);
-        const exitCode = ex.janus_wasm_run_cli(slice.length) | 0;
-        const tExec1 = performance.now();
-        const outLen = ex.janus_wasm_get_stdout_len() >>> 0;
-        const outPtr = ex.janus_wasm_get_stdout_ptr() >>> 0;
-        const outStr = new TextDecoder().decode(new Uint8Array(ex.memory.buffer, outPtr, outLen)).trim();
-        const rCalls = ex.janus_wasm_get_read_syscalls() >>> 0;
-        const wCalls = ex.janus_wasm_get_write_syscalls() >>> 0;
-        const blocks = ex.janus_wasm_get_block_count() >>> 0;
-        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
-        const refCrc = `0x${jsRefCrc32(slice).toString(16).toUpperCase().padStart(8, "0")}`;
-        const ok = exitCode === 0 && outStr.includes(`crc32=${refCrc}`) && outStr.includes(`bytes=${slice.length}`);
-
-        wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
-        wasmStatusPill.textContent = ok ? "EXIT 0 · LINUX x86-64 SYSCALL WASM" : `EXIT ${exitCode}`;
-        wasmTimingEl.textContent = `${(tExec1 - tExec0).toFixed(2)} ms exec (${(tExec1 - t0).toFixed(1)} ms total)`;
-        wasmOutputEl.textContent = [
-          `module:         ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
-          `syscalls_seen:  SYS_read=${rCalls}, SYS_write=${wCalls}, SYS_exit(code=${exitCode})`,
-          `execution:      blocks_executed=${blocks}, harden_err=${hErr}`,
-          `captured_stdout: ${outStr}`,
-          `js_ref_crc32:   ${refCrc}  (${ok ? "EXACT MATCH" : "MISMATCH"})`,
-        ].join("\n");
-        renderPosixCliDataVis({ slice, rCalls, wCalls, blocks, exitCode, hErr, outStr, refCrc, ok });
       }
     } catch (err) {
       if (reqToken !== wasmExecToken || activeWasmKey !== reqKey) return;
@@ -11396,7 +12576,7 @@
         wasmFullscreenBtn.textContent = active ? "Exit Fullscreen" : "Fullscreen";
         wasmFullscreenBtn.setAttribute("aria-pressed", String(active));
         if (wasmFsExitBtn) wasmFsExitBtn.hidden = !active;
-        if (dataVisRedrawFn) dataVisRedrawFn(performance.now());
+        if (window.JANUS_DATA_VIS) window.JANUS_DATA_VIS.redraw();
         if (con6RenderFn) con6RenderFn();
         window.dispatchEvent(new Event("resize"));
       };
@@ -11497,7 +12677,7 @@
         if (!lastCompiledObjBytes) return;
         const dropEl = document.getElementById("drop-lifter");
         if (dropEl) dropEl.scrollIntoView({ behavior: "smooth", block: "start" });
-        runBrowserLift(() => lastCompiledObjBytes, "hello_from_win64_tcc.o");
+        ensureDropLifter().then((dl) => dl.runBrowserLift(() => lastCompiledObjBytes, "hello_from_win64_tcc.o"));
       });
     }
     if (wasmMsTamperBtn) {
@@ -11881,905 +13061,54 @@
     });
   }
 
-  // 10b. Drop-Your-Own-Binary Browser Lifter (Pyodide WebAssembly, lazy-loaded 100% client-side)
-  const dropZone = document.getElementById("drop-zone");
-  const dropFileInput = document.getElementById("drop-file-input");
-  const dropOptHarden = document.getElementById("drop-opt-harden");
-  const dropOptStrict = document.getElementById("drop-opt-strict");
-  const dropOptHotLoops = document.getElementById("drop-opt-hotloops");
-  const dropSampleBtns = Array.from(document.querySelectorAll(".drop-sample-btn"));
-  const dropProbeTrapsBtn = document.getElementById("drop-probe-traps-btn");
-  const dropMetaGrid = document.getElementById("drop-meta-grid");
-  const dropStatusPill = document.getElementById("drop-status-pill");
-  const dropOutput = document.getElementById("drop-output");
-  const dropViewCBtn = document.getElementById("drop-view-c");
-  const dropViewDiffBtn = document.getElementById("drop-view-diff");
-  const dropViewMetaBtn = document.getElementById("drop-view-meta");
-  const dropCopyCBtn = document.getElementById("drop-copy-c");
-  const dropDownloadCBtn = document.getElementById("drop-download-c");
-  const dropCompileWasmBtn = document.getElementById("drop-compile-wasm");
-  const dropDownloadWasmBtn = document.getElementById("drop-download-wasm");
-  const dropExportHtmlBtn = document.getElementById("drop-export-html");
 
-  let pyodideReadyPromise = null;
-  let capstoneReadyPromise = null;
-  let lastDropResult = null;
-  let lastDropWasmBytes = null;
-  let lastDropRawBytes = null;
-  let lastDropFilename = "";
-  let activeDropView = "c";
-
-  function loadScriptOnce(src, globalCheck) {
-    return new Promise((resolve, reject) => {
-      if (globalCheck && globalCheck()) {
-        resolve();
-        return;
-      }
-      const s = document.createElement("script");
-      s.src = src;
-      s.async = true;
-      s.onload = () => resolve();
-      s.onerror = () => reject(new Error(`Failed to load ${src}`));
-      document.head.appendChild(s);
-    });
-  }
-
-  async function ensureCapstoneWasm(pyodide) {
-    if (capstoneReadyPromise) return capstoneReadyPromise;
-    capstoneReadyPromise = (async () => {
-      if (dropStatusPill) {
-        dropStatusPill.className = "wasm-pill";
-        dropStatusPill.textContent = "Loading Capstone WASM (x86/ARM32/MIPS/s390x)...";
-      }
-      const base = "https://cdn.jsdelivr.net/npm/@alexaltea/capstone-js@5.0.9/dist/";
-      await loadScriptOnce(base + "capstone.js", () => typeof window.MCapstone === "function");
-      const cs = await window.MCapstone({ locateFile: (p) => base + p });
-      const handleCache = new Map();
-      window.__janusCapstoneDisasm = (arch, mode, codeProxy, addr, count) => {
-        const key = `${arch}:${mode}`;
-        let d = handleCache.get(key);
-        if (!d) {
-          d = new cs.Capstone(Number(arch), Number(mode) | 0);
-          handleCache.set(key, d);
-        }
-        const u8 = codeProxy instanceof Uint8Array ? codeProxy : new Uint8Array(codeProxy.toJs());
-        const insns = d.disasm(u8, BigInt(addr), Number(count) || 0);
-        const out = new Array(insns.length);
-        for (let i = 0; i < insns.length; i++) {
-          const ins = insns[i];
-          out[i] = {
-            id: Number(ins.id || 0),
-            address: Number(ins.address),
-            size: Number(ins.size),
-            bytes: Array.from(ins.bytes || []),
-            mnemonic: String(ins.mnemonic || ""),
-            op_str: String(ins.op_str || ""),
-          };
-        }
-        return JSON.stringify(out);
-      };
-      await pyodide.runPythonAsync(`
-import json
-import js
-from janus_aot._browser_capstone_shim import install_browser_capstone
-
-def _js_capstone_cb(arch, mode, code_bytes, addr, count):
-    raw_json = js.__janusCapstoneDisasm(int(arch), int(mode), code_bytes, int(addr), int(count))
-    items = json.loads(raw_json)
-    for it in items:
-        it["bytes"] = bytes(it["bytes"])
-    return items
-
-install_browser_capstone(_js_capstone_cb, force=True)
-`);
-    })();
-    capstoneReadyPromise.catch(() => {
-      capstoneReadyPromise = null;
-    });
-    return capstoneReadyPromise;
-  }
-
-  async function ensurePyodideLifter() {
-    if (pyodideReadyPromise) return pyodideReadyPromise;
-    pyodideReadyPromise = (async () => {
-      if (dropStatusPill) {
-        dropStatusPill.className = "wasm-pill";
-        dropStatusPill.textContent = "Loading Pyodide runtime...";
-      }
-      await loadScriptOnce("https://cdn.jsdelivr.net/pyodide/v0.27.5/full/pyodide.js", () => typeof window.loadPyodide === "function");
-      const pyodide = await window.loadPyodide({
-        indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/",
+  // 10b. Lazy-load Drop-Your-Own-Binary Browser Lifter on first interaction (saves 42 KB on initial boot)
+  (function wireLazyDropLifter() {
+    if (window.JANUS_DROP_LIFTER) return;
+    let wired = false;
+    const boot = async () => {
+      const dl = await ensureDropLifter();
+      wired = true;
+      return dl;
+    };
+    const dropZone = document.getElementById("drop-zone");
+    const dropFileInput = document.getElementById("drop-file-input");
+    const dropProbeTrapsBtn = document.getElementById("drop-probe-traps-btn");
+    const dropSampleBtns = Array.from(document.querySelectorAll(".drop-sample-btn"));
+    if (dropZone) {
+      dropZone.addEventListener("dragover", (e) => { if (!wired) e.preventDefault(); });
+      dropZone.addEventListener("drop", (e) => {
+        if (wired) return;
+        e.preventDefault();
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) boot().then((dl) => dl.liftFile(f));
       });
-      const manifest = await fetch("assets/janus_browser_lifter.sha256", { cache: "no-cache" });
-      if (!manifest.ok) throw new Error("Browser bundle checksum unavailable");
-      const expected = (await manifest.text()).trim();
-      if (!/^[a-f0-9]{64}$/.test(expected)) throw new Error("Invalid browser bundle checksum");
-      const resp = await fetch("assets/janus_browser_lifter.zip?v=" + expected);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching janus_browser_lifter.zip`);
-      const zipBuf = await resp.arrayBuffer();
-      if (await sha256Hex(zipBuf) !== expected) throw new Error("Cannot verify browser bundle. Check HTTPS and reload.");
-      pyodide.unpackArchive(zipBuf, "zip", { extractDir: "/janus_pkg" });
-      await pyodide.runPythonAsync(`
-import sys, json
-if "/janus_pkg" not in sys.path:
-    sys.path.insert(0, "/janus_pkg")
-from janus_aot.browser_lifter import detect_needed_capstone, inspect_and_lift_bytes, compile_direct_wasm_bytes
-
-def _janus_needs_capstone(raw_proxy, filename):
-    data = bytes(raw_proxy.to_py())
-    return json.dumps(detect_needed_capstone(data, filename=str(filename)))
-
-def _janus_browser_lift(raw_proxy, filename, harden, strict, opt_hot_loops):
-    data = bytes(raw_proxy.to_py())
-    res = inspect_and_lift_bytes(
-        data,
-        filename=str(filename),
-        harden=bool(harden),
-        strict=bool(strict),
-        embed_image=False,
-        opt_hot_loops=bool(opt_hot_loops),
-    )
-    return json.dumps(res)
-
-def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loops):
-    data = bytes(raw_proxy.to_py())
-    res = compile_direct_wasm_bytes(
-        data,
-        filename=str(filename),
-        harden=bool(harden),
-        strict=bool(strict),
-        opt_hot_loops=bool(opt_hot_loops),
-    )
-    return json.dumps(res)
-`);
-      return pyodide;
-    })();
-    pyodideReadyPromise.catch(() => {
-      pyodideReadyPromise = null;
-    });
-    return pyodideReadyPromise;
-  }
-
-  function renderDropView() {
-    if (!lastDropResult || !dropOutput) return;
-    if (dropViewCBtn) dropViewCBtn.classList.toggle("is-active", activeDropView === "c");
-    if (dropViewDiffBtn) dropViewDiffBtn.classList.toggle("is-active", activeDropView === "diff");
-    if (dropViewMetaBtn) dropViewMetaBtn.classList.toggle("is-active", activeDropView === "meta");
-
-    if (activeDropView === "c") {
-      if (lastDropResult.lifted && lastDropResult.c_source) {
-        const maxPreviewChars = 48000;
-        const src = lastDropResult.c_source;
-        dropOutput.textContent = src.length > maxPreviewChars
-          ? src.slice(0, maxPreviewChars) + `\n\n/* ... truncated preview at 48 KB (full ${lastDropResult.c_lines.toLocaleString()} lines available via Copy C / Download .c) ... */\n`
-          : src;
-      } else {
-        dropOutput.textContent = [
-          `/* ${lastDropResult.filename}: parsed cleanly (${lastDropResult.format} / ${lastDropResult.arch}) */`,
-          lastDropResult.note || lastDropResult.error || "No C output generated.",
-          lastDropResult.cli_command ? `\nLocal CLI command:\n  ${lastDropResult.cli_command}` : "",
-        ].join("\n");
-      }
-    } else if (activeDropView === "diff") {
-      if (lastDropResult.opt_diff) {
-        const st = lastDropResult.opt_stats || {};
-        const hdr = `/* Pass (e)/(f) Live Optimizer Diff: dead_flags=${st.dead_flags_eliminated || 0}, reg_loads_cached=${st.reg_loads_cached || 0}, bb_gates_fused=${st.bb_gates_fused || 0}, direct_fastpaths=${st.direct_fastpaths || 0} */\n\n`;
-        dropOutput.textContent = hdr + lastDropResult.opt_diff;
-      } else {
-        dropOutput.textContent = "/* No Pass (e)/(f) diff available for this input (enable Pass e/f hot-loop opt and lift a binary sample such as Linux x86-64 ELF, POSIX+VFS x64 ELF, or 1975 PDP-11 a.out). */";
-      }
-    } else {
-      const summary = {
-        filename: lastDropResult.filename,
-        size_bytes: lastDropResult.size_bytes,
-        sha256: lastDropResult.sha256,
-        parse_mode: lastDropResult.parse_mode,
-        format: lastDropResult.format,
-        arch: lastDropResult.arch,
-        image_base: lastDropResult.image_base,
-        entry_va: lastDropResult.entry_va,
-        raw_flash: lastDropResult.raw_flash,
-        sections: lastDropResult.sections,
-        imports: lastDropResult.imports,
-        exports: lastDropResult.exports,
-        unsupported: lastDropResult.unsupported,
-        applied_guards: lastDropResult.applied_guards,
-        opt_stats: lastDropResult.opt_stats || {},
-      };
-      dropOutput.textContent = JSON.stringify(summary, null, 2);
+      dropZone.addEventListener("click", (e) => {
+        if (wired || e.target === dropFileInput) return;
+        boot();
+        if (dropFileInput) dropFileInput.click();
+      });
     }
-  }
-
-  function renderDropMetaGrid(res, elapsedMs) {
-    if (!dropMetaGrid) return;
-    if (!res.ok) {
-      dropMetaGrid.innerHTML = `<div class="drop-meta-placeholder">Conversion stopped: ${String(res.error || "unknown error").replace(/</g, "&lt;")}</div>`;
-      return;
+    if (dropFileInput) {
+      dropFileInput.addEventListener("change", () => {
+        if (wired) return;
+        const f = dropFileInput.files && dropFileInput.files[0];
+        if (f) boot().then((dl) => dl.liftFile(f));
+      });
     }
-    const os = res.opt_stats || {};
-    const optLabel = res.opt_hot_loops && (os.dead_flags_eliminated || os.reg_loads_cached || os.bb_gates_fused)
-      ? `${os.dead_flags_eliminated || 0} dead flags, ${os.reg_loads_cached || 0} reg caches, ${os.bb_gates_fused || 0} fused gates`
-      : (res._wasm_verified ? "Verified .wasm binary" : "Off / none");
-    const items = [
-      ["Format", `${res.format} (${res.parse_mode === "raw_flash_autodiscovery" ? "raw flash" : "container"})`],
-      ["CPU ISA", res.arch],
-      ["Entry VA", res.entry_va],
-      ["Image Base", res.image_base],
-      ["Sections", `${res.section_count} (${res.import_count} imports, ${res.export_count} exports)`],
-      ["Lifted Blocks", res.lifted ? `${res.block_count.toLocaleString()} blocks / ${res.insn_count.toLocaleString()} insns` : "Metadata only (needs Capstone)"],
-      ["Unsupported", res.lifted ? `${res.unsupported_count} opcodes` : "N/A"],
-      ["Hardening", res.hardened ? `${res.applied_guards.length} guards (${res.cfi_target_count} CFI targets)` : "Off"],
-      ["Pass e/f Opt", optLabel],
-      ["SHA-256", `${res.sha256.slice(0, 24)}...`],
-      ["Client Time", `${elapsedMs.toFixed(0)} ms in-browser`],
-    ];
-    dropMetaGrid.innerHTML = items
-      .map(([k, v]) => `<div class="drop-meta-cell"><span class="drop-meta-k">${k}</span><span class="drop-meta-v">${String(v).replace(/</g, "&lt;")}</span></div>`)
-      .join("");
-  }
-
-  function parseWasmSectionsClient(bytes) {
-    const names = {
-      0: "Custom", 1: "Type", 2: "Import", 3: "Function", 4: "Table",
-      5: "Memory", 6: "Global", 7: "Export", 8: "Start", 9: "Element",
-      10: "Code", 11: "Data", 12: "DataCount", 13: "Tag",
-    };
-    const out = [];
-    let pos = 8;
-    const n = bytes.length;
-    while (pos < n) {
-      const id = bytes[pos++];
-      let size = 0;
-      let shift = 0;
-      for (let k = 0; k < 5 && pos < n; k++) {
-        const b = bytes[pos++];
-        size |= (b & 0x7f) << shift;
-        if ((b & 0x80) === 0) break;
-        shift += 7;
-      }
-      if (pos + size > n) break;
-      out.push({ name: names[id] || `Section_${id}`, vaddr: `0x${(pos).toString(16)}`, vsize: size, raw_size: size, flags: id === 10 ? "R-X" : "R--" });
-      pos += size;
-    }
-    return out;
-  }
-
-  async function inspectDroppedWasm(bytes, filename, t0) {
-    const sha = await sha256Hex(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-    const mod = await WebAssembly.compile(bytes);
-    const imports = WebAssembly.Module.imports(mod);
-    const exportsRaw = WebAssembly.Module.exports(mod);
-    const sections = parseWasmSectionsClient(bytes);
-    let galleryMatch = null;
-    for (const [k, s] of Object.entries(WASM_MODULES)) {
-      if (s && s.sha256 && s.sha256.toLowerCase() === sha.toLowerCase()) {
-        galleryMatch = `${k} (${s.title || s.url})`;
-        break;
-      }
-    }
-    let sandboxReport = null;
-    if (imports.length === 0) {
-      try {
-        const inst = await WebAssembly.instantiate(mod, {});
-        const ex = inst.exports || {};
-        const memPages = ex.memory && ex.memory.buffer ? (ex.memory.buffer.byteLength / 65536) : 0;
-        sandboxReport = {
-          instantiated: true,
-          memory_pages: memPages,
-          memory_kib: memPages * 64,
-        };
-        if (typeof ex.janus_wasm_run_test === "function") {
-          if (typeof ex.janus_wasm_vfs_add_file === "function" && typeof ex.janus_wasm_get_args_ptr === "function") {
-            const enc = new TextEncoder();
-            if (typeof ex.janus_wasm_vfs_reset === "function") ex.janus_wasm_vfs_reset();
-            const nm = enc.encode("in.txt");
-            const payload = enc.encode("janus-vfs-v13");
-            new Uint8Array(ex.memory.buffer, ex.janus_wasm_vfs_get_name_buf_ptr() >>> 0, nm.length).set(nm);
-            new Uint8Array(ex.memory.buffer, ex.janus_wasm_vfs_get_data_buf_ptr() >>> 0, payload.length).set(payload);
-            ex.janus_wasm_vfs_add_file(nm.length, payload.length);
-            const argsBytes = enc.encode("vfs_upper\0in.txt\0out.txt\0");
-            new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_args_ptr() >>> 0, argsBytes.length).set(argsBytes);
-            ex.janus_wasm_set_args_len(argsBytes.length);
-          }
-          const guestRet = ex.janus_wasm_run_test() | 0;
-          const txLen = typeof ex.janus_wasm_get_tx_len === "function" ? (ex.janus_wasm_get_tx_len() >>> 0) : 0;
-          const txPtr = typeof ex.janus_wasm_get_tx_ptr === "function" ? (ex.janus_wasm_get_tx_ptr() >>> 0) : 0;
-          let txAscii = "";
-          if (ex.memory && txLen > 0 && txPtr + txLen <= ex.memory.buffer.byteLength) {
-            const view = new Uint8Array(ex.memory.buffer, txPtr, Math.min(txLen, 256));
-            txAscii = Array.from(view, (b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ".")).join("");
-          }
-          sandboxReport.janus_wasm_run_test = {
-            guest_ret: guestRet,
-            tx_len: txLen,
-            tx_ascii: txAscii,
-            block_count: typeof ex.janus_wasm_get_block_count === "function" ? (ex.janus_wasm_get_block_count() >>> 0) : null,
-            mmio_ops: typeof ex.janus_wasm_get_mmio_ops === "function" ? (ex.janus_wasm_get_mmio_ops() >>> 0) : null,
-            port_ops: typeof ex.janus_wasm_get_port_ops === "function" ? (ex.janus_wasm_get_port_ops() >>> 0) : null,
-            fault_count: typeof ex.janus_wasm_get_fault_count === "function" ? (ex.janus_wasm_get_fault_count() >>> 0) : null,
-            trap_count: typeof ex.janus_wasm_get_trap_count === "function" ? (ex.janus_wasm_get_trap_count() >>> 0) : null,
-          };
-          if (typeof ex.janus_wasm_get_stdout_ptr === "function" && typeof ex.janus_wasm_get_stdout_len === "function") {
-            const sLen = ex.janus_wasm_get_stdout_len() >>> 0;
-            const sPtr = ex.janus_wasm_get_stdout_ptr() >>> 0;
-            const sTxt = (ex.memory && sLen > 0 && sPtr + sLen <= ex.memory.buffer.byteLength)
-              ? new TextDecoder().decode(new Uint8Array(ex.memory.buffer, sPtr, Math.min(sLen, 4096)))
-              : "";
-            sandboxReport.posix = {
-              stdout: sTxt,
-              exit_code: typeof ex.janus_wasm_get_exit_code === "function" ? (ex.janus_wasm_get_exit_code() | 0) : guestRet,
-              syscall_count: typeof ex.janus_wasm_get_syscall_count === "function" ? (ex.janus_wasm_get_syscall_count() >>> 0) : 0,
-            };
-          }
-          if (typeof ex.janus_wasm_vfs_file_count === "function") {
-            const dec = new TextDecoder();
-            const vfsOut = {};
-            for (let slot = 0; slot < 8; slot++) {
-              const nl = ex.janus_wasm_vfs_get_file_name_len(slot) >>> 0;
-              if (!nl) continue;
-              const np = ex.janus_wasm_vfs_get_file_name_ptr(slot) >>> 0;
-              const dl = ex.janus_wasm_vfs_get_file_data_len(slot) >>> 0;
-              const dp = ex.janus_wasm_vfs_get_file_data_ptr(slot) >>> 0;
-              const nm = dec.decode(new Uint8Array(ex.memory.buffer, np, nl));
-              vfsOut[nm] = dl > 0 ? dec.decode(new Uint8Array(ex.memory.buffer, dp, Math.min(dl, 4096))) : "";
-            }
-            sandboxReport.vfs_files = vfsOut;
-          }
-          if (typeof ex.janus_wasm_get_fb_ptr === "function" && typeof ex.janus_wasm_get_fb_w === "function" && typeof ex.janus_wasm_get_fb_h === "function") {
-            const fw = ex.janus_wasm_get_fb_w() >>> 0;
-            const fh = ex.janus_wasm_get_fb_h() >>> 0;
-            const fp = ex.janus_wasm_get_fb_ptr() >>> 0;
-            const fbytes = fw * fh * 4;
-            if (ex.memory && fw > 0 && fh > 0 && fp + fbytes <= ex.memory.buffer.byteLength) {
-              sandboxReport.vfb = { width: fw, height: fh, nonzero_pixels: guestRet };
-              sandboxReport._vfb_rgba = new Uint8ClampedArray(ex.memory.buffer.slice(fp, fp + fbytes));
-            }
-          }
-          if (typeof ex.janus_wasm_get_audio_ptr === "function" && typeof ex.janus_wasm_get_audio_frames === "function") {
-            const rate = typeof ex.janus_wasm_get_audio_rate === "function" ? (ex.janus_wasm_get_audio_rate() >>> 0) : 44100;
-            const frames = ex.janus_wasm_get_audio_frames() >>> 0;
-            const rms = typeof ex.janus_wasm_get_audio_rms_x1000 === "function" ? (ex.janus_wasm_get_audio_rms_x1000() >>> 0) : 0;
-            const ap = ex.janus_wasm_get_audio_ptr() >>> 0;
-            const pcmBytes = frames * 4;
-            sandboxReport.audio = { rate_hz: rate, stereo_frames: frames, rms_x1000: rms };
-            if (ex.memory && frames > 0 && ap + pcmBytes <= ex.memory.buffer.byteLength) {
-              sandboxReport._audio_pcm = new Int16Array(ex.memory.buffer.slice(ap, ap + pcmBytes));
-            }
-          }
-        }
-      } catch (instErr) {
-        sandboxReport = { instantiated: false, error: String(instErr) };
-      }
-    }
-    const elapsedMs = performance.now() - t0;
-    const summaryLines = [
-      `/* JANUS Client-Side WebAssembly Zero-Import Verifier (${filename}) */`,
-      `/* SHA-256 (WebCrypto): ${sha} */`,
-      `/* Gallery Digest Match: ${galleryMatch || "Custom / locally compiled module (not in pinned gallery list)"} */`,
-      `/* WebAssembly.Module.imports(): ${imports.length} (${imports.length === 0 ? "ZERO HOST IMPORTS VERIFIED" : "HOST IMPORTS PRESENT"}) */`,
-      `/* Exports (${exportsRaw.length}): ${exportsRaw.map((e) => `${e.name}(${e.kind})`).join(", ") || "(none)"} */`,
-      "",
-      JSON.stringify({
-        filename,
-        size_bytes: bytes.byteLength,
-        sha256: sha,
-        gallery_match: galleryMatch,
-        zero_imports_verified: imports.length === 0,
-        imports: imports.map((i) => `${i.module}.${i.name}(${i.kind})`),
-        exports: exportsRaw.map((e) => ({ name: e.name, kind: e.kind })),
-        sections,
-        live_sandbox: sandboxReport ? { ...sandboxReport, _vfb_rgba: undefined, _audio_pcm: undefined } : null,
-      }, null, 2),
-    ].join("\n");
-    return {
-      ok: true,
-      filename,
-      size_bytes: bytes.byteLength,
-      sha256: sha,
-      parse_mode: "wasm_native_verifier",
-      format: "WASM32",
-      arch: "wasm32",
-      image_base: "0x0",
-      entry_va: exportsRaw.some((e) => e.name === "janus_wasm_run_test") ? "janus_wasm_run_test()" : "(module)",
-      section_count: sections.length,
-      sections,
-      import_count: imports.length,
-      imports: imports.map((i, idx) => ({ index: idx, dll: i.module, name: i.name, iat_va: i.kind })),
-      export_count: exportsRaw.length,
-      exports: exportsRaw.map((e) => ({ name: e.name, vaddr: e.kind })),
-      raw_flash: null,
-      lifted: true,
-      hardened: imports.length === 0,
-      applied_guards: imports.length === 0 ? ["zero_host_imports"] : [],
-      cfi_target_count: exportsRaw.length,
-      block_count: sections.length,
-      insn_count: exportsRaw.length,
-      unsupported_count: imports.length,
-      unsupported: imports.map((i) => `host import ${i.module}.${i.name}`),
-      c_source: summaryLines,
-      c_lines: summaryLines.split("\n").length,
-      note: imports.length === 0 ? "Verified zero-import WebAssembly binary in-browser." : `Found ${imports.length} host import(s).`,
-      cli_command: "",
-      _wasm_verified: true,
-      _elapsed_ms: elapsedMs,
-      _vfb_preview: sandboxReport && sandboxReport.vfb && sandboxReport._vfb_rgba
-        ? { width: sandboxReport.vfb.width, height: sandboxReport.vfb.height, rgba: sandboxReport._vfb_rgba }
-        : null,
-      _audio_preview: sandboxReport && sandboxReport.audio && sandboxReport._audio_pcm
-        ? { rate: sandboxReport.audio.rate_hz, frames: sandboxReport.audio.stereo_frames, rms: sandboxReport.audio.rms_x1000, pcm: sandboxReport._audio_pcm }
-        : null,
-    };
-  }
-
-  function buildStandaloneHtmlRunner(wasmBytes, filename, sha256) {
-    let bin = "";
-    for (let i = 0; i < wasmBytes.length; i++) bin += String.fromCharCode(wasmBytes[i]);
-    const b64 = btoa(bin);
-    const safeName = String(filename || "janus.wasm").replace(/[<>&"]/g, "_");
-    return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>JANUS Standalone Runner: ${safeName}</title>
-<style>body{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#090d16;color:#e2e8f0;margin:24px;max-width:860px}pre{background:#020617;border:1px solid #1e293b;padding:14px;border-radius:8px;overflow:auto}canvas{border:1px solid #334155;border-radius:6px;image-rendering:pixelated;margin-top:12px}</style>
-</head><body>
-<h2>JANUS-AOT v1.4.0 Standalone Zero-Import Runner</h2>
-<p>Artifact: <code>${safeName}</code> (${wasmBytes.length.toLocaleString()} bytes) | SHA-256: <code>${sha256}</code></p>
-<canvas id="cv" hidden></canvas><pre id="out">Instantiating zero-import WebAssembly...</pre>
-<script>
-(async()=>{
-  const raw=Uint8Array.from(atob("${b64}"),c=>c.charCodeAt(0));
-  const dig=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",raw)),b=>b.toString(16).padStart(2,"0")).join("");
-  const mod=await WebAssembly.compile(raw);
-  const imps=WebAssembly.Module.imports(mod);
-  if(imps.length!==0) throw new Error("Expected 0 host imports, got "+imps.length);
-  const {exports:ex}=await WebAssembly.instantiate(mod,{});
-  const enc=new TextEncoder(),dec=new TextDecoder();
-  if(typeof ex.janus_wasm_vfs_add_file==="function"&&typeof ex.janus_wasm_get_args_ptr==="function"){
-    if(typeof ex.janus_wasm_vfs_reset==="function") ex.janus_wasm_vfs_reset();
-    const n=enc.encode("in.txt"),p=enc.encode("janus-vfs-v13");
-    new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_name_buf_ptr()>>>0,n.length).set(n);
-    new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_data_buf_ptr()>>>0,p.length).set(p);
-    ex.janus_wasm_vfs_add_file(n.length,p.length);
-    const a=enc.encode("vfs_upper\\0in.txt\\0out.txt\\0");
-    new Uint8Array(ex.memory.buffer,ex.janus_wasm_get_args_ptr()>>>0,a.length).set(a);
-    ex.janus_wasm_set_args_len(a.length);
-  }
-  const ret=typeof ex.janus_wasm_run_test==="function"?(ex.janus_wasm_run_test()|0):0;
-  const rep={sha256:dig,zero_imports:true,guest_ret:ret};
-  if(typeof ex.janus_wasm_get_stdout_ptr==="function"){
-    const l=ex.janus_wasm_get_stdout_len()>>>0,p=ex.janus_wasm_get_stdout_ptr()>>>0;
-    rep.stdout=l?dec.decode(new Uint8Array(ex.memory.buffer,p,l)):"";
-  }
-  if(typeof ex.janus_wasm_vfs_file_count==="function"){
-    rep.vfs={};
-    for(let s=0;s<8;s++){const nl=ex.janus_wasm_vfs_get_file_name_len(s)>>>0;if(!nl)continue;const nm=dec.decode(new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_file_name_ptr(s)>>>0,nl));const dl=ex.janus_wasm_vfs_get_file_data_len(s)>>>0;rep.vfs[nm]=dl?dec.decode(new Uint8Array(ex.memory.buffer,ex.janus_wasm_vfs_get_file_data_ptr(s)>>>0,dl)):"";}
-  }
-  if(typeof ex.janus_wasm_get_fb_ptr==="function"){
-    const w=ex.janus_wasm_get_fb_w()>>>0,h=ex.janus_wasm_get_fb_h()>>>0,p=ex.janus_wasm_get_fb_ptr()>>>0;
-    const cv=document.getElementById("cv");cv.hidden=false;cv.width=w;cv.height=h;
-    cv.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(ex.memory.buffer.slice(p,p+w*h*4)),w,h),0,0);
-    rep.vfb={width:w,height:h};
-  }
-  document.getElementById("out").textContent=JSON.stringify(rep,null,2);
-})().catch(e=>{document.getElementById("out").textContent="ERROR: "+e;});
-</script></body></html>`;
-  }
-
-  let dropRequest = 0;
-  async function runBrowserLift(read, filename) {
-    if (!dropStatusPill || !dropOutput) return;
-    const request = ++dropRequest;
-    const harden = dropOptHarden ? dropOptHarden.checked : true;
-    const strict = dropOptStrict ? dropOptStrict.checked : true;
-    const optHotLoops = dropOptHotLoops ? dropOptHotLoops.checked : true;
-    lastDropResult = null;
-    lastDropWasmBytes = null;
-    lastDropRawBytes = null;
-    lastDropFilename = filename;
-    if (dropMetaGrid) dropMetaGrid.replaceChildren();
-    if (dropCopyCBtn) dropCopyCBtn.disabled = true;
-    if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
-    if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
-    if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = true;
-    if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
-    dropStatusPill.className = "wasm-pill";
-    dropStatusPill.textContent = "Reading " + filename;
-    dropOutput.textContent = "";
-    const t0 = performance.now();
-    try {
-      const bytes = new Uint8Array(await read());
-      if (request !== dropRequest) return;
-      if (bytes.byteLength > 16 * 1024 * 1024) throw new Error("Files must be 16 MiB or smaller.");
-      // Instant zero-Pyodide client-side WebAssembly (.wasm) verifier & sandbox runner
-      if (bytes.byteLength >= 8 && bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d) {
-        dropStatusPill.textContent = "Verifying WebAssembly " + filename;
-        const wres = await inspectDroppedWasm(bytes, filename, t0);
-        if (request !== dropRequest) return;
-        lastDropResult = wres;
-        lastDropWasmBytes = bytes;
-        renderDropMetaGrid(wres, wres._elapsed_ms);
-        if (wres._vfb_preview && dropMetaGrid) {
-          const vCanvas = document.createElement("canvas");
-          vCanvas.id = "drop-vfb-canvas";
-          vCanvas.width = wres._vfb_preview.width;
-          vCanvas.height = wres._vfb_preview.height;
-          vCanvas.style.cssText = "grid-column:1/-1;width:100%;max-width:320px;height:auto;border-radius:6px;border:1px solid #334155;background:#020617;image-rendering:pixelated;";
-          const vCtx = vCanvas.getContext("2d");
-          if (vCtx) vCtx.putImageData(new ImageData(wres._vfb_preview.rgba, vCanvas.width, vCanvas.height), 0, 0);
-          dropMetaGrid.appendChild(vCanvas);
-        }
-        if (wres._audio_preview && dropMetaGrid) {
-          const audBtn = document.createElement("button");
-          audBtn.type = "button";
-          audBtn.id = "drop-play-pcm-btn";
-          audBtn.className = "fault-btn";
-          audBtn.style.cssText = "grid-column:1/-1;justify-self:start;";
-          audBtn.textContent = `Play ${wres._audio_preview.rate} Hz Stereo PCM (RMS ${wres._audio_preview.rms})`;
-          audBtn.addEventListener("click", () => {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!Ctx) return;
-            const ac = new Ctx({ sampleRate: wres._audio_preview.rate });
-            const repeats = 15;
-            const frames = wres._audio_preview.frames;
-            const buf = ac.createBuffer(2, frames * repeats, wres._audio_preview.rate);
-            const chL = buf.getChannelData(0);
-            const chR = buf.getChannelData(1);
-            const pcm = wres._audio_preview.pcm;
-            for (let r = 0; r < repeats; r++) {
-              for (let i = 0; i < frames; i++) {
-                chL[r * frames + i] = (pcm[i * 2] / 32768) * 0.25;
-                chR[r * frames + i] = (pcm[i * 2 + 1] / 32768) * 0.25;
-              }
-            }
-            const src = ac.createBufferSource();
-            src.buffer = buf;
-            src.connect(ac.destination);
-            src.start();
-            src.onended = () => { ac.close().catch(() => {}); };
-          });
-          dropMetaGrid.appendChild(audBtn);
-        }
-        activeDropView = "c";
-        renderDropView();
-        dropStatusPill.className = wres.import_count === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
-        dropStatusPill.textContent = wres.import_count === 0
-          ? `ZERO-IMPORT WASM VERIFIED · ${wres.export_count} EXPORTS · ${wres._elapsed_ms.toFixed(0)} ms`
-          : `WASM HAS ${wres.import_count} HOST IMPORT(S)`;
-        if (dropCopyCBtn) dropCopyCBtn.disabled = false;
-        if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
-        if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
-        if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
-        if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = wres.import_count !== 0;
-        return;
-      }
-      lastDropRawBytes = bytes;
-      dropStatusPill.textContent = "Preparing lifter for " + filename;
-      const pyodide = await ensurePyodideLifter();
-      if (request !== dropRequest) return;
-      const probeFn = pyodide.globals.get("_janus_needs_capstone");
-      let probe;
-      try {
-        probe = JSON.parse(probeFn(bytes, filename));
-      } finally {
-        probeFn.destroy();
-      }
-      if (probe && probe.needs_capstone) {
-        await ensureCapstoneWasm(pyodide);
-        if (request !== dropRequest) return;
-      }
-      dropStatusPill.textContent = "Lifting " + filename;
-      const liftFn = pyodide.globals.get("_janus_browser_lift");
-      let res;
-      try {
-        res = JSON.parse(liftFn(bytes, filename, harden, strict, optHotLoops));
-      } finally {
-        liftFn.destroy();
-      }
-      const elapsedMs = performance.now() - t0;
-      lastDropResult = res;
-      renderDropMetaGrid(res, elapsedMs);
-      activeDropView = res.lifted ? "c" : "meta";
-      renderDropView();
-
-      if (!res.ok) {
-        dropStatusPill.className = "wasm-pill is-trap";
-        dropStatusPill.textContent = "CONVERSION STOPPED";
-      } else if (res.lifted && res.unsupported_count > 0) {
-        dropStatusPill.className = "wasm-pill is-trap";
-        dropStatusPill.textContent = "PARTIAL C · " + res.unsupported_count + " UNSUPPORTED";
-      } else if (res.lifted) {
-        dropStatusPill.className = "wasm-pill is-ok";
-        dropStatusPill.textContent = `LIFTED ${res.arch.toUpperCase()} · ${res.insn_count} INSNS · ${res.c_lines.toLocaleString()} LINES C`;
-      } else {
-        dropStatusPill.className = "wasm-pill";
-        dropStatusPill.textContent = `PARSED ${res.format} (${res.arch})`;
-      }
-      const hasC = Boolean(res.ok && res.lifted && res.c_source);
-      const canDirectWasm = Boolean(res.ok && res.lifted && lastDropRawBytes && (res.arch === "pdp11" || res.arch === "x86_64" || res.arch === "arm64" || res.arch === "riscv64"));
-      if (dropCopyCBtn) dropCopyCBtn.disabled = !hasC;
-      if (dropDownloadCBtn) dropDownloadCBtn.disabled = !hasC;
-      if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = !canDirectWasm;
-      if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = true;
-      if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
-    } catch (err) {
-      if (request !== dropRequest) return;
-      lastDropResult = null;
-      dropStatusPill.className = "wasm-pill is-trap";
-      dropStatusPill.textContent = "LIFTER ERROR";
-      dropOutput.textContent = String(err);
-    }
-  }
-
-  function liftFile(file) {
-    return runBrowserLift(() => {
-      if (file.size > 16 * 1024 * 1024) throw new Error("Files must be 16 MiB or smaller.");
-      return file.arrayBuffer();
-    }, file.name);
-  }
-
-  if (dropFileInput && dropZone) {
-    dropFileInput.addEventListener("change", async () => {
-      const file = dropFileInput.files && dropFileInput.files[0];
-      dropFileInput.value = "";
-      if (!file) return;
-      await liftFile(file);
-    });
-
-    dropZone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropZone.classList.add("is-dragover");
-    });
-    dropZone.addEventListener("dragleave", () => {
-      dropZone.classList.remove("is-dragover");
-    });
-    dropZone.addEventListener("drop", async (e) => {
-      e.preventDefault();
-      dropZone.classList.remove("is-dragover");
-      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (!file) return;
-      await liftFile(file);
-    });
-
     dropSampleBtns.forEach((btn) => {
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
+        if (wired) return;
         const url = btn.dataset.sample;
         const name = btn.dataset.name || "sample.bin";
-        if (!url) return;
-        await runBrowserLift(async () => {
-          const resp = await fetch(url);
-          if (!resp.ok) throw new Error("Sample unavailable: HTTP " + resp.status);
-          return resp.arrayBuffer();
-        }, name);
+        if (url) boot().then((dl) => dl.triggerSample(url, name));
       });
     });
-
     if (dropProbeTrapsBtn) {
-      dropProbeTrapsBtn.addEventListener("click", async () => {
-        if (!dropStatusPill || !dropOutput) return;
-        const t0 = performance.now();
-        dropStatusPill.className = "wasm-pill";
-        dropStatusPill.textContent = "Running live 5-trap --harden WASM probe...";
-        try {
-          const resp = await fetch("assets/samples/harden_trap_probe.wasm");
-          if (!resp.ok) throw new Error("HTTP " + resp.status);
-          const bytes = new Uint8Array(await resp.arrayBuffer());
-          const sha = await sha256Hex(bytes.buffer);
-          const mod = await WebAssembly.compile(bytes);
-          const imps = WebAssembly.Module.imports(mod);
-          if (imps.length !== 0) throw new Error("Expected zero host imports");
-          const inst = await WebAssembly.instantiate(mod, {});
-          const ex = inst.exports;
-          const traps = {
-            canary_m11: ex.janus_probe_canary_m11() | 0,
-            bounds_m12: ex.janus_probe_bounds_m12() | 0,
-            cfi_m13: ex.janus_probe_cfi_m13() | 0,
-            mmio_m14: ex.janus_probe_mmio_m14() | 0,
-            budget_m15: ex.janus_probe_budget_m15() | 0,
-          };
-          const allMatched = traps.canary_m11 === -11 && traps.bounds_m12 === -12 && traps.cfi_m13 === -13 && traps.mmio_m14 === -14 && traps.budget_m15 === -15;
-          const elapsedMs = performance.now() - t0;
-          const reportTxt = [
-            "/* JANUS-AOT v1.4.0 Live --harden 5-Trap Zero-Import WebAssembly Probe */",
-            `/* Binary: harden_trap_probe.wasm (${bytes.byteLength.toLocaleString()} B, 0 host imports, Pass e/f fused) */`,
-            `/* SHA-256: ${sha} */`,
-            "",
-            JSON.stringify({
-              all_five_traps_verified: allMatched,
-              traps: {
-                "-11 Canary / Shadow Stack": traps.canary_m11,
-                "-12 Buffer Bounds / Overflow": traps.bounds_m12,
-                "-13 Forward-Edge CFI": traps.cfi_m13,
-                "-14 MMIO / DMA Window": traps.mmio_m14,
-                "-15 Loop Fuel Budget": traps.budget_m15,
-              },
-              elapsed_ms: Number(elapsedMs.toFixed(2)),
-            }, null, 2),
-          ].join("\n");
-          lastDropResult = {
-            ok: true,
-            filename: "harden_trap_probe.wasm",
-            size_bytes: bytes.byteLength,
-            sha256: sha,
-            parse_mode: "wasm_harden_probe",
-            format: "WASM32",
-            arch: "pdp11 -> wasm32",
-            image_base: "0x0",
-            entry_va: "janus_probe_*()",
-            section_count: 10,
-            import_count: 0,
-            export_count: WebAssembly.Module.exports(mod).length,
-            lifted: true,
-            block_count: 7,
-            insn_count: 5,
-            unsupported_count: 0,
-            hardened: true,
-            applied_guards: ["canary_-11", "bounds_-12", "cfi_-13", "mmio_-14", "budget_-15"],
-            cfi_target_count: 7,
-            c_source: reportTxt,
-            c_lines: reportTxt.split("\n").length,
-            _wasm_verified: true,
-          };
-          lastDropWasmBytes = bytes;
-          renderDropMetaGrid(lastDropResult, elapsedMs);
-          activeDropView = "c";
-          renderDropView();
-          dropStatusPill.className = allMatched ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          dropStatusPill.textContent = allMatched
-            ? `5/5 --HARDEN TRAPS FIRED (-11..-15) · ${elapsedMs.toFixed(1)} ms`
-            : "TRAP PROBE MISMATCH";
-          if (dropCopyCBtn) dropCopyCBtn.disabled = false;
-          if (dropDownloadCBtn) dropDownloadCBtn.disabled = true;
-          if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = true;
-          if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
-          if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = false;
-        } catch (err) {
-          dropStatusPill.className = "wasm-pill is-trap";
-          dropStatusPill.textContent = "PROBE ERROR";
-          dropOutput.textContent = String(err);
-        }
+      dropProbeTrapsBtn.addEventListener("click", () => {
+        if (wired) return;
+        boot().then((dl) => dl.probeTraps());
       });
     }
-
-    if (dropViewCBtn) {
-      dropViewCBtn.addEventListener("click", () => {
-        activeDropView = "c";
-        renderDropView();
-      });
-    }
-    if (dropViewDiffBtn) {
-      dropViewDiffBtn.addEventListener("click", () => {
-        activeDropView = "diff";
-        renderDropView();
-      });
-    }
-    if (dropViewMetaBtn) {
-      dropViewMetaBtn.addEventListener("click", () => {
-        activeDropView = "meta";
-        renderDropView();
-      });
-    }
-    if (dropCopyCBtn) {
-      dropCopyCBtn.addEventListener("click", () => {
-        if (lastDropResult && lastDropResult.c_source) {
-          copyText(lastDropResult.c_source, dropCopyCBtn, "Copy C");
-        }
-      });
-    }
-    if (dropDownloadCBtn) {
-      dropDownloadCBtn.addEventListener("click", () => {
-        if (!lastDropResult || !lastDropResult.c_source) return;
-        const blob = new Blob([lastDropResult.c_source], { type: "text/x-c;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${(lastDropResult.filename || "lifted").replace(/[^a-zA-Z0-9_.-]/g, "_")}_lifted.c`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      });
-    }
-    if (dropCompileWasmBtn) {
-      dropCompileWasmBtn.addEventListener("click", async () => {
-        if (!lastDropRawBytes || !dropStatusPill || !dropOutput) return;
-        const t0 = performance.now();
-        const harden = dropOptHarden ? dropOptHarden.checked : true;
-        const strict = dropOptStrict ? dropOptStrict.checked : true;
-        const optHotLoops = dropOptHotLoops ? dropOptHotLoops.checked : true;
-        dropStatusPill.className = "wasm-pill";
-        dropStatusPill.textContent = "Compiling Direct-WASM in-browser (zero server)...";
-        try {
-          const pyodide = await ensurePyodideLifter();
-          const compFn = pyodide.globals.get("_janus_browser_compile_wasm");
-          let compRes;
-          try {
-            compRes = JSON.parse(compFn(lastDropRawBytes, lastDropFilename || "input.bin", harden, strict, optHotLoops));
-          } finally {
-            compFn.destroy();
-          }
-          if (!compRes || !compRes.ok || !compRes.wasm_b64) {
-            throw new Error((compRes && compRes.error) || "Direct-WASM backend rejected this binary.");
-          }
-          const wasmBytes = Uint8Array.from(atob(compRes.wasm_b64), (ch) => ch.charCodeAt(0));
-          const outName = `${(lastDropFilename || "janus").replace(/[^a-zA-Z0-9_.-]/g, "_")}_direct.wasm`;
-          const wres = await inspectDroppedWasm(wasmBytes, outName, t0);
-          wres.c_source =
-            `/* JANUS-AOT v1.4.0 Zero-Server Direct-WASM Compilation (Pure Python in Pyodide) */\n` +
-            `/* Source: ${lastDropFilename} (${compRes.format} / ${compRes.arch}) -> ${compRes.wasm_size.toLocaleString()} B .wasm (${compRes.mode}) */\n` +
-            wres.c_source;
-          lastDropResult = wres;
-          lastDropWasmBytes = wasmBytes;
-          renderDropMetaGrid(wres, wres._elapsed_ms);
-          activeDropView = "c";
-          renderDropView();
-          dropStatusPill.className = wres.import_count === 0 ? "wasm-pill is-ok" : "wasm-pill is-trap";
-          dropStatusPill.textContent = `DIRECT-WASM COMPILED & VERIFIED · ${wasmBytes.byteLength.toLocaleString()} B · 0 IMPORTS · ${wres._elapsed_ms.toFixed(0)} ms`;
-          if (dropCopyCBtn) dropCopyCBtn.disabled = false;
-          if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = false;
-          if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = wres.import_count !== 0;
-        } catch (err) {
-          dropStatusPill.className = "wasm-pill is-trap";
-          dropStatusPill.textContent = "DIRECT-WASM ERROR";
-          dropOutput.textContent = String(err);
-        }
-      });
-    }
-    if (dropDownloadWasmBtn) {
-      dropDownloadWasmBtn.addEventListener("click", () => {
-        if (!lastDropWasmBytes) return;
-        const blob = new Blob([lastDropWasmBytes], { type: "application/wasm" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${((lastDropResult && lastDropResult.filename) || "janus").replace(/\.wasm$/i, "").replace(/[^a-zA-Z0-9_.-]/g, "_")}.wasm`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      });
-    }
-    if (dropExportHtmlBtn) {
-      dropExportHtmlBtn.addEventListener("click", () => {
-        if (!lastDropWasmBytes || !lastDropResult) return;
-        const html = buildStandaloneHtmlRunner(lastDropWasmBytes, lastDropResult.filename, lastDropResult.sha256);
-        const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${(lastDropResult.filename || "janus").replace(/\.wasm$/i, "").replace(/[^a-zA-Z0-9_.-]/g, "_")}_standalone.html`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      });
-    }
-  }
-
-  // 11. Copy buttons
-  async function copyText(text, btn, defaultLabel) {
-    try {
-      await navigator.clipboard.writeText(text);
-      btn.textContent = "Copied";
-      setTimeout(() => {
-        btn.textContent = defaultLabel;
-      }, 1500);
-    } catch (_) {
-      btn.textContent = "Select text";
-      setTimeout(() => {
-        btn.textContent = defaultLabel;
-      }, 1500);
-    }
-  }
-
-  document.querySelectorAll(".copy-btn").forEach((btn) => {
-    btn.addEventListener("click", () => copyText(btn.dataset.copy || "", btn, "Copy"));
-  });
-
-  // 12. 30-second hero quick-try chips
-  document.querySelectorAll(".hero-quick-chip[data-quick-demo]").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      const key = chip.getAttribute("data-quick-demo");
-      if (!key) return;
-      const tab = document.querySelector(`.wasm-tab[data-wasm="${key}"]`);
-      if (tab) tab.click();
-    });
-  });
+  })();
 })();

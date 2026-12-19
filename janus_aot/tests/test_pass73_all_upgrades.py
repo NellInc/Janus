@@ -53,6 +53,9 @@ NO_TURBO_KEYS = (
 
 
 def _extract_app_modules(app_js: Path) -> dict[str, dict]:
+    _cat = app_js.parent / "js" / "wasm_catalog.js"
+    if _cat.is_file():
+        app_js = _cat
     if not shutil.which("node"):
         pytest.skip("Node.js not available")
     script = (
@@ -223,7 +226,8 @@ def test_pass73_website_catalog_cache_bust_audio_hpf_pacing_and_mutation():
         pytest.skip("Standalone janus-aot checkout without docs/")
 
     index_txt = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
-    app_txt = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_txt = read_all_frontend_js(DOCS_DIR)
     for name, txt in (("index.html", index_txt), ("app.js", app_txt)):
         assert "\u2014" not in txt and "\u2013" not in txt, f"Forbidden em/en dash in {name}"
 

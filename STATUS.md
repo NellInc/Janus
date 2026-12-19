@@ -152,13 +152,13 @@ Two ladders, kept separate. **Function-level** crossings (the driver's own code 
 | NT 3.5 (1994) | 146 |
 | NT 3.51 (1995) | 154 |
 
-## JANUS-AOT v1.4.0 Compiler, Hardening & Live Showcase
+## JANUS-AOT v1.5.0 Compiler, Hardening & Live Showcase
 
-| Capability | Verified v1.4.0 State |
+| Capability | Verified v1.5.0 State |
 |------------|-----------------------|
-| Architectures & Binary Formats | 33 CPU ISAs, 56 executable/firmware formats, zero-import & WASI Preview 1/2 WASM32 targets |
-| Pure-Python Direct-WASM Backend | Zero-toolchain `--backend direct-wasm` (both CLI and client-side Pyodide on `janusrecomp.org/#drop-lift`), `426.9 ms` build+verify on 1975 PDP-11 (`8,012 B` raw / `1,879 B` gzip, 0 imports) |
-| Optimization & SIMD128 | Multi-ISA Pass (f) dead-flag & register cache + Pass (g) self-loop lowering + `--wasm-simd128` (`1.81x` speedup on 40K-iter x86-64 ELF64 under full `--harden`) |
-| Hardening & Security Model | Deterministic `-11..-15` traps documented in `SECURITY_MODEL.md`, verified by `tests/test_adversarial_redteam.py` (with mutation proofs), 6-ISA `diff_oracle.py`, and Hypothesis parser fuzzing |
-| Live Browser Showcase (`janusrecomp.org`) | 139 verified zero-import WASM demos (`130/139 = 93.5%` unmodified upstream binaries/source; `44.76 MB` total payload; live `benchmarks.html` dashboard and `janus_paper_v1.4.0.pdf`) |
-| Kernel Driver Audit Hardening | Ring-0 PE/LE/FAT32 and `FASTCALL` HAL/kernel hardening landed on `main` (`tests/test_audit_regressions.py` 11/11 passing) |
+| Architectures & Binary Formats | 33 CPU ISAs, 56 executable/firmware formats, zero-import, WASI Preview 1 (Node + Wasmtime), and validated WASI Preview 2 `.component.wasm` targets |
+| Pure-Python Direct-WASM Backend | Zero-toolchain `--backend direct-wasm` (CLI and Pyodide browser on `janusrecomp.org/#drop-lift`), `118.7 ms` build on 1975 PDP-11 (`8,012 B` raw / `1,879 B` gzip, 0 imports) |
+| 4-ISA Pass (g) SSA Loops & SIMD128 | Multi-ISA Pass (f)/(g) loop-header SSA promotion under full `--harden`: `x86_64` `10.48x`, `arm64` `3.02x`, `mips_be` `14.65x`, `ppc_be` `3.93x` (all bit-exact `1e24f23f`) |
+| 14-ISA Oracle & Adversarial Security | 14-ISA randomized differential oracle (`70` trials, `11,700` instructions, `0` mismatches, mutation verified), `SECURITY_MODEL.md`, `-11..-15` red-team suite, Hypothesis parser fuzzing |
+| Live Browser Showcase (`janusrecomp.org`) | 139 verified zero-import WASM demos (`136/139 = 97.8%` permissive upstream: `52` binary + `84` source + `3` honest clean-room; `44.64 MB` payload; modular `282.2 KB` `app.js` with `288 ms` LCP; `benchmarks.html` & `janus_paper_v1.5.0.pdf`) |
+| DriverKit, NIC Soak & Reusable Action | Apple `DriverKit.sdk 27.3` `.dext` W^X audit (`88,064 B`), 1M-frame hardened NE2000 loopback soak (`1,008.16 Kpps`, `0` faults, `5/5` traps), standalone `NellInc/janus-aot-action`, Ring-0 audit tests `11/11` |

@@ -21,7 +21,7 @@ Run the fast smoke suite (`<60s`) before pushing:
 python3 -B -m pytest -p no:cacheprovider -m fast -v tests/test_fast_smoke.py
 ```
 
-Run the `v1.4.0` core compiler, differential oracle, adversarial red-team, and Hypothesis property suites:
+Run the `v1.5.0` core compiler, differential oracle, adversarial red-team, and Hypothesis property suites:
 
 ```bash
 python3 -B -m pytest -p no:cacheprovider -v \

@@ -3196,14 +3196,29 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
 '''
 
     assert "turbo" not in host_c.lower() and "turbo" not in lifted_c.lower(), "Forbidden 'turbo' string in i860 C!"
-    sz, sha, gz_bytes = _assemble_p71_wasm(out_wasm, "p71_i860", lifted_c, host_c, n_blks, work_dir)
+    from .pass84_wave1_upstream import compile_wave1_with_upstream
+    td_i860 = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p71_i860_"))
+    full_c_i860 = (
+        _wasm_freestanding_prologue().replace("#pragma once\n", "")
+        + _LIMITS_HDR_C
+        + fb_canvas_c(320, 180, 1)
+        + studio_reverb_dsp_c()
+        + _HW_CRAFT_C
+        + lifted_c
+        + host_c
+        + fb_exports_c(max(1, int(n_blks)))
+    )
+    sz, gz_bytes, sha = compile_wave1_with_upstream(
+        "i860_1989_dual_issue_pipeline", full_c_i860, Path(out_wasm), td_i860, "p71_i860",
+        initial_mem=2097152, max_mem=8388608,
+    )
     return {
         "key": "i860_1989_dual_issue_pipeline",
         "file": "i860_1989_dual_issue_pipeline.wasm",
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_bytes,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "blocks": n_blks,
         "insns": n_insns,
         "title": "1989 NeXTdimension / Intel i860 XR (Gold-Ceramic PGA, Specular 3D & Dual-Issue)",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "isa_count": 33,
   "plc_language_count": 1,
   "total_lifter_count": 34,
@@ -8,7 +8,7 @@
   "target_count": 144,
   "tab_count": 139,
   "wasm_file_count": 141,
-  "total_wasm_bytes": 46935867,
+  "total_wasm_bytes": 46811923,
   "shell_count": 13,
   "shell_keys": [
     "gba_arkanoid",
@@ -27,8 +27,8 @@
   ],
   "provenance_counts": {
     "upstream_binary": 52,
-    "upstream_source": 78,
-    "clean_room": 9
+    "upstream_source": 84,
+    "clean_room": 3
   },
   "demos": [
     {
@@ -223,7 +223,7 @@
     {
       "key": "philips_cdi_mcd212",
       "category": "featured",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "m68k_philips_cdi_mcd212.wasm",
       "label": "Philips CD-i 210 68070 (DYUV + MIT cdiNet CLUT7)"
     },
@@ -419,7 +419,7 @@
     {
       "key": "babbage_1837_analytical_engine",
       "category": "quantum",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "babbage_1837_analytical_engine.wasm",
       "label": "1837 Babbage Engine (Brass Mill + Ada Note G)"
     },
@@ -447,7 +447,7 @@
     {
       "key": "i860_1989_dual_issue_pipeline",
       "category": "quantum",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "i860_1989_dual_issue_pipeline.wasm",
       "label": "1989 NeXTdimension Intel i860 (Dual-Issue 3D)"
     },
@@ -461,7 +461,7 @@
     {
       "key": "mil1750a_avionics_hud",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "mil1750a_avionics_hud.wasm",
       "label": "MIL-STD-1750A Avionics (Flight-Stick PFD + 1553B)"
     },
@@ -510,7 +510,7 @@
     {
       "key": "tms320_ultrasound_doppler_dsp",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "tms320_ultrasound_doppler_dsp.wasm",
       "label": "TI TMS320 Fixed-Point DSP (Cardiac / Fetal Ultrasound Doppler)"
     },
@@ -538,7 +538,7 @@
     {
       "key": "tricore_aurix_ecu_etcs",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "tricore_aurix_ecu_etcs.wasm",
       "label": "Infineon TriCore AURIX TC397 (Automotive ECU &amp; Rail ETCS)"
     },
@@ -1188,8 +1188,8 @@
     },
     {
       "file": "babbage_1837_analytical_engine.wasm",
-      "bytes": 45871,
-      "sha256": "3eccfe6085cebca175855098b86d2477f24a10dd2c76ecb9b15729a415ffb468",
+      "bytes": 16122,
+      "sha256": "05c4930c3680c2561a3053e5847fb7f78ad900d2ee9136f1a333554730ef7339",
       "matches_sums": true
     },
     {
@@ -1254,8 +1254,8 @@
     },
     {
       "file": "i860_1989_dual_issue_pipeline.wasm",
-      "bytes": 29670,
-      "sha256": "32a68a217340f18927627de747e028c66a1d3a2805ec9c041a293a569425d61c",
+      "bytes": 15571,
+      "sha256": "72ef40e7c8792f340ca0994547844cde9acc458031dcdbd6cbc577525f07a1dd",
       "matches_sums": true
     },
     {
@@ -1350,8 +1350,8 @@
     },
     {
       "file": "m68k_philips_cdi_mcd212.wasm",
-      "bytes": 47844,
-      "sha256": "f01069723acb4edb76be669d43250de5de5a38291fee8f1fccc1cdb184116eef",
+      "bytes": 40136,
+      "sha256": "969b124a529c82b23e430ecd84ab8026717eb526265433e4b47836cf8aa56b6e",
       "matches_sums": true
     },
     {
@@ -1374,8 +1374,8 @@
     },
     {
       "file": "mil1750a_avionics_hud.wasm",
-      "bytes": 81677,
-      "sha256": "77c85653aed6b312bdc788a32b39c6205ccd730b18c253c6e0270fa04c80764f",
+      "bytes": 33627,
+      "sha256": "aa4a172667564cdb3dcb883d8f1393c57af758b99224a8d7c69c417ebcc20a73",
       "matches_sums": true
     },
     {
@@ -1608,8 +1608,8 @@
     },
     {
       "file": "tms320_ultrasound_doppler_dsp.wasm",
-      "bytes": 35893,
-      "sha256": "1e88a055d1e780ac649fdb9404528d89bb726c594405349cbcc834bff42ef9c7",
+      "bytes": 24999,
+      "sha256": "aefb86b893ea80fada372cad813cb3c0af79aa37f06dabbbc508cfdf2b558a55",
       "matches_sums": true
     },
     {
@@ -1620,8 +1620,8 @@
     },
     {
       "file": "tricore_aurix_ecu_etcs.wasm",
-      "bytes": 28507,
-      "sha256": "2fdf2993b861d044fa4eb64a32af2f5cddc9c5ecad8d87139bd62eb3d7deb1d3",
+      "bytes": 15063,
+      "sha256": "e259ef696c56048cab48765e75e595527c0f6aa361715dfae977aff8536196ae",
       "matches_sums": true
     },
     {

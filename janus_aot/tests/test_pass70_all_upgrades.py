@@ -361,7 +361,8 @@ def test_pass70_zero_dashes_mac_pippin_no_turbo_and_notices_parity():
                 f"THIRD_PARTY_NOTICES.md out of sync with PKG_DIR: {mirror}"
             )
 
-        app_txt = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+        from janus_aot.tests._frontend_js import read_all_frontend_js
+        app_txt = read_all_frontend_js(DOCS_DIR)
         for key in ("ppc_mac_6100_g3_g4_g5", "m68k_classic_mac_aline_traps", "apple_pippin_ppc603_qd3d"):
             m = re.search(rf'^\s+"?{key}"?:\s*\{{.*?^\s+\}},', app_txt, re.M | re.S)
             assert m, f"Missing {key} in docs/app.js"
@@ -402,7 +403,8 @@ def test_pass70_docs_sync_and_explicit_provenance():
         f"WASM files missing from SHA256SUMS.txt: {sorted(all_disk_wasms - set(sums_map.keys()))}"
     )
 
-    app_js = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_js = read_all_frontend_js(DOCS_DIR)
     entries = re.findall(
         r'^\s*"?([\w-]+)"?:\s*\{\s*url:\s*"assets/wasm/([^"]+)"(.*?)(?=\n    "?[\w-]+"?:\s*\{\s*url:|\n  \};)',
         app_js,
@@ -938,7 +940,7 @@ function measurePerf(stepFn, warmup, sample) {
             "-e",
             js,
             str(WASM_DIR),
-            str(DOCS_DIR / "app.js"),
+            str((DOCS_DIR / "js" / "wasm_catalog.js") if (DOCS_DIR / "js" / "wasm_catalog.js").is_file() else (DOCS_DIR / "app.js")),
             json.dumps(PASS70_REBUILT_WASMS),
             json.dumps(PASS70_LOOP_SIXCON),
         ],
@@ -1071,7 +1073,8 @@ def test_pass70_mutation_sensitivity(tmp_path: Path):
 
     if (DOCS_DIR / "app.js").is_file() and shutil.which("node"):
         crlf_app = tmp_path / "app_crlf.js"
-        crlf_app.write_bytes((DOCS_DIR / "app.js").read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        _cat_src = (DOCS_DIR / "js" / "wasm_catalog.js") if (DOCS_DIR / "js" / "wasm_catalog.js").is_file() else (DOCS_DIR / "app.js")
+        crlf_app.write_bytes(_cat_src.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
         probe_js = (
             'const fs=require("fs"),vm=require("vm"),assert=require("assert");'
             'const t=fs.readFileSync(process.argv[1],"utf8").replace(/\\r\\n/g,"\\n");'

@@ -24,15 +24,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=109">
+  <link rel="stylesheet" href="styles.css?v=110">
   <link rel="stylesheet" href="handhelds.css?v=84">
   <script src="navigation.js?v=84" defer></script>
   <script src="data/janus-data.js?v=84" defer></script>
   <script src="handheld_shells.js?v=103" defer></script>
   <link rel="stylesheet" href="gba.css?v=103">
   <script src="gba.js?v=98" data-defaults="1" data-janus="catalogue" data-link="wss://link.janusrecomp.org/link/v1" defer></script>
-  <script src="app.js?v=109" defer></script>
-  <script type="module" src="js/main.js?v=109"></script>
+  <script src="js/wasm_catalog.js?v=110" defer></script>
+  <script src="js/page_shell.js?v=110" defer></script>
+  <script src="app.js?v=110" defer></script>
+  <script type="module" src="js/main.js?v=110"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -145,7 +147,7 @@
           </div>
           <div id="demo-drawer" hidden>
             <div class="demo-filters">
-              <input type="search" id="demo-search" aria-label="Search demos" placeholder="Search by program or platform" autocomplete="off">
+              <input type="search" id="demo-search" aria-label="Search demos" placeholder="Search 139 demos by program, ISA, era, or platform" autocomplete="off">
               <select id="demo-category" aria-label="Category">
                 <option value="all">All categories</option>
                 <option value="featured">Featured: 3D &amp; Consoles</option>
@@ -157,6 +159,24 @@
                 <option value="upstream">Upstream Win/Mac/Linux</option>
                 <option value="historical">Historical &amp; Systems</option>
               </select>
+              <select id="demo-isa" aria-label="Architecture family">
+                <option value="all">All ISAs</option>
+                <option value="x86_x64">x86 / x86-64</option>
+                <option value="arm_arm64">ARM / ARM64</option>
+                <option value="mips_ppc_sparc">MIPS / PowerPC / SPARC</option>
+                <option value="m68k_6502_z80">68k / 6502 / Z80</option>
+                <option value="riscv_s390x_pdp11">RISC-V / s390x / PDP-11</option>
+                <option value="dsp_mcu_esoteric">DSP / MCU / Esoteric</option>
+              </select>
+              <select id="demo-era" aria-label="Era or decade">
+                <option value="all">All eras</option>
+                <option value="pre1970">1830s to 1960s</option>
+                <option value="1970s">1970s</option>
+                <option value="1980s">1980s</option>
+                <option value="1990s">1990s</option>
+                <option value="2000s">2000s</option>
+                <option value="2010s_plus">2010s to 2020s</option>
+              </select>
               <select id="demo-source" aria-label="Software provenance">
                 <option value="all">All sources</option>
                 <option value="upstream_binary">Upstream binary</option>
@@ -165,11 +185,20 @@
               </select>
               <button type="button" id="demo-clear">Reset</button>
             </div>
-            <div class="demo-prov-pills" id="demo-prov-pills" role="group" aria-label="Filter by software provenance">
-              <button type="button" class="prov-pill is-active" data-prov-filter="all" aria-pressed="true">All <span class="prov-pill-count">139</span></button>
-              <button type="button" class="prov-pill prov-pill-upstream_binary" data-prov-filter="upstream_binary" aria-pressed="false">Upstream Binary <span class="prov-pill-count">52</span></button>
-              <button type="button" class="prov-pill prov-pill-upstream_source" data-prov-filter="upstream_source" aria-pressed="false">Upstream Source <span class="prov-pill-count">78</span></button>
-              <button type="button" class="prov-pill prov-pill-clean_room" data-prov-filter="clean_room" aria-pressed="false">Clean-Room <span class="prov-pill-count">9</span></button>
+            <div class="demo-pill-bar">
+              <div class="demo-prov-pills" id="demo-prov-pills" role="group" aria-label="Filter by software provenance">
+                <button type="button" class="prov-pill is-active" data-prov-filter="all" aria-pressed="true">All <span class="prov-pill-count">139</span></button>
+                <button type="button" class="prov-pill prov-pill-upstream_binary" data-prov-filter="upstream_binary" aria-pressed="false">Upstream Binary <span class="prov-pill-count">52</span></button>
+                <button type="button" class="prov-pill prov-pill-upstream_source" data-prov-filter="upstream_source" aria-pressed="false">Upstream Source <span class="prov-pill-count">84</span></button>
+                <button type="button" class="prov-pill prov-pill-clean_room" data-prov-filter="clean_room" aria-pressed="false">Clean-Room <span class="prov-pill-count">3</span></button>
+              </div>
+              <div class="demo-prov-pills demo-type-pills" id="demo-type-pills" role="group" aria-label="Filter by workload type">
+                <button type="button" class="prov-pill is-active" data-type-filter="all" aria-pressed="true">All Types <span class="prov-pill-count">139</span></button>
+                <button type="button" class="prov-pill" data-type-filter="game" aria-pressed="false">Playable Games <span class="prov-pill-count">0</span></button>
+                <button type="button" class="prov-pill" data-type-filter="audio" aria-pressed="false">Audio &amp; Synths <span class="prov-pill-count">0</span></button>
+                <button type="button" class="prov-pill" data-type-filter="gpu_3d" aria-pressed="false">3D &amp; GPU <span class="prov-pill-count">0</span></button>
+                <button type="button" class="prov-pill" data-type-filter="systems_cli" aria-pressed="false">CLI &amp; Systems <span class="prov-pill-count">0</span></button>
+              </div>
             </div>
             <p id="demo-count" role="status"></p>
             <div class="wasm-tabs" role="group" aria-label="Choose a demo">
@@ -721,7 +750,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
             </div>
 
             <div class="drop-samples">
-              <div class="drop-samples-head">Or lift a real binary, compile Direct-WASM in-browser, or run a zero-import v1.4.0 .wasm:</div>
+              <div class="drop-samples-head">Or lift a real binary, compile Direct-WASM in-browser, or run a zero-import v1.5.0 .wasm:</div>
               <div class="drop-sample-btns">
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/linux_x86_64_crc32.elf" data-name="linux_x86_64_crc32.elf">Linux x86-64 ELF</button>
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/posix_vfs_upper_x64.elf" data-name="posix_vfs_upper_x64.elf">POSIX+VFS x64 ELF</button>
@@ -990,11 +1019,11 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-cobalt" id="tooling" aria-labelledby="tooling-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="tooling-heading">Install JANUS-AOT v1.4.0 and run locally without Rosetta 2</h2>
+          <h2 id="tooling-heading">Install JANUS-AOT v1.5.0 and run locally without Rosetta 2</h2>
           <p class="prose">The standalone <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> Apache-2.0 package ships SLSA L2 attested zero-Python executables for macOS ARM64, Linux x86-64 (plus <code>.deb</code>, <code>.rpm</code>, AUR <code>PKGBUILD</code>, and Nix flake), and Windows x64, a Homebrew tap, prebuilt PEP 517 wheels, an Alpine 3.21 multi-arch Docker image, a zero-toolchain pure-Python Direct-WASM backend (<code>--backend direct-wasm</code>), multi-mode <code>recomp-wasm</code> (<code>sandbox</code>, <code>posix</code>+VFS/TLS, <code>vfb</code>, <code>vfb_audio</code>, <code>--target wasi</code>/<code>wasip2</code>, <code>--wasm-simd128</code>, <code>--emit-sourcemap</code>, <code>--emit-html</code>), Pass (e)/(f)/(g) hot-loop optimization, and a loopback-only local Web UI runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
         </div>
 
-        <div class="release-highlights" aria-label="JANUS-AOT v1.4.0 standalone release highlights">
+        <div class="release-highlights" aria-label="JANUS-AOT v1.5.0 standalone release highlights">
           <article class="release-card">
             <h3>299K <code>libsqlite3</code>, 140.7K <code>libzstd</code> &amp; <code>libpng16</code></h3>
             <p class="prose-sm">Unmodified Alpine Linux <code>libsqlite3.so.0.8.6</code> (299,021 insns), <code>libzstd.so.1.6.0</code> (140,675 insns), <code>libjq.so.1</code> (53,312 insns), <code>liblua-5.4.so.0</code> (38,036 insns), and <code>libpng16</code> (30,572 insns) recompiled to ARM64 under <code>--harden --sharded</code> with 0 unsupported opcodes.</p>
@@ -1009,7 +1038,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
           </article>
           <article class="release-card">
             <h3>Zero-Python Binaries, Linux .deb/.rpm, SLSA L2 &amp; GHCR</h3>
-            <p class="prose-sm">Single-file <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v1.4.0" rel="noopener"><code>v1.4.0</code> binaries, .deb/.rpm &amp; wheel</a>, <a class="inline-dark-link" href="https://github.com/NellInc/homebrew-tap" rel="noopener"><code>brew install nellinc/tap/janus-aot</code></a>, <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot:1.4.0</code></a> (<code>amd64</code> + <code>arm64</code>), Nix flake, reusable GitHub Action, and <code>SHA256SUMS</code>.</p>
+            <p class="prose-sm">Single-file <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v1.5.0" rel="noopener"><code>v1.5.0</code> binaries, .deb/.rpm &amp; wheel</a>, <a class="inline-dark-link" href="https://github.com/NellInc/homebrew-tap" rel="noopener"><code>brew install nellinc/tap/janus-aot</code></a>, <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot:1.5.0</code></a> (<code>amd64</code> + <code>arm64</code>), Nix flake, reusable GitHub Action, and <code>SHA256SUMS</code>.</p>
           </article>
         </div>
 
@@ -1045,9 +1074,9 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
           <div class="command-block">
             <div class="command-head">
               <h3>Run prebuilt multi-arch Docker image (no install)</h3>
-              <button type="button" class="copy-btn" data-copy="docker run --rm ghcr.io/nellinc/janus-aot:1.4.0 test-run unix_v7_pdp11_aout">Copy</button>
+              <button type="button" class="copy-btn" data-copy="docker run --rm ghcr.io/nellinc/janus-aot:1.5.0 test-run unix_v7_pdp11_aout">Copy</button>
             </div>
-            <pre><code>docker run --rm ghcr.io/nellinc/janus-aot:1.4.0 test-run unix_v7_pdp11_aout</code></pre>
+            <pre><code>docker run --rm ghcr.io/nellinc/janus-aot:1.5.0 test-run unix_v7_pdp11_aout</code></pre>
             <p class="prose-sm">Pulls the prebuilt <code>linux/amd64</code> / <code>linux/arm64</code> Alpine 3.21 image from GHCR and runs 1975 PDP-11 live in WebAssembly with zero local setup.</p>
           </div>
         </div>
@@ -1057,12 +1086,12 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
             <span class="resource-title">JANUS-AOT Standalone Repo</span>
             <span class="resource-desc">Installable Apache-2.0 package, CLI, Web UI, Docker image, and green macOS + Ubuntu CI</span>
           </a>
-          <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v1.4.0" rel="noopener">
-            <span class="resource-title">Download v1.4.0 Binaries, .deb/.rpm &amp; Wheel</span>
+          <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v1.5.0" rel="noopener">
+            <span class="resource-title">Download v1.5.0 Binaries, .deb/.rpm &amp; Wheel</span>
             <span class="resource-desc">Zero-Python macOS/Linux/Windows binaries, Linux .deb/.rpm, AUR PKGBUILD, Nix flake, PEP 517 .whl, SLSA L2 provenance, SBOMs, and SHA256SUMS</span>
           </a>
           <a class="resource-link" href="benchmarks.html">
-            <span class="resource-title">Reproducible Benchmarks Dashboard (v1.4.0)</span>
+            <span class="resource-title">Reproducible Benchmarks Dashboard (v1.5.0)</span>
             <span class="resource-desc">Interactive Direct-WASM vs Clang, Pass (e/f/g) + SIMD128 speedup, 10 upstream zero-import WASMs, and downloadable JSON telemetry</span>
           </a>
           <a class="resource-link" href="explainer.html">
@@ -1070,8 +1099,8 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
             <span class="resource-desc">97-second overview film plus step-by-step 1975 PDP-11 to lifted C walkthrough</span>
           </a>
           <a class="resource-link" href="paper.html">
-            <span class="resource-title">Technical Paper &amp; PDF (v1.4.0)</span>
-            <span class="resource-desc">Updated v1.4.0 systems paper, Direct-WASM &amp; Pass (e/f/g) benchmarks, 6-ISA differential oracle, Wave 42 B382 tables, downloadable PDF &amp; arXiv LaTeX</span>
+            <span class="resource-title">Technical Paper &amp; PDF (v1.5.0)</span>
+            <span class="resource-desc">Updated v1.5.0 systems paper, Direct-WASM &amp; Pass (e/f/g) benchmarks, 14-ISA differential oracle (11,700 insns), Wave 42 B382 tables, downloadable PDF &amp; arXiv LaTeX</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
             <span class="resource-title">Live Browser WASM &amp; In-Place Repo</span>
@@ -1094,7 +1123,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v1.4.0</code></a> (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --> live zero-import demos / <!-- PARITY:WASM_FILE_COUNT -->141<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v1.5.0</code></a> (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --> live zero-import demos / <!-- PARITY:WASM_FILE_COUNT -->141<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules). <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
     </div>
   </footer>

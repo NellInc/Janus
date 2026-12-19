@@ -1633,18 +1633,21 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         + fb_exports_c(len(res.discovered_vas))
     )
     td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p71_cdi_"))
-    sz, sha = _compile_wasm_sized(out_wasm, "p71_philips_cdi", full_c, 6291456, 12582912, td)
-    gz_sz = len(gzip.compress(Path(out_wasm).read_bytes(), compresslevel=9))
+    from .pass84_wave1_upstream import compile_wave1_with_upstream
+    sz, gz_sz, sha = compile_wave1_with_upstream(
+        "philips_cdi_mcd212", full_c, Path(out_wasm), td, "p71_philips_cdi",
+        initial_mem=6291456, max_mem=12582912,
+    )
     return {
         "key": "philips_cdi_mcd212",
         "file": Path(out_wasm).name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "blocks": len(res.discovered_vas),
         "insns": res.insn_count,
-        "title": "Philips CD-i 210 (Clean-Room M68k 68070 Dual-Plane DYUV + MIT cdiNet CLUT7)",
+        "title": "Philips CD-i 210 (M68k 68070 Dual-Plane DYUV + MIT cdiNet CLUT7 & Zlib EDC)",
         "desc": (
             f"Clean-room bare-metal Philips CD-i Motorola SCC68070/68000 booter ({res.insn_count:,} M68k "
             f"instructions, {len(res.discovered_vas):,} basic blocks, 0 unsupported via lift_m68k_driver, "
@@ -5158,7 +5161,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     g_frame_num++;
     g_mode = (input_mask >> 5) & 7u;
     uint32_t mode = g_mode % 3u;
-    uint32_t user_btns = input_mask & 0x11fu;
+    uint32_t user_btns = input_mask & 0x1Fu;
 
     uint32_t hw_pad = 0u;
     if (user_btns) {{
@@ -5354,7 +5357,7 @@ static uint8_t g_rom[2048];
 static janus_bus_t g_bus;
 static janus_6502_cpu_t g_cpu;
 static uint8_t g_tia[64];
-static uint8_t g_tia_fb[160u * 201u * 3u];
+static uint8_t g_tia_fb[160u * 192u * 3u];
 /* Precomputed 204x40 American Walnut Woodgrain Veneer Texture (computed once in init -> <1 ms/frame!) */
 static uint8_t g_wood_rgb[204u * 40u * 3u];
 static uint8_t g_l_pf1 = 0u, g_l_pf2 = 0u, g_l_colpf = 0u, g_l_colbk = 0u, g_pf_stage = 0u;
@@ -5419,7 +5422,7 @@ static void t26_step_riot(uint32_t cycles) {{
 }}
 
 static void t26_render_scanline(int32_t sy) {{
-    if (sy < 0 || sy >= 201) return;
+    if (sy < 0 || sy >= 192) return;
     uint8_t bg_r, bg_g, bg_b, lpf_r, lpf_g, lpf_b, rpf_r, rpf_g, rpf_b, lbg_r, lbg_g, lbg_b, p0_r, p0_g, p0_b, p1_r, p1_g, p1_b;
     tia_ntsc_rgb(g_tia[0x09], &bg_r, &bg_g, &bg_b);
     tia_ntsc_rgb(g_l_colbk, &lbg_r, &lbg_g, &lbg_b);
@@ -5589,7 +5592,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     uint32_t m = g_mode % 3u;
     uint8_t joy = 0xFFu;
     uint8_t fire = 0x80u;
-    if (input_mask & 0x11fu) {{
+    if (input_mask & 31u) {{
         g_a26_stall = 0u;
         if (input_mask & 1u) joy &= (uint8_t)~0x40u;
         if (input_mask & 2u) joy &= (uint8_t)~0x80u;
@@ -5617,15 +5620,15 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 
     g_a26_yield = 0u;
     t26_dispatch_pc(&g_cpu);
-    g_faults = g_bus.fault_count; g_traps = g_bus.trap_count; g_gpu_packets += 201u;
+    g_faults = g_bus.fault_count; g_traps = g_bus.trap_count; g_gpu_packets += 192u;
 
     /* Game-over / playfield stall auto-reset via authentic SWCHB bit 0 (detects period 1..4 static or blinking Game Over) */
     uint32_t pf_crc = 2166136261u;
-    for (uint32_t i = 0u; i < 160u * 201u * 3u; i += 24u) {{
+    for (uint32_t i = 0u; i < 160u * 192u * 3u; i += 24u) {{
         pf_crc ^= g_tia_fb[i];
         pf_crc *= 16777619u;
     }}
-    if ((input_mask & 0x11fu) == 0u) {{
+    if ((input_mask & 31u) == 0u) {{
         int matched = 0;
         for (uint32_t hi = 0u; hi < 4u; hi++) {{
             if (g_a26_crc_hist[hi] == pf_crc) {{ matched = 1; break; }}
@@ -5658,7 +5661,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     static const int32_t TX = 9, TY = 20, TW = 194, TH = 112;
     fb_rect_outline(TX - 1, TY - 1, TW + 2, TH + 2, m == 2u ? 132 : 96, m == 2u ? 150 : 78, m == 2u ? 168 : 66);
     for (int32_t py = 0; py < TH; py++) {{
-        int32_t sy = (py * 201) / TH;
+        int32_t sy = (py * 192) / TH;
         for (int32_t px = 0; px < TW; px++) {{
             int32_t sx = (px * 160) / TW;
             uint32_t o = ((uint32_t)sy * 160u + (uint32_t)sx) * 3u;

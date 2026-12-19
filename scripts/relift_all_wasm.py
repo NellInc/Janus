@@ -234,7 +234,8 @@ def main() -> int:
         if wp.name not in all_sync:
             raw_b = wp.read_bytes()
             all_sync[wp.name] = (_sha256_bytes(raw_b), len(raw_b), len(gzip.compress(raw_b, compresslevel=6)))
-    app_updates = _update_app_js_hashes_and_sizes(DOCS_DIR / "app.js", all_sync)
+    _cat_js = (DOCS_DIR / "js" / "wasm_catalog.js") if (DOCS_DIR / "js" / "wasm_catalog.js").is_file() else (DOCS_DIR / "app.js")
+    app_updates = _update_app_js_hashes_and_sizes(_cat_js, all_sync)
     sums_count = _rewrite_sha256sums(WASM_DIR)
     total_after = sum(p.stat().st_size for p in WASM_DIR.glob("*.wasm"))
 

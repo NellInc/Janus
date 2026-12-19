@@ -194,7 +194,7 @@
     {
       "key": "philips_cdi_mcd212",
       "category": "featured",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "m68k_philips_cdi_mcd212.wasm",
       "label": "Philips CD-i 210 68070 (DYUV + MIT cdiNet CLUT7)"
     },

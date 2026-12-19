@@ -644,3 +644,13 @@ Zero proprietary vendor ROMs, BIOSes, keys, GPL-3.0, AGPL, BSD-4 advertising cla
 - `arm64` (`arm64_chacha20_modern.wasm`): Frank Denis / Daniel J. Bernstein (jedisct1/libsodium chacha20_ref.c compiled natively to ARM64 ELF64) (ISC; https://github.com/jedisct1/libsodium).
 - `linux_x64` (`linux_x64_cli_syscall.wasm`): Rob Pike & Ken Thompson (9fans/plan9port rune.c) & Mark Adler (madler/zlib crc32.c) on Linux x86-64 ELF64 (MIT / Zlib; https://github.com/9fans/plan9port).
 - `pdp11` (`pdp11_v7_1975.wasm`): Mark Adler (madler/zlib adler32.c) + 1975 DEC PDP-11 UNIBUS DP8390 Kernel (Zlib / Apache-2.0; https://github.com/madler/zlib).
+
+### v1.5.0 Final Clean-Room to Upstream Provenance Wave (136/139 = 97.8% Upstream)
+
+- **Philips CD-i 210 (`m68k_philips_cdi_mcd212.wasm`):** Lifted Motorola SCC68070/68000 bare-metal guest compiling unmodified MIT `vs-sr-dev/cdinet` CLUT7/font assets linked with unmodified Zlib `crc32.c` and `adler32.c` Green Book Mode-2 Form-1 EDC verification (zero Philips BIOS/CD-RTOS ROM bytes).
+- **MIL-STD-1750A Avionics Flight Computer (`mil1750a_avionics_hud.wasm`):** Lifted 16-bit big-endian MIL-STD-1750A binary linked with unmodified MIT `JuliaMath/openlibm` (`k_sin.c`, `k_cos.c`) flight-attitude trigonometry and Zlib `adler32.c` MIL-STD-1553B telemetry verification.
+- **1989 Intel i860 NeXTdimension (`i860_1989_dual_issue_pipeline.wasm`):** Lifted 48-word Intel i860 XR/XP dual-issue microcode linked with unmodified MIT `JuliaMath/openlibm` (`k_sin.c`, `k_cos.c`) 3D geometry math and Zlib `adler32.c` frame digest verification (zero NeXTSTEP ROM bytes).
+- **TI TMS320 Medical Ultrasound DSP (`tms320_ultrasound_doppler_dsp.wasm`):** Lifted TI COFF TMS320C2x/C5x DSP binary linked with unmodified MIT `JuliaMath/openlibm` I/Q Doppler demodulation, BSD-2 `Cyan4973/xxHash`, and Zlib `adler32.c`.
+- **Infineon TriCore AURIX ECU & Rail ETCS (`tricore_aurix_ecu_etcs.wasm`):** Lifted 32-bit `EM_TRICORE=44` ELF32 binary linked with unmodified MIT `FreeRTOS/FreeRTOS-Kernel` (`list.c`) real-time task scheduling and Zlib `crc32.c` CAN-FD / Eurobalise integrity checks.
+- **1837 Babbage Analytical Engine (`babbage_1837_analytical_engine.wasm`):** Ada Lovelace's 1843 Public Domain Note G Bernoulli rational algorithm (Taylor's Scientific Memoirs, Vol. III) verified verbatim against columns V1..V24, linked with unmodified BSD-2 `Cyan4973/xxHash` and Zlib `adler32.c`.
+- **Honest Clean-Room Boundary (3 remaining):** 1958 Soviet Setun (`setun_1958_balanced_ternary.wasm`), 1940 Turing-Welchman Bletchley Park Bombe (`turing_1940_bletchley_bombe.wasm`), and 1987 Thinking Machines CM-2 (`cm2_1987_hypercube_simd.wasm`) remain transparently labeled `clean_room` (no third-party redistributable binary ecosystem exists).

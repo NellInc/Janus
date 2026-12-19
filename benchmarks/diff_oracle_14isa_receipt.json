@@ -1,0 +1,95 @@
+{
+  "schema_version": 2,
+  "isa_count": 14,
+  "passed": true,
+  "total_trials": 70,
+  "total_instructions_checked": 11700,
+  "elapsed_s": 16.771,
+  "isas": {
+    "x86_64": {
+      "trials": 5,
+      "instructions_checked": 825,
+      "mismatches": [],
+      "passed": true
+    },
+    "x86": {
+      "trials": 5,
+      "instructions_checked": 825,
+      "mismatches": [],
+      "passed": true
+    },
+    "arm64": {
+      "trials": 5,
+      "instructions_checked": 835,
+      "mismatches": [],
+      "passed": true
+    },
+    "arm32": {
+      "trials": 5,
+      "instructions_checked": 835,
+      "mismatches": [],
+      "passed": true
+    },
+    "riscv64": {
+      "trials": 5,
+      "instructions_checked": 835,
+      "mismatches": [],
+      "passed": true
+    },
+    "mips_be": {
+      "trials": 5,
+      "instructions_checked": 870,
+      "mismatches": [],
+      "passed": true
+    },
+    "ppc_be": {
+      "trials": 5,
+      "instructions_checked": 865,
+      "mismatches": [],
+      "passed": true
+    },
+    "m68k": {
+      "trials": 5,
+      "instructions_checked": 835,
+      "mismatches": [],
+      "passed": true
+    },
+    "sh4": {
+      "trials": 5,
+      "instructions_checked": 840,
+      "mismatches": [],
+      "passed": true
+    },
+    "s390x": {
+      "trials": 5,
+      "instructions_checked": 830,
+      "mismatches": [],
+      "passed": true
+    },
+    "pdp11": {
+      "trials": 5,
+      "instructions_checked": 825,
+      "mismatches": [],
+      "passed": true
+    },
+    "6502": {
+      "trials": 5,
+      "instructions_checked": 825,
+      "mismatches": [],
+      "passed": true
+    },
+    "z80": {
+      "trials": 5,
+      "instructions_checked": 825,
+      "mismatches": [],
+      "passed": true
+    },
+    "pi32v2": {
+      "trials": 5,
+      "instructions_checked": 830,
+      "mismatches": [],
+      "passed": true
+    }
+  },
+  "mutation_sensitivity_caught": true
+}

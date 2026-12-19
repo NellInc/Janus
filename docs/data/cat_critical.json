@@ -5,7 +5,7 @@
     {
       "key": "mil1750a_avionics_hud",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "mil1750a_avionics_hud.wasm",
       "label": "MIL-STD-1750A Avionics (Flight-Stick PFD + 1553B)"
     },
@@ -54,7 +54,7 @@
     {
       "key": "tms320_ultrasound_doppler_dsp",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "tms320_ultrasound_doppler_dsp.wasm",
       "label": "TI TMS320 Fixed-Point DSP (Cardiac / Fetal Ultrasound Doppler)"
     },
@@ -82,7 +82,7 @@
     {
       "key": "tricore_aurix_ecu_etcs",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "tricore_aurix_ecu_etcs.wasm",
       "label": "Infineon TriCore AURIX TC397 (Automotive ECU &amp; Rail ETCS)"
     },

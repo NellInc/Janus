@@ -1,4 +1,4 @@
-# Python SDK Reference (`janus_aot` v1.4.0)
+# Python SDK Reference (`janus_aot` v1.5.0)
 
 `janus_aot` exposes a clean programmatic Python API for parsing binaries across 56 format families, lifting across 33 CPU ISAs, applying universal `--harden` containment, running Pass (e)/(f)/(g) optimizations, compiling zero-import or WASI WebAssembly (via Clang or the zero-toolchain Direct-WASM backend), and running differential lockstep verification.
 

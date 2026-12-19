@@ -104,7 +104,8 @@ def build_manifest(repo_root: Path = REPO_ROOT) -> Dict[str, Any]:
     wasm_dir = docs_dir / "assets" / "wasm"
     sums = _parse_sha256sums(wasm_dir / "SHA256SUMS.txt")
     index_html = (docs_dir / "index.html").read_text(encoding="utf-8")
-    app_meta = _extract_app_meta(docs_dir / "app.js")
+    cat_js = docs_dir / "js" / "wasm_catalog.js"
+    app_meta = _extract_app_meta(cat_js if cat_js.is_file() else (docs_dir / "app.js"))
     tabs = _extract_tabs_from_html(index_html, app_meta)
     shells = _extract_shell_keys(docs_dir / "handheld_shells.js")
 

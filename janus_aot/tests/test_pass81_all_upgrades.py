@@ -94,7 +94,8 @@ def test_pass81_frontend_ux_mode_cycling_details_and_webgl_aa_af():
         pytest.skip("docs/ not present in standalone janus-aot package checkout")
     idx = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
     css = (DOCS_DIR / "styles.css").read_text(encoding="utf-8")
-    app = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app = read_all_frontend_js(DOCS_DIR)
 
     for name, txt in (("index.html", idx), ("styles.css", css), ("app.js", app)):
         assert "\u2014" not in txt and "\u2013" not in txt, f"Em/en dash found in docs/{name}"

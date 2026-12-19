@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "version": "1.5.0",
+  "environment": "virtualized_loopback_not_bare_metal_vfio",
+  "honest_boundary": "Executed 1,000,000 hardened Ethernet frames through lifted win64_ne2000_x64.pe on Apple Silicon ARM64 loopback harness with 0 bus/harden faults plus validated benchmarks/vfio_nic_bench.sh --dry-run and QEMU 11.1.4. Physical IOMMU/VFIO bare-metal NIC throughput and p99 latency require an x86-64/ARM64 Linux VT-d/AMD-Vi host with a dedicated physical PCIe NIC.",
+  "host": "Darwin arm64 (27.3.0)",
+  "qemu_version": "QEMU emulator version 11.1.4",
+  "driver_fixture": "docs/assets/samples/win64_ne2000_x64.pe",
+  "driver_sha256": "c2f5b34e3ee38ea47253d6813f8ca42911783b57bae9b1d45d8d367a2028ee7b",
+  "lifted_insns": 128,
+  "lifted_blocks": 10,
+  "unsupported_insns": 0,
+  "soak_1m_frames": {
+    "frames": 1000000,
+    "elapsed_s": 0.9919,
+    "kpps": 1008.16,
+    "mbps": 516.18,
+    "blocks": 73000000,
+    "port_ops": 101000000,
+    "tx_frames": 1000000,
+    "bus_faults": 0,
+    "h_err": 0,
+    "faults": 0,
+    "traps": [
+      -11,
+      -12,
+      -13,
+      -14,
+      -15
+    ],
+    "p50_latency_us": 1.0,
+    "p99_latency_us": 2.0,
+    "all_five_harden_traps_verified": true
+  },
+  "vfio_harness_dry_run_passed": true
+}

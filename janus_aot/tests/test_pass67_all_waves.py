@@ -207,7 +207,8 @@ def test_pass67_all_29_staged_wasms_runtime_and_interactive():
         pytest.skip("node not installed")
 
     # Verify all 84 app.js WASM_MODULES SHA-256 entries match disk byte-for-byte
-    app_js = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_js = read_all_frontend_js(DOCS_DIR)
     entries = re.findall(
         r'(\w+):\s*\{\s*url:\s*"assets/wasm/([^"]+)"(.*?)(?=\n    \w+:\s*\{\s*url:|\n  \};)',
         app_js,

@@ -2548,14 +2548,29 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
 }}
 '''
     lifted = r_ff.c_source + r_ng.c_source + note_g_c
-    sz, sha, gz_sz = _assemble_p69_wasm(out_wasm, "p69_babbage", lifted, host_c, tot_cards, work_dir)
+    from .pass84_wave1_upstream import compile_wave1_with_upstream
+    td_bab = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p69_babbage_"))
+    full_c_bab = (
+        _wasm_freestanding_prologue().replace("#pragma once\n", "")
+        + _LIMITS_HDR_C
+        + fb_canvas_c(320, 180, 1)
+        + studio_reverb_dsp_c()
+        + _SHARED_UI_C
+        + lifted
+        + host_c
+        + fb_exports_c(max(1, int(tot_cards)))
+    )
+    sz, gz_sz, sha = compile_wave1_with_upstream(
+        "babbage_1837_analytical_engine", full_c_bab, Path(out_wasm), td_bab, "p69_babbage",
+        initial_mem=2097152, max_mem=8388608,
+    )
     return {
         "key": "babbage_1837_analytical_engine",
         "file": "babbage_1837_analytical_engine.wasm",
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "blocks": tot_cards,
         "insns": tot_cards,
         "title": "1837 Babbage Analytical Engine (Victorian Brass Mill, V1..V24 Store & Ada Note G)",

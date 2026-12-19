@@ -277,7 +277,8 @@ def test_pass71_onpage_credit_ui_and_85_module_attribution_sync():
 
     idx_txt = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
     css_txt = (DOCS_DIR / "styles.css").read_text(encoding="utf-8")
-    app_txt = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_txt = read_all_frontend_js(DOCS_DIR)
 
     for tok in ('id="wasm-credit"', 'id="wasm-credit-link"', 'id="wasm-credit-text"', 'id="wasm-credit-license"', 'href="THIRD_PARTY_NOTICES.md"'):
         assert tok in idx_txt, f"Missing credit UI markup {tok} in docs/index.html"
@@ -308,7 +309,8 @@ def test_pass71_onpage_credit_ui_and_85_module_attribution_sync():
         'const obj=vm.runInNewContext("("+t.slice(s+"const WASM_MODULES = ".length,e+4)+")");'
         'console.log(JSON.stringify(obj));'
     )
-    proc = subprocess.run([node_bin, "-e", parse_js, str(DOCS_DIR / "app.js")], capture_output=True, text=True, check=True)
+    _cat_js = (DOCS_DIR / "js" / "wasm_catalog.js") if (DOCS_DIR / "js" / "wasm_catalog.js").is_file() else (DOCS_DIR / "app.js")
+    proc = subprocess.run([node_bin, "-e", parse_js, str(_cat_js)], capture_output=True, text=True, check=True)
     modules = json.loads(proc.stdout)
     _validate_credit_entries(modules)
 

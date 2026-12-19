@@ -46,6 +46,8 @@ PASS77_8_WASMS = [
 
 
 def _extract_js_object(app_js: Path, const_name: str) -> dict:
+    from janus_aot.tests._frontend_js import resolve_js_const_path
+    app_js = resolve_js_const_path(app_js.parent, const_name)
     """Extract a top-level const object literal from docs/app.js via Node vm."""
     script = (
         "const fs=require('fs'),vm=require('vm');"
@@ -349,7 +351,8 @@ def test_pass77_headers_polish_invariants_notices_and_frontend_parity():
     paper_txt = (DOCS_DIR / "paper.html").read_text(encoding="utf-8")
     showcase_txt = (DOCS_DIR / "showcase.html").read_text(encoding="utf-8")
     explainer_txt = (DOCS_DIR / "explainer.html").read_text(encoding="utf-8")
-    app_txt = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_txt = read_all_frontend_js(DOCS_DIR)
     assert "\u2014" not in app_txt and "\u2013" not in app_txt, "Forbidden em/en dash in docs/app.js"
 
     modules = _extract_js_object(DOCS_DIR / "app.js", "WASM_MODULES")

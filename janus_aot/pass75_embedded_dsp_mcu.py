@@ -1328,14 +1328,15 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         )
         assert "\u2014" not in full_c and "\u2013" not in full_c
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p75_tms320")
+        from .pass84_wave1_upstream import compile_wave1_with_upstream
+        sz, gz_sz, sha = compile_wave1_with_upstream("tms320_ultrasound_doppler_dsp", full_c, Path(out_wasm), td, "p75_tms320")
         return {
             "key": "tms320_ultrasound_doppler_dsp",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room TI TMS320 COFF DSP binary ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,
@@ -2832,14 +2833,15 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         )
         assert "\u2014" not in full_c and "\u2013" not in full_c
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p75_tricore")
+        from .pass84_wave1_upstream import compile_wave1_with_upstream
+        sz, gz_sz, sha = compile_wave1_with_upstream("tricore_aurix_ecu_etcs", full_c, Path(out_wasm), td, "p75_tricore")
         return {
             "key": "tricore_aurix_ecu_etcs",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room Infineon TriCore AURIX ELF32 ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,

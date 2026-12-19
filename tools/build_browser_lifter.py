@@ -16,7 +16,8 @@ lift_6502 lift_alpha lift_arm32 lift_arm64 lift_dsp_and_avionics_isas lift_ia64
 lift_infra_medical_isas lift_m68k lift_mips lift_mips_be lift_obscure_isas
 lift_pdp11 lift_pi32v2 lift_pi32v2_ext lift_ppc lift_ppc_be lift_riscv64
 lift_s390x lift_sparc lift_vax lift_wireless_mcu_isas lift_x64 lift_x86
-lift_x86_16 lift_z80 runtime_h universal_hardening_and_raw_flash""".split()
+lift_x86_16 lift_z80 opt_passes runtime_h universal_hardening_and_raw_flash
+wasm_direct_emit""".split()
 
 
 def package(root):

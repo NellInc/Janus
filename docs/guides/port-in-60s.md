@@ -1,10 +1,10 @@
 # Port a Foreign Binary in 60 Seconds
 
-This guide walks through inspecting, lifting, hardening, and verifying a legacy binary with `janus-aot` v1.4.0 locally without Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+This guide walks through inspecting, lifting, hardening, and verifying a legacy binary with `janus-aot` v1.5.0 locally without Rosetta 2 (`JANUS_NO_ROSETTA=1`).
 
 ## 1. Install `janus-aot`
 
-Install the zero-Python standalone executable via Homebrew (macOS ARM64 / Linux x86-64), Linux `.deb`/`.rpm`, Nix flake (`nix run github:NellInc/janus-aot`), multi-arch GHCR container (`ghcr.io/nellinc/janus-aot:1.4.0`), or from source:
+Install the zero-Python standalone executable via Homebrew (macOS ARM64 / Linux x86-64), Linux `.deb`/`.rpm`, Nix flake (`nix run github:NellInc/janus-aot`), multi-arch GHCR container (`ghcr.io/nellinc/janus-aot:1.5.0`), or from source:
 
 ```bash
 brew install nellinc/tap/janus-aot

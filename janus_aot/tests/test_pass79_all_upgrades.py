@@ -48,6 +48,8 @@ FIXTURES_P79 = PKG_DIR / "fixtures_p79"
 
 
 def _extract_js_object(app_js: Path, const_name: str) -> dict:
+    from janus_aot.tests._frontend_js import resolve_js_const_path
+    app_js = resolve_js_const_path(app_js.parent, const_name)
     script = (
         "const fs=require('fs'),vm=require('vm');"
         f"const t=fs.readFileSync({json.dumps(str(app_js))},'utf8').replace(/\\r\\n/g,'\\n');"
@@ -598,7 +600,8 @@ def test_pass79_docs_parity_bezels_notices_and_zero_dashes():
     if not (DOCS_DIR / "app.js").is_file():
         pytest.skip("docs/ not present in standalone janus-aot package checkout")
 
-    app_text = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_text = read_all_frontend_js(DOCS_DIR)
     css_text = (DOCS_DIR / "styles.css").read_text(encoding="utf-8")
     mods = _extract_js_object(DOCS_DIR / "app.js", "WASM_MODULES")
     assert len(mods) >= 132, f"Expected >= 132 WASM_MODULES, got {len(mods)}"
@@ -616,7 +619,7 @@ def test_pass79_docs_parity_bezels_notices_and_zero_dashes():
             blob = " ".join(str(entry.get(f, "")) for f in ("title", "desc", "gpuTag", "consoleTag"))
             assert "turbo" not in blob.lower(), f"Forbidden 'turbo' label on {key}"
 
-    assert counts["upstream_binary"] >= 46 and counts["upstream_source"] >= 49 and counts["clean_room"] >= 9 and sum(counts.values()) == len(mods), counts
+    assert counts["upstream_binary"] >= 46 and counts["upstream_source"] >= 49 and counts["clean_room"] >= 3 and sum(counts.values()) == len(mods), counts
 
     # Real freeware provenance upgrades
     for key in ("win31_win98_os2_warp_ne_le_lx", "ppc_le_prep_rs6000_nt4"):

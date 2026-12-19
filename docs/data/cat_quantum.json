@@ -54,7 +54,7 @@
     {
       "key": "babbage_1837_analytical_engine",
       "category": "quantum",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "babbage_1837_analytical_engine.wasm",
       "label": "1837 Babbage Engine (Brass Mill + Ada Note G)"
     },
@@ -82,7 +82,7 @@
     {
       "key": "i860_1989_dual_issue_pipeline",
       "category": "quantum",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
       "wasm": "i860_1989_dual_issue_pipeline.wasm",
       "label": "1989 NeXTdimension Intel i860 (Dual-Issue 3D)"
     },

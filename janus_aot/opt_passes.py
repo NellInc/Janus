@@ -870,28 +870,35 @@ _NOFLAG_X64_HELPERS_C = """
 #ifndef JANUS_V13_NOFLAG_HELPERS_DEFINED
 #define JANUS_V13_NOFLAG_HELPERS_DEFINED 1
 #include <stdint.h>
-static inline uint64_t janus_x64_nf_mask(uint64_t v, int bits) {
+#ifndef JANUS_FORCE_INLINE
+#if defined(__GNUC__) || defined(__clang__)
+#define JANUS_FORCE_INLINE static __attribute__((always_inline)) inline
+#else
+#define JANUS_FORCE_INLINE static inline
+#endif
+#endif
+JANUS_FORCE_INLINE uint64_t janus_x64_nf_mask(uint64_t v, int bits) {
     return (bits == 64) ? v : (v & ((1ull << bits) - 1ull));
 }
-static inline uint64_t janus_x64_nf_add(uint64_t a, uint64_t b, int bits) {
+JANUS_FORCE_INLINE uint64_t janus_x64_nf_add(uint64_t a, uint64_t b, int bits) {
     return janus_x64_nf_mask(a + b, bits);
 }
-static inline uint64_t janus_x64_nf_sub(uint64_t a, uint64_t b, int bits) {
+JANUS_FORCE_INLINE uint64_t janus_x64_nf_sub(uint64_t a, uint64_t b, int bits) {
     return janus_x64_nf_mask(a - b, bits);
 }
-static inline uint64_t janus_x64_nf_shl(uint64_t a, uint32_t cnt, int bits) {
+JANUS_FORCE_INLINE uint64_t janus_x64_nf_shl(uint64_t a, uint32_t cnt, int bits) {
     uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
     cnt &= (bits == 64) ? 63u : 31u;
     if (cnt == 0u) return a & mask;
     return (cnt >= (uint32_t)bits) ? 0ull : (((a & mask) << cnt) & mask);
 }
-static inline uint64_t janus_x64_nf_shr(uint64_t a, uint32_t cnt, int bits) {
+JANUS_FORCE_INLINE uint64_t janus_x64_nf_shr(uint64_t a, uint32_t cnt, int bits) {
     uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
     cnt &= (bits == 64) ? 63u : 31u;
     if (cnt == 0u) return a & mask;
     return (cnt >= (uint32_t)bits) ? 0ull : ((a & mask) >> cnt);
 }
-static inline uint64_t janus_x64_nf_sar(uint64_t a, uint32_t cnt, int bits) {
+JANUS_FORCE_INLINE uint64_t janus_x64_nf_sar(uint64_t a, uint32_t cnt, int bits) {
     uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
     cnt &= (bits == 64) ? 63u : 31u;
     if (cnt == 0u) return a & mask;
@@ -901,6 +908,148 @@ static inline uint64_t janus_x64_nf_sar(uint64_t a, uint32_t cnt, int bits) {
     if (cnt >= (uint32_t)bits) return (sa < 0) ? mask : 0ull;
     return ((uint64_t)(sa >> cnt)) & mask;
 }
+JANUS_FORCE_INLINE uint64_t janus_x64_nf_rol(uint64_t a, uint32_t cnt, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint32_t raw_cnt = cnt & ((bits == 64) ? 63u : 31u);
+    uint64_t ua = a & mask;
+    if (raw_cnt == 0u) return ua;
+    uint32_t eff = raw_cnt % (uint32_t)bits;
+    return eff ? (((ua << eff) | (ua >> (bits - eff))) & mask) : ua;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_nf_ror(uint64_t a, uint32_t cnt, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint32_t raw_cnt = cnt & ((bits == 64) ? 63u : 31u);
+    uint64_t ua = a & mask;
+    if (raw_cnt == 0u) return ua;
+    uint32_t eff = raw_cnt % (uint32_t)bits;
+    return eff ? (((ua >> eff) | (ua << (bits - eff))) & mask) : ua;
+}
+JANUS_FORCE_INLINE uint32_t janus_x64_in_szp(uint64_t res, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint64_t msb = 1ull << (bits - 1);
+    uint64_t r = res & mask;
+    uint32_t f = 0u;
+    if (r == 0ull) f |= 0x40u;
+    if (r & msb) f |= 0x80u;
+    uint32_t lo = (uint32_t)(r & 0xFFu);
+    lo ^= lo >> 4; lo ^= lo >> 2; lo ^= lo >> 1;
+    if ((lo & 1u) == 0u) f |= 0x04u;
+    return f;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_in_add_flags(uint64_t *rf, uint64_t a, uint64_t b, uint64_t cin, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint64_t msb = 1ull << (bits - 1);
+    uint64_t ua = a & mask, ub = b & mask;
+    uint64_t s1 = ua + ub, s2 = s1 + (cin & 1ull), res = s2 & mask;
+    uint32_t cf = (bits == 64) ? ((s1 < ua) || (s2 < s1)) : ((s2 >> bits) != 0ull);
+    uint32_t of = ((~(ua ^ ub) & (ua ^ res)) & msb) ? 0x800u : 0u;
+    uint32_t fl = janus_x64_in_szp(res, bits) | (cf ? 0x01u : 0u) | of;
+    *rf = (*rf & ~(uint64_t)0x8C5ull) | fl;
+    return res;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_in_sub_flags(uint64_t *rf, uint64_t a, uint64_t b, uint64_t cin, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint64_t msb = 1ull << (bits - 1);
+    uint64_t ua = a & mask, ub = b & mask, uc = cin & 1ull;
+    uint64_t res = (ua - ub - uc) & mask;
+    uint32_t cf = (ua < ub) || (uc && (ua - ub) == 0ull);
+    uint32_t of = (((ua ^ ub) & (ua ^ res)) & msb) ? 0x800u : 0u;
+    uint32_t fl = janus_x64_in_szp(res, bits) | (cf ? 0x01u : 0u) | of;
+    *rf = (*rf & ~(uint64_t)0x8C5ull) | fl;
+    return res;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_in_inc_flags(uint64_t *rf, uint64_t a, int bits) {
+    uint64_t saved_cf = *rf & 0x01ull;
+    uint64_t res = janus_x64_in_add_flags(rf, a, 1ull, 0ull, bits);
+    *rf = (*rf & ~0x01ull) | saved_cf;
+    return res;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_in_dec_flags(uint64_t *rf, uint64_t a, int bits) {
+    uint64_t saved_cf = *rf & 0x01ull;
+    uint64_t res = janus_x64_in_sub_flags(rf, a, 1ull, 0ull, bits);
+    *rf = (*rf & ~0x01ull) | saved_cf;
+    return res;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_in_logic_flags(uint64_t *rf, uint64_t v, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint64_t res = v & mask;
+    *rf = (*rf & ~(uint64_t)0x8C5ull) | janus_x64_in_szp(res, bits);
+    return res;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_in_rol_flags(uint64_t *rf, uint64_t a, uint32_t cnt, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint32_t raw_cnt = cnt & ((bits == 64) ? 63u : 31u);
+    uint64_t ua = a & mask;
+    if (raw_cnt == 0u) return ua;
+    uint32_t eff = raw_cnt % (uint32_t)bits;
+    uint64_t res = eff ? (((ua << eff) | (ua >> (bits - eff))) & mask) : ua;
+    uint32_t cf = (uint32_t)(res & 1ull);
+    *rf = (*rf & ~0x01ull) | (cf ? 0x01ull : 0ull);
+    if (raw_cnt == 1u) {
+        uint32_t msb = (uint32_t)((res >> (bits - 1)) & 1ull);
+        *rf = (*rf & ~0x800ull) | ((msb ^ cf) ? 0x800ull : 0ull);
+    }
+    return res;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_in_ror_flags(uint64_t *rf, uint64_t a, uint32_t cnt, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint32_t raw_cnt = cnt & ((bits == 64) ? 63u : 31u);
+    uint64_t ua = a & mask;
+    if (raw_cnt == 0u) return ua;
+    uint32_t eff = raw_cnt % (uint32_t)bits;
+    uint64_t res = eff ? (((ua >> eff) | (ua << (bits - eff))) & mask) : ua;
+    uint32_t cf = (uint32_t)((res >> (bits - 1)) & 1ull);
+    *rf = (*rf & ~0x01ull) | (cf ? 0x01ull : 0ull);
+    if (raw_cnt == 1u) {
+        uint32_t b1 = (uint32_t)((res >> (bits - 1)) & 1ull);
+        uint32_t b2 = (uint32_t)((res >> (bits - 2)) & 1ull);
+        *rf = (*rf & ~0x800ull) | ((b1 ^ b2) ? 0x800ull : 0ull);
+    }
+    return res;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_in_shl_flags(uint64_t *rf, uint64_t a, uint32_t cnt, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint32_t raw_cnt = cnt & ((bits == 64) ? 63u : 31u);
+    uint64_t ua = a & mask;
+    if (raw_cnt == 0u) return ua;
+    uint64_t res = (raw_cnt >= (uint32_t)bits) ? 0ull : ((ua << raw_cnt) & mask);
+    uint32_t cf = (raw_cnt <= (uint32_t)bits) ? (uint32_t)((ua >> (bits - raw_cnt)) & 1ull) : 0u;
+    uint32_t of = (raw_cnt == 1u) ? (((uint32_t)((res >> (bits - 1)) & 1ull) ^ cf) ? 0x800u : 0u) : 0u;
+    *rf = (*rf & ~(uint64_t)0x8C5ull) | janus_x64_in_szp(res, bits) | (cf ? 0x01u : 0u) | of;
+    return res;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_in_shr_flags(uint64_t *rf, uint64_t a, uint32_t cnt, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint32_t raw_cnt = cnt & ((bits == 64) ? 63u : 31u);
+    uint64_t ua = a & mask;
+    if (raw_cnt == 0u) return ua;
+    uint64_t res = (raw_cnt >= (uint32_t)bits) ? 0ull : (ua >> raw_cnt);
+    uint32_t cf = (raw_cnt <= (uint32_t)bits) ? (uint32_t)((ua >> (raw_cnt - 1u)) & 1ull) : 0u;
+    uint32_t of = (raw_cnt == 1u) ? (((uint32_t)((ua >> (bits - 1)) & 1ull)) ? 0x800u : 0u) : 0u;
+    *rf = (*rf & ~(uint64_t)0x8C5ull) | janus_x64_in_szp(res, bits) | (cf ? 0x01u : 0u) | of;
+    return res;
+}
+JANUS_FORCE_INLINE uint64_t janus_x64_in_sar_flags(uint64_t *rf, uint64_t a, uint32_t cnt, int bits) {
+    uint64_t mask = (bits == 64) ? ~0ull : ((1ull << bits) - 1ull);
+    uint32_t raw_cnt = cnt & ((bits == 64) ? 63u : 31u);
+    uint64_t ua = a & mask;
+    if (raw_cnt == 0u) return ua;
+    int64_t sa = (bits == 8) ? (int64_t)(int8_t)ua :
+                 (bits == 16) ? (int64_t)(int16_t)ua :
+                 (bits == 32) ? (int64_t)(int32_t)ua : (int64_t)ua;
+    uint64_t res = (raw_cnt >= (uint32_t)bits) ? ((sa < 0) ? mask : 0ull) : (((uint64_t)(sa >> raw_cnt)) & mask);
+    uint32_t cf = (raw_cnt <= (uint32_t)bits) ? (uint32_t)((ua >> (raw_cnt - 1u)) & 1ull) : (sa < 0 ? 1u : 0u);
+    *rf = (*rf & ~(uint64_t)0x8C5ull) | janus_x64_in_szp(res, bits) | (cf ? 0x01u : 0u);
+    return res;
+}
+JANUS_FORCE_INLINE int janus_x64_in_cc_o(uint64_t rf)  { return (rf & 0x800ull) != 0; }
+JANUS_FORCE_INLINE int janus_x64_in_cc_b(uint64_t rf)  { return (rf & 0x001ull) != 0; }
+JANUS_FORCE_INLINE int janus_x64_in_cc_e(uint64_t rf)  { return (rf & 0x040ull) != 0; }
+JANUS_FORCE_INLINE int janus_x64_in_cc_be(uint64_t rf) { return (rf & 0x041ull) != 0; }
+JANUS_FORCE_INLINE int janus_x64_in_cc_s(uint64_t rf)  { return (rf & 0x080ull) != 0; }
+JANUS_FORCE_INLINE int janus_x64_in_cc_p(uint64_t rf)  { return (rf & 0x004ull) != 0; }
+JANUS_FORCE_INLINE int janus_x64_in_cc_l(uint64_t rf)  { return (((rf & 0x080ull) != 0) != ((rf & 0x800ull) != 0)); }
+JANUS_FORCE_INLINE int janus_x64_in_cc_le(uint64_t rf) { return ((rf & 0x040ull) != 0) || janus_x64_in_cc_l(rf); }
 #endif /* JANUS_V13_NOFLAG_HELPERS_DEFINED */
 """
 
@@ -920,10 +1069,85 @@ static inline uint32_t janus_x86_nf_sub(uint32_t a, uint32_t b, int bits) {
 #endif /* JANUS_V14_X86_NOFLAG_HELPERS_DEFINED */
 """
 
+_LOCAL_ARM64_FLAG_HELPERS_C = """
+#ifndef JANUS_V15_A64_LOCAL_FLAGS_DEFINED
+#define JANUS_V15_A64_LOCAL_FLAGS_DEFINED 1
+#include <stdint.h>
+#ifndef JANUS_FORCE_INLINE
+#if defined(__GNUC__) || defined(__clang__)
+#define JANUS_FORCE_INLINE static __attribute__((always_inline)) inline
+#else
+#define JANUS_FORCE_INLINE static inline
+#endif
+#endif
+JANUS_FORCE_INLINE uint64_t janus_a64_in_add64_flags(uint32_t *nzcv, uint64_t a, uint64_t b, uint32_t cin) {
+    uint64_t s1 = a + b, res = s1 + (uint64_t)(cin & 1u);
+    uint32_t carry = (s1 < a) || (res < s1);
+    uint32_t ovf = (uint32_t)((((~(a ^ b)) & (a ^ res)) >> 63) & 1u);
+    uint32_t f = 0u;
+    if (res >> 63) f |= 0x80000000u;
+    if (res == 0ull) f |= 0x40000000u;
+    if (carry) f |= 0x20000000u;
+    if (ovf) f |= 0x10000000u;
+    *nzcv = f;
+    return res;
+}
+JANUS_FORCE_INLINE uint32_t janus_a64_in_add32_flags(uint32_t *nzcv, uint32_t a, uint32_t b, uint32_t cin) {
+    uint64_t sum = (uint64_t)a + (uint64_t)b + (uint64_t)(cin & 1u);
+    uint32_t res = (uint32_t)sum;
+    uint32_t carry = (uint32_t)(sum >> 32) & 1u;
+    uint32_t ovf = (((~(a ^ b)) & (a ^ res)) >> 31) & 1u;
+    uint32_t f = 0u;
+    if (res >> 31) f |= 0x80000000u;
+    if (res == 0u) f |= 0x40000000u;
+    if (carry) f |= 0x20000000u;
+    if (ovf) f |= 0x10000000u;
+    *nzcv = f;
+    return res;
+}
+JANUS_FORCE_INLINE uint64_t janus_a64_in_sub64_flags(uint32_t *nzcv, uint64_t a, uint64_t b) {
+    return janus_a64_in_add64_flags(nzcv, a, ~b, 1u);
+}
+JANUS_FORCE_INLINE uint32_t janus_a64_in_sub32_flags(uint32_t *nzcv, uint32_t a, uint32_t b) {
+    return janus_a64_in_add32_flags(nzcv, a, ~b, 1u);
+}
+JANUS_FORCE_INLINE uint64_t janus_a64_in_logic64_flags(uint32_t *nzcv, uint64_t res) {
+    uint32_t f = 0u;
+    if (res >> 63) f |= 0x80000000u;
+    if (res == 0ull) f |= 0x40000000u;
+    *nzcv = f;
+    return res;
+}
+JANUS_FORCE_INLINE uint32_t janus_a64_in_logic32_flags(uint32_t *nzcv, uint32_t res) {
+    uint32_t f = 0u;
+    if (res >> 31) f |= 0x80000000u;
+    if (res == 0u) f |= 0x40000000u;
+    *nzcv = f;
+    return res;
+}
+JANUS_FORCE_INLINE int janus_a64_in_cond(uint32_t nzcv, int cc) {
+    int n = (nzcv & 0x80000000u) != 0, z = (nzcv & 0x40000000u) != 0;
+    int cf = (nzcv & 0x20000000u) != 0, v = (nzcv & 0x10000000u) != 0;
+    int r = 0;
+    switch (cc & 0xE) {
+        case 0x0: r = z; break;
+        case 0x2: r = cf; break;
+        case 0x4: r = n; break;
+        case 0x6: r = v; break;
+        case 0x8: r = cf && !z; break;
+        case 0xA: r = (n == v); break;
+        case 0xC: r = !z && (n == v); break;
+        default:  r = 1; break;
+    }
+    return ((cc & 1) && (cc < 14)) ? !r : r;
+}
+#endif /* JANUS_V15_A64_LOCAL_FLAGS_DEFINED */
+"""
+
 _BB_FN_HEADER_RE = re.compile(
     r"^static\s+(?:JANUS_NOINLINE\s+)?void\s+"
     r"(?P<fn>(?:B64_[0-9a-fA-F]+|B32_[0-9a-fA-F]+|[A-Za-z_][A-Za-z0-9_]*_bb_[0-9a-fA-F]+))"
-    r"\s*\(\s*(?P<ty>janus_(?:x64|x86|pdp11|arm64|arm32|mips|ppc|rv64|m68k|6502|sh4)_cpu_t)\s*\*c\s*\)\s*\{$",
+    r"\s*\(\s*(?P<ty>janus_(?:x64|x86|pdp11|arm64|arm32|mips(?:_be)?|ppc(?:_be)?|rv64|m68k|6502|sh4)_cpu_t)\s*\*c\s*\)\s*\{$",
     re.MULTILINE,
 )
 
@@ -950,7 +1174,8 @@ _X86_FLAG_READ_TOKENS = (
 _A32_FLAG_CALL_RE = re.compile(r"\b(a32_(?:logic|add|sub)_flags)\s*\(")
 _A32_FLAG_READ_TOKENS = (
     "c->cpsr",
-    "a32_cond_",
+    "c->nzcv",
+    "a32_cond",
     "a32_sbc",
     "a32_adc",
     "A32_FLAG_",
@@ -985,7 +1210,7 @@ _M6502_FLAG_READ_TOKENS = (
 )
 
 _X64_FLAG_CALL_RE = re.compile(
-    r"\b(x64_(?:logic|add|sub|inc|dec|shl|shr|sar)_flags)\s*\("
+    r"\b(x64_(?:logic|add|sub|inc|dec|shl|shr|sar|rol|ror)_flags)\s*\("
 )
 _X64_FLAG_READ_TOKENS = (
     "x64_cc_",
@@ -994,8 +1219,6 @@ _X64_FLAG_READ_TOKENS = (
     "x64_sbb",
     "x64_rcl",
     "x64_rcr",
-    "x64_rol",
-    "x64_ror",
     "x64_bt",
     "x64_cmov",
     "x64_set",
@@ -1024,6 +1247,26 @@ _PDP11_READ_TOKENS = (
     "if (",
     "switch (",
 )
+
+
+_C_BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/")
+
+
+def _is_comment_only(s: str) -> bool:
+    """Return True iff stripped C line `s` contains no executable code outside comments."""
+    if not s or s.startswith("//"):
+        return True
+    if s.startswith("/*"):
+        rem = _C_BLOCK_COMMENT_RE.sub("", s).strip()
+        return not rem or rem.startswith("//")
+    return False
+
+
+def _strip_c_comments(s: str) -> str:
+    """Strip inline `/* ... */` comments so comment text never masks or mimics C statements."""
+    if "/*" in s:
+        return _C_BLOCK_COMMENT_RE.sub("", s).strip()
+    return s
 
 
 def _find_call_span(line: str, open_paren_idx: int) -> Tuple[int, List[str]]:
@@ -1063,7 +1306,7 @@ def _optimize_x64_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
     for idx in range(len(out) - 1, -1, -1):
         line = out[idx]
         s = line.strip()
-        if not s or s.startswith("/*") or s.startswith("//") or s == "c->block_count++;":
+        if _is_comment_only(s) or s == "c->block_count++;":
             continue
         if "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
             continue
@@ -1133,6 +1376,12 @@ def _optimize_x64_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
         elif fn_name == "x64_sar_flags" and len(args) == 4:
             if not flags_live:
                 replacement = f"janus_x64_nf_sar({args[1]}, {args[2]}, {args[3]})"
+        elif fn_name == "x64_rol_flags" and len(args) == 4:
+            if not flags_live:
+                replacement = f"janus_x64_nf_rol({args[1]}, {args[2]}, {args[3]})"
+        elif fn_name == "x64_ror_flags" and len(args) == 4:
+            if not flags_live:
+                replacement = f"janus_x64_nf_ror({args[1]}, {args[2]}, {args[3]})"
 
         if replacement is not None:
             out[idx] = line[: m.start()] + replacement + line[close_idx + 1 :]
@@ -1153,7 +1402,7 @@ def _optimize_pdp11_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
     for idx in range(len(out) - 1, -1, -1):
         line = out[idx]
         s = line.strip()
-        if not s or s.startswith("/*") or s.startswith("//") or s == "c->block_count++;":
+        if _is_comment_only(s) or s == "c->block_count++;":
             continue
         if "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
             continue
@@ -1189,7 +1438,7 @@ def _optimize_x86_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
     for idx in range(len(out) - 1, -1, -1):
         line = out[idx]
         s = line.strip()
-        if not s or s.startswith("/*") or s.startswith("//") or s == "c->block_count++;":
+        if _is_comment_only(s) or s == "c->block_count++;":
             continue
         if "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
             continue
@@ -1255,7 +1504,7 @@ def _optimize_arm32_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
     for idx in range(len(out) - 1, -1, -1):
         line = out[idx]
         s = line.strip()
-        if not s or s.startswith("/*") or s.startswith("//") or s == "c->block_count++;":
+        if _is_comment_only(s) or s == "c->block_count++;":
             continue
         if "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
             continue
@@ -1309,7 +1558,7 @@ def _optimize_m68k_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
     for idx in range(len(out) - 1, -1, -1):
         line = out[idx]
         s = line.strip()
-        if not s or s.startswith("/*") or s.startswith("//") or s == "c->block_count++;":
+        if _is_comment_only(s) or s == "c->block_count++;":
             continue
         if "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
             continue
@@ -1335,7 +1584,7 @@ def _optimize_6502_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
     for idx in range(len(out) - 1, -1, -1):
         line = out[idx]
         s = line.strip()
-        if not s or s.startswith("/*") or s.startswith("//") or s == "c->block_count++;":
+        if _is_comment_only(s) or s == "c->block_count++;":
             continue
         if "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
             continue
@@ -1373,8 +1622,9 @@ _DIRECT_ARRAY_REG_ISAS: Dict[str, Tuple[str, str, Set[int]]] = {
 
 def _is_safe_regcache_line(s: str, isa: str) -> bool:
     """Return True iff `s` never aliases or passes `c` outside whitelisted full-register accessors."""
-    if not s or s.startswith("/*") or s.startswith("//"):
+    if _is_comment_only(s):
         return True
+    s = _strip_c_comments(s)
     if s in ("{", "}") or s.count("{") != s.count("}"):
         return False
     for bad in (
@@ -1393,17 +1643,19 @@ def _is_safe_regcache_line(s: str, isa: str) -> bool:
                 return False
         # Flag helpers and condition-code checks only access c->rflags, never c->r[0..15]
         if re.search(
-            r"\b(?!x64_[rw](?:64|32)\b|x64_(?:add|sub|logic|inc|dec|shl|shr|sar)_flags\b|x64_cc_[a-z]+\b|janus_x64_nf_)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]",
+            r"\b(?!x64_[rw](?:64|32)\b|x64_(?:add|sub|logic|inc|dec|shl|shr|sar|rol|ror)_flags\b|x64_cc_[a-z]+\b|janus_x64_nf_)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]",
             s,
         ):
             return False
     elif isa == "arm64":
         if "c->r[" in s or "c->x[" in s:
             return False
-        for bad in ("a64_sp", "a64_sub64_flags", "a64_add64_flags", "a64_sub32_flags", "a64_add32_flags"):
-            if bad in s:
-                return False
-        if re.search(r"\b(?!a64_[rw](?:32)?\b)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]", s):
+        if "a64_sp" in s:
+            return False
+        if re.search(
+            r"\b(?!a64_[rw](?:32)?\b|a64_(?:add|sub|sbc|logic)(?:32|64)_flags\b|a64_cond\b)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]",
+            s,
+        ):
             return False
     elif isa in _DIRECT_ARRAY_REG_ISAS:
         # Reject any function call taking `c` directly (except pure flagless helpers)
@@ -1442,8 +1694,8 @@ def _optimize_direct_array_reg_cache(body: List[str], isa: str) -> Tuple[List[st
         counts: Counter = Counter()
         written: Set[int] = set()
         for ln in span:
-            s = ln.strip()
-            if not s or s.startswith("/*") or s.startswith("//"):
+            s = _strip_c_comments(ln.strip())
+            if _is_comment_only(s):
                 continue
             for rm in arr_pat.finditer(s):
                 ridx = int(rm.group(1))
@@ -1465,7 +1717,7 @@ def _optimize_direct_array_reg_cache(body: List[str], isa: str) -> Tuple[List[st
         span_accesses = 0
         for ln in span:
             s = ln.strip()
-            if not s or s.startswith("/*") or s.startswith("//"):
+            if _is_comment_only(s):
                 rewritten_span.append(ln)
                 continue
             def _repl_arr(m: re.Match[str]) -> str:
@@ -1494,11 +1746,19 @@ def _optimize_direct_array_reg_cache(body: List[str], isa: str) -> Tuple[List[st
     return out, total_saved, (1 if did_cache else 0)
 
 
-def _optimize_self_loop_bb(fn_name: str, body: List[str], cpu_ty: str) -> Tuple[List[str], int, int]:
-    """Pass (g): Lower single-block tail-recursive self-loops into native `for (;;)` loops.
+_FUSED_GATE_LINE_RE = re.compile(
+    r"^(?P<indent>[ \t]*)if\s*\(__builtin_expect\(janus_harden_bb_gate_fast\(\)\s*!=\s*JANUS_HARDEN_OK,\s*0\)\)\s*\{\s*(?P<halt>[^}]+?)\s*return;\s*\}$"
+)
+_NONSELF_RETURN_RE = re.compile(r"(?P<mt>(?:JANUS_MUSTTAIL\s+)?)return(?P<rest>[^;]*);")
 
-    Preserves every `--harden` gate (stack canary, loop-budget `-15`) inside the loop header
-    on every single iteration, eliminating WASM MVP call-frame overhead on hot inner loops.
+
+def _optimize_self_loop_bb(fn_name: str, body: List[str], cpu_ty: str) -> Tuple[List[str], int, int]:
+    """Pass (g): Lower single-block tail-recursive self-loops into native `for (;;)` loops
+    with multi-ISA loop-header SSA register promotion and pure-ALU budget hoisting.
+
+    Preserves every `--harden` invariant (stack canary `-11`, loop-budget `-15`, CFI, MMIO)
+    with bit-identical trap iteration and state, while keeping hot GPRs and loop counters in
+    C/WASM locals across back-edges across x64, arm64, mips, ppc, rv64, x86, arm32, and sh4.
     """
     self_call_pat = re.compile(
         r"(?:JANUS_MUSTTAIL\s+)?return\s+" + re.escape(fn_name) + r"\s*\(\s*c\s*\)\s*;"
@@ -1515,86 +1775,275 @@ def _optimize_self_loop_bb(fn_name: str, body: List[str], cpu_ty: str) -> Tuple[
         rewritten.append("    " + self_call_pat.sub("continue;", ln))
     rewritten.append("    }")
 
-    # Optional loop-header register promotion for pure-ALU x64/arm64 self-loops:
-    # hoist hot x64_r64/r32/w64/w32 (or a64_r/r32/w/w32) out of the loop when every non-control
-    # body line is strictly pure register ALU (no memory/bus/import calls, no sub-reg aliases).
-    hoisted_regs = 0
-    if cpu_ty in ("janus_x64_cpu_t", "janus_arm64_cpu_t"):
-        isa = "x64" if cpu_ty == "janus_x64_cpu_t" else "arm64"
+    # Determine ISA promotion mode
+    _LOOP_DIRECT_MAP = {
+        "janus_x86_cpu_t": "x86",
+        "janus_arm32_cpu_t": "arm32",
+        "janus_mips_cpu_t": "mips",
+        "janus_mips_be_cpu_t": "mips",
+        "janus_ppc_cpu_t": "ppc",
+        "janus_ppc_be_cpu_t": "ppc",
+        "janus_rv64_cpu_t": "rv64",
+        "janus_sh4_cpu_t": "sh4",
+    }
+    is_accessor_isa = cpu_ty in ("janus_x64_cpu_t", "janus_arm64_cpu_t")
+    is_direct_isa = cpu_ty in _LOOP_DIRECT_MAP
+    if not (is_accessor_isa or is_direct_isa):
+        return rewritten, 1, 0
+
+    isa = (
+        ("x64" if cpu_ty == "janus_x64_cpu_t" else "arm64")
+        if is_accessor_isa
+        else _LOOP_DIRECT_MAP[cpu_ty]
+    )
+
+    if is_accessor_isa:
         reg_pat = (
             re.compile(r"\bx64_(?P<rw>[rw])(?:64|32)\(\s*c\s*,\s*(?P<idx>\d+)\b")
             if isa == "x64"
             else re.compile(r"\ba64_(?P<rw>[rw])(?:32)?\(\s*c\s*,\s*(?P<idx>\d+)\b")
         )
         field_name = "r" if isa == "x64" else "x"
+        uint_ty = "uint64_t"
         skip_regs: Set[int] = set() if isa == "x64" else {31}
-        can_hoist = True
-        counts: Counter = Counter()
-        written: Set[int] = set()
-        for ln in body:
-            s = ln.strip()
-            if not s or s.startswith("/*") or s.startswith("//"):
-                continue
-            if "janus_harden_bb_gate_fast" in s or s == "c->block_count++;":
-                continue
-            if self_call_pat.search(s):
-                # Allow simple conditional/unconditional self-branch that only inspects flags or local temps
-                if any(tok in s for tok in ("c->r[", "c->x[", "x64_r", "x64_w", "a64_r", "a64_w", "mem_", "on_import")):
-                    can_hoist = False
-                    break
-                continue
-            if s.startswith("JANUS_MUSTTAIL return ") or s.startswith("return "):
-                # Pure exit tail-call
-                if any(tok in s for tok in ("x64_r", "x64_w", "a64_r", "a64_w", "mem_")):
-                    can_hoist = False
-                    break
-                continue
-            if not _is_safe_regcache_line(s, isa):
-                # Allow flag-only x64_rflags checks inside the loop when c->r[] is untouched
-                if not (isa == "x64" and "x64_cc_" in s and "c->r[" not in s and "x64_r" not in s and "x64_w" not in s):
-                    can_hoist = False
-                    break
-                continue
-            for rm in reg_pat.finditer(s):
+        allowed_c_call_re = (
+            re.compile(
+                r"\b(?!x64_[rw](?:64|32)\b|x64_(?:add|sub|logic|inc|dec|shl|shr|sar|rol|ror)_flags\b|x64_cc_[a-z]+\b|janus_x64_nf_)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]"
+            )
+            if isa == "x64"
+            else re.compile(
+                r"\b(?!a64_[rw](?:32)?\b|a64_(?:add|sub|sbc|logic)(?:32|64)_flags\b|a64_cond\b)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]"
+            )
+        )
+    else:
+        field_name, uint_ty, skip_regs = _DIRECT_ARRAY_REG_ISAS[isa]
+        arr_pat = re.compile(r"\bc->" + re.escape(field_name) + r"\[\s*(\d+)\s*\]")
+        assign_pat = re.compile(
+            r"\bc->" + re.escape(field_name) + r"\[\s*(\d+)\s*\]\s*(?:[+\-*/%&|^]|<<|>>)?=(?!=)"
+        )
+        allowed_c_call_re = re.compile(
+            r"\b(?!janus_[a-z0-9]+_nf_|x86_(?:add|sub|logic|inc|dec)_flags\b|x86_cc_[a-z]+\b|a32_(?:add|sub|logic)_flags\b|a32_cond_[a-z]+\b)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]"
+        )
+
+    # Scan entire loop body to verify strictly pure-ALU + control-flow safety
+    can_hoist = True
+    counts: Counter = Counter()
+    written: Set[int] = set()
+    fused_gate_idx: Optional[int] = None
+    fused_gate_halt: str = "c->halted = 1;"
+    harden_line_count = 0
+    block_count_line_count = 0
+    hoist_ctr = False
+    ctr_written = False
+    hoist_pc = False
+    pc_read = False
+    brace_depth = 0
+
+    for idx, ln in enumerate(body):
+        raw_s = ln.strip()
+        if _is_comment_only(raw_s):
+            continue
+        s = _strip_c_comments(raw_s)
+        brace_depth += s.count("{") - s.count("}")
+        if brace_depth < 0:
+            can_hoist = False
+            break
+        gm = _FUSED_GATE_LINE_RE.match(ln)
+        if gm:
+            harden_line_count += 1
+            fused_gate_idx = idx
+            fused_gate_halt = gm.group("halt").strip()
+            continue
+        if "janus_harden" in s or "g_janus_harden" in s:
+            can_hoist = False
+            break
+        if s == "c->block_count++;":
+            block_count_line_count += 1
+            continue
+        if "c->block_count" in s:
+            can_hoist = False
+            break
+        # Reject any memory/bus/import/address-taking/goto/sub-reg aliasing inside the loop
+        for bad in (
+            "mem_", "c->bus", "on_import", "goto ", "&c->", "c->halted",
+            "x64_r8", "x64_w8", "x64_r16", "x64_w16", "x64_push", "x64_pop",
+            "a64_sp",
+        ):
+            if bad in s:
+                can_hoist = False
+                break
+        if not can_hoist:
+            break
+        if is_accessor_isa and ("c->r[" in s or "c->x[" in s):
+            can_hoist = False
+            break
+        if isa == "x86" and any(b in s for b in ("X86_E", "x86_r8", "x86_w8", "x86_r16", "x86_w16", "x86_push", "x86_pop")):
+            can_hoist = False
+            break
+
+        # Strip out self-call and exit tail-calls before checking for unknown `fn(c, ...)` calls
+        s_check = self_call_pat.sub("continue;", s)
+        s_check = _NONSELF_RETURN_RE.sub("return;", s_check)
+        if allowed_c_call_re.search(s_check):
+            can_hoist = False
+            break
+
+        # Track register usage across the line (on both ALU and branch lines!)
+        if is_accessor_isa:
+            for rm in reg_pat.finditer(s_check):
                 ridx = int(rm.group("idx"))
                 if ridx not in skip_regs:
                     counts[ridx] += 1
                     if rm.group("rw") == "w":
                         written.add(ridx)
+        else:
+            for rm in arr_pat.finditer(s_check):
+                ridx = int(rm.group(1))
+                if ridx not in skip_regs:
+                    counts[ridx] += 1
+            for wm in assign_pat.finditer(s_check):
+                ridx = int(wm.group(1))
+                if ridx not in skip_regs:
+                    written.add(ridx)
+            if isa == "ppc" and "c->ctr" in s_check:
+                hoist_ctr = True
+                if re.search(r"\bc->ctr\s*(?:[+\-*/%&|^]|<<|>>)?=(?!=)", s_check):
+                    ctr_written = True
+            if "c->pc" in s_check:
+                hoist_pc = True
+                # Detect any read of c->pc (occurrence not directly on LHS of `=`)
+                for pm in re.finditer(r"\bc->pc\b", s_check):
+                    after = s_check[pm.end():].lstrip()
+                    if not (after.startswith("=") and not after.startswith("==")):
+                        pc_read = True
 
-        hot_regs = [r for r, cnt in counts.most_common(10) if cnt >= 1]
-        if can_hoist and hot_regs:
-            cached = {r: f"_jlh_{r}" for r in sorted(hot_regs)}
-            dirty = sorted(r for r in hot_regs if r in written)
-            flush_stmt = " ".join(f"c->{field_name}[{r}] = {cached[r]};" for r in dirty)
-            hoisted_body: List[str] = [
-                f"    uint64_t {cached[r]} = c->{field_name}[{r}];" for r in sorted(hot_regs)
-            ]
-            hoisted_body.append("    for (;;) {")
-            for ln in body:
-                s = ln.strip()
-                if "janus_harden_bb_gate_fast" in s:
-                    if flush_stmt:
-                        ln_f = ln.replace("return;", f"{flush_stmt} return;")
-                    else:
-                        ln_f = ln
-                    hoisted_body.append("    " + ln_f)
-                elif self_call_pat.search(s):
-                    hoisted_body.append("    " + self_call_pat.sub("continue;", ln))
-                elif s.startswith("JANUS_MUSTTAIL return ") or s.startswith("return "):
-                    if flush_stmt:
-                        hoisted_body.append(f"        {flush_stmt}")
-                    hoisted_body.append("    " + ln)
-                elif not s or s.startswith("/*") or s.startswith("//") or s == "c->block_count++;":
-                    hoisted_body.append("    " + ln)
-                else:
-                    new_ln, _ = _rewrite_regcache_line(ln, cached, isa)
-                    hoisted_body.append("    " + new_ln)
-            hoisted_body.append("    }")
-            rewritten = hoisted_body
-            hoisted_regs = len(hot_regs)
+    if brace_depth != 0:
+        can_hoist = False
 
-    return rewritten, 1, hoisted_regs
+    hot_regs = [r for r, cnt in counts.most_common(14) if cnt >= 1]
+    if not (can_hoist and (hot_regs or hoist_ctr)):
+        return rewritten, 1, 0
+
+    hoist_harden = (harden_line_count == 1 and fused_gate_idx is not None)
+    hoist_blks = (block_count_line_count == 1)
+    # Only hoist c->pc when it is purely written inside the loop (e.g. MIPS/PPC back-edge PC store)
+    hoist_pc = hoist_pc and (not pc_read) and is_direct_isa
+
+    # Hoist local condition flags for pure-ALU x64 / arm64 self-loops so the loop terminator's
+    # flag write + condition branch stay 100% in C/WASM locals with zero NOINLINE helper calls!
+    body_joined = "\n".join(_strip_c_comments(ln.strip()) for ln in body)
+    hoist_x64_rf = (
+        isa == "x64"
+        and "c->rflags" not in body_joined
+        and bool(re.search(r"\bx64_(?:add|sub|inc|dec|logic|rol|ror|shl|shr|sar)_flags\b|\bx64_cc_[a-z]+\b", body_joined))
+    )
+    hoist_a64_nzcv = (
+        isa == "arm64"
+        and "c->nzcv" not in body_joined
+        and "a64_sbc" not in body_joined
+        and bool(re.search(r"\ba64_(?:add|sub|logic)(?:32|64)_flags\b|\ba64_cond\b", body_joined))
+    )
+
+    cached = {r: f"_jlh_{r}" for r in sorted(hot_regs)}
+    dirty = sorted(r for r in hot_regs if r in written)
+    flush_parts: List[str] = [f"c->{field_name}[{r}] = {cached[r]};" for r in dirty]
+    if hoist_x64_rf:
+        flush_parts.append("c->rflags = _jlh_rf;")
+    if hoist_a64_nzcv:
+        flush_parts.append("c->nzcv = _jlh_nzcv;")
+    if hoist_ctr and ctr_written:
+        flush_parts.append("c->ctr = _jlh_ctr;")
+    if hoist_pc:
+        flush_parts.append("c->pc = _jlh_pc;")
+    if hoist_harden:
+        flush_parts.append("g_janus_harden.steps = _jl_steps;")
+    if hoist_blks:
+        flush_parts.append("c->block_count = _jl_blks;")
+    flush_stmt = " ".join(flush_parts)
+
+    hoisted_body: List[str] = []
+    if hoist_harden:
+        # Check pre-existing fault and stack canaries ONCE on loop entry (pure-ALU loop cannot
+        # modify g_janus_harden.frame or last_error, so bit-identical `-11` trap semantics hold).
+        hoisted_body.append(
+            "    if (__builtin_expect("
+            "g_janus_harden.last_error != JANUS_HARDEN_OK || "
+            "(g_janus_harden.canary_enabled && ("
+            "g_janus_harden.frame.head_canary != JANUS_HARDEN_CANARY_VALUE || "
+            "g_janus_harden.frame.magic_xor != (JANUS_HARDEN_CANARY_VALUE ^ JANUS_HARDEN_CANARY_XOR_MASK) || "
+            "g_janus_harden.frame.tail_canary != (~JANUS_HARDEN_CANARY_VALUE))), 0)) {"
+            f" (void)janus_harden_bb_gate_slow(); {fused_gate_halt} return; }}"
+        )
+        hoisted_body.append("    uint64_t _jl_steps = g_janus_harden.steps;")
+        hoisted_body.append("    const uint64_t _jl_max = g_janus_harden.max_blocks;")
+        hoisted_body.append("    const int _jl_ben = g_janus_harden.budget_enabled;")
+    if hoist_blks:
+        hoisted_body.append("    uint64_t _jl_blks = c->block_count;")
+    for r in sorted(hot_regs):
+        hoisted_body.append(f"    {uint_ty} {cached[r]} = c->{field_name}[{r}];")
+    if hoist_x64_rf:
+        hoisted_body.append("    uint64_t _jlh_rf = c->rflags;")
+    if hoist_a64_nzcv:
+        hoisted_body.append("    uint32_t _jlh_nzcv = c->nzcv;")
+    if hoist_ctr:
+        hoisted_body.append("    uint32_t _jlh_ctr = c->ctr;")
+    if hoist_pc:
+        hoisted_body.append("    __typeof__(c->pc) _jlh_pc = c->pc;")
+
+    hoisted_body.append("    for (;;) {")
+    for idx, ln in enumerate(body):
+        s = ln.strip()
+        if hoist_harden and idx == fused_gate_idx:
+            hoisted_body.append(
+                f"        if (__builtin_expect(_jl_ben && _jl_steps >= _jl_max, 0)) {{"
+                f" {flush_stmt} (void)janus_harden_bb_gate_slow(); {fused_gate_halt} return; }}"
+            )
+            hoisted_body.append("        if (_jl_ben) { _jl_steps++; }")
+            continue
+        if hoist_blks and s == "c->block_count++;":
+            hoisted_body.append("        _jl_blks++;")
+            continue
+        if _is_comment_only(s):
+            hoisted_body.append("    " + ln)
+            continue
+
+        # 1. Lower self-call to `continue;`
+        new_ln = self_call_pat.sub("continue;", ln)
+
+        # 2. Rewrite cached registers & local condition flags across the line
+        if is_accessor_isa:
+            new_ln, _ = _rewrite_regcache_line(new_ln, cached, isa)
+            if hoist_x64_rf:
+                new_ln = re.sub(r"\bx64_(add|sub|inc|dec|logic|rol|ror|shl|shr|sar)_flags\(\s*c\s*,", r"janus_x64_in_\1_flags(&_jlh_rf,", new_ln)
+                new_ln = re.sub(r"\bx64_cc_(o|b|e|be|s|p|l|le)\(\s*c\s*\)", r"janus_x64_in_cc_\1(_jlh_rf)", new_ln)
+            if hoist_a64_nzcv:
+                new_ln = re.sub(r"\ba64_(add|sub|logic)(32|64)_flags\(\s*c\s*,", r"janus_a64_in_\1\2_flags(&_jlh_nzcv,", new_ln)
+                new_ln = re.sub(r"\ba64_cond\(\s*c\s*,", "janus_a64_in_cond(_jlh_nzcv,", new_ln)
+        else:
+            def _repl_arr_loop(m: re.Match[str]) -> str:
+                var = cached.get(int(m.group(1)))
+                return var if var else m.group(0)
+
+            new_ln = arr_pat.sub(_repl_arr_loop, new_ln)
+            if hoist_ctr:
+                new_ln = re.sub(r"\bc->ctr\b", "_jlh_ctr", new_ln)
+            if hoist_pc:
+                new_ln = re.sub(r"\bc->pc\b", "_jlh_pc", new_ln)
+
+        # 3. Flush dirty locals + steps + block_count right before EVERY non-self `return`
+        if flush_stmt and "return" in new_ln:
+            def _wrap_ret(m: re.Match[str]) -> str:
+                mt = m.group("mt") or ""
+                rest = m.group("rest") or ""
+                return f"{{ {flush_stmt} {mt}return{rest}; }}"
+
+            new_ln = _NONSELF_RETURN_RE.sub(_wrap_ret, new_ln)
+
+        hoisted_body.append("    " + new_ln)
+
+    hoisted_body.append("    }")
+    hoisted_count = len(hot_regs) + (1 if hoist_ctr else 0)
+    return hoisted_body, 1, hoisted_count
 
 
 def _rewrite_regcache_line(line: str, cached: Dict[int, str], isa: str) -> Tuple[str, int]:
@@ -1686,8 +2135,8 @@ def _optimize_block_reg_cache(body: List[str], isa: str) -> Tuple[List[str], int
         counts: Counter = Counter()
         written: Set[int] = set()
         for ln in span:
-            s = ln.strip()
-            if not s or s.startswith("/*") or s.startswith("//"):
+            s = _strip_c_comments(ln.strip())
+            if _is_comment_only(s):
                 continue
             for rm in reg_pat.finditer(s):
                 ridx = int(rm.group("idx"))
@@ -1708,7 +2157,7 @@ def _optimize_block_reg_cache(body: List[str], isa: str) -> Tuple[List[str], int
         span_accesses = 0
         for ln in span:
             s = ln.strip()
-            if not s or s.startswith("/*") or s.startswith("//"):
+            if _is_comment_only(s):
                 rewritten_span.append(ln)
                 continue
             new_ln, acc = _rewrite_regcache_line(ln, cached, isa)
@@ -1754,12 +2203,15 @@ def optimize_lifted_c_dead_flags_and_regs(
     loop_regs_total = 0
     need_x64_nf_helpers = False
     need_x86_nf_helpers = False
+    need_a64_local_flags = False
 
     _DIRECT_CPU_MAP = {
         "janus_x86_cpu_t": "x86",
         "janus_arm32_cpu_t": "arm32",
         "janus_mips_cpu_t": "mips",
+        "janus_mips_be_cpu_t": "mips",
         "janus_ppc_cpu_t": "ppc",
+        "janus_ppc_be_cpu_t": "ppc",
         "janus_rv64_cpu_t": "rv64",
         "janus_sh4_cpu_t": "sh4",
     }
@@ -1815,6 +2267,11 @@ def optimize_lifted_c_dead_flags_and_regs(
             body, loop_lowered, hoisted = _optimize_self_loop_bb(fn_name, body, cpu_ty)
             self_loops_total += loop_lowered
             loop_regs_total += hoisted
+            if hoisted > 0:
+                if cpu_ty == "janus_x64_cpu_t" and any("janus_x64_in_" in _l for _l in body):
+                    need_x64_nf_helpers = True
+                elif cpu_ty == "janus_arm64_cpu_t" and any("janus_a64_in_" in _l for _l in body):
+                    need_a64_local_flags = True
 
         if enable_reg_cache and hoisted == 0:
             if cpu_ty in ("janus_x64_cpu_t", "janus_arm64_cpu_t"):
@@ -1850,6 +2307,13 @@ def optimize_lifted_c_dead_flags_and_regs(
             result = result[: first_bb.start()] + _NOFLAG_X86_HELPERS_C + "\n" + result[first_bb.start() :]
         else:
             result = _NOFLAG_X86_HELPERS_C + "\n" + result
+
+    if need_a64_local_flags and "JANUS_V15_A64_LOCAL_FLAGS_DEFINED" not in result:
+        first_bb = _BB_FN_HEADER_RE.search(result)
+        if first_bb:
+            result = result[: first_bb.start()] + _LOCAL_ARM64_FLAG_HELPERS_C + "\n" + result[first_bb.start() :]
+        else:
+            result = _LOCAL_ARM64_FLAG_HELPERS_C + "\n" + result
 
     return result, {
         "dead_flags_eliminated": dead_flags_total,

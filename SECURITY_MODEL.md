@@ -1,6 +1,6 @@
 # JANUS-AOT Formal Security & Containment Model
 
-This document specifies the exact security guarantees enforced by `JANUS-AOT` (v1.4.0) under `--harden`, the verification invariants that protect those guarantees across compilation and optimization, and the explicit non-goals outside static AOT containment.
+This document specifies the exact security guarantees enforced by `JANUS-AOT` (v1.5.0) under `--harden`, the verification invariants that protect those guarantees across compilation and optimization, and the explicit non-goals outside static AOT containment.
 
 ## 1. Threat Model
 

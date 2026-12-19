@@ -98,7 +98,8 @@ def test_pass82_notices_and_docs_parity():
             assert mirror.read_bytes() == pkg_notices.read_bytes()
 
     idx = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
-    app = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app = read_all_frontend_js(DOCS_DIR)
     sh = (DOCS_DIR / "handheld_shells.js").read_text(encoding="utf-8")
     hcss = (DOCS_DIR / "handhelds.css").read_text(encoding="utf-8")
     sums = (WASM_DIR / "SHA256SUMS.txt").read_text(encoding="utf-8")

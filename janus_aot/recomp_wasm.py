@@ -313,8 +313,10 @@ def _render_standalone_player_html(
 ) -> str:
     """Render a self-contained single-file HTML5 player for any zero-import JANUS WASM binary."""
     b64 = base64.b64encode(wasm_bytes).decode("ascii")
-    is_vfb = mode in ("vfb", "vfb_audio")
-    is_audio = mode == "vfb_audio"
+    is_vfb = mode in ("vfb", "vfb_audio", "sdl_vfb", "glide", "dx_webgl2")
+    is_audio = mode in ("vfb_audio", "sdl_vfb", "glide", "dx_webgl2")
+    is_webgl2 = mode == "dx_webgl2"
+    is_glide = mode == "glide"
     is_posix = mode == "posix"
     safe_name = driver_name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     safe_arch = arch.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -323,13 +325,17 @@ def _render_standalone_player_html(
         if is_vfb
         else ""
     )
-    audio_btn = (
-        '<button id="btn-audio" type="button">Play 44.1 kHz Audio</button>'
-        if is_audio
-        else ""
-    )
+    extra_btns = ""
+    if is_vfb:
+        extra_btns += '<button id="btn-pause" type="button">Pause</button><button id="btn-reset" type="button">Reset</button>'
+    if is_audio:
+        extra_btns += '<button id="btn-audio" type="button">Audio 44.1 kHz</button>'
+    if is_webgl2:
+        extra_btns += '<button id="btn-wire" type="button">Toggle Wireframe</button>'
+    if is_glide:
+        extra_btns += '<button id="btn-dither" type="button">Toggle 3dfx 16-Bit Dither</button>'
     stdin_block = (
-        '<div style="margin:10px 0"><label for="stdin-in">POSIX stdin:</label> <input id="stdin-in" type="text" value="janus-v14" style="width:260px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;padding:4px 8px;border-radius:4px"></div>'
+        '<div style="margin:10px 0"><label for="stdin-in">POSIX stdin:</label> <input id="stdin-in" type="text" value="janus-v15" style="width:260px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;padding:4px 8px;border-radius:4px"></div>'
         if is_posix
         else ""
     )
@@ -344,7 +350,7 @@ def _render_standalone_player_html(
   .card{{max-width:860px;margin:0 auto;background:#111827;border:1px solid #1f2937;border-radius:10px;padding:20px}}
   h1{{margin:0 0 8px;font-size:1.15rem;color:#38bdf8}}
   .meta{{font-size:0.82rem;color:#94a3b8;margin-bottom:12px}}
-  button{{background:#0ea5e9;color:#082f49;border:0;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer;margin-right:8px}}
+  button{{background:#0ea5e9;color:#082f49;border:0;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer;margin-right:8px;margin-bottom:6px}}
   pre{{background:#020617;border:1px solid #1e293b;border-radius:6px;padding:12px;overflow:auto;max-height:300px;font-size:0.82rem}}
 </style>
 </head>
@@ -354,7 +360,7 @@ def _render_standalone_player_html(
   <div class="meta">ISA: <b>{safe_arch}</b> | Mode: <b>{mode}</b> | Backend: <b>{backend}</b> | Hardened: <b>{"yes (-11..-15)" if hardened else "no"}</b> | Size: <b>{len(wasm_bytes):,} B</b></div>
   <div class="meta" id="sha-line">SHA-256 verifying via WebCrypto...</div>
   {stdin_block}
-  <div><button id="btn-run" type="button">Run Lifted Binary</button>{audio_btn}</div>
+  <div><button id="btn-run" type="button">Run Lifted Binary</button>{extra_btns}</div>
   {canvas_block}
   <pre id="out">Ready.</pre>
 </div>
@@ -364,7 +370,60 @@ const WASM_B64 = "{b64}";
 const MODE = "{mode}";
 function b64ToBytes(s){{const bin=atob(s);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a;}}
 async function sha256Hex(u8){{const d=await crypto.subtle.digest("SHA-256",u8);return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,"0")).join("");}}
-let inst = null;
+let inst = null, paused = false, wireframe = false, dither16 = false, rafId = 0;
+let keysMask = 0, mouseX = 0, mouseY = 0, mouseBtn = 0;
+const KEY_MAP = {{ArrowUp:1,KeyW:1,ArrowDown:2,KeyS:2,ArrowLeft:4,KeyA:4,ArrowRight:8,KeyD:8,Space:16,Enter:32,KeyZ:64,KeyX:128}};
+window.addEventListener("keydown", e => {{ if (KEY_MAP[e.code]) keysMask |= KEY_MAP[e.code]; }});
+window.addEventListener("keyup", e => {{ if (KEY_MAP[e.code]) keysMask &= ~KEY_MAP[e.code]; }});
+function pollGamepad(){{
+  let gpMask = 0;
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const p of pads) {{
+    if (!p) continue;
+    if ((p.axes[1]||0) < -0.4 || p.buttons[12]?.pressed) gpMask |= 1;
+    if ((p.axes[1]||0) >  0.4 || p.buttons[13]?.pressed) gpMask |= 2;
+    if ((p.axes[0]||0) < -0.4 || p.buttons[14]?.pressed) gpMask |= 4;
+    if ((p.axes[0]||0) >  0.4 || p.buttons[15]?.pressed) gpMask |= 8;
+    if (p.buttons[0]?.pressed) gpMask |= 16;
+    if (p.buttons[9]?.pressed) gpMask |= 32;
+  }}
+  return keysMask | gpMask;
+}}
+function blitCanvas(ex){{
+  const cv = document.getElementById("vfb");
+  if (!cv || !ex.janus_wasm_get_fb_ptr) return;
+  const fbPtr = ex.janus_wasm_get_fb_ptr() >>> 0;
+  const w = ex.janus_wasm_get_fb_w ? (ex.janus_wasm_get_fb_w() >>> 0) : 320;
+  const h = ex.janus_wasm_get_fb_h ? (ex.janus_wasm_get_fb_h() >>> 0) : 200;
+  if (cv.width !== w || cv.height !== h) {{ cv.width = w; cv.height = h; }}
+  const src = new Uint8ClampedArray(ex.memory.buffer, fbPtr, w * h * 4);
+  if (MODE === "dx_webgl2") {{
+    const gl = cv.getContext("webgl2");
+    if (gl) {{
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, wireframe ? gl.NEAREST : gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, wireframe ? gl.NEAREST : gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0.02, 0.04, 0.08, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.deleteTexture(tex);
+    }}
+  }}
+  const ctx2d = cv.getContext("2d");
+  if (!ctx2d) return;
+  const img = new ImageData(new Uint8ClampedArray(src), w, h);
+  if (dither16) {{
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {{ d[i] &= 0xF8; d[i+1] &= 0xFC; d[i+2] &= 0xF8; }}
+  }}
+  ctx2d.putImageData(img, 0, 0);
+  if (wireframe) {{
+    ctx2d.strokeStyle = "rgba(56,189,248,0.45)";
+    ctx2d.strokeRect(4, 4, w - 8, h - 8);
+  }}
+}}
 async function runGuest(){{
   const out = document.getElementById("out");
   const bytes = b64ToBytes(WASM_B64);
@@ -391,20 +450,33 @@ async function runGuest(){{
   const blocks = ex.janus_wasm_get_block_count ? (ex.janus_wasm_get_block_count() >>> 0) : 0;
   const faults = ex.janus_wasm_get_fault_count ? (ex.janus_wasm_get_fault_count() >>> 0) : 0;
   const traps = ex.janus_wasm_get_trap_count ? (ex.janus_wasm_get_trap_count() >>> 0) : 0;
-  if (MODE === "vfb" || MODE === "vfb_audio") {{
-    const cv = document.getElementById("vfb");
-    if (cv && ex.janus_wasm_get_fb_ptr) {{
-      const fbPtr = ex.janus_wasm_get_fb_ptr() >>> 0;
-      const w = ex.janus_wasm_get_fb_width ? (ex.janus_wasm_get_fb_width() >>> 0) : 320;
-      const h = ex.janus_wasm_get_fb_height ? (ex.janus_wasm_get_fb_height() >>> 0) : 200;
-      cv.width = w; cv.height = h;
-      const rgba = new Uint8ClampedArray(ex.memory.buffer, fbPtr, w * h * 4);
-      cv.getContext("2d").putImageData(new ImageData(rgba, w, h), 0, 0);
-    }}
+  if (["vfb","vfb_audio","sdl_vfb","glide","dx_webgl2"].includes(MODE)) {{
+    blitCanvas(ex);
+    if (rafId) cancelAnimationFrame(rafId);
+    const loop = () => {{
+      if (!paused && inst && inst.exports.janus_wasm_step_frame) {{
+        const pad = pollGamepad();
+        if (inst.exports.janus_wasm_set_input) inst.exports.janus_wasm_set_input(pad, mouseX, mouseY, mouseBtn);
+        inst.exports.janus_wasm_step_frame(pad);
+        blitCanvas(inst.exports);
+      }}
+      rafId = requestAnimationFrame(loop);
+    }};
+    rafId = requestAnimationFrame(loop);
   }}
   out.textContent = "rc=" + rc + " | blocks=" + blocks + " | faults=" + faults + " | traps=" + traps + " | imports=0\\n\\n" + txText;
 }}
+const cvEl = document.getElementById("vfb");
+if (cvEl) {{
+  cvEl.addEventListener("mousemove", e => {{ const r = cvEl.getBoundingClientRect(); mouseX = Math.round((e.clientX - r.left) * cvEl.width / Math.max(1, r.width)); mouseY = Math.round((e.clientY - r.top) * cvEl.height / Math.max(1, r.height)); }});
+  cvEl.addEventListener("mousedown", () => {{ mouseBtn = 1; }});
+  window.addEventListener("mouseup", () => {{ mouseBtn = 0; }});
+}}
 document.getElementById("btn-run").addEventListener("click", () => runGuest().catch(e => {{ document.getElementById("out").textContent = String(e); }}));
+document.getElementById("btn-pause")?.addEventListener("click", e => {{ paused = !paused; e.target.textContent = paused ? "Resume" : "Pause"; }});
+document.getElementById("btn-reset")?.addEventListener("click", () => {{ paused = false; runGuest().catch(() => {{}}); }});
+document.getElementById("btn-wire")?.addEventListener("click", () => {{ wireframe = !wireframe; }});
+document.getElementById("btn-dither")?.addEventListener("click", () => {{ dither16 = !dither16; }});
 const audioBtn = document.getElementById("btn-audio");
 if (audioBtn) {{
   audioBtn.addEventListener("click", async () => {{
@@ -429,32 +501,82 @@ runGuest().catch(e => {{ document.getElementById("out").textContent = String(e);
 """
 
 
-def _write_wasip2_wit_sidecar(out_wasm: Path, driver_name: str, arch: str) -> Dict[str, Any]:
-    """Emit a standard WASI Preview 2 WIT component interface descriptor and optional component."""
+def _write_wasip2_wit_sidecar(
+    out_wasm: Path,
+    driver_name: str,
+    arch: str,
+    *,
+    component_core_wasm: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Emit a standard WASI Preview 2 WIT descriptor and build a validated `.component.wasm`."""
+    import os as _os
+
     safe_pkg = re.sub(r"[^a-z0-9-]+", "-", driver_name.lower()).strip("-") or "guest"
     wit_path = out_wasm.with_suffix(".wit")
-    wit_text = f"""package janus:{safe_pkg}@1.4.0;
+    wit_text = f"""package janus:{safe_pkg}@1.5.0;
 
 /// WASI Preview 2 component world for JANUS-AOT lifted `{driver_name}` ({arch})
-world janus-guest {{
+world janus-command {{
   include wasi:cli/command@0.2.0;
+}}
+
+world janus-guest {{
+  export run-guest: func() -> s32;
+  export block-count: func() -> u32;
+  export fault-count: func() -> u32;
 }}
 """
     wit_path.write_text(wit_text, encoding="utf-8")
     component_path = out_wasm.with_suffix(".component.wasm")
     component_built = False
+    component_validated = False
     wasm_tools = shutil.which("wasm-tools")
     if wasm_tools:
-        proc = subprocess.run(
-            [wasm_tools, "component", "new", str(out_wasm), "-o", str(component_path)],
-            capture_output=True,
-            text=True,
-        )
-        component_built = proc.returncode == 0 and component_path.is_file()
+        adapter = _os.environ.get("JANUS_WASI_P1_ADAPTER", "").strip()
+        if adapter and Path(adapter).is_file():
+            proc = subprocess.run(
+                [wasm_tools, "component", "new", str(out_wasm), "--adapt", f"wasi_snapshot_preview1={adapter}", "-o", str(component_path)],
+                capture_output=True,
+                text=True,
+            )
+            component_built = proc.returncode == 0 and component_path.is_file()
+        if not component_built and component_core_wasm is not None and component_core_wasm.is_file():
+            with tempfile.TemporaryDirectory(prefix="janus_wasip2_") as td:
+                tdp = Path(td)
+                guest_wit = tdp / "guest.wit"
+                guest_wit.write_text(
+                    f"package janus:{safe_pkg}@1.5.0;\nworld janus-guest {{\n"
+                    "  export run-guest: func() -> s32;\n"
+                    "  export block-count: func() -> u32;\n"
+                    "  export fault-count: func() -> u32;\n}\n",
+                    encoding="utf-8",
+                )
+                emb_wasm = tdp / "embedded.wasm"
+                p1 = subprocess.run(
+                    [wasm_tools, "component", "embed", str(guest_wit), str(component_core_wasm), "-o", str(emb_wasm)],
+                    capture_output=True,
+                    text=True,
+                )
+                if p1.returncode == 0 and emb_wasm.is_file():
+                    p2 = subprocess.run(
+                        [wasm_tools, "component", "new", str(emb_wasm), "-o", str(component_path)],
+                        capture_output=True,
+                        text=True,
+                    )
+                    component_built = p2.returncode == 0 and component_path.is_file()
+        if component_built:
+            pv = subprocess.run(
+                [wasm_tools, "validate", "--features", "all", str(component_path)],
+                capture_output=True,
+                text=True,
+            )
+            component_validated = pv.returncode == 0
     return {
         "wit_path": str(wit_path.resolve()),
         "component_built": component_built,
+        "component_validated": component_validated,
         "component_path": str(component_path.resolve()) if component_built else "",
+        "component_bytes": component_path.stat().st_size if component_built else 0,
     }
 
 
@@ -497,12 +619,14 @@ def recomp_binary_to_wasm(
         extract_side_by_side_disasm,
         run_wasm32_live_node,
         run_wasm32_wasi_node,
+        run_wasm32_wasi_wasmtime,
     )
     from .wasm_direct_emit import compile_lift_direct_to_wasm
 
-    if mode not in ("auto", "sandbox", "posix", "vfb", "vfb_audio"):
+    _VALID_MODES = ("auto", "sandbox", "posix", "vfb", "vfb_audio", "sdl_vfb", "glide", "dx_webgl2")
+    if mode not in _VALID_MODES:
         raise ValueError(
-            f"Invalid recomp-wasm mode {mode!r}; expected auto, sandbox, posix, vfb, or vfb_audio"
+            f"Invalid recomp-wasm mode {mode!r}; expected one of {_VALID_MODES}"
         )
     if target not in ("zero-import", "wasi", "wasip2"):
         raise ValueError(f"Invalid recomp-wasm target {target!r}; expected zero-import, wasi, or wasip2")
@@ -600,17 +724,19 @@ def recomp_binary_to_wasm(
         if is_wasi:
             if resolved_mode == "posix":
                 sandbox_c = _wasm_posix_c_source(lifted, wasi_stdio=True)
-            elif resolved_mode in ("vfb", "vfb_audio"):
+            elif resolved_mode in ("vfb", "vfb_audio", "sdl_vfb", "glide", "dx_webgl2"):
                 raise ValueError(f"--target {target} is supported for sandbox and posix modes, not {resolved_mode!r}")
             else:
                 sandbox_c = _wasm_wasi_sandbox_c_source(lifted)
         else:
             if resolved_mode == "posix":
                 sandbox_c = _wasm_posix_c_source(lifted, wasi_stdio=False)
-            elif resolved_mode == "vfb":
-                sandbox_c = _wasm_vfb_c_source(lifted, enable_audio=False)
-            elif resolved_mode == "vfb_audio":
-                sandbox_c = _wasm_vfb_c_source(lifted, enable_audio=True)
+            elif resolved_mode in ("vfb", "vfb_audio", "sdl_vfb", "glide", "dx_webgl2"):
+                sandbox_c = _wasm_vfb_c_source(
+                    lifted,
+                    enable_audio=(resolved_mode != "vfb"),
+                    profile=resolved_mode,
+                )
             else:
                 sandbox_c = _wasm_sandbox_c_source(lifted)
 
@@ -653,7 +779,41 @@ def recomp_binary_to_wasm(
 
     wasip2_info: Optional[Dict[str, Any]] = None
     if target == "wasip2":
-        wasip2_info = _write_wasip2_wit_sidecar(out_path, drv.name, drv.arch)
+        comp_core_path: Optional[Path] = None
+        if chosen_backend == "clang" and shutil.which("wasm-tools"):
+            # Build companion zero-import core module with WIT component exports (`run-guest`, `block-count`, `fault-count`)
+            comp_base_c = (
+                _wasm_posix_c_source(lifted, wasi_stdio=False)
+                if resolved_mode == "posix"
+                else _wasm_sandbox_c_source(lifted)
+            )
+            comp_shim_c = comp_base_c + (
+                '\n__attribute__((export_name("run-guest"))) int32_t _janus_wit_run_guest(void) { return janus_wasm_run_test(); }\n'
+                '__attribute__((export_name("block-count"))) uint32_t _janus_wit_block_count(void) { return janus_wasm_get_block_count(); }\n'
+                '__attribute__((export_name("fault-count"))) uint32_t _janus_wit_fault_count(void) { return janus_wasm_get_fault_count(); }\n'
+            )
+            with tempfile.TemporaryDirectory(prefix="janus_p2_core_") as p2td:
+                comp_core_path = Path(p2td) / "comp_core.wasm"
+                compile_lifted_c_to_wasm(
+                    comp_shim_c,
+                    comp_core_path,
+                    size_opt=bool(size_opt),
+                    extra_cflags=(
+                        "-DJANUS_NO_MUSTTAIL",
+                        "-D__int128=_BitInt(128)",
+                        "-D__uint128_t=unsigned _BitInt(128)",
+                        "-D__int128_t=signed _BitInt(128)",
+                        "-Wno-unused-const-variable",
+                        "-Wno-parentheses-equality",
+                    ),
+                    use_lto=False,
+                    enable_simd128=bool(enable_simd128),
+                )
+                wasip2_info = _write_wasip2_wit_sidecar(
+                    out_path, drv.name, drv.arch, component_core_wasm=comp_core_path
+                )
+        else:
+            wasip2_info = _write_wasip2_wit_sidecar(out_path, drv.name, drv.arch)
 
     html_out_str = ""
     if emit_html is not None:
@@ -716,6 +876,29 @@ def recomp_binary_to_wasm(
                 argv=argv,
                 preopens=preopens,
             )
+            wt_ok = True
+            if shutil.which("wasmtime"):
+                wt_info = run_wasm32_wasi_wasmtime(
+                    out_path,
+                    stdin_bytes=stdin_bytes,
+                    argv=argv,
+                    preopens=preopens,
+                )
+                wt_ok = bool(wt_info.get("passed")) and (wt_info.get("stdout") == run_info.get("stdout"))
+                result["wasmtime_verify"] = wt_info
+                if wasip2_info and wasip2_info.get("component_built") and wasip2_info.get("component_path"):
+                    cp = wasip2_info["component_path"]
+                    cproc = subprocess.run(
+                        [shutil.which("wasmtime"), "run", "--invoke", "run-guest()", cp],
+                        capture_output=True,
+                        text=True,
+                        timeout=15,
+                    )
+                    wasip2_info["wasmtime_component_invoke_rc"] = cproc.returncode
+                    wasip2_info["wasmtime_component_invoke_out"] = cproc.stdout.strip()
+                    wt_ok = wt_ok and (cproc.returncode == 0)
+            result["node_verify"] = run_info
+            result["passed"] = bool(audit.valid and run_info.get("passed", True) and wt_ok)
         else:
             run_info = run_wasm32_live_node(
                 out_path,
@@ -726,8 +909,8 @@ def recomp_binary_to_wasm(
             tx_raw = bytes.fromhex(run_info.get("tx_hex", "")) if run_info.get("tx_hex") else b""
             run_info["tx_ascii"] = _bytes_to_ascii_preview(tx_raw)
             run_info["detected_sentinel"] = _detect_sentinel(tx_raw)
-        result["node_verify"] = run_info
-        result["passed"] = bool(audit.valid and run_info.get("passed", True))
+            result["node_verify"] = run_info
+            result["passed"] = bool(audit.valid and run_info.get("passed", True))
     else:
         result["passed"] = bool(audit.valid)
     return result

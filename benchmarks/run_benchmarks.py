@@ -340,39 +340,53 @@ const fs = require("fs");
         "rosetta2_explicitly_disabled": True,
     }
 
-    # v1.4.0 Real Lifted Pass (e)/(f)/(g) + Direct-WASM Backend + SIMD128 Benchmarks
+    # v1.5.0 Real Lifted Cross-Runtime + Multi-ISA Pass (g) + Wasmtime + Rosetta 2 + Direct-WASM Benchmarks
     v14_rows: List[Dict[str, Any]] = []
+    v15_cross_rows: List[Dict[str, Any]] = []
+    v15_multi_isa_rows: List[Dict[str, Any]] = []
+    wasmtime_bin = _find_tool(["wasmtime"])
     try:
         import sys as _sys
         if str(REPO_ROOT) not in _sys.path:
             _sys.path.insert(0, str(REPO_ROOT))
         from janus_aot.recomp_wasm import recomp_binary_to_wasm as _recomp_to_wasm
         from janus_aot.wasm_and_packaging import run_wasm32_live_node as _run_zi_node
+        from janus_aot.formats import load_driver as _load_drv
+        from janus_aot.lift_x64 import lift_x64_driver as _lift_x64
+        from janus_aot.lift_arm64 import lift_arm64_driver as _lift_a64
+        from janus_aot.lift_mips_be import lift_mips_be_driver as _lift_mips
+        from janus_aot.lift_ppc_be import lift_ppc_be_driver as _lift_ppc
+        from janus_aot.universal_hardening_and_raw_flash import harden_lifted_c as _harden_c
+        from janus_aot.opt_passes import (
+            devirtualize_indirect_dispatch_c as _opt_pass_e,
+            optimize_lifted_c_dead_flags_and_regs as _opt_pass_g,
+        )
 
-        with tempfile.TemporaryDirectory(prefix="janus_v14_bench_") as td3:
+        with tempfile.TemporaryDirectory(prefix="janus_v15_bench_") as td3:
             t3 = Path(td3)
-            # 1) Real Clang-compiled Linux x86-64 ELF64 40,000-iteration CRC-32 + ChaCha20 hot loop
+            # 1) Real Clang-compiled Linux x86-64 ELF64 200,000-iteration CRC-32 + ChaCha20 hot loop
+            hot_iters = 200000 if quick else 400000
             hot_c = t3 / "hot_loop.c"
             hot_c.write_text(
-                r"""
+                f"""
 #include <stdint.h>
-static void sys_write(int fd, const void *buf, uint64_t len) {
+static void sys_write(int fd, const void *buf, uint64_t len) {{
     register uint64_t rax __asm__("rax") = 1;
     register uint64_t rdi __asm__("rdi") = (uint64_t)fd;
     register uint64_t rsi __asm__("rsi") = (uint64_t)buf;
     register uint64_t rdx __asm__("rdx") = len;
     __asm__ volatile("syscall" : "+a"(rax) : "r"(rdi), "r"(rsi), "r"(rdx) : "rcx", "r11", "memory");
-}
-static void sys_exit(int code) {
+}}
+static void sys_exit(int code) {{
     register uint64_t rax __asm__("rax") = 60;
     register uint64_t rdi __asm__("rdi") = (uint64_t)code;
     __asm__ volatile("syscall" : "+a"(rax) : "r"(rdi) : "rcx", "r11", "memory");
-    for (;;) {}
-}
-void _start(void) {
+    for (;;) {{}}
+}}
+void _start(void) {{
     uint32_t crc = 0xFFFFFFFFu;
     uint32_t a = 0x61707865u, b = 0x3320646eu, c = 0x79622d32u, d = 0x6b206574u;
-    for (uint32_t i = 0u; i < 40000u; i++) {
+    for (uint32_t i = 0u; i < {hot_iters}u; i++) {{
         uint32_t x = (crc ^ (i * 2654435761u)) & 0xFFu;
         x = (x & 1u) ? ((x >> 1) ^ 0xEDB88320u) : (x >> 1);
         x = (x & 1u) ? ((x >> 1) ^ 0xEDB88320u) : (x >> 1);
@@ -381,16 +395,16 @@ void _start(void) {
         c += d; b ^= c; b = (b << 12) | (b >> 20);
         a += b; d ^= a; d = (d << 8)  | (d >> 24);
         c += d; b ^= c; b = (b << 7)  | (b >> 25);
-    }
+    }}
     uint32_t res = (crc ^ 0xFFFFFFFFu) ^ a ^ b ^ c ^ d;
     char out[16];
     const char *hex = "0123456789abcdef";
     out[0]='B'; out[1]='E'; out[2]='N'; out[3]='C'; out[4]='H'; out[5]=':';
     for (int k = 0; k < 8; k++) out[6 + k] = hex[(res >> ((7 - k) * 4)) & 0xFu];
-    out[14] = '\n';
+    out[14] = '\\n';
     sys_write(1, out, 15);
     sys_exit(0);
-}
+}}
 """,
                 encoding="utf-8",
             )
@@ -409,7 +423,6 @@ void _start(void) {
                      str(hot_o), "-o", str(hot_elf)],
                     check=True, capture_output=True,
                 )
-                # Node timing runner that times in-process WebAssembly execution (amortizing Node startup)
                 bench_exec_js = t3 / "bench_exec.cjs"
                 bench_exec_js.write_text(
                     'const fs = require("fs");\n'
@@ -479,6 +492,235 @@ void _start(void) {
                         hot_medians["lifted_x64_harden_unopt"] / hot_medians["lifted_x64_harden_pass_efg"], 2
                     )
 
+                # 1b) Cross-runtime head-to-head on exact same 200k-iter kernel:
+                # Native ARM64 clang -O2 vs Rosetta 2 x86_64 vs JANUS WASM V8 vs JANUS WASI Wasmtime
+                host_hot_c = t3 / "host_hot.c"
+                host_hot_c.write_text(
+                    f"""
+#include <stdint.h>
+#include <stdio.h>
+#include <time.h>
+int main(void) {{
+    struct timespec ts0, ts1;
+    clock_gettime(CLOCK_MONOTONIC, &ts0);
+    uint32_t crc = 0xFFFFFFFFu;
+    uint32_t a = 0x61707865u, b = 0x3320646eu, c = 0x79622d32u, d = 0x6b206574u;
+    for (uint32_t i = 0u; i < {hot_iters}u; i++) {{
+        uint32_t x = (crc ^ (i * 2654435761u)) & 0xFFu;
+        x = (x & 1u) ? ((x >> 1) ^ 0xEDB88320u) : (x >> 1);
+        x = (x & 1u) ? ((x >> 1) ^ 0xEDB88320u) : (x >> 1);
+        crc = (crc >> 8) ^ x;
+        a += b; d ^= a; d = (d << 16) | (d >> 16);
+        c += d; b ^= c; b = (b << 12) | (b >> 20);
+        a += b; d ^= a; d = (d << 8)  | (d >> 24);
+        c += d; b ^= c; b = (b << 7)  | (b >> 25);
+    }}
+    clock_gettime(CLOCK_MONOTONIC, &ts1);
+    double ms = ((double)(ts1.tv_sec - ts0.tv_sec) * 1e3) + ((double)(ts1.tv_nsec - ts0.tv_nsec) / 1e6);
+    uint32_t res = (crc ^ 0xFFFFFFFFu) ^ a ^ b ^ c ^ d;
+    printf("BENCH:%08x %.4f\\n", res, ms);
+    return 0;
+}}
+""",
+                    encoding="utf-8",
+                )
+                sys_clang = shutil.which("/usr/bin/clang") or clang
+                nat_hot = t3 / "host_hot_arm64"
+                subprocess.run([sys_clang, "-O2", str(host_hot_c), "-o", str(nat_hot)], check=True, capture_output=True)
+                nat_ms: List[float] = []
+                nat_tag = ""
+                for _ in range(n_runs):
+                    out_line = subprocess.run([str(nat_hot)], check=True, capture_output=True, text=True).stdout.strip()
+                    nat_tag, ms_s = out_line.split()
+                    nat_ms.append(float(ms_s))
+                assert nat_tag == expected_hot_out, f"Native mismatch: {nat_tag} != {expected_hot_out}"
+                v15_cross_rows.append({
+                    "runtime": "Native ARM64 (clang -O2)",
+                    "mode": "native",
+                    "hardened": False,
+                    "median_ms": round(statistics.median(nat_ms), 4),
+                    "ci95_ms": list(_bootstrap_ci95(nat_ms)),
+                    "output": nat_tag,
+                })
+                # Rosetta 2 x86-64 baseline on macOS ARM64 (strictly comparison baseline)
+                if shutil.which("arch") and Path("/usr/bin/clang").is_file():
+                    ros_bin = t3 / "host_hot_x86_64"
+                    rc_r = subprocess.run(["/usr/bin/clang", "-arch", "x86_64", "-O2", str(host_hot_c), "-o", str(ros_bin)], capture_output=True)
+                    if rc_r.returncode == 0:
+                        r_ms: List[float] = []
+                        r_tag = ""
+                        ok_r = True
+                        for _ in range(n_runs):
+                            rp = subprocess.run(["arch", "-x86_64", str(ros_bin)], capture_output=True, text=True)
+                            if rp.returncode != 0:
+                                ok_r = False
+                                break
+                            r_tag, ms_s = rp.stdout.strip().split()
+                            r_ms.append(float(ms_s))
+                        if ok_r and r_tag == expected_hot_out:
+                            v15_cross_rows.append({
+                                "runtime": "Rosetta 2 x86-64 (comparison baseline)",
+                                "mode": "rosetta2",
+                                "hardened": False,
+                                "median_ms": round(statistics.median(r_ms), 4),
+                                "ci95_ms": list(_bootstrap_ci95(r_ms)),
+                                "output": r_tag,
+                            })
+                for rrow in v14_rows:
+                    if rrow["name"].startswith("lifted_x64_"):
+                        v15_cross_rows.append({
+                            "runtime": f"JANUS WASM V8 ({rrow['name'].replace('lifted_x64_', '')})",
+                            "mode": "zero-import-wasm-v8",
+                            "hardened": True,
+                            "median_ms": rrow["exec_median_ms"],
+                            "ci95_ms": rrow["exec_ci95_ms"],
+                            "output": rrow["output"],
+                        })
+                if wasmtime_bin:
+                    wasi_wp = t3 / "hot_wasi.wasm"
+                    _recomp_to_wasm(
+                        hot_elf, wasi_wp, mode="posix", target="wasi", harden=True, strict=True,
+                        size_opt=True, opt_hot_loops=True, verify_node=False,
+                    )
+                    wt_ms: List[float] = []
+                    wt_tag = ""
+                    for _ in range(max(3, min(n_runs, 5))):
+                        tw0 = time.perf_counter()
+                        wp_run = subprocess.run([wasmtime_bin, "run", str(wasi_wp)], check=True, capture_output=True, text=True, timeout=60)
+                        wt_ms.append((time.perf_counter() - tw0) * 1000.0)
+                        wt_tag = wp_run.stdout.strip()
+                    assert wt_tag == expected_hot_out, f"Wasmtime mismatch: {wt_tag} != {expected_hot_out}"
+                    v15_cross_rows.append({
+                        "runtime": "JANUS WASI (Wasmtime CLI, cold process)",
+                        "mode": "wasi-wasmtime",
+                        "hardened": True,
+                        "median_ms": round(statistics.median(wt_ms), 4),
+                        "ci95_ms": list(_bootstrap_ci95(wt_ms)),
+                        "output": wt_tag,
+                    })
+
+                # 1c) 4-ISA Pass (g) Multi-Architecture Hot-Loop Benchmark (x86_64, arm64, mips_be, ppc_be)
+                # Run 12,000 iterations x 40 outer calls (= 480,000 loop rounds) so even unoptimized
+                # tail-recursive MIPS/PPC builds stay within WebAssembly's native call stack limit.
+                arx_chunk = 3000
+                arx_outer = 200 if quick else 400
+                arx_rounds = arx_chunk * arx_outer
+                arx_src = f"""
+#include <stdint.h>
+uint32_t arx_loop(uint32_t n) {{
+    uint32_t a = 0x13579bdfu, b = 0x2468ace0u, c = 0xfedcba98u;
+    for (uint32_t i = 0; i < n; i++) {{
+        a = (a + b) ^ (i * 0x9e3779b1u);
+        b = ((b << 7) | (b >> 25)) + c;
+        c = (c ^ a) + 0x7f4a7c15u;
+    }}
+    return a ^ b ^ c;
+}}
+"""
+                (t3 / "arx.c").write_text(arx_src, encoding="utf-8")
+                isa_specs = [
+                    ("x86_64", "x86_64-unknown-linux-gnu", "elf_x86_64", _lift_x64,
+                     "janus_x64_cpu_t", "janus_x64_bus_t", "janus_x64_bus_map",
+                     f"c.r[7] = {arx_chunk}u; c.r[4] = 0x101F00ULL;",
+                     "c.r[0]"),
+                    ("arm64", "aarch64-unknown-linux-gnu", "aarch64linux", _lift_a64,
+                     "janus_arm64_cpu_t", "janus_arm64_bus_t", "janus_arm64_bus_map",
+                     f"c.x[0] = {arx_chunk}u; c.sp = 0x101F00ULL; c.x[30] = 0xDEAD0000ULL;",
+                     "c.x[0]"),
+                    ("mips_be", "mips-unknown-linux-gnu", "elf32btsmip", _lift_mips,
+                     "janus_mips_cpu_t", "janus_bus_t", "janus_bus_map",
+                     f"c.gpr[4] = {arx_chunk}u; c.gpr[29] = 0x101F00u; c.gpr[31] = 0xDEAD0000u;",
+                     "c.gpr[2]"),
+                    ("ppc_be", "powerpc-unknown-linux-gnu", "elf32ppc", _lift_ppc,
+                     "janus_ppc_be_cpu_t", "janus_bus_t", "janus_bus_map",
+                     f"c.gpr[3] = {arx_chunk}u; c.gpr[1] = 0x101F00u; c.lr = 0xDEAD0000u;",
+                     "c.gpr[3]"),
+                ]
+                arx_node = t3 / "arx_node.cjs"
+                arx_node.write_text(
+                    'const fs = require("fs");\n'
+                    '(async () => {\n'
+                    '  const [wp, nStr] = process.argv.slice(2);\n'
+                    '  const n = Number(nStr) || 5;\n'
+                    '  const mod = await WebAssembly.compile(fs.readFileSync(wp));\n'
+                    '  const times = [];\n'
+                    '  let out = 0;\n'
+                    '  for (let i = 0; i < n + 1; i++) {\n'
+                    '    const { exports: ex } = await WebAssembly.instantiate(mod, {});\n'
+                    '    const t0 = performance.now();\n'
+                    '    out = ex.run_arx() >>> 0;\n'
+                    '    const dt = performance.now() - t0;\n'
+                    '    if (i >= 1) times.push(dt);\n'
+                    '  }\n'
+                    '  console.log(JSON.stringify({ out: out.toString(16).padStart(8, "0"), times }));\n'
+                    '})();\n',
+                    encoding="utf-8",
+                )
+                for isa_name, triple, lld_m, lift_fn, cpu_t, bus_t, map_fn, setup_c, ret_expr in isa_specs:
+                    o_p = t3 / f"arx_{isa_name}.o"
+                    e_p = t3 / f"arx_{isa_name}.elf"
+                    c_flags = [clang, f"--target={triple}", "-O2", "-ffreestanding", "-fno-stack-protector", "-fno-pic", "-fno-pie"]
+                    if isa_name == "x86_64":
+                        c_flags.append("-mno-red-zone")
+                    elif isa_name == "mips_be":
+                        c_flags.extend(["-mips32r2", "-mno-abicalls"])
+                    subprocess.run(c_flags + ["-c", str(t3 / "arx.c"), "-o", str(o_p)], check=True, capture_output=True)
+                    subprocess.run([ld_lld, "-m", lld_m, "-static", "-nostdlib", "-e", "arx_loop", str(o_p), "-o", str(e_p)], check=True, capture_output=True)
+                    drv = _load_drv(e_p)
+                    lres = lift_fn(drv, prefix=f"ja_{isa_name}", strict=True)
+                    hc_unopt = _harden_c(lres).lift.c_source
+                    hc_opt, opt_st = _opt_pass_e(hc_unopt)
+                    meds_pair = {}
+                    dig_pair = {}
+                    for variant, src_code in [("unopt", hc_unopt), ("pass_g", hc_opt)]:
+                        import re as _re
+                        m_fn = _re.search(rf"static\s+void\s+(ja_{isa_name}_(?:call|run|exec))\s*\(", src_code)
+                        call_fn = m_fn.group(1) if m_fn else f"ja_{isa_name}_call"
+                        wrap_p = t3 / f"w_{isa_name}_{variant}.c"
+                        wrap_p.write_text(
+                            src_code
+                            + f'\nstatic uint8_t arx_ram_{variant}[8192];\n'
+                            + f'__attribute__((export_name("run_arx"))) uint32_t run_arx(void) {{\n'
+                            + f'  uint8_t *ram = arx_ram_{variant};\n'
+                            + f'  {bus_t} bus; __builtin_memset(&bus, 0, sizeof(bus));\n'
+                            + f'  {map_fn}(&bus, 0x100000u, 8192u, ram, JANUS_MEM_RAM);\n'
+                            + f'  uint32_t acc = 0x12345678u;\n'
+                            + f'  for (int rep = 0; rep < {arx_outer}; ++rep) {{\n'
+                            + f'    {cpu_t} c; __builtin_memset(&c, 0, sizeof(c));\n'
+                            + f'    c.bus = &bus;\n'
+                            + f'    janus_harden_reset();\n'
+                            + f'    janus_harden_set_max_blocks(5000000ULL);\n'
+                            + f'    {setup_c}\n'
+                            + f'    {call_fn}(&c, 0x{lres.entry_va:x}ULL);\n'
+                            + f'    acc = ((acc << 5) | (acc >> 27)) ^ (uint32_t)({ret_expr});\n'
+                            + f'  }}\n'
+                            + f'  return acc;\n'
+                            + f'}}\n',
+                            encoding="utf-8",
+                        )
+                        out_w = t3 / f"arx_{isa_name}_{variant}.wasm"
+                        subprocess.run(
+                            [clang, "--target=wasm32", "-Oz", "-nostdlib",
+                             "-Wl,--no-entry", "-Wl,--export-dynamic", "-Wl,--strip-all",
+                             str(wrap_p), "-o", str(out_w)],
+                            check=True, capture_output=True,
+                        )
+                        pr = subprocess.run([node, str(arx_node), str(out_w), "5"], check=True, capture_output=True, text=True, timeout=60)
+                        ji = json.loads(pr.stdout.strip())
+                        meds_pair[variant] = round(statistics.median(ji["times"]), 3)
+                        dig_pair[variant] = ji["out"]
+                    assert dig_pair["unopt"] == dig_pair["pass_g"] and dig_pair["pass_g"] != "00000000", f"{isa_name} Pass(g) mismatch: {dig_pair}"
+                    v15_multi_isa_rows.append({
+                        "isa": isa_name,
+                        "rounds": arx_rounds,
+                        "unopt_ms": meds_pair["unopt"],
+                        "pass_g_ms": meds_pair["pass_g"],
+                        "speedup_x": round(meds_pair["unopt"] / max(meds_pair["pass_g"], 0.001), 2),
+                        "hoisted_regs": int(opt_st.get("self_loop_regs_hoisted", opt_st.get("loop_regs_hoisted", 0))),
+                        "self_loops": int(opt_st.get("self_loops_lowered", 0)),
+                        "digest": dig_pair["pass_g"],
+                    })
+
                 # 2) Pure-Python Direct-WASM backend vs Clang backend on 1975 PDP-11 a.out
                 for bname in ("direct-wasm", "clang"):
                     wp = t3 / f"pdp11_{bname.replace('-', '_')}.wasm"
@@ -506,6 +748,19 @@ void _start(void) {
     except Exception as _v14_exc:
         results["v14_lifted_benchmarks_error"] = str(_v14_exc)
     results["v14_lifted_benchmarks"] = v14_rows
+    results["v15_cross_runtime"] = v15_cross_rows
+    results["v15_multi_isa_pass_g"] = v15_multi_isa_rows
+    # Attach 14-ISA diff_oracle receipt summary if present
+    oracle_p = REPO_ROOT / "benchmarks" / "diff_oracle_14isa_receipt.json"
+    if oracle_p.is_file():
+        od = json.loads(oracle_p.read_text(encoding="utf-8"))
+        results["diff_oracle_14isa"] = {
+            "isas_tested": int(od.get("isa_count", len(od.get("isas", {})))),
+            "total_trials": int(od.get("total_trials", 0)),
+            "total_instructions": int(od.get("total_instructions_checked", 0)),
+            "total_mismatches": sum(len(v.get("mismatches", [])) for v in od.get("isas", {}).values()),
+            "mutation_sensitivity_caught": bool(od.get("mutation_sensitivity_caught", False)),
+        }
 
     results["sha256_of_workloads"] = hashlib.sha256(
         json.dumps(results["configs"], sort_keys=True).encode("utf-8")
@@ -537,7 +792,7 @@ def render_latex_table(results: Dict[str, Any]) -> str:
         lines.extend([
             r"\begin{table}[t]",
             r"\centering",
-            r"\caption{JANUS-AOT v1.4.0 real lifted WebAssembly benchmarks: Pass (e)/(f)/(g) hot-loop optimization, SIMD128, and zero-toolchain Direct-WASM vs.\ Clang.}",
+            r"\caption{JANUS-AOT v1.5.0 real lifted WebAssembly benchmarks: Pass (e)/(f)/(g) SSA loop hoisting, SIMD128, and zero-toolchain Direct-WASM vs.\ Clang.}",
             r"\label{tab:bench_v14}",
             r"\scriptsize",
             r"\begin{tabular}{@{}lrrrr@{}}",
@@ -550,6 +805,25 @@ def render_latex_table(results: Dict[str, Any]) -> str:
             run_s = f"{row['exec_median_ms']:.2f}" if row["exec_median_ms"] > 0 else "verified"
             lines.append(
                 f"\\texttt{{{esc}}} & {row['raw_bytes']:,} & {row['gzip_bytes']:,} & {row['compile_ms']:.1f} & {run_s} \\\\"
+            )
+        lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}", ""])
+    m_rows = results.get("v15_multi_isa_pass_g") or []
+    if m_rows:
+        lines.extend([
+            r"\begin{table}[t]",
+            r"\centering",
+            r"\caption{JANUS-AOT v1.5.0 Pass (g) cross-ISA SSA loop hoisting under full \texttt{--harden} in Node.js V8 WebAssembly (bit-exact across all 4 ISAs).}",
+            r"\label{tab:bench_v15_isa}",
+            r"\scriptsize",
+            r"\begin{tabular}{@{}lrrrrr@{}}",
+            r"\toprule",
+            r"\textbf{Guest ISA} & \textbf{Hoisted} & \textbf{Unopt (ms)} & \textbf{Pass (g) (ms)} & \textbf{Speedup} & \textbf{Digest} \\",
+            r"\midrule",
+        ])
+        for row in m_rows:
+            esc = str(row["isa"]).replace("_", r"\_")
+            lines.append(
+                f"\\texttt{{{esc}}} & {row['hoisted_regs']} & {row['unopt_ms']:.2f} & {row['pass_g_ms']:.2f} & {row['speedup_x']:.2f}$\\times$ & \\texttt{{{row['digest']}}} \\\\"
             )
         lines.extend([r"\bottomrule", r"\end{tabular}", r"\end{table}", ""])
     return "\n".join(lines)

@@ -50,6 +50,9 @@ PASS75_11_WASMS = [
 
 
 def _extract_app_modules(app_js: Path) -> dict[str, dict]:
+    _cat = app_js.parent / "js" / "wasm_catalog.js"
+    if _cat.is_file():
+        app_js = _cat
     if not shutil.which("node"):
         pytest.skip("Node.js not available")
     script = (
@@ -111,6 +114,8 @@ def _validate_pass75_frontend(
         "avr_atmega328p_arduino_uno",
         "pic18_picdem_industrial_lab",
         "msp430_infusion_pump_medical",
+        "tms320_ultrasound_doppler_dsp",
+        "tricore_aurix_ecu_etcs",
     }
     for key, fname, expected_cat in PASS75_11_WASMS:
         assert key in modules, f"Missing Pass 75 WASM_MODULES entry: {key}"
@@ -447,7 +452,8 @@ def test_pass75_roland_source_invariants_notices_and_frontend_parity():
         pytest.skip("Standalone janus-aot checkout without docs/")
 
     index_txt = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
-    app_txt = (DOCS_DIR / "app.js").read_text(encoding="utf-8")
+    from janus_aot.tests._frontend_js import read_all_frontend_js
+    app_txt = read_all_frontend_js(DOCS_DIR)
     for name, txt in (("index.html", index_txt), ("app.js", app_txt)):
         assert "\u2014" not in txt and "\u2013" not in txt, f"Forbidden em/en dash in {name}"
 
