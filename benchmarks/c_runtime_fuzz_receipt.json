@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "compiler": "/opt/homebrew/opt/llvm/bin/clang",
+  "mode": "libfuzzer+asan+ubsan",
+  "duration_budget_s": 20,
+  "elapsed_s": 22.624,
+  "returncode": 0,
+  "executed_units": 411777,
+  "peak_edge_cov": 210,
+  "asan_ubsan_findings": 0,
+  "passed": true,
+  "surfaces": [
+    "runtime_eh.h (FDE/callsite/action/CFI/RTTI/VEH)",
+    "runtime_signals.h (sigaction/sigaltstack/sigframe/setjmp/longjmp/fibers)",
+    "runtime_atomics_llsc.h (atomic fetch_add/CAS/LL-SC 32-64-128)",
+    "POSIX VFS path normalization invariants"
+  ]
+}

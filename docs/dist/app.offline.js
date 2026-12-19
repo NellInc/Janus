@@ -6654,6 +6654,7 @@
   const dropOutput = document.getElementById("drop-output");
   const dropViewCBtn = document.getElementById("drop-view-c");
   const dropViewDiffBtn = document.getElementById("drop-view-diff");
+  const dropViewCfgBtn = document.getElementById("drop-view-cfg");
   const dropViewMetaBtn = document.getElementById("drop-view-meta");
   const dropCopyCBtn = document.getElementById("drop-copy-c");
   const dropDownloadCBtn = document.getElementById("drop-download-c");
@@ -6800,10 +6801,87 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     return pyodideReadyPromise;
   }
 
+  function buildSourceMapAndCfgText(res) {
+    const src = String((res && res.c_source) || "");
+    if (!src) {
+      return "/* No lifted C source available for SourceMap v3 + CFG extraction. Lift an ELF, PE, a.out, or firmware sample first. */";
+    }
+    const lines = src.split("\n");
+    const blocks = [];
+    const guards = [];
+    const bbRe = /(?:^|\s)(?:static\s+int\s+|void\s+)?(?:[A-Za-z0-9_]+_)?(?:B_|_blk_|bb_)([0-9a-fA-F]{1,16})\b/;
+    const gotoRe = /\b(?:goto\s+|return\s+)?(?:[A-Za-z0-9_]+_)?(?:B_|_blk_|bb_)([0-9a-fA-F]{1,16})\b/g;
+    const vaRe = /\b0x([0-9a-fA-F]{2,16})[uU]?[lL]*\b/;
+    const trapRe = /(JANUS_HARDEN_ERR_[A-Z_]+|return\s+-1[1-5]\b|block_count\s*[+><=]|canary|cfi_valid|mem_read|mem_write)/;
+    let curBlock = null;
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      const bm = ln.match(bbRe);
+      if (bm && (ln.includes("(") || ln.trim().endsWith(":"))) {
+        curBlock = { va: "0x" + bm[1].toLowerCase(), cLine: i + 1, edges: new Set(), traps: [] };
+        blocks.push(curBlock);
+      } else if (curBlock) {
+        let gm;
+        gotoRe.lastIndex = 0;
+        while ((gm = gotoRe.exec(ln)) !== null) {
+          const tgt = "0x" + gm[1].toLowerCase();
+          if (tgt !== curBlock.va) curBlock.edges.add(tgt);
+        }
+      }
+      const tm = ln.match(trapRe);
+      if (tm && guards.length < 48) {
+        const vam = ln.match(vaRe);
+        guards.push({ cLine: i + 1, guard: tm[1], va: vam ? "0x" + vam[1].toLowerCase() : (curBlock ? curBlock.va : "-") });
+        if (curBlock && curBlock.traps.length < 4) curBlock.traps.push(tm[1]);
+      }
+    }
+    const smEntries = blocks.slice(0, 64).map((b) => ({
+      guest_va: b.va,
+      generated_c_line: b.cLine,
+      out_edges: Array.from(b.edges).slice(0, 6),
+      harden_guards: b.traps,
+    }));
+    const smV3 = {
+      version: 3,
+      file: `${res.filename || "lifted"}_lifted.c`,
+      sources: [res.filename || "guest.bin"],
+      arch: res.arch || "unknown",
+      entry_va: res.entry_va || "0x0",
+      block_count: blocks.length || (res.block_count || 0),
+      harden_annotations: guards.length,
+      mappings_preview: smEntries,
+    };
+    const out = [
+      `/* JANUS-AOT v1.6.0 Live SourceMap v3 + Basic-Block CFG & --harden Trap Inspector */`,
+      `/* Binary: ${res.filename} (${res.format || "?"} / ${res.arch || "?"})  Entry: ${res.entry_va || "0x0"}  Blocks: ${blocks.length || res.block_count || 0}  Guards: ${guards.length} */`,
+      "",
+      "=== Guest VA -> Lifted C99 Line & CFG Edges ===",
+    ];
+    if (blocks.length === 0) {
+      out.push("  (Single-function or pre-verified .wasm module; inspect JSON summary below.)");
+    } else {
+      for (const b of blocks.slice(0, 48)) {
+        const edges = b.edges.size ? ` -> [${Array.from(b.edges).slice(0, 6).join(", ")}]` : " -> [ret/exit]";
+        const tr = b.traps.length ? `  {guards: ${b.traps.join(", ")}}` : "";
+        out.push(`  ${b.va.padEnd(12)} C:${String(b.cLine).padStart(5)}${edges}${tr}`);
+      }
+      if (blocks.length > 48) out.push(`  ... (${blocks.length - 48} additional basic blocks omitted from preview)`);
+    }
+    if (guards.length) {
+      out.push("", "=== --harden Guard & Trap Site Inventory ===");
+      for (const g of guards.slice(0, 24)) {
+        out.push(`  C:${String(g.cLine).padStart(5)}  VA ${g.va.padEnd(12)}  ${g.guard}`);
+      }
+    }
+    out.push("", "=== SourceMap v3 Structured Metadata ===", JSON.stringify(smV3, null, 2));
+    return out.join("\n");
+  }
+
   function renderDropView() {
     if (!lastDropResult || !dropOutput) return;
     if (dropViewCBtn) dropViewCBtn.classList.toggle("is-active", activeDropView === "c");
     if (dropViewDiffBtn) dropViewDiffBtn.classList.toggle("is-active", activeDropView === "diff");
+    if (dropViewCfgBtn) dropViewCfgBtn.classList.toggle("is-active", activeDropView === "cfg");
     if (dropViewMetaBtn) dropViewMetaBtn.classList.toggle("is-active", activeDropView === "meta");
 
     if (activeDropView === "c") {
@@ -6823,11 +6901,13 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     } else if (activeDropView === "diff") {
       if (lastDropResult.opt_diff) {
         const st = lastDropResult.opt_stats || {};
-        const hdr = `/* Pass (e)/(f) Live Optimizer Diff: dead_flags=${st.dead_flags_eliminated || 0}, reg_loads_cached=${st.reg_loads_cached || 0}, bb_gates_fused=${st.bb_gates_fused || 0}, direct_fastpaths=${st.direct_fastpaths || 0} */\n\n`;
+        const hdr = `/* Pass (e)/(f)/(g+) Live Optimizer Diff: dead_flags=${st.dead_flags_eliminated || 0}, reg_loads_cached=${st.reg_loads_cached || 0}, bb_gates_fused=${st.bb_gates_fused || 0}, multiblock_loops=${st.multiblock_loops_hoisted || 0}, direct_fastpaths=${st.direct_fastpaths || 0} */\n\n`;
         dropOutput.textContent = hdr + lastDropResult.opt_diff;
       } else {
-        dropOutput.textContent = "/* No Pass (e)/(f) diff available for this input (enable Pass e/f hot-loop opt and lift a binary sample such as Linux x86-64 ELF, POSIX+VFS x64 ELF, or 1975 PDP-11 a.out). */";
+        dropOutput.textContent = "/* No Pass (e)/(f)/(g+) diff available for this input (enable Pass e/f/g hot-loop opt and lift a binary sample such as Linux x86-64 ELF, POSIX+VFS x64 ELF, or 1975 PDP-11 a.out). */";
       }
+    } else if (activeDropView === "cfg") {
+      dropOutput.textContent = buildSourceMapAndCfgText(lastDropResult);
     } else {
       const summary = {
         filename: lastDropResult.filename,
@@ -7253,7 +7333,8 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
         dropStatusPill.textContent = `PARSED ${res.format} (${res.arch})`;
       }
       const hasC = Boolean(res.ok && res.lifted && res.c_source);
-      const canDirectWasm = Boolean(res.ok && res.lifted && lastDropRawBytes && (res.arch === "pdp11" || res.arch === "x86_64" || res.arch === "arm64" || res.arch === "riscv64"));
+      const DIRECT_WASM_ISAS = new Set(["x86_64", "x86_32", "arm64", "arm32", "riscv64", "mips_be", "ppc_be", "m68k", "sh4", "s390x", "pdp11", "mos6502", "z80", "pi32v2"]);
+      const canDirectWasm = Boolean(res.ok && res.lifted && lastDropRawBytes && DIRECT_WASM_ISAS.has(res.arch));
       if (dropCopyCBtn) dropCopyCBtn.disabled = !hasC;
       if (dropDownloadCBtn) dropDownloadCBtn.disabled = !hasC;
       if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = !canDirectWasm;
@@ -7410,6 +7491,12 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
         renderDropView();
       });
     }
+    if (dropViewCfgBtn) {
+      dropViewCfgBtn.addEventListener("click", () => {
+        activeDropView = "cfg";
+        renderDropView();
+      });
+    }
     if (dropViewMetaBtn) {
       dropViewMetaBtn.addEventListener("click", () => {
         activeDropView = "meta";
@@ -7531,9 +7618,30 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
 (function () {
   "use strict";
 
-  const DATA = window.JANUS_SITE_DATA;
-  if (!DATA) return;
   const WASM_MODULES = window.JANUS_WASM_MODULES || {};
+  const LAZY_ASSETS = (() => {
+    try {
+      const el = document.getElementById("janus-lazy-assets");
+      return el ? JSON.parse(el.textContent || "{}") : {};
+    } catch (_) {
+      return {};
+    }
+  })();
+  async function copyText(text, btn, defaultLabel) {
+    if (window.JANUS_COPY_TEXT) return window.JANUS_COPY_TEXT(text, btn, defaultLabel);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (btn) {
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = defaultLabel; }, 1500);
+      }
+    } catch (_) {
+      if (btn) {
+        btn.textContent = "Select text";
+        setTimeout(() => { btn.textContent = defaultLabel; }, 1500);
+      }
+    }
+  }
 
   async function browserGzipCompress(bytes) {
     if (typeof CompressionStream === "function") {
@@ -7781,6 +7889,7 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
   const wasmPs2ResetBtn = document.getElementById("wasm-ps2-reset-btn");
   const wasmCon6PauseBtn = document.getElementById("wasm-con6-pause-btn");
   const wasmCon6AudioBtn = document.getElementById("wasm-con6-audio-btn");
+  const wasmRecordWavBtn = document.getElementById("wasm-record-wav-btn");
   const wasmCon6PulseBtn = document.getElementById("wasm-con6-pulse-btn");
   const wasmCon6ResetBtn = document.getElementById("wasm-con6-reset-btn");
   const wasmModelBtns = [
@@ -8196,6 +8305,9 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
       },
       pushInt16(pcm16, frameCount) {
         if (!pcm16 || frameCount <= 0) return;
+        if (window.__janusWavCapture) {
+          window.__janusWavCapture(pcm16, frameCount, sampleRate, channels);
+        }
         if (ctx.state !== "running") {
           this.nextT = ctx.currentTime + 0.035;
           return;
@@ -8414,8 +8526,84 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     return window.JANUS_CLI_RUNNERS;
   }
   async function ensureDropLifter() {
-    await loadLocalScriptOnce("js/drop_lifter.js?v=110", () => !!window.JANUS_DROP_LIFTER);
+    await loadLocalScriptOnce("js/drop_lifter.js?v=116", () => !!window.JANUS_DROP_LIFTER);
     return window.JANUS_DROP_LIFTER;
+  }
+  const HANDHELD_KEYS = new Set([
+    "gba_arkanoid", "tobu_gameboy", "pocketstation_arm7_lcd", "nintendo_ds_arm9_dual_3d",
+    "sony_psp_allegrex_gu_3d", "switch_tegra_maxwell_3d", "switch2_ampere_3d",
+    "virtualboy_v810_stereo_3d", "sega_master_system_gamegear", "palmpilot_palmos_68k_prc",
+    "symbian_psion_epoc_e32", "ios_armv7_android_bilateral",
+  ]);
+  const GBA_CARTRIDGE_KEYS = new Set(["gba_arkanoid", "tobu_gameboy", "nes_2a03_ppu_apu"]);
+  let _catalogDetailsPromise = null;
+  let _catalogHydratedCallbacks = [];
+  function ensureCatalogDetails() {
+    if (!window.JANUS_WASM_CATALOG_SLIM) return Promise.resolve(true);
+    if (_catalogDetailsPromise) return _catalogDetailsPromise;
+    const url = LAZY_ASSETS.catalogDetails || "data/wasm_catalog_details.json?v=116";
+    _catalogDetailsPromise = fetch(url)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((det) => {
+        if (det && typeof det === "object") {
+          for (const [k, fields] of Object.entries(det)) {
+            if (WASM_MODULES[k]) Object.assign(WASM_MODULES[k], fields);
+          }
+          window.JANUS_WASM_CATALOG_SLIM = false;
+          for (const cb of _catalogHydratedCallbacks) {
+            try { cb(); } catch (_) {}
+          }
+          _catalogHydratedCallbacks = [];
+        }
+        return true;
+      })
+      .catch(() => false);
+    return _catalogDetailsPromise;
+  }
+  let _pageShellPromise = null;
+  function ensurePageShell() {
+    if (window.JANUS_COPY_TEXT && window.JANUS_SITE_DATA) return Promise.resolve();
+    if (_pageShellPromise) return _pageShellPromise;
+    _pageShellPromise = loadLocalScriptOnce(LAZY_ASSETS.janusData || "data/janus-data.js?v=116", () => !!window.JANUS_SITE_DATA)
+      .then(() => loadLocalScriptOnce(LAZY_ASSETS.pageShell || "js/page_shell.js?v=116", () => !!window.JANUS_COPY_TEXT))
+      .catch(() => {});
+    return _pageShellPromise;
+  }
+  function ensureHandheldShells(key) {
+    if (!HANDHELD_KEYS.has(key)) return Promise.resolve(null);
+    return loadLocalScriptOnce(LAZY_ASSETS.handheldShells || "handheld_shells.js?v=116", () => !!window.JANUS_HANDHELD_SHELLS)
+      .then(() => {
+        if (activeWasmKey === key && window.JANUS_HANDHELD_SHELLS) {
+          syncHandheldShell(key, activeModelByDemo[key] || 0);
+        }
+        return window.JANUS_HANDHELD_SHELLS || null;
+      })
+      .catch(() => null);
+  }
+  let _gbaScriptPromise = null;
+  function ensureGbaCartridgeUi(key) {
+    if (!GBA_CARTRIDGE_KEYS.has(key)) return Promise.resolve(null);
+    if (window.JanusGBA) return Promise.resolve(window.JanusGBA);
+    if (_gbaScriptPromise) return _gbaScriptPromise;
+    _gbaScriptPromise = new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = LAZY_ASSETS.gba || "gba.js?v=116";
+      s.dataset.defaults = "1";
+      s.dataset.janus = "catalogue";
+      s.dataset.link = "wss://link.janusrecomp.org/link/v1";
+      s.async = true;
+      s.onload = () => {
+        if (GBA_CARTRIDGE_KEYS.has(activeWasmKey)) syncWasmSpec(activeWasmKey);
+        resolve(window.JanusGBA || null);
+      };
+      s.onerror = () => resolve(null);
+      document.head.appendChild(s);
+    });
+    return _gbaScriptPromise;
+  }
+  async function ensureWavRecorder() {
+    await loadLocalScriptOnce(LAZY_ASSETS.wavRecorder || "js/wav_recorder.js?v=116", () => !!window.JANUS_WAV_RECORDER);
+    return window.JANUS_WAV_RECORDER || null;
   }
   function stopDataVisAnim() {
     if (window.JANUS_DATA_VIS) window.JANUS_DATA_VIS.stopDataVisAnim();
@@ -8508,12 +8696,26 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
   async function loadWasmModule(key) {
     const spec = WASM_MODULES[key];
     if (wasmCache.has(spec.url)) return wasmCache.get(spec.url);
+    if (!window.crypto?.subtle) throw new Error("SHA-256 verification requires HTTPS or localhost.");
     const fetchUrl = spec.sha256 ? `${spec.url}?v=${spec.sha256.slice(0, 8)}` : spec.url;
     const resp = await fetch(fetchUrl);
     if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${spec.url}`);
-    const bytes = await resp.arrayBuffer();
-    const [mod, shaHex] = await Promise.all([WebAssembly.compile(bytes), sha256Hex(bytes)]);
-    if (!window.crypto?.subtle) throw new Error("SHA-256 verification requires HTTPS or localhost.");
+    const ct = (resp.headers.get("content-type") || "").toLowerCase();
+    let mod, bytes, shaHex;
+    if (typeof WebAssembly.compileStreaming === "function" && ct.includes("application/wasm")) {
+      const respClone = resp.clone();
+      const bytesP = respClone.arrayBuffer();
+      const [streamMod, rawBytes] = await Promise.all([
+        WebAssembly.compileStreaming(resp).catch(() => null),
+        bytesP,
+      ]);
+      bytes = rawBytes;
+      shaHex = await sha256Hex(bytes);
+      mod = streamMod || await WebAssembly.compile(bytes);
+    } else {
+      bytes = await resp.arrayBuffer();
+      [mod, shaHex] = await Promise.all([WebAssembly.compile(bytes), sha256Hex(bytes)]);
+    }
     if (shaHex !== spec.sha256) throw new Error("SHA-256 mismatch. This demo was not started.");
     const imports = WebAssembly.Module.imports(mod);
     if (imports.length) throw new Error("Unexpected host imports. This demo was not started.");
@@ -8791,34 +8993,49 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
 
   function readDemoKeyFromUrl() {
     try {
+      const qs = new URLSearchParams(window.location.search).get("demo");
+      if (qs && WASM_MODULES[qs]) return qs;
       const hash = String(window.location.hash || "");
       const m = hash.match(/(?:^#|&)(?:demo=)([^&]+)/);
       if (m) {
         const decoded = decodeURIComponent(m[1]);
         if (WASM_MODULES[decoded]) return decoded;
       }
-      const qs = new URLSearchParams(window.location.search).get("demo");
-      if (qs && WASM_MODULES[qs]) return qs;
     } catch (_) {}
     return null;
+  }
+
+  function buildDemoPermalink(key, modeIdx) {
+    const params = new URLSearchParams();
+    if (key && WASM_MODULES[key]) params.set("demo", key);
+    const m = typeof modeIdx === "number" ? modeIdx : (activeModelByDemo[key] || 0);
+    if (m > 0) params.set("mode", String(m));
+    const searchEl = document.getElementById("demo-search");
+    const q = searchEl && searchEl.value ? searchEl.value.trim() : "";
+    if (q) params.set("q", q);
+    const qs = params.toString();
+    return `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}#live-wasm`;
   }
 
   function updateDemoUrlHash(key) {
     if (!key || !WASM_MODULES[key]) return;
     try {
-      const targetHash = `#demo=${encodeURIComponent(key)}`;
       const params = new URLSearchParams(window.location.search);
-      const hadDemoQuery = params.has("demo");
-      if (hadDemoQuery) params.delete("demo");
-      const qs = params.toString();
-      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${targetHash}`;
-      if ((window.location.hash !== targetHash || hadDemoQuery) && window.history && window.history.replaceState) {
+      params.set("demo", key);
+      const m = activeModelByDemo[key] || 0;
+      if (m > 0) params.set("mode", String(m));
+      else params.delete("mode");
+      const nextUrl = `${window.location.pathname}?${params.toString()}#demo=${encodeURIComponent(key)}`;
+      if (window.history && window.history.replaceState) {
         window.history.replaceState(null, "", nextUrl);
       }
     } catch (_) {}
   }
 
   function classifyDemoFilters(key, spec, cat) {
+    if (spec && spec._era && spec._isa && spec._type) {
+      return { era: spec._era, isa: spec._isa, demoType: spec._type };
+    }
     const title = (spec && spec.title) || "";
     const desc = (spec && spec.desc) || "";
     const hist = (spec && spec.history) || "";
@@ -8891,19 +9108,31 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
 
     // Pre-compute deterministic era, ISA family, workload type, and full-text index once for instant 139-demo search
     const tabMeta = new Map();
-    wasmTabs.forEach((tab) => {
-      const key = tab.dataset.wasm;
-      const spec = WASM_MODULES[key] || {};
-      const cls = classifyDemoFilters(key, spec, tab.dataset.wasmCat || "");
-      tab.dataset.era = cls.era;
-      tab.dataset.isa = cls.isa;
-      tab.dataset.demoType = cls.demoType;
-      const haystack = [
-        key, tab.textContent, spec.title || "", spec.desc || "",
-        spec.credit || "", spec.consoleTag || "", cls.era, cls.isa, cls.demoType,
-      ].join(" ").toLowerCase();
-      tabMeta.set(tab, { cls, haystack });
+    const rebuildTabIndex = () => {
+      wasmTabs.forEach((tab) => {
+        const key = tab.dataset.wasm;
+        const spec = WASM_MODULES[key] || {};
+        const cls = classifyDemoFilters(key, spec, tab.dataset.wasmCat || "");
+        tab.dataset.era = cls.era;
+        tab.dataset.isa = cls.isa;
+        tab.dataset.demoType = cls.demoType;
+        const haystack = [
+          key, tab.textContent, spec.title || "", spec.desc || "",
+          spec.credit || "", spec.consoleTag || "", cls.era, cls.isa, cls.demoType,
+        ].join(" ").toLowerCase();
+        tabMeta.set(tab, { cls, haystack });
+      });
+    };
+    rebuildTabIndex();
+    _catalogHydratedCallbacks.push(() => {
+      rebuildTabIndex();
+      if (drawer && !drawer.hidden) filter();
     });
+    const initQ = new URLSearchParams(window.location.search).get("q");
+    if (initQ && search) {
+      search.value = initQ;
+      ensureCatalogDetails().then(() => { rebuildTabIndex(); filter(); });
+    }
 
     function syncProvPills(baseMatches) {
       const curProv = source ? source.value : "all";
@@ -9447,6 +9676,16 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     if (wasmPs2ResetBtn) wasmPs2ResetBtn.hidden = !isPs2;
     if (wasmCon6PauseBtn) wasmCon6PauseBtn.hidden = !isCon6;
     if (wasmCon6AudioBtn) wasmCon6AudioBtn.hidden = !isCon6;
+    if (wasmRecordWavBtn) {
+      const isAudioCapable = isCon6 || isDoom || isGba || isNg || isGb || isPs4;
+      wasmRecordWavBtn.hidden = !isAudioCapable;
+      if (!isAudioCapable && window.JANUS_WAV_RECORDER?.isRecording()) {
+        window.JANUS_WAV_RECORDER.stopAndDownload(true);
+        wasmRecordWavBtn.textContent = "Record .wav";
+        wasmRecordWavBtn.setAttribute("aria-pressed", "false");
+        wasmRecordWavBtn.classList.remove("is-active");
+      }
+    }
     if (wasmCon6PulseBtn) {
       wasmCon6PulseBtn.hidden = !isCon6;
       wasmCon6PulseBtn.textContent = spec.pulseLabel || "Chime / Pulse (Space)";
@@ -9517,6 +9756,59 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
       wasmSdlStage.classList.toggle("is-handheld-dmg", key === "tobu_gameboy");
       wasmSdlStage.classList.toggle("is-handheld-gba", key === "gba_arkanoid");
       syncHandheldShell(key, curModel);
+      ensureHandheldShells(key);
+      ensureGbaCartridgeUi(key);
+      if (window.JANUS_WASM_CATALOG_SLIM) {
+        ensureCatalogDetails().then(() => {
+          if (activeWasmKey === key) {
+            const s = WASM_MODULES[key];
+            if (wasmHistoryEl && wasmHistoryBox) {
+              const h = s.history ? String(s.history).trim() : "";
+              wasmHistoryBox.hidden = !h;
+              wasmHistoryEl.textContent = h;
+            }
+            if (wasmDescEl && s.desc) wasmDescEl.textContent = s.desc;
+            if (wasmInstructionsEl && wasmInstructionsBox) {
+              const ins = (s.instructions || s.inputLabel || "").trim();
+              wasmInstructionsBox.hidden = !ins;
+              wasmInstructionsEl.textContent = ins;
+            }
+            if (wasmMetaEl && s.meta) wasmMetaEl.textContent = s.meta;
+            if (wasmRunBtn && s.runLabel) wasmRunBtn.textContent = s.runLabel;
+            if (wasmCreditRow && s.credit) {
+              wasmCreditRow.hidden = false;
+              if (wasmCreditLink && wasmCreditText) {
+                if (s.creditUrl) {
+                  wasmCreditLink.hidden = false; wasmCreditLink.href = s.creditUrl; wasmCreditLink.textContent = s.credit;
+                  wasmCreditText.hidden = true; wasmCreditText.textContent = "";
+                } else {
+                  wasmCreditLink.hidden = true; wasmCreditLink.removeAttribute("href"); wasmCreditLink.textContent = "";
+                  wasmCreditText.hidden = false; wasmCreditText.textContent = s.credit;
+                }
+              }
+              if (wasmCreditLicense) {
+                wasmCreditLicense.hidden = !s.creditLicense;
+                wasmCreditLicense.textContent = s.creditLicense || "";
+              }
+            }
+            if (s.mode === "six_console_3d" && Array.isArray(s.modelButtons)) {
+              const cm = activeModelByDemo[key] || 0;
+              wasmModelBtns.forEach((btn, idx) => {
+                if (!btn) return;
+                if (idx < s.modelButtons.length) {
+                  btn.hidden = false;
+                  btn.textContent = s.modelButtons[idx];
+                  btn.setAttribute("aria-pressed", String(idx === cm));
+                  btn.classList.toggle("is-active", idx === cm);
+                }
+              });
+              syncModeCycleUi();
+            }
+            if (wasmUserInput && s.defaultInput && !wasmUserInput.value) wasmUserInput.value = s.defaultInput;
+            if (wasmInputLabel && s.inputLabel) wasmInputLabel.textContent = s.inputLabel;
+          }
+        });
+      }
 
     }
     if (wasmFullscreenBtn) wasmFullscreenBtn.hidden = !stageVisible;
@@ -12410,7 +12702,7 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
               mask |= 16;
               if (con6PulseFrames > 0) con6PulseFrames--;
             }
-            if (spec.modelButtons) mask |= (((activeModelByDemo[myKey] || 0) & 7) << 5);
+            if (spec.modelButtons || activeModelByDemo[myKey]) mask |= (((activeModelByDemo[myKey] || 0) & 7) << 5);
             const afEst = aRate === 44100 ? 735 : 800;
             let steps = 0;
             const con6AudSteps = (con6Audio && con6Audio.ctx.state === "running") ? con6Audio.stepsNeeded(afEst, 2) : -1;
@@ -12517,13 +12809,81 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
 
   if (wasmTabs.length && wasmRunBtn) {
     initWasmProvenanceUi();
+    const urlParams = new URLSearchParams(window.location.search);
     const urlDemoKey = readDemoKeyFromUrl();
     const initialDemoKey = urlDemoKey || "directx_9_10_11_12";
-    if (urlDemoKey && new URLSearchParams(window.location.search).has("demo")) {
+    const urlModeNum = Number(urlParams.get("mode"));
+    if (Number.isInteger(urlModeNum) && urlModeNum > 0) {
+      activeModelByDemo[initialDemoKey] = urlModeNum;
+    }
+    if (urlDemoKey) {
       updateDemoUrlHash(urlDemoKey);
     }
     syncWasmSpec(initialDemoKey);
-    Promise.resolve(startSelectedDemo(initialDemoKey)).catch(() => {});
+    Promise.resolve(startSelectedDemo(initialDemoKey)).then(async () => {
+      if (Number.isInteger(urlModeNum) && urlModeNum > 0) {
+        await ensureCatalogDetails();
+        const sp = WASM_MODULES[initialDemoKey];
+        if (sp && sp.mode === "six_console_3d") executeActiveWasm(`hw_model_${urlModeNum}`);
+        else if (sp && sp.mode === "directx_9_10_11_12" && DX_CYCLE_ACTIONS[urlModeNum]) executeActiveWasm(DX_CYCLE_ACTIONS[urlModeNum]);
+      }
+    }).catch(() => {});
+    // Hydrate lazy catalog prose and lower-page interactive shell after first paint
+    const scheduleIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
+    scheduleIdle(() => { ensureCatalogDetails(); });
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          ensurePageShell();
+        }
+      }, { rootMargin: "300px 0px" });
+      for (const id of ["matrix", "architectures", "catalogue", "hardening", "tooling"]) {
+        const el = document.getElementById(id);
+        if (el) io.observe(el);
+      }
+    }
+    scheduleIdle(() => { ensurePageShell(); });
+    document.querySelectorAll(".hero-quick-chip[data-quick-demo]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const k = chip.getAttribute("data-quick-demo");
+        if (!k) return;
+        const tab = document.querySelector(`.wasm-tab[data-wasm="${k}"]`);
+        if (tab) tab.click();
+      });
+    });
+    if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      }, { once: true });
+    }
+    if (wasmRecordWavBtn) {
+      wasmRecordWavBtn.addEventListener("click", async () => {
+        const rec = await ensureWavRecorder();
+        if (!rec) return;
+        if (rec.isRecording()) {
+          const res = rec.stopAndDownload(false);
+          wasmRecordWavBtn.textContent = res.ok ? `Saved ${res.seconds}s .wav` : "Record .wav";
+          wasmRecordWavBtn.setAttribute("aria-pressed", "false");
+          wasmRecordWavBtn.classList.remove("is-active");
+          setTimeout(() => {
+            if (!rec.isRecording()) wasmRecordWavBtn.textContent = "Record .wav";
+          }, 2200);
+        } else {
+          if (activeWasmKey && WASM_MODULES[activeWasmKey]?.mode === "six_console_3d" && !con6Audio) {
+            executeActiveWasm("con6_audio_toggle");
+          }
+          rec.start(activeWasmKey, (res) => {
+            wasmRecordWavBtn.textContent = res && res.ok ? `Saved ${res.seconds}s .wav` : "Record .wav";
+            wasmRecordWavBtn.setAttribute("aria-pressed", "false");
+            wasmRecordWavBtn.classList.remove("is-active");
+          });
+          wasmRecordWavBtn.textContent = "Stop & Save .wav";
+          wasmRecordWavBtn.setAttribute("aria-pressed", "true");
+          wasmRecordWavBtn.classList.add("is-active");
+        }
+      });
+    }
     if (initialDemoKey !== "directx_9_10_11_12") {
       const liveSec = document.getElementById("live-wasm");
       if (liveSec) setTimeout(() => liveSec.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
@@ -12538,7 +12898,7 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     if (wasmShareBtn) {
       let shareResetTimer = 0;
       wasmShareBtn.addEventListener("click", () => {
-        const shareUrl = `${window.location.origin}${window.location.pathname}#demo=${encodeURIComponent(activeWasmKey)}`;
+        const shareUrl = buildDemoPermalink(activeWasmKey);
         updateDemoUrlHash(activeWasmKey);
         const flashLabel = (label) => {
           wasmShareBtn.textContent = label;

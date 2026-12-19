@@ -25,6 +25,7 @@ import gzip
 import hashlib
 from pathlib import Path
 import re
+import struct
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .lift_x86 import LiftResult
@@ -141,6 +142,34 @@ OP_I32_WRAP_I64 = 0xA7
 OP_I64_EXTEND_I32_S = 0xAC
 OP_I64_EXTEND_I32_U = 0xAD
 
+# Floating-point (f32 / f64) IEEE-754 WebAssembly 1.0 opcodes
+OP_F32_CONST = 0x43
+OP_F64_CONST = 0x44
+OP_F64_EQ = 0x61
+OP_F64_NE = 0x62
+OP_F64_LT = 0x63
+OP_F64_GT = 0x64
+OP_F64_LE = 0x65
+OP_F64_GE = 0x66
+OP_F64_ABS = 0x99
+OP_F64_NEG = 0x9A
+OP_F64_SQRT = 0x9F
+OP_F64_ADD = 0xA0
+OP_F64_SUB = 0xA1
+OP_F64_MUL = 0xA2
+OP_F64_DIV = 0xA3
+OP_I64_TRUNC_F64_S = 0xB0
+OP_I64_TRUNC_F64_U = 0xB1
+OP_F32_CONVERT_I64_S = 0xB4
+OP_F32_DEMOTE_F64 = 0xB6
+OP_F64_CONVERT_I64_S = 0xB9
+OP_F64_CONVERT_I64_U = 0xBA
+OP_F64_PROMOTE_F32 = 0xBB
+OP_I32_REINTERPRET_F32 = 0xBC
+OP_I64_REINTERPRET_F64 = 0xBD
+OP_F32_REINTERPRET_I32 = 0xBE
+OP_F64_REINTERPRET_I64 = 0xBF
+
 
 def uleb128(n: int) -> bytes:
     if n < 0:
@@ -210,6 +239,10 @@ class WasmFuncCode:
     def i64_const(self, val: int) -> None:
         self.buf.append(OP_I64_CONST)
         self.buf.extend(sleb128(_s64(val)))
+
+    def f64_const(self, val: float) -> None:
+        self.buf.append(OP_F64_CONST)
+        self.buf.extend(struct.pack("<d", float(val)))
 
     def local_get(self, idx: int) -> None:
         self.buf.append(OP_LOCAL_GET)
@@ -419,6 +452,7 @@ _TOKEN_RE = re.compile(
     r"\s*(?:"
     r"(?P<COMMENT>//[^\n]*|/\*[\s\S]*?\*/)"
     r"|(?P<HEX>0[xX][0-9a-fA-F]+[uUlL]*)"
+    r"|(?P<FLOAT>(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?[fFlL]?|[0-9]+[eE][+-]?[0-9]+[fFlL]?)"
     r"|(?P<DEC>[0-9]+[uUlL]*)"
     r"|(?P<STR>\"(?:\\.|[^\"\\])*\")"
     r"|(?P<CHAR>'(?:\\.|[^'\\])*')"
@@ -431,6 +465,7 @@ _C_TYPE_WORDS = {
     "void", "char", "short", "int", "long", "signed", "unsigned",
     "uint8_t", "uint16_t", "uint32_t", "uint64_t",
     "int8_t", "int16_t", "int32_t", "int64_t", "size_t", "uintptr_t",
+    "float", "double",
     "const", "volatile", "static", "inline",
 }
 
@@ -746,6 +781,9 @@ class _CParser:
         if t.kind in ("HEX", "DEC"):
             self.i += 1
             return ("int", _parse_int_lit(t.val))
+        if t.kind == "FLOAT":
+            self.i += 1
+            return ("float", float(t.val.rstrip("fFlL")))
         if t.kind == "CHAR":
             self.i += 1
             ch = t.val[1:-1]
@@ -774,6 +812,42 @@ CTX_OFF_PC = MEM_CTX_BASE + 264
 CTX_OFF_SP = MEM_CTX_BASE + 272
 CTX_OFF_HALTED = MEM_CTX_BASE + 280
 CTX_OFF_BLOCKS = MEM_CTX_BASE + 288
+# Extended per-ISA scalar register slots (m68k/ppc/sh4/s390x/mips/6502/z80) and XMM registers
+CTX_EXTRA_SLOTS: Dict[str, int] = {
+    "a": MEM_CTX_BASE + 0,       # 6502/Z80 accumulator -> reg slot 0
+    "x": MEM_CTX_BASE + 8,       # 6502 X -> reg slot 1
+    "b": MEM_CTX_BASE + 8,       # Z80 B -> reg slot 1
+    "y": MEM_CTX_BASE + 16,      # 6502 Y -> reg slot 2
+    "c": MEM_CTX_BASE + 16,      # Z80 C -> reg slot 2
+    "d": MEM_CTX_BASE + 24,      # Z80 D -> reg slot 3
+    "e": MEM_CTX_BASE + 32,      # Z80 E -> reg slot 4
+    "h": MEM_CTX_BASE + 40,      # Z80 H -> reg slot 5
+    "l": MEM_CTX_BASE + 48,      # Z80 L -> reg slot 6
+    "f": CTX_OFF_FLAGS,          # Z80 F flags
+    "p": CTX_OFF_FLAGS,          # 6502 P flags
+    "cc": CTX_OFF_FLAGS,         # s390x CC
+    "cr": CTX_OFF_FLAGS,         # PPC CR
+    "t_bit": CTX_OFF_FLAGS,      # SH-4 T bit
+    "lr": MEM_CTX_BASE + 304,    # PPC LR
+    "ctr": MEM_CTX_BASE + 312,   # PPC CTR
+    "xer": MEM_CTX_BASE + 320,   # PPC XER
+    "pr": MEM_CTX_BASE + 328,    # SH-4 PR
+    "gbr": MEM_CTX_BASE + 336,   # SH-4 GBR
+    "mach": MEM_CTX_BASE + 344,  # SH-4 MACH
+    "macl": MEM_CTX_BASE + 352,  # SH-4 MACL
+    "hi": MEM_CTX_BASE + 360,    # MIPS HI
+    "lo": MEM_CTX_BASE + 368,    # MIPS LO
+    "s": CTX_OFF_SP,             # 6502 stack pointer S
+    "insn_count": MEM_CTX_BASE + 376,  # Pi32v2 insn counter
+    "rets": MEM_CTX_BASE + 384,        # Pi32v2 return address register
+    "ssp": MEM_CTX_BASE + 392,         # Pi32v2 supervisor SP
+    "usp": MEM_CTX_BASE + 400,         # Pi32v2 user SP
+    "reti": MEM_CTX_BASE + 408,        # Pi32v2 interrupt return
+    "psr": CTX_OFF_FLAGS,              # Pi32v2 PSR flags
+}
+MEM_XMM_LO_BASE = MEM_CTX_BASE + 0x300  # 16 x i64 (0x1300..0x137F)
+MEM_XMM_HI_BASE = MEM_CTX_BASE + 0x380  # 16 x i64 (0x1380..0x13FF)
+MEM_M68K_AREG_BASE = MEM_CTX_BASE + 64  # m68k a[0..7] -> slots 8..15
 
 MEM_TX_BUF = 0x4000           # 32 KiB stdout / TX capture buffer
 MEM_TX_CAP = 32768
@@ -802,8 +876,8 @@ PDP11_N = 0x0008
 
 _BB_HEADER_ANY_RE = re.compile(
     r"^(?:static\s+)?(?:JANUS_NOINLINE\s+)?void\s+"
-    r"(?P<fn>(?:B64_[0-9a-fA-F]+|B32_[0-9a-fA-F]+|[A-Za-z_][A-Za-z0-9_]*_bb_[0-9a-fA-F]+))"
-    r"\s*\(\s*(?P<ty>janus_[a-z0-9]+_cpu_t)\s*\*c\s*\)\s*\{$",
+    r"(?P<fn>(?:B64_[0-9a-fA-F]+|B32_[0-9a-fA-F]+|B_[0-9a-fA-F]+|[A-Za-z_][A-Za-z0-9_]*_(?:bb|blk)_[0-9a-fA-F]+))"
+    r"\s*\(\s*(?P<ty>janus_[a-z0-9_]+_cpu_t)\s*\*(?:c|cpu)\s*\)\s*\{$",
     re.MULTILINE,
 )
 
@@ -932,8 +1006,8 @@ class _DirectWasmCompiler:
         va_l = 0
         off_l = fc.alloc_local(I64)
 
-        # Stack window for POSIX/x64/arm64/rv64: [0x40000000 .. 0x40010000) -> guest RAM tail
-        if self.arch in ("x86_64", "arm64", "riscv64"):
+        # Stack window for 32/64-bit ISAs: [0x40000000 .. 0x40010000) -> guest RAM tail
+        if self.arch in ("x86_64", "x86_32", "arm64", "arm32", "riscv64", "mips_be", "ppc_be", "m68k", "sh4", "s390x"):
             fc.local_get(va_l)
             fc.i64_const(0x40000000)
             fc.op(OP_I64_GE_U)
@@ -971,8 +1045,8 @@ class _DirectWasmCompiler:
         fc.end()
         fc.end()
 
-        # 16-bit/32-bit flat RAM fallback for PDP-11 / Pi32v2 low addresses [0 .. 0x10000)
-        if self.arch in ("pdp11", "pi32v2") and self.image_base == 0:
+        # 16-bit/32-bit flat RAM fallback for PDP-11 / 6502 / Z80 / Pi32v2 low addresses [0 .. 0x10000)
+        if self.arch in ("pdp11", "pi32v2", "mos6502", "6502", "z80"):
             fc.local_get(va_l)
             fc.i64_const(0x10000)
             fc.op(OP_I64_LT_U)
@@ -1430,24 +1504,28 @@ class _DirectWasmCompiler:
         toks = _tokenize_c(body_src)
         stmts = _CParser(toks).parse_stmts("EOF")
         fc = WasmFuncCode([], [])
-        locals_map: Dict[str, Tuple[int, bool]] = {}  # var_name -> (local_idx, is_signed)
+        locals_map: Dict[str, Tuple[int, bool, bool]] = {}  # var_name -> (local_idx, is_signed, is_float)
         loop_stack: List[int] = []  # nesting depth offsets for break/continue
 
-        def get_local(name: str, is_signed: bool = False) -> int:
+        def get_local(name: str, is_signed: bool = False, is_float: bool = False) -> int:
             if name not in locals_map:
-                locals_map[name] = (fc.alloc_local(I64), is_signed)
+                locals_map[name] = (fc.alloc_local(F64 if is_float else I64), is_signed, is_float)
             return locals_map[name][0]
 
-        def reg_addr_from_idx(idx_expr: tuple) -> Optional[int]:
+        def reg_addr_from_idx(idx_expr: tuple, base: int = MEM_CTX_BASE) -> Optional[int]:
             if idx_expr[0] == "int":
-                return MEM_CTX_BASE + int(idx_expr[1]) * 8
+                return base + int(idx_expr[1]) * 8
             if idx_expr[0] == "ident" and idx_expr[1] in self.consts:
-                return MEM_CTX_BASE + int(self.consts[idx_expr[1]]) * 8
+                return base + int(self.consts[idx_expr[1]]) * 8
             return None
 
         def emit_ctx_field_addr(field: str, index_expr: Optional[tuple] = None) -> int:
-            if field in ("r", "x", "gpr") and index_expr is not None:
-                a = reg_addr_from_idx(index_expr)
+            if field in ("r", "x", "gpr", "d") and index_expr is not None:
+                a = reg_addr_from_idx(index_expr, MEM_CTX_BASE)
+                if a is not None:
+                    return a
+            if field == "a" and index_expr is not None:
+                a = reg_addr_from_idx(index_expr, MEM_M68K_AREG_BASE)
                 if a is not None:
                     return a
             if field in ("psw", "rflags", "eflags", "nzcv", "cpsr", "sr"):
@@ -1460,6 +1538,8 @@ class _DirectWasmCompiler:
                 return CTX_OFF_HALTED
             if field == "block_count":
                 return CTX_OFF_BLOCKS
+            if field in CTX_EXTRA_SLOTS:
+                return CTX_EXTRA_SLOTS[field]
             raise DirectWasmUnsupportedError(f"Unsupported CPU struct field c->{field}")
 
         def is_signed_expr(expr: tuple) -> bool:
@@ -1470,28 +1550,117 @@ class _DirectWasmCompiler:
                 return locals_map[expr[1]][1]
             return False
 
+        def is_float_expr(expr: tuple) -> bool:
+            k = expr[0]
+            if k == "float":
+                return True
+            if k == "ident" and expr[1] in locals_map:
+                return locals_map[expr[1]][2]
+            if k == "cast":
+                tw = set(expr[1].split())
+                return "double" in tw or "float" in tw
+            if k == "call" and expr[1][0] == "ident":
+                return expr[1][1] in ("x64_u64_f64", "janus_u64_to_f64", "x64_u32_f32", "janus_u32_to_f32", "sqrt", "fabs")
+            if k == "unary":
+                return is_float_expr(expr[2])
+            if k == "bin":
+                return expr[1] in ("+", "-", "*", "/") and (is_float_expr(expr[2]) or is_float_expr(expr[3]))
+            return False
+
+        def emit_f64_expr(expr: tuple) -> None:
+            k = expr[0]
+            if k == "float":
+                fc.f64_const(expr[1])
+                return
+            if k == "int":
+                fc.f64_const(float(expr[1]))
+                return
+            if k == "ident" and expr[1] in locals_map and locals_map[expr[1]][2]:
+                fc.local_get(locals_map[expr[1]][0])
+                return
+            if k == "cast":
+                tw = set(expr[1].split())
+                if "double" in tw or "float" in tw:
+                    if is_float_expr(expr[2]):
+                        emit_f64_expr(expr[2])
+                    else:
+                        emit_expr(expr[2])
+                        fc.op(OP_F64_CONVERT_I64_S if is_signed_expr(expr[2]) else OP_F64_CONVERT_I64_U)
+                    if "float" in tw:
+                        fc.op(OP_F32_DEMOTE_F64)
+                        fc.op(OP_F64_PROMOTE_F32)
+                    return
+            if k == "unary":
+                _, op, sub = expr
+                emit_f64_expr(sub)
+                if op == "-":
+                    fc.op(OP_F64_NEG)
+                return
+            if k == "bin":
+                _, op, l, r = expr
+                emit_f64_expr(l)
+                emit_f64_expr(r)
+                fmap = {"+": OP_F64_ADD, "-": OP_F64_SUB, "*": OP_F64_MUL, "/": OP_F64_DIV}
+                if op in fmap:
+                    fc.op(fmap[op])
+                    return
+                raise DirectWasmUnsupportedError(f"Unsupported float binary op {op!r}")
+            if k == "call" and expr[1][0] == "ident":
+                cnm = expr[1][1]
+                cargs = expr[2]
+                if cnm in ("x64_u64_f64", "janus_u64_to_f64"):
+                    emit_expr(cargs[0])
+                    fc.op(OP_F64_REINTERPRET_I64)
+                    return
+                if cnm in ("x64_u32_f32", "janus_u32_to_f32"):
+                    emit_expr(cargs[0])
+                    fc.op(OP_I32_WRAP_I64)
+                    fc.op(OP_F32_REINTERPRET_I32)
+                    fc.op(OP_F64_PROMOTE_F32)
+                    return
+                if cnm == "sqrt":
+                    emit_f64_expr(cargs[0])
+                    fc.op(OP_F64_SQRT)
+                    return
+                if cnm == "fabs":
+                    emit_f64_expr(cargs[0])
+                    fc.op(OP_F64_ABS)
+                    return
+            # Fallback: convert integer expression to f64
+            emit_expr(expr)
+            fc.op(OP_F64_CONVERT_I64_S if is_signed_expr(expr) else OP_F64_CONVERT_I64_U)
+
         def emit_expr(expr: tuple) -> None:
             k = expr[0]
             if k == "int":
                 fc.i64_const(expr[1])
                 return
+            if k == "float":
+                fc.f64_const(expr[1])
+                fc.op(OP_I64_REINTERPRET_F64)
+                return
             if k == "ident":
                 nm = expr[1]
                 if nm in locals_map:
                     fc.local_get(locals_map[nm][0])
+                    if locals_map[nm][2]:
+                        fc.op(OP_I64_REINTERPRET_F64)
                     return
                 if nm in self.consts:
                     fc.i64_const(self.consts[nm])
                     return
-                if nm == "c":
+                if nm in ("c", "cpu"):
                     fc.i64_const(MEM_CTX_BASE)
                     return
                 raise DirectWasmUnsupportedError(f"Unknown identifier {nm!r} in {fn_name}")
             if k == "arrow":
                 _, base, fld = expr
-                if base == ("ident", "c"):
+                if base in (("ident", "c"), ("ident", "cpu")):
                     if fld == "on_import":
                         fc.i64_const(1)
+                        return
+                    if fld == "bus":
+                        fc.i64_const(MEM_CTX_BASE)
                         return
                     addr = emit_ctx_field_addr(fld)
                     fc.i32_const(addr)
@@ -1500,17 +1669,29 @@ class _DirectWasmCompiler:
                 raise DirectWasmUnsupportedError(f"Unsupported arrow access on {base}->{fld}")
             if k == "index":
                 _, arr, idx_e = expr
-                if arr[0] == "arrow" and arr[1] == ("ident", "c") and arr[2] in ("r", "x", "gpr"):
-                    if arr[2] in ("x", "gpr") and idx_e == ("int", 0) and self.arch in ("riscv64", "mips"):
+                if arr == ("ident", "janus_x64_xmm_lo") or arr == ("ident", "janus_x64_xmm_hi"):
+                    xbase = MEM_XMM_LO_BASE if arr[1].endswith("_lo") else MEM_XMM_HI_BASE
+                    xa = reg_addr_from_idx(idx_e, xbase)
+                    if xa is not None:
+                        fc.i32_const(xa)
+                        fc.mem(OP_I64_LOAD, 0, 0)
+                        return
+                    fc.i32_const(xbase)
+                    emit_expr(idx_e); fc.op(OP_I32_WRAP_I64); fc.i32_const(15); fc.op(OP_I32_AND); fc.i32_const(3); fc.op(OP_I32_SHL)
+                    fc.op(OP_I32_ADD); fc.mem(OP_I64_LOAD, 0, 0)
+                    return
+                if arr[0] == "arrow" and arr[1] in (("ident", "c"), ("ident", "cpu")) and arr[2] in ("r", "x", "gpr", "d", "a"):
+                    if arr[2] in ("x", "gpr") and idx_e == ("int", 0) and self.arch in ("riscv64", "mips", "mips_be"):
                         fc.i64_const(0)
                         return
-                    a = reg_addr_from_idx(idx_e)
+                    base_addr = MEM_M68K_AREG_BASE if arr[2] == "a" else MEM_CTX_BASE
+                    a = reg_addr_from_idx(idx_e, base_addr)
                     if a is not None:
                         fc.i32_const(a)
                         fc.mem(OP_I64_LOAD, 0, 0)
                         return
                     # Dynamic index
-                    fc.i32_const(MEM_CTX_BASE)
+                    fc.i32_const(base_addr)
                     emit_expr(idx_e)
                     fc.op(OP_I32_WRAP_I64)
                     fc.i32_const(31)
@@ -1523,8 +1704,16 @@ class _DirectWasmCompiler:
                 raise DirectWasmUnsupportedError(f"Unsupported array index {expr}")
             if k == "cast":
                 _, ty_str, sub = expr
-                emit_expr(sub)
                 tw = set(ty_str.split())
+                if "double" in tw or "float" in tw:
+                    emit_f64_expr(expr)
+                    fc.op(OP_I64_REINTERPRET_F64)
+                    return
+                if is_float_expr(sub):
+                    emit_f64_expr(sub)
+                    fc.op(OP_I64_TRUNC_F64_S if any(w in _SIGNED_TYPES for w in tw) else OP_I64_TRUNC_F64_U)
+                else:
+                    emit_expr(sub)
                 if "void" in tw:
                     fc.op(OP_DROP)
                     fc.i64_const(0)
@@ -1557,20 +1746,30 @@ class _DirectWasmCompiler:
             if k == "post":
                 _, op, lhs = expr
                 delta = 1 if op == "++" else -1
-                if lhs == ("arrow", ("ident", "c"), "block_count"):
+                if lhs in (("arrow", ("ident", "c"), "block_count"), ("arrow", ("ident", "cpu"), "block_count")):
                     fc.global_get(self.g_block_cnt)
                     fc.op(OP_I64_EXTEND_I32_U)
                     fc.global_get(self.g_block_cnt); fc.i32_const(delta); fc.op(OP_I32_ADD); fc.global_set(self.g_block_cnt)
                     return
                 tmp = fc.alloc_local(I64)
                 emit_expr(lhs)
-                fc.local_tee(tmp)
+                fc.local_set(tmp)
                 emit_assign_store(lhs, ("bin", "+" if delta == 1 else "-", ("int", 0), ("int", 0)), val_override=lambda: (fc.local_get(tmp), fc.i64_const(1), fc.op(OP_I64_ADD if delta == 1 else OP_I64_SUB)))
                 fc.op(OP_DROP)
                 fc.local_get(tmp)
                 return
             if k == "bin":
                 _, op, l, r = expr
+                if op in ("==", "!=", "<", "<=", ">", ">=") and (is_float_expr(l) or is_float_expr(r)):
+                    emit_f64_expr(l)
+                    emit_f64_expr(r)
+                    fcmp = {"==": OP_F64_EQ, "!=": OP_F64_NE, "<": OP_F64_LT, "<=": OP_F64_LE, ">": OP_F64_GT, ">=": OP_F64_GE}
+                    fc.op(fcmp[op]); fc.op(OP_I64_EXTEND_I32_U)
+                    return
+                if op in ("+", "-", "*", "/") and (is_float_expr(l) or is_float_expr(r)):
+                    emit_f64_expr(expr)
+                    fc.op(OP_I64_REINTERPRET_F64)
+                    return
                 if op == "&&":
                     emit_expr(l); fc.i64_const(0); fc.op(OP_I64_NE)
                     fc.if_(I64)
@@ -1637,6 +1836,12 @@ class _DirectWasmCompiler:
             raise DirectWasmUnsupportedError(f"Unsupported expression node {k!r}")
 
         def emit_assign_store(lhs: tuple, rhs: tuple, val_override: Any = None) -> None:
+            if lhs[0] == "ident" and lhs[1] in locals_map and locals_map[lhs[1]][2]:
+                idx = locals_map[lhs[1]][0]
+                emit_f64_expr(rhs)
+                fc.local_tee(idx)
+                fc.op(OP_I64_REINTERPRET_F64)
+                return
             tmp = fc.alloc_local(I64)
             if val_override is not None:
                 val_override()
@@ -1648,16 +1853,24 @@ class _DirectWasmCompiler:
                 fc.local_set(idx)
                 fc.local_get(tmp)
                 return
-            if lhs[0] == "arrow" and lhs[1] == ("ident", "c"):
+            if lhs[0] == "arrow" and lhs[1] in (("ident", "c"), ("ident", "cpu")):
                 addr = emit_ctx_field_addr(lhs[2])
                 fc.i32_const(addr); fc.local_get(tmp); fc.mem(OP_I64_STORE, 0, 0)
                 fc.op(OP_DROP); fc.local_get(tmp)
                 return
-            if lhs[0] == "index" and lhs[1][0] == "arrow" and lhs[1][1] == ("ident", "c"):
-                fld = lhs[1][2]
-                if fld in ("x", "gpr") and lhs[2] == ("int", 0) and self.arch in ("riscv64", "mips"):
+            if lhs[0] == "index" and (lhs[1] == ("ident", "janus_x64_xmm_lo") or lhs[1] == ("ident", "janus_x64_xmm_hi")):
+                xbase = MEM_XMM_LO_BASE if lhs[1][1].endswith("_lo") else MEM_XMM_HI_BASE
+                xa = reg_addr_from_idx(lhs[2], xbase)
+                if xa is not None:
+                    fc.i32_const(xa); fc.local_get(tmp); fc.mem(OP_I64_STORE, 0, 0)
+                    fc.op(OP_DROP); fc.local_get(tmp)
                     return
-                a = reg_addr_from_idx(lhs[2])
+            if lhs[0] == "index" and lhs[1][0] == "arrow" and lhs[1][1] in (("ident", "c"), ("ident", "cpu")):
+                fld = lhs[1][2]
+                if fld in ("x", "gpr") and lhs[2] == ("int", 0) and self.arch in ("riscv64", "mips", "mips_be"):
+                    return
+                base_addr = MEM_M68K_AREG_BASE if fld == "a" else MEM_CTX_BASE
+                a = reg_addr_from_idx(lhs[2], base_addr)
                 if a is not None:
                     fc.i32_const(a); fc.local_get(tmp); fc.mem(OP_I64_STORE, 0, 0)
                     fc.op(OP_DROP); fc.local_get(tmp)
@@ -1727,70 +1940,229 @@ class _DirectWasmCompiler:
                 fc.i64_const(1)
                 return
 
-            # Register accessors: x64 / arm64
-            if nm in ("x64_r64", "a64_r"):
+            # IEEE-754 floating-point bit-reinterpretation & sqrt helpers
+            if nm in ("x64_f64_u64", "janus_f64_to_u64"):
+                emit_f64_expr(args[0])
+                fc.op(OP_I64_REINTERPRET_F64)
+                return
+            if nm in ("x64_u64_f64", "janus_u64_to_f64"):
+                emit_expr(args[0])
+                return
+            if nm in ("x64_f32_u32", "janus_f32_to_u32"):
+                emit_f64_expr(args[0])
+                fc.op(OP_F32_DEMOTE_F64)
+                fc.op(OP_I32_REINTERPRET_F32)
+                fc.op(OP_I64_EXTEND_I32_U)
+                return
+            if nm in ("x64_u32_f32", "janus_u32_to_f32"):
+                emit_expr(args[0])
+                fc.op(OP_I32_WRAP_I64)
+                fc.op(OP_F32_REINTERPRET_I32)
+                fc.op(OP_F64_PROMOTE_F32)
+                fc.op(OP_I64_REINTERPRET_F64)
+                return
+            if nm == "sqrt":
+                emit_f64_expr(args[0])
+                fc.op(OP_F64_SQRT)
+                fc.op(OP_I64_REINTERPRET_F64)
+                return
+
+            # Register accessors: x64 / x86 / arm64 / rv64 / m68k
+            if nm in ("x64_r64", "a64_r", "rv64_r"):
+                if nm == "rv64_r" and args[1] == ("int", 0):
+                    fc.i64_const(0)
+                    return
                 emit_expr(("index", ("arrow", ("ident", "c"), "r"), args[1]))
                 return
-            if nm in ("x64_r32", "a64_r32"):
-                emit_expr(("index", ("arrow", ("ident", "c"), "r"), args[1]))
-                fc.i64_const(0xFFFFFFFF); fc.op(OP_I64_AND)
+            if nm in ("x64_w64", "a64_w", "rv64_w"):
+                if nm == "rv64_w" and args[1] == ("int", 0):
+                    emit_expr(args[2]); fc.op(OP_DROP); fc.i64_const(0)
+                    return
+                emit_assign_store(("index", ("arrow", ("ident", "c"), "r"), args[1]), args[2])
                 return
-            if nm == "x64_r16":
+            if nm in ("x64_r32", "x86_r32", "a64_r32", "m68k_rd_d"):
+                emit_expr(("index", ("arrow", ("ident", "c"), "r"), args[1]))
+                if nm == "m68k_rd_d" and len(args) >= 3:
+                    emit_expr(args[2]); fc.call(self.rt["mask_bits"])
+                else:
+                    fc.i64_const(0xFFFFFFFF); fc.op(OP_I64_AND)
+                return
+            if nm in ("x64_r16", "x86_r16"):
                 emit_expr(("index", ("arrow", ("ident", "c"), "r"), args[1]))
                 fc.i64_const(0xFFFF); fc.op(OP_I64_AND)
                 return
-            if nm == "x64_r8l":
+            if nm in ("x64_r8l", "x86_r8l"):
                 emit_expr(("index", ("arrow", ("ident", "c"), "r"), args[1]))
                 fc.i64_const(0xFF); fc.op(OP_I64_AND)
                 return
-            if nm == "x64_r8h":
+            if nm in ("x64_r8h", "x86_r8h"):
                 emit_expr(("index", ("arrow", ("ident", "c"), "r"), args[1]))
                 fc.i64_const(8); fc.op(OP_I64_SHR_U); fc.i64_const(0xFF); fc.op(OP_I64_AND)
                 return
             if nm in ("x64_w64", "a64_w"):
                 emit_assign_store(("index", ("arrow", ("ident", "c"), "r"), args[1]), args[2])
                 return
-            if nm in ("x64_w32", "a64_w32"):
+            if nm in ("x64_w32", "x86_w32", "a64_w32"):
                 emit_assign_store(("index", ("arrow", ("ident", "c"), "r"), args[1]), ("cast", "uint32_t", args[2]))
                 return
-            if nm == "x64_w16":
+            if nm == "m68k_wr_d":
+                lhs = ("index", ("arrow", ("ident", "c"), "r"), args[1])
+                emit_assign_store(lhs, ("cast", "uint32_t", args[2]))
+                return
+            if nm in ("x64_w16", "x86_w16"):
                 lhs = ("index", ("arrow", ("ident", "c"), "r"), args[1])
                 rhs = ("bin", "|", ("bin", "&", lhs, ("int", 0xFFFFFFFFFFFF0000)), ("bin", "&", args[2], ("int", 0xFFFF)))
                 emit_assign_store(lhs, rhs)
                 return
-            if nm == "x64_w8l":
+            if nm in ("x64_w8l", "x86_w8l"):
                 lhs = ("index", ("arrow", ("ident", "c"), "r"), args[1])
                 rhs = ("bin", "|", ("bin", "&", lhs, ("int", 0xFFFFFFFFFFFFFF00)), ("bin", "&", args[2], ("int", 0xFF)))
                 emit_assign_store(lhs, rhs)
                 return
-            if nm == "x64_w8h":
+            if nm in ("x64_w8h", "x86_w8h"):
                 lhs = ("index", ("arrow", ("ident", "c"), "r"), args[1])
                 rhs = ("bin", "|", ("bin", "&", lhs, ("int", 0xFFFFFFFFFFFF00FF)), ("bin", "<<", ("bin", "&", args[2], ("int", 0xFF)), ("int", 8)))
                 emit_assign_store(lhs, rhs)
                 return
 
-            # Flag helpers (x64 + flagless + pdp11)
-            if nm == "x64_add_flags":
+            # Flag helpers across x64 / x86 / arm64 / arm32 / m68k / s390x / 6502 / z80 / pdp11
+            if nm in ("x64_add_flags", "x86_add_flags"):
                 for a in args[1:5]:
                     emit_expr(a)
                 fc.call(self.rt["x64_add_flags"])
                 return
-            if nm == "x64_sub_flags":
+            if nm in ("x64_sub_flags", "x86_sub_flags"):
                 for a in args[1:5]:
                     emit_expr(a)
                 fc.call(self.rt["x64_sub_flags"])
                 return
-            if nm == "x64_logic_flags":
+            if nm in ("x64_logic_flags", "x86_logic_flags"):
                 emit_expr(args[1]); emit_expr(args[2]); fc.i64_const(0); fc.i64_const(0)
                 fc.call(self.rt["x64_set_flags"])
                 return
-            if nm == "x64_inc_flags":
+            if nm in ("x64_inc_flags", "x86_inc_flags"):
                 emit_expr(args[1]); fc.i64_const(1); fc.i64_const(0); emit_expr(args[2])
                 fc.call(self.rt["x64_add_flags"])
                 return
-            if nm == "x64_dec_flags":
+            if nm in ("x64_dec_flags", "x86_dec_flags"):
                 emit_expr(args[1]); fc.i64_const(1); fc.i64_const(0); emit_expr(args[2])
                 fc.call(self.rt["x64_sub_flags"])
+                return
+            if nm in ("a32_add_flags", "a64_add32_flags", "a64_add64_flags"):
+                bits = 64 if nm == "a64_add64_flags" else 32
+                emit_expr(args[1]); emit_expr(args[2])
+                if len(args) >= 4:
+                    emit_expr(args[3])
+                else:
+                    fc.i64_const(0)
+                fc.i64_const(bits)
+                fc.call(self.rt["x64_add_flags"])
+                return
+            if nm in ("a32_sub_flags", "a64_sub32_flags", "a64_sub64_flags"):
+                bits = 64 if nm == "a64_sub64_flags" else 32
+                emit_expr(args[1]); emit_expr(args[2]); fc.i64_const(0); fc.i64_const(bits)
+                fc.call(self.rt["x64_sub_flags"])
+                return
+            if nm in ("a32_logic_flags", "a64_logic32_flags", "a64_logic64_flags"):
+                bits = 64 if nm == "a64_logic64_flags" else 32
+                emit_expr(args[1]); fc.i64_const(bits); fc.i64_const(0); fc.i64_const(0)
+                fc.call(self.rt["x64_set_flags"])
+                return
+            if nm == "m68k_add":
+                emit_expr(args[1]); emit_expr(args[2]); fc.i64_const(0)
+                emit_expr(args[3]) if len(args) >= 4 else fc.i64_const(32)
+                fc.call(self.rt["x64_add_flags"])
+                return
+            if nm == "m68k_sub":
+                emit_expr(args[1]); emit_expr(args[2]); fc.i64_const(0)
+                emit_expr(args[3]) if len(args) >= 4 else fc.i64_const(32)
+                fc.call(self.rt["x64_sub_flags"])
+                return
+            if nm == "m68k_set_nz":
+                emit_expr(args[1])
+                emit_expr(args[2]) if len(args) >= 3 else fc.i64_const(32)
+                fc.i64_const(0); fc.i64_const(0)
+                fc.call(self.rt["x64_set_flags"])
+                fc.op(OP_DROP); fc.i64_const(0)
+                return
+            if nm in ("s390x_add_s64", "s390x_add_u64"):
+                emit_expr(args[1]); emit_expr(args[2]); fc.op(OP_I64_ADD)
+                return
+            if nm in ("s390x_sub_s64", "s390x_sub_u64"):
+                emit_expr(args[1]); emit_expr(args[2]); fc.op(OP_I64_SUB)
+                return
+            if nm == "m6502_set_nz":
+                emit_expr(args[1]); fc.i64_const(0xFF); fc.op(OP_I64_AND)
+                return
+            if nm in ("m6502_adc", "m6502_sbc"):
+                a_lhs = ("arrow", ("ident", "c"), "a")
+                tmp_v = fc.alloc_local(I64)
+                emit_expr(a_lhs); emit_expr(args[1])
+                fc.op(OP_I64_ADD if nm == "m6502_adc" else OP_I64_SUB)
+                fc.i64_const(0xFF); fc.op(OP_I64_AND); fc.local_set(tmp_v)
+                fc.i32_const(CTX_EXTRA_SLOTS["a"]); fc.local_get(tmp_v); fc.mem(OP_I64_STORE, 0, 0)
+                fc.i64_const(0)
+                return
+            if nm in ("z80_add8", "z80_sub8", "z80_and8", "z80_or8", "z80_xor8"):
+                a_lhs = ("arrow", ("ident", "c"), "a")
+                tmp_v = fc.alloc_local(I64)
+                emit_expr(a_lhs); emit_expr(args[1])
+                if nm == "z80_add8":
+                    fc.op(OP_I64_ADD)
+                    if len(args) >= 3:
+                        emit_expr(args[2]); fc.op(OP_I64_ADD)
+                elif nm == "z80_sub8":
+                    fc.op(OP_I64_SUB)
+                    if len(args) >= 3:
+                        emit_expr(args[2]); fc.op(OP_I64_SUB)
+                elif nm == "z80_and8":
+                    fc.op(OP_I64_AND)
+                elif nm == "z80_or8":
+                    fc.op(OP_I64_OR)
+                else:
+                    fc.op(OP_I64_XOR)
+                fc.i64_const(0xFF); fc.op(OP_I64_AND); fc.local_set(tmp_v)
+                fc.i32_const(CTX_EXTRA_SLOTS["a"]); fc.local_get(tmp_v); fc.mem(OP_I64_STORE, 0, 0)
+                fc.i64_const(0)
+                return
+            if nm in ("janus_x86_nf_add", "janus_x86_nf_sub", "janus_x86_nf_mask"):
+                if nm == "janus_x86_nf_mask":
+                    emit_expr(args[0]); emit_expr(args[1]); fc.call(self.rt["mask_bits"])
+                else:
+                    emit_expr(args[0]); emit_expr(args[1])
+                    fc.op(OP_I64_ADD if nm == "janus_x86_nf_add" else OP_I64_SUB)
+                    emit_expr(args[2]); fc.call(self.rt["mask_bits"])
+                return
+            if nm == "pi32v2_cond_exec":
+                # 1-arg `pi32v2_cond_exec(cpu)` is unconditional in straight-line basic blocks
+                if len(args) < 2:
+                    fc.i64_const(1)
+                    return
+                emit_expr(args[1]); fc.i64_const(0); fc.op(OP_I64_EQ)
+                fc.if_(I64)
+                fc.i64_const(1)
+                fc.else_()
+                fc.i32_const(CTX_OFF_FLAGS); fc.mem(OP_I64_LOAD, 0, 0); fc.i64_const(1); fc.op(OP_I64_AND)
+                fc.end()
+                return
+            if nm in ("pi32v2_add_carry", "pi32v2_sub_borrow"):
+                emit_expr(args[1]); emit_expr(args[2])
+                emit_expr(args[3]) if len(args) >= 4 else fc.i64_const(0)
+                fc.i64_const(32)
+                fc.call(self.rt["x64_add_flags" if nm == "pi32v2_add_carry" else "x64_sub_flags"])
+                return
+            if nm == "pi32v2_set_nz":
+                emit_expr(args[1]); fc.i64_const(32); fc.i64_const(0); fc.i64_const(0)
+                fc.call(self.rt["x64_set_flags"]); fc.op(OP_DROP); fc.i64_const(0)
+                return
+            if nm == "sh4_set_t":
+                fc.i32_const(CTX_OFF_FLAGS)
+                emit_expr(args[1]); fc.i64_const(1); fc.op(OP_I64_AND)
+                fc.mem(OP_I64_STORE, 0, 0)
+                fc.i64_const(0)
+                return
+            if nm == "sh4_get_t":
+                fc.i32_const(CTX_OFF_FLAGS); fc.mem(OP_I64_LOAD, 0, 0); fc.i64_const(1); fc.op(OP_I64_AND)
                 return
             if nm in ("x64_shl_flags", "janus_x64_nf_shl"):
                 idx0 = 1 if nm == "x64_shl_flags" else 0
@@ -1821,11 +2193,11 @@ class _DirectWasmCompiler:
                 emit_expr(args[0]); emit_expr(args[1]); fc.op(OP_I64_SUB)
                 emit_expr(args[2]); fc.call(self.rt["mask_bits"])
                 return
-            if nm.startswith("x64_cc_"):
-                emit_x64_cc(nm[len("x64_cc_"):])
+            if nm.startswith("x64_cc_") or nm.startswith("x86_cc_"):
+                emit_x64_cc(nm.split("_cc_", 1)[1])
                 return
 
-            # Stack push/pop (x64 & pdp11)
+            # Stack push/pop across x64, x86, m68k, 6502, z80, pdp11
             if nm in ("x64_push", "x64_push64"):
                 rsp_lhs = ("index", ("arrow", ("ident", "c"), "r"), ("int", 4))
                 emit_assign_store(rsp_lhs, ("bin", "-", rsp_lhs, ("int", 8)))
@@ -1838,6 +2210,53 @@ class _DirectWasmCompiler:
                 tmp = fc.alloc_local(I64)
                 emit_expr(rsp_lhs); fc.call(self.rt["mem_r64"]); fc.local_set(tmp)
                 emit_assign_store(rsp_lhs, ("bin", "+", rsp_lhs, ("int", 8))); fc.op(OP_DROP)
+                fc.local_get(tmp)
+                return
+            if nm == "x86_push32":
+                esp_lhs = ("index", ("arrow", ("ident", "c"), "r"), ("int", 4))
+                emit_assign_store(esp_lhs, ("bin", "&", ("bin", "-", esp_lhs, ("int", 4)), ("int", 0xFFFFFFFF)))
+                emit_expr(args[1]); fc.call(self.rt["mem_w32"]); fc.i64_const(0)
+                return
+            if nm == "x86_pop32":
+                esp_lhs = ("index", ("arrow", ("ident", "c"), "r"), ("int", 4))
+                tmp = fc.alloc_local(I64)
+                emit_expr(esp_lhs); fc.call(self.rt["mem_r32"]); fc.local_set(tmp)
+                emit_assign_store(esp_lhs, ("bin", "&", ("bin", "+", esp_lhs, ("int", 4)), ("int", 0xFFFFFFFF))); fc.op(OP_DROP)
+                fc.local_get(tmp)
+                return
+            if nm == "m68k_push32":
+                a7_lhs = ("index", ("arrow", ("ident", "c"), "a"), ("int", 7))
+                emit_assign_store(a7_lhs, ("bin", "&", ("bin", "-", a7_lhs, ("int", 4)), ("int", 0xFFFFFFFF)))
+                emit_expr(args[1]); fc.call(self.rt["mem_w32"]); fc.i64_const(0)
+                return
+            if nm == "m68k_pop32":
+                a7_lhs = ("index", ("arrow", ("ident", "c"), "a"), ("int", 7))
+                tmp = fc.alloc_local(I64)
+                emit_expr(a7_lhs); fc.call(self.rt["mem_r32"]); fc.local_set(tmp)
+                emit_assign_store(a7_lhs, ("bin", "&", ("bin", "+", a7_lhs, ("int", 4)), ("int", 0xFFFFFFFF))); fc.op(OP_DROP)
+                fc.local_get(tmp)
+                return
+            if nm == "m6502_push":
+                s_lhs = ("arrow", ("ident", "c"), "s")
+                fc.i64_const(0x100); emit_expr(s_lhs); fc.op(OP_I64_OR); emit_expr(args[1]); fc.call(self.rt["mem_w8"])
+                emit_assign_store(s_lhs, ("bin", "&", ("bin", "-", s_lhs, ("int", 1)), ("int", 0xFF))); fc.op(OP_DROP)
+                fc.i64_const(0)
+                return
+            if nm == "m6502_pop":
+                s_lhs = ("arrow", ("ident", "c"), "s")
+                emit_assign_store(s_lhs, ("bin", "&", ("bin", "+", s_lhs, ("int", 1)), ("int", 0xFF))); fc.op(OP_DROP)
+                fc.i64_const(0x100); emit_expr(s_lhs); fc.op(OP_I64_OR); fc.call(self.rt["mem_r8"])
+                return
+            if nm == "z80_push16":
+                sp_lhs = ("arrow", ("ident", "c"), "sp")
+                emit_assign_store(sp_lhs, ("bin", "&", ("bin", "-", sp_lhs, ("int", 2)), ("int", 0xFFFF)))
+                emit_expr(args[1]); fc.call(self.rt["mem_w16"]); fc.i64_const(0)
+                return
+            if nm == "z80_pop16":
+                sp_lhs = ("arrow", ("ident", "c"), "sp")
+                tmp = fc.alloc_local(I64)
+                emit_expr(sp_lhs); fc.call(self.rt["mem_r16"]); fc.local_set(tmp)
+                emit_assign_store(sp_lhs, ("bin", "&", ("bin", "+", sp_lhs, ("int", 2)), ("int", 0xFFFF))); fc.op(OP_DROP)
                 fc.local_get(tmp)
                 return
             if nm == "pdp11_push":
@@ -1917,10 +2336,15 @@ class _DirectWasmCompiler:
                     emit_stmt(sub)
             elif k == "decl":
                 for name, ty_str, init_e in st[1]:
-                    is_s = any(w in _SIGNED_TYPES for w in ty_str.split())
-                    idx = get_local(name, is_s)
+                    tw = set(ty_str.split())
+                    is_f = ("double" in tw or "float" in tw)
+                    is_s = any(w in _SIGNED_TYPES for w in tw)
+                    idx = get_local(name, is_s, is_f)
                     if init_e is not None:
-                        emit_expr(init_e)
+                        if is_f:
+                            emit_f64_expr(init_e)
+                        else:
+                            emit_expr(init_e)
                         fc.local_set(idx)
             elif k == "expr":
                 emit_expr(st[1])
@@ -2069,6 +2493,9 @@ class _DirectWasmCompiler:
             # RSP = 0x4000E000, push return sentinel 0xDEAD0000
             fc.i32_const(MEM_CTX_BASE + 4 * 8); fc.i64_const(0x4000DFF8); fc.mem(OP_I64_STORE, 0, 0)
             fc.i64_const(0x4000DFF8); fc.i64_const(0xDEAD0000); fc.call(self.rt["mem_w64"])
+        elif self.arch == "x86_32":
+            fc.i32_const(MEM_CTX_BASE + 4 * 8); fc.i64_const(0x4000DFF8); fc.mem(OP_I64_STORE, 0, 0)
+            fc.i64_const(0x4000DFF8); fc.i64_const(0xDEAD0000); fc.call(self.rt["mem_w32"])
         elif self.arch == "pdp11":
             # R6 (SP) = 0x7FFE, push return sentinel 0xFFFF
             fc.i32_const(MEM_CTX_BASE + 6 * 8); fc.i64_const(0x7FFE); fc.mem(OP_I64_STORE, 0, 0)
@@ -2076,9 +2503,34 @@ class _DirectWasmCompiler:
         elif self.arch == "arm64":
             fc.i32_const(CTX_OFF_SP); fc.i64_const(0x4000E000); fc.mem(OP_I64_STORE, 0, 0)
             fc.i32_const(MEM_CTX_BASE + 30 * 8); fc.i64_const(0xDEAD0000); fc.mem(OP_I64_STORE, 0, 0)
+        elif self.arch == "arm32":
+            fc.i32_const(MEM_CTX_BASE + 13 * 8); fc.i64_const(0x4000E000); fc.mem(OP_I64_STORE, 0, 0)
+            fc.i32_const(MEM_CTX_BASE + 14 * 8); fc.i64_const(0xDEAD0000); fc.mem(OP_I64_STORE, 0, 0)
         elif self.arch == "riscv64":
             fc.i32_const(MEM_CTX_BASE + 2 * 8); fc.i64_const(0x4000E000); fc.mem(OP_I64_STORE, 0, 0)
             fc.i32_const(MEM_CTX_BASE + 1 * 8); fc.i64_const(0xDEAD0000); fc.mem(OP_I64_STORE, 0, 0)
+        elif self.arch in ("mips", "mips_be"):
+            fc.i32_const(MEM_CTX_BASE + 29 * 8); fc.i64_const(0x4000E000); fc.mem(OP_I64_STORE, 0, 0)
+            fc.i32_const(MEM_CTX_BASE + 31 * 8); fc.i64_const(0xDEAD0000); fc.mem(OP_I64_STORE, 0, 0)
+        elif self.arch in ("ppc", "ppc_be"):
+            fc.i32_const(MEM_CTX_BASE + 1 * 8); fc.i64_const(0x4000E000); fc.mem(OP_I64_STORE, 0, 0)
+            fc.i32_const(CTX_EXTRA_SLOTS["lr"]); fc.i64_const(0xDEAD0000); fc.mem(OP_I64_STORE, 0, 0)
+        elif self.arch == "m68k":
+            fc.i32_const(MEM_M68K_AREG_BASE + 7 * 8); fc.i64_const(0x4000DFF8); fc.mem(OP_I64_STORE, 0, 0)
+            fc.i64_const(0x4000DFF8); fc.i64_const(0xDEAD0000); fc.call(self.rt["mem_w32"])
+        elif self.arch == "sh4":
+            fc.i32_const(MEM_CTX_BASE + 15 * 8); fc.i64_const(0x4000E000); fc.mem(OP_I64_STORE, 0, 0)
+            fc.i32_const(CTX_EXTRA_SLOTS["pr"]); fc.i64_const(0xDEAD0000); fc.mem(OP_I64_STORE, 0, 0)
+        elif self.arch == "s390x":
+            fc.i32_const(MEM_CTX_BASE + 15 * 8); fc.i64_const(0x4000E000); fc.mem(OP_I64_STORE, 0, 0)
+            fc.i32_const(MEM_CTX_BASE + 14 * 8); fc.i64_const(0xDEAD0000); fc.mem(OP_I64_STORE, 0, 0)
+        elif self.arch in ("mos6502", "6502"):
+            fc.i32_const(CTX_EXTRA_SLOTS["s"]); fc.i64_const(0xFD); fc.mem(OP_I64_STORE, 0, 0)
+            fc.i64_const(0x01FE); fc.i64_const(0xFF); fc.call(self.rt["mem_w8"])
+            fc.i64_const(0x01FF); fc.i64_const(0xFF); fc.call(self.rt["mem_w8"])
+        elif self.arch == "z80":
+            fc.i32_const(CTX_OFF_SP); fc.i64_const(0xEFFE); fc.mem(OP_I64_STORE, 0, 0)
+            fc.i64_const(0xEFFE); fc.i64_const(0xFFFF); fc.call(self.rt["mem_w16"])
 
         fc.i32_const(entry_bb); fc.global_set(self.g_next_bb)
 
@@ -2148,6 +2600,19 @@ class _DirectWasmCompiler:
         f_set_max = WasmFuncCode([I32], [])
         f_set_max.local_get(0); f_set_max.global_set(self.g_max_blocks)
         self.mod.add_func(f_set_max, export_name="janus_wasm_set_max_blocks")
+
+        # Register & flags inspection exports for direct-WASM multi-ISA verification
+        f_get_reg = WasmFuncCode([I32], [I64])
+        f_get_reg.i32_const(MEM_CTX_BASE)
+        f_get_reg.local_get(0); f_get_reg.i32_const(31); f_get_reg.op(OP_I32_AND)
+        f_get_reg.i32_const(3); f_get_reg.op(OP_I32_SHL)
+        f_get_reg.op(OP_I32_ADD)
+        f_get_reg.mem(OP_I64_LOAD, 0, 0)
+        self.mod.add_func(f_get_reg, export_name="janus_wasm_get_reg")
+
+        f_get_fl = WasmFuncCode([], [I64])
+        f_get_fl.i32_const(CTX_OFF_FLAGS); f_get_fl.mem(OP_I64_LOAD, 0, 0)
+        self.mod.add_func(f_get_fl, export_name="janus_wasm_get_flags")
 
         return self.mod.emit_bytes()
 

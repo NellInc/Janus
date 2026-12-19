@@ -6,10 +6,13 @@ from pathlib import Path
 SPLIT_PARTS = (
     "app.js",
     "js/wasm_catalog.js",
+    "js/wasm_catalog_core.js",
     "js/page_shell.js",
     "js/wasm_visualizers.js",
     "js/wasm_cli_runners.js",
     "js/drop_lifter.js",
+    "js/wav_recorder.js",
+    "data/wasm_catalog_details.json",
 )
 
 

@@ -1,6 +1,8 @@
-# JANUS Sprint 98: Reproducible Artifact Evaluation (AE) Container (T163)
-# Self-contained multi-arch container verifying 33-ISA UBSan matrix, --harden WASM -Oz,
-# legal/SBOM clearance, parity gate, and 6-configuration benchmarks inside ~20 minutes.
+# JANUS-AOT v1.6.0 Reproducible Artifact Evaluation (AE) Container
+# Self-contained multi-arch container verifying website parity, legal clearance,
+# 6-configuration benchmarks, external Unicorn QEMU-TCG 9-ISA differential oracle,
+# CBMC formal bounded model checking of --harden guards (+ 5 mutation counterexamples),
+# and C runtime ASan/UBSan fuzzing.
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -9,13 +11,27 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 python3-pip python3-venv \
-      clang lld llvm binaryen nodejs \
-      git ca-certificates \
+      clang libclang-rt-18-dev lld llvm binaryen \
+      curl xz-utils git ca-certificates \
+    && ARCH="$(dpkg --print-architecture)" \
+    && if [ "$ARCH" = "arm64" ]; then \
+         CBMC_DEB="ubuntu-24.04-arm64-cbmc-6.11.0-Linux.deb"; \
+         NODE_ARCH="arm64"; \
+       else \
+         CBMC_DEB="ubuntu-24.04-cbmc-6.11.0-Linux.deb"; \
+         NODE_ARCH="x64"; \
+       fi \
+    && curl -fsSL "https://nodejs.org/dist/v22.14.0/node-v22.14.0-linux-${NODE_ARCH}.tar.xz" -o /tmp/node.tar.xz \
+    && tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 \
+    && rm -f /tmp/node.tar.xz \
+    && curl -fsSL "https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/${CBMC_DEB}" -o /tmp/cbmc.deb \
+    && apt-get install -y --no-install-recommends /tmp/cbmc.deb \
+    && rm -f /tmp/cbmc.deb \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /ae
 COPY . /ae
 
-RUN python3 -m pip install --no-cache-dir --break-system-packages pytest hypothesis pefile capstone
+RUN python3 -m pip install --no-cache-dir --break-system-packages pytest hypothesis pefile capstone unicorn
 
 CMD ["bash", "paper/reproduce_paper.sh"]

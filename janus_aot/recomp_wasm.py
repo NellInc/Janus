@@ -192,6 +192,8 @@ def compile_lifted_c_to_wasm(
     run_wasm_opt: bool = True,
     use_lto: bool = True,
     enable_simd128: bool = False,
+    enable_threads: bool = False,
+    import_shared_memory: bool = False,
 ) -> WasmBuildReceipt:
     """Compile lifted C into a zero-import hardened WebAssembly module."""
     if icf_mode not in ("all", "safe", "none"):
@@ -238,6 +240,8 @@ def compile_lifted_c_to_wasm(
                 cc_cmd.append("-flto=full")
         if enable_simd128:
             cc_cmd.append("-msimd128")
+        if enable_threads:
+            cc_cmd.extend(["-matomics", "-DJANUS_WASM_THREADS=1"])
         for inc in include_dirs:
             cc_cmd.extend(["-I", str(inc)])
         cc_cmd.extend(extra_cflags)
@@ -260,6 +264,12 @@ def compile_lifted_c_to_wasm(
         ])
         if size_opt:
             ld_cmd.extend(["--lto-O3", "-O3"])
+        if enable_threads:
+            ld_cmd.append("--shared-memory")
+            if import_shared_memory:
+                ld_cmd.append("--import-memory")
+            if max_memory is None:
+                max_memory = 67108864  # 64 MiB default shared-memory upper bound
         if initial_memory is not None:
             ld_cmd.append(f"--initial-memory={initial_memory}")
         if max_memory is not None:
@@ -275,6 +285,10 @@ def compile_lifted_c_to_wasm(
             opt_extras = list(extra_wasm_opt_flags)
             if enable_simd128 and "--enable-simd" not in opt_extras:
                 opt_extras.append("--enable-simd")
+            if enable_threads:
+                for tf in ("--enable-threads", "--enable-bulk-memory"):
+                    if tf not in opt_extras:
+                        opt_extras.append(tf)
             opt_cmd = build_wasm_opt_command(
                 raw_wasm,
                 out_wasm,
@@ -530,9 +544,13 @@ world janus-guest {{
     component_path = out_wasm.with_suffix(".component.wasm")
     component_built = False
     component_validated = False
+    component_kind = "none"
     wasm_tools = shutil.which("wasm-tools")
     if wasm_tools:
+        bundled_adapter = Path(__file__).resolve().parent / "shims" / "wasi_snapshot_preview1.command.wasm"
         adapter = _os.environ.get("JANUS_WASI_P1_ADAPTER", "").strip()
+        if not adapter and bundled_adapter.is_file():
+            adapter = str(bundled_adapter)
         if adapter and Path(adapter).is_file():
             proc = subprocess.run(
                 [wasm_tools, "component", "new", str(out_wasm), "--adapt", f"wasi_snapshot_preview1={adapter}", "-o", str(component_path)],
@@ -540,12 +558,14 @@ world janus-guest {{
                 text=True,
             )
             component_built = proc.returncode == 0 and component_path.is_file()
+            if component_built:
+                component_kind = "wasi:cli/command@0.2.0"
         if not component_built and component_core_wasm is not None and component_core_wasm.is_file():
             with tempfile.TemporaryDirectory(prefix="janus_wasip2_") as td:
                 tdp = Path(td)
                 guest_wit = tdp / "guest.wit"
                 guest_wit.write_text(
-                    f"package janus:{safe_pkg}@1.5.0;\nworld janus-guest {{\n"
+                    f"package janus:{safe_pkg}@1.6.0;\nworld janus-guest {{\n"
                     "  export run-guest: func() -> s32;\n"
                     "  export block-count: func() -> u32;\n"
                     "  export fault-count: func() -> u32;\n}\n",
@@ -564,6 +584,8 @@ world janus-guest {{
                         text=True,
                     )
                     component_built = p2.returncode == 0 and component_path.is_file()
+                    if component_built:
+                        component_kind = "janus:guest"
         if component_built:
             pv = subprocess.run(
                 [wasm_tools, "validate", "--features", "all", str(component_path)],
@@ -575,6 +597,7 @@ world janus-guest {{
         "wit_path": str(wit_path.resolve()),
         "component_built": component_built,
         "component_validated": component_validated,
+        "component_kind": component_kind,
         "component_path": str(component_path.resolve()) if component_built else "",
         "component_bytes": component_path.stat().st_size if component_built else 0,
     }
@@ -594,6 +617,7 @@ def recomp_binary_to_wasm(
     backend: str = "auto",
     opt_hot_loops: bool = True,
     enable_simd128: bool = False,
+    enable_threads: bool = False,
     emit_sourcemap: bool = False,
     emit_html: Optional[str | Path] = None,
     stdin_bytes: Optional[bytes] = None,
@@ -754,6 +778,7 @@ def recomp_binary_to_wasm(
             ),
             use_lto=False,
             enable_simd128=bool(enable_simd128),
+            enable_threads=bool(enable_threads),
         )
 
     if is_wasi:
@@ -888,15 +913,33 @@ def recomp_binary_to_wasm(
                 result["wasmtime_verify"] = wt_info
                 if wasip2_info and wasip2_info.get("component_built") and wasip2_info.get("component_path"):
                     cp = wasip2_info["component_path"]
-                    cproc = subprocess.run(
-                        [shutil.which("wasmtime"), "run", "--invoke", "run-guest()", cp],
-                        capture_output=True,
-                        text=True,
-                        timeout=15,
-                    )
-                    wasip2_info["wasmtime_component_invoke_rc"] = cproc.returncode
-                    wasip2_info["wasmtime_component_invoke_out"] = cproc.stdout.strip()
-                    wt_ok = wt_ok and (cproc.returncode == 0)
+                    if wasip2_info.get("component_kind") == "wasi:cli/command@0.2.0":
+                        cmd_p2 = [shutil.which("wasmtime"), "run"]
+                        for gdir, hdir in (preopens or {}).items():
+                            cmd_p2.extend(["--dir", f"{hdir}::{gdir}"])
+                        cmd_p2.append(cp)
+                        if argv:
+                            cmd_p2.extend(list(argv)[1:])
+                        cproc = subprocess.run(
+                            cmd_p2,
+                            input=stdin_bytes or b"",
+                            capture_output=True,
+                            timeout=15,
+                        )
+                        c_stdout = cproc.stdout.decode("utf-8", errors="replace")
+                        wasip2_info["wasmtime_component_invoke_rc"] = cproc.returncode
+                        wasip2_info["wasmtime_component_invoke_out"] = c_stdout
+                        wt_ok = wt_ok and (cproc.returncode == 0) and (c_stdout == run_info.get("stdout"))
+                    else:
+                        cproc = subprocess.run(
+                            [shutil.which("wasmtime"), "run", "--invoke", "run-guest()", cp],
+                            capture_output=True,
+                            text=True,
+                            timeout=15,
+                        )
+                        wasip2_info["wasmtime_component_invoke_rc"] = cproc.returncode
+                        wasip2_info["wasmtime_component_invoke_out"] = cproc.stdout.strip()
+                        wt_ok = wt_ok and (cproc.returncode == 0)
             result["node_verify"] = run_info
             result["passed"] = bool(audit.valid and run_info.get("passed", True) and wt_ok)
         else:

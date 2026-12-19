@@ -20,6 +20,7 @@
   const dropOutput = document.getElementById("drop-output");
   const dropViewCBtn = document.getElementById("drop-view-c");
   const dropViewDiffBtn = document.getElementById("drop-view-diff");
+  const dropViewCfgBtn = document.getElementById("drop-view-cfg");
   const dropViewMetaBtn = document.getElementById("drop-view-meta");
   const dropCopyCBtn = document.getElementById("drop-copy-c");
   const dropDownloadCBtn = document.getElementById("drop-download-c");
@@ -166,10 +167,87 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     return pyodideReadyPromise;
   }
 
+  function buildSourceMapAndCfgText(res) {
+    const src = String((res && res.c_source) || "");
+    if (!src) {
+      return "/* No lifted C source available for SourceMap v3 + CFG extraction. Lift an ELF, PE, a.out, or firmware sample first. */";
+    }
+    const lines = src.split("\n");
+    const blocks = [];
+    const guards = [];
+    const bbRe = /(?:^|\s)(?:static\s+int\s+|void\s+)?(?:[A-Za-z0-9_]+_)?(?:B_|_blk_|bb_)([0-9a-fA-F]{1,16})\b/;
+    const gotoRe = /\b(?:goto\s+|return\s+)?(?:[A-Za-z0-9_]+_)?(?:B_|_blk_|bb_)([0-9a-fA-F]{1,16})\b/g;
+    const vaRe = /\b0x([0-9a-fA-F]{2,16})[uU]?[lL]*\b/;
+    const trapRe = /(JANUS_HARDEN_ERR_[A-Z_]+|return\s+-1[1-5]\b|block_count\s*[+><=]|canary|cfi_valid|mem_read|mem_write)/;
+    let curBlock = null;
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      const bm = ln.match(bbRe);
+      if (bm && (ln.includes("(") || ln.trim().endsWith(":"))) {
+        curBlock = { va: "0x" + bm[1].toLowerCase(), cLine: i + 1, edges: new Set(), traps: [] };
+        blocks.push(curBlock);
+      } else if (curBlock) {
+        let gm;
+        gotoRe.lastIndex = 0;
+        while ((gm = gotoRe.exec(ln)) !== null) {
+          const tgt = "0x" + gm[1].toLowerCase();
+          if (tgt !== curBlock.va) curBlock.edges.add(tgt);
+        }
+      }
+      const tm = ln.match(trapRe);
+      if (tm && guards.length < 48) {
+        const vam = ln.match(vaRe);
+        guards.push({ cLine: i + 1, guard: tm[1], va: vam ? "0x" + vam[1].toLowerCase() : (curBlock ? curBlock.va : "-") });
+        if (curBlock && curBlock.traps.length < 4) curBlock.traps.push(tm[1]);
+      }
+    }
+    const smEntries = blocks.slice(0, 64).map((b) => ({
+      guest_va: b.va,
+      generated_c_line: b.cLine,
+      out_edges: Array.from(b.edges).slice(0, 6),
+      harden_guards: b.traps,
+    }));
+    const smV3 = {
+      version: 3,
+      file: `${res.filename || "lifted"}_lifted.c`,
+      sources: [res.filename || "guest.bin"],
+      arch: res.arch || "unknown",
+      entry_va: res.entry_va || "0x0",
+      block_count: blocks.length || (res.block_count || 0),
+      harden_annotations: guards.length,
+      mappings_preview: smEntries,
+    };
+    const out = [
+      `/* JANUS-AOT v1.6.0 Live SourceMap v3 + Basic-Block CFG & --harden Trap Inspector */`,
+      `/* Binary: ${res.filename} (${res.format || "?"} / ${res.arch || "?"})  Entry: ${res.entry_va || "0x0"}  Blocks: ${blocks.length || res.block_count || 0}  Guards: ${guards.length} */`,
+      "",
+      "=== Guest VA -> Lifted C99 Line & CFG Edges ===",
+    ];
+    if (blocks.length === 0) {
+      out.push("  (Single-function or pre-verified .wasm module; inspect JSON summary below.)");
+    } else {
+      for (const b of blocks.slice(0, 48)) {
+        const edges = b.edges.size ? ` -> [${Array.from(b.edges).slice(0, 6).join(", ")}]` : " -> [ret/exit]";
+        const tr = b.traps.length ? `  {guards: ${b.traps.join(", ")}}` : "";
+        out.push(`  ${b.va.padEnd(12)} C:${String(b.cLine).padStart(5)}${edges}${tr}`);
+      }
+      if (blocks.length > 48) out.push(`  ... (${blocks.length - 48} additional basic blocks omitted from preview)`);
+    }
+    if (guards.length) {
+      out.push("", "=== --harden Guard & Trap Site Inventory ===");
+      for (const g of guards.slice(0, 24)) {
+        out.push(`  C:${String(g.cLine).padStart(5)}  VA ${g.va.padEnd(12)}  ${g.guard}`);
+      }
+    }
+    out.push("", "=== SourceMap v3 Structured Metadata ===", JSON.stringify(smV3, null, 2));
+    return out.join("\n");
+  }
+
   function renderDropView() {
     if (!lastDropResult || !dropOutput) return;
     if (dropViewCBtn) dropViewCBtn.classList.toggle("is-active", activeDropView === "c");
     if (dropViewDiffBtn) dropViewDiffBtn.classList.toggle("is-active", activeDropView === "diff");
+    if (dropViewCfgBtn) dropViewCfgBtn.classList.toggle("is-active", activeDropView === "cfg");
     if (dropViewMetaBtn) dropViewMetaBtn.classList.toggle("is-active", activeDropView === "meta");
 
     if (activeDropView === "c") {
@@ -189,11 +267,13 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     } else if (activeDropView === "diff") {
       if (lastDropResult.opt_diff) {
         const st = lastDropResult.opt_stats || {};
-        const hdr = `/* Pass (e)/(f) Live Optimizer Diff: dead_flags=${st.dead_flags_eliminated || 0}, reg_loads_cached=${st.reg_loads_cached || 0}, bb_gates_fused=${st.bb_gates_fused || 0}, direct_fastpaths=${st.direct_fastpaths || 0} */\n\n`;
+        const hdr = `/* Pass (e)/(f)/(g+) Live Optimizer Diff: dead_flags=${st.dead_flags_eliminated || 0}, reg_loads_cached=${st.reg_loads_cached || 0}, bb_gates_fused=${st.bb_gates_fused || 0}, multiblock_loops=${st.multiblock_loops_hoisted || 0}, direct_fastpaths=${st.direct_fastpaths || 0} */\n\n`;
         dropOutput.textContent = hdr + lastDropResult.opt_diff;
       } else {
-        dropOutput.textContent = "/* No Pass (e)/(f) diff available for this input (enable Pass e/f hot-loop opt and lift a binary sample such as Linux x86-64 ELF, POSIX+VFS x64 ELF, or 1975 PDP-11 a.out). */";
+        dropOutput.textContent = "/* No Pass (e)/(f)/(g+) diff available for this input (enable Pass e/f/g hot-loop opt and lift a binary sample such as Linux x86-64 ELF, POSIX+VFS x64 ELF, or 1975 PDP-11 a.out). */";
       }
+    } else if (activeDropView === "cfg") {
+      dropOutput.textContent = buildSourceMapAndCfgText(lastDropResult);
     } else {
       const summary = {
         filename: lastDropResult.filename,
@@ -619,7 +699,8 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
         dropStatusPill.textContent = `PARSED ${res.format} (${res.arch})`;
       }
       const hasC = Boolean(res.ok && res.lifted && res.c_source);
-      const canDirectWasm = Boolean(res.ok && res.lifted && lastDropRawBytes && (res.arch === "pdp11" || res.arch === "x86_64" || res.arch === "arm64" || res.arch === "riscv64"));
+      const DIRECT_WASM_ISAS = new Set(["x86_64", "x86_32", "arm64", "arm32", "riscv64", "mips_be", "ppc_be", "m68k", "sh4", "s390x", "pdp11", "mos6502", "z80", "pi32v2"]);
+      const canDirectWasm = Boolean(res.ok && res.lifted && lastDropRawBytes && DIRECT_WASM_ISAS.has(res.arch));
       if (dropCopyCBtn) dropCopyCBtn.disabled = !hasC;
       if (dropDownloadCBtn) dropDownloadCBtn.disabled = !hasC;
       if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = !canDirectWasm;
@@ -773,6 +854,12 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     if (dropViewDiffBtn) {
       dropViewDiffBtn.addEventListener("click", () => {
         activeDropView = "diff";
+        renderDropView();
+      });
+    }
+    if (dropViewCfgBtn) {
+      dropViewCfgBtn.addEventListener("click", () => {
+        activeDropView = "cfg";
         renderDropView();
       });
     }

@@ -27,7 +27,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 import re
-from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 # Standard condition-flag bitmask (x86 / ARM / m68k / PPC / SPARC / 6502 / Z80 / Pi32v2)
 FLAG_CF = 0x01
@@ -856,6 +856,8 @@ def devirtualize_indirect_dispatch_c(
         "reg_blocks_cached": df_stats["reg_blocks_cached"],
         "self_loops_lowered": df_stats.get("self_loops_lowered", 0),
         "loop_regs_hoisted": df_stats.get("loop_regs_hoisted", 0),
+        "multiblock_loops_hoisted": df_stats.get("multiblock_loops_hoisted", 0),
+        "multiblock_loop_regs_hoisted": df_stats.get("multiblock_loop_regs_hoisted", 0),
         "verified_dispatch_targets": len(va_to_fn),
         "bytes_before": bytes_before,
         "bytes_after": len(out),
@@ -1146,8 +1148,8 @@ JANUS_FORCE_INLINE int janus_a64_in_cond(uint32_t nzcv, int cc) {
 
 _BB_FN_HEADER_RE = re.compile(
     r"^static\s+(?:JANUS_NOINLINE\s+)?void\s+"
-    r"(?P<fn>(?:B64_[0-9a-fA-F]+|B32_[0-9a-fA-F]+|[A-Za-z_][A-Za-z0-9_]*_bb_[0-9a-fA-F]+))"
-    r"\s*\(\s*(?P<ty>janus_(?:x64|x86|pdp11|arm64|arm32|mips(?:_be)?|ppc(?:_be)?|rv64|m68k|6502|sh4)_cpu_t)\s*\*c\s*\)\s*\{$",
+    r"(?P<fn>(?:B64_[0-9a-fA-F]+|B32_[0-9a-fA-F]+|B_[0-9a-fA-F]+|[A-Za-z_][A-Za-z0-9_]*_(?:bb|blk)_[0-9a-fA-F]+))"
+    r"\s*\(\s*(?P<ty>janus_(?:x64|x86|pdp11|arm64|arm32|mips(?:_be)?|ppc(?:_be)?|rv64|m68k|6502|sh4|z80|s390x)_cpu_t)\s*\*c\s*\)\s*\{$",
     re.MULTILINE,
 )
 
@@ -1607,6 +1609,381 @@ def _optimize_6502_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
         if re.search(r"\b(?!m6502_[rw]8\b)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]", s):
             nz_live = True
     return out, eliminated
+
+
+# ---------------------------------------------------------------------------
+# Additional ISA Dead-Flag Eliminators (arm64, z80, s390x, ppc_be, sh4 -> 11 ISAs total)
+# ---------------------------------------------------------------------------
+_A64_FLAG_CALL_RE = re.compile(r"\b(a64_(?:add|sub|logic)(?:32|64)_flags)\s*\(")
+_A64_FLAG_READ_TOKENS = ("c->nzcv", "a64_cond", "a64_sbc", "a64_adc", "on_import", "return ", "goto ", "switch (")
+
+
+def _optimize_arm64_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
+    """Intra-block backward dead-flag elimination on lifted `janus_arm64_cpu_t` lines."""
+    out = list(body)
+    flags_live = True
+    eliminated = 0
+    for idx in range(len(out) - 1, -1, -1):
+        line = out[idx]
+        s = line.strip()
+        if _is_comment_only(s) or s == "c->block_count++;" or "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
+            continue
+        if any(tok in s for tok in _A64_FLAG_READ_TOKENS) or ("if (" in s):
+            flags_live = True
+            continue
+        m = _A64_FLAG_CALL_RE.search(line)
+        if not m:
+            if re.search(r"\b(?!a64_[rw](?:32)?\b|janus_arm64_mem_)[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]", s):
+                flags_live = True
+            continue
+        if len(list(_A64_FLAG_CALL_RE.finditer(line))) != 1:
+            flags_live = True
+            continue
+        fn_name = m.group(1)
+        open_idx = line.find("(", m.start())
+        close_idx, args = _find_call_span(line, open_idx)
+        if close_idx < 0 or not args or args[0] != "c":
+            flags_live = True
+            continue
+        repl: Optional[str] = None
+        if fn_name == "a64_add32_flags" and len(args) == 3:
+            if not flags_live:
+                repl = f"((uint32_t)(({args[1]}) + ({args[2]})))"
+            flags_live = False
+        elif fn_name == "a64_sub32_flags" and len(args) == 3:
+            if not flags_live:
+                repl = f"((uint32_t)(({args[1]}) - ({args[2]})))"
+            flags_live = False
+        elif fn_name == "a64_add64_flags" and len(args) == 3:
+            if not flags_live:
+                repl = f"((uint64_t)(({args[1]}) + ({args[2]})))"
+            flags_live = False
+        elif fn_name == "a64_sub64_flags" and len(args) == 3:
+            if not flags_live:
+                repl = f"((uint64_t)(({args[1]}) - ({args[2]})))"
+            flags_live = False
+        elif fn_name == "a64_logic32_flags" and len(args) == 2:
+            if not flags_live:
+                repl = f"((uint32_t)({args[1]}))"
+            flags_live = False
+        elif fn_name == "a64_logic64_flags" and len(args) == 2:
+            if not flags_live:
+                repl = f"((uint64_t)({args[1]}))"
+            flags_live = False
+        if repl is not None:
+            out[idx] = line[: m.start()] + repl + line[close_idx + 1 :]
+            eliminated += 1
+    return out, eliminated
+
+
+def _optimize_z80_block_dead_flags(body: List[str]) -> Tuple[List[str], int]:
+    """Intra-block backward dead-flag elimination on lifted `janus_z80_cpu_t` lines."""
+    out = list(body)
+    flags_live = True
+    eliminated = 0
+    z_read = ("c->f", "z80_daa", "on_import", "return ", "goto ", "if (", "switch (")
+    for idx in range(len(out) - 1, -1, -1):
+        line = out[idx]
+        s = line.strip()
+        if _is_comment_only(s) or s == "c->block_count++;" or "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
+            continue
+        if any(tok in s for tok in z_read):
+            flags_live = True
+            continue
+        m_add = re.match(r"^(?P<ind>\s*)z80_add8\(\s*c\s*,\s*(?P<v>[^,]+),\s*0u?\s*\)\s*;$", line)
+        if m_add:
+            if not flags_live:
+                out[idx] = f"{m_add.group('ind')}c->a = (uint8_t)(c->a + ({m_add.group('v').strip()}));"
+                eliminated += 1
+            flags_live = False
+            continue
+        m_sub = re.match(r"^(?P<ind>\s*)z80_sub8\(\s*c\s*,\s*(?P<v>[^,]+),\s*0u?\s*,\s*1\s*\)\s*;$", line)
+        if m_sub:
+            if not flags_live:
+                out[idx] = f"{m_sub.group('ind')}c->a = (uint8_t)(c->a - ({m_sub.group('v').strip()}));"
+                eliminated += 1
+            flags_live = False
+            continue
+        m_log = re.match(r"^(?P<ind>\s*)z80_(?P<op>and|or|xor)8\(\s*c\s*,\s*(?P<v>[^)]+)\)\s*;$", line)
+        if m_log:
+            if not flags_live:
+                sym = {"and": "&", "or": "|", "xor": "^"}[m_log.group("op")]
+                out[idx] = f"{m_log.group('ind')}c->a = (uint8_t)(c->a {sym} ({m_log.group('v').strip()}));"
+                eliminated += 1
+            flags_live = False
+            continue
+        if "z80_" in s:
+            flags_live = True
+    return out, eliminated
+
+
+def _optimize_scalar_cc_block_dead_flags(body: List[str], field: str) -> Tuple[List[str], int]:
+    """Dead scalar condition-code assignment elimination for s390x (`c->cc`), ppc (`c->cr`), sh4 (`c->t_bit`)."""
+    out = list(body)
+    cc_live = True
+    eliminated = 0
+    assign_re = re.compile(r"^\s*c->" + re.escape(field) + r"\s*=\s*[^;]+;$")
+    tok = f"c->{field}"
+    for idx in range(len(out) - 1, -1, -1):
+        line = out[idx]
+        s = _strip_c_comments(line.strip())
+        if _is_comment_only(s) or s == "c->block_count++;" or "janus_harden_bb_gate_fast" in s or "g_janus_harden" in s:
+            continue
+        if any(b in s for b in ("return ", "goto ", "if (", "switch (", "on_import")):
+            cc_live = True
+            continue
+        if assign_re.match(s) and s.count(tok) == 1:
+            if not cc_live:
+                out[idx] = "    /* dead-cc eliminated */"
+                eliminated += 1
+            cc_live = False
+            continue
+        if tok in s or re.search(r"[A-Za-z_][A-Za-z0-9_]*\(\s*c\s*[,)]", s):
+            cc_live = True
+    return out, eliminated
+
+
+_DIRECT_TAIL_CALL_RE = re.compile(
+    r"(?:JANUS_MUSTTAIL\s+)?return\s+(?P<tgt>[A-Za-z_][A-Za-z0-9_]*)\s*\(\s*c\s*\)\s*;"
+)
+
+
+def _optimize_multiblock_natural_loops(
+    blocks: List[Tuple[str, str, str, List[str]]],
+) -> Tuple[List[Tuple[str, str, str, List[str]]], int, int]:
+    """Pass (g+): Detect 2-to-6 block pure-ALU natural loops (H -> B1 -> ... -> H) and fuse body
+    blocks into header H with cross-block SSA register promotion and hoisted `--harden` budget.
+    """
+    bb_map: Dict[str, int] = {fn: idx for idx, (_hdr, fn, _ty, _body) in enumerate(blocks)}
+    succs: Dict[str, List[str]] = {fn: [] for _, fn, _, _ in blocks}
+    preds: Dict[str, Set[str]] = {fn: set() for _, fn, _, _ in blocks}
+    for _hdr, fn, _ty, body in blocks:
+        for ln in body:
+            for m in _DIRECT_TAIL_CALL_RE.finditer(_strip_c_comments(ln)):
+                tgt = m.group("tgt")
+                if tgt in bb_map:
+                    if tgt not in succs[fn]:
+                        succs[fn].append(tgt)
+                    preds[tgt].add(fn)
+
+    def _is_pure_loop_bb(body: List[str], isa: str) -> bool:
+        btxt = "\n".join(body)
+        if any(kw in btxt for kw in ("for (", "while (", "switch (", "do {", "goto ")):
+            return False
+        harden_n = 0
+        blk_n = 0
+        for ln in body:
+            s = _strip_c_comments(ln.strip())
+            if _is_comment_only(s):
+                continue
+            if _FUSED_GATE_LINE_RE.match(ln):
+                harden_n += 1
+                continue
+            if "janus_harden" in s or "g_janus_harden" in s:
+                return False
+            if s == "c->block_count++;":
+                blk_n += 1
+                continue
+            if "c->block_count" in s:
+                return False
+            if any(bad in s for bad in ("mem_", "c->bus", "on_import", "&c->", "c->halted", "x64_r8", "x64_w8", "x64_r16", "x64_w16", "x64_push", "x64_pop", "a64_sp")):
+                return False
+            if isa in ("x64", "arm64") and ("c->r[" in s or "c->x[" in s):
+                return False
+        return harden_n <= 1 and blk_n <= 1
+
+    fused_loops = 0
+    hoisted_regs_total = 0
+    out_blocks = list(blocks)
+    consumed: Set[str] = set()
+
+    for idx, (hdr, fn_h, cpu_ty, _body_h) in enumerate(out_blocks):
+        if fn_h in consumed:
+            continue
+        if cpu_ty not in ("janus_x64_cpu_t", "janus_arm64_cpu_t", "janus_mips_cpu_t", "janus_mips_be_cpu_t", "janus_ppc_be_cpu_t", "janus_rv64_cpu_t"):
+            continue
+        isa = (
+            "x64" if cpu_ty == "janus_x64_cpu_t"
+            else "arm64" if cpu_ty == "janus_arm64_cpu_t"
+            else "mips" if "mips" in cpu_ty
+            else "ppc" if "ppc" in cpu_ty
+            else "rv64"
+        )
+        # Dragon Book natural loop detection: only predecessors reachable from fn_h are back-edges
+        reach_from_h: Set[str] = {fn_h}
+        fstack = list(succs.get(fn_h, ()))
+        while fstack:
+            u = fstack.pop()
+            if u in reach_from_h:
+                continue
+            reach_from_h.add(u)
+            for v in succs.get(u, ()):
+                if v not in reach_from_h:
+                    fstack.append(v)
+        back_preds = [p for p in preds.get(fn_h, ()) if p != fn_h and p in reach_from_h]
+        if not back_preds:
+            continue
+        # Only take candidates where a back-edge predecessor is reachable from fn_h inside <=6 blocks
+        loop_nodes: List[str] = [fn_h]
+        seen: Set[str] = {fn_h}
+        stack = list(back_preds)
+        valid_natural = True
+        while stack:
+            cur = stack.pop()
+            if cur in seen:
+                continue
+            seen.add(cur)
+            loop_nodes.append(cur)
+            if len(loop_nodes) > 6:
+                valid_natural = False
+                break
+            for p in preds.get(cur, ()):
+                if p not in seen:
+                    stack.append(p)
+        if not valid_natural or len(loop_nodes) < 2:
+            continue
+        body_set = set(loop_nodes)
+        # Single-entry natural loop: every non-header node only entered from within loop_nodes
+        if any(not preds.get(nd, set()).issubset(body_set) for nd in loop_nodes[1:]):
+            continue
+        if any(nd in consumed or out_blocks[bb_map[nd]][2] != cpu_ty or not _is_pure_loop_bb(out_blocks[bb_map[nd]][3], isa) for nd in loop_nodes):
+            continue
+
+        is_accessor = isa in ("x64", "arm64")
+        if is_accessor:
+            reg_pat = re.compile(r"\bx64_(?P<rw>[rw])(?:64|32)\(\s*c\s*,\s*(?P<idx>\d+)\b") if isa == "x64" else re.compile(r"\ba64_(?P<rw>[rw])(?:32)?\(\s*c\s*,\s*(?P<idx>\d+)\b")
+            field_name = "r" if isa == "x64" else "x"
+            uint_ty = "uint64_t"
+            skip_regs: Set[int] = set() if isa == "x64" else {31}
+        else:
+            field_name, uint_ty, skip_regs = _DIRECT_ARRAY_REG_ISAS[isa]
+            arr_pat = re.compile(r"\bc->" + re.escape(field_name) + r"\[\s*(\d+)\s*\]")
+            assign_pat = re.compile(r"\bc->" + re.escape(field_name) + r"\[\s*(\d+)\s*\]\s*(?:[+\-*/%&|^]|<<|>>)?=(?!=)")
+
+        counts: Counter = Counter()
+        written: Set[int] = set()
+        any_harden = False
+        any_blks = False
+        gate_halt = "c->halted = 1;"
+        for nd in loop_nodes:
+            for ln in out_blocks[bb_map[nd]][3]:
+                gm = _FUSED_GATE_LINE_RE.match(ln)
+                if gm:
+                    any_harden = True
+                    gate_halt = gm.group("halt").strip()
+                    continue
+                s = _strip_c_comments(ln.strip())
+                if s == "c->block_count++;":
+                    any_blks = True
+                    continue
+                if is_accessor:
+                    for rm in reg_pat.finditer(s):
+                        ridx = int(rm.group("idx"))
+                        if ridx not in skip_regs:
+                            counts[ridx] += 1
+                            if rm.group("rw") == "w":
+                                written.add(ridx)
+                else:
+                    for rm in arr_pat.finditer(s):
+                        ridx = int(rm.group(1))
+                        if ridx not in skip_regs:
+                            counts[ridx] += 1
+                    for wm in assign_pat.finditer(s):
+                        ridx = int(wm.group(1))
+                        if ridx not in skip_regs:
+                            written.add(ridx)
+
+        hot_regs = [r for r, cnt in counts.most_common(12) if cnt >= 2]
+        if not hot_regs:
+            continue
+
+        # Also hoist c->rflags into local _jmb_rf for pure-ALU x64 multi-block loops
+        all_loop_txt = "\n".join(
+            _strip_c_comments(ln.strip()) for nd in loop_nodes for ln in out_blocks[bb_map[nd]][3]
+        )
+        hoist_x64_rf = (
+            isa == "x64"
+            and "c->rflags" not in all_loop_txt
+            and bool(re.search(r"\bx64_(?:add|sub|inc|dec|logic|rol|ror|shl|shr|sar)_flags\b|\bx64_cc_[a-z]+\b", all_loop_txt))
+        )
+
+        cached = {r: f"_jmb_r{r}" for r in sorted(hot_regs)}
+        dirty = sorted(r for r in hot_regs if r in written)
+        flush_parts = [f"c->{field_name}[{r}] = {cached[r]};" for r in dirty]
+        if hoist_x64_rf:
+            flush_parts.append("c->rflags = _jmb_rf;")
+        if any_harden:
+            flush_parts.append("g_janus_harden.steps = _jmb_steps;")
+        if any_blks:
+            flush_parts.append("c->block_count = _jmb_blks;")
+        flush_stmt = " ".join(flush_parts)
+
+        new_body: List[str] = []
+        if any_harden:
+            new_body.append(
+                "    if (__builtin_expect("
+                "g_janus_harden.last_error != JANUS_HARDEN_OK || "
+                "(g_janus_harden.canary_enabled && ("
+                "g_janus_harden.frame.head_canary != JANUS_HARDEN_CANARY_VALUE || "
+                "g_janus_harden.frame.magic_xor != (JANUS_HARDEN_CANARY_VALUE ^ JANUS_HARDEN_CANARY_XOR_MASK) || "
+                "g_janus_harden.frame.tail_canary != (~JANUS_HARDEN_CANARY_VALUE))), 0)) {"
+                f" (void)janus_harden_bb_gate_slow(); {gate_halt} return; }}"
+            )
+            new_body.append("    uint64_t _jmb_steps = g_janus_harden.steps;")
+            new_body.append("    const uint64_t _jmb_max = g_janus_harden.max_blocks;")
+            new_body.append("    const int _jmb_ben = g_janus_harden.budget_enabled;")
+        if any_blks:
+            new_body.append("    uint64_t _jmb_blks = c->block_count;")
+        for r in sorted(hot_regs):
+            new_body.append(f"    {uint_ty} {cached[r]} = c->{field_name}[{r}];")
+        if hoist_x64_rf:
+            new_body.append("    uint64_t _jmb_rf = c->rflags;")
+
+        for nd_idx, nd in enumerate(loop_nodes):
+            new_body.append(f"  _jmb_lbl_{nd_idx}: ;")
+            for ln in out_blocks[bb_map[nd]][3]:
+                s = ln.strip()
+                if any_harden and _FUSED_GATE_LINE_RE.match(ln):
+                    new_body.append(
+                        f"    if (__builtin_expect(_jmb_ben && _jmb_steps >= _jmb_max, 0)) {{"
+                        f" {flush_stmt} (void)janus_harden_bb_gate_slow(); {gate_halt} return; }}"
+                    )
+                    new_body.append("    if (_jmb_ben) { _jmb_steps++; }")
+                    continue
+                if any_blks and s == "c->block_count++;":
+                    new_body.append("    _jmb_blks++;")
+                    continue
+                if _is_comment_only(s):
+                    new_body.append(ln)
+                    continue
+                nln = ln
+                if is_accessor:
+                    nln, _ = _rewrite_regcache_line(nln, cached, isa)
+                    if hoist_x64_rf:
+                        nln = re.sub(r"\bx64_(add|sub|inc|dec|logic|rol|ror|shl|shr|sar)_flags\(\s*c\s*,", r"janus_x64_in_\1_flags(&_jmb_rf,", nln)
+                        nln = re.sub(r"\bx64_cc_(o|b|e|be|s|p|l|le)\(\s*c\s*\)", r"janus_x64_in_cc_\1(_jmb_rf)", nln)
+                else:
+                    nln = arr_pat.sub(lambda m: cached.get(int(m.group(1)), m.group(0)), nln)
+
+                def _rew_ret(m: re.Match[str]) -> str:
+                    mt = m.group("mt") or ""
+                    rest = (m.group("rest") or "").strip()
+                    mt_call = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)\s*\(\s*c\s*\)$", rest)
+                    if mt_call and mt_call.group(1) in body_set:
+                        t_idx = loop_nodes.index(mt_call.group(1))
+                        return f"goto _jmb_lbl_{t_idx};"
+                    return f"{{ {flush_stmt} {mt}return {rest}; }}" if rest else f"{{ {flush_stmt} return; }}"
+
+                if "return" in nln:
+                    nln = _NONSELF_RETURN_RE.sub(_rew_ret, nln)
+                new_body.append(nln)
+
+        out_blocks[idx] = (hdr, fn_h, cpu_ty, new_body)
+        consumed.update(loop_nodes)
+        fused_loops += 1
+        hoisted_regs_total += len(hot_regs)
+
+    return out_blocks, fused_loops, hoisted_regs_total
 
 
 _DIRECT_ARRAY_REG_ISAS: Dict[str, Tuple[str, str, Set[int]]] = {
@@ -2216,16 +2593,20 @@ def optimize_lifted_c_dead_flags_and_regs(
         "janus_sh4_cpu_t": "sh4",
     }
 
+    # Two-phase pass over lifted C: first collect all BB segments so Pass (g+) can inspect
+    # inter-block natural loops cleanly, then run per-block dead-flag, self-loop, and reg-cache passes.
+    segments: List[Tuple[str, Any]] = []  # ("raw", line) | ("bb", bb_index)
+    bb_list: List[Tuple[str, str, str, List[str]]] = []
+
     n = len(lines)
     i = 0
     while i < n:
         ln = lines[i]
         m = _BB_FN_HEADER_RE.match(ln)
         if not m:
-            out_lines.append(ln)
+            segments.append(("raw", ln))
             i += 1
             continue
-
         fn_name = m.group("fn")
         cpu_ty = m.group("ty")
         body_start = i + 1
@@ -2233,9 +2614,9 @@ def optimize_lifted_c_dead_flags_and_regs(
         while j < n and lines[j] != "}":
             j += 1
         if j >= n:
-            out_lines.extend(lines[i:])
+            for rem in lines[i:]:
+                segments.append(("raw", rem))
             break
-
         body = lines[body_start:j]
         if enable_dead_flags:
             if cpu_ty == "janus_x64_cpu_t":
@@ -2251,6 +2632,9 @@ def optimize_lifted_c_dead_flags_and_regs(
             elif cpu_ty == "janus_pdp11_cpu_t":
                 body, df = _optimize_pdp11_block_dead_flags(body)
                 dead_flags_total += df
+            elif cpu_ty == "janus_arm64_cpu_t":
+                body, df = _optimize_arm64_block_dead_flags(body)
+                dead_flags_total += df
             elif cpu_ty == "janus_arm32_cpu_t":
                 body, df = _optimize_arm32_block_dead_flags(body)
                 dead_flags_total += df
@@ -2260,10 +2644,38 @@ def optimize_lifted_c_dead_flags_and_regs(
             elif cpu_ty == "janus_6502_cpu_t":
                 body, df = _optimize_6502_block_dead_flags(body)
                 dead_flags_total += df
+            elif cpu_ty == "janus_z80_cpu_t":
+                body, df = _optimize_z80_block_dead_flags(body)
+                dead_flags_total += df
+            elif cpu_ty == "janus_s390x_cpu_t":
+                body, df = _optimize_scalar_cc_block_dead_flags(body, "cc")
+                dead_flags_total += df
+            elif cpu_ty in ("janus_ppc_cpu_t", "janus_ppc_be_cpu_t"):
+                body, df = _optimize_scalar_cc_block_dead_flags(body, "cr")
+                dead_flags_total += df
+            elif cpu_ty == "janus_sh4_cpu_t":
+                body, df = _optimize_scalar_cc_block_dead_flags(body, "t_bit")
+                dead_flags_total += df
 
-        # Pass (g): self-loop lowering + loop-header register promotion; fall back to block-local regcache if not hoisted
+        segments.append(("bb", len(bb_list)))
+        bb_list.append((ln, fn_name, cpu_ty, body))
+        i = j + 1
+
+    multiblock_loops_total = 0
+    multiblock_regs_total = 0
+    if enable_self_loops and len(bb_list) >= 2:
+        bb_list, multiblock_loops_total, multiblock_regs_total = _optimize_multiblock_natural_loops(bb_list)
+
+    for seg_kind, seg_val in segments:
+        if seg_kind == "raw":
+            out_lines.append(seg_val)
+            continue
+        ln, fn_name, cpu_ty, body = bb_list[seg_val]
+        already_fused = any("_jmb_lbl_" in _l for _l in body)
+        if already_fused and cpu_ty == "janus_x64_cpu_t" and any("janus_x64_in_" in _l for _l in body):
+            need_x64_nf_helpers = True
         hoisted = 0
-        if enable_self_loops:
+        if enable_self_loops and not already_fused:
             body, loop_lowered, hoisted = _optimize_self_loop_bb(fn_name, body, cpu_ty)
             self_loops_total += loop_lowered
             loop_regs_total += hoisted
@@ -2273,7 +2685,7 @@ def optimize_lifted_c_dead_flags_and_regs(
                 elif cpu_ty == "janus_arm64_cpu_t" and any("janus_a64_in_" in _l for _l in body):
                     need_a64_local_flags = True
 
-        if enable_reg_cache and hoisted == 0:
+        if enable_reg_cache and hoisted == 0 and not already_fused:
             if cpu_ty in ("janus_x64_cpu_t", "janus_arm64_cpu_t"):
                 isa = "x64" if cpu_ty == "janus_x64_cpu_t" else "arm64"
                 body, saved, blk = _optimize_block_reg_cache(body, isa)
@@ -2287,7 +2699,6 @@ def optimize_lifted_c_dead_flags_and_regs(
         out_lines.append(ln)
         out_lines.extend(body)
         out_lines.append("}")
-        i = j + 1
 
     result = "\n".join(out_lines) + ("\n" if c_source.endswith("\n") else "")
     if need_x64_nf_helpers and "JANUS_V13_NOFLAG_HELPERS_DEFINED" not in result:
@@ -2321,6 +2732,8 @@ def optimize_lifted_c_dead_flags_and_regs(
         "reg_blocks_cached": reg_blocks_total,
         "self_loops_lowered": self_loops_total,
         "loop_regs_hoisted": loop_regs_total,
+        "multiblock_loops_hoisted": multiblock_loops_total,
+        "multiblock_loop_regs_hoisted": multiblock_regs_total,
     }
 
 

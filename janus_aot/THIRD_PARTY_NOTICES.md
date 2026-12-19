@@ -653,4 +653,11 @@ Zero proprietary vendor ROMs, BIOSes, keys, GPL-3.0, AGPL, BSD-4 advertising cla
 - **TI TMS320 Medical Ultrasound DSP (`tms320_ultrasound_doppler_dsp.wasm`):** Lifted TI COFF TMS320C2x/C5x DSP binary linked with unmodified MIT `JuliaMath/openlibm` I/Q Doppler demodulation, BSD-2 `Cyan4973/xxHash`, and Zlib `adler32.c`.
 - **Infineon TriCore AURIX ECU & Rail ETCS (`tricore_aurix_ecu_etcs.wasm`):** Lifted 32-bit `EM_TRICORE=44` ELF32 binary linked with unmodified MIT `FreeRTOS/FreeRTOS-Kernel` (`list.c`) real-time task scheduling and Zlib `crc32.c` CAN-FD / Eurobalise integrity checks.
 - **1837 Babbage Analytical Engine (`babbage_1837_analytical_engine.wasm`):** Ada Lovelace's 1843 Public Domain Note G Bernoulli rational algorithm (Taylor's Scientific Memoirs, Vol. III) verified verbatim against columns V1..V24, linked with unmodified BSD-2 `Cyan4973/xxHash` and Zlib `adler32.c`.
-- **Honest Clean-Room Boundary (3 remaining):** 1958 Soviet Setun (`setun_1958_balanced_ternary.wasm`), 1940 Turing-Welchman Bletchley Park Bombe (`turing_1940_bletchley_bombe.wasm`), and 1987 Thinking Machines CM-2 (`cm2_1987_hypercube_simd.wasm`) remain transparently labeled `clean_room` (no third-party redistributable binary ecosystem exists).
+- **Honest Clean-Room Boundary (3 remaining):** 1958 Soviet Setun (`setun_1958_balanced_ternary.wasm`), 1940 Turing-Welchman Bletchley Park Bombe (`turing_1940_bletchley_bombe.wasm`), and 1987 Thinking Machines CM-2 (`cm2_1987_hypercube_simd.wasm`) remain transparently labeled `clean_room` (no third-party redistributable binary ecosystem exists; formally archived in `PROVENANCE.md`).
+
+### v1.6.0 WASI Preview 2 Component Adapter
+
+- **Bytecode Alliance Wasmtime WASI Preview 1 to Preview 2 Command Adapter (`janus_aot/shims/wasi_snapshot_preview1.command.wasm`):**
+  - **Upstream artifact:** Official Bytecode Alliance `wasmtime` release `wasi_snapshot_preview1.command.wasm` (52,226 B, SHA-256 `441be21720f376680b99bc15c03509da26368c7b28c346d24fef06e8e43dabc2`, https://github.com/bytecodealliance/wasmtime).
+  - **License:** Apache-2.0 WITH LLVM-exception (Bytecode Alliance Contributors).
+  - **Use:** Composed via `wasm-tools component new` when users select `--target wasip2` to emit runnable `wasi:cli/command@0.2.0` `.component.wasm` components verified live on `wasmtime`.

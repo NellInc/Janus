@@ -24,7 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 from .formats import IMAGE_SCN_MEM_EXECUTE, IMAGE_SCN_MEM_READ, LoadedDriver, SectionInfo
 from .lift_pi32v2 import Pi32v2Asm, build_pi32v2_elf32, lift_pi32v2_driver, load_pi32v2_elf32
@@ -78,25 +78,31 @@ def _find_host_cc() -> str:
     raise FileNotFoundError("Host C compiler (clang/gcc) required for differential oracle")
 
 
-def _run_native_c(c_src: str, td: Path, stem: str) -> str:
+def _run_native_c_files(c_files: Sequence[Path], td: Path, stem: str) -> str:
     cc = _find_host_cc()
-    c_p = td / f"{stem}.c"
     exe_p = td / f"{stem}{'.exe' if os.name == 'nt' else '.bin'}"
-    c_p.write_text(c_src, encoding="utf-8")
-    subprocess.run(
+    proc_cc = subprocess.run(
         [
             cc, "-O1", "-std=c11",
             "-DJANUS_NO_MUSTTAIL",
             "-Wno-unused-function", "-Wno-unused-parameter", "-Wno-unused-variable",
             "-Wno-sign-compare", "-Wno-unused-const-variable", "-Wno-parentheses-equality",
-            str(c_p), "-o", str(exe_p),
+            *[str(p) for p in c_files], "-o", str(exe_p),
+            *([] if os.name == "nt" else ["-lm"]),
         ],
-        check=True,
         capture_output=True,
         text=True,
     )
-    proc = subprocess.run([str(exe_p)], check=True, capture_output=True, text=True, timeout=15)
+    if proc_cc.returncode != 0:
+        raise RuntimeError(f"clang failed for {stem}:\n{proc_cc.stderr[:2000]}")
+    proc = subprocess.run([str(exe_p)], check=True, capture_output=True, text=True, timeout=30)
     return proc.stdout.strip()
+
+
+def _run_native_c(c_src: str, td: Path, stem: str) -> str:
+    c_p = td / f"{stem}.c"
+    c_p.write_text(c_src, encoding="utf-8")
+    return _run_native_c_files([c_p], td, stem)
 
 
 # ---------------------------------------------------------------------------
@@ -1382,6 +1388,476 @@ ALL_ORACLE_RUNNERS = (
     run_pi32v2_diff_oracle,
 )
 
+# ---------------------------------------------------------------------------
+# 15. External Independent Unicorn (QEMU-TCG) Backend (9 ISAs + IEEE-754 FP)
+# ---------------------------------------------------------------------------
+UNICORN_SUPPORTED_ISAS = (
+    "x86_64",
+    "x86",
+    "arm64",
+    "arm32",
+    "riscv64",
+    "mips_be",
+    "ppc_be",
+    "m68k",
+    "s390x",
+)
+
+IEEE754_EDGE_DOUBLES: Tuple[float, ...] = (
+    0.0,
+    -0.0,
+    1.0,
+    -1.0,
+    0.5,
+    -0.5,
+    3.141592653589793,
+    5e-324,                      # smallest positive subnormal
+    -5e-324,                     # smallest negative subnormal
+    2.225073858507201e-308,      # largest subnormal
+    2.2250738585072014e-308,     # DBL_MIN normal
+    1.7976931348623157e+308,     # DBL_MAX
+    -1.7976931348623157e+308,    # -DBL_MAX
+    float("inf"),
+    float("-inf"),
+    float("nan"),
+)
+
+
+def unicorn_available() -> bool:
+    try:
+        import unicorn  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def _run_unicorn_state(isa: str, raw: bytes, base_va: int = 0x00401000) -> Dict[str, int]:
+    """Execute raw guest machine code inside independent QEMU-TCG Unicorn engine."""
+    import unicorn as uc
+    from unicorn import (
+        arm64_const,
+        arm_const,
+        m68k_const,
+        mips_const,
+        ppc_const,
+        riscv_const,
+        s390x_const,
+        x86_const,
+    )
+
+    page_base = base_va & ~0xFFFF
+    map_size = max(0x20000, ((len(raw) + 0x10000) & ~0xFFF))
+
+    if isa == "x86_64":
+        mu = uc.Uc(uc.UC_ARCH_X86, uc.UC_MODE_64)
+        mu.mem_map(page_base, map_size)
+        mu.mem_write(base_va, raw)
+        mu.emu_start(base_va, base_va + len(raw) - 1)
+        ef = mu.reg_read(x86_const.UC_X86_REG_EFLAGS)
+        return {
+            "r0": mu.reg_read(x86_const.UC_X86_REG_RAX),
+            "r1": mu.reg_read(x86_const.UC_X86_REG_RCX),
+            "r2": mu.reg_read(x86_const.UC_X86_REG_RDX),
+            "r3": mu.reg_read(x86_const.UC_X86_REG_RBX),
+            "cf": (ef >> 0) & 1,
+            "zf": (ef >> 6) & 1,
+            "sf": (ef >> 7) & 1,
+            "of": (ef >> 11) & 1,
+        }
+    if isa == "x86":
+        mu = uc.Uc(uc.UC_ARCH_X86, uc.UC_MODE_32)
+        mu.mem_map(page_base, map_size)
+        mu.mem_write(base_va, raw)
+        mu.emu_start(base_va, base_va + len(raw) - 1)
+        ef = mu.reg_read(x86_const.UC_X86_REG_EFLAGS)
+        return {
+            "r0": mu.reg_read(x86_const.UC_X86_REG_EAX) & 0xFFFFFFFF,
+            "r1": mu.reg_read(x86_const.UC_X86_REG_ECX) & 0xFFFFFFFF,
+            "r2": mu.reg_read(x86_const.UC_X86_REG_EDX) & 0xFFFFFFFF,
+            "r3": mu.reg_read(x86_const.UC_X86_REG_EBX) & 0xFFFFFFFF,
+            "cf": (ef >> 0) & 1,
+            "zf": (ef >> 6) & 1,
+            "sf": (ef >> 7) & 1,
+            "of": (ef >> 11) & 1,
+        }
+    if isa == "arm64":
+        mu = uc.Uc(uc.UC_ARCH_ARM64, uc.UC_MODE_ARM)
+        mu.mem_map(page_base, map_size)
+        mu.mem_write(base_va, raw)
+        mu.emu_start(base_va, base_va + len(raw) - 4)
+        nzcv = mu.reg_read(arm64_const.UC_ARM64_REG_NZCV)
+        return {
+            "x0": mu.reg_read(arm64_const.UC_ARM64_REG_X0),
+            "x1": mu.reg_read(arm64_const.UC_ARM64_REG_X1),
+            "x2": mu.reg_read(arm64_const.UC_ARM64_REG_X2),
+            "x3": mu.reg_read(arm64_const.UC_ARM64_REG_X3),
+            "n": (nzcv >> 31) & 1,
+            "z": (nzcv >> 30) & 1,
+            "c": (nzcv >> 29) & 1,
+            "v": (nzcv >> 28) & 1,
+        }
+    if isa == "arm32":
+        mu = uc.Uc(uc.UC_ARCH_ARM, uc.UC_MODE_THUMB)
+        mu.mem_map(page_base, map_size)
+        mu.mem_write(base_va, raw)
+        mu.emu_start(base_va | 1, base_va + len(raw) - 2)
+        cpsr = mu.reg_read(arm_const.UC_ARM_REG_CPSR)
+        return {
+            "r0": mu.reg_read(arm_const.UC_ARM_REG_R0) & 0xFFFFFFFF,
+            "r1": mu.reg_read(arm_const.UC_ARM_REG_R1) & 0xFFFFFFFF,
+            "r2": mu.reg_read(arm_const.UC_ARM_REG_R2) & 0xFFFFFFFF,
+            "r3": mu.reg_read(arm_const.UC_ARM_REG_R3) & 0xFFFFFFFF,
+            "n": (cpsr >> 31) & 1,
+            "z": (cpsr >> 30) & 1,
+            "c": (cpsr >> 29) & 1,
+            "v": (cpsr >> 28) & 1,
+        }
+    if isa == "riscv64":
+        mu = uc.Uc(uc.UC_ARCH_RISCV, uc.UC_MODE_RISCV64)
+        mu.mem_map(page_base, map_size)
+        mu.mem_write(base_va, raw)
+        mu.emu_start(base_va, base_va + len(raw) - 4)
+        return {
+            "x0": mu.reg_read(riscv_const.UC_RISCV_REG_X0),
+            "x10": mu.reg_read(riscv_const.UC_RISCV_REG_X10),
+            "x11": mu.reg_read(riscv_const.UC_RISCV_REG_X11),
+            "x12": mu.reg_read(riscv_const.UC_RISCV_REG_X12),
+            "x13": mu.reg_read(riscv_const.UC_RISCV_REG_X13),
+        }
+    if isa == "mips_be":
+        mu = uc.Uc(uc.UC_ARCH_MIPS, uc.UC_MODE_MIPS32 | uc.UC_MODE_BIG_ENDIAN)
+        mu.mem_map(page_base, map_size)
+        mu.mem_write(base_va, raw)
+        mu.emu_start(base_va, base_va + len(raw) - 8)
+        return {
+            "r0": mu.reg_read(mips_const.UC_MIPS_REG_0) & 0xFFFFFFFF,
+            "r2": mu.reg_read(mips_const.UC_MIPS_REG_2) & 0xFFFFFFFF,
+            "r3": mu.reg_read(mips_const.UC_MIPS_REG_3) & 0xFFFFFFFF,
+            "r4": mu.reg_read(mips_const.UC_MIPS_REG_4) & 0xFFFFFFFF,
+            "r5": mu.reg_read(mips_const.UC_MIPS_REG_5) & 0xFFFFFFFF,
+        }
+    if isa == "ppc_be":
+        mu = uc.Uc(uc.UC_ARCH_PPC, uc.UC_MODE_PPC32 | uc.UC_MODE_BIG_ENDIAN)
+        mu.mem_map(page_base, map_size)
+        mu.mem_write(base_va, raw)
+        mu.emu_start(base_va, base_va + len(raw) - 4)
+        return {
+            "r3": mu.reg_read(ppc_const.UC_PPC_REG_3) & 0xFFFFFFFF,
+            "r4": mu.reg_read(ppc_const.UC_PPC_REG_4) & 0xFFFFFFFF,
+            "r5": mu.reg_read(ppc_const.UC_PPC_REG_5) & 0xFFFFFFFF,
+            "r6": mu.reg_read(ppc_const.UC_PPC_REG_6) & 0xFFFFFFFF,
+            "r7": mu.reg_read(ppc_const.UC_PPC_REG_7) & 0xFFFFFFFF,
+        }
+    if isa == "m68k":
+        mu = uc.Uc(uc.UC_ARCH_M68K, uc.UC_MODE_BIG_ENDIAN)
+        mu.mem_map(page_base, map_size)
+        # Materialize lazy QEMU m68k CCR flags into D6 via MOVE SR, D6 (0x40C6) in supervisor mode
+        patched = raw[:-2] + struct.pack(">H", 0x40C6)
+        mu.reg_write(m68k_const.UC_M68K_REG_SR, 0x2700)
+        mu.mem_write(base_va, patched)
+        mu.emu_start(base_va, base_va + len(patched))
+        sr = mu.reg_read(m68k_const.UC_M68K_REG_D6) & 0xFFFF
+        return {
+            "d0": mu.reg_read(m68k_const.UC_M68K_REG_D0) & 0xFFFFFFFF,
+            "d1": mu.reg_read(m68k_const.UC_M68K_REG_D1) & 0xFFFFFFFF,
+            "d2": mu.reg_read(m68k_const.UC_M68K_REG_D2) & 0xFFFFFFFF,
+            "d3": mu.reg_read(m68k_const.UC_M68K_REG_D3) & 0xFFFFFFFF,
+            "n": (sr >> 3) & 1,
+            "z": (sr >> 2) & 1,
+        }
+    if isa == "s390x":
+        mu = uc.Uc(uc.UC_ARCH_S390X, uc.UC_MODE_BIG_ENDIAN)
+        mu.mem_map(page_base, map_size)
+        mu.mem_write(base_va, raw)
+        mu.emu_start(base_va, base_va + len(raw) - 2)
+        return {
+            "r1": mu.reg_read(s390x_const.UC_S390X_REG_R1),
+            "r2": mu.reg_read(s390x_const.UC_S390X_REG_R2),
+            "r3": mu.reg_read(s390x_const.UC_S390X_REG_R3),
+            "r4": mu.reg_read(s390x_const.UC_S390X_REG_R4),
+            "r5": mu.reg_read(s390x_const.UC_S390X_REG_R5),
+        }
+    raise ValueError(f"Unsupported Unicorn oracle ISA: {isa}")
+
+
+def run_x64_ieee754_fp_unicorn_oracle(
+    *,
+    mutate_bug: bool = False,
+) -> OracleTrialResult:
+    """Verify x86-64 SSE2 IEEE-754 FP edge cases (NaN, +-0, +-inf, subnormals, DBL_MAX) vs Unicorn."""
+    import math
+    import unicorn as uc
+    from unicorn import x86_const
+
+    ops = (
+        ("addsd", bytes([0xF2, 0x0F, 0x58, 0xC1])),
+        ("subsd", bytes([0xF2, 0x0F, 0x5C, 0xC1])),
+        ("mulsd", bytes([0xF2, 0x0F, 0x59, 0xC1])),
+        ("divsd", bytes([0xF2, 0x0F, 0x5E, 0xC1])),
+        ("sqrtsd", bytes([0xF2, 0x0F, 0x51, 0xC0])),
+    )
+    mismatches: List[str] = []
+    total_insns = 0
+    total_cases = 0
+
+    with tempfile.TemporaryDirectory(prefix="janus_diff_fp_") as td:
+        tdp = Path(td)
+        c_files: List[Path] = []
+        call_lines: List[str] = []
+        uc_expected: List[Tuple[str, int, int, int]] = []
+        base_va = 0x00401000
+
+        pairs = [
+            (0.0, -0.0), (-0.0, -0.0), (1.0, 0.0), (-1.0, 0.0),
+            (0.0, 0.0), (float("inf"), float("-inf")), (float("inf"), 0.0),
+            (5e-324, 5e-324), (2.225073858507201e-308, 2.2250738585072014e-308),
+            (1.7976931348623157e+308, 2.0), (-1.0, 1.0), (3.141592653589793, 2.718281828459045),
+            (float("nan"), 1.0), (1.0, float("nan")),
+        ]
+
+        for idx, (name, op_bytes) in enumerate(ops):
+            code = (
+                bytes([0x66, 0x48, 0x0F, 0x6E, 0xC0, 0x66, 0x48, 0x0F, 0x6E, 0xC9])
+                + op_bytes
+                + bytes([0x66, 0x48, 0x0F, 0x7E, 0xC0, 0xC3])
+            )
+            drv = _make_raw_driver(f"fp_{name}", "x86_64", code, base_va)
+            lifted = lift_any_driver(drv, prefix=f"dfp_{idx}", strict=True)
+            h = harden_lifted_c(lifted).lift
+            opt_c, _ = devirtualize_indirect_dispatch_c(h.c_source)
+            tu_p = tdp / f"fp_tu_{idx}.c"
+            xor_line = "    cpu.r[0] ^= 1ull;\n" if (mutate_bug and idx == 0) else ""
+            tu_p.write_text(
+                f"""#include <stdio.h>
+{opt_c}
+void run_fp_op_{idx}(uint64_t a, uint64_t b) {{
+    static uint8_t stk[4096];
+    janus_x64_bus_t bus = {{0}};
+    janus_x64_bus_map(&bus, 0x40000000ull, sizeof(stk), stk, JANUS_MEM_RAM);
+    janus_x64_cpu_t cpu = {{0}};
+    cpu.bus = &bus;
+    cpu.r[0] = a;
+    cpu.r[1] = b;
+    cpu.r[4] = 0x40000FF0ull;
+    janus_x64_mem_w64(&bus, 0x40000FF0ull, JANUS_RET_SENTINEL);
+    dfp_{idx}_call(&cpu, 0x{base_va:x}ull);
+{xor_line}    printf("%llu\\n", (unsigned long long)cpu.r[0]);
+}}
+""",
+                encoding="utf-8",
+            )
+            c_files.append(tu_p)
+
+            mu = uc.Uc(uc.UC_ARCH_X86, uc.UC_MODE_64)
+            mu.mem_map(0x00400000, 0x10000)
+            mu.mem_write(base_va, code)
+            for a, b in pairs:
+                ab = struct.unpack("<Q", struct.pack("<d", a))[0]
+                bb = struct.unpack("<Q", struct.pack("<d", b))[0]
+                mu.reg_write(x86_const.UC_X86_REG_RAX, ab)
+                mu.reg_write(x86_const.UC_X86_REG_RCX, bb)
+                mu.emu_start(base_va, base_va + len(code) - 1)
+                ubits = mu.reg_read(x86_const.UC_X86_REG_RAX)
+                uc_expected.append((name, ab, bb, ubits))
+                call_lines.append(f"    run_fp_op_{idx}(0x{ab:016x}ull, 0x{bb:016x}ull);")
+                total_insns += lifted.insn_count
+                total_cases += 1
+
+        decls = "\n".join(f"extern void run_fp_op_{i}(uint64_t a, uint64_t b);" for i in range(len(ops)))
+        main_p = tdp / "fp_main.c"
+        main_p.write_text(f"#include <stdint.h>\n{decls}\nint main(void) {{\n{chr(10).join(call_lines)}\n    return 0;\n}}\n", encoding="utf-8")
+        c_files.append(main_p)
+        got_lines = [int(x) for x in _run_native_c_files(c_files, tdp, "x64_fp_all").splitlines() if x.strip()]
+        assert len(got_lines) == len(uc_expected)
+        for (name, ab, bb, ubits), gbits in zip(uc_expected, got_lines):
+            # IEEE-754 NaN payload/sign may vary across x86 vs ARM64 host FPU; both must be NaN
+            ud = struct.unpack("<d", struct.pack("<Q", ubits))[0]
+            gd = struct.unpack("<d", struct.pack("<Q", gbits))[0]
+            if math.isnan(ud) and math.isnan(gd):
+                continue
+            if gbits != ubits:
+                mismatches.append(f"{name}(0x{ab:016x}, 0x{bb:016x}): janus=0x{gbits:016x} ({gd}) vs unicorn=0x{ubits:016x} ({ud})")
+                if len(mismatches) >= 8:
+                    break
+
+    return OracleTrialResult("x86_64_ieee754_fp", total_cases, total_insns, mismatches, len(mismatches) == 0)
+
+
+def run_unicorn_diff_oracles(
+    trials_per_isa: int = 8,
+    ops_per_trial: int = 48,
+    *,
+    seed: int = 202601,
+) -> Dict[str, Any]:
+    """Cross-verify JANUS lifted C directly against independent Unicorn QEMU-TCG across 9 ISAs + IEEE-754 FP."""
+    if not unicorn_available():
+        raise RuntimeError("unicorn package is not installed; install via 'pip install unicorn'")
+
+    import unicorn as uc
+    t0 = time.perf_counter()
+    encoders = {
+        "x86_64": (_encode_x86_family_trial, "x86_64", "dx64u", ("r0", "r1", "r2", "r3", "cf", "zf", "sf", "of")),
+        "x86": (_encode_x86_family_trial, "x86_32", "dx86u", ("r0", "r1", "r2", "r3", "cf", "zf", "sf", "of")),
+        "arm64": (_encode_arm64_trial, "arm64", "da64u", ("x0", "x1", "x2", "x3", "n", "z", "c", "v")),
+        "arm32": (_encode_arm32_trial, "arm32", "da32u", ("r0", "r1", "r2", "r3", "n", "z", "c", "v")),
+        "riscv64": (_encode_rv64_trial, "riscv64", "drv64u", ("x0", "x10", "x11", "x12", "x13")),
+        "mips_be": (_encode_mips_be_trial, "mips_be", "dmipsu", ("r0", "r2", "r3", "r4", "r5")),
+        "ppc_be": (_encode_ppc_be_trial, "ppc_be", "dppcu", ("r3", "r4", "r5", "r6", "r7")),
+        "m68k": (_encode_m68k_trial, "m68k", "dm68ku", ("d0", "d1", "d2", "d3", "n", "z")),
+        "s390x": (_encode_s390x_trial, "s390x", "ds390u", ("r1", "r2", "r3", "r4", "r5")),
+    }
+
+    results: List[OracleTrialResult] = []
+    with tempfile.TemporaryDirectory(prefix="janus_uc_oracle_") as td:
+        tdp = Path(td)
+        for isa_idx, isa in enumerate(UNICORN_SUPPORTED_ISAS):
+            enc_fn, drv_arch, pfx, fields = encoders[isa]
+            rng = random.Random(seed + isa_idx * 97)
+            mismatches: List[str] = []
+            total_insns = 0
+            # Batch multiple trials per ISA into a single compiled native binary for speed (10x faster at 100K+ insns)
+            c_files: List[Path] = []
+            decls: List[str] = []
+            main_calls: List[str] = []
+            uc_refs: List[Dict[str, int]] = []
+            base_va = 0x00401000
+
+            for t in range(trials_per_isa):
+                raw, _py_ref = enc_fn(rng, n_ops=ops_per_trial)
+                uc_ref = _run_unicorn_state(isa, raw, base_va=base_va)
+                uc_refs.append(uc_ref)
+                drv = _make_raw_driver(f"uc_{isa}_{t}", drv_arch, raw, base_va)
+                lifted = lift_any_driver(drv, prefix=f"{pfx}_{t}", strict=True)
+                total_insns += lifted.insn_count
+                h = harden_lifted_c(lifted).lift
+                opt_c, _ = devirtualize_indirect_dispatch_c(h.c_source)
+
+                if isa == "x86_64":
+                    body = f"""    static uint8_t stk[4096]; janus_x64_bus_t bus = {{0}};
+    janus_x64_bus_map(&bus, 0x40000000ull, sizeof(stk), stk, JANUS_MEM_RAM);
+    janus_x64_cpu_t cpu = {{0}}; cpu.bus = &bus; cpu.r[4] = 0x40000FF0ull;
+    janus_x64_mem_w64(&bus, 0x40000FF0ull, JANUS_RET_SENTINEL);
+    {pfx}_{t}_call(&cpu, 0x{base_va:x}ull);
+    printf("%llu %llu %llu %llu %u %u %u %u\\n",
+        (unsigned long long)cpu.r[0], (unsigned long long)cpu.r[1],
+        (unsigned long long)cpu.r[2], (unsigned long long)cpu.r[3],
+        (unsigned)((cpu.rflags & X86_CF) != 0), (unsigned)((cpu.rflags & X86_ZF) != 0),
+        (unsigned)((cpu.rflags & X86_SF) != 0), (unsigned)((cpu.rflags & X86_OF) != 0));"""
+                elif isa == "x86":
+                    body = f"""    static uint8_t stk[4096]; janus_bus_t bus = {{0}};
+    janus_bus_map(&bus, 0x40000000u, sizeof(stk), stk, JANUS_MEM_RAM);
+    janus_x86_cpu_t cpu = {{0}}; cpu.bus = &bus; cpu.r[4] = 0x40000FF0u;
+    janus_mem_w32(&bus, 0x40000FF0u, JANUS_RET_SENTINEL);
+    {pfx}_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u %u %u %u\\n",
+        (unsigned)cpu.r[0], (unsigned)cpu.r[1], (unsigned)cpu.r[2], (unsigned)cpu.r[3],
+        (unsigned)((cpu.eflags & X86_CF) != 0), (unsigned)((cpu.eflags & X86_ZF) != 0),
+        (unsigned)((cpu.eflags & X86_SF) != 0), (unsigned)((cpu.eflags & X86_OF) != 0));"""
+                elif isa == "arm64":
+                    body = f"""    janus_arm64_bus_t bus = {{0}}; janus_arm64_cpu_t cpu = {{0}};
+    cpu.bus = &bus; cpu.x[30] = JANUS_RET_SENTINEL;
+    {pfx}_{t}_call(&cpu, 0x{base_va:x}ull);
+    printf("%llu %llu %llu %llu %u %u %u %u\\n",
+        (unsigned long long)cpu.x[0], (unsigned long long)cpu.x[1],
+        (unsigned long long)cpu.x[2], (unsigned long long)cpu.x[3],
+        (unsigned)((cpu.nzcv >> 31) & 1u), (unsigned)((cpu.nzcv >> 30) & 1u),
+        (unsigned)((cpu.nzcv >> 29) & 1u), (unsigned)((cpu.nzcv >> 28) & 1u));"""
+                elif isa == "arm32":
+                    body = f"""    janus_bus_t bus = {{0}}; janus_arm32_cpu_t cpu = {{0}};
+    cpu.bus = &bus; cpu.r[14] = JANUS_RET_SENTINEL;
+    {pfx}_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u %u %u %u\\n",
+        (unsigned)cpu.r[0], (unsigned)cpu.r[1], (unsigned)cpu.r[2], (unsigned)cpu.r[3],
+        (unsigned)((cpu.nzcv >> 31) & 1u), (unsigned)((cpu.nzcv >> 30) & 1u),
+        (unsigned)((cpu.nzcv >> 29) & 1u), (unsigned)((cpu.nzcv >> 28) & 1u));"""
+                elif isa == "riscv64":
+                    body = f"""    janus_rv64_bus_t bus = {{0}}; janus_rv64_cpu_t cpu = {{0}};
+    cpu.bus = &bus; cpu.x[1] = JANUS_RET_SENTINEL;
+    {pfx}_{t}_call(&cpu, 0x{base_va:x}ull);
+    printf("%llu %llu %llu %llu %llu\\n",
+        (unsigned long long)cpu.x[0], (unsigned long long)cpu.x[10],
+        (unsigned long long)cpu.x[11], (unsigned long long)cpu.x[12],
+        (unsigned long long)cpu.x[13]);"""
+                elif isa == "mips_be":
+                    body = f"""    janus_bus_t bus = {{0}}; janus_mips_cpu_t cpu = {{0}};
+    cpu.bus = &bus; cpu.gpr[31] = 0xDEADBEEFu;
+    {pfx}_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u\\n",
+        (unsigned)(uint32_t)cpu.gpr[0], (unsigned)(uint32_t)cpu.gpr[2],
+        (unsigned)(uint32_t)cpu.gpr[3], (unsigned)(uint32_t)cpu.gpr[4],
+        (unsigned)(uint32_t)cpu.gpr[5]);"""
+                elif isa == "ppc_be":
+                    body = f"""    janus_bus_t bus = {{0}}; janus_ppc_be_cpu_t cpu = {{0}};
+    cpu.bus = &bus; cpu.lr = 0xDEADBEEFu;
+    {pfx}_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u\\n",
+        (unsigned)cpu.gpr[3], (unsigned)cpu.gpr[4], (unsigned)cpu.gpr[5],
+        (unsigned)cpu.gpr[6], (unsigned)cpu.gpr[7]);"""
+                elif isa == "m68k":
+                    body = f"""    static uint8_t stk[4096]; janus_bus_t bus = {{0}};
+    janus_bus_map(&bus, 0x00800000u, sizeof(stk), stk, JANUS_MEM_RAM);
+    janus_m68k_cpu_t cpu = {{0}}; cpu.bus = &bus; cpu.a[7] = 0x00800FF0u;
+    janus_be_w32(&bus, 0x00800FF0u, 0xDEADBEEFu);
+    {pfx}_{t}_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u %u %u %u %u\\n",
+        (unsigned)cpu.d[0], (unsigned)cpu.d[1], (unsigned)cpu.d[2], (unsigned)cpu.d[3],
+        (unsigned)((cpu.sr >> 3) & 1u), (unsigned)((cpu.sr >> 2) & 1u));"""
+                elif isa == "s390x":
+                    body = f"""    janus_s390x_bus_t bus = {{0}}; janus_s390x_cpu_t cpu = {{0}};
+    cpu.bus = &bus; cpu.r[14] = JANUS_RET_SENTINEL;
+    {pfx}_{t}_call(&cpu, 0x{base_va:x}ull);
+    printf("%llu %llu %llu %llu %llu\\n",
+        (unsigned long long)cpu.r[1], (unsigned long long)cpu.r[2],
+        (unsigned long long)cpu.r[3], (unsigned long long)cpu.r[4],
+        (unsigned long long)cpu.r[5]);"""
+                fn_name = f"run_uc_{isa}_{t}"
+                tu_p = tdp / f"{fn_name}.c"
+                tu_p.write_text(f"#include <stdio.h>\n{opt_c}\nvoid {fn_name}(void) {{\n{body}\n}}\n", encoding="utf-8")
+                c_files.append(tu_p)
+                decls.append(f"extern void {fn_name}(void);")
+                main_calls.append(f"    {fn_name}();")
+
+            main_p = tdp / f"uc_main_{isa}.c"
+            main_p.write_text("\n".join(decls) + "\nint main(void) {\n" + "\n".join(main_calls) + "\n    return 0;\n}\n", encoding="utf-8")
+            c_files.append(main_p)
+            out_lines = [ln for ln in _run_native_c_files(c_files, tdp, f"uc_batch_{isa}").splitlines() if ln.strip()]
+            if len(out_lines) != trials_per_isa:
+                mismatches.append(f"output line count mismatch: got {len(out_lines)} vs {trials_per_isa}")
+            else:
+                for t, (ln, uref) in enumerate(zip(out_lines, uc_refs)):
+                    got = dict(zip(fields, (int(v) for v in ln.split())))
+                    if got != uref:
+                        mismatches.append(f"trial {t}: janus={got} vs unicorn={uref}")
+                        if len(mismatches) >= 5:
+                            break
+            results.append(OracleTrialResult(isa, trials_per_isa, total_insns, mismatches, len(mismatches) == 0))
+
+    fp_res = run_x64_ieee754_fp_unicorn_oracle(mutate_bug=False)
+    fp_mut = run_x64_ieee754_fp_unicorn_oracle(mutate_bug=True)
+    results.append(fp_res)
+    elapsed_s = round(time.perf_counter() - t0, 3)
+
+    return {
+        "schema_version": 3,
+        "backend": f"unicorn-{uc.__version__}-qemu-tcg",
+        "isa_count": len(UNICORN_SUPPORTED_ISAS),
+        "includes_ieee754_fp": True,
+        "passed": all(r.passed for r in results),
+        "fp_mutation_caught": (not fp_mut.passed) and len(fp_mut.mismatches) >= 1,
+        "total_trials": sum(r.trials for r in results),
+        "total_instructions_checked": sum(r.instructions_checked for r in results),
+        "elapsed_s": elapsed_s,
+        "isas": {
+            r.isa: {
+                "trials": r.trials,
+                "instructions_checked": r.instructions_checked,
+                "mismatches": r.mismatches,
+                "passed": r.passed,
+            }
+            for r in results
+        },
+    }
+
 
 def run_all_diff_oracles(trials_per_isa: int = 12, ops_per_trial: int = 24) -> Dict[str, Any]:
     t0 = time.perf_counter()
@@ -1407,17 +1883,38 @@ def run_all_diff_oracles(trials_per_isa: int = 12, ops_per_trial: int = 24) -> D
 
 
 def main(argv: List[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="JANUS-AOT 14-ISA Differential Lockstep Verification Oracle")
+    ap = argparse.ArgumentParser(description="JANUS-AOT 14-ISA + Unicorn QEMU-TCG Differential Lockstep Verification Oracle")
+    ap.add_argument("--backend", choices=("python", "unicorn", "all"), default="python", help="Reference oracle backend")
     ap.add_argument("--trials", type=int, default=5, help="Trials per ISA (default 5)")
     ap.add_argument("--ops", type=int, default=160, help="Randomized instructions per trial (default 160)")
-    ap.add_argument("--full", action="store_true", help="Run 10,000+ instruction 14-ISA sweep (5 trials x 160 ops/ISA)")
-    ap.add_argument("--out-json", default=None, help="Optional JSON receipt output path")
+    ap.add_argument("--full", action="store_true", help="Run 10,000+ instruction sweep")
+    ap.add_argument("--out-json", "--json-out", dest="out_json", default=None, help="Optional JSON receipt output path")
     args = ap.parse_args(argv)
     trials = 5 if args.full else args.trials
     ops = 160 if args.full else args.ops
-    report = run_all_diff_oracles(trials_per_isa=trials, ops_per_trial=ops)
-    mut = run_x64_diff_oracle(trials=2, ops_per_trial=20, mutate_bug=True)
-    report["mutation_sensitivity_caught"] = (not mut.passed) and len(mut.mismatches) >= 1
+
+    if args.backend == "unicorn":
+        report = run_unicorn_diff_oracles(trials_per_isa=trials, ops_per_trial=ops)
+        mut = run_x64_diff_oracle(trials=2, ops_per_trial=20, mutate_bug=True)
+        report["mutation_sensitivity_caught"] = (not mut.passed) and len(mut.mismatches) >= 1 and bool(report["fp_mutation_caught"])
+    elif args.backend == "all":
+        py_rep = run_all_diff_oracles(trials_per_isa=trials, ops_per_trial=ops)
+        uc_rep = run_unicorn_diff_oracles(trials_per_isa=trials, ops_per_trial=ops)
+        mut = run_x64_diff_oracle(trials=2, ops_per_trial=20, mutate_bug=True)
+        report = {
+            "schema_version": 3,
+            "backend": "python+unicorn-qemu-tcg",
+            "passed": py_rep["passed"] and uc_rep["passed"],
+            "mutation_sensitivity_caught": (not mut.passed) and len(mut.mismatches) >= 1 and bool(uc_rep["fp_mutation_caught"]),
+            "total_instructions_checked": py_rep["total_instructions_checked"] + uc_rep["total_instructions_checked"],
+            "python_14isa": py_rep,
+            "unicorn_9isa_and_fp": uc_rep,
+        }
+    else:
+        report = run_all_diff_oracles(trials_per_isa=trials, ops_per_trial=ops)
+        mut = run_x64_diff_oracle(trials=2, ops_per_trial=20, mutate_bug=True)
+        report["mutation_sensitivity_caught"] = (not mut.passed) and len(mut.mismatches) >= 1
+
     txt = json.dumps(report, indent=2) + "\n"
     if args.out_json:
         p = Path(args.out_json)
@@ -1429,7 +1926,9 @@ def main(argv: List[str] | None = None) -> int:
 
 __all__ = [
     "ALL_ORACLE_RUNNERS",
+    "IEEE754_EDGE_DOUBLES",
     "OracleTrialResult",
+    "UNICORN_SUPPORTED_ISAS",
     "run_6502_diff_oracle",
     "run_all_diff_oracles",
     "run_arm32_diff_oracle",
@@ -1442,9 +1941,12 @@ __all__ = [
     "run_riscv64_diff_oracle",
     "run_s390x_diff_oracle",
     "run_sh4_diff_oracle",
+    "run_unicorn_diff_oracles",
     "run_x64_diff_oracle",
+    "run_x64_ieee754_fp_unicorn_oracle",
     "run_x86_diff_oracle",
     "run_z80_diff_oracle",
+    "unicorn_available",
 ]
 
 if __name__ == "__main__":

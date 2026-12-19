@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 35
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup Python 3.12
         uses: actions/setup-python@v6
@@ -50,7 +50,7 @@ jobs:
           python3 scripts/lift_oem_bsd_drivers.py
 
       - name: Cache compiled Linux 6.12 KASAN kernel build
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: /tmp/janus_kasan_live/kbuild
           key: janus-linux-6.12.22-kasan-v1

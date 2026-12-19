@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "tool": "cbmc",
+  "cbmc_version": "6.11.0 (cbmc-6.11.0)",
+  "flags": [
+    "--bounds-check",
+    "--pointer-check",
+    "--signed-overflow-check",
+    "--unwind",
+    "20",
+    "--unwinding-assertions"
+  ],
+  "passed": true,
+  "isas_verified": [
+    "x86_64",
+    "arm64",
+    "pdp11"
+  ],
+  "isa_reports": {
+    "x86_64": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.668,
+      "summary_line": "** 0 of 557 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "de82478929f351993e3f1a89634d082f76999d97cebb16103cc130a031f89636",
+      "cfi_targets": [
+        "0x1000"
+      ]
+    },
+    "arm64": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.395,
+      "summary_line": "** 0 of 325 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "5a0a0a6780a283a1f59a6d36021d0f61e0fcb1f1b5dfab7c5a79fc45bb67b337",
+      "cfi_targets": [
+        "0x1000"
+      ]
+    },
+    "pdp11": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 0.4,
+      "summary_line": "** 0 of 462 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "5132b75cd4778f9709422a5e243c5eebe1e2900e78893961bc992005bb7a9820",
+      "cfi_targets": [
+        "0x0"
+      ]
+    }
+  },
+  "mutation_counterexamples": {
+    "canary_guard_removed": {
+      "counterexample_found": true,
+      "returncode": 10,
+      "elapsed_s": 0.48,
+      "failed_checks": [
+        "[main.assertion.2] line 3595 any single-word canary tamper traps with -11: FAILURE",
+        "[main.assertion.3] line 3597 canary tamper records last_error == -11: FAILURE"
+      ]
+    },
+    "oob_guard_removed": {
+      "counterexample_found": true,
+      "returncode": 10,
+      "elapsed_s": 0.453,
+      "failed_checks": [
+        "[janus_harden_guard_buffer_write.pointer_dereference.5] line 162 dereference failure: pointer outside object bounds in dst[(signed long int)(offset + i)]: FAILURE",
+        "[main.assertion.5] line 3617 any out-of-bounds write traps with -12: FAILURE"
+      ]
+    },
+    "cfi_allowlist_bypassed": {
+      "counterexample_found": true,
+      "returncode": 10,
+      "elapsed_s": 0.48,
+      "failed_checks": [
+        "[main.assertion.6] line 3627 CFI binary search matches exact static target allowlist: FAILURE"
+      ]
+    },
+    "mmio_wraparound_removed": {
+      "counterexample_found": true,
+      "returncode": 10,
+      "elapsed_s": 0.666,
+      "failed_checks": [
+        "[main.assertion.8] line 3643 zero-size, wraparound, or out-of-window MMIO traps with -14: FAILURE"
+      ]
+    },
+    "loop_budget_disabled": {
+      "counterexample_found": true,
+      "returncode": 10,
+      "elapsed_s": 0.725,
+      "failed_checks": [
+        "[main.assertion.10] line 3658 step exceeding fuel budget traps with -15: FAILURE"
+      ]
+    }
+  },
+  "all_5_mutants_refuted_by_cbmc": true
+}

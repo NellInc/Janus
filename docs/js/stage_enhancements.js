@@ -319,11 +319,14 @@ function boot() {
   }
   setTimeout(refreshRack, 200);
 
-  // Honor `?demo=<key>` deep links cleanly if present
+  // Honor `?demo=<key>` deep links cleanly without double-booting when app.js already selected it
   const params = new URLSearchParams(location.search);
   const deepDemo = params.get("demo");
   if (deepDemo) {
-    setTimeout(() => { selectDemoByKey(deepDemo); refreshRack(); }, 350);
+    setTimeout(() => {
+      if (getActiveDemoKey() !== deepDemo) selectDemoByKey(deepDemo);
+      refreshRack();
+    }, 350);
   }
 }
 

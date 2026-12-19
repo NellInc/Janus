@@ -1,0 +1,41 @@
+{
+  "name": "@nellinc/janus-aot-web",
+  "version": "1.6.0",
+  "description": "Zero-import WebAssembly binary verifier, sandbox runner, and client-side Pyodide binary lifter SDK for JANUS-AOT (33 CPU ISAs, 56 formats).",
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./index.mjs",
+      "types": "./index.d.ts"
+    }
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "README.md",
+    "example.html"
+  ],
+  "keywords": [
+    "webassembly",
+    "wasm",
+    "binary-recompilation",
+    "disassembler",
+    "aot",
+    "janus",
+    "security",
+    "sandbox"
+  ],
+  "author": "Eleanor 'Nell' Watson",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NellInc/janus-aot.git",
+    "directory": "packaging/npm"
+  },
+  "homepage": "https://janusrecomp.org/",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

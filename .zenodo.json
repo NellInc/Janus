@@ -2,7 +2,7 @@
   "title": "JANUS-AOT: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 33 CPU Architectures",
   "description": "Clean-room Apache-2.0 ahead-of-time binary recompilation, hardening, and ABI transposition framework spanning 33 CPU ISAs (+ IEC 61131-3 PLC IL), 56 binary format families, and 144 output targets.",
   "upload_type": "software",
-  "version": "1.0.0",
+  "version": "1.6.0",
   "publication_date": "2026-12-19",
   "license": "Apache-2.0",
   "access_right": "open",

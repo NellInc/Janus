@@ -152,13 +152,13 @@ Two ladders, kept separate. **Function-level** crossings (the driver's own code 
 | NT 3.5 (1994) | 146 |
 | NT 3.51 (1995) | 154 |
 
-## JANUS-AOT v1.5.0 Compiler, Hardening & Live Showcase
+## JANUS-AOT v1.6.0 Compiler, Formal Verification, Hardening & Live Showcase
 
-| Capability | Verified v1.5.0 State |
+| Capability | Verified v1.6.0 State |
 |------------|-----------------------|
-| Architectures & Binary Formats | 33 CPU ISAs, 56 executable/firmware formats, zero-import, WASI Preview 1 (Node + Wasmtime), and validated WASI Preview 2 `.component.wasm` targets |
-| Pure-Python Direct-WASM Backend | Zero-toolchain `--backend direct-wasm` (CLI and Pyodide browser on `janusrecomp.org/#drop-lift`), `118.7 ms` build on 1975 PDP-11 (`8,012 B` raw / `1,879 B` gzip, 0 imports) |
-| 4-ISA Pass (g) SSA Loops & SIMD128 | Multi-ISA Pass (f)/(g) loop-header SSA promotion under full `--harden`: `x86_64` `10.48x`, `arm64` `3.02x`, `mips_be` `14.65x`, `ppc_be` `3.93x` (all bit-exact `1e24f23f`) |
-| 14-ISA Oracle & Adversarial Security | 14-ISA randomized differential oracle (`70` trials, `11,700` instructions, `0` mismatches, mutation verified), `SECURITY_MODEL.md`, `-11..-15` red-team suite, Hypothesis parser fuzzing |
-| Live Browser Showcase (`janusrecomp.org`) | 139 verified zero-import WASM demos (`136/139 = 97.8%` permissive upstream: `52` binary + `84` source + `3` honest clean-room; `44.64 MB` payload; modular `282.2 KB` `app.js` with `288 ms` LCP; `benchmarks.html` & `janus_paper_v1.5.0.pdf`) |
-| DriverKit, NIC Soak & Reusable Action | Apple `DriverKit.sdk 27.3` `.dext` W^X audit (`88,064 B`), 1M-frame hardened NE2000 loopback soak (`1,008.16 Kpps`, `0` faults, `5/5` traps), standalone `NellInc/janus-aot-action`, Ring-0 audit tests `11/11` |
+| Architectures & Binary Formats | 33 CPU ISAs (+ IEC 61131-3 PLC IL), 56 executable/firmware formats, zero-import WASM, WASI Preview 1, and live `wasmtime`-executed WASI Preview 2 `wasi:cli/command@0.2.0` `.component.wasm` components |
+| Pure-Python Direct-WASM Backend | Zero-toolchain `--backend direct-wasm` across all 14 Tier-1 ISAs + IEEE-754 `f32`/`f64` FP (`x86_64`, `x86_32`, `arm64`, `arm32`, `riscv64`, `mips_be`, `ppc_be`, `m68k`, `sh4`, `s390x`, `pdp11`, `mos6502`, `z80`, `pi32v2`), all 0 host imports verified in Node.js |
+| Pass (g+) Multi-Block Natural Loops & SIMD128 | Multi-block natural loop detection & SSA register hoisting (`1.69x` V8 speedup on diamond loops, zero call-stack overflow at 400K iters) + 11-ISA dead-flag elimination + `--wasm-threads` SharedArrayBuffer multi-worker atomics (4 real OS threads, 0 lost updates) + multi-DSO ELF linker closure with cross-DSO C++ exception unwind |
+| External QEMU/Unicorn Oracle & Formal CBMC Proofs | External Unicorn QEMU-TCG 9-ISA + IEEE-754 SSE2 FP differential oracle (`430` trials, `103,990` instructions, `0` mismatches, mutation verified); CBMC 6.11.0 formal bounded model checking (`1,344` properties across `x86_64`, `arm64`, `pdp11`, `0` failed, `5/5` guard-removal mutants refuted); LLVM LibFuzzer + ASan/UBSan C runtime fuzzing (`411,777` runs, `0` findings after fixing `runtime_eh.h` Phase-2 FDE bounds) |
+| Live Browser Showcase (`janusrecomp.org`) | 139 verified zero-import WASM demos (`136/139 = 97.8%` permissive upstream + `PROVENANCE.md` for final 3 clean-room guests), eager startup JS cut 61.0% (`889.6 KB` to `346.9 KB` raw / `83.4 KB` gzip), streaming WASM compile + content-addressed `sw.js`, `?demo=&mode=&q=` permalinks, SourceMap v3 + CFG inspector, Sound Card `.wav` recorder, and `@nellinc/janus-aot-web` NPM SDK |
+| Reproducible AE Container & CI | Self-contained `paper/Dockerfile.ae` verified end-to-end via `docker build` + `docker run`, unified cross-repo parity checker (`scripts/check_repo_parity.py`), weekly full-suite CI, standalone `NellInc/janus-aot-action`, and Ring-0 audit tests `11/11` |

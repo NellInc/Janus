@@ -1,0 +1,63 @@
+name: Weekly Full Test Suite & Formal Verification
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-suite:
+    name: Full Suite (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      JANUS_NO_ROSETTA: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONPATH: "."
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install toolchains (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang libclang-rt-18-dev lld llvm binaryen curl
+          curl -fsSL https://github.com/diffblue/cbmc/releases/download/cbmc-6.11.0/ubuntu-24.04-cbmc-6.11.0-Linux.deb -o /tmp/cbmc.deb
+          sudo apt-get install -y -qq /tmp/cbmc.deb
+          rm -f /tmp/cbmc.deb
+      - name: Install toolchains (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install llvm binaryen cbmc
+      - name: Install Python test and oracle dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel build pytest hypothesis capstone pefile unicorn
+      - name: Run full contract, oracle, formal & v1.4-v1.6 test suites
+        run: |
+          python -B -m pytest -p no:cacheprovider -v \
+            janus_aot/tests/test_fast_smoke.py \
+            janus_aot/tests/test_diff_oracle.py \
+            janus_aot/tests/test_recomp_wasm_v14.py \
+            janus_aot/tests/test_recomp_wasm_v15.py \
+            janus_aot/tests/test_v16_compiler_frontiers.py \
+            janus_aot/tests/test_v16_formal_and_fuzz.py
+      - name: Run external Unicorn differential oracle & CBMC formal proof
+        run: |
+          python -B -m janus_aot.diff_oracle --backend unicorn --trials 10 --ops 64 --json-out /tmp/unicorn_oracle.json
+          python -B janus_aot/verification/cbmc_harden_proof.py --receipt /tmp/cbmc_proof.json
+      - name: Run C runtime ASan+UBSan fuzzer smoke
+        run: |
+          python -B janus_aot/fuzz/run_c_runtime_fuzz.py --seconds 15

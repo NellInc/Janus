@@ -13,10 +13,10 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup Node.js 24
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: "24"
 
@@ -42,7 +42,7 @@ jobs:
           ls -lh launch/reel_90s.mp4 launch/cold_cache_report.md
 
       - name: Upload Pre-Launch QA Report & 90s Reel Artifacts
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: janus-prelaunch-qa-and-reel
           path: |

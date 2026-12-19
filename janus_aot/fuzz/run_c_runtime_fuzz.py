@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Compile and run the JANUS-AOT C Runtime LibFuzzer + ASan/UBSan harness.
+
+Prefers LLVM Clang `-fsanitize=fuzzer,address,undefined`, automatically falling
+back to `-fsanitize=address,undefined -DJANUS_FUZZ_STANDALONE_MAIN` on hosts
+without `libclang_rt.fuzzer`.
+
+License: Apache-2.0
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from typing import Any, Dict, List, Optional, Tuple
+
+
+_HERE = Path(__file__).resolve()
+_PKG_DIR = _HERE.parents[1]
+_FUZZ_C = _HERE.parent / "c_runtime_libfuzzer.c"
+
+
+def _find_fuzzer_clang() -> Tuple[str, bool]:
+    candidates = [
+        "/opt/homebrew/opt/llvm/bin/clang",
+        "/usr/local/opt/llvm/bin/clang",
+        shutil.which("clang-19") or "",
+        shutil.which("clang-18") or "",
+        shutil.which("clang") or "",
+        "/usr/bin/clang",
+    ]
+    seen: set[str] = set()
+    uniq = [c for c in candidates if c and Path(c).is_file() and not (c in seen or seen.add(c))]
+    with tempfile.TemporaryDirectory(prefix="janus_fuzz_probe_") as td:
+        probe_c = Path(td) / "probe.c"
+        probe_c.write_text(
+            "#include <stdint.h>\n#include <stddef.h>\n"
+            "int LLVMFuzzerTestOneInput(const uint8_t *d, size_t n){return (int)(n & 0u);}\n",
+            encoding="utf-8",
+        )
+        for cc in uniq:
+            r = subprocess.run(
+                [cc, "-fsanitize=fuzzer,address,undefined", str(probe_c), "-o", str(Path(td) / "p")],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            if r.returncode == 0:
+                return cc, True
+    for cc in uniq:
+        return cc, False
+    raise FileNotFoundError("No clang compiler found for C runtime fuzzing")
+
+
+def _seed_corpus(corpus_dir: Path) -> None:
+    corpus_dir.mkdir(parents=True, exist_ok=True)
+    seeds = {
+        "seed_eh_valid.bin": bytes([0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0xFF, 0xFF, 0x00, 0x10] * 4),
+        "seed_sig_wrap.bin": bytes([1, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 11, 1, 0x40, 0x10, 0, 0]),
+        "seed_atomics.bin": bytes([2, 0x10, 0, 0, 0, 0x20, 0, 0, 0, 0x40, 0, 0, 0, 1, 2, 3, 4]),
+        "seed_vfs_trav.bin": b"\x03/../../etc/passwd//./a/../b/../../c\x00/foo/bar/..",
+    }
+    for name, data in seeds.items():
+        (corpus_dir / name).write_bytes(data)
+
+
+def run_c_runtime_fuzz(
+    seconds: int = 20,
+    receipt_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    cc, has_libfuzzer = _find_fuzzer_clang()
+    t0 = time.monotonic()
+    with tempfile.TemporaryDirectory(prefix="janus_crt_fuzz_") as td:
+        td_path = Path(td)
+        out_bin = td_path / "c_runtime_fuzzer"
+        corpus_dir = td_path / "corpus"
+        _seed_corpus(corpus_dir)
+
+        if has_libfuzzer:
+            cmd = [
+                cc, "-O1", "-g", "-Wall", "-Wextra", "-Werror",
+                "-fsanitize=fuzzer,address,undefined",
+                "-fno-omit-frame-pointer",
+                f"-I{_PKG_DIR}",
+                str(_FUZZ_C),
+                "-o", str(out_bin),
+            ]
+        else:
+            cmd = [
+                cc, "-O1", "-g", "-Wall", "-Wextra", "-Werror",
+                "-fsanitize=address,undefined",
+                "-fno-omit-frame-pointer",
+                "-DJANUS_FUZZ_STANDALONE_MAIN",
+                f"-I{_PKG_DIR}",
+                str(_FUZZ_C),
+                "-o", str(out_bin),
+            ]
+        comp = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        if comp.returncode != 0:
+            raise RuntimeError(f"C runtime fuzzer build failed:\n{comp.stderr}")
+
+        if has_libfuzzer:
+            run_cmd = [
+                str(out_bin),
+                str(corpus_dir),
+                f"-max_total_time={int(seconds)}",
+                "-max_len=256",
+                "-print_final_stats=1",
+            ]
+        else:
+            run_cmd = [str(out_bin), str(max(50000, int(seconds) * 15000))]
+
+        run = subprocess.run(run_cmd, capture_output=True, text=True, timeout=max(60, int(seconds) + 45))
+        dt = round(time.monotonic() - t0, 3)
+        combined = (run.stdout or "") + "\n" + (run.stderr or "")
+
+        execs = 0
+        m_ex = re.search(r"stat::number_of_executed_units:\s*(\d+)", combined)
+        if m_ex:
+            execs = int(m_ex.group(1))
+        else:
+            m_st = re.search(r"STANDALONE_ASAN_UBSAN_OK\s+(\d+)", combined)
+            if m_st:
+                execs = int(m_st.group(1))
+
+        cov = 0
+        m_cov = re.search(r"cov:\s*(\d+)", combined)
+        if m_cov:
+            cov = int(m_cov.group(1))
+
+        asan_ubsan_clean = (
+            run.returncode == 0
+            and "ERROR: AddressSanitizer" not in combined
+            and "runtime error:" not in combined
+            and "SUMMARY: UndefinedBehaviorSanitizer" not in combined
+        )
+        report = {
+            "schema_version": 1,
+            "compiler": cc,
+            "mode": "libfuzzer+asan+ubsan" if has_libfuzzer else "standalone+asan+ubsan",
+            "duration_budget_s": int(seconds),
+            "elapsed_s": dt,
+            "returncode": run.returncode,
+            "executed_units": execs,
+            "peak_edge_cov": cov,
+            "asan_ubsan_findings": 0 if asan_ubsan_clean else 1,
+            "passed": bool(asan_ubsan_clean and execs > 0),
+            "surfaces": [
+                "runtime_eh.h (FDE/callsite/action/CFI/RTTI/VEH)",
+                "runtime_signals.h (sigaction/sigaltstack/sigframe/setjmp/longjmp/fibers)",
+                "runtime_atomics_llsc.h (atomic fetch_add/CAS/LL-SC 32-64-128)",
+                "POSIX VFS path normalization invariants",
+            ],
+        }
+        if receipt_path is not None:
+            receipt_path.parent.mkdir(parents=True, exist_ok=True)
+            receipt_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        return report
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Run JANUS-AOT C Runtime LibFuzzer + ASan/UBSan suite.")
+    ap.add_argument("--seconds", type=int, default=20, help="Fuzzing duration in seconds")
+    ap.add_argument("--receipt", type=Path, default=None, help="Optional JSON receipt output path")
+    args = ap.parse_args()
+    rep = run_c_runtime_fuzz(seconds=args.seconds, receipt_path=args.receipt)
+    print(json.dumps(rep, indent=2))
+    return 0 if rep["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

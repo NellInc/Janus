@@ -360,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
     p_rw.add_argument("--non-strict", action="store_true", help="Allow partial lifting on unsupported opcodes")
     p_rw.add_argument("--wasm-size-opt", dest="wasm_size_opt", action="store_true", help="Apply -Oz size convergence")
     p_rw.add_argument("--wasm-simd128", dest="wasm_simd128", action="store_true", help="Enable WebAssembly SIMD128 (-msimd128)")
+    p_rw.add_argument("--wasm-threads", dest="wasm_threads", action="store_true", help="Enable WebAssembly SharedArrayBuffer Threads & Atomics (-matomics -mbulk-memory)")
     p_rw.add_argument("--no-opt-hot-loops", dest="no_opt_hot_loops", action="store_true", help="Disable Pass (e)/(f)/(g) dead-flag, reg-cache, self-loop, and gate-fusion passes")
     p_rw.add_argument("--emit-sourcemap", dest="emit_sourcemap", action="store_true", help="Emit SourceMap v3 (.wasm.map) and guest-VA mapping bundle")
     p_rw.add_argument("--emit-html", dest="emit_html", default=None, help="Emit a self-contained single-file HTML5 player embedding the compiled .wasm")
@@ -601,6 +602,7 @@ def main(argv: list[str] | None = None) -> int:
             backend=str(args.backend),
             opt_hot_loops=(not bool(args.no_opt_hot_loops)),
             enable_simd128=bool(args.wasm_simd128),
+            enable_threads=bool(args.wasm_threads),
             emit_sourcemap=bool(args.emit_sourcemap),
             emit_html=args.emit_html,
         )

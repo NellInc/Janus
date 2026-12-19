@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>@nellinc/janus-aot-web Example</title>
+  <style>body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem}pre{background:#0f172a;color:#e2e8f0;padding:1rem;border-radius:8px;overflow:auto}</style>
+</head>
+<body>
+  <h1>@nellinc/janus-aot-web Zero-Import Verifier</h1>
+  <input type="file" id="picker" accept=".wasm,.elf,.aout,.bin">
+  <pre id="out">Select a .wasm binary to verify zero imports and SHA-256 locally...</pre>
+  <script type="module">
+    import { auditWasmZeroImports, createBrowserLifter } from "./index.mjs";
+    const out = document.getElementById("out");
+    document.getElementById("picker").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (file.name.endsWith(".wasm")) {
+        const audit = await auditWasmZeroImports(bytes);
+        out.textContent = JSON.stringify({
+          file: file.name,
+          zeroImports: audit.zeroImports,
+          importCount: audit.importCount,
+          exportCount: audit.exportCount,
+          sha256: audit.sha256,
+        }, null, 2);
+      } else {
+        out.textContent = "Loading Pyodide lifter...";
+        const lifter = createBrowserLifter();
+        const res = await lifter.liftBytes(bytes, file.name, { harden: true });
+        out.textContent = res.c_source || JSON.stringify(res, null, 2);
+      }
+    });
+  </script>
+</body>
+</html>

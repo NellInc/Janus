@@ -2,9 +2,30 @@
 (function () {
   "use strict";
 
-  const DATA = window.JANUS_SITE_DATA;
-  if (!DATA) return;
   const WASM_MODULES = window.JANUS_WASM_MODULES || {};
+  const LAZY_ASSETS = (() => {
+    try {
+      const el = document.getElementById("janus-lazy-assets");
+      return el ? JSON.parse(el.textContent || "{}") : {};
+    } catch (_) {
+      return {};
+    }
+  })();
+  async function copyText(text, btn, defaultLabel) {
+    if (window.JANUS_COPY_TEXT) return window.JANUS_COPY_TEXT(text, btn, defaultLabel);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (btn) {
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = defaultLabel; }, 1500);
+      }
+    } catch (_) {
+      if (btn) {
+        btn.textContent = "Select text";
+        setTimeout(() => { btn.textContent = defaultLabel; }, 1500);
+      }
+    }
+  }
 
   async function browserGzipCompress(bytes) {
     if (typeof CompressionStream === "function") {
@@ -252,6 +273,7 @@
   const wasmPs2ResetBtn = document.getElementById("wasm-ps2-reset-btn");
   const wasmCon6PauseBtn = document.getElementById("wasm-con6-pause-btn");
   const wasmCon6AudioBtn = document.getElementById("wasm-con6-audio-btn");
+  const wasmRecordWavBtn = document.getElementById("wasm-record-wav-btn");
   const wasmCon6PulseBtn = document.getElementById("wasm-con6-pulse-btn");
   const wasmCon6ResetBtn = document.getElementById("wasm-con6-reset-btn");
   const wasmModelBtns = [
@@ -667,6 +689,9 @@
       },
       pushInt16(pcm16, frameCount) {
         if (!pcm16 || frameCount <= 0) return;
+        if (window.__janusWavCapture) {
+          window.__janusWavCapture(pcm16, frameCount, sampleRate, channels);
+        }
         if (ctx.state !== "running") {
           this.nextT = ctx.currentTime + 0.035;
           return;
@@ -885,8 +910,84 @@
     return window.JANUS_CLI_RUNNERS;
   }
   async function ensureDropLifter() {
-    await loadLocalScriptOnce("js/drop_lifter.js?v=110", () => !!window.JANUS_DROP_LIFTER);
+    await loadLocalScriptOnce("js/drop_lifter.js?v=116", () => !!window.JANUS_DROP_LIFTER);
     return window.JANUS_DROP_LIFTER;
+  }
+  const HANDHELD_KEYS = new Set([
+    "gba_arkanoid", "tobu_gameboy", "pocketstation_arm7_lcd", "nintendo_ds_arm9_dual_3d",
+    "sony_psp_allegrex_gu_3d", "switch_tegra_maxwell_3d", "switch2_ampere_3d",
+    "virtualboy_v810_stereo_3d", "sega_master_system_gamegear", "palmpilot_palmos_68k_prc",
+    "symbian_psion_epoc_e32", "ios_armv7_android_bilateral",
+  ]);
+  const GBA_CARTRIDGE_KEYS = new Set(["gba_arkanoid", "tobu_gameboy", "nes_2a03_ppu_apu"]);
+  let _catalogDetailsPromise = null;
+  let _catalogHydratedCallbacks = [];
+  function ensureCatalogDetails() {
+    if (!window.JANUS_WASM_CATALOG_SLIM) return Promise.resolve(true);
+    if (_catalogDetailsPromise) return _catalogDetailsPromise;
+    const url = LAZY_ASSETS.catalogDetails || "data/wasm_catalog_details.json?v=116";
+    _catalogDetailsPromise = fetch(url)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((det) => {
+        if (det && typeof det === "object") {
+          for (const [k, fields] of Object.entries(det)) {
+            if (WASM_MODULES[k]) Object.assign(WASM_MODULES[k], fields);
+          }
+          window.JANUS_WASM_CATALOG_SLIM = false;
+          for (const cb of _catalogHydratedCallbacks) {
+            try { cb(); } catch (_) {}
+          }
+          _catalogHydratedCallbacks = [];
+        }
+        return true;
+      })
+      .catch(() => false);
+    return _catalogDetailsPromise;
+  }
+  let _pageShellPromise = null;
+  function ensurePageShell() {
+    if (window.JANUS_COPY_TEXT && window.JANUS_SITE_DATA) return Promise.resolve();
+    if (_pageShellPromise) return _pageShellPromise;
+    _pageShellPromise = loadLocalScriptOnce(LAZY_ASSETS.janusData || "data/janus-data.js?v=116", () => !!window.JANUS_SITE_DATA)
+      .then(() => loadLocalScriptOnce(LAZY_ASSETS.pageShell || "js/page_shell.js?v=116", () => !!window.JANUS_COPY_TEXT))
+      .catch(() => {});
+    return _pageShellPromise;
+  }
+  function ensureHandheldShells(key) {
+    if (!HANDHELD_KEYS.has(key)) return Promise.resolve(null);
+    return loadLocalScriptOnce(LAZY_ASSETS.handheldShells || "handheld_shells.js?v=116", () => !!window.JANUS_HANDHELD_SHELLS)
+      .then(() => {
+        if (activeWasmKey === key && window.JANUS_HANDHELD_SHELLS) {
+          syncHandheldShell(key, activeModelByDemo[key] || 0);
+        }
+        return window.JANUS_HANDHELD_SHELLS || null;
+      })
+      .catch(() => null);
+  }
+  let _gbaScriptPromise = null;
+  function ensureGbaCartridgeUi(key) {
+    if (!GBA_CARTRIDGE_KEYS.has(key)) return Promise.resolve(null);
+    if (window.JanusGBA) return Promise.resolve(window.JanusGBA);
+    if (_gbaScriptPromise) return _gbaScriptPromise;
+    _gbaScriptPromise = new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = LAZY_ASSETS.gba || "gba.js?v=116";
+      s.dataset.defaults = "1";
+      s.dataset.janus = "catalogue";
+      s.dataset.link = "wss://link.janusrecomp.org/link/v1";
+      s.async = true;
+      s.onload = () => {
+        if (GBA_CARTRIDGE_KEYS.has(activeWasmKey)) syncWasmSpec(activeWasmKey);
+        resolve(window.JanusGBA || null);
+      };
+      s.onerror = () => resolve(null);
+      document.head.appendChild(s);
+    });
+    return _gbaScriptPromise;
+  }
+  async function ensureWavRecorder() {
+    await loadLocalScriptOnce(LAZY_ASSETS.wavRecorder || "js/wav_recorder.js?v=116", () => !!window.JANUS_WAV_RECORDER);
+    return window.JANUS_WAV_RECORDER || null;
   }
   function stopDataVisAnim() {
     if (window.JANUS_DATA_VIS) window.JANUS_DATA_VIS.stopDataVisAnim();
@@ -979,12 +1080,26 @@
   async function loadWasmModule(key) {
     const spec = WASM_MODULES[key];
     if (wasmCache.has(spec.url)) return wasmCache.get(spec.url);
+    if (!window.crypto?.subtle) throw new Error("SHA-256 verification requires HTTPS or localhost.");
     const fetchUrl = spec.sha256 ? `${spec.url}?v=${spec.sha256.slice(0, 8)}` : spec.url;
     const resp = await fetch(fetchUrl);
     if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${spec.url}`);
-    const bytes = await resp.arrayBuffer();
-    const [mod, shaHex] = await Promise.all([WebAssembly.compile(bytes), sha256Hex(bytes)]);
-    if (!window.crypto?.subtle) throw new Error("SHA-256 verification requires HTTPS or localhost.");
+    const ct = (resp.headers.get("content-type") || "").toLowerCase();
+    let mod, bytes, shaHex;
+    if (typeof WebAssembly.compileStreaming === "function" && ct.includes("application/wasm")) {
+      const respClone = resp.clone();
+      const bytesP = respClone.arrayBuffer();
+      const [streamMod, rawBytes] = await Promise.all([
+        WebAssembly.compileStreaming(resp).catch(() => null),
+        bytesP,
+      ]);
+      bytes = rawBytes;
+      shaHex = await sha256Hex(bytes);
+      mod = streamMod || await WebAssembly.compile(bytes);
+    } else {
+      bytes = await resp.arrayBuffer();
+      [mod, shaHex] = await Promise.all([WebAssembly.compile(bytes), sha256Hex(bytes)]);
+    }
     if (shaHex !== spec.sha256) throw new Error("SHA-256 mismatch. This demo was not started.");
     const imports = WebAssembly.Module.imports(mod);
     if (imports.length) throw new Error("Unexpected host imports. This demo was not started.");
@@ -1262,34 +1377,49 @@
 
   function readDemoKeyFromUrl() {
     try {
+      const qs = new URLSearchParams(window.location.search).get("demo");
+      if (qs && WASM_MODULES[qs]) return qs;
       const hash = String(window.location.hash || "");
       const m = hash.match(/(?:^#|&)(?:demo=)([^&]+)/);
       if (m) {
         const decoded = decodeURIComponent(m[1]);
         if (WASM_MODULES[decoded]) return decoded;
       }
-      const qs = new URLSearchParams(window.location.search).get("demo");
-      if (qs && WASM_MODULES[qs]) return qs;
     } catch (_) {}
     return null;
+  }
+
+  function buildDemoPermalink(key, modeIdx) {
+    const params = new URLSearchParams();
+    if (key && WASM_MODULES[key]) params.set("demo", key);
+    const m = typeof modeIdx === "number" ? modeIdx : (activeModelByDemo[key] || 0);
+    if (m > 0) params.set("mode", String(m));
+    const searchEl = document.getElementById("demo-search");
+    const q = searchEl && searchEl.value ? searchEl.value.trim() : "";
+    if (q) params.set("q", q);
+    const qs = params.toString();
+    return `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}#live-wasm`;
   }
 
   function updateDemoUrlHash(key) {
     if (!key || !WASM_MODULES[key]) return;
     try {
-      const targetHash = `#demo=${encodeURIComponent(key)}`;
       const params = new URLSearchParams(window.location.search);
-      const hadDemoQuery = params.has("demo");
-      if (hadDemoQuery) params.delete("demo");
-      const qs = params.toString();
-      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${targetHash}`;
-      if ((window.location.hash !== targetHash || hadDemoQuery) && window.history && window.history.replaceState) {
+      params.set("demo", key);
+      const m = activeModelByDemo[key] || 0;
+      if (m > 0) params.set("mode", String(m));
+      else params.delete("mode");
+      const nextUrl = `${window.location.pathname}?${params.toString()}#demo=${encodeURIComponent(key)}`;
+      if (window.history && window.history.replaceState) {
         window.history.replaceState(null, "", nextUrl);
       }
     } catch (_) {}
   }
 
   function classifyDemoFilters(key, spec, cat) {
+    if (spec && spec._era && spec._isa && spec._type) {
+      return { era: spec._era, isa: spec._isa, demoType: spec._type };
+    }
     const title = (spec && spec.title) || "";
     const desc = (spec && spec.desc) || "";
     const hist = (spec && spec.history) || "";
@@ -1362,19 +1492,31 @@
 
     // Pre-compute deterministic era, ISA family, workload type, and full-text index once for instant 139-demo search
     const tabMeta = new Map();
-    wasmTabs.forEach((tab) => {
-      const key = tab.dataset.wasm;
-      const spec = WASM_MODULES[key] || {};
-      const cls = classifyDemoFilters(key, spec, tab.dataset.wasmCat || "");
-      tab.dataset.era = cls.era;
-      tab.dataset.isa = cls.isa;
-      tab.dataset.demoType = cls.demoType;
-      const haystack = [
-        key, tab.textContent, spec.title || "", spec.desc || "",
-        spec.credit || "", spec.consoleTag || "", cls.era, cls.isa, cls.demoType,
-      ].join(" ").toLowerCase();
-      tabMeta.set(tab, { cls, haystack });
+    const rebuildTabIndex = () => {
+      wasmTabs.forEach((tab) => {
+        const key = tab.dataset.wasm;
+        const spec = WASM_MODULES[key] || {};
+        const cls = classifyDemoFilters(key, spec, tab.dataset.wasmCat || "");
+        tab.dataset.era = cls.era;
+        tab.dataset.isa = cls.isa;
+        tab.dataset.demoType = cls.demoType;
+        const haystack = [
+          key, tab.textContent, spec.title || "", spec.desc || "",
+          spec.credit || "", spec.consoleTag || "", cls.era, cls.isa, cls.demoType,
+        ].join(" ").toLowerCase();
+        tabMeta.set(tab, { cls, haystack });
+      });
+    };
+    rebuildTabIndex();
+    _catalogHydratedCallbacks.push(() => {
+      rebuildTabIndex();
+      if (drawer && !drawer.hidden) filter();
     });
+    const initQ = new URLSearchParams(window.location.search).get("q");
+    if (initQ && search) {
+      search.value = initQ;
+      ensureCatalogDetails().then(() => { rebuildTabIndex(); filter(); });
+    }
 
     function syncProvPills(baseMatches) {
       const curProv = source ? source.value : "all";
@@ -1918,6 +2060,16 @@
     if (wasmPs2ResetBtn) wasmPs2ResetBtn.hidden = !isPs2;
     if (wasmCon6PauseBtn) wasmCon6PauseBtn.hidden = !isCon6;
     if (wasmCon6AudioBtn) wasmCon6AudioBtn.hidden = !isCon6;
+    if (wasmRecordWavBtn) {
+      const isAudioCapable = isCon6 || isDoom || isGba || isNg || isGb || isPs4;
+      wasmRecordWavBtn.hidden = !isAudioCapable;
+      if (!isAudioCapable && window.JANUS_WAV_RECORDER?.isRecording()) {
+        window.JANUS_WAV_RECORDER.stopAndDownload(true);
+        wasmRecordWavBtn.textContent = "Record .wav";
+        wasmRecordWavBtn.setAttribute("aria-pressed", "false");
+        wasmRecordWavBtn.classList.remove("is-active");
+      }
+    }
     if (wasmCon6PulseBtn) {
       wasmCon6PulseBtn.hidden = !isCon6;
       wasmCon6PulseBtn.textContent = spec.pulseLabel || "Chime / Pulse (Space)";
@@ -1988,6 +2140,59 @@
       wasmSdlStage.classList.toggle("is-handheld-dmg", key === "tobu_gameboy");
       wasmSdlStage.classList.toggle("is-handheld-gba", key === "gba_arkanoid");
       syncHandheldShell(key, curModel);
+      ensureHandheldShells(key);
+      ensureGbaCartridgeUi(key);
+      if (window.JANUS_WASM_CATALOG_SLIM) {
+        ensureCatalogDetails().then(() => {
+          if (activeWasmKey === key) {
+            const s = WASM_MODULES[key];
+            if (wasmHistoryEl && wasmHistoryBox) {
+              const h = s.history ? String(s.history).trim() : "";
+              wasmHistoryBox.hidden = !h;
+              wasmHistoryEl.textContent = h;
+            }
+            if (wasmDescEl && s.desc) wasmDescEl.textContent = s.desc;
+            if (wasmInstructionsEl && wasmInstructionsBox) {
+              const ins = (s.instructions || s.inputLabel || "").trim();
+              wasmInstructionsBox.hidden = !ins;
+              wasmInstructionsEl.textContent = ins;
+            }
+            if (wasmMetaEl && s.meta) wasmMetaEl.textContent = s.meta;
+            if (wasmRunBtn && s.runLabel) wasmRunBtn.textContent = s.runLabel;
+            if (wasmCreditRow && s.credit) {
+              wasmCreditRow.hidden = false;
+              if (wasmCreditLink && wasmCreditText) {
+                if (s.creditUrl) {
+                  wasmCreditLink.hidden = false; wasmCreditLink.href = s.creditUrl; wasmCreditLink.textContent = s.credit;
+                  wasmCreditText.hidden = true; wasmCreditText.textContent = "";
+                } else {
+                  wasmCreditLink.hidden = true; wasmCreditLink.removeAttribute("href"); wasmCreditLink.textContent = "";
+                  wasmCreditText.hidden = false; wasmCreditText.textContent = s.credit;
+                }
+              }
+              if (wasmCreditLicense) {
+                wasmCreditLicense.hidden = !s.creditLicense;
+                wasmCreditLicense.textContent = s.creditLicense || "";
+              }
+            }
+            if (s.mode === "six_console_3d" && Array.isArray(s.modelButtons)) {
+              const cm = activeModelByDemo[key] || 0;
+              wasmModelBtns.forEach((btn, idx) => {
+                if (!btn) return;
+                if (idx < s.modelButtons.length) {
+                  btn.hidden = false;
+                  btn.textContent = s.modelButtons[idx];
+                  btn.setAttribute("aria-pressed", String(idx === cm));
+                  btn.classList.toggle("is-active", idx === cm);
+                }
+              });
+              syncModeCycleUi();
+            }
+            if (wasmUserInput && s.defaultInput && !wasmUserInput.value) wasmUserInput.value = s.defaultInput;
+            if (wasmInputLabel && s.inputLabel) wasmInputLabel.textContent = s.inputLabel;
+          }
+        });
+      }
 
     }
     if (wasmFullscreenBtn) wasmFullscreenBtn.hidden = !stageVisible;
@@ -4881,7 +5086,7 @@
               mask |= 16;
               if (con6PulseFrames > 0) con6PulseFrames--;
             }
-            if (spec.modelButtons) mask |= (((activeModelByDemo[myKey] || 0) & 7) << 5);
+            if (spec.modelButtons || activeModelByDemo[myKey]) mask |= (((activeModelByDemo[myKey] || 0) & 7) << 5);
             const afEst = aRate === 44100 ? 735 : 800;
             let steps = 0;
             const con6AudSteps = (con6Audio && con6Audio.ctx.state === "running") ? con6Audio.stepsNeeded(afEst, 2) : -1;
@@ -4988,13 +5193,81 @@
 
   if (wasmTabs.length && wasmRunBtn) {
     initWasmProvenanceUi();
+    const urlParams = new URLSearchParams(window.location.search);
     const urlDemoKey = readDemoKeyFromUrl();
     const initialDemoKey = urlDemoKey || "directx_9_10_11_12";
-    if (urlDemoKey && new URLSearchParams(window.location.search).has("demo")) {
+    const urlModeNum = Number(urlParams.get("mode"));
+    if (Number.isInteger(urlModeNum) && urlModeNum > 0) {
+      activeModelByDemo[initialDemoKey] = urlModeNum;
+    }
+    if (urlDemoKey) {
       updateDemoUrlHash(urlDemoKey);
     }
     syncWasmSpec(initialDemoKey);
-    Promise.resolve(startSelectedDemo(initialDemoKey)).catch(() => {});
+    Promise.resolve(startSelectedDemo(initialDemoKey)).then(async () => {
+      if (Number.isInteger(urlModeNum) && urlModeNum > 0) {
+        await ensureCatalogDetails();
+        const sp = WASM_MODULES[initialDemoKey];
+        if (sp && sp.mode === "six_console_3d") executeActiveWasm(`hw_model_${urlModeNum}`);
+        else if (sp && sp.mode === "directx_9_10_11_12" && DX_CYCLE_ACTIONS[urlModeNum]) executeActiveWasm(DX_CYCLE_ACTIONS[urlModeNum]);
+      }
+    }).catch(() => {});
+    // Hydrate lazy catalog prose and lower-page interactive shell after first paint
+    const scheduleIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
+    scheduleIdle(() => { ensureCatalogDetails(); });
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          ensurePageShell();
+        }
+      }, { rootMargin: "300px 0px" });
+      for (const id of ["matrix", "architectures", "catalogue", "hardening", "tooling"]) {
+        const el = document.getElementById(id);
+        if (el) io.observe(el);
+      }
+    }
+    scheduleIdle(() => { ensurePageShell(); });
+    document.querySelectorAll(".hero-quick-chip[data-quick-demo]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const k = chip.getAttribute("data-quick-demo");
+        if (!k) return;
+        const tab = document.querySelector(`.wasm-tab[data-wasm="${k}"]`);
+        if (tab) tab.click();
+      });
+    });
+    if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      }, { once: true });
+    }
+    if (wasmRecordWavBtn) {
+      wasmRecordWavBtn.addEventListener("click", async () => {
+        const rec = await ensureWavRecorder();
+        if (!rec) return;
+        if (rec.isRecording()) {
+          const res = rec.stopAndDownload(false);
+          wasmRecordWavBtn.textContent = res.ok ? `Saved ${res.seconds}s .wav` : "Record .wav";
+          wasmRecordWavBtn.setAttribute("aria-pressed", "false");
+          wasmRecordWavBtn.classList.remove("is-active");
+          setTimeout(() => {
+            if (!rec.isRecording()) wasmRecordWavBtn.textContent = "Record .wav";
+          }, 2200);
+        } else {
+          if (activeWasmKey && WASM_MODULES[activeWasmKey]?.mode === "six_console_3d" && !con6Audio) {
+            executeActiveWasm("con6_audio_toggle");
+          }
+          rec.start(activeWasmKey, (res) => {
+            wasmRecordWavBtn.textContent = res && res.ok ? `Saved ${res.seconds}s .wav` : "Record .wav";
+            wasmRecordWavBtn.setAttribute("aria-pressed", "false");
+            wasmRecordWavBtn.classList.remove("is-active");
+          });
+          wasmRecordWavBtn.textContent = "Stop & Save .wav";
+          wasmRecordWavBtn.setAttribute("aria-pressed", "true");
+          wasmRecordWavBtn.classList.add("is-active");
+        }
+      });
+    }
     if (initialDemoKey !== "directx_9_10_11_12") {
       const liveSec = document.getElementById("live-wasm");
       if (liveSec) setTimeout(() => liveSec.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
@@ -5009,7 +5282,7 @@
     if (wasmShareBtn) {
       let shareResetTimer = 0;
       wasmShareBtn.addEventListener("click", () => {
-        const shareUrl = `${window.location.origin}${window.location.pathname}#demo=${encodeURIComponent(activeWasmKey)}`;
+        const shareUrl = buildDemoPermalink(activeWasmKey);
         updateDemoUrlHash(activeWasmKey);
         const flashLabel = (label) => {
           wasmShareBtn.textContent = label;

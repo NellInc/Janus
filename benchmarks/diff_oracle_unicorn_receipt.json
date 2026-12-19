@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "backend": "unicorn-2.1.4-qemu-tcg",
+  "isa_count": 9,
+  "includes_ieee754_fp": true,
+  "passed": true,
+  "fp_mutation_caught": true,
+  "total_trials": 430,
+  "total_instructions_checked": 103990,
+  "elapsed_s": 37.247,
+  "isas": {
+    "x86_64": {
+      "trials": 40,
+      "instructions_checked": 11400,
+      "mismatches": [],
+      "passed": true
+    },
+    "x86": {
+      "trials": 40,
+      "instructions_checked": 11400,
+      "mismatches": [],
+      "passed": true
+    },
+    "arm64": {
+      "trials": 40,
+      "instructions_checked": 11480,
+      "mismatches": [],
+      "passed": true
+    },
+    "arm32": {
+      "trials": 40,
+      "instructions_checked": 11480,
+      "mismatches": [],
+      "passed": true
+    },
+    "riscv64": {
+      "trials": 40,
+      "instructions_checked": 11480,
+      "mismatches": [],
+      "passed": true
+    },
+    "mips_be": {
+      "trials": 40,
+      "instructions_checked": 11760,
+      "mismatches": [],
+      "passed": true
+    },
+    "ppc_be": {
+      "trials": 40,
+      "instructions_checked": 11720,
+      "mismatches": [],
+      "passed": true
+    },
+    "m68k": {
+      "trials": 40,
+      "instructions_checked": 11480,
+      "mismatches": [],
+      "passed": true
+    },
+    "s390x": {
+      "trials": 40,
+      "instructions_checked": 11440,
+      "mismatches": [],
+      "passed": true
+    },
+    "x86_64_ieee754_fp": {
+      "trials": 70,
+      "instructions_checked": 350,
+      "mismatches": [],
+      "passed": true
+    }
+  },
+  "mutation_sensitivity_caught": true
+}
