@@ -40,8 +40,8 @@ PASS77_8_WASMS = [
     ("nec_pc9801_opna_gdc", "x86_nec_pc9801_opna_gdc.wasm", "historical", "upstream_source"),
     ("nintendo_ds_arm9_dual_3d", "arm32_nds_dual_screen_3d.wasm", "featured", "upstream_source"),
     ("sharp_x68000_opm_arcade", "m68k_sharp_x68000_opm_arcade.wasm", "featured", "upstream_source"),
-    ("cray1_vector_supercomputer", "riscv64_cray1_vector_supercomputer.wasm", "historical", "clean_room"),
-    ("xerox_alto_parc_gui", "x86_xerox_alto_parc_gui.wasm", "historical", "clean_room"),
+    ("cray1_vector_supercomputer", "riscv64_cray1_vector_supercomputer.wasm", "historical", "upstream_source"),
+    ("xerox_alto_parc_gui", "x86_xerox_alto_parc_gui.wasm", "historical", "upstream_source"),
 ]
 
 

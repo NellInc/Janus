@@ -187,7 +187,7 @@ def test_pass78_docs_ux_datavis_dashes_and_notices():
         disk_sha = hashlib.sha256(disk_path.read_bytes()).hexdigest()
         assert spec["sha256"] == disk_sha, f"SHA-256 drift on {key}: {spec['sha256']} != {disk_sha}"
 
-    assert prov_counts["upstream_binary"] >= 38 and prov_counts["upstream_source"] >= 47 and prov_counts["clean_room"] >= 11 and (prov_counts["upstream_binary"] + prov_counts["upstream_source"]) >= 85, (
+    assert prov_counts["upstream_binary"] >= 38 and prov_counts["upstream_source"] >= 47 and prov_counts["clean_room"] >= 9 and (prov_counts["upstream_binary"] + prov_counts["upstream_source"]) >= 85, (
         f"Unexpected provenance counts: {prov_counts}"
     )
 

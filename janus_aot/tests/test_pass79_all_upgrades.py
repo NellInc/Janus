@@ -616,7 +616,7 @@ def test_pass79_docs_parity_bezels_notices_and_zero_dashes():
             blob = " ".join(str(entry.get(f, "")) for f in ("title", "desc", "gpuTag", "consoleTag"))
             assert "turbo" not in blob.lower(), f"Forbidden 'turbo' label on {key}"
 
-    assert counts["upstream_binary"] >= 46 and counts["upstream_source"] >= 49 and counts["clean_room"] >= 11 and sum(counts.values()) == len(mods), counts
+    assert counts["upstream_binary"] >= 46 and counts["upstream_source"] >= 49 and counts["clean_room"] >= 9 and sum(counts.values()) == len(mods), counts
 
     # Real freeware provenance upgrades
     for key in ("win31_win98_os2_warp_ne_le_lx", "ppc_le_prep_rs6000_nt4"):
