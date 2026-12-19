@@ -101,7 +101,17 @@ def _validate_pass75_frontend(
     assert "1998 Sun Ultra 60" in index_txt, "Sun Ultra 60 HTML tab must use accurate 1998 release year"
     assert "HP-UX VUE + Starbase CAD" in index_txt, "HP 9000 Gecko HTML tab must match Starbase CAD renderer"
 
-    p79_upgraded = {"ppc_le_prep_rs6000_nt4"}
+    p79_upgraded = {
+        "ppc_le_prep_rs6000_nt4",
+        "dec_alphastation_21064_3d",
+        "hp9000_parisc_gecko_712",
+        "sun_ultra60_sparc64_creator3d",
+        "mcs51_8051_gpib_instrument",
+        "xtensa_esp32_wifi_ble_devkit",
+        "avr_atmega328p_arduino_uno",
+        "pic18_picdem_industrial_lab",
+        "msp430_infusion_pump_medical",
+    }
     for key, fname, expected_cat in PASS75_11_WASMS:
         assert key in modules, f"Missing Pass 75 WASM_MODULES entry: {key}"
         assert modules[key]["file"] == fname, f"Wrong filename for {key}: {modules[key]['file']}"

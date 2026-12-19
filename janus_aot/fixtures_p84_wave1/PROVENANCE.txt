@@ -1,0 +1,70 @@
+JANUS-AOT Pass 84 Wave 1 Permissive Upstream Fixtures Provenance
+All files below are unmodified permissive upstream open-source / public-domain sources
+and their exact root LICENSE files. Zero GPL-3.0, zero AGPL, zero BSD-4, zero proprietary ROMs.
+Digests are CRLF-normalized (LF) SHA-256.
+
+[directx_samples] microsoft/DirectX-Graphics-Samples (MIT) https://github.com/microsoft/DirectX-Graphics-Samples
+  LICENSE.txt  sha256=cf248820bf1178370bb4f1670a59f8748d46bc96d0f64080cd631511c6046409  bytes=1077  url=https://raw.githubusercontent.com/microsoft/DirectX-Graphics-Samples/master/LICENSE
+  HelloTriangle_shaders.hlsl  sha256=4768836ac79c486f0988171e24dcc37f306a7e08ffdc9ffec693a6c85790961a  bytes=757  url=https://raw.githubusercontent.com/microsoft/DirectX-Graphics-Samples/master/Samples/Desktop/D3D12HelloWorld/src/HelloTriangle/shaders.hlsl
+  MathCommon.h  sha256=0bc98566a7adbf2c3969740f82b18eab2dc496dd4e96b45d62a687394230e58b  bytes=5465  url=https://raw.githubusercontent.com/microsoft/DirectX-Graphics-Samples/master/MiniEngine/Core/Math/Common.h
+
+[joengine] johannes-fetz/joengine (MIT) https://github.com/johannes-fetz/joengine
+  LICENSE.txt  sha256=4e9dc14612ed9d8cce4b41d70715629f9df05a88c6982a58c990311460778588  bytes=1075  url=https://raw.githubusercontent.com/johannes-fetz/joengine/master/LICENSE
+  jo_math.h  sha256=9f582746577e606257a76d72af46c1c663dc1500c3eda7c9090cf1ac8ca2d1f3  bytes=100372  url=https://raw.githubusercontent.com/johannes-fetz/joengine/master/jo_engine/jo/math.h
+  jo_math.c  sha256=5ed9e4d6d6480b2faa2d76e1ccdb021dd5a0befd7a04036c71fe342edcb39555  bytes=60975  url=https://raw.githubusercontent.com/johannes-fetz/joengine/master/jo_engine/math.c
+
+[edk2] tianocore/edk2 (BSD-2-Clause-Patent) https://github.com/tianocore/edk2
+  LICENSE.txt  sha256=7aa278b6f1a2125d0a0c596fa537caca5a41e7b03f7d2dd0489905f65ffdb984  bytes=2732  url=https://raw.githubusercontent.com/tianocore/edk2/master/License.txt
+  CheckSum.c  sha256=cea07ed31ccc16e4490aec56c32159ea06793b516a04b21981fec54927a15b80  bytes=24207  url=https://raw.githubusercontent.com/tianocore/edk2/master/MdePkg/Library/BaseLib/CheckSum.c
+
+[mynewt_nimble] apache/mynewt-nimble (Apache-2.0) https://github.com/apache/mynewt-nimble
+  LICENSE.txt  sha256=4398a18aeb845a13a0aec2ad41695a21e45ac4e3ae02d732d1c29338258cc500  bytes=12553  url=https://raw.githubusercontent.com/apache/mynewt-nimble/master/LICENSE
+  hci_common.h  sha256=5cfd9ebfb3fa100ffaf184e87afe8138528f182aba0dac1ae33a0156010289f0  bytes=81834  url=https://raw.githubusercontent.com/apache/mynewt-nimble/master/nimble/include/nimble/hci_common.h
+
+[freertos] FreeRTOS/FreeRTOS-Kernel (MIT) https://github.com/FreeRTOS/FreeRTOS-Kernel
+  LICENSE.txt  sha256=508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1  bytes=1036  url=https://raw.githubusercontent.com/FreeRTOS/FreeRTOS-Kernel/main/LICENSE.md
+  list.c  sha256=64caad7ba4aa239bdcd32b7578cc7feb4975f94608610d7a02fa638ce31eef70  bytes=10174  url=https://raw.githubusercontent.com/FreeRTOS/FreeRTOS-Kernel/main/list.c
+  list.h  sha256=e39b1aa2909c4a326bec5fe59791696d2b7c91c8a1c9349a909744f94c7a8c58  bytes=24854  url=https://raw.githubusercontent.com/FreeRTOS/FreeRTOS-Kernel/main/include/list.h
+
+[esp_idf] espressif/esp-idf (Apache-2.0) https://github.com/espressif/esp-idf
+  LICENSE.txt  sha256=cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  bytes=11358  url=https://raw.githubusercontent.com/espressif/esp-idf/master/LICENSE
+  esp_rom_crc.h  sha256=514a9155acb38be28552c90b32d3f6b8080bc0316d6cc730161f17d3ea8158b5  bytes=4451  url=https://raw.githubusercontent.com/espressif/esp-idf/master/components/esp_rom/include/esp_rom_crc.h
+
+[zlib] madler/zlib (Zlib) https://github.com/madler/zlib
+  LICENSE.txt  sha256=e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2  bytes=1002  url=https://raw.githubusercontent.com/madler/zlib/develop/LICENSE
+  adler32.c  sha256=9631a6eedd4eae022be966ecd650f9ce24be4c77c91066e55fce583991048d18  bytes=32458  url=https://raw.githubusercontent.com/madler/zlib/develop/adler32.c
+  crc32.c  sha256=826f32a3a3c85e4f656cfa74bb28fd558439856dda41ccad1b7a6f2c9296f164  bytes=99553  url=https://raw.githubusercontent.com/madler/zlib/develop/crc32.c
+
+[libsodium] jedisct1/libsodium (ISC) https://github.com/jedisct1/libsodium
+  LICENSE.txt  sha256=508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683  bytes=823  url=https://raw.githubusercontent.com/jedisct1/libsodium/master/LICENSE
+  chacha20_ref.c  sha256=a93ebb4cc15c590798cb095d48ed39eb5d8929fda7904ce148908485e38914c3  bytes=8466  url=https://raw.githubusercontent.com/jedisct1/libsodium/master/src/libsodium/crypto_stream/chacha20/ref/chacha20_ref.c
+
+[plan9port] 9fans/plan9port (MIT) https://github.com/9fans/plan9port
+  LICENSE.txt  sha256=0596b18c65ebc9462dab21e6cded632fe2af56a93ca4c913431a8a45f1b7fa74  bytes=2509  url=https://raw.githubusercontent.com/9fans/plan9port/master/LICENSE
+  rune.c  sha256=66e29a3c4e2f8836915a0b57b8b4e2ef0a2be9375f876fa27c501e615f3905e1  bytes=3962  url=https://raw.githubusercontent.com/9fans/plan9port/master/src/lib9/utf/rune.c
+
+[scpi_parser] j123b567/scpi-parser (BSD-2-Clause) https://github.com/j123b567/scpi-parser
+  LICENSE.txt  sha256=5e5314e0992866807c4bd78b21956ce52435618c602819392e84fcbc9b038217  bytes=1320  url=https://raw.githubusercontent.com/j123b567/scpi-parser/master/LICENSE
+  scpi_utils.c  sha256=5aae24b7078e0632d12b9771f2d91dfa376048533c0174532dae466d9b7ee544  bytes=32180  url=https://raw.githubusercontent.com/j123b567/scpi-parser/master/libscpi/src/utils.c
+
+[mesa_gears] mesa/demos (glxgears) (MIT) https://gitlab.freedesktop.org/mesa/demos
+  LICENSE.txt  sha256=6bf8c10e4b343e08b9b3b9c002259d4722c67b082e022d14b7f12cc8c34bcd23  bytes=10283  url=https://gitlab.freedesktop.org/mesa/demos/-/raw/main/src/demos/gears.c
+  gears.c  sha256=6bf8c10e4b343e08b9b3b9c002259d4722c67b082e022d14b7f12cc8c34bcd23  bytes=10283  url=https://gitlab.freedesktop.org/mesa/demos/-/raw/main/src/demos/gears.c
+
+[openlibm] JuliaMath/openlibm (MIT) https://github.com/JuliaMath/openlibm
+  LICENSE.txt  sha256=b1843fbf5b03f519a5f0a44fce751bdd1022ae7148614923f9d6293e17a18b17  bytes=5857  url=https://raw.githubusercontent.com/JuliaMath/openlibm/master/LICENSE.md
+  k_sin.c  sha256=1c9ab096c98e3f589aeb7a14619fb82e4b63e82f6ee9be8349af8c96de2a3e7a  bytes=2412  url=https://raw.githubusercontent.com/JuliaMath/openlibm/master/src/k_sin.c
+  k_cos.c  sha256=3d7fce5fa51a8469bf69ff3757109986872f889b73efecd2a9787f0584797cb3  bytes=2902  url=https://raw.githubusercontent.com/JuliaMath/openlibm/master/src/k_cos.c
+
+[xxhash] Cyan4973/xxHash (BSD-2-Clause) https://github.com/Cyan4973/xxHash
+  LICENSE.txt  sha256=6ffedbc0f7878612d2b23589f1ff2ab15633e1df7963a5d9fc750ec5500c7e7a  bytes=1389  url=https://raw.githubusercontent.com/Cyan4973/xxHash/dev/LICENSE
+  xxhash.h  sha256=119b5600024bb8dca7dfe039163e3418ecd2a8f62ca4318026a29002d3e4da73  bytes=186293  url=https://raw.githubusercontent.com/Cyan4973/xxHash/dev/xxhash.h
+
+[runcpm] MockbaTheBorg/RunCPM (MIT) https://github.com/MockbaTheBorg/RunCPM
+  LICENSE.txt  sha256=1ee0ceaa2d409ffe7d95b2ab1aac4948c6b4625c54aafc000c209084ac39e167  bytes=1072  url=https://raw.githubusercontent.com/MockbaTheBorg/RunCPM/master/LICENSE
+  cpm_bdos_ref.h  sha256=3ee50f8129dd28e4eae7b1f0932d8c1cc9d96d9fc44d29141cec7644b166dec6  bytes=82602  url=https://raw.githubusercontent.com/MockbaTheBorg/RunCPM/master/RunCPM/cpm.h
+
+[small3dlib] drummyfish/small3dlib (CC0-1.0) https://gitlab.com/drummyfish/small3dlib
+  LICENSE.txt  sha256=8d466ca6555114eaf1baf567c4d4ab34ce62cf940a9a33f998f00a0a3b3c87b3  bytes=85196  url=https://gitlab.com/drummyfish/small3dlib/-/raw/master/small3dlib.h
+  small3dlib.h  sha256=8d466ca6555114eaf1baf567c4d4ab34ce62cf940a9a33f998f00a0a3b3c87b3  bytes=85196  url=https://gitlab.com/drummyfish/small3dlib/-/raw/master/small3dlib.h
+

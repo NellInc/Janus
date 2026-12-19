@@ -60,6 +60,7 @@ from .lift_pdp11 import assemble_pdp11, lift_pdp11_driver
 from .lift_z80 import assemble_z80, lift_z80_driver
 from .pass62_fb_and_dsp import fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
 from .pass71_audio_pc import _HW_UI_C, _WASM_PRELUDE_C, _compile_wasm
+from .pass84_wave1_upstream import compile_wave1_with_upstream
 from .pass73_micros_and_polish import _adapt_lifted_z80_for_wasm
 from .pass74_workstations_and_polish import _P74_UI_HELPERS_C, _find_llvm_tools, _strip_std_includes
 from .pass79_hw_primitives import HANDHELD_HW_C
@@ -624,14 +625,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + fb_exports_c(len(res.discovered_vas))
     )
     td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p76_pdp11_"))
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "pdp11_70_unix_v7_rt11")
+    sz, gz_sz, sha = compile_wave1_with_upstream("pdp11_70_unix_v7_rt11", full_c, out_wasm, td, "pdp11_70_unix_v7_rt11")
     return {
         "key": "pdp11_70_unix_v7_rt11",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "upstreamLabel": f"Clean-room 16-bit DEC PDP-11 binary ({res.insn_count} insns, {len(res.discovered_vas)} blks)",
         "upstreamSha256": up_sha,
         "blocks": len(res.discovered_vas),
@@ -1019,14 +1020,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + fb_exports_c(len(res.discovered_vas))
     )
     td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p76_cpm80_"))
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "z80_cpm80_altair_kaypro")
+    sz, gz_sz, sha = compile_wave1_with_upstream("cpm80_altair_imsai_z80", full_c, out_wasm, td, "z80_cpm80_altair_kaypro")
     return {
         "key": "cpm80_altair_imsai_z80",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "upstreamLabel": f"Clean-room CP/M-80 Z80 .COM ({res.insn_count} insns, {len(res.discovered_vas)} blks)",
         "upstreamSha256": up_sha,
         "blocks": len(res.discovered_vas),
@@ -1648,14 +1649,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + fb_exports_c(len(res.discovered_vas))
     )
     td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p76_palm_"))
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "m68k_palmpilot_palmos_prc")
+    sz, gz_sz, sha = compile_wave1_with_upstream("palmpilot_palmos_68k_prc", full_c, out_wasm, td, "m68k_palmpilot_palmos_prc")
     return {
         "key": "palmpilot_palmos_68k_prc",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "upstreamLabel": f"Clean-room Palm OS 68k .PRC binary ({res.insn_count} insns, {len(res.discovered_vas)} blks)",
         "upstreamSha256": up_sha,
         "blocks": len(res.discovered_vas),
@@ -1926,14 +1927,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + host_c + "\n"
         + fb_exports_c(blks)
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "arm32_symbian_psion_epoc_e32")
+    sz, gz_sz, sha = compile_wave1_with_upstream("symbian_psion_epoc_e32", full_c, out_wasm, td, "arm32_symbian_psion_epoc_e32")
     return {
         "key": "symbian_psion_epoc_e32",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "upstreamLabel": f"Clean-room Symbian E32Image ARM32 binary ({insns} insns, {blks} blks)",
         "upstreamSha256": elf_sha,
         "blocks": blks,

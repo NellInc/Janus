@@ -38,6 +38,11 @@ PERF_CRITICAL_O3 = {
     "x64_avx2_f16c_neural_sr_mfg.wasm",
     "x64_xbox_one_series_xs_3d.wasm",
 }
+# Digest-pinned prebuilt demos verified verbatim by janus_aot/wasm_demo_builders.py `_PINNED_DEMOS`
+PINNED_SKIP = {
+    "x64_second_reality_1993.wasm",
+    "x64_farbrausch_ktg_v2.wasm",
+}
 
 NODE_VERIFY_JS = r"""
 const fs = require("fs");
@@ -99,9 +104,9 @@ def _build_opt_cmd(wasm_opt: str, src: Path, dst: Path, raw_bytes: int, converge
         "--strip-producers",
     ]
     if not is_perf_critical:
-        cmd.append("--duplicate-function-elimination")
-        # Apply O(N^2) --merge-similar-functions and --converge only on <= 1.5 MB modules to stay fast & low-RAM
-        if raw_bytes <= 1536 * 1024:
+        cmd.extend(["--low-memory-unused", "--duplicate-function-elimination"])
+        # Apply --merge-similar-functions on <= 3.5 MB modules (zero -tnh)
+        if raw_bytes <= 3584 * 1024:
             cmd.append("--merge-similar-functions")
             if converge:
                 cmd.append("--converge")
@@ -157,7 +162,10 @@ def main() -> int:
     if not Path(node).is_file():
         raise SystemExit(f"ERROR: node not found ({node})")
 
-    targets = sorted(WASM_DIR.glob("*.wasm"), key=lambda p: p.stat().st_size, reverse=True)
+    targets = [
+        p for p in sorted(WASM_DIR.glob("*.wasm"), key=lambda p: p.stat().st_size, reverse=True)
+        if p.name not in PINNED_SKIP and p.name not in PERF_CRITICAL_O3
+    ]
     if args.only:
         want = set(args.only)
         targets = [p for p in targets if p.name in want]

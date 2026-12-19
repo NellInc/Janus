@@ -83,6 +83,7 @@ from .lift_wireless_mcu_isas import (
 )
 from .pass62_fb_and_dsp import fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
 from .pass71_audio_pc import _HW_UI_C, _WASM_PRELUDE_C, _compile_wasm
+from .pass84_wave1_upstream import compile_wave1_with_upstream
 from .pass74_workstations_and_polish import _P74_UI_HELPERS_C, _find_llvm_tools, _strip_std_includes
 
 
@@ -517,14 +518,14 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         )
         assert "\u2014" not in full_c and "\u2013" not in full_c
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p75_mcs51")
+        sz, gz_sz, sha = compile_wave1_with_upstream("mcs51_8051_gpib_instrument", full_c, Path(out_wasm), td, "p75_mcs51")
         return {
             "key": "mcs51_8051_gpib_instrument",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room Intel 8051 / MCS-51 ROM ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,
@@ -1704,14 +1705,14 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         )
         assert "\u2014" not in full_c and "\u2013" not in full_c
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p75_xtensa")
+        sz, gz_sz, sha = compile_wave1_with_upstream("xtensa_esp32_wifi_ble_devkit", full_c, Path(out_wasm), td, "p75_xtensa")
         return {
             "key": "xtensa_esp32_wifi_ble_devkit",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room ESP32 Xtensa LX6/LX7 binary ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,
@@ -2091,14 +2092,14 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         )
         assert "\u2014" not in full_c and "\u2013" not in full_c
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p75_avr")
+        sz, gz_sz, sha = compile_wave1_with_upstream("avr_atmega328p_arduino_uno", full_c, Path(out_wasm), td, "p75_avr")
         return {
             "key": "avr_atmega328p_arduino_uno",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room Atmel AVR ATmega328P firmware ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,
@@ -2434,14 +2435,14 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         )
         assert "\u2014" not in full_c and "\u2013" not in full_c
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p75_pic18")
+        sz, gz_sz, sha = compile_wave1_with_upstream("pic18_picdem_industrial_lab", full_c, Path(out_wasm), td, "p75_pic18")
         return {
             "key": "pic18_picdem_industrial_lab",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room Microchip PIC18 firmware ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,
@@ -3221,14 +3222,14 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         )
         assert "\u2014" not in full_c and "\u2013" not in full_c
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p75_msp430")
+        sz, gz_sz, sha = compile_wave1_with_upstream("msp430_infusion_pump_medical", full_c, Path(out_wasm), td, "p75_msp430")
         return {
             "key": "msp430_infusion_pump_medical",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room TI MSP430 16-bit ELF32 ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,

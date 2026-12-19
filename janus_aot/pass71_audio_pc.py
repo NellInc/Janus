@@ -660,6 +660,7 @@ def _compile_wasm(
     inc_dirs: Optional[List[Path]] = None,
     extra_srcs: Optional[List[Path]] = None,
     extra_cflags: Optional[List[str]] = None,
+    extra_objs: Optional[List[Path]] = None,
 ) -> Tuple[int, int, str]:
     clang = _find_clang()
     wasm_ld = _find_wasm_ld()
@@ -683,6 +684,7 @@ def _compile_wasm(
         eo = work_dir / f"{stem}_ex{idx}_{sp.stem}.o"
         subprocess.run(common_flags + ["-c", str(sp), "-o", str(eo)], check=True)
         obj_paths.append(eo)
+    obj_paths.extend(extra_objs or [])
     out_wasm.parent.mkdir(parents=True, exist_ok=True)
     ld_cmd = [
         wasm_ld, "--no-entry", "--export-dynamic", "--strip-all", "--gc-sections",

@@ -6,36 +6,42 @@
       "key": "avx2_f16c_neural_sr_mfg",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "x64_avx2_f16c_neural_sr_mfg.wasm",
       "label": "x86-64 4x Super-Res &amp; MFG (PD stb_image_resize)"
     },
     {
       "key": "voodoo_glide_3dfx",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "x86_3dfx_voodoo_glide2x.wasm",
       "label": "3dfx Voodoo 2 SLI / 1 (MIT par_shapes Glide 2.x)"
     },
     {
       "key": "creative_3dblaster_verite",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "x86_creative_3dblaster_verite.wasm",
       "label": "Creative 3D Blaster (MIT par_shapes + Verite/Glint)"
     },
     {
       "key": "reelmagic_dxr3_mpeg2",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "x86_reelmagic_dxr3_mpeg2.wasm",
       "label": "ReelMagic / DXR3 (MIT pl_mpeg + NASA Apollo 11)"
     },
     {
       "key": "cuda_ptx_compute_3d",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "ptx_cuda_compute_3d.wasm",
       "label": "NVIDIA CUDA sm_89 PTX (Raytracer + MIT SGEMM)"
     },
     {
       "key": "physx_rigidbody_3d",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "x64_physx_rigidbody_3d.wasm",
       "label": "NVIDIA PhysX 5.x (Real Apache-2.0 C++ 3D Solver)"
     }
   ]

@@ -25,6 +25,7 @@ from .lift_pi32v2 import (
 )
 from .pass62_fb_and_dsp import fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
 from .pass71_audio_pc import _HW_UI_C, _WASM_PRELUDE_C, _compile_wasm
+from .pass84_wave1_upstream import prepare_msfa_dx7_objs, safe_wasm_opt_oz
 
 
 def assemble_pi32v2_fm1_firmware() -> bytes:
@@ -280,8 +281,15 @@ static inline float fm1_noise(void) {{
     return ((float)((int32_t)(g_rng >> 16) - 32768)) * (1.0f / 32768.0f);
 }}
 
+extern void p84_msfa_init(void);
+extern int32_t p84_msfa_sin(int32_t phase_q24);
+extern int32_t p84_msfa_exp2(int32_t x_q24);
+
 static inline float fm1_sin1(float p) {{
-    return q_sinf(p * 6.28318530718f);
+    /* Unmodified Apache-2.0 Google MSFA DX7 Q24 silicon sine LUT! */
+    float f = p - (float)(int32_t)p;
+    if (f < 0.0f) f += 1.0f;
+    return (float)p84_msfa_sin((int32_t)(f * 16777216.0f)) * (1.0f / 16777216.0f);
 }}
 
 static void fm1_init_freqs(void) {{
@@ -297,7 +305,7 @@ static void fm1_init_freqs(void) {{
         while (semi < 0) {{ semi += 12; oct--; }}
         float f = 440.0f * SEMI_R[semi % 12];
         while (oct > 0) {{ f *= 2.0f; oct--; }}
-        while (oct < 0) {{ f *= 0.5f; oct--; }}
+        while (oct < 0) {{ f *= 0.5f; oct++; }}
         g_note_freq[n] = f;
     }}
 }}
@@ -405,6 +413,8 @@ __attribute__((export_name("janus_wasm_init"))) int32_t janus_wasm_init(void) {{
     g_patch = 0u; g_trans = 0; g_cutoff = 72u;
     g_prev_spc = 0u; g_prev_lr = 0u; g_prev_mode = 99u;
     fm1_init_freqs();
+    p84_msfa_init();
+    (void)p84_msfa_exp2(0);
     memset(g_mmio, 0, sizeof(g_mmio));
     memset(g_v, 0, sizeof(g_v));
     for (int i = 0; i < FM1_MAX_VOICES; i++) g_v[i].wg_idx = -1;
@@ -707,7 +717,13 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + lifted_c + "\n"
         + host_c
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "pi32v2_jieli_fm1_pocket_synth", opt_flag="-O2")
+    msfa_objs = prepare_msfa_dx7_objs(td)
+    sz, gz_sz, sha = _compile_wasm(
+        full_c, out_wasm, td, "pi32v2_jieli_fm1_pocket_synth", opt_flag="-Oz", extra_objs=msfa_objs
+    )
+    raw_opt = safe_wasm_opt_oz(out_wasm)
+    sz = len(raw_opt)
+    sha = hashlib.sha256(raw_opt).hexdigest()
     return {
         "key": "jieli_pi32v2_fm1_synth",
         "file": out_wasm.name,
@@ -715,7 +731,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         "size": sz,
         "gzip_size": gz_sz,
         "elf_sha256": elf_sha,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "blocks": res.block_count,
         "insns": res.insn_count,
     }

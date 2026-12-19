@@ -5,289 +5,337 @@
     {
       "key": "directx_9_10_11_12",
       "category": "featured",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "win64_directx_9_10_11_12.wasm",
       "label": "DirectX 4-Way Compare (DX9 / 10 / 11 / 12 Ultimate)"
     },
     {
       "key": "ps5_prospero_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "x86_64_ps5_prospero_rdna2_3d.wasm",
       "label": "PlayStation 5 RDNA2 (MIT Prospero 3D Cathedral)"
     },
     {
       "key": "ps4_orbis_gnm_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "x86_64_ps4_orbis_gnm_3d.wasm",
       "label": "PlayStation 4 Orbis GNM (MIT OpenGNM 3D PBR)"
     },
     {
       "key": "ps3_rsxkit_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "ppc64_ps3_rsxkit_3d.wasm",
       "label": "PlayStation 3 Cell PPC64 (MIT rsxkit + XMB)"
     },
     {
       "key": "ps2_cubes_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "mips_ps2_cubes_3d.wasm",
       "label": "PlayStation 2 R5900+VU0 (MIT 3D Lit Cubes)"
     },
     {
       "key": "ps1_r3000a_gte_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "mips_ps1_r3000a_gte_3d.wasm",
       "label": "PlayStation 1 R3000A (MIT OpenSNES Breakout MIPS32)"
     },
     {
       "key": "sony_psp_allegrex_gu_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "mips_psp_allegrex_gu_3d.wasm",
       "label": "2004 Sony PSP Allegrex MIPS32 (MIT paper-psp)"
     },
     {
       "key": "xbox_one_series_xs_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "x64_xbox_one_series_xs_3d.wasm",
       "label": "Xbox One &amp; Series X|S (MIT ATG SimpleLighting12)"
     },
     {
       "key": "xbox360_xenon_xenos_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "ppc64_xbox360_xenon_xenos_3d.wasm",
       "label": "Xbox 360 Xenon PPC (MIT xsdk + Xenos 3D)"
     },
     {
       "key": "xbox_orig_nv2a_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "x86_xbox_nv2a_3d.wasm",
       "label": "Original Xbox x86-32 (NV2A 3D X-Prism + MIT default.xbe)"
     },
     {
       "key": "switch2_ampere_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "arm64_switch2_ampere_3d.wasm",
       "label": "Nintendo Switch 2 ARM64 (Zlib drako3d + Joy-Con 2)"
     },
     {
       "key": "switch_tegra_maxwell_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "arm64_switch_tegra_maxwell_3d.wasm",
       "label": "Nintendo Switch ARM64 (MIT TinyGL + Neon Joy-Con)"
     },
     {
       "key": "nintendo_ds_arm9_dual_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "arm32_nds_dual_screen_3d.wasm",
       "label": "2004 Nintendo DS Dual-Screen ARM9 (MIT 2048-nds)"
     },
     {
       "key": "gamecube_wii_gx_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "ppc32_gamecube_wii_gx_3d.wasm",
       "label": "GameCube / Wii PPC32 (MIT crater_crackdown.dol)"
     },
     {
       "key": "n64_r4300i_rdp_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "mips_n64_r4300i_rdp_3d.wasm",
       "label": "Nintendo 64 MIPS-BE (CC0 Anarch 3D FPS + Exp Pak)"
     },
     {
       "key": "snes_65c816_mode7_spc700",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "snes_65c816_mode7_spc700.wasm",
       "label": "Super Nintendo / SFC 65C816 (MIT Coin Dash ROM + LakeSnes S-DSP)"
     },
     {
       "key": "nes_2a03_ppu_apu",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "nes_2a03_ppu_apu.wasm",
       "label": "Nintendo NES / Famicom \u00b7 Breathing Earth"
     },
     {
       "key": "virtualboy_v810_stereo_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "virtualboy_v810_stereo_3d.wasm",
       "label": "Virtual Boy NEC V810 (BSD-3 VBeat16k.vb)"
     },
     {
       "key": "dreamcast_sh4_pvr2_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "sh4_dreamcast_pvr2_3d.wasm",
       "label": "Sega Dreamcast SH-4A (MIT chroma-circuit.elf)"
     },
     {
       "key": "saturn_sh2_vdp1_3d",
       "category": "featured",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "sh2_saturn_vdp1_quads_3d.wasm",
       "label": "Sega Saturn SH-2 BE (VDP2 RBG0 + VDP1 Quads)"
     },
     {
       "key": "genesis_ym2612_vdp_stress",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m68k_genesis_ym2612_vdp_stress.wasm",
       "label": "Sega Genesis 68k (MIT battle-4tris.bin)"
     },
     {
       "key": "sega_master_system_gamegear",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "z80_sega_sms_gamegear_vdp.wasm",
       "label": "1985 Sega Master System / Game Gear Z80 (MIT emu2413 + emu76489)"
     },
     {
       "key": "acorn_archimedes_riscos_arm",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "arm32_acorn_archimedes_riscos.wasm",
       "label": "1987 Acorn Archimedes RISC OS ARM32 (CC0 small3dlib Lander)"
     },
     {
       "key": "palmpilot_palmos_68k_prc",
       "category": "featured",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "m68k_palmpilot_palmos_prc.wasm",
       "label": "1996 PalmPilot / Palm OS 68k .PRC (Graffiti + DragonBall)"
     },
     {
       "key": "ios_armv7_android_bilateral",
       "category": "featured",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "arm32_ios_armv7_android_gki.wasm",
       "label": "Legacy iOS ARMv7 / Android 1.0-16+ Bilateral / Pocket PC WinCE"
     },
     {
       "key": "3do_arm60_madam_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "arm32_3do_madam_cel_3d.wasm",
       "label": "3DO ARM60 (CC0 small3dlib 3D City)"
     },
     {
       "key": "jaguar_m68k_tom_jerry_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m68k_jaguar_tom_jerry_3d.wasm",
       "label": "Atari Jaguar 68k (PD jag_ball.cof)"
     },
     {
       "key": "philips_cdi_mcd212",
       "category": "featured",
       "provenance": "clean_room",
+      "wasm": "m68k_philips_cdi_mcd212.wasm",
       "label": "Philips CD-i 210 68070 (DYUV + MIT cdiNet CLUT7)"
     },
     {
       "key": "pocketstation_arm7_lcd",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "arm32_pocketstation_lcd.wasm",
       "label": "Sony PocketStation ARM7 (MIT tetris.bin + STN LCD)"
     },
     {
       "key": "apple_pippin_ppc603_qd3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "ppc32_apple_pippin_qd3d.wasm",
       "label": "Apple Bandai Pippin PPC603 (CC0 small3dlib Villa)"
     },
     {
       "key": "amiga_1000_4000_ocs_aga",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m68k_amiga_1000_4000_ocs_aga.wasm",
       "label": "Amiga 68k (Unlicense CopperPlasma Hunk)"
     },
     {
       "key": "msx2_z80_v9938_ay8910",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "z80_msx2_v9938_ay8910.wasm",
       "label": "MSX / MSX2 Z80 (Unlicense c0man.rom)"
     },
     {
       "key": "pce_huc6280_vdc_psg",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "huc6280_pce_vdc_psg.wasm",
       "label": "PC Engine HuC6280 (MIT pce_test2.pce)"
     },
     {
       "key": "bbc_micro_sn76489",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m6502_bbc_micro_sn76489.wasm",
       "label": "BBC Micro Model B 6502 (MIT 1993 Onslaught + MIT emu76489)"
     },
     {
       "key": "zx_spectrum_ula_ay",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "z80_zx_spectrum_ula_ay.wasm",
       "label": "Sinclair ZX Spectrum 48K / 128K Z80 (BSD-3 FallingBlocks + AY)"
     },
     {
       "key": "amstrad_cpc_464_6128_z80",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "z80_amstrad_cpc_emu2149_ay.wasm",
       "label": "1984 Amstrad CPC 464 / 6128 Z80 (MIT emu2149 AY-3-8912)"
     },
     {
       "key": "sharp_x68000_opm_arcade",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "m68k_sharp_x68000_opm_arcade.wasm",
       "label": "1987 Sharp X68000 Manhattan 68k (BSD-3 ymfm YM2151 OPM)"
     },
     {
       "key": "apple2_hires_speaker",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "m6502_apple2_hires_speaker.wasm",
       "label": "Apple II / IIe 6502 (Hi-Res Brick-Out + MIT emu2149 Mockingboard)"
     },
     {
       "key": "atari_st_shifter_ym2149",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "m68k_atari_st_shifter_ym2149.wasm",
       "label": "Atari 520ST / 1040ST 68000 (Shifter + MIT emu2149 YM2149F)"
     },
     {
       "key": "c64_vic2_sid_6581_8580",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m6502_c64_vic2_sid_6581_8580.wasm",
       "label": "Commodore 64 (MIT Invaders + 6581/8580 SID)"
     },
     {
       "key": "atari2600_tia_beam_racing",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "atari2600_tia_beam_racing.wasm",
       "label": "Atari 2600 VCS 6507 (MIT tetris26.bin + Woodgrain)"
     },
     {
       "key": "snes_superfx_gsu2_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "snes_superfx_gsu2_3d.wasm",
       "label": "SNES Super FX 2 (MIT Navier-Stokes GSU-2)"
     },
     {
       "key": "m6809_vectrex_vector_crt",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "m6809_vectrex_vector_crt.wasm",
       "label": "GCE Vectrex 6809 (MIT AniFace CC 2024)"
     },
     {
       "key": "pc88_cga_composite_pwm",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "x86_16_8088_cga_composite_pwm.wasm",
       "label": "IBM PC 8088 DOS (MIT CGA-Demo DEMO.COM)"
     },
     {
       "key": "gba_arkanoid",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "arm32_gba_arkanoid.wasm",
       "label": "Game Boy Advance \u00b7 @rkanoid MODERN / Apotris"
     },
     {
       "key": "neogeo_skylance",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m68k_neogeo_skylance.wasm",
       "label": "SNK Neo Geo 68k (Sky Lance)"
     },
     {
       "key": "tobu_gameboy",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "sm83_tobudx.wasm",
       "label": "Game Boy SM83 (Tobu Tobu Girl)"
     },
     {
       "key": "doomgeneric_freedoom",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "x64_doomgeneric_freedoom.wasm",
       "label": "Playable Freedoom 1993 Doom"
     }
   ]

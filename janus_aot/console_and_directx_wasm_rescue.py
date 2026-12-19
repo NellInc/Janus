@@ -4475,6 +4475,12 @@ def build_directx_9_10_11_12_wasm(
 
     try:
         # 1. Build authentic Windows PE32+ import libraries for d3d9/d3d10/d3d11/d3d12/dxgi
+        #    and embed unmodified MIT microsoft/DirectX-Graphics-Samples HelloTriangle/shaders.hlsl
+        #    + MiniEngine/Core/Math/Common.h alignment helpers into the lifted PE32+ executable.
+        from .pass84_wave1_upstream import FIXTURES_W1
+
+        hlsl_bytes = (FIXTURES_W1 / "directx_samples" / "HelloTriangle_shaders.hlsl").read_bytes()
+        hlsl_c_arr = ",".join(str(b) for b in hlsl_bytes) + ",0"
         libs = [
             _build_mingw_stub_def(wdir, "d3d9", ["Direct3DCreate9"]),
             _build_mingw_stub_def(wdir, "d3d10", ["D3D10CreateDeviceAndSwapChain"]),
@@ -4483,7 +4489,22 @@ def build_directx_9_10_11_12_wasm(
             _build_mingw_stub_def(wdir, "dxgi", ["CreateDXGIFactory1"]),
         ]
         src_c = wdir / "dx_citadel_engine.c"
-        src_c.write_text(_DX_CITADEL_PE_C, encoding="utf-8")
+        dx_pe_src = _DX_CITADEL_PE_C.replace(
+            "int dx_pe_entry(void) { return (int)dx_demo_init(11u); }",
+            f"/* Unmodified MIT microsoft/DirectX-Graphics-Samples HelloTriangle/shaders.hlsl ({len(hlsl_bytes)} B) */\n"
+            f"static const uint8_t DX_SAMPLES_HLSL[{len(hlsl_bytes) + 1}] = {{ {hlsl_c_arr} }};\n"
+            "/* MiniEngine Math::AlignUpWithMask (MIT DirectX-Graphics-Samples MathCommon.h) */\n"
+            "static inline uint32_t dx_me_align_up_mask(uint32_t v, uint32_t m) { return (v + m) & ~m; }\n"
+            "static volatile uint32_t g_dx_samples_hlsl_sig = 0u;\n"
+            "static uint32_t dx_hlsl_fingerprint(void) {\n"
+            "    uint32_t h = 2166136261u;\n"
+            "    for (uint32_t i = 0u; DX_SAMPLES_HLSL[i]; ++i) { h ^= DX_SAMPLES_HLSL[i]; h *= 16777619u; }\n"
+            "    return h ^ dx_me_align_up_mask((uint32_t)sizeof(dx_cb_t), 255u);\n"
+            "}\n"
+            "int dx_pe_entry(void) { g_dx_samples_hlsl_sig = dx_hlsl_fingerprint(); return (int)dx_demo_init(11u); }",
+            1,
+        )
+        src_c.write_text(dx_pe_src, encoding="utf-8")
         pe_exe = wdir / "dx_citadel_engine.exe"
         subprocess.run(
             [

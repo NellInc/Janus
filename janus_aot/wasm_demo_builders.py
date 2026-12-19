@@ -1797,9 +1797,9 @@ __attribute__((export_name("janus_wasm_inject_fault"))) int janus_wasm_inject_fa
 # already-built, digest-pinned module. Never contact a download host here.
 _PINNED_DEMOS = {
     "second_reality": ("x64_second_reality_1993.wasm",
-                       "f376425ff85c7a4b9a218704f07d2550723e4e7474d20479cbaaa52aa383ad45"),
+                       "6eeef617c663671cdd27146afa6e21606a987357a653348c607b46e11d143a7d"),
     "farbrausch_ktg_v2": ("x64_farbrausch_ktg_v2.wasm",
-                          "5f45571cca3ec50f6365ec8082af29ad245e45f87c37a9710e5c86ce9ea95258"),
+                          "f86265625062855b2b49f6c49ac3cfc60615d242bf1e0574364ec6f2b7500a98"),
 }
 
 

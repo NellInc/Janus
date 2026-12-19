@@ -425,11 +425,36 @@ def discover_x64_blocks(
             op0, op1 = cs.operands
             if not (op0.type == X.X86_OP_REG and op1.type == X.X86_OP_MEM and op1.mem.scale == 4 and op1.mem.base != 0):
                 continue
-            if idx_i + 2 >= len(sorted_vas):
-                continue
-            i1 = insns[sorted_vas[idx_i + 1]]
-            i2 = insns[sorted_vas[idx_i + 2]]
-            if not (i1.mnemonic == "add" and i2.mnemonic == "jmp"):
+            add_idx = -1
+            jmp_found = False
+            for fwd in range(1, 8):
+                if idx_i + fwd >= len(sorted_vas):
+                    break
+                ni = insns[sorted_vas[idx_i + fwd]]
+                if ni.address - va > 0x40:
+                    break
+                if add_idx < 0:
+                    if (
+                        ni.mnemonic == "add"
+                        and len(ni.cs_insn.operands) == 2
+                        and ni.cs_insn.operands[0].type == X.X86_OP_REG
+                        and ni.cs_insn.operands[0].reg == op0.reg
+                    ):
+                        add_idx = idx_i + fwd
+                    elif ni.mnemonic in ("jmp", "ret", "call") or ni.mnemonic in JCC_MAP:
+                        break
+                else:
+                    if (
+                        ni.mnemonic == "jmp"
+                        and len(ni.cs_insn.operands) == 1
+                        and ni.cs_insn.operands[0].type == X.X86_OP_REG
+                        and ni.cs_insn.operands[0].reg == op0.reg
+                    ):
+                        jmp_found = True
+                        break
+                    elif ni.mnemonic in ("jmp", "ret", "call") or ni.mnemonic in JCC_MAP:
+                        break
+            if not jmp_found:
                 continue
             cands = lea_by_reg.get(op1.mem.base, [])
             best_tbl = None
@@ -1055,6 +1080,47 @@ def _emit_insn_x64(
             lines.append(f"    {{ uint64_t _ea = {ea}; uint64_t _a = {dst_r}; uint64_t _r = {fn}(c, _a, (uint32_t)({cnt_e}), {bits}); {wb} }}")
         else:
             lines.append(f"    {{ uint64_t _a = {dst_r}; uint64_t _r = {fn}(c, _a, (uint32_t)({cnt_e}), {bits}); {wb} }}")
+        return lines, False
+
+    if mn in ("shlx", "shrx", "sarx", "rorx") and len(ops) == 3:
+        bits = _op_bits64(ops[0])
+        src_e, _ = _op_read64(ins, ops[1], force_bits=bits)
+        cnt_e, _ = _op_read64(ins, ops[2])
+        wb = _op_write64(ins, ops[0], "_r", force_bits=bits)
+        if bits == 32:
+            if mn == "shlx":
+                expr = "(uint64_t)((uint32_t)_v << (_cnt & 31u))"
+            elif mn == "shrx":
+                expr = "(uint64_t)((uint32_t)_v >> (_cnt & 31u))"
+            elif mn == "sarx":
+                expr = "(uint64_t)(uint32_t)((int32_t)(uint32_t)_v >> (_cnt & 31u))"
+            else:
+                expr = "(uint64_t)((_cnt & 31u) ? (((uint32_t)_v >> (_cnt & 31u)) | ((uint32_t)_v << (32u - (_cnt & 31u)))) : (uint32_t)_v)"
+        else:
+            if mn == "shlx":
+                expr = "(_v << (_cnt & 63u))"
+            elif mn == "shrx":
+                expr = "(_v >> (_cnt & 63u))"
+            elif mn == "sarx":
+                expr = "(uint64_t)((int64_t)_v >> (_cnt & 63u))"
+            else:
+                expr = "((_cnt & 63u) ? ((_v >> (_cnt & 63u)) | (_v << (64u - (_cnt & 63u)))) : _v)"
+        lines.append(f"    {{ uint64_t _v = {src_e}; uint32_t _cnt = (uint32_t)({cnt_e}); uint64_t _r = {expr}; {wb} }}")
+        return lines, False
+
+    if mn == "bzhi" and len(ops) == 3:
+        bits = _op_bits64(ops[0])
+        src_e, _ = _op_read64(ins, ops[1], force_bits=bits)
+        idx_e, _ = _op_read64(ins, ops[2])
+        wb = _op_write64(ins, ops[0], "_r", force_bits=bits)
+        mask_c = "0xFFFFFFFFull" if bits == 32 else "0xFFFFFFFFFFFFFFFFull"
+        sign_sh = 31 if bits == 32 else 63
+        lines.append(
+            f"    {{ uint64_t _v = ({src_e}) & {mask_c}; uint32_t _idx = (uint32_t)({idx_e}) & 0xFFu; "
+            f"uint64_t _r = (_idx >= {bits}u) ? _v : (_v & ((1ull << _idx) - 1ull)); "
+            f"uint64_t _fl = ((_idx >= {bits}u) ? X86_CF : 0ull) | ((_r == 0ull) ? X86_ZF : 0ull) | (((_r >> {sign_sh}) & 1ull) ? X86_SF : 0ull); "
+            f"c->rflags = (c->rflags & ~(uint64_t)(X86_CF | X86_OF | X86_ZF | X86_SF)) | _fl; {wb} }}"
+        )
         return lines, False
 
     if mn in ("bt", "bts", "btr", "btc"):
@@ -2095,10 +2161,32 @@ def _emit_insn_x64(
             )
         return lines, False
 
-    if mn in ("paddd", "psubd", "paddq", "psubq", "pmulld") and len(ops) == 2:
+    if mn in ("paddb", "psubb", "paddw", "psubw", "paddd", "psubd", "paddq", "psubq", "pmulld") and len(ops) == 2:
         d = _xmm_idx(ops[0])
         lo_e, hi_e = _read_xmm128(ops[1])
-        if mn in ("paddq", "psubq"):
+        if mn in ("paddb", "psubb"):
+            sym = "+" if mn == "paddb" else "-"
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _l = 0u; _l < 8u; ++_l) {{ "
+                f"uint8_t _a0 = (uint8_t)(_dlo >> (_l * 8u)), _b0 = (uint8_t)(_slo >> (_l * 8u)); "
+                f"uint8_t _a1 = (uint8_t)(_dhi >> (_l * 8u)), _b1 = (uint8_t)(_shi >> (_l * 8u)); "
+                f"_rlo |= ((uint64_t)(uint8_t)(_a0 {sym} _b0)) << (_l * 8u); "
+                f"_rhi |= ((uint64_t)(uint8_t)(_a1 {sym} _b1)) << (_l * 8u); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        elif mn in ("paddw", "psubw"):
+            sym = "+" if mn == "paddw" else "-"
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _rlo = 0ull, _rhi = 0ull; "
+                f"for (unsigned _l = 0u; _l < 4u; ++_l) {{ "
+                f"uint16_t _a0 = (uint16_t)(_dlo >> (_l * 16u)), _b0 = (uint16_t)(_slo >> (_l * 16u)); "
+                f"uint16_t _a1 = (uint16_t)(_dhi >> (_l * 16u)), _b1 = (uint16_t)(_shi >> (_l * 16u)); "
+                f"_rlo |= ((uint64_t)(uint16_t)(_a0 {sym} _b0)) << (_l * 16u); "
+                f"_rhi |= ((uint64_t)(uint16_t)(_a1 {sym} _b1)) << (_l * 16u); }} "
+                f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+            )
+        elif mn in ("paddq", "psubq"):
             sym = "+" if mn == "paddq" else "-"
             lines.append(f"    {{ uint64_t _lo = {lo_e}, _hi = {hi_e}; janus_x64_xmm_lo[{d}] = (uint64_t)(janus_x64_xmm_lo[{d}] {sym} _lo); janus_x64_xmm_hi[{d}] = (uint64_t)(janus_x64_xmm_hi[{d}] {sym} _hi); }}")
         else:

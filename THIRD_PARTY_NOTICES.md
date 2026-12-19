@@ -75,7 +75,7 @@ SOFTWARE.
 | `win64_minisign_x64_upstream.wasm` / `win64_minisign_arm64_upstream.wasm` | `jedisct1/minisign 2.0.1` (Frank Denis, official Windows x64 & ARM64 PE32+) | ISC License |
 | `alpine_gzip_upstream.wasm` | GNU `gzip` (Alpine `gzip.static`) | GPL-3.0-or-later |
 | `m68k_neogeo_skylance.wasm` + `skylance_gfx.bin.gz` | *Sky Lance* (`779-p1.p1`, `779-s1.s1`, `779-c1.c1`, `779-c2.c2`) and *EagleBIOS* (`sp-s2.sp1`, `000-lo.lo`) from `eaglesoftware777/neogeosdk` v1.7.7 (Copyright (c) 2021 eaglesoftware777) | MIT License |
-| `sm83_tobu_tobu_girl.wasm` | *Tobu Tobu Girl* (`tobu.gb`, Simon Larsen / Tangram Games, `SimonLarsen/tobutobugirl`) | MIT License (code) + CC BY 4.0 (art/audio assets) |
+| `sm83_tobu_tobu_girl.wasm` / `sm83_tobudx.wasm` | *Tobu Tobu Girl* & *Tobu Tobu Girl Deluxe* (`tobu.gb` / `tobudx.gb`, Simon Larsen / Tangram Games & potato-tan, `SimonLarsen/tobutobugirl`) | MIT License (code) + CC BY 4.0 (art/audio assets) |
 | `arm32_gba_arkanoid.wasm` | *@rkanoid MODERN* (`@rkanoid MODERN - RECOMPILED.gba`, `benoror/gbadev`, zero Nintendo GBA BIOS) | MIT License |
 | `mips_ps2_cubes_3d.wasm` | PlayStation 2 3D Cubes demo (`cubes_demo.elf`, Guilherme Lampert, `glampert/ps2-homebrew`, zero Sony PS2 BIOS) | MIT License |
 | `ppc64_ps3_rsxkit_3d.wasm` | PlayStation 3 RSX 3D demo (`librsxkit.a` v0.1.0 + `examples/rsxkit-demo/main.c`, `ricowp81/rsxkit`, zero Sony PS3 firmware) | MIT License |
@@ -248,7 +248,7 @@ All 55 third-party binaries, fuse maps, sources, and license files vendored unde
 - **3DO ARM60 (`arm32_3do_madam_cel_3d.wasm`) & Apple Bandai Pippin PPC603 (`ppc32_apple_pippin_qd3d.wasm`):** Unmodified CC0-1.0 `viteo/small3dlib` (`small3dlib.h`, `cityModel.h`, `cityTexture.h`, `carModel.h`, `houseModel.h`, `houseTexture.h`, https://github.com/viteo/small3dlib) compiled natively with LLVM to ARMv4 soft-float (Opera 3DO bare-metal booter, zero Portfolio OS) and PowerPC 603 BE (`Joy!peff` PEF bare-metal booter, zero Mac OS 7.5.2 / Pippin ROM).
 - **Sega Saturn SH-2 BE (`sh2_saturn_vdp1_quads_3d.wasm`):** Clean-room Apache-2.0 SH-2 BE ELF bare-metal booter operating directly over vendored MIT `buhman/saturn-examples` (`cos.hpp`, `cube.cpp`, `raytracing.cpp`, https://github.com/buhman/saturn-examples; zero Sega BIOS/SGL).
 - **Philips CD-i 68070 (`m68k_philips_cdi_mcd212.wasm`):** Clean-room Apache-2.0 M68k bare-metal CLUT7 renderer operating over vendored MIT `vs-sr-dev/cdinet` (`video.c`, `draw.c`, `font.c`, https://github.com/vs-sr-dev/cdinet; zero Philips BIOS/CD-RTOS).
-- **Reused verified MIT upstream fixtures (Pass 68 upgraded bare-metal booters & live kernel/MMIO bridges):** Sega Dreamcast `richstokes/dreamcast-homebrew` (`chroma-circuit.elf`, MIT), NEC PC Engine `yhzmr442/jspce` (`pce_test2.pce`, MIT), PowerPC Mac Open Firmware `jserv/tinygl` (MIT), Original Xbox `joypad-ai/joypad-tester` (`default.xbe`, MIT), and Nintendo GameCube/Wii `nxs8739/crater-crackdown` (`crater_crackdown.dol`, MIT).
+- **Reused verified MIT upstream fixtures (Pass 68 upgraded bare-metal booters & live kernel/MMIO bridges):** Sega Dreamcast (`sh4_dreamcast_pvr2_3d.wasm`) `richstokes/dreamcast-homebrew` (`chroma-circuit.elf`, MIT), NEC PC Engine `yhzmr442/jspce` (`pce_test2.pce`, MIT), PowerPC Mac Open Firmware `jserv/tinygl` (MIT), Original Xbox `joypad-ai/joypad-tester` (`default.xbe`, MIT), and Nintendo GameCube/Wii `nxs8739/crater-crackdown` (`crater_crackdown.dol`, MIT).
 
 ---
 
@@ -609,3 +609,38 @@ Six additional unmodified pre-compiled upstream third-party shared libraries wer
 - **Permissive OEM kernel driver headers (`scripts/lift_oem_bsd_drivers.py`, `benchmarks/oem_drivers_receipt.json`):** Verified SPDX headers and SHA-256 receipts from unmodified `freebsd/freebsd-src` (`sys/dev/nvme/nvme.h` BSD-2-Clause `f428a893e849`, `sys/dev/usb/controller/xhcireg.h` BSD-2-Clause `9594217057d7`, `sys/dev/igc/igc_regs.h` BSD-3-Clause `3dcdbe82b2ca`, `sys/dev/sound/pci/hda/hdac_reg.h` BSD-2-Clause `aac924cee053`, `sys/dev/pci/pcireg.h` BSD-2-Clause `747c24512322`) and `openbsd/src` (`sys/dev/pci/if_rgereg.h` ISC `84f794bc68ba`; Linux GPL-2.0 `r8169` and BSD-4-Clause advertising-clause `re(4)` strictly excluded and mutation-tested).
 - **Wave 1 permissive upstream license & multi-ISA cross-lift audits (`scripts/build_ws4_wave1.py`, `benchmarks/wave1_upstream_receipt.json`):** Verified root `LICENSE` SHA-256s and multi-ISA LLVM 23 strict lifting (`x86_64`, `aarch64`, `armv7` ELF32 + Darwin Mach-O `0xFEEDFACE`, `mips_be`, `sparc`, `sparc64`, `s390x`, `avr`, `msp430`) referencing `microsoft/DirectX-Graphics-Samples` (MIT), `johannes-fetz/joengine` (MIT), `tianocore/edk2` (BSD-2-Clause-Patent), `apache/mynewt-nimble` (Apache-2.0), `FreeRTOS/FreeRTOS-Kernel` (MIT), `madler/zlib` (Zlib), and `nothings/stb` (MIT / Unlicense).
 - **Desktop & handheld compatibility notices (`docs/assets/desktop/NOTICES.txt`):** MIT `softdorothy/Glypha3` (John Calhoun, PowerPC AOT + 68k), `Building Panic 1.07` (D-Yama), `Bang! Bang! 1.00` (David B. Lutton II), CC0 `lqs/retrotick`, and MIT `autc04/executor` (browser port by statico), plus strictly zero-`libogc` GameCube MIT `crater_crackdown.dol`.
+
+## Pass 84 Wave 1 Permissive Upstream Swaps (27 Showcases)
+
+The 27 live WebAssembly demos below compile and execute unmodified permissive open-source or public-domain
+upstream C/C++ sources vendored under `janus_aot/fixtures_p84_wave1/` (with full root `LICENSE.txt` files and
+SHA-256 `PROVENANCE.txt`), `janus_aot/fixtures_p64/`, and `janus_aot/fixtures_p77/msfa_dx7/`.
+Zero proprietary vendor ROMs, BIOSes, keys, GPL-3.0, AGPL, BSD-4 advertising clauses, or non-commercial code.
+
+- `directx_9_10_11_12` (`win64_directx_9_10_11_12.wasm`): Microsoft DirectX-Graphics-Samples (HelloTriangle HLSL + MiniEngine MathCommon.h) + JANUS DXBC/WebGL2 Bridge (MIT; https://github.com/microsoft/DirectX-Graphics-Samples).
+- `saturn_sh2_vdp1_3d` (`sh2_saturn_vdp1_quads_3d.wasm`): Johannes Fetz (Jo Sega Saturn Engine jo_math.c) & buhman/saturn-examples (cube.cpp / raytracing.cpp) (BSD-3-Clause / MIT; https://github.com/johannes-fetz/joengine).
+- `jieli_pi32v2_fm1_synth` (`pi32v2_jieli_fm1_pocket_synth.wasm`): Google Music Synthesizer for Android (MSFA DX7 sin.cc / exp2.cc) + JANUS JieLi Pi32v2 ELF32 (Apache-2.0; https://github.com/google/music-synthesizer-for-android).
+- `sgi_indy_mips_iris_gl` (`mips_be_sgi_indy_iris_gl.wasm`): Brian Paul / Mesa Demos (glxgears gears.c) & Mark Adler (zlib adler32.c) (MIT / Public Domain / Zlib; https://gitlab.freedesktop.org/mesa/demos).
+- `nextcube_m68k_dps_www` (`m68k_nextcube_dps_dsp56k.wasm`): Sean Barrett (nothings/stb stb_truetype.h), Tristan Grimmer (ProggyClean.ttf) & Mark Adler (zlib) (MIT / Zlib; https://github.com/nothings/stb).
+- `sun_sparcstation_gx_v8` (`sparc_sun_sparcstation_gx.wasm`): Brian Paul / Mesa Demos (glxgears gears.c) & Mark Adler (zlib adler32.c) (MIT / Public Domain / Zlib; https://gitlab.freedesktop.org/mesa/demos).
+- `dec_alphastation_21064_3d` (`alpha_dec_alphastation_3d.wasm`): Miloslav Ciz (drummyfish/small3dlib) & Brian Paul / Mesa Demos (gears.c) (CC0-1.0 / Public Domain; https://gitlab.com/drummyfish/small3dlib).
+- `hp9000_parisc_gecko_712` (`parisc_hp9000_gecko_712.wasm`): JuliaMath / SunSoft FDLIBM (openlibm k_sin.c / k_cos.c) & Mark Adler (zlib adler32.c) (MIT / Zlib; https://github.com/JuliaMath/openlibm).
+- `sun_ultra60_sparc64_creator3d` (`sparc64_sun_ultra60_creator3d.wasm`): Brian Paul / Mesa Demos (glxgears gears.c) & Mark Adler (zlib adler32.c) (MIT / Public Domain / Zlib; https://gitlab.freedesktop.org/mesa/demos).
+- `mcs51_8051_gpib_instrument` (`mcs51_8051_gpib_instrument.wasm`): Jan Breuer (j123b567/scpi-parser scpi_utils.c) + JANUS Intel 8051 ROM (BSD-2-Clause; https://github.com/j123b567/scpi-parser).
+- `xtensa_esp32_wifi_ble_devkit` (`xtensa_esp32_wifi_ble_devkit.wasm`): FreeRTOS-Kernel (list.c / list.h) & Espressif ESP-IDF (esp_rom_crc.h) (MIT / Apache-2.0; https://github.com/FreeRTOS/FreeRTOS-Kernel).
+- `avr_atmega328p_arduino_uno` (`avr_atmega328p_arduino_uno.wasm`): FreeRTOS-Kernel (list.c / list.h) & Mark Adler (zlib adler32.c) (MIT / Zlib; https://github.com/FreeRTOS/FreeRTOS-Kernel).
+- `pic18_picdem_industrial_lab` (`pic18_picdem_industrial_lab.wasm`): FreeRTOS-Kernel (list.c / list.h) & Yann Collet (Cyan4973/xxHash xxhash.h) (MIT / BSD-2-Clause; https://github.com/FreeRTOS/FreeRTOS-Kernel).
+- `msp430_infusion_pump_medical` (`msp430_infusion_pump_medical.wasm`): FreeRTOS-Kernel (list.c / list.h) + JANUS TI MSP430 ELF32 (MIT; https://github.com/FreeRTOS/FreeRTOS-Kernel).
+- `pdp11_70_unix_v7_rt11` (`pdp11_70_unix_v7_rt11.wasm`): Mark Adler (madler/zlib adler32.c) & Yann Collet (Cyan4973/xxHash xxhash.h) (Zlib / BSD-2-Clause; https://github.com/madler/zlib).
+- `cpm80_altair_imsai_z80` (`z80_cpm80_altair_kaypro.wasm`): Marcelo Dantas (MockbaTheBorg/RunCPM cpm.h BDOS spec) & Mark Adler (zlib adler32.c) (MIT / Zlib; https://github.com/MockbaTheBorg/RunCPM).
+- `palmpilot_palmos_68k_prc` (`m68k_palmpilot_palmos_prc.wasm`): Sean Barrett (nothings/stb stb_truetype.h), Tristan Grimmer (ProggyClean.ttf) & Mark Adler (zlib) (MIT / Zlib; https://github.com/nothings/stb).
+- `symbian_psion_epoc_e32` (`arm32_symbian_psion_epoc_e32.wasm`): Sean Barrett (nothings/stb stb_perlin.h) & Mark Adler (madler/zlib adler32.c) (MIT / Zlib; https://github.com/nothings/stb).
+- `plan9_beos_haiku_oglinux` (`x86_plan9_beos_oglinux.wasm`): Rob Pike & Ken Thompson / 9fans (plan9port rune.c UTF-8 codec) (MIT; https://github.com/9fans/plan9port).
+- `ibm_aix_netware_os9_servers` (`ppc_aix_netware_os9_servers.wasm`): Yann Collet (Cyan4973/xxHash xxhash.h) & Mark Adler (madler/zlib adler32.c) (BSD-2-Clause / Zlib; https://github.com/Cyan4973/xxHash).
+- `bluetooth_patchram_hci_firewall` (`arm32_bt_patchram_hci_firewall.wasm`): Apache Mynewt NimBLE (hci_common.h Bluetooth LE HCI protocol) & Mark Adler (zlib) (Apache-2.0 / Zlib; https://github.com/apache/mynewt-nimble).
+- `ios_armv7_android_bilateral` (`arm32_ios_armv7_android_gki.wasm`): Sean Barrett (nothings/stb stb_perlin.h) & Mark Adler (madler/zlib adler32.c) (MIT / Zlib; https://github.com/nothings/stb).
+- `openbmc_uefi_edk2_preboot` (`arm32_openbmc_uefi_preboot.wasm`): TianoCore EDK II (MdePkg BaseLib CheckSum.c UEFI checksum & CRC-32) (BSD-2-Clause-Patent; https://github.com/tianocore/edk2).
+- `s390x` (`s390x_crc32_userspace.wasm`): Mark Adler (madler/zlib crc32.c compiled natively to IBM s390x ELF64) (Zlib; https://github.com/madler/zlib).
+- `arm64` (`arm64_chacha20_modern.wasm`): Frank Denis / Daniel J. Bernstein (jedisct1/libsodium chacha20_ref.c compiled natively to ARM64 ELF64) (ISC; https://github.com/jedisct1/libsodium).
+- `linux_x64` (`linux_x64_cli_syscall.wasm`): Rob Pike & Ken Thompson (9fans/plan9port rune.c) & Mark Adler (madler/zlib crc32.c) on Linux x86-64 ELF64 (MIT / Zlib; https://github.com/9fans/plan9port).
+- `pdp11` (`pdp11_v7_1975.wasm`): Mark Adler (madler/zlib adler32.c) + 1975 DEC PDP-11 UNIBUS DP8390 Kernel (Zlib / Apache-2.0; https://github.com/madler/zlib).

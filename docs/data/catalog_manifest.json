@@ -8,7 +8,7 @@
   "target_count": 144,
   "tab_count": 139,
   "wasm_file_count": 141,
-  "total_wasm_bytes": 95409048,
+  "total_wasm_bytes": 46962532,
   "shell_count": 13,
   "shell_keys": [
     "gba_arkanoid",
@@ -27,842 +27,981 @@
   ],
   "provenance_counts": {
     "upstream_binary": 52,
-    "upstream_source": 49,
-    "clean_room": 38
+    "upstream_source": 76,
+    "clean_room": 11
   },
   "demos": [
     {
       "key": "directx_9_10_11_12",
       "category": "featured",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "win64_directx_9_10_11_12.wasm",
       "label": "DirectX 4-Way Compare (DX9 / 10 / 11 / 12 Ultimate)"
     },
     {
       "key": "ps5_prospero_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "x86_64_ps5_prospero_rdna2_3d.wasm",
       "label": "PlayStation 5 RDNA2 (MIT Prospero 3D Cathedral)"
     },
     {
       "key": "ps4_orbis_gnm_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "x86_64_ps4_orbis_gnm_3d.wasm",
       "label": "PlayStation 4 Orbis GNM (MIT OpenGNM 3D PBR)"
     },
     {
       "key": "ps3_rsxkit_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "ppc64_ps3_rsxkit_3d.wasm",
       "label": "PlayStation 3 Cell PPC64 (MIT rsxkit + XMB)"
     },
     {
       "key": "ps2_cubes_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "mips_ps2_cubes_3d.wasm",
       "label": "PlayStation 2 R5900+VU0 (MIT 3D Lit Cubes)"
     },
     {
       "key": "ps1_r3000a_gte_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "mips_ps1_r3000a_gte_3d.wasm",
       "label": "PlayStation 1 R3000A (MIT OpenSNES Breakout MIPS32)"
     },
     {
       "key": "sony_psp_allegrex_gu_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "mips_psp_allegrex_gu_3d.wasm",
       "label": "2004 Sony PSP Allegrex MIPS32 (MIT paper-psp)"
     },
     {
       "key": "xbox_one_series_xs_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "x64_xbox_one_series_xs_3d.wasm",
       "label": "Xbox One &amp; Series X|S (MIT ATG SimpleLighting12)"
     },
     {
       "key": "xbox360_xenon_xenos_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "ppc64_xbox360_xenon_xenos_3d.wasm",
       "label": "Xbox 360 Xenon PPC (MIT xsdk + Xenos 3D)"
     },
     {
       "key": "xbox_orig_nv2a_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "x86_xbox_nv2a_3d.wasm",
       "label": "Original Xbox x86-32 (NV2A 3D X-Prism + MIT default.xbe)"
     },
     {
       "key": "switch2_ampere_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "arm64_switch2_ampere_3d.wasm",
       "label": "Nintendo Switch 2 ARM64 (Zlib drako3d + Joy-Con 2)"
     },
     {
       "key": "switch_tegra_maxwell_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "arm64_switch_tegra_maxwell_3d.wasm",
       "label": "Nintendo Switch ARM64 (MIT TinyGL + Neon Joy-Con)"
     },
     {
       "key": "nintendo_ds_arm9_dual_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "arm32_nds_dual_screen_3d.wasm",
       "label": "2004 Nintendo DS Dual-Screen ARM9 (MIT 2048-nds)"
     },
     {
       "key": "gamecube_wii_gx_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "ppc32_gamecube_wii_gx_3d.wasm",
       "label": "GameCube / Wii PPC32 (MIT crater_crackdown.dol)"
     },
     {
       "key": "n64_r4300i_rdp_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "mips_n64_r4300i_rdp_3d.wasm",
       "label": "Nintendo 64 MIPS-BE (CC0 Anarch 3D FPS + Exp Pak)"
     },
     {
       "key": "snes_65c816_mode7_spc700",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "snes_65c816_mode7_spc700.wasm",
       "label": "Super Nintendo / SFC 65C816 (MIT Coin Dash ROM + LakeSnes S-DSP)"
     },
     {
       "key": "nes_2a03_ppu_apu",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "nes_2a03_ppu_apu.wasm",
       "label": "Nintendo NES / Famicom \u00b7 Breathing Earth"
     },
     {
       "key": "virtualboy_v810_stereo_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "virtualboy_v810_stereo_3d.wasm",
       "label": "Virtual Boy NEC V810 (BSD-3 VBeat16k.vb)"
     },
     {
       "key": "dreamcast_sh4_pvr2_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "sh4_dreamcast_pvr2_3d.wasm",
       "label": "Sega Dreamcast SH-4A (MIT chroma-circuit.elf)"
     },
     {
       "key": "saturn_sh2_vdp1_3d",
       "category": "featured",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "sh2_saturn_vdp1_quads_3d.wasm",
       "label": "Sega Saturn SH-2 BE (VDP2 RBG0 + VDP1 Quads)"
     },
     {
       "key": "genesis_ym2612_vdp_stress",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m68k_genesis_ym2612_vdp_stress.wasm",
       "label": "Sega Genesis 68k (MIT battle-4tris.bin)"
     },
     {
       "key": "sega_master_system_gamegear",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "z80_sega_sms_gamegear_vdp.wasm",
       "label": "1985 Sega Master System / Game Gear Z80 (MIT emu2413 + emu76489)"
     },
     {
       "key": "acorn_archimedes_riscos_arm",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "arm32_acorn_archimedes_riscos.wasm",
       "label": "1987 Acorn Archimedes RISC OS ARM32 (CC0 small3dlib Lander)"
     },
     {
       "key": "palmpilot_palmos_68k_prc",
       "category": "featured",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "m68k_palmpilot_palmos_prc.wasm",
       "label": "1996 PalmPilot / Palm OS 68k .PRC (Graffiti + DragonBall)"
     },
     {
       "key": "ios_armv7_android_bilateral",
       "category": "featured",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "arm32_ios_armv7_android_gki.wasm",
       "label": "Legacy iOS ARMv7 / Android 1.0-16+ Bilateral / Pocket PC WinCE"
     },
     {
       "key": "3do_arm60_madam_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "arm32_3do_madam_cel_3d.wasm",
       "label": "3DO ARM60 (CC0 small3dlib 3D City)"
     },
     {
       "key": "jaguar_m68k_tom_jerry_3d",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m68k_jaguar_tom_jerry_3d.wasm",
       "label": "Atari Jaguar 68k (PD jag_ball.cof)"
     },
     {
       "key": "philips_cdi_mcd212",
       "category": "featured",
       "provenance": "clean_room",
+      "wasm": "m68k_philips_cdi_mcd212.wasm",
       "label": "Philips CD-i 210 68070 (DYUV + MIT cdiNet CLUT7)"
     },
     {
       "key": "pocketstation_arm7_lcd",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "arm32_pocketstation_lcd.wasm",
       "label": "Sony PocketStation ARM7 (MIT tetris.bin + STN LCD)"
     },
     {
       "key": "apple_pippin_ppc603_qd3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "ppc32_apple_pippin_qd3d.wasm",
       "label": "Apple Bandai Pippin PPC603 (CC0 small3dlib Villa)"
     },
     {
       "key": "amiga_1000_4000_ocs_aga",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m68k_amiga_1000_4000_ocs_aga.wasm",
       "label": "Amiga 68k (Unlicense CopperPlasma Hunk)"
     },
     {
       "key": "msx2_z80_v9938_ay8910",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "z80_msx2_v9938_ay8910.wasm",
       "label": "MSX / MSX2 Z80 (Unlicense c0man.rom)"
     },
     {
       "key": "pce_huc6280_vdc_psg",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "huc6280_pce_vdc_psg.wasm",
       "label": "PC Engine HuC6280 (MIT pce_test2.pce)"
     },
     {
       "key": "bbc_micro_sn76489",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m6502_bbc_micro_sn76489.wasm",
       "label": "BBC Micro Model B 6502 (MIT 1993 Onslaught + MIT emu76489)"
     },
     {
       "key": "zx_spectrum_ula_ay",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "z80_zx_spectrum_ula_ay.wasm",
       "label": "Sinclair ZX Spectrum 48K / 128K Z80 (BSD-3 FallingBlocks + AY)"
     },
     {
       "key": "amstrad_cpc_464_6128_z80",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "z80_amstrad_cpc_emu2149_ay.wasm",
       "label": "1984 Amstrad CPC 464 / 6128 Z80 (MIT emu2149 AY-3-8912)"
     },
     {
       "key": "sharp_x68000_opm_arcade",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "m68k_sharp_x68000_opm_arcade.wasm",
       "label": "1987 Sharp X68000 Manhattan 68k (BSD-3 ymfm YM2151 OPM)"
     },
     {
       "key": "apple2_hires_speaker",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "m6502_apple2_hires_speaker.wasm",
       "label": "Apple II / IIe 6502 (Hi-Res Brick-Out + MIT emu2149 Mockingboard)"
     },
     {
       "key": "atari_st_shifter_ym2149",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "m68k_atari_st_shifter_ym2149.wasm",
       "label": "Atari 520ST / 1040ST 68000 (Shifter + MIT emu2149 YM2149F)"
     },
     {
       "key": "c64_vic2_sid_6581_8580",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m6502_c64_vic2_sid_6581_8580.wasm",
       "label": "Commodore 64 (MIT Invaders + 6581/8580 SID)"
     },
     {
       "key": "atari2600_tia_beam_racing",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "atari2600_tia_beam_racing.wasm",
       "label": "Atari 2600 VCS 6507 (MIT tetris26.bin + Woodgrain)"
     },
     {
       "key": "snes_superfx_gsu2_3d",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "snes_superfx_gsu2_3d.wasm",
       "label": "SNES Super FX 2 (MIT Navier-Stokes GSU-2)"
     },
     {
       "key": "m6809_vectrex_vector_crt",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "m6809_vectrex_vector_crt.wasm",
       "label": "GCE Vectrex 6809 (MIT AniFace CC 2024)"
     },
     {
       "key": "pc88_cga_composite_pwm",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "x86_16_8088_cga_composite_pwm.wasm",
       "label": "IBM PC 8088 DOS (MIT CGA-Demo DEMO.COM)"
     },
     {
       "key": "gba_arkanoid",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "arm32_gba_arkanoid.wasm",
       "label": "Game Boy Advance \u00b7 @rkanoid MODERN / Apotris"
     },
     {
       "key": "neogeo_skylance",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "m68k_neogeo_skylance.wasm",
       "label": "SNK Neo Geo 68k (Sky Lance)"
     },
     {
       "key": "tobu_gameboy",
       "category": "featured",
       "provenance": "upstream_binary",
+      "wasm": "sm83_tobudx.wasm",
       "label": "Game Boy SM83 (Tobu Tobu Girl)"
     },
     {
       "key": "doomgeneric_freedoom",
       "category": "featured",
       "provenance": "upstream_source",
+      "wasm": "x64_doomgeneric_freedoom.wasm",
       "label": "Playable Freedoom 1993 Doom"
     },
     {
       "key": "quantum_openqasm3_statevector",
       "category": "quantum",
       "provenance": "upstream_source",
+      "wasm": "quantum_openqasm3_statevector.wasm",
       "label": "OpenQASM 3.0 Quantum (Apache-2.0 Circuits + 3D Bloch)"
     },
     {
       "key": "quantum_surface_code_qec",
       "category": "quantum",
       "provenance": "upstream_source",
+      "wasm": "quantum_surface_code_qec.wasm",
       "label": "Surface-Code QEC (PyMatching d=5 + Union-Find)"
     },
     {
       "key": "turing_1940_bletchley_bombe",
       "category": "quantum",
       "provenance": "clean_room",
+      "wasm": "turing_1940_bletchley_bombe.wasm",
       "label": "1940 Turing Bombe (4 WWII Ultra Intercepts + Enigma I)"
     },
     {
       "key": "setun_1958_balanced_ternary",
       "category": "quantum",
       "provenance": "clean_room",
+      "wasm": "setun_1958_balanced_ternary.wasm",
       "label": "1958 Soviet Setun (Trit Deck + Ferrite Drum)"
     },
     {
       "key": "pendulum_reversible_cpu",
       "category": "quantum",
       "provenance": "upstream_source",
+      "wasm": "pendulum_reversible_cpu.wasm",
       "label": "MIT Pendulum CPU (MIT PyJanus2PISA Time-Arrow)"
     },
     {
       "key": "neuromorphic_snn_aer_core",
       "category": "quantum",
       "provenance": "upstream_binary",
+      "wasm": "neuromorphic_snn_aer_core.wasm",
       "label": "Neuromorphic AER SNN (BSD-3 NIR Braille)"
     },
     {
       "key": "agc_1966_apollo_dsky",
       "category": "quantum",
       "provenance": "upstream_binary",
+      "wasm": "agc_1966_apollo_dsky.wasm",
       "label": "1969 Apollo 11 DSKY (Real Luminary099.bin)"
     },
     {
       "key": "babbage_1837_analytical_engine",
       "category": "quantum",
       "provenance": "clean_room",
+      "wasm": "babbage_1837_analytical_engine.wasm",
       "label": "1837 Babbage Engine (Brass Mill + Ada Note G)"
     },
     {
       "key": "iapx432_1981_capability_cpu",
       "category": "quantum",
       "provenance": "upstream_source",
+      "wasm": "iapx432_1981_capability_cpu.wasm",
       "label": "1981 Intel iAPX 432 (ISC Silicon pi.i432)"
     },
     {
       "key": "symbolics_3600_lisp_machine",
       "category": "quantum",
       "provenance": "upstream_source",
+      "wasm": "symbolics_3600_lisp_machine.wasm",
       "label": "Symbolics 3600 (MIT PAIP ELIZA + S-Expr REPL)"
     },
     {
       "key": "transputer_t800_occam_mesh",
       "category": "quantum",
       "provenance": "upstream_binary",
+      "wasm": "transputer_t800_occam_mesh.wasm",
       "label": "1985 INMOS Transputer T800 (Apache hello.bin + Farm)"
     },
     {
       "key": "i860_1989_dual_issue_pipeline",
       "category": "quantum",
       "provenance": "clean_room",
+      "wasm": "i860_1989_dual_issue_pipeline.wasm",
       "label": "1989 NeXTdimension Intel i860 (Dual-Issue 3D)"
     },
     {
       "key": "cm2_1987_hypercube_simd",
       "category": "quantum",
       "provenance": "clean_room",
+      "wasm": "cm2_1987_hypercube_simd.wasm",
       "label": "1987 CM-2 Hypercube (3D 512-LED Monolith + 12D)"
     },
     {
       "key": "mil1750a_avionics_hud",
       "category": "critical",
       "provenance": "clean_room",
+      "wasm": "mil1750a_avionics_hud.wasm",
       "label": "MIL-STD-1750A Avionics (Flight-Stick PFD + 1553B)"
     },
     {
       "key": "vax_openvms_banking_3d",
       "category": "critical",
       "provenance": "upstream_binary",
+      "wasm": "vax_openvms_banking_3d.wasm",
       "label": "DEC VAX-11/780 (NetBSD EM_VAX libbz2 Microscope)"
     },
     {
       "key": "ia64_epic_nonstop_3d",
       "category": "critical",
       "provenance": "upstream_binary",
+      "wasm": "ia64_epic_nonstop_3d.wasm",
       "label": "Intel Itanium 2 IA-64 (Debian EM_IA_64 EPIC libz)"
     },
     {
       "key": "plc_iec61131_scada_grid",
       "category": "critical",
       "provenance": "upstream_source",
+      "wasm": "plc_iec61131_scada_grid.wasm",
       "label": "IEC 61131-3 PLC (Apache OpenPLC + Nautilus)"
     },
     {
       "key": "fpga_ice40_lut4_bitstream",
       "category": "critical",
       "provenance": "upstream_source",
+      "wasm": "fpga_ice40_lut4_bitstream.wasm",
       "label": "Lattice iCEstick iCE40 FPGA (ISC IceStorm)"
     },
     {
       "key": "asic_jedec_gal22v10_pld",
       "category": "critical",
       "provenance": "upstream_binary",
+      "wasm": "asic_jedec_gal22v10_pld.wasm",
       "label": "JEDEC GAL22V10 / GAL16V8 (3 MIT .jed Chips)"
     },
     {
       "key": "mcs51_8051_gpib_instrument",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "mcs51_8051_gpib_instrument.wasm",
       "label": "1980 Intel 8051 / MCS-51 (IEEE-488 GPIB Oscilloscope &amp; DDS)"
     },
     {
       "key": "tms320_ultrasound_doppler_dsp",
       "category": "critical",
       "provenance": "clean_room",
+      "wasm": "tms320_ultrasound_doppler_dsp.wasm",
       "label": "TI TMS320 Fixed-Point DSP (Cardiac / Fetal Ultrasound Doppler)"
     },
     {
       "key": "xtensa_esp32_wifi_ble_devkit",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "xtensa_esp32_wifi_ble_devkit.wasm",
       "label": "ESP32 Tensilica Xtensa LX6/LX7 (Wi-Fi/BLE Radio Firewall)"
     },
     {
       "key": "avr_atmega328p_arduino_uno",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "avr_atmega328p_arduino_uno.wasm",
       "label": "Atmel AVR ATmega328P / Arduino Uno (OLED Arcade &amp; PWM)"
     },
     {
       "key": "pic18_picdem_industrial_lab",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "pic18_picdem_industrial_lab.wasm",
       "label": "Microchip PIC18F4550 PICDEM 2 Plus (LCD, Stepper &amp; ECCP)"
     },
     {
       "key": "tricore_aurix_ecu_etcs",
       "category": "critical",
       "provenance": "clean_room",
+      "wasm": "tricore_aurix_ecu_etcs.wasm",
       "label": "Infineon TriCore AURIX TC397 (Automotive ECU &amp; Rail ETCS)"
     },
     {
       "key": "msp430_infusion_pump_medical",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "msp430_infusion_pump_medical.wasm",
       "label": "TI MSP430 Ultra-Low-Power (Clinical Infusion Pump &amp; ECG)"
     },
     {
       "key": "bluetooth_patchram_hci_firewall",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "arm32_bt_patchram_hci_firewall.wasm",
       "label": "Bluetooth PatchRAM (.hcd / .sfi / nRF52 BLE &amp; HID Guard)"
     },
     {
       "key": "openbmc_uefi_edk2_preboot",
       "category": "critical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "arm32_openbmc_uefi_preboot.wasm",
       "label": "OpenBMC AST2600 FIT / TianoCore EDK2 UEFI / PostScript WASM"
     },
     {
       "key": "avx2_f16c_neural_sr_mfg",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "x64_avx2_f16c_neural_sr_mfg.wasm",
       "label": "x86-64 4x Super-Res &amp; MFG (PD stb_image_resize)"
     },
     {
       "key": "voodoo_glide_3dfx",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "x86_3dfx_voodoo_glide2x.wasm",
       "label": "3dfx Voodoo 2 SLI / 1 (MIT par_shapes Glide 2.x)"
     },
     {
       "key": "creative_3dblaster_verite",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "x86_creative_3dblaster_verite.wasm",
       "label": "Creative 3D Blaster (MIT par_shapes + Verite/Glint)"
     },
     {
       "key": "reelmagic_dxr3_mpeg2",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "x86_reelmagic_dxr3_mpeg2.wasm",
       "label": "ReelMagic / DXR3 (MIT pl_mpeg + NASA Apollo 11)"
     },
     {
       "key": "cuda_ptx_compute_3d",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "ptx_cuda_compute_3d.wasm",
       "label": "NVIDIA CUDA sm_89 PTX (Raytracer + MIT SGEMM)"
     },
     {
       "key": "physx_rigidbody_3d",
       "category": "pcgpu",
       "provenance": "upstream_source",
+      "wasm": "x64_physx_rigidbody_3d.wasm",
       "label": "NVIDIA PhysX 5.x (Real Apache-2.0 C++ 3D Solver)"
     },
     {
       "key": "roland_mt32_sc88_studio",
       "category": "soundcards",
       "provenance": "upstream_source",
+      "wasm": "x86_roland_mt32_sc88_studio.wasm",
       "label": "Roland MT-32 (1987/1988 Rev 2) / CM-32L / SC-55 / SC-88 Pro"
     },
     {
       "key": "adlib_gold_opl3_studio",
       "category": "soundcards",
       "provenance": "upstream_source",
+      "wasm": "x86_adlib_gold_opl3_studio.wasm",
       "label": "AdLib OPL2/Gold OPL3 (Native 49.7 kHz Nuked-OPL3 + HSC)"
     },
     {
       "key": "gravis_gus_max_extreme",
       "category": "soundcards",
       "provenance": "upstream_source",
+      "wasm": "x86_gravis_gus_max_extreme.wasm",
       "label": "Gravis UltraSound (MIT pocketmod + CC0 MOD)"
     },
     {
       "key": "sbawe_32_64_emu8000",
       "category": "soundcards",
       "provenance": "upstream_source",
+      "wasm": "x86_sbawe_32_64_emu8000.wasm",
       "label": "SB AWE32 / AWE64 Gold (All 32/64 Voices + SF2)"
     },
     {
       "key": "yamaha_dx7_msfa_fm",
       "category": "soundcards",
       "provenance": "upstream_source",
+      "wasm": "x86_yamaha_dx7_msfa_fm.wasm",
       "label": "1983 Yamaha DX7 / DX7II 6-Op FM Synth (Apache-2.0 Google MSFA)"
     },
     {
       "key": "jieli_pi32v2_fm1_synth",
       "category": "soundcards",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "pi32v2_jieli_fm1_pocket_synth.wasm",
       "label": "M-VAVE FM-1 Pocket Synth (Zhuhai JieLi AC7911B Pi32v2)"
     },
     {
       "key": "second_reality",
       "category": "demoscene",
       "provenance": "upstream_source",
+      "wasm": "x64_second_reality_1993.wasm",
       "label": "1993 Second Reality (7-Scene Demo)"
     },
     {
       "key": "farbrausch_ktg_v2",
       "category": "demoscene",
       "provenance": "upstream_source",
+      "wasm": "x64_farbrausch_ktg_v2.wasm",
       "label": "Farbrausch .kkrieger (OpenKTG + V2)"
     },
     {
       "key": "mda_jx10",
       "category": "demoscene",
       "provenance": "upstream_source",
+      "wasm": "x64_mda_jx10_vst2.wasm",
       "label": "1999 mdaJX10 MIT Synth (WebAudio)"
     },
     {
       "key": "x64_sdl2",
       "category": "demoscene",
       "provenance": "upstream_source",
+      "wasm": "x64_sdl2_plasma_audio.wasm",
       "label": "x86-64 SDL2 3D Demoscene (MIT Perlin + Trefoil)"
     },
     {
       "key": "win64_tcc",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "win64_tcc_upstream.wasm",
       "label": "Upstream Win64 TCC (.exe compiler)"
     },
     {
       "key": "macos_minisign",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "macos_minisign_upstream.wasm",
       "label": "Upstream macOS minisign (Mach-O Ed25519)"
     },
     {
       "key": "win64_minisign_x64",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "win64_minisign_x64_upstream.wasm",
       "label": "Upstream Win64 x64 minisign.exe (PE32+ Ed25519)"
     },
     {
       "key": "win64_minisign_arm64",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "win64_minisign_arm64_upstream.wasm",
       "label": "Upstream Win64 ARM64 minisign.exe (PE32+ Ed25519)"
     },
     {
       "key": "alpine_bc",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_bc_cli_upstream.wasm",
       "label": "Upstream Alpine GNU bc 1.08.2 (x86-64 PIE CLI)"
     },
     {
       "key": "alpine_libpng16",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_libpng16_upstream.wasm",
       "label": "Upstream Alpine libpng 1.6.59 (.so PNG)"
     },
     {
       "key": "alpine_zstd16",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_zstd16_upstream.wasm",
       "label": "Upstream Alpine libzstd 1.6 (.so 140.7K)"
     },
     {
       "key": "alpine_lua54",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_lua54_upstream.wasm",
       "label": "Upstream Alpine Lua 5.4 (.so REPL)"
     },
     {
       "key": "alpine_jq18",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_jq18_upstream.wasm",
       "label": "Upstream Alpine JQ 1.8 (.so JSON)"
     },
     {
       "key": "alpine_sqlite3",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_sqlite3_upstream.wasm",
       "label": "Upstream Alpine SQLite 3.54.1 (.so SQL)"
     },
     {
       "key": "alpine_riscv64_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_riscv64_libz_upstream.wasm",
       "label": "Upstream Alpine RISC-V 64 libz (.so)"
     },
     {
       "key": "alpine_s390x_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_s390x_libz_upstream.wasm",
       "label": "Upstream Alpine IBM s390x libz (.so)"
     },
     {
       "key": "alpine_armv7_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_armv7_libz_upstream.wasm",
       "label": "Upstream Alpine ARM32 Thumb-2 libz (.so)"
     },
     {
       "key": "debian_ppc_be_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "debian_ppc_be_libz_upstream.wasm",
       "label": "Upstream Debian PowerPC 32 BE libz (.so)"
     },
     {
       "key": "debian_m68k_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "debian_m68k_libz_upstream.wasm",
       "label": "Upstream Debian Motorola 68k libz (.so)"
     },
     {
       "key": "debian_mips_be_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "debian_mips_be_libz_upstream.wasm",
       "label": "Upstream Debian MIPS32 BE libz (.so)"
     },
     {
       "key": "debian_mips_le_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "debian_mips_le_libz_upstream.wasm",
       "label": "Upstream Debian MIPS32 LE libz (.so)"
     },
     {
       "key": "alpine_x86_32_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_x86_32_libz_upstream.wasm",
       "label": "Upstream Alpine x86-32 i386 libz (.so)"
     },
     {
       "key": "debian_sparc64_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "debian_sparc64_libz_upstream.wasm",
       "label": "Upstream Debian UltraSPARC V9 sparc64 libz (.so)"
     },
     {
       "key": "debian_sparc32_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "debian_sparc32_libz_upstream.wasm",
       "label": "Upstream Debian SPARC V8 32-bit libz (.so)"
     },
     {
       "key": "debian_alpha_libz",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "debian_alpha_libz_upstream.wasm",
       "label": "Upstream Debian DEC Alpha AXP libz (.so)"
     },
     {
       "key": "alpine_x64_libbz2",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_x64_libbz2_upstream.wasm",
       "label": "Upstream Alpine x86-64 libbz2 1.0.8 (.so BWT)"
     },
     {
       "key": "alpine_x64_liblzma",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_x64_liblzma_upstream.wasm",
       "label": "Upstream Alpine x86-64 XZ liblzma 5.8.5 (.so LZMA2)"
     },
     {
       "key": "alpine_gzip",
       "category": "upstream",
       "provenance": "upstream_binary",
+      "wasm": "alpine_gzip_upstream.wasm",
       "label": "Upstream Alpine gzip.static (ARM64 ELF)"
     },
     {
       "key": "sgi_indy_mips_iris_gl",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "mips_be_sgi_indy_iris_gl.wasm",
       "label": "1993 SGI Indy MIPS R4400 (IRIS GL 3D + IRIX 4Dwm)"
     },
     {
       "key": "nextcube_m68k_dps_www",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "m68k_nextcube_dps_dsp56k.wasm",
       "label": "1988 NeXTcube 68030 (MegaPixel DPS + 1990 CERN WWW)"
     },
     {
       "key": "sun_sparcstation_gx_v8",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "sparc_sun_sparcstation_gx.wasm",
       "label": "1989 Sun SPARCstation SPARC V8 (GX 3D + OPEN LOOK)"
     },
     {
       "key": "dec_alphastation_21064_3d",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "alpha_dec_alphastation_3d.wasm",
       "label": "1994 DEC AlphaStation 200 Alpha AXP (3D + OpenVMS / Tru64)"
     },
     {
       "key": "hp9000_parisc_gecko_712",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "parisc_hp9000_gecko_712.wasm",
       "label": "1994 HP 9000 Model 712 PA-RISC (HP-UX VUE + Starbase CAD)"
     },
     {
       "key": "ppc_le_prep_rs6000_nt4",
       "category": "historical",
       "provenance": "upstream_source",
+      "wasm": "ppc_le_prep_rs6000_nt4.wasm",
       "label": "1995 IBM RS/6000 40P PReP PowerPC LE (NT 4.0 + Endian Lab)"
     },
     {
       "key": "sun_ultra60_sparc64_creator3d",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "sparc64_sun_ultra60_creator3d.wasm",
       "label": "1998 Sun Ultra 60 UltraSPARC V9 64-Bit (Creator3D + VIS)"
     },
     {
       "key": "ppc_mac_6100_g3_g4_g5",
       "category": "historical",
       "provenance": "upstream_source",
+      "wasm": "ppc_mac_6100_g3_g4_g5.wasm",
       "label": "PowerPC Macs 6100 / G3 / G4 Cube / G5 (MIT TinyGL)"
     },
     {
       "key": "m68k_classic_mac_aline_traps",
       "category": "historical",
       "provenance": "upstream_binary",
+      "wasm": "m68k_classic_mac_aline_traps.wasm",
       "label": "Classic 68k Mac (MIT Minesweeper DA DRVR)"
     },
     {
       "key": "ibm_sys360_2250_crt",
       "category": "historical",
       "provenance": "upstream_source",
+      "wasm": "s390x_ibm_sys360_2250_crt.wasm",
       "label": "1964 IBM System/360 + 2250 CRT (LINPACK LU)"
     },
     {
       "key": "s390x",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "s390x_crc32_userspace.wasm",
       "label": "IBM s390x Mainframe CRC-32 (User-Space ELF64)"
     },
     {
       "key": "linux_x64",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "linux_x64_cli_syscall.wasm",
       "label": "Linux x86-64 CLI (POSIX syscalls)"
     },
     {
       "key": "arm64",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "arm64_chacha20_modern.wasm",
       "label": "ARM64 ChaCha20 (RFC 7539)"
     },
     {
       "key": "pdp11",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "pdp11_v7_1975.wasm",
       "label": "1975 PDP-11 (16-bit UNIBUS)"
     },
     {
       "key": "pdp11_70_unix_v7_rt11",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "pdp11_70_unix_v7_rt11.wasm",
       "label": "1975 DEC PDP-11/70 Console (Unix V7 / RT-11 .SAV / RSX-11M .TSK)"
     },
     {
       "key": "cpm80_altair_imsai_z80",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "z80_cpm80_altair_kaypro.wasm",
       "label": "1974 IMSAI 8080 / CP/M-80 Z80 (BDOS + Kaypro II + S-100)"
     },
     {
       "key": "symbian_psion_epoc_e32",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "arm32_symbian_psion_epoc_e32.wasm",
       "label": "1997 Psion Series 5 / Nokia 9210 Symbian EPOC E32 (ARM32)"
     },
     {
       "key": "win31_win98_os2_warp_ne_le_lx",
       "category": "historical",
       "provenance": "upstream_source",
+      "wasm": "x86_win31_win98_os2_warp.wasm",
       "label": "Win 3.1 NE / Win98 VxD LE / IBM OS/2 Warp 4 LX (x86 Lineage)"
     },
     {
       "key": "plan9_beos_haiku_oglinux",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "x86_plan9_beos_oglinux.wasm",
       "label": "1992 Plan 9 Glenda / BeOS R5 Haiku / 1994 Linux 1.2.13 a.out"
     },
     {
       "key": "ibm_aix_netware_os9_servers",
       "category": "historical",
-      "provenance": "clean_room",
+      "provenance": "upstream_source",
+      "wasm": "ppc_aix_netware_os9_servers.wasm",
       "label": "IBM AIX XCOFF / Novell NetWare NLM / Microware OS-9/68k VMEbus"
     },
     {
       "key": "nec_pc9801_opna_gdc",
       "category": "historical",
       "provenance": "upstream_source",
+      "wasm": "x86_nec_pc9801_opna_gdc.wasm",
       "label": "1982 NEC PC-9801 / 9821 (uPD7220 GDC + MIT emu2413 Yamaha FM)"
     },
     {
       "key": "cray1_vector_supercomputer",
       "category": "historical",
       "provenance": "clean_room",
+      "wasm": "riscv64_cray1_vector_supercomputer.wasm",
       "label": "1976 Cray-1 Vector Supercomputer (64-Bit RISC-V RV64IMAC)"
     },
     {
       "key": "xerox_alto_parc_gui",
       "category": "historical",
       "provenance": "clean_room",
+      "wasm": "x86_xerox_alto_parc_gui.wasm",
       "label": "1973 Xerox PARC Alto (Portrait BitBlt GUI + Maze War + Ethernet)"
     }
   ],
@@ -875,116 +1014,116 @@
     },
     {
       "file": "alpha_dec_alphastation_3d.wasm",
-      "bytes": 27567,
-      "sha256": "1122e1cd3a8c46395361cdae3ee288e0eb44f8f57a6ef76f62060df3f34bfba6",
+      "bytes": 19555,
+      "sha256": "d2c5e6995f501307379b03cae44f3596e51fe22828a7acbaa308654d69f374d5",
       "matches_sums": true
     },
     {
       "file": "alpine_armv7_libz_upstream.wasm",
-      "bytes": 862332,
-      "sha256": "9524a131cb7fe6db45ed2b7e54a85ff6aeebbda280626a1998a931e6eb82b64e",
+      "bytes": 502564,
+      "sha256": "88e3e52dbe6d8661f10b01d04844379bfb461be6e14d1985534a22b4d3c5b04e",
       "matches_sums": true
     },
     {
       "file": "alpine_bc_cli_upstream.wasm",
-      "bytes": 517399,
-      "sha256": "2bec51e13e700f62b2644ce15fa530bfbaf055835c6d3619217d21a9f78d5110",
+      "bytes": 216895,
+      "sha256": "cef002cbd62bc5d6aa71d61fe09016e4b61c97a0553b778355dba3e4ef73b10a",
       "matches_sums": true
     },
     {
       "file": "alpine_gzip_upstream.wasm",
-      "bytes": 347386,
-      "sha256": "86823dbb9d4f5fb9ce04074d71c31c72d717a10f39e55ceee921096c78b3eb44",
+      "bytes": 347346,
+      "sha256": "b6eccf6564bc0752c04103986d540a87e1316450631a17bc007094add79a7854",
       "matches_sums": true
     },
     {
       "file": "alpine_jq18_upstream.wasm",
-      "bytes": 2690250,
-      "sha256": "a067526e285f9c25148d1ed4d8a440c22aa359b8676364a38fd9e1219ac6dd6f",
+      "bytes": 1089191,
+      "sha256": "f89684265325baabfa0b954ff73eaecf430dcaa4f981645178a187ba8570b95f",
       "matches_sums": true
     },
     {
       "file": "alpine_libpng16_upstream.wasm",
-      "bytes": 1933990,
-      "sha256": "409e6bc157efa6717b7f57bddc74f0d13c6058cfeb97f4114139e91edd14c2b3",
+      "bytes": 701121,
+      "sha256": "e71aa4b094edf6fdf623a650de4e9f1b3269c7e5333a1c38b5c4f0dfa889df33",
       "matches_sums": true
     },
     {
       "file": "alpine_lua54_upstream.wasm",
-      "bytes": 2064111,
-      "sha256": "8f7106e5ab01d4d19a0292bee089e82221d0a3126857563b5531365b18d273d2",
+      "bytes": 683089,
+      "sha256": "76c1e9f5906413a9803f08093d9216139cf5c9842e85881763a4357b130214ff",
       "matches_sums": true
     },
     {
       "file": "alpine_riscv64_libz_upstream.wasm",
-      "bytes": 851486,
-      "sha256": "84c62db0d67b9eff84ed6a9e5288d22e4ee325f1fad564d4076de511249107e9",
+      "bytes": 397722,
+      "sha256": "878ed46483c5b1229af59e0a1ecd18ed59bdc189708110350b557edbfe4d1bb6",
       "matches_sums": true
     },
     {
       "file": "alpine_s390x_libz_upstream.wasm",
-      "bytes": 998472,
-      "sha256": "a256c8550caceae340f729d9c6c33a8d709e3476e64cba41e87d8e50181900e6",
+      "bytes": 523488,
+      "sha256": "257847454ba99b87213234251b6099890d79e06b4990e42b367178b8dd77c2d7",
       "matches_sums": true
     },
     {
       "file": "alpine_sqlite3_upstream.wasm",
-      "bytes": 25928006,
-      "sha256": "2ecbd027e15382911d260023d55131ab9ebeae6c42df8c6bcc718e2a6990d923",
+      "bytes": 4903970,
+      "sha256": "d031bf37301c0072a3d97bdd36287e8d09cc93c37a08ba70e6e2e95026eaf73d",
       "matches_sums": true
     },
     {
       "file": "alpine_x64_libbz2_upstream.wasm",
-      "bytes": 686572,
-      "sha256": "8c4c1a41b740d22c2a751fc2021ea2b53206cec960d5caee7337753ebaf22bb6",
+      "bytes": 287044,
+      "sha256": "2199f69f00d870b4b1a03d536467e71dd769c2a6138cd798a1f8442cac959bc6",
       "matches_sums": true
     },
     {
       "file": "alpine_x64_liblzma_upstream.wasm",
-      "bytes": 2017778,
-      "sha256": "7fa9be60ee8e5b3af67c6ede2024d0bff5a3861b6e48b92f2cb4c6e4672f9fed",
+      "bytes": 763164,
+      "sha256": "69010fa092a9ad9765065379c858653ec07209279ee8db76a365ce6cbf081dbc",
       "matches_sums": true
     },
     {
       "file": "alpine_x86_32_libz_upstream.wasm",
-      "bytes": 813245,
-      "sha256": "4f53548574fd55775396656381b8c3185a7bce0c5e24d21d5c4338a153c5ceee",
+      "bytes": 430020,
+      "sha256": "b495d15700dff81e4de290a6d92ac01d18ee4c00a5a63aaea13030e554b5f32a",
       "matches_sums": true
     },
     {
       "file": "alpine_zstd16_upstream.wasm",
-      "bytes": 8833015,
-      "sha256": "b7e2ca90f1138987cd1db8862fbe3b2cf1351469b850aa9ff1be09e81a2262e1",
+      "bytes": 2567109,
+      "sha256": "69ec6f4731e09b2827841b22456b3cdccbca700810574a48ed3c5c5368f705ef",
       "matches_sums": true
     },
     {
       "file": "arm32_3do_madam_cel_3d.wasm",
-      "bytes": 936991,
-      "sha256": "35f2c5b506fa1549b12b1452e909f1c29090cdd3c193f0565ccb1ef0e8395004",
+      "bytes": 478677,
+      "sha256": "fb396a77d19d44041ae2280cc9da983c8cc2b4dfb22e5f569eeeb4e80d6c195a",
       "matches_sums": true
     },
     {
       "file": "arm32_acorn_archimedes_riscos.wasm",
-      "bytes": 194892,
-      "sha256": "f4193dde8b20bb1e58efde8d7e1b2e3c62e1c89d9a2594ad08f2cef3949af866",
+      "bytes": 194568,
+      "sha256": "b17c00e65c9f95292faa8bfcd0f85bbeaee8b29841dbac5dd7125755d6953409",
       "matches_sums": true
     },
     {
       "file": "arm32_bt_patchram_hci_firewall.wasm",
-      "bytes": 22732,
-      "sha256": "3f943236c967d1e24376dac70724f8fa45ada4750ef7fbcaf79f9abd14732a30",
+      "bytes": 14064,
+      "sha256": "dbefa98a5e50285b6c31feb1667bca47bb0b2b04908ed06de70c125c18aceadc",
       "matches_sums": true
     },
     {
       "file": "arm32_gba_arkanoid.wasm",
-      "bytes": 218495,
-      "sha256": "85444c8760707164d2e9cf81d59553052a875c6c4a839d40f7b5563aa0bd592d",
+      "bytes": 218459,
+      "sha256": "43961a7d83c1efe55e9ba8bbb4b406fe00d2be7172a1f6c6e10704cd91ea2b1b",
       "matches_sums": true
     },
     {
       "file": "arm32_ios_armv7_android_gki.wasm",
-      "bytes": 28134,
-      "sha256": "dd5e6287c98c400402507feb8da72e6dacb881afad8dfbec851c7a6eaa2fe4ae",
+      "bytes": 16331,
+      "sha256": "02063f9253e9dd51e597761c6c25d96ab818da9bc9c8083cb3ad721a83fa14ca",
       "matches_sums": true
     },
     {
@@ -995,8 +1134,8 @@
     },
     {
       "file": "arm32_openbmc_uefi_preboot.wasm",
-      "bytes": 21683,
-      "sha256": "2b4193f09fbf1687e813cba3686bd22a1df3f61156b56d00653e3b84d515924e",
+      "bytes": 13572,
+      "sha256": "3bb3a60c1dc101522cf8ef0231d17564a1d79c22c00426df12bc9a44a56f027c",
       "matches_sums": true
     },
     {
@@ -1007,26 +1146,26 @@
     },
     {
       "file": "arm32_symbian_psion_epoc_e32.wasm",
-      "bytes": 31056,
-      "sha256": "28229d6349cb542c16631902dc1062eaec8f8af2cce46851d054249bac50fe96",
+      "bytes": 17826,
+      "sha256": "d8b57627b3d84324be2a6e6e1b0f4426e8c642a4d04463723fabadcc7e3db5cf",
       "matches_sums": true
     },
     {
       "file": "arm64_chacha20_modern.wasm",
-      "bytes": 10631,
-      "sha256": "62b30fec3ac8adb9581232da1b9fbe5a6a5c946ebc6afb8a13871202da8e98d8",
+      "bytes": 25760,
+      "sha256": "75ce9df8313eef7acb33ce47d052bbb45bce90fc815947864cb701aa5c9ebea9",
       "matches_sums": true
     },
     {
       "file": "arm64_switch2_ampere_3d.wasm",
-      "bytes": 338633,
-      "sha256": "e5b0c65e9a20a49e1d8b47ff84a9f4a43aabbbe2e88bc36a715bad6e2404c195",
+      "bytes": 338509,
+      "sha256": "5edec00d0abd1766b37078fa2de5695c8365c3f6ad2d7aacba0e6c7226c5a5c8",
       "matches_sums": true
     },
     {
       "file": "arm64_switch_tegra_maxwell_3d.wasm",
-      "bytes": 905379,
-      "sha256": "d730c8550e44cc92679d1591d6d890a139925a5e64585b60dba3aac5b6e7ff1f",
+      "bytes": 905097,
+      "sha256": "16d0074801c6c8a627e458ed71686952ad7db10db800c08037e3adfda5360d3f",
       "matches_sums": true
     },
     {
@@ -1043,8 +1182,8 @@
     },
     {
       "file": "avr_atmega328p_arduino_uno.wasm",
-      "bytes": 30880,
-      "sha256": "11034ccce612e502fa98d4d86e254c5ff140394b8de2d46327db4fb9fec63a1d",
+      "bytes": 20741,
+      "sha256": "2f5c41655325d1e827dcae2a2e1ece384681bbc67156975665bae6da834bc933",
       "matches_sums": true
     },
     {
@@ -1061,44 +1200,44 @@
     },
     {
       "file": "debian_alpha_libz_upstream.wasm",
-      "bytes": 911979,
-      "sha256": "ec8aff834a7d726175623b134204bd2827569990b1cfade9fa22a2ea8c52124e",
+      "bytes": 501523,
+      "sha256": "74c2c935e7b3bde9f4ce5beced4dc065110bd619ce0e40f59d63dd6a588b6cbf",
       "matches_sums": true
     },
     {
       "file": "debian_m68k_libz_upstream.wasm",
-      "bytes": 1392103,
-      "sha256": "b9bb83896492e7c6ad97c92ec0be5e728399c38da460ff716942e964903feef5",
+      "bytes": 939607,
+      "sha256": "3ca52e19964a1b43c9a4d2d0aa8c83f420e5e41008221c531f7abdcc1769b709",
       "matches_sums": true
     },
     {
       "file": "debian_mips_be_libz_upstream.wasm",
-      "bytes": 928289,
-      "sha256": "d0ff999a89cf6db48bb4365d7cfbd9081f8561e4ef4dd1ec0a29665931af3ea5",
+      "bytes": 482249,
+      "sha256": "eab5ad432128c35a0e1bf527f8c05fb8f2bea3835b82126573bc45f7ddc5b669",
       "matches_sums": true
     },
     {
       "file": "debian_mips_le_libz_upstream.wasm",
-      "bytes": 914213,
-      "sha256": "1cfad509b27ab84f062384953d3fbb335e908078e426ff6b2f954587813b6bd4",
+      "bytes": 492575,
+      "sha256": "7a22fbe021e32bafe7202d301287be20dd1088ada3845016867a177683d8d4d7",
       "matches_sums": true
     },
     {
       "file": "debian_ppc_be_libz_upstream.wasm",
-      "bytes": 1181583,
-      "sha256": "ea8b13cbd30153565167435749970352b78aa5cb951645f3d76ccd59b8bf6f74",
+      "bytes": 634618,
+      "sha256": "295da102ef2228270c3777dadb96ad81829d2b0d549c79da46805bad85e80686",
       "matches_sums": true
     },
     {
       "file": "debian_sparc32_libz_upstream.wasm",
-      "bytes": 1064068,
-      "sha256": "b7fcc7ea9a8130daf1f9e02d6cda11f5fbd7be8a2b7ce6e19a85a5bdadf82bba",
+      "bytes": 694792,
+      "sha256": "b0028de9ae03af5c2f32b7e6f374f49c39887026002e3af8239eda6eef258e61",
       "matches_sums": true
     },
     {
       "file": "debian_sparc64_libz_upstream.wasm",
-      "bytes": 1512968,
-      "sha256": "7b6ba03546c96e201b176175d102cedaf04a3f23c2a1d3e298e04a3e87b4a62c",
+      "bytes": 1007578,
+      "sha256": "e6756732bba7c7b8cf4576c527b36c110f653d2973b3d9c29fa497f7c0ec866f",
       "matches_sums": true
     },
     {
@@ -1109,8 +1248,8 @@
     },
     {
       "file": "huc6280_pce_vdc_psg.wasm",
-      "bytes": 296453,
-      "sha256": "94fc86cdc1d3df4e616767f1e4f97989b28a97843a546cc65fa865e0c18ce430",
+      "bytes": 296153,
+      "sha256": "314c7b8d8076af0b0f99fc679ec69173c87ca0df30d3dd031ea04546c03f75ef",
       "matches_sums": true
     },
     {
@@ -1133,8 +1272,8 @@
     },
     {
       "file": "linux_x64_cli_syscall.wasm",
-      "bytes": 23613,
-      "sha256": "7839ea79ec410195fcaa2975d62f322f9b8914934ffe0e49cf3e67dd5de86708",
+      "bytes": 52022,
+      "sha256": "8b67701a1584b1811a7d2e4136b4bc5075888c5e4188c0471307c552d5e48d2f",
       "matches_sums": true
     },
     {
@@ -1145,14 +1284,14 @@
     },
     {
       "file": "m6502_bbc_micro_sn76489.wasm",
-      "bytes": 195979,
-      "sha256": "8ba4b4424c846f6b7664d4450934d11230d1d6d68ad550498520e2c512b7347b",
+      "bytes": 195927,
+      "sha256": "0bf5e1157fda72539369a5aa5e01449e54ef5519e4c402f953e168047f702619",
       "matches_sums": true
     },
     {
       "file": "m6502_c64_vic2_sid_6581_8580.wasm",
-      "bytes": 272651,
-      "sha256": "2e80049e8d3ea520a2c01f513113376b9fe3754a87ac667fae498416b4ee1ae2",
+      "bytes": 272613,
+      "sha256": "cfc8684e8fe21ed7b9b2ecb2b0c69c5b64ec1d3f1d6d20d031886295685ba720",
       "matches_sums": true
     },
     {
@@ -1175,14 +1314,14 @@
     },
     {
       "file": "m68k_classic_mac_aline_traps.wasm",
-      "bytes": 229033,
-      "sha256": "add6ed44f2c6ef1c505f19a566ffb0bb8c5dd5eb241f0a00ec327400f79db841",
+      "bytes": 228563,
+      "sha256": "d7e3dbfc35914e879e30fe4441a8196dd84baf3d39559c8f945954a7e282c13c",
       "matches_sums": true
     },
     {
       "file": "m68k_genesis_ym2612_vdp_stress.wasm",
-      "bytes": 705214,
-      "sha256": "ba88abfab1515fc9bd7c2c891bb56f1edd38eca902b949aa58c16219486dd7b0",
+      "bytes": 704924,
+      "sha256": "14ef8baee18f5d9d1a95aa0c4966a27bcc9c51766da7120bc867368645d870ff",
       "matches_sums": true
     },
     {
@@ -1193,20 +1332,20 @@
     },
     {
       "file": "m68k_neogeo_skylance.wasm",
-      "bytes": 1430030,
-      "sha256": "d7e84bd9a95a1b15ac6a8d4485ca01e4b84b89c1edcd956c89bb1c9824790261",
+      "bytes": 1421995,
+      "sha256": "37a3b66da314049305f03474a47640cc05d7a6d444b24cee913a920fca586211",
       "matches_sums": true
     },
     {
       "file": "m68k_nextcube_dps_dsp56k.wasm",
-      "bytes": 29929,
-      "sha256": "ec6c574881dbb2f9a91549f8a31e5a82edf43d23b228605e7c0e4ddd00130a06",
+      "bytes": 67020,
+      "sha256": "ed81b5c30fc08cd85bd196d539d6b2341b4b0c3da83d118755fb4673b574c271",
       "matches_sums": true
     },
     {
       "file": "m68k_palmpilot_palmos_prc.wasm",
-      "bytes": 26095,
-      "sha256": "510c2678989dadb4037b5615f2e4e14221504ac013a3628afa1c5618ec4dc759",
+      "bytes": 64395,
+      "sha256": "089eeb5e644db85c2d864282e6096e791d023aaaba75df74f6f4b00ae08affd7",
       "matches_sums": true
     },
     {
@@ -1223,14 +1362,14 @@
     },
     {
       "file": "macos_minisign_upstream.wasm",
-      "bytes": 1233611,
-      "sha256": "55e0cf371f577ef59c58507c724294cc81fb308b2880434ccc487144516a4dd1",
+      "bytes": 823355,
+      "sha256": "9623ea3cfc152d2f8b4a104db50043b546022ea2180ffd83ecece1626de86274",
       "matches_sums": true
     },
     {
       "file": "mcs51_8051_gpib_instrument.wasm",
-      "bytes": 24859,
-      "sha256": "4a688d9aa96308662ad745d7f3731e37c13ca2c911677d58d57bf9f8cc60ac15",
+      "bytes": 15701,
+      "sha256": "f0132547961a196c84dab0634828302e199a0ab5e5e3fb24704054ec14f5bfea",
       "matches_sums": true
     },
     {
@@ -1241,14 +1380,14 @@
     },
     {
       "file": "mips_be_sgi_indy_iris_gl.wasm",
-      "bytes": 72539,
-      "sha256": "dbb4c8a684d831ca3d6cbf68ffee834145eba2abb4ba9125b322cf9a3ef8113d",
+      "bytes": 63501,
+      "sha256": "44c550999216dc55b919426b18e2fa426390c6fda4f6ee53b506d08451e0b5e2",
       "matches_sums": true
     },
     {
       "file": "mips_n64_r4300i_rdp_3d.wasm",
-      "bytes": 471923,
-      "sha256": "89d79c32a09103008fa0b0fd3375ebceba9fcea2467428dd57563b034260d82d",
+      "bytes": 471717,
+      "sha256": "64dc6d5590228f7318f566f79915f6be432ae2ba430adc6811665b420012e43c",
       "matches_sums": true
     },
     {
@@ -1259,8 +1398,8 @@
     },
     {
       "file": "mips_ps2_cubes_3d.wasm",
-      "bytes": 1460903,
-      "sha256": "17153c05467f330581a06586f8f6a6cdbb28034ad0284c2571730f1838db1ddd",
+      "bytes": 1372128,
+      "sha256": "c1c8c34557077e419269ab5cee4c54588496805e2f604323dbb2647e51e88edf",
       "matches_sums": true
     },
     {
@@ -1271,14 +1410,14 @@
     },
     {
       "file": "msp430_infusion_pump_medical.wasm",
-      "bytes": 28061,
-      "sha256": "5d60a190f8623280ba37df56c75b5da5d423d962ae229c93e31fad8d06cb2975",
+      "bytes": 16925,
+      "sha256": "5df8201ad34b17db3934b76efe6e9b395ee86145045bc806a47bdbbdd0544ad4",
       "matches_sums": true
     },
     {
       "file": "nes_2a03_ppu_apu.wasm",
-      "bytes": 159393,
-      "sha256": "4a4ce6c2e9cd5c8b8b5bec9ab3915f1fdc82846679c646ea579dd3c204a9bfb9",
+      "bytes": 159166,
+      "sha256": "facc01f1cb581089f2b6b638fb8659b9723e1e15d716ebc25610747ec65ff792",
       "matches_sums": true
     },
     {
@@ -1289,20 +1428,20 @@
     },
     {
       "file": "parisc_hp9000_gecko_712.wasm",
-      "bytes": 32174,
-      "sha256": "75c408cf5ab6e32575fc1eb338d05c64ce72e319fc9b397cfc134b9dab714238",
+      "bytes": 19201,
+      "sha256": "0b0afe16f51e9d89bf3540d34fb09298e33f92adc19e620a2bb414983bb12a84",
       "matches_sums": true
     },
     {
       "file": "pdp11_70_unix_v7_rt11.wasm",
-      "bytes": 27112,
-      "sha256": "d735463c01d44faa8ef5edae34eda45991ed32c076473830ab5106b58a6b5c9a",
+      "bytes": 15103,
+      "sha256": "3d12805a13148b273d33160e8398744b168087191f74d08751cb3004db5929c3",
       "matches_sums": true
     },
     {
       "file": "pdp11_v7_1975.wasm",
-      "bytes": 6164,
-      "sha256": "3e34f3a59bc18b12661ebb9df9d19fe90d7236d67b170a64a2da745eaa6a7faa",
+      "bytes": 7754,
+      "sha256": "05026014dd24b325ef37be899ec9706c298aaadc37101084cee72c0707064265",
       "matches_sums": true
     },
     {
@@ -1313,14 +1452,14 @@
     },
     {
       "file": "pi32v2_jieli_fm1_pocket_synth.wasm",
-      "bytes": 28814,
-      "sha256": "cae18fc89eb6d20339a4b9d8044cf3931a668c0b6f98c43d4248fc4c3705e529",
+      "bytes": 16775,
+      "sha256": "7b27881ad3a1dfa5634bc38979982265c5013fd76c148e656f71952b30714d01",
       "matches_sums": true
     },
     {
       "file": "pic18_picdem_industrial_lab.wasm",
-      "bytes": 26148,
-      "sha256": "decf96a516921d963f2386fe6b144d3d79d904f046cdbc6fb87b3109dec12e5e",
+      "bytes": 15572,
+      "sha256": "d8e2a406ab982106958fd77ad3a573dba22cbdd181dd392efe0576702fd36ea7",
       "matches_sums": true
     },
     {
@@ -1331,44 +1470,44 @@
     },
     {
       "file": "ppc32_apple_pippin_qd3d.wasm",
-      "bytes": 205092,
-      "sha256": "45d1fd2d0838ab651d8f8a67fa5bf95c2a6362431c255d854deeddac7fa2ab40",
+      "bytes": 180713,
+      "sha256": "17790f0af81e8a458ced90e88604ba4d54e5b65fa859760d9d9017079ab1e784",
       "matches_sums": true
     },
     {
       "file": "ppc32_gamecube_wii_gx_3d.wasm",
-      "bytes": 893953,
-      "sha256": "807b79fe50d445feac10058ca3bbe47ce466e70caa32d0b836b7cb08ba2866ed",
+      "bytes": 885073,
+      "sha256": "f27c18bee9e04a867049498d90dacec1e47abc24af98de35dbbb1e997cdbe335",
       "matches_sums": true
     },
     {
       "file": "ppc64_ps3_rsxkit_3d.wasm",
-      "bytes": 519821,
-      "sha256": "02b6591894578150979eae69781c5ecfb8ee321a020a00836627b9e4daa408c0",
+      "bytes": 519671,
+      "sha256": "815755262378a255cf96a176496cfcf9a0ad60396ff11533af33ffbee1d360de",
       "matches_sums": true
     },
     {
       "file": "ppc64_xbox360_xenon_xenos_3d.wasm",
-      "bytes": 199857,
-      "sha256": "ea155add3ea8780a2493856ab94f7eab4f2c6fd2a9e27253305b4f0c5a2c5ad1",
+      "bytes": 199408,
+      "sha256": "910403ab5f865f9be41eea84aac79e231039986af849da0fb8af1d269bba9b46",
       "matches_sums": true
     },
     {
       "file": "ppc_aix_netware_os9_servers.wasm",
-      "bytes": 22948,
-      "sha256": "6bf298fc47873ccd0d41b74c28487889ff911e0e8a8122b50a7a1d42dcaac585",
+      "bytes": 12216,
+      "sha256": "abaab050b89b91ea8fa0329460d3fe688a635c1de904f0ed606fceaecc1bc54b",
       "matches_sums": true
     },
     {
       "file": "ppc_le_prep_rs6000_nt4.wasm",
-      "bytes": 207946,
-      "sha256": "2027e3cb3835ef759985bbf7ba04378e9e00d494bec41fa08b553df6039806c6",
+      "bytes": 207572,
+      "sha256": "37a93a4170b7e519dd7a7b58d5398d57ee519cfecc82b809b6bffec478bcc447",
       "matches_sums": true
     },
     {
       "file": "ppc_mac_6100_g3_g4_g5.wasm",
-      "bytes": 975901,
-      "sha256": "b990735c66a31637cba939d2142b8f41d041b51907f6e608405b2d96ba6c02ec",
+      "bytes": 975239,
+      "sha256": "e45663dd0fe12ad04f7f0001ee710c6a5d61c01dd6675959160b7ef91dacccba",
       "matches_sums": true
     },
     {
@@ -1397,8 +1536,8 @@
     },
     {
       "file": "s390x_crc32_userspace.wasm",
-      "bytes": 4033,
-      "sha256": "98f3af55d9bd51ab8623f30f4732c9caf2fcbd9d4bfecc512a3b8926bae7a137",
+      "bytes": 53513,
+      "sha256": "586c3abd2bd0618596c911d565af308b311c3fefbda78aa3e0395a5c7f9b19a9",
       "matches_sums": true
     },
     {
@@ -1415,26 +1554,26 @@
     },
     {
       "file": "sh2_saturn_vdp1_quads_3d.wasm",
-      "bytes": 34037,
-      "sha256": "9d1afa65ce7783637f80bea17b8763f6ce4a33ff726cae3c7cc3958c0a9d0693",
+      "bytes": 23692,
+      "sha256": "ad486b1e060b761265fe79f49e042afa71731de8fba8d4ef8286b49647160ae4",
       "matches_sums": true
     },
     {
       "file": "sh4_dreamcast_pvr2_3d.wasm",
-      "bytes": 438750,
-      "sha256": "d3238d130ae0a7109d6d965ea608faee0739a8baf615635b81ae2301083421eb",
+      "bytes": 190630,
+      "sha256": "809446549dfacca5d317d42e64aa59e46c7d76eec94aff379cda84f2167d1fc1",
       "matches_sums": true
     },
     {
       "file": "sm83_tobu_tobu_girl.wasm",
-      "bytes": 693598,
-      "sha256": "b75a7cd244c76ce5b0f681a0d5d09514b5094a3f4313122305eca78ade6680f7",
+      "bytes": 693461,
+      "sha256": "2bb591ee3641d1ca4e53edb8a777dc91ff707339efae124a998cd26979d7b16e",
       "matches_sums": true
     },
     {
       "file": "sm83_tobudx.wasm",
-      "bytes": 811518,
-      "sha256": "12eb7da28b9e84e4dd9ef0bd4837bd60331b7decb874e3f2d067b4f91d2990fc",
+      "bytes": 811279,
+      "sha256": "ddbaa3b6bf7f0478a22a5e4b1f2325a369cf19b9fdf5e268b0cf5673619d1530",
       "matches_sums": true
     },
     {
@@ -1445,20 +1584,20 @@
     },
     {
       "file": "snes_superfx_gsu2_3d.wasm",
-      "bytes": 49411,
-      "sha256": "5ca9754edb0debdbab4c34b9ed8b4c6f77e0b40e2d4bae6a9379e9e909b81400",
+      "bytes": 46315,
+      "sha256": "036e7860a99c49cc1ee91d5fc4ca9f8bdae3c8d92bc8a5b17068b4dc6e5f27ac",
       "matches_sums": true
     },
     {
       "file": "sparc64_sun_ultra60_creator3d.wasm",
-      "bytes": 53652,
-      "sha256": "207c42f5d73bc43727292d30be53d462a35c4f996afd555653e7b89b14414e98",
+      "bytes": 45820,
+      "sha256": "a121706e1dc2bf5686263779fd1aeb545e9852c2bc270bb8f06013671dc1be5f",
       "matches_sums": true
     },
     {
       "file": "sparc_sun_sparcstation_gx.wasm",
-      "bytes": 72894,
-      "sha256": "2fbc6623fa863c6108369712c424ca1007ca3274b98803084ae9d2128ff91511",
+      "bytes": 62451,
+      "sha256": "5b7fed78a3ad3277fb0f87a5f7c42bbed3657fad23c73f2ae9d3456a779bb6e5",
       "matches_sums": true
     },
     {
@@ -1511,26 +1650,26 @@
     },
     {
       "file": "win64_directx_9_10_11_12.wasm",
-      "bytes": 242181,
-      "sha256": "9ca175ba99415af67bd6f7fee3ed8d1c1d6349b104dc3385190a5be86c563c67",
+      "bytes": 216377,
+      "sha256": "ecf46ec57bb5710c4d06eb4db4f4b5dbd69689e76d3d9ef1c19d1c3cea3790e5",
       "matches_sums": true
     },
     {
       "file": "win64_minisign_arm64_upstream.wasm",
-      "bytes": 4106431,
-      "sha256": "9762da487212e59d9e51fa288770844bc7cae611ff7179b049d38b95333e1a8f",
+      "bytes": 1679358,
+      "sha256": "dbd0030a5ae69209cf615e466f7cf56d2a72cf405793fa86bb9e3dda6febe8eb",
       "matches_sums": true
     },
     {
       "file": "win64_minisign_x64_upstream.wasm",
-      "bytes": 3842318,
-      "sha256": "1b3ef0948d822d2b4f271f8bf95fd4b1d10b341d09edcbda1fd986cc314abfe0",
+      "bytes": 1625313,
+      "sha256": "8aa9d0164a5d6cdf164954f7a46516ad61f0e18e3d2beb984e8f805789f2f3bd",
       "matches_sums": true
     },
     {
       "file": "win64_tcc_upstream.wasm",
-      "bytes": 1929812,
-      "sha256": "945de5a6d6e908b6473565db693b9e96594b905b0ddbf7f15e45ca5009d046c8",
+      "bytes": 642820,
+      "sha256": "96cda1864fde5e57314c50c1fe3b8fedc654349336b7c3d83efaa838167a3d6f",
       "matches_sums": true
     },
     {
@@ -1541,8 +1680,8 @@
     },
     {
       "file": "x64_doomgeneric_freedoom.wasm",
-      "bytes": 4008635,
-      "sha256": "ca5973f282fc1ef8164e6132431a4f012e13abbefa67e5d1c5190c7765c19e06",
+      "bytes": 1396220,
+      "sha256": "a5ebf5a100bc1549c1b78d4ef2ae8b5d3dd611f7976ab9f8218b42af50b40a59",
       "matches_sums": true
     },
     {
@@ -1553,20 +1692,20 @@
     },
     {
       "file": "x64_mda_jx10_vst2.wasm",
-      "bytes": 247797,
-      "sha256": "258f4c58502a2b5f8fb5b53cc85d58147df03f6a4c40d7e17d0e4964acb94941",
+      "bytes": 247691,
+      "sha256": "025faf4a68ef94c141849fa2f35ee6531bb6e3ad424aefa7d9cb969d70e83aaa",
       "matches_sums": true
     },
     {
       "file": "x64_physx_rigidbody_3d.wasm",
-      "bytes": 481297,
-      "sha256": "036c4963cc4bd77146815552a5af9994ec37005293e1015896caa5bb1532491f",
+      "bytes": 481136,
+      "sha256": "39d41f958360ac9806bafceae0489b3458439be157a12cc2187dc2ea72e6358a",
       "matches_sums": true
     },
     {
       "file": "x64_sdl2_plasma_audio.wasm",
-      "bytes": 314351,
-      "sha256": "63c2113905cd6e9c1f20e142eb163001d196456070a4632054cc5462b1195010",
+      "bytes": 314286,
+      "sha256": "91ff43738d27b0b2ab404c3809977a6a614e57a7874a55bc91ffd6073bcfb3f6",
       "matches_sums": true
     },
     {
@@ -1589,20 +1728,20 @@
     },
     {
       "file": "x86_3dfx_voodoo_glide2x.wasm",
-      "bytes": 405226,
-      "sha256": "b8d861474782b3c146cfe25a9d1245ac246468f9e62d277446f73a38bdea2a82",
+      "bytes": 405029,
+      "sha256": "d0ad21aba95718cb16e4c78ceaea0ca961af82478544bc61f0f2bc28b8852f8a",
       "matches_sums": true
     },
     {
       "file": "x86_64_ps4_orbis_gnm_3d.wasm",
-      "bytes": 193844,
-      "sha256": "56f8970c6ea14d56e8cf6991a80c7d00e367c19aad0b94e90b1f583437a239c2",
+      "bytes": 193448,
+      "sha256": "942c96cc14babc4e2a672cb1bc161ff0ad4202e6caaba68805e0c8296ec9f008",
       "matches_sums": true
     },
     {
       "file": "x86_64_ps5_prospero_rdna2_3d.wasm",
-      "bytes": 200790,
-      "sha256": "c670a3e30f29b2bcc525b88af4733e1084da8dd9fc8ace79c8dde42c4804f7f5",
+      "bytes": 200414,
+      "sha256": "beebbf3b20e19ef298d135cba53af54d378fd93b4ee68dc67a4a651c8973bd2f",
       "matches_sums": true
     },
     {
@@ -1613,14 +1752,14 @@
     },
     {
       "file": "x86_creative_3dblaster_verite.wasm",
-      "bytes": 252166,
-      "sha256": "ae2a99102580daf92ba1dbd0a43634761f91c8a549c1af0fa6f271e2729321fa",
+      "bytes": 251981,
+      "sha256": "bd14119f773b0a9de31f1277e87d5b0a94ef1048cb7994f8798a60563a918f46",
       "matches_sums": true
     },
     {
       "file": "x86_gravis_gus_max_extreme.wasm",
-      "bytes": 230033,
-      "sha256": "2b82b52cf697500f48a3de11bfd3d3edb3eb27d935e8ff7f61d990e13faa3d94",
+      "bytes": 229851,
+      "sha256": "7c417e94f1a8a08122a23e11bb0355a0e6dd36ef466bbd05a27b5fa5a898713b",
       "matches_sums": true
     },
     {
@@ -1631,38 +1770,38 @@
     },
     {
       "file": "x86_plan9_beos_oglinux.wasm",
-      "bytes": 19269,
-      "sha256": "97a4ae8d802627e3eba0c46d5f7c6325b770be771ea4452f7e310f15dd50da61",
+      "bytes": 11769,
+      "sha256": "0cedef14da088023b88570f887bc4d01e3c6636e2df1e2108aa969d71209a21b",
       "matches_sums": true
     },
     {
       "file": "x86_reelmagic_dxr3_mpeg2.wasm",
-      "bytes": 372086,
-      "sha256": "5785df45335f614f1e780fcaa289333352cc1e3ae4c0393edcb0186a4339d332",
+      "bytes": 371916,
+      "sha256": "8a380ea54c29d41582fec475a6508b70b2ec7d564747711d8d0c51a9780fa10b",
       "matches_sums": true
     },
     {
       "file": "x86_roland_mt32_sc88_studio.wasm",
-      "bytes": 274394,
-      "sha256": "c06e3236a8d2f32b468547fa1ce35af905c71a70d26837cd7d386d7a23907f3e",
+      "bytes": 273646,
+      "sha256": "a0a409b8598513d5bfb4dbac26a87992f1961bb2320f2d5cb58659c3c558f668",
       "matches_sums": true
     },
     {
       "file": "x86_sbawe_32_64_emu8000.wasm",
-      "bytes": 739671,
-      "sha256": "3b2f1cfc06369d44510f263337a5eacb7dc204a2824e4f8438275542ea170d6d",
+      "bytes": 738841,
+      "sha256": "ee68cd17f0414bd6f044490ebcf015b2cba497c22279f2219a2400b5f154eebb",
       "matches_sums": true
     },
     {
       "file": "x86_win31_win98_os2_warp.wasm",
-      "bytes": 248100,
-      "sha256": "03ebe999e35f06aaab2f42f8f4005337d4fbd30211e162ef3f502ba0b3ecf95f",
+      "bytes": 247496,
+      "sha256": "1998a513fa74c396def56dfa8c0fb66dfcdfb5ad78ddcb40c416c4201999e0ea",
       "matches_sums": true
     },
     {
       "file": "x86_xbox_nv2a_3d.wasm",
-      "bytes": 829805,
-      "sha256": "4060e7cda7ecb1d987fc88e8b6b0c6127dc51677f13b9a0bf2a0699ca89c1bf9",
+      "bytes": 529451,
+      "sha256": "df59d7da01f956685ef54e10a6633612d8f8e4150fd3cb4c192a94041520d2cf",
       "matches_sums": true
     },
     {
@@ -1679,8 +1818,8 @@
     },
     {
       "file": "xtensa_esp32_wifi_ble_devkit.wasm",
-      "bytes": 21139,
-      "sha256": "5c649953355b1488684b9c49e96ab26b479a76df36dd3c70c83ce6c77e7aa67d",
+      "bytes": 11803,
+      "sha256": "17eb9a931781f4c3c7d8a74e9afead1387e8351077cf7e1c07417fca84d5d5c1",
       "matches_sums": true
     },
     {
@@ -1691,8 +1830,8 @@
     },
     {
       "file": "z80_cpm80_altair_kaypro.wasm",
-      "bytes": 24650,
-      "sha256": "da0b587304cc86824861a1830c3d6f44db0e86bfb4821762d47ca6dae7e9de41",
+      "bytes": 12735,
+      "sha256": "9e1c56c4e3b1fc08b7402a542a4d3e16a6bbc43cd2f6d1720bce875071bce068",
       "matches_sums": true
     },
     {
@@ -1709,8 +1848,8 @@
     },
     {
       "file": "z80_zx_spectrum_ula_ay.wasm",
-      "bytes": 184315,
-      "sha256": "54c118977ccf3b3f93415c7d617cc4bfe127b6132b548ec9314bfbe55d22ed18",
+      "bytes": 184253,
+      "sha256": "59599eda8d5fa0bace2edf1f5c51b2467befb94d0e6a75d457d2daeaf4f47684",
       "matches_sums": true
     }
   ]

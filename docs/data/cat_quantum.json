@@ -6,78 +6,91 @@
       "key": "quantum_openqasm3_statevector",
       "category": "quantum",
       "provenance": "upstream_source",
+      "wasm": "quantum_openqasm3_statevector.wasm",
       "label": "OpenQASM 3.0 Quantum (Apache-2.0 Circuits + 3D Bloch)"
     },
     {
       "key": "quantum_surface_code_qec",
       "category": "quantum",
       "provenance": "upstream_source",
+      "wasm": "quantum_surface_code_qec.wasm",
       "label": "Surface-Code QEC (PyMatching d=5 + Union-Find)"
     },
     {
       "key": "turing_1940_bletchley_bombe",
       "category": "quantum",
       "provenance": "clean_room",
+      "wasm": "turing_1940_bletchley_bombe.wasm",
       "label": "1940 Turing Bombe (4 WWII Ultra Intercepts + Enigma I)"
     },
     {
       "key": "setun_1958_balanced_ternary",
       "category": "quantum",
       "provenance": "clean_room",
+      "wasm": "setun_1958_balanced_ternary.wasm",
       "label": "1958 Soviet Setun (Trit Deck + Ferrite Drum)"
     },
     {
       "key": "pendulum_reversible_cpu",
       "category": "quantum",
       "provenance": "upstream_source",
+      "wasm": "pendulum_reversible_cpu.wasm",
       "label": "MIT Pendulum CPU (MIT PyJanus2PISA Time-Arrow)"
     },
     {
       "key": "neuromorphic_snn_aer_core",
       "category": "quantum",
       "provenance": "upstream_binary",
+      "wasm": "neuromorphic_snn_aer_core.wasm",
       "label": "Neuromorphic AER SNN (BSD-3 NIR Braille)"
     },
     {
       "key": "agc_1966_apollo_dsky",
       "category": "quantum",
       "provenance": "upstream_binary",
+      "wasm": "agc_1966_apollo_dsky.wasm",
       "label": "1969 Apollo 11 DSKY (Real Luminary099.bin)"
     },
     {
       "key": "babbage_1837_analytical_engine",
       "category": "quantum",
       "provenance": "clean_room",
+      "wasm": "babbage_1837_analytical_engine.wasm",
       "label": "1837 Babbage Engine (Brass Mill + Ada Note G)"
     },
     {
       "key": "iapx432_1981_capability_cpu",
       "category": "quantum",
       "provenance": "upstream_source",
+      "wasm": "iapx432_1981_capability_cpu.wasm",
       "label": "1981 Intel iAPX 432 (ISC Silicon pi.i432)"
     },
     {
       "key": "symbolics_3600_lisp_machine",
       "category": "quantum",
       "provenance": "upstream_source",
+      "wasm": "symbolics_3600_lisp_machine.wasm",
       "label": "Symbolics 3600 (MIT PAIP ELIZA + S-Expr REPL)"
     },
     {
       "key": "transputer_t800_occam_mesh",
       "category": "quantum",
       "provenance": "upstream_binary",
+      "wasm": "transputer_t800_occam_mesh.wasm",
       "label": "1985 INMOS Transputer T800 (Apache hello.bin + Farm)"
     },
     {
       "key": "i860_1989_dual_issue_pipeline",
       "category": "quantum",
       "provenance": "clean_room",
+      "wasm": "i860_1989_dual_issue_pipeline.wasm",
       "label": "1989 NeXTdimension Intel i860 (Dual-Issue 3D)"
     },
     {
       "key": "cm2_1987_hypercube_simd",
       "category": "quantum",
       "provenance": "clean_room",
+      "wasm": "cm2_1987_hypercube_simd.wasm",
       "label": "1987 CM-2 Hypercube (3D 512-LED Monolith + 12D)"
     }
   ]

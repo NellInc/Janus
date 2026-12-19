@@ -50,6 +50,7 @@ from .lift_ppc import lift_ppc_driver
 from .lift_sparc import lift_sparc_driver
 from .pass62_fb_and_dsp import fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
 from .pass71_audio_pc import _HW_UI_C, _WASM_PRELUDE_C, _compile_wasm
+from .pass84_wave1_upstream import compile_wave1_with_upstream
 from .pass74_workstations_and_polish import _P74_UI_HELPERS_C, _find_llvm_tools, _strip_std_includes
 from .retro_native_emitters import _AlphaEmitter
 
@@ -807,14 +808,14 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         )
         assert "\u2014" not in full_c and "\u2013" not in full_c
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p75_alpha")
+        sz, gz_sz, sha = compile_wave1_with_upstream("dec_alphastation_21064_3d", full_c, Path(out_wasm), td, "p75_alpha")
         return {
             "key": "dec_alphastation_21064_3d",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room 64-bit DEC Alpha AXP binary ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,
@@ -1318,14 +1319,14 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         )
         assert "\u2014" not in full_c and "\u2013" not in full_c
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p75_parisc")
+        sz, gz_sz, sha = compile_wave1_with_upstream("hp9000_parisc_gecko_712", full_c, Path(out_wasm), td, "p75_parisc")
         return {
             "key": "hp9000_parisc_gecko_712",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room HP PA-RISC 1.1 BE SOM binary ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,
@@ -2289,14 +2290,14 @@ uint32_t janus_wasm_step_frame(uint32_t input_mask) {{
             + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         )
         assert "\u2014" not in full_c and "\u2013" not in full_c
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p75_sparc64")
+        sz, gz_sz, sha = compile_wave1_with_upstream("sun_ultra60_sparc64_creator3d", full_c, Path(out_wasm), td, "p75_sparc64")
         return {
             "key": "sun_ultra60_sparc64_creator3d",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room Sun UltraSPARC V9 64-bit ELF64 ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,

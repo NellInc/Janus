@@ -57,6 +57,7 @@ from .lift_mips_be import lift_mips_be_driver
 from .lift_sparc import lift_sparc_driver
 from .pass62_fb_and_dsp import fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
 from .pass71_audio_pc import _HW_UI_C, _WASM_PRELUDE_C, _compile_wasm
+from .pass84_wave1_upstream import compile_wave1_with_upstream
 from .victory_lap_consoles_wasm import _M68kAsm, _rewrite_m68k_to_trampoline
 
 
@@ -923,14 +924,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 '''
         full_c = _WASM_PRELUDE_C + "\n" + fb_canvas_c(320, 180, 1) + "\n" + studio_reverb_dsp_c() + "\n" + _HW_UI_C + "\n" + _P74_UI_HELPERS_C + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         assert "\u2014" not in full_c and "\u2013" not in full_c, "Dash found in SGI Indy C"
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p74_sgi_indy")
+        sz, gz_sz, sha = compile_wave1_with_upstream("sgi_indy_mips_iris_gl", full_c, Path(out_wasm), td, "p74_sgi_indy")
         return {
             "key": "sgi_indy_mips_iris_gl",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room MIPS32 BE SGI Indy R4400 ELF32 ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": elf_sha,
             "blocks": res.block_count,
@@ -1457,7 +1458,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     td = Path(tmp_ctx.name) if tmp_ctx else Path(work_dir)
     td.mkdir(parents=True, exist_ok=True)
     try:
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p74_nextcube")
+        sz, gz_sz, sha = compile_wave1_with_upstream("nextcube_m68k_dps_www", full_c, Path(out_wasm), td, "p74_nextcube")
     finally:
         if tmp_ctx is not None:
             tmp_ctx.cleanup()
@@ -1467,7 +1468,7 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "upstreamLabel": f"Clean-room Motorola 68030 BE NeXTcube bare-metal binary ({res.insn_count} insns, {len(res.discovered_vas)} blks)",
         "upstreamSha256": code_sha,
         "blocks": len(res.discovered_vas),
@@ -2091,14 +2092,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 '''
         full_c = _WASM_PRELUDE_C + "\n" + fb_canvas_c(320, 180, 1) + "\n" + studio_reverb_dsp_c() + "\n" + _HW_UI_C + "\n" + _P74_UI_HELPERS_C + "\n" + lifted + "\n" + host_c + "\n" + fb_exports_c(res.block_count)
         assert "\u2014" not in full_c and "\u2013" not in full_c, "Dash found in Sun SPARCstation C"
-        sz, gz_sz, sha = _compile_wasm(full_c, Path(out_wasm), td, "p74_sun_sparc")
+        sz, gz_sz, sha = compile_wave1_with_upstream("sun_sparcstation_gx_v8", full_c, Path(out_wasm), td, "p74_sun_sparc")
         return {
             "key": "sun_sparcstation_gx_v8",
             "file": Path(out_wasm).name,
             "sha256": sha,
             "size": sz,
             "gzip_size": gz_sz,
-            "provenance": "clean_room",
+            "provenance": "upstream_source",
             "upstreamLabel": f"Clean-room Sun SPARC V8 32-bit BE ELF32 ({res.insn_count} insns, {res.block_count} blks)",
             "upstreamSha256": obj_sha,
             "blocks": res.block_count,

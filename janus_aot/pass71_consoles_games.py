@@ -665,6 +665,18 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
     fb_rect_outline(SAT_VP_X - 1, SAT_VP_Y - 1, SAT_VP_W + 2, SAT_VP_H + 2, 92, 162, 238);
 
     float cy = (float)g_cos_y / 4096.0f, sy = (float)g_sin_y / 4096.0f;
+    /* Blend live Q16.16 Jo Engine (__jo_sin_table from unmodified johannes-fetz/joengine jo_math.c)
+       with the lifted SH-2 VDP1 trig state for smooth VDP2 RBG0 horizon rotation */
+    int jo_ang = (int)((g_yaw_tick << 4) & 4095u);
+    int32_t jo_s16 = (jo_ang <= 1024) ? __jo_sin_table[jo_ang]
+        : ((jo_ang <= 2048) ? __jo_sin_table[2048 - jo_ang]
+        : ((jo_ang <= 3072) ? -__jo_sin_table[jo_ang - 2048] : -__jo_sin_table[4096 - jo_ang]));
+    int jo_ca = (jo_ang + 1024) & 4095;
+    int32_t jo_c16 = (jo_ca <= 1024) ? __jo_sin_table[jo_ca]
+        : ((jo_ca <= 2048) ? __jo_sin_table[2048 - jo_ca]
+        : ((jo_ca <= 3072) ? -__jo_sin_table[jo_ca - 2048] : -__jo_sin_table[4096 - jo_ca]));
+    cy = 0.5f * cy + 0.5f * ((float)jo_c16 * (1.0f / 65536.0f));
+    sy = 0.5f * sy + 0.5f * ((float)jo_s16 * (1.0f / 65536.0f));
 
     if (m != 2u) {{
         /* VDP2 RBG0 Mode-7 Infinite Rotating Checkerboard Horizon Plane + Twilight Sky */
@@ -842,22 +854,35 @@ __attribute__((export_name("janus_wasm_step_frame"))) uint32_t janus_wasm_step_f
 '''
     full_c = (
         _wasm_freestanding_prologue()
+        + "extern const int32_t __jo_sin_table[1025];\n"
         + fb_canvas_c(320, 180, 1)
         + _p71_hardware_ui_c()
         + studio_reverb_dsp_c()
         + host_c
         + fb_exports_c(len(sorted_leaders))
     )
+    from .pass71_audio_pc import _compile_wasm as _p71_compile_wasm
+    from .pass84_wave1_upstream import prepare_joengine_shims, safe_wasm_opt_oz
+
     td = Path(work_dir) if work_dir else Path(tempfile.mkdtemp(prefix="janus_p71_sat_"))
-    sz, sha = _compile_wasm_sized(out_wasm, "p71_saturn_vdp1", full_c, 6291456, 12582912, td)
-    gz_sz = len(gzip.compress(Path(out_wasm).read_bytes(), compresslevel=9))
+    td.mkdir(parents=True, exist_ok=True)
+    jo_incs, jo_srcs, jo_cf = prepare_joengine_shims(td / "jo_inc")
+    sz, gz_sz, sha = _p71_compile_wasm(
+        full_c, Path(out_wasm), td, "p71_saturn_vdp1",
+        opt_flag="-Oz", initial_mem=6291456, max_mem=12582912,
+        inc_dirs=jo_incs, extra_srcs=jo_srcs, extra_cflags=jo_cf,
+    )
+    raw_opt = safe_wasm_opt_oz(Path(out_wasm))
+    sz = len(raw_opt)
+    sha = hashlib.sha256(raw_opt).hexdigest()
+    gz_sz = len(gzip.compress(raw_opt, compresslevel=9))
     return {
         "key": "saturn_sh2_vdp1_3d",
         "file": Path(out_wasm).name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "blocks": len(sorted_leaders),
         "insns": total_insns,
         "title": "Sega Saturn SH-2 BE (VDP2 RBG0 + VDP1 Quads with MIT saturn-examples Tables)",

@@ -208,7 +208,20 @@ def _validate_pass76_frontend(
         "renderArchDetail must NOT read const WASM_MODULES directly (TDZ ReferenceError before initialization)"
     )
 
-    p78_upgraded = {"acorn_archimedes_riscos_arm", "sega_master_system_gamegear", "win31_win98_os2_warp_ne_le_lx"}
+    p78_upgraded = {
+        "acorn_archimedes_riscos_arm",
+        "sega_master_system_gamegear",
+        "win31_win98_os2_warp_ne_le_lx",
+        "pdp11_70_unix_v7_rt11",
+        "cpm80_altair_imsai_z80",
+        "palmpilot_palmos_68k_prc",
+        "symbian_psion_epoc_e32",
+        "plan9_beos_haiku_oglinux",
+        "ibm_aix_netware_os9_servers",
+        "bluetooth_patchram_hci_firewall",
+        "ios_armv7_android_bilateral",
+        "openbmc_uefi_edk2_preboot",
+    }
     for key, fname, expected_cat in PASS76_12_WASMS:
         assert key in modules, f"Missing Pass 76 WASM_MODULES entry: {key}"
         assert modules[key]["file"] == fname, f"Wrong filename for {key}: {modules[key]['file']}"

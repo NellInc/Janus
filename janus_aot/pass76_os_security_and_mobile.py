@@ -47,6 +47,7 @@ from .lift_ppc_be import lift_ppc_be_driver
 from .lift_x86 import lift_x86_driver
 from .pass62_fb_and_dsp import fb_canvas_c, fb_exports_c, studio_reverb_dsp_c
 from .pass71_audio_pc import _HW_UI_C, _WASM_PRELUDE_C, _compile_wasm
+from .pass84_wave1_upstream import compile_wave1_with_upstream
 from .pass74_workstations_and_polish import _P74_UI_HELPERS_C, _find_llvm_tools, _strip_std_includes
 from .pass76_retro_and_handhelds import _compile_and_lift_arm32_thumb
 from .pass79_hw_primitives import HANDHELD_HW_C
@@ -712,14 +713,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + host_c + "\n"
         + fb_exports_c(blks)
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "x86_plan9_beos_oglinux")
+    sz, gz_sz, sha = compile_wave1_with_upstream("plan9_beos_haiku_oglinux", full_c, out_wasm, td, "x86_plan9_beos_oglinux")
     return {
         "key": "plan9_beos_haiku_oglinux",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "upstreamLabel": f"Clean-room x86-32 Plan 9 / BeOS / OG Linux a.out binary ({insns} insns, {blks} blks)",
         "upstreamSha256": elf_sha,
         "blocks": blks,
@@ -930,14 +931,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + host_c + "\n"
         + fb_exports_c(blks)
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "ppc_aix_netware_os9_servers")
+    sz, gz_sz, sha = compile_wave1_with_upstream("ibm_aix_netware_os9_servers", full_c, out_wasm, td, "ppc_aix_netware_os9_servers")
     return {
         "key": "ibm_aix_netware_os9_servers",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "upstreamLabel": f"Clean-room PowerPC BE AIX XCOFF / NetWare NLM / OS-9 binary ({insns} insns, {blks} blks)",
         "upstreamSha256": elf_sha,
         "blocks": blks,
@@ -1156,14 +1157,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + host_c + "\n"
         + fb_exports_c(blks)
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "arm32_bt_patchram_hci_firewall")
+    sz, gz_sz, sha = compile_wave1_with_upstream("bluetooth_patchram_hci_firewall", full_c, out_wasm, td, "arm32_bt_patchram_hci_firewall")
     return {
         "key": "bluetooth_patchram_hci_firewall",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "upstreamLabel": f"Clean-room ARM32 BCM_HCD / INTEL_BT_SFI / NRF52_BLE_FW binary ({insns} insns, {blks} blks)",
         "upstreamSha256": elf_sha,
         "blocks": blks,
@@ -1405,14 +1406,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + host_c + "\n"
         + fb_exports_c(blks)
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "arm32_ios_armv7_android_gki")
+    sz, gz_sz, sha = compile_wave1_with_upstream("ios_armv7_android_bilateral", full_c, out_wasm, td, "arm32_ios_armv7_android_gki")
     return {
         "key": "ios_armv7_android_bilateral",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "upstreamLabel": f"Clean-room ARM32 iOS ARMv7 / Android GKI / WinCE binary ({insns} insns, {blks} blks)",
         "upstreamSha256": elf_sha,
         "blocks": blks,
@@ -1632,14 +1633,14 @@ __attribute__((export_name("janus_wasm_step_frame"))) int32_t janus_wasm_step_fr
         + host_c + "\n"
         + fb_exports_c(blks)
     )
-    sz, gz_sz, sha = _compile_wasm(full_c, out_wasm, td, "arm32_openbmc_uefi_preboot")
+    sz, gz_sz, sha = compile_wave1_with_upstream("openbmc_uefi_edk2_preboot", full_c, out_wasm, td, "arm32_openbmc_uefi_preboot")
     return {
         "key": "openbmc_uefi_edk2_preboot",
         "file": out_wasm.name,
         "sha256": sha,
         "size": sz,
         "gzip_size": gz_sz,
-        "provenance": "clean_room",
+        "provenance": "upstream_source",
         "upstreamLabel": f"Clean-room ARM32 OpenBMC FIT / EDK2 UEFI / PostScript binary ({insns} insns, {blks} blks)",
         "upstreamSha256": elf_sha,
         "blocks": blks,
