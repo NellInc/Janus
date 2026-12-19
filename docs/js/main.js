@@ -3,7 +3,7 @@
 import { loadManifest, loadCategory, searchDemos } from "./catalog.js";
 import { verifyWasmBytes, loadSha256Sums } from "./verifier.js";
 import { StageLifecycle, createFixedAccumulator } from "./stage.js";
-import "./stage_enhancements.js?v=117";
+import "./stage_enhancements.js?v=118";
 
 window.JANUS_MODULAR = {
   loadManifest,

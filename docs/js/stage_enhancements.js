@@ -255,10 +255,21 @@ function boot() {
     }
   });
 
+  const MAC_DEMO_KEYS = new Set(["m68k_classic_mac_aline_traps", "ppc_mac_6100_g3_g4_g5"]);
+  let retroPanelMod = null;
   const openRetroDrawer = async () => {
-    if (retroDrawer.dataset.mounted !== "1") {
-      const mod = await import("./retro_polish_panel.js?v=117");
-      mod.mountRetroPolish(retroDrawer);
+    if (!retroPanelMod) {
+      retroPanelMod = await import("./retro_polish_panel.js?v=118");
+    }
+    return retroPanelMod.mountRetroPolish(retroDrawer);
+  };
+  const syncRetroForDemo = async (demoKey, modelIdx = null) => {
+    if (!demoKey) return;
+    if (MAC_DEMO_KEYS.has(demoKey)) {
+      const api = await openRetroDrawer();
+      if (api) await api.syncMacDemo(demoKey, modelIdx);
+    } else if (retroDrawer.dataset.mounted === "1" && window.JANUS_RETRO_PANEL) {
+      await window.JANUS_RETRO_PANEL.syncMacDemo(demoKey, null);
     }
   };
 
@@ -321,12 +332,36 @@ function boot() {
       progHost.hidden = true;
       progHost.innerHTML = "";
     }
+    syncRetroForDemo(k);
   };
   document.addEventListener("click", (e) => {
-    if (e.target && e.target.closest && e.target.closest(".wasm-tab, #demo-prev, #demo-next")) {
+    const tgt = e.target && e.target.closest ? e.target : null;
+    if (!tgt) return;
+    if (tgt.closest(".wasm-tab, #demo-prev, #demo-next")) {
       setTimeout(refreshRack, 120);
       if (window.JANUS_DRIVESYNTH && window.JANUS_DRIVESYNTH.enabled && window.JANUS_DRIVESYNTH.mode === 0) {
         window.JANUS_DRIVESYNTH.triggerBurst(96, 24, 393216, 98304);
+      }
+      return;
+    }
+    const modelBtn = tgt.closest("#wasm-model-btn-0, #wasm-model-btn-1, #wasm-model-btn-2, #wasm-model-btn-3");
+    if (modelBtn) {
+      const mIdx = Number(modelBtn.id.slice(-1));
+      const k = getActiveDemoKey();
+      if (MAC_DEMO_KEYS.has(k)) {
+        setTimeout(() => syncRetroForDemo(k, mIdx), 100);
+      } else if (window.JANUS_DRIVESYNTH && window.JANUS_DRIVESYNTH.enabled) {
+        window.JANUS_DRIVESYNTH.triggerBurst(72, 18, 294912, 73728);
+      }
+      return;
+    }
+    if (tgt.closest("[data-desktop-game], #wasm-con6-pulse-btn")) {
+      const k = getActiveDemoKey();
+      if (MAC_DEMO_KEYS.has(k)) {
+        setTimeout(() => syncRetroForDemo(k), 120);
+      }
+      if (window.JANUS_DRIVESYNTH && window.JANUS_DRIVESYNTH.enabled) {
+        window.JANUS_DRIVESYNTH.triggerBurst(110, 32, 450560, 131072);
       }
     }
   });
