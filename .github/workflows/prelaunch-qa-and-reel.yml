@@ -42,7 +42,7 @@ jobs:
           ls -lh launch/reel_90s.mp4 launch/cold_cache_report.md
 
       - name: Upload Pre-Launch QA Report & 90s Reel Artifacts
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: janus-prelaunch-qa-and-reel
           path: |
