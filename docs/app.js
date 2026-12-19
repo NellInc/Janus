@@ -1385,14 +1385,14 @@
 
   function readDemoKeyFromUrl() {
     try {
-      const qs = new URLSearchParams(window.location.search).get("demo");
-      if (qs && WASM_MODULES[qs]) return qs;
       const hash = String(window.location.hash || "");
       const m = hash.match(/(?:^#|&)(?:demo=)([^&]+)/);
       if (m) {
         const decoded = decodeURIComponent(m[1]);
         if (WASM_MODULES[decoded]) return decoded;
       }
+      const qs = new URLSearchParams(window.location.search).get("demo");
+      if (qs && WASM_MODULES[qs]) return qs;
     } catch (_) {}
     return null;
   }
@@ -1413,11 +1413,12 @@
     if (!key || !WASM_MODULES[key]) return;
     try {
       const params = new URLSearchParams(window.location.search);
-      params.set("demo", key);
+      params.delete("demo");
       const m = activeModelByDemo[key] || 0;
       if (m > 0) params.set("mode", String(m));
       else params.delete("mode");
-      const nextUrl = `${window.location.pathname}?${params.toString()}#demo=${encodeURIComponent(key)}`;
+      const qs = params.toString();
+      const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}#demo=${encodeURIComponent(key)}`;
       if (window.history && window.history.replaceState) {
         window.history.replaceState(null, "", nextUrl);
       }

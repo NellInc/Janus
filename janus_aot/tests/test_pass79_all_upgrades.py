@@ -638,7 +638,7 @@ def test_pass79_docs_parity_bezels_notices_and_zero_dashes():
     for page in ("index.html", "explainer.html", "paper.html", "showcase.html"):
         html = (DOCS_DIR / page).read_text(encoding="utf-8")
         assert "\u2014" not in html and "\u2013" not in html, f"Em/en dash found in {page}"
-        assert re.search(r"\?v=(79|[89]\d)", html), f"Missing ?v=79 cache-buster in {page}"
+        assert re.search(r"\?v=(79|[89]\d|[1-9]\d{2,})", html), f"Missing ?v>=79 cache-buster in {page}"
 
     # HTML tab & provenance pill count parity
     index_html = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
