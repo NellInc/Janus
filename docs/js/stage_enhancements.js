@@ -197,12 +197,6 @@ function boot() {
   midiBtn.className = "janus-enh-btn";
   midiBtn.textContent = "MIDI & File Drop-In";
 
-  const retroBtn = document.createElement("button");
-  retroBtn.type = "button";
-  retroBtn.id = "janus-retro-btn";
-  retroBtn.className = "janus-enh-btn";
-  retroBtn.textContent = "CRT & Drive Audio";
-
   const padBadge = document.createElement("span");
   padBadge.className = "janus-enh-status";
   padBadge.textContent = "Gamepad: Press pad button";
@@ -214,10 +208,6 @@ function boot() {
   const midiDrawer = document.createElement("div");
   midiDrawer.className = "janus-enh-drawer";
   midiDrawer.hidden = true;
-
-  const retroDrawer = document.createElement("div");
-  retroDrawer.className = "janus-enh-drawer";
-  retroDrawer.hidden = true;
 
   const tourBar = document.createElement("div");
   tourBar.className = "janus-tour-bar";
@@ -255,30 +245,7 @@ function boot() {
     }
   });
 
-  const MAC_DEMO_KEYS = new Set(["m68k_classic_mac_aline_traps", "ppc_mac_6100_g3_g4_g5"]);
-  let retroPanelMod = null;
-  const openRetroDrawer = async () => {
-    if (!retroPanelMod) {
-      retroPanelMod = await import("./retro_polish_panel.js?v=118");
-    }
-    return retroPanelMod.mountRetroPolish(retroDrawer);
-  };
-  const syncRetroForDemo = async (demoKey, modelIdx = null) => {
-    if (!demoKey) return;
-    if (MAC_DEMO_KEYS.has(demoKey)) {
-      const api = await openRetroDrawer();
-      if (api) await api.syncMacDemo(demoKey, modelIdx);
-    } else if (retroDrawer.dataset.mounted === "1" && window.JANUS_RETRO_PANEL) {
-      await window.JANUS_RETRO_PANEL.syncMacDemo(demoKey, null);
-    }
-  };
-
-  retroBtn.addEventListener("click", async () => {
-    retroDrawer.hidden = !retroDrawer.hidden;
-    if (!retroDrawer.hidden) await openRetroDrawer();
-  });
-
-  bar.append(searchBtn, tourBtn, powerBtn, midiBtn, retroBtn, padBadge, powerDrawer, midiDrawer, retroDrawer);
+  bar.append(searchBtn, tourBtn, powerBtn, midiBtn, padBadge, powerDrawer, midiDrawer);
 
   const rackHost = document.createElement("div");
   rackHost.id = "janus-rack-shell-host";
@@ -332,37 +299,10 @@ function boot() {
       progHost.hidden = true;
       progHost.innerHTML = "";
     }
-    syncRetroForDemo(k);
   };
   document.addEventListener("click", (e) => {
-    const tgt = e.target && e.target.closest ? e.target : null;
-    if (!tgt) return;
-    if (tgt.closest(".wasm-tab, #demo-prev, #demo-next")) {
+    if (e.target && e.target.closest && e.target.closest(".wasm-tab, #demo-prev, #demo-next")) {
       setTimeout(refreshRack, 120);
-      if (window.JANUS_DRIVESYNTH && window.JANUS_DRIVESYNTH.enabled && window.JANUS_DRIVESYNTH.mode === 0) {
-        window.JANUS_DRIVESYNTH.triggerBurst(96, 24, 393216, 98304);
-      }
-      return;
-    }
-    const modelBtn = tgt.closest("#wasm-model-btn-0, #wasm-model-btn-1, #wasm-model-btn-2, #wasm-model-btn-3");
-    if (modelBtn) {
-      const mIdx = Number(modelBtn.id.slice(-1));
-      const k = getActiveDemoKey();
-      if (MAC_DEMO_KEYS.has(k)) {
-        setTimeout(() => syncRetroForDemo(k, mIdx), 100);
-      } else if (window.JANUS_DRIVESYNTH && window.JANUS_DRIVESYNTH.enabled) {
-        window.JANUS_DRIVESYNTH.triggerBurst(72, 18, 294912, 73728);
-      }
-      return;
-    }
-    if (tgt.closest("[data-desktop-game], #wasm-con6-pulse-btn")) {
-      const k = getActiveDemoKey();
-      if (MAC_DEMO_KEYS.has(k)) {
-        setTimeout(() => syncRetroForDemo(k), 120);
-      }
-      if (window.JANUS_DRIVESYNTH && window.JANUS_DRIVESYNTH.enabled) {
-        window.JANUS_DRIVESYNTH.triggerBurst(110, 32, 450560, 131072);
-      }
     }
   });
   const tabsWrap = document.querySelector(".wasm-tabs");
@@ -379,7 +319,7 @@ function boot() {
   }
   setTimeout(refreshRack, 200);
 
-  // Honor `?demo=<key>` and `?crt=lottes|hyllian|beam` deep links cleanly
+  // Honor `?demo=<key>` deep links cleanly without double-booting when app.js already selected it
   const params = new URLSearchParams(location.search);
   const deepDemo = params.get("demo");
   if (deepDemo) {
@@ -387,14 +327,6 @@ function boot() {
       if (getActiveDemoKey() !== deepDemo) selectDemoByKey(deepDemo);
       refreshRack();
     }, 350);
-  }
-  const deepCrt = (params.get("crt") || "").toLowerCase();
-  if (["lottes", "hyllian", "beam"].includes(deepCrt)) {
-    setTimeout(async () => {
-      retroDrawer.hidden = false;
-      await openRetroDrawer();
-      if (window.JANUS_RETRO_CRT) window.JANUS_RETRO_CRT.setMode(deepCrt);
-    }, 500);
   }
 }
 
