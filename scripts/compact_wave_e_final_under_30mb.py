@@ -44,12 +44,13 @@ WASM_DIR = REPO_ROOT / "docs" / "assets" / "wasm"
 BB_NAME_RE = r"(?:(?:[A-Za-z0-9_]+_)?bb_[0-9a-fA-F]+|B64_[0-9a-fA-F]+|B_[0-9a-fA-F]+)"
 
 
-def _probe_all_modes_node(wasm_path: Path, is_physx: bool = False) -> Dict[str, Any]:
+def _probe_all_modes_node(wasm_path: Path, is_physx: bool = False, pgo_frames: int = 16) -> Dict[str, Any]:
     """Probe all set_mode modes AND input_mask mode bits (0, 32, 64, 96) + buttons."""
     _, _, node = _find_tools()
     js = r"""
 const fs = require("fs"), crypto = require("crypto");
 const isPhysx = process.argv[2] === "1";
+const pgoFrames = parseInt(process.argv[3] || "16", 10);
 (async () => {
   const m = await WebAssembly.compile(fs.readFileSync(process.argv[1]));
   const imps = WebAssembly.Module.imports(m).length;
@@ -83,12 +84,17 @@ const isPhysx = process.argv[2] === "1";
           ex.janus_wasm_set_seed(sd);
           ex.janus_wasm_init();
           if (hasSetMode) ex.janus_wasm_set_mode(md);
-          for (let f = 0; f < 25; f++) ex.janus_wasm_step_frame(modeBits | ((f % 4 === 0) ? (1 << ((f / 4) % 5)) : 0));
+          for (let f = 0; f < 35; f++) ex.janus_wasm_step_frame(modeBits | ((f % 4 === 0) ? (1 << ((f / 4) % 5)) : 0));
         }
       } else {
         ex.janus_wasm_init();
         if (hasSetMode) ex.janus_wasm_set_mode(md);
-        for (let f = 0; f < 16; f++) ex.janus_wasm_step_frame(modeBits | ((f % 3 === 0) ? (1 << ((f / 3) % 5)) : 0));
+        // Trace long autonomous loop (matching Pass 70/71 600-1800f tests) plus interactive inputs!
+        const nAuto = (md === 0) ? pgoFrames : Math.min(pgoFrames, 120);
+        for (let f = 0; f < nAuto; f++) ex.janus_wasm_step_frame(modeBits);
+        ex.janus_wasm_init();
+        if (hasSetMode) ex.janus_wasm_set_mode(md);
+        for (let f = 0; f < 60; f++) ex.janus_wasm_step_frame(modeBits | ((f % 3 === 0) ? (1 << ((f / 3) % 5)) : 0));
       }
     }
   }
@@ -105,8 +111,8 @@ const isPhysx = process.argv[2] === "1";
 })();
 """
     p = subprocess.run(
-        [node, "-e", js, "--", str(wasm_path), "1" if is_physx else "0"],
-        capture_output=True, text=True, timeout=180,
+        [node, "-e", js, "--", str(wasm_path), "1" if is_physx else "0", str(pgo_frames)],
+        capture_output=True, text=True, timeout=300,
     )
     if p.returncode != 0:
         raise RuntimeError(f"Probe failed for {wasm_path.name}:\n{p.stdout}\n{p.stderr}")
@@ -128,6 +134,7 @@ def _pgo_prune_and_compile_v2(
     extra_objs: Optional[List[Path]] = None,
     stack_size: Optional[int] = None,
     use_multi3: bool = True,
+    pgo_frames: int = 16,
 ) -> Tuple[int, str]:
     from janus_aot.pass64_real_software_wave2 import _find_clang, _find_wasm_ld, _wasm_multi3_c
 
@@ -217,7 +224,7 @@ def _pgo_prune_and_compile_v2(
         ld1 += [str(o1)] + [str(p) for p in extra_o1] + ["-o", str(w1)]
         subprocess.run(ld1, check=True)
 
-        tr = _probe_all_modes_node(w1, is_physx=is_physx)
+        tr = _probe_all_modes_node(w1, is_physx=is_physx, pgo_frames=pgo_frames)
         p1_ref_out.update(tr)
         hit_idx = set(tr["hits"])
         kept_idx: Set[int] = set(hit_idx)
@@ -441,6 +448,7 @@ __attribute__((export_name("janus_pgo_len"))) uint32_t janus_pgo_len(void) {{ re
 
 def run_wave_e(targets: List[str]) -> List[Dict[str, Any]]:
     from janus_aot import pass66_physx_and_glide_upgrades as p66
+    from janus_aot import pass67_wave2_batch2 as p67
     from janus_aot import pass68_consoles_upgrades as p68
     from janus_aot import pass71_audio_pc as p71a
     from janus_aot import pass71_consoles_games as p71
@@ -450,6 +458,7 @@ def run_wave_e(targets: List[str]) -> List[Dict[str, Any]]:
         "ppcmac": ("ppc_mac_6100_g3_g4_g5.wasm", lambda out: p68.build_ppcmac_tinygl_openfw_wasm(out), False, False),
         "switch1": ("arm64_switch_tegra_maxwell_3d.wasm", lambda out: p71.build_p71_switch1_tinygl_wasm(out), False, False),
         "switch2": ("arm64_switch2_ampere_3d.wasm", lambda out: p71.build_p71_switch2_drako3d_wasm(out), False, False),
+        "genesis": ("m68k_genesis_ym2612_vdp_stress.wasm", lambda out: p67.build_genesis_battle4tris_wasm(out), False, False),
         "physx": ("x64_physx_rigidbody_3d.wasm", lambda out: p66.build_nvidia_physx5_3d_wasm(out), True, False),
         "3dfx": ("x86_3dfx_voodoo_glide2x.wasm", lambda out: p71a.build_3dfx_voodoo_glide_wasm(out), False, False),
         "reelmagic": ("x86_reelmagic_dxr3_mpeg2.wasm", lambda out: p71a.build_reelmagic_dxr3_mpeg2_wasm(out), False, False),
@@ -466,10 +475,12 @@ def run_wave_e(targets: List[str]) -> List[Dict[str, Any]]:
     }
 
     orig66 = p66._compile_wasm
+    orig67 = p67._compile_wasm_sized
     orig68 = p68._compile_wasm_sized
     orig71 = p71._compile_wasm_sized
     orig71a = p71a._compile_wasm
     orig81 = p81._compile_wasm
+    PGO_FRAMES_MAP = {"switch1": 650, "n64": 650, "genesis": 1600}
     results: List[Dict[str, Any]] = []
 
     if "ps3" in targets:
@@ -496,17 +507,19 @@ def run_wave_e(targets: List[str]) -> List[Dict[str, Any]]:
         p1_ref: Dict[str, Any] = {}
         print(f"[{tag}] Wave E PGO-fn compacting {fname} (current {old_bytes/1e6:.2f} MB)...", flush=True)
 
+        pgo_f = PGO_FRAMES_MAP.get(tag, 120)
         def _hook_sized(out_p, pfx, full_c, initial_mem, max_mem, work_dir=None):
             return _pgo_prune_and_compile_v2(
                 tag=tag, full_c=full_c, out_wasm=Path(out_p),
                 initial_mem=initial_mem, max_mem=max_mem, is_physx=is_physx, p1_ref_out=p1_ref,
+                pgo_frames=pgo_f,
             )
 
         def _hook_p66(c_source, out_p, work_dir, stem):
             sz, _ = _pgo_prune_and_compile_v2(
                 tag=tag, full_c=c_source, out_wasm=Path(out_p),
                 initial_mem=33554432, max_mem=67108864, is_physx=is_physx, p1_ref_out=p1_ref,
-                use_multi3=False,
+                use_multi3=False, pgo_frames=pgo_f,
             )
             return sz
 
@@ -516,12 +529,13 @@ def run_wave_e(targets: List[str]) -> List[Dict[str, Any]]:
                 tag=tag, full_c=c_source, out_wasm=Path(out_p),
                 initial_mem=initial_mem, max_mem=max_mem, is_physx=is_physx, p1_ref_out=p1_ref,
                 inc_dirs=inc_dirs, extra_srcs=extra_srcs, extra_cflags=extra_cflags, extra_objs=extra_objs,
-                stack_size=262144, use_multi3=False,
+                stack_size=262144, use_multi3=False, pgo_frames=pgo_f,
             )
             gz = len(gzip.compress(Path(out_p).read_bytes()))
             return sz, gz, sha
 
         p66._compile_wasm = _hook_p66
+        p67._compile_wasm_sized = _hook_sized
         p68._compile_wasm_sized = _hook_sized
         p71._compile_wasm_sized = _hook_sized
         p71a._compile_wasm = _hook_p71a
@@ -558,6 +572,7 @@ def run_wave_e(targets: List[str]) -> List[Dict[str, Any]]:
             results.append({"tag": tag, "file": fname, "status": "error", "error": str(exc)})
         finally:
             p66._compile_wasm = orig66
+            p67._compile_wasm_sized = orig67
             p68._compile_wasm_sized = orig68
             p71._compile_wasm_sized = orig71
             p71a._compile_wasm = orig71a

@@ -2711,6 +2711,105 @@ WASM_EXPORT int32_t janus_wasm_inject_fault(int32_t mode) {{
 '''
 
 
+_PGO_TRACE_LUA54_JS = r"""
+const fs=require("fs"), assert=require("assert");
+(async()=>{
+  const m=await WebAssembly.compile(fs.readFileSync(process.argv[1]));
+  const {exports:ex}=await WebAssembly.instantiate(m,{});
+  const run=(src)=>{
+    const b=Buffer.from(src,"utf8");
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_script_ptr()>>>0, b.length).set(b);
+    return ex.janus_wasm_run_lua(b.length)|0;
+  };
+  const scripts=[
+    "local function fib(n) if n<=1 then return n end return fib(n-1)+fib(n-2) end\nlocal acc={} for i=1,5 do acc[i]=tostring(fib(i*3)) end\nreturn string.format('lua=%s fib15=%d seq=%s sqrt=%.4f', _VERSION, fib(15), table.concat(acc,','), math.sqrt(2))",
+    "local t={a=1,b=2,c=3} local s=0 for k,v in pairs(t) do s=s+v end\nlocal arr={5,3,1,4,2} table.sort(arr) table.insert(arr,6) table.remove(arr,1)\nreturn table.concat(arr,',')..':'..s..':'..#arr",
+    "local mt={__add=function(x,y) return setmetatable({v=x.v+y.v},getmetatable(x)) end, __tostring=function(x) return 'V'..x.v end}\nlocal a=setmetatable({v=10},mt) local b=setmetatable({v=32},mt)\nreturn tostring(a+b)",
+    "local s='Hello, World 12345!' return string.upper(s)..'|'..string.lower(s)..'|'..string.reverse('abcd')..'|'..string.gsub(s,'%d+','NUM')..'|'..tostring(string.find(s,'World'))..'|'..string.sub(s,1,5)..'|'..string.byte('A')..'|'..string.char(66)",
+    "local x=0xff local y=0x0f return tostring((x&y)..','..(x|0x100)..','..(x~y)..','..(y<<2)..','..(x>>4)..','..(10//3)..','..(10%3)..','..(2^10)..','..math.floor(3.7)..','..math.ceil(3.2)..','..math.sin(0.5)..','..math.cos(0.5)..','..math.abs(-9)..','..math.max(1,9)..','..math.min(1,9))",
+    "local co=coroutine.create(function(n) for i=1,n do coroutine.yield(i*i) end return 'done' end)\nlocal out={} while coroutine.status(co)~='dead' do local ok,v=coroutine.resume(co,4) if ok and v then out[#out+1]=tostring(v) end end\nreturn table.concat(out,',')",
+    "local ok,err=pcall(function() error('caught_err') end)\nlocal ok2,res=xpcall(function() return 99 end, function(e) return e end)\ncollectgarbage('collect')\nreturn tostring(ok)..':'..tostring(ok2)..':'..tostring(res)..':'..type(ok)..':'..tonumber('42')..':'..select('#',1,2,3)",
+    "local sum=0 for p,c in utf8.codes('Hi') do sum=sum+c end return utf8.len('Hello')..':'..sum",
+    "local x = 1 + * 2",
+    "error('janus_lua_boom')",
+    "local a=nil return a.x",
+  ];
+  for (const s of scripts) run(s);
+  const hits=new Uint8Array(ex.memory.buffer, ex.janus_pgo_ptr()>>>0, ex.janus_pgo_len()>>>0);
+  const idx=[]; for(let i=0;i<hits.length;i++) if(hits[i]) idx.push(i);
+  console.log("PGO_HITS:"+idx.join(","));
+})();"""
+
+_PGO_TRACE_JQ18_JS = r"""
+const fs=require("fs"), assert=require("assert");
+(async()=>{
+  const m=await WebAssembly.compile(fs.readFileSync(process.argv[1]));
+  const {exports:ex}=await WebAssembly.instantiate(m,{});
+  const run=(f,j)=>{
+    const fb=Buffer.from(f), jb=Buffer.from(j);
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_filter_ptr()>>>0, fb.length).set(fb);
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_json_ptr()>>>0, jb.length).set(jb);
+    return ex.janus_wasm_run_jq(fb.length, jb.length)|0;
+  };
+  const cases=[
+    ["[.items[] | select(.score >= 10) | {n: .name, s: (.score * 2)}] | sort_by(-.s)", '{"items":[{"name":"alpha","score":7},{"name":"beta","score":15},{"name":"gamma","score":42},{"name":"delta","score":10}]}'],
+    ["keys | length", '{"z":1,"a":2,"m":3}'],
+    ["map(. + 1) | add", "[1,2,3,4,5]"],
+    ["group_by(.k) | map({k: .[0].k, n: length, sum: (map(.v)|add)})", '[{"k":"a","v":1},{"k":"b","v":2},{"k":"a","v":3}]'],
+    ["to_entries | map(.key + \"=\" + (.value|tostring)) | join(\",\")", '{"x":10,"y":true,"z":null}'],
+    ["from_entries", '[{"key":"a","value":1},{"key":"b","value":"hi"}]'],
+    ["unique | reverse | .[1:3]", "[3,1,2,1,4,2]"],
+    ["if .x > 5 then \"big\" elif .x == 5 then \"eq\" else \"small\" end", '{"x":5}'],
+    ["if .x > 5 then \"big\" else \"small\" end", '{"x":9}'],
+    ["reduce .[] as $x (0; . + $x)", "[10,20,30]"],
+    ["[.[] | tonumber] | [min, max, (add / length)]", '["1","2.5","4"]'],
+    ["ascii_downcase + \"|\" + ascii_upcase + \"|\" + (split(\",\") | join(\"-\"))", '"Ab,Cd"'],
+    ["has(\"a\"), contains({b:[2]}), type, empty", '{"a":1,"b":[1,2,3]}'],
+    ["walk(if type == \"number\" then . * 2 else . end)", '{"a":[1,{"b":2}],"c":"s"}'],
+    ["try (.a.b / 0) catch \"err\"", '{"a":1}'],
+    [".a // \"default\"", '{"b":2}'],
+    ["def fact: if . <= 1 then 1 else . * ((. - 1) | fact) end; fact", "6"],
+    ["del(.b) | .c = 99 | .a += 5", '{"a":1,"b":2}'],
+    ["flatten | indices(2)", "[[1,2],[2,3]]"],
+    [".items[ | invalid", "{}"],
+    [".", '{"broken": [1, 2'],
+  ];
+  for (const [f,j] of cases) run(f,j);
+  const hits=new Uint8Array(ex.memory.buffer, ex.janus_pgo_ptr()>>>0, ex.janus_pgo_len()>>>0);
+  const idx=[]; for(let i=0;i<hits.length;i++) if(hits[i]) idx.push(i);
+  console.log("PGO_HITS:"+idx.join(","));
+})();"""
+
+_PGO_TRACE_TCC_JS = r"""
+const fs=require("fs"), assert=require("assert");
+(async()=>{
+  const m=await WebAssembly.compile(fs.readFileSync(process.argv[1]));
+  const {exports:ex}=await WebAssembly.instantiate(m,{});
+  assert.strictEqual(ex.janus_wasm_run_version()|0, 0);
+  const srcs=[
+    "int add_nums(int a, int b) { return a + b; }\nint main(void) { return add_nums(20, 22); }\n",
+    "#define MUL(x,y) ((x)*(y))\nstruct S { int a; double b; char c[8]; };\nstatic int g = 7;\nint calc(int n) { int s=0; for(int i=0;i<n;i++) { switch(i&3){ case 0: s+=i; break; case 1: s-=i; break; default: s^=MUL(i,g); break; } } return s; }\ndouble fp(double x, float y) { return x * 1.5 + (double)y / 2.0; }\nint main(void) { struct S st = {1, 2.5, \"hi\"}; int *p = &st.a; return calc(*p + 5) + (int)fp(st.b, 3.0f); }\n",
+    "unsigned long long bits(unsigned long long x, unsigned y) { return ((x << 3) | (x >> 2)) ^ (x * y) + (x / (y | 1u)) + (x % (y | 1u)); }\nint ptrs(int *a, int n) { int r=0; while(n--) r += *a++; return r; }\n",
+    "int bad_syntax( { return ;",
+  ];
+  for (const s of srcs) {
+    const b=Buffer.from(s);
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_src_ptr()>>>0, b.length).set(b);
+    ex.janus_wasm_compile_c(b.length);
+  }
+  ex.janus_wasm_run_bad_flag();
+  const mfHdr=Buffer.from("#define MF_TAG 0x200\nint helper_mix(int a, int b);\n");
+  const mfAux=Buffer.from('#include "helper.h"\nint helper_mix(int a, int b) { return (a*31+b)^MF_TAG; }\n');
+  const mfMain=Buffer.from('#include "helper.h"\nint main(void) { return helper_mix(20, 22); }\n');
+  new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_src_ptr()>>>0, mfMain.length).set(mfMain);
+  new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_hdr_ptr()>>>0, mfHdr.length).set(mfHdr);
+  new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_aux_ptr()>>>0, mfAux.length).set(mfAux);
+  assert.strictEqual(ex.janus_wasm_compile_multifile(mfMain.length, mfHdr.length, mfAux.length)|0, 0);
+  const hits=new Uint8Array(ex.memory.buffer, ex.janus_pgo_ptr()>>>0, ex.janus_pgo_len()>>>0);
+  const idx=[]; for(let i=0;i<hits.length;i++) if(hits[i]) idx.push(i);
+  console.log("PGO_HITS:"+idx.join(","));
+})();"""
+
 def run_heavy(targets: List[str], force: bool = False) -> List[Dict[str, Any]]:
     from janus_aot.parser_fuzzer_and_host_proxies import safe_load_driver_bytes
     from janus_aot.lift_x64 import lift_x64_driver
@@ -2747,7 +2846,7 @@ def run_heavy(targets: List[str], force: bool = False) -> List[Dict[str, Any]]:
                 lift = lift_x64_driver(drv, prefix="lua54", strict=True, embed_image=False)
                 tail = _build_lua54_wasm_tail(drv)
                 out = WASM_DIR / "alpine_lua54_upstream.wasm"
-                r = _compile_sharded_wasm(tag="lua54", drv=drv, lifted_c=lift.c_source, prefix="lua54", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=8, prune_switches=True)
+                r = _compile_sharded_wasm(tag="lua54", drv=drv, lifted_c=lift.c_source, prefix="lua54", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=8, prune_switches=True, raw_binary_bytes=raw, pgo_trace_js=_PGO_TRACE_LUA54_JS)
                 results.append(_commit(r, out, "lua54"))
             elif name == "tcc":
                 raw = fetch_verified_upstream_win64_tcc()
@@ -2755,7 +2854,7 @@ def run_heavy(targets: List[str], force: bool = False) -> List[Dict[str, Any]]:
                 lift = lift_x64_driver(drv, prefix="tcc_win64", strict=True, embed_image=False)
                 tail = _build_tcc_wasm_tail(drv)
                 out = WASM_DIR / "win64_tcc_upstream.wasm"
-                r = _compile_sharded_wasm(tag="tcc", drv=drv, lifted_c=lift.c_source, prefix="tcc_win64", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=8, prune_switches=True, raw_binary_bytes=raw)
+                r = _compile_sharded_wasm(tag="tcc", drv=drv, lifted_c=lift.c_source, prefix="tcc_win64", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=8, prune_switches=True, raw_binary_bytes=raw, pgo_trace_js=_PGO_TRACE_TCC_JS)
                 results.append(_commit(r, out, "tcc"))
             elif name == "macos_minisign":
                 _, x64_slice = fetch_verified_macos_minisign()
@@ -2806,7 +2905,7 @@ def run_heavy(targets: List[str], force: bool = False) -> List[Dict[str, Any]]:
                 lift = lift_x64_driver(drv, prefix="jq18", strict=True, embed_image=False)
                 tail = _build_jq18_wasm_tail(drv)
                 out = WASM_DIR / "alpine_jq18_upstream.wasm"
-                r = _compile_sharded_wasm(tag="jq18", drv=drv, lifted_c=lift.c_source, prefix="jq18", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=10, trim_text=False, prune_switches=True)
+                r = _compile_sharded_wasm(tag="jq18", drv=drv, lifted_c=lift.c_source, prefix="jq18", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=10, trim_text=False, prune_switches=True, raw_binary_bytes=raw, pgo_trace_js=_PGO_TRACE_JQ18_JS)
                 results.append(_commit(r, out, "jq18"))
             else:
                 raise ValueError(f"Unknown heavy target: {name}")

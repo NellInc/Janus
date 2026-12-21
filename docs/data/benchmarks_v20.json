@@ -1181,7 +1181,7 @@
     {
       "subsystem": "Sub-30 MB Web Showcase & Lighthouse 12.8.2",
       "receipt": "benchmarks/v20_lighthouse_receipt.json",
-      "outcome": "142 WASMs compacted to 29.92 MB (-36.1%, 0 -tnh), 209.2 KB eager JS; Desktop Perf 100 / A11y 100 / BP 100 / SEO 100; Mobile Perf 98 / A11y 100"
+      "outcome": "142 WASMs compacted to 29.75 MB (-36.4%, 0 -tnh), 209.2 KB eager JS; Desktop Perf 100 / A11y 100 / BP 100 / SEO 100; Mobile Perf 98 / A11y 100"
     },
     {
       "subsystem": "Local macOS ARM64 Developer ID Codesign",

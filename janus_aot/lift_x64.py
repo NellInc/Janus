@@ -79,6 +79,7 @@ _X64_SSE_HELPERS = r'''#ifndef JANUS_X64_SSE_HELPERS_DEFINED
 #define janus_x64_st (c->fp_st)
 #define janus_x64_st_top (c->fp_st_top)
 #define janus_x64_fsw (c->fp_fsw)
+#define janus_x64_fcw (c->fp_fcw)
 
 /* CVT uses default nearest-even; CVTT truncates. No out-of-range C casts. */
 static JANUS_X64_UNUSED uint64_t x64_cvt_int(janus_x64_cpu_t *c, double v, int bits, int truncate) {
@@ -710,7 +711,7 @@ def discover_x64_blocks(
                         if op0.type == X.X86_OP_IMM:
                             add_seed(op0.imm & 0xFFFFFFFFFFFFFFFF)
                     break
-                if base_mn in JCC_MAP or base_mn in ("loop", "loope", "loopne", "jrcxz", "jecxz"):
+                if base_mn in JCC_MAP or base_mn in ("loop", "loope", "loopz", "loopne", "loopnz", "jrcxz", "jecxz"):
                     if ins.cs_insn.operands and ins.cs_insn.operands[0].type == X.X86_OP_IMM:
                         add_seed(ins.cs_insn.operands[0].imm & 0xFFFFFFFFFFFFFFFF)
                     add_seed(next_va)
@@ -736,6 +737,23 @@ def discover_x64_blocks(
                 return True
         return False
 
+    # PE32+ binaries (especially MinGW-w64 without .pdata) store CRT/TLS/callback function pointers
+    # in .data/.rdata/.CRT/.tls; seed valid non-mid-instruction code pointers into the fixed point.
+    if driver.fmt.startswith("PE"):
+        for sec in driver.sections:
+            if sec.name in (".data", ".rdata", ".CRT", ".tls") and sec.vsize >= 8:
+                soff = sec.vaddr - driver.image_base
+                if 0 <= soff and soff + sec.vsize <= len(driver.image):
+                    for o in range(0, sec.vsize - 7, 8):
+                        cand_va = int.from_bytes(driver.image[soff + o:soff + o + 8], "little")
+                        if (
+                            driver.is_code_va(cand_va)
+                            and cand_va not in leaders
+                            and not _is_mid_insn(cand_va)
+                        ):
+                            add_seed(cand_va)
+        drain_queue()
+
     # Recover intra-function MSVC x64 switch-table targets AND RIP-relative leaf callbacks (`lea reg, [rip+disp]`)
     def _looks_like_leaf_code(va: int) -> bool:
         if not driver.is_code_va(va):
@@ -756,8 +774,12 @@ def discover_x64_blocks(
             if ci is None:
                 return False
             _p, bm = _strip_prefix_mn(ci.mnemonic)
-            if bm in ("int3", "ud2", "hlt") or bm.startswith("f"):
+            if bm in ("int3", "ud2", "hlt", "cli", "sti", "sldt", "retf") or bm.startswith("f"):
                 return False
+            if bm == "call" and ci.cs_insn.operands and ci.cs_insn.operands[0].type == X.X86_OP_IMM:
+                ctgt = ci.cs_insn.operands[0].imm & 0xFFFFFFFFFFFFFFFF
+                if driver.is_code_va(ctgt):
+                    return True
             if bm in ("ret", "jmp"):
                 return True
             cur += ci.size
@@ -795,7 +817,114 @@ def discover_x64_blocks(
             scan_va += ni.size
         return False
 
+    # Recover GCC/Clang x86-64 PIC 32-bit relative switch jump tables with bound checks:
+    #   lea reg_tbl, [rip + disp]  -> best_tbl
+    #   ... (cmp/and idx, bound) ...
+    #   movsxd reg_off, dword ptr [reg_tbl + idx*4]
+    #   add reg_off, reg_tbl
+    #   jmp reg_off
     jump_table_ranges: List[Tuple[int, int]] = []
+
+    def _recover_pic_jump_tables() -> int:
+        lea_by_reg: Dict[int, List[Tuple[int, int]]] = {}
+        for va, ins in sorted(insns.items()):
+            cs = ins.cs_insn
+            if ins.mnemonic == "lea" and len(cs.operands) == 2:
+                op0, op1 = cs.operands
+                if op0.type == X.X86_OP_REG and op1.type == X.X86_OP_MEM and op1.mem.base == X.X86_REG_RIP:
+                    lea_by_reg.setdefault(op0.reg, []).append((va, (va + ins.size + op1.mem.disp) & 0xFFFFFFFFFFFFFFFF))
+        added_jt = 0
+        sorted_vas = sorted(insns)
+        jt_sites: List[Tuple[int, int, int, bool]] = []
+        for idx_i, va in enumerate(sorted_vas):
+            ins = insns[va]
+            cs = ins.cs_insn
+            if ins.mnemonic != "movsxd" or len(cs.operands) != 2:
+                continue
+            op0, op1 = cs.operands
+            if not (op0.type == X.X86_OP_REG and op1.type == X.X86_OP_MEM and op1.mem.scale == 4 and op1.mem.base != 0):
+                continue
+            add_idx = -1
+            jmp_found = False
+            for fwd in range(1, 8):
+                if idx_i + fwd >= len(sorted_vas):
+                    break
+                ni = insns[sorted_vas[idx_i + fwd]]
+                if ni.address - va > 0x40:
+                    break
+                if add_idx < 0:
+                    if (
+                        ni.mnemonic == "add"
+                        and len(ni.cs_insn.operands) == 2
+                        and ni.cs_insn.operands[0].type == X.X86_OP_REG
+                        and ni.cs_insn.operands[0].reg == op0.reg
+                    ):
+                        add_idx = idx_i + fwd
+                    elif ni.mnemonic in ("jmp", "ret", "call") or ni.mnemonic in JCC_MAP:
+                        break
+                else:
+                    if (
+                        ni.mnemonic == "jmp"
+                        and len(ni.cs_insn.operands) == 1
+                        and ni.cs_insn.operands[0].type == X.X86_OP_REG
+                        and ni.cs_insn.operands[0].reg == op0.reg
+                    ):
+                        jmp_found = True
+                        break
+                    elif ni.mnemonic in ("jmp", "ret", "call") or ni.mnemonic in JCC_MAP:
+                        break
+            if not jmp_found:
+                continue
+            cands = lea_by_reg.get(op1.mem.base, [])
+            best_tbl = None
+            for lva, tva in cands:
+                if lva < va and (va - lva) <= 0x2000:
+                    best_tbl = tva
+            if best_tbl is None or not driver.va_in_image(best_tbl):
+                continue
+            max_cnt = 128
+            has_bound = False
+            for back in range(1, 24):
+                if idx_i - back >= 0:
+                    prev = insns[sorted_vas[idx_i - back]]
+                    if prev.address < va - 0x60:
+                        break
+                    if prev.mnemonic in ("cmp", "and") and len(prev.cs_insn.operands) == 2 and prev.cs_insn.operands[1].type == X.X86_OP_IMM:
+                        bnd = prev.cs_insn.operands[1].imm
+                        if 0 < bnd <= 512:
+                            max_cnt = bnd + 1
+                            has_bound = True
+                            break
+            jt_sites.append((va, best_tbl, max_cnt, has_bound))
+
+        all_tbl_starts = {t for _, t, _, _ in jt_sites}
+        for va, best_tbl, max_cnt, has_bound in jt_sites:
+            max_dist = 0x40000 if has_bound else 0x4000
+            valid_n = 0
+            for ti in range(max_cnt):
+                ent_va = best_tbl + ti * 4
+                if ti > 0 and ent_va in all_tbl_starts:
+                    break
+                if not driver.va_in_image(ent_va + 3):
+                    break
+                raw_u32 = driver.read_u32(ent_va)
+                s_off = raw_u32 - 0x100000000 if (raw_u32 & 0x80000000) else raw_u32
+                tgt = (best_tbl + s_off) & 0xFFFFFFFFFFFFFFFF
+                if not driver.is_code_va(tgt) or abs(tgt - va) > max_dist or _is_mid_insn(tgt):
+                    break
+                valid_n += 1
+                if tgt not in leaders:
+                    add_seed(tgt)
+                    added_jt += 1
+            if valid_n >= 2 and driver.is_code_va(best_tbl):
+                jump_table_ranges.append((best_tbl, best_tbl + valid_n * 4))
+        return added_jt
+
+    for _jt_pass in range(4):
+        if not _recover_pic_jump_tables():
+            break
+        drain_queue()
+
     changed = True
     while changed:
         changed = False
@@ -804,35 +933,16 @@ def discover_x64_blocks(
                 if tgt not in leaders and not _is_mid_insn(tgt):
                     add_seed(tgt)
                     changed = True
-        # Pre-collect confirmed switch-table start VAs for large multi-export libraries so adjacent tables never bleed
-        all_tbl_vas: Set[int] = set()
-        if synth_fn_starts:
-            for _va, _ins in insns.items():
-                if _ins.mnemonic == "lea" and len(_ins.cs_insn.operands) == 2:
-                    _op1 = _ins.cs_insn.operands[1]
-                    if _op1.type == X.X86_OP_MEM and _op1.mem.base == X.X86_REG_RIP and _op1.mem.index == 0:
-                        _tv = (_ins.address + _ins.size + _op1.mem.disp) & 0xFFFFFFFFFFFFFFFF
-                        if driver.va_in_image(_tv) and (_tv & 3) == 0 and (_lea_has_nearby_ijmp(_ins) or driver.is_code_va(_tv)):
-                            all_tbl_vas.add(_tv)
-        sorted_tbl_vas = sorted(all_tbl_vas)
 
         for va, ins in list(insns.items()):
-            # Recover ELF64 & Mach-O Clang RIP-relative 32-bit signed jump tables (`lea reg, [rip + tbl]` + `movsxd`/`jmp`)
-            if ins.mnemonic == "lea" and len(ins.cs_insn.operands) == 2:
+            # Recover PE32+ (MinGW/GCC) RIP-relative 32-bit signed jump tables (`lea reg, [rip + tbl]`)
+            if driver.fmt.startswith("PE") and ins.mnemonic == "lea" and len(ins.cs_insn.operands) == 2:
                 op1 = ins.cs_insn.operands[1]
                 if op1.type == X.X86_OP_MEM and op1.mem.base == X.X86_REG_RIP and op1.mem.index == 0:
                     tbl_va = (ins.address + ins.size + op1.mem.disp) & 0xFFFFFFFFFFFFFFFF
-                    allow_tbl = (not synth_fn_starts) or _lea_has_nearby_ijmp(ins) or driver.is_code_va(tbl_va)
-                    if allow_tbl and driver.va_in_image(tbl_va) and (tbl_va & 3) == 0:
-                        max_ents = 1024
-                        if sorted_tbl_vas:
-                            import bisect
-                            _tidx = bisect.bisect_right(sorted_tbl_vas, tbl_va)
-                            next_tbl_va = sorted_tbl_vas[_tidx] if _tidx < len(sorted_tbl_vas) else (tbl_va + 1024 * 4)
-                            max_ents = min(1024, max(0, (next_tbl_va - tbl_va) // 4))
-                        encl = _enclosing_fn(ins.address)
+                    if driver.va_in_image(tbl_va) and not driver.is_code_va(tbl_va):
                         cand: List[int] = []
-                        for i in range(max_ents):
+                        for i in range(256):
                             ent_va = tbl_va + i * 4
                             if not driver.va_in_image(ent_va + 3):
                                 break
@@ -841,20 +951,14 @@ def discover_x64_blocks(
                             if s_d == 0:
                                 break
                             tgt_rel = (tbl_va + s_d) & 0xFFFFFFFFFFFFFFFF
-                            if encl is not None and not (encl[0] <= tgt_rel < encl[1]):
-                                break
-                            if (
-                                driver.is_code_va(tgt_rel)
-                                and abs(tgt_rel - ins.address) < 0x100000
-                                and abs(tgt_rel - tbl_va) < 0x4000000
-                                and not _is_mid_insn(tgt_rel)
-                                and _disasm_one64(md, driver, tgt_rel) is not None
-                            ):
+                            if driver.is_code_va(tgt_rel) and abs(tgt_rel - ins.address) < 0x10000 and not _is_mid_insn(tgt_rel):
+                                ci = _disasm_one64(md, driver, tgt_rel)
+                                if ci is None or ci.mnemonic in ("int1", "int3", "ud2", "hlt", "cli", "sti", "sldt", "retf"):
+                                    break
                                 cand.append(tgt_rel)
                             else:
                                 break
                         if len(cand) >= 3:
-                            jump_table_ranges.append((tbl_va, tbl_va + len(cand) * 4))
                             for ct in cand:
                                 if ct not in leaders and not _is_mid_insn(ct):
                                     add_seed(ct)
@@ -865,7 +969,7 @@ def discover_x64_blocks(
                 if op0.type == X.X86_OP_MEM and op0.mem.scale == 8 and op0.mem.disp > 0 and op0.mem.base == 0:
                     tbl_va = op0.mem.disp & 0xFFFFFFFFFFFFFFFF
                     if driver.va_in_image(tbl_va):
-                        for i in range(64):
+                        for i in range(512):
                             ent_va = tbl_va + i * 8
                             if not driver.va_in_image(ent_va + 7):
                                 break
@@ -883,6 +987,8 @@ def discover_x64_blocks(
                     if tgt not in insns and tgt not in leaders and _looks_like_leaf_code(tgt):
                         add_seed(tgt)
                         changed = True
+        if _recover_pic_jump_tables():
+            changed = True
         if changed:
             drain_queue()
 
@@ -938,9 +1044,9 @@ def _ea_expr64(ins: DecodedX64Insn, op) -> str:
     m = op.mem
     parts: List[str] = []
     if m.segment == X.X86_REG_FS:
-        parts.append("janus_x64_fs_base")
+        parts.append("(c->fs_base ? c->fs_base : janus_x64_fs_base)")
     elif m.segment == X.X86_REG_GS:
-        parts.append("janus_x64_gs_base")
+        parts.append("(c->gs_base ? c->gs_base : janus_x64_gs_base)")
     if m.base == X.X86_REG_RIP:
         rip_next = (ins.address + ins.size + m.disp) & 0xFFFFFFFFFFFFFFFF
         parts.append(f"0x{rip_next:x}ull")
@@ -1122,9 +1228,9 @@ def _emit_insn_x64(
         lines.append("    for (unsigned _i = 0u; _i < 16u; ++_i) { janus_x64_ymm_hi_lo[_i] = 0ull; janus_x64_ymm_hi_hi[_i] = 0ull; }")
         return lines, False
     if mn in ("fninit", "finit"):
-        lines.append("    janus_x64_st_top = 0u; janus_x64_fsw = 0u; for (unsigned _i = 0u; _i < 8u; ++_i) janus_x64_st[_i] = 0.0;")
+        lines.append("    janus_x64_st_top = 0u; janus_x64_fsw = 0u; c->fp_cw_set = 1u; janus_x64_fcw = 0x037Fu; for (unsigned _i = 0u; _i < 8u; ++_i) janus_x64_st[_i] = 0.0;")
         return lines, False
-    if mn in ("int3", "ud2", "hlt"):
+    if mn in ("int3", "int", "ud2", "hlt"):
         lines.append(f"    c->rip = 0x{ins.address:x}ull; c->halted = 1; return;")
         return lines, True
     if mn == "syscall":
@@ -1541,13 +1647,13 @@ def _emit_insn_x64(
         return lines, True
 
     if mn == "call":
-        lines.append(f"    x64_push64(c, 0x{next_va:x}ull);")
         if ops[0].type == X.X86_OP_IMM:
+            lines.append(f"    x64_push64(c, 0x{next_va:x}ull);")
             tgt = ops[0].imm & 0xFFFFFFFFFFFFFFFF
             lines.append(f"    {_jump_to64(tgt, leaders, dispatch_fn)}")
         else:
             src_e, _ = _op_read64(ins, ops[0], force_bits=64)
-            lines.append(f"    c->rip = (uint64_t)({src_e}); JANUS_MUSTTAIL return {dispatch_fn}(c);")
+            lines.append(f"    {{ uint64_t _tgt = (uint64_t)({src_e}); x64_push64(c, 0x{next_va:x}ull); c->rip = _tgt; JANUS_MUSTTAIL return {dispatch_fn}(c); }}")
         return lines, True
 
     # ------------------------------------------------------------------
@@ -1607,7 +1713,7 @@ def _emit_insn_x64(
             lines.append(f"    janus_x64_mem_w64(c->bus, {_ea_expr64(ins, ops[0])}, janus_x64_xmm_lo[{s}]);")
         return lines, False
 
-    if mn in ("movaps", "movups", "movapd", "movupd", "movdqa", "movdqu") and len(ops) == 2:
+    if mn in ("movaps", "movups", "movapd", "movupd", "movdqa", "movdqu", "movntdq", "movntps", "movntpd") and len(ops) == 2:
         if ops[0].type == X.X86_OP_REG and ops[0].reg in XMM_REG_MAP:
             d = XMM_REG_MAP[ops[0].reg]
             lo_e, hi_e = _read_xmm128(ops[1])
@@ -2169,16 +2275,30 @@ def _emit_insn_x64(
             si = _st_idx(ops[-1]) if ops else 1
         lines.append(f"    {{ double _t = *x64_f87_reg(0u); *x64_f87_reg(0u) = *x64_f87_reg({si}u); *x64_f87_reg({si}u) = _t; }}")
         return lines, False
-    if mn in ("fcomi", "fcomip", "fucomi", "fucomip"):
+    if mn in ("fcomi", "fcomip", "fcompi", "fucomi", "fucomip", "fucompi"):
         si = _st_idx(ops[1]) if len(ops) == 2 else (_st_idx(ops[0]) if len(ops) == 1 else 1)
-        lines.append(f"    x64_ucomi_flags(c, *x64_f87_reg(0u), *x64_f87_reg({si}u));" + (" (void)x64_f87_pop();" if mn.endswith("p") else ""))
+        lines.append(f"    x64_ucomi_flags(c, *x64_f87_reg(0u), *x64_f87_reg({si}u));" + (" (void)x64_f87_pop();" if "p" in mn else ""))
         return lines, False
-    if mn in ("fcom", "fcomp", "fucom", "fucomp"):
+    if mn in ("fnstcw", "fstcw") and len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
+        lines.append(f"    janus_x64_mem_w16(c->bus, {_ea_expr64(ins, ops[0])}, (c->fp_cw_set ? janus_x64_fcw : 0x037Fu));")
+        return lines, False
+    if mn in ("fnstenv", "fstenv") and len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
+        ea = _ea_expr64(ins, ops[0])
+        lines.append(
+            f"    {{ uint64_t _ea = {ea}; for (uint64_t _i = 0u; _i < 28u; _i += 4u) janus_x64_mem_w32(c->bus, _ea + _i, 0u); "
+            f"janus_x64_mem_w16(c->bus, _ea, (c->fp_cw_set ? janus_x64_fcw : 0x037Fu)); janus_x64_mem_w16(c->bus, _ea + 8u, 0xFFFFu); }}"
+        )
+        return lines, False
+    if mn == "fldcw" and len(ops) == 1 and ops[0].type == X.X86_OP_MEM:
+        lines.append(f"    c->fp_cw_set = 1u; janus_x64_fcw = janus_x64_mem_r16(c->bus, {_ea_expr64(ins, ops[0])});")
+        return lines, False
+    if mn in ("fcom", "fcomp", "fcompp", "fucom", "fucomp", "fucompp"):
         rhs = _f87_read_mem(ops[0]) if (ops and ops[0].type == X.X86_OP_MEM) else f"*x64_f87_reg({_st_idx(ops[0]) if ops else 1}u)"
+        pops = " (void)x64_f87_pop(); (void)x64_f87_pop();" if mn.endswith("pp") else (" (void)x64_f87_pop();" if mn.endswith("p") else "")
         lines.append(
             f"    {{ double _a = *x64_f87_reg(0u), _b = {rhs}; janus_x64_fsw &= (uint16_t)~0x4500u; "
             f"if (_a != _a || _b != _b) janus_x64_fsw |= 0x4500u; else if (_a == _b) janus_x64_fsw |= 0x4000u; else if (_a < _b) janus_x64_fsw |= 0x0100u; }}"
-            + (" (void)x64_f87_pop();" if mn.endswith("p") else "")
+            + pops
         )
         return lines, False
     if mn in ("fnstsw", "fstsw") and len(ops) == 1:
@@ -2809,7 +2929,7 @@ def _emit_insn_x64(
         )
         return lines, False
 
-    if mn in ("pcmpeqd", "pcmpgtd", "pcmpeqb", "pcmpeqw", "pcmpeqq") and len(ops) == 2:
+    if mn in ("pcmpeqd", "pcmpgtd", "pcmpeqb", "pcmpeqw", "pcmpeqq", "pcmpgtw", "pcmpgtq") and len(ops) == 2:
         d = _xmm_idx(ops[0])
         lo_e, hi_e = _read_xmm128(ops[1])
         if mn in ("pcmpeqd", "pcmpgtd"):
@@ -2827,12 +2947,20 @@ def _emit_insn_x64(
                 f"janus_x64_xmm_lo[{d}] = (janus_x64_xmm_lo[{d}] == _slo) ? 0xFFFFFFFFFFFFFFFFull : 0ull; "
                 f"janus_x64_xmm_hi[{d}] = (janus_x64_xmm_hi[{d}] == _shi) ? 0xFFFFFFFFFFFFFFFFull : 0ull; }}"
             )
-        elif mn == "pcmpeqw":
+        elif mn == "pcmpgtq":
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}; "
+                f"janus_x64_xmm_lo[{d}] = ((int64_t)janus_x64_xmm_lo[{d}] > (int64_t)_slo) ? 0xFFFFFFFFFFFFFFFFull : 0ull; "
+                f"janus_x64_xmm_hi[{d}] = ((int64_t)janus_x64_xmm_hi[{d}] > (int64_t)_shi) ? 0xFFFFFFFFFFFFFFFFull : 0ull; }}"
+            )
+        elif mn in ("pcmpeqw", "pcmpgtw"):
+            op_s = "==" if mn == "pcmpeqw" else ">"
+            ct_s = "uint16_t" if mn == "pcmpeqw" else "int16_t"
             lines.append(
                 f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
                 f"for (unsigned _k = 0u; _k < 4u; ++_k) {{ unsigned _sh = _k * 16u; "
-                f"if (((janus_x64_xmm_lo[{d}] >> _sh) & 0xFFFFu) == ((_slo >> _sh) & 0xFFFFu)) _rlo |= 0xFFFFull << _sh; "
-                f"if (((janus_x64_xmm_hi[{d}] >> _sh) & 0xFFFFu) == ((_shi >> _sh) & 0xFFFFu)) _rhi |= 0xFFFFull << _sh; }} "
+                f"if (({ct_s})((janus_x64_xmm_lo[{d}] >> _sh) & 0xFFFFu) {op_s} ({ct_s})((_slo >> _sh) & 0xFFFFu)) _rlo |= 0xFFFFull << _sh; "
+                f"if (({ct_s})((janus_x64_xmm_hi[{d}] >> _sh) & 0xFFFFu) {op_s} ({ct_s})((_shi >> _sh) & 0xFFFFu)) _rhi |= 0xFFFFull << _sh; }} "
                 f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
             )
         else:
@@ -3524,6 +3652,116 @@ def _emit_insn_x64(
             )
         return lines, False
 
+    if mn == "xgetbv":
+        lines.append("    x64_w32(c, X64_RAX, 3u); x64_w32(c, X64_RDX, 0u);")
+        return lines, False
+
+    if mn == "pclmulqdq" and len(ops) == 3:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        imm = ops[2].imm & 0xFF
+        a_sel = f"janus_x64_xmm_hi[{d}]" if (imm & 0x01) else f"janus_x64_xmm_lo[{d}]"
+        b_sel = "_shi" if (imm & 0x10) else "_slo"
+        lines.append(
+            f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _a = {a_sel}, _b = {b_sel}, _rlo = 0ull, _rhi = 0ull; "
+            f"for (unsigned _k = 0u; _k < 64u; ++_k) {{ "
+            f"if ((_a >> _k) & 1ull) {{ _rlo ^= (_b << _k); if (_k) _rhi ^= (_b >> (64u - _k)); }} }} "
+            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+        )
+        return lines, False
+
+    if mn == "palignr" and len(ops) == 3:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        imm = ops[2].imm & 0xFF
+        lines.append(
+            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}; "
+            f"uint8_t _cat[32]; uint64_t _rlo = 0ull, _rhi = 0ull; "
+            f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
+            f"_cat[_i] = (uint8_t)(_slo >> (_i * 8u)); _cat[_i + 8u] = (uint8_t)(_shi >> (_i * 8u)); "
+            f"_cat[_i + 16u] = (uint8_t)(_dlo >> (_i * 8u)); _cat[_i + 24u] = (uint8_t)(_dhi >> (_i * 8u)); }} "
+            f"for (unsigned _i = 0u; _i < 8u; ++_i) {{ "
+            f"unsigned _i0 = _i + {imm}u, _i1 = _i + 8u + {imm}u; "
+            f"uint8_t _b0 = (_i0 < 32u) ? _cat[_i0] : 0u; uint8_t _b1 = (_i1 < 32u) ? _cat[_i1] : 0u; "
+            f"_rlo |= ((uint64_t)_b0) << (_i * 8u); _rhi |= ((uint64_t)_b1) << (_i * 8u); }} "
+            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+        )
+        return lines, False
+
+    if mn in ("psubusb", "psubusw", "paddusb", "paddusw") and len(ops) == 2:
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        eb = 8 if mn.endswith("b") else 16
+        em = 0xFF if eb == 8 else 0xFFFF
+        n = 64 // eb
+        is_sub = mn.startswith("psub")
+        op_body = "(_a > _b) ? (_a - _b) : 0u" if is_sub else f"((_a + _b) > {em}u) ? {em}u : (_a + _b)"
+        lines.append(
+            f"    {{ uint64_t _dlo = janus_x64_xmm_lo[{d}], _dhi = janus_x64_xmm_hi[{d}], _slo = {lo_e}, _shi = {hi_e}, _rlo = 0ull, _rhi = 0ull; "
+            f"for (unsigned _i = 0u; _i < {n}u; ++_i) {{ "
+            f"uint32_t _a = (uint32_t)((_dlo >> (_i * {eb}u)) & 0x{em:x}u), _b = (uint32_t)((_slo >> (_i * {eb}u)) & 0x{em:x}u); "
+            f"_rlo |= ((uint64_t)({op_body})) << (_i * {eb}u); "
+            f"_a = (uint32_t)((_dhi >> (_i * {eb}u)) & 0x{em:x}u); _b = (uint32_t)((_shi >> (_i * {eb}u)) & 0x{em:x}u); "
+            f"_rhi |= ((uint64_t)({op_body})) << (_i * {eb}u); }} "
+            f"janus_x64_xmm_lo[{d}] = _rlo; janus_x64_xmm_hi[{d}] = _rhi; }}"
+        )
+        return lines, False
+
+    if mn in ("sha256rnds2", "sha256msg1", "sha256msg2") and len(ops) in (2, 3):
+        d = _xmm_idx(ops[0])
+        lo_e, hi_e = _read_xmm128(ops[1])
+        if mn == "sha256rnds2":
+            wk_idx = _xmm_idx(ops[2]) if len(ops) == 3 else 0
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}, _shi = {hi_e}, _wlo = janus_x64_xmm_lo[{wk_idx}]; "
+                f"uint32_t _A = (uint32_t)(_shi >> 32), _B = (uint32_t)_shi, _E = (uint32_t)(_slo >> 32), _F = (uint32_t)_slo; "
+                f"uint32_t _C = x64_xmm_r32({d}u, 3u), _D = x64_xmm_r32({d}u, 2u), _G = x64_xmm_r32({d}u, 1u), _H = x64_xmm_r32({d}u, 0u); "
+                f"for (int _r = 0; _r < 2; ++_r) {{ uint32_t _wk = (uint32_t)(_wlo >> (_r * 32)); "
+                f"uint32_t _ch = (_E & _F) ^ ((~_E) & _G), _maj = (_A & _B) ^ (_A & _C) ^ (_B & _C); "
+                f"uint32_t _s0 = ((_A >> 2) | (_A << 30)) ^ ((_A >> 13) | (_A << 19)) ^ ((_A >> 22) | (_A << 10)); "
+                f"uint32_t _s1 = ((_E >> 6) | (_E << 26)) ^ ((_E >> 11) | (_E << 21)) ^ ((_E >> 25) | (_E << 7)); "
+                f"uint32_t _t1 = _H + _s1 + _ch + _wk, _t2 = _s0 + _maj; "
+                f"_H = _G; _G = _F; _F = _E; _E = _D + _t1; _D = _C; _C = _B; _B = _A; _A = _t1 + _t2; }} "
+                f"janus_x64_xmm_hi[{d}] = ((uint64_t)_A << 32) | (uint64_t)_B; "
+                f"janus_x64_xmm_lo[{d}] = ((uint64_t)_E << 32) | (uint64_t)_F; }}"
+            )
+        elif mn == "sha256msg1":
+            lines.append(
+                f"    {{ uint64_t _slo = {lo_e}; uint32_t _w[5] = {{ x64_xmm_r32({d}u, 0u), x64_xmm_r32({d}u, 1u), x64_xmm_r32({d}u, 2u), x64_xmm_r32({d}u, 3u), (uint32_t)_slo }}; "
+                f"for (unsigned _i = 0u; _i < 4u; ++_i) {{ uint32_t _x = _w[_i + 1u]; "
+                f"uint32_t _s0 = ((_x >> 7) | (_x << 25)) ^ ((_x >> 18) | (_x << 14)) ^ (_x >> 3); "
+                f"x64_xmm_w32({d}u, _i, _w[_i] + _s0); }} }}"
+            )
+        else:
+            lines.append(
+                f"    {{ uint64_t _shi = {hi_e}; uint32_t _w14 = (uint32_t)_shi, _w15 = (uint32_t)(_shi >> 32); "
+                f"uint32_t _s0 = ((_w14 >> 17) | (_w14 << 15)) ^ ((_w14 >> 19) | (_w14 << 13)) ^ (_w14 >> 10); "
+                f"uint32_t _w16 = x64_xmm_r32({d}u, 0u) + _s0; "
+                f"uint32_t _s1 = ((_w15 >> 17) | (_w15 << 15)) ^ ((_w15 >> 19) | (_w15 << 13)) ^ (_w15 >> 10); "
+                f"uint32_t _w17 = x64_xmm_r32({d}u, 1u) + _s1; "
+                f"uint32_t _s2 = ((_w16 >> 17) | (_w16 << 15)) ^ ((_w16 >> 19) | (_w16 << 13)) ^ (_w16 >> 10); "
+                f"uint32_t _w18 = x64_xmm_r32({d}u, 2u) + _s2; "
+                f"uint32_t _s3 = ((_w17 >> 17) | (_w17 << 15)) ^ ((_w17 >> 19) | (_w17 << 13)) ^ (_w17 >> 10); "
+                f"uint32_t _w19 = x64_xmm_r32({d}u, 3u) + _s3; "
+                f"janus_x64_xmm_lo[{d}] = ((uint64_t)_w17 << 32) | (uint64_t)_w16; "
+                f"janus_x64_xmm_hi[{d}] = ((uint64_t)_w19 << 32) | (uint64_t)_w18; }}"
+            )
+        return lines, False
+
+    if mn in ("loop", "loope", "loopz", "loopne", "loopnz") and len(ops) == 1 and ops[0].type == X.X86_OP_IMM:
+        tgt = ops[0].imm & 0xFFFFFFFFFFFFFFFF
+        fall = ins.address + ins.size
+        if mn == "loop":
+            cond = "(c->r[X64_RCX] != 0ull)"
+        elif mn in ("loope", "loopz"):
+            cond = "(c->r[X64_RCX] != 0ull && (c->rflags & X86_ZF))"
+        else:
+            cond = "(c->r[X64_RCX] != 0ull && !(c->rflags & X86_ZF))"
+        lines.append("    c->r[X64_RCX] -= 1ull;")
+        lines.append(f"    if ({cond}) {{ {_jump_to64(tgt, leaders, dispatch_fn)} }}")
+        lines.append(f"    {_jump_to64(fall, leaders, dispatch_fn)}")
+        return lines, True
+
     if mn == "cpuid":
         lines.append(
             "    { uint32_t _leaf = (uint32_t)c->r[X64_RAX], _sub = (uint32_t)c->r[X64_RCX]; "
@@ -3591,7 +3829,7 @@ def lift_x64_driver(
             blk.append(ins)
             next_va = va + ins.size
             _pfx, base_mn = _strip_prefix_mn(ins.mnemonic)
-            if base_mn in ("ret", "retf", "int3", "ud2", "hlt", "jmp", "call") or base_mn in JCC_MAP:
+            if base_mn in ("ret", "retf", "int3", "int", "ud2", "hlt", "jmp", "call", "loop", "loope", "loopz", "loopne", "loopnz", "jrcxz", "jecxz") or base_mn in JCC_MAP:
                 break
             if next_va in leader_set:
                 break
@@ -3758,7 +3996,7 @@ def lift_x64_sharded(
             blk.append(ins)
             next_va = va + ins.size
             _pfx, base_mn = _strip_prefix_mn(ins.mnemonic)
-            if base_mn in ("ret", "retf", "int3", "ud2", "hlt", "jmp", "call") or base_mn in JCC_MAP:
+            if base_mn in ("ret", "retf", "int3", "int", "ud2", "hlt", "jmp", "call", "loop", "loope", "loopz", "loopne", "loopnz", "jrcxz", "jecxz") or base_mn in JCC_MAP:
                 break
             if next_va in leader_set:
                 break

@@ -3257,11 +3257,18 @@ def run_wasm32_wasi_wasmtime(
     wt_ver = subprocess.run([wt, "--version"], capture_output=True, text=True, timeout=5).stdout.strip()
     stdout_bytes = proc.stdout or b""
     stderr_bytes = proc.stderr or b""
+    stderr_text = stderr_bytes.decode("utf-8", errors="replace")
+    trapped = (
+        proc.returncode < 0
+        or proc.returncode >= 126
+        or "wasm trap" in stderr_text.lower()
+        or "error: failed to run" in stderr_text.lower()
+    )
     return {
-        "passed": proc.returncode == 0,
+        "passed": not trapped,
         "exit_code": int(proc.returncode),
         "stdout": stdout_bytes.decode("utf-8", errors="replace"),
-        "stderr": stderr_bytes.decode("utf-8", errors="replace"),
+        "stderr": stderr_text,
         "tx_hex": stdout_bytes.hex(),
         "tx_len": len(stdout_bytes),
         "tx_ascii": _bytes_to_ascii_preview(stdout_bytes),

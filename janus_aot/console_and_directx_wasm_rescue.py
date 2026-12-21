@@ -1912,7 +1912,7 @@ def build_neogeo_skylance_wasm(
     p1_vecs = [struct.unpack(">I", p1[i : i + 4])[0] for i in range(0, 0x100, 4)]
     p1_roots = sorted(
         set(
-            [0x122, 0x128, 0x12E, 0x134, 0x40A, 0x426, 0x460, 0x47E, 0x4CC]
+            [0x122, 0x128, 0x12E, 0x134, 0x40A, 0x426, 0x460, 0x47E, 0x4CC, 0x2BB90]
             + [v for v in p1_vecs if 0x100 <= v < len(p1) and (v & 1) == 0]
         )
     )

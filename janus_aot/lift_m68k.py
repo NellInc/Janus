@@ -1709,7 +1709,7 @@ def discover_m68k_blocks(
                     entries: List[int] = []
                     for idx in range(max_entries):
                         eva = tbase + idx * 2
-                        if eva >= min_pos_tgt:
+                        if eva >= min_pos_tgt or (idx > 0 and eva in leaders):
                             break
                         w = _read_be16(drv, eva)
                         if w is None:

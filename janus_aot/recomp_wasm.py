@@ -915,7 +915,11 @@ def recomp_binary_to_wasm(
                     argv=argv,
                     preopens=preopens,
                 )
-                wt_ok = bool(wt_info.get("passed")) and (wt_info.get("stdout") == run_info.get("stdout"))
+                wt_ok = (
+                    bool(wt_info.get("passed"))
+                    and (wt_info.get("exit_code") == run_info.get("exit_code"))
+                    and (wt_info.get("stdout") == run_info.get("stdout"))
+                )
                 result["wasmtime_verify"] = wt_info
                 if wasip2_info and wasip2_info.get("component_built") and wasip2_info.get("component_path"):
                     cp = wasip2_info["component_path"]

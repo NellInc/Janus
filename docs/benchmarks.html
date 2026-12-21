@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JANUS-AOT v2.0.0 Benchmarks &amp; Formal Verification Dashboard</title>
-  <meta name="description" content="Reproducible JANUS-AOT v2.0.0 empirical benchmarks & formal proofs: direct LLVM-IR (1.284x native), WASM SIMD128 (13.80x-22.48x), 14-ISA external + 4-RM FP oracle (156,120 insns), 6-ISA CBMC 6.11.0 proofs (2,624 properties + 5/5 mutants), 6-surface LibFuzzer (358,596 runs), upstream WASI P2, sub-30 MB WASM showcase (29.92 MB, Lighthouse 100/98), and 10 upstream zero-import WASMs.">
+  <meta name="description" content="Reproducible JANUS-AOT v2.0.0 empirical benchmarks & formal proofs: direct LLVM-IR (1.284x native), WASM SIMD128 (13.80x-22.48x), 14-ISA external + 4-RM FP oracle (156,120 insns), 6-ISA CBMC 6.11.0 proofs (2,624 properties + 5/5 mutants), 6-surface LibFuzzer (358,596 runs), upstream WASI P2, sub-30 MB WASM showcase (29.75 MB, Lighthouse 100/98), and 10 upstream zero-import WASMs.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
@@ -102,7 +102,7 @@
           <div class="bench-kpi"><span class="bench-kpi-k">14-ISA External + 4-RM FP Oracle</span><span class="bench-kpi-v">156,120 insns</span><span class="bench-kpi-sub">768 trials, 0 mismatches, 14/14 ISA + FP mutations caught</span></div>
           <div class="bench-kpi"><span class="bench-kpi-k">6-ISA CBMC 6.11.0 Proofs</span><span class="bench-kpi-v">2,624 / 2,624</span><span class="bench-kpi-sub">x64/arm64/pdp11/rv64/arm32/m68k + 5/5 mutants refuted</span></div>
           <div class="bench-kpi"><span class="bench-kpi-k">6-Surface C LibFuzzer (60s)</span><span class="bench-kpi-v">358,596 runs</span><span class="bench-kpi-sub">289 peak edges, 32 persistent seeds, 0 ASan/UBSan findings</span></div>
-          <div class="bench-kpi"><span class="bench-kpi-k">Sub-30 MB Web &amp; Lighthouse</span><span class="bench-kpi-v">29.92 MB (-36.1%)</span><span class="bench-kpi-sub">209.2 KB JS, LH 100/98 Perf, 100 A11y, 137/140 upstream</span></div>
+          <div class="bench-kpi"><span class="bench-kpi-k">Sub-30 MB Web &amp; Lighthouse</span><span class="bench-kpi-v">29.75 MB (-36.4%)</span><span class="bench-kpi-sub">209.2 KB JS, LH 100/98 Perf, 100 A11y, 137/140 upstream</span></div>
         </div>
 
         <h2 id="v20-receipts">0. JANUS-AOT v2.0.0 Verified Receipt Matrix</h2>

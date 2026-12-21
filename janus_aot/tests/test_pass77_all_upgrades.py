@@ -186,7 +186,8 @@ def _validate_pass77_frontend(
     )
 
     for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
-        assert re.search(rf"{re.escape(asset)}\?v=(7[7-9]|[89]\d|\d\d\d+)", idx), (
+        stem, ext = asset.rsplit(".", 1)
+        assert re.search(rf"(?:dist/)?{re.escape(stem)}(?:\.min)?\.{re.escape(ext)}\?v=(7[7-9]|[89]\d|\d\d\d+)", idx), (
             f"Missing Pass 77+ cache-busting query string (?v>=77) for {asset} in index.html"
         )
     for page_name, page_txt, assets in (
@@ -195,7 +196,8 @@ def _validate_pass77_frontend(
         ("paper.html", pap, ("styles.css", "navigation.js")),
     ):
         for asset in assets:
-            assert re.search(rf"{re.escape(asset)}\?v=(7[7-9]|[89]\d|\d\d\d+)", page_txt), (
+            stem, ext = asset.rsplit(".", 1)
+            assert re.search(rf"(?:dist/)?{re.escape(stem)}(?:\.min)?\.{re.escape(ext)}\?v=(7[7-9]|[89]\d|\d\d\d+)", page_txt), (
                 f"Missing Pass 77+ cache-busting (?v>=77) for {asset} in {page_name}"
             )
 

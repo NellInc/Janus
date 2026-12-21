@@ -76,7 +76,8 @@ def _validate_pass74_frontend(
     )
 
     for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
-        assert re.search(rf"{re.escape(asset)}\?v=(7[4-9]|[89]\d|\d\d\d+)", index_txt), (
+        stem, ext = asset.rsplit(".", 1)
+        assert re.search(rf"(?:dist/)?{re.escape(stem)}(?:\.min)?\.{re.escape(ext)}\?v=(7[4-9]|[89]\d|\d\d\d+)", index_txt), (
             f"Missing Pass 74+ cache-busting query string (?v>=74) for {asset}"
         )
 
@@ -320,7 +321,7 @@ def test_pass74_website_defaults_copy_afterburner_notices_and_mutation():
         )
     with pytest.raises(AssertionError, match=r"app\.js"):
         _validate_pass74_frontend(
-            re.sub(r"app\.js\?v=[^\"]+", "app.js", index_txt), app_txt, modules, html_cats,
+            re.sub(r"(?:dist/)?app(?:\.min)?\.js\?v=[^\"]+", "app.js", index_txt), app_txt, modules, html_cats,
         )
     with pytest.raises(AssertionError, match="setPointerCapture"):
         _validate_pass74_frontend(

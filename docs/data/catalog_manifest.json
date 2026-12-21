@@ -8,7 +8,7 @@
   "target_count": 144,
   "tab_count": 140,
   "wasm_file_count": 142,
-  "total_wasm_bytes": 29924184,
+  "total_wasm_bytes": 29752847,
   "shell_count": 13,
   "shell_keys": [
     "gba_arkanoid",
@@ -1045,8 +1045,8 @@
     },
     {
       "file": "alpine_jq18_upstream.wasm",
-      "bytes": 1089191,
-      "sha256": "f89684265325baabfa0b954ff73eaecf430dcaa4f981645178a187ba8570b95f",
+      "bytes": 710672,
+      "sha256": "16df24e4fb3f372168171eb178a64b89a19c15d42357b4a87007e5a765729a29",
       "matches_sums": true
     },
     {
@@ -1057,8 +1057,8 @@
     },
     {
       "file": "alpine_lua54_upstream.wasm",
-      "bytes": 683089,
-      "sha256": "76c1e9f5906413a9803f08093d9216139cf5c9842e85881763a4357b130214ff",
+      "bytes": 474585,
+      "sha256": "7c24eb902d09e235bf94d1006b0475f3b66018aa7d92e0417bc055f495fe636f",
       "matches_sums": true
     },
     {
@@ -1171,8 +1171,8 @@
     },
     {
       "file": "arm64_switch_tegra_maxwell_3d.wasm",
-      "bytes": 381253,
-      "sha256": "a4338bb571e8a82fb3a80bd3d41812685a68c1487965135c90c9fe93c40808e6",
+      "bytes": 381899,
+      "sha256": "68791b567a9716469196761a1f10ca24859cf8e4b503bcf6e792168ff7c67f56",
       "matches_sums": true
     },
     {
@@ -1327,8 +1327,8 @@
     },
     {
       "file": "m68k_genesis_ym2612_vdp_stress.wasm",
-      "bytes": 417771,
-      "sha256": "ac3c6ae80d25ef42d7e406c66260f8c7ec78cb5ca35b5b97cb43cd95034acd96",
+      "bytes": 463784,
+      "sha256": "bfb5991dec8ab795223b6f4efc09a5211fd1c4ac4def87c9480cea58ceece76f",
       "matches_sums": true
     },
     {
@@ -1339,8 +1339,8 @@
     },
     {
       "file": "m68k_neogeo_skylance.wasm",
-      "bytes": 782835,
-      "sha256": "95105afac5b908361faa90042a20c3e2a9718d966b7d1c833e3e61db81339e8b",
+      "bytes": 783025,
+      "sha256": "fbf77adb40e0e1427cf4f34d888f9d9d8e361c11cf4884601f2929a5b02576a1",
       "matches_sums": true
     },
     {
@@ -1393,8 +1393,8 @@
     },
     {
       "file": "mips_n64_r4300i_rdp_3d.wasm",
-      "bytes": 229504,
-      "sha256": "2ef0a2da5e86b220871ca8c61834599798c700cf3c948301cf4bfc501f29d70e",
+      "bytes": 260301,
+      "sha256": "04fdde09d7cb09ac2663200041589416da82e9aeb3066e8725d11103213b52ba",
       "matches_sums": true
     },
     {
@@ -1675,8 +1675,8 @@
     },
     {
       "file": "win64_tcc_upstream.wasm",
-      "bytes": 609029,
-      "sha256": "564bd6b0a1973c58de60a8e4c8f6b00758ee94cdba3b43ae2f3a5fd05b4dcbae",
+      "bytes": 276517,
+      "sha256": "c4271308a4bb464e5d55a7781915738257e12792ca1d3ea8870e3880fa9eec63",
       "matches_sums": true
     },
     {
@@ -1741,8 +1741,8 @@
     },
     {
       "file": "x86_3dfx_voodoo_glide2x.wasm",
-      "bytes": 182358,
-      "sha256": "d829b57fc70c1ae003bfb1913f1076d05bc968bb0eec96656ef61b959ed014a5",
+      "bytes": 405029,
+      "sha256": "d0ad21aba95718cb16e4c78ceaea0ca961af82478544bc61f0f2bc28b8852f8a",
       "matches_sums": true
     },
     {
@@ -1771,8 +1771,8 @@
     },
     {
       "file": "x86_gravis_gus_max_extreme.wasm",
-      "bytes": 87321,
-      "sha256": "c49bb94932cf861e652f2139de659d9071d167e1f8f265db28a7e736d9f6357c",
+      "bytes": 229851,
+      "sha256": "7c417e94f1a8a08122a23e11bb0355a0e6dd36ef466bbd05a27b5fa5a898713b",
       "matches_sums": true
     },
     {
@@ -1795,14 +1795,14 @@
     },
     {
       "file": "x86_roland_mt32_sc88_studio.wasm",
-      "bytes": 102125,
-      "sha256": "89a1f2bf07124b3b953cc7c561251dd03043a5fb86df3b879ad94e9f0093e791",
+      "bytes": 273646,
+      "sha256": "a0a409b8598513d5bfb4dbac26a87992f1961bb2320f2d5cb58659c3c558f668",
       "matches_sums": true
     },
     {
       "file": "x86_sbawe_32_64_emu8000.wasm",
-      "bytes": 605011,
-      "sha256": "40decdc3ae82b69e16b80d7bcbc7b76f8c35ce467056839504efd64a8e52bbe9",
+      "bytes": 738841,
+      "sha256": "ee68cd17f0414bd6f044490ebcf015b2cba497c22279f2219a2400b5f154eebb",
       "matches_sums": true
     },
     {

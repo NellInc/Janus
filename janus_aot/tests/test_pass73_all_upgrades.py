@@ -85,7 +85,8 @@ def _validate_pass73_frontend(index_txt: str, app_txt: str, modules: dict[str, d
     assert len(html_cats) >= 89, f"Expected >= 89 HTML demo tabs, got {len(html_cats)}"
 
     for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
-        assert re.search(rf"{re.escape(asset)}\?v=(7[3-9]|[89]\d|\d\d\d+)", index_txt), (
+        stem, ext = asset.rsplit(".", 1)
+        assert re.search(rf"(?:dist/)?{re.escape(stem)}(?:\.min)?\.{re.escape(ext)}\?v=(7[3-9]|[89]\d|\d\d\d+)", index_txt), (
             f"Missing cache-busting query string (?v>=73) for {asset}"
         )
 
@@ -262,7 +263,7 @@ def test_pass73_website_catalog_cache_bust_audio_hpf_pacing_and_mutation():
 
     # DEMONSTRATED MUTATION SENSITIVITY:
     with pytest.raises(AssertionError, match=r"app\.js"):
-        _validate_pass73_frontend(re.sub(r"app\.js\?v=[^\"]+", "app.js", index_txt), app_txt, modules, html_cats)
+        _validate_pass73_frontend(re.sub(r"(?:dist/)?app(?:\.min)?\.js\?v=[^\"]+", "app.js", index_txt), app_txt, modules, html_cats)
     mut_cats = dict(html_cats)
     mut_cats["atari2600_tia_beam_racing"] = "quantum"
     with pytest.raises(AssertionError, match="atari2600_tia_beam_racing"):

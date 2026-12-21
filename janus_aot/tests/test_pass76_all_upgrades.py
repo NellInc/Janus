@@ -177,14 +177,15 @@ def _validate_pass76_frontend(
     )
 
     for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
-        assert re.search(rf"{re.escape(asset)}\?v=(7[6-9]|[89]\d|\d\d\d+)", index_txt), (
+        stem, ext = asset.rsplit(".", 1)
+        assert re.search(rf"(?:dist/)?{re.escape(stem)}(?:\.min)?\.{re.escape(ext)}\?v=(7[6-9]|[89]\d|\d\d\d+)", index_txt), (
             f"Missing Pass 76+ cache-busting query string (?v>=76) for {asset}"
         )
 
-    assert re.search(r"<b>(11[6-9]|1[2-9]\d|[2-9]\d\d)</b>Live demos", index_txt), (
+    assert re.search(r"<b>(?:<!--[^>]*-->)?(11[6-9]|1[2-9]\d|[2-9]\d\d)(?:<!--[^>]*-->)?</b>Live demos", index_txt), (
         "Hero metric must advertise >= 116 live demos"
     )
-    assert re.search(r"Browse (11[6-9]|1[2-9]\d|[2-9]\d\d) demos", index_txt), (
+    assert re.search(r"Browse (?:<!--[^>]*-->)?(11[6-9]|1[2-9]\d|[2-9]\d\d)(?:<!--[^>]*-->)? demos", index_txt), (
         "Demo browser button must advertise Browse >= 116 demos"
     )
     idx_clean = re.sub(r"<!--.*?-->", "", index_txt, flags=re.S)
@@ -416,7 +417,8 @@ def test_pass76_headers_polish_invariants_notices_and_frontend_parity():
     if showcase_p.exists():
         sc_txt = showcase_p.read_text(encoding="utf-8")
         for asset in ("styles.css", "navigation.js"):
-            assert re.search(rf"{re.escape(asset)}\?v=(7[6-9]|[89]\d|\d\d\d+)", sc_txt), (
+            stem, ext = asset.rsplit(".", 1)
+            assert re.search(rf"(?:dist/)?{re.escape(stem)}(?:\.min)?\.{re.escape(ext)}\?v=(7[6-9]|[89]\d|\d\d\d+)", sc_txt), (
                 f"Missing Pass 76+ cache-busting (?v>=76) for {asset} in showcase.html"
             )
 

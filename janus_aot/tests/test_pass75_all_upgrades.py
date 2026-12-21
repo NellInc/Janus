@@ -91,14 +91,15 @@ def _validate_pass75_frontend(
     )
 
     for asset in ("styles.css", "navigation.js", "data/janus-data.js", "app.js"):
-        assert re.search(rf"{re.escape(asset)}\?v=(7[5-9]|[89]\d|\d\d\d+)", index_txt), (
+        stem, ext = asset.rsplit(".", 1)
+        assert re.search(rf"(?:dist/)?{re.escape(stem)}(?:\.min)?\.{re.escape(ext)}\?v=(7[5-9]|[89]\d|\d\d\d+)", index_txt), (
             f"Missing Pass 75+ cache-busting query string (?v>=75) for {asset}"
         )
 
-    assert re.search(r"<b>(10[4-9]|1[1-9]\d|[2-9]\d\d)</b>Live demos", index_txt), (
+    assert re.search(r"<b>(?:<!--[^>]*-->)?(10[4-9]|1[1-9]\d|[2-9]\d\d)(?:<!--[^>]*-->)?</b>Live demos", index_txt), (
         "Hero metric must advertise >= 104 live demos"
     )
-    assert re.search(r"Browse (10[4-9]|1[1-9]\d|[2-9]\d\d) demos", index_txt), (
+    assert re.search(r"Browse (?:<!--[^>]*-->)?(10[4-9]|1[1-9]\d|[2-9]\d\d)(?:<!--[^>]*-->)? demos", index_txt), (
         "Demo browser button must advertise Browse >= 104 demos"
     )
     assert "1998 Sun Ultra 60" in index_txt, "Sun Ultra 60 HTML tab must use accurate 1998 release year"
@@ -492,7 +493,8 @@ def test_pass75_roland_source_invariants_notices_and_frontend_parity():
     if showcase_p.exists():
         sc_txt = showcase_p.read_text(encoding="utf-8")
         for asset in ("styles.css", "navigation.js"):
-            assert re.search(rf"{re.escape(asset)}\?v=(7[5-9]|[89]\d|\d\d\d+)", sc_txt), (
+            stem, ext = asset.rsplit(".", 1)
+            assert re.search(rf"(?:dist/)?{re.escape(stem)}(?:\.min)?\.{re.escape(ext)}\?v=(7[5-9]|[89]\d|\d\d\d+)", sc_txt), (
                 f"Missing Pass 75+ cache-busting query string (?v>=75) for {asset} in showcase.html"
             )
 
@@ -506,7 +508,7 @@ def test_pass75_roland_source_invariants_notices_and_frontend_parity():
     # Demonstrated mutation sensitivity on _validate_pass75_frontend:
     with pytest.raises(AssertionError, match=r"app\.js"):
         _validate_pass75_frontend(
-            re.sub(r"app\.js\?v=[^\"]+", "app.js", index_txt), app_txt, modules, html_cats,
+            re.sub(r"(?:dist/)?app(?:\.min)?\.js\?v=[^\"]+", "app.js", index_txt), app_txt, modules, html_cats,
         )
     with pytest.raises(AssertionError, match="con6Audio"):
         _validate_pass75_frontend(

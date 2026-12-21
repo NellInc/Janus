@@ -209,7 +209,8 @@ def _validate_pass80_frontend(
         ("showcase.html", showcase_html, ("styles.css", "navigation.js")),
     ):
         for asset in assets:
-            if not re.search(rf"{re.escape(asset)}\?v=(8\d|9\d|\d\d\d+)", html):
+            stem, ext = asset.rsplit(".", 1)
+            if not re.search(rf"(?:dist/)?{re.escape(stem)}(?:\.min)?\.{re.escape(ext)}\?v=(8\d|9\d|\d\d\d+)", html):
                 errs.append(f"Missing ?v=80+ cache-buster for {asset} in {page_name}")
 
     if 'id="wasm-handheld-mount"' not in index_html:
@@ -343,7 +344,7 @@ def test_pass80_frontend_shells_vm_and_mutation_sensitivity():
 
     # Demonstrated fail-closed mutation sensitivity on frontend validator
     mut_no_css = _validate_pass80_frontend(
-        re.sub(r"handhelds\.css\?v=\w+", "removed.css", index_html),
+        re.sub(r"(?:dist/)?handhelds(?:\.min)?\.css\?v=\w+", "removed.css", index_html),
         explainer_html, paper_html, showcase_html, handhelds_css, handhelds_js, app_js,
     )
     assert mut_no_css and any("handhelds.css" in e for e in mut_no_css), mut_no_css

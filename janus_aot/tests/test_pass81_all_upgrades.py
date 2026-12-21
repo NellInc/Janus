@@ -137,7 +137,11 @@ def test_pass81_frontend_ux_mode_cycling_details_and_webgl_aa_af():
     assert "32,768 B ROM" in app and "262,144 B ROM" not in app, "SNES coindash.sfc ROM size inaccurate in app.js"
 
     # 5. Cache-busters bumped to ?v=81+ and SHA256SUMS exact parity (>= 133 entries)
-    assert re.search(r"styles\.css\?v=(8[1-9]|9\d|\d\d\d+)", idx) and re.search(r"app\.js\?v=(8[1-9]|9\d|\d\d\d+)", idx) and re.search(r"handhelds\.css\?v=(8[1-9]|9\d|\d\d\d+)", idx)
+    assert (
+        re.search(r"(?:dist/)?styles(?:\.min)?\.css\?v=(8[1-9]|9\d|\d\d\d+)", idx)
+        and re.search(r"(?:dist/)?app(?:\.min)?\.js\?v=(8[1-9]|9\d|\d\d\d+)", idx)
+        and re.search(r"(?:dist/)?handhelds(?:\.min)?\.css\?v=(8[1-9]|9\d|\d\d\d+)", idx)
+    )
     sums_lines = [ln.strip() for ln in (WASM_DIR / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines() if ln.strip()]
     wasm_files = list(WASM_DIR.glob("*.wasm"))
     assert len(sums_lines) >= 133 and len(sums_lines) == len(wasm_files), f"Expected SHA256SUMS parity with {len(wasm_files)} .wasm files, got {len(sums_lines)}"
