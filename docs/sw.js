@@ -1,17 +1,20 @@
-/* JANUS-AOT v1.6.0 Content-Addressed Offline WASM Service Worker.
+/* JANUS-AOT v2.0.0 Content-Addressed Offline WASM & Shell Service Worker.
  *
- * Caches ONLY immutable content-addressed `.wasm?v=<8-hex-sha>` assets under
- * CacheStorage (`janus-wasm-v1.6.0`) so repeat demo loads and offline replay
- * resolve in <20 ms while HTML, JS, CSS, JSON, and SHA256SUMS.txt remain live
- * network-first. Every cached response is still SHA-256 verified fail-closed
- * by WebCrypto inside `loadWasmModule()` before `WebAssembly.instantiate()`.
+ * 1. Cache-first for immutable content-addressed `.wasm?v=<8-hex-sha>` assets under
+ *    CacheStorage (`janus-wasm-v2.0.0`) so repeat demo loads resolve in <20 ms.
+ *    Every cached `.wasm` is still SHA-256 verified fail-closed by WebCrypto inside
+ *    `loadWasmModule()` before `WebAssembly.instantiate()`.
+ * 2. Network-first with offline cache fallback for same-origin shell assets
+ *    (`index.html`, `.css`, `.js`, `.json`, `.txt`) so repeat offline page reloads
+ *    succeed cleanly while live visits always receive fresh updates.
  *
  * License: Apache-2.0
  */
 "use strict";
 
-const CACHE_NAME = "janus-wasm-v1.6.0";
+const CACHE_NAME = "janus-wasm-v2.0.0";
 const VERSIONED_WASM_RE = /\/assets\/wasm\/[A-Za-z0-9_.-]+\.wasm$/;
+const SHELL_ASSET_RE = /\/($|index\.html$|(?:styles|handhelds|gba)\.css$|favicon\.ico$|dist\/[A-Za-z0-9_.-]+\.(?:js|css)$|js\/[A-Za-z0-9_.-]+\.js$|data\/[A-Za-z0-9_.-]+\.(?:json|js)$|assets\/(?:janus-hero-die(?:-sm)?\.(?:jpg|webp)|janus-iommu-plate\.(?:jpg|webp)|favicon[^/]*|apple-touch-icon\.png|wasm\/SHA256SUMS\.txt)$)/;
 const HEX8_RE = /^[a-f0-9]{8,64}$/i;
 
 self.addEventListener("install", (event) => {
@@ -41,21 +44,43 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.origin !== self.location.origin) return;
   const v = url.searchParams.get("v") || "";
-  if (!VERSIONED_WASM_RE.test(url.pathname) || !HEX8_RE.test(v)) return;
 
-  event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const hit = await cache.match(req);
-      if (hit && hit.ok) return hit;
-      const resp = await fetch(req);
-      if (resp && resp.ok && resp.status === 200) {
-        try {
-          await cache.put(req, resp.clone());
-        } catch (_) {
-          // Quota or opaque response errors never block live execution.
+  // 1. Content-addressed .wasm?v=<hex>: cache-first
+  if (VERSIONED_WASM_RE.test(url.pathname) && HEX8_RE.test(v)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const hit = await cache.match(req);
+        if (hit && hit.ok) return hit;
+        const resp = await fetch(req);
+        if (resp && resp.ok && resp.status === 200) {
+          try {
+            await cache.put(req, resp.clone());
+          } catch (_) {}
         }
-      }
-      return resp;
-    })
-  );
+        return resp;
+      })
+    );
+    return;
+  }
+
+  // 2. Same-origin app shell & metadata: network-first with offline cache fallback
+  if (SHELL_ASSET_RE.test(url.pathname)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        try {
+          const resp = await fetch(req);
+          if (resp && resp.ok && resp.status === 200) {
+            try {
+              await cache.put(req, resp.clone());
+            } catch (_) {}
+          }
+          return resp;
+        } catch (err) {
+          const hit = await cache.match(req) || await cache.match(url.pathname);
+          if (hit) return hit;
+          throw err;
+        }
+      })
+    );
+  }
 });

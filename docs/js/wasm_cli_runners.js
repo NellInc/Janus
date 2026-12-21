@@ -4,7 +4,7 @@
   const CLI_MODES = new Set([
     "win64_tcc", "macos_minisign", "alpine_bc", "alpine_zstd16",
     "alpine_libpng16", "mda_jx10", "alpine_lua54", "alpine_jq18",
-    "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip",
+    "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip", "libsodium_xxhash",
     "nic", "chacha20", "crc32", "posix_cli", "cli",
   ]);
   async function runCliMode(ctx) {
@@ -49,6 +49,35 @@
             `verdict:        ${ok ? "EXACT UPSTREAM WINDOWS PE32+ OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
           renderTccDataVis({ isVersion: true, isErr: !ok, outStr, calls, blocks, srcLen: 0, objLen: 0 });
+        } else if (actionMode === "tcc_multifile" && typeof ex.janus_wasm_compile_multifile === "function") {
+          const hdrText = "#ifndef HELPER_H\n#define HELPER_H\n#define JANUS_MF_TAG 0x200\nint helper_mix(int a, int b);\n#endif\n";
+          const auxText = '#include "helper.h"\nint helper_mix(int a, int b) { return (a * 31 + b) ^ JANUS_MF_TAG; }\n';
+          const mainText = '#include "helper.h"\nint main(void) { return helper_mix(20, 22); }\n';
+          const enc = new TextEncoder();
+          const mB = enc.encode(mainText), hB = enc.encode(hdrText), aB = enc.encode(auxText);
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_src_ptr() >>> 0, mB.length).set(mB);
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_hdr_ptr() >>> 0, hB.length).set(hB);
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_aux_ptr() >>> 0, aB.length).set(aB);
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_compile_multifile(mB.length, hB.length, aB.length) | 0;
+          const tExec1 = performance.now();
+          const objLen = ex.janus_wasm_get_obj_len() >>> 0;
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const calls = ex.janus_wasm_get_win32_calls() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+          const ok = rc === 0 && objLen >= 104 && faults === 0 && hErr === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? `MULTI-FILE COMPILED (${objLen} B 2x .o)` : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms 2-TU compile (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
+            `command:        i386-win32-tcc.exe -I. -c hello.c + helper.c (#include "helper.h")`,
+            `win32_bridge:   ${calls} KERNEL32.dll + msvcrt.dll IAT calls, ${blocks.toLocaleString()} executed blocks`,
+            `compiled_objs:  ${objLen} total ELF32 bytes across hello.o + helper.o`,
+            `verdict:        ${ok ? "MULTI-FILE C COMPILATION VERIFIED IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderTccDataVis({ isVersion: false, isErr: !ok, calls, blocks, srcLen: mB.length + hB.length + aB.length, objLen });
         } else {
           const srcText = actionMode === "tcc_syntax_err"
             ? "int broken(void) { return 1 + ; }\n"
@@ -890,6 +919,40 @@
           formatHexDump(frame),
         ].join("\n");
         renderPdp11NicDataVis({ frame: frame.slice(), ascii, mmio, blocks });
+      } else if (spec.mode === "libsodium_xxhash") {
+        const text = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+        const encoded = new TextEncoder().encode(text);
+        const cap = ex.janus_wasm_get_input_cap() >>> 0;
+        const slice = encoded.slice(0, cap);
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr() >>> 0, slice.length).set(slice);
+        const tRun0 = performance.now();
+        const rc = ex.janus_wasm_run_crypto(slice.length, 1) | 0;
+        const tExec1 = performance.now();
+        const ctBytes = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_ct_ptr() >>> 0, slice.length).slice();
+        const decBytes = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_dec_ptr() >>> 0, slice.length).slice();
+        const ctHex = Array.from(ctBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+        const rtText = new TextDecoder().decode(decBytes);
+        const h32 = (ex.janus_wasm_get_xxh32() >>> 0).toString(16).padStart(8, "0");
+        const h64 = ((BigInt(ex.janus_wasm_get_xxh64_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_xxh64_lo() >>> 0)).toString(16).padStart(16, "0");
+        const h64Ct = ((BigInt(ex.janus_wasm_get_xxh64_ct_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_xxh64_ct_lo() >>> 0)).toString(16).padStart(16, "0");
+        const rfcOk = (ex.janus_wasm_get_rfc_ok() >>> 0) === 1;
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const ok = rc === 0 && rfcOk && rtText === text && faults === 0 && hErr === 0;
+        wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = ok ? "RFC 8439 + XXH32/64 BIT-EXACT · WASM" : "VERIFY FAILED";
+        wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms crypto+hash (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `module:           ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
+          `upstream_code:    jedisct1/libsodium chacha20_ref.c (ISC) + Cyan4973/xxHash xxhash.h (BSD-2)`,
+          `plaintext:        ${slice.length} UTF-8 bytes ("${text.slice(0, 64)}${text.length > 64 ? "..." : ""}")`,
+          `xxhash32:         0x${h32}  |  xxhash64(pt): 0x${h64}  |  xxhash64(ct): 0x${h64Ct}`,
+          `chacha20_ietf_ct: ${ctHex.slice(0, 64)}${ctHex.length > 64 ? "..." : ""}`,
+          `rfc8439_vec_242:  ${rfcOk ? "PASSED (6e2e359a2568f980...)" : "FAILED"}  |  decrypt_roundtrip: ${rtText === text ? "EXACT" : "MISMATCH"}`,
+          `verdict:          ${ok ? "EXACT BIT-FOR-BIT LIBSODIUM + XXHASH MATCH" : "DIVERGED"} (blocks=${blocks}, faults=${faults}, harden_err=${hErr})`,
+        ].join("\n");
+        renderChaCha20DataVis({ slice, ctBytes, ksBlock: ctBytes.slice(0, 64), ctHex, rtText, blocksEnc: blocks, match: ok });
       } else if (spec.mode === "chacha20") {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
         const encoded = new TextEncoder().encode(text);

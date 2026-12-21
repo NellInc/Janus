@@ -35,7 +35,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq clang lld
+          sudo apt-get install -y -qq clang libclang-rt-18-dev lld llvm
 
       - name: Install Homebrew LLVM for multi-ISA cross-compilation (macOS ARM64)
         if: runner.os == 'macOS'
@@ -117,6 +117,10 @@ jobs:
             janus_aot/tests/test_recomp_wasm_v13.py \
             janus_aot/tests/test_recomp_wasm_v14.py \
             janus_aot/tests/test_recomp_wasm_v15.py \
+            janus_aot/tests/test_v20_simd128.py \
+            janus_aot/tests/test_v20_cpp_dso_eh_and_mt.py \
+            janus_aot/tests/test_v20_wasip2_upstream_and_hosts.py \
+            janus_aot/tests/test_v20_llvm_ir_and_translator.py \
             janus_aot/tests/test_diff_oracle.py \
             janus_aot/tests/test_adversarial_redteam.py \
             tests/test_audit_regressions.py \
@@ -737,3 +741,6 @@ jobs:
 
       - name: Run desktop (1440x900) and mobile (390x844) Chromium QA on docs/
         run: node .github/scripts/qa_site_playwright.mjs docs
+
+      - name: Verify @nellinc/janus-aot-web local tarball consumer in headless Chromium
+        run: node scripts/qa_npm_browser.mjs packaging/npm docs/assets/wasm/pdp11_v7_1975.wasm

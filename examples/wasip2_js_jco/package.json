@@ -1,0 +1,15 @@
+{
+  "name": "janus-aot-wasip2-js-jco-example",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Transpile and execute a JANUS-AOT lifted WASI Preview 2 (.component.wasm) binary in Node.js 24 ESM via Bytecode Alliance jco.",
+  "scripts": {
+    "transpile": "jco transpile ./guest.component.wasm -o ./dist",
+    "start": "node ./run_component.mjs"
+  },
+  "dependencies": {
+    "@bytecodealliance/jco": "^1.15.0",
+    "@bytecodealliance/preview2-shim": "^0.17.0"
+  }
+}

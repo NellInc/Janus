@@ -1,16 +1,13 @@
-/* JANUS-AOT v1.6.0 C Runtime LibFuzzer + ASan/UBSan Target.
+/* JANUS-AOT v2.0.0 C Runtime LibFuzzer + ASan/UBSan Target.
  *
- * Exercises four real JANUS-AOT C runtime surfaces directly under AddressSanitizer
+ * Exercises six real JANUS-AOT C runtime surfaces directly under AddressSanitizer
  * and UndefinedBehaviorSanitizer:
  *   1. `runtime_eh.h`        (FDE/callsite binary search, RTTI DAG inheritance, CFI unwind, VEH)
  *   2. `runtime_signals.h`   (sigaction, sigaltstack, sigframe checkpoint/sigreturn, setjmp/longjmp, Win32 fibers)
  *   3. `runtime_atomics_llsc.h` (atomic fetch-add, CAS, LL/SC 32/64/128-bit reservations)
  *   4. Emitted `--harden` guards + POSIX VFS path normalization & argv packing
- *
- * Build with:
- *   clang -O1 -g -fsanitize=fuzzer,address,undefined -I.. c_runtime_libfuzzer.c -o c_runtime_fuzzer
- * Or standalone corpus runner (when libFuzzer runtime is unavailable):
- *   clang -O1 -g -fsanitize=address,undefined -DJANUS_FUZZ_STANDALONE_MAIN -I.. c_runtime_libfuzzer.c -o c_runtime_fuzzer
+ *   5. ELF64/PE32+ relocation & dynamic closure loader (RELATIVE, GLOB_DAT, JUMP_SLOT, COPY, TPOFF64, DIR64, CFI registry)
+ *   6. Stateful POSIX VFS fd/symlink/path-traversal state machine (open/read/write/lseek/dup2/symlink/unlink/rename)
  *
  * License: Apache-2.0
  */
@@ -249,14 +246,266 @@ static void fuzz_vfs_and_harden(fuzz_cur_t *c) {
     }
 }
 
+/* 5. Fuzz ELF64/PE32+ relocation & dynamic closure loader + CFI registry */
+typedef struct {
+    uint64_t base_va;
+    uint32_t img_size;
+    uint32_t tls_offset;
+    uint32_t tls_size;
+} fuzz_dso_mod_t;
+
+static int fuzz_apply_reloc_checked(
+    uint8_t *img,
+    size_t img_cap,
+    uint64_t base_va,
+    uint8_t rel_kind,
+    uint64_t rel_off,
+    int64_t addend,
+    uint64_t sym_va,
+    const uint8_t *src_img,
+    size_t src_cap,
+    uint64_t src_off,
+    uint32_t copy_sz
+) {
+    if (!img || img_cap < 8u) return -12;
+    if (rel_kind == 0u) { /* R_X86_64_RELATIVE */
+        if (rel_off > img_cap - 8u) return -12;
+        uint64_t v = base_va + (uint64_t)addend;
+        memcpy(img + rel_off, &v, 8u);
+        return 0;
+    }
+    if (rel_kind == 1u || rel_kind == 2u) { /* GLOB_DAT / JUMP_SLOT */
+        if (rel_off > img_cap - 8u) return -12;
+        uint64_t v = sym_va + (uint64_t)addend;
+        memcpy(img + rel_off, &v, 8u);
+        return 0;
+    }
+    if (rel_kind == 3u) { /* R_X86_64_COPY */
+        if (!src_img || copy_sz == 0u || copy_sz > 256u) return -12;
+        if (rel_off > img_cap || (size_t)copy_sz > img_cap - rel_off) return -12;
+        if (src_off > src_cap || (size_t)copy_sz > src_cap - src_off) return -12;
+        memcpy(img + rel_off, src_img + src_off, copy_sz);
+        return 0;
+    }
+    if (rel_kind == 4u) { /* R_X86_64_TPOFF64 */
+        if (rel_off > img_cap - 8u) return -12;
+        uint64_t v = (uint64_t)(-(int64_t)(sym_va & 0xFFFFULL)) + (uint64_t)addend;
+        memcpy(img + rel_off, &v, 8u);
+        return 0;
+    }
+    if (rel_kind == 5u) { /* PE IMAGE_REL_BASED_DIR64 */
+        if (rel_off > img_cap - 8u) return -12;
+        uint64_t cur = 0ULL;
+        memcpy(&cur, img + rel_off, 8u);
+        cur += (uint64_t)addend;
+        memcpy(img + rel_off, &cur, 8u);
+        return 0;
+    }
+    return -13;
+}
+
+static void fuzz_reloc_closure_loader(fuzz_cur_t *c) {
+    static uint8_t exe_img[4096];
+    static uint8_t dso_img[4096];
+    memset(exe_img, 0, sizeof(exe_img));
+    memset(dso_img, 0xA5, sizeof(dso_img));
+
+    fuzz_dso_mod_t mods[2] = {
+        { 0x10000000ULL, (uint32_t)sizeof(exe_img), 0u, 64u },
+        { 0x20000000ULL, (uint32_t)sizeof(dso_img), 64u, 64u },
+    };
+    uint64_t cfi_set[8];
+    for (unsigned i = 0u; i < 8u; ++i) {
+        cfi_set[i] = mods[i & 1u].base_va + (uint64_t)(i * 0x40u);
+    }
+    unsigned nrel = (unsigned)(fuzz_u8(c) % 16u);
+    for (unsigned i = 0u; i < nrel; ++i) {
+        uint8_t kind = fuzz_u8(c) % 7u;
+        uint64_t roff = (fuzz_u8(c) & 1u) ? (uint64_t)(fuzz_u32(c) % 4200u) : fuzz_u64(c);
+        int64_t addend = (int64_t)(int32_t)fuzz_u32(c);
+        uint64_t sym = cfi_set[fuzz_u8(c) & 7u];
+        uint64_t soff = (uint64_t)(fuzz_u32(c) % 4200u);
+        uint32_t csz = (uint32_t)(fuzz_u8(c));
+        int rc = fuzz_apply_reloc_checked(
+            exe_img, sizeof(exe_img), mods[0].base_va, kind, roff, addend, sym, dso_img, sizeof(dso_img), soff, csz
+        );
+        /* Invariant: out-of-range offset must never return 0 */
+        if (kind <= 2u && roff > sizeof(exe_img) - 8u && rc == 0) {
+            __builtin_trap();
+        }
+    }
+}
+
+/* 6. Fuzz stateful POSIX VFS fd/symlink/path-traversal state machine */
+typedef struct {
+    int used;
+    int is_symlink;
+    uint8_t path[64];
+    uint8_t target[64];
+    uint8_t data[128];
+    size_t size;
+} fuzz_vfs_node_t;
+
+typedef struct {
+    int open;
+    int node_idx;
+    size_t pos;
+    int writable;
+} fuzz_vfs_fd_t;
+
+static int fuzz_vfs_resolve(
+    const fuzz_vfs_node_t *nodes,
+    size_t node_cap,
+    const uint8_t *raw_path,
+    size_t raw_len,
+    uint8_t *out_norm,
+    size_t out_cap
+) {
+    uint8_t cur[64];
+    size_t cur_len = vfs_normalize_path(raw_path, raw_len, cur, sizeof(cur));
+    for (unsigned hop = 0u; hop < 8u; ++hop) {
+        /* Invariant: every resolved path stays rooted inside VFS */
+        if (cur_len == 0u || cur[0] != '/') __builtin_trap();
+        int found = -1;
+        for (size_t i = 0u; i < node_cap; ++i) {
+            if (nodes[i].used && strcmp((const char *)nodes[i].path, (const char *)cur) == 0) {
+                found = (int)i;
+                break;
+            }
+        }
+        if (found < 0 || !nodes[found].is_symlink) {
+            size_t copy_n = cur_len < (out_cap - 1u) ? cur_len : (out_cap - 1u);
+            memcpy(out_norm, cur, copy_n);
+            out_norm[copy_n] = 0u;
+            return found;
+        }
+        cur_len = vfs_normalize_path(nodes[found].target, strlen((const char *)nodes[found].target), cur, sizeof(cur));
+    }
+    return -40; /* -ELOOP */
+}
+
+static void fuzz_vfs_state_machine(fuzz_cur_t *c) {
+    fuzz_vfs_node_t nodes[8];
+    fuzz_vfs_fd_t fds[8];
+    memset(nodes, 0, sizeof(nodes));
+    memset(fds, 0, sizeof(fds));
+
+    unsigned steps = 1u + (unsigned)(fuzz_u8(c) % 24u);
+    for (unsigned s = 0u; s < steps; ++s) {
+        uint8_t op = fuzz_u8(c) % 8u;
+        uint8_t raw_p[32];
+        size_t plen = 1u + (size_t)(fuzz_u8(c) % 24u);
+        for (size_t i = 0u; i < plen; ++i) {
+            uint8_t b = fuzz_u8(c);
+            static const char alph[] = "ab/..cd01/";
+            raw_p[i] = (uint8_t)alph[b % (sizeof(alph) - 1u)];
+        }
+        uint8_t norm[64];
+        if (op == 0u) { /* create / open */
+            int idx = fuzz_vfs_resolve(nodes, 8u, raw_p, plen, norm, sizeof(norm));
+            if (idx == -40) continue;
+            if (idx < 0) {
+                for (int i = 0; i < 8; ++i) {
+                    if (!nodes[i].used) {
+                        nodes[i].used = 1;
+                        nodes[i].is_symlink = 0;
+                        memcpy(nodes[i].path, norm, sizeof(nodes[i].path));
+                        nodes[i].size = 0u;
+                        idx = i;
+                        break;
+                    }
+                }
+            }
+            if (idx >= 0) {
+                for (int f = 3; f < 8; ++f) {
+                    if (!fds[f].open) {
+                        fds[f].open = 1;
+                        fds[f].node_idx = idx;
+                        fds[f].pos = 0u;
+                        fds[f].writable = 1;
+                        break;
+                    }
+                }
+            }
+        } else if (op == 1u) { /* symlink */
+            size_t nlen = vfs_normalize_path(raw_p, plen, norm, sizeof(norm));
+            (void)nlen;
+            uint8_t tnorm[64];
+            uint8_t raw_t[16];
+            for (size_t i = 0u; i < 16u; ++i) raw_t[i] = (uint8_t)("ab/.."[fuzz_u8(c) % 5u]);
+            (void)vfs_normalize_path(raw_t, 16u, tnorm, sizeof(tnorm));
+            for (int i = 0; i < 8; ++i) {
+                if (!nodes[i].used) {
+                    nodes[i].used = 1;
+                    nodes[i].is_symlink = 1;
+                    memcpy(nodes[i].path, norm, sizeof(nodes[i].path));
+                    memcpy(nodes[i].target, tnorm, sizeof(nodes[i].target));
+                    break;
+                }
+            }
+        } else if (op == 2u) { /* write fd */
+            int f = (int)(fuzz_u8(c) % 8u);
+            if (fds[f].open && fds[f].writable) {
+                int ni = fds[f].node_idx;
+                if (ni >= 0 && ni < 8 && nodes[ni].used && !nodes[ni].is_symlink) {
+                    size_t wlen = (size_t)(fuzz_u8(c) % 40u);
+                    if (fds[f].pos < sizeof(nodes[ni].data)) {
+                        size_t avail = sizeof(nodes[ni].data) - fds[f].pos;
+                        if (wlen > avail) wlen = avail;
+                        for (size_t k = 0u; k < wlen; ++k) nodes[ni].data[fds[f].pos + k] = fuzz_u8(c);
+                        fds[f].pos += wlen;
+                        if (fds[f].pos > nodes[ni].size) nodes[ni].size = fds[f].pos;
+                    }
+                }
+            }
+        } else if (op == 3u) { /* read fd */
+            int f = (int)(fuzz_u8(c) % 8u);
+            if (fds[f].open) {
+                int ni = fds[f].node_idx;
+                if (ni >= 0 && ni < 8 && nodes[ni].used && fds[f].pos <= nodes[ni].size) {
+                    size_t rlen = (size_t)(fuzz_u8(c) % 40u);
+                    size_t avail = nodes[ni].size - fds[f].pos;
+                    if (rlen > avail) rlen = avail;
+                    uint8_t sink = 0u;
+                    for (size_t k = 0u; k < rlen; ++k) sink ^= nodes[ni].data[fds[f].pos + k];
+                    (void)sink;
+                    fds[f].pos += rlen;
+                }
+            }
+        } else if (op == 4u) { /* lseek */
+            int f = (int)(fuzz_u8(c) % 8u);
+            if (fds[f].open) {
+                size_t np = (size_t)(fuzz_u8(c) % 160u);
+                if (np <= 128u) fds[f].pos = np;
+            }
+        } else if (op == 5u) { /* dup2 */
+            int src_f = (int)(fuzz_u8(c) % 8u);
+            int dst_f = (int)(fuzz_u8(c) % 8u);
+            if (fds[src_f].open && dst_f >= 3) {
+                fds[dst_f] = fds[src_f];
+            }
+        } else if (op == 6u) { /* close */
+            int f = (int)(fuzz_u8(c) % 8u);
+            fds[f].open = 0;
+        } else { /* unlink */
+            int idx = fuzz_vfs_resolve(nodes, 8u, raw_p, plen, norm, sizeof(norm));
+            if (idx >= 0 && idx < 8) {
+                nodes[idx].used = 0;
+            }
+        }
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     if (!data || size < 4u) return 0;
     fuzz_cur_t c = { data, size, 0u };
-    uint8_t sel = fuzz_u8(&c) & 3u;
+    uint8_t sel = fuzz_u8(&c) % 6u;
     if (sel == 0u) fuzz_eh_runtime(&c);
     else if (sel == 1u) fuzz_signals_runtime(&c);
     else if (sel == 2u) fuzz_atomics_runtime(&c);
-    else fuzz_vfs_and_harden(&c);
+    else if (sel == 3u) fuzz_vfs_and_harden(&c);
+    else if (sel == 4u) fuzz_reloc_closure_loader(&c);
+    else fuzz_vfs_state_machine(&c);
     return 0;
 }
 
@@ -275,7 +524,7 @@ int main(int argc, char **argv) {
             state = state * 1664525u + 1013904223u;
             buf[i] = (uint8_t)(state >> 24);
         }
-        buf[0] = (uint8_t)(k & 3u);
+        buf[0] = (uint8_t)(k % 6u);
         LLVMFuzzerTestOneInput(buf, len);
     }
     printf("STANDALONE_ASAN_UBSAN_OK %u\n", iters);

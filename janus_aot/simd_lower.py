@@ -839,7 +839,566 @@ static inline double janus_ext80_to_f64(janus_fp_ctx_t *ctx, janus_ext80_t x) {
 """
 
 
+def emit_wasm_simd128_xmm_helpers_c() -> str:
+    """Emit zero-UB WebAssembly SIMD128 (`v128_t`) XMM lane helpers with exact C11 scalar fallback.
+
+    When compiled with `clang --target=wasm32 -msimd128`, every helper lowers directly
+    into native WebAssembly `v128.*`, `f32x4.*`, `f64x2.*`, `i32x4.*`, `i64x2.*`,
+    `i16x8.*`, and `i8x16.*` instructions while preserving exact x86-64 lane semantics
+    (including `pandn` operand order and `minps`/`maxps` NaN selection).
+    """
+    return r"""
+#ifndef JANUS_WASM_SIMD128_XMM_DEFINED
+#define JANUS_WASM_SIMD128_XMM_DEFINED 1
+#include <stdint.h>
+#if defined(__wasm_simd128__)
+#include <wasm_simd128.h>
+#define JANUS_XMM_HAS_WASM_V128 1
+#else
+#define JANUS_XMM_HAS_WASM_V128 0
+#endif
+#ifndef JANUS_SIMD_INLINE
+#if defined(__GNUC__) || defined(__clang__)
+#define JANUS_SIMD_INLINE static __attribute__((always_inline)) inline
+#else
+#define JANUS_SIMD_INLINE static inline
+#endif
+#endif
+
+#if JANUS_XMM_HAS_WASM_V128
+JANUS_SIMD_INLINE v128_t janus_v128_from_u64x2(uint64_t lo, uint64_t hi) {
+    return wasm_i64x2_make((int64_t)lo, (int64_t)hi);
+}
+JANUS_SIMD_INLINE void janus_v128_to_u64x2(v128_t v, uint64_t *lo, uint64_t *hi) {
+    *lo = (uint64_t)wasm_i64x2_extract_lane(v, 0);
+    *hi = (uint64_t)wasm_i64x2_extract_lane(v, 1);
+}
+#endif
+
+JANUS_SIMD_INLINE void janus_xmm_v128_xor(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_v128_xor(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    *dlo ^= slo; *dhi ^= shi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_and(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_v128_and(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    *dlo &= slo; *dhi &= shi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_or(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_v128_or(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    *dlo |= slo; *dhi |= shi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_andnot(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    /* x86 pandn dst, src computes (~dst) & src == wasm_v128_andnot(src, dst) */
+    janus_v128_to_u64x2(wasm_v128_andnot(janus_v128_from_u64x2(slo, shi), janus_v128_from_u64x2(*dlo, *dhi)), dlo, dhi);
+#else
+    *dlo = (~(*dlo)) & slo; *dhi = (~(*dhi)) & shi;
+#endif
+}
+
+JANUS_SIMD_INLINE void janus_xmm_v128_add_i32x4(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_i32x4_add(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    uint32_t a0 = (uint32_t)*dlo, a1 = (uint32_t)(*dlo >> 32), a2 = (uint32_t)*dhi, a3 = (uint32_t)(*dhi >> 32);
+    uint32_t b0 = (uint32_t)slo, b1 = (uint32_t)(slo >> 32), b2 = (uint32_t)shi, b3 = (uint32_t)(shi >> 32);
+    *dlo = (uint64_t)(uint32_t)(a0 + b0) | ((uint64_t)(uint32_t)(a1 + b1) << 32);
+    *dhi = (uint64_t)(uint32_t)(a2 + b2) | ((uint64_t)(uint32_t)(a3 + b3) << 32);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_sub_i32x4(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_i32x4_sub(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    uint32_t a0 = (uint32_t)*dlo, a1 = (uint32_t)(*dlo >> 32), a2 = (uint32_t)*dhi, a3 = (uint32_t)(*dhi >> 32);
+    uint32_t b0 = (uint32_t)slo, b1 = (uint32_t)(slo >> 32), b2 = (uint32_t)shi, b3 = (uint32_t)(shi >> 32);
+    *dlo = (uint64_t)(uint32_t)(a0 - b0) | ((uint64_t)(uint32_t)(a1 - b1) << 32);
+    *dhi = (uint64_t)(uint32_t)(a2 - b2) | ((uint64_t)(uint32_t)(a3 - b3) << 32);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_mul_i32x4(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_i32x4_mul(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    uint32_t a0 = (uint32_t)*dlo, a1 = (uint32_t)(*dlo >> 32), a2 = (uint32_t)*dhi, a3 = (uint32_t)(*dhi >> 32);
+    uint32_t b0 = (uint32_t)slo, b1 = (uint32_t)(slo >> 32), b2 = (uint32_t)shi, b3 = (uint32_t)(shi >> 32);
+    *dlo = (uint64_t)(uint32_t)(a0 * b0) | ((uint64_t)(uint32_t)(a1 * b1) << 32);
+    *dhi = (uint64_t)(uint32_t)(a2 * b2) | ((uint64_t)(uint32_t)(a3 * b3) << 32);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_add_i64x2(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_i64x2_add(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    *dlo += slo; *dhi += shi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_sub_i64x2(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_i64x2_sub(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    *dlo -= slo; *dhi -= shi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_add_i16x8(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_i16x8_add(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    uint64_t rlo = 0ull, rhi = 0ull;
+    for (unsigned k = 0u; k < 4u; ++k) {
+        unsigned sh = k * 16u;
+        rlo |= (uint64_t)(uint16_t)(((*dlo >> sh) & 0xFFFFu) + ((slo >> sh) & 0xFFFFu)) << sh;
+        rhi |= (uint64_t)(uint16_t)(((*dhi >> sh) & 0xFFFFu) + ((shi >> sh) & 0xFFFFu)) << sh;
+    }
+    *dlo = rlo; *dhi = rhi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_sub_i16x8(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_i16x8_sub(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    uint64_t rlo = 0ull, rhi = 0ull;
+    for (unsigned k = 0u; k < 4u; ++k) {
+        unsigned sh = k * 16u;
+        rlo |= (uint64_t)(uint16_t)(((*dlo >> sh) & 0xFFFFu) - ((slo >> sh) & 0xFFFFu)) << sh;
+        rhi |= (uint64_t)(uint16_t)(((*dhi >> sh) & 0xFFFFu) - ((shi >> sh) & 0xFFFFu)) << sh;
+    }
+    *dlo = rlo; *dhi = rhi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_add_i8x16(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_i8x16_add(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    uint64_t rlo = 0ull, rhi = 0ull;
+    for (unsigned k = 0u; k < 8u; ++k) {
+        unsigned sh = k * 8u;
+        rlo |= (uint64_t)(uint8_t)(((*dlo >> sh) & 0xFFu) + ((slo >> sh) & 0xFFu)) << sh;
+        rhi |= (uint64_t)(uint8_t)(((*dhi >> sh) & 0xFFu) + ((shi >> sh) & 0xFFu)) << sh;
+    }
+    *dlo = rlo; *dhi = rhi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_sub_i8x16(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_i8x16_sub(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    uint64_t rlo = 0ull, rhi = 0ull;
+    for (unsigned k = 0u; k < 8u; ++k) {
+        unsigned sh = k * 8u;
+        rlo |= (uint64_t)(uint8_t)(((*dlo >> sh) & 0xFFu) - ((slo >> sh) & 0xFFu)) << sh;
+        rhi |= (uint64_t)(uint8_t)(((*dhi >> sh) & 0xFFu) - ((shi >> sh) & 0xFFu)) << sh;
+    }
+    *dlo = rlo; *dhi = rhi;
+#endif
+}
+
+JANUS_SIMD_INLINE void janus_xmm_v128_add_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f32x4_add(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    float a[4], b[4], r[4];
+    __builtin_memcpy(&a[0], dlo, 8u); __builtin_memcpy(&a[2], dhi, 8u);
+    __builtin_memcpy(&b[0], &slo, 8u); __builtin_memcpy(&b[2], &shi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = a[i] + b[i];
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_sub_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f32x4_sub(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    float a[4], b[4], r[4];
+    __builtin_memcpy(&a[0], dlo, 8u); __builtin_memcpy(&a[2], dhi, 8u);
+    __builtin_memcpy(&b[0], &slo, 8u); __builtin_memcpy(&b[2], &shi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = a[i] - b[i];
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_mul_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f32x4_mul(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    float a[4], b[4], r[4];
+    __builtin_memcpy(&a[0], dlo, 8u); __builtin_memcpy(&a[2], dhi, 8u);
+    __builtin_memcpy(&b[0], &slo, 8u); __builtin_memcpy(&b[2], &shi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = a[i] * b[i];
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_div_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f32x4_div(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    float a[4], b[4], r[4];
+    __builtin_memcpy(&a[0], dlo, 8u); __builtin_memcpy(&a[2], dhi, 8u);
+    __builtin_memcpy(&b[0], &slo, 8u); __builtin_memcpy(&b[2], &shi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = a[i] / b[i];
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_min_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    /* x86 minps: (a < b) ? a : b == wasm_f32x4_pmin(b, a) */
+    janus_v128_to_u64x2(wasm_f32x4_pmin(janus_v128_from_u64x2(slo, shi), janus_v128_from_u64x2(*dlo, *dhi)), dlo, dhi);
+#else
+    float a[4], b[4], r[4];
+    __builtin_memcpy(&a[0], dlo, 8u); __builtin_memcpy(&a[2], dhi, 8u);
+    __builtin_memcpy(&b[0], &slo, 8u); __builtin_memcpy(&b[2], &shi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = (a[i] < b[i]) ? a[i] : b[i];
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_max_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f32x4_pmax(janus_v128_from_u64x2(slo, shi), janus_v128_from_u64x2(*dlo, *dhi)), dlo, dhi);
+#else
+    float a[4], b[4], r[4];
+    __builtin_memcpy(&a[0], dlo, 8u); __builtin_memcpy(&a[2], dhi, 8u);
+    __builtin_memcpy(&b[0], &slo, 8u); __builtin_memcpy(&b[2], &shi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = (a[i] > b[i]) ? a[i] : b[i];
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_sqrt_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f32x4_sqrt(janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    float b[4], r[4];
+    __builtin_memcpy(&b[0], &slo, 8u); __builtin_memcpy(&b[2], &shi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = x64_sqrt_f32(b[i]);
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+
+JANUS_SIMD_INLINE void janus_xmm_v128_add_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f64x2_add(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    double a0, a1, b0, b1, r0, r1;
+    __builtin_memcpy(&a0, dlo, 8u); __builtin_memcpy(&a1, dhi, 8u);
+    __builtin_memcpy(&b0, &slo, 8u); __builtin_memcpy(&b1, &shi, 8u);
+    r0 = a0 + b0; r1 = a1 + b1;
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_sub_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f64x2_sub(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    double a0, a1, b0, b1, r0, r1;
+    __builtin_memcpy(&a0, dlo, 8u); __builtin_memcpy(&a1, dhi, 8u);
+    __builtin_memcpy(&b0, &slo, 8u); __builtin_memcpy(&b1, &shi, 8u);
+    r0 = a0 - b0; r1 = a1 - b1;
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_mul_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f64x2_mul(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    double a0, a1, b0, b1, r0, r1;
+    __builtin_memcpy(&a0, dlo, 8u); __builtin_memcpy(&a1, dhi, 8u);
+    __builtin_memcpy(&b0, &slo, 8u); __builtin_memcpy(&b1, &shi, 8u);
+    r0 = a0 * b0; r1 = a1 * b1;
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_div_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f64x2_div(janus_v128_from_u64x2(*dlo, *dhi), janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    double a0, a1, b0, b1, r0, r1;
+    __builtin_memcpy(&a0, dlo, 8u); __builtin_memcpy(&a1, dhi, 8u);
+    __builtin_memcpy(&b0, &slo, 8u); __builtin_memcpy(&b1, &shi, 8u);
+    r0 = a0 / b0; r1 = a1 / b1;
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_min_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f64x2_pmin(janus_v128_from_u64x2(slo, shi), janus_v128_from_u64x2(*dlo, *dhi)), dlo, dhi);
+#else
+    double a0, a1, b0, b1, r0, r1;
+    __builtin_memcpy(&a0, dlo, 8u); __builtin_memcpy(&a1, dhi, 8u);
+    __builtin_memcpy(&b0, &slo, 8u); __builtin_memcpy(&b1, &shi, 8u);
+    r0 = (a0 < b0) ? a0 : b0; r1 = (a1 < b1) ? a1 : b1;
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_max_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f64x2_pmax(janus_v128_from_u64x2(slo, shi), janus_v128_from_u64x2(*dlo, *dhi)), dlo, dhi);
+#else
+    double a0, a1, b0, b1, r0, r1;
+    __builtin_memcpy(&a0, dlo, 8u); __builtin_memcpy(&a1, dhi, 8u);
+    __builtin_memcpy(&b0, &slo, 8u); __builtin_memcpy(&b1, &shi, 8u);
+    r0 = (a0 > b0) ? a0 : b0; r1 = (a1 > b1) ? a1 : b1;
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_xmm_v128_sqrt_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t slo, uint64_t shi) {
+#if JANUS_XMM_HAS_WASM_V128
+    janus_v128_to_u64x2(wasm_f64x2_sqrt(janus_v128_from_u64x2(slo, shi)), dlo, dhi);
+#else
+    double b0, b1, r0, r1;
+    __builtin_memcpy(&b0, &slo, 8u); __builtin_memcpy(&b1, &shi, 8u);
+    r0 = x64_sqrt_f64(b0); r1 = x64_sqrt_f64(b1);
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+#endif /* JANUS_WASM_SIMD128_XMM_DEFINED */
+"""
+
+
+def emit_wasm_simd128_neon_helpers_c() -> str:
+    """Emit zero-UB WebAssembly SIMD128 (`v128_t`) 3-operand helpers for ARM64 NEON 128-bit ops."""
+    return r"""
+#ifndef JANUS_WASM_SIMD128_NEON_DEFINED
+#define JANUS_WASM_SIMD128_NEON_DEFINED 1
+#include <stdint.h>
+#if defined(__wasm_simd128__)
+#include <wasm_simd128.h>
+#define JANUS_NEON_HAS_WASM_V128 1
+#else
+#define JANUS_NEON_HAS_WASM_V128 0
+#endif
+#ifndef JANUS_SIMD_INLINE
+#if defined(__GNUC__) || defined(__clang__)
+#define JANUS_SIMD_INLINE static __attribute__((always_inline)) inline
+#else
+#define JANUS_SIMD_INLINE static inline
+#endif
+#endif
+
+#if JANUS_NEON_HAS_WASM_V128
+JANUS_SIMD_INLINE v128_t janus_nv128_ld(uint64_t lo, uint64_t hi) {
+    return wasm_i64x2_make((int64_t)lo, (int64_t)hi);
+}
+JANUS_SIMD_INLINE void janus_nv128_st(v128_t v, uint64_t *lo, uint64_t *hi) {
+    *lo = (uint64_t)wasm_i64x2_extract_lane(v, 0);
+    *hi = (uint64_t)wasm_i64x2_extract_lane(v, 1);
+}
+#endif
+
+JANUS_SIMD_INLINE void janus_neon_v128_and(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_v128_and(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    *dlo = alo & blo; *dhi = ahi & bhi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_bic(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_v128_andnot(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    *dlo = alo & (~blo); *dhi = ahi & (~bhi);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_or(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_v128_or(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    *dlo = alo | blo; *dhi = ahi | bhi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_xor(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_v128_xor(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    *dlo = alo ^ blo; *dhi = ahi ^ bhi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_add_i32x4(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_i32x4_add(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    *dlo = (uint64_t)(uint32_t)((uint32_t)alo + (uint32_t)blo) | ((uint64_t)(uint32_t)((uint32_t)(alo >> 32) + (uint32_t)(blo >> 32)) << 32);
+    *dhi = (uint64_t)(uint32_t)((uint32_t)ahi + (uint32_t)bhi) | ((uint64_t)(uint32_t)((uint32_t)(ahi >> 32) + (uint32_t)(bhi >> 32)) << 32);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_sub_i32x4(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_i32x4_sub(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    *dlo = (uint64_t)(uint32_t)((uint32_t)alo - (uint32_t)blo) | ((uint64_t)(uint32_t)((uint32_t)(alo >> 32) - (uint32_t)(blo >> 32)) << 32);
+    *dhi = (uint64_t)(uint32_t)((uint32_t)ahi - (uint32_t)bhi) | ((uint64_t)(uint32_t)((uint32_t)(ahi >> 32) - (uint32_t)(bhi >> 32)) << 32);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_mul_i32x4(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_i32x4_mul(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    *dlo = (uint64_t)(uint32_t)((uint32_t)alo * (uint32_t)blo) | ((uint64_t)(uint32_t)((uint32_t)(alo >> 32) * (uint32_t)(blo >> 32)) << 32);
+    *dhi = (uint64_t)(uint32_t)((uint32_t)ahi * (uint32_t)bhi) | ((uint64_t)(uint32_t)((uint32_t)(ahi >> 32) * (uint32_t)(bhi >> 32)) << 32);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_add_i64x2(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_i64x2_add(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    *dlo = alo + blo; *dhi = ahi + bhi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_sub_i64x2(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_i64x2_sub(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    *dlo = alo - blo; *dhi = ahi - bhi;
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_add_i16x8(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_i16x8_add(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    uint64_t r0 = 0ull, r1 = 0ull;
+    for (unsigned k = 0u; k < 4u; ++k) { unsigned sh = k * 16u;
+        r0 |= (uint64_t)(uint16_t)(((alo >> sh) & 0xFFFFu) + ((blo >> sh) & 0xFFFFu)) << sh;
+        r1 |= (uint64_t)(uint16_t)(((ahi >> sh) & 0xFFFFu) + ((bhi >> sh) & 0xFFFFu)) << sh;
+    }
+    *dlo = r0; *dhi = r1;
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_sub_i16x8(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_i16x8_sub(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    uint64_t r0 = 0ull, r1 = 0ull;
+    for (unsigned k = 0u; k < 4u; ++k) { unsigned sh = k * 16u;
+        r0 |= (uint64_t)(uint16_t)(((alo >> sh) & 0xFFFFu) - ((blo >> sh) & 0xFFFFu)) << sh;
+        r1 |= (uint64_t)(uint16_t)(((ahi >> sh) & 0xFFFFu) - ((bhi >> sh) & 0xFFFFu)) << sh;
+    }
+    *dlo = r0; *dhi = r1;
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_add_i8x16(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_i8x16_add(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    uint64_t r0 = 0ull, r1 = 0ull;
+    for (unsigned k = 0u; k < 8u; ++k) { unsigned sh = k * 8u;
+        r0 |= (uint64_t)(uint8_t)(((alo >> sh) & 0xFFu) + ((blo >> sh) & 0xFFu)) << sh;
+        r1 |= (uint64_t)(uint8_t)(((ahi >> sh) & 0xFFu) + ((bhi >> sh) & 0xFFu)) << sh;
+    }
+    *dlo = r0; *dhi = r1;
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_sub_i8x16(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_i8x16_sub(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    uint64_t r0 = 0ull, r1 = 0ull;
+    for (unsigned k = 0u; k < 8u; ++k) { unsigned sh = k * 8u;
+        r0 |= (uint64_t)(uint8_t)(((alo >> sh) & 0xFFu) - ((blo >> sh) & 0xFFu)) << sh;
+        r1 |= (uint64_t)(uint8_t)(((ahi >> sh) & 0xFFu) - ((bhi >> sh) & 0xFFu)) << sh;
+    }
+    *dlo = r0; *dhi = r1;
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_add_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_f32x4_add(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    float a[4], b[4], r[4];
+    __builtin_memcpy(&a[0], &alo, 8u); __builtin_memcpy(&a[2], &ahi, 8u);
+    __builtin_memcpy(&b[0], &blo, 8u); __builtin_memcpy(&b[2], &bhi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = a[i] + b[i];
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_sub_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_f32x4_sub(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    float a[4], b[4], r[4];
+    __builtin_memcpy(&a[0], &alo, 8u); __builtin_memcpy(&a[2], &ahi, 8u);
+    __builtin_memcpy(&b[0], &blo, 8u); __builtin_memcpy(&b[2], &bhi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = a[i] - b[i];
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_mul_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_f32x4_mul(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    float a[4], b[4], r[4];
+    __builtin_memcpy(&a[0], &alo, 8u); __builtin_memcpy(&a[2], &ahi, 8u);
+    __builtin_memcpy(&b[0], &blo, 8u); __builtin_memcpy(&b[2], &bhi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = a[i] * b[i];
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_div_f32x4(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_f32x4_div(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    float a[4], b[4], r[4];
+    __builtin_memcpy(&a[0], &alo, 8u); __builtin_memcpy(&a[2], &ahi, 8u);
+    __builtin_memcpy(&b[0], &blo, 8u); __builtin_memcpy(&b[2], &bhi, 8u);
+    for (int i = 0; i < 4; ++i) r[i] = a[i] / b[i];
+    __builtin_memcpy(dlo, &r[0], 8u); __builtin_memcpy(dhi, &r[2], 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_add_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_f64x2_add(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    double a0, a1, b0, b1, r0, r1;
+    __builtin_memcpy(&a0, &alo, 8u); __builtin_memcpy(&a1, &ahi, 8u);
+    __builtin_memcpy(&b0, &blo, 8u); __builtin_memcpy(&b1, &bhi, 8u);
+    r0 = a0 + b0; r1 = a1 + b1;
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_sub_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_f64x2_sub(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    double a0, a1, b0, b1, r0, r1;
+    __builtin_memcpy(&a0, &alo, 8u); __builtin_memcpy(&a1, &ahi, 8u);
+    __builtin_memcpy(&b0, &blo, 8u); __builtin_memcpy(&b1, &bhi, 8u);
+    r0 = a0 - b0; r1 = a1 - b1;
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_mul_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_f64x2_mul(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    double a0, a1, b0, b1, r0, r1;
+    __builtin_memcpy(&a0, &alo, 8u); __builtin_memcpy(&a1, &ahi, 8u);
+    __builtin_memcpy(&b0, &blo, 8u); __builtin_memcpy(&b1, &bhi, 8u);
+    r0 = a0 * b0; r1 = a1 * b1;
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+JANUS_SIMD_INLINE void janus_neon_v128_div_f64x2(uint64_t *dlo, uint64_t *dhi, uint64_t alo, uint64_t ahi, uint64_t blo, uint64_t bhi) {
+#if JANUS_NEON_HAS_WASM_V128
+    janus_nv128_st(wasm_f64x2_div(janus_nv128_ld(alo, ahi), janus_nv128_ld(blo, bhi)), dlo, dhi);
+#else
+    double a0, a1, b0, b1, r0, r1;
+    __builtin_memcpy(&a0, &alo, 8u); __builtin_memcpy(&a1, &ahi, 8u);
+    __builtin_memcpy(&b0, &blo, 8u); __builtin_memcpy(&b1, &bhi, 8u);
+    r0 = a0 / b0; r1 = a1 / b1;
+    __builtin_memcpy(dlo, &r0, 8u); __builtin_memcpy(dhi, &r1, 8u);
+#endif
+}
+#endif /* JANUS_WASM_SIMD128_NEON_DEFINED */
+"""
+
+
 __all__ = [
     "emit_simd_runtime_c",
     "emit_strict_fp_runtime_c",
+    "emit_wasm_simd128_neon_helpers_c",
+    "emit_wasm_simd128_xmm_helpers_c",
 ]

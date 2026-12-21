@@ -21,6 +21,8 @@ CORE_SHARED_MODULES = (
     "simd_lower.py",
     "linker_closure.py",
     "eh_lift.py",
+    "llvm_ir_emit.py",
+    "translator.py",
     "sourcemap.py",
     "lift_obscure_isas.py",
     "runtime_threads.h",

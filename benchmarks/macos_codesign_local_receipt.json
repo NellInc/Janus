@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "scope": "local_developer_id_codesign_only",
+  "binary_name": "janus-aot-macos-arm64",
+  "size_bytes": 22374896,
+  "sha256": "d95407de366b04a30eb0c5b6c2f730f6d075cf665d92a827a6471383cb77bc4e",
+  "identity": "Developer ID Application: Nell Watson Ltd (BBYYCBH7EW)",
+  "hardened_runtime": true,
+  "codesign_strict_verify": true,
+  "clean_execution_ok": true,
+  "verified_utc": "2026-12-21T09:11:38Z"
+}

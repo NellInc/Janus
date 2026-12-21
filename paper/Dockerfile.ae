@@ -1,8 +1,7 @@
-# JANUS-AOT v1.6.0 Reproducible Artifact Evaluation (AE) Container
-# Self-contained multi-arch container verifying website parity, legal clearance,
-# 6-configuration benchmarks, external Unicorn QEMU-TCG 9-ISA differential oracle,
-# CBMC formal bounded model checking of --harden guards (+ 5 mutation counterexamples),
-# and C runtime ASan/UBSan fuzzing.
+# JANUS-AOT v2.0.0 Reproducible Artifact Evaluation (AE) Container
+# Supports both standard verification and `--full` unabridged mode (LaTeX PDF build,
+# 6-ISA CBMC formal proofs, 6-surface C LibFuzzer ASan/UBSan, external differential oracle,
+# benchmarks, and automated baseline receipt diffing).
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -12,6 +11,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 python3-pip python3-venv \
       clang libclang-rt-18-dev lld llvm binaryen \
+      texlive-latex-base texlive-latex-recommended texlive-fonts-recommended lmodern \
       curl xz-utils git ca-certificates \
     && ARCH="$(dpkg --print-architecture)" \
     && if [ "$ARCH" = "arm64" ]; then \
@@ -34,4 +34,4 @@ COPY . /ae
 
 RUN python3 -m pip install --no-cache-dir --break-system-packages pytest hypothesis pefile capstone unicorn
 
-CMD ["bash", "paper/reproduce_paper.sh"]
+CMD ["bash", "paper/reproduce_paper.sh", "--full"]

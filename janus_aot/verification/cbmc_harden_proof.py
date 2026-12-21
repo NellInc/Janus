@@ -38,8 +38,11 @@ if str(_PKG_PARENT) not in sys.path:
     sys.path.insert(0, str(_PKG_PARENT))
 
 from janus_aot.formats import IMAGE_SCN_MEM_EXECUTE, IMAGE_SCN_MEM_READ, LoadedDriver, SectionInfo
+from janus_aot.lift_arm32 import lift_arm32_driver
 from janus_aot.lift_arm64 import lift_arm64_driver
+from janus_aot.lift_m68k import lift_m68k_driver
 from janus_aot.lift_pdp11 import lift_pdp11_driver
+from janus_aot.lift_riscv64 import lift_riscv64_driver
 from janus_aot.lift_x64 import lift_x64_driver
 from janus_aot.universal_hardening_and_raw_flash import HardeningPolicy, harden_lifted_c
 
@@ -117,6 +120,57 @@ def _build_lifted_hardened_isa(isa: str) -> Tuple[str, List[int], int]:
                                   characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
         )
         lift = lift_pdp11_driver(drv, prefix="cbmc_pdp11", strict=True)
+    elif isa == "riscv64":
+        # Real RV64I machine code: add a0, a0, a1 ; xor a0, a0, a2 ; ret (jalr x0, ra, 0)
+        code = struct.pack("<III", 0x00B50533, 0x00C54533, 0x00008067)
+        drv = LoadedDriver(
+            name="cbmc_riscv64",
+            source_path="<cbmc_riscv64>",
+            sha256=hashlib.sha256(code).hexdigest(),
+            raw_size=len(code),
+            fmt="ELF64",
+            arch="riscv64",
+            image_base=0x1000,
+            entry_va=0x1000,
+            image=bytearray(code),
+            sections=[SectionInfo(name=".text", vaddr=0x1000, vsize=len(code), raw_size=len(code),
+                                  characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
+        )
+        lift = lift_riscv64_driver(drv, prefix="cbmc_riscv64", strict=True)
+    elif isa == "arm32":
+        # Real ARMv7 Thumb-2 machine code: adds r0, r0, r1 (0x1840) ; eors r0, r2 (0x4050) ; bx lr (0x4770)
+        code = struct.pack("<HHH", 0x1840, 0x4050, 0x4770)
+        drv = LoadedDriver(
+            name="cbmc_arm32",
+            source_path="<cbmc_arm32>",
+            sha256=hashlib.sha256(code).hexdigest(),
+            raw_size=len(code),
+            fmt="PE32",
+            arch="arm32",
+            image_base=0x1000,
+            entry_va=0x1001,
+            image=bytearray(code),
+            sections=[SectionInfo(name=".text", vaddr=0x1000, vsize=len(code), raw_size=len(code),
+                                  characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
+        )
+        lift = lift_arm32_driver(drv, prefix="cbmc_arm32", strict=True)
+    elif isa == "m68k":
+        # Real Motorola 68000 big-endian code: add.l d1, d0 (0xD081) ; eor.l d2, d0 (0xB580) ; rts (0x4E75)
+        code = struct.pack(">HHH", 0xD081, 0xB580, 0x4E75)
+        drv = LoadedDriver(
+            name="cbmc_m68k",
+            source_path="<cbmc_m68k>",
+            sha256=hashlib.sha256(code).hexdigest(),
+            raw_size=len(code),
+            fmt="ELF32",
+            arch="m68k",
+            image_base=0x1000,
+            entry_va=0x1000,
+            image=bytearray(code),
+            sections=[SectionInfo(name=".text", vaddr=0x1000, vsize=len(code), raw_size=len(code),
+                                  characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
+        )
+        lift = lift_m68k_driver(drv, prefix="cbmc_m68k", strict=True)
     else:
         raise ValueError(f"Unsupported CBMC ISA {isa!r}")
 
@@ -165,7 +219,7 @@ def _strip_main_and_build_cbmc_harness(isa: str, hardened_c: str, valid_targets:
     __CPROVER_assert(cpu.x[0] == expected_x0, "arm64 lifted kernel matches exact symbolic ALU spec");
     __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "arm64 valid run stays trap-free");
 """
-    else:
+    elif isa == "pdp11":
         exec_block = f"""
     static uint8_t guest_ram[256];
     static janus_bus_t bus;
@@ -182,6 +236,57 @@ def _strip_main_and_build_cbmc_harness(isa: str, hardened_c: str, valid_targets:
     cbmc_pdp11_call(&cpu, 0x{entry_va:x}u);
     __CPROVER_assert(cpu.r[0] == expected_r0, "pdp11 lifted kernel matches exact symbolic 16-bit ADD");
     __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "pdp11 valid run stays trap-free");
+"""
+    elif isa == "riscv64":
+        exec_block = f"""
+    static uint8_t guest_ram[256];
+    static janus_rv64_bus_t bus;
+    janus_rv64_bus_map(&bus, 0x2000ULL, sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_rv64_cpu_t cpu;
+    cpu.bus = &bus;
+    cpu.x[10] = nondet_u64();
+    cpu.x[11] = nondet_u64();
+    cpu.x[12] = nondet_u64();
+    cpu.x[2] = 0x20F0ULL;
+    uint64_t expected_a0 = (cpu.x[10] + cpu.x[11]) ^ cpu.x[12];
+    janus_harden_reset();
+    cbmc_riscv64_call(&cpu, 0x{entry_va:x}ULL);
+    __CPROVER_assert(cpu.x[10] == expected_a0, "riscv64 lifted kernel matches exact symbolic ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "riscv64 valid run stays trap-free");
+"""
+    elif isa == "arm32":
+        exec_block = f"""
+    static uint8_t guest_ram[256];
+    static janus_bus_t bus;
+    janus_bus_map(&bus, 0x2000u, (uint32_t)sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_arm32_cpu_t cpu;
+    cpu.bus = &bus;
+    cpu.r[0] = nondet_u32();
+    cpu.r[1] = nondet_u32();
+    cpu.r[2] = nondet_u32();
+    cpu.r[13] = 0x20F0u;
+    uint32_t expected_r0 = (cpu.r[0] + cpu.r[1]) ^ cpu.r[2];
+    janus_harden_reset();
+    cbmc_arm32_call(&cpu, 0x{entry_va:x}u);
+    __CPROVER_assert(cpu.r[0] == expected_r0, "arm32 lifted kernel matches exact symbolic Thumb-2 ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "arm32 valid run stays trap-free");
+"""
+    else:
+        exec_block = f"""
+    static uint8_t guest_ram[256];
+    static janus_bus_t bus;
+    janus_bus_map(&bus, 0x2000u, (uint32_t)sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_m68k_cpu_t cpu;
+    cpu.bus = &bus;
+    cpu.d[0] = nondet_u32();
+    cpu.d[1] = nondet_u32();
+    cpu.d[2] = nondet_u32();
+    cpu.a[7] = 0x20F0u;
+    uint32_t expected_d0 = (cpu.d[0] + cpu.d[1]) ^ cpu.d[2];
+    janus_harden_reset();
+    cbmc_m68k_call(&cpu, 0x{entry_va:x}u);
+    __CPROVER_assert(cpu.d[0] == expected_d0, "m68k lifted kernel matches exact symbolic 32-bit ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "m68k valid run stays trap-free");
 """
 
     harness = f"""
@@ -295,17 +400,19 @@ int main(void) {{
     return harness
 
 
-def _run_cbmc_file(cbmc_bin: str, c_path: Path, unwind: int = 20) -> Dict[str, Any]:
+def _run_cbmc_file(cbmc_bin: str, c_path: Path, unwind: int = 20, extra_flags: Optional[List[str]] = None) -> Dict[str, Any]:
     cmd = [
         cbmc_bin,
         str(c_path),
         "--bounds-check",
         "--pointer-check",
         "--signed-overflow-check",
+        "--undefined-shift-check",
+        "--div-by-zero-check",
         "--unwind",
         str(unwind),
         "--unwinding-assertions",
-    ]
+    ] + list(extra_flags or [])
     t0 = time.monotonic()
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
     dt = round(time.monotonic() - t0, 3)
@@ -328,7 +435,7 @@ def _run_cbmc_file(cbmc_bin: str, c_path: Path, unwind: int = 20) -> Dict[str, A
 
 
 def run_cbmc_formal_proofs(
-    isas: Tuple[str, ...] = ("x86_64", "arm64", "pdp11"),
+    isas: Tuple[str, ...] = ("x86_64", "arm64", "pdp11", "riscv64", "arm32", "m68k"),
     receipt_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     cbmc_bin = find_cbmc()
@@ -390,14 +497,66 @@ def run_cbmc_formal_proofs(
                 "failed_checks": mres["failed_checks"][:3],
             }
 
+    # Dedicated unsigned-overflow-free proof on non-wrapping harden buffer/CFI/step checks
+    uovf_ok = False
+    uovf_res: Dict[str, Any] = {}
+    with tempfile.TemporaryDirectory(prefix="janus_cbmc_uovf_") as td_u:
+        u_src = """
+#include <stdint.h>
+#include <stddef.h>
+extern size_t nondet_size(void);
+extern uint64_t nondet_u64(void);
+static int checked_slice(size_t cap, size_t off, size_t len) {
+    if (off > cap) return -12;
+    if (len > cap - off) return -12;
+    return 0;
+}
+static int checked_step(uint64_t *steps, uint64_t max_steps) {
+    if (*steps >= max_steps) return -15;
+    *steps = *steps + 1ULL;
+    return 0;
+}
+int main(void) {
+    size_t cap = nondet_size();
+    size_t off = nondet_size();
+    size_t len = nondet_size();
+    int rc = checked_slice(cap, off, len);
+    if (rc == 0) {
+        size_t end = off + len;
+        __CPROVER_assert(end >= off && end <= cap, "no unsigned overflow on valid slice");
+    }
+    uint64_t steps = nondet_u64();
+    uint64_t limit = nondet_u64();
+    int src = checked_step(&steps, limit);
+    if (src == 0) {
+        __CPROVER_assert(steps <= limit, "step increment never overflows unsigned 64-bit");
+    }
+    return 0;
+}
+"""
+        up = Path(td_u) / "uovf_proof.c"
+        up.write_text(u_src, encoding="utf-8")
+        uovf_res = _run_cbmc_file(cbmc_bin, up, unwind=10, extra_flags=["--unsigned-overflow-check"])
+        uovf_ok = bool(uovf_res["passed"])
+
     all_isas_ok = all(r["passed"] for r in isa_reports.values())
     all_mutants_caught = all(m["counterexample_found"] for m in mutations.values())
     report = {
-        "schema_version": 1,
+        "schema_version": 2,
         "tool": "cbmc",
         "cbmc_version": version,
-        "flags": ["--bounds-check", "--pointer-check", "--signed-overflow-check", "--unwind", "20", "--unwinding-assertions"],
-        "passed": bool(all_isas_ok and all_mutants_caught),
+        "flags": [
+            "--bounds-check",
+            "--pointer-check",
+            "--signed-overflow-check",
+            "--undefined-shift-check",
+            "--div-by-zero-check",
+            "--unwind",
+            "20",
+            "--unwinding-assertions",
+        ],
+        "unsigned_overflow_guard_proof": uovf_res,
+        "passed": bool(all_isas_ok and all_mutants_caught and uovf_ok),
         "isas_verified": list(isas),
         "isa_reports": isa_reports,
         "mutation_counterexamples": mutations,

@@ -1,7 +1,7 @@
 """JANUS-AOT Pass 24: Universal Auto-Hardening Lifter Pass (`--harden`) and
 Bare-Metal Raw Flash Auto-Discovery Loader (`--raw-flash`).
 
-Provides two clean-room, Apache-2.0 capabilities across JANUS-AOT's 32 CPU ISAs:
+Provides two clean-room, Apache-2.0 capabilities across JANUS-AOT's 33 CPU ISAs:
 
   Part A (`--harden` / `harden_lifted_c`):
     Universal C99 hardening pass applicable to any `LiftResult` emitted by any
@@ -116,6 +116,9 @@ _ARCH_ALIASES: Dict[str, str] = {
     "i8051": "mcs51",
     "pic18": "pic18",
     "msp430": "msp430",
+    "pi32v2": "pi32v2",
+    "jieli": "pi32v2",
+    "ac7911b": "pi32v2",
     "riscv64": "riscv64",
     "riscv32": "riscv64",
     "riscv": "riscv64",
@@ -287,12 +290,41 @@ def _extract_cfi_targets(c_source: str, lift: LiftResult) -> List[int]:
 
 
 def _detect_halt_statement(c_source: str) -> str:
-    """Detect the CPU struct halt statement used by this ISA lifter."""
-    if "c->halted" in c_source:
-        return "c->halted = 1;"
-    if "c->halt_flag" in c_source:
+    """Detect the CPU struct halt statement used by this ISA lifter.
+
+    Inspects the actual CPU struct for the lifted block functions rather than
+    naive substring matching against shared `RUNTIME_HEADER` helpers.
+    """
+    from .runtime_h import RUNTIME_HEADER
+
+    hdr_idx = c_source.find(RUNTIME_HEADER)
+    body = c_source[hdr_idx + len(RUNTIME_HEADER):] if hdr_idx >= 0 else c_source
+    # Find the CPU type name used by the lifted block/dispatch functions
+    cpu_type = ""
+    for m in re.finditer(r"\b(janus_[a-z0-9_]+_cpu(?:_t)?)\s*\*\s*c\b", body):
+        cpu_type = m.group(1)
+        break
+    if cpu_type:
+        base = cpu_type[:-2] if cpu_type.endswith("_t") else cpu_type
+        sm = (
+            re.search(rf"\bstruct\s+{re.escape(base)}\s*\{{([^}}]*)\}}", c_source, re.S)
+            or re.search(rf"\btypedef\s+struct(?:\s+[a-zA-Z0-9_]+)?\s*\{{([^}}]*)\}}\s*{re.escape(cpu_type)}\s*;", c_source, re.S)
+        )
+        if sm:
+            fields = sm.group(1)
+            if re.search(r"\bhalted\s*;", fields):
+                return "c->halted = 1;"
+            if re.search(r"\bhalt_flag\s*;", fields):
+                return "c->halt_flag = 1u; c->fault++;"
+            if re.search(r"\bfault\s*;", fields):
+                return "c->fault++;"
+            return "(void)c;"
+
+    if "c->halt_flag" in body:
         return "c->halt_flag = 1u; c->fault++;"
-    if "c->fault" in c_source:
+    if "c->halted" in body:
+        return "c->halted = 1;"
+    if "c->fault" in body:
         return "c->fault++;"
     return "(void)c;"
 
@@ -364,7 +396,11 @@ def _build_hardening_preamble(
         "};\n"
         f"static const size_t janus_harden_cfi_target_count = {cfi_count}u;\n"
         "\n"
+        "#ifdef JANUS_X64_THREAD_LOCAL\n"
+        "static _Thread_local janus_harden_state_t g_janus_harden = {\n"
+        "#else\n"
         "static janus_harden_state_t g_janus_harden = {\n"
+        "#endif\n"
         "    JANUS_HARDEN_OK,\n"
         "    0ULL,\n"
         "    0ULL,\n"

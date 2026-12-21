@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "version": "1.6.0",
+  "version": "2.0.0",
   "isa_count": 33,
   "plc_language_count": 1,
   "total_lifter_count": 34,
   "format_count": 56,
   "target_count": 144,
-  "tab_count": 139,
-  "wasm_file_count": 141,
-  "total_wasm_bytes": 46811923,
+  "tab_count": 140,
+  "wasm_file_count": 142,
+  "total_wasm_bytes": 29924184,
   "shell_count": 13,
   "shell_keys": [
     "gba_arkanoid",
@@ -27,7 +27,7 @@
   ],
   "provenance_counts": {
     "upstream_binary": 52,
-    "upstream_source": 84,
+    "upstream_source": 85,
     "clean_room": 3
   },
   "demos": [
@@ -844,6 +844,13 @@
       "label": "Upstream Alpine gzip.static (ARM64 ELF)"
     },
     {
+      "key": "libsodium_xxhash",
+      "category": "upstream",
+      "provenance": "upstream_source",
+      "wasm": "x64_libsodium_xxhash_upstream.wasm",
+      "label": "Upstream libsodium ChaCha20 + xxHash (ISC / BSD-2)"
+    },
+    {
       "key": "sgi_indy_mips_iris_gl",
       "category": "historical",
       "provenance": "upstream_source",
@@ -1020,8 +1027,8 @@
     },
     {
       "file": "alpine_armv7_libz_upstream.wasm",
-      "bytes": 502564,
-      "sha256": "88e3e52dbe6d8661f10b01d04844379bfb461be6e14d1985534a22b4d3c5b04e",
+      "bytes": 297376,
+      "sha256": "def5538477fc5cff76096f8c7c9a754b8b5564fb85cd232bc43997bdda5bb4d3",
       "matches_sums": true
     },
     {
@@ -1044,8 +1051,8 @@
     },
     {
       "file": "alpine_libpng16_upstream.wasm",
-      "bytes": 701121,
-      "sha256": "e71aa4b094edf6fdf623a650de4e9f1b3269c7e5333a1c38b5c4f0dfa889df33",
+      "bytes": 381189,
+      "sha256": "159bdf309531083be3e24e074e58a0dcd9143d13bb8663b8e7c99623b405c677",
       "matches_sums": true
     },
     {
@@ -1056,44 +1063,44 @@
     },
     {
       "file": "alpine_riscv64_libz_upstream.wasm",
-      "bytes": 397722,
-      "sha256": "878ed46483c5b1229af59e0a1ecd18ed59bdc189708110350b557edbfe4d1bb6",
+      "bytes": 247923,
+      "sha256": "616097f6ea22553913680279b2b0915ee9cc0c3a5372d6fc37043177e3152801",
       "matches_sums": true
     },
     {
       "file": "alpine_s390x_libz_upstream.wasm",
-      "bytes": 523488,
-      "sha256": "257847454ba99b87213234251b6099890d79e06b4990e42b367178b8dd77c2d7",
+      "bytes": 341691,
+      "sha256": "32972474bda2a67f177331d89da383a64e5a40d6074c08970b19e7444a6d9c9f",
       "matches_sums": true
     },
     {
       "file": "alpine_sqlite3_upstream.wasm",
-      "bytes": 4903970,
-      "sha256": "d031bf37301c0072a3d97bdd36287e8d09cc93c37a08ba70e6e2e95026eaf73d",
+      "bytes": 2136831,
+      "sha256": "d2c8cc84a08b428b91d34abcaa0aba2bf1ad9932df2ea033da5972f8b03f9604",
       "matches_sums": true
     },
     {
       "file": "alpine_x64_libbz2_upstream.wasm",
-      "bytes": 287044,
-      "sha256": "2199f69f00d870b4b1a03d536467e71dd769c2a6138cd798a1f8442cac959bc6",
+      "bytes": 238921,
+      "sha256": "bcda6200c5159b3d3dc7dfc8705d77136f0724f5bab0b2590bd6a0691abf790f",
       "matches_sums": true
     },
     {
       "file": "alpine_x64_liblzma_upstream.wasm",
-      "bytes": 763164,
-      "sha256": "69010fa092a9ad9765065379c858653ec07209279ee8db76a365ce6cbf081dbc",
+      "bytes": 344380,
+      "sha256": "bd92f11f4e18f12bd52b6ac9e5092e5aca966eac3f9b06713fe0203e70029c8d",
       "matches_sums": true
     },
     {
       "file": "alpine_x86_32_libz_upstream.wasm",
-      "bytes": 430020,
-      "sha256": "b495d15700dff81e4de290a6d92ac01d18ee4c00a5a63aaea13030e554b5f32a",
+      "bytes": 269531,
+      "sha256": "6bab3f86f6927685f8adb11e5255d36057e5fb7ea817539dc26a3725a66643eb",
       "matches_sums": true
     },
     {
       "file": "alpine_zstd16_upstream.wasm",
-      "bytes": 2567109,
-      "sha256": "69ec6f4731e09b2827841b22456b3cdccbca700810574a48ed3c5c5368f705ef",
+      "bytes": 614001,
+      "sha256": "d0fcdf27a5c9a240d626f12900d30e541da17dba0d632f01c929c928cf13cfa5",
       "matches_sums": true
     },
     {
@@ -1158,14 +1165,14 @@
     },
     {
       "file": "arm64_switch2_ampere_3d.wasm",
-      "bytes": 338509,
-      "sha256": "5edec00d0abd1766b37078fa2de5695c8365c3f6ad2d7aacba0e6c7226c5a5c8",
+      "bytes": 97226,
+      "sha256": "ac532805de59eacd3b6fde4d81ae88f3f9913ab46edeabd0fc280f1c83abc8af",
       "matches_sums": true
     },
     {
       "file": "arm64_switch_tegra_maxwell_3d.wasm",
-      "bytes": 905097,
-      "sha256": "16d0074801c6c8a627e458ed71686952ad7db10db800c08037e3adfda5360d3f",
+      "bytes": 381253,
+      "sha256": "a4338bb571e8a82fb3a80bd3d41812685a68c1487965135c90c9fe93c40808e6",
       "matches_sums": true
     },
     {
@@ -1200,44 +1207,44 @@
     },
     {
       "file": "debian_alpha_libz_upstream.wasm",
-      "bytes": 501523,
-      "sha256": "74c2c935e7b3bde9f4ce5beced4dc065110bd619ce0e40f59d63dd6a588b6cbf",
+      "bytes": 332970,
+      "sha256": "a3b866a23d13c1b5b0d3819988e7f188893a71ebf26fdf9a5671ef96d88edbb9",
       "matches_sums": true
     },
     {
       "file": "debian_m68k_libz_upstream.wasm",
-      "bytes": 939607,
-      "sha256": "3ca52e19964a1b43c9a4d2d0aa8c83f420e5e41008221c531f7abdcc1769b709",
+      "bytes": 511973,
+      "sha256": "faa7f30a7f53c84ecfe8c2a87aff80c411ba3327cd217443ef53788e7e3747b8",
       "matches_sums": true
     },
     {
       "file": "debian_mips_be_libz_upstream.wasm",
-      "bytes": 482249,
-      "sha256": "eab5ad432128c35a0e1bf527f8c05fb8f2bea3835b82126573bc45f7ddc5b669",
+      "bytes": 275222,
+      "sha256": "6a7001482a2f0d8084d61efc4a68b840184f7143702f94ab63792d593e769a9a",
       "matches_sums": true
     },
     {
       "file": "debian_mips_le_libz_upstream.wasm",
-      "bytes": 492575,
-      "sha256": "7a22fbe021e32bafe7202d301287be20dd1088ada3845016867a177683d8d4d7",
+      "bytes": 275463,
+      "sha256": "6c29eba791f955060d9c9e681f9ba6cc8bf9778078ffaae05b6cd663ee672c5c",
       "matches_sums": true
     },
     {
       "file": "debian_ppc_be_libz_upstream.wasm",
-      "bytes": 634618,
-      "sha256": "295da102ef2228270c3777dadb96ad81829d2b0d549c79da46805bad85e80686",
+      "bytes": 405835,
+      "sha256": "4a93a0bc32da7667ada3567420cbcec2c57eeae507b6759aa960868b397afdd7",
       "matches_sums": true
     },
     {
       "file": "debian_sparc32_libz_upstream.wasm",
-      "bytes": 694792,
-      "sha256": "b0028de9ae03af5c2f32b7e6f374f49c39887026002e3af8239eda6eef258e61",
+      "bytes": 404112,
+      "sha256": "96d8f6b687e67273996b35462ef7d5cb2f0edde7f2517dffbc801750ede37df3",
       "matches_sums": true
     },
     {
       "file": "debian_sparc64_libz_upstream.wasm",
-      "bytes": 1007578,
-      "sha256": "e6756732bba7c7b8cf4576c527b36c110f653d2973b3d9c29fa497f7c0ec866f",
+      "bytes": 559414,
+      "sha256": "09328e3374b84e448147a7ba090803fd3d80be52ccf51f46732eeb815340f66c",
       "matches_sums": true
     },
     {
@@ -1248,8 +1255,8 @@
     },
     {
       "file": "huc6280_pce_vdc_psg.wasm",
-      "bytes": 296153,
-      "sha256": "314c7b8d8076af0b0f99fc679ec69173c87ca0df30d3dd031ea04546c03f75ef",
+      "bytes": 246630,
+      "sha256": "621a680bb79cb0b7a1cb139cae6e09c7377fac0fb7b65bd2234710591f0046af",
       "matches_sums": true
     },
     {
@@ -1320,20 +1327,20 @@
     },
     {
       "file": "m68k_genesis_ym2612_vdp_stress.wasm",
-      "bytes": 704924,
-      "sha256": "14ef8baee18f5d9d1a95aa0c4966a27bcc9c51766da7120bc867368645d870ff",
+      "bytes": 417771,
+      "sha256": "ac3c6ae80d25ef42d7e406c66260f8c7ec78cb5ca35b5b97cb43cd95034acd96",
       "matches_sums": true
     },
     {
       "file": "m68k_jaguar_tom_jerry_3d.wasm",
-      "bytes": 52253,
-      "sha256": "d7d2eb86e7700720b9afece32f0a5da2037419e43b901389e02113312f0b0089",
+      "bytes": 45586,
+      "sha256": "694426f34d1e3a5f8a9f2df34b1d6a5ba1d0b7c888a62a50bb8044d30c23e7af",
       "matches_sums": true
     },
     {
       "file": "m68k_neogeo_skylance.wasm",
-      "bytes": 1421995,
-      "sha256": "37a3b66da314049305f03474a47640cc05d7a6d444b24cee913a920fca586211",
+      "bytes": 782835,
+      "sha256": "95105afac5b908361faa90042a20c3e2a9718d966b7d1c833e3e61db81339e8b",
       "matches_sums": true
     },
     {
@@ -1362,8 +1369,8 @@
     },
     {
       "file": "macos_minisign_upstream.wasm",
-      "bytes": 823355,
-      "sha256": "9623ea3cfc152d2f8b4a104db50043b546022ea2180ffd83ecece1626de86274",
+      "bytes": 476139,
+      "sha256": "3ad4ee33850ef013793b542a56dd735c1706cb2e1e9edce3231fb01dfd272094",
       "matches_sums": true
     },
     {
@@ -1386,8 +1393,8 @@
     },
     {
       "file": "mips_n64_r4300i_rdp_3d.wasm",
-      "bytes": 471717,
-      "sha256": "64dc6d5590228f7318f566f79915f6be432ae2ba430adc6811665b420012e43c",
+      "bytes": 229504,
+      "sha256": "2ef0a2da5e86b220871ca8c61834599798c700cf3c948301cf4bfc501f29d70e",
       "matches_sums": true
     },
     {
@@ -1398,8 +1405,8 @@
     },
     {
       "file": "mips_ps2_cubes_3d.wasm",
-      "bytes": 1372128,
-      "sha256": "c1c8c34557077e419269ab5cee4c54588496805e2f604323dbb2647e51e88edf",
+      "bytes": 515269,
+      "sha256": "3bc54745bf29cc6ccc9889df03fde7f873fbffd5f3d74c4f7427d7e076f0daf6",
       "matches_sums": true
     },
     {
@@ -1470,20 +1477,20 @@
     },
     {
       "file": "ppc32_apple_pippin_qd3d.wasm",
-      "bytes": 180713,
-      "sha256": "17790f0af81e8a458ced90e88604ba4d54e5b65fa859760d9d9017079ab1e784",
+      "bytes": 138662,
+      "sha256": "a1178f5f49f90ce50d7ed1f397e98e8c7066cdd513950ac5fc9d5ac61c7becfc",
       "matches_sums": true
     },
     {
       "file": "ppc32_gamecube_wii_gx_3d.wasm",
-      "bytes": 885073,
-      "sha256": "f27c18bee9e04a867049498d90dacec1e47abc24af98de35dbbb1e997cdbe335",
+      "bytes": 627146,
+      "sha256": "58f077e7149cc56295faed33de2dce10fc99b481fde490da609130f8f2886a2f",
       "matches_sums": true
     },
     {
       "file": "ppc64_ps3_rsxkit_3d.wasm",
-      "bytes": 519671,
-      "sha256": "815755262378a255cf96a176496cfcf9a0ad60396ff11533af33ffbee1d360de",
+      "bytes": 320324,
+      "sha256": "dec25c76b8c8fe2b065e5b3bf5f609b94f9cf0955bc279afc225406e25910b47",
       "matches_sums": true
     },
     {
@@ -1506,8 +1513,8 @@
     },
     {
       "file": "ppc_mac_6100_g3_g4_g5.wasm",
-      "bytes": 975239,
-      "sha256": "e45663dd0fe12ad04f7f0001ee710c6a5d61c01dd6675959160b7ef91dacccba",
+      "bytes": 359123,
+      "sha256": "ee6e7711a6f0a441d9e27618093bcbb76ec33db66d249b5f96a0facbb4971cdd",
       "matches_sums": true
     },
     {
@@ -1560,20 +1567,20 @@
     },
     {
       "file": "sh4_dreamcast_pvr2_3d.wasm",
-      "bytes": 190630,
-      "sha256": "809446549dfacca5d317d42e64aa59e46c7d76eec94aff379cda84f2167d1fc1",
+      "bytes": 143875,
+      "sha256": "e34e8c3c8ba35f6cb833f6f8adf413f0616fa57daff227252c86049939900995",
       "matches_sums": true
     },
     {
       "file": "sm83_tobu_tobu_girl.wasm",
-      "bytes": 693461,
-      "sha256": "2bb591ee3641d1ca4e53edb8a777dc91ff707339efae124a998cd26979d7b16e",
+      "bytes": 409259,
+      "sha256": "664e5db7f2c4f92f8b7ef08f538dde69efaf878b7330d3ad1495f8679f61bd13",
       "matches_sums": true
     },
     {
       "file": "sm83_tobudx.wasm",
-      "bytes": 811279,
-      "sha256": "ddbaa3b6bf7f0478a22a5e4b1f2325a369cf19b9fdf5e268b0cf5673619d1530",
+      "bytes": 528825,
+      "sha256": "5a48667cd3f3418d6d58b212072a460cd8c9c29972fd43529816c7b7ff69aa2f",
       "matches_sums": true
     },
     {
@@ -1656,20 +1663,20 @@
     },
     {
       "file": "win64_minisign_arm64_upstream.wasm",
-      "bytes": 1679358,
-      "sha256": "dbd0030a5ae69209cf615e466f7cf56d2a72cf405793fa86bb9e3dda6febe8eb",
+      "bytes": 357238,
+      "sha256": "cd86fe1637c6e305a35b478e11e2cbc2c3fc6f5172df584ec99b296fae69ee9c",
       "matches_sums": true
     },
     {
       "file": "win64_minisign_x64_upstream.wasm",
-      "bytes": 1625313,
-      "sha256": "8aa9d0164a5d6cdf164954f7a46516ad61f0e18e3d2beb984e8f805789f2f3bd",
+      "bytes": 498676,
+      "sha256": "8e36898c1946d1e97ac2d54fd5c2004a453fb10df886896b56449e7a7f90e12d",
       "matches_sums": true
     },
     {
       "file": "win64_tcc_upstream.wasm",
-      "bytes": 642820,
-      "sha256": "96cda1864fde5e57314c50c1fe3b8fedc654349336b7c3d83efaa838167a3d6f",
+      "bytes": 609029,
+      "sha256": "564bd6b0a1973c58de60a8e4c8f6b00758ee94cdba3b43ae2f3a5fd05b4dcbae",
       "matches_sums": true
     },
     {
@@ -1680,14 +1687,20 @@
     },
     {
       "file": "x64_doomgeneric_freedoom.wasm",
-      "bytes": 1396220,
-      "sha256": "a5ebf5a100bc1549c1b78d4ef2ae8b5d3dd611f7976ab9f8218b42af50b40a59",
+      "bytes": 1083446,
+      "sha256": "b8c8dace12a51cd03b983e077702abf1b9f5fb2c2870aee402daafafde3bdc55",
       "matches_sums": true
     },
     {
       "file": "x64_farbrausch_ktg_v2.wasm",
       "bytes": 843950,
       "sha256": "f86265625062855b2b49f6c49ac3cfc60615d242bf1e0574364ec6f2b7500a98",
+      "matches_sums": true
+    },
+    {
+      "file": "x64_libsodium_xxhash_upstream.wasm",
+      "bytes": 47850,
+      "sha256": "8080bba704b5ba7b1f63acf1dc021bef559c96b2feb4fde75a8e96d1a5dba570",
       "matches_sums": true
     },
     {
@@ -1698,8 +1711,8 @@
     },
     {
       "file": "x64_physx_rigidbody_3d.wasm",
-      "bytes": 481136,
-      "sha256": "39d41f958360ac9806bafceae0489b3458439be157a12cc2187dc2ea72e6358a",
+      "bytes": 406193,
+      "sha256": "abc6dd8ade698e9208067d8a34ad1289e85f1af863a2f9188469a866d36c6053",
       "matches_sums": true
     },
     {
@@ -1728,8 +1741,8 @@
     },
     {
       "file": "x86_3dfx_voodoo_glide2x.wasm",
-      "bytes": 405029,
-      "sha256": "d0ad21aba95718cb16e4c78ceaea0ca961af82478544bc61f0f2bc28b8852f8a",
+      "bytes": 182358,
+      "sha256": "d829b57fc70c1ae003bfb1913f1076d05bc968bb0eec96656ef61b959ed014a5",
       "matches_sums": true
     },
     {
@@ -1758,8 +1771,8 @@
     },
     {
       "file": "x86_gravis_gus_max_extreme.wasm",
-      "bytes": 229851,
-      "sha256": "7c417e94f1a8a08122a23e11bb0355a0e6dd36ef466bbd05a27b5fa5a898713b",
+      "bytes": 87321,
+      "sha256": "c49bb94932cf861e652f2139de659d9071d167e1f8f265db28a7e736d9f6357c",
       "matches_sums": true
     },
     {
@@ -1776,20 +1789,20 @@
     },
     {
       "file": "x86_reelmagic_dxr3_mpeg2.wasm",
-      "bytes": 371916,
-      "sha256": "8a380ea54c29d41582fec475a6508b70b2ec7d564747711d8d0c51a9780fa10b",
+      "bytes": 195204,
+      "sha256": "1a34b2bedd05062145219c340157c26fcc27d40626f582b6999eed0725002090",
       "matches_sums": true
     },
     {
       "file": "x86_roland_mt32_sc88_studio.wasm",
-      "bytes": 273646,
-      "sha256": "a0a409b8598513d5bfb4dbac26a87992f1961bb2320f2d5cb58659c3c558f668",
+      "bytes": 102125,
+      "sha256": "89a1f2bf07124b3b953cc7c561251dd03043a5fb86df3b879ad94e9f0093e791",
       "matches_sums": true
     },
     {
       "file": "x86_sbawe_32_64_emu8000.wasm",
-      "bytes": 738841,
-      "sha256": "ee68cd17f0414bd6f044490ebcf015b2cba497c22279f2219a2400b5f154eebb",
+      "bytes": 605011,
+      "sha256": "40decdc3ae82b69e16b80d7bcbc7b76f8c35ce467056839504efd64a8e52bbe9",
       "matches_sums": true
     },
     {
@@ -1800,8 +1813,8 @@
     },
     {
       "file": "x86_xbox_nv2a_3d.wasm",
-      "bytes": 529451,
-      "sha256": "df59d7da01f956685ef54e10a6633612d8f8e4150fd3cb4c192a94041520d2cf",
+      "bytes": 426473,
+      "sha256": "03421a902348a35867fd05d5ab74d3536ed3267fc3ce06af81ecaa3548ac5711",
       "matches_sums": true
     },
     {

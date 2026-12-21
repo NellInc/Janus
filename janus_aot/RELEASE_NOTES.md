@@ -1,6 +1,16 @@
-# JANUS-AOT Release Notes (v1.2.0)
+# JANUS-AOT Release Notes (v2.0.0)
 
-Clean-room Apache-2.0 universal ahead-of-time (AOT) kernel driver, plugin, and firmware binary lifter, hardener, host-side protocol interposer, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+Clean-room Apache-2.0 universal ahead-of-time (AOT) kernel driver, plugin, firmware, and userland binary lifter, hardener, host-side protocol interposer, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v2.0.0 Headline Release Highlights (2026-12-21)
+
+- **Direct LLVM-IR Backend (`--backend llvm-ir`):** Typed LLVM IR emission (`noalias` arenas, `musttail call fastcc`, native `<4 x i32>`/`<2 x i64>`/`<4 x float>` vectors, `--harden` guards) achieving **1.284x of native C `-O3`** and **6.147x speedup over hardened C11** on Apple Silicon ARM64, plus direct `wasm32 -msimd128 -mtail-call` compilation (`benchmarks/v20_llvm_ir_receipt.json`).
+- **Cross-OS Userland Translator (`janus-aot translate`):** Single-command Linux ELF64 -> macOS ARM64 Mach-O (C11 & LLVM-IR) and Windows PE32+/PE32 -> macOS ARM64 Mach-O / Linux ELF64 translation with `--harden` containment (`translator.py`).
+- **Auto-Vectorizing WASM SIMD128 (`--wasm-simd128`):** Native WebAssembly `v128.*` lowering for x86-64 SSE2 (**13.80x speedup**, 65 `v128` ops) and ARM64 NEON (**22.48x speedup**, 61 `v128` ops) with zero host imports, Unicorn parity, and `-15` trap survival (`benchmarks/v20_simd128_receipt.json`).
+- **14-ISA External Oracle + 4-Rounding-Mode IEEE-754 FP:** **156,120 randomized instructions** across all 14 Tier-1 ISAs (Unicorn QEMU-TCG, `qemu-system-sh4`, `open-simh`, `py65`, `z80` C++, independent C11 Pi32v2) + 4 IEEE-754 rounding modes with `0` mismatches and 14/14 + FP mutations caught (`benchmarks/diff_oracle_external_14isa_receipt.json`).
+- **6-ISA CBMC Formal Proofs & 60s 6-Surface C LibFuzzer:** **2,624/2,624** formally proved CBMC 6.11.0 `--harden` + UB properties across 6 ISAs (`5/5` mutants refuted) and **358,596** ASan/UBSan LibFuzzer executions across 6 C runtime surfaces with 32 persistent corpus seeds (`0` findings).
+- **Real C++ `.so` Cross-DSO EH/COPY/TLS, Multi-Threaded TSan + Chromium COOP/COEP & Upstream WASI P2:** Unmodified `clang++` cross-DSO exception unwind, 4-thread TSan (`0` races) + Chromium SharedArrayBuffer Web Workers, and live `wasmtime` / Rust / `jco` JS WASI Preview 2 components (`xxHash`, `zlib`, `liblua-5.4.so.0`).
+- **Sub-30 MB Live Showcase (`janusrecomp.org`), `< 250 KB` Eager JS & Interactive Step-Debugger:** 140 live demos / 142 zero-import `.wasm` modules (`137/140 = 97.9%` upstream) trimmed `-36.1%` from `46.81 MB` to **`29.92 MB` decimal (`28.54 MiB`)** with zero Binaryen `-tnh`; eager startup JS cut to **`208.17 KB` raw (`65.12 KB` gzip)**; interactive SourceMap v3 Step-Debugger (`#drop-view-dbg`), `libsodium` + `xxHash` WASM, multi-file TCC compilation, local `@nellinc/janus-aot-web@2.0.0` Chromium verification, and local macOS Developer ID Hardened Runtime codesign (`benchmarks/macos_codesign_local_receipt.json`).
 
 ## Headline Capabilities
 

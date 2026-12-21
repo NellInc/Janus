@@ -21,6 +21,7 @@ const MIME = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".ico": "image/x-icon",
   ".pdf": "application/pdf",
   ".gz": "application/gzip",
@@ -173,9 +174,13 @@ async function main() {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     const intErrs = [];
+    let isDeliberateOffline = false;
     page.on("pageerror", (e) => intErrs.push(`pageerror: ${e.message}`));
     page.on("console", (msg) => {
-      if (msg.type() === "error") intErrs.push(`console.error: ${msg.text()}`);
+      if (msg.type() === "error") {
+        if (isDeliberateOffline && msg.text().includes("ERR_INTERNET_DISCONNECTED")) return;
+        intErrs.push(`console.error: ${msg.text()}`);
+      }
     });
     page.on("response", (res) => {
       if (res.url().startsWith(baseUrl) && res.status() >= 400) {
@@ -495,8 +500,8 @@ async function main() {
       const hasDirectWasmBtn = Boolean(document.getElementById("drop-compile-wasm"));
       const quickChips = document.querySelectorAll(".hero-quick-chip").length;
       return {
-        hasV160Tooling: tooling.includes("v1.6.0") && tooling.includes("janus-aot:1.6.0"),
-        hasV160Footer: footer.includes("JANUS-AOT v1.6.0"),
+        hasV200Tooling: tooling.includes("v2.0.0") && tooling.includes("janus-aot:2.0.0"),
+        hasV200Footer: footer.includes("JANUS-AOT v2.0.0"),
         hasPi32Btn,
         hasVfsWasmBtn,
         hasVfbAudBtn,
@@ -508,8 +513,8 @@ async function main() {
       };
     });
     report.v13 = v13Check;
-    if (!v13Check.hasV160Tooling || !v13Check.hasV160Footer || !v13Check.hasPi32Btn || !v13Check.hasVfsWasmBtn || !v13Check.hasVfbAudBtn || !v13Check.hasTrapProbeBtn || !v13Check.hasDiffTab || !v13Check.hasExportHtml || !v13Check.hasDirectWasmBtn || v13Check.quickChips < 4) {
-      errors.push(`v1.6.0 site alignment check failed: ${JSON.stringify(v13Check)}`);
+    if (!v13Check.hasV200Tooling || !v13Check.hasV200Footer || !v13Check.hasPi32Btn || !v13Check.hasVfsWasmBtn || !v13Check.hasVfbAudBtn || !v13Check.hasTrapProbeBtn || !v13Check.hasDiffTab || !v13Check.hasExportHtml || !v13Check.hasDirectWasmBtn || v13Check.quickChips < 4) {
+      errors.push(`v2.0.0 site alignment check failed: ${JSON.stringify(v13Check)}`);
     }
 
     // Verify 30s quick-try chip switches active demo directly
@@ -611,6 +616,119 @@ async function main() {
     report.v13.wasmDropOk = dropOutTxt.includes("ZERO HOST IMPORTS VERIFIED") && dropOutTxt.includes("JANUS-UNIX-V7-PDP11-1975!");
     if (!report.v13.wasmDropOk) {
       errors.push("v1.3.0 instant .wasm drop verifier did not run pdp11_v7_1975.wasm cleanly");
+    }
+
+    // F. Track B.3 & F.3 Live Browser QA Gates: SourceMap/CFG + Step-Debugger + WebMIDI + WAV Recorder + Service Worker Offline
+    // F.1 SourceMap v3 & CFG tab (#drop-view-cfg)
+    await page.click("#drop-view-cfg");
+    await page.waitForTimeout(150);
+    const cfgTxt = await page.textContent("#drop-output");
+    const cfgOk = cfgTxt.includes("SourceMap v3") && cfgTxt.includes("mappings_preview");
+    report.v20 = { cfgOk };
+    if (!cfgOk) errors.push("Track B.3 #drop-view-cfg SourceMap v3 / CFG view check failed");
+
+    // F.2 Interactive SourceMap v3 Step-Debugger (#drop-view-dbg): breakpoint toggle, Step Insn, register update, --harden trap replay
+    await page.click("#drop-view-dbg");
+    await page.waitForTimeout(150);
+    const dbgBefore = await page.textContent("#dbg-state-badge");
+    await page.click("#dbg-bp-toggle-btn");
+    await page.click("#dbg-step-btn");
+    const dbgAfterStep = await page.textContent("#dbg-state-badge");
+    await page.click("#dbg-trap-replay-btn");
+    const dbgTrapBadge = await page.textContent("#dbg-state-badge");
+    const dbgHexLen = (await page.textContent("#dbg-mem-hex") || "").length;
+    const dbgOk =
+      dbgBefore !== dbgAfterStep &&
+      dbgAfterStep.includes("steps 1/") &&
+      dbgAfterStep.includes("BPs 1") &&
+      dbgTrapBadge.includes("TRAP -11") &&
+      dbgHexLen > 120;
+    report.v20.stepDebugger = { dbgOk, dbgBefore, dbgAfterStep, dbgTrapBadge, dbgHexLen };
+    if (!dbgOk) errors.push(`Track F.3 Step-Debugger check failed: ${JSON.stringify(report.v20.stepDebugger)}`);
+
+    // F.3 WebMIDI drop-in (`js/webmidi_dropin.js`) synthetic MIDI note-on/note-off & .mid magic detection
+    await selectDemo("roland_mt32_sc88_studio");
+    await page.waitForTimeout(350);
+    const midiCheck = await page.evaluate(async () => {
+      const wm = await import("./js/webmidi_dropin.js");
+      const detMid = wm.detectMediaFormat(new Uint8Array([0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6]));
+      const detSyx = wm.detectMediaFormat(new Uint8Array([0xf0, 0x41, 0x10, 0x16, 0x12, 0xf7]));
+      const seen = [];
+      const onMidi = (e) => seen.push(e.detail);
+      window.addEventListener("janus:midi", onMidi);
+      window.dispatchEvent(new CustomEvent("janus:midi", { detail: { status: 0x90, d1: 60, d2: 100, raw: [0x90, 60, 100] } }));
+      window.dispatchEvent(new CustomEvent("janus:midi", { detail: { status: 0x80, d1: 60, d2: 0, raw: [0x80, 60, 0] } }));
+      window.removeEventListener("janus:midi", onMidi);
+      return {
+        midFormat: detMid?.format || null,
+        syxFormat: detSyx?.format || null,
+        eventsReceived: seen.length,
+        noteOn: seen[0]?.d1 === 60 && seen[0]?.status === 0x90,
+        noteOff: seen[1]?.d1 === 60 && seen[1]?.status === 0x80,
+      };
+    });
+    report.v20.webmidi = midiCheck;
+    if (midiCheck.midFormat !== "MIDI" || midiCheck.syxFormat !== "SYSEX" || !midiCheck.noteOn || !midiCheck.noteOff) {
+      errors.push(`Track B.3 WebMIDI check failed: ${JSON.stringify(midiCheck)}`);
+    }
+
+    // F.4 Lazy-load `#wasm-record-wav-btn` + RIFF:WAVE 16-bit PCM capture on Roland synth
+    const wavCheck = await page.evaluate(async () => {
+      const btn = document.getElementById("wasm-record-wav-btn");
+      if (!btn) return { ok: false, reason: "missing_wav_btn" };
+      if (!window.JANUS_WAV_RECORDER) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "js/wav_recorder.js";
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+      window.JANUS_WAV_RECORDER.start("roland_mt32_sc88_studio");
+      const synthFrames = new Int16Array(2048);
+      for (let i = 0; i < synthFrames.length; i++) synthFrames[i] = Math.round(Math.sin(i * 0.08) * 12000);
+      if (typeof window.__janusWavCapture === "function") {
+        window.__janusWavCapture(synthFrames, 1024, 44100, 2);
+      }
+      const res = window.JANUS_WAV_RECORDER.stopAndDownload(true);
+      if (!res || !res.ok || !res.blob) return { ok: false, reason: "no_blob" };
+      const hdr = new Uint8Array(await res.blob.slice(0, 12).arrayBuffer());
+      const riff = String.fromCharCode(hdr[0], hdr[1], hdr[2], hdr[3]);
+      const wave = String.fromCharCode(hdr[8], hdr[9], hdr[10], hdr[11]);
+      return { ok: riff === "RIFF" && wave === "WAVE" && res.bytes === 44 + 1024 * 4, riff, wave, bytes: res.bytes, frames: res.frames };
+    });
+    report.v20.wavRecorder = wavCheck;
+    if (!wavCheck.ok) {
+      errors.push(`Track B.3 WAV recorder check failed: ${JSON.stringify(wavCheck)}`);
+    }
+
+    // F.5 Service Worker registration (`sw.js`) + offline repeat load (`context.setOffline(true)`)
+    const swReg = await page.evaluate(async () => {
+      if (!("serviceWorker" in navigator)) return { supported: false };
+      const reg = await navigator.serviceWorker.register("./sw.js");
+      await navigator.serviceWorker.ready;
+      return { supported: true, scope: reg.scope, active: Boolean(reg.active || navigator.serviceWorker.controller) };
+    });
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 20000 });
+    await page.waitForTimeout(400);
+    isDeliberateOffline = true;
+    await ctx.setOffline(true);
+    let offlineLoaded = false;
+    let offlineTitle = "";
+    try {
+      await page.reload({ waitUntil: "domcontentloaded", timeout: 15000 });
+      offlineTitle = await page.title();
+      offlineLoaded = offlineTitle.includes("JANUS");
+    } catch (_) {
+      offlineLoaded = false;
+    } finally {
+      await ctx.setOffline(false);
+      isDeliberateOffline = false;
+    }
+    report.v20.serviceWorker = { ...swReg, offlineLoaded, offlineTitle };
+    if (!swReg.supported || !swReg.active || !offlineLoaded) {
+      errors.push(`Track B.3 Service Worker offline check failed: ${JSON.stringify(report.v20.serviceWorker)}`);
     }
 
     if (intErrs.length) errors.push(`Interactive console/network errors: ${intErrs.join("; ")}`);

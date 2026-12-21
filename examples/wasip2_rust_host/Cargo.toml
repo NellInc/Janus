@@ -1,0 +1,11 @@
+[package]
+name = "janus_wasip2_rust_host"
+version = "2.0.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Rust Wasmtime Component Model host executing JANUS-AOT lifted wasi:cli/command@0.2.0 components."
+
+[dependencies]
+anyhow = "1"
+wasmtime = { version = "27", features = ["component-model"] }
+wasmtime-wasi = "27"

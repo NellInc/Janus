@@ -192,6 +192,11 @@ def _compile_sharded_wasm(
     inline_harden_tick: bool = False,
     clang_opt: str = "-Oz",
     wasm_opt_level: str = "-Oz",
+    reachable_roots: Optional[List[int]] = None,
+    raw_binary_bytes: Optional[bytes] = None,
+    data_scan_bytes: int = 256,
+    pgo_trace_js: Optional[str] = None,
+    _pgo_instrument_n: int = 0,
 ) -> Dict[str, Any]:
     """Generic multi-ISA compact sharded WASM compiler (zero -tnh, full --harden)."""
     t0 = time.perf_counter()
@@ -425,6 +430,97 @@ def _compile_sharded_wasm(
     assert blocks, f"[{tag}] Parsed 0 blocks!"
     blocks.sort(key=lambda t: t[0])
 
+    # Optional 2-pass -O0 trace-guided function-granularity pruning (Track B.2 WASM diet).
+    # Pass 1 compiles an unoptimized -O0 WASM (~3-6s), exercises ALL supported modes/levels/
+    # incompressible/compressible/corrupt/tampered inputs in Node.js, expands every executed block
+    # to its entire enclosing ELF FDE / PE .pdata / Mach-O function (+ direct error-path callees),
+    # and hands the exact intact function set to Pass 2 (-Oz + safe wasm-opt -Oz, zero -tnh).
+    if pgo_trace_js:
+        from scripts.wasm_diet_helpers import extract_function_ranges
+        import bisect as _bs
+        t_pgo0 = time.perf_counter()
+        orig_n = len(blocks)
+        pgo_res = _compile_sharded_wasm(
+            tag=f"{tag}_pgo",
+            drv=drv,
+            lifted_c=lifted_c,
+            prefix=prefix,
+            arch=arch,
+            tail_c=tail_c,
+            out_wasm=out_wasm.with_suffix(".pgo.wasm"),
+            blocks_per_shard=64,
+            tu_count=min(tu_count, 8),
+            initial_mem=initial_mem,
+            max_mem=max_mem,
+            trim_text=trim_text,
+            prune_switches=False,
+            extra_objs=extra_objs,
+            extra_cflags=extra_cflags,
+            main_extra_prefix=main_extra_prefix,
+            rename_x64_mem_slow=rename_x64_mem_slow,
+            use_packed_x64_helpers=False,
+            outline_alu_helpers=True,
+            inline_harden_tick=False,
+            clang_opt="-O1",
+            wasm_opt_level="NONE",
+            reachable_roots=None,
+            raw_binary_bytes=raw_binary_bytes,
+            pgo_trace_js=None,
+            _pgo_instrument_n=orig_n,
+        )
+        cand_pgo = Path(pgo_res["cand_path"])
+        try:
+            _, _, node_bin = _find_tools()
+            tp = subprocess.run([node_bin, "-e", pgo_trace_js, "--", str(cand_pgo)], capture_output=True, text=True, timeout=120)
+            if tp.returncode != 0:
+                raise RuntimeError(f"[{tag}] PGO trace failed rc={tp.returncode}:\n{tp.stdout}\n{tp.stderr}")
+            hit_line = [ln for ln in tp.stdout.splitlines() if ln.startswith("PGO_HITS:")][-1]
+            hit_idxs = [int(x) for x in hit_line.split(":", 1)[1].split(",") if x.strip()]
+        finally:
+            cand_pgo.unlink(missing_ok=True)
+            out_wasm.with_suffix(".pgo.wasm").unlink(missing_ok=True)
+
+        hit_vas = {blocks[i][0] for i in hit_idxs if 0 <= i < orig_n}
+        # Expand every hit VA to its entire enclosing FDE / .pdata / .dynsym function!
+        fn_ranges = extract_function_ranges(drv, raw_bytes=raw_binary_bytes)
+        fn_starts = [lo for lo, _ in fn_ranges]
+        kept_vas: set[int] = set(hit_vas)
+        hit_fids: set[int] = set()
+        for hva in hit_vas:
+            fi = _bs.bisect_right(fn_starts, hva) - 1
+            if fi >= 0 and fn_ranges[fi][0] <= hva < fn_ranges[fi][1]:
+                hit_fids.add(fi)
+        for va, _, _ in blocks:
+            fi = _bs.bisect_right(fn_starts, va) - 1
+            if fi in hit_fids:
+                kept_vas.add(va)
+        # Also keep direct 1-hop error/callee blocks referenced by kept blocks + exercised exports
+        all_vas_map = {va: body for va, _, body in blocks}
+        jmp_scan = re.compile(rf"\b{re.escape(blk_pfx)}([0-9a-fA-F]+)\s*\(")
+        extra_vas: set[int] = set()
+        for kva in list(kept_vas):
+            for jm in jmp_scan.finditer(all_vas_map[kva]):
+                tva = int(jm.group(1), 16)
+                if tva in all_vas_map:
+                    extra_vas.add(tva)
+        kept_vas.update(extra_vas)
+        blocks = [t for t in blocks if t[0] in kept_vas]
+        print(
+            f"[{tag}] PGO-fn pruned {orig_n:,} -> {len(blocks):,} blocks "
+            f"({100*len(blocks)/max(1,orig_n):.1f}%, {len(hit_vas):,} hit -> {len(hit_fids)} fns) in {time.perf_counter()-t_pgo0:.1f}s",
+            flush=True,
+        )
+    elif reachable_roots:
+        from scripts.wasm_diet_helpers import prune_blocks_by_function_reachability
+        orig_n = len(blocks)
+        kept_vas = prune_blocks_by_function_reachability(
+            drv, blocks, blk_pfx, arch, reachable_roots,
+            raw_bytes=raw_binary_bytes, embedded_img_bytes=embedded_img_bytes,
+            va_index=0, body_index=2, data_scan_bytes=data_scan_bytes,
+        )
+        blocks = [t for t in blocks if t[0] in kept_vas]
+        print(f"[{tag}] fn-reachability pruned {orig_n:,} -> {len(blocks):,} blocks ({100*len(blocks)/max(1,orig_n):.1f}%)", flush=True)
+
     n_blocks = len(blocks)
     va_hex_width = len(blocks[0][1])
     shards: List[List[Tuple[int, str, str]]] = [
@@ -446,29 +542,30 @@ def _compile_sharded_wasm(
         for eva in drv.exports.values():
             if eva in va_set:
                 switch_vas.add(eva)
-        # Scan data sections for code pointers
+        # Scan data sections for code pointers (respecting arch endianness!)
         raw_full = bytes(drv.image)
         base = drv.image_base
+        sw_endian = "big" if arch in ("m68k", "ppc_be", "ppc", "mips_be", "s390x", "sparc", "sparc64") else "little"
         for sec in drv.sections:
             if sec.name in (".data", ".data.rel.ro", ".got", ".rodata", ".rdata", ".init_array", ".fini_array", ".pdata"):
                 off = max(0, sec.vaddr - base)
                 end = min(len(raw_full), off + sec.raw_size)
                 for p in range(off, end - 7, 4):
-                    v64 = int.from_bytes(raw_full[p : p + 8], "little")
+                    v64 = int.from_bytes(raw_full[p : p + 8], sw_endian)
                     if v64 in va_set:
                         switch_vas.add(v64)
-                    v32 = int.from_bytes(raw_full[p : p + 4], "little")
+                    v32 = int.from_bytes(raw_full[p : p + 4], sw_endian)
                     if (v32 + base) in va_set:
                         switch_vas.add(v32 + base)
                     if v32 in va_set:
                         switch_vas.add(v32)
-        jmp_re = re.compile(rf"JANUS_MUSTTAIL\s+return\s+{re.escape(blk_pfx)}([0-9a-fA-F]+)\(c\);")
-        const_va_re = re.compile(r"0x([0-9a-fA-F]+)ull")
+        jmp_re = re.compile(rf"(?:JANUS_MUSTTAIL\s+)?return\s+{re.escape(blk_pfx)}([0-9a-fA-F]+)\(c\);")
+        const_va_re = re.compile(r"0x([0-9a-fA-F]{3,16})(?:ull|u)?\b")
         indirect_shards: set[int] = set()
         has_local_pred: set[int] = set()
         for va, _, body in blocks:
             sidx = va_to_shard[va]
-            # Any block VA referenced as a 64-bit constant (return addr, lea fn ptr, jump table) stays dispatchable!
+            # Any block VA referenced as a constant (return addr, lea fn ptr, jump table) stays dispatchable!
             for rm in const_va_re.finditer(body):
                 rva = int(rm.group(1), 16)
                 if rva in va_set:
@@ -479,7 +576,7 @@ def _compile_sharded_wasm(
                     switch_vas.add(tva)
                 else:
                     has_local_pred.add(tva)
-            if "| br " in body or "| jmp r" in body or "| jmp qword" in body or "| jmp [" in body:
+            if any(tok in body for tok in ("| br ", "| jmp r", "| jmp qword", "| jmp [", "| jmp (", "| jr ", "| jmpl", "| bctr", "| jalr ", "| bcr ", "| br ", "_dispatch(")):
                 indirect_shards.update((sidx - 2, sidx - 1, sidx, sidx + 1, sidx + 2))
             if "| stp x29, x30" in body or "| endbr64" in body or "| push rbp" in body or "| bti" in body or "| paciasp" in body:
                 switch_vas.add(va)
@@ -771,6 +868,8 @@ static const {prefix}_shard_range_t {prefix}_shard_ranges[{n_shards}] = {{
                 "__attribute__((noinline)) void cmp64_i(janus_arm64_cpu_t *c, int rn, int32_t imm) { (void)a64_sub64_flags(c,(rn==31)?0ull:c->x[rn],(uint64_t)(int64_t)imm); }\n"
             )
         common_h.append(packed_h)
+        if _pgo_instrument_n > 0:
+            common_h.append(f"extern uint8_t janus_pgo_hit[{_pgo_instrument_n}];")
         for sidx in range(n_shards):
             common_h.append(f"extern void {prefix}_shard_{sidx}({cpu_t} *c);")
         (wdir / "common.h").write_text("\n".join(common_h) + "\n", encoding="utf-8")
@@ -926,6 +1025,7 @@ static const {prefix}_shard_range_t {prefix}_shard_ranges[{n_shards}] = {{
                 )
             return body
 
+        va_to_idx = {va: idx for idx, (va, _, _) in enumerate(blocks)} if _pgo_instrument_n > 0 else {}
         shard_files: List[Path] = []
         per_tu = max(1, (n_shards + tu_count - 1) // tu_count)
         for tidx in range(0, n_shards, per_tu):
@@ -951,16 +1051,26 @@ static const {prefix}_shard_range_t {prefix}_shard_ranges[{n_shards}] = {{
                 lines.append("  }")
                 for va, hex_va, raw_body in sblks:
                     lines.append(f"L_{va:0{va_hex_width}x}: {{")
+                    if _pgo_instrument_n > 0:
+                        lines.append(f"  janus_pgo_hit[{va_to_idx[va]}] = 1u;")
                     lines.append(_rewrite_body(raw_body, va, sidx))
                     lines.append("}")
                 lines.append("}\n")
             tp.write_text("\n".join(lines), encoding="utf-8")
             shard_files.append(tp)
 
+        pgo_main_c = (
+            f'uint8_t janus_pgo_hit[{_pgo_instrument_n}] = {{0}};\n'
+            f'__attribute__((visibility("default"))) uint32_t janus_pgo_ptr(void) {{ return (uint32_t)(uintptr_t)janus_pgo_hit; }}\n'
+            f'__attribute__((visibility("default"))) uint32_t janus_pgo_len(void) {{ return {_pgo_instrument_n}u; }}\n'
+            if _pgo_instrument_n > 0
+            else ""
+        )
+
         main_c = f"""
 #include "common.h"
 {main_extra_prefix}
-
+{pgo_main_c}
 janus_harden_state_t g_janus_harden = {{0}};
 {extra_globals_main}
 {COMPACT_HARDEN_C}
@@ -1053,23 +1163,26 @@ __attribute__((cold, noinline)) int janus_harden_blk_trap({cpu_t} *c) {{
             ],
             check=True,
         )
-        opt_p = wdir / f"{tag}_opt.wasm"
-        opt_cmd = [
-            wasm_opt, wasm_opt_level,
-            "--enable-bulk-memory", "--enable-sign-ext", "--enable-nontrapping-float-to-int",
-            "--enable-mutable-globals", "--enable-simd", "--enable-tail-call",
-            "--enable-reference-types", "--enable-multivalue",
-            "--low-memory-unused", "--duplicate-function-elimination",
-            "--vacuum", "--dce",
-            "--strip-debug", "--strip-producers",
-        ]
-        if linked.stat().st_size <= 4_500_000:
-            opt_cmd.append("--merge-similar-functions")
-        for _fl in opt_cmd:
-            assert _fl not in ("-tnh", "--traps-never-happen"), f"Forbidden flag {_fl}"
-        opt_cmd.extend([str(linked), "-o", str(opt_p)])
-        subprocess.run(opt_cmd, check=True)
-        raw_opt = opt_p.read_bytes()
+        if wasm_opt_level == "NONE":
+            raw_opt = linked.read_bytes()
+        else:
+            opt_p = wdir / f"{tag}_opt.wasm"
+            opt_cmd = [
+                wasm_opt, wasm_opt_level,
+                "--enable-bulk-memory", "--enable-sign-ext", "--enable-nontrapping-float-to-int",
+                "--enable-mutable-globals", "--enable-simd", "--enable-tail-call",
+                "--enable-reference-types", "--enable-multivalue",
+                "--low-memory-unused", "--duplicate-function-elimination",
+                "--vacuum", "--dce",
+                "--strip-debug", "--strip-producers",
+            ]
+            if linked.stat().st_size <= 4_500_000:
+                opt_cmd.append("--merge-similar-functions")
+            for _fl in opt_cmd:
+                assert _fl not in ("-tnh", "--traps-never-happen"), f"Forbidden flag {_fl}"
+            opt_cmd.extend([str(linked), "-o", str(opt_p)])
+            subprocess.run(opt_cmd, check=True)
+            raw_opt = opt_p.read_bytes()
         gz_opt = len(gzip.compress(raw_opt, compresslevel=6))
         old_sz = out_wasm.stat().st_size if out_wasm.is_file() else 0
         cand_path = out_wasm.with_suffix(".wasm.cand")
@@ -1270,6 +1383,116 @@ WASM_EXPORT int32_t janus_wasm_inject_fault(int32_t mode) {{
 '''
 
 
+_PGO_TRACE_ZSTD16_JS = r"""
+const fs=require("fs"), assert=require("assert");
+(async()=>{
+  const m=await WebAssembly.compile(fs.readFileSync(process.argv[1]));
+  const {exports:ex}=await WebAssembly.instantiate(m,{});
+  const mkRand=(n)=>{const u=new Uint8Array(n); let s=0x12345678; for(let i=0;i<n;i++){s=(Math.imul(s,1664525)+1013904223)>>>0; u[i]=s>>>24;} return u;};
+  const prose1="JANUS-AOT v2.0.0 lifts unmodified Alpine Linux v3.21 x86-64 libzstd.so.1.6.0 (140,675 instructions, 27,307 basic blocks, zero unsupported opcodes) into a deterministic zero-import WebAssembly sandbox with universal --harden containment guards and live WebCrypto SHA-256 verification.";
+  const prose2="Physical hardware and specialized software routinely outlive the operating systems and instruction set architectures their binaries were compiled for. Hospital imaging systems, laboratory instruments, factory PLCs, audio DSP plugins, and archival computers remain frozen on unpatchable OS tiers because vendor binaries were never ported forward. JANUS solves this ahead of time with deterministic binary-to-C lifting, formal CBMC proofs, and zero host imports across 33 CPU ISAs.";
+  const payloads=[
+    Buffer.from("Hi"),
+    Buffer.from("123456789"),
+    Buffer.from("Wikipedia"),
+    Buffer.from(prose1.slice(0, 64)),
+    Buffer.from(prose1.slice(0, 140)),
+    Buffer.from(prose1.slice(0, 210)),
+    Buffer.from(prose1.slice(0, 245)),
+    Buffer.from(prose1),
+    Buffer.from(prose2),
+    Buffer.from(prose1 + "\n" + prose2 + "\n" + prose1.slice(17) + "\n{\"k\":123,\"arr\":[true,false,null,\"xyz\"]}"),
+    Buffer.from("JANUS-AOT lifts 140,675 unmodified Alpine x86-64 libzstd 1.6.0 instructions! ".repeat(24)),
+    Buffer.from("alpha beta gamma delta 0123456789 ".repeat(40)),
+    Buffer.from(mkRand(2048)),
+    Buffer.from("A".repeat(4096)),
+  ];
+  for (const lvl of [1, 3, 6, 9]) {
+    for (const p of payloads) {
+      new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr()>>>0, p.length).set(p);
+      assert.strictEqual(ex.janus_wasm_run_zstd(p.length, lvl, 0)|0, 0);
+    }
+  }
+  for (const p of [payloads[3], payloads[6]]) {
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr()>>>0, p.length).set(p);
+    assert.strictEqual(ex.janus_wasm_run_zstd(p.length, 3, 1)|0, 1);
+  }
+  const hits=new Uint8Array(ex.memory.buffer, ex.janus_pgo_ptr()>>>0, ex.janus_pgo_len()>>>0);
+  const idx=[]; for(let i=0;i<hits.length;i++) if(hits[i]) idx.push(i);
+  console.log("PGO_HITS:"+idx.join(","));
+})();"""
+
+_PGO_TRACE_MINISIGN_JS = r"""
+const fs=require("fs"), assert=require("assert");
+(async()=>{
+  const m=await WebAssembly.compile(fs.readFileSync(process.argv[1]));
+  const {exports:ex}=await WebAssembly.instantiate(m,{});
+  assert.strictEqual(ex.janus_wasm_run_version()|0, 0);
+  const msgs=[
+    Buffer.from("JANUS-AOT lifts unmodified macOS Mach-O binaries with Ed25519 verification.\n"),
+    Buffer.from("TAMPERED- lifts unmodified macOS Mach-O binaries with Ed25519 verification.\n"),
+    Buffer.from(""),
+    Buffer.from("A".repeat(4096)),
+  ];
+  for (const b of msgs) {
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_msg_ptr()>>>0, b.length).set(b);
+    ex.janus_wasm_verify_ed25519(b.length);
+  }
+  const hits=new Uint8Array(ex.memory.buffer, ex.janus_pgo_ptr()>>>0, ex.janus_pgo_len()>>>0);
+  const idx=[]; for(let i=0;i<hits.length;i++) if(hits[i]) idx.push(i);
+  console.log("PGO_HITS:"+idx.join(","));
+})();"""
+
+_PGO_TRACE_CODEC_JS = r"""
+const fs=require("fs"), assert=require("assert");
+(async()=>{
+  const m=await WebAssembly.compile(fs.readFileSync(process.argv[1]));
+  const {exports:ex}=await WebAssembly.instantiate(m,{});
+  const mkRand=(n,seed)=>{const u=new Uint8Array(n); let s=seed>>>0; for(let i=0;i<n;i++){s=(Math.imul(s,1664525)+1013904223)>>>0; u[i]=s>>>24;} return u;};
+  const allBytes=new Uint8Array(256); for(let i=0;i<256;i++) allBytes[i]=i;
+  const prose1="JANUS-AOT lifts unmodified upstream distro libz.so shared libraries across 11 CPU architectures (x86_32, arm32 Thumb-2, PowerPC BE, m68k, MIPS32 BE/LE, RISC-V 64, IBM s390x, SPARC32, UltraSPARC 64, and DEC Alpha AXP) into zero-import WebAssembly with 0 unsupported opcodes.";
+  const prose2="RFC 1950 zlib streams combine DEFLATE LZ77 sliding windows with static and dynamic Huffman coding plus Adler-32 integrity checksums. Real English paragraphs with varied punctuation, numbers 0123456789, and mixed casing exercise dynamic tree construction, distance codes, and inflate_fast decoding thoroughly!";
+  const payloads=[
+    Buffer.from("Hi!"),
+    Buffer.from("123456789"),
+    Buffer.from("Wikipedia"),
+    Buffer.from(allBytes),
+    Buffer.from(prose1.slice(0, 64)),
+    Buffer.from(prose1.slice(0, 140)),
+    Buffer.from(prose1.slice(0, 220)),
+    Buffer.from(prose1),
+    Buffer.from(prose2),
+    Buffer.from(prose1 + "\n" + prose2 + "\n" + prose1.slice(23)),
+    Buffer.from("JANUS-AOT compact sharded upstream codec roundtrip test! ".repeat(24)),
+    Buffer.from("0123456789abcdefghijklmnopqrstuvwxyz ".repeat(30)),
+    Buffer.from(mkRand(1536, 0x9e3779b9)),
+    Buffer.from(mkRand(241, 0x1337cafe)),
+    Buffer.from("Z".repeat(4096)),
+  ];
+  try {
+    const det = JSON.parse(fs.readFileSync("docs/data/wasm_catalog_details.json", "utf8"));
+    for (const [k, v] of Object.entries(det)) {
+      if (v && typeof v.defaultInput === "string" && (k.includes("libz") || k.includes("libbz2") || k.includes("liblzma"))) {
+        payloads.push(Buffer.from(v.defaultInput, "utf8"));
+      }
+    }
+  } catch (_) {}
+  for (const lvl of [1, 6, 9]) {
+    for (const p of payloads) {
+      new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr()>>>0, p.length).set(p);
+      assert.strictEqual(ex.janus_wasm_run_zlib(p.length, lvl, 0)|0, 0);
+    }
+  }
+  for (const p of payloads) {
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr()>>>0, p.length).set(p);
+    assert.notStrictEqual(ex.janus_wasm_run_zlib(p.length, 6, 1)|0, 0);
+  }
+  const hits=new Uint8Array(ex.memory.buffer, ex.janus_pgo_ptr()>>>0, ex.janus_pgo_len()>>>0);
+  const idx=[]; for(let i=0;i<hits.length;i++) if(hits[i]) idx.push(i);
+  console.log("PGO_HITS:"+idx.join(","));
+})();"""
+
+
 def _verify_wasm_node(wasm_path: Path, kind: str) -> None:
     _, _, node = _find_tools()
     if kind == "zstd16":
@@ -1279,14 +1502,24 @@ const fs=require("fs"), assert=require("assert");
   const m=await WebAssembly.compile(fs.readFileSync(process.argv[1]));
   assert.strictEqual(WebAssembly.Module.imports(m).length, 0);
   const {exports:ex}=await WebAssembly.instantiate(m,{});
-  const txt="JANUS-AOT lifts 140,675 unmodified Alpine x86-64 libzstd 1.6.0 instructions! ".repeat(16);
-  const b=Buffer.from(txt);
-  new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr()>>>0, b.length).set(b);
-  assert.strictEqual(ex.janus_wasm_run_zstd(b.length, 3, 0)|0, 0);
+  const cases=[
+    "JANUS-AOT lifts 140,675 unmodified Alpine x86-64 libzstd 1.6.0 instructions! ".repeat(16),
+    "JANUS-AOT v2.0.0 lifts unmodified Alpine Linux v3.21 x86-64 libzstd.so.1.6.0 into zero-import WebAssembly with universal --harden containment guards and live WebCrypto SHA-256 verification. The quick brown fox jumps over the lazy dog 0123456789!",
+    "123456789",
+    "Wikipedia",
+  ];
+  for (const txt of cases) {
+    const b=Buffer.from(txt);
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr()>>>0, b.length).set(b);
+    assert.strictEqual(ex.janus_wasm_run_zstd(b.length, 3, 0)|0, 0, "Failed zstd on len="+b.length);
+    assert.strictEqual(ex.janus_wasm_get_last_harden_err()|0, 0);
+    const out=Buffer.from(ex.memory.buffer, ex.janus_wasm_get_out_ptr()>>>0, ex.janus_wasm_get_out_len()>>>0).toString("utf8");
+    assert.strictEqual(out, txt);
+  }
   assert.strictEqual(ex.janus_wasm_get_version()>>>0, 10600);
-  const out=Buffer.from(ex.memory.buffer, ex.janus_wasm_get_out_ptr()>>>0, ex.janus_wasm_get_out_len()>>>0).toString("utf8");
-  assert.strictEqual(out, txt);
-  assert.strictEqual(ex.janus_wasm_run_zstd(b.length, 3, 1)|0, 1);
+  const b0=Buffer.from(cases[1]);
+  new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr()>>>0, b0.length).set(b0);
+  assert.strictEqual(ex.janus_wasm_run_zstd(b0.length, 3, 1)|0, 1);
   assert.strictEqual(ex.janus_wasm_get_is_error()|0, 1);
   assert.deepStrictEqual([1,2,3,4,5].map(i=>ex.janus_wasm_inject_fault(i)|0), [-11,-12,-13,-14,-15]);
   console.log("ZSTD16_OK clen="+(ex.janus_wasm_get_cmp_len()>>>0));
@@ -1317,13 +1550,34 @@ const fs=require("fs"), assert=require("assert");
   const m=await WebAssembly.compile(fs.readFileSync(process.argv[1]));
   assert.strictEqual(WebAssembly.Module.imports(m).length, 0);
   const {exports:ex}=await WebAssembly.instantiate(m,{});
-  const txt="JANUS-AOT compact sharded upstream codec roundtrip test! ".repeat(20);
-  const b=Buffer.from(txt);
-  new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr()>>>0, b.length).set(b);
-  assert.strictEqual(ex.janus_wasm_run_zlib(b.length, 6, 0)|0, 0);
-  const out=Buffer.from(ex.memory.buffer, ex.janus_wasm_get_out_ptr()>>>0, ex.janus_wasm_get_out_len()>>>0).toString("utf8");
-  assert.strictEqual(out, txt);
-  assert.notStrictEqual(ex.janus_wasm_run_zlib(b.length, 6, 1)|0, 0);
+  const cases=[
+    "JANUS-AOT compact sharded upstream codec roundtrip test! ".repeat(20),
+    "JANUS-AOT lifts unmodified upstream distro shared libraries across 11 CPU architectures into zero-import WebAssembly. Real English paragraphs with varied punctuation, numbers 0123456789, and mixed casing exercise dynamic Huffman tables!",
+    "123456789",
+    "Wikipedia",
+  ];
+  try {
+    const det = JSON.parse(fs.readFileSync("docs/data/wasm_catalog_details.json", "utf8"));
+    for (const [k, v] of Object.entries(det)) {
+      if (v && typeof v.defaultInput === "string" && (k.includes("libz") || k.includes("libbz2") || k.includes("liblzma"))) {
+        cases.push(v.defaultInput);
+      }
+    }
+  } catch (_) {}
+  for (const txt of cases) {
+    const b=Buffer.from(txt);
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr()>>>0, b.length).set(b);
+    assert.strictEqual(ex.janus_wasm_run_zlib(b.length, 6, 0)|0, 0, "Failed codec on len="+b.length);
+    assert.strictEqual(ex.janus_wasm_get_last_harden_err()|0, 0, "hErr!=0 on len="+b.length);
+    const out=Buffer.from(ex.memory.buffer, ex.janus_wasm_get_out_ptr()>>>0, ex.janus_wasm_get_out_len()>>>0).toString("utf8");
+    assert.strictEqual(out, txt);
+  }
+  for (const txt of cases) {
+    const b1=Buffer.from(txt);
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr()>>>0, b1.length).set(b1);
+    assert.notStrictEqual(ex.janus_wasm_run_zlib(b1.length, 6, 1)|0, 0, "Corrupt missed on len="+b1.length);
+    assert.strictEqual(ex.janus_wasm_get_last_harden_err()|0, 0, "Corrupt hErr!=0 on len="+b1.length);
+  }
   assert.deepStrictEqual([1,2,3,4,5].map(i=>ex.janus_wasm_inject_fault(i)|0), [-11,-12,-13,-14,-15]);
   const ver=Buffer.from(ex.memory.buffer, ex.janus_wasm_get_version_ptr()>>>0, ex.janus_wasm_get_version_len()>>>0).toString("utf8");
   console.log("CODEC_OK ver="+ver+" cmp="+(ex.janus_wasm_get_cmp_len()>>>0));
@@ -1337,7 +1591,7 @@ const fs=require("fs"), assert=require("assert");
     print(f"  [VERIFY] {wasm_path.name}: {p.stdout.strip()}", flush=True)
 
 
-def run_targets(names: List[str]) -> List[Dict[str, Any]]:
+def run_targets(names: List[str], force: bool = False) -> List[Dict[str, Any]]:
     from janus_aot.parser_fuzzer_and_host_proxies import safe_load_driver_bytes
     from janus_aot.lift_x64 import lift_x64_driver
     from janus_aot.lift_arm64 import lift_arm64_driver
@@ -1372,7 +1626,7 @@ def run_targets(names: List[str]) -> List[Dict[str, Any]]:
         cand = Path(r.pop("cand_path"))
         try:
             _verify_wasm_node(cand, kind)
-            if r["old_bytes"] == 0 or r["new_bytes"] < r["old_bytes"]:
+            if force or r["old_bytes"] == 0 or r["new_bytes"] < r["old_bytes"]:
                 cand.replace(out)
                 r["status"] = "replaced"
                 print(f"  [COMMIT] {out.name}: {r['old_bytes']/1048576:.2f} -> {r['new_bytes']/1048576:.2f} MB (saved {r['saved_mb']:.2f} MB)", flush=True)
@@ -1394,7 +1648,7 @@ def run_targets(names: List[str]) -> List[Dict[str, Any]]:
                 lift = lift_x64_driver(drv, prefix="zstd16", strict=True, embed_image=False)
                 tail = _build_zstd16_harness_tail(drv)
                 out = WASM_DIR / "alpine_zstd16_upstream.wasm"
-                r = _compile_sharded_wasm(tag="zstd16", drv=drv, lifted_c=lift.c_source, prefix="zstd16", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=220, tu_count=12, prune_switches=True)
+                r = _compile_sharded_wasm(tag="zstd16", drv=drv, lifted_c=lift.c_source, prefix="zstd16", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=8, prune_switches=False, raw_binary_bytes=raw, pgo_trace_js=_PGO_TRACE_ZSTD16_JS)
                 results.append(_commit_if_verified(r, out, "zstd16"))
 
             elif name in ("minisign_arm64", "minisign_x64"):
@@ -1410,7 +1664,7 @@ def run_targets(names: List[str]) -> List[Dict[str, Any]]:
                     isa = "x86_64"
                 tail = build_win64_minisign_wasm_c(arch_k, drv, "/*__JANUS_LIFTED_PLACEHOLDER__*/")
                 out = WASM_DIR / spec["wasm_name"]
-                r = _compile_sharded_wasm(tag=name, drv=drv, lifted_c=lift.c_source, prefix=spec["prefix"], arch=isa, tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=8, prune_switches=True)
+                r = _compile_sharded_wasm(tag=name, drv=drv, lifted_c=lift.c_source, prefix=spec["prefix"], arch=isa, tail_c=tail, out_wasm=out, blocks_per_shard=160, tu_count=6, prune_switches=True, raw_binary_bytes=raw, pgo_trace_js=_PGO_TRACE_MINISIGN_JS)
                 results.append(_commit_if_verified(r, out, "minisign"))
 
             elif name == "liblzma" or name == "libbz2":
@@ -1420,7 +1674,7 @@ def run_targets(names: List[str]) -> List[Dict[str, Any]]:
                 lift = lift_x64_driver(drv, prefix=spec["prefix"], strict=True, embed_image=False)
                 tail = build_codec_wasm_c(name, drv, "/*__JANUS_LIFTED_PLACEHOLDER__*/")
                 out = WASM_DIR / spec["wasm_name"]
-                r = _compile_sharded_wasm(tag=name, drv=drv, lifted_c=lift.c_source, prefix=spec["prefix"], arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=8, prune_switches=True)
+                r = _compile_sharded_wasm(tag=name, drv=drv, lifted_c=lift.c_source, prefix=spec["prefix"], arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=160, tu_count=6, prune_switches=True, raw_binary_bytes=raw, pgo_trace_js=_PGO_TRACE_CODEC_JS)
                 results.append(_commit_if_verified(r, out, "zlib_or_lzma"))
 
             elif name in ("arm32_libz", "m68k_libz", "ppc_be_libz", "mips_be_libz", "mips_le_libz"):
@@ -1431,7 +1685,7 @@ def run_targets(names: List[str]) -> List[Dict[str, Any]]:
                 lift = lift_any_driver(drv, prefix=spec["prefix"], strict=True)
                 tail = build_classic_zlib_wasm_c(arch_k, drv, "/*__JANUS_LIFTED_PLACEHOLDER__*/")
                 out = WASM_DIR / spec["wasm_name"]
-                r = _compile_sharded_wasm(tag=name, drv=drv, lifted_c=lift.c_source, prefix=spec["prefix"], arch=arch_k, tail_c=tail, out_wasm=out, blocks_per_shard=96, tu_count=4, trim_text=False, prune_switches=False)
+                r = _compile_sharded_wasm(tag=name, drv=drv, lifted_c=lift.c_source, prefix=spec["prefix"], arch=arch_k, tail_c=tail, out_wasm=out, blocks_per_shard=80, tu_count=4, trim_text=False, prune_switches=False, raw_binary_bytes=raw, pgo_trace_js=_PGO_TRACE_CODEC_JS)
                 results.append(_commit_if_verified(r, out, "zlib_or_lzma"))
 
             elif name in ("x86_32_libz", "sparc64_libz", "sparc_libz", "alpha_libz"):
@@ -1442,7 +1696,7 @@ def run_targets(names: List[str]) -> List[Dict[str, Any]]:
                 lift = lift_any_driver(drv, prefix=spec["prefix"], strict=True)
                 tail = build_expanded_zlib_wasm_c(arch_k, drv, "/*__JANUS_LIFTED_PLACEHOLDER__*/")
                 out = WASM_DIR / spec["wasm_name"]
-                r = _compile_sharded_wasm(tag=name, drv=drv, lifted_c=lift.c_source, prefix=spec["prefix"], arch=arch_k, tail_c=tail, out_wasm=out, blocks_per_shard=96, tu_count=4, trim_text=False, prune_switches=False)
+                r = _compile_sharded_wasm(tag=name, drv=drv, lifted_c=lift.c_source, prefix=spec["prefix"], arch=arch_k, tail_c=tail, out_wasm=out, blocks_per_shard=80, tu_count=4, trim_text=False, prune_switches=False, raw_binary_bytes=raw, pgo_trace_js=_PGO_TRACE_CODEC_JS)
                 results.append(_commit_if_verified(r, out, "zlib_or_lzma"))
             else:
                 raise ValueError(f"Unknown target: {name}")
@@ -1471,8 +1725,9 @@ ALL_TARGETS = [
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--targets", nargs="*", default=ALL_TARGETS)
+    ap.add_argument("--force", action="store_true", help="Commit verified candidate even if slightly larger than previous under-traced file")
     args = ap.parse_args()
-    res = run_targets(args.targets)
+    res = run_targets(args.targets, force=args.force)
     print(json.dumps(res, indent=2))
     return 0
 

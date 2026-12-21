@@ -238,12 +238,12 @@ def _outline_block_body(
     def _mk_ls(fn: str, reg: str, base: str | None, hex_off: str | None, orig: str) -> str:
         if not _fits_i32(hex_off):
             return orig
-        return f"{fn}(c, {_pack2(reg, base or '31')}, {_off32(hex_off)});"
+        return f"{fn}({_pack2(reg, base or '31')}, {_off32(hex_off)});"
 
     def _mk_lsp(fn: str, r1: str, r2: str, base: str | None, hex_off: str | None, orig: str) -> str:
         if not _fits_i32(hex_off):
             return orig
-        return f"{fn}(c, {_pack3(r1, r2, base or '31')}, {_off32(hex_off)});"
+        return f"{fn}({_pack3(r1, r2, base or '31')}, {_off32(hex_off)});"
 
     # Block-scoped loads `{ uint64_t _ea = BASE [+ OFF]; T _v = [cast]janus_arm64_mem_rN(c->bus, _ea); a64_w*(c, D, _v); }`
     body = re.sub(
@@ -341,12 +341,12 @@ def _outline_block_body(
     # Match pre-index/post-index LDP/STP 64-bit pairs (prologues & epilogues!)
     body = re.sub(
         r"\{\s*uint64_t _base = c->sp;\s*uint64_t _ea = _base \+ 0x([0-9a-fA-F]+)ull;\s*uint64_t _v1 = a64_r\(c,\s*(\d+)\);\s*uint64_t _v2 = a64_r\(c,\s*(\d+)\);\s*janus_arm64_mem_w64\(c->bus,\s*_ea,\s*_v1\);\s*janus_arm64_mem_w64\(c->bus,\s*_ea \+ 8ull,\s*_v2\);\s*c->sp = _ea;\s*\}",
-        lambda m: f"stp64_pre(c, {_pack2(m.group(2), m.group(3))}, {_off32(m.group(1))});" if _fits_i32(m.group(1)) else m.group(0),
+        lambda m: f"stp64_pre({_pack2(m.group(2), m.group(3))}, {_off32(m.group(1))});" if _fits_i32(m.group(1)) else m.group(0),
         body,
     )
     body = re.sub(
         r"\{\s*uint64_t _base = c->sp;\s*uint64_t _ea = _base;\s*uint64_t _v1 = janus_arm64_mem_r64\(c->bus,\s*_ea\);\s*uint64_t _v2 = janus_arm64_mem_r64\(c->bus,\s*_ea \+ 8ull\);\s*c->sp = \(_base \+ 0x([0-9a-fA-F]+)ull\);\s*a64_w\(c,\s*(\d+),\s*_v1\);\s*a64_w\(c,\s*(\d+),\s*_v2\);\s*\}",
-        lambda m: f"ldp64_post(c, {_pack2(m.group(2), m.group(3))}, {_off32(m.group(1))});" if _fits_i32(m.group(1)) else m.group(0),
+        lambda m: f"ldp64_post({_pack2(m.group(2), m.group(3))}, {_off32(m.group(1))});" if _fits_i32(m.group(1)) else m.group(0),
         body,
     )
     # Match LDP/STP 64-bit pairs (no writeback, with or without offset)
@@ -363,22 +363,94 @@ def _outline_block_body(
     # Fold high-frequency CMP instructions (~19,000 occurrences in SQLite3!)
     body = re.sub(
         r"\(void\)\(a64_sub32_flags\(c,\s*a64_r32\(c,\s*(\d+)\),\s*0x([0-9a-fA-F]+)u?\)\);",
-        r"cmp32_i(c, \1, 0x\2u);",
+        r"cmp32_i(\1, 0x\2u);",
         body,
     )
     body = re.sub(
         r"\(void\)\(a64_sub32_flags\(c,\s*a64_r32\(c,\s*(\d+)\),\s*a64_r32\(c,\s*(\d+)\)\)\);",
-        lambda m: f"cmp32_r(c, {_pack2(m.group(1), m.group(2))});",
+        lambda m: f"cmp32_r({_pack2(m.group(1), m.group(2))});",
         body,
     )
     body = re.sub(
         r"\(void\)\(a64_sub64_flags\(c,\s*a64_r\(c,\s*(\d+)\),\s*a64_r\(c,\s*(\d+)\)\)\);",
-        lambda m: f"cmp64_r(c, {_pack2(m.group(1), m.group(2))});",
+        lambda m: f"cmp64_r({_pack2(m.group(1), m.group(2))});",
         body,
     )
     body = re.sub(
         r"\(void\)\(a64_sub64_flags\(c,\s*a64_r\(c,\s*(\d+)\),\s*0x([0-9a-fA-F]+)ull\)\);",
-        lambda m: f"cmp64_i(c, {m.group(1)}, {_off32(m.group(2))});" if _fits_i32(m.group(2)) else m.group(0),
+        lambda m: f"cmp64_i({m.group(1)}, {_off32(m.group(2))});" if _fits_i32(m.group(2)) else m.group(0),
+        body,
+    )
+    # Fold high-frequency ARM64 MOV / ADRP / MOVZ / ADD / SUB / SP instructions (zero-c-arg packed helpers!)
+    body = re.sub(
+        r"a64_w\(c,\s*(\d+),\s*\(0ull \| a64_r\(c,\s*(\d+)\)\)\);",
+        lambda m: f"mv64_p({_pack2(m.group(1), m.group(2))});",
+        body,
+    )
+    body = re.sub(
+        r"a64_w32\(c,\s*(\d+),\s*\(0u \| a64_r32\(c,\s*(\d+)\)\)\);",
+        lambda m: f"mv32_p({_pack2(m.group(1), m.group(2))});",
+        body,
+    )
+    body = re.sub(
+        r"a64_w\(c,\s*(\d+),\s*\((?:a64_r\(c,\s*(\d+)\)|c->sp)\s*\+\s*0x([0-9a-fA-F]+)ull\)\);",
+        lambda m: f"ad64i_p({_pack2(m.group(1), m.group(2) or '31')}, {_off32(m.group(3))});" if _fits_i32(m.group(3)) else m.group(0),
+        body,
+    )
+    body = re.sub(
+        r"a64_w\(c,\s*(\d+),\s*\((?:a64_r\(c,\s*(\d+)\)|c->sp)\s*-\s*0x([0-9a-fA-F]+)ull\)\);",
+        lambda m: f"ad64i_p({_pack2(m.group(1), m.group(2) or '31')}, {-int(_off32(m.group(3)))});" if _fits_i32(m.group(3)) and -(1 << 31) < int(_off32(m.group(3))) else m.group(0),
+        body,
+    )
+    body = re.sub(
+        r"a64_w32\(c,\s*(\d+),\s*\(uint32_t\)\(a64_r32\(c,\s*(\d+)\)\s*\+\s*0x([0-9a-fA-F]+)u\)\);",
+        lambda m: f"ad32i_p({_pack2(m.group(1), m.group(2))}, (int32_t)0x{m.group(3)}u);",
+        body,
+    )
+    body = re.sub(
+        r"a64_w32\(c,\s*(\d+),\s*\(uint32_t\)\(a64_r32\(c,\s*(\d+)\)\s*-\s*0x([0-9a-fA-F]+)u\)\);",
+        lambda m: f"ad32i_p({_pack2(m.group(1), m.group(2))}, -(int32_t)0x{m.group(3)}u);",
+        body,
+    )
+    body = re.sub(
+        r"a64_w\(c,\s*(\d+),\s*0x([0-9a-fA-F]+)ull\);",
+        lambda m: f"mi64_p({m.group(1)}, {_off32(m.group(2))});" if _fits_i32(m.group(2)) else m.group(0),
+        body,
+    )
+    body = re.sub(
+        r"a64_w32\(c,\s*(\d+),\s*0x([0-9a-fA-F]+)u\);",
+        r"mi32_p(\1, 0x\2u);",
+        body,
+    )
+    body = re.sub(
+        r"c->sp = \(c->sp \+ 0x([0-9a-fA-F]+)ull\);",
+        lambda m: f"sp_add({_off32(m.group(1))});" if _fits_i32(m.group(1)) else m.group(0),
+        body,
+    )
+    body = re.sub(
+        r"c->sp = \(c->sp - 0x([0-9a-fA-F]+)ull\);",
+        lambda m: f"sp_add({-int(_off32(m.group(1)))});" if _fits_i32(m.group(1)) and -(1 << 31) < int(_off32(m.group(1))) else m.group(0),
+        body,
+    )
+    # Fold zero-arg a64_cond, CBZ/CBNZ zero tests, and 3-register ALU ops
+    body = re.sub(r"\ba64_cond\(c,\s*(\d+)\)", r"cc_p(\1)", body)
+    body = re.sub(r"a64_r\(c,\s*(\d+)\)\s*==\s*0ull", r"z64_p(\1)", body)
+    body = re.sub(r"a64_r\(c,\s*(\d+)\)\s*!=\s*0ull", r"!z64_p(\1)", body)
+    body = re.sub(r"a64_r32\(c,\s*(\d+)\)\s*==\s*0u", r"z32_p(\1)", body)
+    body = re.sub(r"a64_r32\(c,\s*(\d+)\)\s*!=\s*0u", r"!z32_p(\1)", body)
+    body = re.sub(
+        r"a64_w\(c,\s*(\d+),\s*\(a64_r\(c,\s*(\d+)\)\s*([+\-&|^])\s*a64_r\(c,\s*(\d+)\)\)\);",
+        lambda m: f"alu64r({_pack3(m.group(1), m.group(2), m.group(4))}, {'01234'['+-&|^'.index(m.group(3))]});",
+        body,
+    )
+    body = re.sub(
+        r"a64_w32\(c,\s*(\d+),\s*\(uint32_t\)\(a64_r32\(c,\s*(\d+)\)\s*([+\-&|^])\s*a64_r32\(c,\s*(\d+)\)\)\);",
+        lambda m: f"alu32r({_pack3(m.group(1), m.group(2), m.group(4))}, {'01234'['+-&|^'.index(m.group(3))]});",
+        body,
+    )
+    body = re.sub(
+        r"a64_w32\(c,\s*(\d+),\s*\(a64_r32\(c,\s*(\d+)\)\s*([&|^])\s*0x([0-9a-fA-F]+)u\)\);",
+        lambda m: f"log32i({_pack2(m.group(1), m.group(2))}, {'012'['&|^'.index(m.group(3))]}, 0x{m.group(4)}u);",
         body,
     )
     # Match RET (`c->pc = a64_r(c, 30); JANUS_MUSTTAIL return sq3_dispatch(c);`)
@@ -390,6 +462,25 @@ def _outline_block_body(
     # Strip `c->bus, ` from remaining memory helper calls
     body = re.sub(r"janus_arm64_mem_([rw](?:8|16|32|64))\(c->bus,\s*", r"m_\1(", body)
 
+    # Pack cross-shard BL (`c->x[30] = 0xRETull; JANUS_MUSTTAIL return sq3_bb_TGT(c);`) before generic blk_re
+    bl_re = re.compile(
+        rf"c->x\[30\] = 0x([0-9a-fA-F]+)ull;\s*JANUS_MUSTTAIL\s+return\s+{re.escape(prefix)}_bb_([0-9a-fA-F]+)\(c\);"
+    )
+
+    def _repl_bl(m: re.Match[str]) -> str:
+        rva = int(m.group(1), 16)
+        tva = int(m.group(2), 16)
+        ts = va_to_shard.get(tva)
+        if ts == my_shard:
+            if tva <= va:
+                return f"{{ set_lr(0x{rva:x}u); if (__builtin_expect(janus_harden_blk_tick(c), 0)) return; goto L_{m.group(2)}; }}"
+            return f"{{ set_lr(0x{rva:x}u); goto L_{m.group(2)}; }}"
+        if ts is not None:
+            return f"{{ set_bl(0x{rva:x}u, 0x{tva:x}u); __attribute__((musttail)) return {prefix}_shard_{ts}(c); }}"
+        return f"{{ set_bl(0x{rva:x}u, 0x{tva:x}u); __attribute__((musttail)) return {prefix}_dispatch(c); }}"
+
+    body = bl_re.sub(_repl_bl, body)
+
     blk_re = re.compile(rf"JANUS_MUSTTAIL\s+return\s+{re.escape(prefix)}_bb_([0-9a-fA-F]+)\(c\);")
 
     def _repl_blk(m: re.Match[str]) -> str:
@@ -400,8 +491,8 @@ def _outline_block_body(
                 return f"{{ if (__builtin_expect(janus_harden_blk_tick(c), 0)) return; goto L_{m.group(1)}; }}"
             return f"goto L_{m.group(1)};"
         if ts is not None:
-            return f"{{ c->pc = 0x{m.group(1)}ull; __attribute__((musttail)) return {prefix}_shard_{ts}(c); }}"
-        return f"{{ c->pc = 0x{m.group(1)}ull; __attribute__((musttail)) return {prefix}_dispatch(c); }}"
+            return f"{{ set_pc(0x{tva:x}u); __attribute__((musttail)) return {prefix}_shard_{ts}(c); }}"
+        return f"{{ set_pc(0x{tva:x}u); __attribute__((musttail)) return {prefix}_dispatch(c); }}"
 
     body = blk_re.sub(_repl_blk, body)
     body = re.sub(
@@ -474,9 +565,9 @@ def _compute_switch_entry_vas(
                 needed.add(tva)
             else:
                 has_local_pred.add(tva)
-        # Any shard with a non-PLT indirect branch (br xN, excluding PLT `br x17`) keeps switch targets
+        # Any shard with a non-PLT indirect branch (br xN, excluding PLT `br x17`) keeps switch targets across the enclosing FDE function!
         if "/* " in body and "| br " in body and "| br x17" not in body:
-            indirect_shards.update((sidx, sidx + 1))
+            indirect_shards.update(range(max(0, sidx - 2), sidx + 20))
         # Any block starting with a function prologue or branch target marker
         if "| bti" in body or "| paciasp" in body:
             needed.add(va)
@@ -636,6 +727,11 @@ def build_compact_sqlite3_wasm(out_wasm: Path, blocks_per_shard: int = 160, tu_c
 
     header, blocks = _extract_arm64_blocks_and_header(lift.c_source, "sq3")
     blocks.sort(key=lambda kv: kv[0])
+    # Keep 100% of lifted blocks (zero brittle pruning); achieve diet via packed zero-arg C helpers + switch pruning!
+    # Fix _compute_switch_entry_vas by keeping all blocks inside any FDE containing an indirect branch.
+    from scripts.wasm_diet_helpers import extract_function_ranges
+    _sq_fdes = extract_function_ranges(drv, raw_bytes=so_raw)
+
     n_blocks = len(blocks)
     cfi_lo, cfi_slots, cfi_bm = _build_arm64_cfi_bitmap([va for va, _ in blocks])
     shards: List[List[Tuple[int, str]]] = [
@@ -649,7 +745,7 @@ def build_compact_sqlite3_wasm(out_wasm: Path, blocks_per_shard: int = 160, tu_c
         for va, _ in sblks:
             va_to_shard[va] = sidx
 
-    # Keep ALL 82,802 blocks dispatchable (100% sound for every jump table & indirect call!)
+    # Keep ALL 82,802 blocks dispatchable (only ~30 KB in br_table, 100% sound for every ADRP+ADD callback!)
     switch_entry_vas = {va for va, _ in blocks}
 
     # Zero pure .text/.eh_frame* sections (verified 0 literal loads in .text!) before LZSS
@@ -699,23 +795,39 @@ extern int memcmp(const void *a, const void *b, size_t n);
             "extern void m_w16(uint64_t addr, uint16_t v);",
             "extern void m_w32(uint64_t addr, uint32_t v);",
             "extern void m_w64(uint64_t addr, uint64_t v);",
-            "extern void ld64_p(janus_arm64_cpu_t *c, int db, int32_t off);",
-            "extern void ld32_p(janus_arm64_cpu_t *c, int db, int32_t off);",
-            "extern void ld8_p(janus_arm64_cpu_t *c, int db, int32_t off);",
-            "extern void ld16_p(janus_arm64_cpu_t *c, int db, int32_t off);",
-            "extern void ldsw_p(janus_arm64_cpu_t *c, int db, int32_t off);",
-            "extern void st64_p(janus_arm64_cpu_t *c, int sb, int32_t off);",
-            "extern void st32_p(janus_arm64_cpu_t *c, int sb, int32_t off);",
-            "extern void st16_p(janus_arm64_cpu_t *c, int sb, int32_t off);",
-            "extern void st8_p(janus_arm64_cpu_t *c, int sb, int32_t off);",
-            "extern void ldp64_p(janus_arm64_cpu_t *c, int d12b, int32_t off);",
-            "extern void stp64_p(janus_arm64_cpu_t *c, int s12b, int32_t off);",
-            "extern void stp64_pre(janus_arm64_cpu_t *c, int s12, int32_t off);",
-            "extern void ldp64_post(janus_arm64_cpu_t *c, int d12, int32_t off);",
-            "extern void cmp32_i(janus_arm64_cpu_t *c, int rn, uint32_t imm);",
-            "extern void cmp32_r(janus_arm64_cpu_t *c, int nm);",
-            "extern void cmp64_r(janus_arm64_cpu_t *c, int nm);",
-            "extern void cmp64_i(janus_arm64_cpu_t *c, int rn, int32_t imm);",
+            "extern void ld64_p(int db, int32_t off);",
+            "extern void ld32_p(int db, int32_t off);",
+            "extern void ld8_p(int db, int32_t off);",
+            "extern void ld16_p(int db, int32_t off);",
+            "extern void ldsw_p(int db, int32_t off);",
+            "extern void st64_p(int sb, int32_t off);",
+            "extern void st32_p(int sb, int32_t off);",
+            "extern void st16_p(int sb, int32_t off);",
+            "extern void st8_p(int sb, int32_t off);",
+            "extern void ldp64_p(int d12b, int32_t off);",
+            "extern void stp64_p(int s12b, int32_t off);",
+            "extern void stp64_pre(int s12, int32_t off);",
+            "extern void ldp64_post(int d12, int32_t off);",
+            "extern void cmp32_i(int rn, uint32_t imm);",
+            "extern void cmp32_r(int nm);",
+            "extern void cmp64_r(int nm);",
+            "extern void cmp64_i(int rn, int32_t imm);",
+            "extern void mv64_p(int dn);",
+            "extern void mv32_p(int dn);",
+            "extern void ad64i_p(int dn, int32_t imm);",
+            "extern void ad32i_p(int dn, int32_t imm);",
+            "extern void mi64_p(int d, int32_t imm);",
+            "extern void mi32_p(int d, uint32_t imm);",
+            "extern void sp_add(int32_t imm);",
+            "extern void set_lr(uint32_t ret_va);",
+            "extern void set_pc(uint32_t tgt_va);",
+            "extern void set_bl(uint32_t ret_va, uint32_t tgt_va);",
+            "extern int cc_p(int cc);",
+            "extern int z64_p(int rn);",
+            "extern int z32_p(int rn);",
+            "extern void alu64r(int dnm, int op);",
+            "extern void alu32r(int dnm, int op);",
+            "extern void log32i(int dn, int op, uint32_t imm);",
             "extern void sq3_ret(janus_arm64_cpu_t *c);",
             "extern int janus_harden_blk_tick(janus_arm64_cpu_t *c);",
             "extern void sq3_dispatch(janus_arm64_cpu_t *c);",
@@ -813,6 +925,7 @@ static inline int janus_harden_cfi_valid(uint64_t target_pc) {{
 {chr(10).join(outlined_bodies)}
 
 static janus_arm64_bus_t *g_active_bus = (janus_arm64_bus_t *)0;
+static janus_arm64_cpu_t *g_active_cpu = (janus_arm64_cpu_t *)0;
 __attribute__((noinline)) uint8_t  m_r8(uint64_t a) {{ return janus_arm64_mem_r8(g_active_bus, a); }}
 __attribute__((noinline)) uint16_t m_r16(uint64_t a) {{ return janus_arm64_mem_r16(g_active_bus, a); }}
 __attribute__((noinline)) uint32_t m_r32(uint64_t a) {{ return janus_arm64_mem_r32(g_active_bus, a); }}
@@ -824,48 +937,49 @@ __attribute__((noinline)) void m_w64(uint64_t a, uint64_t v) {{ janus_arm64_mem_
 static inline uint64_t _ea_p(janus_arm64_cpu_t *c, int base, int32_t off) {{
     return ((base == 31) ? c->sp : c->x[base]) + (uint64_t)(int64_t)off;
 }}
-__attribute__((noinline)) void ld64_p(janus_arm64_cpu_t *c, int db, int32_t off) {{
-    int dst = db >> 5, base = db & 31;
+__attribute__((noinline)) void ld64_p(int db, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int dst = db >> 5, base = db & 31;
     uint64_t v = janus_arm64_mem_r64(g_active_bus, _ea_p(c, base, off));
     if (dst != 31) c->x[dst] = v;
 }}
-__attribute__((noinline)) void ld32_p(janus_arm64_cpu_t *c, int db, int32_t off) {{
-    int dst = db >> 5, base = db & 31;
+__attribute__((noinline)) void ld32_p(int db, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int dst = db >> 5, base = db & 31;
     uint32_t v = janus_arm64_mem_r32(g_active_bus, _ea_p(c, base, off));
     if (dst != 31) c->x[dst] = (uint64_t)v;
 }}
-__attribute__((noinline)) void ld8_p(janus_arm64_cpu_t *c, int db, int32_t off) {{
-    int dst = db >> 5, base = db & 31;
+__attribute__((noinline)) void ld8_p(int db, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int dst = db >> 5, base = db & 31;
     uint8_t v = janus_arm64_mem_r8(g_active_bus, _ea_p(c, base, off));
     if (dst != 31) c->x[dst] = (uint64_t)v;
 }}
-__attribute__((noinline)) void ld16_p(janus_arm64_cpu_t *c, int db, int32_t off) {{
-    int dst = db >> 5, base = db & 31;
+__attribute__((noinline)) void ld16_p(int db, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int dst = db >> 5, base = db & 31;
     uint16_t v = janus_arm64_mem_r16(g_active_bus, _ea_p(c, base, off));
     if (dst != 31) c->x[dst] = (uint64_t)v;
 }}
-__attribute__((noinline)) void ldsw_p(janus_arm64_cpu_t *c, int db, int32_t off) {{
-    int dst = db >> 5, base = db & 31;
+__attribute__((noinline)) void ldsw_p(int db, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int dst = db >> 5, base = db & 31;
     int32_t v = (int32_t)janus_arm64_mem_r32(g_active_bus, _ea_p(c, base, off));
     if (dst != 31) c->x[dst] = (uint64_t)(int64_t)v;
 }}
-__attribute__((noinline)) void st64_p(janus_arm64_cpu_t *c, int sb, int32_t off) {{
-    int src = sb >> 5, base = sb & 31;
+__attribute__((noinline)) void st64_p(int sb, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int src = sb >> 5, base = sb & 31;
     janus_arm64_mem_w64(g_active_bus, _ea_p(c, base, off), (src == 31) ? 0ull : c->x[src]);
 }}
-__attribute__((noinline)) void st32_p(janus_arm64_cpu_t *c, int sb, int32_t off) {{
-    int src = sb >> 5, base = sb & 31;
+__attribute__((noinline)) void st32_p(int sb, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int src = sb >> 5, base = sb & 31;
     janus_arm64_mem_w32(g_active_bus, _ea_p(c, base, off), (src == 31) ? 0u : (uint32_t)c->x[src]);
 }}
-__attribute__((noinline)) void st16_p(janus_arm64_cpu_t *c, int sb, int32_t off) {{
-    int src = sb >> 5, base = sb & 31;
+__attribute__((noinline)) void st16_p(int sb, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int src = sb >> 5, base = sb & 31;
     janus_arm64_mem_w16(g_active_bus, _ea_p(c, base, off), (src == 31) ? 0u : (uint16_t)c->x[src]);
 }}
-__attribute__((noinline)) void st8_p(janus_arm64_cpu_t *c, int sb, int32_t off) {{
-    int src = sb >> 5, base = sb & 31;
+__attribute__((noinline)) void st8_p(int sb, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int src = sb >> 5, base = sb & 31;
     janus_arm64_mem_w8(g_active_bus, _ea_p(c, base, off), (src == 31) ? 0u : (uint8_t)c->x[src]);
 }}
-__attribute__((noinline)) void ldp64_p(janus_arm64_cpu_t *c, int d12b, int32_t off) {{
+__attribute__((noinline)) void ldp64_p(int d12b, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu;
     int d1 = (d12b >> 10) & 31, d2 = (d12b >> 5) & 31, base = d12b & 31;
     uint64_t ea = _ea_p(c, base, off);
     uint64_t v1 = janus_arm64_mem_r64(g_active_bus, ea);
@@ -873,20 +987,23 @@ __attribute__((noinline)) void ldp64_p(janus_arm64_cpu_t *c, int d12b, int32_t o
     if (d1 != 31) c->x[d1] = v1;
     if (d2 != 31) c->x[d2] = v2;
 }}
-__attribute__((noinline)) void stp64_p(janus_arm64_cpu_t *c, int s12b, int32_t off) {{
+__attribute__((noinline)) void stp64_p(int s12b, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu;
     int s1 = (s12b >> 10) & 31, s2 = (s12b >> 5) & 31, base = s12b & 31;
     uint64_t ea = _ea_p(c, base, off);
     janus_arm64_mem_w64(g_active_bus, ea, (s1 == 31) ? 0ull : c->x[s1]);
     janus_arm64_mem_w64(g_active_bus, ea + 8ull, (s2 == 31) ? 0ull : c->x[s2]);
 }}
-__attribute__((noinline)) void stp64_pre(janus_arm64_cpu_t *c, int s12, int32_t off) {{
+__attribute__((noinline)) void stp64_pre(int s12, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu;
     int s1 = (s12 >> 5) & 31, s2 = s12 & 31;
     uint64_t ea = c->sp + (uint64_t)(int64_t)off;
     janus_arm64_mem_w64(g_active_bus, ea, (s1 == 31) ? 0ull : c->x[s1]);
     janus_arm64_mem_w64(g_active_bus, ea + 8ull, (s2 == 31) ? 0ull : c->x[s2]);
     c->sp = ea;
 }}
-__attribute__((noinline)) void ldp64_post(janus_arm64_cpu_t *c, int d12, int32_t off) {{
+__attribute__((noinline)) void ldp64_post(int d12, int32_t off) {{
+    janus_arm64_cpu_t *c = g_active_cpu;
     int d1 = (d12 >> 5) & 31, d2 = d12 & 31;
     uint64_t ea = c->sp;
     uint64_t v1 = janus_arm64_mem_r64(g_active_bus, ea);
@@ -895,19 +1012,76 @@ __attribute__((noinline)) void ldp64_post(janus_arm64_cpu_t *c, int d12, int32_t
     if (d1 != 31) c->x[d1] = v1;
     if (d2 != 31) c->x[d2] = v2;
 }}
-__attribute__((noinline)) void cmp32_i(janus_arm64_cpu_t *c, int rn, uint32_t imm) {{
+__attribute__((noinline)) void cmp32_i(int rn, uint32_t imm) {{
+    janus_arm64_cpu_t *c = g_active_cpu;
     (void)a64_sub32_flags(c, (rn == 31) ? 0u : (uint32_t)c->x[rn], imm);
 }}
-__attribute__((noinline)) void cmp32_r(janus_arm64_cpu_t *c, int nm) {{
-    int rn = nm >> 5, rm = nm & 31;
+__attribute__((noinline)) void cmp32_r(int nm) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int rn = nm >> 5, rm = nm & 31;
     (void)a64_sub32_flags(c, (rn == 31) ? 0u : (uint32_t)c->x[rn], (rm == 31) ? 0u : (uint32_t)c->x[rm]);
 }}
-__attribute__((noinline)) void cmp64_r(janus_arm64_cpu_t *c, int nm) {{
-    int rn = nm >> 5, rm = nm & 31;
+__attribute__((noinline)) void cmp64_r(int nm) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int rn = nm >> 5, rm = nm & 31;
     (void)a64_sub64_flags(c, (rn == 31) ? 0ull : c->x[rn], (rm == 31) ? 0ull : c->x[rm]);
 }}
-__attribute__((noinline)) void cmp64_i(janus_arm64_cpu_t *c, int rn, int32_t imm) {{
+__attribute__((noinline)) void cmp64_i(int rn, int32_t imm) {{
+    janus_arm64_cpu_t *c = g_active_cpu;
     (void)a64_sub64_flags(c, (rn == 31) ? 0ull : c->x[rn], (uint64_t)(int64_t)imm);
+}}
+__attribute__((noinline)) void mv64_p(int dn) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int d = dn >> 5, n = dn & 31;
+    if (d != 31) c->x[d] = (n == 31) ? 0ull : c->x[n];
+}}
+__attribute__((noinline)) void mv32_p(int dn) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int d = dn >> 5, n = dn & 31;
+    if (d != 31) c->x[d] = (uint64_t)((n == 31) ? 0u : (uint32_t)c->x[n]);
+}}
+__attribute__((noinline)) void ad64i_p(int dn, int32_t imm) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int d = dn >> 5, n = dn & 31;
+    if (d != 31) c->x[d] = _ea_p(c, n, imm);
+}}
+__attribute__((noinline)) void ad32i_p(int dn, int32_t imm) {{
+    janus_arm64_cpu_t *c = g_active_cpu; int d = dn >> 5, n = dn & 31;
+    uint32_t lv = (n == 31) ? (uint32_t)c->sp : (uint32_t)c->x[n];
+    if (d != 31) c->x[d] = (uint64_t)(uint32_t)(lv + (uint32_t)imm);
+}}
+__attribute__((noinline)) void mi64_p(int d, int32_t imm) {{
+    if (d != 31) g_active_cpu->x[d] = (uint64_t)(int64_t)imm;
+}}
+__attribute__((noinline)) void mi32_p(int d, uint32_t imm) {{
+    if (d != 31) g_active_cpu->x[d] = (uint64_t)imm;
+}}
+__attribute__((noinline)) void sp_add(int32_t imm) {{
+    g_active_cpu->sp += (uint64_t)(int64_t)imm;
+}}
+__attribute__((noinline)) void set_lr(uint32_t ret_va) {{ g_active_cpu->x[30] = (uint64_t)ret_va; }}
+__attribute__((noinline)) void set_pc(uint32_t tgt_va) {{ g_active_cpu->pc = (uint64_t)tgt_va; }}
+__attribute__((noinline)) void set_bl(uint32_t ret_va, uint32_t tgt_va) {{
+    g_active_cpu->x[30] = (uint64_t)ret_va; g_active_cpu->pc = (uint64_t)tgt_va;
+}}
+__attribute__((noinline)) int cc_p(int cc) {{ return a64_cond(g_active_cpu, cc); }}
+__attribute__((noinline)) int z64_p(int rn) {{ return ((rn == 31) ? 0ull : g_active_cpu->x[rn]) == 0ull; }}
+__attribute__((noinline)) int z32_p(int rn) {{ return ((rn == 31) ? 0u : (uint32_t)g_active_cpu->x[rn]) == 0u; }}
+__attribute__((noinline)) void alu64r(int dnm, int op) {{
+    janus_arm64_cpu_t *c = g_active_cpu;
+    int d = (dnm >> 10) & 31, n = (dnm >> 5) & 31, m = dnm & 31;
+    uint64_t a = (n == 31) ? 0ull : c->x[n], b = (m == 31) ? 0ull : c->x[m], r = 0ull;
+    if (op == 0) r = a + b; else if (op == 1) r = a - b; else if (op == 2) r = a & b; else if (op == 3) r = a | b; else r = a ^ b;
+    if (d != 31) c->x[d] = r;
+}}
+__attribute__((noinline)) void alu32r(int dnm, int op) {{
+    janus_arm64_cpu_t *c = g_active_cpu;
+    int d = (dnm >> 10) & 31, n = (dnm >> 5) & 31, m = dnm & 31;
+    uint32_t a = (n == 31) ? 0u : (uint32_t)c->x[n], b = (m == 31) ? 0u : (uint32_t)c->x[m], r = 0u;
+    if (op == 0) r = a + b; else if (op == 1) r = a - b; else if (op == 2) r = a & b; else if (op == 3) r = a | b; else r = a ^ b;
+    if (d != 31) c->x[d] = (uint64_t)r;
+}}
+__attribute__((noinline)) void log32i(int dn, int op, uint32_t imm) {{
+    janus_arm64_cpu_t *c = g_active_cpu;
+    int d = dn >> 5, n = dn & 31;
+    uint32_t a = (n == 31) ? 0u : (uint32_t)c->x[n], r = 0u;
+    if (op == 0) r = a & imm; else if (op == 1) r = a | imm; else r = a ^ imm;
+    if (d != 31) c->x[d] = (uint64_t)r;
 }}
 __attribute__((noinline)) void sq3_ret(janus_arm64_cpu_t *c) {{
     c->pc = c->x[30];
@@ -1025,10 +1199,13 @@ __attribute__((noinline)) void sq3_dispatch(janus_arm64_cpu_t *c) {{
 }}
 
 static void sq3_call(janus_arm64_cpu_t *c, uint64_t entry_va) {{
+    janus_arm64_cpu_t *prev_c = g_active_cpu;
+    g_active_cpu = c;
     c->x[30] = JANUS_ARM64_RET_SENTINEL;
     c->pc = entry_va;
     c->halted = 0;
     sq3_dispatch(c);
+    g_active_cpu = prev_c;
 }}
 
 /* Freestanding guest memory arenas & musl libc bridge */

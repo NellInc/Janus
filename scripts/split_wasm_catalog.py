@@ -28,7 +28,6 @@ OUT_DETAILS = DOCS_DIR / "data" / "wasm_catalog_details.json"
 # SHA-256 verification work synchronously without blocking first paint.
 EAGER_FIELDS = (
     "url",
-    "sha256",
     "provenance",
     "title",
     "mode",
@@ -38,7 +37,6 @@ EAGER_FIELDS = (
     "holdPulse",
     "connectedPad",
     "defaultFilter",
-    "modelButtons",
 )
 
 # Default landing demo stays 100% inline so frame-0 paint has zero text pop-in.

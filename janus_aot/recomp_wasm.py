@@ -206,6 +206,10 @@ def compile_lifted_c_to_wasm(
     out_wasm = Path(out_wasm)
     out_wasm.parent.mkdir(parents=True, exist_ok=True)
 
+    if enable_simd128:
+        from .opt_passes import pass_wasm_simd128_vectorize_c
+        c_source, _ = pass_wasm_simd128_vectorize_c(c_source)
+
     with tempfile.TemporaryDirectory(prefix="janus_recomp_wasm_") as td:
         td_path = Path(td)
         c_path = td_path / "lifted.c"
@@ -233,6 +237,7 @@ def compile_lifted_c_to_wasm(
             "-Wno-unused-variable",
             "-Wno-sign-compare",
             "-Wno-unused-but-set-variable",
+            "-Wno-unknown-attributes",
         ]
         if size_opt:
             cc_cmd.append("-DJANUS_WASM_SIZE_OPT=1")
@@ -265,7 +270,7 @@ def compile_lifted_c_to_wasm(
         if size_opt:
             ld_cmd.extend(["--lto-O3", "-O3"])
         if enable_threads:
-            ld_cmd.append("--shared-memory")
+            ld_cmd.extend(["--shared-memory", "--export=__stack_pointer"])
             if import_shared_memory:
                 ld_cmd.append("--import-memory")
             if max_memory is None:

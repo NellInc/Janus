@@ -191,6 +191,7 @@
   const wasmUserInput = document.getElementById("wasm-user-text");
   const wasmRunBtn = document.getElementById("wasm-run-btn");
   const wasmTccVerBtn = document.getElementById("wasm-tcc-ver-btn");
+  const wasmTccMultiBtn = document.getElementById("wasm-tcc-multi-btn");
   const wasmTccSynBtn = document.getElementById("wasm-tcc-syn-btn");
   const wasmTccLiftBtn = document.getElementById("wasm-tcc-lift-btn");
   const wasmMsTamperBtn = document.getElementById("wasm-ms-tamper-btn");
@@ -1087,6 +1088,9 @@
 
   async function loadWasmModule(key) {
     const spec = WASM_MODULES[key];
+    if (spec && !spec.sha256 && window.JANUS_WASM_CATALOG_SLIM) {
+      await ensureCatalogDetails();
+    }
     if (wasmCache.has(spec.url)) return wasmCache.get(spec.url);
     if (!window.crypto?.subtle) throw new Error("SHA-256 verification requires HTTPS or localhost.");
     const fetchUrl = spec.sha256 ? `${spec.url}?v=${spec.sha256.slice(0, 8)}` : spec.url;
@@ -1954,6 +1958,7 @@
     const isNg = spec.mode === "neogeo_skylance";
     const isGb = spec.mode === "tobu_gameboy";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
+    if (wasmTccMultiBtn) wasmTccMultiBtn.hidden = !isTcc;
     if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
     if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
     if (wasmMsTamperBtn) wasmMsTamperBtn.hidden = !isMs;
@@ -5219,17 +5224,43 @@
       updateDemoUrlHash(urlDemoKey);
     }
     syncWasmSpec(initialDemoKey);
-    Promise.resolve(startSelectedDemo(initialDemoKey)).then(async () => {
-      if (Number.isInteger(urlModeNum) && urlModeNum > 0) {
-        await ensureCatalogDetails();
-        const sp = WASM_MODULES[initialDemoKey];
-        if (sp && sp.mode === "six_console_3d") executeActiveWasm(`hw_model_${urlModeNum}`);
-        else if (sp && sp.mode === "directx_9_10_11_12" && DX_CYCLE_ACTIONS[urlModeNum]) executeActiveWasm(DX_CYCLE_ACTIONS[urlModeNum]);
+    let initialDemoBooted = false;
+    const bootInitialDemo = () => {
+      if (initialDemoBooted) return;
+      initialDemoBooted = true;
+      window.dispatchEvent(new Event("janus:stage-boot"));
+      ensureCatalogDetails();
+      Promise.resolve(startSelectedDemo(initialDemoKey)).then(async () => {
+        if (Number.isInteger(urlModeNum) && urlModeNum > 0) {
+          await ensureCatalogDetails();
+          const sp = WASM_MODULES[initialDemoKey];
+          if (sp && sp.mode === "six_console_3d") executeActiveWasm(`hw_model_${urlModeNum}`);
+          else if (sp && sp.mode === "directx_9_10_11_12" && DX_CYCLE_ACTIONS[urlModeNum]) executeActiveWasm(DX_CYCLE_ACTIONS[urlModeNum]);
+        }
+      }).catch(() => {});
+    };
+    const wantsImmediateBoot = Boolean(urlDemoKey) || window.location.hash === "#live-wasm";
+    if (wantsImmediateBoot) {
+      bootInitialDemo();
+    } else {
+      const stageTarget = document.getElementById("wasm-sdl-stage") || document.getElementById("live-wasm");
+      if ("IntersectionObserver" in window && stageTarget) {
+        const sio = new IntersectionObserver((entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            sio.disconnect();
+            bootInitialDemo();
+          }
+        }, { threshold: 0.05 });
+        sio.observe(stageTarget);
       }
-    }).catch(() => {});
-    // Hydrate lazy catalog prose and lower-page interactive shell after first paint
-    const scheduleIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
-    scheduleIdle(() => { ensureCatalogDetails(); });
+      const onFirstIntent = () => bootInitialDemo();
+      for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+        window.addEventListener(ev, onFirstIntent, { once: true, passive: true });
+      }
+      const browseBtn = document.getElementById("demo-browse");
+      if (browseBtn) browseBtn.addEventListener("click", () => { initialDemoBooted = true; ensureCatalogDetails(); }, { once: true });
+      wasmTabs.forEach((t) => t.addEventListener("click", () => { initialDemoBooted = true; }, { once: true }));
+    }
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -5242,7 +5273,6 @@
         if (el) io.observe(el);
       }
     }
-    scheduleIdle(() => { ensurePageShell(); });
     document.querySelectorAll(".hero-quick-chip[data-quick-demo]").forEach((chip) => {
       chip.addEventListener("click", () => {
         const k = chip.getAttribute("data-quick-demo");
@@ -5427,6 +5457,9 @@
     });
     if (wasmTccVerBtn) {
       wasmTccVerBtn.addEventListener("click", () => executeActiveWasm("tcc_version"));
+    }
+    if (wasmTccMultiBtn) {
+      wasmTccMultiBtn.addEventListener("click", () => executeActiveWasm("tcc_multifile"));
     }
     if (wasmTccSynBtn) {
       wasmTccSynBtn.addEventListener("click", () => executeActiveWasm("tcc_syntax_err"));

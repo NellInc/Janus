@@ -1,0 +1,1192 @@
+{
+  "schema_version": 1,
+  "quick": true,
+  "iters": 120000,
+  "trials": 5,
+  "wasm_opt_used": true,
+  "configs": {
+    "native_clang_o2": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 6.9838,
+          "ci95_ms": [
+            5.419,
+            53.042
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 6.5068,
+          "ci95_ms": [
+            5.6142,
+            7.8137
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_aot_c": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 6.4337,
+          "ci95_ms": [
+            5.5697,
+            49.3731
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 6.0621,
+          "ci95_ms": [
+            5.6094,
+            6.4322
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_aot_harden": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 6.053,
+          "ci95_ms": [
+            5.7096,
+            48.6794
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 6.0498,
+          "ci95_ms": [
+            5.8059,
+            6.9521
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_aot_harden_opt": {
+      "artifact_bytes": 33480,
+      "workloads": {
+        "crc32": {
+          "median_ms": 6.1028,
+          "ci95_ms": [
+            5.5505,
+            6.7401
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 6.3803,
+          "ci95_ms": [
+            6.0037,
+            7.3201
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_wasm_oz": {
+      "artifact_bytes": 465,
+      "workloads": {
+        "crc32": {
+          "median_ms": 80.2647,
+          "ci95_ms": [
+            77.8598,
+            86.276
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 73.7811,
+          "ci95_ms": [
+            73.2363,
+            79.1679
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    },
+    "janus_wasm_harden_oz": {
+      "artifact_bytes": 452,
+      "workloads": {
+        "crc32": {
+          "median_ms": 64.3733,
+          "ci95_ms": [
+            59.8122,
+            72.0534
+          ],
+          "digest": "290ef85e"
+        },
+        "chacha_qround": {
+          "median_ms": 61.1372,
+          "ci95_ms": [
+            59.4679,
+            77.0331
+          ],
+          "digest": "75de78e6"
+        }
+      }
+    }
+  },
+  "upstream_10_workloads": [
+    {
+      "workload": "SQLite 3.54 (ARM64)",
+      "file": "alpine_sqlite3_upstream.wasm",
+      "raw_bytes": 2136831,
+      "gzip_bytes": 830478,
+      "imports": 0,
+      "compile_ms": 8.47,
+      "instantiate_median_ms": 0.34,
+      "instantiate_ci95_ms": [
+        0.1334,
+        0.346
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "zlib 1.3 (RV64)",
+      "file": "alpine_riscv64_libz_upstream.wasm",
+      "raw_bytes": 247923,
+      "gzip_bytes": 110338,
+      "imports": 0,
+      "compile_ms": 0.86,
+      "instantiate_median_ms": 0.248,
+      "instantiate_ci95_ms": [
+        0.0877,
+        0.2782
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "zstd 1.6.0 (x64)",
+      "file": "alpine_zstd16_upstream.wasm",
+      "raw_bytes": 614001,
+      "gzip_bytes": 191735,
+      "imports": 0,
+      "compile_ms": 3.47,
+      "instantiate_median_ms": 0.281,
+      "instantiate_ci95_ms": [
+        0.1412,
+        0.2962
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "libpng 1.6 (x64)",
+      "file": "alpine_libpng16_upstream.wasm",
+      "raw_bytes": 381189,
+      "gzip_bytes": 195933,
+      "imports": 0,
+      "compile_ms": 1.06,
+      "instantiate_median_ms": 0.268,
+      "instantiate_ci95_ms": [
+        0.131,
+        0.292
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "jq 1.8 (x64)",
+      "file": "alpine_jq18_upstream.wasm",
+      "raw_bytes": 1089191,
+      "gzip_bytes": 447028,
+      "imports": 0,
+      "compile_ms": 1.21,
+      "instantiate_median_ms": 0.253,
+      "instantiate_ci95_ms": [
+        0.1337,
+        0.2643
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "minisign 2.0 (Mach-O)",
+      "file": "macos_minisign_upstream.wasm",
+      "raw_bytes": 476139,
+      "gzip_bytes": 166977,
+      "imports": 0,
+      "compile_ms": 1.31,
+      "instantiate_median_ms": 0.226,
+      "instantiate_ci95_ms": [
+        0.0752,
+        0.2262
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "GNU bc 1.08 (x64)",
+      "file": "alpine_bc_cli_upstream.wasm",
+      "raw_bytes": 216895,
+      "gzip_bytes": 98811,
+      "imports": 0,
+      "compile_ms": 0.5,
+      "instantiate_median_ms": 0.203,
+      "instantiate_ci95_ms": [
+        0.1253,
+        0.21
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "Lua 5.4 (x64)",
+      "file": "alpine_lua54_upstream.wasm",
+      "raw_bytes": 683089,
+      "gzip_bytes": 221280,
+      "imports": 0,
+      "compile_ms": 1.19,
+      "instantiate_median_ms": 0.219,
+      "instantiate_ci95_ms": [
+        0.1108,
+        0.2399
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "Freedoom (x64)",
+      "file": "x64_doomgeneric_freedoom.wasm",
+      "raw_bytes": 1083446,
+      "gzip_bytes": 449073,
+      "imports": 0,
+      "compile_ms": 1.6,
+      "instantiate_median_ms": 0.267,
+      "instantiate_ci95_ms": [
+        0.1478,
+        0.4981
+      ],
+      "harden_traps": [
+        -11,
+        -12,
+        -13,
+        -14,
+        -15
+      ]
+    },
+    {
+      "workload": "PhysX 5.x (x64)",
+      "file": "x64_physx_rigidbody_3d.wasm",
+      "raw_bytes": 406193,
+      "gzip_bytes": 112911,
+      "imports": 0,
+      "compile_ms": 1.52,
+      "instantiate_median_ms": 0.051,
+      "instantiate_ci95_ms": [
+        0.0494,
+        0.1475
+      ],
+      "harden_traps": [
+        -2147483647,
+        -2147483646,
+        -2147483645,
+        -2147483644,
+        -2147483643
+      ]
+    }
+  ],
+  "host_runners": {
+    "native_clang_o2": true,
+    "node_v8_wasm": true,
+    "wasmtime": true,
+    "qemu_user": false,
+    "rosetta2_explicitly_disabled": true
+  },
+  "v14_pass_efg_speedup_x": 2.41,
+  "v14_lifted_benchmarks": [
+    {
+      "name": "lifted_x64_harden_unopt",
+      "backend": "clang",
+      "raw_bytes": 12491,
+      "gzip_bytes": 5707,
+      "imports": 0,
+      "compile_ms": 364.12,
+      "exec_median_ms": 17.4905,
+      "exec_ci95_ms": [
+        16.9814,
+        17.9817
+      ],
+      "output": "BENCH:0debb061",
+      "opt_stats": {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 0,
+        "cold_hints_added": 0,
+        "dead_flags_eliminated": 0,
+        "reg_loads_cached": 0,
+        "reg_blocks_cached": 0,
+        "self_loops_lowered": 0,
+        "loop_regs_hoisted": 0,
+        "verified_dispatch_targets": 0,
+        "bytes_before": 234755,
+        "bytes_after": 234755
+      }
+    },
+    {
+      "name": "lifted_x64_harden_pass_efg",
+      "backend": "clang",
+      "raw_bytes": 11703,
+      "gzip_bytes": 5668,
+      "imports": 0,
+      "compile_ms": 397.86,
+      "exec_median_ms": 7.2605,
+      "exec_ci95_ms": [
+        7.1893,
+        7.8256
+      ],
+      "output": "BENCH:0debb061",
+      "opt_stats": {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 4,
+        "cold_hints_added": 2,
+        "dead_flags_eliminated": 39,
+        "reg_loads_cached": 88,
+        "reg_blocks_cached": 3,
+        "self_loops_lowered": 2,
+        "loop_regs_hoisted": 0,
+        "verified_dispatch_targets": 4,
+        "bytes_before": 234755,
+        "bytes_after": 247453
+      }
+    },
+    {
+      "name": "lifted_x64_harden_pass_efg_simd128",
+      "backend": "clang",
+      "raw_bytes": 11703,
+      "gzip_bytes": 5668,
+      "imports": 0,
+      "compile_ms": 479.81,
+      "exec_median_ms": 6.527,
+      "exec_ci95_ms": [
+        6.4504,
+        6.6328
+      ],
+      "output": "BENCH:0debb061",
+      "opt_stats": {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 4,
+        "cold_hints_added": 2,
+        "dead_flags_eliminated": 39,
+        "reg_loads_cached": 88,
+        "reg_blocks_cached": 3,
+        "self_loops_lowered": 2,
+        "loop_regs_hoisted": 0,
+        "verified_dispatch_targets": 4,
+        "bytes_before": 234755,
+        "bytes_after": 247453
+      }
+    },
+    {
+      "name": "pdp11_1975_direct_wasm",
+      "backend": "direct-wasm",
+      "raw_bytes": 8012,
+      "gzip_bytes": 1879,
+      "imports": 0,
+      "compile_ms": 118.71,
+      "exec_median_ms": 0.0,
+      "exec_ci95_ms": [
+        0.0,
+        0.0
+      ],
+      "output": "......RT...u..........RT...u.......JANUS-UNIX-V7-PDP11-1975!",
+      "opt_stats": {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 7,
+        "cold_hints_added": 1,
+        "dead_flags_eliminated": 15,
+        "reg_loads_cached": 0,
+        "reg_blocks_cached": 0,
+        "self_loops_lowered": 1,
+        "loop_regs_hoisted": 0,
+        "verified_dispatch_targets": 7,
+        "bytes_before": 203451,
+        "bytes_after": 202713
+      }
+    },
+    {
+      "name": "pdp11_1975_clang",
+      "backend": "clang",
+      "raw_bytes": 5088,
+      "gzip_bytes": 2397,
+      "imports": 0,
+      "compile_ms": 451.07,
+      "exec_median_ms": 0.0,
+      "exec_ci95_ms": [
+        0.0,
+        0.0
+      ],
+      "output": "......RT...u..........RT...u.......JANUS-UNIX-V7-PDP11-1975!",
+      "opt_stats": {
+        "direct_fastpaths": 0,
+        "bb_gates_fused": 7,
+        "cold_hints_added": 1,
+        "dead_flags_eliminated": 15,
+        "reg_loads_cached": 0,
+        "reg_blocks_cached": 0,
+        "self_loops_lowered": 1,
+        "loop_regs_hoisted": 0,
+        "verified_dispatch_targets": 7,
+        "bytes_before": 203451,
+        "bytes_after": 202713
+      }
+    }
+  ],
+  "v15_cross_runtime": [
+    {
+      "runtime": "Native ARM64 (clang -O2)",
+      "mode": "native",
+      "hardened": false,
+      "median_ms": 1.107,
+      "ci95_ms": [
+        1.106,
+        1.184
+      ],
+      "output": "BENCH:0debb061"
+    },
+    {
+      "runtime": "Rosetta 2 x86-64 (comparison baseline)",
+      "mode": "rosetta2",
+      "hardened": false,
+      "median_ms": 1.511,
+      "ci95_ms": [
+        1.363,
+        1.603
+      ],
+      "output": "BENCH:0debb061"
+    },
+    {
+      "runtime": "JANUS WASM V8 (harden_unopt)",
+      "mode": "zero-import-wasm-v8",
+      "hardened": true,
+      "median_ms": 17.4905,
+      "ci95_ms": [
+        16.9814,
+        17.9817
+      ],
+      "output": "BENCH:0debb061"
+    },
+    {
+      "runtime": "JANUS WASM V8 (harden_pass_efg)",
+      "mode": "zero-import-wasm-v8",
+      "hardened": true,
+      "median_ms": 7.2605,
+      "ci95_ms": [
+        7.1893,
+        7.8256
+      ],
+      "output": "BENCH:0debb061"
+    },
+    {
+      "runtime": "JANUS WASM V8 (harden_pass_efg_simd128)",
+      "mode": "zero-import-wasm-v8",
+      "hardened": true,
+      "median_ms": 6.527,
+      "ci95_ms": [
+        6.4504,
+        6.6328
+      ],
+      "output": "BENCH:0debb061"
+    },
+    {
+      "runtime": "JANUS WASI (Wasmtime CLI, cold process)",
+      "mode": "wasi-wasmtime",
+      "hardened": true,
+      "median_ms": 17.8577,
+      "ci95_ms": [
+        17.2335,
+        18.2297
+      ],
+      "output": "BENCH:0debb061"
+    }
+  ],
+  "v15_multi_isa_pass_g": [
+    {
+      "isa": "x86_64",
+      "rounds": 600000,
+      "unopt_ms": 18.649,
+      "pass_g_ms": 1.78,
+      "speedup_x": 10.48,
+      "hoisted_regs": 7,
+      "self_loops": 1,
+      "digest": "1e24f23f"
+    },
+    {
+      "isa": "arm64",
+      "rounds": 600000,
+      "unopt_ms": 2.905,
+      "pass_g_ms": 0.962,
+      "speedup_x": 3.02,
+      "hoisted_regs": 8,
+      "self_loops": 1,
+      "digest": "1e24f23f"
+    },
+    {
+      "isa": "mips_be",
+      "rounds": 600000,
+      "unopt_ms": 19.676,
+      "pass_g_ms": 1.343,
+      "speedup_x": 14.65,
+      "hoisted_regs": 8,
+      "self_loops": 1,
+      "digest": "1e24f23f"
+    },
+    {
+      "isa": "ppc_be",
+      "rounds": 600000,
+      "unopt_ms": 3.254,
+      "pass_g_ms": 0.827,
+      "speedup_x": 3.93,
+      "hoisted_regs": 5,
+      "self_loops": 1,
+      "digest": "1e24f23f"
+    }
+  ],
+  "diff_oracle_14isa": {
+    "isas_tested": 14,
+    "total_trials": 70,
+    "total_instructions": 11700,
+    "total_mismatches": 0,
+    "mutation_sensitivity_caught": true
+  },
+  "sha256_of_workloads": "d3218810295d327b376224f485ebe68f31f49ed5dad8f9397739ebc4e0d9a977",
+  "version": "2.0.0",
+  "v20_receipts": {
+    "llvm_ir": {
+      "schema_version": 1,
+      "host": "Darwin arm64",
+      "iterations": 2000000,
+      "repeats": 5,
+      "guest_arch": "x86_64",
+      "guest_blocks": 7,
+      "guest_insns": 53,
+      "llvm_ir_vector_ops": 21,
+      "llvm_ir_musttail_dispatches": 16,
+      "bit_exact_output": "RES=f7c2b88bc0433a5a",
+      "native_c_o3": {
+        "median_ms": 33.149,
+        "min_ms": 31.46,
+        "all_ms": [
+          31.46,
+          32.588,
+          33.149,
+          47.444,
+          88.14
+        ],
+        "output": "RES=f7c2b88bc0433a5a"
+      },
+      "janus_c11_harden_o3": {
+        "median_ms": 261.589,
+        "min_ms": 208.578,
+        "all_ms": [
+          208.578,
+          244.548,
+          261.589,
+          270.409,
+          421.362
+        ],
+        "output": "RES=f7c2b88bc0433a5a"
+      },
+      "janus_llvm_ir_harden_o3": {
+        "median_ms": 42.557,
+        "min_ms": 39.032,
+        "all_ms": [
+          39.032,
+          40.91,
+          42.557,
+          43.584,
+          89.411
+        ],
+        "output": "RES=f7c2b88bc0433a5a"
+      },
+      "llvm_ir_vs_native_ratio": 1.284,
+      "c11_vs_native_ratio": 7.891,
+      "llvm_ir_speedup_over_c11": 6.147,
+      "passed": true
+    },
+    "simd128": {
+      "schema_version": 1,
+      "workloads": {
+        "x86_64_sse2_128bit_100k": {
+          "scalar_median_ms": 100.987,
+          "simd128_median_ms": 7.318,
+          "speedup_x": 13.8,
+          "bit_exact_digest": "61b95d00006a09",
+          "imports": 0,
+          "scalar_bytes": 4530,
+          "simd128_bytes": 3726,
+          "ops_vectorized": 15,
+          "native_wasm_v128_op_count": 65,
+          "native_wasm_v128_ops": {
+            "v128.load": 7,
+            "v128.store": 11,
+            "v128.const": 2,
+            "v128.load64_zero": 9,
+            "v128.load64_lane": 9,
+            "i64x2.splat": 1,
+            "i64x2.replace_lane": 1,
+            "i32x4.sub": 1,
+            "v128.store64_lane": 8,
+            "f32x4.pmin": 1,
+            "f32x4.pmax": 1,
+            "f64x2.mul": 1,
+            "f64x2.add": 1,
+            "f32x4.mul": 1,
+            "f32x4.sqrt": 1,
+            "f32x4.add": 1,
+            "i8x16.shuffle": 2,
+            "i32x4.add": 1,
+            "v128.andnot": 1,
+            "v128.or": 1,
+            "v128.xor": 1,
+            "i16x8.add": 1,
+            "i8x16.add": 1,
+            "i64x2.add": 1
+          }
+        },
+        "arm64_neon_128bit_100k": {
+          "scalar_median_ms": 24.57,
+          "simd128_median_ms": 1.093,
+          "speedup_x": 22.48,
+          "bit_exact_digest": "8b9e242e09813e3e",
+          "imports": 0,
+          "scalar_bytes": 4072,
+          "simd128_bytes": 3634,
+          "ops_vectorized": 10,
+          "native_wasm_v128_op_count": 61,
+          "native_wasm_v128_ops": {
+            "v128.load": 7,
+            "v128.store": 13,
+            "v128.const": 4,
+            "v128.load64_zero": 9,
+            "v128.load64_lane": 9,
+            "i64x2.splat": 1,
+            "i64x2.replace_lane": 1,
+            "i32x4.sub": 1,
+            "v128.store64_lane": 4,
+            "v128.not": 1,
+            "f32x4.mul": 1,
+            "f32x4.add": 1,
+            "f64x2.mul": 1,
+            "f64x2.add": 1,
+            "i8x16.shuffle": 2,
+            "i32x4.add": 1,
+            "i32x4.mul": 1,
+            "v128.and": 1,
+            "v128.or": 1,
+            "v128.xor": 1
+          }
+        }
+      }
+    },
+    "diff_oracle_14isa_external": {
+      "schema_version": 4,
+      "backend": "external-14isa (unicorn+qemu-sh4+open-simh+py65+z80+pi32v2-c-spec)",
+      "isa_count": 14,
+      "includes_ieee754_fp": true,
+      "includes_4_rounding_modes_f32_sse2": true,
+      "passed": true,
+      "mutation_sensitivity_caught": true,
+      "mutation_caught_per_isa": {
+        "sh4": true,
+        "pdp11": true,
+        "6502": true,
+        "z80": true,
+        "pi32v2": true,
+        "x86_64": true,
+        "x86": true,
+        "arm64": true,
+        "arm32": true,
+        "riscv64": true,
+        "mips_be": true,
+        "ppc_be": true,
+        "m68k": true,
+        "s390x": true
+      },
+      "fp_extended_mutation_caught": true,
+      "total_trials": 768,
+      "total_instructions_checked": 156120,
+      "elapsed_s": 357.153,
+      "isas": {
+        "x86_64": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 36,
+          "instructions_checked": 10980,
+          "mismatches": [],
+          "passed": true
+        },
+        "x86": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 36,
+          "instructions_checked": 10980,
+          "mismatches": [],
+          "passed": true
+        },
+        "arm64": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 36,
+          "instructions_checked": 11052,
+          "mismatches": [],
+          "passed": true
+        },
+        "arm32": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 36,
+          "instructions_checked": 11052,
+          "mismatches": [],
+          "passed": true
+        },
+        "riscv64": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 36,
+          "instructions_checked": 11052,
+          "mismatches": [],
+          "passed": true
+        },
+        "mips_be": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 36,
+          "instructions_checked": 11304,
+          "mismatches": [],
+          "passed": true
+        },
+        "ppc_be": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 36,
+          "instructions_checked": 11268,
+          "mismatches": [],
+          "passed": true
+        },
+        "m68k": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 36,
+          "instructions_checked": 11052,
+          "mismatches": [],
+          "passed": true
+        },
+        "s390x": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 36,
+          "instructions_checked": 11016,
+          "mismatches": [],
+          "passed": true
+        },
+        "x86_64_ieee754_fp": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 70,
+          "instructions_checked": 350,
+          "mismatches": [],
+          "passed": true
+        },
+        "x86_64_ieee754_rm_f32_sse2": {
+          "backend": "unicorn-2.1.4-qemu-tcg",
+          "trials": 194,
+          "instructions_checked": 970,
+          "mismatches": [],
+          "passed": true
+        },
+        "sh4": {
+          "backend": "qemu-system-sh4-tcg",
+          "trials": 36,
+          "instructions_checked": 11088,
+          "mismatches": [],
+          "passed": true
+        },
+        "pdp11": {
+          "backend": "open-simh-pdp11-3.12",
+          "trials": 36,
+          "instructions_checked": 10980,
+          "mismatches": [],
+          "passed": true
+        },
+        "6502": {
+          "backend": "py65-mpu6502-1.2.0",
+          "trials": 36,
+          "instructions_checked": 10980,
+          "mismatches": [],
+          "passed": true
+        },
+        "z80": {
+          "backend": "z80-cpp-1.2.0",
+          "trials": 36,
+          "instructions_checked": 10980,
+          "mismatches": [],
+          "passed": true
+        },
+        "pi32v2": {
+          "backend": "independent-c11-pi32v2-spec",
+          "trials": 36,
+          "instructions_checked": 11016,
+          "mismatches": [],
+          "passed": true
+        }
+      }
+    },
+    "cbmc_6isa": {
+      "schema_version": 2,
+      "tool": "cbmc",
+      "cbmc_version": "6.11.0 (cbmc-6.11.0)",
+      "flags": [
+        "--bounds-check",
+        "--pointer-check",
+        "--signed-overflow-check",
+        "--undefined-shift-check",
+        "--div-by-zero-check",
+        "--unwind",
+        "20",
+        "--unwinding-assertions"
+      ],
+      "unsigned_overflow_guard_proof": {
+        "returncode": 0,
+        "passed": true,
+        "elapsed_s": 2.563,
+        "summary_line": "** 0 of 17 failed (1 iterations)",
+        "failed_checks": [],
+        "verification_failed": false
+      },
+      "passed": true,
+      "isas_verified": [
+        "x86_64",
+        "arm64",
+        "pdp11",
+        "riscv64",
+        "arm32",
+        "m68k"
+      ],
+      "isa_reports": {
+        "x86_64": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 3.747,
+          "summary_line": "** 0 of 557 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "de82478929f351993e3f1a89634d082f76999d97cebb16103cc130a031f89636",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "arm64": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 2.649,
+          "summary_line": "** 0 of 325 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "5a0a0a6780a283a1f59a6d36021d0f61e0fcb1f1b5dfab7c5a79fc45bb67b337",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "pdp11": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 12.304,
+          "summary_line": "** 0 of 462 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "5132b75cd4778f9709422a5e243c5eebe1e2900e78893961bc992005bb7a9820",
+          "cfi_targets": [
+            "0x0"
+          ]
+        },
+        "riscv64": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 17.945,
+          "summary_line": "** 0 of 332 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "e11014ba2155557b9ffc64b986df2095889c5124586025ad8b94ac981e617924",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "arm32": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 8.922,
+          "summary_line": "** 0 of 366 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "30f9f10424d73ad94dc7a1571c79684bd1e7f5a1a33c951bdac52b66f2abb282",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "m68k": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 9.231,
+          "summary_line": "** 0 of 565 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "9af9684a2d3a4cd9ff8910b0be259f3184f8f27fbc9a9dc9d26dfdafef3b13da",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        }
+      },
+      "mutation_counterexamples": {
+        "canary_guard_removed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 5.072,
+          "failed_checks": [
+            "[main.assertion.2] line 3595 any single-word canary tamper traps with -11: FAILURE",
+            "[main.assertion.3] line 3597 canary tamper records last_error == -11: FAILURE"
+          ]
+        },
+        "oob_guard_removed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 6.75,
+          "failed_checks": [
+            "[janus_harden_guard_buffer_write.pointer_dereference.5] line 162 dereference failure: pointer outside object bounds in dst[(signed long int)(offset + i)]: FAILURE",
+            "[main.assertion.5] line 3617 any out-of-bounds write traps with -12: FAILURE"
+          ]
+        },
+        "cfi_allowlist_bypassed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 8.115,
+          "failed_checks": [
+            "[main.assertion.6] line 3627 CFI binary search matches exact static target allowlist: FAILURE"
+          ]
+        },
+        "mmio_wraparound_removed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 8.994,
+          "failed_checks": [
+            "[main.assertion.8] line 3643 zero-size, wraparound, or out-of-window MMIO traps with -14: FAILURE"
+          ]
+        },
+        "loop_budget_disabled": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 6.096,
+          "failed_checks": [
+            "[main.assertion.10] line 3658 step exceeding fuel budget traps with -15: FAILURE"
+          ]
+        }
+      },
+      "all_5_mutants_refuted_by_cbmc": true
+    },
+    "libfuzzer_6surface": {
+      "schema_version": 2,
+      "compiler": "/opt/homebrew/opt/llvm/bin/clang",
+      "mode": "libfuzzer+asan+ubsan",
+      "duration_budget_s": 60,
+      "elapsed_s": 93.339,
+      "returncode": 0,
+      "executed_units": 358596,
+      "peak_edge_cov": 289,
+      "persistent_corpus_seeds": 32,
+      "asan_ubsan_findings": 0,
+      "passed": true,
+      "surfaces": [
+        "runtime_eh.h (FDE/callsite/action/CFI/RTTI/VEH)",
+        "runtime_signals.h (sigaction/sigaltstack/sigframe/setjmp/longjmp/fibers)",
+        "runtime_atomics_llsc.h (atomic fetch_add/CAS/LL-SC 32-64-128)",
+        "POSIX VFS path normalization invariants",
+        "ELF64/PE32+ relocation & dynamic closure loader (RELATIVE/GLOB_DAT/JUMP_SLOT/COPY/TPOFF64/DIR64)",
+        "Stateful POSIX VFS fd/symlink/path-traversal state machine"
+      ]
+    },
+    "wasip2_upstream": {
+      "schema_version": 1,
+      "elapsed_s": 99.9,
+      "passed": true,
+      "components": [
+        {
+          "name": "xxhash",
+          "license": "BSD-2-Clause",
+          "component_kind": "wasi:cli/command@0.2.0",
+          "component_bytes": 58163,
+          "component_sha256": "c6c0d5419fd3d800e0f3900a6a396a10c1def41a90a634d326182f6ea4185ce9",
+          "wasm_tools_validated": true,
+          "wasmtime_rc": 0,
+          "wasmtime_stdout": "XXH32=9474c570 XXH64=8a2f4d509d5e3c0b\n"
+        },
+        {
+          "name": "zlib",
+          "license": "Zlib",
+          "component_kind": "wasi:cli/command@0.2.0",
+          "component_bytes": 68588,
+          "component_sha256": "ff7352d3fe5b94286151cea38264a80eb480afe0181079be0dd23e2c4b35abf1",
+          "wasm_tools_validated": true,
+          "wasmtime_rc": 0,
+          "wasmtime_stdout": "ADLER32=11e3161e CRC32=149f9c99\n"
+        },
+        {
+          "name": "lua54",
+          "upstream_binary": "liblua-5.4.so.0.x86_64",
+          "upstream_sha256": "c4a676209aeba70fd3b3fb1abe728c30d72161a70756f7359f16649d369189fd",
+          "license": "MIT",
+          "lifted_insns": 38421,
+          "lifted_blocks": 10196,
+          "component_kind": "wasi:cli/command@0.2.0",
+          "component_bytes": 831818,
+          "component_sha256": "32f76640631e4c6a164468abd951ac9ec2971376f1d645349a968463210a399d",
+          "wasm_tools_validated": true,
+          "wasmtime_rc": 0,
+          "wasmtime_stdout": "LUA54-WASIP2:ver=Lua 5.4 fib15=610 sqrt2=1.4142\n"
+        }
+      ],
+      "host_examples": {
+        "rust_wasmtime_host": {
+          "passed": true,
+          "xxhash_stdout": "XXH32=9474c570 XXH64=8a2f4d509d5e3c0b\n",
+          "lua54_stdout": "LUA54-WASIP2:ver=Lua 5.4 fib15=610 sqrt2=1.4142\n"
+        },
+        "js_jco_host": {
+          "passed": true,
+          "lua54_stdout": "LUA54-WASIP2:ver=Lua 5.4 fib15=610 sqrt2=1.4142\n"
+        }
+      }
+    },
+    "lighthouse": {
+      "schema_version": 1,
+      "audited_url": "http://127.0.0.1/index.html (local gzip static docs/)",
+      "lighthouse_version": "12.8.2",
+      "desktop": {
+        "scores": {
+          "performance": 100,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "metrics": {
+          "fcp_ms": 394,
+          "lcp_ms": 700,
+          "tbt_ms": 0,
+          "cls": 0.0086,
+          "si_ms": 405
+        }
+      },
+      "mobile": {
+        "scores": {
+          "performance": 98,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "metrics": {
+          "fcp_ms": 1320,
+          "lcp_ms": 2177,
+          "tbt_ms": 70,
+          "cls": 0.0068,
+          "si_ms": 1320
+        }
+      },
+      "desktop_perf_ge_98": true,
+      "desktop_a11y_ge_98": true,
+      "mobile_perf_ge_98": true,
+      "mobile_a11y_ge_98": true,
+      "passed": true,
+      "verified_utc": "2026-12-21T09:20:12.192Z"
+    },
+    "macos_codesign_local": {
+      "schema_version": 1,
+      "scope": "local_developer_id_codesign_only",
+      "binary_name": "janus-aot-macos-arm64",
+      "size_bytes": 22374896,
+      "sha256": "d95407de366b04a30eb0c5b6c2f730f6d075cf665d92a827a6471383cb77bc4e",
+      "identity": "Developer ID Application: Nell Watson Ltd (BBYYCBH7EW)",
+      "hardened_runtime": true,
+      "codesign_strict_verify": true,
+      "clean_execution_ok": true,
+      "verified_utc": "2026-12-21T09:11:38Z"
+    }
+  },
+  "v20_receipts_summary": [
+    {
+      "subsystem": "Direct LLVM-IR Backend (--backend llvm-ir)",
+      "receipt": "benchmarks/v20_llvm_ir_receipt.json",
+      "outcome": "1.284x native (42.56 ms vs 33.15 ms native / 261.59 ms C11 = 6.147x speedup, 21 vector ops, 16 musttail, bit-exact RES=f7c2b88bc0433a5a)"
+    },
+    {
+      "subsystem": "WASM SIMD128 Native v128 Lowering",
+      "receipt": "benchmarks/v20_simd128_receipt.json",
+      "outcome": "x86-64 SSE2 13.80x (65 v128 ops), ARM64 NEON 22.48x (61 v128 ops), 0 imports"
+    },
+    {
+      "subsystem": "14-ISA External Oracle + 4-RM IEEE-754 FP",
+      "receipt": "benchmarks/diff_oracle_external_14isa_receipt.json",
+      "outcome": "768 trials, 156,120 insns checked across 14 ISAs + 4 rounding modes, 0 mismatches, 14/14 ISA + FP mutations caught"
+    },
+    {
+      "subsystem": "6-ISA CBMC 6.11.0 Formal --harden Proofs",
+      "receipt": "benchmarks/cbmc_harden_proof_receipt.json",
+      "outcome": "2,624/2,624 properties proved across x86_64/arm64/pdp11/riscv64/arm32/m68k + unsigned overflow guard; 5/5 guard-removal mutants refuted"
+    },
+    {
+      "subsystem": "60s 6-Surface C Runtime LibFuzzer + ASan/UBSan",
+      "receipt": "benchmarks/c_runtime_fuzz_receipt.json",
+      "outcome": "358,596 executions, 289 peak edges, 32 persistent seeds, 0 findings"
+    },
+    {
+      "subsystem": "Upstream WASI Preview 2 Components (Rust + JS hosts)",
+      "receipt": "benchmarks/v20_wasip2_upstream_receipt.json",
+      "outcome": "xxHash (58.2 KB), zlib (68.6 KB), Alpine liblua-5.4.so.0 (831.8 KB, 38,421 insns) validated with wasm-tools and executed live in Rust wasmtime + JS jco"
+    },
+    {
+      "subsystem": "Sub-30 MB Web Showcase & Lighthouse 12.8.2",
+      "receipt": "benchmarks/v20_lighthouse_receipt.json",
+      "outcome": "142 WASMs compacted to 29.92 MB (-36.1%, 0 -tnh), 209.2 KB eager JS; Desktop Perf 100 / A11y 100 / BP 100 / SEO 100; Mobile Perf 98 / A11y 100"
+    },
+    {
+      "subsystem": "Local macOS ARM64 Developer ID Codesign",
+      "receipt": "benchmarks/macos_codesign_local_receipt.json",
+      "outcome": "janus-aot-macos-arm64 (22,374,896 B) signed with Developer ID Application: Nell Watson Ltd (BBYYCBH7EW), Hardened Runtime + strict codesign + clean execution verified"
+    }
+  ]
+}

@@ -1,26 +1,39 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "tool": "cbmc",
   "cbmc_version": "6.11.0 (cbmc-6.11.0)",
   "flags": [
     "--bounds-check",
     "--pointer-check",
     "--signed-overflow-check",
+    "--undefined-shift-check",
+    "--div-by-zero-check",
     "--unwind",
     "20",
     "--unwinding-assertions"
   ],
+  "unsigned_overflow_guard_proof": {
+    "returncode": 0,
+    "passed": true,
+    "elapsed_s": 2.563,
+    "summary_line": "** 0 of 17 failed (1 iterations)",
+    "failed_checks": [],
+    "verification_failed": false
+  },
   "passed": true,
   "isas_verified": [
     "x86_64",
     "arm64",
-    "pdp11"
+    "pdp11",
+    "riscv64",
+    "arm32",
+    "m68k"
   ],
   "isa_reports": {
     "x86_64": {
       "returncode": 0,
       "passed": true,
-      "elapsed_s": 0.668,
+      "elapsed_s": 3.747,
       "summary_line": "** 0 of 557 failed (1 iterations)",
       "failed_checks": [],
       "verification_failed": false,
@@ -32,7 +45,7 @@
     "arm64": {
       "returncode": 0,
       "passed": true,
-      "elapsed_s": 0.395,
+      "elapsed_s": 2.649,
       "summary_line": "** 0 of 325 failed (1 iterations)",
       "failed_checks": [],
       "verification_failed": false,
@@ -44,7 +57,7 @@
     "pdp11": {
       "returncode": 0,
       "passed": true,
-      "elapsed_s": 0.4,
+      "elapsed_s": 12.304,
       "summary_line": "** 0 of 462 failed (1 iterations)",
       "failed_checks": [],
       "verification_failed": false,
@@ -52,13 +65,49 @@
       "cfi_targets": [
         "0x0"
       ]
+    },
+    "riscv64": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 17.945,
+      "summary_line": "** 0 of 332 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "e11014ba2155557b9ffc64b986df2095889c5124586025ad8b94ac981e617924",
+      "cfi_targets": [
+        "0x1000"
+      ]
+    },
+    "arm32": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 8.922,
+      "summary_line": "** 0 of 366 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "30f9f10424d73ad94dc7a1571c79684bd1e7f5a1a33c951bdac52b66f2abb282",
+      "cfi_targets": [
+        "0x1000"
+      ]
+    },
+    "m68k": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 9.231,
+      "summary_line": "** 0 of 565 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "9af9684a2d3a4cd9ff8910b0be259f3184f8f27fbc9a9dc9d26dfdafef3b13da",
+      "cfi_targets": [
+        "0x1000"
+      ]
     }
   },
   "mutation_counterexamples": {
     "canary_guard_removed": {
       "counterexample_found": true,
       "returncode": 10,
-      "elapsed_s": 0.48,
+      "elapsed_s": 5.072,
       "failed_checks": [
         "[main.assertion.2] line 3595 any single-word canary tamper traps with -11: FAILURE",
         "[main.assertion.3] line 3597 canary tamper records last_error == -11: FAILURE"
@@ -67,7 +116,7 @@
     "oob_guard_removed": {
       "counterexample_found": true,
       "returncode": 10,
-      "elapsed_s": 0.453,
+      "elapsed_s": 6.75,
       "failed_checks": [
         "[janus_harden_guard_buffer_write.pointer_dereference.5] line 162 dereference failure: pointer outside object bounds in dst[(signed long int)(offset + i)]: FAILURE",
         "[main.assertion.5] line 3617 any out-of-bounds write traps with -12: FAILURE"
@@ -76,7 +125,7 @@
     "cfi_allowlist_bypassed": {
       "counterexample_found": true,
       "returncode": 10,
-      "elapsed_s": 0.48,
+      "elapsed_s": 8.115,
       "failed_checks": [
         "[main.assertion.6] line 3627 CFI binary search matches exact static target allowlist: FAILURE"
       ]
@@ -84,7 +133,7 @@
     "mmio_wraparound_removed": {
       "counterexample_found": true,
       "returncode": 10,
-      "elapsed_s": 0.666,
+      "elapsed_s": 8.994,
       "failed_checks": [
         "[main.assertion.8] line 3643 zero-size, wraparound, or out-of-window MMIO traps with -14: FAILURE"
       ]
@@ -92,7 +141,7 @@
     "loop_budget_disabled": {
       "counterexample_found": true,
       "returncode": 10,
-      "elapsed_s": 0.725,
+      "elapsed_s": 6.096,
       "failed_checks": [
         "[main.assertion.10] line 3658 step exceeding fuel budget traps with -15: FAILURE"
       ]

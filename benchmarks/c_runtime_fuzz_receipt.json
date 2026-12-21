@@ -1,18 +1,21 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "compiler": "/opt/homebrew/opt/llvm/bin/clang",
   "mode": "libfuzzer+asan+ubsan",
-  "duration_budget_s": 20,
-  "elapsed_s": 22.624,
+  "duration_budget_s": 60,
+  "elapsed_s": 93.339,
   "returncode": 0,
-  "executed_units": 411777,
-  "peak_edge_cov": 210,
+  "executed_units": 358596,
+  "peak_edge_cov": 289,
+  "persistent_corpus_seeds": 32,
   "asan_ubsan_findings": 0,
   "passed": true,
   "surfaces": [
     "runtime_eh.h (FDE/callsite/action/CFI/RTTI/VEH)",
     "runtime_signals.h (sigaction/sigaltstack/sigframe/setjmp/longjmp/fibers)",
     "runtime_atomics_llsc.h (atomic fetch_add/CAS/LL-SC 32-64-128)",
-    "POSIX VFS path normalization invariants"
+    "POSIX VFS path normalization invariants",
+    "ELF64/PE32+ relocation & dynamic closure loader (RELATIVE/GLOB_DAT/JUMP_SLOT/COPY/TPOFF64/DIR64)",
+    "Stateful POSIX VFS fd/symlink/path-traversal state machine"
   ]
 }

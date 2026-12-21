@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JANUS: Universal Binary Recompilation Matrix (1973 to 2026+)</title>
-  <meta name="description" content="JANUS is a clean-room universal ahead-of-time binary recompilation and ABI transposition matrix spanning 33 CPU ISAs, 56 binary formats, 144 targets, and 139 live zero-import WebAssembly demos from 1973 DEC PDP-11 to Apple Silicon and Android 16, proved first on hardware drivers, firmware, and DSP plugins.">
+  <meta name="description" content="JANUS is a clean-room universal ahead-of-time binary recompilation and ABI transposition matrix spanning 33 CPU ISAs, 56 binary formats, 144 targets, and 140 live zero-import WebAssembly demos from 1973 DEC PDP-11 to Apple Silicon and Android 16, proved first on hardware drivers, firmware, and DSP plugins.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
@@ -21,17 +21,21 @@
   <meta name="twitter:title" content="JANUS: Universal Binary Recompilation Matrix">
   <meta name="twitter:description" content="Any binary. Any silicon. Universally. Clean-room AOT binary recompilation across 33 CPU ISAs, 56 formats, and 144 targets.">
   <meta name="twitter:image" content="https://janusrecomp.org/assets/og-card.png">
+  <link rel="preload" as="image" imagesrcset="assets/janus-hero-die-sm.webp 720w, assets/janus-hero-die.webp 1376w" imagesizes="100vw" type="image/webp" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=116">
-  <link rel="stylesheet" href="handhelds.css?v=116">
-  <link rel="stylesheet" href="gba.css?v=116">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+  <style>:root{--surface-paper:#F9F8F4;--surface-plate:#EEF1F3;--surface-white:#FFF;--surface-cobalt:#0B1726;--ink-primary:#0E1621;--ink-secondary:#3E4F63;--ink-on-dark:#F3F6FA;--border-dark:#223852;--accent-copper:#AD401B;--accent-copper-hover:#AD3C15;--font-sans:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;--text-heading:clamp(1.75rem,2.5vw,2.375rem);--text-body:1rem;--text-sm:.875rem;--ease-out:cubic-bezier(.22,1,.36,1);--radius-sm:4px;--max-width:1220px}*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth;color-scheme:light;background:#0B1726}body{margin:0;font-family:var(--font-sans);font-size:var(--text-body);line-height:1.6;color:var(--ink-primary);background:var(--surface-paper);-webkit-font-smoothing:antialiased}.skip-link{position:absolute;top:-60px;left:16px;z-index:200;background:var(--accent-copper);color:#FFF;padding:10px 16px;font-size:var(--text-sm);font-weight:600;text-decoration:none;border-radius:var(--radius-sm)}.skip-link:focus{top:16px}.site-header{position:fixed;top:0;left:0;right:0;z-index:100;padding:18px 0;color:var(--ink-on-dark);background:rgba(9,21,36,.96);border-bottom:1px solid #ffffff1f}.header-inner,.container{max-width:var(--max-width);margin:0 auto;padding:0 32px}.header-inner{display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:inline-flex;align-items:center;gap:10px;color:var(--ink-on-dark);text-decoration:none;flex-shrink:0}.brand-wordmark{font-size:1.25rem;font-weight:800;letter-spacing:.04em;line-height:1}.site-nav{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;justify-content:flex-end}.site-nav a{color:#D8E4F2;text-decoration:none;font-size:var(--text-sm);font-weight:500;white-space:nowrap}.nav-source{display:flex;align-items:center;gap:6px;border-left:1px solid #455267;padding-left:22px}.nav-source svg{color:#ffad7b;width:16px}.nav-toggle{display:none;appearance:none;background:transparent;color:var(--ink-on-dark);border:1px solid var(--border-dark);border-radius:var(--radius-sm);padding:6px 12px;font-family:var(--font-sans);font-size:var(--text-sm);font-weight:600;cursor:pointer}.hero{position:relative;isolation:isolate;background:#091524;color:#fffaf1}.hero-media,.hero-scrim,.hero-media img{position:absolute;inset:0;width:100%;height:100%}.hero-media{z-index:-1}.hero-media img{object-fit:cover;object-position:55% 54%}.hero-scrim{background:linear-gradient(90deg,#091524 2%,#091524f7 22%,#091524c4 38%,transparent 70%),linear-gradient(0deg,#0612204d,transparent 40%)}.hero-inner{max-width:var(--max-width);margin:auto;padding:clamp(128px,10.4vw,172px) 32px clamp(68px,5.8vw,110px)}.reading-link{display:flex;align-items:center;width:fit-content;gap:10px;margin-bottom:22px;font-size:.9375rem;font-weight:500;color:#ffb287}.reading-link svg{width:30px;height:24px}.hero h1{margin:0;font-size:clamp(3.5rem,6.6vw,6.6rem);font-weight:800;letter-spacing:-.038em;line-height:.99}.hero h1 em{color:#8ecaff;font-style:normal;font-weight:800;letter-spacing:-.032em}.hero-lede{max-width:min(43vw,445px);margin:24px 0 30px;font-size:1.125rem;line-height:1.54;color:#d8e2ed}.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}.hero-actions a{padding:12px 22px;gap:10px}.cta-primary{display:inline-flex;align-items:center;justify-content:center;padding:14px 26px;background:var(--accent-copper);color:#FFF;font-size:var(--text-body);font-weight:600;text-decoration:none;border-radius:var(--radius-sm);border:1px solid transparent}.hero-actions .cta-primary{color:#111e2b;background:#ffad7b}.hero-actions .cta-primary svg{fill:currentColor}.cta-secondary{display:inline-flex;align-items:center;justify-content:center;padding:13px 22px;border-radius:var(--radius-sm);border:1px solid rgba(243,246,250,.34);background:rgba(11,23,38,.55);color:var(--ink-on-dark);font-size:var(--text-body);font-weight:600;text-decoration:none}.hero-quick-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;max-width:100%}.hero-quick-label{font-family:var(--font-mono);font-size:.75rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8ecaff;margin-right:2px}.hero-quick-chip{display:inline-flex;align-items:center;padding:5px 11px;border-radius:999px;border:1px solid rgba(243,246,250,.24);background:rgba(11,23,38,.58);color:#e6eef7;font-size:.8125rem;font-weight:500;text-decoration:none}.index-strip{display:block;background:#fffcf5;border-bottom:1px solid #dedbd3}.index-strip .container{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.index-strip a{position:relative;display:flex;align-items:center;gap:clamp(12px,1.5vw,24px);padding:28px 0;justify-content:center;color:#465469;text-decoration:none;line-height:1.36;font-size:.94rem}.index-strip svg{color:var(--accent-copper);width:34px;height:34px;stroke-width:1.35}.index-strip b{display:block;font-weight:700;font-size:2rem;line-height:1.12;letter-spacing:-.035em;color:var(--ink-primary)}.band{padding:clamp(52px,5vw,82px) 0;overflow-x:clip}.band-paper{background:var(--surface-paper);color:var(--ink-primary)}@media(max-width:1024px){.site-header{padding:12px 0;background:var(--surface-cobalt)}.header-inner{flex-wrap:wrap;gap:0}.nav-toggle{display:inline-flex;align-items:center;min-height:42px;padding:8px 16px;border-color:#45566d}.site-nav{display:none;width:100%}.index-strip svg{width:26px;height:26px}.index-strip a{font-size:.8125rem}.hero-lede{max-width:46vw}}@media(max-width:720px){.header-inner,.container,.hero-inner{padding-left:20px;padding-right:20px}.hero-inner{padding-top:108px;padding-bottom:clamp(190px,57vw,304px)}.hero h1{font-size:clamp(2.7rem,13.2vw,4.6rem)}.hero-lede{max-width:400px;font-size:1rem;margin:18px 0 22px}.hero-media{top:auto;height:min(84vw,440px)}.hero-media img{object-position:86% 65%}.hero-scrim{background:linear-gradient(180deg,#091524 0%,#091524db 20%,transparent 62%)}.hero-actions{gap:8px}.hero-actions a{padding:12px 14px;font-size:.9375rem;gap:7px}.reading-link{margin-bottom:16px;font-size:.875rem}.index-strip .container{grid-template-columns:repeat(2,minmax(0,1fr))}.index-strip a{padding:16px 0;gap:12px;justify-content:flex-start}.index-strip a:nth-child(even){padding-left:22px}.index-strip a:nth-child(n+3){border-top:1px solid #ddd9d1}.index-strip b{font-size:1.5rem}}</style>
+  <link rel="preload" as="style" href="dist/styles.min.css?v=200" onload="this.onload=null;this.rel='stylesheet'">
+  <link rel="stylesheet" href="dist/handhelds.min.css?v=200" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="dist/gba.min.css?v=200" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="dist/styles.min.css?v=200"><link rel="stylesheet" href="dist/handhelds.min.css?v=200"><link rel="stylesheet" href="dist/gba.min.css?v=200"></noscript>
   <script id="janus-lazy-assets" type="application/json">{"janusData":"data/janus-data.js?v=116","pageShell":"js/page_shell.js?v=116","handheldShells":"handheld_shells.js?v=116","gba":"gba.js?v=116","catalogDetails":"data/wasm_catalog_details.json?v=116","wavRecorder":"js/wav_recorder.js?v=116"}</script>
-  <script src="navigation.js?v=116" defer></script>
-  <script src="js/wasm_catalog_core.js?v=116" defer></script>
-  <script src="app.js?v=116" defer></script>
-  <script type="module" src="js/main.js?v=116"></script>
+  <script src="dist/navigation.min.js?v=200" defer></script>
+  <script src="dist/wasm_catalog_core.min.js?v=200" defer></script>
+  <script src="dist/app.min.js?v=200" defer></script>
+  <script type="module" src="js/main.js?v=200"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -97,7 +101,10 @@
   <main id="top">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-media" aria-hidden="true">
-        <img src="assets/janus-hero-die.jpg" alt="" width="1376" height="768" fetchpriority="high">
+        <picture>
+          <source srcset="assets/janus-hero-die-sm.webp 720w, assets/janus-hero-die.webp 1376w" sizes="100vw" type="image/webp">
+          <img src="assets/janus-hero-die.jpg" alt="" width="1376" height="768" fetchpriority="high" decoding="async">
+        </picture>
         <div class="hero-scrim"></div>
       </div>
       <div class="hero-inner">
@@ -124,7 +131,7 @@
         <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b><!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --></b>CPU ISAs</span></a>
         <a href="#catalogue" data-jump="formats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h2m3 0h1m-6 4h1m3 0h2"/></svg><span><b>56</b>Binary formats</span></a>
         <a href="#catalogue" data-jump="targets"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0h4v4"/></svg><span><b>144</b>Output targets</span></a>
-        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>139</b>Live demos</span></a>
+        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b><!-- PARITY:WASM_COUNT -->140<!-- /PARITY:WASM_COUNT --></b>Live demos</span></a>
       </div>
     </nav>
 
@@ -132,19 +139,19 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Execute lifted binaries live in your browser</h2>
-          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore <!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --> demos (<!-- PARITY:WASM_FILE_COUNT -->141<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules) covering all <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL (34/34 lifters, including Zhuhai JieLi Pi32v2) and all 56/56 binary format families across 1970s minicomputers and supercomputers, classic consoles, handhelds and microcomputers, legendary UNIX 3D workstations, embedded MCUs, DSPs, Bluetooth and pre-boot security, PC 3D and audio hardware, modern Windows/macOS/Linux/mobile software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
+          <p class="prose">Every demo below is a zero-import WebAssembly binary. Explore <!-- PARITY:WASM_COUNT -->140<!-- /PARITY:WASM_COUNT --> demos (<!-- PARITY:WASM_FILE_COUNT -->142<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules) covering all <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL (34/34 lifters, including Zhuhai JieLi Pi32v2) and all 56/56 binary format families across 1970s minicomputers and supercomputers, classic consoles, handhelds and microcomputers, legendary UNIX 3D workstations, embedded MCUs, DSPs, Bluetooth and pre-boot security, PC 3D and audio hardware, modern Windows/macOS/Linux/mobile software, and esoteric designs, each with live WebCrypto SHA-256 verification and downloadable <code>.wasm</code> artifacts.</p>
         </div>
 
         <div class="demo-browser">
           <div class="demo-switch">
-            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 139 demos</button>
+            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 140 demos</button>
             <span id="demo-position"></span>
             <button id="demo-prev" type="button" aria-label="Previous demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <button id="demo-next" type="button" aria-label="Next demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
           </div>
           <div id="demo-drawer" hidden>
             <div class="demo-filters">
-              <input type="search" id="demo-search" aria-label="Search demos" placeholder="Search 139 demos by program, ISA, era, or platform" autocomplete="off">
+              <input type="search" id="demo-search" aria-label="Search demos" placeholder="Search 140 demos by program, ISA, era, or platform" autocomplete="off">
               <select id="demo-category" aria-label="Category">
                 <option value="all">All categories</option>
                 <option value="featured">Featured: 3D &amp; Consoles</option>
@@ -184,13 +191,13 @@
             </div>
             <div class="demo-pill-bar">
               <div class="demo-prov-pills" id="demo-prov-pills" role="group" aria-label="Filter by software provenance">
-                <button type="button" class="prov-pill is-active" data-prov-filter="all" aria-pressed="true">All <span class="prov-pill-count">139</span></button>
+                <button type="button" class="prov-pill is-active" data-prov-filter="all" aria-pressed="true">All <span class="prov-pill-count">140</span></button>
                 <button type="button" class="prov-pill prov-pill-upstream_binary" data-prov-filter="upstream_binary" aria-pressed="false">Upstream Binary <span class="prov-pill-count">52</span></button>
-                <button type="button" class="prov-pill prov-pill-upstream_source" data-prov-filter="upstream_source" aria-pressed="false">Upstream Source <span class="prov-pill-count">84</span></button>
+                <button type="button" class="prov-pill prov-pill-upstream_source" data-prov-filter="upstream_source" aria-pressed="false">Upstream Source <span class="prov-pill-count">85</span></button>
                 <button type="button" class="prov-pill prov-pill-clean_room" data-prov-filter="clean_room" aria-pressed="false">Clean-Room <span class="prov-pill-count">3</span></button>
               </div>
               <div class="demo-prov-pills demo-type-pills" id="demo-type-pills" role="group" aria-label="Filter by workload type">
-                <button type="button" class="prov-pill is-active" data-type-filter="all" aria-pressed="true">All Types <span class="prov-pill-count">139</span></button>
+                <button type="button" class="prov-pill is-active" data-type-filter="all" aria-pressed="true">All Types <span class="prov-pill-count">140</span></button>
                 <button type="button" class="prov-pill" data-type-filter="game" aria-pressed="false">Playable Games <span class="prov-pill-count">0</span></button>
                 <button type="button" class="prov-pill" data-type-filter="audio" aria-pressed="false">Audio &amp; Synths <span class="prov-pill-count">0</span></button>
                 <button type="button" class="prov-pill" data-type-filter="gpu_3d" aria-pressed="false">3D &amp; GPU <span class="prov-pill-count">0</span></button>
@@ -315,6 +322,7 @@
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_x64_libbz2" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine x86-64 libbz2 1.0.8 (.so BWT)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_x64_liblzma" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine x86-64 XZ liblzma 5.8.5 (.so LZMA2)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="alpine_gzip" data-wasm-cat="upstream" tabindex="-1">Upstream Alpine gzip.static (ARM64 ELF)</button>
+              <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="libsodium_xxhash" data-wasm-cat="upstream" tabindex="-1">Upstream libsodium ChaCha20 + xxHash (ISC / BSD-2)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sgi_indy_mips_iris_gl" data-wasm-cat="historical" tabindex="-1">1993 SGI Indy MIPS R4400 (IRIS GL 3D + IRIX 4Dwm)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="nextcube_m68k_dps_www" data-wasm-cat="historical" tabindex="-1">1988 NeXTcube 68030 (MegaPixel DPS + 1990 CERN WWW)</button>
               <button type="button" class="wasm-tab" aria-pressed="false" data-wasm="sun_sparcstation_gx_v8" data-wasm-cat="historical" tabindex="-1">1989 Sun SPARCstation SPARC V8 (GX 3D + OPEN LOOK)</button>
@@ -414,8 +422,8 @@ int main(void) { return add_nums(20, 22); }</textarea>
                 <span id="wasm-status-pill" class="wasm-pill">Ready</span>
                 <div class="wasm-console-bar-right">
                   <span id="wasm-timing" class="wasm-timing">Click Run to instantiate .wasm</span>
-                  <button type="button" class="wasm-fs-btn" id="wasm-share-btn" aria-label="Copy shareable link to this demo">Copy Link</button>
-                  <button type="button" class="wasm-fs-btn" id="wasm-fullscreen-btn" aria-pressed="false" aria-label="Toggle full-screen stage">Fullscreen</button>
+                  <button type="button" class="wasm-fs-btn" id="wasm-share-btn" aria-label="Copy Link to this demo">Copy Link</button>
+                  <button type="button" class="wasm-fs-btn" id="wasm-fullscreen-btn" aria-pressed="false" aria-label="Fullscreen stage">Fullscreen</button>
                 </div>
               </div>
               <div class="wasm-run-bar wasm-stage-controls" id="wasm-stage-controls">
@@ -448,6 +456,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
                 <button type="button" class="fault-btn" id="wasm-record-wav-btn" hidden aria-pressed="false" title="Record live 16-bit PCM .wav from this sound card studio">Record .wav</button>
                 <button type="button" class="fault-btn" id="wasm-con6-reset-btn" hidden>Reset Console</button>
                 <button type="button" class="fault-btn" id="wasm-tcc-ver-btn">Run -v</button>
+                <button type="button" class="fault-btn" id="wasm-tcc-multi-btn">Compile multi-file C</button>
                 <button type="button" class="fault-btn" id="wasm-tcc-syn-btn">Test syntax error</button>
                 <button type="button" class="fault-btn" id="wasm-tcc-lift-btn" hidden>Lift compiled .o in #drop-lifter</button>
                 <button type="button" class="fault-btn" id="wasm-ms-tamper-btn" hidden>Flip 1 bit (tamper test)</button>
@@ -748,7 +757,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
             </div>
 
             <div class="drop-samples">
-              <div class="drop-samples-head">Or lift a real binary, compile 14-ISA Direct-WASM in-browser, or run a zero-import v1.6.0 .wasm:</div>
+              <div class="drop-samples-head">Or lift a real binary, compile 14-ISA Direct-WASM in-browser, or run a zero-import v2.0.0 .wasm:</div>
               <div class="drop-sample-btns">
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/linux_x86_64_crc32.elf" data-name="linux_x86_64_crc32.elf">Linux x86-64 ELF</button>
                 <button type="button" class="fault-btn drop-sample-btn" data-sample="assets/samples/posix_vfs_upper_x64.elf" data-name="posix_vfs_upper_x64.elf">POSIX+VFS x64 ELF</button>
@@ -778,12 +787,35 @@ int main(void) { return add_nums(20, 22); }</textarea>
                   <button type="button" class="verify-btn drop-tab-btn is-active" id="drop-view-c" data-view="c">Lifted C99</button>
                   <button type="button" class="verify-btn drop-tab-btn" id="drop-view-diff" data-view="diff">Pass e/f/g+ Diff</button>
                   <button type="button" class="verify-btn drop-tab-btn" id="drop-view-cfg" data-view="cfg">SourceMap &amp; CFG</button>
+                  <button type="button" class="verify-btn drop-tab-btn" id="drop-view-dbg" data-view="dbg">Step Debugger</button>
                   <button type="button" class="verify-btn drop-tab-btn" id="drop-view-meta" data-view="meta">Sections &amp; Symbols</button>
                   <button type="button" class="verify-btn" id="drop-copy-c" disabled>Copy C</button>
                   <button type="button" class="verify-btn" id="drop-download-c" disabled>Download .c</button>
                   <button type="button" class="verify-btn" id="drop-compile-wasm" disabled>Compile &amp; Run Direct WASM</button>
                   <button type="button" class="verify-btn" id="drop-download-wasm" disabled>Download .wasm</button>
                   <button type="button" class="verify-btn" id="drop-export-html" disabled>Export .html</button>
+                </div>
+              </div>
+              <div class="drop-dbg-panel" id="drop-dbg-panel" hidden aria-label="Interactive SourceMap v3 Step Debugger">
+                <div class="drop-dbg-toolbar">
+                  <button type="button" class="verify-btn" id="dbg-step-btn">Step Insn</button>
+                  <button type="button" class="verify-btn" id="dbg-step-block-btn">Step Block</button>
+                  <button type="button" class="verify-btn" id="dbg-cont-btn">Continue</button>
+                  <button type="button" class="verify-btn" id="dbg-reset-btn">Reset PC</button>
+                  <button type="button" class="verify-btn" id="dbg-trap-replay-btn">Replay --harden Trap</button>
+                  <label class="drop-dbg-bp-wrap">
+                    <span>BP VA:</span>
+                    <input type="text" id="dbg-bp-input" class="drop-dbg-input" placeholder="0x1000" aria-label="Breakpoint guest virtual address">
+                    <button type="button" class="verify-btn" id="dbg-bp-toggle-btn">Toggle BP</button>
+                  </label>
+                  <span id="dbg-state-badge" class="wasm-pill">PC: -</span>
+                </div>
+                <div class="drop-dbg-grid">
+                  <div class="drop-dbg-disasm" id="dbg-disasm-list" role="listbox" aria-label="SourceMap v3 Guest Instructions"></div>
+                  <div class="drop-dbg-side">
+                    <div class="drop-dbg-regs" id="dbg-regs-grid" aria-label="Architectural Registers and Flags"></div>
+                    <pre class="drop-dbg-hex" id="dbg-mem-hex" aria-label="Guest Memory Hex Watch"></pre>
+                  </div>
                 </div>
               </div>
               <pre class="wasm-output drop-code-output" id="drop-output">Waiting for a dropped binary or sample click...</pre>
@@ -870,7 +902,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
       <div class="container">
         <div class="section-intro">
           <h2 id="catalogue-heading">Every output target, CLI fixture, and binary format</h2>
-          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the <!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --> live browser WebAssembly showcases above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
+          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the <!-- PARITY:WASM_COUNT -->140<!-- /PARITY:WASM_COUNT --> live browser WebAssembly showcases above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles from Android 1.0 (2008) through Android 16+ (2026+).</p>
         </div>
 
         <div class="catalogue-toolbar">
@@ -1009,7 +1041,10 @@ int main(void) { return add_nums(20, 22); }</textarea>
           </div>
 
           <figure class="containment-figure">
-            <img src="assets/janus-iommu-plate.jpg" alt="Machined cobalt anodized hardware isolation bay enclosing a legacy controller module behind a physical boundary" width="1376" height="768">
+            <picture>
+              <source srcset="assets/janus-iommu-plate.webp" type="image/webp">
+              <img src="assets/janus-iommu-plate.jpg" alt="Machined cobalt anodized hardware isolation bay enclosing a legacy controller module behind a physical boundary" width="1376" height="768" loading="lazy" decoding="async">
+            </picture>
           </figure>
         </div>
       </div>
@@ -1018,11 +1053,11 @@ int main(void) { return add_nums(20, 22); }</textarea>
     <section class="band band-cobalt" id="tooling" aria-labelledby="tooling-heading">
       <div class="container">
         <div class="section-intro">
-          <h2 id="tooling-heading">Install JANUS-AOT v1.5.0 and run locally without Rosetta 2</h2>
-          <p class="prose">The standalone <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> Apache-2.0 package ships SLSA L2 attested zero-Python executables for macOS ARM64, Linux x86-64 (plus <code>.deb</code>, <code>.rpm</code>, AUR <code>PKGBUILD</code>, and Nix flake), and Windows x64, a Homebrew tap, prebuilt PEP 517 wheels, an Alpine 3.21 multi-arch Docker image, a zero-toolchain pure-Python Direct-WASM backend (<code>--backend direct-wasm</code>), multi-mode <code>recomp-wasm</code> (<code>sandbox</code>, <code>posix</code>+VFS/TLS, <code>vfb</code>, <code>vfb_audio</code>, <code>--target wasi</code>/<code>wasip2</code>, <code>--wasm-simd128</code>, <code>--emit-sourcemap</code>, <code>--emit-html</code>), Pass (e)/(f)/(g) hot-loop optimization, and a loopback-only local Web UI runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
+          <h2 id="tooling-heading">Install JANUS-AOT v2.0.0 and run locally without Rosetta 2</h2>
+          <p class="prose">The standalone <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> Apache-2.0 package ships SLSA L2 attested zero-Python executables for macOS ARM64, Linux x86-64 (plus <code>.deb</code>, <code>.rpm</code>, AUR <code>PKGBUILD</code>, and Nix flake), and Windows x64, a Homebrew tap, prebuilt PEP 517 wheels, an Alpine 3.21 multi-arch Docker image, direct LLVM-IR (<code>--backend llvm-ir</code>), cross-OS <code>translate</code>, a zero-toolchain pure-Python 14-ISA Direct-WASM backend (<code>--backend direct-wasm</code>), multi-mode <code>recomp-wasm</code> (<code>sandbox</code>, <code>posix</code>+VFS/TLS, <code>vfb</code>, <code>vfb_audio</code>, <code>--target wasi</code>/<code>wasip2</code>, <code>--wasm-simd128</code>, <code>--emit-sourcemap</code>, <code>--emit-html</code>), Pass (e)/(f)/(g+) hot-loop optimization, and a loopback-only local Web UI runnable with <code>JANUS_NO_ROSETTA=1</code>.</p>
         </div>
 
-        <div class="release-highlights" aria-label="JANUS-AOT v1.5.0 standalone release highlights">
+        <div class="release-highlights" aria-label="JANUS-AOT v2.0.0 standalone release highlights">
           <article class="release-card">
             <h3>299K <code>libsqlite3</code>, 140.7K <code>libzstd</code> &amp; <code>libpng16</code></h3>
             <p class="prose-sm">Unmodified Alpine Linux <code>libsqlite3.so.0.8.6</code> (299,021 insns), <code>libzstd.so.1.6.0</code> (140,675 insns), <code>libjq.so.1</code> (53,312 insns), <code>liblua-5.4.so.0</code> (38,036 insns), and <code>libpng16</code> (30,572 insns) recompiled to ARM64 under <code>--harden --sharded</code> with 0 unsupported opcodes.</p>
@@ -1037,7 +1072,7 @@ int main(void) { return add_nums(20, 22); }</textarea>
           </article>
           <article class="release-card">
             <h3>Zero-Python Binaries, Linux .deb/.rpm, SLSA L2 &amp; GHCR</h3>
-            <p class="prose-sm">Single-file <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v1.6.0" rel="noopener"><code>v1.6.0</code> binaries, .deb/.rpm &amp; wheel</a>, <a class="inline-dark-link" href="https://github.com/NellInc/homebrew-tap" rel="noopener"><code>brew install nellinc/tap/janus-aot</code></a>, <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot:1.6.0</code></a> (<code>amd64</code> + <code>arm64</code>), Nix flake, reusable GitHub Action, <code>@nellinc/janus-aot-web</code> SDK, and <code>SHA256SUMS</code>.</p>
+            <p class="prose-sm">Single-file <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/releases/tag/v2.0.0" rel="noopener"><code>v2.0.0</code> binaries, .deb/.rpm &amp; wheel</a>, <a class="inline-dark-link" href="https://github.com/NellInc/homebrew-tap" rel="noopener"><code>brew install nellinc/tap/janus-aot</code></a>, <a class="inline-dark-link" href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot:2.0.0</code></a> (<code>amd64</code> + <code>arm64</code>), Nix flake, reusable GitHub Action, <code>@nellinc/janus-aot-web</code> SDK, and <code>SHA256SUMS</code>.</p>
           </article>
         </div>
 
@@ -1073,9 +1108,9 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
           <div class="command-block">
             <div class="command-head">
               <h3>Run prebuilt multi-arch Docker image (no install)</h3>
-              <button type="button" class="copy-btn" data-copy="docker run --rm ghcr.io/nellinc/janus-aot:1.6.0 test-run unix_v7_pdp11_aout">Copy</button>
+              <button type="button" class="copy-btn" data-copy="docker run --rm ghcr.io/nellinc/janus-aot:2.0.0 test-run unix_v7_pdp11_aout">Copy</button>
             </div>
-            <pre><code>docker run --rm ghcr.io/nellinc/janus-aot:1.6.0 test-run unix_v7_pdp11_aout</code></pre>
+            <pre><code>docker run --rm ghcr.io/nellinc/janus-aot:2.0.0 test-run unix_v7_pdp11_aout</code></pre>
             <p class="prose-sm">Pulls the prebuilt <code>linux/amd64</code> / <code>linux/arm64</code> Alpine 3.21 image from GHCR and runs 1975 PDP-11 live in WebAssembly with zero local setup.</p>
           </div>
         </div>
@@ -1085,21 +1120,21 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
             <span class="resource-title">JANUS-AOT Standalone Repo</span>
             <span class="resource-desc">Installable Apache-2.0 package, CLI, Web UI, Docker image, and green macOS + Ubuntu CI</span>
           </a>
-          <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v1.6.0" rel="noopener">
-            <span class="resource-title">Download v1.6.0 Binaries, .deb/.rpm &amp; Wheel</span>
-            <span class="resource-desc">Zero-Python macOS/Linux/Windows binaries, Linux .deb/.rpm, AUR PKGBUILD, Nix flake, PEP 517 .whl, SLSA L2 provenance, SBOMs, NPM SDK, and SHA256SUMS</span>
+          <a class="resource-link" href="https://github.com/NellInc/janus-aot/releases/tag/v2.0.0" rel="noopener">
+            <span class="resource-title">Download v2.0.0 Binaries, .deb/.rpm &amp; Wheel</span>
+            <span class="resource-desc">Zero-Python macOS/Linux/Windows binaries, Linux .deb/.rpm, AUR PKGBUILD, Nix flake, PEP 517 .whl, SLSA L2 provenance, SBOMs, ESM SDK, and SHA256SUMS</span>
           </a>
           <a class="resource-link" href="benchmarks.html">
-            <span class="resource-title">Reproducible Benchmarks &amp; Formal Proofs (v1.6.0)</span>
-            <span class="resource-desc">External Unicorn 103K-insn oracle, CBMC 6.11.0 1,344-property proofs, 411K LibFuzzer runs, 4-ISA Pass (g)/(g+), and 10 upstream zero-import WASMs</span>
+            <span class="resource-title">Reproducible Benchmarks &amp; Formal Proofs (v2.0.0)</span>
+            <span class="resource-desc">Direct LLVM-IR (1.284x native), 14-ISA 156K external oracle, 6-ISA CBMC (2,624 props), 6-surface LibFuzzer, SIMD128 (13.8x-22.5x), and sub-30 MB WASMs</span>
           </a>
           <a class="resource-link" href="explainer.html">
             <span class="resource-title">How JANUS works (Explainer &amp; Film)</span>
             <span class="resource-desc">97-second overview film plus step-by-step 1975 PDP-11 to lifted C walkthrough</span>
           </a>
           <a class="resource-link" href="paper.html">
-            <span class="resource-title">Technical Paper &amp; PDF (v1.6.0)</span>
-            <span class="resource-desc">Updated v1.6.0 systems paper, Unicorn 103K oracle, CBMC formal proofs, 14-ISA Direct-WASM, Wave 42 B382 tables, downloadable PDF &amp; arXiv LaTeX</span>
+            <span class="resource-title">Technical Paper &amp; PDF (v2.0.0)</span>
+            <span class="resource-desc">Updated v2.0.0 systems paper, LLVM-IR backend, 14-ISA external oracle, 6-ISA CBMC proofs, Wave 42 B382 tables, downloadable PDF &amp; LaTeX source</span>
           </a>
           <a class="resource-link" href="https://github.com/NellInc/Janus" rel="noopener">
             <span class="resource-title">Live Browser WASM &amp; In-Place Repo</span>
@@ -1122,7 +1157,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v1.6.0</code></a> (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<!-- PARITY:WASM_COUNT -->139<!-- /PARITY:WASM_COUNT --> live zero-import demos / <!-- PARITY:WASM_FILE_COUNT -->141<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules). <a class="footer-link" href="PROVENANCE.md">Provenance Ledger</a> · <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v2.0.0</code></a> (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (<!-- PARITY:WASM_COUNT -->140<!-- /PARITY:WASM_COUNT --> live zero-import demos / <!-- PARITY:WASM_FILE_COUNT -->142<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules). <a class="footer-link" href="PROVENANCE.md">Provenance Ledger</a> · <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
     </div>
   </footer>

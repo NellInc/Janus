@@ -161,12 +161,21 @@ def main(argv: list[str] | None = None) -> int:
     p_irf.add_argument("--arch", dest="hint_arch", default=None, help="Optional ISA hint")
     p_irf.add_argument("--base", dest="hint_base", default=None, help="Optional load base address (e.g. 0x8000)")
 
-    p_lift = sub.add_parser("lift", help="Lift driver (any of 33 CPU ISAs + PLC IL) to portable C")
+    p_lift = sub.add_parser("lift", help="Lift driver (any of 33 CPU ISAs + PLC IL) to portable C or direct LLVM IR")
     p_lift.add_argument("driver")
     p_lift.add_argument("--out", required=True)
     p_lift.add_argument("--prefix", default=None)
     p_lift.add_argument("--non-strict", action="store_true")
     p_lift.add_argument("--harden", action="store_true", help="Inject universal stack canaries, CFI allowlist, MMIO bounds, and loop-budget tripwire")
+    p_lift.add_argument("--backend", choices=("c11", "llvm-ir"), default="c11", help="Code generation backend (portable c11 or direct llvm-ir)")
+
+    p_trn = sub.add_parser("translate", help="Cross-OS native userland translator (Linux ELF64, Windows PE, macOS Mach-O -> macOS ARM64 / Linux ELF64 / Win ARM64 / WASM)")
+    p_trn.add_argument("binary_path", help="Input userland ELF64, PE32/PE32+, or Mach-O executable")
+    p_trn.add_argument("--to", dest="target", choices=("macos-arm64", "linux-x86_64", "linux-arm64", "win-arm64", "wasm"), required=True)
+    p_trn.add_argument("--out", required=True, help="Output executable or .wasm path")
+    p_trn.add_argument("--harden", action="store_true", help="Apply universal --harden containment guards")
+    p_trn.add_argument("--backend", choices=("c11", "llvm-ir"), default="c11", help="Code generation backend (c11 or direct llvm-ir)")
+    p_trn.add_argument("--verify", action="store_true", help="Execute translated output live and verify exit code 0")
 
     p_conv = sub.add_parser("convert", help="One-click universal conversion from any source driver/builtin to any of 144 targets")
     p_conv.add_argument("source", help="Driver path or built-in key (see 'catalog')")
@@ -771,6 +780,23 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "lift":
         from .universal_converter import load_builtin_driver
         d = load_driver(args.driver) if Path(args.driver).is_file() else load_builtin_driver(args.driver)
+        if getattr(args, "backend", "c11") == "llvm-ir":
+            from .llvm_ir_emit import lift_x64_to_llvm_ir
+            ir_res = lift_x64_to_llvm_ir(d, prefix=args.prefix or "janus_ll", harden=bool(args.harden))
+            Path(args.out).write_text(ir_res.ir_source, encoding="utf-8")
+            print(json.dumps({
+                "driver": d.name,
+                "arch": ir_res.arch,
+                "backend": "llvm-ir",
+                "input_sha256": ir_res.input_sha256,
+                "blocks": ir_res.block_count,
+                "insns": ir_res.insn_count,
+                "vector_ops_emitted": ir_res.vector_ops_emitted,
+                "hardened": ir_res.harden,
+                "cfi_targets": len(ir_res.cfi_targets),
+                "out": str(Path(args.out).resolve()),
+            }, indent=2))
+            return 0
         strict = not args.non_strict
         res = _lift_by_arch(d, prefix=args.prefix, strict=strict)
         hardened = False
@@ -785,6 +811,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({
             "driver": res.driver_name,
             "arch": res.arch,
+            "backend": "c11",
             "input_sha256": res.input_sha256,
             "blocks": res.block_count,
             "insns": res.insn_count,
@@ -795,6 +822,19 @@ def main(argv: list[str] | None = None) -> int:
             "out": str(Path(args.out).resolve()),
         }, indent=2))
         return 0
+
+    if args.cmd == "translate":
+        from .translator import translate_userland_binary
+        tres = translate_userland_binary(
+            args.binary_path,
+            target=args.target,
+            out_path=args.out,
+            harden=bool(args.harden),
+            backend=str(args.backend),
+            verify=bool(args.verify),
+        )
+        print(json.dumps(tres.to_dict(), indent=2))
+        return 0 if tres.passed else 1
 
     if args.cmd in ("build", "build-linux-ko"):
         return _build_selected(args)

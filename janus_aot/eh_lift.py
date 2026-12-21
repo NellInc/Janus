@@ -127,6 +127,7 @@ def read_encoded_eh_ptr(
     enc: int,
     section_va: int,
     datarel_base: int = 0,
+    abs_slide: int = 0,
 ) -> Tuple[int, int]:
     if enc == DW_EH_PE_OMIT:
         return 0, off
@@ -162,7 +163,7 @@ def read_encoded_eh_ptr(
     elif rel == DW_EH_PE_DATAREL:
         val = (datarel_base + raw) & 0xFFFFFFFFFFFFFFFF
     else:
-        val = raw & 0xFFFFFFFFFFFFFFFF
+        val = (raw + abs_slide) & 0xFFFFFFFFFFFFFFFF
     return val, off
 
 
@@ -172,6 +173,7 @@ def _decode_dwarf_cfi_bytecode(program: bytes, code_align: int, data_align: int)
     cfa_reg = 7
     cfa_off = 8
     reg_saves: Dict[int, int] = {}
+    state_stack: List[Tuple[int, int, Dict[int, int]]] = []
     off = 0
     while off < len(program):
         op = program[off]
@@ -189,12 +191,19 @@ def _decode_dwarf_cfi_bytecode(program: bytes, code_align: int, data_align: int)
             continue
         if op == 0x00:
             continue
-        if op == 0x02:
+        if op == 0x01:
+            off += 8
+        elif op == 0x02:
             off += 1
         elif op == 0x03:
             off += 2
         elif op == 0x04:
             off += 4
+        elif op == 0x0A:
+            state_stack.append((cfa_reg, cfa_off, dict(reg_saves)))
+        elif op == 0x0B:
+            if state_stack:
+                cfa_reg, cfa_off, reg_saves = state_stack.pop()
         elif op == 0x0C:
             cfa_reg, off = read_uleb128(program, off)
             cfa_off, off = read_uleb128(program, off)
@@ -206,10 +215,15 @@ def _decode_dwarf_cfi_bytecode(program: bytes, code_align: int, data_align: int)
             r, off = read_uleb128(program, off)
             uval, off = read_uleb128(program, off)
             reg_saves[r] = uval * data_align
+        elif op == 0x09:
+            _, off = read_uleb128(program, off)
+            _, off = read_uleb128(program, off)
         elif op == 0x11:
             r, off = read_uleb128(program, off)
             sval, off = read_sleb128(program, off)
             reg_saves[r] = sval * data_align
+        elif op == 0x2E:
+            _, off = read_uleb128(program, off)
         else:
             break
     ops.append(EhCfiOp(JANUS_CFI_CFA_REG_OFFSET, cfa_reg, cfa_off))
@@ -224,12 +238,15 @@ def parse_itanium_lsda(
     lsda_section_va: int,
     func_start_va: int,
     rtti_va_to_type_id: Dict[int, int],
+    *,
+    read_ptr_fn=None,
+    abs_slide: int = 0,
 ) -> Tuple[List[EhCallSiteRecord], List[EhActionRecord]]:
     off = lsda_off
     lpstart_enc = lsda_buf[off]
     off += 1
     if lpstart_enc != DW_EH_PE_OMIT:
-        lp_base, off = read_encoded_eh_ptr(lsda_buf, off, lpstart_enc, lsda_section_va)
+        lp_base, off = read_encoded_eh_ptr(lsda_buf, off, lpstart_enc, lsda_section_va, abs_slide=abs_slide)
     else:
         lp_base = func_start_va
 
@@ -261,9 +278,13 @@ def parse_itanium_lsda(
             ttype_enc & 0x0F, 4
         )
         entry_off = ttype_base_off - filter_idx * width
-        tva, _ = read_encoded_eh_ptr(lsda_buf, entry_off, ttype_enc & 0x7F, lsda_section_va)
+        tva, _ = read_encoded_eh_ptr(lsda_buf, entry_off, ttype_enc & 0x7F, lsda_section_va, abs_slide=abs_slide)
         if tva == 0:
             return -1
+        if (ttype_enc & 0x80) and read_ptr_fn is not None:
+            deref = read_ptr_fn(tva)
+            if deref and deref in rtti_va_to_type_id:
+                return rtti_va_to_type_id[deref]
         return rtti_va_to_type_id.get(tva, filter_idx)
 
     actions: List[EhActionRecord] = []
@@ -300,6 +321,9 @@ def parse_elf_macho_eh(
     gcc_except_va: int = 0,
     rtti_types: Sequence[EhRttiType] = (),
     tables: Optional[UnifiedEhTables] = None,
+    *,
+    read_ptr_fn=None,
+    abs_slide: int = 0,
 ) -> UnifiedEhTables:
     out = tables if tables is not None else UnifiedEhTables()
     existing_ids = {t.type_id for t in out.rtti_types}
@@ -363,14 +387,14 @@ def parse_elf_macho_eh(
                 raise ValueError(f"FDE at 0x{rec_start:X} references unknown CIE 0x{cie_off:X}")
             fde_enc = int(cie["fde_enc"])  # type: ignore[arg-type]
             lsda_enc = int(cie["lsda_enc"])  # type: ignore[arg-type]
-            pc_begin, cur = read_encoded_eh_ptr(eh_frame, cur, fde_enc, eh_frame_va)
+            pc_begin, cur = read_encoded_eh_ptr(eh_frame, cur, fde_enc, eh_frame_va, abs_slide=abs_slide)
             pc_range, cur = read_encoded_eh_ptr(eh_frame, cur, fde_enc & 0x0F, eh_frame_va)
             lsda_ptr = 0
             if str(cie["aug"]).startswith("z"):
                 aug_len, cur = read_uleb128(eh_frame, cur)
                 aug_end = cur + aug_len
                 if lsda_enc != DW_EH_PE_OMIT and cur < aug_end:
-                    lsda_ptr, cur = read_encoded_eh_ptr(eh_frame, cur, lsda_enc & 0x7F, eh_frame_va)
+                    lsda_ptr, cur = read_encoded_eh_ptr(eh_frame, cur, lsda_enc & 0x7F, eh_frame_va, abs_slide=abs_slide)
                 cur = aug_end
 
             cfi_prog = bytes(cie["init_cfi"]) + eh_frame[cur:rec_end]  # type: ignore[arg-type]
@@ -382,7 +406,9 @@ def parse_elf_macho_eh(
             cs_count = 0
             if lsda_ptr and gcc_except_table and gcc_except_va <= lsda_ptr < gcc_except_va + len(gcc_except_table):
                 cs_list, act_list = parse_itanium_lsda(
-                    gcc_except_table, lsda_ptr - gcc_except_va, gcc_except_va, pc_begin, rtti_map
+                    gcc_except_table, lsda_ptr - gcc_except_va, gcc_except_va, pc_begin, rtti_map,
+                    read_ptr_fn=read_ptr_fn,
+                    abs_slide=abs_slide,
                 )
                 act_base = len(out.actions)
                 for act in act_list:

@@ -35,7 +35,11 @@ import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .formats import LoadedDriver, load_driver_bytes
-from .lift_x64 import lift_x64_driver, lift_x64_sharded
+from .lift_x64 import lift_x64_driver
+try:
+    from .lift_x64 import lift_x64_sharded
+except ImportError:
+    lift_x64_sharded = None  # type: ignore[assignment]
 from .stock_linux_ko_and_io_bridges import KBUILD_DOCKER_IMAGE, _ensure_kbuild_docker_image
 from .universal_hardening_and_raw_flash import harden_lifted_c
 from .wild_binary_stress_and_gap_closure import _find_host_arm64_clang, _find_lld, _find_llvm_clang
@@ -721,6 +725,28 @@ static int janus_sysv_va_format(char *dst, size_t cap, const char *fmt, const ja
     lines.append("    uint64_t rdi = c->r[X64_RDI], rsi = c->r[X64_RSI], rdx = c->r[X64_RDX];")
     lines.append("    uint64_t rcx = c->r[X64_RCX], r8 = c->r[X64_R8], r9 = c->r[X64_R9];")
     lines.append("    (void)rdi; (void)rsi; (void)rdx; (void)rcx; (void)r8; (void)r9;")
+    lines.append("    if (idx == 0xFFFF0000u) {")
+    lines.append("        uint64_t _nr = c->r[X64_RAX];")
+    lines.append("        if (_nr == 1ull) { /* SYS_write */")
+    lines.append("            const void *_p = janus_u_ptr(rsi);")
+    lines.append("            ssize_t _w = _p ? write((int)rdi, _p, (size_t)rdx) : -14;")
+    lines.append("            c->r[X64_RAX] = (uint64_t)_w;")
+    lines.append("            return;")
+    lines.append("        } else if (_nr == 0ull) { /* SYS_read */")
+    lines.append("            void *_p = janus_u_ptr(rsi);")
+    lines.append("            ssize_t _r = _p ? read((int)rdi, _p, (size_t)rdx) : -14;")
+    lines.append("            c->r[X64_RAX] = (uint64_t)_r;")
+    lines.append("            return;")
+    lines.append("        } else if (_nr == 3ull) { /* SYS_close */")
+    lines.append("            c->r[X64_RAX] = (uint64_t)(int64_t)close((int)rdi);")
+    lines.append("            return;")
+    lines.append("        } else if (_nr == 60ull || _nr == 231ull) { /* SYS_exit / SYS_exit_group */")
+    lines.append("            fflush(stdout); fflush(stderr);")
+    lines.append("            _exit((int)(rdi & 0xFFu));")
+    lines.append("        }")
+    lines.append("        c->r[X64_RAX] = (uint64_t)(-38ll);")
+    lines.append("        return;")
+    lines.append("    }")
     lines.append("    if (idx >= 0x40000000u && idx < 0x40000040u) {")
     lines.append("        void *_fp = g_janus_dlsym_slots[idx - 0x40000000u];")
     lines.append("        if (!_fp) { fprintf(stderr, \"JANUS_NULL_DLSYM_SLOT idx=%u\\n\", idx); c->halted = 1; return; }")
@@ -1715,6 +1741,14 @@ def _emit_thunk_case(norm: str) -> str:
     _math_binary_f = ("powf", "atan2f", "fmodf", "remainderf", "hypotf", "fminf", "fmaxf", "fdimf", "nextafterf")
     if norm in _math_binary_f:
         return f"janus_x64_xmm_lo[0] = (uint64_t)x64_f32_u32({norm}(x64_u32_f32((uint32_t)janus_x64_xmm_lo[0]), x64_u32_f32((uint32_t)janus_x64_xmm_lo[1])));"
+    if norm == "sincosf_stret":
+        return "{ float _a = x64_u32_f32((uint32_t)janus_x64_xmm_lo[0]); janus_x64_xmm_lo[0] = (uint64_t)x64_f32_u32(sinf(_a)) | ((uint64_t)x64_f32_u32(cosf(_a)) << 32); }"
+    if norm == "sincos_stret":
+        return "{ double _a = x64_u64_f64(janus_x64_xmm_lo[0]); janus_x64_xmm_lo[0] = x64_f64_u64(sin(_a)); janus_x64_xmm_lo[1] = x64_f64_u64(cos(_a)); }"
+    if norm == "sincosf":
+        return "{ float _a = x64_u32_f32((uint32_t)janus_x64_xmm_lo[0]); if (rdi) *(float *)janus_u_ptr(rdi) = sinf(_a); if (rsi) *(float *)janus_u_ptr(rsi) = cosf(_a); }"
+    if norm == "sincos":
+        return "{ double _a = x64_u64_f64(janus_x64_xmm_lo[0]); if (rdi) *(double *)janus_u_ptr(rdi) = sin(_a); if (rsi) *(double *)janus_u_ptr(rsi) = cos(_a); }"
     if norm in ("lround", "llround"):
         return "c->r[X64_RAX] = (uint64_t)llround(x64_u64_f64(janus_x64_xmm_lo[0]));"
     if norm in ("lroundf", "llroundf"):

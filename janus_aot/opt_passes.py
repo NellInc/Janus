@@ -725,6 +725,7 @@ def devirtualize_indirect_dispatch_c(
     fuse_bb_gates: bool = True,
     opt_dead_flags: bool = True,
     opt_reg_cache: bool = True,
+    opt_simd128: bool = True,
 ) -> Tuple[str, Dict[str, int]]:
     """Apply semantics-preserving indirect-branch devirtualization and hot-loop hints to lifted C.
 
@@ -847,6 +848,10 @@ def devirtualize_indirect_dispatch_c(
             enable_self_loops=True,
         )
 
+    simd_stats = {"simd128_ops_vectorized": 0}
+    if opt_simd128:
+        out, simd_stats = pass_wasm_simd128_vectorize_c(out)
+
     stats = {
         "direct_fastpaths": direct_fastpaths,
         "bb_gates_fused": bb_gates_fused,
@@ -858,6 +863,7 @@ def devirtualize_indirect_dispatch_c(
         "loop_regs_hoisted": df_stats.get("loop_regs_hoisted", 0),
         "multiblock_loops_hoisted": df_stats.get("multiblock_loops_hoisted", 0),
         "multiblock_loop_regs_hoisted": df_stats.get("multiblock_loop_regs_hoisted", 0),
+        "simd128_ops_vectorized": simd_stats.get("simd128_ops_vectorized", 0),
         "verified_dispatch_targets": len(va_to_fn),
         "bytes_before": bytes_before,
         "bytes_after": len(out),
@@ -2737,6 +2743,274 @@ def optimize_lifted_c_dead_flags_and_regs(
     }
 
 
+# ---------------------------------------------------------------------------
+# Pass (h): Auto-Vectorizing WebAssembly SIMD128 (`v128`) XMM Lane Lowering
+# ---------------------------------------------------------------------------
+_SIMD128_BITWISE_RE = re.compile(
+    r"\{\s*uint64_t\s+_lo\s*=\s*(?P<lo>[^,]+),\s*_hi\s*=\s*(?P<hi>[^;]+);\s*"
+    r"janus_x64_xmm_lo\[(?P<d>\d+)\]\s*(?P<op>\^=|&=|\|=)\s*_lo;\s*"
+    r"janus_x64_xmm_hi\[(?P=d)\]\s*(?P=op)\s*_hi;\s*\}"
+)
+_SIMD128_ANDNOT_RE = re.compile(
+    r"\{\s*uint64_t\s+_lo\s*=\s*(?P<lo>[^,]+),\s*_hi\s*=\s*(?P<hi>[^;]+);\s*"
+    r"janus_x64_xmm_lo\[(?P<d>\d+)\]\s*=\s*\(~janus_x64_xmm_lo\[(?P=d)\]\)\s*&\s*_lo;\s*"
+    r"janus_x64_xmm_hi\[(?P=d)\]\s*=\s*\(~janus_x64_xmm_hi\[(?P=d)\]\)\s*&\s*_hi;\s*\}"
+)
+_SIMD128_F32X4_RE = re.compile(
+    r"\{\s*uint64_t\s+_slo\s*=\s*(?P<lo>[^,]+),\s*_shi\s*=\s*(?P<hi>[^;]+);\s*"
+    r"for\s*\(unsigned\s+_l\s*=\s*0u;\s*_l\s*<\s*4u;\s*\+\+_l\)\s*\{\s*"
+    r"uint32_t\s+_bu\s*=\s*\(uint32_t\)\(\(\(_l\s*<\s*2u\)\s*\?\s*_slo\s*:\s*_shi\)\s*>>\s*\(\(_l\s*&\s*1u\)\s*\*\s*32u\)\);\s*"
+    r"float\s+_a\s*=\s*x64_u32_f32\(x64_xmm_r32\((?P<d>\d+)u,\s*_l\)\),\s*_b\s*=\s*x64_u32_f32\(_bu\);\s*"
+    r"x64_xmm_w32\((?P=d)u,\s*_l,\s*x64_f32_u32\((?P<expr>[^;]+)\)\);\s*\}\s*\}"
+)
+_SIMD128_F64X2_RE = re.compile(
+    r"\{\s*uint64_t\s+_slo\s*=\s*(?P<lo>[^,]+),\s*_shi\s*=\s*(?P<hi>[^;]+);\s*"
+    r"double\s+_a\s*=\s*x64_u64_f64\(janus_x64_xmm_lo\[(?P<d>\d+)\]\),\s*_b\s*=\s*x64_u64_f64\(_slo\);\s*"
+    r"janus_x64_xmm_lo\[(?P=d)\]\s*=\s*x64_f64_u64\((?P<expr>[^;]+)\);\s*"
+    r"_a\s*=\s*x64_u64_f64\(janus_x64_xmm_hi\[(?P=d)\]\);\s*_b\s*=\s*x64_u64_f64\(_shi\);\s*"
+    r"janus_x64_xmm_hi\[(?P=d)\]\s*=\s*x64_f64_u64\((?P=expr)\);\s*\}"
+)
+_SIMD128_I32X4_RE = re.compile(
+    r"\{\s*uint64_t\s+_slo\s*=\s*(?P<lo>[^,]+),\s*_shi\s*=\s*(?P<hi>[^;]+);\s*"
+    r"for\s*\(unsigned\s+_l\s*=\s*0u;\s*_l\s*<\s*4u;\s*\+\+_l\)\s*\{\s*"
+    r"uint32_t\s+(?P<bv>_bu|_b)\s*=\s*\(uint32_t\)\(\(\(_l\s*<\s*2u\)\s*\?\s*_slo\s*:\s*_shi\)\s*>>\s*\(\(_l\s*&\s*1u\)\s*\*\s*32u\)\);\s*"
+    r"x64_xmm_w32\((?P<d>\d+)u,\s*_l,\s*\(uint32_t\)\(x64_xmm_r32\((?P=d)u,\s*_l\)\s*(?P<sym>[+\-*])\s*(?P=bv)\)\);\s*\}\s*\}"
+)
+_SIMD128_I64X2_RE = re.compile(
+    r"\{\s*uint64_t\s+(?P<lv>_slo|_lo)\s*=\s*(?P<lo>[^,]+),\s*(?P<hv>_shi|_hi)\s*=\s*(?P<hi>[^;]+);\s*"
+    r"janus_x64_xmm_lo\[(?P<d>\d+)\]\s*=\s*(?:\(uint64_t\)\()?janus_x64_xmm_lo\[(?P=d)\]\s*(?P<sym>[+\-])\s*(?P=lv)\)?;\s*"
+    r"janus_x64_xmm_hi\[(?P=d)\]\s*=\s*(?:\(uint64_t\)\()?janus_x64_xmm_hi\[(?P=d)\]\s*(?P=sym)\s*(?P=hv)\)?;\s*\}"
+)
+_SIMD128_I16X8_RE = re.compile(
+    r"\{\s*uint64_t\s+_slo\s*=\s*(?P<lo>[^,]+),\s*_shi\s*=\s*(?P<hi>[^,]+),\s*_rlo\s*=\s*0ull,\s*_rhi\s*=\s*0ull;\s*"
+    r"for\s*\(unsigned\s+_k\s*=\s*0u;\s*_k\s*<\s*4u;\s*\+\+_k\)\s*\{\s*unsigned\s+_sh\s*=\s*_k\s*\*\s*16u;\s*"
+    r"_rlo\s*\|=\s*\(uint64_t\)\(uint16_t\)\(\(\(janus_x64_xmm_lo\[(?P<d>\d+)\]\s*>>\s*_sh\)\s*&\s*0xFFFFu\)\s*(?P<sym>[+\-])\s*\(\(_slo\s*>>\s*_sh\)\s*&\s*0xFFFFu\)\)\s*<<\s*_sh;\s*"
+    r"_rhi\s*\|=\s*\(uint64_t\)\(uint16_t\)\(\(\(janus_x64_xmm_hi\[(?P=d)\]\s*>>\s*_sh\)\s*&\s*0xFFFFu\)\s*(?P=sym)\s*\(\(_shi\s*>>\s*_sh\)\s*&\s*0xFFFFu\)\)\s*<<\s*_sh;\s*\}\s*"
+    r"janus_x64_xmm_lo\[(?P=d)\]\s*=\s*_rlo;\s*janus_x64_xmm_hi\[(?P=d)\]\s*=\s*_rhi;\s*\}"
+)
+_SIMD128_I8X16_RE = re.compile(
+    r"\{\s*uint64_t\s+_slo\s*=\s*(?P<lo>[^,]+),\s*_shi\s*=\s*(?P<hi>[^,]+),\s*_rlo\s*=\s*0ull,\s*_rhi\s*=\s*0ull;\s*"
+    r"for\s*\(unsigned\s+_k\s*=\s*0u;\s*_k\s*<\s*8u;\s*\+\+_k\)\s*\{\s*unsigned\s+_sh\s*=\s*_k\s*\*\s*8u;\s*"
+    r"_rlo\s*\|=\s*\(uint64_t\)\(uint8_t\)\(\(\(janus_x64_xmm_lo\[(?P<d>\d+)\]\s*>>\s*_sh\)\s*&\s*0xFFu\)\s*(?P<sym>[+\-])\s*\(\(_slo\s*>>\s*_sh\)\s*&\s*0xFFu\)\)\s*<<\s*_sh;\s*"
+    r"_rhi\s*\|=\s*\(uint64_t\)\(uint8_t\)\(\(\(janus_x64_xmm_hi\[(?P=d)\]\s*>>\s*_sh\)\s*&\s*0xFFu\)\s*(?P=sym)\s*\(\(_shi\s*>>\s*_sh\)\s*&\s*0xFFu\)\)\s*<<\s*_sh;\s*\}\s*"
+    r"janus_x64_xmm_lo\[(?P=d)\]\s*=\s*_rlo;\s*janus_x64_xmm_hi\[(?P=d)\]\s*=\s*_rhi;\s*\}"
+)
+
+
+_NEON_BW_RE = re.compile(
+    r"\{\s*uint64_t\s+_lo\s*=\s*\(c->v_lo\[(?P<rn>\d+)\]\s*(?P<op>&|\||\^)\s*c->v_lo\[(?P<rm>\d+)\]\);\s*"
+    r"uint64_t\s+_hi\s*=\s*\(c->v_hi\[(?P=rn)\]\s*(?P=op)\s*c->v_hi\[(?P=rm)\]\);\s*"
+    r"c->v_lo\[(?P<rd>\d+)\]\s*=\s*_lo;\s*c->v_hi\[(?P=rd)\]\s*=\s*_hi;\s*\}"
+)
+_NEON_BIC_RE = re.compile(
+    r"\{\s*uint64_t\s+_lo\s*=\s*\(c->v_lo\[(?P<rn>\d+)\]\s*&\s*~\(c->v_lo\[(?P<rm>\d+)\]\)\);\s*"
+    r"uint64_t\s+_hi\s*=\s*\(c->v_hi\[(?P=rn)\]\s*&\s*~\(c->v_hi\[(?P=rm)\]\)\);\s*"
+    r"c->v_lo\[(?P<rd>\d+)\]\s*=\s*_lo;\s*c->v_hi\[(?P=rd)\]\s*=\s*_hi;\s*\}"
+)
+_NEON_INT_LINE_RE = re.compile(
+    r"^\{\s*uint64_t\s+_r0\s*=\s*0ull;\s*_r0\s*\|=\s*\(\(\(\(\(c->v_lo\[(?P<rn>\d+)\]\s*>>\s*0u\)\s*&\s*(?P<mask>0x[0-9a-fA-F]+ull)\)\s*"
+    r"(?P<sym>[+\-*])\s*\(\(c->v_lo\[(?P<rm>\d+)\]\s*>>\s*0u\)\s*&\s*(?P=mask)\)\)\s*&\s*(?P=mask)\)\s*<<\s*0u\);.*"
+    r"uint64_t\s+_r1\s*=\s*0ull;\s*_r1\s*\|=.*"
+    r"c->v_lo\[(?P<rd>\d+)\]\s*=\s*_r0;\s*c->v_hi\[(?P=rd)\]\s*=\s*_r1;\s*\}$"
+)
+_NEON_F32X4_LINE_RE = re.compile(
+    r"^\{\s*uint64_t\s+_r0\s*=\s*0ull,\s*_r1\s*=\s*0ull;\s*union\s*\{\s*float\s+f;\s*uint32_t\s+u;\s*\}\s*_a00,\s*_b00,\s*_d00;\s*"
+    r"_a00\.u\s*=\s*\(uint32_t\)\(c->v_lo\[(?P<rn>\d+)\]\s*>>\s*0u\);\s*"
+    r"_b00\.u\s*=\s*\(uint32_t\)\(c->v_lo\[(?P<rm>\d+)\]\s*>>\s*0u\);\s*"
+    r"_d00\.u\s*=\s*\(uint32_t\)\(c->v_lo\[(?P<rd>\d+)\]\s*>>\s*0u\);\s*"
+    r"_d00\.f\s*=\s*_a00\.f\s*(?P<sym>[+\-*/])\s*_b00\.f;.*"
+    r"_r1\s*\|=.*c->v_lo\[(?P=rd)\]\s*=\s*_r0;\s*c->v_hi\[(?P=rd)\]\s*=\s*_r1;\s*\}$"
+)
+_NEON_F64X2_LINE_RE = re.compile(
+    r"^\{\s*uint64_t\s+_r0\s*=\s*0ull,\s*_r1\s*=\s*0ull;\s*union\s*\{\s*double\s+d;\s*uint64_t\s+u;\s*\}\s*_a0,\s*_b0,\s*_d0;\s*"
+    r"_a0\.u\s*=\s*c->v_lo\[(?P<rn>\d+)\];\s*_b0\.u\s*=\s*c->v_lo\[(?P<rm>\d+)\];\s*_d0\.u\s*=\s*c->v_lo\[(?P<rd>\d+)\];\s*"
+    r"_d0\.d\s*=\s*_a0\.d\s*(?P<sym>[+\-*/])\s*_b0\.d;.*"
+    r"_r1\s*=\s*_d1\.u;\s*c->v_lo\[(?P=rd)\]\s*=\s*_r0;\s*c->v_hi\[(?P=rd)\]\s*=\s*_r1;\s*\}$"
+)
+
+
+def pass_wasm_simd128_vectorize_c(c_source: str) -> Tuple[str, Dict[str, int]]:
+    """Pass (h): Lower lifted 128-bit XMM (x86-64 SSE2/AVX) and ARM64 NEON scalar loops
+    into native WASM SIMD128 (`v128`) helpers.
+
+    Strictly semantics-preserving: compiles to native `v128.*`, `f32x4.*`, `f64x2.*`,
+    `i32x4.*`, `i64x2.*`, `i16x8.*`, and `i8x16.*` instructions under `-msimd128`,
+    and falls back to exact C11 scalar lane code on non-SIMD128 hosts.
+    """
+    has_xmm = "janus_x64_xmm_lo[" in c_source
+    has_neon = "c->v_lo[" in c_source and "c->v_hi[" in c_source
+    if not has_xmm and not has_neon:
+        return c_source, {"simd128_ops_vectorized": 0}
+
+    count_xmm = 0
+    count_neon = 0
+    out = c_source
+
+    if has_xmm:
+        def _call(fn: str, d: str, lo: str, hi: str) -> str:
+            return f"janus_xmm_v128_{fn}(&janus_x64_xmm_lo[{d}], &janus_x64_xmm_hi[{d}], {lo.strip()}, {hi.strip()});"
+
+        bw_map = {"^=": "xor", "&=": "and", "|=": "or"}
+        def _sub_bw(m: re.Match[str]) -> str:
+            nonlocal count_xmm
+            count_xmm += 1
+            return _call(bw_map[m.group("op")], m.group("d"), m.group("lo"), m.group("hi"))
+        out = _SIMD128_BITWISE_RE.sub(_sub_bw, out)
+
+        def _sub_andnot(m: re.Match[str]) -> str:
+            nonlocal count_xmm
+            count_xmm += 1
+            return _call("andnot", m.group("d"), m.group("lo"), m.group("hi"))
+        out = _SIMD128_ANDNOT_RE.sub(_sub_andnot, out)
+
+        f32_map = {
+            "(_a + _b)": "add_f32x4",
+            "(_a - _b)": "sub_f32x4",
+            "(_a * _b)": "mul_f32x4",
+            "(_a / _b)": "div_f32x4",
+            "(_a < _b) ? _a : _b": "min_f32x4",
+            "(_a > _b) ? _a : _b": "max_f32x4",
+            "x64_sqrt_f32(_b)": "sqrt_f32x4",
+        }
+        def _sub_f32(m: re.Match[str]) -> str:
+            nonlocal count_xmm
+            fn = f32_map.get(m.group("expr").strip())
+            if not fn:
+                return m.group(0)
+            count_xmm += 1
+            return _call(fn, m.group("d"), m.group("lo"), m.group("hi"))
+        out = _SIMD128_F32X4_RE.sub(_sub_f32, out)
+
+        f64_map = {
+            "(_a + _b)": "add_f64x2",
+            "(_a - _b)": "sub_f64x2",
+            "(_a * _b)": "mul_f64x2",
+            "(_a / _b)": "div_f64x2",
+            "(_a < _b) ? _a : _b": "min_f64x2",
+            "(_a > _b) ? _a : _b": "max_f64x2",
+            "x64_sqrt_f64(_b)": "sqrt_f64x2",
+        }
+        def _sub_f64(m: re.Match[str]) -> str:
+            nonlocal count_xmm
+            fn = f64_map.get(m.group("expr").strip())
+            if not fn:
+                return m.group(0)
+            count_xmm += 1
+            return _call(fn, m.group("d"), m.group("lo"), m.group("hi"))
+        out = _SIMD128_F64X2_RE.sub(_sub_f64, out)
+
+        i32_map = {"+": "add_i32x4", "-": "sub_i32x4", "*": "mul_i32x4"}
+        def _sub_i32(m: re.Match[str]) -> str:
+            nonlocal count_xmm
+            count_xmm += 1
+            return _call(i32_map[m.group("sym")], m.group("d"), m.group("lo"), m.group("hi"))
+        out = _SIMD128_I32X4_RE.sub(_sub_i32, out)
+
+        def _sub_i64(m: re.Match[str]) -> str:
+            nonlocal count_xmm
+            count_xmm += 1
+            fn = "add_i64x2" if m.group("sym") == "+" else "sub_i64x2"
+            return _call(fn, m.group("d"), m.group("lo"), m.group("hi"))
+        out = _SIMD128_I64X2_RE.sub(_sub_i64, out)
+
+        def _sub_i16(m: re.Match[str]) -> str:
+            nonlocal count_xmm
+            count_xmm += 1
+            fn = "add_i16x8" if m.group("sym") == "+" else "sub_i16x8"
+            return _call(fn, m.group("d"), m.group("lo"), m.group("hi"))
+        out = _SIMD128_I16X8_RE.sub(_sub_i16, out)
+
+        def _sub_i8(m: re.Match[str]) -> str:
+            nonlocal count_xmm
+            count_xmm += 1
+            fn = "add_i8x16" if m.group("sym") == "+" else "sub_i8x16"
+            return _call(fn, m.group("d"), m.group("lo"), m.group("hi"))
+        out = _SIMD128_I8X16_RE.sub(_sub_i8, out)
+
+    if has_neon:
+        def _ncall(fn: str, rd: str, rn: str, rm: str) -> str:
+            return f"janus_neon_v128_{fn}(&c->v_lo[{rd}], &c->v_hi[{rd}], c->v_lo[{rn}], c->v_hi[{rn}], c->v_lo[{rm}], c->v_hi[{rm}]);"
+
+        nbw = {"&": "and", "|": "or", "^": "xor"}
+        def _sub_nbw(m: re.Match[str]) -> str:
+            nonlocal count_neon
+            count_neon += 1
+            return _ncall(nbw[m.group("op")], m.group("rd"), m.group("rn"), m.group("rm"))
+        out = _NEON_BW_RE.sub(_sub_nbw, out)
+
+        def _sub_nbic(m: re.Match[str]) -> str:
+            nonlocal count_neon
+            count_neon += 1
+            return _ncall("bic", m.group("rd"), m.group("rn"), m.group("rm"))
+        out = _NEON_BIC_RE.sub(_sub_nbic, out)
+
+        mask_to_int = {
+            (0xFFFFFFFF, "+"): "add_i32x4",
+            (0xFFFFFFFF, "-"): "sub_i32x4",
+            (0xFFFFFFFF, "*"): "mul_i32x4",
+            (0xFFFFFFFFFFFFFFFF, "+"): "add_i64x2",
+            (0xFFFFFFFFFFFFFFFF, "-"): "sub_i64x2",
+            (0xFFFF, "+"): "add_i16x8",
+            (0xFFFF, "-"): "sub_i16x8",
+            (0xFF, "+"): "add_i8x16",
+            (0xFF, "-"): "sub_i8x16",
+        }
+        fp_op_map = {"+": "add", "-": "sub", "*": "mul", "/": "div"}
+
+        if "_r0 = 0ull" in out:
+            new_lines: List[str] = []
+            for ln in out.splitlines():
+                st = ln.strip()
+                if st.startswith("{ uint64_t _r0 = 0ull") and "c->v_lo[" in st and "c->v_hi[" in st:
+                    indent = ln[: len(ln) - len(ln.lstrip())]
+                    m_i = _NEON_INT_LINE_RE.match(st)
+                    if m_i:
+                        mval = int(m_i.group("mask").rstrip("ullULL"), 16)
+                        fn = mask_to_int.get((mval, m_i.group("sym")))
+                        if fn:
+                            count_neon += 1
+                            new_lines.append(indent + _ncall(fn, m_i.group("rd"), m_i.group("rn"), m_i.group("rm")))
+                            continue
+                    m_f32 = _NEON_F32X4_LINE_RE.match(st)
+                    if m_f32:
+                        fn = f"{fp_op_map[m_f32.group('sym')]}_f32x4"
+                        count_neon += 1
+                        new_lines.append(indent + _ncall(fn, m_f32.group("rd"), m_f32.group("rn"), m_f32.group("rm")))
+                        continue
+                    m_f64 = _NEON_F64X2_LINE_RE.match(st)
+                    if m_f64:
+                        fn = f"{fp_op_map[m_f64.group('sym')]}_f64x2"
+                        count_neon += 1
+                        new_lines.append(indent + _ncall(fn, m_f64.group("rd"), m_f64.group("rn"), m_f64.group("rm")))
+                        continue
+                new_lines.append(ln)
+            out = "\n".join(new_lines) + ("\n" if out.endswith("\n") else "")
+
+    if count_xmm > 0 and "JANUS_WASM_SIMD128_XMM_DEFINED" not in out:
+        from .simd_lower import emit_wasm_simd128_xmm_helpers_c
+        helpers = emit_wasm_simd128_xmm_helpers_c()
+        anchor = "#endif /* JANUS_X64_RUNTIME_DEFINED */"
+        if anchor in out:
+            out = out.replace(anchor, anchor + helpers, 1)
+        else:
+            first_bb = _BB_FN_HEADER_RE.search(out)
+            if first_bb:
+                out = out[: first_bb.start()] + helpers + "\n" + out[first_bb.start() :]
+            else:
+                out = helpers + "\n" + out
+
+    if count_neon > 0 and "JANUS_WASM_SIMD128_NEON_DEFINED" not in out:
+        from .simd_lower import emit_wasm_simd128_neon_helpers_c
+        nhelpers = emit_wasm_simd128_neon_helpers_c()
+        first_bb = _BB_FN_HEADER_RE.search(out)
+        if first_bb:
+            out = out[: first_bb.start()] + nhelpers + "\n" + out[first_bb.start() :]
+        else:
+            out = nhelpers + "\n" + out
+
+    return out, {"simd128_ops_vectorized": count_xmm + count_neon}
+
+
 __all__ = [
     "FLAG_AF",
     "FLAG_CF",
@@ -2763,5 +3037,6 @@ __all__ = [
     "optimize_lifted_c_dead_flags_and_regs",
     "pass_dead_flag_elimination",
     "pass_hot_register_ssa_promotion",
+    "pass_wasm_simd128_vectorize_c",
     "partition_cfg_functions",
 ]

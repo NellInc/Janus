@@ -75,6 +75,11 @@ export function instantiateZeroImportWasm(
   input: BinaryInput,
   options?: { expectedSha256?: string }
 ): Promise<InstantiatedWasm>;
+export function loadVerifiedWasm(
+  url: string,
+  expectedSha256?: string,
+  fetchInit?: RequestInit
+): Promise<InstantiatedWasm>;
 export function createBrowserLifter(config?: BrowserLifterConfig): BrowserLifter;
 export function liftBytes(input: BinaryInput, filename?: string, options?: LiftOptions): Promise<LiftResponse>;
 export function compileDirectWasm(

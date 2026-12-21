@@ -1,6 +1,6 @@
 {
   "category": "upstream",
-  "count": 24,
+  "count": 25,
   "demos": [
     {
       "key": "win64_tcc",
@@ -169,6 +169,13 @@
       "provenance": "upstream_binary",
       "wasm": "alpine_gzip_upstream.wasm",
       "label": "Upstream Alpine gzip.static (ARM64 ELF)"
+    },
+    {
+      "key": "libsodium_xxhash",
+      "category": "upstream",
+      "provenance": "upstream_source",
+      "wasm": "x64_libsodium_xxhash_upstream.wasm",
+      "label": "Upstream libsodium ChaCha20 + xxHash (ISC / BSD-2)"
     }
   ]
 }

@@ -1,0 +1,143 @@
+{
+  "schema_version": 4,
+  "backend": "external-14isa (unicorn+qemu-sh4+open-simh+py65+z80+pi32v2-c-spec)",
+  "isa_count": 14,
+  "includes_ieee754_fp": true,
+  "includes_4_rounding_modes_f32_sse2": true,
+  "passed": true,
+  "mutation_sensitivity_caught": true,
+  "mutation_caught_per_isa": {
+    "sh4": true,
+    "pdp11": true,
+    "6502": true,
+    "z80": true,
+    "pi32v2": true,
+    "x86_64": true,
+    "x86": true,
+    "arm64": true,
+    "arm32": true,
+    "riscv64": true,
+    "mips_be": true,
+    "ppc_be": true,
+    "m68k": true,
+    "s390x": true
+  },
+  "fp_extended_mutation_caught": true,
+  "total_trials": 768,
+  "total_instructions_checked": 156120,
+  "elapsed_s": 357.153,
+  "isas": {
+    "x86_64": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 36,
+      "instructions_checked": 10980,
+      "mismatches": [],
+      "passed": true
+    },
+    "x86": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 36,
+      "instructions_checked": 10980,
+      "mismatches": [],
+      "passed": true
+    },
+    "arm64": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 36,
+      "instructions_checked": 11052,
+      "mismatches": [],
+      "passed": true
+    },
+    "arm32": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 36,
+      "instructions_checked": 11052,
+      "mismatches": [],
+      "passed": true
+    },
+    "riscv64": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 36,
+      "instructions_checked": 11052,
+      "mismatches": [],
+      "passed": true
+    },
+    "mips_be": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 36,
+      "instructions_checked": 11304,
+      "mismatches": [],
+      "passed": true
+    },
+    "ppc_be": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 36,
+      "instructions_checked": 11268,
+      "mismatches": [],
+      "passed": true
+    },
+    "m68k": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 36,
+      "instructions_checked": 11052,
+      "mismatches": [],
+      "passed": true
+    },
+    "s390x": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 36,
+      "instructions_checked": 11016,
+      "mismatches": [],
+      "passed": true
+    },
+    "x86_64_ieee754_fp": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 70,
+      "instructions_checked": 350,
+      "mismatches": [],
+      "passed": true
+    },
+    "x86_64_ieee754_rm_f32_sse2": {
+      "backend": "unicorn-2.1.4-qemu-tcg",
+      "trials": 194,
+      "instructions_checked": 970,
+      "mismatches": [],
+      "passed": true
+    },
+    "sh4": {
+      "backend": "qemu-system-sh4-tcg",
+      "trials": 36,
+      "instructions_checked": 11088,
+      "mismatches": [],
+      "passed": true
+    },
+    "pdp11": {
+      "backend": "open-simh-pdp11-3.12",
+      "trials": 36,
+      "instructions_checked": 10980,
+      "mismatches": [],
+      "passed": true
+    },
+    "6502": {
+      "backend": "py65-mpu6502-1.2.0",
+      "trials": 36,
+      "instructions_checked": 10980,
+      "mismatches": [],
+      "passed": true
+    },
+    "z80": {
+      "backend": "z80-cpp-1.2.0",
+      "trials": 36,
+      "instructions_checked": 10980,
+      "mismatches": [],
+      "passed": true
+    },
+    "pi32v2": {
+      "backend": "independent-c11-pi32v2-spec",
+      "trials": 36,
+      "instructions_checked": 11016,
+      "mismatches": [],
+      "passed": true
+    }
+  }
+}

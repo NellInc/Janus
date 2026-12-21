@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "host": "Darwin arm64",
+  "iterations": 2000000,
+  "repeats": 5,
+  "guest_arch": "x86_64",
+  "guest_blocks": 7,
+  "guest_insns": 53,
+  "llvm_ir_vector_ops": 21,
+  "llvm_ir_musttail_dispatches": 16,
+  "bit_exact_output": "RES=f7c2b88bc0433a5a",
+  "native_c_o3": {
+    "median_ms": 33.149,
+    "min_ms": 31.46,
+    "all_ms": [
+      31.46,
+      32.588,
+      33.149,
+      47.444,
+      88.14
+    ],
+    "output": "RES=f7c2b88bc0433a5a"
+  },
+  "janus_c11_harden_o3": {
+    "median_ms": 261.589,
+    "min_ms": 208.578,
+    "all_ms": [
+      208.578,
+      244.548,
+      261.589,
+      270.409,
+      421.362
+    ],
+    "output": "RES=f7c2b88bc0433a5a"
+  },
+  "janus_llvm_ir_harden_o3": {
+    "median_ms": 42.557,
+    "min_ms": 39.032,
+    "all_ms": [
+      39.032,
+      40.91,
+      42.557,
+      43.584,
+      89.411
+    ],
+    "output": "RES=f7c2b88bc0433a5a"
+  },
+  "llvm_ir_vs_native_ratio": 1.284,
+  "c11_vs_native_ratio": 7.891,
+  "llvm_ir_speedup_over_c11": 6.147,
+  "passed": true
+}

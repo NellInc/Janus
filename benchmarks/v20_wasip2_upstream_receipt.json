@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "elapsed_s": 99.9,
+  "passed": true,
+  "components": [
+    {
+      "name": "xxhash",
+      "license": "BSD-2-Clause",
+      "component_kind": "wasi:cli/command@0.2.0",
+      "component_bytes": 58163,
+      "component_sha256": "c6c0d5419fd3d800e0f3900a6a396a10c1def41a90a634d326182f6ea4185ce9",
+      "wasm_tools_validated": true,
+      "wasmtime_rc": 0,
+      "wasmtime_stdout": "XXH32=9474c570 XXH64=8a2f4d509d5e3c0b\n"
+    },
+    {
+      "name": "zlib",
+      "license": "Zlib",
+      "component_kind": "wasi:cli/command@0.2.0",
+      "component_bytes": 68588,
+      "component_sha256": "ff7352d3fe5b94286151cea38264a80eb480afe0181079be0dd23e2c4b35abf1",
+      "wasm_tools_validated": true,
+      "wasmtime_rc": 0,
+      "wasmtime_stdout": "ADLER32=11e3161e CRC32=149f9c99\n"
+    },
+    {
+      "name": "lua54",
+      "upstream_binary": "liblua-5.4.so.0.x86_64",
+      "upstream_sha256": "c4a676209aeba70fd3b3fb1abe728c30d72161a70756f7359f16649d369189fd",
+      "license": "MIT",
+      "lifted_insns": 38421,
+      "lifted_blocks": 10196,
+      "component_kind": "wasi:cli/command@0.2.0",
+      "component_bytes": 831818,
+      "component_sha256": "32f76640631e4c6a164468abd951ac9ec2971376f1d645349a968463210a399d",
+      "wasm_tools_validated": true,
+      "wasmtime_rc": 0,
+      "wasmtime_stdout": "LUA54-WASIP2:ver=Lua 5.4 fib15=610 sqrt2=1.4142\n"
+    }
+  ],
+  "host_examples": {
+    "rust_wasmtime_host": {
+      "passed": true,
+      "xxhash_stdout": "XXH32=9474c570 XXH64=8a2f4d509d5e3c0b\n",
+      "lua54_stdout": "LUA54-WASIP2:ver=Lua 5.4 fib15=610 sqrt2=1.4142\n"
+    },
+    "js_jco_host": {
+      "passed": true,
+      "lua54_stdout": "LUA54-WASIP2:ver=Lua 5.4 fib15=610 sqrt2=1.4142\n"
+    }
+  }
+}

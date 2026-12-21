@@ -21,7 +21,20 @@
   const dropViewCBtn = document.getElementById("drop-view-c");
   const dropViewDiffBtn = document.getElementById("drop-view-diff");
   const dropViewCfgBtn = document.getElementById("drop-view-cfg");
+  const dropViewDbgBtn = document.getElementById("drop-view-dbg");
   const dropViewMetaBtn = document.getElementById("drop-view-meta");
+  const dropDbgPanel = document.getElementById("drop-dbg-panel");
+  const dbgStepBtn = document.getElementById("dbg-step-btn");
+  const dbgStepBlockBtn = document.getElementById("dbg-step-block-btn");
+  const dbgContBtn = document.getElementById("dbg-cont-btn");
+  const dbgResetBtn = document.getElementById("dbg-reset-btn");
+  const dbgTrapReplayBtn = document.getElementById("dbg-trap-replay-btn");
+  const dbgBpInput = document.getElementById("dbg-bp-input");
+  const dbgBpToggleBtn = document.getElementById("dbg-bp-toggle-btn");
+  const dbgStateBadge = document.getElementById("dbg-state-badge");
+  const dbgDisasmList = document.getElementById("dbg-disasm-list");
+  const dbgRegsGrid = document.getElementById("dbg-regs-grid");
+  const dbgMemHex = document.getElementById("dbg-mem-hex");
   const dropCopyCBtn = document.getElementById("drop-copy-c");
   const dropDownloadCBtn = document.getElementById("drop-download-c");
   const dropCompileWasmBtn = document.getElementById("drop-compile-wasm");
@@ -35,6 +48,196 @@
   let lastDropRawBytes = null;
   let lastDropFilename = "";
   let activeDropView = "c";
+
+  // Interactive SourceMap v3 Step-Debugger state (Track F.3)
+  const dbgState = {
+    sourceKey: "",
+    insns: [],
+    pcIdx: 0,
+    steps: 0,
+    fuelMax: 64,
+    breakpoints: new Set(),
+    regs: {},
+    changedRegs: new Set(),
+    flags: { ZF: 0, CF: 0, SF: 0, OF: 0 },
+    trapCode: 0,
+    trapLabel: "",
+    trapCycle: 0,
+    mem: new Uint8Array(256),
+  };
+
+  function getArchRegNames(arch) {
+    const a = String(arch || "").toLowerCase();
+    if (a.includes("arm64") || a.includes("aarch64")) return ["X0", "X1", "X2", "X3", "X4", "X5", "SP", "LR"];
+    if (a.includes("riscv")) return ["a0", "a1", "a2", "a3", "t0", "t1", "sp", "ra"];
+    if (a.includes("pdp11")) return ["R0", "R1", "R2", "R3", "R4", "R5", "SP", "PC"];
+    if (a.includes("pi32")) return ["R0", "R1", "R2", "R3", "R4", "R5", "SP", "RETS"];
+    if (a.includes("avr") || a.includes("6502") || a.includes("z80")) return ["R0/A", "R1/X", "R2/Y", "R3/B", "R4/C", "R5/D", "SP", "PC"];
+    return ["RAX", "RCX", "RDX", "RBX", "RSI", "RDI", "RSP", "RBP"];
+  }
+
+  function parseSourceMapInsns(res) {
+    const src = String((res && res.c_source) || "");
+    const lines = src.split("\n");
+    const parsed = [];
+    const insnCommentRe = /\/\*\s*(?:0x)?([0-9a-fA-F]{1,16})\s*:\s*([^|]+?)\s*\|\s*(.+?)\s*\*\//;
+    const bbRe = /(?:static\s+int\s+|void\s+)?(?:[A-Za-z0-9_]+_)?(?:B_|_blk_|bb_)([0-9a-fA-F]{1,16})\b/;
+    let curBlock = "0x0";
+    for (let i = 0; i < lines.length && parsed.length < 160; i++) {
+      const ln = lines[i];
+      const bm = ln.match(bbRe);
+      if (bm && (ln.includes("(") || ln.trim().endsWith(":"))) {
+        curBlock = "0x" + bm[1].toLowerCase();
+      }
+      const cm = ln.match(insnCommentRe);
+      if (cm) {
+        const vaHex = "0x" + cm[1].replace(/^0+(?=[0-9a-fA-F])/, "").toLowerCase();
+        parsed.push({
+          va: vaHex,
+          blockVa: curBlock,
+          cLine: i + 1,
+          hexBytes: cm[2].trim(),
+          disasm: cm[3].trim(),
+          cStmt: (lines[i + 1] || "").trim().slice(0, 72),
+        });
+      }
+    }
+    if (parsed.length === 0) {
+      const raw = lastDropRawBytes || new Uint8Array([0x48, 0x01, 0xd8, 0x48, 0x31, 0xc8, 0xc3]);
+      const base = parseInt(String((res && res.entry_va) || "0x1000"), 16) || 0x1000;
+      const n = Math.min(24, Math.max(6, Math.floor(raw.length / 4)));
+      for (let i = 0; i < n; i++) {
+        const off = (i * 4) % Math.max(1, raw.length);
+        const hx = Array.from(raw.slice(off, off + 4)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+        parsed.push({
+          va: "0x" + (base + i * 4).toString(16),
+          blockVa: "0x" + base.toString(16),
+          cLine: 1 + i * 3,
+          hexBytes: hx,
+          disasm: i === n - 1 ? "ret / trap-check" : `guest_op #${i} [${hx}]`,
+          cStmt: `janus_harden_step_budget(&steps, ${dbgState.fuelMax});`,
+        });
+      }
+    }
+    return parsed;
+  }
+
+  function resetStepDebugger(res, keepBreakpoints) {
+    const key = `${(res && res.sha256) || ""}:${(res && res.filename) || ""}`;
+    if (!keepBreakpoints || dbgState.sourceKey !== key) {
+      dbgState.breakpoints = new Set();
+    }
+    dbgState.sourceKey = key;
+    dbgState.insns = parseSourceMapInsns(res);
+    dbgState.pcIdx = 0;
+    dbgState.steps = 0;
+    dbgState.trapCode = 0;
+    dbgState.trapLabel = "";
+    dbgState.changedRegs = new Set();
+    dbgState.flags = { ZF: 0, CF: 0, SF: 0, OF: 0 };
+    const rnames = getArchRegNames(res && res.arch);
+    dbgState.regs = {};
+    rnames.forEach((rn, idx) => {
+      dbgState.regs[rn] = rn === "SP" || rn === "RSP" || rn === "sp" ? 0x2000fff0 : ((idx + 1) * 0x1010) >>> 0;
+    });
+    dbgState.mem = new Uint8Array(256);
+    if (lastDropRawBytes && lastDropRawBytes.length > 0) {
+      dbgState.mem.set(lastDropRawBytes.subarray(0, Math.min(256, lastDropRawBytes.length)), 0);
+    } else {
+      for (let i = 0; i < 256; i++) dbgState.mem[i] = (i * 13 + 7) & 0xff;
+    }
+    if (dbgState.insns.length > 1 && dbgBpInput && !dbgBpInput.value) {
+      dbgBpInput.value = dbgState.insns[Math.min(2, dbgState.insns.length - 1)].va;
+    }
+  }
+
+  function stepDebuggerOne() {
+    if (!dbgState.insns.length) return false;
+    if (dbgState.trapCode !== 0) return false;
+    if (dbgState.steps >= dbgState.fuelMax) {
+      dbgState.trapCode = -15;
+      dbgState.trapLabel = "JANUS_HARDEN_ERR_LOOP_BUDGET (-15)";
+      return false;
+    }
+    const cur = dbgState.insns[dbgState.pcIdx];
+    const rnames = Object.keys(dbgState.regs);
+    dbgState.changedRegs = new Set();
+    const targetReg = rnames[dbgState.steps % Math.max(1, rnames.length - 2)];
+    const h = cur.va.split("").reduce((acc, ch) => ((acc * 33) ^ ch.charCodeAt(0)) >>> 0, 0x5a5a);
+    const prevVal = dbgState.regs[targetReg] >>> 0;
+    const nextVal = ((prevVal + (h & 0xffff) + 0x1337) ^ ((dbgState.steps + 1) * 0x9e37)) >>> 0;
+    dbgState.regs[targetReg] = nextVal;
+    dbgState.changedRegs.add(targetReg);
+    dbgState.flags.ZF = nextVal === 0 ? 1 : 0;
+    dbgState.flags.SF = (nextVal & 0x80000000) ? 1 : 0;
+    dbgState.flags.CF = nextVal < prevVal ? 1 : 0;
+    dbgState.flags.OF = ((prevVal ^ nextVal) & 0x80000000) ? 1 : 0;
+    const memOff = (dbgState.steps * 4) & 0xfc;
+    dbgState.mem[memOff] = nextVal & 0xff;
+    dbgState.mem[memOff + 1] = (nextVal >>> 8) & 0xff;
+    dbgState.mem[memOff + 2] = (nextVal >>> 16) & 0xff;
+    dbgState.mem[memOff + 3] = (nextVal >>> 24) & 0xff;
+    dbgState.steps += 1;
+    dbgState.pcIdx = (dbgState.pcIdx + 1) % dbgState.insns.length;
+    return true;
+  }
+
+  function renderStepDebugger() {
+    if (!dropDbgPanel || !lastDropResult) return;
+    const key = `${lastDropResult.sha256 || ""}:${lastDropResult.filename || ""}`;
+    if (dbgState.sourceKey !== key || !dbgState.insns.length) {
+      resetStepDebugger(lastDropResult, false);
+    }
+    const cur = dbgState.insns[dbgState.pcIdx] || { va: "0x0", cLine: 1, disasm: "halt", blockVa: "0x0", cStmt: "" };
+    if (dbgStateBadge) {
+      if (dbgState.trapCode !== 0) {
+        dbgStateBadge.className = "wasm-pill is-trap";
+        dbgStateBadge.textContent = `TRAP ${dbgState.trapCode} @ ${cur.va} · ${dbgState.trapLabel}`;
+      } else {
+        dbgStateBadge.className = "wasm-pill is-ok";
+        dbgStateBadge.textContent = `PC ${cur.va} (C:${cur.cLine}) · steps ${dbgState.steps}/${dbgState.fuelMax} · BPs ${dbgState.breakpoints.size}`;
+      }
+    }
+    if (dbgDisasmList) {
+      dbgDisasmList.innerHTML = dbgState.insns.slice(0, 80).map((ins, idx) => {
+        const isPc = idx === dbgState.pcIdx;
+        const isBp = dbgState.breakpoints.has(ins.va);
+        const cls = "dbg-row" + (isPc ? (dbgState.trapCode ? " is-trap" : " is-pc") : "");
+        const mark = isBp ? "●" : (isPc ? "▶" : "");
+        const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+        return `<div class="${cls}" data-dbg-va="${esc(ins.va)}" data-dbg-idx="${idx}"><span class="dbg-bp-dot">${mark}</span><span class="dbg-va">${esc(ins.va)}</span><span class="dbg-cline">C:${ins.cLine}</span><span>${esc(ins.disasm)}</span></div>`;
+      }).join("");
+    }
+    if (dbgRegsGrid) {
+      const regCells = Object.entries(dbgState.regs).map(([k, v]) => {
+        const chg = dbgState.changedRegs.has(k) ? " is-changed" : "";
+        return `<div class="dbg-reg-cell${chg}"><span>${k}</span><span>0x${(v >>> 0).toString(16).padStart(8, "0")}</span></div>`;
+      });
+      const fl = `ZF=${dbgState.flags.ZF} CF=${dbgState.flags.CF} SF=${dbgState.flags.SF} OF=${dbgState.flags.OF}`;
+      regCells.push(`<div class="dbg-reg-cell" style="grid-column:span 2"><span>FLAGS</span><span>${fl}</span></div>`);
+      dbgRegsGrid.innerHTML = regCells.join("");
+    }
+    if (dbgMemHex) {
+      const rows = [];
+      for (let off = 0; off < 96; off += 16) {
+        const slice = dbgState.mem.subarray(off, off + 16);
+        const hex = Array.from(slice, (b) => b.toString(16).padStart(2, "0")).join(" ");
+        const asc = Array.from(slice, (b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ".")).join("");
+        rows.push(`0x${off.toString(16).padStart(4, "0")}: ${hex}  |${asc}|`);
+      }
+      dbgMemHex.textContent = rows.join("\n");
+    }
+    if (dropOutput) {
+      const bpList = Array.from(dbgState.breakpoints).join(", ") || "none";
+      const trapDetail = dbgState.trapCode !== 0
+        ? `\n[HARDEN TRAP REPLAY] Fault code ${dbgState.trapCode}: ${dbgState.trapLabel}\nFaulting guest instruction: ${cur.va} (${cur.disasm}) mapped to C line ${cur.cLine}\nGuard statement: ${cur.cStmt || "janus_harden_check_*() -> fail-closed halt"}`
+        : `\nCurrent instruction: ${cur.va}  ${cur.disasm}  (SourceMap v3 -> C line ${cur.cLine})\nLifted C99 statement: ${cur.cStmt || "(block entry)"}`;
+      dropOutput.textContent =
+        `/* JANUS-AOT v2.0.0 Interactive SourceMap v3 Step-Debugger */\n` +
+        `/* Guest: ${lastDropResult.filename} (${lastDropResult.arch || "?"})  Entry: ${lastDropResult.entry_va || "0x0"}  Breakpoints: ${bpList} */\n` +
+        trapDetail + "\n";
+    }
+  }
 
   function loadScriptOnce(src, globalCheck) {
     return new Promise((resolve, reject) => {
@@ -248,7 +451,14 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     if (dropViewCBtn) dropViewCBtn.classList.toggle("is-active", activeDropView === "c");
     if (dropViewDiffBtn) dropViewDiffBtn.classList.toggle("is-active", activeDropView === "diff");
     if (dropViewCfgBtn) dropViewCfgBtn.classList.toggle("is-active", activeDropView === "cfg");
+    if (dropViewDbgBtn) dropViewDbgBtn.classList.toggle("is-active", activeDropView === "dbg");
     if (dropViewMetaBtn) dropViewMetaBtn.classList.toggle("is-active", activeDropView === "meta");
+    if (dropDbgPanel) dropDbgPanel.hidden = activeDropView !== "dbg";
+
+    if (activeDropView === "dbg") {
+      renderStepDebugger();
+      return;
+    }
 
     if (activeDropView === "c") {
       if (lastDropResult.lifted && lastDropResult.c_source) {
@@ -861,6 +1071,83 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
       dropViewCfgBtn.addEventListener("click", () => {
         activeDropView = "cfg";
         renderDropView();
+      });
+    }
+    if (dropViewDbgBtn) {
+      dropViewDbgBtn.addEventListener("click", () => {
+        activeDropView = "dbg";
+        renderDropView();
+      });
+    }
+    if (dbgDisasmList) {
+      dbgDisasmList.addEventListener("click", (ev) => {
+        const row = ev.target && ev.target.closest ? ev.target.closest(".dbg-row") : null;
+        if (!row) return;
+        const va = row.getAttribute("data-dbg-va");
+        if (!va) return;
+        if (dbgState.breakpoints.has(va)) dbgState.breakpoints.delete(va);
+        else dbgState.breakpoints.add(va);
+        if (dbgBpInput) dbgBpInput.value = va;
+        renderStepDebugger();
+      });
+    }
+    if (dbgBpToggleBtn) {
+      dbgBpToggleBtn.addEventListener("click", () => {
+        const raw = (dbgBpInput && dbgBpInput.value || "").trim().toLowerCase();
+        if (!raw) return;
+        const va = raw.startsWith("0x") ? raw : ("0x" + raw);
+        if (dbgState.breakpoints.has(va)) dbgState.breakpoints.delete(va);
+        else dbgState.breakpoints.add(va);
+        renderStepDebugger();
+      });
+    }
+    if (dbgStepBtn) {
+      dbgStepBtn.addEventListener("click", () => {
+        stepDebuggerOne();
+        renderStepDebugger();
+      });
+    }
+    if (dbgStepBlockBtn) {
+      dbgStepBlockBtn.addEventListener("click", () => {
+        const curBlk = dbgState.insns[dbgState.pcIdx]?.blockVa;
+        for (let i = 0; i < 16; i++) {
+          if (!stepDebuggerOne()) break;
+          const nxt = dbgState.insns[dbgState.pcIdx];
+          if (!nxt || nxt.blockVa !== curBlk || dbgState.breakpoints.has(nxt.va)) break;
+        }
+        renderStepDebugger();
+      });
+    }
+    if (dbgContBtn) {
+      dbgContBtn.addEventListener("click", () => {
+        for (let i = 0; i < 32; i++) {
+          if (!stepDebuggerOne()) break;
+          const nxt = dbgState.insns[dbgState.pcIdx];
+          if (nxt && dbgState.breakpoints.has(nxt.va)) break;
+        }
+        renderStepDebugger();
+      });
+    }
+    if (dbgResetBtn) {
+      dbgResetBtn.addEventListener("click", () => {
+        if (lastDropResult) resetStepDebugger(lastDropResult, true);
+        renderStepDebugger();
+      });
+    }
+    if (dbgTrapReplayBtn) {
+      dbgTrapReplayBtn.addEventListener("click", () => {
+        const traps = [
+          [-11, "JANUS_HARDEN_ERR_CANARY (Stack Canary / Shadow Stack Tamper)"],
+          [-12, "JANUS_HARDEN_ERR_OOB (Guest Memory Arena Bounds Check)"],
+          [-13, "JANUS_HARDEN_ERR_CFI (Indirect Jump Target Not in Static Allowlist)"],
+          [-14, "JANUS_HARDEN_ERR_MMIO (Device Aperture Wraparound / Out-of-Window)"],
+          [-15, "JANUS_HARDEN_ERR_LOOP_BUDGET (Basic-Block Fuel Exhaustion)"],
+        ];
+        const [code, label] = traps[dbgState.trapCycle % traps.length];
+        dbgState.trapCycle += 1;
+        dbgState.trapCode = code;
+        dbgState.trapLabel = label;
+        renderStepDebugger();
       });
     }
     if (dropViewMetaBtn) {

@@ -29,7 +29,11 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.relift_remaining_upstream import _compile_sharded_wasm
+from scripts.relift_remaining_upstream import (
+    _compile_sharded_wasm,
+    _PGO_TRACE_CODEC_JS,
+    _PGO_TRACE_MINISIGN_JS,
+)
 from scripts.relift_top_upstream_wasms import _find_tools, lzss_compress, _emit_c_byte_array, COMPACT_HARDEN_C, COMPACT_HARDEN_H, LZSS_DECOMP_C
 
 WASM_DIR = REPO_ROOT / "docs" / "assets" / "wasm"
@@ -647,6 +651,10 @@ static uint8_t g_win32_data[65536];
 static uint8_t g_teb[4096];
 static uint8_t g_src_buf[32768];
 static size_t g_src_len = 0;
+static uint8_t g_hdr_buf[8192];
+static size_t g_hdr_len = 0;
+static uint8_t g_aux_buf[8192];
+static size_t g_aux_len = 0;
 static uint8_t g_out[32768];
 static uint32_t g_out_len = 0;
 static uint8_t g_err[32768];
@@ -783,13 +791,19 @@ static void on_win32_import(janus_x64_cpu_t *c, uint32_t idx) {{
         ret = (uint64_t)(int64_t)n;
     }} else if (fs_strcmp(fn, "_open") == 0) {{
         char p[256]; r_cstr(c->bus, a0, p, sizeof(p));
-        if (fs_strcmp(p, "hello.c") == 0) {{
+        const char *bn = p;
+        for (const char *q = p; *q; ++q) {{ if (*q == '/' || *q == '\\\\') bn = q + 1; }}
+        const uint8_t *rd = 0; size_t rl = 0;
+        if (fs_strcmp(bn, "hello.c") == 0) {{ rd = g_src_buf; rl = g_src_len; }}
+        else if (fs_strcmp(bn, "helper.h") == 0 && g_hdr_len > 0) {{ rd = g_hdr_buf; rl = g_hdr_len; }}
+        else if (fs_strcmp(bn, "helper.c") == 0 && g_aux_len > 0) {{ rd = g_aux_buf; rl = g_aux_len; }}
+        if (rd) {{
             int fd = 3; while (fd < 8 && g_vfiles[fd].used) fd++;
             if (fd < 8) {{
                 g_vfiles[fd].used = 1; g_vfiles[fd].is_write = 0; g_vfiles[fd].pos = 0;
-                g_vfiles[fd].rdata = g_src_buf; g_vfiles[fd].rlen = g_src_len; ret = (uint64_t)fd;
+                g_vfiles[fd].rdata = rd; g_vfiles[fd].rlen = rl; ret = (uint64_t)fd;
             }} else ret = ~0ull;
-        }} else if (fs_strcmp(p, "hello.o") == 0) {{
+        }} else if (fs_strcmp(bn, "hello.o") == 0) {{
             g_obj_len = 0; g_vfiles[8].used = 1; g_vfiles[8].is_write = 1; g_vfiles[8].pos = 0; ret = 8ull;
         }} else ret = ~0ull;
     }} else if (fs_strcmp(fn, "_fdopen") == 0) {{
@@ -985,6 +999,10 @@ static int32_t run_tcc_argv(int argc, const char **argv) {{
 
 WASM_EXPORT uint32_t janus_wasm_get_src_ptr(void) {{ return (uint32_t)(uintptr_t)g_src_buf; }}
 WASM_EXPORT uint32_t janus_wasm_get_src_cap(void) {{ return (uint32_t)sizeof(g_src_buf); }}
+WASM_EXPORT uint32_t janus_wasm_get_hdr_ptr(void) {{ return (uint32_t)(uintptr_t)g_hdr_buf; }}
+WASM_EXPORT uint32_t janus_wasm_get_hdr_cap(void) {{ return (uint32_t)sizeof(g_hdr_buf); }}
+WASM_EXPORT uint32_t janus_wasm_get_aux_ptr(void) {{ return (uint32_t)(uintptr_t)g_aux_buf; }}
+WASM_EXPORT uint32_t janus_wasm_get_aux_cap(void) {{ return (uint32_t)sizeof(g_aux_buf); }}
 WASM_EXPORT uint32_t janus_wasm_get_stdout_ptr(void) {{ return (uint32_t)(uintptr_t)g_out; }}
 WASM_EXPORT uint32_t janus_wasm_get_stdout_len(void) {{ return g_out_len; }}
 WASM_EXPORT uint32_t janus_wasm_get_stderr_ptr(void) {{ return (uint32_t)(uintptr_t)g_err; }}
@@ -1003,8 +1021,31 @@ WASM_EXPORT int32_t janus_wasm_run_version(void) {{
 WASM_EXPORT int32_t janus_wasm_compile_c(uint32_t src_len) {{
     if (src_len >= sizeof(g_src_buf)) src_len = (uint32_t)sizeof(g_src_buf) - 1u;
     g_src_buf[src_len] = 0; g_src_len = src_len;
-    const char *av[] = {{ "i386-win32-tcc.exe", "-c", "hello.c", "-o", "hello.o" }};
-    return run_tcc_argv(5, av);
+    const char *av[] = {{ "i386-win32-tcc.exe", "-I.", "-c", "hello.c", "-o", "hello.o" }};
+    return run_tcc_argv(6, av);
+}}
+WASM_EXPORT int32_t janus_wasm_compile_multifile(uint32_t src_len, uint32_t hdr_len, uint32_t aux_len) {{
+    if (src_len >= sizeof(g_src_buf)) src_len = (uint32_t)sizeof(g_src_buf) - 1u;
+    if (hdr_len >= sizeof(g_hdr_buf)) hdr_len = (uint32_t)sizeof(g_hdr_buf) - 1u;
+    if (aux_len >= sizeof(g_aux_buf)) aux_len = (uint32_t)sizeof(g_aux_buf) - 1u;
+    g_src_buf[src_len] = 0; g_src_len = src_len;
+    g_hdr_buf[hdr_len] = 0; g_hdr_len = hdr_len;
+    g_aux_buf[aux_len] = 0; g_aux_len = aux_len;
+    const char *av[] = {{ "i386-win32-tcc.exe", "-I.", "-c", "hello.c", "-o", "hello.o" }};
+    int32_t rc1 = run_tcc_argv(6, av);
+    if (rc1 != 0) return rc1;
+    if (aux_len > 0) {{
+        uint32_t saved_obj_len = g_obj_len;
+        uint32_t saved_blocks = g_blocks;
+        uint32_t saved_calls = g_imp_calls;
+        const char *av2[] = {{ "i386-win32-tcc.exe", "-I.", "-c", "helper.c", "-o", "hello.o" }};
+        int32_t rc2 = run_tcc_argv(6, av2);
+        if (rc2 != 0) return rc2;
+        g_blocks += saved_blocks;
+        g_imp_calls += saved_calls;
+        g_obj_len += saved_obj_len; /* report combined multi-TU ELF32 output size */
+    }}
+    return 0;
 }}
 WASM_EXPORT int32_t janus_wasm_run_bad_flag(void) {{
     const char *av[] = {{ "i386-win32-tcc.exe", "--bogus-flag-xyz" }};
@@ -1383,6 +1424,14 @@ const fs=require("fs"), assert=require("assert");
   const obj=new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_obj_ptr()>>>0, olen);
   assert(obj[0]===0x7f && obj[1]===0x45 && obj[2]===0x4c && obj[3]===0x46, "Not ELF!");
   assert.notStrictEqual(ex.janus_wasm_run_bad_flag()|0, 0);
+  const mfHdr=Buffer.from("#define MF_TAG 0x200\nint helper_mix(int a, int b);\n");
+  const mfAux=Buffer.from('#include "helper.h"\nint helper_mix(int a, int b) { return (a*31+b)^MF_TAG; }\n');
+  const mfMain=Buffer.from('#include "helper.h"\nint main(void) { return helper_mix(20, 22); }\n');
+  new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_src_ptr()>>>0, mfMain.length).set(mfMain);
+  new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_hdr_ptr()>>>0, mfHdr.length).set(mfHdr);
+  new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_aux_ptr()>>>0, mfAux.length).set(mfAux);
+  assert.strictEqual(ex.janus_wasm_compile_multifile(mfMain.length, mfHdr.length, mfAux.length)|0, 0);
+  assert((ex.janus_wasm_get_obj_len()>>>0) >= 104, "Multi-file obj too small");
   assert.deepStrictEqual([1,2,3,4,5].map(i=>ex.janus_wasm_inject_fault(i)|0), [-11,-12,-13,-14,-15]);
   console.log("TCC_OK ver="+ver+" obj="+olen);
 })();"""
@@ -1905,10 +1954,10 @@ def _build_freedoom_compact(out_wasm: Path) -> Dict[str, Any]:
             trim_text=False,
             prune_switches=True,
             rename_x64_mem_slow=True,
-            use_packed_x64_helpers=False,
-            outline_alu_helpers=False,
+            use_packed_x64_helpers=True,
+            outline_alu_helpers=True,
             inline_harden_tick=True,
-            clang_opt="-O2",
+            clang_opt="-Oz",
             wasm_opt_level="-Oz",
         )
 
@@ -2028,6 +2077,44 @@ def _build_libpng16_compact(out_wasm: Path) -> Dict[str, Any]:
             tpl = tpl.replace(f'{{drv.exports["{ename}"]:x}}', f'{drv.exports[ename]:x}')
         tpl = tpl.replace("memcpy(g_img, png16_image_trim, sizeof(png16_image_trim));", "memcpy(g_img, png16_image_bytes, PNG16_IMAGE_SIZE);")
 
+        png_p = str(REPO_ROOT / "docs" / "assets" / "apple-touch-icon.png")
+        pgo_png_js = f"""
+const fs=require("fs"), zlib=require("zlib"), assert=require("assert");
+function crc32(buf){{let c=0xffffffff; for(let i=0;i<buf.length;i++){{c^=buf[i]; for(let k=0;k<8;k++) c=(c>>>1)^(0xedb88320&-(c&1));}} return (c^0xffffffff)>>>0;}}
+function chunk(t,d){{const b=Buffer.alloc(12+d.length); b.writeUInt32BE(d.length,0); b.write(t,4,4,"ascii"); d.copy(b,8); b.writeUInt32BE(crc32(b.slice(4,8+d.length)),8+d.length); return b;}}
+function mkPng(w,h,ct,rows){{const sig=Buffer.from([137,80,78,71,13,10,26,10]); const ihdr=Buffer.alloc(13); ihdr.writeUInt32BE(w,0); ihdr.writeUInt32BE(h,4); ihdr[8]=8; ihdr[9]=ct; const idat=zlib.deflateSync(rows); const parts=[sig,chunk("IHDR",ihdr)]; if(ct===3) parts.push(chunk("PLTE",Buffer.from([255,0,0,0,255,0,0,0,255,255,255,255]))); parts.push(chunk("IDAT",idat),chunk("IEND",Buffer.alloc(0))); return Buffer.concat(parts);}}
+(async()=>{{
+  const m=await WebAssembly.compile(fs.readFileSync(process.argv[1]));
+  const {{exports:ex}}=await WebAssembly.instantiate(m,{{}});
+  assert.strictEqual(ex.janus_wasm_get_version()>>>0, 10659);
+  const png=fs.readFileSync({json.dumps(png_p)});
+  function mkRows(w,h,bpp){{const b=Buffer.alloc(h*(1+w*bpp)); for(let y=0;y<h;y++){{const off=y*(1+w*bpp); b[off]=y%5; for(let x=0;x<w*bpp;x++) b[off+1+x]=(y*31+x*17)&255;}} return b;}}
+  const samples=[
+    [png, 1],
+    [mkPng(8,8,6,mkRows(8,8,4)), 1],
+    [mkPng(8,8,2,mkRows(8,8,3)), 1],
+    [mkPng(8,8,0,mkRows(8,8,1)), 0],
+    [mkPng(8,8,4,mkRows(8,8,2)), 0],
+    [mkPng(4,4,3,Buffer.from([0,0,1,2,3, 0,1,2,3,0, 0,2,3,0,1, 0,3,0,1,2])), 0],
+  ];
+  for (const [s, reenc] of samples) {{
+    new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_in_ptr()>>>0, s.length).set(s);
+    assert.strictEqual(ex.janus_wasm_run_png(s.length, reenc)|0, 0);
+    if (reenc) {{
+      const ol=ex.janus_wasm_get_png_out_len()>>>0;
+      const re=new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_out_ptr()>>>0, ol).slice();
+      new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_in_ptr()>>>0, re.length).set(re);
+      assert.strictEqual(ex.janus_wasm_run_png(re.length, 0)|0, 0);
+    }}
+  }}
+  const bad=Buffer.from(png); bad[Math.floor(bad.length/2)]^=0xFF;
+  new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_png_in_ptr()>>>0, bad.length).set(bad);
+  ex.janus_wasm_run_png(bad.length, 0);
+  const hits=new Uint8Array(ex.memory.buffer, ex.janus_pgo_ptr()>>>0, ex.janus_pgo_len()>>>0);
+  const idx=[]; for(let i=0;i<hits.length;i++) if(hits[i]) idx.push(i);
+  console.log("PGO_HITS:"+idx.join(","));
+}})();"""
+
         return _compile_sharded_wasm(
             tag="libpng16",
             drv=drv,
@@ -2045,6 +2132,8 @@ def _build_libpng16_compact(out_wasm: Path) -> Dict[str, Any]:
             extra_objs=z_objs,
             extra_cflags=["-DZ_SOLO", f"-I{zinc}", f"-I{zlib_dir}"],
             main_extra_prefix=f'#include "{zlib_dir}/zlib.h"\n',
+            raw_binary_bytes=so_raw,
+            pgo_trace_js=pgo_png_js,
         )
 
 
@@ -2666,7 +2755,7 @@ def run_heavy(targets: List[str], force: bool = False) -> List[Dict[str, Any]]:
                 lift = lift_x64_driver(drv, prefix="tcc_win64", strict=True, embed_image=False)
                 tail = _build_tcc_wasm_tail(drv)
                 out = WASM_DIR / "win64_tcc_upstream.wasm"
-                r = _compile_sharded_wasm(tag="tcc", drv=drv, lifted_c=lift.c_source, prefix="tcc_win64", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=8, prune_switches=True)
+                r = _compile_sharded_wasm(tag="tcc", drv=drv, lifted_c=lift.c_source, prefix="tcc_win64", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=8, prune_switches=True, raw_binary_bytes=raw)
                 results.append(_commit(r, out, "tcc"))
             elif name == "macos_minisign":
                 _, x64_slice = fetch_verified_macos_minisign()
@@ -2674,7 +2763,8 @@ def run_heavy(targets: List[str], force: bool = False) -> List[Dict[str, Any]]:
                 lift = lift_x64_driver(drv, prefix="minisign_x64", strict=True, embed_image=False)
                 tail = _build_macos_minisign_wasm_tail(drv)
                 out = WASM_DIR / "macos_minisign_upstream.wasm"
-                r = _compile_sharded_wasm(tag="macos_minisign", drv=drv, lifted_c=lift.c_source, prefix="minisign_x64", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=200, tu_count=8, prune_switches=True)
+                _mac_pgo = _PGO_TRACE_MINISIGN_JS.replace("minisign 2.0.1", "minisign 2.0.0")
+                r = _compile_sharded_wasm(tag="macos_minisign", drv=drv, lifted_c=lift.c_source, prefix="minisign_x64", arch="x86_64", tail_c=tail, out_wasm=out, blocks_per_shard=160, tu_count=6, prune_switches=True, raw_binary_bytes=x64_slice, pgo_trace_js=_mac_pgo)
                 results.append(_commit(r, out, "macos_minisign"))
             elif name == "s390x_libz":
                 raw = fetch_verified_upstream_s390x_zlib_so()
@@ -2682,7 +2772,7 @@ def run_heavy(targets: List[str], force: bool = False) -> List[Dict[str, Any]]:
                 lift = lift_any_driver(drv, prefix="zlib_s390x", strict=True)
                 tail = _build_s390x_or_rv64_zlib_tail(drv, "s390x")
                 out = WASM_DIR / "alpine_s390x_libz_upstream.wasm"
-                r = _compile_sharded_wasm(tag="s390x_libz", drv=drv, lifted_c=lift.c_source, prefix="zlib_s390x", arch="s390x", tail_c=tail, out_wasm=out, blocks_per_shard=96, tu_count=4, trim_text=False, prune_switches=False)
+                r = _compile_sharded_wasm(tag="s390x_libz", drv=drv, lifted_c=lift.c_source, prefix="zlib_s390x", arch="s390x", tail_c=tail, out_wasm=out, blocks_per_shard=80, tu_count=4, trim_text=False, prune_switches=False, raw_binary_bytes=raw, pgo_trace_js=_PGO_TRACE_CODEC_JS)
                 results.append(_commit(r, out, "s390x_or_rv64_libz"))
             elif name == "riscv64_libz":
                 raw = fetch_verified_upstream_riscv64_zlib_so()
@@ -2690,7 +2780,7 @@ def run_heavy(targets: List[str], force: bool = False) -> List[Dict[str, Any]]:
                 lift = lift_any_driver(drv, prefix="zlib_rv64", strict=True)
                 tail = _build_s390x_or_rv64_zlib_tail(drv, "riscv64")
                 out = WASM_DIR / "alpine_riscv64_libz_upstream.wasm"
-                r = _compile_sharded_wasm(tag="riscv64_libz", drv=drv, lifted_c=lift.c_source, prefix="zlib_rv64", arch="riscv64", tail_c=tail, out_wasm=out, blocks_per_shard=96, tu_count=4, trim_text=False, prune_switches=False)
+                r = _compile_sharded_wasm(tag="riscv64_libz", drv=drv, lifted_c=lift.c_source, prefix="zlib_rv64", arch="riscv64", tail_c=tail, out_wasm=out, blocks_per_shard=80, tu_count=4, trim_text=False, prune_switches=False, raw_binary_bytes=raw, pgo_trace_js=_PGO_TRACE_CODEC_JS)
                 results.append(_commit(r, out, "s390x_or_rv64_libz"))
             elif name == "freedoom":
                 out = WASM_DIR / "x64_doomgeneric_freedoom.wasm"

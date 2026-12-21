@@ -1,6 +1,6 @@
 # JANUS-AOT Formal Security & Containment Model
 
-This document specifies the exact security guarantees enforced by `JANUS-AOT` (v1.5.0) under `--harden`, the verification invariants that protect those guarantees across compilation and optimization, and the explicit non-goals outside static AOT containment.
+This document specifies the exact security guarantees enforced by `JANUS-AOT` (v2.0.0) under `--harden`, the verification invariants that protect those guarantees across compilation and optimization, and the explicit non-goals outside static AOT containment.
 
 ## 1. Threat Model
 
@@ -35,6 +35,11 @@ Every lifted basic block, memory access, and indirect branch under `--harden` ex
 5. **Fail-Closed Binary Parsing:** All 56 format parsers enforce bounded allocations (`_MAX_IMAGE_ALLOC_BYTES = 64 MiB`) and are fuzzed with Hypothesis and Atheris (`fuzz/test_hypothesis_properties.py`, `.github/workflows/fuzz-parsers.yml`).
 6. **Direct-WASM Backend Parity:** The zero-toolchain `wasm_direct_emit.py` emitter preserves the exact same zero-import sandbox invariant and `-11..-15` trap semantics, including loop-fuel enforcement inside its `br_table` trampoline.
 7. **Local Web UI Isolation (`converter_app.py`):** Binds loopback-only by default (`127.0.0.1`), validates Host/Origin/CSRF headers, caps streaming uploads, rejects SVG/HTML polyglots, isolates temporary jobs in `0o700` directories with automatic TTL cleanup, and forbids `shell=True`.
+8. **Floating-Point, NaN Payload & Flag Boundaries (`diff_oracle.py`, `simd_lower.py`):** IEEE-754 arithmetic across all four rounding modes (`FE_TONEAREST`, `FE_DOWNWARD`, `FE_UPWARD`, `FE_TOWARDZERO`), single/double scalar ops, and 128-bit SSE2/NEON vector ops are differentially verified against Unicorn QEMU-TCG (`benchmarks/diff_oracle_external_14isa_receipt.json`). Known architectural boundaries are explicitly documented rather than masked:
+   - **Quiet NaN Payload Canonicalization:** WebAssembly and AArch64 hosts canonicalize quiet NaN payloads (`0x7fc00000` / `0x7ff8000000000000`) differently from x86-64 SSE's indefinite NaN (`0xffc00000` / `0xfff8000000000000`). Differential checks require NaN class equality (`isnan(a) == isnan(b)`) and exact bit-for-bit equality for all finite numbers, signed zeros (`+0.0` vs `-0.0`), subnormals, and infinities.
+   - **x86-64 `MINSS`/`MAXSS`/`MINPS`/`MAXPS` Ordered-Second-Operand Semantics:** Preserved explicitly via ordered C ternary `(a < b) ? a : b` / `(a > b) ? a : b` (never IEEE `fmin`/`fmax`, which return the non-NaN operand).
+   - **Undefined Architectural Flag Bits:** For x86 shifts with zero count, `AF` after logical ops, and Z80 undocumented `XF`/`YF` (bits 3 and 5 of `F`) after `BIT`/`SCF`, differential oracles compare strictly architectural condition flags (`CF`, `ZF`, `SF`, `OF`, `PF` where defined) and document non-architectural flag bits as implementation-defined.
+   - **Direct LLVM-IR Backend (`--backend llvm-ir`):** Preserves identical `--harden` trap codes (`-11`, `-12`, `-13`, `-15`), `noalias` memory arena separation, and `musttail` stack boundedness across `opt -passes='default<O3>'`.
 
 ## 4. Explicit Non-Goals & Operational Boundaries
 

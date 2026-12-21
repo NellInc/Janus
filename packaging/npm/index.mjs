@@ -1,5 +1,5 @@
 /**
- * @nellinc/janus-aot-web v1.6.0
+ * @nellinc/janus-aot-web v2.0.0
  * Universal zero-dependency ESM SDK for:
  *  - Fail-closed WebCrypto SHA-256 verification (`verifySha256`)
  *  - Zero-import WebAssembly auditing & instantiation (`auditWasmZeroImports`, `instantiateZeroImportWasm`)
@@ -85,6 +85,19 @@ export async function instantiateZeroImportWasm(input, options = {}) {
     byteLength: audit.byteLength,
     exportCount: audit.exportCount,
   };
+}
+
+/**
+ * Fetch a `.wasm` URL, verify its SHA-256 digest via WebCrypto, assert 0 host imports,
+ * and instantiate the module cleanly.
+ */
+export async function loadVerifiedWasm(url, expectedSha256, fetchInit) {
+  const resp = await fetch(url, fetchInit);
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status} fetching ${url}`);
+  }
+  const buf = await resp.arrayBuffer();
+  return instantiateZeroImportWasm(buf, { expectedSha256 });
 }
 
 function loadScriptOnce(url, globalCheck) {

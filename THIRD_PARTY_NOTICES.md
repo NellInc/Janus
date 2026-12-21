@@ -661,3 +661,8 @@ Zero proprietary vendor ROMs, BIOSes, keys, GPL-3.0, AGPL, BSD-4 advertising cla
   - **Upstream artifact:** Official Bytecode Alliance `wasmtime` release `wasi_snapshot_preview1.command.wasm` (52,226 B, SHA-256 `441be21720f376680b99bc15c03509da26368c7b28c346d24fef06e8e43dabc2`, https://github.com/bytecodealliance/wasmtime).
   - **License:** Apache-2.0 WITH LLVM-exception (Bytecode Alliance Contributors).
   - **Use:** Composed via `wasm-tools component new` when users select `--target wasip2` to emit runnable `wasi:cli/command@0.2.0` `.component.wasm` components verified live on `wasmtime`.
+
+### v2.0.0 Unmodified Crypto, Hash & Multi-File Compiler Showcases (137/140 = 97.9% Upstream)
+
+- `libsodium_xxhash` (`x64_libsodium_xxhash_upstream.wasm`): Frank Denis / Daniel J. Bernstein (`jedisct1/libsodium` `chacha20_ref.c`, ISC License, https://github.com/jedisct1/libsodium) and Yann Collet (`Cyan4973/xxHash` `xxhash.h`, BSD-2-Clause License, https://github.com/Cyan4973/xxHash) compiled natively to freestanding x86-64 ELF64 (`1,081` instructions, `0` unsupported) and lifted with `--harden` and WASM tail calls to verify RFC 8439 Section 2.4.2 ChaCha20-IETF + XXH32/XXH64 live in zero-import WebAssembly.
+- `win64_tcc` (`win64_tcc_upstream.wasm`): Extended virtual filesystem in `i386-win32-tcc.exe` (LGPL-2.1-or-later, Fabrice Bellard & TinyCC Contributors) to compile multi-file C projects (`hello.c`, `helper.c`, `#include "helper.h"`) live in zero-import WebAssembly.

@@ -2,14 +2,14 @@
 
 Every live demo on `https://janusrecomp.org` executes as a zero-import WebAssembly binary verified fail-closed in the visitor's browser via WebCrypto SHA-256 against `docs/assets/wasm/SHA256SUMS.txt`. Zero proprietary BIOS images, zero proprietary ROM dumps, and zero commercial firmware blobs are bundled anywhere in the repository or website.
 
-## Coverage Summary (v1.6.0)
+## Coverage Summary (v2.0.0)
 
 | Provenance Tier | Count | Share | Definition |
 | :--- | ---: | ---: | :--- |
-| **Upstream Binary** | 52 | 37.4% | Unmodified third-party prebuilt binary, ROM, library, or FPGA/PLD bitstream lifted directly by JANUS-AOT |
-| **Upstream Source** | 84 | 60.4% | Unmodified third-party open-source or public-domain source code compiled for the target CPU ISA and lifted by JANUS-AOT |
-| **Clean-Room Guest** | 3 | 2.2% | Clean-room guest program written specifically for an architecture with no public permissive third-party binary ecosystem |
-| **Total Live Demos** | **139** | **100.0%** | **136/139 (97.8%) unmodified permissive upstream binaries or source** |
+| **Upstream Binary** | 52 | 37.1% | Unmodified third-party prebuilt binary, ROM, library, or FPGA/PLD bitstream lifted directly by JANUS-AOT |
+| **Upstream Source** | 85 | 60.7% | Unmodified third-party open-source or public-domain source code compiled for the target CPU ISA and lifted by JANUS-AOT |
+| **Clean-Room Guest** | 3 | 2.1% | Clean-room guest program written specifically for an architecture with no public permissive third-party binary ecosystem |
+| **Total Live Demos** | **140** | **100.0%** | **137/140 (97.9%) unmodified permissive upstream binaries or source** |
 
 Full per-module licenses, upstream URLs, and copyright attributions live in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and are pinned cryptographically in `docs/data/catalog_manifest.json`.
 

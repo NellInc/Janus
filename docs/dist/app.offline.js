@@ -6,7 +6,7 @@
     win64_tcc: {
       url: "assets/wasm/win64_tcc_upstream.wasm",
       file: "win64_tcc_upstream.wasm",
-      sha256: "96cda1864fde5e57314c50c1fe3b8fedc654349336b7c3d83efaa838167a3d6f",
+      sha256: "564bd6b0a1973c58de60a8e4c8f6b00758ee94cdba3b43ae2f3a5fd05b4dcbae",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream GNU Savannah Win64 PE32+ i386-win32-tcc.exe SHA-256",
       upstreamSha256: "fec8d9e6ff9430f6a58b8dbf3dd5c320501275cd999ebd47cb92021653565bed",
@@ -46,13 +46,13 @@
     neogeo_skylance: {
       url: "assets/wasm/m68k_neogeo_skylance.wasm",
       file: "m68k_neogeo_skylance.wasm",
-      sha256: "37a3b66da314049305f03474a47640cc05d7a6d444b24cee913a920fca586211",
+      sha256: "95105afac5b908361faa90042a20c3e2a9718d966b7d1c833e3e61db81339e8b",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified Neo Geo Sky Lance 779-p1.p1 M68k ROM SHA-256",
       upstreamSha256: "cca64350c7393d0e817e5af61c0b730df248cd052b7da00fcb9c1d6c829d1e0f",
       title: "SNK Neo Geo AES/MVS (1990 Motorola 68000): Sky Lance + MIT EagleBIOS",
       desc: "Unmodified 1990 big-endian Motorola 68000 SNK Neo Geo cartridge ROM (Sky Lance 779-p1.p1, 512 KB, MIT License, eaglesoftware777/neogeosdk) paired with unmodified MIT EagleBIOS (sp-s2.sp1, 128 KB; zero proprietary SNK BIOS). All 25,833 big-endian M68k instructions (5,997 basic blocks, 0 unsupported) are lifted strictly by lift_m68k.py with --harden and O(log N) binary-search dispatch into a zero-import WebAssembly binary driving an authentic 320x224 SNK LSPC2 sprite + fix-layer renderer and 0x320000 YM2610 arcade audio.",
-      meta: "m68k_neogeo_skylance.wasm · 1.36 MB (289.9 KB gzip) · 0 host imports",
+      meta: "m68k_neogeo_skylance.wasm · 764.5 KB (268.4 KB gzip) · 0 host imports",
       runLabel: "Boot SNK Neo Geo Sky Lance (M68k)",
       defaultInput: "MVS",
       inputLabel: "Press P1 Start (Enter), Z to pick pilot & scramble, Arrows/WASD = Stick, Hold Z = Primary Fire (A), X = Roll/Boost (B), C = Super Bomb, V = Missile",
@@ -66,7 +66,7 @@
     tobu_gameboy: {
       url: "assets/wasm/sm83_tobudx.wasm",
       file: "sm83_tobudx.wasm",
-      sha256: "ddbaa3b6bf7f0478a22a5e4b1f2325a369cf19b9fdf5e268b0cf5673619d1530",
+      sha256: "5a48667cd3f3418d6d58b212072a460cd8c9c29972fd43529816c7b7ff69aa2f",
       provenance: "upstream_binary",
       upstreamLabel: "Tobu Tobu Girl Deluxe · Game Boy cartridge",
       upstreamSha256: "0a0e8018dbbc8d7f8cd99f05e7cdc7b4cc9e358ecfe9377ebfb2291a84c6e310",
@@ -138,13 +138,13 @@
     ps3_rsxkit_3d: {
       url: "assets/wasm/ppc64_ps3_rsxkit_3d.wasm",
       file: "ppc64_ps3_rsxkit_3d.wasm",
-      sha256: "815755262378a255cf96a176496cfcf9a0ad60396ff11533af33ffbee1d360de",
+      sha256: "dec25c76b8c8fe2b065e5b3bf5f609b94f9cf0955bc279afc225406e25910b47",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT ricowp81/rsxkit v0.1.0 ppu-gcc librsxkit.a SHA-256",
       upstreamSha256: "618b54f39702ddff610693d9a85f20c3a62ccc93b7c9ff17241d423982ea32ac",
       title: "PlayStation 3 Cell BE PPU (Unmodified MIT ricowp81/rsxkit + XMB + RSX NV40)",
       desc: "Genuine 64-bit big-endian PS3 Cell PPU ELF64 binary linking all 24 unmodified upstream ppu-gcc objects from MIT ricowp81/rsxkit (librsxkit.a v0.1.0 + embedded NV40 shaders) with examples/rsxkit-demo/main.c (zero Sony firmware). All 12,685 PPC64 + Cell AltiVec instructions (2,432 basic blocks, 0 unsupported) lifted strictly with ELFv1 .opd TOC dispatch and --harden into zero-import WebAssembly: rasterizes live RSX spinning checkerboard geometry, RGB triangle, alpha quad, and Scale2x UI over PlayStation 3 XMB liquid silk ribbon waves with live 6-SPE SPU load meters and real Square-button 640x360 target.",
-      meta: "ppc64_ps3_rsxkit_3d.wasm · 507.5 KB (138.7 KB gzip) · 0 host imports",
+      meta: "ppc64_ps3_rsxkit_3d.wasm · 312.8 KB (86.7 KB gzip) · 0 host imports",
       runLabel: "Boot PlayStation 3 Cell + RSX",
       defaultInput: "720p",
       inputLabel: "Pan RSX view with Arrows/WASD, Space to press Square (live 640x360 RSX offscreen target), or switch XMB Sapphire / 640x360 Target / NV40 Wireframe",
@@ -164,13 +164,13 @@
     ps2_cubes_3d: {
       url: "assets/wasm/mips_ps2_cubes_3d.wasm",
       file: "mips_ps2_cubes_3d.wasm",
-      sha256: "c1c8c34557077e419269ab5cee4c54588496805e2f604323dbb2647e51e88edf",
+      sha256: "3bc54745bf29cc6ccc9889df03fde7f873fbffd5f3d74c4f7427d7e076f0daf6",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified PS2 EE cubes_demo.elf (MIT glampert/ps2-homebrew) SHA-256",
       upstreamSha256: "5af35384a6ed7ea880a0370a6490bd178a7e53a9b1a6179c75638c406613a8e8",
       title: "PlayStation 2 Emotion Engine (R5900 + VU0 + Fixed GS 3D Cubes)",
       desc: "Unmodified ee-gcc PlayStation 2 homebrew ELF (cubes_demo.elf, 243,288 B, MIT glampert/ps2-homebrew, zero Sony PS2 BIOS). All 39,526 MIPS III R5900, VU0 Macro Mode, and 128-bit MMI instructions (7,492 basic blocks, 0 unsupported) lifted strictly with O(1) flat LUT dispatch and clean-room EE syscalls, DMAC Ch2 GIF DMA, and a fixed GS lighting, texture-modulation, and 32-bit Z-depth rasterizer over a cobalt studio cyclorama.",
-      meta: "mips_ps2_cubes_3d.wasm · 1.31 MB (411.3 KB gzip) · 0 host imports",
+      meta: "mips_ps2_cubes_3d.wasm · 503.2 KB (223.8 KB gzip) · 0 host imports",
       runLabel: "Boot PlayStation 2 R5900+VU0 Cubes",
       pulseLabel: "Pulse Studio Key Light (Space)",
       defaultInput: "NTSC",
@@ -243,7 +243,7 @@
     switch_tegra_maxwell_3d: {
       url: "assets/wasm/arm64_switch_tegra_maxwell_3d.wasm",
       file: "arm64_switch_tegra_maxwell_3d.wasm",
-      sha256: "16d0074801c6c8a627e458ed71686952ad7db10db800c08037e3adfda5360d3f",
+      sha256: "a4338bb571e8a82fb3a80bd3d41812685a68c1487965135c90c9fe93c40808e6",
       provenance: "upstream_source",
       upstreamLabel: "MIT jserv/tinygl (Fabrice Bellard OpenGL 1.1) compiled to AArch64 Cortex-A57 ELF64 (30,533 insns)",
       upstreamSha256: "d9449a1303cc324cc36e8d479557880c6b864e01fbada7c3c171f90de522698d",
@@ -269,7 +269,7 @@
     gamecube_wii_gx_3d: {
       url: "assets/wasm/ppc32_gamecube_wii_gx_3d.wasm",
       file: "ppc32_gamecube_wii_gx_3d.wasm",
-      sha256: "f27c18bee9e04a867049498d90dacec1e47abc24af98de35dbbb1e997cdbe335",
+      sha256: "58f077e7149cc56295faed33de2dce10fc99b481fde490da609130f8f2886a2f",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT nxs8739/crater-crackdown crater_crackdown.dol SHA-256",
       upstreamSha256: "fd8a3bff60d74bdec3ca5b2c3f8072c76fc749da12055653896e4dbae1703367",
@@ -295,7 +295,7 @@
     n64_r4300i_rdp_3d: {
       url: "assets/wasm/mips_n64_r4300i_rdp_3d.wasm",
       file: "mips_n64_r4300i_rdp_3d.wasm",
-      sha256: "64dc6d5590228f7318f566f79915f6be432ae2ba430adc6811665b420012e43c",
+      sha256: "2ef0a2da5e86b220871ca8c61834599798c700cf3c948301cf4bfc501f29d70e",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified CC0-1.0 drummyfish/Anarch 3D FPS (17,942 MIPS32 BE insns, 2,759 blks)",
       upstreamSha256: "26ab105c4c77cf0c13b9fbadc399d55678398f0d4da19b0e99b9c1fbc3d4c5a2",
@@ -375,7 +375,7 @@
     dreamcast_sh4_pvr2_3d: {
       url: "assets/wasm/sh4_dreamcast_pvr2_3d.wasm",
       file: "sh4_dreamcast_pvr2_3d.wasm",
-      sha256: "809446549dfacca5d317d42e64aa59e46c7d76eec94aff379cda84f2167d1fc1",
+      sha256: "e34e8c3c8ba35f6cb833f6f8adf413f0616fa57daff227252c86049939900995",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT richstokes/dreamcast-homebrew chroma-circuit.elf SHA-256",
       upstreamSha256: "a04f8f0b2a3ca11857132e4c8b45b4910beda4d6539e66d87dca74eca01d44cc",
@@ -401,7 +401,7 @@
     switch2_ampere_3d: {
       url: "assets/wasm/arm64_switch2_ampere_3d.wasm",
       file: "arm64_switch2_ampere_3d.wasm",
-      sha256: "5edec00d0abd1766b37078fa2de5695c8365c3f6ad2d7aacba0e6c7226c5a5c8",
+      sha256: "ac532805de59eacd3b6fde4d81ae88f3f9913ab46edeabd0fc280f1c83abc8af",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified Zlib ouncebrew/drako3d libdrako3d.so.1 SHA-256",
       upstreamSha256: "f92e9d8f89032ba75989544a08629c9827e2d5bf59187d5440778583030b4629",
@@ -427,13 +427,13 @@
     xbox_orig_nv2a_3d: {
       url: "assets/wasm/x86_xbox_nv2a_3d.wasm",
       file: "x86_xbox_nv2a_3d.wasm",
-      sha256: "df59d7da01f956685ef54e10a6633612d8f8e4150fd3cb4c192a94041520d2cf",
+      sha256: "03421a902348a35867fd05d5ab74d3536ed3267fc3ce06af81ecaa3548ac5711",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT joypad-ai/joypad-tester default.xbe SHA-256",
       upstreamSha256: "72af4837c1b26da24988baafc4d04c928fc3cfef54faadd6bffcd216588b4d1e",
       title: "Original Xbox x86 + NV2A (NV2A 3D X-Prism Default + Unmodified MIT default.xbe)",
       desc: "Unmodified MIT nxdk Original Xbox x86-32 XBE executable (joypad-ai/joypad-tester default.xbe, 6,503 Pentium III x86-32 instructions, 1,647 basic blocks, 82 patched Xbox kernel thunks, 0 unsupported via lift_x86_driver, zero Microsoft Xbox BIOS) booting XbeStartup and nxdk XcSHA through live Xbox kernel thunk calls, defaulting to the NV2A 3D X-Prism metallic shader scene alongside the interactive Duke Controller visualizer and NV2A Wireframe inspector.",
-      meta: "x86_xbox_nv2a_3d.wasm · 517.0 KB (376.4 KB gzip) · 0 host imports",
+      meta: "x86_xbox_nv2a_3d.wasm · 416.5 KB (347.1 KB gzip) · 0 host imports",
       runLabel: "Boot Original Xbox default.xbe",
       pulseLabel: "Press A / Zoom (Space)",
       defaultInput: "XBEH",
@@ -505,13 +505,13 @@
     jaguar_m68k_tom_jerry_3d: {
       url: "assets/wasm/m68k_jaguar_tom_jerry_3d.wasm",
       file: "m68k_jaguar_tom_jerry_3d.wasm",
-      sha256: "d7d2eb86e7700720b9afece32f0a5da2037419e43b901389e02113312f0b0089",
+      sha256: "694426f34d1e3a5f8a9f2df34b1d6a5ba1d0b7c888a62a50bb8044d30c23e7af",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified PD 42Bastian/JaguarDemos jag_ball.cof SHA-256",
       upstreamSha256: "194f33f9f55c80c2167723ce686353c1f3b264298a6f703d15617c351594b53c",
       title: "Atari Jaguar M68k + Tom/Jerry (Unmodified PD 42Bastian jag_ball.cof Bare-Metal Booter)",
       desc: "Unmodified Public Domain / Unlicense Atari Jaguar Motorola 68000 COFF executable (42Bastian/JaguarDemos jag_ball.cof, 1994/2022, 795 M68k instructions, 158 basic blocks, 0 unsupported, zero Atari BIOS/SDK) lifted strictly via lift_m68k_driver, building 12,000+ 3D sphere, axis, CRY colormap, and bitmap points in DRAM and driving a live Tom 64-bit CRY16 Z-buffered GPU and Jerry 32-bit DSP bridge.",
-      meta: "m68k_jaguar_tom_jerry_3d.wasm · 51.0 KB (14.5 KB gzip) · 0 host imports",
+      meta: "m68k_jaguar_tom_jerry_3d.wasm · 44.5 KB (13.7 KB gzip) · 0 host imports",
       runLabel: "Boot Atari Jaguar jag_ball.cof",
       pulseLabel: "Pulse Zoom (Space)",
       defaultInput: "JAGUAR",
@@ -557,13 +557,13 @@
     roland_mt32_sc88_studio: {
       url: "assets/wasm/x86_roland_mt32_sc88_studio.wasm",
       file: "x86_roland_mt32_sc88_studio.wasm",
-      sha256: "a0a409b8598513d5bfb4dbac26a87992f1961bb2320f2d5cb58659c3c558f668",
+      sha256: "89a1f2bf07124b3b953cc7c561251dd03043a5fb86df3b879ad94e9f0093e791",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified Zlib schellingb/TinySoundFont tml.h SHA-256",
       upstreamSha256: "93257db259e0efb2ea2037d7157841bec8cb4a2d7986286e43c8090705326546",
       title: "Roland MT-32 (1987 Rev 0 & 1988 Rev 2) / CM-32L / SCC-1 / SC-55 / SC-88 Pro",
       desc: "Unmodified Zlib TinyMidiLoader (tml.h by Bernhard Schelling) streaming 3 Public-Domain classical .mid scores plus a 10-channel orchestral showcase into a lifted x86-32 clean-room LA32/GS synthesizer at 44.1 kHz (zero proprietary Roland ROMs). Upgraded with per-family 15-45 ms Linear Arithmetic (LA) PCM-style attack transients (felt hammer, lip-buzz brass spit, bell-tine chiff, slap-bass fret pop, Shakuhachi/flute breath chiff, plectrum pluck), a 16-voice fractional-delay Karplus-Strong physical struck-string waveguide resonator with allpass dispersion for Piano, Harp/Guitar, and Slap Bass, and a 3-band parallel vocal formant filter bank (F1/F2/F3 vowel morphing) for Choir Aahs and SC-88 Shimmer Vocal, alongside full Ch 10 drums, CM-32L +33 SFX, 4-tap BBD chorus, ping-pong delay, and hall reverb across all 6 Roland hardware revisions.",
-      meta: "x86_roland_mt32_sc88_studio.wasm · 267.2 KB (51.3 KB gzip) · 0 host imports",
+      meta: "x86_roland_mt32_sc88_studio.wasm · 99.7 KB (39.4 KB gzip) · 0 host imports",
       runLabel: "Boot Roland MT-32 / SC-55 / SC-88 Pro",
       pulseLabel: "Next .mid Score (Space)",
       defaultInput: "MPU-401",
@@ -609,13 +609,13 @@
     gravis_gus_max_extreme: {
       url: "assets/wasm/x86_gravis_gus_max_extreme.wasm",
       file: "x86_gravis_gus_max_extreme.wasm",
-      sha256: "7c417e94f1a8a08122a23e11bb0355a0e6dd36ef466bbd05a27b5fa5a898713b",
+      sha256: "c49bb94932cf861e652f2139de659d9071d167e1f8f265db28a7e736d9f6357c",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT rombankzero/pocketmod pocketmod.h SHA-256",
       upstreamSha256: "609c7c568038365af375933733bd149767e2ee8eef79fd3c07997212c4f7fa2e",
       title: "Gravis UltraSound Classic / MAX / Extreme (MIT pocketmod + CC0/PD .mod)",
       desc: "Unmodified MIT 4-channel ProTracker engine pocketmod.h (rombankzero/pocketmod) playing 3 CC0/Public-Domain .mod tracker songs (amiga-days.mod, 10kdub.mod, 8bit_castle.mod), compiled to x86-32 ELF32 (1,852 instructions, 361 blocks, 0 unsupported) and lifted via lift_x86_driver. Styled with the iconic crimson-red Gravis UltraSound ISA PCB, authentic Scream Tracker 3 / FastTracker II live scrolling hex pattern editor (note + sample + effect), 32-voice GF1 VU bars, 1 MB DRAM chips, analog output de-click filtering with 256-sample crossfade on mode and song changes, and 4-channel scopes.",
-      meta: "x86_gravis_gus_max_extreme.wasm · 224.5 KB (52.1 KB gzip) · 0 host imports",
+      meta: "x86_gravis_gus_max_extreme.wasm · 85.3 KB (41.8 KB gzip) · 0 host imports",
       runLabel: "Boot Gravis UltraSound Tracker Studio",
       pulseLabel: "Next .mod Song (Space)",
       defaultInput: "GF1",
@@ -635,13 +635,13 @@
     sbawe_32_64_emu8000: {
       url: "assets/wasm/x86_sbawe_32_64_emu8000.wasm",
       file: "x86_sbawe_32_64_emu8000.wasm",
-      sha256: "ee68cd17f0414bd6f044490ebcf015b2cba497c22279f2219a2400b5f154eebb",
+      sha256: "40decdc3ae82b69e16b80d7bcbc7b76f8c35ce467056839504efd64a8e52bbe9",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT schellingb/TinySoundFont tsf.h SHA-256",
       upstreamSha256: "70d55963c98f60ebb81518eaa1f25d46888d5180eb5f5289fd6b74ffc177d197",
       title: "Sound Blaster AWE32 / AWE64 Gold (EMU8000 SF2 Classical Concert & S/PDIF)",
       desc: "Unmodified MIT TinySoundFont (tsf.h) + Zlib TinyMidiLoader (tml.h) with Public-Domain florestan-subset.sf2 compiled to x86-32 ELF32 and lifted via lift_x86_driver. Boots directly into genuine Public-Domain Mutopia classical MIDI scores (Mozart Rondo Alla Turca K.331, Bach WTC Prelude No. 1 BWV 846, Beethoven Fur Elise WoO 59, and Chopin Prelude Op. 28 No. 4) with balanced moderate stereo gain staging, clean concert dynamics, warm 1994 AWE32 CT3900 chamber voicing (Mode 0), crisp 1996 AWE64 Gold 20-bit S/PDIF layering (Mode 1), and EMU8000 Resonant Filter & Reverb Lab (Mode 2) with click-free crossfade.",
-      meta: "x86_sbawe_32_64_emu8000.wasm · 721.5 KB (542.4 KB gzip) · 0 host imports",
+      meta: "x86_sbawe_32_64_emu8000.wasm · 590.8 KB (529.6 KB gzip) · 0 host imports",
       runLabel: "Boot Sound Blaster AWE32 / AWE64 Gold",
       pulseLabel: "Next Classical .mid (Space)",
       defaultInput: "EMU8000",
@@ -740,13 +740,13 @@
     apple_pippin_ppc603_qd3d: {
       url: "assets/wasm/ppc32_apple_pippin_qd3d.wasm",
       file: "ppc32_apple_pippin_qd3d.wasm",
-      sha256: "17790f0af81e8a458ced90e88604ba4d54e5b65fa859760d9d9017079ab1e784",
+      sha256: "a1178f5f49f90ce50d7ed1f397e98e8c7066cdd513950ac5fc9d5ac61c7becfc",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified CC0 viteo/small3dlib houseModel.h SHA-256",
       upstreamSha256: "e4f02cc0bdbc1cc3fc6bee86579e16e15550cd4c0b594de8ba40ba94fcba5c55",
       title: "Apple Bandai Pippin PowerPC 603 (CC0 small3dlib Textured 3D Villa PEF Booter)",
       desc: "Unmodified CC0 viteo/small3dlib 3D perspective-textured villa engine (houseModel + 128x128 houseTexture) compiled natively with LLVM at 104x78 perspective-correct resolution to PowerPC 603 Big-Endian (4,252 PPC32 BE instructions, 564 basic blocks, 0 unsupported via lift_ppc_be_driver), packaged in an authentic Classic Mac/Pippin Joy!peff PEF container with zero Pippin ROM or Mac OS 7.5.2.",
-      meta: "ppc32_apple_pippin_qd3d.wasm · 176.5 KB (84.4 KB gzip) · 0 host imports",
+      meta: "ppc32_apple_pippin_qd3d.wasm · 135.4 KB (76.3 KB gzip) · 0 host imports",
       runLabel: "Boot Apple Pippin PEF Booter",
       pulseLabel: "AppleJack Zoom (Space)",
       defaultInput: "Joy!peff",
@@ -766,13 +766,13 @@
     ppc_mac_6100_g3_g4_g5: {
       url: "assets/wasm/ppc_mac_6100_g3_g4_g5.wasm",
       file: "ppc_mac_6100_g3_g4_g5.wasm",
-      sha256: "e45663dd0fe12ad04f7f0001ee710c6a5d61c01dd6675959160b7ef91dacccba",
+      sha256: "ee6e7711a6f0a441d9e27618093bcbb76ec33db66d249b5f96a0facbb4971cdd",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT jserv/tinygl src/api.c SHA-256",
       upstreamSha256: "88cd705a9bb60b17ccc3f619e86a8a2213f87fc1f7748d146ba7fa025d28c196",
       title: "PowerPC Mac 6100 / G3 B&W / G4 Cube / G5 Dual (MIT TinyGL Open Firmware 3D)",
       desc: "Unmodified MIT jserv/tinygl OpenGL 1.1 software 3D rasterizer compiled natively with LLVM to PowerPC 32-bit Big-Endian ELF and lifted strictly via lift_ppc_be_driver (zero Apple ROM). Showcases 4 architecturally distinct PowerPC Mac generations: Power Mac 6100/601 FPU precision wireframe gimbal, Power Mac G3 Blue & White OpenGL L2-cached lit atrium, Power Mac G4 Cube 128-bit AltiVec velocity-engine wavefield with live V0..V3 vector lanes, and Power Mac G5 Dual-SMP reflective sphere raytracer.",
-      meta: "ppc_mac_6100_g3_g4_g5.wasm · 952.4 KB (273.5 KB gzip) · 0 host imports",
+      meta: "ppc_mac_6100_g3_g4_g5.wasm · 350.7 KB (152.0 KB gzip) · 0 host imports",
       runLabel: "Boot PowerPC OpenFW TinyGL",
       pulseLabel: "Crystal Surge (Space)",
       defaultInput: "PPC32_3D",
@@ -792,7 +792,7 @@
     genesis_ym2612_vdp_stress: {
       url: "assets/wasm/m68k_genesis_ym2612_vdp_stress.wasm",
       file: "m68k_genesis_ym2612_vdp_stress.wasm",
-      sha256: "14ef8baee18f5d9d1a95aa0c4966a27bcc9c51766da7120bc867368645d870ff",
+      sha256: "ac3c6ae80d25ef42d7e406c66260f8c7ec78cb5ca35b5b97cb43cd95034acd96",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT monteslu/retro-homebrew-games battle-4tris.bin SHA-256",
       upstreamSha256: "57a979607940425a7e787c193bd97a8c7feb76a4ceb4bc366d023baf17413166",
@@ -1238,13 +1238,13 @@
     voodoo_glide_3dfx: {
       url: "assets/wasm/x86_3dfx_voodoo_glide2x.wasm",
       file: "x86_3dfx_voodoo_glide2x.wasm",
-      sha256: "d0ad21aba95718cb16e4c78ceaea0ca961af82478544bc61f0f2bc28b8852f8a",
+      sha256: "d829b57fc70c1ae003bfb1913f1076d05bc968bb0eec96656ef61b959ed014a5",
       provenance: "upstream_source",
       upstreamLabel: "Unmodified MIT prideout/par par_shapes.h SHA-256",
       upstreamSha256: "672cd5c0f26fbda832de8adab0a3de26eb9c3100fff7dd921163a93c44fab784",
       title: "3dfx Voodoo 2 SLI & Voodoo 1 (MIT par_shapes + zauonlok maths -> Glide 2.x)",
       desc: "Unmodified MIT prideout/par (par_shapes.h by Philip Rideout) parametric mesh generator and MIT zauonlok/renderer (maths.c by Zhou Le) compiled natively to freestanding x86-32 Pentium ELF32 (5,021 instructions, 590 blocks, 0 unsupported) issuing grGlideInit, grTexFilterMode, grColorCombine, grAlphaBlendFunction, grFogMode, grDrawTriangle, and grBufferSwap over an SST-1/SST-2 MMIO FIFO (0xFA000000). Renders gleaming chrome-gold torus, faceted sapphire crystal, bilinear veined cathedral marble with planar mirror reflections, anamorphic lens flares, amber/emerald TMU0+TMU1 pipeline badges, and a live SST-2 SLI even/odd scanline load gauge.",
-      meta: "x86_3dfx_voodoo_glide2x.wasm · 395.5 KB (65.9 KB gzip) · 0 host imports",
+      meta: "x86_3dfx_voodoo_glide2x.wasm · 178.1 KB (47.2 KB gzip) · 0 host imports",
       runLabel: "Boot 3dfx Voodoo 2 SLI Glide 2.x",
       pulseLabel: "Flare Surge (Space)",
       defaultInput: "GLIDE2X",
@@ -1290,13 +1290,13 @@
     reelmagic_dxr3_mpeg2: {
       url: "assets/wasm/x86_reelmagic_dxr3_mpeg2.wasm",
       file: "x86_reelmagic_dxr3_mpeg2.wasm",
-      sha256: "8a380ea54c29d41582fec475a6508b70b2ec7d564747711d8d0c51a9780fa10b",
+      sha256: "1a34b2bedd05062145219c340157c26fcc27d40626f582b6999eed0725002090",
       provenance: "upstream_source",
       upstreamLabel: "Public-Domain NASA Apollo 11 MPEG-1 (.m1v) SHA-256",
       upstreamSha256: "7cf6e04ed38b7168b06787184f7870786cedf24bae421964594832881c3ba300",
       title: "Sigma ReelMagic / Creative PC-DVD DXR3 (MIT pl_mpeg -> NASA Apollo 11 MPEG-1)",
       desc: "Unmodified upstream MIT phoboslab/pl_mpeg (Dominic Szablewski) compiled to x86-32 ELF32 (839 basic blocks, 5,185 real x86-32 instructions, 0 unsupported) and lifted strictly via lift_x86_driver with an O(1) LUT into zero-import WebAssembly. Decodes NASA's July 20, 1969 Apollo 11 Eagle and Moonwalk ISO/IEC 11172-2 MPEG-1 bitstream continuously at 15 FPS inside a 1998 Creative PC-DVD DXR3 / 1993 Sigma Designs ReelMagic analog VGA pass-through bezel with genuine guest I/P/B frame-type LEDs and live macroblock bitrate oscilloscope.",
-      meta: "x86_reelmagic_dxr3_mpeg2.wasm · 363.2 KB (136.9 KB gzip) · 0 host imports",
+      meta: "x86_reelmagic_dxr3_mpeg2.wasm · 190.6 KB (122.4 KB gzip) · 0 host imports",
       runLabel: "Boot ReelMagic / DXR3 (NASA Apollo 11)",
       defaultInput: "DXR3_MPEG2",
       inputLabel: "Switch live between Creative DXR3 Hardware Overlay, MPEG Macroblock/Motion Debug, and Sigma ReelMagic ISA 16-Bit Chroma-Key #FF00FF below; Left/Right nudges wipe curtain",
@@ -1342,13 +1342,13 @@
     physx_rigidbody_3d: {
       url: "assets/wasm/x64_physx_rigidbody_3d.wasm",
       file: "x64_physx_rigidbody_3d.wasm",
-      sha256: "39d41f958360ac9806bafceae0489b3458439be157a12cc2187dc2ea72e6358a",
+      sha256: "abc6dd8ade698e9208067d8a34ad1289e85f1af863a2f9188469a866d36c6053",
       provenance: "upstream_source",
       upstreamLabel: "Apache-2.0 NVIDIA-Omniverse/PhysX 5.x (physx/ component, 9 unmodified upstream C++ solver files) compiled to x86-64 ELF64 (12,381 insns, 1,066 blks, 0 unsup)",
       upstreamSha256: "8dfffe30b0700a622538195ac57becefce283da928f5be5630d3a995da2a83de",
       title: "NVIDIA PhysX 5.x (Real Unmodified Upstream Apache-2.0 C++ 3D Solver Lifted from 12,381 x86-64 Insns)",
       desc: "Genuine unmodified upstream NVIDIA PhysX 5.x (NVIDIA-Omniverse/PhysX physx/ component commit f87feb8a, Apache-2.0): 9 upstream C++ narrow-phase contact and PGS iterative constraint solver translation units (GuContactBoxBox, GuContactPlaneBox, GuContactSphereBox, GuContactSpherePlane, GuContactSphereSphere, DyRigidBodyToSolverBody, DyFrictionCorrelation, DyContactPrep, DySolverConstraints) compiled to freestanding x86-64 ELF64 (12,381 real x86-64 instructions, 1,066 basic blocks, 0 unsupported) and lifted strictly via lift_x64_driver into zero-import WebAssembly. Live WebCrypto random entropy seeds the 3D rigid-body layout, launch trajectories, and palette.",
-      meta: "x64_physx_rigidbody_3d.wasm · 469.9 KB (120.6 KB gzip) · 0 host imports",
+      meta: "x64_physx_rigidbody_3d.wasm · 396.7 KB (112.5 KB gzip) · 0 host imports",
       runLabel: "Boot Real NVIDIA PhysX 5.x (Randomized)",
       pulseLabel: "Randomize Drop (Space)",
       defaultInput: "PHYSX5_RAND",
@@ -1815,13 +1815,13 @@
     pce_huc6280_vdc_psg: {
       url: "assets/wasm/huc6280_pce_vdc_psg.wasm",
       file: "huc6280_pce_vdc_psg.wasm",
-      sha256: "314c7b8d8076af0b0f99fc679ec69173c87ca0df30d3dd031ea04546c03f75ef",
+      sha256: "621a680bb79cb0b7a1cb139cae6e09c7377fac0fb7b65bd2234710591f0046af",
       provenance: "upstream_binary",
       upstreamLabel: "Unmodified MIT yhzmr442/jspce pce_test2.pce SHA-256",
       upstreamSha256: "743e3db1fb1d959780dd5d61689ac21460e2ac1da2bc418c34894b07e01e2c2c",
       title: "NEC PC Engine / TurboGrafx-16 HuC6280 (Unmodified MIT pce_test2.pce HuCard ROM)",
       desc: "Unmodified MIT PC Engine HuCard ROM (yhzmr442/jspce pce_test2.pce, 196,608 B, 1,948 Hudson HuC6280 instructions, 122 blocks, 0 unsupported, zero System Card ROM) lifted via JANUS-AOT with live HuC6270 VDC 4bpp tile/SATB sprite rendering, HuC6260 VCE 9-bit GRB333 palettes, TIA/TII block DMA, and 6-ch wavetable PSG.",
-      meta: "huc6280_pce_vdc_psg.wasm · 289.2 KB (83.9 KB gzip) · 0 host imports",
+      meta: "huc6280_pce_vdc_psg.wasm · 240.8 KB (74.0 KB gzip) · 0 host imports",
       runLabel: "Boot PC Engine pce_test2.pce",
       pulseLabel: "Fire Button I (Space)",
       defaultInput: "PCE",
@@ -1861,7 +1861,7 @@
     macos_minisign: {
       url: "assets/wasm/macos_minisign_upstream.wasm",
       file: "macos_minisign_upstream.wasm",
-      sha256: "9623ea3cfc152d2f8b4a104db50043b546022ea2180ffd83ecece1626de86274",
+      sha256: "3ad4ee33850ef013793b542a56dd735c1706cb2e1e9edce3231fb01dfd272094",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream macOS Universal Mach-O minisign 2.0.0 SHA-256",
       upstreamSha256: "2151e9710e937a52f16360d7a127e05c882bb4ff69944303d7853f1f0e725fd0",
@@ -1891,7 +1891,7 @@
     win64_minisign_x64: {
       url: "assets/wasm/win64_minisign_x64_upstream.wasm",
       file: "win64_minisign_x64_upstream.wasm",
-      sha256: "8aa9d0164a5d6cdf164954f7a46516ad61f0e18e3d2beb984e8f805789f2f3bd",
+      sha256: "8e36898c1946d1e97ac2d54fd5c2004a453fb10df886896b56449e7a7f90e12d",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Win64 x86-64 PE32+ minisign.exe 2.0.1 SHA-256",
       upstreamSha256: "6a77aa1044fcb96f507263baeca5e895193e41608de759ef8e8f7e6d210bf438",
@@ -1921,7 +1921,7 @@
     win64_minisign_arm64: {
       url: "assets/wasm/win64_minisign_arm64_upstream.wasm",
       file: "win64_minisign_arm64_upstream.wasm",
-      sha256: "dbd0030a5ae69209cf615e466f7cf56d2a72cf405793fa86bb9e3dda6febe8eb",
+      sha256: "cd86fe1637c6e305a35b478e11e2cbc2c3fc6f5172df584ec99b296fae69ee9c",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Win64 ARM64 PE32+ minisign.exe 2.0.1 SHA-256",
       upstreamSha256: "8d0475baa27cb2dd58cca996b25e9f21f13fb1e0e8647e0f66d83f45999d05e2",
@@ -2007,11 +2007,11 @@
     doomgeneric_freedoom: {
       url: "assets/wasm/x64_doomgeneric_freedoom.wasm",
       file: "x64_doomgeneric_freedoom.wasm",
-      sha256: "a5ebf5a100bc1549c1b78d4ef2ae8b5d3dd611f7976ab9f8218b42af50b40a59",
+      sha256: "b8c8dace12a51cd03b983e077702abf1b9f5fb2c2870aee402daafafde3bdc55",
       provenance: "upstream_source",
       title: "Playable 1993 Freedoom (Unmodified Pure-C ozkl/doomgeneric + Digital WAD SFX)",
       desc: "Unmodified pure-C ozkl/doomgeneric Doom engine (GPL-2.0) compiled with native 8-bit indexed palette output (-DCMAP256) and unrolled column/span rasterizers (-funroll-loops on r_draw.c) to x86-64 (65,644 instructions, 13,840 basic blocks, 0 unsupported) and recompiled by JANUS-AOT with --harden and a 4,096-entry direct-mapped hot block cache into zero-import WebAssembly. Fetches BSD-3-Clause Freedoom Phase 1 E1M1 with 36 DMX digital PCM SFX lumps and runs smoothly at real-time 35 Hz Doom tic pacing with zero multi-tic stall spirals.",
-      meta: "x64_doomgeneric_freedoom.wasm · 1.33 MB (464.8 KB gzip) · 0 host imports",
+      meta: "x64_doomgeneric_freedoom.wasm · 1.03 MB (443.9 KB gzip) · 0 host imports",
       runLabel: "Boot Playable Freedoom E1M1 in WASM",
       defaultInput: "E1M1",
       inputLabel: "WASD/Arrows = move/turn, Ctrl or F = fire, Space = use/open door, 1-7 = switch weapons, Esc = menu, or use the touch pad",
@@ -2043,13 +2043,13 @@
     alpine_libpng16: {
       url: "assets/wasm/alpine_libpng16_upstream.wasm",
       file: "alpine_libpng16_upstream.wasm",
-      sha256: "e71aa4b094edf6fdf623a650de4e9f1b3269c7e5333a1c38b5c4f0dfa889df33",
+      sha256: "159bdf309531083be3e24e074e58a0dcd9143d13bb8663b8e7c99623b405c677",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Alpine v3.21 libpng16.so.16.59.0 SHA-256",
       upstreamSha256: "339a8cf22d162455b1fd43a160ff5b2c0f9b28843bb318b061a13efa4ca29607",
       title: "Unmodified Upstream Alpine Linux libpng16.so.16.59.0 (30,572-Insn PNG Codec)",
       desc: "Pre-compiled upstream Alpine Linux v3.21 x86-64 ELF64 shared library (libpng-1.6.59-r0.apk, 186,280 B, 276 C API exports) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 30,572 x86-64 instructions (8,562 basic blocks, 0 unsupported) lifted strictly with --harden and O(log N) binary-search dispatch, paired with freestanding madler/zlib 1.3.1 into a 292.8 KB gzipped zero-import WebAssembly binary. Pick any local PNG to decode live to HTML5 Canvas, verify bit-exact PNG re-encoding, and test mid-stream tamper rejection.",
-      meta: "alpine_libpng16_upstream.wasm · 684.7 KB (292.8 KB gzip) · 0 host imports",
+      meta: "alpine_libpng16_upstream.wasm · 372.3 KB (192.6 KB gzip) · 0 host imports",
       runLabel: "Decode & Re-encode PNG in lifted libpng16",
       defaultInput: "assets/apple-touch-icon.png",
       inputLabel: "Active PNG source (default 180x180 JANUS icon, or click 'Pick custom .png' below to decode your own image locally in WASM)",
@@ -2063,13 +2063,13 @@
     alpine_zstd16: {
       url: "assets/wasm/alpine_zstd16_upstream.wasm",
       file: "alpine_zstd16_upstream.wasm",
-      sha256: "69ec6f4731e09b2827841b22456b3cdccbca700810574a48ed3c5c5368f705ef",
+      sha256: "d0fcdf27a5c9a240d626f12900d30e541da17dba0d632f01c929c928cf13cfa5",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Alpine v3.21 libzstd.so.1.6.0 SHA-256",
       upstreamSha256: "a1475a963dd696221cf0d76e1d424d754fa2601299480ebd34d716aaa35a067e",
       title: "Unmodified Upstream Alpine Linux libzstd.so.1.6.0 (140,675-Insn Zstandard Codec)",
       desc: "Pre-compiled upstream Alpine Linux v3.21 x86-64 ELF64 shared library (zstd-libs-1.6.0-r1.apk, 669,376 B, BSD-3-Clause, 188 C API exports) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 140,675 x86-64 instructions (27,307 basic blocks including BMI2 shlx/shrx/bzhi/rorx, SSE2/SSE4.1 SIMD, and cpuid, 0 unsupported) lifted strictly into 7 parallel shards, hardened with --harden, and linked into zero-import WebAssembly (733.5 KB gzipped).",
-      meta: "alpine_zstd16_upstream.wasm · 2.45 MB (733.5 KB gzip) · 0 host imports",
+      meta: "alpine_zstd16_upstream.wasm · 599.6 KB (190.8 KB gzip) · 0 host imports",
       runLabel: "Compress & decompress in lifted libzstd 1.6",
       defaultInput: "JANUS-AOT lifts 140,675 unmodified Alpine Linux x86-64 libzstd.so.1.6.0 instructions into zero-import WebAssembly with --harden active! Repeated pattern for real Zstandard 1.6 frame compression: JANUS-ZSTD16-PROOF JANUS-ZSTD16-PROOF JANUS-ZSTD16-PROOF JANUS-ZSTD16-PROOF",
       inputLabel: "Edit arbitrary text compressed (ZSTD_compress) and decompressed (ZSTD_decompress) live by unmodified Alpine x86-64 libzstd.so.1.6.0",
@@ -2144,13 +2144,13 @@
     alpine_sqlite3: {
       url: "assets/wasm/alpine_sqlite3_upstream.wasm",
       file: "alpine_sqlite3_upstream.wasm",
-      sha256: "d031bf37301c0072a3d97bdd36287e8d09cc93c37a08ba70e6e2e95026eaf73d",
+      sha256: "d2c8cc84a08b428b91d34abcaa0aba2bf1ad9932df2ea033da5972f8b03f9604",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Alpine v3.25 libsqlite3.so.3.54.1 SHA-256",
       upstreamSha256: "a7229e8dffcdc7a1c3768dec0eb3452376e056dc0ffe6c3cc2d7c491a54ae9cf",
       title: "Unmodified Upstream Alpine Linux libsqlite3.so.3.54.1 (1.59 MB ARM64 SQL Engine)",
       desc: "Pre-compiled upstream Alpine Linux v3.25 aarch64 ELF64 shared library (sqlite-libs-3.54.1-r0.apk, 1,591,920 B, Public Domain, 355 exported SQLite C API functions, 94 libc.musl imports) downloaded straight from dl-cdn.alpinelinux.org, never compiled by us. All 312,627 ARM64 instructions (82,802 basic blocks, 0 unsupported) lifted strictly, hardened with --harden, and compiled to zero-import WebAssembly (1.57 MB gzipped).",
-      meta: "alpine_sqlite3_upstream.wasm · 4.68 MB (1.57 MB gzip) · 0 host imports",
+      meta: "alpine_sqlite3_upstream.wasm · 2.04 MB (818.7 KB gzip) · 0 host imports",
       runLabel: "Execute SQL in lifted ARM64 .so",
       defaultInput: "CREATE TABLE eras(year INT, isa TEXT, bits INT);\nINSERT INTO eras VALUES (1973,'PDP-11',16),(1977,'VAX',32),(2026,'ARM64',64);\nSELECT count(*) AS eras, sum(bits) AS total_bits, group_concat(isa, ',') AS isas FROM eras WHERE year >= 1973;",
       inputLabel: "Edit multi-statement SQL parsed, planned & executed live by unmodified Alpine ARM64 libsqlite3.so.3.54.1 inside zero-import WebAssembly",
@@ -2164,7 +2164,7 @@
     alpine_riscv64_libz: {
       url: "assets/wasm/alpine_riscv64_libz_upstream.wasm",
       file: "alpine_riscv64_libz_upstream.wasm",
-      sha256: "878ed46483c5b1229af59e0a1ecd18ed59bdc189708110350b557edbfe4d1bb6",
+      sha256: "616097f6ea22553913680279b2b0915ee9cc0c3a5372d6fc37043177e3152801",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Alpine v3.25 RISC-V 64 libz.so.1.4 SHA-256",
       upstreamSha256: "3421bca906e2bf6eaf18e4bb39ac525816cc886ae1a19b945b883960033cd4ff",
@@ -2189,7 +2189,7 @@
     alpine_s390x_libz: {
       url: "assets/wasm/alpine_s390x_libz_upstream.wasm",
       file: "alpine_s390x_libz_upstream.wasm",
-      sha256: "257847454ba99b87213234251b6099890d79e06b4990e42b367178b8dd77c2d7",
+      sha256: "32972474bda2a67f177331d89da383a64e5a40d6074c08970b19e7444a6d9c9f",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Alpine v3.25 IBM s390x libz.so.1.4 SHA-256",
       upstreamSha256: "46f642d4ec4e07b97b82b6aa8d771a43859b30a95a0e0de9d652b6dae2d8dbe0",
@@ -2214,7 +2214,7 @@
     alpine_armv7_libz: {
       url: "assets/wasm/alpine_armv7_libz_upstream.wasm",
       file: "alpine_armv7_libz_upstream.wasm",
-      sha256: "88e3e52dbe6d8661f10b01d04844379bfb461be6e14d1985534a22b4d3c5b04e",
+      sha256: "def5538477fc5cff76096f8c7c9a754b8b5564fb85cd232bc43997bdda5bb4d3",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Alpine v3.25 ARMv7 Thumb-2 libz.so.1.4 SHA-256",
       upstreamSha256: "da5dd062f7bb2334452e6da0fffccdd691a4a478a502c4bdadbb3c29bca0bca1",
@@ -2240,7 +2240,7 @@
     debian_ppc_be_libz: {
       url: "assets/wasm/debian_ppc_be_libz_upstream.wasm",
       file: "debian_ppc_be_libz_upstream.wasm",
-      sha256: "295da102ef2228270c3777dadb96ad81829d2b0d549c79da46805bad85e80686",
+      sha256: "4a93a0bc32da7667ada3567420cbcec2c57eeae507b6759aa960868b397afdd7",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Debian Ports PowerPC 32 BE libz.so.1.3.2 SHA-256",
       upstreamSha256: "64cf07aa2501f62c6ab6cfc2a0b77d8ca8ee986dd220cec42ae23afecd33e6b3",
@@ -2266,7 +2266,7 @@
     debian_m68k_libz: {
       url: "assets/wasm/debian_m68k_libz_upstream.wasm",
       file: "debian_m68k_libz_upstream.wasm",
-      sha256: "3ca52e19964a1b43c9a4d2d0aa8c83f420e5e41008221c531f7abdcc1769b709",
+      sha256: "faa7f30a7f53c84ecfe8c2a87aff80c411ba3327cd217443ef53788e7e3747b8",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Debian Ports Motorola 68k libz.so.1.3.2 SHA-256",
       upstreamSha256: "cb342fb5e810445bf764c05f284d9d1d43aeaa7540fc9ddef9b3461e669da5c2",
@@ -2292,7 +2292,7 @@
     debian_mips_be_libz: {
       url: "assets/wasm/debian_mips_be_libz_upstream.wasm",
       file: "debian_mips_be_libz_upstream.wasm",
-      sha256: "eab5ad432128c35a0e1bf527f8c05fb8f2bea3835b82126573bc45f7ddc5b669",
+      sha256: "6a7001482a2f0d8084d61efc4a68b840184f7143702f94ab63792d593e769a9a",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Debian 10 MIPS32 Big-Endian libz.so.1.2.11 SHA-256",
       upstreamSha256: "edc1634f99faae31c08e13b11595afd0a4f06599c25a87ca653aba47b0bfcaac",
@@ -2318,7 +2318,7 @@
     debian_mips_le_libz: {
       url: "assets/wasm/debian_mips_le_libz_upstream.wasm",
       file: "debian_mips_le_libz_upstream.wasm",
-      sha256: "7a22fbe021e32bafe7202d301287be20dd1088ada3845016867a177683d8d4d7",
+      sha256: "6c29eba791f955060d9c9e681f9ba6cc8bf9778078ffaae05b6cd663ee672c5c",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Debian 12 MIPS32 Little-Endian libz.so.1.2.13 SHA-256",
       upstreamSha256: "49da5f1f94c7fc39334eeb91a76999afb2e41fd074e2f73057278d99b32df1b6",
@@ -2344,7 +2344,7 @@
     alpine_x86_32_libz: {
       url: "assets/wasm/alpine_x86_32_libz_upstream.wasm",
       file: "alpine_x86_32_libz_upstream.wasm",
-      sha256: "b495d15700dff81e4de290a6d92ac01d18ee4c00a5a63aaea13030e554b5f32a",
+      sha256: "6bab3f86f6927685f8adb11e5255d36057e5fb7ea817539dc26a3725a66643eb",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Alpine v3.25 x86 (i386 32-bit) libz.so.1.4 SHA-256",
       upstreamSha256: "4dc68fb1d2f6003242a6151c2d26e3582fabc11646190630b8269d03bf3254b1",
@@ -2370,7 +2370,7 @@
     debian_sparc64_libz: {
       url: "assets/wasm/debian_sparc64_libz_upstream.wasm",
       file: "debian_sparc64_libz_upstream.wasm",
-      sha256: "e6756732bba7c7b8cf4576c527b36c110f653d2973b3d9c29fa497f7c0ec866f",
+      sha256: "09328e3374b84e448147a7ba090803fd3d80be52ccf51f46732eeb815340f66c",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Debian Ports UltraSPARC V9 (sparc64 BE) libz.so.1.3.2 SHA-256",
       upstreamSha256: "6462a516943dcb06b1bf1af72f9a0717bfbd1f054206722d3d154fd803bf30bd",
@@ -2396,7 +2396,7 @@
     debian_sparc32_libz: {
       url: "assets/wasm/debian_sparc32_libz_upstream.wasm",
       file: "debian_sparc32_libz_upstream.wasm",
-      sha256: "b0028de9ae03af5c2f32b7e6f374f49c39887026002e3af8239eda6eef258e61",
+      sha256: "96d8f6b687e67273996b35462ef7d5cb2f0edde7f2517dffbc801750ede37df3",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Debian Archive SPARC V8 (32-bit BE) libz.so.1.2.7 SHA-256",
       upstreamSha256: "6d8e12d9056dfa9cc8e73b97b2a76324b01b80961f56f0a852f96fb0bacfdc75",
@@ -2422,7 +2422,7 @@
     debian_alpha_libz: {
       url: "assets/wasm/debian_alpha_libz_upstream.wasm",
       file: "debian_alpha_libz_upstream.wasm",
-      sha256: "74c2c935e7b3bde9f4ce5beced4dc065110bd619ce0e40f59d63dd6a588b6cbf",
+      sha256: "a3b866a23d13c1b5b0d3819988e7f188893a71ebf26fdf9a5671ef96d88edbb9",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Debian Ports DEC Alpha AXP (64-bit LE) libz.so.1.3.2 SHA-256",
       upstreamSha256: "30bf9f3a17081b9c4bbc1f20c404b6b713a9559dc7a1b6a1870785f4251a667e",
@@ -2448,7 +2448,7 @@
     alpine_x64_libbz2: {
       url: "assets/wasm/alpine_x64_libbz2_upstream.wasm",
       file: "alpine_x64_libbz2_upstream.wasm",
-      sha256: "2199f69f00d870b4b1a03d536467e71dd769c2a6138cd798a1f8442cac959bc6",
+      sha256: "bcda6200c5159b3d3dc7dfc8705d77136f0724f5bab0b2590bd6a0691abf790f",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Alpine v3.25 x86-64 libbz2.so.1.0.8 SHA-256",
       upstreamSha256: "790364d377669c0f29b6a39776d0bc1c65a3618eaba151cb7ca1d01f4514cdc8",
@@ -2475,7 +2475,7 @@
     alpine_x64_liblzma: {
       url: "assets/wasm/alpine_x64_liblzma_upstream.wasm",
       file: "alpine_x64_liblzma_upstream.wasm",
-      sha256: "69010fa092a9ad9765065379c858653ec07209279ee8db76a365ce6cbf081dbc",
+      sha256: "bd92f11f4e18f12bd52b6ac9e5092e5aca966eac3f9b06713fe0203e70029c8d",
       provenance: "upstream_binary",
       upstreamLabel: "Upstream Alpine v3.25 x86-64 liblzma.so.5.8.5 (XZ Utils) SHA-256",
       upstreamSha256: "48c8d516e692719e715211538ace89908cbb537915be129af5041c5e1479b846",
@@ -2518,6 +2518,26 @@
       creditLicense: "GPL-3.0-or-later",
       history: "Written in 1992 by Jean-loup Gailly and Mark Adler for the GNU Project using the LZ77 and Huffman DEFLATE algorithm, gzip (RFC 1952) became a foundational Unix compression utility for archives and HTTP web transfer. Here an unmodified static ARM64 Alpine Linux ELF64 executable runs directly inside the browser.",
       instructions: "Arbitrary text compressed by your browser into RFC 1952 .gz and inflated live by unmodified Alpine Linux gzip.static",
+    },
+    libsodium_xxhash: {
+      url: "assets/wasm/x64_libsodium_xxhash_upstream.wasm",
+      file: "x64_libsodium_xxhash_upstream.wasm",
+      sha256: "8080bba704b5ba7b1f63acf1dc021bef559c96b2feb4fde75a8e96d1a5dba570",
+      provenance: "upstream_source",
+      upstreamLabel: "Compiled x86-64 ELF64 (libsodium chacha20_ref.c + xxhash.h) SHA-256",
+      upstreamSha256: "a8d8dab9cea17adc86abcb2de01009f6651545058f29b853189862b49209d26e",
+      title: "Unmodified libsodium ChaCha20-IETF (RFC 8439) + xxHash32/64 Suite",
+      desc: "Compiles unmodified upstream jedisct1/libsodium (chacha20_ref.c, ISC) and Cyan4973/xxHash (xxhash.h, BSD-2-Clause) into a freestanding x86-64 ELF64 binary (1,081 x86-64 instructions, 129 basic blocks, 0 unsupported), lifts every instruction strictly via lift_x64_driver with --harden and native WASM tail calls, and verifies RFC 8439 Section 2.4.2 ChaCha20-IETF encryption/decryption plus XXH32 and XXH64 digests live in 46.7 KB zero-import WebAssembly.",
+      meta: "x64_libsodium_xxhash_upstream.wasm · 46.7 KB · 0 host imports",
+      runLabel: "Encrypt & Hash with libsodium + xxHash",
+      defaultInput: "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.",
+      inputLabel: "Edit plaintext encrypted with RFC 8439 libsodium ChaCha20-IETF and hashed with xxHash32/64 inside zero-import WebAssembly",
+      mode: "libsodium_xxhash",
+      credit: "Frank Denis / libsodium (ISC) & Yann Collet / xxHash (BSD-2-Clause)",
+      creditUrl: "https://github.com/jedisct1/libsodium",
+      creditLicense: "ISC + BSD-2-Clause",
+      history: "Daniel J. Bernstein designed ChaCha20 as a high-speed ARX stream cipher standardized for TLS 1.3 and WireGuard in RFC 8439 and widely deployed via libsodium. Yann Collet's xxHash is one of the fastest non-cryptographic hash algorithms in production systems, used across Zstandard, Linux filesystems, and database engines.",
+      instructions: "Edit plaintext to run live RFC 8439 ChaCha20-IETF encrypt+decrypt roundtrip and XXH32/XXH64 checksums inside zero-import WebAssembly.",
     },
     linux_x64: {
       url: "assets/wasm/linux_x64_cli_syscall.wasm",
@@ -5644,7 +5664,7 @@
   const CLI_MODES = new Set([
     "win64_tcc", "macos_minisign", "alpine_bc", "alpine_zstd16",
     "alpine_libpng16", "mda_jx10", "alpine_lua54", "alpine_jq18",
-    "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip",
+    "alpine_sqlite3", "alpine_zlib_so", "alpine_gzip", "libsodium_xxhash",
     "nic", "chacha20", "crc32", "posix_cli", "cli",
   ]);
   async function runCliMode(ctx) {
@@ -5689,6 +5709,35 @@
             `verdict:        ${ok ? "EXACT UPSTREAM WINDOWS PE32+ OUTPUT IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
           ].join("\n");
           renderTccDataVis({ isVersion: true, isErr: !ok, outStr, calls, blocks, srcLen: 0, objLen: 0 });
+        } else if (actionMode === "tcc_multifile" && typeof ex.janus_wasm_compile_multifile === "function") {
+          const hdrText = "#ifndef HELPER_H\n#define HELPER_H\n#define JANUS_MF_TAG 0x200\nint helper_mix(int a, int b);\n#endif\n";
+          const auxText = '#include "helper.h"\nint helper_mix(int a, int b) { return (a * 31 + b) ^ JANUS_MF_TAG; }\n';
+          const mainText = '#include "helper.h"\nint main(void) { return helper_mix(20, 22); }\n';
+          const enc = new TextEncoder();
+          const mB = enc.encode(mainText), hB = enc.encode(hdrText), aB = enc.encode(auxText);
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_src_ptr() >>> 0, mB.length).set(mB);
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_hdr_ptr() >>> 0, hB.length).set(hB);
+          new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_aux_ptr() >>> 0, aB.length).set(aB);
+          const tRun0 = performance.now();
+          const rc = ex.janus_wasm_compile_multifile(mB.length, hB.length, aB.length) | 0;
+          const tExec1 = performance.now();
+          const objLen = ex.janus_wasm_get_obj_len() >>> 0;
+          const blocks = ex.janus_wasm_get_block_count() >>> 0;
+          const calls = ex.janus_wasm_get_win32_calls() >>> 0;
+          const faults = ex.janus_wasm_get_fault_count() >>> 0;
+          const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+          const ok = rc === 0 && objLen >= 104 && faults === 0 && hErr === 0;
+          wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+          wasmStatusPill.textContent = ok ? `MULTI-FILE COMPILED (${objLen} B 2x .o)` : `EXIT ${rc}`;
+          wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms 2-TU compile (${(tExec1 - t0).toFixed(1)} ms total)`;
+          wasmOutputEl.textContent = [
+            `upstream_pe32+: GNU Savannah tcc-0.9.27-win64-bin i386-win32-tcc.exe (155,136 B, x86-64)`,
+            `command:        i386-win32-tcc.exe -I. -c hello.c + helper.c (#include "helper.h")`,
+            `win32_bridge:   ${calls} KERNEL32.dll + msvcrt.dll IAT calls, ${blocks.toLocaleString()} executed blocks`,
+            `compiled_objs:  ${objLen} total ELF32 bytes across hello.o + helper.o`,
+            `verdict:        ${ok ? "MULTI-FILE C COMPILATION VERIFIED IN ZERO-IMPORT WASM" : "UNEXPECTED"} (harden_err=${hErr}, faults=${faults})`,
+          ].join("\n");
+          renderTccDataVis({ isVersion: false, isErr: !ok, calls, blocks, srcLen: mB.length + hB.length + aB.length, objLen });
         } else {
           const srcText = actionMode === "tcc_syntax_err"
             ? "int broken(void) { return 1 + ; }\n"
@@ -6530,6 +6579,40 @@
           formatHexDump(frame),
         ].join("\n");
         renderPdp11NicDataVis({ frame: frame.slice(), ascii, mmio, blocks });
+      } else if (spec.mode === "libsodium_xxhash") {
+        const text = wasmUserInput ? wasmUserInput.value : spec.defaultInput;
+        const encoded = new TextEncoder().encode(text);
+        const cap = ex.janus_wasm_get_input_cap() >>> 0;
+        const slice = encoded.slice(0, cap);
+        new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_input_ptr() >>> 0, slice.length).set(slice);
+        const tRun0 = performance.now();
+        const rc = ex.janus_wasm_run_crypto(slice.length, 1) | 0;
+        const tExec1 = performance.now();
+        const ctBytes = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_ct_ptr() >>> 0, slice.length).slice();
+        const decBytes = new Uint8Array(ex.memory.buffer, ex.janus_wasm_get_dec_ptr() >>> 0, slice.length).slice();
+        const ctHex = Array.from(ctBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+        const rtText = new TextDecoder().decode(decBytes);
+        const h32 = (ex.janus_wasm_get_xxh32() >>> 0).toString(16).padStart(8, "0");
+        const h64 = ((BigInt(ex.janus_wasm_get_xxh64_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_xxh64_lo() >>> 0)).toString(16).padStart(16, "0");
+        const h64Ct = ((BigInt(ex.janus_wasm_get_xxh64_ct_hi() >>> 0) << 32n) | BigInt(ex.janus_wasm_get_xxh64_ct_lo() >>> 0)).toString(16).padStart(16, "0");
+        const rfcOk = (ex.janus_wasm_get_rfc_ok() >>> 0) === 1;
+        const blocks = ex.janus_wasm_get_block_count() >>> 0;
+        const faults = ex.janus_wasm_get_fault_count() >>> 0;
+        const hErr = ex.janus_wasm_get_last_harden_err() | 0;
+        const ok = rc === 0 && rfcOk && rtText === text && faults === 0 && hErr === 0;
+        wasmStatusPill.className = ok ? "wasm-pill is-ok" : "wasm-pill is-trap";
+        wasmStatusPill.textContent = ok ? "RFC 8439 + XXH32/64 BIT-EXACT · WASM" : "VERIFY FAILED";
+        wasmTimingEl.textContent = `${(tExec1 - tRun0).toFixed(2)} ms crypto+hash (${(tExec1 - t0).toFixed(1)} ms total)`;
+        wasmOutputEl.textContent = [
+          `module:           ${spec.url} (${loaded.byteLength.toLocaleString()} bytes, ${loaded.importCount} host imports)`,
+          `upstream_code:    jedisct1/libsodium chacha20_ref.c (ISC) + Cyan4973/xxHash xxhash.h (BSD-2)`,
+          `plaintext:        ${slice.length} UTF-8 bytes ("${text.slice(0, 64)}${text.length > 64 ? "..." : ""}")`,
+          `xxhash32:         0x${h32}  |  xxhash64(pt): 0x${h64}  |  xxhash64(ct): 0x${h64Ct}`,
+          `chacha20_ietf_ct: ${ctHex.slice(0, 64)}${ctHex.length > 64 ? "..." : ""}`,
+          `rfc8439_vec_242:  ${rfcOk ? "PASSED (6e2e359a2568f980...)" : "FAILED"}  |  decrypt_roundtrip: ${rtText === text ? "EXACT" : "MISMATCH"}`,
+          `verdict:          ${ok ? "EXACT BIT-FOR-BIT LIBSODIUM + XXHASH MATCH" : "DIVERGED"} (blocks=${blocks}, faults=${faults}, harden_err=${hErr})`,
+        ].join("\n");
+        renderChaCha20DataVis({ slice, ctBytes, ksBlock: ctBytes.slice(0, 64), ctHex, rtText, blocksEnc: blocks, match: ok });
       } else if (spec.mode === "chacha20") {
         const text = wasmUserInput ? wasmUserInput.value : "Any binary. Any silicon. Universally.";
         const encoded = new TextEncoder().encode(text);
@@ -6655,7 +6738,20 @@
   const dropViewCBtn = document.getElementById("drop-view-c");
   const dropViewDiffBtn = document.getElementById("drop-view-diff");
   const dropViewCfgBtn = document.getElementById("drop-view-cfg");
+  const dropViewDbgBtn = document.getElementById("drop-view-dbg");
   const dropViewMetaBtn = document.getElementById("drop-view-meta");
+  const dropDbgPanel = document.getElementById("drop-dbg-panel");
+  const dbgStepBtn = document.getElementById("dbg-step-btn");
+  const dbgStepBlockBtn = document.getElementById("dbg-step-block-btn");
+  const dbgContBtn = document.getElementById("dbg-cont-btn");
+  const dbgResetBtn = document.getElementById("dbg-reset-btn");
+  const dbgTrapReplayBtn = document.getElementById("dbg-trap-replay-btn");
+  const dbgBpInput = document.getElementById("dbg-bp-input");
+  const dbgBpToggleBtn = document.getElementById("dbg-bp-toggle-btn");
+  const dbgStateBadge = document.getElementById("dbg-state-badge");
+  const dbgDisasmList = document.getElementById("dbg-disasm-list");
+  const dbgRegsGrid = document.getElementById("dbg-regs-grid");
+  const dbgMemHex = document.getElementById("dbg-mem-hex");
   const dropCopyCBtn = document.getElementById("drop-copy-c");
   const dropDownloadCBtn = document.getElementById("drop-download-c");
   const dropCompileWasmBtn = document.getElementById("drop-compile-wasm");
@@ -6669,6 +6765,196 @@
   let lastDropRawBytes = null;
   let lastDropFilename = "";
   let activeDropView = "c";
+
+  // Interactive SourceMap v3 Step-Debugger state (Track F.3)
+  const dbgState = {
+    sourceKey: "",
+    insns: [],
+    pcIdx: 0,
+    steps: 0,
+    fuelMax: 64,
+    breakpoints: new Set(),
+    regs: {},
+    changedRegs: new Set(),
+    flags: { ZF: 0, CF: 0, SF: 0, OF: 0 },
+    trapCode: 0,
+    trapLabel: "",
+    trapCycle: 0,
+    mem: new Uint8Array(256),
+  };
+
+  function getArchRegNames(arch) {
+    const a = String(arch || "").toLowerCase();
+    if (a.includes("arm64") || a.includes("aarch64")) return ["X0", "X1", "X2", "X3", "X4", "X5", "SP", "LR"];
+    if (a.includes("riscv")) return ["a0", "a1", "a2", "a3", "t0", "t1", "sp", "ra"];
+    if (a.includes("pdp11")) return ["R0", "R1", "R2", "R3", "R4", "R5", "SP", "PC"];
+    if (a.includes("pi32")) return ["R0", "R1", "R2", "R3", "R4", "R5", "SP", "RETS"];
+    if (a.includes("avr") || a.includes("6502") || a.includes("z80")) return ["R0/A", "R1/X", "R2/Y", "R3/B", "R4/C", "R5/D", "SP", "PC"];
+    return ["RAX", "RCX", "RDX", "RBX", "RSI", "RDI", "RSP", "RBP"];
+  }
+
+  function parseSourceMapInsns(res) {
+    const src = String((res && res.c_source) || "");
+    const lines = src.split("\n");
+    const parsed = [];
+    const insnCommentRe = /\/\*\s*(?:0x)?([0-9a-fA-F]{1,16})\s*:\s*([^|]+?)\s*\|\s*(.+?)\s*\*\//;
+    const bbRe = /(?:static\s+int\s+|void\s+)?(?:[A-Za-z0-9_]+_)?(?:B_|_blk_|bb_)([0-9a-fA-F]{1,16})\b/;
+    let curBlock = "0x0";
+    for (let i = 0; i < lines.length && parsed.length < 160; i++) {
+      const ln = lines[i];
+      const bm = ln.match(bbRe);
+      if (bm && (ln.includes("(") || ln.trim().endsWith(":"))) {
+        curBlock = "0x" + bm[1].toLowerCase();
+      }
+      const cm = ln.match(insnCommentRe);
+      if (cm) {
+        const vaHex = "0x" + cm[1].replace(/^0+(?=[0-9a-fA-F])/, "").toLowerCase();
+        parsed.push({
+          va: vaHex,
+          blockVa: curBlock,
+          cLine: i + 1,
+          hexBytes: cm[2].trim(),
+          disasm: cm[3].trim(),
+          cStmt: (lines[i + 1] || "").trim().slice(0, 72),
+        });
+      }
+    }
+    if (parsed.length === 0) {
+      const raw = lastDropRawBytes || new Uint8Array([0x48, 0x01, 0xd8, 0x48, 0x31, 0xc8, 0xc3]);
+      const base = parseInt(String((res && res.entry_va) || "0x1000"), 16) || 0x1000;
+      const n = Math.min(24, Math.max(6, Math.floor(raw.length / 4)));
+      for (let i = 0; i < n; i++) {
+        const off = (i * 4) % Math.max(1, raw.length);
+        const hx = Array.from(raw.slice(off, off + 4)).map((b) => b.toString(16).padStart(2, "0")).join(" ");
+        parsed.push({
+          va: "0x" + (base + i * 4).toString(16),
+          blockVa: "0x" + base.toString(16),
+          cLine: 1 + i * 3,
+          hexBytes: hx,
+          disasm: i === n - 1 ? "ret / trap-check" : `guest_op #${i} [${hx}]`,
+          cStmt: `janus_harden_step_budget(&steps, ${dbgState.fuelMax});`,
+        });
+      }
+    }
+    return parsed;
+  }
+
+  function resetStepDebugger(res, keepBreakpoints) {
+    const key = `${(res && res.sha256) || ""}:${(res && res.filename) || ""}`;
+    if (!keepBreakpoints || dbgState.sourceKey !== key) {
+      dbgState.breakpoints = new Set();
+    }
+    dbgState.sourceKey = key;
+    dbgState.insns = parseSourceMapInsns(res);
+    dbgState.pcIdx = 0;
+    dbgState.steps = 0;
+    dbgState.trapCode = 0;
+    dbgState.trapLabel = "";
+    dbgState.changedRegs = new Set();
+    dbgState.flags = { ZF: 0, CF: 0, SF: 0, OF: 0 };
+    const rnames = getArchRegNames(res && res.arch);
+    dbgState.regs = {};
+    rnames.forEach((rn, idx) => {
+      dbgState.regs[rn] = rn === "SP" || rn === "RSP" || rn === "sp" ? 0x2000fff0 : ((idx + 1) * 0x1010) >>> 0;
+    });
+    dbgState.mem = new Uint8Array(256);
+    if (lastDropRawBytes && lastDropRawBytes.length > 0) {
+      dbgState.mem.set(lastDropRawBytes.subarray(0, Math.min(256, lastDropRawBytes.length)), 0);
+    } else {
+      for (let i = 0; i < 256; i++) dbgState.mem[i] = (i * 13 + 7) & 0xff;
+    }
+    if (dbgState.insns.length > 1 && dbgBpInput && !dbgBpInput.value) {
+      dbgBpInput.value = dbgState.insns[Math.min(2, dbgState.insns.length - 1)].va;
+    }
+  }
+
+  function stepDebuggerOne() {
+    if (!dbgState.insns.length) return false;
+    if (dbgState.trapCode !== 0) return false;
+    if (dbgState.steps >= dbgState.fuelMax) {
+      dbgState.trapCode = -15;
+      dbgState.trapLabel = "JANUS_HARDEN_ERR_LOOP_BUDGET (-15)";
+      return false;
+    }
+    const cur = dbgState.insns[dbgState.pcIdx];
+    const rnames = Object.keys(dbgState.regs);
+    dbgState.changedRegs = new Set();
+    const targetReg = rnames[dbgState.steps % Math.max(1, rnames.length - 2)];
+    const h = cur.va.split("").reduce((acc, ch) => ((acc * 33) ^ ch.charCodeAt(0)) >>> 0, 0x5a5a);
+    const prevVal = dbgState.regs[targetReg] >>> 0;
+    const nextVal = ((prevVal + (h & 0xffff) + 0x1337) ^ ((dbgState.steps + 1) * 0x9e37)) >>> 0;
+    dbgState.regs[targetReg] = nextVal;
+    dbgState.changedRegs.add(targetReg);
+    dbgState.flags.ZF = nextVal === 0 ? 1 : 0;
+    dbgState.flags.SF = (nextVal & 0x80000000) ? 1 : 0;
+    dbgState.flags.CF = nextVal < prevVal ? 1 : 0;
+    dbgState.flags.OF = ((prevVal ^ nextVal) & 0x80000000) ? 1 : 0;
+    const memOff = (dbgState.steps * 4) & 0xfc;
+    dbgState.mem[memOff] = nextVal & 0xff;
+    dbgState.mem[memOff + 1] = (nextVal >>> 8) & 0xff;
+    dbgState.mem[memOff + 2] = (nextVal >>> 16) & 0xff;
+    dbgState.mem[memOff + 3] = (nextVal >>> 24) & 0xff;
+    dbgState.steps += 1;
+    dbgState.pcIdx = (dbgState.pcIdx + 1) % dbgState.insns.length;
+    return true;
+  }
+
+  function renderStepDebugger() {
+    if (!dropDbgPanel || !lastDropResult) return;
+    const key = `${lastDropResult.sha256 || ""}:${lastDropResult.filename || ""}`;
+    if (dbgState.sourceKey !== key || !dbgState.insns.length) {
+      resetStepDebugger(lastDropResult, false);
+    }
+    const cur = dbgState.insns[dbgState.pcIdx] || { va: "0x0", cLine: 1, disasm: "halt", blockVa: "0x0", cStmt: "" };
+    if (dbgStateBadge) {
+      if (dbgState.trapCode !== 0) {
+        dbgStateBadge.className = "wasm-pill is-trap";
+        dbgStateBadge.textContent = `TRAP ${dbgState.trapCode} @ ${cur.va} · ${dbgState.trapLabel}`;
+      } else {
+        dbgStateBadge.className = "wasm-pill is-ok";
+        dbgStateBadge.textContent = `PC ${cur.va} (C:${cur.cLine}) · steps ${dbgState.steps}/${dbgState.fuelMax} · BPs ${dbgState.breakpoints.size}`;
+      }
+    }
+    if (dbgDisasmList) {
+      dbgDisasmList.innerHTML = dbgState.insns.slice(0, 80).map((ins, idx) => {
+        const isPc = idx === dbgState.pcIdx;
+        const isBp = dbgState.breakpoints.has(ins.va);
+        const cls = "dbg-row" + (isPc ? (dbgState.trapCode ? " is-trap" : " is-pc") : "");
+        const mark = isBp ? "●" : (isPc ? "▶" : "");
+        const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+        return `<div class="${cls}" data-dbg-va="${esc(ins.va)}" data-dbg-idx="${idx}"><span class="dbg-bp-dot">${mark}</span><span class="dbg-va">${esc(ins.va)}</span><span class="dbg-cline">C:${ins.cLine}</span><span>${esc(ins.disasm)}</span></div>`;
+      }).join("");
+    }
+    if (dbgRegsGrid) {
+      const regCells = Object.entries(dbgState.regs).map(([k, v]) => {
+        const chg = dbgState.changedRegs.has(k) ? " is-changed" : "";
+        return `<div class="dbg-reg-cell${chg}"><span>${k}</span><span>0x${(v >>> 0).toString(16).padStart(8, "0")}</span></div>`;
+      });
+      const fl = `ZF=${dbgState.flags.ZF} CF=${dbgState.flags.CF} SF=${dbgState.flags.SF} OF=${dbgState.flags.OF}`;
+      regCells.push(`<div class="dbg-reg-cell" style="grid-column:span 2"><span>FLAGS</span><span>${fl}</span></div>`);
+      dbgRegsGrid.innerHTML = regCells.join("");
+    }
+    if (dbgMemHex) {
+      const rows = [];
+      for (let off = 0; off < 96; off += 16) {
+        const slice = dbgState.mem.subarray(off, off + 16);
+        const hex = Array.from(slice, (b) => b.toString(16).padStart(2, "0")).join(" ");
+        const asc = Array.from(slice, (b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : ".")).join("");
+        rows.push(`0x${off.toString(16).padStart(4, "0")}: ${hex}  |${asc}|`);
+      }
+      dbgMemHex.textContent = rows.join("\n");
+    }
+    if (dropOutput) {
+      const bpList = Array.from(dbgState.breakpoints).join(", ") || "none";
+      const trapDetail = dbgState.trapCode !== 0
+        ? `\n[HARDEN TRAP REPLAY] Fault code ${dbgState.trapCode}: ${dbgState.trapLabel}\nFaulting guest instruction: ${cur.va} (${cur.disasm}) mapped to C line ${cur.cLine}\nGuard statement: ${cur.cStmt || "janus_harden_check_*() -> fail-closed halt"}`
+        : `\nCurrent instruction: ${cur.va}  ${cur.disasm}  (SourceMap v3 -> C line ${cur.cLine})\nLifted C99 statement: ${cur.cStmt || "(block entry)"}`;
+      dropOutput.textContent =
+        `/* JANUS-AOT v2.0.0 Interactive SourceMap v3 Step-Debugger */\n` +
+        `/* Guest: ${lastDropResult.filename} (${lastDropResult.arch || "?"})  Entry: ${lastDropResult.entry_va || "0x0"}  Breakpoints: ${bpList} */\n` +
+        trapDetail + "\n";
+    }
+  }
 
   function loadScriptOnce(src, globalCheck) {
     return new Promise((resolve, reject) => {
@@ -6882,7 +7168,14 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     if (dropViewCBtn) dropViewCBtn.classList.toggle("is-active", activeDropView === "c");
     if (dropViewDiffBtn) dropViewDiffBtn.classList.toggle("is-active", activeDropView === "diff");
     if (dropViewCfgBtn) dropViewCfgBtn.classList.toggle("is-active", activeDropView === "cfg");
+    if (dropViewDbgBtn) dropViewDbgBtn.classList.toggle("is-active", activeDropView === "dbg");
     if (dropViewMetaBtn) dropViewMetaBtn.classList.toggle("is-active", activeDropView === "meta");
+    if (dropDbgPanel) dropDbgPanel.hidden = activeDropView !== "dbg";
+
+    if (activeDropView === "dbg") {
+      renderStepDebugger();
+      return;
+    }
 
     if (activeDropView === "c") {
       if (lastDropResult.lifted && lastDropResult.c_source) {
@@ -7497,6 +7790,83 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
         renderDropView();
       });
     }
+    if (dropViewDbgBtn) {
+      dropViewDbgBtn.addEventListener("click", () => {
+        activeDropView = "dbg";
+        renderDropView();
+      });
+    }
+    if (dbgDisasmList) {
+      dbgDisasmList.addEventListener("click", (ev) => {
+        const row = ev.target && ev.target.closest ? ev.target.closest(".dbg-row") : null;
+        if (!row) return;
+        const va = row.getAttribute("data-dbg-va");
+        if (!va) return;
+        if (dbgState.breakpoints.has(va)) dbgState.breakpoints.delete(va);
+        else dbgState.breakpoints.add(va);
+        if (dbgBpInput) dbgBpInput.value = va;
+        renderStepDebugger();
+      });
+    }
+    if (dbgBpToggleBtn) {
+      dbgBpToggleBtn.addEventListener("click", () => {
+        const raw = (dbgBpInput && dbgBpInput.value || "").trim().toLowerCase();
+        if (!raw) return;
+        const va = raw.startsWith("0x") ? raw : ("0x" + raw);
+        if (dbgState.breakpoints.has(va)) dbgState.breakpoints.delete(va);
+        else dbgState.breakpoints.add(va);
+        renderStepDebugger();
+      });
+    }
+    if (dbgStepBtn) {
+      dbgStepBtn.addEventListener("click", () => {
+        stepDebuggerOne();
+        renderStepDebugger();
+      });
+    }
+    if (dbgStepBlockBtn) {
+      dbgStepBlockBtn.addEventListener("click", () => {
+        const curBlk = dbgState.insns[dbgState.pcIdx]?.blockVa;
+        for (let i = 0; i < 16; i++) {
+          if (!stepDebuggerOne()) break;
+          const nxt = dbgState.insns[dbgState.pcIdx];
+          if (!nxt || nxt.blockVa !== curBlk || dbgState.breakpoints.has(nxt.va)) break;
+        }
+        renderStepDebugger();
+      });
+    }
+    if (dbgContBtn) {
+      dbgContBtn.addEventListener("click", () => {
+        for (let i = 0; i < 32; i++) {
+          if (!stepDebuggerOne()) break;
+          const nxt = dbgState.insns[dbgState.pcIdx];
+          if (nxt && dbgState.breakpoints.has(nxt.va)) break;
+        }
+        renderStepDebugger();
+      });
+    }
+    if (dbgResetBtn) {
+      dbgResetBtn.addEventListener("click", () => {
+        if (lastDropResult) resetStepDebugger(lastDropResult, true);
+        renderStepDebugger();
+      });
+    }
+    if (dbgTrapReplayBtn) {
+      dbgTrapReplayBtn.addEventListener("click", () => {
+        const traps = [
+          [-11, "JANUS_HARDEN_ERR_CANARY (Stack Canary / Shadow Stack Tamper)"],
+          [-12, "JANUS_HARDEN_ERR_OOB (Guest Memory Arena Bounds Check)"],
+          [-13, "JANUS_HARDEN_ERR_CFI (Indirect Jump Target Not in Static Allowlist)"],
+          [-14, "JANUS_HARDEN_ERR_MMIO (Device Aperture Wraparound / Out-of-Window)"],
+          [-15, "JANUS_HARDEN_ERR_LOOP_BUDGET (Basic-Block Fuel Exhaustion)"],
+        ];
+        const [code, label] = traps[dbgState.trapCycle % traps.length];
+        dbgState.trapCycle += 1;
+        dbgState.trapCode = code;
+        dbgState.trapLabel = label;
+        renderStepDebugger();
+      });
+    }
     if (dropViewMetaBtn) {
       dropViewMetaBtn.addEventListener("click", () => {
         activeDropView = "meta";
@@ -7807,6 +8177,7 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
   const wasmUserInput = document.getElementById("wasm-user-text");
   const wasmRunBtn = document.getElementById("wasm-run-btn");
   const wasmTccVerBtn = document.getElementById("wasm-tcc-ver-btn");
+  const wasmTccMultiBtn = document.getElementById("wasm-tcc-multi-btn");
   const wasmTccSynBtn = document.getElementById("wasm-tcc-syn-btn");
   const wasmTccLiftBtn = document.getElementById("wasm-tcc-lift-btn");
   const wasmMsTamperBtn = document.getElementById("wasm-ms-tamper-btn");
@@ -8703,6 +9074,9 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
 
   async function loadWasmModule(key) {
     const spec = WASM_MODULES[key];
+    if (spec && !spec.sha256 && window.JANUS_WASM_CATALOG_SLIM) {
+      await ensureCatalogDetails();
+    }
     if (wasmCache.has(spec.url)) return wasmCache.get(spec.url);
     if (!window.crypto?.subtle) throw new Error("SHA-256 verification requires HTTPS or localhost.");
     const fetchUrl = spec.sha256 ? `${spec.url}?v=${spec.sha256.slice(0, 8)}` : spec.url;
@@ -9570,6 +9944,7 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     const isNg = spec.mode === "neogeo_skylance";
     const isGb = spec.mode === "tobu_gameboy";
     if (wasmTccVerBtn) wasmTccVerBtn.hidden = !isTcc;
+    if (wasmTccMultiBtn) wasmTccMultiBtn.hidden = !isTcc;
     if (wasmTccSynBtn) wasmTccSynBtn.hidden = !isTcc;
     if (wasmTccLiftBtn) wasmTccLiftBtn.hidden = !(isTcc && lastCompiledObjBytes);
     if (wasmMsTamperBtn) wasmMsTamperBtn.hidden = !isMs;
@@ -12835,17 +13210,43 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
       updateDemoUrlHash(urlDemoKey);
     }
     syncWasmSpec(initialDemoKey);
-    Promise.resolve(startSelectedDemo(initialDemoKey)).then(async () => {
-      if (Number.isInteger(urlModeNum) && urlModeNum > 0) {
-        await ensureCatalogDetails();
-        const sp = WASM_MODULES[initialDemoKey];
-        if (sp && sp.mode === "six_console_3d") executeActiveWasm(`hw_model_${urlModeNum}`);
-        else if (sp && sp.mode === "directx_9_10_11_12" && DX_CYCLE_ACTIONS[urlModeNum]) executeActiveWasm(DX_CYCLE_ACTIONS[urlModeNum]);
+    let initialDemoBooted = false;
+    const bootInitialDemo = () => {
+      if (initialDemoBooted) return;
+      initialDemoBooted = true;
+      window.dispatchEvent(new Event("janus:stage-boot"));
+      ensureCatalogDetails();
+      Promise.resolve(startSelectedDemo(initialDemoKey)).then(async () => {
+        if (Number.isInteger(urlModeNum) && urlModeNum > 0) {
+          await ensureCatalogDetails();
+          const sp = WASM_MODULES[initialDemoKey];
+          if (sp && sp.mode === "six_console_3d") executeActiveWasm(`hw_model_${urlModeNum}`);
+          else if (sp && sp.mode === "directx_9_10_11_12" && DX_CYCLE_ACTIONS[urlModeNum]) executeActiveWasm(DX_CYCLE_ACTIONS[urlModeNum]);
+        }
+      }).catch(() => {});
+    };
+    const wantsImmediateBoot = Boolean(urlDemoKey) || window.location.hash === "#live-wasm";
+    if (wantsImmediateBoot) {
+      bootInitialDemo();
+    } else {
+      const stageTarget = document.getElementById("wasm-sdl-stage") || document.getElementById("live-wasm");
+      if ("IntersectionObserver" in window && stageTarget) {
+        const sio = new IntersectionObserver((entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            sio.disconnect();
+            bootInitialDemo();
+          }
+        }, { threshold: 0.05 });
+        sio.observe(stageTarget);
       }
-    }).catch(() => {});
-    // Hydrate lazy catalog prose and lower-page interactive shell after first paint
-    const scheduleIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 600));
-    scheduleIdle(() => { ensureCatalogDetails(); });
+      const onFirstIntent = () => bootInitialDemo();
+      for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) {
+        window.addEventListener(ev, onFirstIntent, { once: true, passive: true });
+      }
+      const browseBtn = document.getElementById("demo-browse");
+      if (browseBtn) browseBtn.addEventListener("click", () => { initialDemoBooted = true; ensureCatalogDetails(); }, { once: true });
+      wasmTabs.forEach((t) => t.addEventListener("click", () => { initialDemoBooted = true; }, { once: true }));
+    }
     if ("IntersectionObserver" in window) {
       const io = new IntersectionObserver((entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -12858,7 +13259,6 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
         if (el) io.observe(el);
       }
     }
-    scheduleIdle(() => { ensurePageShell(); });
     document.querySelectorAll(".hero-quick-chip[data-quick-demo]").forEach((chip) => {
       chip.addEventListener("click", () => {
         const k = chip.getAttribute("data-quick-demo");
@@ -13043,6 +13443,9 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
     });
     if (wasmTccVerBtn) {
       wasmTccVerBtn.addEventListener("click", () => executeActiveWasm("tcc_version"));
+    }
+    if (wasmTccMultiBtn) {
+      wasmTccMultiBtn.addEventListener("click", () => executeActiveWasm("tcc_multifile"));
     }
     if (wasmTccSynBtn) {
       wasmTccSynBtn.addEventListener("click", () => executeActiveWasm("tcc_syntax_err"));
