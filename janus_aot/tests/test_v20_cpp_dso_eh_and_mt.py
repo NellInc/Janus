@@ -74,7 +74,8 @@ def _find_chrome() -> str | None:
 
 
 LIBCALC_CPP = r"""
-#include <stdint.h>
+typedef unsigned long long uint64_t;
+typedef unsigned int uint32_t;
 
 struct CalcRuntimeError {
     const char *msg;
@@ -98,7 +99,8 @@ extern "C" int libcalc_divide(int a, int b) {
 """
 
 APP_MAIN_CPP = r"""
-#include <stdint.h>
+typedef unsigned long long uint64_t;
+typedef unsigned int uint32_t;
 
 struct CalcRuntimeError {
     const char *msg;
@@ -164,8 +166,10 @@ def test_v20_real_cpp_so_cross_dso_eh_copy_reloc_and_tls(tmp_path: Path) -> None
     )
     subprocess.run(
         [
-            lld, "-m", "elf_x86_64", "--dynamic-linker=/lib64/ld-linux-x86-64.so.2",
+            lld, "-m", "elf_x86_64", "-no-pie", "--dynamic-linker=/lib64/ld-linux-x86-64.so.2",
             "--export-dynamic", "-e", "app_entry", "--unresolved-symbols=ignore-all",
+            "--defsym=__gxx_personality_v0=0x400100",
+            "--defsym=_ZTVN10__cxxabiv117__class_type_infoE=0x400200",
             "-rpath", "$ORIGIN", str(app_o), str(lib_so), "-o", str(app_elf),
         ],
         check=True,

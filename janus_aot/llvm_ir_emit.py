@@ -224,7 +224,7 @@ class _IrBuilder:
 
     def tmp(self, hint: str = "t") -> str:
         self.tmp_id += 1
-        return f"%{hint}{self.tmp_id}"
+        return f"%{hint}_{self.tmp_id}"
 
     def emit(self, line: str) -> None:
         self.lines.append(line)

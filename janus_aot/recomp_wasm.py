@@ -230,6 +230,7 @@ def compile_lifted_c_to_wasm(
             "-mbulk-memory",
             "-msign-ext",
             "-mnontrapping-fptoint",
+            "-DJANUS_NO_MUSTTAIL=1",
             "-Wall",
             "-Wextra",
             "-Wno-unused-function",
