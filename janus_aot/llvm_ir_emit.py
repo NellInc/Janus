@@ -393,7 +393,7 @@ class _IrBuilder:
         if op.type == X.X86_OP_REG:
             p = self.xmm_ptr(XMM_REG_MAP[op.reg])
             v = self.tmp("xv")
-            self.emit(f"  {v} = load <2 x i64>, ptr {p}, align 16")
+            self.emit(f"  {v} = load <2 x i64>, ptr {p}, align 8")
             return v
         if op.type == X.X86_OP_MEM:
             return self.read_mem_v128(self.ea_expr(ins, op))
@@ -402,7 +402,7 @@ class _IrBuilder:
     def write_xmm(self, ins: cs.CsInsn, op, val: str) -> None:
         if op.type == X.X86_OP_REG:
             p = self.xmm_ptr(XMM_REG_MAP[op.reg])
-            self.emit(f"  store <2 x i64> {val}, ptr {p}, align 16")
+            self.emit(f"  store <2 x i64> {val}, ptr {p}, align 8")
         elif op.type == X.X86_OP_MEM:
             self.write_mem_v128(self.ea_expr(ins, op), val)
         else:
@@ -902,7 +902,7 @@ class _IrBuilder:
 
         if mn == "syscall":
             sc = self.tmp("sc")
-            self.emit(f"  {sc} = call fastcc i32 @janus_ll_syscall(ptr noalias %cpu, ptr noalias %mem, ptr noalias %harden)")
+            self.emit(f"  {sc} = call i32 @janus_ll_syscall(ptr noalias %cpu, ptr noalias %mem, ptr noalias %harden)")
             is_h = self.tmp("sh")
             self.emit(f"  {is_h} = icmp ne i32 {sc}, 0")
             lbl_h = f"sys_halt_{self.tmp_id}"; lbl_c = f"sys_cont_{self.tmp_id}"
@@ -1000,7 +1000,7 @@ declare i16 @llvm.fshl.i16(i16, i16, i16)
 declare i16 @llvm.fshr.i16(i16, i16, i16)
 declare i8  @llvm.fshl.i8(i8, i8, i8)
 declare i8  @llvm.fshr.i8(i8, i8, i8)
-declare fastcc i32 @janus_ll_syscall(ptr noalias, ptr noalias, ptr noalias)
+declare i32 @janus_ll_syscall(ptr noalias, ptr noalias, ptr noalias)
 
 define internal fastcc ptr @janus_ll_resolve_ptr(ptr noalias %mem, ptr noalias %harden, i64 %va, i64 %sz, i1 %is_write) alwaysinline {{
 entry:
