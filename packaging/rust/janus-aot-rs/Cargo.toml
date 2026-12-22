@@ -1,0 +1,9 @@
+[package]
+name = "janus-aot-rs"
+version = "2.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Zero-dependency Rust host SDK for JANUS-AOT: fail-closed SHA-256 verification, JNST v2 cross-runtime capsule codec, and zero-import WebAssembly binary auditor."
+repository = "https://github.com/NellInc/janus-aot"
+
+[dependencies]

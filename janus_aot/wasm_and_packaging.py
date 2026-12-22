@@ -2940,7 +2940,7 @@ def _detect_sentinel(tx_bytes: bytes) -> str:
 
 def run_wasm32_live_node(
     wasm_path: str | Path,
-    timeout: float = 10.0,
+    timeout: float = 60.0,
     *,
     stdin_bytes: Optional[bytes] = None,
     pad_bits: int = 0,

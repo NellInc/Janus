@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(janus_embed_sdk C)
+set(CMAKE_C_STANDARD 11)
+add_library(janus_embed INTERFACE)
+target_include_directories(janus_embed INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
+add_executable(janus_embed_example example_embed.c)
+target_link_libraries(janus_embed_example PRIVATE janus_embed)

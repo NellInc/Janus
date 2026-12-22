@@ -664,6 +664,13 @@ def _emit_insn_x86(
     if mn in ("nop", "fnop", "endbr32", "pause", "wait", "fwait", "sfence", "lfence", "mfence"):
         return lines, False
 
+    # Software interrupt (Linux i386 `int 0x80`, DOS `int 0x21`, NT `int 0x2e`)
+    if mn == "int" and ops and ops[0].type == X.X86_OP_IMM:
+        vec = int(ops[0].imm) & 0xFF
+        lines.append(f"    c->eip = 0x{next_va:08x}u;")
+        lines.append(f"    if (c->on_import) {{ c->on_import(c, 0xFFFF00{vec:02x}u); if (c->halted) return; }}")
+        return lines, False
+
     # Flag manipulation
     if mn == "clc":
         lines.append("    c->eflags &= ~X86_CF;")

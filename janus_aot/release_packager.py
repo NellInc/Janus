@@ -69,7 +69,7 @@ def build_release_bundle(
             [sys.executable, "-B", "-m", "build", "--wheel", "--sdist", "--no-isolation", "--outdir", str(out_p), str(stage)],
             capture_output=True,
             text=True,
-            timeout=180,
+            timeout=360,
         )
         combined = bproc.stdout + bproc.stderr
         if bproc.returncode != 0:
@@ -187,7 +187,7 @@ def verify_pass39_release_packaging() -> Dict[str, Any]:
 
 def _source_file(p: pathlib.Path) -> bool:
     return (p.name in {"LICENSE", "Dockerfile", "pyproject.toml", "CITATION.cff",
-                       ".zenodo.json", "MANIFEST.in", ".dockerignore"}
+                       ".zenodo.json", "MANIFEST.in", ".dockerignore", "py.typed"}
             or p.suffix in {".py", ".md", ".h"} and not p.name.startswith("."))
 
 

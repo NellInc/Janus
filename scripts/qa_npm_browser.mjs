@@ -150,12 +150,36 @@ async function main() {
         tamperRejected = String(e.message || e).includes("SHA-256 mismatch");
         tamperMsg = String(e.message || e);
       }
+      // 3. Test v2.1.0 JNST v2 capsule codec + SourceMap v3 VLQ + Web Worker runner
+      const capWire = await sdk.encodeCapsuleV2({
+        arch: "pdp11",
+        imageSha256: sha,
+        pc: 0x1000n,
+        stepCount: 42n,
+        ramBaseVa: 0x2000n,
+        registers: [7n, 8n],
+        ramBytes: new Uint8Array([1, 2, 3, 4]),
+      });
+      const capDec = await sdk.parseCapsuleV2(capWire, { expectedImageSha256: sha });
+      let capTamperRejected = false;
+      const capBad = capWire.slice();
+      capBad[capBad.length - 1] ^= 1;
+      try { await sdk.parseCapsuleV2(capBad); } catch (_) { capTamperRejected = true; }
+      const smHit = sdk.resolveSourceMapLine({ version: 3, sources: ["guest.s"], mappings: "AAAA;AACA" }, 2);
+      const wResp = await fetch("/pdp11_v7_1975.wasm");
+      const worker = sdk.createJanusWorker(await wResp.arrayBuffer());
+      const workerRc = await worker.call("janus_wasm_run_test");
+      worker.terminate();
       return {
         shaMatch: loaded.sha256 === sha,
         rc,
         tx: tx.trim(),
         tamperRejected,
         tamperMsg,
+        capsuleOk: capDec.verified && capDec.arch === "pdp11" && capDec.stepCount === 42n,
+        capTamperRejected,
+        sourceMapOk: Boolean(smHit && smHit.originalLine === 2),
+        workerRc,
       };
     }, expectedSha);
 
@@ -165,7 +189,11 @@ async function main() {
       uiAudit.sha256 === expectedSha &&
       sdkResult.shaMatch &&
       sdkResult.tx.includes("JANUS-UNIX-V7-PDP11-1975!") &&
-      sdkResult.tamperRejected;
+      sdkResult.tamperRejected &&
+      sdkResult.capsuleOk &&
+      sdkResult.capTamperRejected &&
+      sdkResult.sourceMapOk &&
+      sdkResult.workerRc === 60;
 
     console.log(JSON.stringify({
       passed,

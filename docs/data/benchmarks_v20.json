@@ -1145,9 +1145,319 @@
       "codesign_strict_verify": true,
       "clean_execution_ok": true,
       "verified_utc": "2026-12-21T09:11:38Z"
+    },
+    "cbmc_formal_proofs": {
+      "schema_version": 2,
+      "tool": "cbmc",
+      "cbmc_version": "6.11.0 (cbmc-6.11.0)",
+      "flags": [
+        "--bounds-check",
+        "--pointer-check",
+        "--signed-overflow-check",
+        "--undefined-shift-check",
+        "--div-by-zero-check",
+        "--unwind",
+        "20",
+        "--unwinding-assertions"
+      ],
+      "unsigned_overflow_guard_proof": {
+        "returncode": 0,
+        "passed": true,
+        "elapsed_s": 20.168,
+        "summary_line": "** 0 of 17 failed (1 iterations)",
+        "failed_checks": [],
+        "verification_failed": false
+      },
+      "passed": true,
+      "isas_verified": [
+        "x86_64",
+        "arm64",
+        "pdp11",
+        "riscv64",
+        "arm32",
+        "m68k",
+        "x86",
+        "mips_be",
+        "ppc_be",
+        "sh4",
+        "s390x",
+        "mos6502",
+        "z80",
+        "pi32v2"
+      ],
+      "isa_reports": {
+        "x86_64": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 0.604,
+          "summary_line": "** 0 of 557 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "ade37b6b2bd27b1fdfde9ea5ca2bae4ae687f9c85b19b2c1c0dc4c6d3f6712bf",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "arm64": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 22.809,
+          "summary_line": "** 0 of 325 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "bfb5a4866857359979770ba79287752db7396804146d65cb50788a674e583a42",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "pdp11": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 28.631,
+          "summary_line": "** 0 of 462 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "62be743ae3287addc3593ced00e9ff58de027e6a8f87013e2e828fad0a08cca9",
+          "cfi_targets": [
+            "0x0"
+          ]
+        },
+        "riscv64": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 16.651,
+          "summary_line": "** 0 of 332 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "21575967f9c209dd9eaa499a404ad5c425579e9cc3e0280ea7505f59a3670650",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "arm32": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 41.935,
+          "summary_line": "** 0 of 366 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "655a33efa61afed65800840b5abc87cd772aa0dddfb97f2740125cd537e56fb7",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "m68k": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 88.463,
+          "summary_line": "** 0 of 565 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "b9472d90be104b9062e599bdc47859bafc121d5b7cdc87aa9e05ffc37b7233fd",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "x86": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 80.254,
+          "summary_line": "** 0 of 583 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "b5fc8eb271b0e8dfbd5781f138639047d3d24dcda50a6e3a697e61856181ba85",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "mips_be": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 33.229,
+          "summary_line": "** 0 of 347 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "6fa085a33f461e863a307e05a7a521a76304dd21dc7bbbea0754db683a9e569b",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "ppc_be": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 12.032,
+          "summary_line": "** 0 of 330 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "53f59c2e6880a7273fdee287cdff546abd51b8b91e3401098d89fce140a79e86",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "sh4": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 18.035,
+          "summary_line": "** 0 of 342 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "f55e9ba5afaa9568e26648141baaf9a2aa5bbbf1e1a71d0e021a4f14fc0264be",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "s390x": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 21.893,
+          "summary_line": "** 0 of 353 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "a416953cead7da85aa1624c7c9d7717a633c6a1dca4cd0e22fa0c496297299ed",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "mos6502": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 23.429,
+          "summary_line": "** 0 of 553 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "127d9fa922dea1eb731590c63cb832c34c955c870e4cb9dd81575c4d5c21db25",
+          "cfi_targets": [
+            "0x8000"
+          ]
+        },
+        "z80": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 31.462,
+          "summary_line": "** 0 of 550 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "4792f0c8e68cfd98e9f9396829cbb2668769b97c5f1b07e689bd81f49931daa3",
+          "cfi_targets": [
+            "0x100"
+          ]
+        },
+        "pi32v2": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 11.251,
+          "summary_line": "** 0 of 330 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "9476b9374bd884652b43540218d6100e1b44c0219a6f858f5456eebb45d73c8f",
+          "cfi_targets": [
+            "0x10000"
+          ]
+        }
+      },
+      "mutation_counterexamples": {
+        "canary_guard_removed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 10.716,
+          "failed_checks": [
+            "[main.assertion.2] line 3597 any single-word canary tamper traps with -11: FAILURE",
+            "[main.assertion.3] line 3599 canary tamper records last_error == -11: FAILURE"
+          ]
+        },
+        "oob_guard_removed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 12.431,
+          "failed_checks": [
+            "[janus_harden_guard_buffer_write.pointer_dereference.5] line 162 dereference failure: pointer outside object bounds in dst[(signed long int)(offset + i)]: FAILURE",
+            "[main.assertion.5] line 3619 any out-of-bounds write traps with -12: FAILURE"
+          ]
+        },
+        "cfi_allowlist_bypassed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 37.954,
+          "failed_checks": [
+            "[main.assertion.6] line 3629 CFI binary search matches exact static target allowlist: FAILURE"
+          ]
+        },
+        "mmio_wraparound_removed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 62.634,
+          "failed_checks": [
+            "[main.assertion.8] line 3645 zero-size, wraparound, or out-of-window MMIO traps with -14: FAILURE"
+          ]
+        },
+        "loop_budget_disabled": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 69.219,
+          "failed_checks": [
+            "[main.assertion.10] line 3660 step exceeding fuel budget traps with -15: FAILURE"
+          ]
+        }
+      },
+      "all_5_mutants_refuted_by_cbmc": true
+    },
+    "c_runtime_fuzz": {
+      "schema_version": 2,
+      "compiler": "/opt/homebrew/opt/llvm/bin/clang",
+      "mode": "libfuzzer+asan+ubsan",
+      "duration_budget_s": 60,
+      "elapsed_s": 175.996,
+      "returncode": 0,
+      "executed_units": 41775,
+      "peak_edge_cov": 446,
+      "persistent_corpus_seeds": 52,
+      "asan_ubsan_findings": 0,
+      "passed": true,
+      "surfaces": [
+        "runtime_eh.h (FDE/callsite/action/CFI/RTTI/VEH)",
+        "runtime_signals.h (sigaction/sigaltstack/sigframe/setjmp/longjmp/fibers)",
+        "runtime_atomics_llsc.h (atomic fetch_add/CAS/LL-SC 32-64-128)",
+        "POSIX VFS path normalization invariants",
+        "ELF64/PE32+ relocation & dynamic closure loader (RELATIVE/GLOB_DAT/JUMP_SLOT/COPY/TPOFF64/DIR64)",
+        "Stateful POSIX VFS fd/symlink/path-traversal state machine",
+        "Mach-O thin/fat header & LC_SEGMENT_64 bounds parser",
+        "DWARF .eh_frame CIE/FDE + ULEB128/SLEB128 parser",
+        "JNST v2 portable binary capsule framing & bounds parser",
+        "WebAssembly 1.0 section, ULEB128, import, and export bounds auditor"
+      ]
     }
   },
   "v20_receipts_summary": [
+    {
+      "subsystem": "Multi-ISA Direct LLVM-IR (x86_64/arm64+NEON/riscv64) (v2.1.0)",
+      "receipt": "benchmarks/v21_llvm_ir_multi_isa_receipt.json",
+      "outcome": "ARM64 NEON 100k loop in 2.251 ms (5 vector ops, bit-exact fbc937a9,00000014,8203029e,00000028, -11/-13/-15 traps, mutation caught); ARM64 (6237 B) & RV64 (6247 B, exit 42, 5/5 traps) zero-import WASMs"
+    },
+    {
+      "subsystem": "14-ISA CBMC 6.11.0 Formal --harden Proofs (v2.1.0)",
+      "receipt": "benchmarks/cbmc_harden_proof_receipt.json",
+      "outcome": "6,012/6,012 properties proved across all 14 Tier-1 ISAs (x86_64/arm64/pdp11/riscv64/arm32/m68k/x86/mips_be/ppc_be/sh4/s390x/mos6502/z80/pi32v2) + unsigned overflow guard; 5/5 guard-removal mutants refuted"
+    },
+    {
+      "subsystem": "Deep External Unicorn Oracles (BE Mem/Loops, NEON, LLVM-IR) (v2.1.0)",
+      "receipt": "benchmarks/v21_diff_oracle_deep_receipt.json",
+      "outcome": "memory_bigendian_controlflow (7/7, 42 insns), arm64_neon_128bit (6/6, 30 insns), llvm_ir_multi_isa (3/3, 12 insns); 0 mismatches, 3/3 mutation controls caught"
+    },
+    {
+      "subsystem": "Live Native-to-WASM JNST v2 Capsule Handoff (v2.1.0)",
+      "receipt": "benchmarks/v21_capsule_handoff_receipt.json",
+      "outcome": "Native macOS ARM64 (steps 0..90) -> 568 B JNST v2 (7870dfdcb5ef...) -> Zero-Import Node.js WASM (steps 90..200) matching uninterrupted native control bit-exact (rax=0x178f7ad728c89884, RAM SHA-256 parity, 1-bit tamper rejected)"
+    },
+    {
+      "subsystem": "60s 10-Surface C Runtime LibFuzzer + ASan/UBSan (v2.1.0)",
+      "receipt": "benchmarks/c_runtime_fuzz_receipt.json",
+      "outcome": "41,775 executions, 446 peak edges (+54%), 52 persistent seeds across 10 runtime surfaces, 0 findings"
+    },
+    {
+      "subsystem": "Extended SIMD128 (PPC AltiVec + x86-32 SSE2) & Direct-WASM 5/5 Traps (v2.1.0)",
+      "receipt": "benchmarks/v21_simd128_extended_receipt.json",
+      "outcome": "21 native WASM v128 ops (293 B, 0 imports, seed mutation caught) + ARM64 Direct-WASM (2547 B) 5/5 [-11..-15] traps & SourceMap v3"
+    },
     {
       "subsystem": "Direct LLVM-IR Backend (--backend llvm-ir)",
       "receipt": "benchmarks/v20_llvm_ir_receipt.json",
@@ -1164,16 +1474,6 @@
       "outcome": "768 trials, 156,120 insns checked across 14 ISAs + 4 rounding modes, 0 mismatches, 14/14 ISA + FP mutations caught"
     },
     {
-      "subsystem": "6-ISA CBMC 6.11.0 Formal --harden Proofs",
-      "receipt": "benchmarks/cbmc_harden_proof_receipt.json",
-      "outcome": "2,624/2,624 properties proved across x86_64/arm64/pdp11/riscv64/arm32/m68k + unsigned overflow guard; 5/5 guard-removal mutants refuted"
-    },
-    {
-      "subsystem": "60s 6-Surface C Runtime LibFuzzer + ASan/UBSan",
-      "receipt": "benchmarks/c_runtime_fuzz_receipt.json",
-      "outcome": "358,596 executions, 289 peak edges, 32 persistent seeds, 0 findings"
-    },
-    {
       "subsystem": "Upstream WASI Preview 2 Components (Rust + JS hosts)",
       "receipt": "benchmarks/v20_wasip2_upstream_receipt.json",
       "outcome": "xxHash (58.2 KB), zlib (68.6 KB), Alpine liblua-5.4.so.0 (831.8 KB, 38,421 insns) validated with wasm-tools and executed live in Rust wasmtime + JS jco"
@@ -1188,5 +1488,425 @@
       "receipt": "benchmarks/macos_codesign_local_receipt.json",
       "outcome": "janus-aot-macos-arm64 (22,374,896 B) signed with Developer ID Application: Nell Watson Ltd (BBYYCBH7EW), Hardened Runtime + strict codesign + clean execution verified"
     }
-  ]
+  ],
+  "v21_receipts": {
+    "llvm_ir_multi_isa": {
+      "schema_version": 1,
+      "version": "2.1.0",
+      "supported_llvm_ir_archs": [
+        "x86_64",
+        "arm64",
+        "riscv64"
+      ],
+      "arm64_neon_100k_native": {
+        "vector_ops_emitted": 5,
+        "iterations": 100000,
+        "median_ms": 2.251,
+        "all_ms": [
+          2.152,
+          2.251,
+          33.44
+        ],
+        "bit_exact_output": "fbc937a9,00000014,8203029e,00000028",
+        "harden_traps": [
+          -11,
+          -13,
+          -15
+        ],
+        "mutation_sensitivity_caught": true
+      },
+      "arm64_linux_elf_wasm": {
+        "wasm_bytes": 6237,
+        "gzip_bytes": 1198,
+        "import_count": 0,
+        "tx_len": 26,
+        "tx_ascii": "JANUS-ARM64-LLVM-IR-WASM!."
+      },
+      "riscv64_linux_elf_wasm": {
+        "wasm_bytes": 6247,
+        "gzip_bytes": 1214,
+        "import_count": 0,
+        "exit_code": 42,
+        "tx_len": 23,
+        "tx_ascii": "JANUS-RV64-LLVM-IR-OK!.",
+        "harden_traps_5_of_5": [
+          -11,
+          -12,
+          -13,
+          -14,
+          -15
+        ]
+      },
+      "passed": true,
+      "verified_utc": "2026-12-22T00:43:42Z"
+    },
+    "diff_oracle_deep": {
+      "schema_version": 1,
+      "backend": "unicorn-qemu-tcg-deep-v2.1.0",
+      "elapsed_s": 526.135,
+      "passed": true,
+      "mutation_sensitivity_caught": true,
+      "suites": {
+        "memory_bigendian_controlflow": {
+          "cases": 7,
+          "insns": 42,
+          "passed": true,
+          "mismatches": [],
+          "mutation_caught": true
+        },
+        "arm64_neon_128bit": {
+          "cases": 6,
+          "insns": 30,
+          "passed": true,
+          "mismatches": [],
+          "mutation_caught": true
+        },
+        "llvm_ir_multi_isa": {
+          "cases": 3,
+          "insns": 12,
+          "passed": true,
+          "mismatches": [],
+          "mutation_caught": true
+        }
+      }
+    },
+    "capsule_handoff": {
+      "schema_version": 1,
+      "capsule_version": 2,
+      "arch": "x86_64",
+      "total_steps": 200,
+      "split_step": 90,
+      "mid_capsule_bytes": 568,
+      "mid_capsule_sha256": "7870dfdcb5ef43309ca26a38336815b649e009256cdef67e65a7aef7be2ef4d3",
+      "final_capsule_bytes": 569,
+      "control_rax": "0x178f7ad728c89884",
+      "wasm_resumed_rax": "0x178f7ad728c89884",
+      "control_ram_sha256": "d4cb31d99b602731a3ae2f69ae870d5d0c406e76f2ec114f39af8e50fc184537",
+      "wasm_resumed_ram_sha256": "d4cb31d99b602731a3ae2f69ae870d5d0c406e76f2ec114f39af8e50fc184537",
+      "regs_bit_exact": true,
+      "ram_bit_exact": true,
+      "tamper_1bit_rejected": true,
+      "passed": true
+    },
+    "simd128_extended": {
+      "schema_version": 1,
+      "version": "2.1.0",
+      "ppc_altivec_and_x86_32_sse2_simd128": {
+        "wasm_bytes": 293,
+        "import_count": 0,
+        "native_wasm_v128_op_count": 21,
+        "native_wasm_v128_ops": {
+          "i32x4.splat": 1,
+          "v128.const": 5,
+          "i32x4.add": 3,
+          "v128.xor": 1,
+          "i32x4.extract_lane": 4,
+          "f32x4.splat": 1,
+          "f32x4.replace_lane": 1,
+          "f32x4.mul": 2,
+          "f32x4.add": 1,
+          "f32x4.extract_lane": 2
+        },
+        "seed7_result": 190,
+        "seed8_mutation_diverged": true
+      },
+      "direct_wasm_fault_injection_and_sourcemap": {
+        "arch": "arm64",
+        "wasm_bytes": 2547,
+        "import_count": 0,
+        "mapped_va_count": 10,
+        "sourcemap_version": 3,
+        "harden_traps_5_of_5": [
+          -11,
+          -12,
+          -13,
+          -14,
+          -15
+        ],
+        "invalid_fault_kind_rc": 0
+      },
+      "passed": true,
+      "verified_utc": "2026-12-22T00:49:10Z"
+    },
+    "cbmc_14isa": {
+      "schema_version": 2,
+      "tool": "cbmc",
+      "cbmc_version": "6.11.0 (cbmc-6.11.0)",
+      "flags": [
+        "--bounds-check",
+        "--pointer-check",
+        "--signed-overflow-check",
+        "--undefined-shift-check",
+        "--div-by-zero-check",
+        "--unwind",
+        "20",
+        "--unwinding-assertions"
+      ],
+      "unsigned_overflow_guard_proof": {
+        "returncode": 0,
+        "passed": true,
+        "elapsed_s": 20.168,
+        "summary_line": "** 0 of 17 failed (1 iterations)",
+        "failed_checks": [],
+        "verification_failed": false
+      },
+      "passed": true,
+      "isas_verified": [
+        "x86_64",
+        "arm64",
+        "pdp11",
+        "riscv64",
+        "arm32",
+        "m68k",
+        "x86",
+        "mips_be",
+        "ppc_be",
+        "sh4",
+        "s390x",
+        "mos6502",
+        "z80",
+        "pi32v2"
+      ],
+      "isa_reports": {
+        "x86_64": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 0.604,
+          "summary_line": "** 0 of 557 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "ade37b6b2bd27b1fdfde9ea5ca2bae4ae687f9c85b19b2c1c0dc4c6d3f6712bf",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "arm64": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 22.809,
+          "summary_line": "** 0 of 325 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "bfb5a4866857359979770ba79287752db7396804146d65cb50788a674e583a42",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "pdp11": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 28.631,
+          "summary_line": "** 0 of 462 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "62be743ae3287addc3593ced00e9ff58de027e6a8f87013e2e828fad0a08cca9",
+          "cfi_targets": [
+            "0x0"
+          ]
+        },
+        "riscv64": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 16.651,
+          "summary_line": "** 0 of 332 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "21575967f9c209dd9eaa499a404ad5c425579e9cc3e0280ea7505f59a3670650",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "arm32": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 41.935,
+          "summary_line": "** 0 of 366 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "655a33efa61afed65800840b5abc87cd772aa0dddfb97f2740125cd537e56fb7",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "m68k": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 88.463,
+          "summary_line": "** 0 of 565 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "b9472d90be104b9062e599bdc47859bafc121d5b7cdc87aa9e05ffc37b7233fd",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "x86": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 80.254,
+          "summary_line": "** 0 of 583 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "b5fc8eb271b0e8dfbd5781f138639047d3d24dcda50a6e3a697e61856181ba85",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "mips_be": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 33.229,
+          "summary_line": "** 0 of 347 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "6fa085a33f461e863a307e05a7a521a76304dd21dc7bbbea0754db683a9e569b",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "ppc_be": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 12.032,
+          "summary_line": "** 0 of 330 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "53f59c2e6880a7273fdee287cdff546abd51b8b91e3401098d89fce140a79e86",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "sh4": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 18.035,
+          "summary_line": "** 0 of 342 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "f55e9ba5afaa9568e26648141baaf9a2aa5bbbf1e1a71d0e021a4f14fc0264be",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "s390x": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 21.893,
+          "summary_line": "** 0 of 353 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "a416953cead7da85aa1624c7c9d7717a633c6a1dca4cd0e22fa0c496297299ed",
+          "cfi_targets": [
+            "0x1000"
+          ]
+        },
+        "mos6502": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 23.429,
+          "summary_line": "** 0 of 553 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "127d9fa922dea1eb731590c63cb832c34c955c870e4cb9dd81575c4d5c21db25",
+          "cfi_targets": [
+            "0x8000"
+          ]
+        },
+        "z80": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 31.462,
+          "summary_line": "** 0 of 550 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "4792f0c8e68cfd98e9f9396829cbb2668769b97c5f1b07e689bd81f49931daa3",
+          "cfi_targets": [
+            "0x100"
+          ]
+        },
+        "pi32v2": {
+          "returncode": 0,
+          "passed": true,
+          "elapsed_s": 11.251,
+          "summary_line": "** 0 of 330 failed (1 iterations)",
+          "failed_checks": [],
+          "verification_failed": false,
+          "sha256": "9476b9374bd884652b43540218d6100e1b44c0219a6f858f5456eebb45d73c8f",
+          "cfi_targets": [
+            "0x10000"
+          ]
+        }
+      },
+      "mutation_counterexamples": {
+        "canary_guard_removed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 10.716,
+          "failed_checks": [
+            "[main.assertion.2] line 3597 any single-word canary tamper traps with -11: FAILURE",
+            "[main.assertion.3] line 3599 canary tamper records last_error == -11: FAILURE"
+          ]
+        },
+        "oob_guard_removed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 12.431,
+          "failed_checks": [
+            "[janus_harden_guard_buffer_write.pointer_dereference.5] line 162 dereference failure: pointer outside object bounds in dst[(signed long int)(offset + i)]: FAILURE",
+            "[main.assertion.5] line 3619 any out-of-bounds write traps with -12: FAILURE"
+          ]
+        },
+        "cfi_allowlist_bypassed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 37.954,
+          "failed_checks": [
+            "[main.assertion.6] line 3629 CFI binary search matches exact static target allowlist: FAILURE"
+          ]
+        },
+        "mmio_wraparound_removed": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 62.634,
+          "failed_checks": [
+            "[main.assertion.8] line 3645 zero-size, wraparound, or out-of-window MMIO traps with -14: FAILURE"
+          ]
+        },
+        "loop_budget_disabled": {
+          "counterexample_found": true,
+          "returncode": 10,
+          "elapsed_s": 69.219,
+          "failed_checks": [
+            "[main.assertion.10] line 3660 step exceeding fuel budget traps with -15: FAILURE"
+          ]
+        }
+      },
+      "all_5_mutants_refuted_by_cbmc": true
+    },
+    "c_runtime_fuzz_10surface": {
+      "schema_version": 2,
+      "compiler": "/opt/homebrew/opt/llvm/bin/clang",
+      "mode": "libfuzzer+asan+ubsan",
+      "duration_budget_s": 60,
+      "elapsed_s": 175.996,
+      "returncode": 0,
+      "executed_units": 41775,
+      "peak_edge_cov": 446,
+      "persistent_corpus_seeds": 52,
+      "asan_ubsan_findings": 0,
+      "passed": true,
+      "surfaces": [
+        "runtime_eh.h (FDE/callsite/action/CFI/RTTI/VEH)",
+        "runtime_signals.h (sigaction/sigaltstack/sigframe/setjmp/longjmp/fibers)",
+        "runtime_atomics_llsc.h (atomic fetch_add/CAS/LL-SC 32-64-128)",
+        "POSIX VFS path normalization invariants",
+        "ELF64/PE32+ relocation & dynamic closure loader (RELATIVE/GLOB_DAT/JUMP_SLOT/COPY/TPOFF64/DIR64)",
+        "Stateful POSIX VFS fd/symlink/path-traversal state machine",
+        "Mach-O thin/fat header & LC_SEGMENT_64 bounds parser",
+        "DWARF .eh_frame CIE/FDE + ULEB128/SLEB128 parser",
+        "JNST v2 portable binary capsule framing & bounds parser",
+        "WebAssembly 1.0 section, ULEB128, import, and export bounds auditor"
+      ]
+    }
+  }
 }

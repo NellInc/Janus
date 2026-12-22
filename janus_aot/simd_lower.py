@@ -1396,9 +1396,152 @@ JANUS_SIMD_INLINE void janus_neon_v128_div_f64x2(uint64_t *dlo, uint64_t *dhi, u
 """
 
 
+def emit_wasm_simd128_ppc_altivec_helpers_c() -> str:
+    """Emit PowerPC BE AltiVec / VMX 128-bit vector helpers lowered to `<wasm_simd128.h>`."""
+    return r"""
+#ifndef JANUS_WASM_SIMD128_ALTIVEC_DEFINED
+#define JANUS_WASM_SIMD128_ALTIVEC_DEFINED 1
+#if defined(__wasm_simd128__)
+#include <wasm_simd128.h>
+#define JANUS_AV_HAS_WASM_V128 1
+#else
+#define JANUS_AV_HAS_WASM_V128 0
+#endif
+#ifndef JANUS_SIMD_INLINE
+#define JANUS_SIMD_INLINE static inline
+#endif
+
+#if JANUS_AV_HAS_WASM_V128
+JANUS_SIMD_INLINE v128_t janus_av_ld(const uint32_t v[4]) {
+    return wasm_i32x4_make((int32_t)v[0], (int32_t)v[1], (int32_t)v[2], (int32_t)v[3]);
+}
+JANUS_SIMD_INLINE void janus_av_st(v128_t x, uint32_t d[4]) {
+    d[0] = (uint32_t)wasm_i32x4_extract_lane(x, 0);
+    d[1] = (uint32_t)wasm_i32x4_extract_lane(x, 1);
+    d[2] = (uint32_t)wasm_i32x4_extract_lane(x, 2);
+    d[3] = (uint32_t)wasm_i32x4_extract_lane(x, 3);
+}
+#endif
+
+JANUS_SIMD_INLINE void janus_altivec_vadduwm(uint32_t d[4], const uint32_t a[4], const uint32_t b[4]) {
+#if JANUS_AV_HAS_WASM_V128
+    janus_av_st(wasm_i32x4_add(janus_av_ld(a), janus_av_ld(b)), d);
+#else
+    for (int i = 0; i < 4; ++i) d[i] = a[i] + b[i];
+#endif
+}
+JANUS_SIMD_INLINE void janus_altivec_vsubuwm(uint32_t d[4], const uint32_t a[4], const uint32_t b[4]) {
+#if JANUS_AV_HAS_WASM_V128
+    janus_av_st(wasm_i32x4_sub(janus_av_ld(a), janus_av_ld(b)), d);
+#else
+    for (int i = 0; i < 4; ++i) d[i] = a[i] - b[i];
+#endif
+}
+JANUS_SIMD_INLINE void janus_altivec_vxor(uint32_t d[4], const uint32_t a[4], const uint32_t b[4]) {
+#if JANUS_AV_HAS_WASM_V128
+    janus_av_st(wasm_v128_xor(janus_av_ld(a), janus_av_ld(b)), d);
+#else
+    for (int i = 0; i < 4; ++i) d[i] = a[i] ^ b[i];
+#endif
+}
+JANUS_SIMD_INLINE void janus_altivec_vand(uint32_t d[4], const uint32_t a[4], const uint32_t b[4]) {
+#if JANUS_AV_HAS_WASM_V128
+    janus_av_st(wasm_v128_and(janus_av_ld(a), janus_av_ld(b)), d);
+#else
+    for (int i = 0; i < 4; ++i) d[i] = a[i] & b[i];
+#endif
+}
+JANUS_SIMD_INLINE void janus_altivec_vor(uint32_t d[4], const uint32_t a[4], const uint32_t b[4]) {
+#if JANUS_AV_HAS_WASM_V128
+    janus_av_st(wasm_v128_or(janus_av_ld(a), janus_av_ld(b)), d);
+#else
+    for (int i = 0; i < 4; ++i) d[i] = a[i] | b[i];
+#endif
+}
+JANUS_SIMD_INLINE void janus_altivec_vaddfp(float d[4], const float a[4], const float b[4]) {
+#if JANUS_AV_HAS_WASM_V128
+    v128_t va = wasm_f32x4_make(a[0], a[1], a[2], a[3]);
+    v128_t vb = wasm_f32x4_make(b[0], b[1], b[2], b[3]);
+    v128_t vr = wasm_f32x4_add(va, vb);
+    d[0] = wasm_f32x4_extract_lane(vr, 0); d[1] = wasm_f32x4_extract_lane(vr, 1);
+    d[2] = wasm_f32x4_extract_lane(vr, 2); d[3] = wasm_f32x4_extract_lane(vr, 3);
+#else
+    for (int i = 0; i < 4; ++i) d[i] = a[i] + b[i];
+#endif
+}
+JANUS_SIMD_INLINE void janus_altivec_vmaddfp(float d[4], const float a[4], const float b[4], const float c[4]) {
+#if JANUS_AV_HAS_WASM_V128
+    v128_t va = wasm_f32x4_make(a[0], a[1], a[2], a[3]);
+    v128_t vb = wasm_f32x4_make(b[0], b[1], b[2], b[3]);
+    v128_t vc = wasm_f32x4_make(c[0], c[1], c[2], c[3]);
+    v128_t vr = wasm_f32x4_add(wasm_f32x4_mul(va, vb), vc);
+    d[0] = wasm_f32x4_extract_lane(vr, 0); d[1] = wasm_f32x4_extract_lane(vr, 1);
+    d[2] = wasm_f32x4_extract_lane(vr, 2); d[3] = wasm_f32x4_extract_lane(vr, 3);
+#else
+    for (int i = 0; i < 4; ++i) d[i] = a[i] * b[i] + c[i];
+#endif
+}
+#endif /* JANUS_WASM_SIMD128_ALTIVEC_DEFINED */
+"""
+
+
+def emit_wasm_simd128_x86_sse2_helpers_c() -> str:
+    """Emit x86-32 SSE2 packed integer/float `<wasm_simd128.h>` helpers (32-bit XMM lane wrappers)."""
+    return r"""
+#ifndef JANUS_WASM_SIMD128_X86_SSE2_DEFINED
+#define JANUS_WASM_SIMD128_X86_SSE2_DEFINED 1
+#if defined(__wasm_simd128__)
+#include <wasm_simd128.h>
+#define JANUS_X86_HAS_WASM_V128 1
+#else
+#define JANUS_X86_HAS_WASM_V128 0
+#endif
+#ifndef JANUS_SIMD_INLINE
+#define JANUS_SIMD_INLINE static inline
+#endif
+
+JANUS_SIMD_INLINE void janus_x86_sse2_paddd(uint32_t d[4], const uint32_t a[4], const uint32_t b[4]) {
+#if JANUS_X86_HAS_WASM_V128
+    v128_t va = wasm_i32x4_make((int32_t)a[0], (int32_t)a[1], (int32_t)a[2], (int32_t)a[3]);
+    v128_t vb = wasm_i32x4_make((int32_t)b[0], (int32_t)b[1], (int32_t)b[2], (int32_t)b[3]);
+    v128_t vr = wasm_i32x4_add(va, vb);
+    d[0] = (uint32_t)wasm_i32x4_extract_lane(vr, 0); d[1] = (uint32_t)wasm_i32x4_extract_lane(vr, 1);
+    d[2] = (uint32_t)wasm_i32x4_extract_lane(vr, 2); d[3] = (uint32_t)wasm_i32x4_extract_lane(vr, 3);
+#else
+    for (int i = 0; i < 4; ++i) d[i] = a[i] + b[i];
+#endif
+}
+JANUS_SIMD_INLINE void janus_x86_sse2_pxor(uint32_t d[4], const uint32_t a[4], const uint32_t b[4]) {
+#if JANUS_X86_HAS_WASM_V128
+    v128_t va = wasm_i32x4_make((int32_t)a[0], (int32_t)a[1], (int32_t)a[2], (int32_t)a[3]);
+    v128_t vb = wasm_i32x4_make((int32_t)b[0], (int32_t)b[1], (int32_t)b[2], (int32_t)b[3]);
+    v128_t vr = wasm_v128_xor(va, vb);
+    d[0] = (uint32_t)wasm_i32x4_extract_lane(vr, 0); d[1] = (uint32_t)wasm_i32x4_extract_lane(vr, 1);
+    d[2] = (uint32_t)wasm_i32x4_extract_lane(vr, 2); d[3] = (uint32_t)wasm_i32x4_extract_lane(vr, 3);
+#else
+    for (int i = 0; i < 4; ++i) d[i] = a[i] ^ b[i];
+#endif
+}
+JANUS_SIMD_INLINE void janus_x86_sse2_mulps(float d[4], const float a[4], const float b[4]) {
+#if JANUS_X86_HAS_WASM_V128
+    v128_t va = wasm_f32x4_make(a[0], a[1], a[2], a[3]);
+    v128_t vb = wasm_f32x4_make(b[0], b[1], b[2], b[3]);
+    v128_t vr = wasm_f32x4_mul(va, vb);
+    d[0] = wasm_f32x4_extract_lane(vr, 0); d[1] = wasm_f32x4_extract_lane(vr, 1);
+    d[2] = wasm_f32x4_extract_lane(vr, 2); d[3] = wasm_f32x4_extract_lane(vr, 3);
+#else
+    for (int i = 0; i < 4; ++i) d[i] = a[i] * b[i];
+#endif
+}
+#endif /* JANUS_WASM_SIMD128_X86_SSE2_DEFINED */
+"""
+
+
 __all__ = [
     "emit_simd_runtime_c",
     "emit_strict_fp_runtime_c",
     "emit_wasm_simd128_neon_helpers_c",
+    "emit_wasm_simd128_ppc_altivec_helpers_c",
+    "emit_wasm_simd128_x86_sse2_helpers_c",
     "emit_wasm_simd128_xmm_helpers_c",
 ]

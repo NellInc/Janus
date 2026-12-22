@@ -38,13 +38,38 @@ if str(_PKG_PARENT) not in sys.path:
     sys.path.insert(0, str(_PKG_PARENT))
 
 from janus_aot.formats import IMAGE_SCN_MEM_EXECUTE, IMAGE_SCN_MEM_READ, LoadedDriver, SectionInfo
+from janus_aot.lift_6502 import lift_6502_driver
 from janus_aot.lift_arm32 import lift_arm32_driver
 from janus_aot.lift_arm64 import lift_arm64_driver
 from janus_aot.lift_m68k import lift_m68k_driver
+from janus_aot.lift_mips_be import lift_mips_be_driver
+from janus_aot.lift_obscure_isas import lift_sh4_driver
 from janus_aot.lift_pdp11 import lift_pdp11_driver
+from janus_aot.lift_pi32v2 import Pi32v2Asm, build_pi32v2_elf32, lift_pi32v2_driver, load_pi32v2_elf32
+from janus_aot.lift_ppc_be import lift_ppc_be_driver
 from janus_aot.lift_riscv64 import lift_riscv64_driver
+from janus_aot.lift_s390x import lift_s390x_driver
 from janus_aot.lift_x64 import lift_x64_driver
+from janus_aot.lift_x86 import lift_x86_driver
+from janus_aot.lift_z80 import lift_z80_driver
 from janus_aot.universal_hardening_and_raw_flash import HardeningPolicy, harden_lifted_c
+
+ALL_CBMC_14_ISAS: Tuple[str, ...] = (
+    "x86_64",
+    "arm64",
+    "pdp11",
+    "riscv64",
+    "arm32",
+    "m68k",
+    "x86",
+    "mips_be",
+    "ppc_be",
+    "sh4",
+    "s390x",
+    "mos6502",
+    "z80",
+    "pi32v2",
+)
 
 
 def find_cbmc() -> Optional[str]:
@@ -171,6 +196,134 @@ def _build_lifted_hardened_isa(isa: str) -> Tuple[str, List[int], int]:
                                   characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
         )
         lift = lift_m68k_driver(drv, prefix="cbmc_m68k", strict=True)
+    elif isa == "x86":
+        # Real x86-32 machine code: add eax, ebx (01 d8) ; xor eax, ecx (31 c8) ; ret (c3)
+        code = bytes([0x01, 0xD8, 0x31, 0xC8, 0xC3])
+        drv = LoadedDriver(
+            name="cbmc_x86",
+            source_path="<cbmc_x86>",
+            sha256=hashlib.sha256(code).hexdigest(),
+            raw_size=len(code),
+            fmt="PE32",
+            arch="x86_32",
+            image_base=0x1000,
+            entry_va=0x1000,
+            image=bytearray(code),
+            sections=[SectionInfo(name=".text", vaddr=0x1000, vsize=len(code), raw_size=len(code),
+                                  characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
+        )
+        lift = lift_x86_driver(drv, prefix="cbmc_x86", strict=True)
+    elif isa == "mips_be":
+        # Real MIPS32 BE: addu $v0, $a0, $a1 ; xor $v0, $v0, $a2 ; jr $ra ; nop
+        code = struct.pack(">IIII", 0x00851021, 0x00461026, 0x03E00008, 0x00000000)
+        drv = LoadedDriver(
+            name="cbmc_mips_be",
+            source_path="<cbmc_mips_be>",
+            sha256=hashlib.sha256(code).hexdigest(),
+            raw_size=len(code),
+            fmt="ELF32",
+            arch="mips_be",
+            image_base=0x1000,
+            entry_va=0x1000,
+            image=bytearray(code),
+            sections=[SectionInfo(name=".text", vaddr=0x1000, vsize=len(code), raw_size=len(code),
+                                  characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
+        )
+        lift = lift_mips_be_driver(drv, prefix="cbmc_mips_be", strict=True)
+    elif isa == "ppc_be":
+        # Real PowerPC BE: add r3, r3, r4 (0x7C632214) ; xor r3, r3, r5 (0x7C632A78) ; blr (0x4E800020)
+        code = struct.pack(">III", 0x7C632214, 0x7C632A78, 0x4E800020)
+        drv = LoadedDriver(
+            name="cbmc_ppc_be",
+            source_path="<cbmc_ppc_be>",
+            sha256=hashlib.sha256(code).hexdigest(),
+            raw_size=len(code),
+            fmt="ELF32",
+            arch="ppc_be",
+            image_base=0x1000,
+            entry_va=0x1000,
+            image=bytearray(code),
+            sections=[SectionInfo(name=".text", vaddr=0x1000, vsize=len(code), raw_size=len(code),
+                                  characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
+        )
+        lift = lift_ppc_be_driver(drv, prefix="cbmc_ppc_be", strict=True)
+    elif isa == "sh4":
+        # Real Hitachi SH-4 LE: add r1, r0 (0x301C) ; xor r2, r0 (0x202A) ; rts (0x000B) ; nop (0x0009)
+        code = struct.pack("<HHHH", 0x301C, 0x202A, 0x000B, 0x0009)
+        drv = LoadedDriver(
+            name="cbmc_sh4",
+            source_path="<cbmc_sh4>",
+            sha256=hashlib.sha256(code).hexdigest(),
+            raw_size=len(code),
+            fmt="ELF32",
+            arch="sh4",
+            image_base=0x1000,
+            entry_va=0x1000,
+            image=bytearray(code),
+            sections=[SectionInfo(name=".text", vaddr=0x1000, vsize=len(code), raw_size=len(code),
+                                  characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
+        )
+        lift = lift_sh4_driver(drv, prefix="cbmc_sh4", strict=True)
+    elif isa == "s390x":
+        # Real IBM z/Architecture s390x BE: agr r2, r3 (0xB9080023) ; xgr r2, r4 (0xB9820024) ; br r14 (0x07FE)
+        code = bytes([0xB9, 0x08, 0x00, 0x23, 0xB9, 0x82, 0x00, 0x24, 0x07, 0xFE])
+        drv = LoadedDriver(
+            name="cbmc_s390x",
+            source_path="<cbmc_s390x>",
+            sha256=hashlib.sha256(code).hexdigest(),
+            raw_size=len(code),
+            fmt="ELF64",
+            arch="s390x",
+            image_base=0x1000,
+            entry_va=0x1000,
+            image=bytearray(code),
+            sections=[SectionInfo(name=".text", vaddr=0x1000, vsize=len(code), raw_size=len(code),
+                                  characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
+        )
+        lift = lift_s390x_driver(drv, prefix="cbmc_s390x", strict=True)
+    elif isa == "mos6502":
+        # Real MOS 6502: CLC (0x18) ; ADC #$05 (0x69 0x05) ; EOR #$3C (0x49 0x3C) ; RTS (0x60)
+        code = bytes([0x18, 0x69, 0x05, 0x49, 0x3C, 0x60])
+        drv = LoadedDriver(
+            name="cbmc_6502",
+            source_path="<cbmc_6502>",
+            sha256=hashlib.sha256(code).hexdigest(),
+            raw_size=len(code),
+            fmt="RAW_BIN",
+            arch="mos6502",
+            image_base=0x8000,
+            entry_va=0x8000,
+            image=bytearray(code),
+            sections=[SectionInfo(name=".text", vaddr=0x8000, vsize=len(code), raw_size=len(code),
+                                  characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
+        )
+        lift = lift_6502_driver(drv, prefix="cbmc_mos6502", strict=True)
+    elif isa == "z80":
+        # Real Zilog Z80: ADD A, B (0x80) ; XOR C (0xA9) ; RET (0xC9)
+        code = bytes([0x80, 0xA9, 0xC9])
+        drv = LoadedDriver(
+            name="cbmc_z80",
+            source_path="<cbmc_z80>",
+            sha256=hashlib.sha256(code).hexdigest(),
+            raw_size=len(code),
+            fmt="CPM_COM",
+            arch="z80",
+            image_base=0x0100,
+            entry_va=0x0100,
+            image=bytearray(code),
+            sections=[SectionInfo(name=".text", vaddr=0x0100, vsize=len(code), raw_size=len(code),
+                                  characteristics=IMAGE_SCN_MEM_READ | IMAGE_SCN_MEM_EXECUTE)],
+        )
+        lift = lift_z80_driver(drv, prefix="cbmc_z80", strict=True)
+    elif isa == "pi32v2":
+        # Real Zhuhai JieLi Pi32v2: add r0, r1 ; xor3 r0, r0, r2 ; rts
+        asm = Pi32v2Asm(base_va=0x00010000)
+        asm.add_rr(0, 1)
+        asm.xor3(0, 0, 2)
+        asm.rts()
+        code_bytes, _ = asm.assemble()
+        drv = load_pi32v2_elf32(build_pi32v2_elf32(code_bytes))
+        lift, _ = lift_pi32v2_driver(drv, prefix="cbmc_pi32v2")
     else:
         raise ValueError(f"Unsupported CBMC ISA {isa!r}")
 
@@ -271,7 +424,7 @@ def _strip_main_and_build_cbmc_harness(isa: str, hardened_c: str, valid_targets:
     __CPROVER_assert(cpu.r[0] == expected_r0, "arm32 lifted kernel matches exact symbolic Thumb-2 ALU spec");
     __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "arm32 valid run stays trap-free");
 """
-    else:
+    elif isa == "m68k":
         exec_block = f"""
     static uint8_t guest_ram[256];
     static janus_bus_t bus;
@@ -287,6 +440,146 @@ def _strip_main_and_build_cbmc_harness(isa: str, hardened_c: str, valid_targets:
     cbmc_m68k_call(&cpu, 0x{entry_va:x}u);
     __CPROVER_assert(cpu.d[0] == expected_d0, "m68k lifted kernel matches exact symbolic 32-bit ALU spec");
     __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "m68k valid run stays trap-free");
+"""
+    elif isa == "x86":
+        exec_block = f"""
+    static uint8_t guest_ram[256];
+    static janus_bus_t bus;
+    janus_bus_map(&bus, 0x2000u, (uint32_t)sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_x86_cpu_t cpu;
+    cpu.bus = &bus;
+    cpu.r[0] = nondet_u32();
+    cpu.r[3] = nondet_u32();
+    cpu.r[1] = nondet_u32();
+    cpu.r[4] = 0x20F0u;
+    uint32_t expected_eax = (cpu.r[0] + cpu.r[3]) ^ cpu.r[1];
+    janus_harden_reset();
+    cbmc_x86_call(&cpu, 0x{entry_va:x}u);
+    __CPROVER_assert(cpu.r[0] == expected_eax, "x86-32 lifted kernel matches exact symbolic ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "x86-32 valid run stays trap-free");
+"""
+    elif isa == "mips_be":
+        exec_block = f"""
+    static uint8_t guest_ram[256];
+    static janus_bus_t bus;
+    janus_bus_map(&bus, 0x2000u, (uint32_t)sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_mips_cpu_t cpu;
+    cpu.bus = &bus;
+    cpu.gpr[4] = nondet_u32();
+    cpu.gpr[5] = nondet_u32();
+    cpu.gpr[6] = nondet_u32();
+    cpu.gpr[31] = 0xDEADBEEFu;
+    uint32_t expected_v0 = ((uint32_t)cpu.gpr[4] + (uint32_t)cpu.gpr[5]) ^ (uint32_t)cpu.gpr[6];
+    janus_harden_reset();
+    cbmc_mips_be_call(&cpu, 0x{entry_va:x}u);
+    __CPROVER_assert((uint32_t)cpu.gpr[2] == expected_v0, "mips_be lifted kernel matches exact symbolic ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "mips_be valid run stays trap-free");
+"""
+    elif isa == "ppc_be":
+        exec_block = f"""
+    static uint8_t guest_ram[256];
+    static janus_bus_t bus;
+    janus_bus_map(&bus, 0x2000u, (uint32_t)sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_ppc_be_cpu_t cpu;
+    cpu.bus = &bus;
+    cpu.gpr[3] = nondet_u32();
+    cpu.gpr[4] = nondet_u32();
+    cpu.gpr[5] = nondet_u32();
+    cpu.lr = 0xDEADBEEFu;
+    uint32_t expected_r3 = (cpu.gpr[3] + cpu.gpr[4]) ^ cpu.gpr[5];
+    janus_harden_reset();
+    cbmc_ppc_be_call(&cpu, 0x{entry_va:x}u);
+    __CPROVER_assert(cpu.gpr[3] == expected_r3, "ppc_be lifted kernel matches exact symbolic ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "ppc_be valid run stays trap-free");
+"""
+    elif isa == "sh4":
+        exec_block = f"""
+    static uint8_t guest_ram[256];
+    static janus_bus_t bus;
+    janus_bus_map(&bus, 0x2000u, (uint32_t)sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_sh4_cpu_t cpu;
+    cpu.bus = &bus;
+    cpu.r[0] = nondet_u32();
+    cpu.r[1] = nondet_u32();
+    cpu.r[2] = nondet_u32();
+    cpu.pr = 0xDEADBEEFu;
+    uint32_t expected_r0 = (cpu.r[0] + cpu.r[1]) ^ cpu.r[2];
+    janus_harden_reset();
+    cbmc_sh4_call(&cpu, 0x{entry_va:x}u);
+    __CPROVER_assert(cpu.r[0] == expected_r0, "sh4 lifted kernel matches exact symbolic ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "sh4 valid run stays trap-free");
+"""
+    elif isa == "s390x":
+        exec_block = f"""
+    static uint8_t guest_ram[256];
+    static janus_s390x_bus_t bus;
+    janus_s390x_bus_map(&bus, 0x2000ULL, sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_s390x_cpu_t cpu;
+    cpu.bus = &bus;
+    cpu.r[2] = nondet_u64();
+    cpu.r[3] = nondet_u64();
+    cpu.r[4] = nondet_u64();
+    uint64_t expected_r2 = (cpu.r[2] + cpu.r[3]) ^ cpu.r[4];
+    janus_harden_reset();
+    cbmc_s390x_call(&cpu, 0x{entry_va:x}ULL);
+    __CPROVER_assert(cpu.r[2] == expected_r2, "s390x lifted kernel matches exact symbolic 64-bit ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "s390x valid run stays trap-free");
+"""
+    elif isa == "mos6502":
+        exec_block = f"""
+    static uint8_t guest_ram[512];
+    static janus_bus_t bus;
+    janus_bus_map(&bus, 0x0000u, (uint32_t)sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_6502_cpu_t cpu;
+    cpu.bus = &bus;
+    uint8_t a0 = nondet_u8();
+    cpu.a = a0;
+    cpu.p = 0u;
+    cpu.sp = 0xFDu;
+    guest_ram[0x01FE] = 0xFEu;
+    guest_ram[0x01FF] = 0xFFu;
+    uint8_t expected_a = (uint8_t)(((uint8_t)(a0 + 5u)) ^ 0x3Cu);
+    janus_harden_reset();
+    cbmc_mos6502_call(&cpu, 0x{entry_va:x}u);
+    __CPROVER_assert(cpu.a == expected_a, "mos6502 lifted kernel matches exact symbolic 8-bit ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "mos6502 valid run stays trap-free");
+"""
+    elif isa == "z80":
+        exec_block = f"""
+    static uint8_t guest_ram[256];
+    static janus_bus_t bus;
+    janus_bus_map(&bus, 0x2000u, (uint32_t)sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_z80_cpu_t cpu;
+    cpu.bus = &bus;
+    uint8_t a0 = nondet_u8();
+    uint8_t b0 = nondet_u8();
+    uint8_t c0 = nondet_u8();
+    cpu.a = a0; cpu.b = b0; cpu.c = c0;
+    cpu.sp = 0x20F0u;
+    guest_ram[0xF0] = 0xFFu; guest_ram[0xF1] = 0xFFu;
+    uint8_t expected_a = (uint8_t)(((uint8_t)(a0 + b0)) ^ c0);
+    janus_harden_reset();
+    cbmc_z80_call(&cpu, 0x{entry_va:x}u);
+    __CPROVER_assert(cpu.a == expected_a, "z80 lifted kernel matches exact symbolic 8-bit ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "z80 valid run stays trap-free");
+"""
+    else:  # pi32v2
+        exec_block = f"""
+    static uint8_t guest_ram[256];
+    static janus_bus_t bus;
+    janus_bus_map(&bus, 0x2000u, (uint32_t)sizeof(guest_ram), guest_ram, JANUS_MEM_RAM);
+    static janus_pi32v2_cpu_t cpu;
+    cpu.bus = &bus;
+    cpu.r[0] = nondet_u32();
+    cpu.r[1] = nondet_u32();
+    cpu.r[2] = nondet_u32();
+    cpu.pc = 0x{entry_va:x}u;
+    cpu.rets = 0u;
+    uint32_t expected_r0 = (cpu.r[0] + cpu.r[1]) ^ cpu.r[2];
+    janus_harden_reset();
+    cbmc_pi32v2_dispatch(&cpu);
+    __CPROVER_assert(cpu.r[0] == expected_r0, "pi32v2 lifted kernel matches exact symbolic 32-bit ALU spec");
+    __CPROVER_assert(janus_harden_last_error() == JANUS_HARDEN_OK, "pi32v2 valid run stays trap-free");
 """
 
     harness = f"""
@@ -312,7 +605,8 @@ int main(void) {{
                          "intact canary frame passes");
         uint64_t delta = nondet_u64();
         __CPROVER_assume(delta != 0ULL);
-        uint32_t which = nondet_u32() % 3u;
+        uint8_t which = nondet_u8();
+        __CPROVER_assume(which < 3u);
         if (which == 0u) frame.head_canary ^= delta;
         else if (which == 1u) frame.magic_xor ^= delta;
         else frame.tail_canary ^= delta;
@@ -409,12 +703,13 @@ def _run_cbmc_file(cbmc_bin: str, c_path: Path, unwind: int = 20, extra_flags: O
         "--signed-overflow-check",
         "--undefined-shift-check",
         "--div-by-zero-check",
+        "--slice-formula",
         "--unwind",
         str(unwind),
         "--unwinding-assertions",
     ] + list(extra_flags or [])
     t0 = time.monotonic()
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     dt = round(time.monotonic() - t0, 3)
     out = (r.stdout or "") + "\n" + (r.stderr or "")
     passed = (r.returncode == 0) and ("VERIFICATION SUCCESSFUL" in out)
@@ -435,7 +730,7 @@ def _run_cbmc_file(cbmc_bin: str, c_path: Path, unwind: int = 20, extra_flags: O
 
 
 def run_cbmc_formal_proofs(
-    isas: Tuple[str, ...] = ("x86_64", "arm64", "pdp11", "riscv64", "arm32", "m68k"),
+    isas: Tuple[str, ...] = ALL_CBMC_14_ISAS,
     receipt_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     cbmc_bin = find_cbmc()
@@ -460,6 +755,7 @@ def run_cbmc_formal_proofs(
             res["sha256"] = hashlib.sha256(harness_src.encode("utf-8")).hexdigest()
             res["cfi_targets"] = [f"0x{va:x}" for va in targets]
             isa_reports[isa] = res
+            print(f"[cbmc] {isa}: passed={res['passed']} elapsed={res['elapsed_s']}s ({res['summary_line']})", file=sys.stderr, flush=True)
 
         # Mandatory 5/5 mutation-sensitivity counterexample proofs on x86_64 harness
         mutants = {

@@ -6736,6 +6736,9 @@
   const dropStatusPill = document.getElementById("drop-status-pill");
   const dropOutput = document.getElementById("drop-output");
   const dropViewCBtn = document.getElementById("drop-view-c");
+  const dropViewDecompileBtn = document.getElementById("drop-view-decompile");
+  const dropViewAuditBtn = document.getElementById("drop-view-audit");
+  const dropViewLlvmBtn = document.getElementById("drop-view-llvm");
   const dropViewDiffBtn = document.getElementById("drop-view-diff");
   const dropViewCfgBtn = document.getElementById("drop-view-cfg");
   const dropViewDbgBtn = document.getElementById("drop-view-dbg");
@@ -6747,13 +6750,20 @@
   const dbgResetBtn = document.getElementById("dbg-reset-btn");
   const dbgTrapReplayBtn = document.getElementById("dbg-trap-replay-btn");
   const dbgBpInput = document.getElementById("dbg-bp-input");
+  const dbgBpCondInput = document.getElementById("dbg-bp-cond-input");
   const dbgBpToggleBtn = document.getElementById("dbg-bp-toggle-btn");
+  const dbgCapsuleExportBtn = document.getElementById("dbg-capsule-export-btn");
+  const dbgCapsuleImportBtn = document.getElementById("dbg-capsule-import-btn");
+  const dbgCapsuleFileInput = document.getElementById("dbg-capsule-file-input");
+  const dbgCallstackBadge = document.getElementById("dbg-callstack-badge");
   const dbgStateBadge = document.getElementById("dbg-state-badge");
   const dbgDisasmList = document.getElementById("dbg-disasm-list");
   const dbgRegsGrid = document.getElementById("dbg-regs-grid");
   const dbgMemHex = document.getElementById("dbg-mem-hex");
   const dropCopyCBtn = document.getElementById("drop-copy-c");
   const dropDownloadCBtn = document.getElementById("drop-download-c");
+  const dropExportSarifBtn = document.getElementById("drop-export-sarif");
+  const dropExportSbomBtn = document.getElementById("drop-export-sbom");
   const dropCompileWasmBtn = document.getElementById("drop-compile-wasm");
   const dropDownloadWasmBtn = document.getElementById("drop-download-wasm");
   const dropExportHtmlBtn = document.getElementById("drop-export-html");
@@ -6774,14 +6784,140 @@
     steps: 0,
     fuelMax: 64,
     breakpoints: new Set(),
+    bpConditions: new Map(),
+    callStack: [],
     regs: {},
     changedRegs: new Set(),
     flags: { ZF: 0, CF: 0, SF: 0, OF: 0 },
     trapCode: 0,
     trapLabel: "",
     trapCycle: 0,
+    capsuleStatus: "",
     mem: new Uint8Array(256),
   };
+
+  function evalDbgCond(expr) {
+    const clean = String(expr || "").trim();
+    if (!clean) return true;
+    const m = clean.match(/^([a-zA-Z0-9_/]+)\s*(==|!=|>=|<=|>|<)\s*(0x[0-9a-fA-F]+|\d+)$/);
+    if (!m) return true;
+    const lhsKey = m[1];
+    const op = m[2];
+    const rhs = m[3].startsWith("0x") || m[3].startsWith("0X") ? parseInt(m[3], 16) : parseInt(m[3], 10);
+    let lhs = 0;
+    if (lhsKey.toLowerCase() === "steps") lhs = dbgState.steps;
+    else {
+      const found = Object.keys(dbgState.regs).find((k) => k.toLowerCase() === lhsKey.toLowerCase());
+      lhs = found ? (dbgState.regs[found] >>> 0) : 0;
+    }
+    if (op === "==") return lhs === rhs;
+    if (op === "!=") return lhs !== rhs;
+    if (op === ">=") return lhs >= rhs;
+    if (op === "<=") return lhs <= rhs;
+    if (op === ">") return lhs > rhs;
+    return lhs < rhs;
+  }
+
+  function dbgBreakpointHit(va) {
+    if (!dbgState.breakpoints.has(va)) return false;
+    const cond = dbgState.bpConditions.get(va);
+    return evalDbgCond(cond);
+  }
+
+  const CAPSULE_ARCH_IDS = {
+    x86_64: 1, arm64: 2, riscv64: 3, pdp11: 4, m68k: 5, x86_32: 6, arm32: 7,
+    mips_be: 8, ppc_be: 9, s390x: 10, sh4: 11, mos6502: 12, z80: 13, pi32v2: 14,
+  };
+  const CAPSULE_ID_ARCH = Object.fromEntries(Object.entries(CAPSULE_ARCH_IDS).map(([k, v]) => [v, k]));
+
+  async function encodeBrowserCapsuleV2() {
+    const archKey = String((lastDropResult && lastDropResult.arch) || "x86_64").toLowerCase();
+    const archId = CAPSULE_ARCH_IDS[archKey] || 1;
+    const imgHex = String((lastDropResult && lastDropResult.sha256) || "0".repeat(64)).padEnd(64, "0").slice(0, 64);
+    const imgDigest = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) imgDigest[i] = parseInt(imgHex.slice(i * 2, i * 2 + 2), 16) || 0;
+    const curVa = parseInt(String((dbgState.insns[dbgState.pcIdx] && dbgState.insns[dbgState.pcIdx].va) || "0x1000"), 16) || 0x1000;
+    const regVals = Object.values(dbgState.regs);
+    const metaBytes = new TextEncoder().encode(JSON.stringify({
+      source: "janusrecomp.org-debugger",
+      filename: (lastDropResult && lastDropResult.filename) || "guest.bin",
+      pcIdx: dbgState.pcIdx,
+      regNames: Object.keys(dbgState.regs),
+    }));
+    const body = new Uint8Array(regVals.length * 8 + metaBytes.length + dbgState.mem.length);
+    const bdv = new DataView(body.buffer);
+    for (let i = 0; i < regVals.length; i++) bdv.setBigUint64(i * 8, BigInt(regVals[i] >>> 0), true);
+    body.set(metaBytes, regVals.length * 8);
+    body.set(dbgState.mem, regVals.length * 8 + metaBytes.length);
+    const hdr = new Uint8Array(64);
+    hdr.set([0x4a, 0x4e, 0x53, 0x54], 0);
+    const hdv = new DataView(hdr.buffer);
+    hdv.setUint32(4, 2, true);
+    hdv.setUint32(8, archId, true);
+    hdv.setUint32(12, 2, true); // HARDENED, uncompressed raw
+    hdv.setBigUint64(16, BigInt(dbgState.steps), true);
+    hdv.setBigUint64(24, BigInt(curVa), true);
+    hdv.setBigUint64(32, 0x20000000n, true);
+    hdv.setUint32(40, dbgState.mem.length, true);
+    hdv.setUint32(44, regVals.length, true);
+    hdv.setUint32(48, metaBytes.length, true);
+    hdv.setUint32(52, dbgState.mem.length, true);
+    hdv.setBigUint64(56, 0n, true);
+    const sealIn = new Uint8Array(64 + 32 + body.length);
+    sealIn.set(hdr, 0);
+    sealIn.set(imgDigest, 64);
+    sealIn.set(body, 96);
+    const sealHex = await sha256Hex(sealIn.buffer);
+    const seal = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) seal[i] = parseInt(sealHex.slice(i * 2, i * 2 + 2), 16);
+    const out = new Uint8Array(128 + body.length);
+    out.set(hdr, 0);
+    out.set(imgDigest, 64);
+    out.set(seal, 96);
+    out.set(body, 128);
+    return { bytes: out, sha256: sealHex };
+  }
+
+  async function importBrowserCapsuleV2(rawBytes) {
+    const raw = rawBytes instanceof Uint8Array ? rawBytes : new Uint8Array(rawBytes);
+    if (raw.length < 128 || raw[0] !== 0x4a || raw[1] !== 0x4e || raw[2] !== 0x53 || raw[3] !== 0x54) {
+      throw new Error("Invalid JNST v2 capsule magic or header");
+    }
+    const dv = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+    if (dv.getUint32(4, true) !== 2) throw new Error("Unsupported JNST version");
+    const arch = CAPSULE_ID_ARCH[dv.getUint32(8, true)] || "x86_64";
+    const steps = Number(dv.getBigUint64(16, true));
+    const pc = Number(dv.getBigUint64(24, true));
+    const regCnt = dv.getUint32(44, true);
+    const metaLen = dv.getUint32(48, true);
+    const ramLen = dv.getUint32(52, true);
+    const imgDigest = raw.subarray(64, 96);
+    const storedSeal = Array.from(raw.subarray(96, 128), (b) => b.toString(16).padStart(2, "0")).join("");
+    const body = raw.subarray(128);
+    if (body.length !== regCnt * 8 + metaLen + ramLen) throw new Error("JNST v2 capsule body length mismatch");
+    const sealIn = new Uint8Array(64 + 32 + body.length);
+    sealIn.set(raw.subarray(0, 64), 0);
+    sealIn.set(imgDigest, 64);
+    sealIn.set(body, 96);
+    const computedSeal = await sha256Hex(sealIn.buffer);
+    if (computedSeal !== storedSeal) throw new Error("JNST v2 SHA-256 tamper seal mismatch (fail-closed rejected)");
+    const bdv = new DataView(body.buffer, body.byteOffset, body.byteLength);
+    const meta = metaLen > 0 ? JSON.parse(new TextDecoder().decode(body.subarray(regCnt * 8, regCnt * 8 + metaLen))) : {};
+    const names = Array.isArray(meta.regNames) && meta.regNames.length === regCnt ? meta.regNames : Object.keys(dbgState.regs);
+    for (let i = 0; i < Math.min(regCnt, names.length); i++) {
+      dbgState.regs[names[i]] = Number(bdv.getBigUint64(i * 8, true) & 0xffffffffn) >>> 0;
+    }
+    const ramSlice = body.subarray(regCnt * 8 + metaLen, regCnt * 8 + metaLen + Math.min(ramLen, dbgState.mem.length));
+    dbgState.mem.set(ramSlice, 0);
+    dbgState.steps = steps;
+    if (typeof meta.pcIdx === "number" && meta.pcIdx >= 0 && meta.pcIdx < dbgState.insns.length) {
+      dbgState.pcIdx = meta.pcIdx;
+    }
+    dbgState.trapCode = 0;
+    dbgState.capsuleStatus = `JNST v2 verified (${arch}, PC=0x${pc.toString(16)}, steps=${steps}, seal=${computedSeal.slice(0, 12)}...)`;
+    renderStepDebugger();
+    return { verified: true, arch, pc, steps, seal: computedSeal };
+  }
 
   function getArchRegNames(arch) {
     const a = String(arch || "").toLowerCase();
@@ -6843,6 +6979,7 @@
     const key = `${(res && res.sha256) || ""}:${(res && res.filename) || ""}`;
     if (!keepBreakpoints || dbgState.sourceKey !== key) {
       dbgState.breakpoints = new Set();
+      dbgState.bpConditions = new Map();
     }
     dbgState.sourceKey = key;
     dbgState.insns = parseSourceMapInsns(res);
@@ -6850,6 +6987,8 @@
     dbgState.steps = 0;
     dbgState.trapCode = 0;
     dbgState.trapLabel = "";
+    dbgState.capsuleStatus = "";
+    dbgState.callStack = [String((res && res.entry_va) || (dbgState.insns[0] && dbgState.insns[0].va) || "0x1000")];
     dbgState.changedRegs = new Set();
     dbgState.flags = { ZF: 0, CF: 0, SF: 0, OF: 0 };
     const rnames = getArchRegNames(res && res.arch);
@@ -6925,10 +7064,13 @@
         return `<div class="${cls}" data-dbg-va="${esc(ins.va)}" data-dbg-idx="${idx}"><span class="dbg-bp-dot">${mark}</span><span class="dbg-va">${esc(ins.va)}</span><span class="dbg-cline">C:${ins.cLine}</span><span>${esc(ins.disasm)}</span></div>`;
       }).join("");
     }
+    if (dbgCallstackBadge) {
+      dbgCallstackBadge.textContent = `Call Stack: ${dbgState.callStack.join(" -> ") || cur.va}`;
+    }
     if (dbgRegsGrid) {
       const regCells = Object.entries(dbgState.regs).map(([k, v]) => {
         const chg = dbgState.changedRegs.has(k) ? " is-changed" : "";
-        return `<div class="dbg-reg-cell${chg}"><span>${k}</span><span>0x${(v >>> 0).toString(16).padStart(8, "0")}</span></div>`;
+        return `<div class="dbg-reg-cell${chg}" data-dbg-reg="${k}" title="Click to edit register ${k}" style="cursor:pointer;"><span>${k}</span><span>0x${(v >>> 0).toString(16).padStart(8, "0")}</span></div>`;
       });
       const fl = `ZF=${dbgState.flags.ZF} CF=${dbgState.flags.CF} SF=${dbgState.flags.SF} OF=${dbgState.flags.OF}`;
       regCells.push(`<div class="dbg-reg-cell" style="grid-column:span 2"><span>FLAGS</span><span>${fl}</span></div>`);
@@ -6945,14 +7087,18 @@
       dbgMemHex.textContent = rows.join("\n");
     }
     if (dropOutput) {
-      const bpList = Array.from(dbgState.breakpoints).join(", ") || "none";
+      const bpList = Array.from(dbgState.breakpoints).map((va) => {
+        const c = dbgState.bpConditions.get(va);
+        return c ? `${va} if (${c})` : va;
+      }).join(", ") || "none";
+      const capLine = dbgState.capsuleStatus ? `\n[JNST v2 CAPSULE] ${dbgState.capsuleStatus}` : "";
       const trapDetail = dbgState.trapCode !== 0
         ? `\n[HARDEN TRAP REPLAY] Fault code ${dbgState.trapCode}: ${dbgState.trapLabel}\nFaulting guest instruction: ${cur.va} (${cur.disasm}) mapped to C line ${cur.cLine}\nGuard statement: ${cur.cStmt || "janus_harden_check_*() -> fail-closed halt"}`
         : `\nCurrent instruction: ${cur.va}  ${cur.disasm}  (SourceMap v3 -> C line ${cur.cLine})\nLifted C99 statement: ${cur.cStmt || "(block entry)"}`;
       dropOutput.textContent =
-        `/* JANUS-AOT v2.0.0 Interactive SourceMap v3 Step-Debugger */\n` +
+        `/* JANUS-AOT v2.1.0 Interactive SourceMap v3 Step-Debugger + JNST v2 Capsules */\n` +
         `/* Guest: ${lastDropResult.filename} (${lastDropResult.arch || "?"})  Entry: ${lastDropResult.entry_va || "0x0"}  Breakpoints: ${bpList} */\n` +
-        trapDetail + "\n";
+        trapDetail + capLine + "\n";
     }
   }
 
@@ -7166,6 +7312,9 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
   function renderDropView() {
     if (!lastDropResult || !dropOutput) return;
     if (dropViewCBtn) dropViewCBtn.classList.toggle("is-active", activeDropView === "c");
+    if (dropViewDecompileBtn) dropViewDecompileBtn.classList.toggle("is-active", activeDropView === "decompile");
+    if (dropViewAuditBtn) dropViewAuditBtn.classList.toggle("is-active", activeDropView === "audit");
+    if (dropViewLlvmBtn) dropViewLlvmBtn.classList.toggle("is-active", activeDropView === "llvm");
     if (dropViewDiffBtn) dropViewDiffBtn.classList.toggle("is-active", activeDropView === "diff");
     if (dropViewCfgBtn) dropViewCfgBtn.classList.toggle("is-active", activeDropView === "cfg");
     if (dropViewDbgBtn) dropViewDbgBtn.classList.toggle("is-active", activeDropView === "dbg");
@@ -7174,6 +7323,52 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
 
     if (activeDropView === "dbg") {
       renderStepDebugger();
+      return;
+    }
+
+    if (activeDropView === "decompile") {
+      if (lastDropResult.decompile && lastDropResult.decompile.pseudo_c) {
+        const d = lastDropResult.decompile;
+        dropOutput.textContent =
+          `/* JANUS-AOT v2.1.0 Structured Decompiler: ${d.function_count} fn(s), ${d.block_count} block(s), ${d.loop_count} loop(s), ${d.string_count} string(s) */\n\n` +
+          d.pseudo_c + "\n\n/* === Mermaid CFG === */\n" + (d.mermaid_cfg || "");
+      } else {
+        dropOutput.textContent = "/* Structured Decompiler output is generated for lifted ELF, PE, Mach-O, a.out, and firmware binaries. Drop or select a binary sample above. */";
+      }
+      return;
+    }
+    if (activeDropView === "audit") {
+      if (lastDropResult.security_audit) {
+        const a = lastDropResult.security_audit;
+        const m = a.mitigations || {};
+        const lines = [
+          `/* JANUS-AOT v2.1.0 Static Binary Security Audit (${a.binary_name}, ${a.format}/${a.arch}) */`,
+          `/* Pre-Lift Risk Score: ${a.risk_score}/100  ->  Post --harden Risk Score: ${a.post_harden_risk_score}/100 */`,
+          `/* Mitigations: NX=${m.nx}  W^X=${m.wx_clean}  PIE=${m.pie_aslr}  RELRO=${m.relro}  Canary=${m.stack_canary}  CFI=${m.cfi}  Entropy=${a.overall_entropy} */`,
+          "",
+          "=== Findings (" + (a.findings ? a.findings.length : 0) + ") ===",
+          ...((a.findings || []).map((f) => `  [${f.level.toUpperCase()}] ${f.rule_id}: ${f.message}`)),
+          "",
+          "=== Pre-Lift vs Post --harden Mitigation Delta ===",
+          JSON.stringify(a.harden_delta || {}, null, 2),
+          "",
+          "/* Use 'Export SARIF' (SARIF 2.1.0) or 'Export SBOM' (CycloneDX 1.5) above to download machine-readable reports. */",
+        ];
+        dropOutput.textContent = lines.join("\n");
+      } else {
+        dropOutput.textContent = "/* Static Security Audit (NX, W^X, PIE, RELRO, Canary, CFI, Entropy, SARIF 2.1.0 & CycloneDX 1.5) runs on lifted guest binaries. */";
+      }
+      return;
+    }
+    if (activeDropView === "llvm") {
+      if (lastDropResult.llvm_ir && lastDropResult.llvm_ir.ir_source) {
+        const ll = lastDropResult.llvm_ir;
+        dropOutput.textContent =
+          `; JANUS-AOT v2.1.0 Direct LLVM-IR Backend (${ll.arch}, ${ll.blocks} blocks, ${ll.insns} insns, ${ll.vector_ops_emitted} vector ops)\n\n` +
+          ll.ir_source;
+      } else {
+        dropOutput.textContent = `/* Direct LLVM-IR output is available for x86_64, arm64 (NEON), and riscv64 binaries (current ISA: ${lastDropResult.arch || "unknown"}). */`;
+      }
       return;
     }
 
@@ -7630,6 +7825,8 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
       const canDirectWasm = Boolean(res.ok && res.lifted && lastDropRawBytes && DIRECT_WASM_ISAS.has(res.arch));
       if (dropCopyCBtn) dropCopyCBtn.disabled = !hasC;
       if (dropDownloadCBtn) dropDownloadCBtn.disabled = !hasC;
+      if (dropExportSarifBtn) dropExportSarifBtn.disabled = !Boolean(res.sarif_210);
+      if (dropExportSbomBtn) dropExportSbomBtn.disabled = !Boolean(res.cyclonedx_15);
       if (dropCompileWasmBtn) dropCompileWasmBtn.disabled = !canDirectWasm;
       if (dropDownloadWasmBtn) dropDownloadWasmBtn.disabled = true;
       if (dropExportHtmlBtn) dropExportHtmlBtn.disabled = true;
@@ -7778,6 +7975,48 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
         renderDropView();
       });
     }
+    if (dropViewDecompileBtn) {
+      dropViewDecompileBtn.addEventListener("click", () => {
+        activeDropView = "decompile";
+        renderDropView();
+      });
+    }
+    if (dropViewAuditBtn) {
+      dropViewAuditBtn.addEventListener("click", () => {
+        activeDropView = "audit";
+        renderDropView();
+      });
+    }
+    if (dropViewLlvmBtn) {
+      dropViewLlvmBtn.addEventListener("click", () => {
+        activeDropView = "llvm";
+        renderDropView();
+      });
+    }
+    if (dropExportSarifBtn) {
+      dropExportSarifBtn.addEventListener("click", () => {
+        if (!lastDropResult || !lastDropResult.sarif_210) return;
+        const blob = new Blob([JSON.stringify(lastDropResult.sarif_210, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(lastDropResult.filename || "janus").replace(/[^a-zA-Z0-9_.-]/g, "_")}.sarif.json`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+    if (dropExportSbomBtn) {
+      dropExportSbomBtn.addEventListener("click", () => {
+        if (!lastDropResult || !lastDropResult.cyclonedx_15) return;
+        const blob = new Blob([JSON.stringify(lastDropResult.cyclonedx_15, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(lastDropResult.filename || "janus").replace(/[^a-zA-Z0-9_.-]/g, "_")}.cdx.json`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
     if (dropViewDiffBtn) {
       dropViewDiffBtn.addEventListener("click", () => {
         activeDropView = "diff";
@@ -7813,9 +8052,60 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
         const raw = (dbgBpInput && dbgBpInput.value || "").trim().toLowerCase();
         if (!raw) return;
         const va = raw.startsWith("0x") ? raw : ("0x" + raw);
-        if (dbgState.breakpoints.has(va)) dbgState.breakpoints.delete(va);
-        else dbgState.breakpoints.add(va);
+        const cond = (dbgBpCondInput && dbgBpCondInput.value || "").trim();
+        if (dbgState.breakpoints.has(va) && !cond) {
+          dbgState.breakpoints.delete(va);
+          dbgState.bpConditions.delete(va);
+        } else {
+          dbgState.breakpoints.add(va);
+          if (cond) dbgState.bpConditions.set(va, cond);
+          else dbgState.bpConditions.delete(va);
+        }
         renderStepDebugger();
+      });
+    }
+    if (dbgRegsGrid) {
+      dbgRegsGrid.addEventListener("click", (ev) => {
+        const cell = ev.target && ev.target.closest ? ev.target.closest("[data-dbg-reg]") : null;
+        if (!cell) return;
+        const rn = cell.getAttribute("data-dbg-reg");
+        if (!rn || !(rn in dbgState.regs)) return;
+        const nextStr = window.prompt(`Set register ${rn} (hex 0x... or decimal):`, "0x" + (dbgState.regs[rn] >>> 0).toString(16));
+        if (nextStr === null) return;
+        const parsed = nextStr.trim().startsWith("0x") ? parseInt(nextStr.trim(), 16) : parseInt(nextStr.trim(), 10);
+        if (!Number.isNaN(parsed)) {
+          dbgState.regs[rn] = parsed >>> 0;
+          dbgState.changedRegs = new Set([rn]);
+          renderStepDebugger();
+        }
+      });
+    }
+    if (dbgCapsuleExportBtn) {
+      dbgCapsuleExportBtn.addEventListener("click", async () => {
+        const { bytes, sha256 } = await encodeBrowserCapsuleV2();
+        dbgState.capsuleStatus = `Exported JNST v2 (${bytes.byteLength} B, seal=${sha256.slice(0, 12)}...)`;
+        renderStepDebugger();
+        const blob = new Blob([bytes], { type: "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${((lastDropResult && lastDropResult.filename) || "janus").replace(/[^a-zA-Z0-9_.-]/g, "_")}.jnst`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    }
+    if (dbgCapsuleImportBtn && dbgCapsuleFileInput) {
+      dbgCapsuleImportBtn.addEventListener("click", () => dbgCapsuleFileInput.click());
+      dbgCapsuleFileInput.addEventListener("change", async () => {
+        const f = dbgCapsuleFileInput.files && dbgCapsuleFileInput.files[0];
+        dbgCapsuleFileInput.value = "";
+        if (!f) return;
+        try {
+          await importBrowserCapsuleV2(new Uint8Array(await f.arrayBuffer()));
+        } catch (err) {
+          dbgState.capsuleStatus = "REJECTED: " + String(err.message || err);
+          renderStepDebugger();
+        }
       });
     }
     if (dbgStepBtn) {
@@ -7840,7 +8130,7 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
         for (let i = 0; i < 32; i++) {
           if (!stepDebuggerOne()) break;
           const nxt = dbgState.insns[dbgState.pcIdx];
-          if (nxt && dbgState.breakpoints.has(nxt.va)) break;
+          if (nxt && dbgBreakpointHit(nxt.va)) break;
         }
         renderStepDebugger();
       });
@@ -7973,6 +8263,8 @@ def _janus_browser_compile_wasm(raw_proxy, filename, harden, strict, opt_hot_loo
   window.JANUS_DROP_LIFTER = {
     runBrowserLift,
     liftFile,
+    encodeBrowserCapsuleV2,
+    importBrowserCapsuleV2,
     triggerSample: async (url, name) => {
       await runBrowserLift(async () => {
         const resp = await fetch(url);

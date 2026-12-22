@@ -3,11 +3,11 @@
   "compiler": "/opt/homebrew/opt/llvm/bin/clang",
   "mode": "libfuzzer+asan+ubsan",
   "duration_budget_s": 60,
-  "elapsed_s": 93.339,
+  "elapsed_s": 175.996,
   "returncode": 0,
-  "executed_units": 358596,
-  "peak_edge_cov": 289,
-  "persistent_corpus_seeds": 32,
+  "executed_units": 41775,
+  "peak_edge_cov": 446,
+  "persistent_corpus_seeds": 52,
   "asan_ubsan_findings": 0,
   "passed": true,
   "surfaces": [
@@ -16,6 +16,10 @@
     "runtime_atomics_llsc.h (atomic fetch_add/CAS/LL-SC 32-64-128)",
     "POSIX VFS path normalization invariants",
     "ELF64/PE32+ relocation & dynamic closure loader (RELATIVE/GLOB_DAT/JUMP_SLOT/COPY/TPOFF64/DIR64)",
-    "Stateful POSIX VFS fd/symlink/path-traversal state machine"
+    "Stateful POSIX VFS fd/symlink/path-traversal state machine",
+    "Mach-O thin/fat header & LC_SEGMENT_64 bounds parser",
+    "DWARF .eh_frame CIE/FDE + ULEB128/SLEB128 parser",
+    "JNST v2 portable binary capsule framing & bounds parser",
+    "WebAssembly 1.0 section, ULEB128, import, and export bounds auditor"
   ]
 }

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "backend": "unicorn-qemu-tcg-deep-v2.1.0",
+  "elapsed_s": 526.135,
+  "passed": true,
+  "mutation_sensitivity_caught": true,
+  "suites": {
+    "memory_bigendian_controlflow": {
+      "cases": 7,
+      "insns": 42,
+      "passed": true,
+      "mismatches": [],
+      "mutation_caught": true
+    },
+    "arm64_neon_128bit": {
+      "cases": 6,
+      "insns": 30,
+      "passed": true,
+      "mismatches": [],
+      "mutation_caught": true
+    },
+    "llvm_ir_multi_isa": {
+      "cases": 3,
+      "insns": 12,
+      "passed": true,
+      "mismatches": [],
+      "mutation_caught": true
+    }
+  }
+}

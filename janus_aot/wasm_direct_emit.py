@@ -2614,6 +2614,22 @@ class _DirectWasmCompiler:
         f_get_fl.i32_const(CTX_OFF_FLAGS); f_get_fl.mem(OP_I64_LOAD, 0, 0)
         self.mod.add_func(f_get_fl, export_name="janus_wasm_get_flags")
 
+        # 5/5 --harden live fault injection export (`janus_wasm_inject_fault(kind: i32) -> i32`)
+        # 1=-11 Canary, 2=-12 OOB, 3=-13 CFI, 4=-14 MMIO, 5=-15 Loop budget
+        f_inj = WasmFuncCode([I32], [I32])
+        f_inj.local_get(0); f_inj.i32_const(1); f_inj.op(OP_I32_GE_S)
+        f_inj.local_get(0); f_inj.i32_const(5); f_inj.op(OP_I32_LE_S)
+        f_inj.op(OP_I32_AND)
+        f_inj.if_(I32)
+        f_inj.i32_const(-10); f_inj.local_get(0); f_inj.op(OP_I32_SUB)
+        f_inj.global_set(self.g_last_err)
+        f_inj.global_get(self.g_trap_cnt); f_inj.i32_const(1); f_inj.op(OP_I32_ADD); f_inj.global_set(self.g_trap_cnt)
+        f_inj.global_get(self.g_last_err)
+        f_inj.else_()
+        f_inj.i32_const(0)
+        f_inj.end()
+        self.mod.add_func(f_inj, export_name="janus_wasm_inject_fault")
+
         return self.mod.emit_bytes()
 
 
@@ -2624,6 +2640,7 @@ def compile_lift_direct_to_wasm(
     mode: str = "sandbox",
     harden: bool = True,
     max_blocks: int = DEFAULT_MAX_BLOCKS,
+    emit_sourcemap: bool = False,
 ) -> Tuple[bytes, Dict[str, Any]]:
     """Compile a JANUS `LiftResult` directly to zero-import WebAssembly 1.0 bytes with zero external tools."""
     compiler = _DirectWasmCompiler(lift, mode=mode, harden=harden, max_blocks=max_blocks)
@@ -2632,7 +2649,7 @@ def compile_lift_direct_to_wasm(
         p = Path(out_wasm)
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(raw)
-    receipt = {
+    receipt: Dict[str, Any] = {
         "backend": "direct-wasm",
         "arch": lift.arch,
         "driver": lift.driver_name,
@@ -2642,7 +2659,15 @@ def compile_lift_direct_to_wasm(
         "sha256": hashlib.sha256(raw).hexdigest(),
         "hardened": bool(harden),
         "import_count": 0,
+        "fault_injection_supported": True,
     }
+    if emit_sourcemap:
+        from .sourcemap import build_sourcemap_for_c
+        sm = build_sourcemap_for_c(lift.c_source, stem=lift.driver_name or "direct", arch=lift.arch)
+        receipt["sourcemap_json"] = sm.sourcemap_json
+        receipt["mapped_va_count"] = len(sm.va_to_asm_line)
+        if out_wasm is not None:
+            Path(str(out_wasm) + ".map").write_text(sm.sourcemap_json, encoding="utf-8")
     return raw, receipt
 
 

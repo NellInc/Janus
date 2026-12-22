@@ -15,7 +15,7 @@
   "unsigned_overflow_guard_proof": {
     "returncode": 0,
     "passed": true,
-    "elapsed_s": 2.563,
+    "elapsed_s": 20.168,
     "summary_line": "** 0 of 17 failed (1 iterations)",
     "failed_checks": [],
     "verification_failed": false
@@ -27,17 +27,25 @@
     "pdp11",
     "riscv64",
     "arm32",
-    "m68k"
+    "m68k",
+    "x86",
+    "mips_be",
+    "ppc_be",
+    "sh4",
+    "s390x",
+    "mos6502",
+    "z80",
+    "pi32v2"
   ],
   "isa_reports": {
     "x86_64": {
       "returncode": 0,
       "passed": true,
-      "elapsed_s": 3.747,
+      "elapsed_s": 0.604,
       "summary_line": "** 0 of 557 failed (1 iterations)",
       "failed_checks": [],
       "verification_failed": false,
-      "sha256": "de82478929f351993e3f1a89634d082f76999d97cebb16103cc130a031f89636",
+      "sha256": "ade37b6b2bd27b1fdfde9ea5ca2bae4ae687f9c85b19b2c1c0dc4c6d3f6712bf",
       "cfi_targets": [
         "0x1000"
       ]
@@ -45,11 +53,11 @@
     "arm64": {
       "returncode": 0,
       "passed": true,
-      "elapsed_s": 2.649,
+      "elapsed_s": 22.809,
       "summary_line": "** 0 of 325 failed (1 iterations)",
       "failed_checks": [],
       "verification_failed": false,
-      "sha256": "5a0a0a6780a283a1f59a6d36021d0f61e0fcb1f1b5dfab7c5a79fc45bb67b337",
+      "sha256": "bfb5a4866857359979770ba79287752db7396804146d65cb50788a674e583a42",
       "cfi_targets": [
         "0x1000"
       ]
@@ -57,11 +65,11 @@
     "pdp11": {
       "returncode": 0,
       "passed": true,
-      "elapsed_s": 12.304,
+      "elapsed_s": 28.631,
       "summary_line": "** 0 of 462 failed (1 iterations)",
       "failed_checks": [],
       "verification_failed": false,
-      "sha256": "5132b75cd4778f9709422a5e243c5eebe1e2900e78893961bc992005bb7a9820",
+      "sha256": "62be743ae3287addc3593ced00e9ff58de027e6a8f87013e2e828fad0a08cca9",
       "cfi_targets": [
         "0x0"
       ]
@@ -69,11 +77,11 @@
     "riscv64": {
       "returncode": 0,
       "passed": true,
-      "elapsed_s": 17.945,
+      "elapsed_s": 16.651,
       "summary_line": "** 0 of 332 failed (1 iterations)",
       "failed_checks": [],
       "verification_failed": false,
-      "sha256": "e11014ba2155557b9ffc64b986df2095889c5124586025ad8b94ac981e617924",
+      "sha256": "21575967f9c209dd9eaa499a404ad5c425579e9cc3e0280ea7505f59a3670650",
       "cfi_targets": [
         "0x1000"
       ]
@@ -81,11 +89,11 @@
     "arm32": {
       "returncode": 0,
       "passed": true,
-      "elapsed_s": 8.922,
+      "elapsed_s": 41.935,
       "summary_line": "** 0 of 366 failed (1 iterations)",
       "failed_checks": [],
       "verification_failed": false,
-      "sha256": "30f9f10424d73ad94dc7a1571c79684bd1e7f5a1a33c951bdac52b66f2abb282",
+      "sha256": "655a33efa61afed65800840b5abc87cd772aa0dddfb97f2740125cd537e56fb7",
       "cfi_targets": [
         "0x1000"
       ]
@@ -93,13 +101,109 @@
     "m68k": {
       "returncode": 0,
       "passed": true,
-      "elapsed_s": 9.231,
+      "elapsed_s": 88.463,
       "summary_line": "** 0 of 565 failed (1 iterations)",
       "failed_checks": [],
       "verification_failed": false,
-      "sha256": "9af9684a2d3a4cd9ff8910b0be259f3184f8f27fbc9a9dc9d26dfdafef3b13da",
+      "sha256": "b9472d90be104b9062e599bdc47859bafc121d5b7cdc87aa9e05ffc37b7233fd",
       "cfi_targets": [
         "0x1000"
+      ]
+    },
+    "x86": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 80.254,
+      "summary_line": "** 0 of 583 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "b5fc8eb271b0e8dfbd5781f138639047d3d24dcda50a6e3a697e61856181ba85",
+      "cfi_targets": [
+        "0x1000"
+      ]
+    },
+    "mips_be": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 33.229,
+      "summary_line": "** 0 of 347 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "6fa085a33f461e863a307e05a7a521a76304dd21dc7bbbea0754db683a9e569b",
+      "cfi_targets": [
+        "0x1000"
+      ]
+    },
+    "ppc_be": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 12.032,
+      "summary_line": "** 0 of 330 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "53f59c2e6880a7273fdee287cdff546abd51b8b91e3401098d89fce140a79e86",
+      "cfi_targets": [
+        "0x1000"
+      ]
+    },
+    "sh4": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 18.035,
+      "summary_line": "** 0 of 342 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "f55e9ba5afaa9568e26648141baaf9a2aa5bbbf1e1a71d0e021a4f14fc0264be",
+      "cfi_targets": [
+        "0x1000"
+      ]
+    },
+    "s390x": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 21.893,
+      "summary_line": "** 0 of 353 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "a416953cead7da85aa1624c7c9d7717a633c6a1dca4cd0e22fa0c496297299ed",
+      "cfi_targets": [
+        "0x1000"
+      ]
+    },
+    "mos6502": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 23.429,
+      "summary_line": "** 0 of 553 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "127d9fa922dea1eb731590c63cb832c34c955c870e4cb9dd81575c4d5c21db25",
+      "cfi_targets": [
+        "0x8000"
+      ]
+    },
+    "z80": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 31.462,
+      "summary_line": "** 0 of 550 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "4792f0c8e68cfd98e9f9396829cbb2668769b97c5f1b07e689bd81f49931daa3",
+      "cfi_targets": [
+        "0x100"
+      ]
+    },
+    "pi32v2": {
+      "returncode": 0,
+      "passed": true,
+      "elapsed_s": 11.251,
+      "summary_line": "** 0 of 330 failed (1 iterations)",
+      "failed_checks": [],
+      "verification_failed": false,
+      "sha256": "9476b9374bd884652b43540218d6100e1b44c0219a6f858f5456eebb45d73c8f",
+      "cfi_targets": [
+        "0x10000"
       ]
     }
   },
@@ -107,43 +211,43 @@
     "canary_guard_removed": {
       "counterexample_found": true,
       "returncode": 10,
-      "elapsed_s": 5.072,
+      "elapsed_s": 10.716,
       "failed_checks": [
-        "[main.assertion.2] line 3595 any single-word canary tamper traps with -11: FAILURE",
-        "[main.assertion.3] line 3597 canary tamper records last_error == -11: FAILURE"
+        "[main.assertion.2] line 3597 any single-word canary tamper traps with -11: FAILURE",
+        "[main.assertion.3] line 3599 canary tamper records last_error == -11: FAILURE"
       ]
     },
     "oob_guard_removed": {
       "counterexample_found": true,
       "returncode": 10,
-      "elapsed_s": 6.75,
+      "elapsed_s": 12.431,
       "failed_checks": [
         "[janus_harden_guard_buffer_write.pointer_dereference.5] line 162 dereference failure: pointer outside object bounds in dst[(signed long int)(offset + i)]: FAILURE",
-        "[main.assertion.5] line 3617 any out-of-bounds write traps with -12: FAILURE"
+        "[main.assertion.5] line 3619 any out-of-bounds write traps with -12: FAILURE"
       ]
     },
     "cfi_allowlist_bypassed": {
       "counterexample_found": true,
       "returncode": 10,
-      "elapsed_s": 8.115,
+      "elapsed_s": 37.954,
       "failed_checks": [
-        "[main.assertion.6] line 3627 CFI binary search matches exact static target allowlist: FAILURE"
+        "[main.assertion.6] line 3629 CFI binary search matches exact static target allowlist: FAILURE"
       ]
     },
     "mmio_wraparound_removed": {
       "counterexample_found": true,
       "returncode": 10,
-      "elapsed_s": 8.994,
+      "elapsed_s": 62.634,
       "failed_checks": [
-        "[main.assertion.8] line 3643 zero-size, wraparound, or out-of-window MMIO traps with -14: FAILURE"
+        "[main.assertion.8] line 3645 zero-size, wraparound, or out-of-window MMIO traps with -14: FAILURE"
       ]
     },
     "loop_budget_disabled": {
       "counterexample_found": true,
       "returncode": 10,
-      "elapsed_s": 6.096,
+      "elapsed_s": 69.219,
       "failed_checks": [
-        "[main.assertion.10] line 3658 step exceeding fuel budget traps with -15: FAILURE"
+        "[main.assertion.10] line 3660 step exceeding fuel budget traps with -15: FAILURE"
       ]
     }
   },

@@ -2770,6 +2770,461 @@ def run_external_14isa_diff_oracles(
     }
 
 
+# ---------------------------------------------------------------------------
+# JANUS v2.1.0 Pillar 3.2 & 3.3: Deep Memory/Big-Endian/Control-Flow,
+# ARM64 NEON 128-bit, and Direct LLVM-IR External Differential Oracles
+# ---------------------------------------------------------------------------
+def run_memory_and_controlflow_unicorn_oracle(*, mutate_bug: bool = False) -> OracleTrialResult:
+    """Verify RAM load/store, big-endian byte order (mips_be, ppc_be, m68k, s390x),
+    stack push/pop, and counted conditional loops bit-exact against Unicorn QEMU-TCG."""
+    import unicorn as uc
+    from unicorn import arm64_const, m68k_const, mips_const, ppc_const, riscv_const, s390x_const, x86_const
+
+    mismatches: List[str] = []
+    total_insns = 0
+    cases = 0
+    base_va = 0x00401000
+    ram_va = 0x40000000
+
+    with tempfile.TemporaryDirectory(prefix="janus_diff_memcf_") as td:
+        tdp = Path(td)
+
+        # 1. x86-64: push/pop stack + RAM load/store + conditional loop (sum 1..10 = 55 stored in RAM)
+        #   mov rax, 0; mov rcx, 10; loop: push rcx; pop rdx; add rax, rdx; dec rcx; jnz loop; mov [rdi], rax; ret
+        x64_code = bytes([
+            0x48, 0xC7, 0xC0, 0x00, 0x00, 0x00, 0x00,
+            0x48, 0xC7, 0xC1, 0x0A, 0x00, 0x00, 0x00,
+            0x51, 0x5A, 0x48, 0x01, 0xD0, 0x48, 0xFF, 0xC9, 0x75, 0xF6,
+            0x48, 0x89, 0x07, 0xC3,
+        ])
+        mu = uc.Uc(uc.UC_ARCH_X86, uc.UC_MODE_64)
+        mu.mem_map(0x00400000, 0x10000); mu.mem_map(ram_va, 0x10000)
+        mu.mem_write(base_va, x64_code)
+        mu.reg_write(x86_const.UC_X86_REG_RDI, ram_va + 0x100)
+        mu.reg_write(x86_const.UC_X86_REG_RSP, ram_va + 0x0F00)
+        mu.emu_start(base_va, base_va + len(x64_code) - 1)
+        uc_x64 = (mu.reg_read(x86_const.UC_X86_REG_RAX), struct.unpack("<Q", bytes(mu.mem_read(ram_va + 0x100, 8)))[0])
+        drv = _make_raw_driver("memcf_x64", "x86_64", x64_code, base_va)
+        lifted = lift_any_driver(drv, prefix="mcf_x64", strict=True)
+        total_insns += lifted.insn_count
+        opt_c, _ = devirtualize_indirect_dispatch_c(harden_lifted_c(lifted).lift.c_source)
+        flip = "cpu.r[0] ^= 1ull;" if mutate_bug else ""
+        got = tuple(int(x) for x in _run_native_c(f"""#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t ram[4096]; janus_x64_bus_t bus={{0}};
+    janus_x64_bus_map(&bus, 0x{ram_va:x}ull, sizeof(ram), ram, JANUS_MEM_RAM);
+    janus_x64_cpu_t cpu={{0}}; cpu.bus=&bus; cpu.r[7]=0x{ram_va+0x100:x}ull; cpu.r[4]=0x{ram_va+0x0F00:x}ull;
+    janus_x64_mem_w64(&bus, 0x{ram_va+0x0F00:x}ull, JANUS_RET_SENTINEL);
+    mcf_x64_call(&cpu, 0x{base_va:x}ull); {flip}
+    printf("%llu %llu\\n", (unsigned long long)cpu.r[0], (unsigned long long)janus_x64_mem_r64(&bus, 0x{ram_va+0x100:x}ull));
+    return 0;
+}}""", tdp, "mcf_x64").split())
+        cases += 1
+        if got != uc_x64:
+            mismatches.append(f"x86_64_mem_loop: janus={got} vs unicorn={uc_x64}")
+        if mutate_bug:
+            return OracleTrialResult("memory_bigendian_controlflow", cases, total_insns, mismatches, len(mismatches) == 0)
+
+        # 2. ARM64: STP/LDP stack + STR/LDR + CBNZ loop (sum 1..12 = 78)
+        a64_code = struct.pack(
+            "<IIIIIIII",
+            0xD2800000,  # mov x0, #0
+            0xD2800181,  # mov x1, #12
+            0x8B010000,  # add x0, x0, x1
+            0xD1000421,  # sub x1, x1, #1
+            0xB5FFFFC1,  # cbnz x1, -8
+            0xF9000040,  # str x0, [x2]
+            0xF9400043,  # ldr x3, [x2]
+            0xD65F03C0,  # ret
+        )
+        mu = uc.Uc(uc.UC_ARCH_ARM64, uc.UC_MODE_ARM)
+        mu.mem_map(0x00400000, 0x10000); mu.mem_map(ram_va, 0x10000)
+        mu.mem_write(base_va, a64_code)
+        mu.reg_write(arm64_const.UC_ARM64_REG_X2, ram_va + 0x100)
+        mu.emu_start(base_va, base_va + len(a64_code) - 4)
+        uc_a64 = (mu.reg_read(arm64_const.UC_ARM64_REG_X0), mu.reg_read(arm64_const.UC_ARM64_REG_X3))
+        drv = _make_raw_driver("memcf_a64", "arm64", a64_code, base_va)
+        lifted = lift_any_driver(drv, prefix="mcf_a64", strict=True)
+        total_insns += lifted.insn_count
+        opt_c, _ = devirtualize_indirect_dispatch_c(harden_lifted_c(lifted).lift.c_source)
+        got = tuple(int(x) for x in _run_native_c(f"""#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t ram[4096]; janus_arm64_bus_t bus={{0}};
+    janus_arm64_bus_map(&bus, 0x{ram_va:x}ull, sizeof(ram), ram, JANUS_MEM_RAM);
+    janus_arm64_cpu_t cpu={{0}}; cpu.bus=&bus; cpu.x[2]=0x{ram_va+0x100:x}ull; cpu.x[30]=JANUS_RET_SENTINEL;
+    mcf_a64_call(&cpu, 0x{base_va:x}ull);
+    printf("%llu %llu\\n", (unsigned long long)cpu.x[0], (unsigned long long)cpu.x[3]);
+    return 0;
+}}""", tdp, "mcf_a64").split())
+        cases += 1
+        if got != uc_a64:
+            mismatches.append(f"arm64_mem_loop: janus={got} vs unicorn={uc_a64}")
+
+        # 3. RISC-V 64: SD/LD + BNE loop (sum 1..9 = 45)
+        rv_code = struct.pack(
+            "<IIIIIIII",
+            0x00000513,  # addi a0, x0, 0
+            0x00900593,  # addi a1, x0, 9
+            0x00B50533,  # add a0, a0, a1
+            0xFFF58593,  # addi a1, a1, -1
+            0xFE059CE3,  # bne a1, x0, -8
+            0x00A63023,  # sd a0, 0(a2)
+            0x00063683,  # ld a3, 0(a2)
+            0x00008067,  # ret
+        )
+        mu = uc.Uc(uc.UC_ARCH_RISCV, uc.UC_MODE_RISCV64)
+        mu.mem_map(0x00400000, 0x10000); mu.mem_map(ram_va, 0x10000)
+        mu.mem_write(base_va, rv_code)
+        mu.reg_write(riscv_const.UC_RISCV_REG_X12, ram_va + 0x100)
+        mu.emu_start(base_va, base_va + len(rv_code) - 4)
+        uc_rv = (mu.reg_read(riscv_const.UC_RISCV_REG_X10), mu.reg_read(riscv_const.UC_RISCV_REG_X13))
+        drv = _make_raw_driver("memcf_rv64", "riscv64", rv_code, base_va)
+        lifted = lift_any_driver(drv, prefix="mcf_rv64", strict=True)
+        total_insns += lifted.insn_count
+        opt_c, _ = devirtualize_indirect_dispatch_c(harden_lifted_c(lifted).lift.c_source)
+        got = tuple(int(x) for x in _run_native_c(f"""#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t ram[4096]; janus_rv64_bus_t bus={{0}};
+    janus_rv64_bus_map(&bus, 0x{ram_va:x}ull, sizeof(ram), ram, JANUS_MEM_RAM);
+    janus_rv64_cpu_t cpu={{0}}; cpu.bus=&bus; cpu.x[12]=0x{ram_va+0x100:x}ull; cpu.x[1]=JANUS_RET_SENTINEL;
+    mcf_rv64_call(&cpu, 0x{base_va:x}ull);
+    printf("%llu %llu\\n", (unsigned long long)cpu.x[10], (unsigned long long)cpu.x[13]);
+    return 0;
+}}""", tdp, "mcf_rv64").split())
+        cases += 1
+        if got != uc_rv:
+            mismatches.append(f"riscv64_mem_loop: janus={got} vs unicorn={uc_rv}")
+
+        # 4. Big-Endian Byte-Order Proofs across MIPS BE, PPC BE, M68k, and s390x!
+        # Store 0x11223344 as 32-bit BE word, then load byte 0 (MUST be 0x11) and byte 3 (MUST be 0x44)!
+        # 4a. MIPS BE: sw $a1, 0($a0); lbu $v0, 0($a0); lbu $v1, 3($a0); jr $ra; nop
+        mips_code = struct.pack(">IIIII", 0xAC850000, 0x90820000, 0x90830003, 0x03E00008, 0x00000000)
+        mu = uc.Uc(uc.UC_ARCH_MIPS, uc.UC_MODE_MIPS32 | uc.UC_MODE_BIG_ENDIAN)
+        mu.mem_map(0x00400000, 0x10000); mu.mem_map(ram_va, 0x10000)
+        mu.mem_write(base_va, mips_code)
+        mu.reg_write(mips_const.UC_MIPS_REG_A0, ram_va + 0x100)
+        mu.reg_write(mips_const.UC_MIPS_REG_A1, 0x11223344)
+        mu.emu_start(base_va, base_va + 12)
+        uc_mips = (mu.reg_read(mips_const.UC_MIPS_REG_V0) & 0xFF, mu.reg_read(mips_const.UC_MIPS_REG_V1) & 0xFF)
+        drv = _make_raw_driver("be_mips", "mips_be", mips_code, base_va)
+        lifted = lift_any_driver(drv, prefix="be_mips", strict=True)
+        total_insns += lifted.insn_count
+        opt_c, _ = devirtualize_indirect_dispatch_c(harden_lifted_c(lifted).lift.c_source)
+        got = tuple(int(x) for x in _run_native_c(f"""#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t ram[4096]; janus_bus_t bus={{0}};
+    janus_bus_map(&bus, 0x{ram_va:x}u, sizeof(ram), ram, JANUS_MEM_RAM);
+    janus_mips_cpu_t cpu={{0}}; cpu.bus=&bus; cpu.gpr[4]=0x{ram_va+0x100:x}u; cpu.gpr[5]=0x11223344u; cpu.gpr[31]=0xDEADBEEFu;
+    be_mips_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u\\n", (unsigned)(uint32_t)cpu.gpr[2], (unsigned)(uint32_t)cpu.gpr[3]);
+    return 0;
+}}""", tdp, "be_mips").split())
+        cases += 1
+        if got != uc_mips or got != (0x11, 0x44):
+            mismatches.append(f"mips_be_endian: janus={got} vs unicorn={uc_mips}")
+
+        # 4b. PowerPC BE: stw r4, 0(r3); lbz r5, 0(r3); lbz r6, 3(r3); blr
+        ppc_code = struct.pack(">IIII", 0x90830000, 0x88A30000, 0x88C30003, 0x4E800020)
+        mu = uc.Uc(uc.UC_ARCH_PPC, uc.UC_MODE_PPC32 | uc.UC_MODE_BIG_ENDIAN)
+        mu.mem_map(0x00400000, 0x10000); mu.mem_map(ram_va, 0x10000)
+        mu.mem_write(base_va, ppc_code)
+        mu.reg_write(ppc_const.UC_PPC_REG_3, ram_va + 0x100)
+        mu.reg_write(ppc_const.UC_PPC_REG_4, 0x11223344)
+        mu.emu_start(base_va, base_va + 12)
+        uc_ppc = (mu.reg_read(ppc_const.UC_PPC_REG_5) & 0xFF, mu.reg_read(ppc_const.UC_PPC_REG_6) & 0xFF)
+        drv = _make_raw_driver("be_ppc", "ppc_be", ppc_code, base_va)
+        lifted = lift_any_driver(drv, prefix="be_ppc", strict=True)
+        total_insns += lifted.insn_count
+        opt_c, _ = devirtualize_indirect_dispatch_c(harden_lifted_c(lifted).lift.c_source)
+        got = tuple(int(x) for x in _run_native_c(f"""#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t ram[4096]; janus_bus_t bus={{0}};
+    janus_bus_map(&bus, 0x{ram_va:x}u, sizeof(ram), ram, JANUS_MEM_RAM);
+    janus_ppc_be_cpu_t cpu={{0}}; cpu.bus=&bus; cpu.gpr[3]=0x{ram_va+0x100:x}u; cpu.gpr[4]=0x11223344u; cpu.lr=0xDEADBEEFu;
+    be_ppc_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u\\n", (unsigned)cpu.gpr[5], (unsigned)cpu.gpr[6]);
+    return 0;
+}}""", tdp, "be_ppc").split())
+        cases += 1
+        if got != uc_ppc or got != (0x11, 0x44):
+            mismatches.append(f"ppc_be_endian: janus={got} vs unicorn={uc_ppc}")
+
+        # 4c. M68k BE: move.l d0, (a0) (0x2080); move.b (a0), d1 (0x1210); move.b 3(a0), d2 (0x1428 0x0003); rts (0x4E75)
+        m68k_code = struct.pack(">HHHHH", 0x2080, 0x1210, 0x1428, 0x0003, 0x4E75)
+        mu = uc.Uc(uc.UC_ARCH_M68K, uc.UC_MODE_BIG_ENDIAN)
+        mu.mem_map(0x00400000, 0x10000); mu.mem_map(0x00800000, 0x10000)
+        mu.mem_write(base_va, m68k_code)
+        mu.reg_write(m68k_const.UC_M68K_REG_A0, 0x00800100)
+        mu.reg_write(m68k_const.UC_M68K_REG_D0, 0x11223344)
+        mu.emu_start(base_va, base_va + len(m68k_code) - 2)
+        uc_m68k = (mu.reg_read(m68k_const.UC_M68K_REG_D1) & 0xFF, mu.reg_read(m68k_const.UC_M68K_REG_D2) & 0xFF)
+        drv = _make_raw_driver("be_m68k", "m68k", m68k_code, base_va)
+        lifted = lift_any_driver(drv, prefix="be_m68k", strict=True)
+        total_insns += lifted.insn_count
+        opt_c, _ = devirtualize_indirect_dispatch_c(harden_lifted_c(lifted).lift.c_source)
+        got = tuple(int(x) for x in _run_native_c(f"""#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t ram[4096]; janus_bus_t bus={{0}};
+    janus_bus_map(&bus, 0x00800000u, sizeof(ram), ram, JANUS_MEM_RAM);
+    janus_m68k_cpu_t cpu={{0}}; cpu.bus=&bus; cpu.a[0]=0x00800100u; cpu.d[0]=0x11223344u; cpu.a[7]=0x00800FF0u;
+    be_m68k_call(&cpu, 0x{base_va:x}u);
+    printf("%u %u\\n", (unsigned)(cpu.d[1] & 0xFFu), (unsigned)(cpu.d[2] & 0xFFu));
+    return 0;
+}}""", tdp, "be_m68k").split())
+        cases += 1
+        if got != uc_m68k or got != (0x11, 0x44):
+            mismatches.append(f"m68k_be_endian: janus={got} vs unicorn={uc_m68k}")
+
+        # 4d. IBM s390x BE: st r2, 0(r1) (50 20 10 00); llc r3, 0(r1) (e3 30 10 00 00 94); llc r4, 3(r1) (e3 40 10 03 00 94); br r14 (07 fe)
+        # Note: Unicorn s390x starts in 24-bit PSW addressing mode, so map guest RAM at 0x00800000.
+        s390_ram_va = 0x00800000
+        s390_code = bytes([0x50, 0x20, 0x10, 0x00, 0xE3, 0x30, 0x10, 0x00, 0x00, 0x94, 0xE3, 0x40, 0x10, 0x03, 0x00, 0x94, 0x07, 0xFE])
+        mu = uc.Uc(uc.UC_ARCH_S390X, uc.UC_MODE_BIG_ENDIAN)
+        mu.mem_map(0x00400000, 0x10000); mu.mem_map(s390_ram_va, 0x10000)
+        mu.mem_write(base_va, s390_code)
+        mu.reg_write(s390x_const.UC_S390X_REG_R1, s390_ram_va + 0x100)
+        mu.reg_write(s390x_const.UC_S390X_REG_R2, 0x11223344)
+        mu.emu_start(base_va, base_va + len(s390_code) - 2)
+        uc_s390 = (mu.reg_read(s390x_const.UC_S390X_REG_R3) & 0xFF, mu.reg_read(s390x_const.UC_S390X_REG_R4) & 0xFF)
+        drv = _make_raw_driver("be_s390x", "s390x", s390_code, base_va)
+        lifted = lift_any_driver(drv, prefix="be_s390x", strict=True)
+        total_insns += lifted.insn_count
+        opt_c, _ = devirtualize_indirect_dispatch_c(harden_lifted_c(lifted).lift.c_source)
+        got = tuple(int(x) for x in _run_native_c(f"""#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t ram[4096]; janus_s390x_bus_t bus={{0}};
+    janus_s390x_bus_map(&bus, 0x{s390_ram_va:x}ull, sizeof(ram), ram, JANUS_MEM_RAM);
+    janus_s390x_cpu_t cpu={{0}}; cpu.bus=&bus; cpu.r[1]=0x{s390_ram_va+0x100:x}ull; cpu.r[2]=0x11223344ull;
+    be_s390x_call(&cpu, 0x{base_va:x}ull);
+    printf("%llu %llu\\n", (unsigned long long)(cpu.r[3] & 0xFFull), (unsigned long long)(cpu.r[4] & 0xFFull));
+    return 0;
+}}""", tdp, "be_s390x").split())
+        cases += 1
+        if got != uc_s390 or got != (0x11, 0x44):
+            mismatches.append(f"s390x_be_endian: janus={got} vs unicorn={uc_s390}")
+
+    return OracleTrialResult("memory_bigendian_controlflow", cases, total_insns, mismatches, len(mismatches) == 0)
+
+
+def run_arm64_neon_unicorn_oracle(*, mutate_bug: bool = False) -> OracleTrialResult:
+    """Verify ARM64 128-bit NEON SIMD instructions bit-exact against Unicorn ARM64 QEMU-TCG."""
+    import unicorn as uc
+    from unicorn import arm64_const
+
+    mismatches: List[str] = []
+    total_insns = 0
+    base_va = 0x00401000
+    ram_va = 0x40000000
+    # ldr q0, [x0]; ldr q1, [x1]; <op v0, v0, v1>; str q0, [x2]; ret
+    neon_ops = (
+        ("add.4s", 0x4EA18400),
+        ("sub.4s", 0x6EA18400),
+        ("eor.16b", 0x6E211C00),
+        ("and.16b", 0x4E211C00),
+        ("orr.16b", 0x4EA11C00),
+        ("add.2d", 0x4EE18400),
+    )
+    a_bytes = struct.pack("<4I", 0xFFFFFFFF, 0x80000000, 0x12345678, 0x00FF00FF)
+    b_bytes = struct.pack("<4I", 0x00000001, 0x80000001, 0x87654321, 0x0101FFFF)
+    a0, a1 = struct.unpack("<QQ", a_bytes)
+    b0, b1 = struct.unpack("<QQ", b_bytes)
+
+    run_ops = neon_ops[:1] if mutate_bug else neon_ops
+    with tempfile.TemporaryDirectory(prefix="janus_diff_neon_") as td:
+        tdp = Path(td)
+        for idx, (name, op_word) in enumerate(run_ops):
+            code = struct.pack("<IIIII", 0x3DC00000, 0x3DC00021, op_word, 0x3D800040, 0xD65F03C0)
+            mu = uc.Uc(uc.UC_ARCH_ARM64, uc.UC_MODE_ARM)
+            mu.mem_map(0x00400000, 0x10000); mu.mem_map(ram_va, 0x10000)
+            mu.mem_write(base_va, code)
+            mu.mem_write(ram_va + 0x100, a_bytes)
+            mu.mem_write(ram_va + 0x120, b_bytes)
+            mu.reg_write(arm64_const.UC_ARM64_REG_X0, ram_va + 0x100)
+            mu.reg_write(arm64_const.UC_ARM64_REG_X1, ram_va + 0x120)
+            mu.reg_write(arm64_const.UC_ARM64_REG_X2, ram_va + 0x140)
+            mu.emu_start(base_va, base_va + len(code) - 4)
+            uc_out = struct.unpack("<QQ", bytes(mu.mem_read(ram_va + 0x140, 16)))
+
+            drv = _make_raw_driver(f"neon_{idx}", "arm64", code, base_va)
+            lifted = lift_any_driver(drv, prefix=f"dneon_{idx}", strict=True)
+            total_insns += lifted.insn_count
+            opt_c, _ = devirtualize_indirect_dispatch_c(harden_lifted_c(lifted).lift.c_source, opt_simd128=True)
+            flip = "o0 ^= 1ull;" if (mutate_bug and idx == 0) else ""
+            got = tuple(int(x) for x in _run_native_c(f"""#include <stdio.h>
+{opt_c}
+int main(void) {{
+    static uint8_t ram[4096]; janus_arm64_bus_t bus={{0}};
+    janus_arm64_bus_map(&bus, 0x{ram_va:x}ull, sizeof(ram), ram, JANUS_MEM_RAM);
+    janus_arm64_mem_w64(&bus, 0x{ram_va+0x100:x}ull, 0x{a0:016x}ull);
+    janus_arm64_mem_w64(&bus, 0x{ram_va+0x108:x}ull, 0x{a1:016x}ull);
+    janus_arm64_mem_w64(&bus, 0x{ram_va+0x120:x}ull, 0x{b0:016x}ull);
+    janus_arm64_mem_w64(&bus, 0x{ram_va+0x128:x}ull, 0x{b1:016x}ull);
+    janus_arm64_cpu_t cpu={{0}}; cpu.bus=&bus;
+    cpu.x[0]=0x{ram_va+0x100:x}ull; cpu.x[1]=0x{ram_va+0x120:x}ull; cpu.x[2]=0x{ram_va+0x140:x}ull;
+    cpu.x[30]=JANUS_RET_SENTINEL;
+    dneon_{idx}_call(&cpu, 0x{base_va:x}ull);
+    uint64_t o0 = janus_arm64_mem_r64(&bus, 0x{ram_va+0x140:x}ull);
+    uint64_t o1 = janus_arm64_mem_r64(&bus, 0x{ram_va+0x148:x}ull);
+    {flip}
+    printf("%llu %llu\\n", (unsigned long long)o0, (unsigned long long)o1);
+    return 0;
+}}""", tdp, f"neon_{idx}").split())
+            if got != uc_out:
+                mismatches.append(f"neon_{name}: janus={[hex(v) for v in got]} vs unicorn={[hex(v) for v in uc_out]}")
+
+    return OracleTrialResult("arm64_neon_128bit", len(neon_ops), total_insns, mismatches, len(mismatches) == 0)
+
+
+def run_llvm_ir_unicorn_oracle(*, mutate_bug: bool = False) -> OracleTrialResult:
+    """Verify Direct LLVM-IR backend (`x86_64`, `arm64`, `riscv64`) compiled via LLVM `opt -O3`
+    bit-exact against independent Unicorn QEMU-TCG."""
+    import unicorn as uc
+    from unicorn import arm64_const, riscv_const, x86_const
+    from .llvm_ir_emit import CANARY_HEAD, CANARY_TAIL, compile_llvm_ir_with_host_harness, lift_any_to_llvm_ir
+
+    mismatches: List[str] = []
+    total_insns = 0
+    base_va = 0x00401000
+    ram_va = 0x20000000
+
+    with tempfile.TemporaryDirectory(prefix="janus_diff_llir_") as td:
+        tdp = Path(td)
+
+        # 1. x86_64 LLVM-IR vs Unicorn
+        x64_code = bytes([0x48, 0x01, 0xD8, 0x48, 0x31, 0xC8, 0x48, 0xC1, 0xE0, 0x03, 0xC3])
+        mu = uc.Uc(uc.UC_ARCH_X86, uc.UC_MODE_64)
+        mu.mem_map(0x00400000, 0x10000); mu.mem_write(base_va, x64_code)
+        mu.reg_write(x86_const.UC_X86_REG_RAX, 0x123456789ABCDEF0)
+        mu.reg_write(x86_const.UC_X86_REG_RBX, 0x0F0E0D0C0B0A0908)
+        mu.reg_write(x86_const.UC_X86_REG_RCX, 0x55AA55AA11223344)
+        mu.emu_start(base_va, base_va + len(x64_code) - 1)
+        uc_x64 = mu.reg_read(x86_const.UC_X86_REG_RAX)
+        drv = _make_raw_driver("ll_x64", "x86_64", x64_code, base_va)
+        ir = lift_any_to_llvm_ir(drv, prefix="lluc_x64", harden=True)
+        total_insns += ir.insn_count
+        flip = "cpu.gpr[0] ^= 1ull;" if mutate_bug else ""
+        bin_p = compile_llvm_ir_with_host_harness(ir, f"""#include <stdint.h>
+#include <stdio.h>
+typedef struct {{ uint64_t gpr[16]; uint64_t xmm[32]; uint64_t rip,fa,fb,cf,zf,sf,of,h; }} Cpu;
+typedef struct {{ uint8_t *base; uint64_t base_va,size; const uint8_t *ro_base; uint64_t ro_va,ro_size; }} Mem;
+typedef struct {{ uint64_t steps,max_blocks,ch,ct; int32_t last_error,pad; }} H;
+extern int32_t lluc_x64_entry(Cpu*,Mem*,H*,uint64_t);
+int32_t janus_ll_syscall(Cpu *c, Mem *m, H *h) {{ (void)c;(void)m;(void)h;return 0; }}
+static uint8_t g_ram[4096];
+int main(void) {{
+    Mem mem={{g_ram,0x{ram_va:x}ULL,sizeof(g_ram),g_ram,0x{base_va:x}ULL,1}};
+    Cpu cpu={{0}}; cpu.gpr[0]=0x123456789ABCDEF0ULL; cpu.gpr[3]=0x0F0E0D0C0B0A0908ULL; cpu.gpr[1]=0x55AA55AA11223344ULL; cpu.gpr[4]=0x{ram_va+0xF00:x}ULL;
+    H h={{0,10000ULL,0x{CANARY_HEAD:x}ULL,0x{CANARY_TAIL:x}ULL,0,0}};
+    lluc_x64_entry(&cpu,&mem,&h,0x{base_va:x}ULL); {flip}
+    printf("%llu\\n", (unsigned long long)cpu.gpr[0]); return 0;
+}}""", tdp / "ll_x64_bin", target="native", opt_level="O3")
+        got = int(subprocess.run([str(bin_p)], check=True, capture_output=True, text=True).stdout.strip())
+        if got != uc_x64:
+            mismatches.append(f"llvm_ir_x86_64: janus={hex(got)} vs unicorn={hex(uc_x64)}")
+        if mutate_bug:
+            return OracleTrialResult("llvm_ir_multi_isa", 1, total_insns, mismatches, len(mismatches) == 0)
+
+        # 2. arm64 LLVM-IR vs Unicorn
+        a64_code = struct.pack("<IIII", 0x8B010000, 0xCA020000, 0xCB010000, 0xD65F03C0)
+        mu = uc.Uc(uc.UC_ARCH_ARM64, uc.UC_MODE_ARM)
+        mu.mem_map(0x00400000, 0x10000); mu.mem_write(base_va, a64_code)
+        mu.reg_write(arm64_const.UC_ARM64_REG_X0, 0x1122334455667788)
+        mu.reg_write(arm64_const.UC_ARM64_REG_X1, 0x0102030405060708)
+        mu.reg_write(arm64_const.UC_ARM64_REG_X2, 0xA5A5A5A55A5A5A5A)
+        mu.emu_start(base_va, base_va + len(a64_code) - 4)
+        uc_a64 = mu.reg_read(arm64_const.UC_ARM64_REG_X0)
+        drv = _make_raw_driver("ll_a64", "arm64", a64_code, base_va)
+        ir = lift_any_to_llvm_ir(drv, prefix="lluc_a64", harden=True)
+        total_insns += ir.insn_count
+        bin_p = compile_llvm_ir_with_host_harness(ir, f"""#include <stdint.h>
+#include <stdio.h>
+typedef struct {{ uint64_t x[32]; uint64_t v[64]; uint64_t pc,n,z,c,vv,h; }} Cpu;
+typedef struct {{ uint8_t *base; uint64_t base_va,size; const uint8_t *ro_base; uint64_t ro_va,ro_size; }} Mem;
+typedef struct {{ uint64_t steps,max_blocks,ch,ct; int32_t last_error,pad; }} H;
+extern int32_t lluc_a64_entry(Cpu*,Mem*,H*,uint64_t);
+int32_t janus_ll_arm64_syscall(Cpu *c, Mem *m, H *h) {{ (void)c;(void)m;(void)h;return 0; }}
+static uint8_t g_ram[4096];
+int main(void) {{
+    Mem mem={{g_ram,0x{ram_va:x}ULL,sizeof(g_ram),g_ram,0x{base_va:x}ULL,1}};
+    Cpu cpu={{0}}; cpu.x[0]=0x1122334455667788ULL; cpu.x[1]=0x0102030405060708ULL; cpu.x[2]=0xA5A5A5A55A5A5A5AULL; cpu.x[31]=0x{ram_va+0xF00:x}ULL; cpu.x[30]=0xFFFFFFFFFFFFFFF0ULL;
+    H h={{0,10000ULL,0x{CANARY_HEAD:x}ULL,0x{CANARY_TAIL:x}ULL,0,0}};
+    lluc_a64_entry(&cpu,&mem,&h,0x{base_va:x}ULL);
+    printf("%llu\\n", (unsigned long long)cpu.x[0]); return 0;
+}}""", tdp / "ll_a64_bin", target="native", opt_level="O3")
+        got = int(subprocess.run([str(bin_p)], check=True, capture_output=True, text=True).stdout.strip())
+        if got != uc_a64:
+            mismatches.append(f"llvm_ir_arm64: janus={hex(got)} vs unicorn={hex(uc_a64)}")
+
+        # 3. riscv64 LLVM-IR vs Unicorn
+        rv_code = struct.pack("<IIII", 0x00B50533, 0x00C54533, 0x40B50533, 0x00008067)
+        mu = uc.Uc(uc.UC_ARCH_RISCV, uc.UC_MODE_RISCV64)
+        mu.mem_map(0x00400000, 0x10000); mu.mem_write(base_va, rv_code)
+        mu.reg_write(riscv_const.UC_RISCV_REG_X10, 0x1122334455667788)
+        mu.reg_write(riscv_const.UC_RISCV_REG_X11, 0x0102030405060708)
+        mu.reg_write(riscv_const.UC_RISCV_REG_X12, 0xA5A5A5A55A5A5A5A)
+        mu.emu_start(base_va, base_va + len(rv_code) - 4)
+        uc_rv = mu.reg_read(riscv_const.UC_RISCV_REG_X10)
+        drv = _make_raw_driver("ll_rv64", "riscv64", rv_code, base_va)
+        ir = lift_any_to_llvm_ir(drv, prefix="lluc_rv64", harden=True)
+        total_insns += ir.insn_count
+        bin_p = compile_llvm_ir_with_host_harness(ir, f"""#include <stdint.h>
+#include <stdio.h>
+typedef struct {{ uint64_t x[32], pc, h; }} Cpu;
+typedef struct {{ uint8_t *base; uint64_t base_va,size; const uint8_t *ro_base; uint64_t ro_va,ro_size; }} Mem;
+typedef struct {{ uint64_t steps,max_blocks,ch,ct; int32_t last_error,pad; }} H;
+extern int32_t lluc_rv64_entry(Cpu*,Mem*,H*,uint64_t);
+int32_t janus_ll_rv64_syscall(Cpu *c, Mem *m, H *h) {{ (void)c;(void)m;(void)h;return 0; }}
+static uint8_t g_ram[4096];
+int main(void) {{
+    Mem mem={{g_ram,0x{ram_va:x}ULL,sizeof(g_ram),g_ram,0x{base_va:x}ULL,1}};
+    Cpu cpu={{0}}; cpu.x[10]=0x1122334455667788ULL; cpu.x[11]=0x0102030405060708ULL; cpu.x[12]=0xA5A5A5A55A5A5A5AULL; cpu.x[2]=0x{ram_va+0xF00:x}ULL; cpu.x[1]=0xFFFFFFFFFFFFFFF0ULL;
+    H h={{0,10000ULL,0x{CANARY_HEAD:x}ULL,0x{CANARY_TAIL:x}ULL,0,0}};
+    lluc_rv64_entry(&cpu,&mem,&h,0x{base_va:x}ULL);
+    printf("%llu\\n", (unsigned long long)cpu.x[10]); return 0;
+}}""", tdp / "ll_rv64_bin", target="native", opt_level="O3")
+        got = int(subprocess.run([str(bin_p)], check=True, capture_output=True, text=True).stdout.strip())
+        if got != uc_rv:
+            mismatches.append(f"llvm_ir_riscv64: janus={hex(got)} vs unicorn={hex(uc_rv)}")
+
+    return OracleTrialResult("llvm_ir_multi_isa", 3, total_insns, mismatches, len(mismatches) == 0)
+
+
+def run_deep_v21_unicorn_oracle(*, receipt_path: Optional[Path] = None) -> Dict[str, Any]:
+    """Run all Pillar 3.2 & 3.3 deep external differential oracles + live mutation controls."""
+    t0 = time.perf_counter()
+    mem_ok = run_memory_and_controlflow_unicorn_oracle(mutate_bug=False)
+    mem_mut = run_memory_and_controlflow_unicorn_oracle(mutate_bug=True)
+    neon_ok = run_arm64_neon_unicorn_oracle(mutate_bug=False)
+    neon_mut = run_arm64_neon_unicorn_oracle(mutate_bug=True)
+    llir_ok = run_llvm_ir_unicorn_oracle(mutate_bug=False)
+    llir_mut = run_llvm_ir_unicorn_oracle(mutate_bug=True)
+    rep = {
+        "schema_version": 1,
+        "backend": "unicorn-qemu-tcg-deep-v2.1.0",
+        "elapsed_s": round(time.perf_counter() - t0, 3),
+        "passed": bool(mem_ok.passed and neon_ok.passed and llir_ok.passed),
+        "mutation_sensitivity_caught": bool(
+            (not mem_mut.passed) and (not neon_mut.passed) and (not llir_mut.passed)
+        ),
+        "suites": {
+            mem_ok.isa: {"cases": mem_ok.trials, "insns": mem_ok.instructions_checked, "passed": mem_ok.passed, "mismatches": mem_ok.mismatches, "mutation_caught": not mem_mut.passed},
+            neon_ok.isa: {"cases": neon_ok.trials, "insns": neon_ok.instructions_checked, "passed": neon_ok.passed, "mismatches": neon_ok.mismatches, "mutation_caught": not neon_mut.passed},
+            llir_ok.isa: {"cases": llir_ok.trials, "insns": llir_ok.instructions_checked, "passed": llir_ok.passed, "mismatches": llir_ok.mismatches, "mutation_caught": not llir_mut.passed},
+        },
+    }
+    if receipt_path is not None:
+        receipt_path.parent.mkdir(parents=True, exist_ok=True)
+        receipt_path.write_text(json.dumps(rep, indent=2) + "\n", encoding="utf-8")
+    return rep
+
+
 def main(argv: List[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="JANUS-AOT 14-ISA + External Emulator Differential Lockstep Verification Oracle")
     ap.add_argument("--backend", choices=("python", "unicorn", "external14", "all"), default="python", help="Reference oracle backend")
@@ -2824,8 +3279,12 @@ __all__ = [
     "run_all_diff_oracles",
     "run_arm32_diff_oracle",
     "run_arm64_diff_oracle",
+    "run_arm64_neon_unicorn_oracle",
+    "run_deep_v21_unicorn_oracle",
     "run_external_14isa_diff_oracles",
+    "run_llvm_ir_unicorn_oracle",
     "run_m68k_diff_oracle",
+    "run_memory_and_controlflow_unicorn_oracle",
     "run_mips_be_diff_oracle",
     "run_pdp11_diff_oracle",
     "run_pi32v2_diff_oracle",

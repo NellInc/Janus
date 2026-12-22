@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "version": "2.1.0",
+  "supported_llvm_ir_archs": [
+    "x86_64",
+    "arm64",
+    "riscv64"
+  ],
+  "arm64_neon_100k_native": {
+    "vector_ops_emitted": 5,
+    "iterations": 100000,
+    "median_ms": 2.251,
+    "all_ms": [
+      2.152,
+      2.251,
+      33.44
+    ],
+    "bit_exact_output": "fbc937a9,00000014,8203029e,00000028",
+    "harden_traps": [
+      -11,
+      -13,
+      -15
+    ],
+    "mutation_sensitivity_caught": true
+  },
+  "arm64_linux_elf_wasm": {
+    "wasm_bytes": 6237,
+    "gzip_bytes": 1198,
+    "import_count": 0,
+    "tx_len": 26,
+    "tx_ascii": "JANUS-ARM64-LLVM-IR-WASM!."
+  },
+  "riscv64_linux_elf_wasm": {
+    "wasm_bytes": 6247,
+    "gzip_bytes": 1214,
+    "import_count": 0,
+    "exit_code": 42,
+    "tx_len": 23,
+    "tx_ascii": "JANUS-RV64-LLVM-IR-OK!.",
+    "harden_traps_5_of_5": [
+      -11,
+      -12,
+      -13,
+      -14,
+      -15
+    ]
+  },
+  "passed": true,
+  "verified_utc": "2026-12-22T00:43:42Z"
+}

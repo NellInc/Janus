@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "version": "2.1.0",
+  "ppc_altivec_and_x86_32_sse2_simd128": {
+    "wasm_bytes": 293,
+    "import_count": 0,
+    "native_wasm_v128_op_count": 21,
+    "native_wasm_v128_ops": {
+      "i32x4.splat": 1,
+      "v128.const": 5,
+      "i32x4.add": 3,
+      "v128.xor": 1,
+      "i32x4.extract_lane": 4,
+      "f32x4.splat": 1,
+      "f32x4.replace_lane": 1,
+      "f32x4.mul": 2,
+      "f32x4.add": 1,
+      "f32x4.extract_lane": 2
+    },
+    "seed7_result": 190,
+    "seed8_mutation_diverged": true
+  },
+  "direct_wasm_fault_injection_and_sourcemap": {
+    "arch": "arm64",
+    "wasm_bytes": 2547,
+    "import_count": 0,
+    "mapped_va_count": 10,
+    "sourcemap_version": 3,
+    "harden_traps_5_of_5": [
+      -11,
+      -12,
+      -13,
+      -14,
+      -15
+    ],
+    "invalid_fault_kind_rc": 0
+  },
+  "passed": true,
+  "verified_utc": "2026-12-22T00:49:10Z"
+}

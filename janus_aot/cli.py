@@ -176,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     p_trn.add_argument("--harden", action="store_true", help="Apply universal --harden containment guards")
     p_trn.add_argument("--backend", choices=("c11", "llvm-ir"), default="c11", help="Code generation backend (c11 or direct llvm-ir)")
     p_trn.add_argument("--verify", action="store_true", help="Execute translated output live and verify exit code 0")
+    p_trn.add_argument("--with-deps", dest="with_deps", action="append", default=None, help="Directory to search for transitive .so/.dylib dependencies via linker_closure")
 
     p_conv = sub.add_parser("convert", help="One-click universal conversion from any source driver/builtin to any of 144 targets")
     p_conv.add_argument("source", help="Driver path or built-in key (see 'catalog')")
@@ -364,7 +365,7 @@ def main(argv: list[str] | None = None) -> int:
     p_rw.add_argument("--prefix", default=None, help="Optional C symbol prefix")
     p_rw.add_argument("--mode", choices=("auto", "sandbox", "posix", "vfb", "vfb_audio", "sdl_vfb", "glide", "dx_webgl2"), default="auto", help="WASM runtime shim (auto, sandbox, posix+VFS, vfb, vfb_audio, sdl_vfb, glide, or dx_webgl2)")
     p_rw.add_argument("--target", choices=("zero-import", "wasi", "wasip2"), default="zero-import", help="WebAssembly target ABI (zero-import, wasi Preview 1, or wasip2 WIT)")
-    p_rw.add_argument("--backend", choices=("auto", "clang", "direct-wasm"), default="auto", help="WASM emitter backend (auto, clang, or zero-toolchain direct-wasm)")
+    p_rw.add_argument("--backend", choices=("auto", "clang", "direct-wasm", "llvm-ir"), default="auto", help="WASM emitter backend (auto, clang, direct-wasm, or direct llvm-ir)")
     p_rw.add_argument("--harden", action="store_true", help="Apply universal --harden containment")
     p_rw.add_argument("--non-strict", action="store_true", help="Allow partial lifting on unsupported opcodes")
     p_rw.add_argument("--wasm-size-opt", dest="wasm_size_opt", action="store_true", help="Apply -Oz size convergence")
@@ -374,6 +375,39 @@ def main(argv: list[str] | None = None) -> int:
     p_rw.add_argument("--emit-sourcemap", dest="emit_sourcemap", action="store_true", help="Emit SourceMap v3 (.wasm.map) and guest-VA mapping bundle")
     p_rw.add_argument("--emit-html", dest="emit_html", default=None, help="Emit a self-contained single-file HTML5 player embedding the compiled .wasm")
     p_rw.add_argument("--verify", action="store_true", help="Instantiate and execute emitted .wasm live in Node.js")
+
+    p_dec = sub.add_parser("decompile", help="Structured C11 decompiler, dominator/loop CFG recovery, and Graphviz DOT / Mermaid exporter")
+    p_dec.add_argument("binary_path", help="Input guest binary path")
+    p_dec.add_argument("--format", choices=("c", "dot", "mermaid", "json"), default="c", help="Output format")
+    p_dec.add_argument("--out", default=None, help="Optional output file path (prints to stdout if omitted)")
+    p_dec.add_argument("--non-strict", action="store_true", help="Allow partial lifting on unsupported opcodes")
+
+    p_dif = sub.add_parser("diff", help="Semantic binary diffing (function/CFG fingerprints, instruction/block deltas, security posture deltas)")
+    p_dif.add_argument("binary_a", help="Baseline binary path")
+    p_dif.add_argument("binary_b", help="Comparison binary path")
+    p_dif.add_argument("--out", default=None, help="Optional JSON output path")
+
+    p_aud = sub.add_parser("audit", help="Static binary security auditor (NX, W^X, PIE, RELRO, Canary, CFI, dangerous imports, entropy, --harden delta, SARIF/SBOM/SLSA)")
+    p_aud.add_argument("binary_path", help="Input binary path")
+    p_aud.add_argument("--sarif", default=None, help="Write SARIF 2.1.0 JSON report to path")
+    p_aud.add_argument("--sbom-spdx", dest="sbom_spdx", default=None, help="Write SPDX 2.3 JSON SBOM to path")
+    p_aud.add_argument("--sbom-cdx", dest="sbom_cdx", default=None, help="Write CycloneDX 1.5 JSON SBOM to path")
+    p_aud.add_argument("--provenance", default=None, help="Write in-toto SLSA v1.0 provenance JSON to path")
+
+    p_cap = sub.add_parser("capsule", help="Portable cross-runtime JNST v2 checkpoint capsules (inspect, verify, prove-handoff)")
+    p_cap.add_argument("action", choices=("inspect", "verify", "prove-handoff"), help="Capsule subcommand")
+    p_cap.add_argument("capsule_path", nargs="?", default=None, help="Path to .jnst capsule file (for inspect/verify)")
+    p_cap.add_argument("--expected-image-sha256", dest="expected_image_sha256", default=None, help="Optional expected guest image SHA-256")
+    p_cap.add_argument("--receipt", default=None, help="Optional JSON receipt output path for prove-handoff")
+
+    p_dbg = sub.add_parser("debug", help="Deterministic lifted guest debugger with GDB RSP TCP server and VS Code DAP stdio server")
+    p_dbg.add_argument("binary_path", help="Input guest binary path")
+    p_dbg.add_argument("--gdb", action="store_true", help="Start GDB Remote Serial Protocol (RSP) TCP server")
+    p_dbg.add_argument("--dap", action="store_true", help="Start Debug Adapter Protocol (DAP) stdio JSON-RPC server")
+    p_dbg.add_argument("--host", default="127.0.0.1", help="GDB RSP bind host")
+    p_dbg.add_argument("--port", type=int, default=1234, help="GDB RSP bind port (0 for ephemeral)")
+
+    sub.add_parser("mcp", help="Run Model Context Protocol (MCP 2024-11-05) JSON-RPC 2.0 stdio server")
 
     args = ap.parse_args(argv)
 
@@ -781,8 +815,8 @@ def main(argv: list[str] | None = None) -> int:
         from .universal_converter import load_builtin_driver
         d = load_driver(args.driver) if Path(args.driver).is_file() else load_builtin_driver(args.driver)
         if getattr(args, "backend", "c11") == "llvm-ir":
-            from .llvm_ir_emit import lift_x64_to_llvm_ir
-            ir_res = lift_x64_to_llvm_ir(d, prefix=args.prefix or "janus_ll", harden=bool(args.harden))
+            from .llvm_ir_emit import lift_any_to_llvm_ir
+            ir_res = lift_any_to_llvm_ir(d, prefix=args.prefix or "janus_ll", harden=bool(args.harden))
             Path(args.out).write_text(ir_res.ir_source, encoding="utf-8")
             print(json.dumps({
                 "driver": d.name,
@@ -832,6 +866,7 @@ def main(argv: list[str] | None = None) -> int:
             harden=bool(args.harden),
             backend=str(args.backend),
             verify=bool(args.verify),
+            with_deps_dirs=args.with_deps,
         )
         print(json.dumps(tres.to_dict(), indent=2))
         return 0 if tres.passed else 1
@@ -1061,6 +1096,95 @@ def main(argv: list[str] | None = None) -> int:
             n_shards=int(args.shards),
         )
         print(json.dumps(res, indent=2))
+        return 0
+
+    if args.cmd == "decompile":
+        from .decompiler import decompile_binary_bytes
+        bp = Path(args.binary_path)
+        dres = decompile_binary_bytes(bp.read_bytes(), name=bp.name, strict=(not bool(args.non_strict)))
+        if args.format == "c":
+            out_txt = dres.pseudo_c
+        elif args.format == "dot":
+            out_txt = dres.dot_cfg
+        elif args.format == "mermaid":
+            out_txt = dres.mermaid_cfg
+        else:
+            out_txt = json.dumps(dres.to_dict(), indent=2) + "\n"
+        if args.out:
+            Path(args.out).write_text(out_txt, encoding="utf-8")
+            print(json.dumps({"out": str(Path(args.out).resolve()), "format": args.format, "functions": dres.function_count, "blocks": dres.block_count, "loops": dres.loop_count}, indent=2))
+        else:
+            sys.stdout.write(out_txt)
+        return 0
+
+    if args.cmd == "diff":
+        from .decompiler import diff_binaries
+        drep = diff_binaries(args.binary_a, args.binary_b)
+        txt = json.dumps(drep, indent=2) + "\n"
+        if args.out:
+            Path(args.out).write_text(txt, encoding="utf-8")
+        print(txt, end="")
+        return 0
+
+    if args.cmd == "audit":
+        from .security_audit import audit_binary_file, to_cyclonedx_15, to_sarif_210, to_slsa_provenance_v1, to_spdx_23
+        rep = audit_binary_file(args.binary_path)
+        written = {}
+        if args.sarif:
+            p = Path(args.sarif)
+            p.write_text(json.dumps(to_sarif_210(rep), indent=2) + "\n", encoding="utf-8")
+            written["sarif"] = str(p.resolve())
+        if args.sbom_spdx:
+            p = Path(args.sbom_spdx)
+            p.write_text(json.dumps(to_spdx_23(rep), indent=2) + "\n", encoding="utf-8")
+            written["sbom_spdx"] = str(p.resolve())
+        if args.sbom_cdx:
+            p = Path(args.sbom_cdx)
+            p.write_text(json.dumps(to_cyclonedx_15(rep), indent=2) + "\n", encoding="utf-8")
+            written["sbom_cdx"] = str(p.resolve())
+        if args.provenance:
+            p = Path(args.provenance)
+            p.write_text(json.dumps(to_slsa_provenance_v1(rep), indent=2) + "\n", encoding="utf-8")
+            written["provenance"] = str(p.resolve())
+        if written:
+            rep["written_artifacts"] = written
+        print(json.dumps(rep, indent=2))
+        return 0
+
+    if args.cmd == "capsule":
+        from .capsule import prove_native_to_wasm_capsule_handoff, verify_capsule_file
+        if args.action in ("inspect", "verify"):
+            if not args.capsule_path:
+                print("error: capsule_path required for inspect/verify", file=sys.stderr)
+                return 2
+            rep = verify_capsule_file(args.capsule_path, expected_image_sha256=args.expected_image_sha256)
+            print(json.dumps(rep, indent=2))
+            return 0 if rep.get("verified") else 1
+        rec = Path(args.receipt) if args.receipt else None
+        rep = prove_native_to_wasm_capsule_handoff(receipt_path=rec)
+        print(json.dumps(rep, indent=2))
+        return 0 if rep.get("passed") else 1
+
+    if args.cmd == "debug":
+        from .debugger import DapAdapter, GdbRspServer, load_debug_session
+        sess = load_debug_session(args.binary_path)
+        if args.dap:
+            DapAdapter(sess).serve_streams(sys.stdin.buffer, sys.stdout.buffer)
+            return 0
+        if args.gdb:
+            srv = GdbRspServer(sess, host=args.host, port=int(args.port))
+            try:
+                print(json.dumps({"protocol": "gdb-rsp", "host": args.host, "port": srv.port, "arch": sess.arch, "entry_va": f"0x{sess.pc:x}"}), flush=True)
+                srv.serve_one(timeout=60.0)
+            finally:
+                srv.close()
+            return 0
+        print(json.dumps({"arch": sess.arch, "pc": f"0x{sess.pc:x}", "insns": len(sess.insns), "regs": sess.regs}, indent=2))
+        return 0
+
+    if args.cmd == "mcp":
+        from .mcp_server import JanusMcpServer
+        JanusMcpServer().serve_stdio()
         return 0
 
     return 2

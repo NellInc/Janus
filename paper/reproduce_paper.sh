@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# JANUS-AOT v2.0.0 Paper & Artifact Evaluation Reproduction Script
+# JANUS-AOT v2.1.0 Paper & Artifact Evaluation Reproduction Script
 # Supports default fast verification AND `--full` unabridged mode (Track C.3):
 #   - Compiles paper/janus_paper.tex via pdflatex (in --full mode)
 #   - Runs unabridged 6-configuration benchmarks + receipt tolerance diffing
 #   - Runs external 14-ISA differential oracle + IEEE-754 FP/SIMD
-#   - Runs 6-ISA CBMC formal hardening proofs + 5 mutation counterexamples
-#   - Runs C runtime ASan/UBSan LibFuzzer across 6 runtime surfaces
+#   - Runs 14-ISA CBMC formal hardening proofs + 5 mutation counterexamples
+#   - Runs C runtime ASan/UBSan LibFuzzer across 10 runtime surfaces
 set -euo pipefail
 
 FULL_MODE=0
@@ -44,10 +44,10 @@ else
   python3 -m janus_aot.diff_oracle --backend unicorn --trials 2 --out-json /tmp/ae_oracle.json
 fi
 
-echo "[janus-ae] Step 6/8: Running 6-ISA CBMC formal --harden proofs + 5 mutation counterexamples..."
+echo "[janus-ae] Step 6/8: Running 14-ISA CBMC formal --harden proofs + 5 mutation counterexamples..."
 python3 janus_aot/verification/cbmc_harden_proof.py --receipt /tmp/ae_cbmc.json
 
-echo "[janus-ae] Step 7/8: Running C runtime ASan/UBSan fuzzing across 6 runtime surfaces..."
+echo "[janus-ae] Step 7/8: Running C runtime ASan/UBSan fuzzing across 10 runtime surfaces..."
 FUZZ_SECS=$([ "$FULL_MODE" -eq 1 ] && echo 20 || echo 5)
 python3 janus_aot/fuzz/run_c_runtime_fuzz.py --seconds "$FUZZ_SECS" --receipt /tmp/ae_fuzz.json
 
@@ -70,11 +70,11 @@ assert hashlib.sha256(json.dumps(base_bench["configs"], sort_keys=True).encode("
 
 # Automated receipt baseline diffing against committed JSON receipts
 ae_cbmc = json.loads(pathlib.Path("/tmp/ae_cbmc.json").read_text(encoding="utf-8"))
-assert ae_cbmc["passed"] is True and len(ae_cbmc["isas_verified"]) == 6, ae_cbmc
+assert ae_cbmc["passed"] is True and len(ae_cbmc["isas_verified"]) == 14, ae_cbmc
 assert ae_cbmc["all_5_mutants_refuted_by_cbmc"] is True
 
 ae_fuzz = json.loads(pathlib.Path("/tmp/ae_fuzz.json").read_text(encoding="utf-8"))
-assert ae_fuzz["passed"] is True and ae_fuzz["asan_ubsan_findings"] == 0, ae_fuzz
+assert ae_fuzz["passed"] is True and ae_fuzz["asan_ubsan_findings"] == 0 and len(ae_fuzz["surfaces"]) == 10, ae_fuzz
 
 ae_oracle = json.loads(pathlib.Path("/tmp/ae_oracle.json").read_text(encoding="utf-8"))
 assert ae_oracle["passed"] is True and ae_oracle["mutation_sensitivity_caught"] is True, ae_oracle

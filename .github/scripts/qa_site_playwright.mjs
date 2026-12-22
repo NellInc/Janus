@@ -500,8 +500,8 @@ async function main() {
       const hasDirectWasmBtn = Boolean(document.getElementById("drop-compile-wasm"));
       const quickChips = document.querySelectorAll(".hero-quick-chip").length;
       return {
-        hasV200Tooling: tooling.includes("v2.0.0") && tooling.includes("janus-aot:2.0.0"),
-        hasV200Footer: footer.includes("JANUS-AOT v2.0.0"),
+        hasV200Tooling: tooling.includes("v2.1.0") && tooling.includes("janus-aot:2.0.0"),
+        hasV200Footer: footer.includes("JANUS-AOT v2.1.0"),
         hasPi32Btn,
         hasVfsWasmBtn,
         hasVfbAudBtn,
@@ -645,6 +645,37 @@ async function main() {
       dbgHexLen > 120;
     report.v20.stepDebugger = { dbgOk, dbgBefore, dbgAfterStep, dbgTrapBadge, dbgHexLen };
     if (!dbgOk) errors.push(`Track F.3 Step-Debugger check failed: ${JSON.stringify(report.v20.stepDebugger)}`);
+
+    // F.2b v2.1.0 Workbench Tabs (#drop-view-decompile, #drop-view-audit, #drop-view-llvm) + JNST v2 Capsule Export/Import/Tamper
+    const v21Wb = await page.evaluate(async () => {
+      const hasDec = Boolean(document.getElementById("drop-view-decompile"));
+      const hasAud = Boolean(document.getElementById("drop-view-audit"));
+      const hasLlvm = Boolean(document.getElementById("drop-view-llvm"));
+      const hasSarif = Boolean(document.getElementById("drop-export-sarif"));
+      const hasSbom = Boolean(document.getElementById("drop-export-sbom"));
+      const hasCond = Boolean(document.getElementById("dbg-bp-cond-input"));
+      const hasCs = Boolean(document.getElementById("dbg-callstack-badge"));
+      const dl = window.JANUS_DROP_LIFTER;
+      let capOk = false;
+      let capTamperCaught = false;
+      if (dl && typeof dl.encodeBrowserCapsuleV2 === "function" && typeof dl.importBrowserCapsuleV2 === "function") {
+        const exp = await dl.encodeBrowserCapsuleV2();
+        const imp = await dl.importBrowserCapsuleV2(exp.bytes);
+        capOk = Boolean(imp && imp.verified && exp.bytes[0] === 0x4a && exp.bytes[1] === 0x4e);
+        const bad = exp.bytes.slice();
+        bad[bad.length - 1] ^= 0x01;
+        try {
+          await dl.importBrowserCapsuleV2(bad);
+        } catch (_) {
+          capTamperCaught = true;
+        }
+      }
+      return { hasDec, hasAud, hasLlvm, hasSarif, hasSbom, hasCond, hasCs, capOk, capTamperCaught };
+    });
+    report.v21Workbench = v21Wb;
+    if (!v21Wb.hasDec || !v21Wb.hasAud || !v21Wb.hasLlvm || !v21Wb.hasSarif || !v21Wb.hasSbom || !v21Wb.hasCond || !v21Wb.hasCs || !v21Wb.capOk || !v21Wb.capTamperCaught) {
+      errors.push(`v2.1.0 Workbench & JNST v2 check failed: ${JSON.stringify(v21Wb)}`);
+    }
 
     // F.3 WebMIDI drop-in (`js/webmidi_dropin.js`) synthetic MIDI note-on/note-off & .mid magic detection
     await selectDemo("roland_mt32_sc88_studio");

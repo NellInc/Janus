@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "2.0.0",
+  "version": "2.1.0",
   "isa_count": 33,
   "plc_language_count": 1,
   "total_lifter_count": 34,

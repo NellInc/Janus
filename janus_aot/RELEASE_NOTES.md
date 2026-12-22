@@ -1,6 +1,13 @@
-# JANUS-AOT Release Notes (v2.0.0)
+# JANUS-AOT Release Notes (v2.1.0)
 
 Clean-room Apache-2.0 universal ahead-of-time (AOT) kernel driver, plugin, firmware, and userland binary lifter, hardener, host-side protocol interposer, and cross-OS recompiler. 100% independent of Apple Rosetta 2 (`JANUS_NO_ROSETTA=1`).
+
+## v2.1.0 Replete Platform Highlights (2026-12-22)
+
+- **Multi-ISA Direct LLVM-IR (`x86_64`, `arm64`+NEON, `riscv64`) & Universal Cross-OS `translate --with-deps`:** Runs a 100k-iteration hardened ARM64 NEON loop in **2.251 ms** median (`benchmarks/v21_llvm_ir_multi_isa_receipt.json`), compiles ARM64 (`6,237 B`) and RV64 (`6,247 B`, 5/5 traps) Linux ELFs directly to zero-import WASM, and adds Linux ARM64/RV64/x86-32 + `--with-deps` multi-DSO closure translation.
+- **14-ISA CBMC 6.11.0 Formal Proofs & Deep External Unicorn Oracles:** Proves **6,012/6,012** `--harden` + UB properties across all **14 Tier-1 ISAs** + unsigned-overflow guard with **5/5** mutants refuted (`benchmarks/cbmc_harden_proof_receipt.json`), paired with deep Unicorn oracles across BE memory/loops (7/7), 128-bit NEON (6/6), and 3-ISA LLVM-IR (3/3) (`benchmarks/v21_diff_oracle_deep_receipt.json`).
+- **Structured Decompiler, Semantic Diff, Security Auditor (SARIF/SPDX/CycloneDX/SLSA) & Live `JNST v2` Capsule Handoff:** `janus-aot decompile` (structured C/DOT/Mermaid + `.rodata` strings), `janus-aot diff`, `janus-aot audit`, and live Native ARM64 -> `568 B` `JNST v2` -> Zero-Import WASM bit-exact handoff (`benchmarks/v21_capsule_handoff_receipt.json`).
+- **GDB RSP / VS Code DAP Debugger, JSON-RPC 2.0 MCP Server, Multi-Language SDKs & 10-Surface LibFuzzer:** `janus-aot debug` (safe AST breakpoints, watchpoints, reverse-stepping), `janus-aot mcp-server`, PEP 561 `janus_aot.api`, ASan/UBSan C SDK, zero-dep Rust `janus-aot-rs`, `@nellinc/janus-aot-web@2.1.0`, **10-surface** 60s LibFuzzer (**446** peak edges, **52** seeds, `0` findings), PPC AltiVec/x86-32 SSE2 SIMD128 + Direct-WASM 5/5 fault injection & SourceMap v3 (`benchmarks/v21_simd128_extended_receipt.json`), and 39-module browser workbench.
 
 ## v2.0.0 Headline Release Highlights (2026-12-21)
 

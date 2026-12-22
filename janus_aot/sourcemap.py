@@ -18,6 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
+import re
 from typing import Dict, List, Optional, Sequence, Tuple
 
 _B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -77,6 +78,10 @@ class LineMapBundle:
     sourcemap_v3: Dict[str, object]
     va_to_asm_line: Dict[int, int]
     c_line_to_va: Dict[int, int]
+
+    @property
+    def sourcemap_json(self) -> str:
+        return json.dumps(self.sourcemap_v3, indent=2) + "\n"
 
 
 def emit_line_maps(
@@ -196,9 +201,106 @@ def resolve_sourcemap_line(smap: Dict[str, object], generated_line_1based: int) 
     return None
 
 
+_COMMENT_VA_RE = re.compile(
+    r"(?:/\*|//)\s*(?:0x|\$)?([0-9a-fA-F]{4,16})(?:\s*\([0-7]+\)|\[\d+\])?\s*:\s*(.*?)(?:\*/|$)"
+)
+_CASE_VA_RE = re.compile(
+    r"\b(?:case|bb_)\s*0x([0-9a-fA-F]{1,16})(?:ULL|UL|U)?\s*[:\s]?"
+)
+
+
+def build_sourcemap_for_c(
+    c_source: str,
+    *,
+    stem: str = "module",
+    arch: str = "",
+    generated_file: Optional[str] = None,
+) -> LineMapBundle:
+    """Build a Source Map v3 bundle directly from lifted C containing VA comments/labels."""
+    asm_filename = f"{stem}.guest.asm"
+    gen_file = generated_file or f"{stem}.wasm"
+    src_lines = c_source.splitlines()
+
+    asm_lines: List[str] = []
+    va_to_asm_line: Dict[int, int] = {}
+    c_line_to_va: Dict[int, int] = {}
+    gen_line_to_asm0: Dict[int, int] = {}
+
+    cur_va: Optional[int] = None
+    cur_asm0: Optional[int] = None
+
+    for idx, line in enumerate(src_lines):
+        m = _COMMENT_VA_RE.search(line)
+        found_va: Optional[int] = None
+        mnemonic = ""
+        if m:
+            found_va = int(m.group(1), 16)
+            mnemonic = m.group(2).strip()
+        else:
+            mc = _CASE_VA_RE.search(line)
+            if mc:
+                found_va = int(mc.group(1), 16)
+                mnemonic = f"block_0x{found_va:x}"
+
+        if found_va is not None:
+            if found_va not in va_to_asm_line:
+                asm_no = len(asm_lines) + 1
+                va_to_asm_line[found_va] = asm_no
+                prefix = f"[{arch}] " if arch else ""
+                asm_lines.append(f"0x{found_va:08x}: {prefix}{mnemonic}".rstrip())
+            cur_va = found_va
+            cur_asm0 = va_to_asm_line[found_va] - 1
+
+        if cur_va is not None and cur_asm0 is not None:
+            c_line_to_va[idx + 1] = cur_va
+            gen_line_to_asm0[idx] = cur_asm0
+
+    guest_asm_text = "\n".join(asm_lines) + ("\n" if asm_lines else "")
+
+    prev_src = 0
+    prev_orig_line = 0
+    prev_orig_col = 0
+    mapping_rows: List[str] = []
+    for gen_idx in range(len(src_lines)):
+        if gen_idx in gen_line_to_asm0:
+            orig_line = gen_line_to_asm0[gen_idx]
+            seg = (
+                encode_vlq(0)
+                + encode_vlq(0 - prev_src)
+                + encode_vlq(orig_line - prev_orig_line)
+                + encode_vlq(0 - prev_orig_col)
+            )
+            prev_src = 0
+            prev_orig_line = orig_line
+            prev_orig_col = 0
+            mapping_rows.append(seg)
+        else:
+            mapping_rows.append("")
+
+    smap: Dict[str, object] = {
+        "version": 3,
+        "file": gen_file,
+        "sourceRoot": "",
+        "sources": [asm_filename],
+        "sourcesContent": [guest_asm_text],
+        "names": [],
+        "mappings": ";".join(mapping_rows),
+    }
+
+    return LineMapBundle(
+        guest_asm_filename=asm_filename,
+        guest_asm_text=guest_asm_text,
+        annotated_c_source=c_source,
+        sourcemap_v3=smap,
+        va_to_asm_line=va_to_asm_line,
+        c_line_to_va=c_line_to_va,
+    )
+
+
 __all__ = [
     "GuestInsnLine",
     "LineMapBundle",
+    "build_sourcemap_for_c",
     "decode_vlq",
     "emit_line_maps",
     "encode_vlq",

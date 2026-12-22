@@ -1,7 +1,7 @@
 {
   "name": "@nellinc/janus-aot-web",
-  "version": "2.0.0",
-  "description": "Zero-import WebAssembly binary verifier, sandbox runner, and client-side Pyodide binary lifter SDK for JANUS-AOT (33 CPU ISAs, 56 formats).",
+  "version": "2.1.0",
+  "description": "Zero-import WebAssembly binary verifier, JNST v2 capsule codec, SourceMap v3 VLQ resolver, Web Worker runner, and client-side Pyodide binary lifter SDK for JANUS-AOT (33 CPU ISAs, 56 formats).",
   "type": "module",
   "main": "./index.mjs",
   "types": "./index.d.ts",

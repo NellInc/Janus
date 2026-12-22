@@ -121,6 +121,15 @@ jobs:
             janus_aot/tests/test_v20_cpp_dso_eh_and_mt.py \
             janus_aot/tests/test_v20_wasip2_upstream_and_hosts.py \
             janus_aot/tests/test_v20_llvm_ir_and_translator.py \
+            janus_aot/tests/test_v21_llvm_ir_multi_isa.py \
+            janus_aot/tests/test_v21_cross_os_translator_matrix.py \
+            janus_aot/tests/test_v21_oracle_and_cbmc_14isa.py \
+            janus_aot/tests/test_v21_decompiler_and_diff.py \
+            janus_aot/tests/test_v21_security_audit_sarif_sbom.py \
+            janus_aot/tests/test_v21_capsule_handoff.py \
+            janus_aot/tests/test_v21_debugger_gdb_dap.py \
+            janus_aot/tests/test_v21_sdks_and_mcp.py \
+            janus_aot/tests/test_v21_simd128_and_direct_wasm.py \
             janus_aot/tests/test_diff_oracle.py \
             janus_aot/tests/test_adversarial_redteam.py \
             tests/test_audit_regressions.py \

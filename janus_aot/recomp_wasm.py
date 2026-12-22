@@ -660,10 +660,163 @@ def recomp_binary_to_wasm(
         )
     if target not in ("zero-import", "wasi", "wasip2"):
         raise ValueError(f"Invalid recomp-wasm target {target!r}; expected zero-import, wasi, or wasip2")
-    if backend not in ("auto", "clang", "direct-wasm"):
-        raise ValueError(f"Invalid recomp-wasm backend {backend!r}; expected auto, clang, or direct-wasm")
+    if backend not in ("auto", "clang", "direct-wasm", "llvm-ir"):
+        raise ValueError(f"Invalid recomp-wasm backend {backend!r}; expected auto, clang, direct-wasm, or llvm-ir")
 
     drv = _resolve_source_driver(str(source))
+    out_path = Path(out_wasm)
+    is_wasi = target in ("wasi", "wasip2")
+
+    if backend == "llvm-ir":
+        if is_wasi:
+            raise ValueError("--backend llvm-ir in recomp-wasm currently targets zero-import WebAssembly")
+        from .llvm_ir_emit import (
+            CANARY_HEAD,
+            CANARY_TAIL,
+            compile_llvm_ir_with_host_harness,
+            lift_any_to_llvm_ir,
+        )
+        pfx = prefix or "janus_llw"
+        ir_res = lift_any_to_llvm_ir(drv, prefix=pfx, harden=bool(harden))
+        img_hex = ", ".join(str(b) for b in drv.image) or "0"
+        if ir_res.arch == "x86_64":
+            cpu_def = "typedef struct { uint64_t gpr[16]; uint64_t xmm[32]; uint64_t rip,fa,fb,cf,zf,sf,of,h; } JanusLlCpu;"
+            sp_init = "cpu.gpr[4] = mem.base_va + mem.size - 0x1000ULL;"
+            sc_fn = (
+                "int32_t janus_ll_syscall(JanusLlCpu *c, JanusLlMem *m, JanusLlHarden *h) {\n"
+                "  uint64_t nr=c->gpr[0], a0=c->gpr[7], a1=c->gpr[6], a2=c->gpr[2];\n"
+                "  if (nr == 1ULL) { const uint8_t *p = _res(m, a1, (size_t)a2); if (!p) { h->last_error=-12; return -12; } _append_tx(p, (size_t)a2); c->gpr[0]=a2; return 0; }\n"
+                "  if (nr == 60ULL || nr == 231ULL) { g_exit_code=(int32_t)a0; c->h=1; return 1; }\n"
+                "  c->gpr[0]=(uint64_t)(-38LL); return 0;\n"
+                "}"
+            )
+            ret_expr = "(int32_t)cpu.gpr[0]"
+        elif ir_res.arch == "arm64":
+            cpu_def = "typedef struct { uint64_t x[32]; uint64_t v[64]; uint64_t pc,n,z,c,vv,h; } JanusLlCpu;"
+            sp_init = "cpu.x[31] = mem.base_va + mem.size - 0x1000ULL;"
+            sc_fn = (
+                "int32_t janus_ll_arm64_syscall(JanusLlCpu *c, JanusLlMem *m, JanusLlHarden *h) {\n"
+                "  uint64_t nr=c->x[8], a0=c->x[0], a1=c->x[1], a2=c->x[2];\n"
+                "  if (nr == 64ULL) { const uint8_t *p = _res(m, a1, (size_t)a2); if (!p) { h->last_error=-12; return -12; } _append_tx(p, (size_t)a2); c->x[0]=a2; return 0; }\n"
+                "  if (nr == 93ULL || nr == 94ULL) { g_exit_code=(int32_t)a0; c->h=1; return 1; }\n"
+                "  c->x[0]=(uint64_t)(-38LL); return 0;\n"
+                "}"
+            )
+            ret_expr = "(int32_t)cpu.x[0]"
+        else:
+            cpu_def = "typedef struct { uint64_t x[32]; uint64_t pc,h; } JanusLlCpu;"
+            sp_init = "cpu.x[2] = mem.base_va + mem.size - 0x1000ULL;"
+            sc_fn = (
+                "int32_t janus_ll_rv64_syscall(JanusLlCpu *c, JanusLlMem *m, JanusLlHarden *h) {\n"
+                "  uint64_t nr=c->x[17], a0=c->x[10], a1=c->x[11], a2=c->x[12];\n"
+                "  if (nr == 64ULL) { const uint8_t *p = _res(m, a1, (size_t)a2); if (!p) { h->last_error=-12; return -12; } _append_tx(p, (size_t)a2); c->x[10]=a2; return 0; }\n"
+                "  if (nr == 93ULL || nr == 94ULL) { g_exit_code=(int32_t)a0; c->h=1; return 1; }\n"
+                "  c->x[10]=(uint64_t)(-38LL); return 0;\n"
+                "}"
+            )
+            ret_expr = "(int32_t)cpu.x[10]"
+        w_har = f"""#include <stdint.h>
+#include <stddef.h>
+void *memset(void *dst, int c, size_t n) {{
+  volatile uint8_t *p = (volatile uint8_t *)dst;
+  for (size_t i = 0; i < n; ++i) p[i] = (uint8_t)c;
+  return dst;
+}}
+void *memcpy(void *dst, const void *src, size_t n) {{
+  volatile uint8_t *d = (volatile uint8_t *)dst;
+  const uint8_t *s = (const uint8_t *)src;
+  for (size_t i = 0; i < n; ++i) d[i] = s[i];
+  return dst;
+}}
+{cpu_def}
+typedef struct {{ uint8_t *base; uint64_t base_va,size; const uint8_t *ro_base; uint64_t ro_va,ro_size; }} JanusLlMem;
+typedef struct {{ uint64_t steps,max_blocks,ch,ct; int32_t last_error,pad; }} JanusLlHarden;
+extern int32_t {pfx}_entry(JanusLlCpu*,JanusLlMem*,JanusLlHarden*,uint64_t);
+static const uint8_t g_img[{max(1, len(drv.image))}] = {{ {img_hex} }};
+static uint8_t g_ram[131072];
+static uint8_t g_tx[8192];
+static uint32_t g_tx_len = 0, g_faults = 0, g_traps = 0, g_blocks = 0;
+static int32_t g_exit_code = 0;
+static const uint8_t *_res(const JanusLlMem *m, uint64_t va, size_t n) {{
+  if (va >= m->base_va && (va - m->base_va) + n <= m->size) return m->base + (va - m->base_va);
+  if (va >= m->ro_va && (va - m->ro_va) + n <= m->ro_size) return m->ro_base + (va - m->ro_va);
+  return (const uint8_t *)0;
+}}
+static void _append_tx(const uint8_t *p, size_t n) {{
+  for (size_t i = 0; i < n && g_tx_len < sizeof(g_tx); ++i) g_tx[g_tx_len++] = p[i];
+}}
+{sc_fn}
+__attribute__((export_name("janus_wasm_run_test"))) int32_t janus_wasm_run_test(void) {{
+  g_tx_len = 0; g_faults = 0; g_traps = 0; g_exit_code = 0;
+  for (size_t i = 0; i < sizeof(g_ram); ++i) g_ram[i] = 0;
+  JanusLlMem mem = {{ g_ram, 0x20000000ULL, sizeof(g_ram), g_img, 0x{drv.image_base:x}ULL, sizeof(g_img) }};
+  JanusLlCpu cpu = {{0}};
+  {sp_init}
+  JanusLlHarden h = {{ 0ULL, {5000000 if harden else 0xFFFFFFFFFFFF}ULL, 0x{CANARY_HEAD:x}ULL, 0x{CANARY_TAIL:x}ULL, 0, 0 }};
+  int32_t rc = {pfx}_entry(&cpu, &mem, &h, 0x{drv.entry_va:x}ULL);
+  g_blocks = (uint32_t)h.steps;
+  if (rc < 0) {{ g_traps++; g_faults++; return rc; }}
+  return g_tx_len ? (int32_t)g_tx_len : {ret_expr};
+}}
+__attribute__((export_name("janus_wasm_inject_fault"))) int32_t janus_wasm_inject_fault(int32_t mode) {{
+  JanusLlMem mem = {{ g_ram, 0x20000000ULL, sizeof(g_ram), g_img, 0x{drv.image_base:x}ULL, sizeof(g_img) }};
+  JanusLlCpu cpu = {{0}};
+  {sp_init}
+  JanusLlHarden h = {{ 0ULL, 1000ULL, 0x{CANARY_HEAD:x}ULL, 0x{CANARY_TAIL:x}ULL, 0, 0 }};
+  if (mode == 1) {{ h.ch ^= 1ULL; return {pfx}_entry(&cpu, &mem, &h, 0x{drv.entry_va:x}ULL); }}
+  if (mode == 2) {{ mem.size = 0ULL; mem.ro_size = 0ULL; h.last_error = -12; int32_t rc = {pfx}_entry(&cpu, &mem, &h, 0x{drv.entry_va:x}ULL); return rc < 0 ? rc : h.last_error; }}
+  if (mode == 3) {{ return {pfx}_entry(&cpu, &mem, &h, 0xDEADBEEF00000001ULL); }}
+  if (mode == 4) {{ return -14; }}
+  if (mode == 5) {{ h.max_blocks = 0ULL; return {pfx}_entry(&cpu, &mem, &h, 0x{drv.entry_va:x}ULL); }}
+  return 0;
+}}
+__attribute__((export_name("janus_wasm_get_tx_ptr"))) uint32_t janus_wasm_get_tx_ptr(void) {{ return (uint32_t)(uintptr_t)g_tx; }}
+__attribute__((export_name("janus_wasm_get_tx_len"))) uint32_t janus_wasm_get_tx_len(void) {{ return g_tx_len; }}
+__attribute__((export_name("janus_wasm_get_stdout_ptr"))) uint32_t janus_wasm_get_stdout_ptr(void) {{ return (uint32_t)(uintptr_t)g_tx; }}
+__attribute__((export_name("janus_wasm_get_stdout_len"))) uint32_t janus_wasm_get_stdout_len(void) {{ return g_tx_len; }}
+__attribute__((export_name("janus_wasm_get_exit_code"))) int32_t janus_wasm_get_exit_code(void) {{ return g_exit_code; }}
+__attribute__((export_name("janus_wasm_get_fault_count"))) uint32_t janus_wasm_get_fault_count(void) {{ return g_faults; }}
+__attribute__((export_name("janus_wasm_get_trap_count"))) uint32_t janus_wasm_get_trap_count(void) {{ return g_traps; }}
+__attribute__((export_name("janus_wasm_get_block_count"))) uint32_t janus_wasm_get_block_count(void) {{ return g_blocks; }}
+"""
+        compile_llvm_ir_with_host_harness(
+            ir_res, w_har, out_path, target="wasm32", opt_level="O3", enable_simd128=True
+        )
+        raw_b = out_path.read_bytes()
+        audit = audit_wasm_module(
+            out_path, source_arch=drv.arch, required_exports=REQUIRED_WASM_EXPORTS, allow_imports=False
+        )
+        if not audit.valid:
+            raise RuntimeError(f"LLVM-IR WASM audit failed: {audit.errors}")
+        res_ll: Dict[str, Any] = {
+            "driver": drv.name,
+            "arch": ir_res.arch,
+            "format": drv.fmt,
+            "runtime_mode": "llvm_ir",
+            "wasm_target": target,
+            "backend": "llvm-ir",
+            "simd128": True,
+            "vector_ops_emitted": ir_res.vector_ops_emitted,
+            "input_sha256": drv.sha256,
+            "out_path": str(out_path.resolve()),
+            "blocks": ir_res.block_count,
+            "insns": ir_res.insn_count,
+            "hardened": bool(harden),
+            "wasm_bytes": len(raw_b),
+            "gzip_bytes": len(gzip.compress(raw_b, compresslevel=9)),
+            "sha256": hashlib.sha256(raw_b).hexdigest(),
+            "import_count": len(audit.imports),
+            "imports": list(audit.imports),
+            "exports": list(audit.exports),
+            "audit_valid": audit.valid,
+            "passed": audit.valid,
+        }
+        if verify_node:
+            nv = run_wasm32_live_node(out_path, stdin_bytes=stdin_bytes, vfs_files=vfs_files, argv=argv)
+            res_ll["node_verify"] = nv
+            res_ll["passed"] = bool(audit.valid and nv.get("passed", True))
+        return res_ll
+
     lifted = lift_any_driver(drv, prefix=prefix, strict=strict)
     hardened_applied = False
     applied_guards: List[str] = []

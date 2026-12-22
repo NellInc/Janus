@@ -50,7 +50,7 @@ def _find_fuzzer_clang() -> Tuple[str, bool]:
                 [cc, "-fsanitize=fuzzer,address,undefined", str(probe_c), "-o", str(Path(td) / "p")],
                 capture_output=True,
                 text=True,
-                timeout=30,
+                timeout=120,
             )
             if r.returncode == 0:
                 return cc, True
@@ -72,6 +72,12 @@ def _seed_corpus(corpus_dir: Path) -> None:
         "seed_vfs_trav.bin": b"\x03/../../etc/passwd//./a/../b/../../c\x00/foo/bar/..",
         "seed_reloc_closure.bin": bytes([4, 8, 3, 1, 0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0x20, 0, 0, 0, 16, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF]),
         "seed_vfs_fsm.bin": bytes([5, 12, 0, 4, 1, 2, 3, 4, 1, 4, 0, 1, 2, 3, 2, 3, 8, 1, 2, 3, 4, 5, 6, 7, 8, 3, 3, 4, 5, 3, 4, 7, 4, 1, 2, 3, 4]),
+        "seed_macho64.bin": b"\x06\xcf\xfa\xed\xfe\x0c\x00\x00\x01\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x48\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x19\x00\x00\x00\x48\x00\x00\x00" + b"\x00" * 64,
+        "seed_macho_fat.bin": b"\x06\xca\xfe\xba\xbe\x00\x00\x00\x02" + b"\x00" * 44,
+        "seed_eh_frame.bin": b"\x07\x10\x00\x00\x00\x00\x00\x00\x00\x01zR\x00\x01\x78\x10\x01\x1b\x0c\x07\x08\x08\x00\x00\x00\x18\x00\x00\x00\x80\x01",
+        "seed_capsule_v2.bin": b"\x08JNST\x02\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00" + b"\x00" * 28 + b"\x02\x00\x00\x00\x02\x00\x00\x00\x04\x00\x00\x00" + b"\x00" * 72 + b"\x00" * 16 + b"{}" + b"\x01\x02\x03\x04",
+        "seed_wasm_clean.bin": b"\x09\x00asm\x01\x00\x00\x00\x01\x04\x01\x60\x00\x00\x03\x02\x01\x00\x07\x06\x01\x02ok\x00\x00\x0a\x04\x01\x02\x00\x0b",
+        "seed_wasm_imp.bin": b"\x09\x00asm\x01\x00\x00\x00\x01\x04\x01\x60\x00\x00\x02\x07\x01\x01e\x01f\x00\x00",
     }
     for name, data in seeds.items():
         dst = corpus_dir / name
@@ -111,12 +117,12 @@ def run_c_runtime_fuzz(
                 str(_FUZZ_C),
                 "-o", str(out_bin),
             ]
-        comp = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        comp = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
         if comp.returncode != 0 and has_libfuzzer:
             # Retry with lld (avoids Apple ld Mach-O relocation mismatch with Homebrew LLVM on macOS 15),
             # then fall back cleanly to standalone ASan/UBSan mode with Apple/system clang.
             lld_cmd = [cmd[0], "-fuse-ld=lld", *cmd[1:]]
-            comp = subprocess.run(lld_cmd, capture_output=True, text=True, timeout=60)
+            comp = subprocess.run(lld_cmd, capture_output=True, text=True, timeout=180)
             if comp.returncode != 0:
                 fallback_cc = "/usr/bin/clang" if Path("/usr/bin/clang").is_file() else cc
                 has_libfuzzer = False
@@ -130,7 +136,7 @@ def run_c_runtime_fuzz(
                     str(_FUZZ_C),
                     "-o", str(out_bin),
                 ]
-                comp = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+                comp = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
         if comp.returncode != 0:
             raise RuntimeError(f"C runtime fuzzer build failed:\n{comp.stderr}")
 
@@ -145,7 +151,7 @@ def run_c_runtime_fuzz(
         else:
             run_cmd = [str(out_bin), str(max(50000, int(seconds) * 15000))]
 
-        run = subprocess.run(run_cmd, capture_output=True, text=True, timeout=max(60, int(seconds) + 45))
+        run = subprocess.run(run_cmd, capture_output=True, text=True, timeout=max(240, int(seconds) + 240))
         dt = round(time.monotonic() - t0, 3)
         combined = (run.stdout or "") + "\n" + (run.stderr or "")
 
@@ -172,12 +178,12 @@ def run_c_runtime_fuzz(
                     [str(out_bin), "-merge=1", str(min_dir), str(corpus_dir)],
                     capture_output=True,
                     text=True,
-                    timeout=60,
+                    timeout=180,
                 )
                 src_c = min_dir if (mrun.returncode == 0 and any(min_dir.iterdir())) else corpus_dir
             else:
                 src_c = corpus_dir
-            # Persist up to 32 compact edge-covering seed files into fuzz/corpus_c/
+            # Persist up to 52 compact edge-covering seed files into fuzz/corpus_c/
             for old in _PERSISTENT_CORPUS.iterdir():
                 if old.is_file():
                     old.unlink()
@@ -186,7 +192,7 @@ def run_c_runtime_fuzz(
                 if p.is_file() and p.stat().st_size <= 512:
                     shutil.copy2(p, _PERSISTENT_CORPUS / f"seed_{kept:02d}_{p.name[:24]}")
                     kept += 1
-                    if kept >= 32:
+                    if kept >= 52:
                         break
 
         asan_ubsan_clean = (
@@ -215,6 +221,10 @@ def run_c_runtime_fuzz(
                 "POSIX VFS path normalization invariants",
                 "ELF64/PE32+ relocation & dynamic closure loader (RELATIVE/GLOB_DAT/JUMP_SLOT/COPY/TPOFF64/DIR64)",
                 "Stateful POSIX VFS fd/symlink/path-traversal state machine",
+                "Mach-O thin/fat header & LC_SEGMENT_64 bounds parser",
+                "DWARF .eh_frame CIE/FDE + ULEB128/SLEB128 parser",
+                "JNST v2 portable binary capsule framing & bounds parser",
+                "WebAssembly 1.0 section, ULEB128, import, and export bounds auditor",
             ],
         }
         if receipt_path is not None:

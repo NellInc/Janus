@@ -1,6 +1,6 @@
-# JANUS-AOT v2.0.0 Reproducible Artifact Evaluation (AE) Container
+# JANUS-AOT v2.1.0 Reproducible Artifact Evaluation (AE) Container
 # Supports both standard verification and `--full` unabridged mode (LaTeX PDF build,
-# 6-ISA CBMC formal proofs, 6-surface C LibFuzzer ASan/UBSan, external differential oracle,
+# 14-ISA CBMC formal proofs, 10-surface C LibFuzzer ASan/UBSan, external differential oracle,
 # benchmarks, and automated baseline receipt diffing).
 FROM ubuntu:24.04
 

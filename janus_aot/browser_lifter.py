@@ -359,9 +359,50 @@ def inspect_and_lift_bytes(
         result["opt_diff"] = opt_diff
         result["c_source"] = c_out
         result["c_lines"] = c_out.count("\n") + 1
+
+        # v2.1.0 In-Browser Workbench: Structured Decompiler + Direct LLVM-IR + Static Security Audit
+        try:
+            from .decompiler import decompile_lifted_c
+            dec = decompile_lifted_c(c_out, driver=drv)
+            result["decompile"] = {
+                "function_count": dec.function_count,
+                "block_count": dec.block_count,
+                "loop_count": dec.loop_count,
+                "string_count": dec.string_count,
+                "pseudo_c": dec.pseudo_c,
+                "mermaid_cfg": dec.mermaid_cfg,
+                "dot_cfg": dec.dot_cfg,
+            }
+        except Exception:
+            result["decompile"] = None
+
+        try:
+            from .llvm_ir_emit import LLVM_IR_SUPPORTED_ARCHS, lift_any_to_llvm_ir
+            if drv.arch in LLVM_IR_SUPPORTED_ARCHS:
+                ir_res = lift_any_to_llvm_ir(drv, prefix=pfx, harden=harden)
+                result["llvm_ir"] = {
+                    "arch": ir_res.arch,
+                    "blocks": ir_res.block_count,
+                    "insns": ir_res.insn_count,
+                    "vector_ops_emitted": ir_res.vector_ops_emitted,
+                    "ir_source": ir_res.ir_source,
+                }
+            else:
+                result["llvm_ir"] = None
+        except Exception:
+            result["llvm_ir"] = None
     except Exception as lift_err:
         result.update(ok=False, error=str(lift_err))
         result["note"] = f"Parsed {drv.fmt} ({drv.arch}) cleanly; lifting stopped: {lift_err}"
+
+    try:
+        from .security_audit import audit_binary_bytes, to_cyclonedx_15, to_sarif_210
+        aud = audit_binary_bytes(data, name=filename)
+        result["security_audit"] = aud
+        result["sarif_210"] = to_sarif_210(aud)
+        result["cyclonedx_15"] = to_cyclonedx_15(aud)
+    except Exception:
+        result["security_audit"] = None
 
     return result
 

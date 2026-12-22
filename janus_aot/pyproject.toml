@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "janus-aot"
-version = "1.5.0"
+version = "2.1.0"
 description = "Clean-room Apache-2.0 universal ahead-of-time (AOT) kernel driver and firmware binary recompiler across 33 CPU ISAs, 56 format families, and 144 output targets."
 readme = "README.md"
 license = "Apache-2.0"
@@ -27,10 +27,11 @@ pi32v2 = "janus_aot.plugins:Pi32v2LifterPlugin"
 
 [tool.setuptools]
 package-dir = { "janus_aot" = "." }
-packages = ["janus_aot", "janus_aot.shims"]
+packages = ["janus_aot", "janus_aot.shims", "janus_aot.verification", "janus_aot.fuzz", "janus_aot.fuzz.corpus_c"]
 
 [tool.setuptools.package-data]
-janus_aot = ["fixtures_*/*", "fixtures_*/**/*"]
+janus_aot = ["py.typed", "fixtures_*/*", "fixtures_*/**/*", "shims/*.wasm", "fuzz/*.c", "runtime_*.h"]
+"janus_aot.fuzz.corpus_c" = ["*"]
 
 [tool.pytest.ini_options]
 markers = [

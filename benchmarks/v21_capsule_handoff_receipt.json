@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "capsule_version": 2,
+  "arch": "x86_64",
+  "total_steps": 200,
+  "split_step": 90,
+  "mid_capsule_bytes": 568,
+  "mid_capsule_sha256": "7870dfdcb5ef43309ca26a38336815b649e009256cdef67e65a7aef7be2ef4d3",
+  "final_capsule_bytes": 569,
+  "control_rax": "0x178f7ad728c89884",
+  "wasm_resumed_rax": "0x178f7ad728c89884",
+  "control_ram_sha256": "d4cb31d99b602731a3ae2f69ae870d5d0c406e76f2ec114f39af8e50fc184537",
+  "wasm_resumed_ram_sha256": "d4cb31d99b602731a3ae2f69ae870d5d0c406e76f2ec114f39af8e50fc184537",
+  "regs_bit_exact": true,
+  "ram_bit_exact": true,
+  "tamper_1bit_rejected": true,
+  "passed": true
+}
