@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JANUS-AOT v2.1.0 Benchmarks &amp; Formal Verification Dashboard</title>
+  <meta name="description" content="Reproducible JANUS-AOT v2.1.0 empirical benchmarks & formal proofs: multi-ISA direct LLVM-IR (x86_64/arm64/riscv64), 14-ISA CBMC 6.11.0 proofs (6,012 properties + 5/5 mutants), deep Unicorn oracles, 10-surface LibFuzzer (446 edges, 52 seeds, 0 findings), live Native-to-WASM JNST v2 capsule handoff, WASM SIMD128, upstream WASI P2, and sub-30 MB WASM showcase.">
+  <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
+  <link rel="canonical" href="https://janusrecomp.org/benchmarks.html">
+  <meta property="og:title" content="JANUS-AOT v2.1.0 Benchmarks &amp; Formal Verification Dashboard">
+  <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=116">
+  <script src="navigation.js?v=116" defer></script>
+  <style>
+    .bench-bar-track{width:100%;height:10px;background:rgba(148,163,184,0.18);border-radius:999px;overflow:hidden;min-width:96px}
+    .bench-bar-fill{height:100%;background:#C94A1E;border-radius:999px}
+    .bench-bar-fill.is-fast{background:#15803d}
+    .bench-bar-fill.is-direct{background:#1d4ed8}
+    .bench-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:20px 0 28px}
+    .bench-kpi{border:1px solid rgba(15,23,42,0.12);border-radius:10px;padding:14px 16px;background:rgba(255,255,255,0.75)}
+    .bench-kpi-k{display:block;font-size:.76rem;text-transform:uppercase;letter-spacing:.06em;opacity:.72;margin-bottom:4px}
+    .bench-kpi-v{font-family:'JetBrains Mono',monospace;font-size:1.35rem;font-weight:700}
+    .bench-kpi-sub{display:block;font-size:.82rem;opacity:.8;margin-top:4px}
+    .bench-table-wrap{overflow-x:auto;margin:14px 0 24px}
+    .bench-table{width:100%;border-collapse:collapse;font-size:.9rem}
+    .bench-table th,.bench-table td{padding:9px 11px;border-bottom:1px solid rgba(15,23,42,0.12);text-align:left;vertical-align:middle}
+    .bench-table th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;opacity:.78}
+    .bench-num{font-family:'JetBrains Mono',monospace;text-align:right;white-space:nowrap}
+    .bench-pill{display:inline-block;padding:2px 8px;border-radius:999px;font-family:'JetBrains Mono',monospace;font-size:.76rem;background:rgba(21,128,61,0.14);color:#14532d}
+  </style>
+</head>
+<body class="page-explainer">
+  <a class="skip-link" href="#bench-main">Skip to benchmarks</a>
+
+  <header class="site-header is-scrolled" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="JANUS home">
+        <svg class="brand-mark" width="38" height="25" viewBox="16 28 68 44" fill="none" aria-hidden="true">
+          <defs>
+            <clipPath id="jseam-nav"><path d="M 50 32 C 55 40 55 60 50 68 C 45 60 45 40 50 32 Z"/></clipPath>
+          </defs>
+          <path d="M 43 34 L 35 50 L 43 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 30 37 L 22 50 L 30 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 57 34 L 65 50 L 57 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 70 37 L 78 50 L 70 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <g clip-path="url(#jseam-nav)">
+            <g stroke="#C94A1E" stroke-width="2.8" stroke-linecap="round">
+              <line x1="42" y1="38" x2="58" y2="38"/>
+              <line x1="42" y1="44" x2="58" y2="44"/>
+              <line x1="42" y1="50" x2="58" y2="50"/>
+              <line x1="42" y1="56" x2="58" y2="56"/>
+              <line x1="42" y1="62" x2="58" y2="62"/>
+            </g>
+          </g>
+        </svg>
+        <span class="brand-wordmark">JANUS</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="index.html#live-wasm">Live WASM</a>
+        <a href="index.html#drop-lifter">Drop Lifter</a>
+        <a href="index.html#architectures">Architectures</a>
+        <a href="benchmarks.html" aria-current="page">Benchmarks</a>
+        <a href="explainer.html">Explainer</a>
+        <a href="paper.html">Paper</a>
+        <a href="showcase.html">Ledger</a>
+        <a class="nav-source" href="https://github.com/NellInc/janus-aot" rel="noopener">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="bench-main" class="explainer-main">
+    <section class="explainer-masthead" aria-labelledby="bench-title">
+      <div class="container">
+        <nav class="reading-path" aria-label="Breadcrumb"><a href="index.html">JANUS</a> / <span aria-current="page">Benchmarks &amp; Formal Proofs (v2.1.0)</span></nav>
+        <h1 id="bench-title">JANUS-AOT v2.1.0 Reproducible Benchmarks &amp; Formal Proofs</h1>
+        <p class="explainer-lede">Live JSON telemetry generated by <code>benchmarks/run_benchmarks.py</code> and the <code>v2.0.0</code> / <code>v2.1.0</code> receipt suites with zero Binaryen trap elision (<code>-tnh</code> banned), full <code>--harden</code> containment, and explicit runtime attribution (Rosetta 2 is listed solely as a separate comparison baseline).</p>
+        <nav class="toc-strip" aria-label="Benchmark sections">
+          <a href="#v20-receipts">0. v2.1.0 &amp; v2.0.0 Receipts</a>
+          <a href="#v15-multi-isa">1. 4-ISA Pass (g) Loops</a>
+          <a href="#v15-cross">2. Cross-Runtime (V8/Wasmtime/Rosetta)</a>
+          <a href="#v14-lifted">3. Direct-WASM &amp; SIMD128</a>
+          <a href="#upstream-10">4. 10 Upstream WASMs</a>
+          <a href="#core-6cfg">5. 6-Config Core Suite</a>
+          <a href="#driver-proofs">6. DriverKit &amp; 1M-Frame NIC Soak</a>
+          <a href="data/benchmarks_v20.json" download>Download JSON</a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="band band-paper" id="v15-multi-isa">
+      <div class="container">
+        <div class="bench-kpi-grid" id="bench-kpis">
+          <div class="bench-kpi"><span class="bench-kpi-k">Multi-ISA Direct LLVM-IR</span><span class="bench-kpi-v">1.284x native</span><span class="bench-kpi-sub">x86_64 (6.147x C11), ARM64 NEON 100k in 2.25 ms, RV64 5/5 traps</span></div>
+          <div class="bench-kpi"><span class="bench-kpi-k">14-ISA CBMC 6.11.0 Proofs</span><span class="bench-kpi-v">6,012 / 6,012</span><span class="bench-kpi-sub">All 14 Tier-1 ISAs + unsigned overflow + 5/5 mutants refuted</span></div>
+          <div class="bench-kpi"><span class="bench-kpi-k">14-ISA + Deep Unicorn Oracles</span><span class="bench-kpi-v">156,204 insns</span><span class="bench-kpi-sub">14-ISA + 4-RM FP + BE mem/loops + NEON + LLVM-IR, 0 mismatches</span></div>
+          <div class="bench-kpi"><span class="bench-kpi-k">10-Surface C LibFuzzer (60s)</span><span class="bench-kpi-v">446 peak edges</span><span class="bench-kpi-sub">41,775 runs, 52 persistent seeds, 0 ASan/UBSan findings</span></div>
+          <div class="bench-kpi"><span class="bench-kpi-k">JNST v2 Capsule Handoff</span><span class="bench-kpi-v">Bit-Exact</span><span class="bench-kpi-sub">Native ARM64 -> 568 B JNST v2 -> Zero-Import WASM + 1-bit tamper catch</span></div>
+          <div class="bench-kpi"><span class="bench-kpi-k">Sub-30 MB Web &amp; SIMD128</span><span class="bench-kpi-v">29.75 MB (-36.4%)</span><span class="bench-kpi-sub">13.8x-22.5x SIMD128 + PPC/x86 v128, LH 100/98 Perf, 100 A11y</span></div>
+        </div>
+
+        <h2 id="v20-receipts">0. JANUS-AOT v2.1.0 &amp; v2.0.0 Verified Receipt Matrix</h2>
+        <p class="prose-sm">Machine-verified JSON receipts committed under <code>benchmarks/</code> covering multi-ISA LLVM-IR codegen, SIMD128 + Direct-WASM fault injection, 14-ISA external and deep Unicorn differential testing, 14-ISA CBMC formal proofs, 10-surface ASan/UBSan fuzzing, live Native-to-WASM <code>JNST v2</code> capsule handoff, upstream WASI Preview 2 components, Lighthouse 12.8.2 scores, and local Developer ID Hardened Runtime signing.</p>
+        <div class="bench-table-wrap">
+          <table class="bench-table" id="v20-receipt-table">
+            <thead>
+              <tr>
+                <th>Subsystem</th>
+                <th>Receipt File</th>
+                <th>Verified Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="v20-receipt-tbody">
+              <tr><td colspan="3">Loading v2.1.0 / v2.0.0 receipt matrix from <code>data/benchmarks_v20.json</code>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>1. 4-ISA Pass (g) SSA Loop Hoisting Under Full <code>--harden</code></h2>
+        <p class="prose-sm">Same 600,000-round ARX loop compiled via LLVM <code>-O2</code> to native <code>x86_64</code>, <code>arm64</code>, <code>mips_be</code>, and <code>ppc_be</code> ELFs, lifted to hardened C, compiled to zero-import WebAssembly, and timed in Node.js V8. Every ISA produces the bit-exact digest <code>1e24f23f</code> while preserving full <code>--harden</code> guards.</p>
+        <div class="bench-table-wrap">
+          <table class="bench-table" id="multi-isa-table">
+            <thead>
+              <tr>
+                <th>Guest ISA</th>
+                <th class="bench-num">Loop Rounds</th>
+                <th class="bench-num">Hoisted Regs</th>
+                <th class="bench-num">Unopt (ms)</th>
+                <th class="bench-num">Pass (g) (ms)</th>
+                <th class="bench-num">Speedup</th>
+                <th>Verified Digest</th>
+              </tr>
+            </thead>
+            <tbody id="multi-isa-tbody">
+              <tr><td colspan="7">Loading 4-ISA Pass (g) data from <code>data/benchmarks_v20.json</code>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-cream" id="v15-cross">
+      <div class="container">
+        <h2>2. Cross-Runtime Comparison: Native ARM64, Rosetta 2, V8 WASM &amp; Wasmtime WASI</h2>
+        <p class="prose-sm">Head-to-head median execution time on the exact same 200,000-iteration CRC-32 + ChaCha20 kernel (bit-exact output <code>BENCH:0debb061</code> across all six runtimes on Apple Silicon ARM64).</p>
+        <div class="bench-table-wrap">
+          <table class="bench-table" id="cross-table">
+            <thead>
+              <tr>
+                <th>Runtime / Mode</th>
+                <th>Hardened</th>
+                <th class="bench-num">Median (ms)</th>
+                <th class="bench-num">95% CI (ms)</th>
+                <th>Relative Speed</th>
+                <th>Verified Output</th>
+              </tr>
+            </thead>
+            <tbody id="cross-tbody">
+              <tr><td colspan="6">Loading cross-runtime comparison...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper" id="v14-lifted">
+      <div class="container">
+        <h2>3. Real Lifted WebAssembly: Pass (e)/(f)/(g), SIMD128 &amp; Direct-WASM</h2>
+        <p class="prose-sm">All rows execute real lifted machine code under full <code>--harden</code> containment (<code>-11..-15</code>) with bit-exact verified outputs and zero host imports.</p>
+        <div class="bench-table-wrap">
+          <table class="bench-table" id="v14-table">
+            <thead>
+              <tr>
+                <th>Workload / Configuration</th>
+                <th>Backend</th>
+                <th class="bench-num">Raw (B)</th>
+                <th class="bench-num">Gzip (B)</th>
+                <th class="bench-num">Build (ms)</th>
+                <th class="bench-num">Exec Median (ms)</th>
+                <th>Relative Speed</th>
+                <th>Verified Output</th>
+              </tr>
+            </thead>
+            <tbody id="v14-tbody">
+              <tr><td colspan="8">Loading live benchmark data from <code>data/benchmarks_v20.json</code>...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-cream" id="upstream-10">
+      <div class="container">
+        <h2>4. 10 Unmodified Upstream Zero-Import WebAssembly Workloads</h2>
+        <p class="prose-sm">Measured cold compile time, median instantiation latency (95% bootstrap CI), raw/gzip artifact size, host import count, and live 5-trap <code>--harden</code> fault injection (<code>-11..-15</code>) in Node.js V8.</p>
+        <div class="bench-table-wrap">
+          <table class="bench-table" id="upstream-table">
+            <thead>
+              <tr>
+                <th>Upstream Workload</th>
+                <th class="bench-num">Raw (KB)</th>
+                <th class="bench-num">Gzip (KB)</th>
+                <th class="bench-num">Imports</th>
+                <th class="bench-num">Compile (ms)</th>
+                <th class="bench-num">Instantiate (ms)</th>
+                <th>5-Trap Probe</th>
+              </tr>
+            </thead>
+            <tbody id="upstream-tbody">
+              <tr><td colspan="7">Loading live upstream matrix...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper" id="core-6cfg">
+      <div class="container">
+        <h2>5. 6-Configuration Core Throughput Matrix</h2>
+        <p class="prose-sm">Bit-exact CRC-32 and ChaCha20 quarter-round across native Clang <code>-O2</code>, lifted C, hardened C, optimized hardened C, and zero-import WebAssembly.</p>
+        <div class="bench-table-wrap">
+          <table class="bench-table" id="core6-table">
+            <thead>
+              <tr>
+                <th>Configuration</th>
+                <th class="bench-num">Artifact (B)</th>
+                <th class="bench-num">CRC-32 Median (ms)</th>
+                <th class="bench-num">ChaCha Median (ms)</th>
+                <th>Digest Parity</th>
+              </tr>
+            </thead>
+            <tbody id="core6-tbody">
+              <tr><td colspan="5">Loading 6-configuration results...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-cream" id="driver-proofs">
+      <div class="container">
+        <h2>6. DriverKit <code>.dext</code> Audit, 1M-Frame Loopback NIC Soak &amp; Reproduction</h2>
+        <p class="prose-sm"><strong>macOS DriverKit (<code>benchmarks/macos_dext_validation_receipt.json</code>):</strong> <code>janus-aot build-macos-dext docs/assets/samples/win64_ne2000_x64.pe --framework network --target macos_arm64</code> compiles with Apple <code>iig</code> + <code>clang++</code> against <code>DriverKit.sdk 27.3</code> into an <code>88,064 B</code> ARM64 Mach-O (<code>PLATFORM_DRIVERKIT=10</code>, <code>wx_clean=true</code>, <code>plutil -lint: OK</code>, ad-hoc <code>codesign --verify</code> passed). Live <code>systemextensionsctl</code> activation and physical PCIe/USB attachment require Apple-approved DriverKit entitlements and Developer ID signing.</p>
+        <p class="prose-sm"><strong>Hardened Loopback NIC 1M-Frame Soak (<code>benchmarks/qemu_pcie_nic_receipt.json</code>):</strong> Lifted <code>win64_ne2000_x64.pe</code> (128 x86-64 insns, 0 unsup) processed <code>1,000,000</code> Ethernet frames (<code>73,000,000</code> blocks, <code>101,000,000</code> DP8390 port ops) in <code>0.9919 s</code> (<code>1,008.16 Kpps</code> / <code>516.18 Mbps</code>, <code>p50=1.0 us</code>, <code>p99=2.0 us</code>, <code>0</code> bus/harden faults, <code>5/5</code> <code>-11..-15</code> traps verified). Explicitly labeled virtualized loopback; bare-metal VFIO-PCI numbers (<code>benchmarks/vfio_nic_bench.sh</code>) require a physical Linux VT-d/AMD-Vi host with a dedicated NIC.</p>
+        <p class="prose-sm">Every table on this page and in <a href="paper.html">the v2.1.0 technical paper</a> is regenerated directly from source (including 8-stage unabridged Docker AE verification):</p>
+        <pre><code>git clone https://github.com/NellInc/Janus.git
+cd Janus
+docker build -f paper/Dockerfile.ae -t janus-ae:v2.1.0 .
+docker run --rm janus-ae:v2.1.0</code></pre>
+        <p class="prose-sm">Dataset SHA-256: <code id="bench-sha">pending</code></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-wordmark">JANUS</span>
+        <p class="prose-sm">Engine: <code>JANUS-AOT v2.1.0</code> · <a class="footer-link" href="paper.html">Technical Paper (v2.1.0)</a> · <a class="footer-link" href="assets/janus_paper_v2.1.0.pdf" download>Download PDF</a> · <a class="footer-link" href="PROVENANCE.md">Provenance</a> · <a class="footer-link" href="index.html">Live Playground</a></p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  (async function () {
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    try {
+      const resp = await fetch("data/benchmarks_v20.json", { cache: "no-cache" });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      const shaEl = document.getElementById("bench-sha");
+      if (shaEl) shaEl.textContent = data.sha256_of_workloads || "n/a";
+
+      const v20Rows = data.v20_receipts_summary || [];
+      const v20Body = document.getElementById("v20-receipt-tbody");
+      if (v20Body && v20Rows.length) {
+        v20Body.innerHTML = v20Rows.map((r) => `<tr>
+          <td><strong>${esc(r.subsystem)}</strong></td>
+          <td><code>${esc(r.receipt)}</code></td>
+          <td>${esc(r.outcome)}</td>
+        </tr>`).join("");
+      }
+
+      const mIsa = data.v15_multi_isa_pass_g || [];
+      const mBody = document.getElementById("multi-isa-tbody");
+      if (mBody && mIsa.length) {
+        mBody.innerHTML = mIsa.map((r) => `<tr>
+          <td><code>${esc(r.isa)}</code></td>
+          <td class="bench-num">${Number(r.rounds).toLocaleString()}</td>
+          <td class="bench-num">${r.hoisted_regs}</td>
+          <td class="bench-num">${Number(r.unopt_ms).toFixed(2)}</td>
+          <td class="bench-num">${Number(r.pass_g_ms).toFixed(2)}</td>
+          <td class="bench-num"><span class="bench-pill">${Number(r.speedup_x).toFixed(2)}x</span></td>
+          <td><code>${esc(r.digest)}</code></td>
+        </tr>`).join("");
+      }
+
+      const cross = data.v15_cross_runtime || [];
+      const maxCross = Math.max(1, ...cross.map((r) => r.median_ms || 0));
+      const xBody = document.getElementById("cross-tbody");
+      if (xBody && cross.length) {
+        xBody.innerHTML = cross.map((r) => {
+          const pct = Math.max(5, Math.round((r.median_ms / maxCross) * 100));
+          const cls = r.hardened ? (r.median_ms < maxCross * 0.5 ? "bench-bar-fill is-fast" : "bench-bar-fill") : "bench-bar-fill is-direct";
+          const ci = Array.isArray(r.ci95_ms) ? `[${Number(r.ci95_ms[0]).toFixed(2)}, ${Number(r.ci95_ms[1]).toFixed(2)}]` : "n/a";
+          return `<tr>
+            <td><strong>${esc(r.runtime)}</strong></td>
+            <td>${r.hardened ? '<span class="bench-pill">--harden</span>' : 'baseline'}</td>
+            <td class="bench-num">${Number(r.median_ms).toFixed(2)}</td>
+            <td class="bench-num">${esc(ci)}</td>
+            <td><div class="bench-bar-track"><div class="${cls}" style="width:${pct}%"></div></div></td>
+            <td><code>${esc(r.output)}</code></td>
+          </tr>`;
+        }).join("");
+      }
+
+      const v14 = data.v14_lifted_benchmarks || [];
+      const maxExec = Math.max(1, ...v14.map((r) => r.exec_median_ms || 0));
+      const v14Body = document.getElementById("v14-tbody");
+      if (v14Body && v14.length) {
+        v14Body.innerHTML = v14.map((r) => {
+          const isDirect = r.backend === "direct-wasm";
+          const pct = r.exec_median_ms > 0 ? Math.max(8, Math.round((r.exec_median_ms / maxExec) * 100)) : Math.max(8, Math.round((r.compile_ms / 1000) * 100));
+          const barCls = isDirect ? "bench-bar-fill is-direct" : (r.exec_median_ms > 0 && r.exec_median_ms < maxExec * 0.85 ? "bench-bar-fill is-fast" : "bench-bar-fill");
+          const outShort = String(r.output || "").slice(-28);
+          return `<tr>
+            <td><code>${esc(r.name)}</code></td>
+            <td><code>${esc(r.backend)}</code></td>
+            <td class="bench-num">${Number(r.raw_bytes).toLocaleString()}</td>
+            <td class="bench-num">${Number(r.gzip_bytes).toLocaleString()}</td>
+            <td class="bench-num">${Number(r.compile_ms).toFixed(1)}</td>
+            <td class="bench-num">${r.exec_median_ms > 0 ? Number(r.exec_median_ms).toFixed(2) : "verified"}</td>
+            <td><div class="bench-bar-track"><div class="${barCls}" style="width:${pct}%"></div></div></td>
+            <td><code>${esc(outShort)}</code></td>
+          </tr>`;
+        }).join("");
+      }
+
+      const up = data.upstream_10_workloads || [];
+      const upBody = document.getElementById("upstream-tbody");
+      if (upBody && up.length) {
+        upBody.innerHTML = up.map((r) => `<tr>
+          <td><strong>${esc(r.workload)}</strong><br><small><code>${esc(r.file)}</code></small></td>
+          <td class="bench-num">${(r.raw_bytes / 1024).toFixed(1)}</td>
+          <td class="bench-num">${(r.gzip_bytes / 1024).toFixed(1)}</td>
+          <td class="bench-num"><span class="bench-pill">${r.imports}</span></td>
+          <td class="bench-num">${Number(r.compile_ms).toFixed(2)}</td>
+          <td class="bench-num">${Number(r.instantiate_median_ms).toFixed(3)}</td>
+          <td><code>${esc((r.harden_traps || []).join(", ") || "n/a")}</code></td>
+        </tr>`).join("");
+      }
+
+      const cfgs = data.configs || {};
+      const cBody = document.getElementById("core6-tbody");
+      if (cBody) {
+        cBody.innerHTML = Object.entries(cfgs).map(([k, v]) => `<tr>
+          <td><code>${esc(k)}</code></td>
+          <td class="bench-num">${Number(v.artifact_bytes).toLocaleString()}</td>
+          <td class="bench-num">${Number(v.workloads.crc32.median_ms).toFixed(2)}</td>
+          <td class="bench-num">${Number(v.workloads.chacha_qround.median_ms).toFixed(2)}</td>
+          <td><span class="bench-pill">${esc(v.workloads.crc32.digest)} / ${esc(v.workloads.chacha_qround.digest)}</span></td>
+        </tr>`).join("");
+      }
+    } catch (err) {
+      const el = document.getElementById("v14-tbody");
+      if (el) el.innerHTML = `<tr><td colspan="8">Unable to load benchmark JSON: ${esc(err)}</td></tr>`;
+    }
+  })();
+  </script>
+</body>
+</html>

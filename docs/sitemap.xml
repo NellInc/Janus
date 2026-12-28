@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://janusrecomp.org/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://janusrecomp.org/explainer.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://janusrecomp.org/paper.html</loc>
+    <lastmod>2026-12-08</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://janusrecomp.org/showcase.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url><loc>https://janusrecomp.org/collection/</loc></url>
+  <url><loc>https://janusrecomp.org/source-edition/</loc></url>
+  <url><loc>https://janusrecomp.org/source-edition/Selected.html</loc></url>
+  <url><loc>https://janusrecomp.org/source-coverage/</loc></url>
+  <url><loc>https://janusrecomp.org/afterlight/</loc></url>
+  <url><loc>https://janusrecomp.org/benchmarks.html</loc></url>
+</urlset>

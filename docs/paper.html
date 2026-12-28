@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JANUS Technical Paper (v2.1.0): Clean-Room AOT Binary Recompilation Across 33 CPU Architectures</title>
+  <meta name="description" content="Technical preprint, compiled PDF, and LaTeX source for JANUS v2.1.0: multi-ISA direct LLVM-IR (x86_64/arm64/riscv64), 14-ISA CBMC 6.11.0 proofs (6,012 properties + 5/5 mutants), deep Unicorn oracles, structured decompiler, SARIF/SBOM auditor, JNST v2 capsule handoff, GDB RSP/DAP debugger, MCP server, C/Rust/Web SDKs, and 10-surface LibFuzzer.">
+  <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
+  <link rel="canonical" href="https://janusrecomp.org/paper.html">
+  <meta property="og:title" content="JANUS Technical Paper: Clean-Room AOT Binary Recompilation Across 33 CPU Architectures">
+  <meta property="og:description" content="Systems paper and compiled PDF covering JANUS v2.1.0: multi-ISA direct LLVM-IR (x86_64/arm64/riscv64), 14-ISA CBMC 6,012 properties, deep Unicorn oracles, 10-surface LibFuzzer, live JNST v2 capsule handoff, structured decompiler, SARIF/SBOM auditor, GDB/DAP debugger, MCP server, and 137/140 (97.9%) upstream browser WASM demos in 29.75 MB.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://janusrecomp.org/paper.html">
+  <meta property="og:image" content="https://janusrecomp.org/assets/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="JANUS Technical Paper (v2.1.0)">
+  <meta name="twitter:description" content="Clean-room ahead-of-time binary recompilation and hardened containment across 33 CPU architectures (1973 to 2026+).">
+  <meta name="twitter:image" content="https://janusrecomp.org/assets/og-card.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ScholarlyArticle",
+    "headline": "JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across 33 CPU Architectures (1973 to 2026+)",
+    "author": {
+      "@type": "Person",
+      "name": "Eleanor 'Nell' Watson",
+      "affiliation": ["Creed Space", "EURAIO", "University of Gloucestershire"]
+    },
+    "datePublished": "2026-12",
+    "url": "https://janusrecomp.org/paper.html",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "isBasedOn": "https://github.com/NellInc/janus-aot"
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=116">
+  <script src="navigation.js?v=116" defer></script>
+</head>
+<body class="page-explainer">
+  <a class="skip-link" href="#paper-main">Skip to paper</a>
+
+  <header class="site-header is-scrolled" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="JANUS home">
+        <svg class="brand-mark" width="38" height="25" viewBox="16 28 68 44" fill="none" aria-hidden="true">
+          <defs>
+            <clipPath id="jseam-nav"><path d="M 50 32 C 55 40 55 60 50 68 C 45 60 45 40 50 32 Z"/></clipPath>
+          </defs>
+          <path d="M 43 34 L 35 50 L 43 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 30 37 L 22 50 L 30 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 57 34 L 65 50 L 57 66" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 70 37 L 78 50 L 70 63" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <g clip-path="url(#jseam-nav)">
+            <g stroke="#C94A1E" stroke-width="2.8" stroke-linecap="round">
+              <line x1="42" y1="38" x2="58" y2="38"/>
+              <line x1="42" y1="44" x2="58" y2="44"/>
+              <line x1="42" y1="50" x2="58" y2="50"/>
+              <line x1="42" y1="56" x2="58" y2="56"/>
+              <line x1="42" y1="62" x2="58" y2="62"/>
+            </g>
+          </g>
+        </svg>
+        <span class="brand-wordmark">JANUS</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="index.html#live-wasm">Live WASM</a>
+        <a href="index.html#matrix">Matrix</a>
+        <a href="index.html#drop-lifter">Drop Lifter</a>
+        <a href="index.html#architectures">Architectures</a>
+        <a href="index.html#catalogue">Targets</a>
+        <a href="index.html#hardening">Hardening</a>
+        <a href="index.html#tooling">Install</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="explainer.html">Explainer</a>
+        <a href="paper.html" aria-current="page">Paper</a>
+        <a href="showcase.html">Ledger</a>
+        <a class="nav-source" href="https://github.com/NellInc/janus-aot" rel="noopener">Source <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="paper-main" class="explainer-main">
+    <aside class="container"><p class="prose-sm">This paper describes the research gallery at publication. The <a href="collection/">current collection</a> uses 137 replacement programs and eight retained modules.</p></aside>
+    <section class="explainer-masthead" aria-labelledby="paper-title">
+      <div class="container">
+        <nav class="reading-path" aria-label="Breadcrumb"><a href="index.html">JANUS</a> / <span aria-current="page">Technical preprint</span></nav>
+        <h1 id="paper-title">JANUS: Clean-Room Ahead-of-Time Binary Recompilation and Hardened Containment Across <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU Architectures (1973 to 2026+)</h1>
+        <p class="explainer-lede">Eleanor 'Nell' Watson (Creed Space, EURAIO, University of Gloucestershire) · Technical Preprint · December 2026 · Engine <code>JANUS-AOT v2.1.0</code> (Apache-2.0)</p>
+        <nav class="toc-strip" aria-label="Paper sections">
+          <a href="#abstract">Abstract</a>
+          <a href="#epistemic">2. Proof bar</a>
+          <a href="#architecture">3. Architecture</a>
+          <a href="#evaluation">4. Evaluation</a>
+          <a href="#v13-compiler">4.3 v1.3 to v2.1 Runtimes, Formal Proofs &amp; Workbench</a>
+          <a href="#limits">5. Limitations</a>
+          <a href="#related">6. Related work</a>
+          <a href="benchmarks.html">Live Benchmarks</a>
+          <a href="assets/janus_paper_v2.1.0.pdf" download>Download PDF (v2.1.0)</a>
+          <a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener">LaTeX source (.tex)</a>
+        </nav>
+      </div>
+    </section>
+
+    <section class="band band-paper explainer-band" id="abstract" aria-labelledby="abs-heading">
+      <div class="container reading-grid">
+        <div class="reading-body">
+          <h2 id="abs-heading">Abstract</h2>
+          <p class="prose">Physical hardware and specialized software routinely outlive the operating systems and instruction set architectures (ISAs) their binaries were compiled for. Hospital imaging systems, laboratory instruments, factory programmable logic controllers (PLCs), audio DSP plugins, and archival computers stay frozen on unpatchable operating systems because a single closed-source binary was never ported forward.</p>
+          <p class="prose">We present <strong>JANUS (v2.1.0)</strong>, a clean-room Apache-2.0 ahead-of-time (AOT) binary recompilation, hardening, and ABI transposition framework spanning 53 years of computing (1973 DEC PDP-11 through 2026+ Apple Silicon and Android 16). JANUS combines three layers: (1) unmodified same-ISA Windows ring-0 ABI transposition and zero-kernel-signing Path B Ring-3 driver execution across 21 OS tiers (including Wave 42 B382 20/20 L5 Path B Ring-3 closure across default-config Windows 11 x64 and ARM64 with UEFI Secure Boot ON and testsigning=OFF: 13/20 full causal foreign <code>.sys</code> hardware I/O datapaths + 3/20 lifted PnP/hardware port and config callbacks + 4/20 lifted foreign <code>.sys</code> <code>DriverEntry</code> with clean-room Ring-3 I/O, Wave 42 60/60 on-disk candidate PE32+ SHA-256 parity, Wall E11 bidirectional wire RX+TX broken across 5 OSes and 3 arches, 38/38 two-lens cleared waves, 446 B295 T5 pairs, plus 8/8 Windows x64 hardware classes and live Windows Server 2019 NT 10.0 crossings), (2) <code>JANUS-AOT</code>, a deterministic binary-to-C lifter covering <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs (+ IEC 61131-3 PLC IL), 56 fuzzed binary format families, 144 output targets, a universal five-guard <code>--harden</code> pass, bidirectional native retro emitters, parallel sharded C emission with <code>O(log N)</code> binary-search dispatch, a clean-room POSIX syscall bridge, a headless SDL2 video/audio bridge, and dynamic runtime bridges for Windows <code>KERNEL32.dll</code>/<code>UCRT</code>/<code>msvcrt.dll</code> IATs (including unmodified Win64 x86-64 and Win64 ARM64 <code>minisign.exe 2.0.1</code> and <code>i386-win32-tcc.exe</code>), Linux 32-bit ELF32 and 64-bit ELF64 executables and <code>.so</code> shared libraries spanning 13 CPU ISAs up to 312,627 instructions (<code>libsqlite3</code>, <code>libzstd 1.6</code>, <code>libpng16</code>, <code>libjq 1.8</code>, <code>liblua 5.4</code>, <code>libbz2 1.0.8</code>, <code>liblzma 5.8.5</code>, GNU <code>bc 1.08.2</code>, plus unmodified <code>libz.so</code> across 11 CPU ISAs: <code>x86_32</code>, <code>arm32</code> Thumb-2, PowerPC 32 BE, Motorola <code>m68k</code>, MIPS32 BE, MIPS32 LE, <code>riscv64</code>, big-endian IBM <code>s390x</code>, UltraSPARC V9 <code>sparc64</code>, SPARC V8 <code>sparc32</code>, and DEC Alpha AXP), unmodified upstream <code>doomgeneric</code> Doom (65,158 x86-64 insns bit-exact on ARM64), and dual-slice macOS Mach-O (<code>x86_64</code> + <code>arm64</code>) <code>libSystem.B.dylib</code> with real guest <code>setjmp</code>/<code>longjmp</code>, live signal delivery, POSIX <code>pthreads</code> + <code>LOCK</code> atomics, and chained <code>dlopen</code>/<code>dlsym</code>, and (3) RAM-resident PatchRAM ROM hooks and deployable host protocol interposers where OEM fuses lock flash storage.</p>
+        </div>
+
+        <aside class="reading-margin" aria-label="Preprint metadata">
+          <h3>Artifact &amp; citation</h3>
+          <dl class="margin-dl">
+            <div><dt>Release engine</dt><dd><code>JANUS-AOT v2.1.0</code> · standalone repo <a href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> (Apache-2.0)</dd></div>
+            <div><dt>Compiled PDF</dt><dd><a href="assets/janus_paper_v2.1.0.pdf" download><code>janus_paper_v2.1.0.pdf</code></a> (<a href="benchmarks.html">interactive benchmarks</a>)</dd></div>
+            <div><dt>LaTeX source</dt><dd><a href="https://github.com/NellInc/Janus/blob/main/paper/janus_paper.tex" rel="noopener"><code>paper/janus_paper.tex</code></a> · <a href="https://github.com/NellInc/Janus/blob/main/CITATION.cff" rel="noopener"><code>CITATION.cff</code></a></dd></div>
+            <div><dt>Current browser collection</dt><dd><a href="collection/">145 programs with source and verification controls</a>. The paper records earlier research builds.</dd></div>
+            <div><dt>Packages &amp; Docker</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener"><code>NellInc/janus-aot</code></a> · <a href="https://github.com/NellInc/homebrew-tap" rel="noopener">Homebrew tap</a> · <a href="https://github.com/NellInc/janus-aot/pkgs/container/janus-aot" rel="noopener"><code>ghcr.io/nellinc/janus-aot</code></a></dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+
+    <section class="band band-plate explainer-band" id="epistemic" aria-labelledby="ep-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="ep-heading">2. Epistemic proof bar and containment threat model</h2>
+          <p class="prose">Binary translation tooling fails silently when teams equate a clean compile or a loaded module with verified runtime behavior. JANUS enforces four invariants across every subsystem:</p>
+        </div>
+        <div class="walls-grid rules-four">
+          <article class="wall-column">
+            <h3>Conjunctive proof bar</h3>
+            <p class="prose-sm">Every crossing requires two simultaneous facts: the lifted or hosted foreign code executed, AND an unfakeable external effect occurred (host-seeded DMA disk sector, captured PCAP sentinel, upstream UEFI serial sentinel, bit-exact stereo DSP samples, or captured POSIX <code>stdout</code>).</p>
+          </article>
+          <article class="wall-column">
+            <h3>Negative controls</h3>
+            <p class="prose-sm">Hardware harnesses run with the emulated device removed (absent-NIC/absent-card) or pre-zeroed buffers; POSIX syscall suites verify denied <code>SYS_write</code> (<code>-EPERM</code>) produces 0 output bytes and non-zero exit.</p>
+          </article>
+          <article class="wall-column">
+            <h3>Mutation sensitivity</h3>
+            <p class="prose-sm">Every differential certifier, W^X auditor, <code>--harden</code> suite, and user-space benchmark injects a deliberate executable defect (e.g., CRC-32 polynomial bit flip outside comments) and demonstrates the verifier goes red.</p>
+          </article>
+          <article class="wall-column">
+            <h3>Zero credit escalation</h3>
+            <p class="prose-sm"><code>AOT-LIFTED</code> execution never claims unmodified <code>IN-PLACE</code> credit; QEMU/UEFI boots never claim physical silicon proof; software harnesses never substitute for OEM signing keys or FDA/DO-178C/ISO 26262 certification.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper explainer-band" id="architecture" aria-labelledby="arch-p-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="arch-p-heading">3. Three-layer architecture</h2>
+          <p class="prose">JANUS selects the safest mechanism the target OS and silicon permit rather than forcing one abstraction everywhere.</p>
+        </div>
+        <div class="ledger-table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Layer</th>
+                <th scope="col">Mechanism</th>
+                <th scope="col">Containment invariant</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1. In-Place Transposition</td>
+                <td><code>PELOAD.C</code> and <code>vxdshim le_load</code> bind unmodified Windows PE (<code>.sys</code>) and Win9x LE (<code>.vxd</code>) imports to per-image kernel shims; Win9x DMA uses recursive PDE <code>0x3FE</code>.</td>
+                <td>Isolated guest + IOMMU / VBS scoping for busmastering hardware.</td>
+              </tr>
+              <tr>
+                <td>2. JANUS-AOT Lifter &amp; Syscall Bridge</td>
+                <td>56 fuzzed parsers, <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU lifters (+ PLC IL) emitting readable C with original addresses &amp; disassembly, universal <code>--harden</code> (<code>-11</code>..<code>-15</code>), 144 targets, native retro emitters, and clean-room POSIX <code>syscall</code>/<code>svc #0</code>/<code>ecall</code> bridge.</td>
+                <td>Strictly W^X-clean outputs (zero RWX sections), zero-import WebAssembly linear memory, and <code>-ENOSYS</code> fail-closed syscall dispatch.</td>
+              </tr>
+              <tr>
+                <td>3. PatchRAM &amp; Host Interposers</td>
+                <td>Broadcom <code>.hcd</code> <code>0xFC4C</code> RAM ROM hooks plus 5 host-side TCP/stdio protocol firewalls (<code>bt_hci</code>, <code>dicom_hl7_medical</code>, <code>scada_modbus</code>, <code>usb_hid</code>, <code>printer_ps_pcl</code>).</td>
+                <td>Defends OEM silicon locked behind Secure Boot or eFuses with JSONL audit logging.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sub-ledger" id="harden-semantics" style="margin-top:28px;">
+          <h3>3.1 Formal <code>--harden</code> operational semantics and 10-fault-class matrix</h3>
+          <p class="prose-sm">Under <code>--harden</code>, every lifted function executes over a bounded linear guest memory arena <code>M[0..S-1]</code>, an explicit return-address shadow stack, an allowlisted indirect-target table <code>T_valid</code>, an MMIO window policy <code>W_mmio</code>, and a monotone basic-block fuel budget <code>B_max</code>. Unlike Wahbe SFI (pointer-masking sandbox on native ISA), RLBox (explicit source-level taint wrapping), VeriWasm (static Wasm machine-code verifier), Swivel (Spectre-hardened Wasm SFI), or WaVe (mechanically verified WASI runtime), JANUS emits portable C11 guards prior to native or zero-import WebAssembly compilation so every fault class traps deterministically with a distinct negative exit code across all 33 CPU ISAs. Binaryen <code>--traps-never-happen</code> is banned unconditionally so post-link optimization preserves every trap edge.</p>
+          <div class="ledger-table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th scope="col">Code</th>
+                  <th scope="col">Guard</th>
+                  <th scope="col">Enforced invariant (fail-closed)</th>
+                  <th scope="col">Covered fault classes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>-11</code></td>
+                  <td>Canary &amp; Shadow Stack</td>
+                  <td>Prologue writes compile-time/runtime canary and pushes <code>lr_expected</code>; epilogue compares both before returning.</td>
+                  <td>(1) Stack buffer smash; (2) ROP/return-address overwrite.</td>
+                </tr>
+                <tr>
+                  <td><code>-12</code></td>
+                  <td>Bounds &amp; Overflow</td>
+                  <td>Every guest load/store checks <code>(u64)addr + width &lt;= S</code> with zero wraparound; shift/div/index guards reject UB.</td>
+                  <td>(3) Out-of-bounds read; (4) Out-of-bounds write; (5) Integer/pointer wraparound.</td>
+                </tr>
+                <tr>
+                  <td><code>-13</code></td>
+                  <td>Forward-Edge CFI</td>
+                  <td>Indirect calls, computed branches, and recovered jump tables resolve strictly against <code>T_valid</code> (zero dynamic codegen).</td>
+                  <td>(6) Wild indirect jump/call; (7) Out-of-range jump-table index.</td>
+                </tr>
+                <tr>
+                  <td><code>-14</code></td>
+                  <td>MMIO &amp; DMA Window</td>
+                  <td>Hardware register reads/writes and DMA descriptor ranges validate against declared <code>W_mmio</code> allowlists.</td>
+                  <td>(8) Unmapped MMIO probe; (9) Wild busmastering DMA descriptor.</td>
+                </tr>
+                <tr>
+                  <td><code>-15</code></td>
+                  <td>Fuel &amp; Recursion Cap</td>
+                  <td>Every backward edge and function entry decrements <code>steps_remaining</code> and checks call-depth ceiling.</td>
+                  <td>(10) Infinite-loop DoS or unbounded stack recursion.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="sub-ledger" id="five-layers" style="margin-top:28px;">
+          <h3>3.2 Five layers of portability, Carrier v3.2, and preservation capsules</h3>
+          <p class="prose-sm">JANUS extends static lifting into five reusable portability layers for continuing live computation across silicon, operating systems, and browsers: (1) versioned instruction semantics, (2) binary translation over shared Carrier CM-IR (<code>CmProgram</code>) with independently verified native and WebAssembly backends, (3) operating-system compatibility personalities, (4) hardware adaptation via <code>RegionLedger</code>, the 25-primitive <code>JanusFloorOps</code> Mechanism Floor, and typed bridge plans, and (5) self-describing <em>thin</em> (content-addressed demand-fetched) and <em>archival</em> (offline self-contained) preservation capsules. The companion Rust and LLVM Carrier v3.2 pipeline (<code>carrier-cli</code>, <code>carrier-cmir</code>, <code>carrier-codegen-llvm</code>, <code>carrier-sleigh</code>, and <code>#![no_std]</code> <code>carrier-airlock-bank</code>) pairs deterministic verification gates with strictly advisory learned predictors audited head-to-head against deterministic rivals.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-plate explainer-band" id="evaluation" aria-labelledby="eval-heading">
+      <div class="container">
+        <div class="section-intro">
+          <h2 id="eval-heading">4. Empirical evaluation</h2>
+          <p class="prose">All figures below trace directly to reproducible test suites in <code>NellInc/Janus</code> and live verified artifacts on <code>janusrecomp.org</code>.</p>
+        </div>
+
+        <div class="ledger-table-wrap" style="margin-bottom:28px;">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th scope="col">Evaluation suite</th>
+                <th scope="col">Scope</th>
+                <th scope="col">Verified result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Wave 42 B382 Master Programme Closure (Deepened Path B Ring-3 &amp; Wall E11)</td>
+                <td>38 two-lens cleared waves, 21 L5 OS SKUs, 10/10 catalog ISAs, 20/20 Path B Ring-3 Win11 x64 + ARM64</td>
+                <td>446 B295 T5 accepted pairs (420 L5-default-config + 26 L6-lab-relaxed, 114 Cross-ISA L5 pairs across 13 pairs), 6,599 verified <code>SHA256SUMS</code> across 40 dirs, Wall E11 bidirectional wire RX+TX broken across 5 OSes &amp; 3 arches (10 pairs), and 20/20 zero-kernel-signing Path B Ring-3 L5 classes on default-config Win11 24H2 x64 &amp; ARM64 (UEFI Secure Boot ON, testsigning=OFF, <code>foreign_driver_ran_in_ring0=False</code>, Wave 42 40/40 zero-RWX PE32+ binaries &amp; 60/60 on-disk candidate SHA-256 parity; honest split: 13/20 full causal foreign <code>.sys</code> hardware I/O datapath with 7/7 local <code>skip_io=1</code> causal mutations RED + 3/20 lifted PnP/hardware callbacks + 4/20 lifted <code>DriverEntry</code> with clean-room Ring-3 I/O; transport: 11 WinUSB, 4 WmiAcpi, 5 inbox OS subsystems). See <a href="showcase.html">Live Programme Ledger</a>.</td>
+              </tr>
+              <tr>
+                <td>Windows In-Place &amp; x64 NT 10.0 Ledger</td>
+                <td>15+ OS tiers (x86 &amp; x64), 8/8 x64 classes, Server 2019 NT 10.0</td>
+                <td>8/8 Windows x64 classes on Win7/Server 2012 (incl. <code>ac97</code>) + 8/8 Server 2019 NT 10.0 classes (9 verified drivers at N=2: <code>vioscsi</code> R+W, <code>ne2000_nt10</code> live wire ARP via pure ISA PIO <code>0x300</code>, <code>vgapnp_nt10</code>, <code>usbstor_nt10</code>, <code>hidusb_nt10</code>, <code>i8042</code>, <code>parport</code>, <code>serial</code>, <code>ac97</code>) + all 4 live negative controls (unsigned KMCS <code>Error 577</code>, HID no-inject, absent-AC'97, and absent-NIC <code>ne2000_nt10</code> <code>0xC000138B</code> / <code>0B</code> PCAP)</td>
+              </tr>
+              <tr>
+                <td>Win11 26H2 ARM64 Additive ABI Bridges &amp; Live Ring-0 Proofs (V38 to V42)</td>
+                <td>111-driver ABI-111 corpus (i386/amd64/IA-64) + live QEMU aarch64 HVF Win11 26H2 ARM64</td>
+                <td>111/111 (100.0%) complete import resolution across 82 zero-mutation HVCI-compliant bridged drivers + 22/22 freshly re-verified live Ring-0 runs (14/14 <code>janus_verify_all</code> incl. <code>fullos_verifier</code>, <code>PVSCSI32</code>, <code>SYMMPI32</code>, <code>STORNVME32</code>, <code>E1000E</code>, <code>USBSTOR32</code>, plus 3 V42 passes: <code>NETKVM64</code> VirtIO-Net DHCP/UDP+PCAP flipped from V39 boundary, <code>STORAHCI32</code> i386 SATA AHCI DMA, and <code>USBAUDIO32</code> Win2K i386 WDM <code>stream.sys</code> USB Audio, all 21 warm-snapshot runs at <code>warm_serial_bytes=0</code>) + 6 diagnosed boundaries (<code>VMXNET3</code> live DHCP/UDP/PCAP on Boot 2 held on <code>warm_serial_bytes=0</code> gate, <code>E1000_64</code>, <code>E1000E32</code>, <code>SYM_HI32</code>, <code>MEGASAS32</code>, <code>VGA_IA64</code>); all 5 external credit boundaries remain false (<a href="showcase.html#v39-win11-bridge">V42 Ledger</a>)</td>
+              </tr>
+              <tr>
+                <td>Live EDK2 UEFI &amp; Ring-0 QEMU</td>
+                <td>x86-64 &amp; ARM64 EDK2, Linux, FreeBSD, Android GKI 6.6</td>
+                <td>1975 PDP-11 &amp; 1977 Apple II 6502 booted live with serial/PCAP sentinels + negative controls</td>
+              </tr>
+              <tr>
+                <td>13-ISA LLVM-23 Wild C Corpus</td>
+                <td>13 real LLVM-23.1.7 <code>-O2</code> backends (incl. AVR, MSP430, s390x)</td>
+                <td>13/13 lifted with 0 unsupported opcodes, hardened, bit-exact against native C</td>
+              </tr>
+              <tr>
+                <td>General User-Space Benchmark</td>
+                <td>3 programs (CRC-32/Adler-32, RLE codec, ChaCha20) x 6 ISAs</td>
+                <td>18/18 bit-exact in public CI + executable mutation control + 5/5 <code>--harden</code> traps</td>
+              </tr>
+              <tr>
+                <td>Unmodified Upstream Alpine ELFs</td>
+                <td>Alpine v3.25 <code>gzip.static</code>, <code>tini-static</code> (ARM64 &amp; x86-64), &amp; 1.1 MB <code>busybox.static</code></td>
+                <td>5,240 + 12,302 + 9,634 + 219,777 insns (0 unsup), full <code>.rodata</code>/<code>.data</code>/<code>.bss</code> + <code>openat</code>/<code>mmap</code>/<code>arch_prctl</code>/<code>writev</code> + <code>-ENOENT</code>, CRC-32 &amp; mutation controls; live zero-import WASM</td>
+              </tr>
+              <tr>
+                <td>Unmodified Dynamic Linux ELFs</td>
+                <td>Alpine v3.25 dynamic <code>tini</code> (<code>x86_64</code> 37 imports, <code>aarch64</code> 45 imports, <code>libc.musl</code>)</td>
+                <td>1,399 + 1,784 insns (0 unsup), <code>.got</code>/<code>.plt</code> + <code>R_X86_64_COPY</code> binding; exact <code>tini version 0.19.0</code> + invalid-flag &amp; mutation controls</td>
+              </tr>
+              <tr>
+                <td>Unmodified Upstream Win64 PE32+</td>
+                <td>GNU Savannah <code>i386-win32-tcc.exe</code> (155 KB PE32+ x86-64, 108 Win32 imports)</td>
+                <td>30,841 x86-64 insns (0 unsup), <code>--harden</code> + Win32 <code>KERNEL32</code>/<code>msvcrt</code> IAT bridge; compiles real C source into a real ELF32 <code>hello.o</code> re-lifted by JANUS + live zero-import browser WASM (<code>win64_tcc_upstream.wasm</code>)</td>
+              </tr>
+              <tr>
+                <td>Unmodified macOS Universal Mach-O (x86-64 &amp; ARM64 slices)</td>
+                <td><code>jedisct1/minisign</code> 2.0.0 (402 KB Fat Mach-O, both <code>x86_64</code> &amp; <code>arm64</code> slices, <code>LC_MAIN</code>, 54 <code>libSystem.B.dylib</code> imports)</td>
+                <td>32,818 x86-64 + 24,765 ARM64 insns (0 unsup, including hardware ARMv8 <code>SHA256H</code>/<code>SHA256SU0</code>/<code>SHA256SU1</code> &amp; <code>XPACI</code>); both slices execute real Ed25519 + BLAKE2b verification + 1-bit tamper rejection on Apple Silicon &amp; Linux CI, plus live browser WASM (<code>macos_minisign_upstream.wasm</code>)</td>
+              </tr>
+              <tr>
+                <td>Unmodified Shared Library (<code>.so</code>) JQ 1.8 JSON Engine + Live WASM</td>
+                <td>Alpine v3.21 <code>libjq.so.1.0.4</code> (329.6 KB x86-64 ELF64 <code>.so</code>, 181 JQ C API exports, 151 imports)</td>
+                <td>53,312 x86-64 insns (13,936 blocks, 0 unsup), <code>SHT_RELR</code>, 128-bit SysV <code>RAX:RDX</code> <code>jv</code> struct ABI, re-entrant guest <code>qsort</code>; runs live ARM64 <code>.so</code> &amp; zero-import browser WASM (<code>alpine_jq18_upstream.wasm</code>, 630 KB gzip, 1,094,867 blocks, 0 faults) + syntax, bad-JSON, mutation &amp; 5/5 <code>--harden</code> controls</td>
+              </tr>
+              <tr>
+                <td>Wild 32-Bit &amp; 64-Bit Linux + macOS + MinGW Userland Rescue</td>
+                <td>5/5 Alpine <code>i386</code> ELF32, 6/6 Alpine <code>x86_64</code> ELF64, 24/24 Apple <code>/usr/bin/*</code>, MinGW PE32/PE32+</td>
+                <td>39,309 <code>i386</code> insns &amp; 41,142 x64 insns &rarr; hardened ARM64 ELF64; 24/24 Apple utilities up to 21,152-insn <code>bc</code>; 45/44-import full-CRT MinGW UCRT CLIs; real <code>setjmp</code>/signals, 4-thread <code>pthreads</code>/atomics, and chained <code>dlopen</code>/<code>dlsym</code></td>
+              </tr>
+              <tr>
+                <td>Unmodified Shared Library (<code>.so</code>) VM + Live WASM REPL</td>
+                <td>Alpine v3.25 <code>liblua-5.4.so.0.0.0</code> (218.8 KB ELF64 <code>.so</code>, 157 Lua C API exports, 99 <code>libc.musl</code> imports)</td>
+                <td>38,343 x86-64 insns (0 unsup), <code>SHT_DYNSYM</code> export + <code>SHT_RELR</code> binding; executes real Lua 5.4 bytecode + syntax error, <code>_longjmp</code> runtime error, and mutation controls in CI and live zero-import browser WASM (<code>alpine_lua54_upstream.wasm</code>)</td>
+              </tr>
+              <tr>
+                <td>Unmodified 1.59 MB SQLite3 x86-64 &amp; ARM64 Shared Libraries</td>
+                <td>Alpine v3.21 <code>libsqlite3.so.0.8.6</code> (x86-64, 333 exports) &amp; v3.25 <code>libsqlite3.so.3.54.1</code> (ARM64, 355 exports)</td>
+                <td>299,021 x86-64 insns (79,086 blocks, 344-case Lemon switch table, 0 unsup, <code>--harden --sharded</code>) live on ARM64 (<code>WITH RECURSIVE</code> CTE + <code>SUM</code> = 710, mutation = 477, syntax error <code>rc=1</code>) + 312,627 ARM64 insns in live browser WASM (<code>alpine_sqlite3_upstream.wasm</code>)</td>
+              </tr>
+              <tr>
+                <td>Unmodified 140.7K-Insn Zstandard 1.6 &amp; 30.6K-Insn libpng16 Shared Libraries</td>
+                <td>Alpine v3.21 x86-64 <code>libzstd.so.1.6.0</code> (669 KB, 188 exports) &amp; <code>libpng16.so.16.59.0</code> (186 KB, 276 exports)</td>
+                <td>140,675 + 30,572 x86-64 insns (0 unsup, <code>--harden --sharded</code>); live Zstandard 1.6.0 L3/L6 round-trips + frame tamper both natively on ARM64 and in zero-import browser WASM (<code>alpine_zstd16_upstream.wasm</code>, 1.37 MB gzip), plus live in-browser PNG decode to Canvas, bit-exact PNG re-encode round-trip, and 1-byte mid-stream tamper rejection in zero-import browser WASM (<code>alpine_libpng16_upstream.wasm</code>, 398 KB gzip + freestanding <code>zlib 1.3.1</code>)</td>
+              </tr>
+              <tr>
+                <td>Playable Unmodified Upstream Doom &amp; Live SDL2 Canvas/Audio WASM</td>
+                <td>Pure-C <code>ozkl/doomgeneric</code> (x86-64, BSD-3-Clause Freedoom Phase 1) + SDL2 plasma/PCM audio synth</td>
+                <td>65,956 x86-64 insns (13,898 blocks, 0 unsup, O(log N) binary-search sharded wasm32, <code>--harden</code>) booting playable 320x200 Freedoom E1M1 live in zero-import browser Canvas WASM (<code>x64_doomgeneric_freedoom.wasm</code>, 702 KB gzip + 2.62 MB <code>freedoom_e1m1.wad.gz</code>) with keyboard/D-pad controls and keystroke-divergence CI proof, alongside 65,158-insn bit-exact ARM64 PPM proof (<code>fb_fnv=2de653ccf66f64f5</code>) and live SDL2 Canvas + WebAudio WASM (<code>x64_sdl2_plasma_audio.wasm</code>)</td>
+              </tr>
+              <tr>
+                <td>1993 <em>Second Reality</em> (7-Scene Loop), Farbrausch OpenKTG/V2 &amp; 1999 <code>mdaJX10</code> Synth</td>
+                <td>Public Domain <code>SecondRealityPlusPlus</code> (7 scenes), Farbrausch <code>fr_public</code> OpenKTG 3D + 16-ch V2 Synth, MIT <code>mdaJX10</code> (64 patches)</td>
+                <td>12,171 + 13,961 + 3,798 x86-64 insns (0 unsup, Mach-O <code>__init_offsets</code> C++ ctors, SSSE3/SSE4.1/SSE3); bit-exact ARM64 C++ proofs across <em>Second Reality</em>, all 4/4 Farbrausch OpenKTG procedural/3D modes, and 2/2 CC-BY 3.0 V2M soundtracks (<code>max_diff=0.0</code>), plus live zero-import browser Canvas/WebAudio WASMs (<code>x64_second_reality_1993.wasm</code> 487 KB gzip continuous 7-scene loop, <code>x64_farbrausch_ktg_v2.wasm</code> 177 KB gzip with beat-locked 8-bar V2 streaming WebAudio, and <code>x64_mda_jx10_vst2.wasm</code> 53.6 KB gzip)</td>
+              </tr>
+              <tr>
+                <td>Windows DirectX 9/10/11/12 3D Engine (Live WebGL2 GPU Bridge)</td>
+                <td>MinGW-w64 PE32+ <code>dx_citadel_engine.exe</code> importing <code>d3d9.dll</code>, <code>d3d10.dll</code>, <code>d3d11.dll</code>, <code>d3d12.dll</code>, <code>dxgi.dll</code></td>
+                <td>4,031 x86-64 SSE2 insns (563 blocks, 0 unsup, <code>--harden</code> 5/5 traps); real Windows x64 COM vtables + live SM3/DXBC <code>SHEX</code> to <code>#version 300 es</code> GLSL translator driving a 1024x1024 shadow-mapped 3D scene (6,040 tris/frame, Wireframe, Shadow-Map Depth View, Live Editable GLSL hot-recompile, 4 DX12 resource barriers + <code>ExecuteCommandLists</code>) at 60 FPS in zero-import browser WASM (<code>win64_directx_9_10_11_12.wasm</code>, 56.4 KB gzip) with verified camera-orbit divergence across all 4 DirectX APIs</td>
+              </tr>
+              <tr>
+                <td>PlayStation 5 Prospero RDNA2 &amp; PlayStation 4 Orbis OpenGNM (Clean-Room MIT)</td>
+                <td>Unmodified MIT PS5 <code>interactive_homebrew_demo.elf</code> (<code>badrrx/ProsperoCore</code>) &amp; LLVM <code>x86_64-scei-ps4</code> ELF64 linking unmodified MIT <code>PS4-OpenGNM/opengnm</code></td>
+                <td>1,141 PS5 x86-64+SSE insns (69 blocks, raw FreeBSD/Prospero <code>0F 05</code> syscalls, AMD PM4 Type-3 <code>IT_DRAW_INDEX_2</code>, live execution of guest-uploaded RDNA 2 / GFX10.3 binary vertex shader <code>kHomebrewVS</code> [1,800 GPU ops/frame] &amp; decoded pixel shader <code>kHomebrewPS</code> [22 ops, UV shimmer], 48 kHz stereo <code>libSceAudioOut</code> synth &amp; DualSense vibration in <code>x86_64_ps5_prospero_rdna2_3d.wasm</code>, 20.8 KB gzip) + 2,354 PS4 AMD Jaguar <code>btver2</code> insns (301 blocks, real <code>PS4-OpenGNM</code> <code>sceGnmDrawCmd*</code> PM4 emission self-verified inside lifted guest by <code>pm4DecodePacket</code> [13 packets/frame] + <code>PKT3_EVENT_WRITE_EOP</code> in <code>x86_64_ps4_orbis_gnm_3d.wasm</code>, 32.1 KB gzip), both 0 unsupported, 0 host imports, 5/5 <code>--harden</code> traps, zero Sony firmware/keys (retail SELF DRM and full GCN/RDNA2 retail shader compilers explicitly noted as out of scope)</td>
+              </tr>
+              <tr>
+                <td>PlayStation 3 Cell PPC64, PlayStation 2 R5900+VU0 &amp; Game Boy Advance ARM7TDMI</td>
+                <td>Linked PS3 ELF64 (24 unmodified <code>ppu-gcc</code> MIT <code>librsxkit.a</code> objects), unmodified PS2 <code>cubes_demo.elf</code> (MIT), &amp; unmodified GBA <code>@rkanoid</code> <code>.gba</code> (MIT)</td>
+                <td>12,685 big-endian PPC64+AltiVec insns (2,430 blocks, ELFv1 <code>.opd</code> TOC, <code>ppc64_ps3_rsxkit_3d.wasm</code>, 138 KB gzip, 128x128 RSX tex + 288x392 Scale2x HUD + Square 640x360 offscreen target in WebGL2) + 39,526 PS2 R5900/VU0/MMI insns (7,492 blocks, DMAC Ch2 GIF DMA, <code>mips_ps2_cubes_3d.wasm</code>, 410 KB gzip, 27 spinning checkerboard 3D cubes in WebGL2) + 2,414 GBA ARM32 insns (546 blocks, <code>arm32_gba_arkanoid.wasm</code>, 42.2 KB gzip, playable 240x160 PPU + Right-key divergence), all 0 unsupported, 0 host imports, 5/5 <code>--harden</code> traps, zero proprietary BIOS/firmware</td>
+              </tr>
+              <tr>
+                <td>Unmodified SNK Neo Geo 68k &amp; Nintendo Game Boy SM83 Games</td>
+                <td>Unmodified <em>Sky Lance</em> (<code>779-p1.p1</code> + MIT <em>EagleBIOS</em> <code>sp-s2.sp1</code>) &amp; <em>Tobu Tobu Girl</em> (MIT/CC-BY <code>tobu.gb</code>, 8 MBC1 banks)</td>
+                <td>27,871 big-endian M68k insns (6,376 sharded blocks, 0 unsup, PC-relative indirect-call harvesting) driving a 320x224 SNK LSPC2 renderer (<code>m68k_neogeo_skylance.wasm</code>, 346 KB gzip + 2.45 MB <code>skylance_gfx.bin.gz</code>, 3/3 Idle/Left+Fire/Right+Fire divergence) + 22,768 banked SM83 insns (3,603 blocks, 0 unsup, GBDK banked calls &amp; C-wrapper IRQs) driving a 160x144 DMG PPU + 4-ch 44.1 kHz WebAudio APU (<code>sm83_tobu_tobu_girl.wasm</code>, 175 KB gzip, Stage 1 input divergence), both 0 host imports and 5/5 <code>--harden</code> traps</td>
+              </tr>
+              <tr>
+                <td>Unmodified RISC-V 64 Shared Library (<code>.so</code>) Compression Engine + Live WASM</td>
+                <td>Alpine v3.25 <code>libz.so.1.4</code> (79.7 KB <code>riscv64</code> ELF64 <code>.so</code>, 95 zlib C API exports, 24 <code>libc.musl-riscv64</code> imports)</td>
+                <td>16,021 RV64IMAC + RVC insns (3,786 blocks, 0 unsup), PIC jump-table recovery; executes live RFC 1950 DEFLATE <code>compress2</code> (1,326 B to 208 B) &amp; <code>uncompress</code>, exact <code>crc32</code> (<code>0xCBF43926</code>) &amp; <code>adler32</code> (<code>0x11E60398</code>), 1-bit corruption rejection (<code>Z_DATA_ERROR</code>), and mutation control in 3-OS CI and live zero-import browser WASM (<code>alpine_riscv64_libz_upstream.wasm</code>, 1.02 MB)</td>
+              </tr>
+              <tr>
+                <td>Unmodified Big-Endian IBM Mainframe (<code>s390x</code>) Shared Library + Live WASM</td>
+                <td>Alpine v3.25 <code>libz.so.1.4</code> (108.4 KB big-endian <code>s390x</code> ELF64 <code>.so</code>, 95 zlib C API exports, 24 <code>libc.musl-s390x</code> imports)</td>
+                <td>14,223 z/Architecture insns (3,753 blocks, 0 unsup, including <code>EXRL</code>/<code>SRST</code>/<code>CLGRT</code> &amp; GCC PIC jump tables); executes live RFC 1950 DEFLATE <code>compress2</code> (1,416 B to 222 B) &amp; <code>uncompress</code>, exact <code>crc32</code> (<code>0xCBF43926</code>) &amp; <code>adler32</code> (<code>0x11E60398</code>), <code>Z_DATA_ERROR</code> rejection, and mutation control in 3-OS CI and live zero-import browser WASM (<code>alpine_s390x_libz_upstream.wasm</code>, 1.16 MB)</td>
+              </tr>
+              <tr>
+                <td>Unmodified 13-ISA Shared Libraries (11-ISA <code>libz.so</code> + <code>libbz2</code> + <code>liblzma</code>) + GNU <code>bc</code> + Win64 <code>minisign.exe</code></td>
+                <td>Alpine <code>x86_32</code>/<code>armv7</code>/<code>riscv64</code>/<code>s390x</code> &amp; Debian <code>ppc</code>/<code>m68k</code>/<code>mips</code>/<code>mipsel</code>/<code>sparc64</code>/<code>sparc32</code>/<code>alpha</code> <code>libz.so</code>, Alpine x64 <code>libbz2 1.0.8</code> &amp; <code>liblzma 5.8.5</code>, GNU <code>bc 1.08.2</code>, Win64 x64 &amp; ARM64 <code>minisign.exe 2.0.1</code></td>
+                <td>24 unmodified upstream OS binaries lifted with 0 unsupported instructions across 13 total CPU ISAs (adding in v0.48.0: 17,347 <code>x86_32</code> + 20,324 <code>sparc64</code> + 14,457 <code>sparc32</code> + 21,559 <code>alpha_le</code> <code>libz.so</code> + 12,918 <code>libbz2</code> + 37,618 <code>liblzma</code> alongside 15,141 ARM32 + 22,348 PPC32 BE + 21,429 M68k + 17,582 MIPS32 BE + 20,060 MIPS32 LE + 8,610 GNU <code>bc</code> + 80,617 Win64 x64 + 73,723 Win64 ARM64 <code>minisign.exe</code>), all executing live in 3-OS CI and zero-import browser WASM (<!-- PARITY:WASM_COUNT -->140<!-- /PARITY:WASM_COUNT --> live WASM tabs / <!-- PARITY:WASM_FILE_COUNT -->142<!-- /PARITY:WASM_FILE_COUNT --> <code>.wasm</code> modules) with RFC 1950 CRC/Adler &amp; ECMA-182 CRC-64 vectors, 1-bit tamper/syntax rejection, and 5/5 <code>--harden</code> traps</td>
+              </tr>
+              <tr>
+                <td>POSIX Syscall Static ELF Suite</td>
+                <td><code>janus-wc</code> CLI issuing <code>syscall</code> / <code>svc #0</code> / <code>ecall</code> (x86-64, ARM64, RV64)</td>
+                <td>3/3 bit-exact <code>SYS_read</code> / <code>SYS_write</code> / <code>SYS_exit</code> + denied-write negative control + mutation control</td>
+              </tr>
+              <tr>
+                <td>Unseen QEMU Production Firmware</td>
+                <td>8 real unmodified Homebrew QEMU blobs</td>
+                <td>6/8 at 100.00% (<code>qemu_vga.ndrv</code>, <code>vgabios-stdvga.bin</code> 1,060/1,060, <code>kvmvapic.bin</code>, <code>linuxboot_dma.bin</code>, <code>pxe-ne2k_pci.rom</code> 448/448, <code>openbios-ppc</code> 93/93), <code>s390-ccw.img</code> 99.97% (15,888 insns), <code>hppa-firmware.img</code> 99.68% (12,983 insns)</td>
+              </tr>
+              <tr>
+                <td>Security Fuzzer &amp; Host Proxies</td>
+                <td>56 binary parsers + 5 protocol proxies + PatchRAM</td>
+                <td>806 fuzz inputs (0 crashes, 0 OOMs); 10/10 benign forwarded, 17/17 exploits blocked; PatchRAM <code>rc=-22</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sub-ledger" id="carrier-v32-results" style="margin-top:28px;">
+          <h3>4.2 Carrier v3.2 live mounted volumes, machine capsules, and paired empirical study</h3>
+          <p class="prose-sm">All Carrier v3.2 measurements preserve strict zero-credit-escalation boundaries (<code>matrix_credit=false</code>, <code>signing_credit=false</code>, <code>whql_credit=false</code>, <code>hardware_credit=false</code>, <code>publication_credit=false</code>).</p>
+          <div class="ledger-table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th scope="col">Study Area</th>
+                  <th scope="col">Scope &amp; Evidence Boundary</th>
+                  <th scope="col">Verified Empirical Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Live Mounted FAT12 Volumes (Win11 ARM64)</td>
+                  <td>WinPE <code>10.0.26100.9457</code>, simulated controllers (<code>device_io=false</code>)</td>
+                  <td>6/6 signed Carrier services completed in one boot (<code>IASTOR</code> <code>ab202b7f</code>, <code>SPARROW</code> NT 3.5 <code>eb1654ce</code>, NT 3.51 <code>b62c5dd5</code>; unsigned rejected with <code>Error 577</code>); 4,096 B <code>SEED.BIN</code> XOR <code>RESULT.BIN</code> round-trip across 2 checkpoints + <code>mtools</code> verification; full async <code>IASTOR</code> (2,243 funcs, 97,043 insns) cut <code>15.1 MiB</code> to <code>7.1 MiB</code> at <code>-Oz</code> (stack span <code>50,768 B</code> to <code>928 B</code>); 3/3 live 64-bit HVF cutovers (<code>NETKVM64</code>, <code>E1000E_64</code> <code>756 KiB</code>, <code>NE2000_IA64</code>).</td>
+                </tr>
+                <tr>
+                  <td>Cross-Processor &amp; Cross-Browser Capsules</td>
+                  <td>Transmeta Brainfuck, 68k Mac <em>Sierpinski-Triangeln</em>, ROM-free System 7.0.1 startup</td>
+                  <td>ARM64 Transmeta checkpoint (2,655 blocks, 127 B) resumed identically on fresh native, Chromium 156, WebKit 27.2, Firefox 157, and physical Linux Intel Xeon x86-64 Chromium 140 (6,987 blocks, exact SHA-256 <code>f039dc22...</code>); 68k Mac mid-dialog checkpoint (21 MB RAM + Toolbox) matched across Firefox/Chromium/WebKit to block 489,486; ROM-free System 7.0.1 (26,641 blocks, zero Apple ROM) bidirectional Firefox/Chrome handoff matched at 463,129 blocks and replayed 5 UI events through 493,964 blocks; M1 Max Metal AIR compute matched across 67 lanes.</td>
+                </tr>
+                <tr>
+                  <td>Paired Learned vs. Deterministic Study</td>
+                  <td>Strictly advisory models behind deterministic gates; kill-triggers published</td>
+                  <td>Killed naive TIES LoRA merge (<code>1.00</code> to <code>0.1667</code>), linear steering, and neural-only security (PGD evaded <code>78/1,200</code> vs. <code>1,200/1,200</code> with <code>RegionLedger</code>). Retained advisory: Apache-2.0 7B LoRA <code>v4</code> constrained (<code>f1=0.9137</code>, 0 inv, 0 wa on 48 blind unseen families) &amp; <code>v5</code> real-PE (<code>9/22 p@1</code>, <code>14/22 p@4</code>, <code>f1=0.9311</code> vs. <code>0/22</code> baselines); <code>CMP1 v2.1</code> (<code>44/45</code> Top-1 on Clang C); centered <code>CCG1 v3</code> (<code>1.0000</code> <code>mod40</code>, <code>0.8889</code> <code>hard40</code>, 0 FP / 2,196 windows); <code>CSP1 v2</code> (<code>55.11%</code> to <code>4.62%</code> regret); <code>CSN1</code> (<code>0/300,000</code> benign FA, 95% bound <code>&lt; 1e-5</code>); active probe ranker (PTX <code>10.82</code> to <code>1.00</code> query, Z3 <code>215/215</code>; 6-probe <code>3.84x</code> speedup); §18 cache (5/5 mutation proofs; compile is <code>5.17%</code> vs. <code>94.83%</code> live validation).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="sub-ledger" id="v13-compiler" style="margin-top:28px;">
+          <h3>4.3 Zero-import VFS/VFB+Audio, Direct LLVM-IR, Formal Proofs, SIMD128, and Replete Workbench (v1.1.0 to v2.1.0)</h3>
+          <p class="prose-sm">All v1.3.0 through v2.1.0 measurements execute live under native LLVM, Node.js WebAssembly, Wasmtime, CBMC, LibFuzzer, and Chromium CI with zero Binaryen <code>-tnh</code> trap elision and full <code>--harden</code> mutation verification.</p>
+          <div class="ledger-table-wrap">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th scope="col">Capability (v1.3 to v2.1)</th>
+                  <th scope="col">Target &amp; Workload</th>
+                  <th scope="col">Verified Live Outcome</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Zero-Import POSIX + Virtual FS &amp; <code>argv</code></td>
+                  <td>Freestanding Clang x86-64 ELF64 (<code>openat</code>, <code>fstat</code>, <code>lseek</code>, <code>mmap</code>, <code>read</code>, <code>write</code>, <code>exit</code>)</td>
+                  <td>0 host imports, <code>17,532 B</code> <code>.wasm</code>; <code>-ENOENT</code> negative control passed; transforms staged VFS <code>in.txt</code> to <code>out.txt</code> (<code>JANUS-VFS-V13</code>, stdout <code>VFS-OK:13:out.txt</code>); dynamic filename/payload mutation verified.</td>
+                </tr>
+                <tr>
+                  <td>WASI Preview 1 (<code>--target wasi</code>)</td>
+                  <td>Linux x86-64 POSIX ELF64 + 1975 PDP-11 <code>unix_v7_pdp11_aout</code></td>
+                  <td>Exports <code>_start</code> + <code>memory</code>; fail-closed import auditor restricts imports to <code>wasi_snapshot_preview1.*</code>; both execute live under Node.js <code>node:wasi</code> (<code>JANUS-POSIX-V12:WASI PREVIEW1 OK</code> rc=42; <code>JANUS-UNIX-V7-PDP11-1975!</code> rc=0) with live <code>stdin</code> mutation control.</td>
+                </tr>
+                <tr>
+                  <td>Zero-Import VFB + 44.1 kHz Stereo Audio (<code>--mode vfb_audio</code>)</td>
+                  <td>Clean-room JieLi Pi32v2 <code>.fwsc</code> (VRAM <code>0xF0000000</code> + PCM ring <code>0xF0050000</code>)</td>
+                  <td>Auto-detected <code>vfb_audio</code>, 0 host imports, <code>5,546 B</code> <code>.wasm</code>; renders all 64,000 RGBA32 pixels (320x200) and synthesizes 735 stereo PCM frames at 44.1 kHz (RMS 289) with pad-reactive pixel hash and RMS divergence.</td>
+                </tr>
+                <tr>
+                  <td>Pass (e)/(f) Dead-Flag Elimination, Reg Caching &amp; Fused <code>--harden</code> Gates</td>
+                  <td>Clang x86-64 40,000-iter CRC-32 + ChaCha20 ELF64 &amp; 1975 PDP-11 (<code>--harden --wasm-size-opt</code>)</td>
+                  <td>36 dead flag calls eliminated, 65 struct register accesses promoted to WASM locals, 3 BB gates fused; raw <code>.wasm</code> shrunk <code>10,110 B</code> to <code>9,509 B</code> (<code>4,588 B</code> to <code>4,492 B</code> gz); median Node.js latency cut <code>10.617 ms</code> to <code>5.688 ms</code> (<strong>1.87x speedup</strong>), bit-exact (<code>BENCH:6cd609f3</code>), with live canary (<code>-11</code>) and loop-budget (<code>-15</code>) mutation traps verified red. PDP-11 eliminates 15 dead <code>pdp11_set_nz8</code> calls and fuses 7/7 BB gates (<code>5,198 B</code>; live 5-trap probe <code>5,375 B</code> verifies <code>-11..-15</code>).</td>
+                </tr>
+                <tr>
+                  <td>Zero-Toolchain Direct-WASM Backend (v1.4.0)</td>
+                  <td><code>wasm_direct_emit.py</code> (<code>--backend direct-wasm</code>) on 1975 PDP-11 &amp; Linux x86-64 ELF64 (CLI &amp; Pyodide)</td>
+                  <td>Compiles lifted hardened code directly to zero-import Wasm 1.0 with zero Clang/LLVM: 1975 PDP-11 builds and verifies live in <strong>426.9 ms</strong> (7.9x faster than Clang's 3,365.6 ms) at <code>8,012 B</code> raw / <code>1,879 B</code> gzip (smaller gzipped than Clang's <code>2,359 B</code>), bit-exact <code>JANUS-UNIX-V7-PDP11-1975!</code>, with live <code>-15</code> trap verification and 100% client-side in-browser compilation inside <code>#drop-lifter</code>.</td>
+                </tr>
+                <tr>
+                  <td>Multi-ISA Pass (f)/(g), SIMD128, Full POSIX/TLS, WASI Preopens &amp; 6-ISA Lockstep Oracle (v1.4.0)</td>
+                  <td>40K-iter lifted x64 ELF64, unmodified upstream <code>zlib/adler32.c</code> (SSSE3 <code>psadbw</code>/<code>pmaddubsw</code>), 6-ISA randomized oracle</td>
+                  <td>Lifted x64 runtime cut <code>14.19 ms</code> to <code>10.77 ms</code> (Pass e/f/g) and <code>7.83 ms</code> with <code>--wasm-simd128</code> (<strong>1.81x speedup</strong>, bit-exact <code>BENCH:500ddc76</code>); 18 added POSIX/TLS syscalls + host WASI preopen dirs + WASI P2 WIT + SourceMap v3 + standalone <code>--emit-html</code>; 6-ISA randomized differential oracle (<code>x86_64</code>, <code>arm64</code>, <code>riscv64</code>, <code>pdp11</code>, <code>6502</code>, <code>pi32v2</code>) 100% bit-exact with 1-bit defect mutation sensitivity.</td>
+                </tr>
+                <tr>
+                  <td>4-ISA Pass (g) SSA Loops, 14-ISA Lockstep Oracle, Wasmtime/WASI P2, 97.8% Upstream Showcase &amp; Driver Receipts (v1.5.0)</td>
+                  <td>600K-round 4-ISA ARX loop (<code>x86_64</code>, <code>arm64</code>, <code>mips_be</code>, <code>ppc_be</code>), 14-ISA 11,700-instruction oracle, <code>win64_ne2000_x64.pe</code> DriverKit &amp; 1M-frame soak</td>
+                  <td>Bit-exact (<code>1e24f23f</code>) speedups under full <code>--harden</code>: <code>x86_64</code> <strong>10.48x</strong>, <code>arm64</code> <strong>3.02x</strong>, <code>mips_be</code> <strong>14.65x</strong>, <code>ppc_be</code> <strong>3.93x</strong>; 14-ISA oracle checks <strong>11,700 instructions</strong> with 0 mismatches + mutation proof; Wasmtime parity &amp; validated WASI P2 <code>.component.wasm</code> + C4 <code>sdl_vfb</code>/<code>glide</code>/<code>dx_webgl2</code> modes; <strong>136/139 (97.8%)</strong> permissive upstream web demos + modular <code>282.2 KB</code> <code>app.js</code> (288 ms LCP); Apple DriverKit <code>.dext</code> W^X clean (88 KB) and 1M-frame loopback NIC soak (1,008 Kpps, 0 faults, 5/5 traps).</td>
+                </tr>
+                <tr>
+                  <td>External QEMU/Unicorn Oracle, Formal CBMC Proofs, C Runtime Fuzzing &amp; v1.6.0 Frontiers (v1.6.0)</td>
+                  <td>9-ISA + IEEE-754 SSE2 FP Unicorn oracle, 3-ISA CBMC 6.11.0, C runtime LibFuzzer + ASan/UBSan, 14-ISA Direct-WASM, Pass (g+), WASM Threads, Multi-DSO EH, Live Wasmtime WASI P2</td>
+                  <td>External Unicorn QEMU-TCG verified <strong>103,990 randomized instructions</strong> across 9 ISAs + FP edge cases (0 mismatches, integer &amp; FP mutations caught); CBMC 6.11.0 proved <strong>1,344 formal <code>--harden</code> properties</strong> across <code>x86_64</code> (0/557), <code>arm64</code> (0/325), and <code>pdp11</code> (0/462) with <strong>5/5 guard-removal mutants refuted</strong>; LLVM LibFuzzer + ASan/UBSan closed a real Phase-2 FDE OOB bug in <code>runtime_eh.h</code> and completed <strong>411,777 runs</strong> with 0 findings; 14-ISA + FP Direct-WASM (15/15 zero-import in Node.js), Pass (g+) multi-block natural loops (1.69x diamond speedup, 11-ISA dead-flag elim), 4-worker SharedArrayBuffer <code>--wasm-threads</code>, 3-module ELF multi-DSO C++ EH unwind, live <code>wasmtime</code> WASI P2 component (24.3 KB, exit 0), 61.0% lighter eager web startup (346.9 KB), <code>@nellinc/janus-aot-web</code> SDK, and live Docker AE verification.</td>
+                </tr>
+                <tr>
+                  <td>Direct LLVM-IR Backend, Cross-OS Translate, SIMD128, 14-ISA External Oracle, 6-ISA CBMC &amp; Sub-30 MB Web Showcase (v2.0.0)</td>
+                  <td><code>--backend llvm-ir</code>, <code>janus-aot translate</code>, SSE2/NEON <code>v128</code>, 14-ISA external + 4-RM FP oracle, 6-ISA CBMC 6.11.0, 6-surface LibFuzzer, upstream WASI P2, 142 WASMs &amp; Lighthouse 12.8.2</td>
+                  <td>Direct LLVM-IR hits <strong>1.284x native</strong> (42.56 ms vs 33.15 ms native / 261.59 ms C11, <strong>6.147x speedup</strong>, 21 vector ops, 16 <code>musttail</code>); WASM SIMD128 hits <strong>13.80x SSE2</strong> (65 <code>v128</code> ops) &amp; <strong>22.48x NEON</strong> (61 <code>v128</code> ops); 14-ISA external oracle verifies <strong>156,120 insns</strong> across 768 trials with 0 mismatches &amp; 14/14+FP mutations caught; 6-ISA CBMC 6.11.0 proves <strong>2,624 properties</strong> (5/5 mutants refuted); 60s 6-surface LibFuzzer completes <strong>358,596 runs</strong> (32 seeds, 0 findings); real <code>clang++</code> cross-DSO C++ EH/<code>COPY</code>/<code>PT_TLS</code> + TSan (0 races) + COOP/COEP Chromium workers; upstream WASI P2 components (<code>xxHash</code> 58 KB, <code>zlib</code> 69 KB, Alpine <code>liblua-5.4.so.0</code> 832 KB) run live in Rust <code>wasmtime</code> &amp; JS <code>jco</code>; 142 <code>.wasm</code>s compacted <strong>-36.4% to 29.75 MB</strong> (137/140 = 97.9% upstream, 209.2 KB raw / 65.5 KB gzip eager JS, <strong>Lighthouse 100 Desktop / 98 Mobile Perf &amp; 100 A11y</strong>), SourceMap v3 Step-Debugger, and local Developer ID Hardened Runtime macOS codesigning (<code>BBYYCBH7EW</code>).</td>
+                </tr>
+                <tr>
+                  <td>Replete Multi-ISA LLVM-IR, 14-ISA CBMC, Deep Oracles, Decompiler, Auditor, JNST v2, DAP/GDB, MCP &amp; Multi-SDK Platform (v2.1.0)</td>
+                  <td><code>x86_64</code>/<code>arm64</code>+NEON/<code>riscv64</code> LLVM-IR, <code>translate --with-deps</code>, 14-ISA CBMC 6.11.0, deep Unicorn oracles, 10-surface LibFuzzer, <code>decompile</code>/<code>diff</code>/<code>audit</code>/<code>capsule</code>/<code>debug</code>/<code>mcp-server</code>, C/Rust/Web SDKs, 39-module browser workbench</td>
+                  <td>Direct LLVM-IR adds native ARM64 NEON (100k-iter vector loop in <strong>2.251 ms</strong>, 5 vector ops, bit-exact, <code>-11/-13/-15</code> traps) + 6.2 KB zero-import ARM64 &amp; RV64 WASMs (5/5 traps); <code>translate</code> supports ARM64/RV64/x86-32 + <code>--with-deps</code> multi-DSO closures; <strong>14/14 Tier-1 ISAs</strong> formally proved by CBMC 6.11.0 (<strong>6,012/6,012 properties</strong>, 0 failed, 5/5 mutants refuted); deep Unicorn oracles verify BE memory/loops (7/7), NEON (6/6), and LLVM-IR (3/3) with 0 mismatches &amp; 3/3 mutation catches; 60s 10-surface LibFuzzer reaches <strong>446 peak edges</strong> (41,775 runs, 52 persistent seeds, 0 findings); live Native ARM64 -> <code>568 B</code> <code>JNST v2</code> -> Zero-Import WASM handoff proves bit-exact continuation (<code>rax=0x178f7ad728c89884</code>, RAM SHA-256 parity, 1-bit tamper rejected); structured C/DOT/Mermaid decompiler + semantic diff, SARIF 2.1.0 / SPDX 2.3 / CycloneDX 1.5 / SLSA v1.0 auditor, GDB RSP + VS Code DAP debugger, JSON-RPC 2.0 MCP server, ASan/UBSan C SDK, Rust <code>janus-aot-rs</code>, <code>@nellinc/janus-aot-web@2.1.0</code>, PPC AltiVec/x86-32 SSE2 SIMD128 (21 <code>v128</code> ops), and Direct-WASM 5/5 traps + SourceMap v3.</td>
+                </tr>
+                <tr>
+                  <td>Supply-Chain Packaging &amp; Distribution</td>
+                  <td>macOS ARM64, Linux x86-64/ARM64, Windows x64</td>
+                  <td>SLSA Level 2 attestations (<code>gh attestation verify</code>), zero-Python 3-OS binaries (including local Developer ID Hardened Runtime macOS signing), Windows WiX <code>.msi</code>, Linux <code>.deb</code> (live <code>apt</code> verified) &amp; <code>.rpm</code>, AUR <code>PKGBUILD</code>, Nix flake, Homebrew tap, Windows Winget manifest, standalone GitHub Action (<code>NellInc/janus-aot-action</code>), verified local <code>@nellinc/janus-aot-web</code> ESM SDK, formal <code>SECURITY_MODEL.md</code> &amp; <code>PROVENANCE.md</code>, and multi-arch GHCR container (<code>ghcr.io/nellinc/janus-aot:2.0.0</code>).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band-paper explainer-band" id="limits" aria-labelledby="lim-heading">
+      <div class="container reading-grid">
+        <div class="reading-body">
+          <h2 id="lim-heading">5. Limitations and 6. Related work</h2>
+          <p class="prose"><strong>Limitations:</strong> JANUS now proves dynamically linked Linux ELF (<code>.got</code>/<code>.plt</code>) and macOS Universal Mach-O (<code>libSystem.B.dylib</code>) CLI and cryptographic executables alongside static Linux ELFs and Windows PE32+ binaries, while arbitrary multi-threaded desktop GUI applications and obfuscated/self-modifying code remain outside current claims; expanding the POSIX, Win32, and Darwin bridge surface is active ongoing work. OEM silicon locked behind Secure Boot, eFuses, or HSMs still requires OEM signing keys for flash updates, making Layer 3 host interposers the appropriate containment defense. Software harnesses and emulated boots never substitute for physical silicon qualification or regulated safety certification (FDA, IEC 62304, ISO 26262, DO-178C, FCC/CE).</p>
+          <p class="prose" id="related"><strong>Related work:</strong> Dynamic translators (Apple Rosetta 2, QEMU TCG, Box64, FEX-Emu) execute user-space code at runtime across narrow modern ISA sets and cannot emit W^X-clean kernel modules or run without runtime translation overhead. Static recompilers such as N64Recomp target single console ISAs, while LLVM-IR lifters (McSema, Remill, RetDec) focus on reverse-engineering analysis rather than emitting auditable C across <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> historical and modern ISAs with built-in fail-closed hardening, host protocol interposers, and bidirectional retro native emitters.</p>
+        </div>
+        <aside class="reading-margin" aria-label="Next links">
+          <h3>Explore live</h3>
+          <dl class="margin-dl">
+            <div><dt>Current browser collection</dt><dd><a href="collection/">145 programs with source and verification controls</a>. The paper records earlier research builds.</dd></div>
+            <div><dt>Plain-English walkthrough</dt><dd><a href="explainer.html">Explainer &amp; 97-second film</a></dd></div>
+            <div><dt>Win11 ARM64 Ledger</dt><dd><a href="showcase.html#v39-win11-bridge">111/111 ABI-111 bridge coverage &amp; 22 live Ring-0 proofs (V42)</a></dd></div>
+            <div><dt>Benchmarks Dashboard</dt><dd><a href="benchmarks.html">Interactive v2.1.0 benchmarks (multi-ISA LLVM-IR, 14-ISA CBMC 6,012 props, deep Unicorn oracles, 10-surface LibFuzzer, JNST v2 handoff, SIMD128, sub-30 MB WASMs)</a></dd></div>
+            <div><dt>Standalone Package</dt><dd><a href="https://github.com/NellInc/janus-aot" rel="noopener">github.com/NellInc/janus-aot</a> (<a href="https://github.com/NellInc/janus-aot/releases/tag/v2.0.0" rel="noopener">v2.0.0 3-OS binaries, .msi/.deb/.rpm, wheel, SBOMs, ESM SDK &amp; Docker</a>)</dd></div>
+            <div><dt>Source &amp; CI</dt><dd><a href="https://github.com/NellInc/Janus" rel="noopener">github.com/NellInc/Janus</a></dd></div>
+          </dl>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-wordmark">JANUS</span>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson.</p>
+      </div>
+      <div class="footer-meta">
+        <p class="prose-sm">Return to <a class="footer-link" href="index.html">Universal Matrix Home</a> · <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener">JANUS-AOT on GitHub</a></p>
+        <p class="prose-sm">Release engine: <code>JANUS-AOT v2.1.0</code> · <a class="footer-link" href="assets/janus_paper_v2.1.0.pdf" download>Download PDF (v2.1.0)</a> · <a class="footer-link" href="benchmarks.html">Benchmarks</a> · <a class="footer-link" href="PROVENANCE.md">Provenance</a></p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

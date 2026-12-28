@@ -1,0 +1,170 @@
+{
+  "schema": "janus.clean-fixtures.v1",
+  "license": "Apache-2.0",
+  "historicalRevision": "7d162895316cebfa3bb264a9bb81f87f1398fd8b",
+  "files": {
+    "janus_aot/fixtures_clean/mids/pulse-1.mid": {
+      "sha256": "2736c8ec7fa4653c6f7582e8505b058ac212cf0a5c0131d882e0ccb10a929ec0",
+      "bytes": 35,
+      "format": "SMF 0"
+    },
+    "janus_aot/fixtures_clean/mids/pulse-2.mid": {
+      "sha256": "401a2833370e66e158839845d941d3e7890e4d3ba2132c0b0b7b24cc56e35344",
+      "bytes": 35,
+      "format": "SMF 0"
+    },
+    "janus_aot/fixtures_clean/mids/pulse-3.mid": {
+      "sha256": "4c6c16b5c8ac3507b94589aa458519f1a2252836fba1af9d5fe154c443ac3857",
+      "bytes": 35,
+      "format": "SMF 0"
+    },
+    "janus_aot/fixtures_clean/mids/pulse-4.mid": {
+      "sha256": "4c545941e3239235d9b7bac5df03e228f4ea2af198a1b410a2fcc373ff012381",
+      "bytes": 35,
+      "format": "SMF 0"
+    },
+    "janus_aot/fixtures_clean/mids/pulse-5.mid": {
+      "sha256": "9958628c4cd95bd534109ff89cbf8089bc8b5c9890b37541de7f48bde71fd84d",
+      "bytes": 35,
+      "format": "SMF 0"
+    },
+    "janus_aot/fixtures_clean/mids/pulse-6.mid": {
+      "sha256": "a7ccc6a00d39c1e8fa06dcd5b900822926f4bdb4a388e7f09b9b4adceb1f1afb",
+      "bytes": 35,
+      "format": "SMF 0"
+    },
+    "janus_aot/fixtures_clean/mods/noise-1.mod": {
+      "sha256": "1e1c5a07f1ecdbe328a3857f53cc422600e234bba1c810281d35b3b1a0222e18",
+      "bytes": 4156,
+      "format": "ProTracker M.K."
+    },
+    "janus_aot/fixtures_clean/mods/noise-2.mod": {
+      "sha256": "f4687d468e3df364cbfc34fd1a74f0e1ec2754c0a423b43c8274b8e72d5cd098",
+      "bytes": 4156,
+      "format": "ProTracker M.K."
+    },
+    "janus_aot/fixtures_clean/mods/noise-3.mod": {
+      "sha256": "21a19803d84e1ae802c08bffa3850f5adcdfb0101c609dbfa61db8ccd7b49ddb",
+      "bytes": 4156,
+      "format": "ProTracker M.K."
+    },
+    "janus_aot/fixtures_clean/tsf/noise-bank.sf2": {
+      "sha256": "9eb70131e0800b0e89ed94011a4cd287df65fa79dbbdd1e3cd7f10dde57741d5",
+      "bytes": 143220,
+      "format": "SF2 2.01"
+    },
+    "janus_aot/fixtures_clean/vax/p67/+BUILD_INFO": {
+      "sha256": "0bc51c68afed21dc55f76cb0c81c1752b9d36d74c476d5d0ec1438dcd9c3e659",
+      "bytes": 442,
+      "format": "JANUS package summary"
+    },
+    "janus_aot/fixtures_clean/vax/p69/+BUILD_INFO": {
+      "sha256": "c4d0009d09d73cb2ef1eac6af119a3f415a7e84f34ebb686c0cf4a9b6198c35b",
+      "bytes": 353,
+      "format": "JANUS package summary"
+    },
+    "janus_aot/fixtures_clean/video/calibration.m1v": {
+      "sha256": "002dececf772f5a74aca473645dc90131f817fe78a82d2b5aff74c515e73bb43",
+      "bytes": 38418,
+      "format": "MPEG-1 video"
+    }
+  },
+  "replacements": {
+    "janus_aot/fixtures_p63/apollo11_eagle_nasa.m1v": {
+      "path": "janus_aot/fixtures_clean/video/calibration.m1v",
+      "historicalSha256": "7cf6e04ed38b7168b06787184f7870786cedf24bae421964594832881c3ba300"
+    },
+    "janus_aot/fixtures_p67_w3/mids/Chop-28-4.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-3.mid",
+      "historicalSha256": "c1d7e05aa4e6e2baeec2e9108402a969c16d5df302b82fd66d110634697f2e3b"
+    },
+    "janus_aot/fixtures_p67_w3/mids/KV331_3_RondoAllaTurca.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-4.mid",
+      "historicalSha256": "c14299cbdd34c8b2081da84dc06519ef8a52a0d589ee53c758d28b8e3d727d1c"
+    },
+    "janus_aot/fixtures_p67_w3/mids/ToccataFugue.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-1.mid",
+      "historicalSha256": "1aabd00967aded08d6633482c211af46f679d97f01cfeaca43c83a59dfeeeb6b"
+    },
+    "janus_aot/fixtures_p67_w3/mids/bach-invention-04.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-2.mid",
+      "historicalSha256": "5ecc06eb04d56ea40bd4db64bfd49ac9bff523e46d134912fa5bd07aea1db1c7"
+    },
+    "janus_aot/fixtures_p67_w3/mids/fur_Elise_WoO59.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-6.mid",
+      "historicalSha256": "1c12c21c7bbf4cf163896732672648a69d497636059837abd153c71abe50215a"
+    },
+    "janus_aot/fixtures_p67_w3/mids/wtk1-prelude1.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-5.mid",
+      "historicalSha256": "874e07d0479542971bfceaf420d6117da8d602d89d26eea4610e7dd1ef58bf26"
+    },
+    "janus_aot/fixtures_p67_w3/mods/10kdub.mod": {
+      "path": "janus_aot/fixtures_clean/mods/noise-2.mod",
+      "historicalSha256": "4ef12d71ee3d65b4a573ea68b0b6156fcf150781b347e38d2212ffe4ea9d11b7"
+    },
+    "janus_aot/fixtures_p67_w3/mods/8bit_castle.mod": {
+      "path": "janus_aot/fixtures_clean/mods/noise-3.mod",
+      "historicalSha256": "425d66d49effa4f26805df6418b3aecd3d4f01d0ae956e1470b1e5ad5fa1418c"
+    },
+    "janus_aot/fixtures_p67_w3/mods/amiga-days.mod": {
+      "path": "janus_aot/fixtures_clean/mods/noise-1.mod",
+      "historicalSha256": "6fcc18e4d2bbfb677d337749b1c42e8c9e92694235f72e8b853b915afa320a04"
+    },
+    "janus_aot/fixtures_p67_w3/tsf/florestan-subset.sf2": {
+      "path": "janus_aot/fixtures_clean/tsf/noise-bank.sf2",
+      "historicalSha256": "1d890349a4bf0ae8d932000f0157633c03b81e127e479e069238ff382db44a32"
+    },
+    "janus_aot/fixtures_p67_w4/vax/+BUILD_INFO": {
+      "path": "janus_aot/fixtures_clean/vax/p67/+BUILD_INFO",
+      "historicalSha256": "9b794be5141853d6cd1649c5572a11e939f0887dc379cbe7f1ff4f3594d2780f"
+    },
+    "janus_aot/fixtures_p69_avionics_gpu/vax/+BUILD_INFO": {
+      "path": "janus_aot/fixtures_clean/vax/p69/+BUILD_INFO",
+      "historicalSha256": "9b794be5141853d6cd1649c5572a11e939f0887dc379cbe7f1ff4f3594d2780f"
+    },
+    "janus_aot/fixtures_p71_audio_pc/mids/Chop-28-4.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-3.mid",
+      "historicalSha256": "c1d7e05aa4e6e2baeec2e9108402a969c16d5df302b82fd66d110634697f2e3b"
+    },
+    "janus_aot/fixtures_p71_audio_pc/mids/KV331_3_RondoAllaTurca.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-4.mid",
+      "historicalSha256": "c14299cbdd34c8b2081da84dc06519ef8a52a0d589ee53c758d28b8e3d727d1c"
+    },
+    "janus_aot/fixtures_p71_audio_pc/mids/ToccataFugue.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-1.mid",
+      "historicalSha256": "1aabd00967aded08d6633482c211af46f679d97f01cfeaca43c83a59dfeeeb6b"
+    },
+    "janus_aot/fixtures_p71_audio_pc/mids/bach-invention-04.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-2.mid",
+      "historicalSha256": "5ecc06eb04d56ea40bd4db64bfd49ac9bff523e46d134912fa5bd07aea1db1c7"
+    },
+    "janus_aot/fixtures_p71_audio_pc/mids/fur_Elise_WoO59.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-6.mid",
+      "historicalSha256": "1c12c21c7bbf4cf163896732672648a69d497636059837abd153c71abe50215a"
+    },
+    "janus_aot/fixtures_p71_audio_pc/mids/wtk1-prelude1.mid": {
+      "path": "janus_aot/fixtures_clean/mids/pulse-5.mid",
+      "historicalSha256": "874e07d0479542971bfceaf420d6117da8d602d89d26eea4610e7dd1ef58bf26"
+    },
+    "janus_aot/fixtures_p71_audio_pc/mods/10kdub.mod": {
+      "path": "janus_aot/fixtures_clean/mods/noise-2.mod",
+      "historicalSha256": "4ef12d71ee3d65b4a573ea68b0b6156fcf150781b347e38d2212ffe4ea9d11b7"
+    },
+    "janus_aot/fixtures_p71_audio_pc/mods/8bit_castle.mod": {
+      "path": "janus_aot/fixtures_clean/mods/noise-3.mod",
+      "historicalSha256": "425d66d49effa4f26805df6418b3aecd3d4f01d0ae956e1470b1e5ad5fa1418c"
+    },
+    "janus_aot/fixtures_p71_audio_pc/mods/amiga-days.mod": {
+      "path": "janus_aot/fixtures_clean/mods/noise-1.mod",
+      "historicalSha256": "6fcc18e4d2bbfb677d337749b1c42e8c9e92694235f72e8b853b915afa320a04"
+    },
+    "janus_aot/fixtures_p71_audio_pc/pl_mpeg/apollo11_eagle_nasa.m1v": {
+      "path": "janus_aot/fixtures_clean/video/calibration.m1v",
+      "historicalSha256": "7cf6e04ed38b7168b06787184f7870786cedf24bae421964594832881c3ba300"
+    },
+    "janus_aot/fixtures_p71_audio_pc/tsf/florestan-subset.sf2": {
+      "path": "janus_aot/fixtures_clean/tsf/noise-bank.sf2",
+      "historicalSha256": "1d890349a4bf0ae8d932000f0157633c03b81e127e479e069238ff382db44a32"
+    }
+  }
+}
