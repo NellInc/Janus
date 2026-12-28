@@ -10,14 +10,30 @@
   const field = key => byId("demo-" + key);
   const controls = [];
   const legacy = new Map(), ids = new Map();
-  let group = "", active, visible, observer;
+  let group = "", active, visible, observer, previewTask;
+  function loadPreviews(){
+    if(previewTask)return;
+    previewTask=fetch("data/previews.json").then(response=>{
+      if(!response.ok)throw Error("Previews unavailable");
+      return response.json();
+    }).then(rows=>{
+      for(const p of programs){
+        const entry=rows[p.number];
+        if(!entry)continue;
+        if(entry.image?.startsWith("data:image/png;base64,")){
+          const img=new Image(88,55);img.src=entry.image;img.alt="";
+          p.button.querySelector(".view").append(img);
+        }else if(entry.text)p.button.querySelector(".view").textContent=entry.text;
+      }
+    }).catch(()=>{previewTask=null;});
+  }
 
   // Selecting by D-number is unambiguous even where earlier slots shared a key.
   for (const [index, p] of programs.entries()) {
     p.number = index;
     ids.set(p.id, p);
     if (!legacy.has(p.key)) legacy.set(p.key, p);
-    p.term = [p.id, p.key, p.title, p.ref, p.isa, p.category, p.era, p.mode, p.source]
+    p.term = [p.id, p.key, p.title, p.ref, p.isa, p.chip, p.category, p.era, p.mode, p.source]
       .join(" ").toLowerCase().replaceAll("_", " ");
     const b = document.createElement("button");
     b.type = "button";
@@ -25,7 +41,15 @@
     b.dataset.wasm = p.key;
     b.dataset.slot = p.id;
     b.dataset.wasmCat = p.category;
-    b.textContent = p.id + " · " + p.title + " / " + p.isa;
+    b.dataset.label=p.title+" · "+p.chip;
+    const view=document.createElement("span"), label=document.createElement("span");
+    const line=document.createElement("strong"), detail=document.createElement("small");
+    view.className="view";view.setAttribute("aria-hidden","true");
+    line.textContent=p.title;
+    const note=p.mode==="Handheld" ? "Handheld" : p.moves ? p.moves+(p.moves===1?" move to win":" moves to win") :
+      [50,54,88,89,142].includes(index)?"Live controls":"Inspect output";
+    detail.textContent=p.id+" · "+p.chip+" · "+note;
+    label.append(line,detail);b.append(view,label);
     b.addEventListener("click", () => {
       if (b.hidden) reset();
       const wasOpen = !drawer.hidden;
@@ -42,13 +66,17 @@
   function toggle(open) {
     drawer.hidden = !open;
     browse.setAttribute("aria-expanded", String(open));
-    if (open) search.focus();
+    if (open) {
+      loadPreviews();
+      search.focus();
+      if(active&&!active.button.hidden)tabs.scrollTop=active.button.offsetTop-tabs.offsetTop;
+    }
   }
   function filter() {
     const terms = search.value.toLowerCase().trim().split(/[\s_]+/);
     visible = programs.filter(p => {
       const include = (!group || group === p.mode) && terms.every(t => p.term.includes(t)) &&
-        filters.every(k => !field(k).value || p[k] === field(k).value);
+        filters.every(k => !field(k).value || (k==="isa"?p.chip:p[k]) === field(k).value);
       p.button.hidden = !include;
       return include;
     });
@@ -60,6 +88,9 @@
     byId("demo-count").textContent = visible.length ?
       visible.length + " of " + programs.length + " programs. Categories and decades refer to historical context." :
       "No programs match. Reset the filters to see all 145.";
+    const pos=visible.indexOf(active);
+    byId("demo-position").textContent=pos>=0 ? (pos+1)+" / "+visible.length :
+      visible.length+" "+(visible.length===1?"match":"matches");
     for (const btn of ["demo-next","demo-prev"]) byId(btn).disabled = !visible.length ||
       (visible.length === 1 && visible[0] === active);
     tabs.scrollTop = 0;
@@ -70,7 +101,7 @@
     filter();
   }
   for (const k of filters) {
-    for (const text of [...new Set(programs.map(p => p[k]))].sort()) field(k).add(new Option(text, text));
+    for (const text of [...new Set(programs.map(p => k==="isa" ? p.chip : p[k]))].sort()) field(k).add(new Option(text, text));
     field(k).addEventListener("change", filter);
   }
   for (const [k, container, label] of [["source","demo-prov-pills","All origins"],["mode","demo-type-pills","All types"]]) {
@@ -111,8 +142,8 @@
   byId("demo-prev").addEventListener("click", () => advance(-1));
   byId("demo-next").addEventListener("click", () => advance(1));
 
-  // Only the embedded layout changes. Both independently downloadable viewers
-  // own their entire rendering surface, input handling and verification logic.
+  // Keep the downloadable viewers independent. Install the hosted tools only
+  // in the embedded document, after the viewer has initialized.
   frame.addEventListener("load", () => {
     const doc = frame.contentDocument;
     if (!doc || !doc.querySelector("main")) return;
@@ -133,6 +164,7 @@
     });
     observer.observe(doc.body);
     downloadFor(active);
+    if(window.JANUS_TOOLS)window.JANUS_TOOLS(frame,programs,doc.getElementById("data") ? embedded : null);
   });
   const download = byId("wasm-download-link"), verify = byId("wasm-copy-verify");
   const fallback = byId("verify-fallback");
@@ -195,20 +227,21 @@
     if (active === p) return;
     active = p;
     for (const row of programs) row.button.setAttribute("aria-pressed", String(row === p));
-    byId("demo-position").textContent = (p.number + 1) + " / " + programs.length;
-    byId("wasm-module-title").textContent = p.title + " · " + p.isa + " · " + p.source;
+
+    byId("wasm-module-title").textContent = p.title + " · " + p.chip + " · " + (p.states ? p.states.toLocaleString("en-US")+" states" : "Retained");
     byId("program-page").href = path;
+    byId("program-page").textContent=retained ? "Open reference" : "Open player";
     byId("state-page").href = retained ? "collection/index.html#retained" : "source-coverage/index.html#" + p.id;
     byId("state-page").textContent = retained ? "Rebuild and check" : "Explore states";
     const canonical = new URL(location.pathname, location.href);
     canonical.hash = link;
     byId("permalink").value = canonical.href;
     byId("permalink").hidden = true;
-    byId("wasm-module-desc").textContent = p.id + " · Earlier gallery reference: " + p.ref +
-      ". The " + p.isa + " guest runs " + p.title + ".";
+    byId("wasm-module-desc").textContent = p.id + " · " + p.title + " runs on the " + p.chip +
+      " guest. The earlier gallery listed " + p.ref + " in this slot.";
     byId("wasm-module-history").textContent = p.history ? "From the earlier gallery: " + p.history : "";
     byId("wasm-module-instructions").textContent = retained ?
-      "Use the viewer to compare recorded cases and inspect the module credits." :
+      "Open the reference to compare recorded cases and inspect the module credits." :
       "This is a new program. Compare its guest C source, move trace and reachable states using the controls above.";
     byId("wasm-sha").textContent = "WebAssembly SHA-256 " + p.sha256;
     downloadFor(p);
@@ -239,10 +272,20 @@
     const p = ids.get(target) || legacy.get(target);
     if (p) {
       if (p.button.hidden) reset();
+      toggle(false);
       show(p, false);
-      byId("live-wasm").scrollIntoView();
+      frame.scrollIntoView({block:"start"});
     } else if (initial) show(ids.get("D013"), false);
   }
+  document.querySelectorAll('a[href^="#demo="]').forEach(a=>a.addEventListener("click",()=>{
+    if (a.hash===location.hash) follow(false);
+  }));
+  byId("open-programs").addEventListener("click",e=>{
+    e.preventDefault();
+    reset();
+    toggle(true);
+    document.querySelector(".demo-browser").scrollIntoView({block:"start"});
+  });
   follow(true);
   window.addEventListener("hashchange", () => follow(false));
 })();

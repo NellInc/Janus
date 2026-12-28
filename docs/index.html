@@ -31,12 +31,15 @@
   <link rel="stylesheet" href="dist/handhelds.min.css?v=200" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="dist/gba.min.css?v=200" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="dist/styles.min.css?v=200"><link rel="stylesheet" href="dist/handhelds.min.css?v=200"><link rel="stylesheet" href="dist/gba.min.css?v=200"></noscript>
-  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="gallery.css?v=2">
   <script src="dist/navigation.min.js?v=200" defer></script>
   <script src="data/janus-data.js?v=116" defer></script>
-  <script src="data/programs.js" defer></script>
+  <script src="data/programs.js?v=2" defer></script>
+  <script src="js/guide.js" defer></script>
+  <script src="js/inspect-output.js" defer></script>
+  <script src="js/live-player.js" defer></script>
   <script src="js/gallery.js" defer></script>
-  <script src="js/page_shell.js?v=collection" defer></script>
+  <script src="js/page_shell.js?v=2" defer></script>
   <script src="js/drop_lifter.js?v=collection" defer></script>
   <script type="application/ld+json">
   {
@@ -112,18 +115,19 @@
       <div class="hero-inner">
         <a class="reading-link" href="explainer.html#walkthrough"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h6l4 4h11M1 12h6l4 4h11M1 19h5"/></svg> Live PDP-11 walkthrough</a>
         <h1 id="hero-title">Any binary.<br>Any silicon.<br><em>Universally.</em></h1>
-        <p class="hero-lede">Clean-room binary recompilation across ARM64, x86-64, RISC-V 64, Apple Silicon, Android 16, WebAssembly, and 53 years of silicon back to 1973 DEC PDP-11 (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs, 56 formats, 144 targets).</p>
+        <p class="hero-lede">JANUS recompiles binaries for new hardware. Explore <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> processor architectures, run 145 programs in your browser and check the results with open tools.</p>
         <div class="hero-actions">
-          <a class="cta-primary" href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Run live in browser WASM</a>
-          <a class="cta-secondary" href="#drop-lifter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Drop your own binary</a>
+          <a class="cta-primary" href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Run a program</a>
+          <a class="cta-secondary" href="#drop-lifter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Inspect a binary</a>
         </div>
         <div class="hero-quick-strip" role="navigation" aria-label="Try JANUS in 30 seconds">
           <span class="hero-quick-label">Try in 30s</span>
-          <a class="hero-quick-chip" href="collection/">All 145 programs</a>
-          <a class="hero-quick-chip" href="#live-wasm" data-quick-demo="gamecube_wii_gx_3d">Tideglass</a>
-          <a class="hero-quick-chip" href="#live-wasm" data-quick-demo="sony_psp_allegrex_gu_3d">Diagonal quilt</a>
+          <a class="hero-quick-chip flight-link" href="#demo=D142">Play Bat Cave</a>
+          <a class="hero-quick-chip" href="#live-wasm" id="open-programs">Browse all 145</a>
+          <a class="hero-quick-chip" href="#demo=D013">Tideglass</a>
+          <a class="hero-quick-chip" href="#demo=D006">Diagonal quilt</a>
           <a class="hero-quick-chip" href="afterlight/">Afterlight</a>
-          <a class="hero-quick-chip" href="#drop-lifter">Verify .wasm / binary</a>
+          <a class="hero-quick-chip" href="collection/JANUS-Rebuild.zip" download>Rebuild kit</a>
         </div>
       </div>
     </section>
@@ -141,19 +145,19 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Run a program. Check the result.</h2>
-          <p class="prose">Play one of 137 original puzzles or test eight retained builds. JANUS translates guest code to WebAssembly ahead of time. <a href="collection/">See all 145 programs</a>.</p>
+          <p class="prose">Try a puzzle, <a href="#demo=D142">fly through Bat Cave</a> or <a href="#demo=D050">switch a railway junction</a>. Each runs guest code translated ahead of time to WebAssembly. <a href="collection/">See all 145 programs</a>.</p>
         </div>
 
         <div class="demo-browser">
           <div class="demo-switch">
             <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 145</button>
-            <span id="demo-position"></span>
+            <span id="demo-position" aria-live="polite"></span>
             <button id="demo-prev" type="button" aria-label="Previous demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <button id="demo-next" type="button" aria-label="Next demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
           </div>
           <div id="demo-drawer" hidden>
             <div class="demo-filters">
-              <input type="search" id="demo-search" aria-label="Search demos" placeholder="Search by name, ID or guest" autocomplete="off">
+              <input type="search" id="demo-search" aria-label="Search programs" placeholder="Search by name, ID or guest" autocomplete="off">
               <select id="demo-category" aria-label="Reference category"><option value="">All categories</option></select>
               <select id="demo-isa" aria-label="Guest architecture"><option value="">All guests</option></select>
               <select id="demo-era" aria-label="Decade mentioned in the reference"><option value="">All decades</option></select>

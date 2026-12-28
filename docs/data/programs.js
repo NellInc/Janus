@@ -11,7 +11,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "",
   "sha256": "460ff7051645a0ecf9cfd242e6ae3c334fe3f79f4588990e1a0802e7d308d735",
-  "source": "New original"
+  "source": "New original",
+  "states": 586,
+  "guide": "29d7b37942d65caa20a4c800ff177223678518a32f7de6bd1c4ed858727c0d70",
+  "moves": 13,
+  "chip": "x86-64"
  },
  {
   "id": "D001",
@@ -24,7 +28,11 @@ window.JANUS_PROGRAMS = [
   "era": "2020s",
   "history": "Launched by Sony Interactive Entertainment in November 2020, the PlayStation 5 is built around a custom AMD Zen 2 eight-core x86-64 CPU and an RDNA 2 GPU codenamed Prospero running a FreeBSD-derived OS. It introduced custom hardware decompression, raytracing acceleration, and Tempest 3D spatial audio.",
   "sha256": "d35bb5c4733c0e8aaeafc19c5b66fa930dc0453c7d55c74a4b74f208a1c5d924",
-  "source": "New original"
+  "source": "New original",
+  "states": 149,
+  "guide": "864e11a4ab4ab3ddfbf6267a9996f6b320535e707dc6502d5d2e70d34d5ad519",
+  "moves": 11,
+  "chip": "x86-64"
  },
  {
   "id": "D002",
@@ -37,7 +45,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Released in November 2013, the PlayStation 4 marked Sony's move from custom RISC silicon to an eight-core AMD Jaguar x86-64 APU paired with 8 GB of unified GDDR5 memory. Its low-level GNM graphics API gave developers direct access to Radeon GCN command buffers, defining the eighth console generation.",
   "sha256": "0d2b8114266487af60e149001ce01bee6cbd3193bdd3b1a617a9535228680442",
-  "source": "New original"
+  "source": "New original",
+  "states": 186,
+  "guide": "6bd7f9f1b30f2d57647a9527b7eb491c2bec3da9ade7d199c3b5fd19a3b85fa5",
+  "moves": 6,
+  "chip": "x86-64"
  },
  {
   "id": "D003",
@@ -50,7 +62,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Launched in November 2006, the PlayStation 3 centered on the ambitious Cell Broadband Engine co-developed by Sony, Toshiba, and IBM, combining a 64-bit PowerPC PPU with eight Synergistic Processing Elements and an NVIDIA RSX Reality Synthesizer GPU. Its Cross Media Bar (XMB) interface and Blu-ray drive made it an iconic multimedia powerhouse.",
   "sha256": "40b0bfb792a370c4115547cce692e81d9bee5e86f0b5c905e5bbcfef3501ab0e",
-  "source": "New original"
+  "source": "New original",
+  "states": 9799,
+  "guide": "986bf6f1aab620f3703abfaf458e9c29b04c3ebdc90cd64fed1633d4363348ae",
+  "moves": 9,
+  "chip": "PowerPC BE"
  },
  {
   "id": "D004",
@@ -63,7 +79,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Released in March 2000, the PlayStation 2 became the best-selling home video game console in history with over 160 million units sold. Built around the 128-bit MIPS R5900 Emotion Engine, twin Vector Units (VU0/VU1), and an ultra-high-bandwidth Graphics Synthesizer, it pushed real-time 3D into mainstream culture.",
   "sha256": "c469fd907955495b1c3b567a4a51487180e11ddb517bdb2675665d64736dc002",
-  "source": "New original"
+  "source": "New original",
+  "states": 178,
+  "guide": "f52bc1340c9d08b781290ac9847587cdff519a256db2afd5795d76451be84c9f",
+  "moves": 12,
+  "chip": "MIPS LE"
  },
  {
   "id": "D005",
@@ -76,7 +96,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Sony's original PlayStation debuted in Japan in December 1994, transforming home gaming from 2D cartridges to CD-ROM 3D worlds. Powered by a 33.87 MHz MIPS R3000A CPU with a dedicated Geometry Transformation Engine (GTE) coprocessor, it brought smooth arcade action and perspective-projected geometry into living rooms worldwide.",
   "sha256": "6ae0a863d26520dc77ff50c55a426e2a41fcaae1fabd3dfc5a857b6abcfaba9e",
-  "source": "New original"
+  "source": "New original",
+  "states": 596,
+  "guide": "818f92cedb0234064843a07bf7fdafc55700d44fbcc25be931aaa037c2439364",
+  "moves": 10,
+  "chip": "MIPS LE"
  },
  {
   "id": "D006",
@@ -89,7 +113,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Released in December 2004, the Sony PlayStation Portable paired a 333 MHz MIPS32 R4000-derived Allegrex CPU and VFPU vector coprocessor with a widescreen 480x272 TFT LCD, sparking one of the richest open-source portable homebrew communities.",
   "sha256": "524ea9ec0c30b076419aef41c3a0ee1d02994117444b10a04ae3070be040412b",
-  "source": "New original"
+  "source": "New original",
+  "states": 3698,
+  "guide": "d573af09cf9dc5f93e5cf785a15dcccb468b3a71b401459bad4a017c3f38e46e",
+  "moves": 14,
+  "chip": "MIPS LE"
  },
  {
   "id": "D007",
@@ -102,7 +130,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Microsoft's Xbox One (2013) and Xbox Series X|S (2020) converged console and PC graphics around custom AMD x86-64 APUs and the Direct3D 12.X Velocity architecture. Series X|S added hardware-accelerated raytracing, NVMe direct streaming, and seamless multi-generation backward compatibility across four Xbox eras.",
   "sha256": "664b5d69c1e5dfddf4432facedf8bd0625228cb6cbbb0959dad4c3a49cfb3b6b",
-  "source": "New original"
+  "source": "New original",
+  "states": 1133,
+  "guide": "b9b5947f24bd55762ebdc3fe4db0c351cc34afaadc1e10c0785686c0ae68bb64",
+  "moves": 16,
+  "chip": "x86-64"
  },
  {
   "id": "D008",
@@ -115,7 +147,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Released by Microsoft in November 2005, the Xbox 360 introduced a triple-core 3.2 GHz IBM Xenon PowerPC CPU and ATI's pioneering Xenos GPU, the first mass-market graphics chip built around a unified shader architecture and 10 MB of on-die eDRAM. It helped popularize HD console gaming and integrated online multiplayer via Xbox Live.",
   "sha256": "3155d31501d21b8a12cc07d74b1bda47fa952022587fc073491019b0df3b01fe",
-  "source": "New original"
+  "source": "New original",
+  "states": 970,
+  "guide": "a017096eeb30d4d2e8efede425b6d5374a6dc818e8560d36ae13ccd070ccd9c3",
+  "moves": 7,
+  "chip": "PowerPC BE"
  },
  {
   "id": "D009",
@@ -128,7 +164,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Launched by Microsoft in November 2001, the original Xbox brought PC-grade architecture directly to the living room with a 733 MHz Intel Pentium III x86 CPU, a custom NVIDIA NV2A programmable-shader GPU, an integrated Ethernet port, and a built-in hard drive. Its oversized Duke controller and DirectX heritage transformed console development.",
   "sha256": "d46aa0ceaeafde57c8d108c55ae136e04102306570c2fe36ccfda366ceabf514",
-  "source": "New original"
+  "source": "New original",
+  "states": 2527,
+  "guide": "d95de80be59a59c695bb580e6bff16cf8efd44e760670eaca0c3b9567627b260",
+  "moves": 10,
+  "chip": "x86-64"
  },
  {
   "id": "D010",
@@ -141,7 +181,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Nintendo's next-generation hybrid successor advances the Switch concept with an updated custom NVIDIA ARMv8.2 Ampere-class SoC, modern shader/upscaling pipelines, and magnetic Joy-Con 2 attachments. It carries forward Nintendo's unified docked-and-portable ecosystem into a new generation of ARM64 software.",
   "sha256": "49bcd4ff3f5976ed2b7737daac4ccea7381f121fbe7606ec46311f6d4592fa7d",
-  "source": "New original"
+  "source": "New original",
+  "states": 238,
+  "guide": "b401c834eb114b71a7d1160392d6f717b266c78d95eadb87eceaa42c047ffa00",
+  "moves": 7,
+  "chip": "ARM64"
  },
  {
   "id": "D011",
@@ -154,7 +198,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Launched by Nintendo in March 2017, the Nintendo Switch unified home and handheld play into a single hybrid tablet powered by an NVIDIA Tegra X1 ARM64 SoC with a Maxwell-generation GPU and detachable Joy-Con controllers. Its flexible form factor made it one of the best-selling consoles of all time.",
   "sha256": "723987cdbf247981adfad0bd1e4858c345ca5a3573774c5e079cd04e9468b042",
-  "source": "New original"
+  "source": "New original",
+  "states": 8703,
+  "guide": "93307ca4789fa8c33ef29969ccfba66c4a882f28e2fe35c69182304f911e4333",
+  "moves": 9,
+  "chip": "ARM64"
  },
  {
   "id": "D012",
@@ -167,7 +215,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Debuting in November 2004, the Nintendo DS paired a 67 MHz ARM946E-S main processor with a 33 MHz ARM7TDMI coprocessor, dual clamshell LCDs, and a resistive stylus touchscreen, becoming the best-selling handheld system in history across the DS Phat, DS Lite, and DSi revisions.",
   "sha256": "60d6fe4aeb1b68e81794f8eccce7157357651e051c4f89c954609c663803fac0",
-  "source": "New original"
+  "source": "New original",
+  "states": 1588,
+  "guide": "e0949fa6674c938f5133cb8fdb054e307b1c08b6bb928e43a28a41cc8b61fa91",
+  "moves": 11,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D013",
@@ -180,7 +232,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Nintendo's GameCube (2001) and its backward-compatible successor the Wii (2006) shared an IBM PowerPC Gekko/Broadway architecture paired with ArtX/ATI's Flipper and Hollywood GX fixed-function graphics pipelines. Famous for its compact lunchbox handle and mini-DVD discs, the GameCube prioritized clean hardware efficiency and crisp 60 fps 3D.",
   "sha256": "690479cabd683ec98606fd1ad03b430c0183adecb0ffe18efb152631602459f6",
-  "source": "New original"
+  "source": "New original",
+  "states": 1047,
+  "guide": "402593f74da04a049e41fc9358bea578c634679222fd69cfe277fa848fabafd4",
+  "moves": 12,
+  "chip": "PowerPC BE"
  },
  {
   "id": "D014",
@@ -193,7 +249,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Released in 1996, the Nintendo 64 was powered by a 64-bit Silicon Graphics MIPS R4300i CPU and the Reality Coprocessor (RSP/RDP). It pioneered analog-stick 3D first-person navigation, bilinear texture filtering, and console FPS action that set the template for 3D games.",
   "sha256": "1290979fefa1b118c69f5a6084fbd2579bb325f46581e0472c50555aace649b2",
-  "source": "New original"
+  "source": "New original",
+  "states": 2507,
+  "guide": "f4d137a8d0ee81ebed41ea592e4d853f85f44976be46d0897de2daf827666520",
+  "moves": 11,
+  "chip": "MIPS BE"
  },
  {
   "id": "D015",
@@ -206,7 +266,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Launched in Japan as the Super Famicom in November 1990 and as the Super Nintendo Entertainment System in 1991, Nintendo's 16-bit flagship paired a 16-bit WDC 65C816-derived Ricoh 5A22 CPU with the versatile S-PPU and Ken Kutaragi's Sony SPC700/S-DSP sampled sound chip.",
   "sha256": "ca4305a1c864e304f6f90f0958454222294ebd05cdbcc1b5ce0aa692050f52fd",
-  "source": "New original"
+  "source": "New original",
+  "states": 59,
+  "guide": "dd876137706a8ae9d711e0e50fe13965f38262817213226428fc455090797dae",
+  "moves": 8,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D016",
@@ -219,7 +283,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Released in Japan as the Family Computer (Famicom) in July 1983 and in North America as the Nintendo Entertainment System in October 1985, the NES revived the home video game industry after the 1983 crash. Engineered around a custom Ricoh 2A03 MOS 6502 CPU with an integrated 5-channel audio unit and the 2C02 Picture Processing Unit, it established the blueprint for modern console hardware.",
   "sha256": "2115871d120d47e4bdff23e85659265eefcab16914f60dff02072d99a3ca86b8",
-  "source": "New original"
+  "source": "New original",
+  "states": 361,
+  "guide": "4e6d86075286a0054efe024eca0ae9cafb936fafd1b58d65f18c352ff2691a60",
+  "moves": 17,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D017",
@@ -232,7 +300,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Designed by Gunpei Yokoi and released by Nintendo in 1995, the Virtual Boy was the first home console engineered for true stereoscopic 3D using twin oscillating-mirror monochrome red LED displays and a 20 MHz 32-bit NEC V810 RISC CPU. Discontinued within a year, its crisp parallax 3D depth and bold red-on-black optics have made it a collector and homebrew favorite.",
   "sha256": "6c49037722c26a2413ae2fb67e7677d6bb057d3998b2a76875846c8d7cfd2fdc",
-  "source": "New original"
+  "source": "New original",
+  "states": 295,
+  "guide": "aa46c6e0f2054909876956addcc6c7b0f63d1a4580aabce02578bec45a540ad7",
+  "moves": 12,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D018",
@@ -245,7 +317,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Sega's final home console launched in Japan in November 1998 and North America on 9/9/99, pairing a 200 MHz Hitachi SH-4 RISC CPU with a PowerVR2 CLX2 tile-based deferred renderer and built-in dial-up modem. Though short-lived commercially, its crisp VGA 480p output, VMU memory cards, and inventive arcade ports earned enduring cult status.",
   "sha256": "34abd625c513cf10830f97e53be6735b39a9ecf89ba1f1b9bbdb22743e2809ba",
-  "source": "New original"
+  "source": "New original",
+  "states": 357,
+  "guide": "2f5b310e732fc734a2a298b6564b9d68661646cbb647f83a5a33a10ed676ecf5",
+  "moves": 8,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D019",
@@ -258,7 +334,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Released by Sega in November 1994, the Sega Saturn featured an intricate dual-CPU architecture built around twin Hitachi SH-2 32-bit RISC processors, VDP1 forward-mapped quad graphics, and VDP2 multi-layer parallax backgrounds. Beloved in Japan for arcade-perfect 2D fighters and shooters, it remains one of the most challenging multi-chip consoles ever designed.",
   "sha256": "3e97faab19e84a0cd419bb7f93227d4f37b43afacd67132f19ea88ff8c4bcdd1",
-  "source": "New original"
+  "source": "New original",
+  "states": 607,
+  "guide": "5aa1014685c442b647fe1d3bd38bd093395ea91fc357f3e4428097df36a3c0fd",
+  "moves": 11,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D020",
@@ -271,7 +351,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Debuting as the Mega Drive in Japan in 1988 and the Sega Genesis in North America in 1989, Sega's 16-bit contender harnessed a 7.67 MHz Motorola 68000 alongside a Zilog Z80 sound coprocessor and Yamaha's punchy YM2612 6-channel FM synthesizer. Its fast scrolling and unmistakable metallic FM basslines fueled the 1990s console wars.",
   "sha256": "27a9a58ab8c7d31a24db9b68e2545023bd8d815756fe03aac14b7dd8e0beae5c",
-  "source": "New original"
+  "source": "New original",
+  "states": 54,
+  "guide": "b27075c5599e2855c5f286a32878a7354fecb1eec735ab73be7a0ef7aafe047d",
+  "moves": 8,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D021",
@@ -284,7 +368,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Released as the Sega Mark III in 1985 and Sega Master System worldwide in 1986, Sega's 8-bit Z80 console paired a 32-color VDP and TI SN76489 PSG with an optional 9-channel Yamaha YM2413 FM synth chip, later miniaturized into the backlit 4,096-color Sega Game Gear handheld in 1990.",
   "sha256": "ce9f88dd4f9e8f78fcdf0111f301a4f776b7124f7ceffa8bd47d3c03fd505593",
-  "source": "New original"
+  "source": "New original",
+  "states": 288,
+  "guide": "4bb1c78b7ff15174ef85abe0bcb9ed6bf5862c8afb815abe7b97a5fc46e963d7",
+  "moves": 6,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D022",
@@ -297,7 +385,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Launched by Acorn Computers in Cambridge in June 1987, the Archimedes was the first mass-market personal computer powered by the 32-bit ARM RISC processor designed by Sophie Wilson and Steve Furber, pairing RISC OS and the VIDC video/8-channel sound chip with David Braben's 3D Zarch/Lander showcase.",
   "sha256": "945194cec8b7fd62603feed77f0b433e864d706711d9805bdc0c407b78f1b9bc",
-  "source": "New original"
+  "source": "New original",
+  "states": 185,
+  "guide": "2c1caa6ded1e94b90cf356c660d43ea990b69b0f2fa74d1ec194a5659415562d",
+  "moves": 4,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D023",
@@ -310,7 +402,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Introduced in 1996 on the Motorola 68328 DragonBall processor, the PalmPilot popularized pocket computing with instant-on execution, HotSync desktop integration, Graffiti unistroke handwriting input, and thousands of compact 68k .PRC resource applications.",
   "sha256": "169919fc9f3d6729b61173d7867774122b4be313045188615dc02210fb544703",
-  "source": "New original"
+  "source": "New original",
+  "states": 1173,
+  "guide": "c051812d75fe667ec924ea3745b12d6070111472cfa2e59ec4508080043543b7",
+  "moves": 8,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D024",
@@ -323,7 +419,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Mobile platform transitions stranded huge software libraries: Apple's iOS 11 dropped 32-bit ARMv7 apps in 2017, Windows CE / Pocket PC Subsystem=9 drivers vanished with Windows Mobile, and Android spanned 21 major releases from 2008 ARMv5TE 2.6 kernels to 2026+ GKI 6.12 RISC-V 64 and AIDL Vendor HALs.",
   "sha256": "6344851968c9fe0e1f443b26fcdd220712786a22061e0d192168c8850d385507",
-  "source": "New original"
+  "source": "New original",
+  "states": 172,
+  "guide": "a1bb7aba7d70089375835713a51a4e9d9ba7524c3ffd91eb0006caca79c19f37",
+  "moves": 3,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D025",
@@ -336,7 +436,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Launched in October 1993 by The 3DO Company under Trip Hawkins, the 3DO Interactive Multiplayer licensed a shared CD-ROM hardware standard built by Panasonic, GoldStar, and Sanyo. Powered by a 32-bit ARM60 RISC CPU and custom MADAM/CLIO graphics and DSP chips, it was an early pioneer of 32-bit CD-based 3D and multimedia.",
   "sha256": "25eae88ebab41a34b655a39e877d0264e2c9d7388b8f13cfe7acacfa895bb229",
-  "source": "New original"
+  "source": "New original",
+  "states": 136,
+  "guide": "8d9a804b2063656a8c0c0e3bc96bb1fb83aa38a926f1f15b6a72af10a0ed3e49",
+  "moves": 5,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D026",
@@ -349,7 +453,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Released by Atari in November 1993 and marketed as the first 64-bit home console, the Atari Jaguar combined a Motorola 68000 manager CPU with two custom 64-bit/32-bit RISC coprocessors named Tom (graphics/object processor) and Jerry (audio DSP). It was Atari's final home console before exiting the hardware market.",
   "sha256": "54f29ea1185798424090ce6a01c24e3610796e2dea90faa3bbf42dea1b3e1948",
-  "source": "New original"
+  "source": "New original",
+  "states": 6134,
+  "guide": "c4e73bc3b2570c058ada20fca8332dd8528c0d5f52ff6dc5faa1ffd8d2ad2cd6",
+  "moves": 9,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D027",
@@ -362,7 +470,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Introduced by Philips in 1991 under the Green Book CD-i standard co-developed with Sony, the Compact Disc Interactive player targeted living-room education, encyclopedias, and full-motion video. Powered by a Motorola 68070 CPU and the MCD212 dual-plane DYUV/CLUT video controller, it stood at the crossroads of early optical multimedia.",
   "sha256": "f90b93857e1f02d1b40dc993aa456d41ff6c662297f78a0bf3f0f2719980ff26",
-  "source": "New original"
+  "source": "New original",
+  "states": 495,
+  "guide": "f48206827345526ad90ac34506c807b206a331353731a0a13e2f18d76a1607bd",
+  "moves": 7,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D028",
@@ -375,7 +487,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Released exclusively in Japan by Sony in January 1999, the PocketStation was a tiny ARM7T-powered miniature PDA that doubled as a PlayStation 1 memory card with a 32x32 monochrome LCD, five buttons, speaker, and infrared transceiver. Players downloaded companion minigames straight from PS1 discs to take on the road.",
   "sha256": "a899395a63a3e3dff8dcf061ff95fe32dedd1f5dbe422e9ed138d8138a37ae85",
-  "source": "New original"
+  "source": "New original",
+  "states": 2223,
+  "guide": "f8c1ed8527a7ae74e662eb57a1ea0a8c0ed4bb7e814f688d270b052ac9ca5483",
+  "moves": 9,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D029",
@@ -388,7 +504,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Co-developed by Apple Computer and Bandai and released in 1996, the Pippin was a PowerPC 603 set-top multimedia console running a streamlined Mac OS 7.5.2 kernel from CD-ROM. Priced high and overshadowed by the PlayStation and N64, fewer than 45,000 units were sold, making it one of Apple's rarest historical platforms.",
   "sha256": "d3ddd78d0938a73afdcfc2a947a124bec1004deebc677ee23bca50daed56c9d0",
-  "source": "New original"
+  "source": "New original",
+  "states": 1016,
+  "guide": "1805d98fda15745ea9c8ceca3645cd6c4785aeb0798d9290b1d72e0436e37d49",
+  "moves": 9,
+  "chip": "PowerPC BE"
  },
  {
   "id": "D030",
@@ -401,7 +521,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Unveiled by Commodore in July 1985 and originally engineered by Jay Miner's team at Amiga Corporation, the Amiga combined a Motorola 68000 CPU with specialized custom chips (Agnus, Denise, Paula, and later AGA Alice/Lisa) for hardware sprites, Copper raster lists, Blitter acceleration, and 4-channel DMA stereo audio. It ignited the European demoscene and desktop video revolution.",
   "sha256": "9fb36b8b71700be23c29bf138a63b104ec5f2ec26fcde1c7f45685e4e09fa136",
-  "source": "New original"
+  "source": "New original",
+  "states": 1238,
+  "guide": "43e53c7e784f0c07c22e86ec3f61cf01738a01c4ee716862e24318ab6a0e0abc",
+  "moves": 8,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D031",
@@ -414,7 +538,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Announced in 1983 by Kazuhiko Nishi of ASCII Corporation and Microsoft, MSX established a unified Zilog Z80 home computer standard manufactured by Sony, Panasonic, Philips, Yamaha, and others across Japan, Europe, and South America. MSX2 (1985) upgraded graphics to the Yamaha V9938 VDP, launching iconic franchises and vibrant homebrew scenes.",
   "sha256": "394c03164408df3317242586d11db8e03a1008caab091b93263579fc2eef4044",
-  "source": "New original"
+  "source": "New original",
+  "states": 709,
+  "guide": "72a2df72b847a8c482b68bfb8b3897759c1d50a181d9a336e62282cbd1ef7508",
+  "moves": 12,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D032",
@@ -427,7 +555,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Created by Hudson Soft and NEC and released in Japan in October 1987 (and in North America as the TurboGrafx-16 in 1989), the PC Engine packed a custom 7.16 MHz HuC6280 65C02-derived CPU, dual 16-bit graphics chips, and HuCard credit-card cartridges into a remarkably tiny console. It also pioneered the first console CD-ROM add-on in 1988.",
   "sha256": "20d3f30a111b4b8aa375f0ad4dfffb2ceb606c203f788504594095702a2aedf5",
-  "source": "New original"
+  "source": "New original",
+  "states": 645,
+  "guide": "05fa455da37ee1e603b63ad4dfc93977ffe7ff71491a9a290f03ad95247eb5c6",
+  "moves": 16,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D033",
@@ -440,7 +572,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Designed by Acorn Computers in Cambridge for the BBC Computer Literacy Project and launched in December 1981, the BBC Micro Model B became the cornerstone of 1980s British computing education. Featuring a 2 MHz MOS 6502, ten iconic red function keys, Teletext Mode 7, BBC BASIC, and a Texas Instruments SN76489 sound chip, it inspired generations of programmers and the invention of the ARM architecture.",
   "sha256": "903cd3e63e87ad1e47e07a4fa2ceb296d2c75cb67f2ad417f1757dd38cc5f84d",
-  "source": "New original"
+  "source": "New original",
+  "states": 72,
+  "guide": "6550262ad1c8a6d91f4625ddee4e7c52c053e7a452034e62cc3d474cf14c7698",
+  "moves": 7,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D034",
@@ -453,7 +589,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Designed by Clive Sinclair's Cambridge team with industrial design by Rick Dickinson and launched in April 1982, the ZX Spectrum brought affordable color home computing to millions across Europe. Powered by a 3.5 MHz Zilog Z80A, a Ferranti ULA sharing 256x192 bitmaps with 32x24 color attribute cells, and the 128K's AY-3-8912 sound chip, it launched the British bedroom-coder software industry.",
   "sha256": "58d9c9553102371543d33db8e86428aacaf8f3c8245b4297eef87db34d074744",
-  "source": "New original"
+  "source": "New original",
+  "states": 317,
+  "guide": "85be8d8ded96dcf7a96a8581748cddef5eedd47bd2b95c4a3ce78688071c9beb",
+  "moves": 9,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D035",
@@ -466,7 +606,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Launched in Europe in 1984 with an all-in-one keyboard, built-in cassette deck (CPC 464) or 3-inch floppy drive (CPC 6128), and dedicated color CTM644 or green phosphor GT65 monitor, the 4 MHz Z80 Amstrad CPC paired a 27-color Gate Array with a 3-channel AY-3-8912 programmable sound generator.",
   "sha256": "e8829b8d533d1cb0595856fc12007eefa1ed69568bd072af1e1accd6d94fb471",
-  "source": "New original"
+  "source": "New original",
+  "states": 423,
+  "guide": "474209640c8409495d4975228ea3e2fc7bf9ebf7a653cf5e31e0793415b0751a",
+  "moves": 11,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D036",
@@ -479,7 +623,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Released exclusively in Japan in 1987, the Sharp X68000 housed a Motorola 68000 CPU, 65,536-color graphics, 128 hardware sprites, and a Yamaha YM2151 OPM arcade FM chip inside its iconic twin-tower Manhattan case with carry handle and auto-ejecting vertical 5.25-inch drives, serving as Capcom's official CPS-1 arcade development workstation.",
   "sha256": "7d4875c7ccf4f002f79a45cd04a8e104ec4b8a80d04b7e45f5162911a0bc6f6b",
-  "source": "New original"
+  "source": "New original",
+  "states": 165,
+  "guide": "2733339722817c719dce67485d13a5e478181c813a9aad005de96921adc4462f",
+  "moves": 12,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D037",
@@ -492,7 +640,11 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "Engineered by Steve Wozniak and introduced at the West Coast Computer Faire in April 1977, the Apple II pioneered color home computing through ingenious low-chip-count design: NTSC phase-shift artifact color in 280x192 Hi-Res graphics, eight open expansion slots (hosting Sweet Micro Systems' dual-AY Mockingboard sound card in Slot 4), a 1-bit memory-mapped speaker at $C030, and the Disk II floppy controller.",
   "sha256": "2648bf44d6bd4b09093d4aea12be913fab2d4b92d26de9e77ab76aedc65e0ee3",
-  "source": "New original"
+  "source": "New original",
+  "states": 2058,
+  "guide": "a7480bc189cbbaad5aa45f566c0e700ebd8d4756023d26a5b9cf68cd383b9e97",
+  "moves": 12,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D038",
@@ -505,7 +657,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Launched by Atari Corporation under Jack Tramiel in June 1985 and expanded into the 1 MB 1040ST in 1986, the Atari ST ('Sixteen/Thirty-Two') delivered an 8 MHz Motorola 68000, the 512-color Shifter video chip, a Yamaha YM2149F sound generator, and built-in 5-pin DIN MIDI In/Out ports. Those factory MIDI ports made the ST a fixture in recording studios worldwide, while European coders pushed its Timer-B scanline interrupts into legendary demoscene effects.",
   "sha256": "878732f1504ec2b370fcf62a796752e45310e7c849b15931224674dce9c279c0",
-  "source": "New original"
+  "source": "New original",
+  "states": 50,
+  "guide": "475c1fbf9fe63c9848cd8f27eda86d86d22d09833806f0f3dcfa326f9d2d5933",
+  "moves": 4,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D039",
@@ -518,7 +674,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Introduced by Commodore in August 1982, the Commodore 64 paired a MOS 6510 CPU with 64 KB of RAM, the VIC-II sprite/scrolling graphics chip, and Bob Yannes's legendary MOS 6581/8580 SID analog-filtered synthesizer. With roughly 12.5 to 17 million units sold, it remains the highest-selling single personal computer model in history.",
   "sha256": "c071940acdbc367f8320371708fb8f2c5b6b64df1146e6ce42703de8ceb04a43",
-  "source": "New original"
+  "source": "New original",
+  "states": 527,
+  "guide": "59ddb4ab1fbb85809f5292f661f743003b43e8a849684829f72228e200fc8c21",
+  "moves": 9,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D040",
@@ -531,7 +691,11 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "Launched in September 1977 as the Atari Video Computer System (VCS), the Atari 2600 popularized microprocessor-based ROM-cartridge gaming with a 1.19 MHz MOS 6507 CPU and just 128 bytes of RAM. Lacking a framebuffer, programmers 'raced the electron beam' scanline by scanline by updating TIA registers in exact cycle-counted loops.",
   "sha256": "904d2f7d8f36c74010b59f1312b868d13a772dbb3064c268f1a7db8eac8267f5",
-  "source": "New original"
+  "source": "New original",
+  "states": 113,
+  "guide": "e25414fb9ea1e433d50a4446a81ef077399df5d54ac5a1a05e19ff2691806b43",
+  "moves": 8,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D041",
@@ -544,7 +708,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Co-developed by Argonaut Software and Nintendo and introduced in 1993 inside Star Fox cartridges, the Super FX (MARIO / GSU-1 and 21.4 MHz GSU-2) was a custom RISC 3D math coprocessor embedded directly inside SNES cartridges. It enabled real-time shaded polygons and pixel-plotted 3D effects on 16-bit console hardware.",
   "sha256": "2a68466c9311c2077cb13193fb0d43c7b6bf0fa57737aebbc2e6aba9f1176d45",
-  "source": "New original"
+  "source": "New original",
+  "states": 106482,
+  "guide": "eed12a2c5b8be5cdcbd5ec7d72e99abd33898348a83e4d51c295f72fc2c69406",
+  "moves": 11,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D042",
@@ -557,7 +725,11 @@ window.JANUS_PROGRAMS = [
   "era": "2020s",
   "history": "Released by General Consumer Electronics (later Milton Bradley) in November 1982, the Vectrex was the only home console with a built-in vertical monochrome vector CRT monitor, powered by a Motorola 6809 CPU and a 6522 VIA driving analog X/Y deflection DACs. Translucent colored screen overlays and razor-sharp glowing electron beams gave it a look no raster TV could match.",
   "sha256": "28387c95055dd8a09bbca015160c102942c4b5bd248d86f690fac76ca5c9aeba",
-  "source": "New original"
+  "source": "New original",
+  "states": 154082,
+  "guide": "148ece7fda333cdbe1732b1a4725d0f50ca2b92d9133941ae7a29dab542089d1",
+  "moves": 12,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D043",
@@ -570,7 +742,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Released in August 1981, the IBM PC 5150 combined an Intel 8088 16-bit CPU, MS-DOS, open ISA expansion slots, and the Color Graphics Adapter (CGA) with its iconic 4-color cyan/magenta/white RGBI palettes and NTSC composite artifact color tricks. Its open architecture spawned the entire IBM PC-compatible industry.",
   "sha256": "c559ba4cd873d9afaed0751a4bae814c2ddd0a5f13b8cf9b1efe8b27ca02c8e3",
-  "source": "New original"
+  "source": "New original",
+  "states": 209,
+  "guide": "7f6566241ff453147299baa823022fdc3b0a56cf7e7ac8e98aa2981e7db1bfb9",
+  "moves": 6,
+  "chip": "x86-64"
  },
  {
   "id": "D044",
@@ -583,7 +759,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Released by Nintendo in March 2001, the Game Boy Advance leaped from 8-bit handhelds to a 32-bit 16.78 MHz ARM7TDMI RISC processor with multi-layer affine hardware backgrounds and sprite scaling. It delivered 16-bit and 32-bit console-caliber 2D action in a pocket-sized form factor.",
   "sha256": "920ca450d6ac4fe3244eedad7e1f9754680fc6936e34f46fd0aa820e87864011",
-  "source": "New original"
+  "source": "New original",
+  "states": 515,
+  "guide": "c45e99efb0d5c3bf16b9ac5bc108155e1526b3605c14ad840731c758a4a03084",
+  "moves": 11,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D045",
@@ -596,7 +776,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Released by SNK in 1990, the Neo Geo AES and MVS brought identical arcade-grade 16-bit Motorola 68000 hardware and massive ROM cartridges directly into living rooms and arcades. Its custom LSPC2 sprite engine could display up to 380 scaled sprites on screen alongside rich Yamaha YM2610 FM and ADPCM arcade sound.",
   "sha256": "62c5598bb6528ce9a12fae24ac88d8fb6e45cc5e9059437931f17bfeba3be4cc",
-  "source": "New original"
+  "source": "New original",
+  "states": 589,
+  "guide": "7d2f94ddd615d7a4c944342f646d73488583c8554e66d3043f8cea5f73621153",
+  "moves": 11,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D046",
@@ -609,7 +793,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Nintendo's original Game Boy debuted in April 1989, designed by Gunpei Yokoi around a power-efficient Sharp SM83 8-bit CPU and a four-shade reflective green LCD. By prioritizing battery life, ruggedness, and great software over raw color specs, it sold over 118 million units across the Game Boy and Game Boy Color line.",
   "sha256": "cf42faf674d39cd7eef47c9ace93d41a7131a50eec1498ad766b3b9cc4245ced",
-  "source": "New original"
+  "source": "New original",
+  "states": 182,
+  "guide": "e4462ea08973714dd2befa6020d445c6d8c161091aa3413ac982e0f7c9d7c75f",
+  "moves": 22,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D047",
@@ -622,7 +810,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Released by id Software in December 1993, Doom pioneered fast 2.5D BSP rendering, textured lighting, networked deathmatch, and WAD modding on 386/486 PCs before its engine source was released under GPL-2.0 in 1997. Freedoom provides a complete, freely licensed BSD-3-Clause replacement game asset set compatible with Doom engines.",
   "sha256": "31986651ac3573d6939dc7d3fb01d819dbd3e60d51cdff8be33d1ed6860dbb16",
-  "source": "New original"
+  "source": "New original",
+  "states": 2489,
+  "guide": "bd27ec16f957cb0e846d2721b48f88f45d0a16f5bfc73a5a05c5e0b1649303fb",
+  "moves": 20,
+  "chip": "x86-64"
  },
  {
   "id": "D048",
@@ -635,7 +827,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "OpenQASM (Open Quantum Assembly Language), initiated by IBM Quantum in 2017 and expanded into OpenQASM 3.0, provides a human-readable intermediate representation for describing quantum circuits, unitary gates, entanglement, and classical feed-forward measurements across superconducting, trapped-ion, and photonic quantum processors.",
   "sha256": "de9d81c662107a2755cf39d5cd5a4e27f5d1cd6b8a8eaab7f4f2b9aa79c410c7",
-  "source": "New original"
+  "source": "New original",
+  "states": 120,
+  "guide": "d93d09030adfafa50bf220a4d69c1ebf6b85ec32776e3b8a574818be8f8a0959",
+  "moves": 5,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D049",
@@ -648,7 +844,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Proposed by Alexei Kitaev and refined by Austin Fowler and colleagues, the rotated surface code encodes fragile logical qubits across a 2D lattice of physical data and stabilizer qubits. Real-time syndrome decoders such as Minimum-Weight Perfect Matching and Delfosse-Nickerson Union-Find are central to achieving fault-tolerant quantum computing.",
   "sha256": "6e1be228d3a5f87352d88eaa071c3300172f86752064fbf571890343f651577f",
-  "source": "New original"
+  "source": "New original",
+  "states": 36,
+  "guide": "37022b26bfa76252fbd6e9f74a76bbb2481c18dd353ed84656a8684b9c468897",
+  "moves": 3,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D050",
@@ -661,7 +861,8 @@ window.JANUS_PROGRAMS = [
   "era": "1940s",
   "history": "",
   "sha256": "d0e63b4e7ec2af278b901e6c3e894fcac4a94eec3e5ce9095cf94fc4fc676159",
-  "source": "Retained"
+  "source": "Retained",
+  "chip": "ARMv7"
  },
  {
   "id": "D051",
@@ -674,7 +875,11 @@ window.JANUS_PROGRAMS = [
   "era": "1950s",
   "history": "Built at Moscow State University in 1958 by Nikolay Brusentsov under Sergei Sobolev's supervision, Setun was the only mass-produced computer ever built on balanced ternary logic ({-1, 0, +1}) rather than binary. Using ferrite-core magnetic amplifiers and a magnetic drum memory, roughly 50 Setun machines operated reliably across Soviet universities and institutes.",
   "sha256": "09f4cb219bdd6a4de20739cbe06335265e06413dc2ff5dca677cad0248ea22d5",
-  "source": "New original"
+  "source": "New original",
+  "states": 118,
+  "guide": "d4ef4b4e7fed15ad9b683bcffd0bbcb9e5c9ef62ed64e1d435bbe721f997b877",
+  "moves": 3,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D052",
@@ -687,7 +892,11 @@ window.JANUS_PROGRAMS = [
   "era": "1960s",
   "history": "Grounded in Rolf Landauer's 1961 thermodynamic limit and Charles Bennett's 1973 proof of reversible computation, the Pendulum architecture was designed at MIT in the late 1990s by Carlin Vieri and Michael Frank as a physical CMOS processor whose ISA (PISA) executes bijectively both forward and backward without erasing information.",
   "sha256": "84301d7168423ea0052b9ad4c9cfdca9a292cc18084335632eb96a2c25af019c",
-  "source": "New original"
+  "source": "New original",
+  "states": 225,
+  "guide": "12371f4ed16e2a614b918132f74d0e5d095097141d0c5ac1511a03a1e6034f57",
+  "moves": 4,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D053",
@@ -700,7 +909,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Inspired by Carver Mead's late-1980s neuromorphic engineering and embodied in modern silicon such as Intel Loihi and SpiNNaker, spiking neural networks communicate via asynchronous Address-Event Representation (AER) spike packets rather than synchronous dense matrix clocks. The Neuromorphic Intermediate Representation (NIR) standardizes portable pretrained spiking models across hardware platforms.",
   "sha256": "1aa6a4a40e1f682585bfd932e228bffc71b14f4753a855d6cb2fe4e389d900e3",
-  "source": "New original"
+  "source": "New original",
+  "states": 62,
+  "guide": "368b6ba8ac5e01a90f744db6798648e16be1b0077325a4c50bc7d0e76d5f5a8b",
+  "moves": 6,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D054",
@@ -713,7 +926,8 @@ window.JANUS_PROGRAMS = [
   "era": "1960s",
   "history": "Designed at the MIT Instrumentation Laboratory and manufactured by Raytheon, the Block II Apollo Guidance Computer guided astronauts to the Moon using roughly 5,600 NOR-gate integrated circuits, 2,048 words of erasable magnetic core RAM, and 36,864 words of hand-woven core-rope ROM. Astronauts interacted with Margaret Hamilton's team's Luminary flight software through the iconic Verb/Noun DSKY keypad.",
   "sha256": "8fcea9f51736d3fa9872193a0ceca4dd836e3a3c8b9111103dcd0397d743b11c",
-  "source": "Retained"
+  "source": "Retained",
+  "chip": "AGC"
  },
  {
   "id": "D055",
@@ -726,7 +940,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Conceived by English mathematician Charles Babbage starting in 1834 and documented in 1843 by Ada Lovelace, the mechanical Analytical Engine pioneered the modern computer's separation of arithmetic Mill, memory Store, conditional branching, and Jacquard punched-card programs. Lovelace's Note G published the first complete computer algorithm to calculate Bernoulli numbers.",
   "sha256": "e7d8906395424ad7139325e7647dbf5be46de4c5b2a3271c7ce1329632c2bce3",
-  "source": "New original"
+  "source": "New original",
+  "states": 105,
+  "guide": "206aaef8e5b7679be53a5313ce7bfb8fee6f1ac4d5db954df997ea9325d78ce3",
+  "moves": 3,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D056",
@@ -739,7 +957,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Launched by Intel in 1981 as its 'micromainframe', the iAPX 432 was a multi-chip 32-bit capability-based object-oriented processor featuring bit-aligned variable-length instructions, hardware Access Descriptors, and microcoded garbage collection. Heavy microcode overhead and multi-chip bus latency left it far slower than the Motorola 68000 and Intel's own 80286, cutting the product line short while leaving an enduring blueprint for hardware capability security revisited decades later by architectures such as CHERI.",
   "sha256": "07059e67821a04372c5548c220dcde00acdab68e987b8f0e0856e2d617853115",
-  "source": "New original"
+  "source": "New original",
+  "states": 118,
+  "guide": "74a103ce9b0bbe610d7d580a2a821181d899589a27ae2756739dfaa729ec205c",
+  "moves": 5,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D057",
@@ -752,7 +974,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Born from the MIT AI Lab's CADR project and shipped in 1983, the Symbolics 3600 was a dedicated workstation designed from the transistor up to execute Lisp using 36-bit tagged words, hardware CDR-coding, and incremental garbage collection. Lisp machines powered 1980s symbolic AI, computer algebra (MACSYMA), and early 3D computer graphics.",
   "sha256": "42153a0f20ad4e703893c5ec45aa5142e585d35dcbba90a1a5ab494843da6aa4",
-  "source": "New original"
+  "source": "New original",
+  "states": 31,
+  "guide": "fccbe645520505f350dc3aae34d700bbd2e57de1356d669dc92069bf809d0563",
+  "moves": 4,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D058",
@@ -765,7 +991,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Created by British semiconductor pioneer INMOS in Bristol and introduced in 1985 (with the floating-point T800 arriving in 1987), the Transputer integrated a 32-bit RISC CPU, on-chip SRAM, hardware task scheduler, and four high-speed serial links on a single die. Programmed in Tony Hoare's CSP-inspired Occam language, Transputers scaled effortlessly into multi-node parallel meshes.",
   "sha256": "b067e51be8814b77200fc31f34374ebd8600e0aabf89001e60475a84ef85277c",
-  "source": "New original"
+  "source": "New original",
+  "states": 82,
+  "guide": "7540c9f770f88f241d0eb97293b9fec5e638e2b57ee6babad1cab6d0dc16525f",
+  "moves": 6,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D059",
@@ -778,7 +1008,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Unveiled by Intel in 1989 as the 'Cray on a Chip', the 64-bit i860 RISC processor packed an integer core, pipelined floating-point adder and multiplier, and 3D Z-buffer graphics unit capable of dual-issue 64-bit execution. It powered the NeXTdimension 32-bit color PostScript graphics board, SGI RealityEngine geometry engines, and the Intel Paragon supercomputer.",
   "sha256": "1ccd24389dcab7983e8517f27285db6d21ca5c65eb8c4daf359f5f58d9dc9941",
-  "source": "New original"
+  "source": "New original",
+  "states": 87,
+  "guide": "1f50fde91559c76933535036efd136c542bd8746bb50c635b837fff844414d34",
+  "moves": 4,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D060",
@@ -791,7 +1025,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Unveiled in 1987 by Danny Hillis's Thinking Machines Corporation in Cambridge, Massachusetts, the Connection Machine CM-2 housed up to 65,536 1-bit processors interconnected in a 12-dimensional hypercube inside an unforgettable matte-black 1.5-meter cube covered in blinking red LEDs. Its data-parallel scan primitives shaped modern GPU computing.",
   "sha256": "38b1c2d42ba5dcfccd208348cf4f1204d384516294520c3d908739eb5ec13a28",
-  "source": "New original"
+  "source": "New original",
+  "states": 34,
+  "guide": "ed040cc83cdcb9fdef607b00fa180b9bdf2eb7c0591e811d9e1bdcc0e95a5937",
+  "moves": 3,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D061",
@@ -804,7 +1042,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Standardized by the U.S. Department of Defense in 1980, MIL-STD-1750A defined a radiation-hardened 16-bit avionics Instruction Set Architecture with hardware 32-bit and 48-bit floating-point arithmetic. Paired with MIL-STD-1553B dual-redundant serial data buses, 1750A flight computers flew aboard the F-16, F-117, Apache helicopter, Hubble Space Telescope, and Cassini-Huygens.",
   "sha256": "9a3dcead61b9dcc03b3fb9db0b219b6918fd64f5cbe3a5dde1a64a6780640c22",
-  "source": "New original"
+  "source": "New original",
+  "states": 149,
+  "guide": "bf147627a5033d2e48621f988a46032a1b9b81aeded25e965dfefc1902aeceea",
+  "moves": 7,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D062",
@@ -817,7 +1059,11 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "Introduced by Digital Equipment Corporation in October 1977 with the VAX-11/780, the 32-bit VAX architecture became the gold standard of CISC minicomputing, featuring orthogonal addressing modes and the resilient VAX/VMS operating system. VAX clusters anchored global financial clearinghouses, laboratories, and universities throughout the 1980s.",
   "sha256": "7a328b7f0f185b4f224689906fc292a2e62d69d4ec30d671cae67c25c7fee7d3",
-  "source": "New original"
+  "source": "New original",
+  "states": 104,
+  "guide": "8701f606f277c41af56e6aa55469f7b2a1c15353a7f35f80b4be48bb892563b8",
+  "moves": 9,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D063",
@@ -830,7 +1076,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Co-developed by Intel and Hewlett-Packard and launched in 2001, the IA-64 Itanium architecture pioneered Explicitly Parallel Instruction Computing (EPIC), packing three 41-bit instructions into 128-bit VLIW bundles with 128 general registers and full predication. It powered mission-critical HP NonStop and Integrity enterprise servers for two decades.",
   "sha256": "3608ebc32cdfe09b258c46e37a2564334f62f31b05b69379039f087e9c35fceb",
-  "source": "New original"
+  "source": "New original",
+  "states": 104,
+  "guide": "0e9a376b3eb91285c80e6ebcd642e92cb23bf9ab7ac390ece74a2fe34a90fdaa",
+  "moves": 5,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D064",
@@ -843,7 +1093,11 @@ window.JANUS_PROGRAMS = [
   "era": "1960s",
   "history": "Programmable Logic Controllers (PLCs), invented by Dick Morley in 1968 to replace rooms of hardwired electromechanical relays, govern factories, power grids, water treatment plants, and rail signals worldwide. Standardized under IEC 61131-3, their deterministic cyclic scan loops guarantee millisecond real-time industrial control.",
   "sha256": "aee48b527ca66f6daed4162fb90265634e0c3ee0fe5de0d6cfbf4f44da69121e",
-  "source": "New original"
+  "source": "New original",
+  "states": 54,
+  "guide": "70f5550fd46b1c7dca3982c7e94b0a9f05b7483ad4f88790f1d759a93ad3aa79",
+  "moves": 5,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D065",
@@ -856,7 +1110,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Field-Programmable Gate Arrays (FPGAs) configure arrays of 4-input Lookup Tables (LUT4), flip-flops, and programmable routing fabrics directly from a binary bitstream to synthesize custom digital silicon. Lattice Semiconductor's iCE40HX1K became a landmark in open-source hardware in 2015 when Project IceStorm documented its bitstream format cleanly.",
   "sha256": "433362ddf789c0068c61294b078dffa2cb3808c6315658843c7efd0d931b519d",
-  "source": "New original"
+  "source": "New original",
+  "states": 469,
+  "guide": "8a13b4a095233b718e005d30cb5df4f113d03ed84894bb42509abe919a1016b9",
+  "moves": 6,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D066",
@@ -869,7 +1127,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Introduced by Lattice Semiconductor in 1985 as an electrically erasable upgrade to MMI's Programmable Array Logic (PAL), Generic Array Logic (GAL) chips like the GAL16V8 and GAL22V10 served as the programmable glue logic inside countless 1980s and 1990s computers, arcade boards, and industrial controllers using standardized JEDEC fuse maps.",
   "sha256": "c174cbd6f76eaf17163467e60e6b0d200f40ca0369258d7d01749939d1f2b446",
-  "source": "New original"
+  "source": "New original",
+  "states": 80,
+  "guide": "1e32b9f001d79076494e7188556fc6c22da5b6caee5e37feb6fd5d23991547f1",
+  "moves": 3,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D067",
@@ -882,7 +1144,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Introduced by Intel in 1980, the 8-bit Harvard MCS-51 (8051) microcontroller became one of the most prolific silicon architectures in history, powering IEEE-488 GPIB benchtop oscilloscopes, industrial controllers, keyboard encoders, and telecom line cards for more than four decades.",
   "sha256": "80bc05ffc4784e992903d06fcfc022c46f04c2393d7d8557d2d63424560ed71b",
-  "source": "New original"
+  "source": "New original",
+  "states": 17,
+  "guide": "44bc54cae729623af67da11c7bad80e3b1655b9f9684545bca1f5418c06725c0",
+  "moves": 8,
+  "chip": "ARM64"
  },
  {
   "id": "D068",
@@ -895,7 +1161,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Introduced by Texas Instruments in 1983, the TMS320 fixed-point DSP family pioneered single-cycle Harvard multiply-accumulate (MAC) silicon, powering hospital diagnostic ultrasound beamformers, cellular base stations, voice codecs, and industrial servo loops where deterministic real-time math is mandatory.",
   "sha256": "f67a7d240bd13021aaffbe82b23f8dc8558b0ed4410596ad9faeeca114ac7584",
-  "source": "New original"
+  "source": "New original",
+  "states": 23,
+  "guide": "cab9eeda541aaca69118c939889623e24bfe070d8dfea81a07ef79fa607ef9f2",
+  "moves": 4,
+  "chip": "ARM64"
  },
  {
   "id": "D069",
@@ -908,7 +1178,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Launched by Espressif in 2016 around dual-core Tensilica Xtensa LX6/LX7 processors with integrated 2.4 GHz Wi-Fi and Bluetooth Low Energy radios, the ESP32 became the de facto wireless IoT microcontroller worldwide. Its mixed 16-bit and 24-bit instruction encoding packs dense radio and sensor logic into tiny IRAM budgets.",
   "sha256": "9a74928cc3c14c96854f68177be938bc3d243aa575ae4ce9f788df0f110cc5a7",
-  "source": "New original"
+  "source": "New original",
+  "states": 148,
+  "guide": "dc88ba79450c61058c3bd7dd9561c40bf952feae1516e9815bdf8b918e88162c",
+  "moves": 8,
+  "chip": "ARM64"
  },
  {
   "id": "D070",
@@ -921,7 +1195,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Created by Alf-Egil Bogen and Vegard Wollan at the Norwegian Institute of Technology for Atmel in 1996, the 8-bit Harvard AVR RISC architecture gained 32 general-purpose registers and single-cycle execution, igniting the global open-hardware maker movement through the Arduino Uno ATmega328P and Arduboy handhelds.",
   "sha256": "557eb694f07acad9e1668d1a8499951998ddacf92c9c83b4fdca324b32e70033",
-  "source": "New original"
+  "source": "New original",
+  "states": 97,
+  "guide": "05a23ab2c3839a1d41f49e0dc8f0407c4d81938ee25bc4de720623ceeaa3ddd3",
+  "moves": 6,
+  "chip": "ARM64"
  },
  {
   "id": "D071",
@@ -934,7 +1212,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Introduced by Microchip Technology in 2000 as the high-performance 8-bit Harvard evolution of the PIC architecture, the PIC18 family added a 16-bit instruction word, 31-level hardware call stack, Access Bank addressing, and ECCP motor-control peripherals deployed in billions of industrial sensors, HVAC controllers, and laboratory boards.",
   "sha256": "3438c0d04b5f3e798ce1912ac271d8af9f6db64984c52b6018156d96069d2622",
-  "source": "New original"
+  "source": "New original",
+  "states": 338,
+  "guide": "df34ec7f7e2241a0de0243b1425ee60343847a3bc665539e1d9a5446775a9af0",
+  "moves": 7,
+  "chip": "ARM64"
  },
  {
   "id": "D072",
@@ -947,7 +1229,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Introduced by Infineon in 1999 combining a RISC CPU, microcontroller, and DSP on one die with split data and address register files and dual-core lockstep safety checkers, the TriCore AURIX architecture governs automotive engine/EV powertrains (ISO 26262 ASIL-D) and European high-speed rail ETCS cab signalling (SIL-4).",
   "sha256": "0777e436233fc3ae5bfef25e0a195e55343c3a3db78ce02ed6cec8da785366ea",
-  "source": "New original"
+  "source": "New original",
+  "states": 82,
+  "guide": "de1b270be1523a4ffeff819653b1f120060eda9686e9b3218be7eddf30606992",
+  "moves": 5,
+  "chip": "ARM64"
  },
  {
   "id": "D073",
@@ -960,7 +1246,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Introduced by Texas Instruments in 1992 with an orthogonal 16-bit von Neumann core inspired by the DEC PDP-11 and sub-microamp LPM0-LPM4 sleep states, the MSP430 became a mainstay in clinical infusion pumps, cardiac telemetry monitors, smart utility meters, and battery-powered laboratory instrumentation.",
   "sha256": "282adbb23c5079425a3ce285798aff2da1a809bf6ad1696dfe43641e7fe34fee",
-  "source": "New original"
+  "source": "New original",
+  "states": 127,
+  "guide": "7be0060f1cb989df59f044591597f2eb0bb740abdf05a0c6721b3eddc4448fc8",
+  "moves": 5,
+  "chip": "ARM64"
  },
  {
   "id": "D074",
@@ -973,7 +1263,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Billions of wireless controllers embed frozen mask-ROM Bluetooth stacks patched at boot via Broadcom .hcd PatchRAM, Intel .sfi firmware, or Nordic nRF52 BLE images. JANUS parses and hardens all three firmware families and pairs them with a host HCI profile-pinning and HID keystroke-velocity firewall.",
   "sha256": "cb653b28a3a0d63f8780c95845a2f69931e49857edf993b5d08622920e846748",
-  "source": "New original"
+  "source": "New original",
+  "states": 452,
+  "guide": "42b46704bcfe1f2688adf2f930b8c205bed0305736a889f91d579ec3d71a3b1a",
+  "moves": 9,
+  "chip": "ARM64"
  },
  {
   "id": "D075",
@@ -986,7 +1280,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Modern servers rely on three often-overlooked firmware layers: ARM-based OpenBMC Baseboard Management Controllers (ASPEED AST2600 Flattened Image Trees), pre-boot TianoCore EDK2 UEFI DXE drivers, and Turing-complete PostScript/PCL printer interpreters that historically created network pivot surfaces.",
   "sha256": "8a6c0ed6e2e0be919c24c1bb8df99735e8fec57cfa945eba2ce9b9baf6791e4d",
-  "source": "New original"
+  "source": "New original",
+  "states": 250,
+  "guide": "5e31e558346ee26f46deee231323180ccd0cc5228a47372a649d6f0b1d9dc03c",
+  "moves": 5,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D076",
@@ -999,7 +1297,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Modern x86-64 SIMD extensions like Intel AVX2 (2013) and F16C half-precision floating-point instructions pack eight 32-bit floats into 256-bit YMM registers for massive single-core data throughput. Combined with neural upscaling and multi-frame generation pipelines, they underpin contemporary real-time image synthesis and computer vision.",
   "sha256": "d41b4ac8abe5b7030d26a56e42c16697e83910d2612c3c17d5f8ee3e5ab01095",
-  "source": "New original"
+  "source": "New original",
+  "states": 65,
+  "guide": "7425d796ef93e6a9df6e6da3f7f3a07f412cd48b60e83b129160f950bd155a61",
+  "moves": 5,
+  "chip": "x86-64"
  },
  {
   "id": "D077",
@@ -1012,7 +1314,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Launched in late 1996 and followed by the SLI-capable Voodoo2 in 1998, 3dfx Interactive's dedicated 3D accelerator cards brought smooth bilinear-filtered, Z-buffered, alpha-blended 3D graphics to home PCs. Their lean Glide API set the standard for late-1990s 3D accelerators and forever changed PC gaming.",
   "sha256": "92cc4d180c976f3b3e8aa0a4c750bb9951af9b835cdbb9dda35f29d7b3dfb428",
-  "source": "New original"
+  "source": "New original",
+  "states": 108,
+  "guide": "7fde6da2a74326316abc6a368772d242b7f24eb0eded8d728daa75704a85dc0f",
+  "moves": 10,
+  "chip": "x86-64"
  },
  {
   "id": "D078",
@@ -1025,7 +1331,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "In 1996, Creative Labs partnered with Rendition (Verite V1000) and 3Dlabs (GLINT 300SX/Permedia) to launch the 3D Blaster PCI accelerator line during the wild early era of competing proprietary 3D APIs. Rendition's Verite RISC graphics core notably powered the first hardware-accelerated port of Quake (vQuake).",
   "sha256": "1ac8b9c025e9b9f3e40e1a9084e46178f7106fe82fc9c397e53cb8bc018e85f8",
-  "source": "New original"
+  "source": "New original",
+  "states": 97,
+  "guide": "24759d9c5ef99a3c3ab9928740439ebff64d6ac37a4b01e178402c478e0ce088",
+  "moves": 6,
+  "chip": "x86-64"
  },
  {
   "id": "D079",
@@ -1038,7 +1348,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Before desktop CPUs were fast enough to decode full-motion digital video in software, hardware MPEG decoder cards like Sigma Designs' ReelMagic (1993, MPEG-1) and Creative Labs' PC-DVD Encore DXR3 (1998, Sigma EM8300 MPEG-2) used analog VGA pass-through cables and chromakey overlays to display crisp full-screen video at 30 fps.",
   "sha256": "f0d6a720525914e8717310521037b07422e636c4be3813410f166bdac738816e",
-  "source": "New original"
+  "source": "New original",
+  "states": 175,
+  "guide": "a1ccad291418622e1e8481fc3773c7e9e8490430564daa0ea4c6ba934324215a",
+  "moves": 4,
+  "chip": "x86-64"
  },
  {
   "id": "D080",
@@ -1051,7 +1365,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Introduced by NVIDIA in 2006, CUDA transformed graphics processors into general-purpose massively parallel compute engines through the virtual Parallel Thread Execution (PTX) ISA. Its SIMT warp execution model became the foundational compute substrate for scientific simulation, raytracing, and modern deep learning.",
   "sha256": "c1ec7ad522beebbfc65281a31c70f6a0417af41dddf22e81e82bcfa13520fffa",
-  "source": "New original"
+  "source": "New original",
+  "states": 96,
+  "guide": "8bfcca7b058a2a4029c6047aa82527cdcec83d5f71181fd2bfe64886ca69971f",
+  "moves": 4,
+  "chip": "x86-64"
  },
  {
   "id": "D081",
@@ -1064,7 +1382,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Originally created by NovodeX and Ageia in 2004 alongside a dedicated Physics Processing Unit (PPU) add-in card, PhysX was acquired by NVIDIA in 2008 and open-sourced under Apache-2.0. Its rigid-body collision detection, friction constraints, and impulse solvers power real-time destruction and robotics simulation across games and engineering.",
   "sha256": "17b2b9095ae0157a9e6b4c0fa0a637537e224fdaff916ef2c0f07d333b10df88",
-  "source": "New original"
+  "source": "New original",
+  "states": 291,
+  "guide": "4c205ad7427d5d9401bf70f7111744f40ac40e355ed8404f657a5f89ab79ce68",
+  "moves": 6,
+  "chip": "x86-64"
  },
  {
   "id": "D082",
@@ -1077,7 +1399,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Introduced in 1987, the Roland MT-32 brought Linear Arithmetic (LA) synthesis and 32-partial multitimbral orchestral audio to desktop PCs, undergoing a major 1988 Rev 2 ('New') board revision with a headphone jack before evolving into the CM-32L/LAPC-I (+33 sound effects). In 1991, Roland's SC-55 Sound Canvas launched the General MIDI / GS era, culminating in the 64-voice dual-bank SC-88 Pro.",
   "sha256": "2571de2e050e72d55b5a10546bac24093034c82303501f7cee4d302320b35d70",
-  "source": "New original"
+  "source": "New original",
+  "states": 78,
+  "guide": "88e5f77ae319ee4c52ea79b86ec48818ceff82d5e0d0b73419791770b7ab5064",
+  "moves": 5,
+  "chip": "x86-64"
  },
  {
   "id": "D083",
@@ -1090,7 +1416,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Quebec-based Ad Lib Inc. launched the AdLib Music Synthesizer Card in 1987 using Yamaha's mono 9-channel YM3812 (OPL2) FM chip, establishing the first de facto PC gaming sound standard. In 1992, the rare AdLib Gold 1000 debuted Yamaha's stereo 18-channel YMF262 (OPL3) and a Philips TDA8425 surround-sound processor.",
   "sha256": "a221b46914a12bf718a628f7e83f34bb25dfdd74552ffcbe43cf54c6df067f56",
-  "source": "New original"
+  "source": "New original",
+  "states": 629,
+  "guide": "e5aebcbf69ca9ab97a34ec7bae56b982a27abf8d061373f5dec46059411e3a51",
+  "moves": 8,
+  "chip": "x86-64"
  },
  {
   "id": "D084",
@@ -1103,7 +1433,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Released in 1992 by Advanced Gravis Computer Technology in Canada, the Gravis UltraSound (GUS) revolutionized PC audio with its Ensoniq-designed GF1 wavetable synthesizer and up to 1 MB of onboard DRAM for hardware sample mixing. Beloved by the 1990s demoscene and FastTracker II musicians, the GUS MAX added a 16-bit CS4231 codec.",
   "sha256": "c734319a04681449a43ac1b019713892b865332b713314067eaa6ced057c410e",
-  "source": "New original"
+  "source": "New original",
+  "states": 115,
+  "guide": "bedc7a7829798b5d7bb6981fd8e7c88d54dc1fc0522e3eb05e0288ad2a5a0970",
+  "moves": 5,
+  "chip": "x86-64"
  },
  {
   "id": "D085",
@@ -1116,7 +1450,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Creative Labs released the full-length Sound Blaster AWE32 in March 1994, combining Sound Blaster 16 compatibility with E-mu Systems' 32-voice EMU8000 wavetable synthesizer, hardware resonant low-pass filters, reverb/chorus DSP, and expandable SIMM RAM for SoundFont banks. In 1996, the obsidian-and-gold AWE64 Gold added 32 WaveGuide voices (64 total) and a 20-bit S/PDIF coaxial output.",
   "sha256": "c235b733b2e6c1569888e1d9db10ce51224e17d09e4a7f09ecba36a2663bc0f8",
-  "source": "New original"
+  "source": "New original",
+  "states": 785,
+  "guide": "d51dde1138304d3e000c2254f4054b7dfca72a926b4bdcdc22f570578978af11",
+  "moves": 6,
+  "chip": "x86-64"
  },
  {
   "id": "D086",
@@ -1129,7 +1467,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Launched in 1983 using John Chowning's digital frequency modulation synthesis, the Yamaha DX7 brought 6-operator, 32-algorithm FM synthesis (and its iconic E.Piano 1 electric piano, FM Solid Bass, and crystalline bells) to nearly every 1980s studio, with the 1987 DX7II-FD adding dual-layer stereo detuning.",
   "sha256": "6fcad02911f8bebbaa8add8a2b704f7d73baf1e109b685c0521995f205e0b348",
-  "source": "New original"
+  "source": "New original",
+  "states": 657,
+  "guide": "e4209f15414e52d7b5adde7ca327318c37225b2abd11cb37d4fbe555a7a5e9f1",
+  "moves": 5,
+  "chip": "x86-64"
  },
  {
   "id": "D087",
@@ -1142,7 +1484,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Zhuhai JieLi Technology's proprietary Pi32v2 architecture powers hundreds of millions of Bluetooth audio chips, wireless speakers, and the cult-favorite M-VAVE FM-1 pocket synthesizer (dual-core 320 MHz AC7911B SoC). Inspired by Analog Devices Blackfin, Pi32v2 pairs variable-length 16/32/48-bit encodings with 64-bit register-pair DSP MACs, parallel dual-issue (#), and native hardware if-else blocks.",
   "sha256": "672a076eb33500dfff6069fce488670274863635c3bf11ac80b841d387d37445",
-  "source": "New original"
+  "source": "New original",
+  "states": 30,
+  "guide": "48de47910f5b6e809b8c152b03995a81dbe8adc3ee70b62b79403bae39e7ae70",
+  "moves": 5,
+  "chip": "x86-64"
  },
  {
   "id": "D088",
@@ -1155,7 +1501,8 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Released by Finnish demogroup Future Crew at Assembly '93 in August 1993, Second Reality became one of the most celebrated PC demos of all time, squeezing real-time 3D vector graphics, voxel landscapes, plasma cubes, lens refractions, and multichannel music onto 486 DOS PCs. Its source code was released into the public domain in 2013 for its 20th anniversary.",
   "sha256": "751a976970025f6e56604afee69e77bac44e9777af2c890386bf306c81b486fd",
-  "source": "Retained"
+  "source": "Retained",
+  "chip": "x86-64"
  },
  {
   "id": "D089",
@@ -1168,7 +1515,8 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "German demogroup Farbrausch shocked the computer graphics world at Breakpoint 2004 by releasing .kkrieger, a full 3D normal-mapped first-person shooter compressed into just 96 kilobytes using procedural texture generation (KTG) and the compact V2 software synthesizer. Both engines were later open-sourced by Fabian 'ryg' Giesen and Tammo 'kb' Hinrichs.",
   "sha256": "457a00d59784f798182044d97889bcef8a5a23a9a4eb5c41e74037740343f532",
-  "source": "Retained"
+  "source": "Retained",
+  "chip": "x86-64"
  },
  {
   "id": "D090",
@@ -1181,7 +1529,8 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Created by Paul Kellett in 1999 as part of the pioneering Smart Electronix / Maxim Digital Audio (mda) suite, mdaJX10 is a classic 8-voice dual-oscillator analog-modeled synthesizer inspired by the Roland JX-8P/JX-10. Open-sourced under the MIT license, it became a cornerstone of early VST2 software synthesis.",
   "sha256": "d6f75c5bf80f0f22c8a8b697f00e2a3cac903164ef5504dee7d5221f3b82a4aa",
-  "source": "Retained"
+  "source": "Retained",
+  "chip": "x86-64"
  },
  {
   "id": "D091",
@@ -1194,7 +1543,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Simple DirectMedia Layer (SDL), created by Sam Lantinga in 1998 and modernized in SDL2 (2013), provides portable low-level access to framebuffers, OpenGL/3D, audio, and input across Windows, macOS, Linux, and consoles. Combined with compact public-domain math and noise libraries, it powers countless indie games and cross-platform graphics engines.",
   "sha256": "2de93eb1ab6bf556d9758ee9db5c5129328eff9e2bd84a7f24e982be7ca618b0",
-  "source": "New original"
+  "source": "New original",
+  "states": 128,
+  "guide": "64828483941b97c3379037a88d7d5a2aa24a82d9d9d911d318cd25ac6d2fc847",
+  "moves": 4,
+  "chip": "x86-64"
  },
  {
   "id": "D092",
@@ -1207,7 +1560,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Tiny C Compiler (TCC) was created by Fabrice Bellard in 2001 as a remarkably fast, self-contained C compiler capable of compiling and executing C directly from source at script-like speed. Its Windows PE32+ build packages a complete x86/x86-64 assembler, linker, and ISO C99 front end into a tiny native executable.",
   "sha256": "87246ca566a8cacbf01546f4256fdf52397a27999b689898e307f9a440552b95",
-  "source": "New original"
+  "source": "New original",
+  "states": 454,
+  "guide": "eedd932bc506a59241c0f8cf691329eac039be66dfe49ebd37b68bea60ed41bc",
+  "moves": 8,
+  "chip": "x86-64"
  },
  {
   "id": "D093",
@@ -1220,7 +1577,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Created by cryptographer Frank Denis in 2015, minisign is a dead-simple, high-assurance file signing tool built on modern Ed25519 digital signatures and BLAKE2b hashing. Shipped as a compact macOS Universal Fat Mach-O binary, it verifies software releases without the complexity of legacy PGP toolchains.",
   "sha256": "6378fb47b17de5c81582e6c12ec9771c53d5bcbad37ce0f122fd2970ce7dcf40",
-  "source": "New original"
+  "source": "New original",
+  "states": 30,
+  "guide": "c28aa74d1810482e0fb8954d6c122f7217a8acfb209e272f98f612228e579af4",
+  "moves": 5,
+  "chip": "x86-64"
  },
  {
   "id": "D094",
@@ -1233,7 +1594,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Published as an official pre-built Windows x86-64 PE32+ executable alongside the macOS Universal binary, minisign 2.0.1 links 132 Win32, UCRT, and ntdll APIs to perform cryptographic Ed25519 signature verification and BLAKE2b hashing on Windows hosts.",
   "sha256": "eac040bfd8c7aadd3a3f8c2c3f7199c7fc8883d5dfee2eb7c15316edf8ef79bc",
-  "source": "New original"
+  "source": "New original",
+  "states": 65,
+  "guide": "7b3d72100352dc4f61c1845cb691873533de1211765f7ca62598752b05d7f349",
+  "moves": 6,
+  "chip": "x86-64"
  },
  {
   "id": "D095",
@@ -1246,7 +1611,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Compiled natively for Windows 11 on ARM64 (PE32+ Machine 0xAA64), the upstream ARM64 minisign.exe 2.0.1 binary exercises AArch64 NEON SIMD reductions and shifts across 73,723 instructions while keeping the identical cryptographic Ed25519 + BLAKE2b contract.",
   "sha256": "05effb619c953fcfb72b1c267d3cdab091c85206b1a0b1b72aa4d693a03eceb4",
-  "source": "New original"
+  "source": "New original",
+  "states": 161,
+  "guide": "56818530c061375a06d0e9a9a65027a83ff791bc365414cc60f868feac242e1b",
+  "moves": 5,
+  "chip": "ARM64"
  },
  {
   "id": "D096",
@@ -1259,7 +1628,11 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "Originally written by Lorinda Cherry and Robert Morris at Bell Labs in 1975 for Unix Version 6, bc (basic calculator) provides an interactive arbitrary-precision numeric programming language. GNU bc 1.08.2 compiles expressions into stack bytecode and evaluates multi-hundred-digit arithmetic and transcendental math functions.",
   "sha256": "cfb4f446c1a79654c4dd48b3958ea6c49168db79c9bd5dfe3b9ec98999042f55",
-  "source": "New original"
+  "source": "New original",
+  "states": 9,
+  "guide": "945c50952a60dbec58832c555cd40cccc7320c1c6979a0dd038593ec6c601844",
+  "moves": 4,
+  "chip": "x86-64"
  },
  {
   "id": "D097",
@@ -1272,7 +1645,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Created in 1995 as a patent-free replacement for GIF, the Portable Network Graphics (PNG) standard and its official reference library libpng became ubiquitous across the web and operating systems. Alpine Linux distributes lean, musl-linked shared libraries like libpng16 widely used inside minimal cloud containers.",
   "sha256": "617399abcc8d93ea15ae2dd78c33bbc2b2417c6970d6e8d9e6899789d8448025",
-  "source": "New original"
+  "source": "New original",
+  "states": 9,
+  "guide": "dc4830d6beffb5bd5e723fc2f299ea45c1c94f8fac5cf7f577ba49ea89f38a03",
+  "moves": 4,
+  "chip": "x86-64"
  },
  {
   "id": "D098",
@@ -1285,7 +1662,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Designed by Yann Collet at Facebook and released in 2016, Zstandard (zstd) combines Finite State Entropy (FSE) and fast LZ77 matching to deliver zlib-class or higher compression ratios at multiple times the speed. Standardized in RFC 8878, it now backs Linux kernels, package managers, and modern databases.",
   "sha256": "355dd0a8af42c6d7bb970c44d5ed1133f0795d39378440e4ed6381cae1496c6b",
-  "source": "New original"
+  "source": "New original",
+  "states": 61,
+  "guide": "c01d24677ad5f03d7a61ba96c9dde8ff6140d8bb40189d24daca04e25a8839f0",
+  "moves": 3,
+  "chip": "x86-64"
  },
  {
   "id": "D099",
@@ -1298,7 +1679,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Created in 1993 at PUC-Rio in Brazil by Roberto Ierusalimschy, Luiz Henrique de Figueiredo, and Waldemar Celes, Lua is a lightweight, register-based embeddable scripting language renowned for its tiny C footprint and speed. It powers game engines, Redis, Neovim, NGINX, and embedded devices worldwide.",
   "sha256": "d06722fc37bb08cf77971c606401acffcfa4e482d9295d9b8bd328013088f5b0",
-  "source": "New original"
+  "source": "New original",
+  "states": 1261,
+  "guide": "6e5984ec305c084264fa4e5dce448d176c427a7136a45339e5bb8c591701fd59",
+  "moves": 6,
+  "chip": "x86-64"
  },
  {
   "id": "D100",
@@ -1311,7 +1696,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Created by Stephen Dolan in 2012, jq is a lightweight, functional command-line JSON processor often described as 'sed for JSON'. Its compiled bytecode filter engine underpins modern DevOps pipelines, API inspection, and automated structured-data tooling across Unix systems.",
   "sha256": "f0bf627cd7907e5bdef4401791074a2c75746dfb2358511c89587ea381a7ac36",
-  "source": "New original"
+  "source": "New original",
+  "states": 73,
+  "guide": "8698b0ca10b26a62bdaf4a79486565663b79b5df552908f9e10ff78c91e36919",
+  "moves": 4,
+  "chip": "x86-64"
  },
  {
   "id": "D101",
@@ -1324,7 +1713,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Created by D. Richard Hipp in 2000 for U.S. Navy guided-missile destroyer software, SQLite is a self-contained, serverless, zero-configuration transactional SQL database engine released into the public domain. With trillions of active databases inside phones, browsers, and aircraft, it is the most widely deployed software library on Earth.",
   "sha256": "699b7f18f6c3c1470ce7b5320cb5eaa907e0e688cafc6dd89aa5cb5c495e4daa",
-  "source": "New original"
+  "source": "New original",
+  "states": 20,
+  "guide": "adbfcb6ccca6be73737d2203fceb1c416e54269885c96a7db60bdde45a863386",
+  "moves": 7,
+  "chip": "x86-64"
  },
  {
   "id": "D102",
@@ -1337,7 +1730,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "RISC-V emerged from UC Berkeley in 2010 as a clean, royalty-free open-standard RISC ISA now scaling from microcontrollers to 64-bit Linux servers. Paired with Jean-loup Gailly and Mark Adler's 1995 zlib DEFLATE library (RFC 1950), it illustrates portable systems software on open silicon.",
   "sha256": "ca44673fbeb188d08803e24cc8983770717e808b46e7f8a4dc81751af263b8ee",
-  "source": "New original"
+  "source": "New original",
+  "states": 113,
+  "guide": "c565780240bdcbfda1f4d9e6b44803fc7908d64989c0d9ce0c07551ff04d0e35",
+  "moves": 8,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D103",
@@ -1350,7 +1747,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "IBM's 64-bit big-endian z/Architecture (s390x), introduced in 2000 as the direct descendant of the 1964 System/360, runs Linux alongside z/OS on modern IBM Z mainframes powering global banking and airline reservations. Running Alpine Linux's unmodified s390x libz demonstrates binary compatibility spanning six decades of mainframe lineage.",
   "sha256": "640c4c9dde5f5777e99e79593b1510ca901f7eb5a9ebc4ad0aa1aad9431a6b76",
-  "source": "New original"
+  "source": "New original",
+  "states": 121,
+  "guide": "76f74fb5bbbf4b66b3dab58b79e17300b2d9e3445483b63eac9801fe8d8e8454",
+  "moves": 4,
+  "chip": "s390x"
  },
  {
   "id": "D104",
@@ -1363,7 +1764,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "ARMv7-A with variable-length 16/32-bit Thumb-2 instructions powered billions of 32-bit smartphones, Raspberry Pis, routers, and embedded Linux controllers before the transition to 64-bit AArch64. Lifting Alpine's unmodified armv7 libz.so exercises mixed Thumb-2 IT blocks, ARM-mode ELF PLT veneers, and VFP loads.",
   "sha256": "acd281d878c1a17821b097c883f87e073c626641f494e4a164da1c9c75b0be67",
-  "source": "New original"
+  "source": "New original",
+  "states": 27,
+  "guide": "17a3a86ea5bac42558a803841077a3d37d731498915f9e8ee376c8761c2aee7f",
+  "moves": 9,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D105",
@@ -1376,7 +1781,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Created by the AIM alliance (Apple, IBM, Motorola) in 1991, big-endian 32-bit PowerPC powered Power Macintosh desktops, IBM RS/6000 workstations, GameCube and Wii consoles, and carrier routers. Debian Ports still compiles unmodified Secure-PLT powerpc shared libraries like zlib1g.",
   "sha256": "cfad7bc93270e129f81b03f6410b56f0f387610cb8435c7282920113e970eab8",
-  "source": "New original"
+  "source": "New original",
+  "states": 33,
+  "guide": "ff22325413303ba0bedd77ace5dbf66a1e22b86cf0a1e18d167514cc1e36c677",
+  "moves": 8,
+  "chip": "PowerPC BE"
  },
  {
   "id": "D106",
@@ -1389,7 +1798,11 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "Introduced in 1979 and extended with 32-bit bitfield and scaled-index addressing in the 68020 (1984), Motorola's 68000 family powered the original Macintosh, Amiga, Atari ST, Sun-3, and NeXTcube. Lifting Debian Ports m68k libz.so executes 21,429 genuine big-endian 68020+ CISC instructions live in the browser.",
   "sha256": "8a43a6098c462817773a04d25324c19f592d3b19476aa612b4c7fec11ae10f89",
-  "source": "New original"
+  "source": "New original",
+  "states": 215,
+  "guide": "5233d41b3622f868adac32e0cf9e150a05ed4b4b4f084ac2a844bf6b6869ddb9",
+  "moves": 7,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D107",
@@ -1402,7 +1815,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Big-endian MIPS RISC processors anchored Silicon Graphics IRIX workstations, Nintendo 64 consoles, and millions of enterprise network routers. Debian 10's archived mips O32 PIC shared library exercises implicit MIPS GOT dispatch, branch delay slots, and unaligned lwl/lwr loads.",
   "sha256": "b2aaea85e36b1a8faa77321d81b1cd4bad4d127c47ac0aed7553c34c06998a30",
-  "source": "New original"
+  "source": "New original",
+  "states": 1645,
+  "guide": "fcf75718157d36219f6dad29989baf5f9d17a793705efb621b30a2ddee90b4ef",
+  "moves": 9,
+  "chip": "MIPS BE"
  },
  {
   "id": "D108",
@@ -1415,7 +1832,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Little-endian MIPS (mipsel) powered DECstation workstations, Windows NT ARC MIPS systems, PlayStation 1/2/PSP consoles, and embedded gateways. Lifting Debian 12's unmodified mipsel libz.so exercises MIPS32r2 bitfield ext/ins, rotr, wsbh, and delay-slot branches in zero-import WebAssembly.",
   "sha256": "3e92d1e93008f55e0cc6974ce735d243379cd4146ed02398c969e2dff1f13c89",
-  "source": "New original"
+  "source": "New original",
+  "states": 54,
+  "guide": "4dde465eb3afe203f0cfed142c466497a9b334d18f43318d70be18ddca01753b",
+  "moves": 4,
+  "chip": "MIPS LE"
  },
  {
   "id": "D109",
@@ -1428,7 +1849,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Introduced by Intel in 1985 with the 80386, the 32-bit IA-32 (x86-32) architecture ran three decades of personal computers, servers, and embedded Linux systems. Alpine's x86 libz.so exercises 32-bit EBX-relative PIC thunks, cdecl stack frames, and R_386_GLOB_DAT/JMP_SLOT relocations.",
   "sha256": "8e9d70825bb5caba028ef3f58b5c531bf5f7c6df12945b517a36290cef6df19d",
-  "source": "New original"
+  "source": "New original",
+  "states": 56,
+  "guide": "18b1437c48536ecaeebd763d18290e8b9dc3534c5e065ecce4aa05286c1c6c5f",
+  "moves": 9,
+  "chip": "PowerPC BE"
  },
  {
   "id": "D110",
@@ -1441,7 +1866,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Sun Microsystems launched 64-bit UltraSPARC V9 in 1995 to power Enterprise servers, Ultra workstations, and carrier telecom systems. Lifting Debian Ports sparc64 libz.so executes live big-endian SPARC V9 SAVE/RESTORE register-window spills, 2047-byte stack bias frames, annulled branch delay slots, and R_SPARC_* GOT/PLT bindings.",
   "sha256": "e5844b50cf94259a4633a710ee045a44befcacecda88e058962ce4a726ac4991",
-  "source": "New original"
+  "source": "New original",
+  "states": 121,
+  "guide": "76f74fb5bbbf4b66b3dab58b79e17300b2d9e3445483b63eac9801fe8d8e8454",
+  "moves": 4,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D111",
@@ -1454,7 +1883,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Designed from UC Berkeley RISC principles, 32-bit SPARC V8 powered classic Sun SPARCstation workstations and radiation-hardened LEON flight processors aboard ESA and NASA spacecraft. Debian's archived 32-bit sparc libz.so tests genuine 32-bit register windows, Y-register multiplies, and big-endian PIC thunks.",
   "sha256": "885bf0a5a6b8fc51b9c3b0936794a81edfa2bbb2611f4134dbbe73f804540c49",
-  "source": "New original"
+  "source": "New original",
+  "states": 33,
+  "guide": "3947fec429347a9a0197b4d471f10814c3ab9175e30cdf5bbcc1ce8f7a312814",
+  "moves": 7,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D112",
@@ -1467,7 +1900,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Digital Equipment Corporation's 64-bit Alpha AXP (1992) held world speed records for nearly a decade across AlphaStation workstations, Tru64 UNIX, OpenVMS, and Windows NT Alpha. Lifting Debian Ports alpha libz.so executes native Alpha GP-relative GOT addressing, unaligned ldq_u/ext*/ins*/msk* byte synthesis, and conditional cmov pipelines.",
   "sha256": "95cd413e78a970e1151aff096c5398812935fd9a93509effb87ebc7af08d0fcf",
-  "source": "New original"
+  "source": "New original",
+  "states": 71,
+  "guide": "52adbaef7b737c91141732bcc6a6ae42e10d01508ef9a5681dc5ae48590302b9",
+  "moves": 6,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D113",
@@ -1480,7 +1917,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Written by Julian Seward in 1996, bzip2 pairs block-sorting Burrows-Wheeler Transform (BWT) with Move-To-Front encoding and multi-table Huffman coding to compress source tarballs and genomic data far more tightly than classic DEFLATE. Here Alpine's unmodified libbz2.so runs live in zero-import WebAssembly.",
   "sha256": "80ac90204ac211c68612465d334cc065d039efb69035a6ed44acb6fdceca4e43",
-  "source": "New original"
+  "source": "New original",
+  "states": 21,
+  "guide": "e0ae43c76a3af67394854736396a9dcf5f1b6a5bdd4676e5282eef015f5c684b",
+  "moves": 5,
+  "chip": "x86-64"
  },
  {
   "id": "D114",
@@ -1493,7 +1934,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Built around Igor Pavlov's LZMA2 range-coding dictionary compressor and Lasse Collin's XZ container format with ECMA-182 CRC64 integrity checks, liblzma distributes Linux kernels, Debian/Arch packages, and firmware archives worldwide. Lifting Alpine's 37,618-instruction liblzma.so exercises .init_array CRC table setup and deep LZMA2 matchfinders in zero-import WebAssembly.",
   "sha256": "2afec015ac56f14ffb4c548af7ea281adf594b2fc464e29cd7104b06eb5b46c6",
-  "source": "New original"
+  "source": "New original",
+  "states": 24,
+  "guide": "b0a22b6763bfe59836d9fee18e5380b6830f3d5a76309e82eeb95b18bd8cbe5c",
+  "moves": 4,
+  "chip": "x86-64"
  },
  {
   "id": "D115",
@@ -1506,7 +1951,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Written in 1992 by Jean-loup Gailly and Mark Adler for the GNU Project using the LZ77 and Huffman DEFLATE algorithm, gzip (RFC 1952) became a foundational Unix compression utility for archives and HTTP web transfer. Here an unmodified static ARM64 Alpine Linux ELF64 executable runs directly inside the browser.",
   "sha256": "4c1176d9bbbbd1692aa6165e02d4e38cfcd786e7ff3e4c82b8ace2ad1da4426e",
-  "source": "New original"
+  "source": "New original",
+  "states": 29,
+  "guide": "05fc29dbb2c022420b453c4143ee7565ef7490519871e4302c12aa0b1f8fc302",
+  "moves": 7,
+  "chip": "ARM64"
  },
  {
   "id": "D116",
@@ -1519,7 +1968,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Daniel J. Bernstein designed ChaCha20 as a high-speed ARX stream cipher standardized for TLS 1.3 and WireGuard in RFC 8439 and widely deployed via libsodium. Yann Collet's xxHash is one of the fastest non-cryptographic hash algorithms in production systems, used across Zstandard, Linux filesystems, and database engines.",
   "sha256": "abd5c88357b52b316cd06e63cb3f55fb73a2ba0c679915dcb5a64ad434ef82c0",
-  "source": "New original"
+  "source": "New original",
+  "states": 2205,
+  "guide": "681d0f56b9ce0a6b2e0fb958dff0ecba214f9005bcb7a93a9e92ead3c93aed44",
+  "moves": 9,
+  "chip": "x86-64"
  },
  {
   "id": "D117",
@@ -1532,7 +1985,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Launched by Silicon Graphics in July 1993 with a MIPS R4000/R4400 big-endian RISC CPU, IndyCam video camera, and Newport graphics, the cobalt-indigo SGI Indy brought IRIS GL and early OpenGL 3D workstations into animation studios, universities, and game developers worldwide. SGI workstations hosted Jurassic Park visual effects, Toy Story production tools, and the original Nintendo 64 SDK.",
   "sha256": "2b5548859ec91be9b6760ec06b7c48c17cf292e90b312e6c8dea1b45baad63cf",
-  "source": "New original"
+  "source": "New original",
+  "states": 329,
+  "guide": "0218aa8fff2ddfe801cdb85d73dec642a6cbe3db084aab3715c936a4cfd7a6ac",
+  "moves": 9,
+  "chip": "MIPS BE"
  },
  {
   "id": "D118",
@@ -1545,7 +2002,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Unveiled by Steve Jobs and NeXT in October 1988 inside Hartmut Esslinger's matte-black one-foot magnesium cube with Paul Rand's four-color logo, the NeXTcube paired a 25 MHz Motorola 68030, Motorola DSP56001 signal processor, and a razor-sharp 2-bit 4-shade MegaPixel Display PostScript screen. In December 1990 at CERN, Tim Berners-Lee wrote the world's first web browser and HTTP server on a NeXTcube.",
   "sha256": "c9c5008bb162b94d56c2f6693eec74a65019a8d38c6dbb361e9cc897e71e7cb4",
-  "source": "New original"
+  "source": "New original",
+  "states": 1045,
+  "guide": "77adc7aa8d0011dd8b02fa732f8299f14b64bc45144b383a82a3d2be1c8c943b",
+  "moves": 5,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D119",
@@ -1558,7 +2019,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Introduced by Sun Microsystems in April 1989 in a compact platinum-grey pizza-box enclosure, the SPARCstation 1 popularized the open 32-bit big-endian SPARC RISC ISA with circular register windows, SBus expansion, and GX 2D/3D hardware acceleration. SPARCstations anchored 1990s Unix networking, academic research labs, and the early Internet backbone.",
   "sha256": "3e7295ace453ff04dc9f810b712232e69cca804b3c8caf5c7d7e076525e8df90",
-  "source": "New original"
+  "source": "New original",
+  "states": 262,
+  "guide": "87209f45ce22fe5d6ee89a44b0096b3bdcd735a466f1cc60dbcc4176b49cea13",
+  "moves": 5,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D120",
@@ -1571,7 +2036,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Introduced by Digital Equipment Corporation in 1992, the 64-bit Alpha AXP RISC architecture set clock-speed records throughout the 1990s in AlphaStation workstations, DEC 3000 servers, and Cray T3D/T3E supercomputers running Tru64 UNIX, OpenVMS, and Windows NT Alpha. Alpha pioneered clean 64-bit register design with hardwired $zero and MVI multimedia instructions.",
   "sha256": "5bddf02ee413e7ad6904089f57a57d4e2bba1d0e399481a1af9f36210a2b69d0",
-  "source": "New original"
+  "source": "New original",
+  "states": 81,
+  "guide": "192549a005390be42470c7ed844567938b990ccb7fa166fdd31be2eda067fbe2",
+  "moves": 6,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D121",
@@ -1584,7 +2053,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Launched by Hewlett-Packard in early 1994 as an ultra-slim desktop RISC workstation, the HP 9000 Model 712 Gecko introduced the PA-7100LC processor with the industry's first built-in multimedia SIMD extensions (MAX-1). PA-RISC powered HP-UX engineering CAD labs, telecommunications switches, and enterprise servers across three decades.",
   "sha256": "403f71f00a8cd1e3abbfe7e55d6a5bc83067bb8a59f7dca98ce551b79aaa35a4",
-  "source": "New original"
+  "source": "New original",
+  "states": 43,
+  "guide": "93623f610ec5d9874cd73a92963b92188388e61454e1c3716438cc9483bb293e",
+  "moves": 4,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D122",
@@ -1597,7 +2070,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Unlike Big-Endian PowerPC Macs and AIX servers, the 1995 IBM RS/6000 40P, Motorola PowerStack, and Windows NT 3.51/4.0 PowerPC workstations ran the PowerPC 601/604 in bi-endian Little-Endian mode under the PowerPC Reference Platform (PReP) specification, relying on hardware byte-swizzling instructions (lwbrx/stwbrx) for PCI compatibility.",
   "sha256": "c6f0481ebce084724fa2a0d7edc79f45e92fc3f3613ca3d2ad2fa1bb0adb234d",
-  "source": "New original"
+  "source": "New original",
+  "states": 759,
+  "guide": "9a01ff5a72991b3f29ea38a211dd6b017d94d41a087ddc09c0e0e18b4d2e067f",
+  "moves": 8,
+  "chip": "PowerPC BE"
  },
  {
   "id": "D123",
@@ -1610,7 +2087,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Released by Sun Microsystems in 1998 with dual 64-bit UltraSPARC II processors and the Creator3D FFB2+ framebuffer, the purple-accented Ultra 60 brought 64-bit Solaris 7, VIS multimedia SIMD instructions, and massive UPA bus bandwidth to visual effects studios, CAD teams, and Internet infrastructure worldwide.",
   "sha256": "e1e56edd3b6e02872a742c511d4442c1e0208d8726ce62d4989ee2f703529226",
-  "source": "New original"
+  "source": "New original",
+  "states": 65,
+  "guide": "df98e6651e6268691517b146f2baa74dd3df638aeebbf74753cda6a4ebff39c6",
+  "moves": 6,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D124",
@@ -1623,7 +2104,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "From 1994 to 2006, Apple transitioned the Macintosh from Motorola 68k to the AIM alliance's RISC PowerPC family: starting with the NuBus Power Mac 6100 (PPC 601), advancing through the translucent Blue & White G3 (PPC 750) and the acrylic G4 Cube with 128-bit AltiVec SIMD, and culminating in the 64-bit dual-processor Power Mac G5 tower.",
   "sha256": "bea7bf3c4b34269d249026e39f6b0c6fc4b6d7c924d801ccad38b1b37626823b",
-  "source": "New original"
+  "source": "New original",
+  "states": 53,
+  "guide": "8c3879cef9cb38e54097206eb4eab724a50c283addfcb1026bcf16dd2ab98872",
+  "moves": 6,
+  "chip": "PowerPC BE"
  },
  {
   "id": "D125",
@@ -1636,7 +2121,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Unveiled by Apple on January 24, 1984, the original Macintosh brought a bitmapped graphical user interface, mouse, QuickDraw graphics, and Desk Accessories to mainstream personal computing on a 7.83 MHz Motorola 68000. Its Mac OS Toolbox dispatched system calls through unimplemented 0xAxxx 'A-line' 68k exception traps to pack an entire GUI OS into 64 KB of ROM.",
   "sha256": "17a2f484e6dc2748f114dd01ae8aad3650d4dcb9b510b461bf81d10a79bfbfd1",
-  "source": "New original"
+  "source": "New original",
+  "states": 300,
+  "guide": "883d9450af4eee8a3739b0b7ccf63dd1c1d3e760fa0767e39034ae00546c6798",
+  "moves": 8,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D126",
@@ -1649,7 +2138,11 @@ window.JANUS_PROGRAMS = [
   "era": "1960s",
   "history": "Announced by IBM on April 7, 1964, the System/360 mainframe family introduced the concept of an enduring Instruction Set Architecture spanning compatible machines from small business models to scientific supercomputers. Paired with the IBM 2250 vector CRT display and light pen, it defined enterprise computing and lives on today in IBM Z (s390x).",
   "sha256": "6b724922908cd3b4a5f98f89e44852d752c65bf38175c488a14af0a43c88f9d3",
-  "source": "New original"
+  "source": "New original",
+  "states": 9,
+  "guide": "d13ee83dc613cef9bd9b5f7f0a73f3f57633eb40f45c0edbb121a13ad198a288",
+  "moves": 4,
+  "chip": "s390x"
  },
  {
   "id": "D127",
@@ -1662,7 +2155,8 @@ window.JANUS_PROGRAMS = [
   "era": "1960s",
   "history": "IBM's 64-bit big-endian z/Architecture (s390x) evolved directly from the 1964 System/360 mainframe line, preserving big-endian byte order and rock-solid enterprise reliability for financial and government workloads. User-space ELF64 binaries compiled for s390x run natively on Linux on IBM Z.",
   "sha256": "586c3abd2bd0618596c911d565af308b311c3fefbda78aa3e0395a5c7f9b19a9",
-  "source": "Retained"
+  "source": "Retained",
+  "chip": "s390x"
  },
  {
   "id": "D128",
@@ -1675,7 +2169,11 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Linux's x86-64 (AMD64) port, introduced in 2001 ahead of AMD's Opteron silicon, defined a clean register-based SYSCALL ABI (SYS_read, SYS_write, SYS_exit) that now powers the vast majority of cloud servers and developer workstations. Static ELF64 binaries carry zero dynamic-linker dependencies and speak straight to the kernel.",
   "sha256": "f21d986436fd9a8da417d7648b98da31c55b56b0ed9db8d34a6bcd6e2dd80fbb",
-  "source": "New original"
+  "source": "New original",
+  "states": 219,
+  "guide": "c8a089827c1625a34d7d619dd7f63a85e4b65ff7fc5c2f64fc01f01a3cee9f93",
+  "moves": 7,
+  "chip": "x86-64"
  },
  {
   "id": "D129",
@@ -1688,7 +2186,11 @@ window.JANUS_PROGRAMS = [
   "era": "2010s",
   "history": "Introduced by Arm in 2011 with ARMv8-A, the 64-bit AArch64 ISA redesigned ARM with 31 general-purpose 64-bit registers and clean fixed-width encodings, now powering Apple Silicon, smartphones, and cloud servers. ChaCha20, designed by Daniel J. Bernstein in 2008 and standardized in RFC 7539, is a fast ARX stream cipher securing modern TLS and WireGuard.",
   "sha256": "a8ff7c73dfb28b0489a11a5bdbc48bedeef8e41e938a071f03f368104b40f543",
-  "source": "New original"
+  "source": "New original",
+  "states": 19,
+  "guide": "181d64216407db145f518eed40576ca8859fb1e31f6832218ff2d098d7d936a6",
+  "moves": 3,
+  "chip": "ARM64"
  },
  {
   "id": "D130",
@@ -1701,7 +2203,11 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "Introduced by Digital Equipment Corporation in 1970, the 16-bit PDP-11 minicomputer featured an orthogonal eight-register ISA and unified UNIBUS memory-mapped I/O. At Bell Labs in the early 1970s, Ken Thompson and Dennis Ritchie developed both the C programming language and Research Unix (culminating in 1975/1979 Unix V7) on PDP-11 hardware.",
   "sha256": "f7d513d85c5bfcd9a25559c631b10fb59e6341c0fb9444777543d6a8166e361d",
-  "source": "New original"
+  "source": "New original",
+  "states": 68,
+  "guide": "6a2b7874571019efd5b2e667fca0af41fcf9ed2d829cb2a38ff7f2f6d3c0db5d",
+  "moves": 3,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D131",
@@ -1714,7 +2220,11 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "Introduced in 1975 as the flagship UNIBUS minicomputer with 22-bit addressing and high-speed cache, the DEC PDP-11/70 ran Research Unix V7 at Bell Labs alongside real-time laboratory data acquisition under DEC RT-11 (.SAV) and multi-user industrial control under RSX-11M (.TSK).",
   "sha256": "f1340c59a9f955f365fb8a9e8df6f22d2264bbd7f703379e019a665be61e498d",
-  "source": "New original"
+  "source": "New original",
+  "states": 460,
+  "guide": "a832c12b3498914a14a44683e9774efc48ef5d6d7c244e4086dd9cacb5d04499",
+  "moves": 6,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D132",
@@ -1727,7 +2237,11 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "Created by Gary Kildall at Digital Research in 1974, CP/M-80 established the first portable microcomputer operating system ABI via BDOS CALL 0005h and standard .COM programs at 0100h across S-100 machines like the Altair 8800, IMSAI 8080, and Z80 portables like the Kaypro II.",
   "sha256": "67ecf7a8513176cacb101ab742fc9c1f9ddfdce0a50bee26a7a785975eb60962",
-  "source": "New original"
+  "source": "New original",
+  "states": 40,
+  "guide": "2f72028ec77c6aba788a193c420d35304c4ad34d5ea4b58b1b94b04e05e44b85",
+  "moves": 3,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D133",
@@ -1740,7 +2254,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Built in London on the 32-bit ARM710T, Psion's 1997 Series 5 pioneered the EPOC32 microkernel and E32Image executable format with an acclaimed sliding mechanical keyboard, evolving into Symbian OS powering the Nokia 9210 Communicator and hundreds of millions of smartphones.",
   "sha256": "0f5bfff50dc6112221646d93aa363fc8659cc5fc12a690bb52be22300e4b5649",
-  "source": "New original"
+  "source": "New original",
+  "states": 35,
+  "guide": "af48eea3e7ba6f0e5d0dd4fa8ed9f2d8ccfacbe17c644544a79cc40b6a0252e8",
+  "moves": 7,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D134",
@@ -1753,7 +2271,11 @@ window.JANUS_PROGRAMS = [
   "era": "Undated",
   "history": "Before PE32 unified 32-bit Windows, PC desktop computing evolved through 16-bit Windows 3.1 Program Manager (NE executables), Windows 98 SE with its gradient title bars, Quick Launch taskbar, and VxD drivers (LE), and IBM OS/2 Warp 4 Workplace Shell with WarpCenter (LX).",
   "sha256": "028c8d1631aa440a351bd29896ba26ea192175fc0436cfb0881a133256e46a83",
-  "source": "New original"
+  "source": "New original",
+  "states": 133,
+  "guide": "2b81f395b39ac7cb6260ab858be8f688fa593e294612b68c160207fda82c5b38",
+  "moves": 5,
+  "chip": "x86-64"
  },
  {
   "id": "D135",
@@ -1766,7 +2288,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "The 1990s produced visionary alternatives to mainstream desktop UNIX: Bell Labs Plan 9 unified every device and window into the 9P filesystem under rio, BeOS (preserved today by Haiku) pioneered pervasive multithreading and low-latency media kits, and early Linux 1.2.13 booted compact i386 OMAGIC/QMAGIC a.out binaries.",
   "sha256": "0018416a551496951efe9f220d83e22d3bb193bc81e290e8cbba0f672e98f578",
-  "source": "New original"
+  "source": "New original",
+  "states": 86,
+  "guide": "8d3c5761f45bd88850e6c95fa03170e1dab89ecde51b5dbe6d07511a5e52f861",
+  "moves": 4,
+  "chip": "x86-64"
  },
  {
   "id": "D136",
@@ -1779,7 +2305,11 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Enterprise infrastructure of the 1990s relied on specialized kernel module formats engineered for years of uninterrupted uptime: IBM AIX PowerPC XCOFF32 (0x01DF) extensions, Novell NetWare Ring-0 NetWare Loadable Modules (.NLM), and Microware OS-9/68k ROMable real-time modules ($4AFC) running inside VMEbus laboratory and factory racks.",
   "sha256": "ebc457712db12b37182bd19a03f378e73cc4482adabcbdaa01d6b2e3dc3493c9",
-  "source": "New original"
+  "source": "New original",
+  "states": 37,
+  "guide": "234e8e5741ca204a7c7d70cb1b663948f47f38eac4d7b43559c9e751bae374e5",
+  "moves": 6,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D137",
@@ -1792,7 +2322,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Dominating Japanese personal computing throughout the 1980s and 1990s with over 18 million systems shipped, NEC's x86-based PC-9801 series introduced crisp 640x400 24.8 kHz uPD7220 GDC displays capable of high-resolution Kanji text alongside rich Yamaha FM sound boards prized by composers and game studios.",
   "sha256": "70b99ba6587bd28d72bdb84b9402a1ebdfbe34aa5615041309fb14ba8892f4b3",
-  "source": "New original"
+  "source": "New original",
+  "states": 167,
+  "guide": "4dfb360e76fe78f12afd1d13af315e96e25b1ff8f5e8b7401e5055945ad437ec",
+  "moves": 8,
+  "chip": "x86-64"
  },
  {
   "id": "D138",
@@ -1805,7 +2339,11 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "Designed by Seymour Cray and first installed at Los Alamos National Laboratory in 1976, the Freon-cooled Cray-1 pioneered hardware vector registers (eight 64-element 64-bit registers V0-V7) and vector chaining inside an iconic circular C-shaped chassis ringed by padded vinyl seating that doubled as power-supply enclosures.",
   "sha256": "755d9d0ec19bbdde6141adcdabbf84cbc5ea7b49609bf73c4feedf8104e28e69",
-  "source": "New original"
+  "source": "New original",
+  "states": 355,
+  "guide": "765f6068022e3697766a54c641cb5b6c22ad4236d05982e568f9dec64453efbc",
+  "moves": 7,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D139",
@@ -1818,7 +2356,11 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "Built at Xerox PARC in Palo Alto in March 1973 by Chuck Thacker, Butler Lampson, Alan Kay, Bob Metcalfe, and colleagues, the Xerox Alto introduced the modern personal computer paradigm in one machine: a portrait bit-mapped display with BitBlt overlapping windows, WYSIWYG Bravo editing, Smalltalk-76, a 3-button mouse, 3 Mbps Ethernet, and the 1974 networked 3D dungeon shooter Maze War.",
   "sha256": "8ff34e5d82a2c10f76e8e60415d939351e2bff4bf1f37d407c4a590f904fe5bf",
-  "source": "New original"
+  "source": "New original",
+  "states": 1672,
+  "guide": "ca7c48812014b3f0c5db2ee69177eb40de74b4e9448605058279da0a520bda1f",
+  "moves": 7,
+  "chip": "RISC-V 64"
  },
  {
   "id": "D140",
@@ -1831,7 +2373,8 @@ window.JANUS_PROGRAMS = [
   "era": "1970s",
   "history": "",
   "sha256": "e011ded687c3d806d3139334a637d2c3fb63b95b02469ee3158d9c0f5c97edbe",
-  "source": "Retained"
+  "source": "Retained",
+  "chip": "VAX"
  },
  {
   "id": "D141",
@@ -1844,12 +2387,16 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Nintendo's original Game Boy debuted in April 1989, designed by Gunpei Yokoi around a power-efficient Sharp SM83 8-bit CPU and a four-shade reflective green LCD. By prioritizing battery life, ruggedness, and great software over raw color specs, it sold over 118 million units across the Game Boy and Game Boy Color line.",
   "sha256": "865ff0dffae712343532172e8f0ed9f8d792a636bea266823e994c5d0a51729e",
-  "source": "New original"
+  "source": "New original",
+  "states": 837,
+  "guide": "2c843509f15c9a41ce352867ff7029aea87284f06aad62aac228383a2819832f",
+  "moves": 17,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D142",
   "key": "snes_65c816_mode7_spc700",
-  "title": "Bat Cave input traces",
+  "title": "Bat Cave",
   "isa": "65C816 + SPC700",
   "category": "Featured",
   "mode": "Recorded cases",
@@ -1857,7 +2404,8 @@ window.JANUS_PROGRAMS = [
   "era": "1990s",
   "history": "Launched in Japan as the Super Famicom in November 1990 and as the Super Nintendo Entertainment System in 1991, Nintendo's 16-bit flagship paired a 16-bit WDC 65C816-derived Ricoh 5A22 CPU with the versatile S-PPU and Ken Kutaragi's Sony SPC700/S-DSP sampled sound chip.",
   "sha256": "f2f5480439211c8e6c979ec2473a3667820f4ad4e8eeab9fb618162897073a58",
-  "source": "Retained"
+  "source": "Retained",
+  "chip": "65C816 + SPC700"
  },
  {
   "id": "D143",
@@ -1870,7 +2418,11 @@ window.JANUS_PROGRAMS = [
   "era": "1980s",
   "history": "Released as the Sega Mark III in 1985 and Sega Master System worldwide in 1986, Sega's 8-bit Z80 console paired a 32-color VDP and TI SN76489 PSG with an optional 9-channel Yamaha YM2413 FM synth chip, later miniaturized into the backlit 4,096-color Sega Game Gear handheld in 1990.",
   "sha256": "af1aec1285d1dda4712e0740417d6d4d0df34ad0528d50c35361af8e3b29426d",
-  "source": "New original"
+  "source": "New original",
+  "states": 136,
+  "guide": "12cd64db7e13d5462732b68d5600d082cc7c34e119539eeb1b2d2d14de107924",
+  "moves": 9,
+  "chip": "ARM Thumb"
  },
  {
   "id": "D144",
@@ -1883,6 +2435,10 @@ window.JANUS_PROGRAMS = [
   "era": "2000s",
   "history": "Nintendo's GameCube (2001) and its backward-compatible successor the Wii (2006) shared an IBM PowerPC Gekko/Broadway architecture paired with ArtX/ATI's Flipper and Hollywood GX fixed-function graphics pipelines. Famous for its compact lunchbox handle and mini-DVD discs, the GameCube prioritized clean hardware efficiency and crisp 60 fps 3D.",
   "sha256": "dc08a101c045e5f6e457cad86a6450c04a0218c9f2f91008248d24a58b43bb65",
-  "source": "New original"
+  "source": "New original",
+  "states": 925,
+  "guide": "f40de19fbece2955f705a9bbfc67cc9cc5b1e5cbdcf8c69209c7406cf0423ae1",
+  "moves": 9,
+  "chip": "PowerPC BE"
  }
 ];

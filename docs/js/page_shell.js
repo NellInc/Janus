@@ -761,7 +761,7 @@
     const sampleNames = matchingBuiltins.map((b) => b.key).join(", ") || "Supported via universal lifter";
     const demoKey = ISA_DEMO_MAP[isa.id] || "directx_9_10_11_12";
     const demoTab = document.querySelector(`.wasm-tab[data-wasm="${demoKey}"]`);
-    const demoTitle = (demoTab && demoTab.textContent) ? demoTab.textContent.trim() : demoKey;
+    const demoTitle = demoTab?.dataset.label || demoKey;
     archDetailEl.innerHTML = `
       <h3>${isa.name}</h3>
       <p class="prose-sm">ISA identifier <code>${isa.id}</code> (${isa.era}). ${matchingBuiltins.length} built-in showcase binar${matchingBuiltins.length === 1 ? "y" : "ies"} in the live registry.</p>

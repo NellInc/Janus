@@ -45,3 +45,59 @@
 .program-reference [hidden]{display:none}
 .program-reference .verify-btn{color:#0b1726;border:1px solid #c1ccd4;background:#fff;font-size:1rem;min-height:44px;padding:6px 12px;cursor:pointer}
 #verify-fallback{padding:.75rem 0;user-select:all}
+
+/* Program picker. Keep the frame footprint stable while the artwork loads. */
+.demo-browser .wasm-tabs{grid-template-columns:repeat(auto-fit,minmax(min(324px,100%),1fr));max-height:min(55vh,460px);overscroll-behavior:contain}
+.demo-browser .wasm-tab{display:flex;gap:14px;align-items:center;padding:10px;border-radius:6px;line-height:1.35;scroll-margin-block:8px}
+.wasm-tab .view{width:88px;height:55px;flex-shrink:0;display:grid;place-items:center;white-space:pre-line;text-align:center;font:600 .77rem/1.5 var(--font-mono);color:#ffba8a;background:#0b1726;overflow:hidden;border-radius:3px}
+.wasm-tab img{display:block;image-rendering:pixelated;width:100%;height:100%}
+.wasm-tab strong,.wasm-tab small{display:block}
+.wasm-tab strong{font-size:1rem;font-weight:650}
+.wasm-tab small{font-size:.8rem;font-weight:500;color:#46576b;margin-top:4px}
+.wasm-tab[aria-pressed=true] small{color:#cde7ff}
+.wasm-tab[aria-pressed=true] .view{outline:1px solid #496078}
+#demo-position{font-variant-numeric:tabular-nums}
+#program-view,.demo-browser{scroll-margin-top:80px}
+.demo-browser button:disabled{cursor:default}
+.hero-quick-chip.flight-link{color:#ffc496;border-color:#b58357}
+.hero-quick-chip.flight-link:hover{color:white}
+@media(max-width:560px){
+  .demo-browser .wasm-tab{gap:10px;padding:8px}
+  .wasm-tab .view{width:72px;height:45px;font-size:.7rem}
+  .wasm-tab strong{font-size:.94rem}
+  .wasm-tab small{font-size:.755rem}
+  #demo-drawer .demo-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #demo-drawer .demo-filters input{grid-column:1/-1}
+  #demo-drawer .demo-filters select{font-size:1rem;padding-left:8px}
+  #demo-prov-pills{display:none}
+  #demo-drawer .demo-pill-bar{margin-block:10px;flex-wrap:wrap}
+  #demo-type-pills{display:flex;flex-wrap:wrap;gap:6px}
+  #demo-type-pills button{min-height:40px;padding:7px 9px}
+}
+
+/* Container measurements also apply during the first paint after fullscreen. */
+.hero-inner{container-type:inline-size}
+.hero h1{overflow-wrap:anywhere}
+@supports (width:1cqi){
+  .hero h1{font-size:min(clamp(3.5rem,6.6vw,6.6rem),15cqi)}
+  @media(max-width:720px){.hero h1{font-size:min(clamp(2.7rem,13.2vw,4.6rem),15cqi)}}
+}
+.hero-quick-chip{min-height:40px}
+.hero-quick-chip:focus-visible,.reading-link:focus-visible{outline:3px solid #ffbc8c;outline-offset:3px}
+.arch-list{grid-template-columns:minmax(0,1fr)}
+.arch-item{min-width:0;overflow-wrap:anywhere}
+.cat-filters-right{min-width:0;max-width:100%}
+.cat-filters-right :is(input,select){min-width:0;max-width:100%}
+@media(max-width:720px){
+  .hero-quick-chip{min-height:44px}
+  .hero-actions a{justify-content:center}
+}
+
+@media(max-width:720px){
+  .hero-quick-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:410px}
+  .hero-quick-label{grid-column:1/-1}
+  .hero-quick-chip{justify-content:center;text-align:center;padding:5px 4px;line-height:1.3}
+}
+@media(max-width:370px){
+  .hero-quick-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
