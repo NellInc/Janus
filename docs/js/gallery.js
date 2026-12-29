@@ -13,14 +13,14 @@
   let group = "", active, visible, observer, previewTask;
   function loadPreviews(){
     if(previewTask)return;
-    previewTask=fetch("data/previews.json").then(response=>{
+    previewTask=fetch("data/previews.json?v=3").then(response=>{
       if(!response.ok)throw Error("Previews unavailable");
       return response.json();
     }).then(rows=>{
       for(const p of programs){
         const entry=rows[p.number];
         if(!entry)continue;
-        if(entry.image?.startsWith("data:image/png;base64,")){
+        if(/^data:image\/(png|webp);base64,/.test(entry.image)){
           const img=new Image(88,55);img.src=entry.image;img.alt="";
           p.button.querySelector(".view").append(img);
         }else if(entry.text)p.button.querySelector(".view").textContent=entry.text;
@@ -33,7 +33,7 @@
     p.number = index;
     ids.set(p.id, p);
     if (!legacy.has(p.key)) legacy.set(p.key, p);
-    p.term = [p.id, p.key, p.title, p.ref, p.isa, p.chip, p.category, p.era, p.mode, p.source]
+    p.term = [p.id, p.key, p.title, p.system, p.topic, p.secondCPU, p.ref, p.isa, p.chip, p.category, p.era, p.mode, p.source]
       .join(" ").toLowerCase().replaceAll("_", " ");
     const b = document.createElement("button");
     b.type = "button";
@@ -45,10 +45,10 @@
     const view=document.createElement("span"), label=document.createElement("span");
     const line=document.createElement("strong"), detail=document.createElement("small");
     view.className="view";view.setAttribute("aria-hidden","true");
-    line.textContent=p.title;
+    line.textContent=p.topic ? p.system+" · "+p.topic : p.title;
     const note=p.mode==="Handheld" ? "Handheld" : p.moves ? p.moves+(p.moves===1?" move to win":" moves to win") :
       [50,54,88,89,142].includes(index)?"Live controls":"Inspect output";
-    detail.textContent=p.id+" · "+p.chip+" · "+note;
+    detail.textContent=p.id+" · "+p.chip+(p.secondCPU?" + "+p.secondCPU:"")+" · "+(p.topic?p.title:note);
     label.append(line,detail);b.append(view,label);
     b.addEventListener("click", () => {
       if (b.hidden) reset();
@@ -63,6 +63,11 @@
   legacy.set("turing_1940_bletchley_bombe", ids.get("D050"));
   window.JANUS_WASM_MODULES = Object.fromEntries(programs.map(p => [p.id, {title:p.title, sha256:p.sha256}]));
 
+  for(const p of programs)if(p.studyDigest){
+    if(p.secondCPU)window.JANUS_WASM_MODULES[p.id+"-comparison"]={title:p.secondCPU+" / "+p.topic,sha256:p.secondDigest};
+    window.JANUS_WASM_MODULES[p.id+"-study"]={title:p.topic,sha256:p.studyDigest};
+  }
+
   function toggle(open) {
     drawer.hidden = !open;
     browse.setAttribute("aria-expanded", String(open));
@@ -76,7 +81,13 @@
     const terms = search.value.toLowerCase().trim().split(/[\s_]+/);
     visible = programs.filter(p => {
       const include = (!group || group === p.mode) && terms.every(t => p.term.includes(t)) &&
-        filters.every(k => !field(k).value || (k==="isa"?p.chip:p[k]) === field(k).value);
+        filters.every(k => {
+          const value=field(k).value;
+          if(!value)return true;
+          if(k!=="isa")return p[k]===value;
+          if(value==="paired")return Boolean(p.secondCPU);
+          return p.chip===value||p.secondCPU===value;
+        });
       p.button.hidden = !include;
       return include;
     });
@@ -101,7 +112,9 @@
     filter();
   }
   for (const k of filters) {
-    for (const text of [...new Set(programs.map(p => k==="isa" ? p.chip : p[k]))].sort()) field(k).add(new Option(text, text));
+    const names=programs.flatMap(p => k==="isa" ? [p.chip,p.secondCPU].filter(Boolean) : [p[k]]);
+    if(k==="isa")field(k).add(new Option("Compare CPUs ("+programs.filter(p=>p.secondCPU).length+")","paired"));
+    for (const text of [...new Set(names)].sort()) field(k).add(new Option(text, text));
     field(k).addEventListener("change", filter);
   }
   for (const [k, container, label] of [["source","demo-prov-pills","All origins"],["mode","demo-type-pills","All types"]]) {
@@ -154,7 +167,7 @@
       ".layout,body>main{display:block;width:100%;padding:18px 0 0;margin:auto}",
       "body>main{padding:18px}header button{margin:0}#title,#heading{margin-top:4px}",
       "header{position:static}body{display:flow-root;min-height:0}",
-      "header>div::before{content:'" + (doc.getElementById("verify") ? "137 originals" : "8 retained builds") + "';margin-right:auto;color:#cde7ff;font-weight:600;font-size:.9rem}",
+      "header>div::before{content:'" + (doc.getElementById("verify") ? "137 studies + puzzles" : "8 retained builds") + "';margin-right:auto;color:#cde7ff;font-weight:600;font-size:.9rem}",
       "@media(max-width:335px){header>div::before{display:none}}"
     ].join("\n");
     doc.head.append(style);
@@ -228,11 +241,11 @@
     active = p;
     for (const row of programs) row.button.setAttribute("aria-pressed", String(row === p));
 
-    byId("wasm-module-title").textContent = p.title + " · " + p.chip + " · " + (p.states ? p.states.toLocaleString("en-US")+" states" : "Retained");
+    byId("wasm-module-title").textContent = (p.system || p.title) + " · " + p.chip + " · " + (p.states ? p.states.toLocaleString("en-US")+" puzzle states" : "Retained");
     byId("program-page").href = path;
-    byId("program-page").textContent=retained ? "Open reference" : "Open player";
+    byId("program-page").textContent=retained ? "Open reference" : "Open puzzle";
     byId("state-page").href = retained ? "collection/index.html#retained" : "source-coverage/index.html#" + p.id;
-    byId("state-page").textContent = retained ? "Rebuild and check" : "Explore states";
+    byId("state-page").textContent = retained ? "Rebuild and check" : "Puzzle states";
     const canonical = new URL(location.pathname, location.href);
     canonical.hash = link;
     byId("permalink").value = canonical.href;
@@ -242,10 +255,10 @@
     byId("wasm-module-history").textContent = p.history ? "From the earlier gallery: " + p.history : "";
     byId("wasm-module-instructions").textContent = retained ?
       "Open the reference to compare recorded cases and inspect the module credits." :
-      "This is a new program. Compare its guest C source, move trace and reachable states using the controls above.";
-    byId("wasm-sha").textContent = "WebAssembly SHA-256 " + p.sha256;
+      "The download here is the companion puzzle. The study player includes a separate ROM, WebAssembly file and native comparison.";
+    byId("wasm-sha").textContent = (retained ? "WebAssembly" : "Puzzle") + " SHA-256 " + p.sha256;
     downloadFor(p);
-    frame.title = p.title + " · controls and verification";
+    frame.title = (p.topic || p.title) + " · controls and verification";
     if (!frame.hasAttribute("src")) frame.src = path;
     else frame.contentWindow.location.replace(new URL(path, location.href).href);
     filter();

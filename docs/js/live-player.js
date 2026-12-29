@@ -356,7 +356,10 @@
       session=new AbortController();
       const id=Number(doc.location.hash.slice(1)), p=programs[id];
       if(!p)return;
-      if(cards)window.JANUS_HINTS(doc,p,cards.find(c=>c.id===id),session.signal);
+      if(cards){
+        window.JANUS_HINTS(doc,p,cards.find(c=>c.id===id),session.signal);
+        window.JANUS_STUDY?.(frame,doc,p,session.signal);
+      }
       else if([90,127,140].includes(id))window.JANUS_INSPECT(doc,id,session.signal);
       else if(choices[id]){
         const {signal}=session;

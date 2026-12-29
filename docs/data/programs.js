@@ -15,7 +15,10 @@ window.JANUS_PROGRAMS = [
   "states": 586,
   "guide": "29d7b37942d65caa20a4c800ff177223678518a32f7de6bd1c4ed858727c0d70",
   "moves": 13,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Direct3D pipeline",
+  "topic": "Four sample patterns",
+  "studyDigest": "131fa9cf960c7edbde581924d64afabf1e19b7132e8b5285cdf19df152922a1a"
  },
  {
   "id": "D001",
@@ -32,7 +35,10 @@ window.JANUS_PROGRAMS = [
   "states": 149,
   "guide": "864e11a4ab4ab3ddfbf6267a9996f6b320535e707dc6502d5d2e70d34d5ad519",
   "moves": 11,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "PlayStation 5",
+  "topic": "Depth bounds",
+  "studyDigest": "0a669fca092a62afd1fae520ce2af00a60bf178e5ba4b2050cf8164682c8cba7"
  },
  {
   "id": "D002",
@@ -49,7 +55,10 @@ window.JANUS_PROGRAMS = [
   "states": 186,
   "guide": "6bd7f9f1b30f2d57647a9527b7eb491c2bec3da9ade7d199c3b5fd19a3b85fa5",
   "moves": 6,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "PlayStation 4",
+  "topic": "Material response",
+  "studyDigest": "2bd872cb8e47a643734231fa6ae6fd3dfad5d74c9f0bbdb07a87999c8ff83656"
  },
  {
   "id": "D003",
@@ -66,7 +75,10 @@ window.JANUS_PROGRAMS = [
   "states": 9799,
   "guide": "986bf6f1aab620f3703abfaf458e9c29b04c3ebdc90cd64fed1633d4363348ae",
   "moves": 9,
-  "chip": "PowerPC BE"
+  "chip": "PowerPC BE",
+  "system": "PlayStation 3",
+  "topic": "Vertex stream",
+  "studyDigest": "337e4a89240f6e902e53a6e51bd66196c633d9524f1c82ab7f92092f4a6feedc"
  },
  {
   "id": "D004",
@@ -83,7 +95,10 @@ window.JANUS_PROGRAMS = [
   "states": 178,
   "guide": "f52bc1340c9d08b781290ac9847587cdff519a256db2afd5795d76451be84c9f",
   "moves": 12,
-  "chip": "MIPS LE"
+  "chip": "MIPS LE",
+  "system": "PlayStation 2",
+  "topic": "Vector transforms",
+  "studyDigest": "d29bd9449b98efec36cf8fe32e17a0eab841a0eb5bcd13cbb8d3e1aa8f54cf10"
  },
  {
   "id": "D005",
@@ -100,7 +115,10 @@ window.JANUS_PROGRAMS = [
   "states": 596,
   "guide": "818f92cedb0234064843a07bf7fdafc55700d44fbcc25be931aaa037c2439364",
   "moves": 10,
-  "chip": "MIPS LE"
+  "chip": "MIPS LE",
+  "system": "PlayStation",
+  "topic": "Fixed-point perspective",
+  "studyDigest": "ce05485138234168bd850d775b2389a37cd64d4a1fcbef60d47721060f8eb091"
  },
  {
   "id": "D006",
@@ -117,7 +135,10 @@ window.JANUS_PROGRAMS = [
   "states": 3698,
   "guide": "d573af09cf9dc5f93e5cf785a15dcccb468b3a71b401459bad4a017c3f38e46e",
   "moves": 14,
-  "chip": "MIPS LE"
+  "chip": "MIPS LE",
+  "system": "PSP",
+  "topic": "Swizzled texture",
+  "studyDigest": "70b2dbeb534c63b0b6680862923666627830be0496d36063eaed1efbb14810d1"
  },
  {
   "id": "D007",
@@ -134,7 +155,10 @@ window.JANUS_PROGRAMS = [
   "states": 1133,
   "guide": "b9b5947f24bd55762ebdc3fe4db0c351cc34afaadc1e10c0785686c0ae68bb64",
   "moves": 16,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Xbox One / Series",
+  "topic": "Tiled lighting",
+  "studyDigest": "2deb1d2a44f576a42d929b8fc723e8e182ed79f8a579a81f0bfd84cec586ea3b"
  },
  {
   "id": "D008",
@@ -151,7 +175,10 @@ window.JANUS_PROGRAMS = [
   "states": 970,
   "guide": "a017096eeb30d4d2e8efede425b6d5374a6dc818e8560d36ae13ccd070ccd9c3",
   "moves": 7,
-  "chip": "PowerPC BE"
+  "chip": "PowerPC BE",
+  "system": "Xbox 360",
+  "topic": "Four-tap resolve",
+  "studyDigest": "fedf9004e11fdb0a7de4eae9f5f2b932495a25781d5ae26dbb7661c38668f5ef"
  },
  {
   "id": "D009",
@@ -168,7 +195,10 @@ window.JANUS_PROGRAMS = [
   "states": 2527,
   "guide": "d95de80be59a59c695bb580e6bff16cf8efd44e760670eaca0c3b9567627b260",
   "moves": 10,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Xbox",
+  "topic": "Two texture stages",
+  "studyDigest": "5eb4c25f7b141955466f084a8f94dba1871d9c05e030ad29ce9763d1a176f04d"
  },
  {
   "id": "D010",
@@ -185,7 +215,10 @@ window.JANUS_PROGRAMS = [
   "states": 238,
   "guide": "b401c834eb114b71a7d1160392d6f717b266c78d95eadb87eceaa42c047ffa00",
   "moves": 7,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "Switch 2",
+  "topic": "Depth clusters",
+  "studyDigest": "84fa5097f0c59cb4ad0edf4e5f5925bf12998acc0266660a052cd8e8a25fd8aa"
  },
  {
   "id": "D011",
@@ -202,7 +235,10 @@ window.JANUS_PROGRAMS = [
   "states": 8703,
   "guide": "93307ca4789fa8c33ef29969ccfba66c4a882f28e2fe35c69182304f911e4333",
   "moves": 9,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "Switch",
+  "topic": "Block-linear surface",
+  "studyDigest": "377e9bea6d5eb0508ff09b8fdb3cb0e64e0392e1eca218ce7d80748d02699122"
  },
  {
   "id": "D012",
@@ -219,7 +255,10 @@ window.JANUS_PROGRAMS = [
   "states": 1588,
   "guide": "e0949fa6674c938f5133cb8fdb054e307b1c08b6bb928e43a28a41cc8b61fa91",
   "moves": 11,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Nintendo DS",
+  "topic": "Dual-screen transfer",
+  "studyDigest": "5b10809dcf600c6658a25cdc37c37b6cfe61fc8a958053af2c705f9a54bd8008"
  },
  {
   "id": "D013",
@@ -236,7 +275,10 @@ window.JANUS_PROGRAMS = [
   "states": 1047,
   "guide": "402593f74da04a049e41fc9358bea578c634679222fd69cfe277fa848fabafd4",
   "moves": 12,
-  "chip": "PowerPC BE"
+  "chip": "PowerPC BE",
+  "system": "GameCube / Wii",
+  "topic": "Texture combiner",
+  "studyDigest": "049585f9b8a0441e490b839a8fbff6c52898cdceb341b239a465920ce033ed62"
  },
  {
   "id": "D014",
@@ -253,7 +295,10 @@ window.JANUS_PROGRAMS = [
   "states": 2507,
   "guide": "f4d137a8d0ee81ebed41ea592e4d853f85f44976be46d0897de2daf827666520",
   "moves": 11,
-  "chip": "MIPS BE"
+  "chip": "MIPS BE",
+  "system": "Nintendo 64",
+  "topic": "Perspective correction",
+  "studyDigest": "2867bc2ccf0b518261c4ebd65b59224eaaf1c3ef4ecf18993070575f37dce337"
  },
  {
   "id": "D015",
@@ -270,7 +315,12 @@ window.JANUS_PROGRAMS = [
   "states": 59,
   "guide": "dd876137706a8ae9d711e0e50fe13965f38262817213226428fc455090797dae",
   "moves": 8,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Super Nintendo",
+  "topic": "Affine raceway",
+  "studyDigest": "38d24c3c9f4657b7bac3d2f0f7a0c8d45009e95d60ae684746bfb4536525956b",
+  "secondCPU": "6502",
+  "secondDigest": "ce6a261f299b8925fbf8de4ccd388cde19245be1dbe03df2752b91f7d6aa1f64"
  },
  {
   "id": "D016",
@@ -287,7 +337,12 @@ window.JANUS_PROGRAMS = [
   "states": 361,
   "guide": "4e6d86075286a0054efe024eca0ae9cafb936fafd1b58d65f18c352ff2691a60",
   "moves": 17,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "NES",
+  "topic": "Pattern and attribute tables",
+  "studyDigest": "75f5607817c4352f82f79ad7b4f5927283ec6134e443d1903344afae2a01a23e",
+  "secondCPU": "6502",
+  "secondDigest": "af79f12a7df3933d8c82ebe2f40850f54b94fa6fa3c4a00cbb16a51551888162"
  },
  {
   "id": "D017",
@@ -304,7 +359,10 @@ window.JANUS_PROGRAMS = [
   "states": 295,
   "guide": "aa46c6e0f2054909876956addcc6c7b0f63d1a4580aabce02578bec45a540ad7",
   "moves": 12,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Virtual Boy",
+  "topic": "Stereo disparity",
+  "studyDigest": "6bbfd2fd83951cf0ac0e64cb276238036c9bbf8fe0855d0b935ae8c4736fced1"
  },
  {
   "id": "D018",
@@ -321,7 +379,10 @@ window.JANUS_PROGRAMS = [
   "states": 357,
   "guide": "2f5b310e732fc734a2a298b6564b9d68661646cbb647f83a5a33a10ed676ecf5",
   "moves": 8,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Dreamcast",
+  "topic": "Tile binning",
+  "studyDigest": "064f15c6eba7758bf443388ba4951ac238a4e5e5e16cbbc88dd19f906c1e558e"
  },
  {
   "id": "D019",
@@ -338,7 +399,10 @@ window.JANUS_PROGRAMS = [
   "states": 607,
   "guide": "5aa1014685c442b647fe1d3bd38bd093395ea91fc357f3e4428097df36a3c0fd",
   "moves": 11,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Saturn",
+  "topic": "Distorted sprites",
+  "studyDigest": "e7534f745ed13a8f691c61aff6f52ee57e5b821dfc8cd26ac9bccd709bcec8ab"
  },
  {
   "id": "D020",
@@ -355,7 +419,12 @@ window.JANUS_PROGRAMS = [
   "states": 54,
   "guide": "b27075c5599e2855c5f286a32878a7354fecb1eec735ab73be7a0ef7aafe047d",
   "moves": 8,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Mega Drive",
+  "topic": "Line scroll",
+  "studyDigest": "ab49f19e2b402d53c8dcc79fea8e5167611a923bd5d87732c7b66a2df6bf8570",
+  "secondCPU": "68000",
+  "secondDigest": "3e42dec8db7040b151b5d5a23274c60b663cdb9e0c23d1aaed8f3b703b5b1c68"
  },
  {
   "id": "D021",
@@ -372,7 +441,12 @@ window.JANUS_PROGRAMS = [
   "states": 288,
   "guide": "4bb1c78b7ff15174ef85abe0bcb9ed6bf5862c8afb815abe7b97a5fc46e963d7",
   "moves": 6,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Master System / Game Gear",
+  "topic": "Planar tile mixer",
+  "studyDigest": "3c96fd244905585c0113190808b645103763d4a145880911d6e0a5f4250b4db4",
+  "secondCPU": "Z80",
+  "secondDigest": "dc6f7be7a4ba7fafad33730bbe7c0329032607c05bc305f6a0f97622365e7b04"
  },
  {
   "id": "D022",
@@ -389,7 +463,10 @@ window.JANUS_PROGRAMS = [
   "states": 185,
   "guide": "2c1caa6ded1e94b90cf356c660d43ea990b69b0f2fa74d1ec194a5659415562d",
   "moves": 4,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Acorn Archimedes",
+  "topic": "Barrel shifter",
+  "studyDigest": "8b91e8cf74fcc71145a8d9946f47874ceb4c85b85d574e7dd68e8136c761c760"
  },
  {
   "id": "D023",
@@ -406,7 +483,12 @@ window.JANUS_PROGRAMS = [
   "states": 1173,
   "guide": "c051812d75fe667ec924ea3745b12d6070111472cfa2e59ec4508080043543b7",
   "moves": 8,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "PalmPilot",
+  "topic": "Stylus digitiser",
+  "studyDigest": "ba1b843b0c2d7c3e9a6e88dbb1d23e1071bbfca44b8afe0c68d1291e7336813f",
+  "secondCPU": "68000",
+  "secondDigest": "fdfd7fa89861fee9c20f7fa1f5eb8159752db53c9970e626a8a3d08b50c20c66"
  },
  {
   "id": "D024",
@@ -423,7 +505,10 @@ window.JANUS_PROGRAMS = [
   "states": 172,
   "guide": "a1bb7aba7d70089375835713a51a4e9d9ba7524c3ffd91eb0006caca79c19f37",
   "moves": 3,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Pocket computers",
+  "topic": "Orientation transform",
+  "studyDigest": "e3fbde04ba5cfd78528817ee35b1e8e6228f84bfb3c99fb187a383c3743210c2"
  },
  {
   "id": "D025",
@@ -440,7 +525,10 @@ window.JANUS_PROGRAMS = [
   "states": 136,
   "guide": "8d9a804b2063656a8c0c0e3bc96bb1fb83aa38a926f1f15b6a72af10a0ed3e49",
   "moves": 5,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "3DO",
+  "topic": "Cel projection",
+  "studyDigest": "ce0ea1c29e5325d16ee248740af6bf9db668fc87f197a2bd2ce4b4d3c2dcd5cd"
  },
  {
   "id": "D026",
@@ -457,7 +545,12 @@ window.JANUS_PROGRAMS = [
   "states": 6134,
   "guide": "c4e73bc3b2570c058ada20fca8332dd8528c0d5f52ff6dc5faa1ffd8d2ad2cd6",
   "moves": 9,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Atari Jaguar",
+  "topic": "Phrase blitter",
+  "studyDigest": "6fe43e60098bf36883d1ecdb394aa9047b8a135b7cf31119d21dfe43765d18d6",
+  "secondCPU": "68000",
+  "secondDigest": "16ee25aa5bf1f85490729752fb1005e089086baa4c7c4b6b569db3e9515ada46"
  },
  {
   "id": "D027",
@@ -474,7 +567,10 @@ window.JANUS_PROGRAMS = [
   "states": 495,
   "guide": "f48206827345526ad90ac34506c807b206a331353731a0a13e2f18d76a1607bd",
   "moves": 7,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "CD-i",
+  "topic": "Differential colour",
+  "studyDigest": "5159ed4abe22baec4abb29c7d7d83a2cba46202d89794223b57b61c2280341ff"
  },
  {
   "id": "D028",
@@ -491,7 +587,10 @@ window.JANUS_PROGRAMS = [
   "states": 2223,
   "guide": "f8c1ed8527a7ae74e662eb57a1ea0a8c0ed4bb7e814f688d270b052ac9ca5483",
   "moves": 9,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "PocketStation",
+  "topic": "Dot matrix",
+  "studyDigest": "ec6f31141002b2accc63f6e1e4f9edfbd7a498dfe317da1b293bd9e50fde54b1"
  },
  {
   "id": "D029",
@@ -508,7 +607,10 @@ window.JANUS_PROGRAMS = [
   "states": 1016,
   "guide": "1805d98fda15745ea9c8ceca3645cd6c4785aeb0798d9290b1d72e0436e37d49",
   "moves": 9,
-  "chip": "PowerPC BE"
+  "chip": "PowerPC BE",
+  "system": "Pippin",
+  "topic": "Fixed-point zoom",
+  "studyDigest": "f319bf8672b6af9a2b95a5d60f24a5507cbba4bb6076929817dc42ffc136b8f6"
  },
  {
   "id": "D030",
@@ -525,7 +627,12 @@ window.JANUS_PROGRAMS = [
   "states": 1238,
   "guide": "43e53c7e784f0c07c22e86ec3f61cf01738a01c4ee716862e24318ab6a0e0abc",
   "moves": 8,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Amiga",
+  "topic": "Copper colour bars",
+  "studyDigest": "2c7e1e17207cb7e5650ef88394ed16cdb2c77f4af29751257fd59053b7c5b8df",
+  "secondCPU": "68000",
+  "secondDigest": "afca909d480e0ec7d12a80537ff277c96ed69851692be9a314db57b977e61856"
  },
  {
   "id": "D031",
@@ -542,7 +649,12 @@ window.JANUS_PROGRAMS = [
   "states": 709,
   "guide": "72a2df72b847a8c482b68bfb8b3897759c1d50a181d9a336e62282cbd1ef7508",
   "moves": 12,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "MSX2",
+  "topic": "Sprite priority",
+  "studyDigest": "3545d7e4ac1a988231b37b71060da7ca1b9139fb143cbc35c8ab115cda7f841d",
+  "secondCPU": "Z80",
+  "secondDigest": "ccb70b382cf7cdec86c630a88ac47d289be7b3c62fbe255577550d8521f214dc"
  },
  {
   "id": "D032",
@@ -559,7 +671,12 @@ window.JANUS_PROGRAMS = [
   "states": 645,
   "guide": "05fa455da37ee1e603b63ad4dfc93977ffe7ff71491a9a290f03ad95247eb5c6",
   "moves": 16,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "PC Engine",
+  "topic": "Banked tile map",
+  "studyDigest": "b67b2835e6ac5bc3d1b9bdf00551905bfcaed44abe8d6fa95cffa0fed99ae955",
+  "secondCPU": "6502",
+  "secondDigest": "f435310d74d8c1bba24ba1d86ba578e38c8998326cde850dea402429d69b2269"
  },
  {
   "id": "D033",
@@ -576,7 +693,12 @@ window.JANUS_PROGRAMS = [
   "states": 72,
   "guide": "6550262ad1c8a6d91f4625ddee4e7c52c053e7a452034e62cc3d474cf14c7698",
   "moves": 7,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "BBC Micro",
+  "topic": "Interleaved graphics",
+  "studyDigest": "1240d92129424bf2639c21adb4100fee625b6bbeca7c708d9981db7387e6bef2",
+  "secondCPU": "6502",
+  "secondDigest": "1d98d78d9dca0555ce28fde4b61298be11b97e9d3d351abdf65a5a42a1d34a84"
  },
  {
   "id": "D034",
@@ -593,7 +715,12 @@ window.JANUS_PROGRAMS = [
   "states": 317,
   "guide": "85be8d8ded96dcf7a96a8581748cddef5eedd47bd2b95c4a3ce78688071c9beb",
   "moves": 9,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "ZX Spectrum",
+  "topic": "Attribute clash",
+  "studyDigest": "dd3924cbf487f93aa1ea967ca7d07863a4bb584b366c36bd0ac9a2d4325ef0d0",
+  "secondCPU": "Z80",
+  "secondDigest": "3fa74cd2235cb459d7da8a99960ca22a380cfc525422f42e38e5ea06963d0323"
  },
  {
   "id": "D035",
@@ -610,7 +737,12 @@ window.JANUS_PROGRAMS = [
   "states": 423,
   "guide": "474209640c8409495d4975228ea3e2fc7bf9ebf7a653cf5e31e0793415b0751a",
   "moves": 11,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Amstrad CPC",
+  "topic": "Packed colour",
+  "studyDigest": "a01b9ac51c1c2300c28116ac5c3ebfc9e73f349a0c3a858d7265af5e685f3765",
+  "secondCPU": "Z80",
+  "secondDigest": "1e151569d3ec22cd282d0b62135c1ccbed3eebc8b87cd7f3f3dabc78f3409187"
  },
  {
   "id": "D036",
@@ -627,7 +759,12 @@ window.JANUS_PROGRAMS = [
   "states": 165,
   "guide": "2733339722817c719dce67485d13a5e478181c813a9aad005de96921adc4462f",
   "moves": 12,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Sharp X68000",
+  "topic": "Layer priority",
+  "studyDigest": "5074aa3d3e4274d5f9bd78da5846775ec1b1b425b4e15b6d8eb870bb4031bdf3",
+  "secondCPU": "68000",
+  "secondDigest": "d0c8ce7cd0f872fdca892e808f317c0729c0cab71e49da3c0e7fbf6be0cf2940"
  },
  {
   "id": "D037",
@@ -644,7 +781,12 @@ window.JANUS_PROGRAMS = [
   "states": 2058,
   "guide": "a7480bc189cbbaad5aa45f566c0e700ebd8d4756023d26a5b9cf68cd383b9e97",
   "moves": 12,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Apple II",
+  "topic": "Half-dot phase",
+  "studyDigest": "a1cf26a100e17afca55ed5bbd46b0f0c5f8e3e8a8b6ee0ef015428b0f73fc5b0",
+  "secondCPU": "6502",
+  "secondDigest": "f3a3528456fa57c2198ae5f1c4254a4ebf6001ad7a22c570888962c2d1f5d866"
  },
  {
   "id": "D038",
@@ -661,7 +803,12 @@ window.JANUS_PROGRAMS = [
   "states": 50,
   "guide": "475c1fbf9fe63c9848cd8f27eda86d86d22d09833806f0f3dcfa326f9d2d5933",
   "moves": 4,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Atari ST",
+  "topic": "Shifter planes",
+  "studyDigest": "568506b05a6c08cf835dcaa8de510e41864c67da9dfb69942ffa181ec5b0cc0d",
+  "secondCPU": "68000",
+  "secondDigest": "e3061ff21bf5aa502247e39b2d2756b2fd57113e1cb4f25cd365dced43c69c5e"
  },
  {
   "id": "D039",
@@ -678,7 +825,12 @@ window.JANUS_PROGRAMS = [
   "states": 527,
   "guide": "59ddb4ab1fbb85809f5292f661f743003b43e8a849684829f72228e200fc8c21",
   "moves": 9,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Commodore 64",
+  "topic": "Raster sprite reuse",
+  "studyDigest": "dd7e9baeb657202c728ce0c102ec097f89e27e9cca5c394d1f4f0156e7bbedd4",
+  "secondCPU": "6502",
+  "secondDigest": "76e770d1a6722f6523f8670051f001e1694a332a4a22fc22d3a5f5cfd5d2f5ef"
  },
  {
   "id": "D040",
@@ -695,7 +847,12 @@ window.JANUS_PROGRAMS = [
   "states": 113,
   "guide": "e25414fb9ea1e433d50a4446a81ef077399df5d54ac5a1a05e19ff2691806b43",
   "moves": 8,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Atari VCS",
+  "topic": "Reflected playfield",
+  "studyDigest": "71c548b0bbdc9815f9fdc58f5c283ab2480dfca11b23fed3924ae3b2037bd8e8",
+  "secondCPU": "6502",
+  "secondDigest": "40db1071fae43a0d528f219b9276215aa95de6917ea303cb1b9c1acac2350d42"
  },
  {
   "id": "D041",
@@ -712,7 +869,10 @@ window.JANUS_PROGRAMS = [
   "states": 106482,
   "guide": "eed12a2c5b8be5cdcbd5ec7d72e99abd33898348a83e4d51c295f72fc2c69406",
   "moves": 11,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Super FX",
+  "topic": "Triangle span fill",
+  "studyDigest": "8c7c7f6ba5067c9b59964856061e616bbb43dd4930d6e723790fcc020b7acb39"
  },
  {
   "id": "D042",
@@ -729,7 +889,10 @@ window.JANUS_PROGRAMS = [
   "states": 154082,
   "guide": "148ece7fda333cdbe1732b1a4725d0f50ca2b92d9133941ae7a29dab542089d1",
   "moves": 12,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Vectrex",
+  "topic": "Vector deflection",
+  "studyDigest": "dff1a1efd2c44bcb21131c43c56a96ff92007edc549e435d21a4de5655b77a1a"
  },
  {
   "id": "D043",
@@ -746,7 +909,12 @@ window.JANUS_PROGRAMS = [
   "states": 209,
   "guide": "7f6566241ff453147299baa823022fdc3b0a56cf7e7ac8e98aa2981e7db1bfb9",
   "moves": 6,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "IBM PC",
+  "topic": "CGA line banks",
+  "studyDigest": "ad4dac746c6b42c454a54f0fe16c0e5ddb0ac96162cb8a62c10e9a85e1f4e5f0",
+  "secondCPU": "i386",
+  "secondDigest": "1461f5f660c72db018cbd27cf55fb3496e012d2f8a0e30b27645bc5a334b8e20"
  },
  {
   "id": "D044",
@@ -763,7 +931,10 @@ window.JANUS_PROGRAMS = [
   "states": 515,
   "guide": "c45e99efb0d5c3bf16b9ac5bc108155e1526b3605c14ad840731c758a4a03084",
   "moves": 11,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Game Boy Advance",
+  "topic": "Object affine matrix",
+  "studyDigest": "f1186180fd8da0b3c44bc22f9bd4521ef9ae3cff689ac3d8dab3fa12747a3495"
  },
  {
   "id": "D045",
@@ -780,7 +951,12 @@ window.JANUS_PROGRAMS = [
   "states": 589,
   "guide": "7d2f94ddd615d7a4c944342f646d73488583c8554e66d3043f8cea5f73621153",
   "moves": 11,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Neo Geo",
+  "topic": "Sprite strips",
+  "studyDigest": "523adfb10312d705a73cc8869994fe82ccbfc1cb0dd77243f9e6b220cd486f95",
+  "secondCPU": "68000",
+  "secondDigest": "209638ebd680d0cb17c5b9efc0dc70116c25ba8d82935366dc034fa06a3d14a5"
  },
  {
   "id": "D046",
@@ -797,7 +973,12 @@ window.JANUS_PROGRAMS = [
   "states": 182,
   "guide": "e4462ea08973714dd2befa6020d445c6d8c161091aa3413ac982e0f7c9d7c75f",
   "moves": 22,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Game Boy",
+  "topic": "Four-shade scroll",
+  "studyDigest": "0a872bc0b74e58b52f37d7d0dc0523bab657d6897c832203cce49184b5199191",
+  "secondCPU": "Z80",
+  "secondDigest": "72d8c6520dfe747bd0bc621e47d32e8716f3abbf4b3cbc035e608e07c94ffc38"
  },
  {
   "id": "D047",
@@ -814,7 +995,12 @@ window.JANUS_PROGRAMS = [
   "states": 2489,
   "guide": "bd27ec16f957cb0e846d2721b48f88f45d0a16f5bfc73a5a05c5e0b1649303fb",
   "moves": 20,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "DOS software 3D",
+  "topic": "Column renderer",
+  "studyDigest": "4afec73aab7884e47c5e890467931a7e11a27ee52f4838903cd550200f6ee229",
+  "secondCPU": "i386",
+  "secondDigest": "430f3b96c9e71b59f52350513a8706d65f08d037cb44d98b120fc2f3b18c0b12"
  },
  {
   "id": "D048",
@@ -831,7 +1017,10 @@ window.JANUS_PROGRAMS = [
   "states": 120,
   "guide": "d93d09030adfafa50bf220a4d69c1ebf6b85ec32776e3b8a574818be8f8a0959",
   "moves": 5,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "OpenQASM",
+  "topic": "Interference paths",
+  "studyDigest": "4388439f009562806d4a66709f767e0c89f132cfd5b9525785c136e27bd025f7"
  },
  {
   "id": "D049",
@@ -848,7 +1037,10 @@ window.JANUS_PROGRAMS = [
   "states": 36,
   "guide": "37022b26bfa76252fbd6e9f74a76bbb2481c18dd353ed84656a8684b9c468897",
   "moves": 3,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Surface code",
+  "topic": "Parity defects",
+  "studyDigest": "94c2efba45d4680e591c702470a40dfd2569bf526c2c6079e41acbc55ea4af59"
  },
  {
   "id": "D050",
@@ -879,7 +1071,10 @@ window.JANUS_PROGRAMS = [
   "states": 118,
   "guide": "d4ef4b4e7fed15ad9b683bcffd0bbcb9e5c9ef62ed64e1d435bbe721f997b877",
   "moves": 3,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Setun",
+  "topic": "Balanced ternary",
+  "studyDigest": "30114294a90eb967ab46f32872d7bc246ffdcb565acc0604ff62dc1b08d621b3"
  },
  {
   "id": "D052",
@@ -896,7 +1091,10 @@ window.JANUS_PROGRAMS = [
   "states": 225,
   "guide": "12371f4ed16e2a614b918132f74d0e5d095097141d0c5ac1511a03a1e6034f57",
   "moves": 4,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Pendulum",
+  "topic": "Reversible arithmetic",
+  "studyDigest": "7835d053cf148cafe58fe7c601c5ab512e7029a37b4b96eb2308d81b79159387"
  },
  {
   "id": "D053",
@@ -913,7 +1111,10 @@ window.JANUS_PROGRAMS = [
   "states": 62,
   "guide": "368b6ba8ac5e01a90f744db6798648e16be1b0077325a4c50bc7d0e76d5f5a8b",
   "moves": 6,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Spiking network",
+  "topic": "Integrate and fire",
+  "studyDigest": "a3e24df7996b38ccfd5957ef3a98cdd5b196fce16f1f29f9c001d92f82a87111"
  },
  {
   "id": "D054",
@@ -944,7 +1145,10 @@ window.JANUS_PROGRAMS = [
   "states": 105,
   "guide": "206aaef8e5b7679be53a5313ce7bfb8fee6f1ac4d5db954df997ea9325d78ce3",
   "moves": 3,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Analytical Engine",
+  "topic": "Decimal carry train",
+  "studyDigest": "3246b1145193b3397e80212cfd3104f8ce6e7b3c0bb46891e83fefea3a7dd495"
  },
  {
   "id": "D056",
@@ -961,7 +1165,10 @@ window.JANUS_PROGRAMS = [
   "states": 118,
   "guide": "74a103ce9b0bbe610d7d580a2a821181d899589a27ae2756739dfaa729ec205c",
   "moves": 5,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "iAPX 432",
+  "topic": "Object bounds",
+  "studyDigest": "eb29893e2c08493329cb0bf819589dcc4ff8992cf69c5ba7d12771507b570916"
  },
  {
   "id": "D057",
@@ -978,7 +1185,10 @@ window.JANUS_PROGRAMS = [
   "states": 31,
   "guide": "fccbe645520505f350dc3aae34d700bbd2e57de1356d669dc92069bf809d0563",
   "moves": 4,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Symbolics",
+  "topic": "Tagged objects",
+  "studyDigest": "e4ba20f620c69deb4b6da9e12f840dded4f21439a7a0478bdd1a118b90f62e66"
  },
  {
   "id": "D058",
@@ -995,7 +1205,10 @@ window.JANUS_PROGRAMS = [
   "states": 82,
   "guide": "7540c9f770f88f241d0eb97293b9fec5e638e2b57ee6babad1cab6d0dc16525f",
   "moves": 6,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Transputer",
+  "topic": "Channel rendezvous",
+  "studyDigest": "a6b448430555252139fe1a83819ab09780662aeb7b5eede8d04f2c38f1d96b21"
  },
  {
   "id": "D059",
@@ -1012,7 +1225,10 @@ window.JANUS_PROGRAMS = [
   "states": 87,
   "guide": "1f50fde91559c76933535036efd136c542bd8746bb50c635b837fff844414d34",
   "moves": 4,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Intel i860",
+  "topic": "Dual issue",
+  "studyDigest": "5deed45ddd84b814957886341dd0563c6dbccaeb1ab557a4fe127910fb36522a"
  },
  {
   "id": "D060",
@@ -1029,7 +1245,10 @@ window.JANUS_PROGRAMS = [
   "states": 34,
   "guide": "ed040cc83cdcb9fdef607b00fa180b9bdf2eb7c0591e811d9e1bdcc0e95a5937",
   "moves": 3,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Connection Machine",
+  "topic": "Hypercube links",
+  "studyDigest": "e615ef599ab1a25b6c49d8006e2cfe1c515b50961b866518692bdc2cf64e59f3"
  },
  {
   "id": "D061",
@@ -1046,7 +1265,10 @@ window.JANUS_PROGRAMS = [
   "states": 149,
   "guide": "bf147627a5033d2e48621f988a46032a1b9b81aeded25e965dfefc1902aeceea",
   "moves": 7,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "MIL-STD-1750A",
+  "topic": "Command word",
+  "studyDigest": "614f21a37b264d996b909578aa67e7826cfc5a7fb43f86e9a47ec696ec5a57ed"
  },
  {
   "id": "D062",
@@ -1063,7 +1285,12 @@ window.JANUS_PROGRAMS = [
   "states": 104,
   "guide": "8701f606f277c41af56e6aa55469f7b2a1c15353a7f35f80b4be48bb892563b8",
   "moves": 9,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "VAX",
+  "topic": "Bit-field extract",
+  "studyDigest": "e46e065f3771d5349424c2d55285d18e760da6d22d97f9ae97f7544a1969605a",
+  "secondCPU": "VAX",
+  "secondDigest": "5a7d1260d16322078350906b198d1049f728e05d3c893b9a3a39c4fbcd3de8c8"
  },
  {
   "id": "D063",
@@ -1080,7 +1307,10 @@ window.JANUS_PROGRAMS = [
   "states": 104,
   "guide": "0e9a376b3eb91285c80e6ebcd642e92cb23bf9ab7ac390ece74a2fe34a90fdaa",
   "moves": 5,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Itanium",
+  "topic": "Predicated bundles",
+  "studyDigest": "0907fd3098e46bef9593fbb390c530d38c4b14ec0135fb73158dc35d2d34e565"
  },
  {
   "id": "D064",
@@ -1097,7 +1327,10 @@ window.JANUS_PROGRAMS = [
   "states": 54,
   "guide": "70f5550fd46b1c7dca3982c7e94b0a9f05b7483ad4f88790f1d759a93ad3aa79",
   "moves": 5,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "PLC scan",
+  "topic": "Input image",
+  "studyDigest": "5b4625b1a3ad26c3377af214fe6754d6f4578a5be2554f80d4ee9d5e2d047c53"
  },
  {
   "id": "D065",
@@ -1114,7 +1347,10 @@ window.JANUS_PROGRAMS = [
   "states": 469,
   "guide": "8a13b4a095233b718e005d30cb5df4f113d03ed84894bb42509abe919a1016b9",
   "moves": 6,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "iCE40 FPGA",
+  "topic": "Look-up table",
+  "studyDigest": "7d4052ace6f31df5aa5dfdde472cef41e20a4ea783fb9fc0de09d86d12e7a6d7"
  },
  {
   "id": "D066",
@@ -1131,7 +1367,10 @@ window.JANUS_PROGRAMS = [
   "states": 80,
   "guide": "1e32b9f001d79076494e7188556fc6c22da5b6caee5e37feb6fd5d23991547f1",
   "moves": 3,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "GAL22V10",
+  "topic": "Product terms",
+  "studyDigest": "6f699e6ec84a8d0ef6eeea23a719c9eb2e150ad9e4b42ca3eae8675d68b842dc"
  },
  {
   "id": "D067",
@@ -1148,7 +1387,10 @@ window.JANUS_PROGRAMS = [
   "states": 17,
   "guide": "44bc54cae729623af67da11c7bad80e3b1655b9f9684545bca1f5418c06725c0",
   "moves": 8,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "8051",
+  "topic": "Three-wire handshake",
+  "studyDigest": "9fcba1714df87c87bcf7302e259ed07fc5689b5a24f844178ca921b5aac2eca3"
  },
  {
   "id": "D068",
@@ -1165,7 +1407,10 @@ window.JANUS_PROGRAMS = [
   "states": 23,
   "guide": "cab9eeda541aaca69118c939889623e24bfe070d8dfea81a07ef79fa607ef9f2",
   "moves": 4,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "TMS320 DSP",
+  "topic": "Quadrature mixer",
+  "studyDigest": "6bd5e46112adbb72d8300de4c658839b1753e7607756f20363384c69befe7784"
  },
  {
   "id": "D069",
@@ -1182,7 +1427,10 @@ window.JANUS_PROGRAMS = [
   "states": 148,
   "guide": "dc88ba79450c61058c3bd7dd9561c40bf952feae1516e9815bdf8b918e88162c",
   "moves": 8,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "ESP32",
+  "topic": "Radio time slots",
+  "studyDigest": "66996edf39c5b6179e393ba658cc8a77b46f4bcc4ddeff4418bdb9d1e2aa9343"
  },
  {
   "id": "D070",
@@ -1199,7 +1447,10 @@ window.JANUS_PROGRAMS = [
   "states": 97,
   "guide": "05a23ab2c3839a1d41f49e0dc8f0407c4d81938ee25bc4de720623ceeaa3ddd3",
   "moves": 6,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "AVR",
+  "topic": "PWM comparator",
+  "studyDigest": "cf81e48c3cbd580ae61dd4bf95f32dc5bef856a8b3467fb7696460a943c09161"
  },
  {
   "id": "D071",
@@ -1216,7 +1467,10 @@ window.JANUS_PROGRAMS = [
   "states": 338,
   "guide": "df34ec7f7e2241a0de0243b1425ee60343847a3bc665539e1d9a5446775a9af0",
   "moves": 7,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "PIC18",
+  "topic": "Stepper phases",
+  "studyDigest": "c69a2b6aac6d85c58da081b9ad9b9c60f9e0a1ff5589c2283b6197eddc2eaf0f"
  },
  {
   "id": "D072",
@@ -1233,7 +1487,10 @@ window.JANUS_PROGRAMS = [
   "states": 82,
   "guide": "de1b270be1523a4ffeff819653b1f120060eda9686e9b3218be7eddf30606992",
   "moves": 5,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "TriCore",
+  "topic": "Lockstep comparator",
+  "studyDigest": "e27cfd2e6df29cf4c89a7589c6022f8256be538918d0cc1b327d36e10382a1c7"
  },
  {
   "id": "D073",
@@ -1250,7 +1507,10 @@ window.JANUS_PROGRAMS = [
   "states": 127,
   "guide": "7be0060f1cb989df59f044591597f2eb0bb740abdf05a0c6721b3eddc4448fc8",
   "moves": 5,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "MSP430",
+  "topic": "Wake scheduling",
+  "studyDigest": "8ba3cd363f2bc0401de4f05af7099e103a9f7bbcbae3e857a8c25ae98ebb482e"
  },
  {
   "id": "D074",
@@ -1267,7 +1527,10 @@ window.JANUS_PROGRAMS = [
   "states": 452,
   "guide": "42b46704bcfe1f2688adf2f930b8c205bed0305736a889f91d579ec3d71a3b1a",
   "moves": 9,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "Bluetooth HCI",
+  "topic": "Command framing",
+  "studyDigest": "d235b0dc4c750fd99aee52e9ee64f3bea211c7412b68dd74ae548d275686dddf"
  },
  {
   "id": "D075",
@@ -1284,7 +1547,10 @@ window.JANUS_PROGRAMS = [
   "states": 250,
   "guide": "5e31e558346ee26f46deee231323180ccd0cc5228a47372a649d6f0b1d9dc03c",
   "moves": 5,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "OpenBMC",
+  "topic": "Page placement",
+  "studyDigest": "df25b6b30204247c421dc90fa962a6e46b990065c2cdd75985a0d6b03b37ac53"
  },
  {
   "id": "D076",
@@ -1301,7 +1567,10 @@ window.JANUS_PROGRAMS = [
   "states": 65,
   "guide": "7425d796ef93e6a9df6e6da3f7f3a07f412cd48b60e83b129160f950bd155a61",
   "moves": 5,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Frame interpolation",
+  "topic": "Motion blend",
+  "studyDigest": "3b0abd2802819e5d14672b0fc453a5b73fbb469cef04f56134a235b944e50dd9"
  },
  {
   "id": "D077",
@@ -1318,7 +1587,10 @@ window.JANUS_PROGRAMS = [
   "states": 108,
   "guide": "7fde6da2a74326316abc6a368772d242b7f24eb0eded8d728daa75704a85dc0f",
   "moves": 10,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "3dfx Voodoo 2",
+  "topic": "Scanline interleave",
+  "studyDigest": "1d966e83a2bae846d8840c94ceb5d2c2185df67169a635d9cb3c69adf6860782"
  },
  {
   "id": "D078",
@@ -1335,7 +1607,10 @@ window.JANUS_PROGRAMS = [
   "states": 97,
   "guide": "24759d9c5ef99a3c3ab9928740439ebff64d6ac37a4b01e178402c478e0ce088",
   "moves": 6,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "3D Blaster",
+  "topic": "Edge functions",
+  "studyDigest": "4e26869c432a98ec694788b340d9a32bf8e491d0fb81fda8bcb4c5892c8a534c"
  },
  {
   "id": "D079",
@@ -1352,7 +1627,10 @@ window.JANUS_PROGRAMS = [
   "states": 175,
   "guide": "a1ccad291418622e1e8481fc3773c7e9e8490430564daa0ea4c6ba934324215a",
   "moves": 4,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "MPEG decoder",
+  "topic": "Motion residual",
+  "studyDigest": "0408b9bedf25294c6af4eaec709839a8f5031601bb5e87e7b5441e12f60bb9f0"
  },
  {
   "id": "D080",
@@ -1369,7 +1647,10 @@ window.JANUS_PROGRAMS = [
   "states": 96,
   "guide": "8bfcca7b058a2a4029c6047aa82527cdcec83d5f71181fd2bfe64886ca69971f",
   "moves": 4,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "CUDA",
+  "topic": "Warp reduction",
+  "studyDigest": "57db55da02aeca00da1247fd96c2cc03613921989803c6663570bc68fa4ba558"
  },
  {
   "id": "D081",
@@ -1386,7 +1667,10 @@ window.JANUS_PROGRAMS = [
   "states": 291,
   "guide": "4c205ad7427d5d9401bf70f7111744f40ac40e355ed8404f657a5f89ab79ce68",
   "moves": 6,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "PhysX",
+  "topic": "Impulse response",
+  "studyDigest": "d0b8f4532fe6f9e19acbebaa9c23f65c5cd367b4ca8e160e005253ff4a3455c8"
  },
  {
   "id": "D082",
@@ -1403,7 +1687,10 @@ window.JANUS_PROGRAMS = [
   "states": 78,
   "guide": "88e5f77ae319ee4c52ea79b86ec48818ceff82d5e0d0b73419791770b7ab5064",
   "moves": 5,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "MT-32",
+  "topic": "Partial allocation",
+  "studyDigest": "029ba0e00fe7826cdd9b56dab2bf43792e64a8574a195b1ec53c7468b03597f7"
  },
  {
   "id": "D083",
@@ -1420,7 +1707,10 @@ window.JANUS_PROGRAMS = [
   "states": 629,
   "guide": "e5aebcbf69ca9ab97a34ec7bae56b982a27abf8d061373f5dec46059411e3a51",
   "moves": 8,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "AdLib OPL",
+  "topic": "Phase modulation",
+  "studyDigest": "f4f1cac9a0547e4be5d3626bc4e3f4ee5256361996c392d228efe974ab59c8ab"
  },
  {
   "id": "D084",
@@ -1437,7 +1727,10 @@ window.JANUS_PROGRAMS = [
   "states": 115,
   "guide": "bedc7a7829798b5d7bb6981fd8e7c88d54dc1fc0522e3eb05e0288ad2a5a0970",
   "moves": 5,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Gravis UltraSound",
+  "topic": "Loop interpolation",
+  "studyDigest": "89c2450887e23f65855ff920d7bb937e3aedc7583ec25a607b0d4b2caf2afd15"
  },
  {
   "id": "D085",
@@ -1454,7 +1747,10 @@ window.JANUS_PROGRAMS = [
   "states": 785,
   "guide": "d51dde1138304d3e000c2254f4054b7dfca72a926b4bdcdc22f570578978af11",
   "moves": 6,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "AWE32",
+  "topic": "Key and velocity zones",
+  "studyDigest": "675a1beb1dda594516f962fb36b3f7cddfa8a7e07a5c6cfef66370c4375075fe"
  },
  {
   "id": "D086",
@@ -1471,7 +1767,10 @@ window.JANUS_PROGRAMS = [
   "states": 657,
   "guide": "e4209f15414e52d7b5adde7ca327318c37225b2abd11cb37d4fbe555a7a5e9f1",
   "moves": 5,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "DX7",
+  "topic": "Six-operator cascade",
+  "studyDigest": "d525058bd9573f562d234a7c9ab152862fc07323dd28a80d30143ab103335d56"
  },
  {
   "id": "D087",
@@ -1488,7 +1787,10 @@ window.JANUS_PROGRAMS = [
   "states": 30,
   "guide": "48de47910f5b6e809b8c152b03995a81dbe8adc3ee70b62b79403bae39e7ae70",
   "moves": 5,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "FM-1",
+  "topic": "Envelope generator",
+  "studyDigest": "d74d53b56d6a9e9ff2522a3531408cb04da9985a07712e62645e7b873bdf7dbb"
  },
  {
   "id": "D088",
@@ -1547,7 +1849,10 @@ window.JANUS_PROGRAMS = [
   "states": 128,
   "guide": "64828483941b97c3379037a88d7d5a2aa24a82d9d9d911d318cd25ac6d2fc847",
   "moves": 4,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "SDL2 demoscene",
+  "topic": "Braided curves",
+  "studyDigest": "5e7f10a5adfcf8969b0c6920a5652e7984f8c7160884e4bd738c7bc83b7ad8dc"
  },
  {
   "id": "D092",
@@ -1564,7 +1869,10 @@ window.JANUS_PROGRAMS = [
   "states": 454,
   "guide": "eedd932bc506a59241c0f8cf691329eac039be66dfe49ebd37b68bea60ed41bc",
   "moves": 8,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Win64 compiler",
+  "topic": "Expression lowering",
+  "studyDigest": "a8d6fca4a8b6a8d28069b597f0f5312ff4cc2a3288f93f47aea373f7f4afcb15"
  },
  {
   "id": "D093",
@@ -1581,7 +1889,10 @@ window.JANUS_PROGRAMS = [
   "states": 30,
   "guide": "c28aa74d1810482e0fb8954d6c122f7217a8acfb209e272f98f612228e579af4",
   "moves": 5,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Mach-O utility",
+  "topic": "Base64 grouping",
+  "studyDigest": "368450f7213a15710266d7ea49df13244fded3ce7227585f8eade9915664b505"
  },
  {
   "id": "D094",
@@ -1598,7 +1909,10 @@ window.JANUS_PROGRAMS = [
   "states": 65,
   "guide": "7b3d72100352dc4f61c1845cb691873533de1211765f7ca62598752b05d7f349",
   "moves": 6,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Win64 x86",
+  "topic": "Little-endian records",
+  "studyDigest": "9a0dbc2f14939efa6c702721eb24735b6a0698fe63d6f22e9b8dac8f043f229e"
  },
  {
   "id": "D095",
@@ -1615,7 +1929,10 @@ window.JANUS_PROGRAMS = [
   "states": 161,
   "guide": "56818530c061375a06d0e9a9a65027a83ff791bc365414cc60f868feac242e1b",
   "moves": 5,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "Windows ARM64",
+  "topic": "Line scanner",
+  "studyDigest": "1111b3d01d7545d5a925cec8136e4ba8f95bf730bb06a0fd29276f04ff6146c2"
  },
  {
   "id": "D096",
@@ -1632,7 +1949,10 @@ window.JANUS_PROGRAMS = [
   "states": 9,
   "guide": "945c50952a60dbec58832c555cd40cccc7320c1c6979a0dd038593ec6c601844",
   "moves": 4,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Unix calculator",
+  "topic": "Column addition",
+  "studyDigest": "4d4432b4502a81e0faa8a214cbfeb849d016b9a4596b6c518ce04d4ca1c5aa9c"
  },
  {
   "id": "D097",
@@ -1649,7 +1969,10 @@ window.JANUS_PROGRAMS = [
   "states": 9,
   "guide": "dc4830d6beffb5bd5e723fc2f299ea45c1c94f8fac5cf7f577ba49ea89f38a03",
   "moves": 4,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "PNG filter",
+  "topic": "Paeth predictor",
+  "studyDigest": "850722c4ebc0984ddad5eacbf8ec7afedadca0ed179389303df3b419fe9081b1"
  },
  {
   "id": "D098",
@@ -1666,7 +1989,10 @@ window.JANUS_PROGRAMS = [
   "states": 61,
   "guide": "c01d24677ad5f03d7a61ba96c9dde8ff6140d8bb40189d24daca04e25a8839f0",
   "moves": 3,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Zstandard",
+  "topic": "Sequence expansion",
+  "studyDigest": "0da7360f9ed49cee6cf423261341dae1c7e14d1718fb6b6fcc16bf1be610e8e5"
  },
  {
   "id": "D099",
@@ -1683,7 +2009,10 @@ window.JANUS_PROGRAMS = [
   "states": 1261,
   "guide": "6e5984ec305c084264fa4e5dce448d176c427a7136a45339e5bb8c591701fd59",
   "moves": 6,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Lua",
+  "topic": "Register expressions",
+  "studyDigest": "7e1064e3e9844f4ce5c22d50669fd1af9e0b006b14aa2e36549ed20ef0157349"
  },
  {
   "id": "D100",
@@ -1700,7 +2029,10 @@ window.JANUS_PROGRAMS = [
   "states": 73,
   "guide": "8698b0ca10b26a62bdaf4a79486565663b79b5df552908f9e10ff78c91e36919",
   "moves": 4,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "JSON query",
+  "topic": "Filter and project",
+  "studyDigest": "a5220fb74f7e5c6f9c794d58b23e4876c9c40ea710aea8fade9f3e8606e899af"
  },
  {
   "id": "D101",
@@ -1717,7 +2049,10 @@ window.JANUS_PROGRAMS = [
   "states": 20,
   "guide": "adbfcb6ccca6be73737d2203fceb1c416e54269885c96a7db60bdde45a863386",
   "moves": 7,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "SQLite",
+  "topic": "Ordered page search",
+  "studyDigest": "8b2cde40e6e2e634ae1f31a96a8de9c72481e66cad6fe383ebedd35e6ba5f2f2"
  },
  {
   "id": "D102",
@@ -1734,7 +2069,10 @@ window.JANUS_PROGRAMS = [
   "states": 113,
   "guide": "c565780240bdcbfda1f4d9e6b44803fc7908d64989c0d9ce0c07551ff04d0e35",
   "moves": 8,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "RISC-V zlib",
+  "topic": "Run-length packets",
+  "studyDigest": "f604419ad75b51f1dd55840c81639d5b501f3b451d4b210ae7bcd57a2ba10b2c"
  },
  {
   "id": "D103",
@@ -1751,7 +2089,10 @@ window.JANUS_PROGRAMS = [
   "states": 121,
   "guide": "76f74fb5bbbf4b66b3dab58b79e17300b2d9e3445483b63eac9801fe8d8e8454",
   "moves": 4,
-  "chip": "s390x"
+  "chip": "s390x",
+  "system": "IBM Z zlib",
+  "topic": "Big-endian load",
+  "studyDigest": "9eb0b2426020305ab78bc35aeff83f202dfa61f08d632db003e6d01347f3b253"
  },
  {
   "id": "D104",
@@ -1768,7 +2109,10 @@ window.JANUS_PROGRAMS = [
   "states": 27,
   "guide": "17a3a86ea5bac42558a803841077a3d37d731498915f9e8ee376c8761c2aee7f",
   "moves": 9,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "ARM Thumb zlib",
+  "topic": "Bit reservoir",
+  "studyDigest": "155e8e9ddf665bbc3faf9c57cbe773ccad7bec197a1687e90dbe33022c63e6c7"
  },
  {
   "id": "D105",
@@ -1785,7 +2129,10 @@ window.JANUS_PROGRAMS = [
   "states": 33,
   "guide": "ff22325413303ba0bedd77ace5dbf66a1e22b86cf0a1e18d167514cc1e36c677",
   "moves": 8,
-  "chip": "PowerPC BE"
+  "chip": "PowerPC BE",
+  "system": "PowerPC zlib",
+  "topic": "Overlapping copy",
+  "studyDigest": "a28764590097f5e209b736a4360f2a6982bacc9ae610d9b7ad5d0fa43d78905b"
  },
  {
   "id": "D106",
@@ -1802,7 +2149,12 @@ window.JANUS_PROGRAMS = [
   "states": 215,
   "guide": "5233d41b3622f868adac32e0cf9e150a05ed4b4b4f084ac2a844bf6b6869ddb9",
   "moves": 7,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "68000 zlib",
+  "topic": "Stored block length",
+  "studyDigest": "0a591c6578aeaef8ce5e2ec5e81b499d9a3c84978e2b3cf5f9a9b812917903d5",
+  "secondCPU": "68000",
+  "secondDigest": "8519271f2811e0a56f3ca8b249b64a017d798bfdb25c29358f37d50be8685011"
  },
  {
   "id": "D107",
@@ -1819,7 +2171,10 @@ window.JANUS_PROGRAMS = [
   "states": 1645,
   "guide": "fcf75718157d36219f6dad29989baf5f9d17a793705efb621b30a2ddee90b4ef",
   "moves": 9,
-  "chip": "MIPS BE"
+  "chip": "MIPS BE",
+  "system": "MIPS big-endian zlib",
+  "topic": "Code reversal",
+  "studyDigest": "a4ae9e761a41beb861e46343c5d6d5808bdeb2f35e614c0e312657fc0970e3eb"
  },
  {
   "id": "D108",
@@ -1836,7 +2191,10 @@ window.JANUS_PROGRAMS = [
   "states": 54,
   "guide": "4dde465eb3afe203f0cfed142c466497a9b334d18f43318d70be18ddca01753b",
   "moves": 4,
-  "chip": "MIPS LE"
+  "chip": "MIPS LE",
+  "system": "MIPS little-endian zlib",
+  "topic": "Prefix space",
+  "studyDigest": "a0cd9511772513977a757c362f9a14eee48b5238b0adbe7d7664e586d99f6d53"
  },
  {
   "id": "D109",
@@ -1853,7 +2211,12 @@ window.JANUS_PROGRAMS = [
   "states": 56,
   "guide": "18b1437c48536ecaeebd763d18290e8b9dc3534c5e065ecce4aa05286c1c6c5f",
   "moves": 9,
-  "chip": "PowerPC BE"
+  "chip": "PowerPC BE",
+  "system": "i386 zlib",
+  "topic": "Sliding history",
+  "studyDigest": "46b539d9a44d20773d517580d4b2495fa73410c5df09a2a3f54fde98301146de",
+  "secondCPU": "i386",
+  "secondDigest": "272b9ce617b6220a9628f7c01e1f8964ce720fd03ff55c065c0f5648c243f2d0"
  },
  {
   "id": "D110",
@@ -1870,7 +2233,12 @@ window.JANUS_PROGRAMS = [
   "states": 121,
   "guide": "76f74fb5bbbf4b66b3dab58b79e17300b2d9e3445483b63eac9801fe8d8e8454",
   "moves": 4,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "SPARC V9 zlib",
+  "topic": "Packed header",
+  "studyDigest": "d528d0568e50e374408819346b561f355491fa06e8b07fa49dee5a6b77bea440",
+  "secondCPU": "SPARC V9",
+  "secondDigest": "d471265ae9b2b4df640cde7d3eafcb7567e8c48642a6e1c5b4d46c89bce7527e"
  },
  {
   "id": "D111",
@@ -1887,7 +2255,12 @@ window.JANUS_PROGRAMS = [
   "states": 33,
   "guide": "3947fec429347a9a0197b4d471f10814c3ab9175e30cdf5bbcc1ce8f7a312814",
   "moves": 7,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "SPARC V8 zlib",
+  "topic": "Code-length repeats",
+  "studyDigest": "c5428c1db56c5c1e2ab00c3873aab089abc6a0becfa106b2c17b1cd594f0baf0",
+  "secondCPU": "SPARC V8",
+  "secondDigest": "0c18902cbb23a70556ab06252108d20f101c0b9df8ea1613ae07f5c8e9d3a56c"
  },
  {
   "id": "D112",
@@ -1904,7 +2277,10 @@ window.JANUS_PROGRAMS = [
   "states": 71,
   "guide": "52adbaef7b737c91141732bcc6a6ae42e10d01508ef9a5681dc5ae48590302b9",
   "moves": 6,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Alpha zlib",
+  "topic": "Window refill",
+  "studyDigest": "24545aaf2b83dda77ebc381a9cdef04310f701f710c88416092837732c7b3d16"
  },
  {
   "id": "D113",
@@ -1921,7 +2297,10 @@ window.JANUS_PROGRAMS = [
   "states": 21,
   "guide": "e0ae43c76a3af67394854736396a9dcf5f1b6a5bdd4676e5282eef015f5c684b",
   "moves": 5,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "bzip2",
+  "topic": "Block rotation",
+  "studyDigest": "2a80c4306bf99d5e3987f7743541d59168512258adf260a3ae2ba971372a1240"
  },
  {
   "id": "D114",
@@ -1938,7 +2317,10 @@ window.JANUS_PROGRAMS = [
   "states": 24,
   "guide": "b0a22b6763bfe59836d9fee18e5380b6830f3d5a76309e82eeb95b18bd8cbe5c",
   "moves": 4,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "XZ",
+  "topic": "Literal contexts",
+  "studyDigest": "12a1ea719d33714b5d6882a52662a32a176e09aab5a2e62accd3f949b915b701"
  },
  {
   "id": "D115",
@@ -1955,7 +2337,10 @@ window.JANUS_PROGRAMS = [
   "states": 29,
   "guide": "05fc29dbb2c022420b453c4143ee7565ef7490519871e4302c12aa0b1f8fc302",
   "moves": 7,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "AArch64 gzip",
+  "topic": "Member boundaries",
+  "studyDigest": "68ab636803acd4cc11370b00d8245a928bb6597cf0d650572a81b04306bbb661"
  },
  {
   "id": "D116",
@@ -1972,7 +2357,10 @@ window.JANUS_PROGRAMS = [
   "states": 2205,
   "guide": "681d0f56b9ce0a6b2e0fb958dff0ecba214f9005bcb7a93a9e92ead3c93aed44",
   "moves": 9,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "x86-64 byte streams",
+  "topic": "Unaligned loads",
+  "studyDigest": "52a89189efe90a93b6ee7b3896ebaafb53020e823078236f10df8414fc4119c6"
  },
  {
   "id": "D117",
@@ -1989,7 +2377,10 @@ window.JANUS_PROGRAMS = [
   "states": 329,
   "guide": "0218aa8fff2ddfe801cdb85d73dec642a6cbe3db084aab3715c936a4cfd7a6ac",
   "moves": 9,
-  "chip": "MIPS BE"
+  "chip": "MIPS BE",
+  "system": "SGI Indy",
+  "topic": "Viewport clipping",
+  "studyDigest": "4a9fd5f9b827dbb1f1ca57d449820e1087916d063f19584861cb62218d4895d1"
  },
  {
   "id": "D118",
@@ -2006,7 +2397,12 @@ window.JANUS_PROGRAMS = [
   "states": 1045,
   "guide": "77adc7aa8d0011dd8b02fa732f8299f14b64bc45144b383a82a3d2be1c8c943b",
   "moves": 5,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "NeXTcube",
+  "topic": "Page transform",
+  "studyDigest": "5ee841a05279527898c2d205a3c7de27d101d09a3c503742a7cbaf79db6274de",
+  "secondCPU": "68000",
+  "secondDigest": "66edf18768333a90c0150872517159d556454084e331f65c280f8a702e08da34"
  },
  {
   "id": "D119",
@@ -2023,7 +2419,12 @@ window.JANUS_PROGRAMS = [
   "states": 262,
   "guide": "87209f45ce22fe5d6ee89a44b0096b3bdcd735a466f1cc60dbcc4176b49cea13",
   "moves": 5,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "SPARCstation",
+  "topic": "Raster operations",
+  "studyDigest": "e5cdad565b2f61f3ad0cf539f62a1f129a0e522770f3dfa47f026357cec10dce",
+  "secondCPU": "SPARC V8",
+  "secondDigest": "e68d0e43c8b20b312ea597be0ab87a9b47d45e5bf07f4ef68bafa63d4ec209f0"
  },
  {
   "id": "D120",
@@ -2040,7 +2441,10 @@ window.JANUS_PROGRAMS = [
   "states": 81,
   "guide": "192549a005390be42470c7ed844567938b990ccb7fa166fdd31be2eda067fbe2",
   "moves": 6,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "AlphaStation",
+  "topic": "Z buffer",
+  "studyDigest": "7987d87be712e3779a623e0d1b457c58f5e3449706dce8a8ea8b0aa1aa17df7f"
  },
  {
   "id": "D121",
@@ -2057,7 +2461,10 @@ window.JANUS_PROGRAMS = [
   "states": 43,
   "guide": "93623f610ec5d9874cd73a92963b92188388e61454e1c3716438cc9483bb293e",
   "moves": 4,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "HP 9000",
+  "topic": "Plane write mask",
+  "studyDigest": "a08f1feeaae4104c5c9140b8be7879cd572a916464581d1b831c5dffe5e5f5ca"
  },
  {
   "id": "D122",
@@ -2074,7 +2481,10 @@ window.JANUS_PROGRAMS = [
   "states": 759,
   "guide": "9a01ff5a72991b3f29ea38a211dd6b017d94d41a087ddc09c0e0e18b4d2e067f",
   "moves": 8,
-  "chip": "PowerPC BE"
+  "chip": "PowerPC BE",
+  "system": "RS/6000",
+  "topic": "Byte lanes",
+  "studyDigest": "7247acbf5834a1f295b16036d75f7c445257cded3c7d5e23be1602b82111b2b1"
  },
  {
   "id": "D123",
@@ -2091,7 +2501,10 @@ window.JANUS_PROGRAMS = [
   "states": 65,
   "guide": "df98e6651e6268691517b146f2baa74dd3df638aeebbf74753cda6a4ebff39c6",
   "moves": 6,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Ultra 60",
+  "topic": "Stencil test",
+  "studyDigest": "32639af5678eade29447418f85a574d1b0509d30bebd54b01bf843a947579bad"
  },
  {
   "id": "D124",
@@ -2108,7 +2521,10 @@ window.JANUS_PROGRAMS = [
   "states": 53,
   "guide": "8c3879cef9cb38e54097206eb4eab724a50c283addfcb1026bcf16dd2ab98872",
   "moves": 6,
-  "chip": "PowerPC BE"
+  "chip": "PowerPC BE",
+  "system": "Power Macintosh",
+  "topic": "Saturating colour",
+  "studyDigest": "d67e65b1aef3e1e654088bb57ecf25cfb84e6732b8fad90a123e30b698530c10"
  },
  {
   "id": "D125",
@@ -2125,7 +2541,12 @@ window.JANUS_PROGRAMS = [
   "states": 300,
   "guide": "883d9450af4eee8a3739b0b7ccf63dd1c1d3e760fa0767e39034ae00546c6798",
   "moves": 8,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Classic Macintosh",
+  "topic": "Trap tables",
+  "studyDigest": "fcffdd7a0703913aa1a62f19c605b691094157475a58995fa6db323113178323",
+  "secondCPU": "68000",
+  "secondDigest": "4562e0f17aa18a96d88fc4b27e32e9defc2410eaffa18adf8d44d75e4eaef487"
  },
  {
   "id": "D126",
@@ -2142,7 +2563,10 @@ window.JANUS_PROGRAMS = [
   "states": 9,
   "guide": "d13ee83dc613cef9bd9b5f7f0a73f3f57633eb40f45c0edbb121a13ad198a288",
   "moves": 4,
-  "chip": "s390x"
+  "chip": "s390x",
+  "system": "IBM System/360",
+  "topic": "Vector display list",
+  "studyDigest": "76be761db5f80a94294bb4c34edde9e1365653b22ac0cfa64e92f5d64f2f937a"
  },
  {
   "id": "D127",
@@ -2173,7 +2597,10 @@ window.JANUS_PROGRAMS = [
   "states": 219,
   "guide": "c8a089827c1625a34d7d619dd7f63a85e4b65ff7fc5c2f64fc01f01a3cee9f93",
   "moves": 7,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "POSIX on x86-64",
+  "topic": "Pipe backpressure",
+  "studyDigest": "ac1456da52f70d0c8e362c3e61cdaa3b06066f3f891acc993d85c3f196719648"
  },
  {
   "id": "D129",
@@ -2190,7 +2617,10 @@ window.JANUS_PROGRAMS = [
   "states": 19,
   "guide": "181d64216407db145f518eed40576ca8859fb1e31f6832218ff2d098d7d936a6",
   "moves": 3,
-  "chip": "ARM64"
+  "chip": "ARM64",
+  "system": "ARM64 byte streams",
+  "topic": "Vector interleave",
+  "studyDigest": "6e4610ff6e449388beebba403f1553aea519b157afaaa6da037b76140ef3ee47"
  },
  {
   "id": "D130",
@@ -2207,7 +2637,12 @@ window.JANUS_PROGRAMS = [
   "states": 68,
   "guide": "6a2b7874571019efd5b2e667fca0af41fcf9ed2d829cb2a38ff7f2f6d3c0db5d",
   "moves": 3,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "PDP-11",
+  "topic": "Word carry",
+  "studyDigest": "99805152180907469937186c40d062bb8dcaa9bc7b160e5bdace66bd4d8fa74a",
+  "secondCPU": "PDP-11",
+  "secondDigest": "b2c0be9f1d9274e20ea2e4e1d33563675efbfea0e42a6e67fd2a93fa893800bb"
  },
  {
   "id": "D131",
@@ -2224,7 +2659,12 @@ window.JANUS_PROGRAMS = [
   "states": 460,
   "guide": "a832c12b3498914a14a44683e9774efc48ef5d6d7c244e4086dd9cacb5d04499",
   "moves": 6,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "PDP-11/70",
+  "topic": "Split I and D",
+  "studyDigest": "e2f4bf177dd177cf7f4d41e6bb454c4c2827c2487e8142e48f3bff44a83da849",
+  "secondCPU": "PDP-11",
+  "secondDigest": "76ed3f45c5c3d075b77fd3f9376187ce792b3b340813b814457767553efbcee0"
  },
  {
   "id": "D132",
@@ -2241,7 +2681,12 @@ window.JANUS_PROGRAMS = [
   "states": 40,
   "guide": "2f72028ec77c6aba788a193c420d35304c4ad34d5ea4b58b1b94b04e05e44b85",
   "moves": 3,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "IMSAI / CP-M",
+  "topic": "Record addressing",
+  "studyDigest": "517b51430f8af4ab78eaf9496726a139c104add5123c12b8a1fe2ed824d6d1ad",
+  "secondCPU": "Z80",
+  "secondDigest": "b948959b996ddd656c6876007dcdcdb2651da57cfd455fab2f582ca9db55adf3"
  },
  {
   "id": "D133",
@@ -2258,7 +2703,10 @@ window.JANUS_PROGRAMS = [
   "states": 35,
   "guide": "af48eea3e7ba6f0e5d0dd4fa8ed9f2d8ccfacbe17c644544a79cc40b6a0252e8",
   "moves": 7,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Psion Series 5",
+  "topic": "Packed descriptors",
+  "studyDigest": "fa3508211ae16cc729e5cb43d11300722d610c8921aab954114046ce939cacd6"
  },
  {
   "id": "D134",
@@ -2275,7 +2723,12 @@ window.JANUS_PROGRAMS = [
   "states": 133,
   "guide": "2b81f395b39ac7cb6260ab858be8f688fa593e294612b68c160207fda82c5b38",
   "moves": 5,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Windows / OS2",
+  "topic": "Segment placement",
+  "studyDigest": "badabd228fa32e0620b5b0faf85b5c8027197f5454d9b37409869ee4a37a8d84",
+  "secondCPU": "i386",
+  "secondDigest": "c3c0fe72c9267b96f7305098abb0959da925358c384ef075419040c09b14591d"
  },
  {
   "id": "D135",
@@ -2292,7 +2745,10 @@ window.JANUS_PROGRAMS = [
   "states": 86,
   "guide": "8d3c5761f45bd88850e6c95fa03170e1dab89ecde51b5dbe6d07511a5e52f861",
   "moves": 4,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "Plan 9",
+  "topic": "Message boundaries",
+  "studyDigest": "594384332998e4634a8d9a4f3928e99d1cd8003d148fc11f3b821d138db98024"
  },
  {
   "id": "D136",
@@ -2309,7 +2765,10 @@ window.JANUS_PROGRAMS = [
   "states": 37,
   "guide": "234e8e5741ca204a7c7d70cb1b663948f47f38eac4d7b43559c9e751bae374e5",
   "moves": 6,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "AIX / NetWare / OS-9",
+  "topic": "Queue arbitration",
+  "studyDigest": "79305951f7baadfbb4a7644cc328a61984d266dad6f5e19cdfd3c5ee661ff49b"
  },
  {
   "id": "D137",
@@ -2326,7 +2785,12 @@ window.JANUS_PROGRAMS = [
   "states": 167,
   "guide": "4dfb360e76fe78f12afd1d13af315e96e25b1ff8f5e8b7401e5055945ad437ec",
   "moves": 8,
-  "chip": "x86-64"
+  "chip": "x86-64",
+  "system": "PC-98",
+  "topic": "Planar graphics",
+  "studyDigest": "b51ba289ada9014db3bdc45f06491a8ba57412473d8b89ad70ed8277804b4cd5",
+  "secondCPU": "i386",
+  "secondDigest": "234afe3a640acf92d2b9198394d4c6b9fd9f3270d714479981922b80c8a352c1"
  },
  {
   "id": "D138",
@@ -2343,7 +2807,10 @@ window.JANUS_PROGRAMS = [
   "states": 355,
   "guide": "765f6068022e3697766a54c641cb5b6c22ad4236d05982e568f9dec64453efbc",
   "moves": 7,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Cray-1",
+  "topic": "Memory banks",
+  "studyDigest": "8b1c6a8f340c6687d670a37040b660ff2af7a4aa20bfa4099459b8894a205200"
  },
  {
   "id": "D139",
@@ -2360,7 +2827,10 @@ window.JANUS_PROGRAMS = [
   "states": 1672,
   "guide": "ca7c48812014b3f0c5db2ee69177eb40de74b4e9448605058279da0a520bda1f",
   "moves": 7,
-  "chip": "RISC-V 64"
+  "chip": "RISC-V 64",
+  "system": "Xerox Alto",
+  "topic": "Bit block transfer",
+  "studyDigest": "1ac2ea9a0676f0cf676b212ad5ed944d5d8842f8bc9a999323b44f09f5f1bac6"
  },
  {
   "id": "D140",
@@ -2391,7 +2861,12 @@ window.JANUS_PROGRAMS = [
   "states": 837,
   "guide": "2c843509f15c9a41ce352867ff7029aea87284f06aad62aac228383a2819832f",
   "moves": 17,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Game Boy",
+  "topic": "Tile map window",
+  "studyDigest": "8e5f88014f26257b42c1cddfe5882667b8794aef266f7d00170a5a659f31bb72",
+  "secondCPU": "Z80",
+  "secondDigest": "d6f1abfcdc4b868a8f21dde1fff187497b0d729339fbf825ed99c21d998d5795"
  },
  {
   "id": "D142",
@@ -2422,7 +2897,12 @@ window.JANUS_PROGRAMS = [
   "states": 136,
   "guide": "12cd64db7e13d5462732b68d5600d082cc7c34e119539eeb1b2d2d14de107924",
   "moves": 9,
-  "chip": "ARM Thumb"
+  "chip": "ARM Thumb",
+  "system": "Game Gear",
+  "topic": "Palette cycling",
+  "studyDigest": "1adb14884da76afc088e05eba7fb0e2cca74368bf8425392a4cbafef947b2f32",
+  "secondCPU": "Z80",
+  "secondDigest": "3eeef82a6dd9f5b1b9fab00d54a008c85464a68eeb43f76011f64885bf7a774b"
  },
  {
   "id": "D144",
@@ -2439,6 +2919,9 @@ window.JANUS_PROGRAMS = [
   "states": 925,
   "guide": "f40de19fbece2955f705a9bbfc67cc9cc5b1e5cbdcf8c69209c7406cf0423ae1",
   "moves": 9,
-  "chip": "PowerPC BE"
+  "chip": "PowerPC BE",
+  "system": "Wii / GameCube",
+  "topic": "Indexed geometry",
+  "studyDigest": "12ea1e129fc75b43d55861d78b561f082196ad836df8c2844ca4b3566ae6fe90"
  }
 ];

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JANUS: Universal Binary Recompilation Matrix (1973 to 2026+)</title>
-  <meta name="description" content="Explore JANUS binary recompilation. Run 145 programs in the browser, inspect the guest code and rebuild their WebAssembly modules with open tools.">
+  <meta name="description" content="Explore JANUS binary recompilation. Run 137 original system studies, their companion puzzles and eight retained builds. Inspect and rebuild the guest code with open tools.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
@@ -34,10 +34,14 @@
   <link rel="stylesheet" href="gallery.css?v=2">
   <script src="dist/navigation.min.js?v=200" defer></script>
   <script src="data/janus-data.js?v=116" defer></script>
-  <script src="data/programs.js?v=2" defer></script>
+  <script src="data/programs.js?v=3" defer></script>
   <script src="js/guide.js" defer></script>
   <script src="js/inspect-output.js" defer></script>
-  <script src="js/live-player.js" defer></script>
+  <script src="js/study-art.js" defer></script>
+  <script src="js/study-challenges.js" defer></script>
+  <script src="js/study-solutions.js" defer></script>
+  <script src="js/studies.js" defer></script>
+  <script src="js/live-player.js?v=3" defer></script>
   <script src="js/gallery.js" defer></script>
   <script src="js/page_shell.js?v=2" defer></script>
   <script src="js/drop_lifter.js?v=collection" defer></script>
@@ -115,7 +119,7 @@
       <div class="hero-inner">
         <a class="reading-link" href="explainer.html#walkthrough"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h6l4 4h11M1 12h6l4 4h11M1 19h5"/></svg> Live PDP-11 walkthrough</a>
         <h1 id="hero-title">Any binary.<br>Any silicon.<br><em>Universally.</em></h1>
-        <p class="hero-lede">JANUS recompiles binaries for new hardware. Explore <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> processor architectures, run 145 programs in your browser and check the results with open tools.</p>
+        <p class="hero-lede">JANUS recompiles binaries for new hardware. Explore <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> processor architectures, try 145 gallery entries in your browser and check the results with open tools.</p>
         <div class="hero-actions">
           <a class="cta-primary" href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Run a program</a>
           <a class="cta-secondary" href="#drop-lifter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Inspect a binary</a>
@@ -124,10 +128,10 @@
           <span class="hero-quick-label">Try in 30s</span>
           <a class="hero-quick-chip flight-link" href="#demo=D142">Play Bat Cave</a>
           <a class="hero-quick-chip" href="#live-wasm" id="open-programs">Browse all 145</a>
-          <a class="hero-quick-chip" href="#demo=D013">Tideglass</a>
-          <a class="hero-quick-chip" href="#demo=D006">Diagonal quilt</a>
+          <a class="hero-quick-chip" href="#demo=D013">Coastal light</a>
+          <a class="hero-quick-chip" href="#demo=D006">PSP textures</a>
           <a class="hero-quick-chip" href="afterlight/">Afterlight</a>
-          <a class="hero-quick-chip" href="collection/JANUS-Rebuild.zip" download>Rebuild kit</a>
+          <a class="hero-quick-chip" href="collection/JANUS-Studies.zip" download>Study kit</a>
         </div>
       </div>
     </section>
@@ -145,7 +149,7 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Run a program. Check the result.</h2>
-          <p class="prose">Try a puzzle, <a href="#demo=D142">fly through Bat Cave</a> or <a href="#demo=D050">switch a railway junction</a>. Each runs guest code translated ahead of time to WebAssembly. <a href="collection/">See all 145 programs</a>.</p>
+          <p class="prose"><a href="#demo=D015">Steer a scanline raceway</a>, <a href="#demo=D042">draw with a vector beam</a> or <a href="#demo=D142">fly through Bat Cave</a>. Explore 137 interactive studies with companion puzzles and <a href="collection/#retained">eight retained builds</a>. In 36 studies you can <a href="#demo=D038">compare two CPUs</a> sample by sample.</p>
         </div>
 
         <div class="demo-browser">
@@ -157,7 +161,7 @@
           </div>
           <div id="demo-drawer" hidden>
             <div class="demo-filters">
-              <input type="search" id="demo-search" aria-label="Search programs" placeholder="Search by name, ID or guest" autocomplete="off">
+              <input type="search" id="demo-search" aria-label="Search programs" placeholder="Search systems, techniques or CPUs" autocomplete="off">
               <select id="demo-category" aria-label="Reference category"><option value="">All categories</option></select>
               <select id="demo-isa" aria-label="Guest architecture"><option value="">All guests</option></select>
               <select id="demo-era" aria-label="Decade mentioned in the reference"><option value="">All decades</option></select>
@@ -466,7 +470,7 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="catalogue-heading">Every output target, CLI fixture, and binary format</h2>
-          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the 145 programs above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles. Gallery links are examples. The registry covers more targets than the browser programs.</p>
+          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the 145 gallery entries above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles. Gallery links are examples. The registry covers more targets than the browser programs.</p>
         </div>
 
         <div class="catalogue-toolbar">

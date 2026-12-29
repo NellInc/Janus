@@ -2,6 +2,8 @@
 
 Start with the [component inventory](collection/Components.csv). It lists the origin, applicable notice paths and module digest for each of the 145 published builds. The [rebuild kit](collection/JANUS-Rebuild.zip) includes the source, compiler notices and recipes. Keep these notices with the corresponding software. The [selected viewer](source-edition/Selected.html) also displays individual credits and licence texts.
 
+The [study supplement](collection/JANUS-Studies.zip) contains a second set of 137 original Apache-2.0 workloads, machine images, native results and host displays, plus 36 second implementations in assembly and the additional JANUS lift sources. Its NOTICE and LICENSE travel with the source. The system names describe reference techniques. The earlier historical builds are outside this supplement.
+
 ## Earlier research and benchmark notices
 
 The following credits are retained for the earlier benchmark and research work. This list describes a wider body of work than the current browser collection.
