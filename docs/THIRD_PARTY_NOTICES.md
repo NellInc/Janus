@@ -6,6 +6,8 @@ The [study supplement](collection/JANUS-Studies.zip) contains a second set of 13
 
 The [arcade supplement](collection/JANUS-Arcade.zip) includes 137 original Apache-2.0 programs and their inspection builds, with source, playable artwork, offline player and native comparisons. It includes the earlier puzzle and study materials needed for offline play, with separate notices. The kit excludes the eight retained builds. The hardware shells come from JANUS. Technical references identify instruction forms and system context. No third-party firmware, artwork, music or game ROMs are used in the new courses.
 
+The [Games kit](collection/JANUS-Games.zip) includes 137 original Apache-2.0 game procedures, game art, synthesized effects, host player and verification sources. It also includes the earlier puzzle, study and Arcade materials needed for offline play, with notices. It excludes the eight retained builds, vendor firmware, proprietary game ROMs, third-party samples, reference manuals and compiler binaries. Read Games.csv for the origin and scope of each guest procedure.
+
 ## Earlier research and benchmark notices
 
 The following credits are retained for the earlier benchmark and research work. This list describes a wider body of work than the current browser collection.

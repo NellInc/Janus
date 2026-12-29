@@ -6,6 +6,16 @@ The 145 slots contain 137 original Apache-2.0 puzzles and eight retained builds 
 
 The [source edition](source-edition/index.html) checks traces, frames and input identities. The [state explorer](source-coverage/index.html) covers reachable states for the 137 originals. The [selected viewer](source-edition/Selected.html) checks 31 cases for the eight retained builds. Afterlight is a separate original study.
 
+## Games
+
+[Climb Sunpeak](index.html?play=games#demo=D015), [play Lily Lantern](index.html?play=games#demo=D046) or [race Basalt Canyon](index.html?play=games#demo=D041). Extract the [Games kit](collection/JANUS-Games.zip) to play offline, compare the winning sequences and rebuild the original programs with Python, Node.js and Clang. The kit contains Games.html, Games.csv, the game sources, guest images, listings and native traces. Check the kit against [the distribution checksums](collection/SHA256SUMS).
+
+Every replacement slot offers a new game. The 137 games pair 15 rule sets with different tools, boards, pixel art and sound patches. The guest procedure handles movement, collisions, tools, progress, time limits, scores, the outcome and sound cues. The browser handles controls, timing, graphics and sound synthesis. Use **Watch a win**, pause, then **Step** to inspect one calculation at a time. The control advances one whole game update. The selector reveals a calculation within it.
+
+These are original, callable game procedures under documented entry conditions. 133 use machine code. Four use Setun trit sheets, decimal card notation, a PLC instruction list and PTX. There are 117 CPU, selected processor, software or coprocessor targets, 16 host or front-end choices and four other inputs. Some gallery subjects have no CPU of their own. See the inspector and Games.csv for each role. The images require a caller. They do not establish boot, peripheral fidelity or timing on a stock machine.
+
+The static recompiler specializes recognized instruction groups into straight-line WebAssembly with no imports. It retains the memory effects observed by the game. Each load verifies the winning input sequence against an 80-byte-per-move trace from a separate C build of the same rules. The kit includes external disassembler checks for 122 programs, with limited operand coverage on MCS-96, and separate field or notation checks for the other 15. These checks cannot independently establish every instruction on physical hardware.
+
 ## Arcade
 
 [Race Amber Motorway](index.html?play=arcade#demo=D015), [fly Mosslight](index.html?play=arcade#demo=D046) or [download the complete kit](collection/JANUS-Arcade.zip). Extract it and open Arcade.html offline. Use **Inspect this move** during play to follow a real input through the compiled arithmetic and try your own values.

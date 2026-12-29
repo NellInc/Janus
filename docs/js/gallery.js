@@ -10,22 +10,34 @@
   const field = key => byId("demo-" + key);
   const controls = [];
   const legacy = new Map(), ids = new Map();
-  let group = "", active, visible, observer, previewTask;
+  let group = "", active, visible, observer, requestedPreview;
+  const previewSets=new Map();
   function loadPreviews(){
-    if(previewTask)return;
-    previewTask=fetch("data/previews.json?v=3").then(response=>{
+    const choice=field("isa").value;
+    const games=/^(game|gcpu):/.test(choice) ||
+      !/^(arc|play):/.test(choice) && new URL(location.href).searchParams.get("play")==="games";
+    const file=games?"data/game-previews.json":"data/previews.json?v=3";
+    if(requestedPreview===file)return;
+    requestedPreview=file;
+    for(const p of programs)p.describe?.(games);
+    if(!previewSets.has(file))previewSets.set(file,fetch(file).then(response=>{
       if(!response.ok)throw Error("Previews unavailable");
       return response.json();
-    }).then(rows=>{
+    }));
+    previewSets.get(file).then(rows=>{
+      if(requestedPreview!==file)return;
       for(const p of programs){
         const entry=rows[p.number];
         if(!entry)continue;
         if(/^data:image\/(png|webp);base64,/.test(entry.image)){
           const img=new Image(88,55);img.src=entry.image;img.alt="";
-          p.button.querySelector(".view").append(img);
+          p.button.querySelector(".view").replaceChildren(img);
         }else if(entry.text)p.button.querySelector(".view").textContent=entry.text;
       }
-    }).catch(()=>{previewTask=null;});
+    }).catch(()=>{
+      previewSets.delete(file);
+      if(requestedPreview===file)requestedPreview=null;
+    });
   }
 
   // Selecting by D-number is unambiguous even where earlier slots shared a key.
@@ -33,7 +45,7 @@
     p.number = index;
     ids.set(p.id, p);
     if (!legacy.has(p.key)) legacy.set(p.key, p);
-    p.term = [...(window.JANUS_ROSTER?.[index]||[]),p.id, p.key, p.title, p.system, p.topic, p.secondCPU, p.ref, p.isa, p.chip, p.category, p.era, p.mode, p.source]
+    p.term = [...(window.JANUS_GAMES?.[index]||[]), ...(window.JANUS_ROSTER?.[index]||[]),p.id, p.key, p.title, p.system, p.topic, p.secondCPU, p.ref, p.isa, p.chip, p.category, p.era, p.mode, p.source]
       .join(" ").toLowerCase().replaceAll("_", " ");
     const b = document.createElement("button");
     b.type = "button";
@@ -50,11 +62,26 @@
       [50,54,88,89,142].includes(index)?"Live controls":"Inspect output";
     detail.textContent=p.id+" · "+p.chip+(p.secondCPU?" + "+p.secondCPU:"")+" · "+(p.topic?p.title:note);
     label.append(line,detail);
+    const cartridge=window.JANUS_GAMES?.[index];
+    if(cartridge){
+      const more=document.createElement("small");
+      more.textContent="Game · "+cartridge[0]+" · "+cartridge[2];
+      label.append(more);
+    }
     const arcade=window.JANUS_ROSTER?.[index];
     if(arcade){
       const game=document.createElement("small");
       game.textContent="Arcade · "+arcade[1]+" · "+arcade[0];
       label.append(game);
+    }
+    if(cartridge&&arcade){
+      const [title,rule,cpu]=cartridge;
+      const [more,course]=[label.children[2],label.children[3]];
+      const fields=[line,detail,more,course];
+      const companion=fields.map(el=>el.textContent);
+      const playing=[title+" · "+p.system,p.id+" · "+cpu,
+        "Game · "+rule+(p.topic?" · Study · "+p.topic:""),"Arcade · "+arcade[1]];
+      p.describe=games=>fields.forEach((el,i)=>{el.textContent=(games?playing:companion)[i]});
     }
     b.append(view,label);
     b.addEventListener("click", () => {
@@ -85,6 +112,7 @@
     }
   }
   function filter() {
+    if(!drawer.hidden)loadPreviews();
     const terms = search.value.toLowerCase().trim().split(/[\s_]+/);
     visible = programs.filter(p => {
       const include = (!group || group === p.mode) && terms.every(t => p.term.includes(t)) &&
@@ -93,6 +121,8 @@
           if(!value)return true;
           if(k!=="isa")return p[k]===value;
           if(value.startsWith("arc:"))return window.JANUS_ROSTER?.[p.number]?.[0]===value.slice(4);
+          if(value.startsWith("gcpu:"))return window.JANUS_GAMES?.[p.number]?.[2]===value.slice(5);
+          if(value.startsWith("game:"))return window.JANUS_GAMES?.[p.number]?.[1]===value.slice(5);
           if(value.startsWith("play:"))return window.JANUS_ROSTER?.[p.number]?.[2]===value.slice(5);
           if(value==="paired")return Boolean(p.secondCPU);
           return p.chip===value||p.secondCPU===value;
@@ -124,6 +154,19 @@
     const names=programs.flatMap(p => k==="isa" ? [p.chip,p.secondCPU].filter(Boolean) : [p[k]]);
     if(k==="isa")field(k).add(new Option("Compare CPUs ("+programs.filter(p=>p.secondCPU).length+")","paired"));
     for (const text of [...new Set(names)].sort()) field(k).add(new Option(text, text));
+    if(k==="isa"&&window.JANUS_GAMES){
+      const group=document.createElement("optgroup");group.label="Game rules";
+      const entries=Object.values(window.JANUS_GAMES);
+      for(const name of [...new Set(entries.map(x=>x[1]))].sort()){
+        group.append(new Option(name[0].toUpperCase()+name.slice(1)+" ("+entries.filter(x=>x[1]===name).length+")","game:"+name));
+      }
+      field(k).append(group);
+      const chips=document.createElement("optgroup");chips.label="Game processors and inputs";
+      for(const cpu of [...new Set(entries.map(x=>x[2]))].sort()){
+        chips.append(new Option(cpu+" ("+entries.filter(x=>x[2]===cpu).length+")","gcpu:"+cpu));
+      }
+      field(k).append(chips);
+    }
     if(k==="isa"&&window.JANUS_ROSTER){
       const records=Object.values(window.JANUS_ROSTER);
       for(const [label,col,prefix] of [["Arcade courses",2,"play:"],["Arcade processors and inputs",0,"arc:"]]){
@@ -187,7 +230,7 @@
       ".layout,body>main{display:block;width:100%;padding:18px 0 0;margin:auto}",
       "body>main{padding:18px}header button{margin:0}#title,#heading{margin-top:4px}",
       "header{position:static}body{display:flow-root;min-height:0}",
-      "header>div::before{content:'" + (doc.getElementById("verify") ? "Arcade · studies · puzzles" : "8 retained builds") + "';margin-right:auto;color:#cde7ff;font-weight:600;font-size:.9rem}",
+      "header>div::before{content:'" + (doc.getElementById("verify") ? "Games · studies · puzzles" : "8 retained builds") + "';margin-right:auto;color:#cde7ff;font-weight:600;font-size:.9rem}",
       "@media(max-width:335px){header>div::before{display:none}}"
     ].join("\n");
     doc.head.append(style);
@@ -255,10 +298,12 @@
       const u = new URL(location.href);
       u.searchParams.delete("demo");
       if(/^(arc|play):/.test(field("isa").value))u.searchParams.set("play","arcade");
+      if(/^(game|gcpu):/.test(field("isa").value))u.searchParams.set("play","games");
       u.hash = link;
       history.replaceState(null, "", u);
     }
     if (active === p) {
+      if(write&&/^(game|gcpu):/.test(field("isa").value))frame.contentDocument?.getElementById("cart-select")?.click();
       if(write&&/^(arc|play):/.test(field("isa").value))frame.contentDocument?.getElementById("arc-select")?.click();
       return;
     }
@@ -279,7 +324,7 @@
     byId("wasm-module-history").textContent = p.history ? "From the earlier gallery: " + p.history : "";
     byId("wasm-module-instructions").textContent = retained ?
       "Open the reference to compare recorded cases and inspect the module credits." :
-      "This download is the companion puzzle. Select Arcade or Live study for the other programs, their source and the native checks.";
+      "This download is the companion puzzle. Select Game, Arcade or Live study for the other programs, their source and the native checks.";
     byId("wasm-sha").textContent = (retained ? "WebAssembly" : "Puzzle") + " SHA-256 " + p.sha256;
     downloadFor(p);
     frame.title = (p.topic || p.title) + " · controls and verification";

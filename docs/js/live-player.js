@@ -360,6 +360,7 @@
         window.JANUS_HINTS(doc,p,cards.find(c=>c.id===id),session.signal);
         window.JANUS_STUDY?.(frame,doc,p,session.signal);
         window.JANUS_ARCADE?.(frame,doc,p,session.signal);
+        window.JANUS_GAME?.(frame,doc,p,session.signal);
       }
       else if([90,127,140].includes(id))window.JANUS_INSPECT(doc,id,session.signal);
       else if(choices[id]){
