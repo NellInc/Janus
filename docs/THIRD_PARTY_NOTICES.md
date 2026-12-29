@@ -4,6 +4,8 @@ Start with the [component inventory](collection/Components.csv). It lists the or
 
 The [study supplement](collection/JANUS-Studies.zip) contains a second set of 137 original Apache-2.0 workloads, machine images, native results and host displays, plus 36 second implementations in assembly and the additional JANUS lift sources. Its NOTICE and LICENSE travel with the source. The system names describe reference techniques. The earlier historical builds are outside this supplement.
 
+The [arcade supplement](collection/JANUS-Arcade.zip) includes 137 original Apache-2.0 programs and their inspection builds, with source, playable artwork, offline player and native comparisons. It includes the earlier puzzle and study materials needed for offline play, with separate notices. The kit excludes the eight retained builds. The hardware shells come from JANUS. Technical references identify instruction forms and system context. No third-party firmware, artwork, music or game ROMs are used in the new courses.
+
 ## Earlier research and benchmark notices
 
 The following credits are retained for the earlier benchmark and research work. This list describes a wider body of work than the current browser collection.

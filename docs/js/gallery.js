@@ -33,7 +33,7 @@
     p.number = index;
     ids.set(p.id, p);
     if (!legacy.has(p.key)) legacy.set(p.key, p);
-    p.term = [p.id, p.key, p.title, p.system, p.topic, p.secondCPU, p.ref, p.isa, p.chip, p.category, p.era, p.mode, p.source]
+    p.term = [...(window.JANUS_ROSTER?.[index]||[]),p.id, p.key, p.title, p.system, p.topic, p.secondCPU, p.ref, p.isa, p.chip, p.category, p.era, p.mode, p.source]
       .join(" ").toLowerCase().replaceAll("_", " ");
     const b = document.createElement("button");
     b.type = "button";
@@ -49,7 +49,14 @@
     const note=p.mode==="Handheld" ? "Handheld" : p.moves ? p.moves+(p.moves===1?" move to win":" moves to win") :
       [50,54,88,89,142].includes(index)?"Live controls":"Inspect output";
     detail.textContent=p.id+" · "+p.chip+(p.secondCPU?" + "+p.secondCPU:"")+" · "+(p.topic?p.title:note);
-    label.append(line,detail);b.append(view,label);
+    label.append(line,detail);
+    const arcade=window.JANUS_ROSTER?.[index];
+    if(arcade){
+      const game=document.createElement("small");
+      game.textContent="Arcade · "+arcade[1]+" · "+arcade[0];
+      label.append(game);
+    }
+    b.append(view,label);
     b.addEventListener("click", () => {
       if (b.hidden) reset();
       const wasOpen = !drawer.hidden;
@@ -85,6 +92,8 @@
           const value=field(k).value;
           if(!value)return true;
           if(k!=="isa")return p[k]===value;
+          if(value.startsWith("arc:"))return window.JANUS_ROSTER?.[p.number]?.[0]===value.slice(4);
+          if(value.startsWith("play:"))return window.JANUS_ROSTER?.[p.number]?.[2]===value.slice(5);
           if(value==="paired")return Boolean(p.secondCPU);
           return p.chip===value||p.secondCPU===value;
         });
@@ -115,6 +124,17 @@
     const names=programs.flatMap(p => k==="isa" ? [p.chip,p.secondCPU].filter(Boolean) : [p[k]]);
     if(k==="isa")field(k).add(new Option("Compare CPUs ("+programs.filter(p=>p.secondCPU).length+")","paired"));
     for (const text of [...new Set(names)].sort()) field(k).add(new Option(text, text));
+    if(k==="isa"&&window.JANUS_ROSTER){
+      const records=Object.values(window.JANUS_ROSTER);
+      for(const [label,col,prefix] of [["Arcade courses",2,"play:"],["Arcade processors and inputs",0,"arc:"]]){
+        const group=document.createElement("optgroup");group.label=label;
+        for(const text of [...new Set(records.map(v=>v[col]))].sort()){
+          const count=records.filter(v=>v[col]===text).length;
+          group.append(new Option(text.charAt(0).toUpperCase()+text.slice(1)+" ("+count+")",prefix+text));
+        }
+        field(k).append(group);
+      }
+    }
     field(k).addEventListener("change", filter);
   }
   for (const [k, container, label] of [["source","demo-prov-pills","All origins"],["mode","demo-type-pills","All types"]]) {
@@ -167,7 +187,7 @@
       ".layout,body>main{display:block;width:100%;padding:18px 0 0;margin:auto}",
       "body>main{padding:18px}header button{margin:0}#title,#heading{margin-top:4px}",
       "header{position:static}body{display:flow-root;min-height:0}",
-      "header>div::before{content:'" + (doc.getElementById("verify") ? "137 studies + puzzles" : "8 retained builds") + "';margin-right:auto;color:#cde7ff;font-weight:600;font-size:.9rem}",
+      "header>div::before{content:'" + (doc.getElementById("verify") ? "Arcade · studies · puzzles" : "8 retained builds") + "';margin-right:auto;color:#cde7ff;font-weight:600;font-size:.9rem}",
       "@media(max-width:335px){header>div::before{display:none}}"
     ].join("\n");
     doc.head.append(style);
@@ -234,10 +254,14 @@
     if (write) {
       const u = new URL(location.href);
       u.searchParams.delete("demo");
+      if(/^(arc|play):/.test(field("isa").value))u.searchParams.set("play","arcade");
       u.hash = link;
       history.replaceState(null, "", u);
     }
-    if (active === p) return;
+    if (active === p) {
+      if(write&&/^(arc|play):/.test(field("isa").value))frame.contentDocument?.getElementById("arc-select")?.click();
+      return;
+    }
     active = p;
     for (const row of programs) row.button.setAttribute("aria-pressed", String(row === p));
 
@@ -255,7 +279,7 @@
     byId("wasm-module-history").textContent = p.history ? "From the earlier gallery: " + p.history : "";
     byId("wasm-module-instructions").textContent = retained ?
       "Open the reference to compare recorded cases and inspect the module credits." :
-      "The download here is the companion puzzle. The study player includes a separate ROM, WebAssembly file and native comparison.";
+      "This download is the companion puzzle. Select Arcade or Live study for the other programs, their source and the native checks.";
     byId("wasm-sha").textContent = (retained ? "WebAssembly" : "Puzzle") + " SHA-256 " + p.sha256;
     downloadFor(p);
     frame.title = (p.topic || p.title) + " · controls and verification";

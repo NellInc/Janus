@@ -6,6 +6,16 @@ The 145 slots contain 137 original Apache-2.0 puzzles and eight retained builds 
 
 The [source edition](source-edition/index.html) checks traces, frames and input identities. The [state explorer](source-coverage/index.html) covers reachable states for the 137 originals. The [selected viewer](source-edition/Selected.html) checks 31 cases for the eight retained builds. Afterlight is a separate original study.
 
+## Arcade
+
+[Race Amber Motorway](index.html?play=arcade#demo=D015), [fly Mosslight](index.html?play=arcade#demo=D046) or [download the complete kit](collection/JANUS-Arcade.zip). Extract it and open Arcade.html offline. Use **Inspect this move** during play to follow a real input through the compiled arithmetic and try your own values.
+
+The 137 courses use eight game formats. Each has its own guest input and five straight-line blocks for steering, separation, route, drift and points. JANUS lifts the selected arithmetic into Carrier CM-IR and emits import-free WebAssembly. The host supplies the 50 Hz clock, player controls, hit thresholds, lives, optional effects and drawing. Course samples also come from the companion study. Its CPU and the puzzle's CPU can differ from the arcade target.
+
+The kit lists the exact role of each input in Arcade.csv. There are 117 CPU, selected processor, coprocessor or software targets, 16 reference hosts, peripheral hosts or front ends, and four other inputs. Those four are Setun trit words, Analytical Engine card notation, PLC instruction list and PTX. Seven courses add bounded operations on logic, basis bits, fixnums or a single field. These are original programs with specific entry conditions and an observable low byte.
+
+The public verifier compares 2,805,760 output bytes with a separate native C calculation. It also compares each final inspection step with its game block. The kit includes a direct lift from the supplied guest files, a separate assembly path, deterministic play tests, references, and checks using LLVM and Capstone or explicit field rules. See README.md in the kit for the exact commands.
+
 ## System studies
 
 [Open the gallery](index.html#demo=D015) or [download the study kit](collection/JANUS-Studies.zip). Open `Guide.html` from the kit to run the 32 reference cases per study offline. Each study has its own freestanding guest C source, ELF, ROM, translated C, Wasm module and native reference. The eight primary guest targets are x86-64, ARM Thumb, AArch64, RV64, big- and little-endian MIPS, big-endian PowerPC and s390x. The system being illustrated may use a different processor.

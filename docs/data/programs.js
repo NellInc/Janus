@@ -2697,7 +2697,7 @@ window.JANUS_PROGRAMS = [
   "mode": "Handheld",
   "ref": "1997 Psion Series 5 / Nokia 9210 Symbian EPOC E32 (ARM32)",
   "era": "1990s",
-  "history": "Built in London on the 32-bit ARM710T, Psion's 1997 Series 5 pioneered the EPOC32 microkernel and E32Image executable format with an acclaimed sliding mechanical keyboard, evolving into Symbian OS powering the Nokia 9210 Communicator and hundreds of millions of smartphones.",
+  "history": "Psion's 1997 Series 5 paired an ARM7100 with a sliding keyboard and EPOC32. The later Nokia 9210 Communicator ran Symbian OS.",
   "sha256": "0f5bfff50dc6112221646d93aa363fc8659cc5fc12a690bb52be22300e4b5649",
   "source": "New original",
   "states": 35,
