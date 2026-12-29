@@ -1,6 +1,8 @@
 # Third-party notices and attributions
 
-Start with the [component inventory](collection/Components.csv). It lists the origin, applicable notice paths and module digest for each of the 145 published builds. The [rebuild kit](collection/JANUS-Rebuild.zip) includes the source, compiler notices and recipes. Keep these notices with the corresponding software. The [selected viewer](source-edition/Selected.html) also displays individual credits and licence texts.
+Start with the [component inventory](collection/Components.csv). It lists the origin, applicable notice paths and module digest for each of the 145 pre-existing builds. The [rebuild kit](collection/JANUS-Rebuild.zip) includes the source, compiler notices and recipes. Keep these notices with the corresponding software. The [selected viewer](source-edition/Selected.html) also displays individual credits and licence texts.
+
+The separate [D145 SKALA kit](collection/JANUS-SKALA.zip) includes the original Intel 8080 reference program, synthetic tape records, cabinet art, sound effects, player, build tools and checks under Apache-2.0. See LICENSE, NOTICE and the retained JANUS notices inside the kit. Historical sources are linked for context. No archival assets or plant software are included.
 
 The [study supplement](collection/JANUS-Studies.zip) contains a second set of 137 original Apache-2.0 workloads, machine images, native results and host displays, plus 36 second implementations in assembly and the additional JANUS lift sources. Its NOTICE and LICENSE travel with the source. The system names describe reference techniques. The earlier historical builds are outside this supplement.
 

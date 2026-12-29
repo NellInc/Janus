@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="transport" viewBox="0 0 356 254" role="img" aria-label="Magnetic tape moving between supply and take-up reels">
+ <defs>
+  <linearGradient id="housing" x2=".12" y2="1"><stop stop-color="#405053"/><stop offset=".12" stop-color="#2a393c"/><stop offset=".65" stop-color="#223033"/><stop offset="1" stop-color="#182125"/></linearGradient>
+  <linearGradient id="steel" x2=".3" y2="1"><stop stop-color="#f7f4df"/><stop offset=".31" stop-color="#c4c6b9"/><stop offset=".4" stop-color="#a9afa5"/><stop offset=".63" stop-color="#edead8"/><stop offset="1" stop-color="#838f8c"/></linearGradient>
+  <linearGradient id="spindle" x2="1" y2=".6"><stop stop-color="#647174"/><stop offset=".24" stop-color="#dcded4"/><stop offset=".4" stop-color="#798384"/><stop offset=".7" stop-color="#f4f4e9"/><stop offset="1" stop-color="#7d898a"/></linearGradient>
+  <radialGradient id="core" cx=".4" cy=".3"><stop stop-color="#738485"/><stop offset=".85" stop-color="#3b484b"/><stop offset="1" stop-color="#141b1e"/></radialGradient>
+  <radialGradient id="film"><stop stop-color="#44261a"/><stop offset=".58" stop-color="#2f1c16"/><stop offset=".9" stop-color="#633e2c"/><stop offset="1" stop-color="#311d17"/></radialGradient>
+  <radialGradient id="bush" cx=".32" cy=".25"><stop stop-color="#fffce8"/><stop offset=".54" stop-color="#b9bfaf"/><stop offset="1" stop-color="#737f7d"/></radialGradient>
+  <path id="slot" d="M-13 -28 Q-26 -42 -24 -52 Q-17 -62 0 -62 Q17 -62 24 -52 Q26 -42 13 -28 Q0 -20 -13 -28Z"/>
+  <mask id="holes" maskUnits="userSpaceOnUse" x="-78" y="-78" width="156" height="156">
+   <circle r="75" fill="white"/>
+   <g fill="black"><use href="#slot"/><use href="#slot" transform="rotate(72)"/><use href="#slot" transform="rotate(144)"/><use href="#slot" transform="rotate(216)"/><use href="#slot" transform="rotate(288)"/></g>
+  </mask>
+  <g id="flange">
+   <circle r="74" fill="url(#steel)" stroke="#707975" stroke-width="2" mask="url(#holes)"/>
+   <g stroke="#55615d" stroke-width="1.5" fill="none">
+    <use href="#slot"/><use href="#slot" transform="rotate(72)"/><use href="#slot" transform="rotate(144)"/><use href="#slot" transform="rotate(216)"/><use href="#slot" transform="rotate(288)"/>
+    <circle r="65" stroke-width=".65"/><circle r="71"/><circle r="69" stroke="#f1eada"/>
+   </g>
+   <path d="M-3 -73h6v10h-6Z" fill="#b4371b" transform="rotate(36)"/>
+   <circle r="21" fill="url(#core)" stroke="#e1dfc7" stroke-width="2"/>
+   <circle r="15" fill="#283236" stroke="#151a1d" stroke-width="2"/>
+   <circle r="10" fill="url(#spindle)" stroke="#040b0e"/>
+   <circle r="6.5" fill="url(#core)" stroke="#3f4948"/>
+   <path d="M0 -5v10M-4 -1h8" stroke="#c6cbbf" stroke-width="1.4"/>
+   <g fill="#293435" stroke="#ede9d8" stroke-width=".8">
+    <circle cx="0" cy="-18" r="1.5"/><circle cx="-15.6" cy="9" r="1.5"/><circle cx="15.6" cy="9" r="1.5"/>
+   </g>
+  </g>
+  <g id="behind"><circle cy="4" r="79" fill="#111a1c"/><circle r="78" fill="#536064" stroke="#10191b"/><circle r="75" fill="#182325"/><circle r="64" fill="#3a4848" stroke="#364040"/><circle r="59" fill="#233132"/><circle r="53" fill="none" stroke="#162022"/></g>
+  <g id="roller"><circle cy="3" r="14" fill="#0a1214"/><circle r="13.5" fill="#263136" stroke="#050a0c"/><circle r="10.5" fill="url(#bush)" stroke="#929d95"/><circle r="7.5" fill="none" stroke="#646e6c"/><circle r="4.3" fill="url(#core)"/><path d="M-2 -2l4 4" stroke="#11191b" stroke-width="1.6"/></g>
+  <g id="fastener"><circle r="3.7" fill="url(#bush)" stroke="#182023"/><path d="M-2 2l4 -4" stroke="#384440" stroke-width="1.2"/></g>
+  <pattern id="layer" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 0h3" stroke="#ccc0aa" stroke-opacity=".08"/></pattern>
+  <linearGradient id="pane" x1="0" x2=".6" y2="1"><stop stop-color="#edfbff" stop-opacity=".14"/><stop offset=".57" stop-color="#effcff" stop-opacity=".02"/><stop offset=".571" stop-color="#ffffff" stop-opacity=".075"/><stop offset="1" stop-color="#c7f4fc" stop-opacity="0"/></linearGradient>
+ </defs>
+ <rect width="356" height="254" rx="7" fill="url(#housing)"/>
+ <path d="M0 169h356M15 245h326" stroke="#8ca6a7" stroke-opacity=".22"/>
+ <use href="#fastener" x="10" y="10"/><use href="#fastener" x="346" y="10"/>
+ <use href="#fastener" x="10" y="241"/><use href="#fastener" x="346" y="241"/>
+ <path d="M93 91L25 180Q17 198 37 204L89 226Q109 234 118 210L123 205H233L240 219Q245 236 266 226L316 205Q339 196 331 179L268 91" stroke="#121619" stroke-width="5" fill="none"/>
+ <path d="M93 91L25 180Q17 198 37 204L89 226Q109 234 118 210L123 205H233L240 219Q245 236 266 226L316 205Q339 196 331 179L268 91" stroke="#ad6c45" stroke-width="2.2" fill="none"/>
+ <g transform="translate(90 87)">
+  <use href="#behind"/><circle id="supply" r="64" fill="url(#film)" stroke="#a7744e" stroke-width="1.6"/>
+  <g id="spool1"><use href="#flange"/></g>
+ </g>
+ <g transform="translate(266 87)">
+  <use href="#behind"/><circle id="return" r="36" fill="url(#film)" stroke="#a7744e" stroke-width="1.6"/>
+  <g id="spool2"><use href="#flange"/></g>
+ </g>
+ <path d="M40 190l35 -14M316 190l-35 -14" stroke="#0f1b1c" stroke-width="9" stroke-linecap="round"/>
+ <path d="M40 188l35 -14M316 188l-35 -14" stroke="url(#steel)" stroke-width="6" stroke-linecap="round"/>
+ <use href="#roller" x="37" y="189"/><use href="#roller" x="101" y="215"/>
+ <use href="#roller" x="319" y="189"/><use href="#roller" x="255" y="215"/>
+ <use href="#fastener" x="75" y="174"/><use href="#fastener" x="281" y="174"/>
+ <rect x="120" y="173" width="116" height="49" rx="5" fill="#0b1416"/>
+ <rect x="124" y="170" width="108" height="41" rx="3" fill="url(#steel)" stroke="#0c1618" stroke-width="1.5"/>
+ <rect x="128" y="174" width="100" height="31" fill="#313f41"/>
+ <path d="M131 201h94" stroke="#95a59c"/>
+ <g fill="url(#spindle)"><rect x="134" y="185" width="20" height="14"/><rect x="168" y="185" width="20" height="14"/><rect x="202" y="185" width="20" height="14"/></g>
+ <g fill="#f4c377"><rect x="136" y="178" width="16" height="3"/><rect x="170" y="178" width="16" height="3"/><rect x="204" y="178" width="16" height="3"/></g>
+ <text x="178" y="238" fill="#c1ccc0" text-anchor="middle" font-family="monospace" font-size="12" letter-spacing="3">ЛЕНТА</text>
+ <rect width="356" height="254" rx="7" fill="url(#layer)"/>
+ <rect width="356" height="254" rx="7" fill="url(#pane)"/>
+</svg>

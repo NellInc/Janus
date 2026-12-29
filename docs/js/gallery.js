@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 (() => {
   "use strict";
-  const programs = window.JANUS_PROGRAMS;
+  // JANUS_PROGRAMS indexes the two legacy viewer payloads by position. An
+  // independent exhibit has its own player and kit, outside those records.
+  const skala = {
+    id:"D145",key:"skala",title:"Twin tapes",system:"SKALA",topic:"Chernobyl Unit 4",
+    ref:"Chornobyl RBMK СКАЛА В-3М V-3M VNIIEM Soviet K580 satellite telemetry",
+    era:"1980s",mode:"Exhibit",category:"Computing history",source:"New original",
+    chip:"Intel 8080",isa:"i8080",path:"skala/index.html",
+    sha256:"148dc611167a43b93fd52fac3c8a008b257cb810b837525864c0864aff8ecd56"
+  };
+  const programs = [...window.JANUS_PROGRAMS,skala];
+  window.JANUS_GALLERY = programs;
   const byId = id => document.getElementById(id);
   const frame = byId("program-view"), drawer = byId("demo-drawer");
   const browse = byId("demo-browse"), search = byId("demo-search");
@@ -26,7 +36,7 @@
     }));
     previewSets.get(file).then(rows=>{
       if(requestedPreview!==file)return;
-      for(const p of programs){
+      for(const p of window.JANUS_PROGRAMS){
         const entry=rows[p.number];
         if(!entry)continue;
         if(/^data:image\/(png|webp);base64,/.test(entry.image)){
@@ -56,7 +66,7 @@
     b.dataset.label=p.title+" · "+p.chip;
     const view=document.createElement("span"), label=document.createElement("span");
     const line=document.createElement("strong"), detail=document.createElement("small");
-    view.className="view";view.setAttribute("aria-hidden","true");
+    view.className=p===skala ? "exhibit-preview" : "view";view.setAttribute("aria-hidden","true");
     line.textContent=p.topic ? p.system+" · "+p.topic : p.title;
     const note=p.mode==="Handheld" ? "Handheld" : p.moves ? p.moves+(p.moves===1?" move to win":" moves to win") :
       [50,54,88,89,142].includes(index)?"Live controls":"Inspect output";
@@ -82,6 +92,11 @@
       const playing=[title+" · "+p.system,p.id+" · "+cpu,
         "Game · "+rule+(p.topic?" · Study · "+p.topic:""),"Arcade · "+arcade[1]];
       p.describe=games=>fields.forEach((el,i)=>{el.textContent=(games?playing:companion)[i]});
+    }
+    if (p===skala) {
+      const info=document.createElement("small");
+      info.textContent="V-3M history · 8080 reference program";
+      label.append(info);
     }
     b.append(view,label);
     b.addEventListener("click", () => {
@@ -137,7 +152,7 @@
     }
     byId("demo-count").textContent = visible.length ?
       visible.length + " of " + programs.length + " programs. Categories and decades refer to historical context." :
-      "No programs match. Reset the filters to see all 145.";
+      "No programs match. Reset the filters to see all " + programs.length + ".";
     const pos=visible.indexOf(active);
     byId("demo-position").textContent=pos>=0 ? (pos+1)+" / "+visible.length :
       visible.length+" "+(visible.length===1?"match":"matches");
@@ -223,6 +238,12 @@
   frame.addEventListener("load", () => {
     const doc = frame.contentDocument;
     if (!doc || !doc.querySelector("main")) return;
+    observer?.disconnect();
+    observer = new ResizeObserver(() => {
+      if (doc === frame.contentDocument) frame.style.height = Math.ceil(doc.body.getBoundingClientRect().height + 4) + "px";
+    });
+    observer.observe(doc.body);
+    if (doc.documentElement.dataset.janus==="D145") return;
     const style = doc.createElement("style");
     style.textContent = [
       "#catalog,#paging,#tabs,header .brand,header a,header b,header b+span{display:none}",
@@ -234,13 +255,8 @@
       "@media(max-width:335px){header>div::before{display:none}}"
     ].join("\n");
     doc.head.append(style);
-    observer?.disconnect();
-    observer = new ResizeObserver(() => {
-      if (doc === frame.contentDocument) frame.style.height = Math.ceil(doc.body.getBoundingClientRect().height + 4) + "px";
-    });
-    observer.observe(doc.body);
     downloadFor(active);
-    if(window.JANUS_TOOLS)window.JANUS_TOOLS(frame,programs,doc.getElementById("data") ? embedded : null);
+    if(window.JANUS_TOOLS)window.JANUS_TOOLS(frame,window.JANUS_PROGRAMS,doc.getElementById("data") ? embedded : null);
   });
   const download = byId("wasm-download-link"), verify = byId("wasm-copy-verify");
   const fallback = byId("verify-fallback");
@@ -253,7 +269,12 @@
     verify.disabled = true;
     fallback.hidden = true;
     let pin, filename;
-    if (p.source === "Retained") {
+    if (p===skala) {
+      filename="D145.wasm";
+      pin=p.sha256;
+      download.href="skala/D145.wasm";
+      download.textContent="Download D145.wasm";
+    } else if (p.source === "Retained") {
       // The eight selected modules travel with their notices.
       filename = "Selected modules.zip";
       pin = "16714051740d076f796e40aaefa26e826f5c5cf1bdb079f9684a44eed2fff6eb";
@@ -292,7 +313,7 @@
   });
   function show(p, write) {
     const retained = p.source === "Retained";
-    const path = "source-edition/" + (retained ? "Selected" : "index") + ".html#" + p.number;
+    const path = p===skala ? p.path : ("source-edition/" + (retained ? "Selected" : "index") + ".html#" + p.number);
     const link = "#demo=" + p.id;
     if (write) {
       const u = new URL(location.href);
@@ -310,22 +331,34 @@
     active = p;
     for (const row of programs) row.button.setAttribute("aria-pressed", String(row === p));
 
-    byId("wasm-module-title").textContent = (p.system || p.title) + " · " + p.chip + " · " + (p.states ? p.states.toLocaleString("en-US")+" puzzle states" : "Retained");
-    byId("program-page").href = path;
-    byId("program-page").textContent=retained ? "Open reference" : "Open puzzle";
-    byId("state-page").href = retained ? "collection/index.html#retained" : "source-coverage/index.html#" + p.id;
-    byId("state-page").textContent = retained ? "Rebuild and check" : "Puzzle states";
+    if (p===skala) {
+      byId("wasm-module-title").textContent = "D145 · SKALA · Original 8080 reference program";
+      byId("program-page").href = path;
+      byId("program-page").textContent = "Open exhibit";
+      byId("state-page").href = "collection/JANUS-SKALA.zip";
+      byId("state-page").textContent = "Source and checks";
+      byId("wasm-module-desc").textContent = "An original tape recovery challenge inspired by the SKALA monitoring system at Chernobyl Unit 4.";
+      byId("wasm-module-history").textContent = "SKALA used the V-3M. The exhibit uses a separate 8080 program with fictional records.";
+      byId("wasm-module-instructions").textContent = "Use the exhibit’s inspector to examine the two halves of each 24-bit word, the guest bytes and the last calculation.";
+      byId("wasm-sha").textContent = "WebAssembly SHA-256 " + p.sha256;
+    } else {
+      byId("wasm-module-title").textContent = (p.system || p.title) + " · " + p.chip + " · " + (p.states ? p.states.toLocaleString("en-US")+" puzzle states" : "Retained");
+      byId("program-page").href = path;
+      byId("program-page").textContent=retained ? "Open reference" : "Open puzzle";
+      byId("state-page").href = retained ? "collection/index.html#retained" : "source-coverage/index.html#" + p.id;
+      byId("state-page").textContent = retained ? "Rebuild and check" : "Puzzle states";
+      byId("wasm-module-desc").textContent = p.id + " · " + p.title + " runs on the " + p.chip +
+        " guest. The earlier gallery listed " + p.ref + " in this slot.";
+      byId("wasm-module-history").textContent = p.history ? "From the earlier gallery: " + p.history : "";
+      byId("wasm-module-instructions").textContent = retained ?
+        "Open the reference to compare recorded cases and inspect the module credits." :
+        "This download is the companion puzzle. Select Game, Arcade or Live study for the other programs, their source and the native checks.";
+      byId("wasm-sha").textContent = (retained ? "WebAssembly" : "Puzzle") + " SHA-256 " + p.sha256;
+    }
     const canonical = new URL(location.pathname, location.href);
     canonical.hash = link;
     byId("permalink").value = canonical.href;
     byId("permalink").hidden = true;
-    byId("wasm-module-desc").textContent = p.id + " · " + p.title + " runs on the " + p.chip +
-      " guest. The earlier gallery listed " + p.ref + " in this slot.";
-    byId("wasm-module-history").textContent = p.history ? "From the earlier gallery: " + p.history : "";
-    byId("wasm-module-instructions").textContent = retained ?
-      "Open the reference to compare recorded cases and inspect the module credits." :
-      "This download is the companion puzzle. Select Game, Arcade or Live study for the other programs, their source and the native checks.";
-    byId("wasm-sha").textContent = (retained ? "WebAssembly" : "Puzzle") + " SHA-256 " + p.sha256;
     downloadFor(p);
     frame.title = (p.topic || p.title) + " · controls and verification";
     if (!frame.hasAttribute("src")) frame.src = path;

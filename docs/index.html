@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JANUS: Universal Binary Recompilation Matrix (1973 to 2026+)</title>
-  <meta name="description" content="Explore JANUS binary recompilation. Play 137 original games, explore their system studies and puzzles, and try eight retained builds. Inspect and rebuild the guest code with open tools.">
+  <meta name="description" content="Explore JANUS binary recompilation. Play 137 original games, explore their system studies and puzzles, try eight retained builds and explore the SKALA exhibit. Inspect and rebuild the guest code with open tools.">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png?v=2">
@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="dist/handhelds.min.css?v=200" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="dist/gba.min.css?v=200" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="dist/styles.min.css?v=200"><link rel="stylesheet" href="dist/handhelds.min.css?v=200"><link rel="stylesheet" href="dist/gba.min.css?v=200"></noscript>
-  <link rel="stylesheet" href="gallery.css?v=2">
+  <link rel="stylesheet" href="gallery.css?v=3">
   <script src="dist/navigation.min.js?v=200" defer></script>
   <script src="data/janus-data.js?v=116" defer></script>
   <script src="data/programs.js?v=4" defer></script>
@@ -121,7 +121,7 @@
       <div class="hero-inner">
         <a class="reading-link" href="explainer.html#walkthrough"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5h6l4 4h11M1 12h6l4 4h11M1 19h5"/></svg> Live PDP-11 walkthrough</a>
         <h1 id="hero-title">Any binary.<br>Any silicon.<br><em>Universally.</em></h1>
-        <p class="hero-lede">JANUS recompiles binaries for new hardware. Explore <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> processor architectures, try 145 gallery entries in your browser and check the results with open tools.</p>
+        <p class="hero-lede">JANUS recompiles binaries for new hardware. Explore <!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> processor architectures, try 146 gallery entries in your browser and check the results with open tools.</p>
         <div class="hero-actions">
           <a class="cta-primary" href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg> Run a program</a>
           <a class="cta-secondary" href="#drop-lifter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg> Inspect a binary</a>
@@ -129,7 +129,7 @@
         <div class="hero-quick-strip" role="navigation" aria-label="Try JANUS in 30 seconds">
           <span class="hero-quick-label">Try in 30s</span>
           <a class="hero-quick-chip flight-link" href="#demo=D142">Play Bat Cave</a>
-          <a class="hero-quick-chip" href="#live-wasm" id="open-programs">Browse all 145</a>
+          <a class="hero-quick-chip" href="#live-wasm" id="open-programs">Browse all 146</a>
           <a class="hero-quick-chip" href="#demo=D013">Coastal light</a>
           <a class="hero-quick-chip" href="#demo=D006">PSP textures</a>
           <a class="hero-quick-chip" href="afterlight/">Afterlight</a>
@@ -143,7 +143,7 @@
         <a href="#architectures"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg><span><b><!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --></b>CPU ISAs</span></a>
         <a href="#catalogue" data-jump="formats"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h2m3 0h1m-6 4h1m3 0h2"/></svg><span><b>56</b>Binary formats</span></a>
         <a href="#catalogue" data-jump="targets"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9m5 9a5 5 0 1 1-5-5m0 5 9-9m-4 0h4v4"/></svg><span><b>144</b>Output targets</span></a>
-        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>145</b>Live demos</span></a>
+        <a href="#live-wasm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h20v14H2zM9 21h6M10 8l5 3-5 3z"/></svg><span><b>146</b>Live demos</span></a>
       </div>
     </nav>
 
@@ -151,12 +151,12 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="wasm-heading">Run a program. Check the result.</h2>
-          <p class="prose"><a href="?play=games#demo=D015">Climb Sunpeak</a>, <a href="?play=games#demo=D046">play Lily Lantern</a> or <a href="#demo=D142">try Bat Cave</a>. Choose Game for one of 137 original challenges, or switch to <a href="?play=arcade#demo=D015">Arcade</a>, Study or Puzzle. The gallery also includes <a href="collection/#retained">eight retained builds</a>. In 36 studies you can <a href="#demo=D038">compare two CPUs</a> sample by sample.</p>
+          <p class="prose"><a href="?play=games#demo=D015">Climb Sunpeak</a>, <a href="?play=games#demo=D046">play Lily Lantern</a>, <a href="#demo=D142">try Bat Cave</a> or <a href="#demo=D145">read the SKALA tapes</a>. Choose Game for one of 137 original challenges, or switch to <a href="?play=arcade#demo=D015">Arcade</a>, Study or Puzzle. The gallery also includes <a href="collection/#retained">eight retained builds</a>. In 36 studies you can <a href="#demo=D038">compare two CPUs</a> sample by sample.</p>
         </div>
 
         <div class="demo-browser">
           <div class="demo-switch">
-            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 145</button>
+            <button id="demo-browse" type="button" aria-controls="demo-drawer" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Browse 146</button>
             <span id="demo-position" aria-live="polite"></span>
             <button id="demo-prev" type="button" aria-label="Previous demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
             <button id="demo-next" type="button" aria-label="Next demo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -473,7 +473,7 @@
       <div class="container">
         <div class="section-intro">
           <h2 id="catalogue-heading">Every output target, CLI fixture, and binary format</h2>
-          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the 145 gallery entries above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles. Gallery links are examples. The registry covers more targets than the browser programs.</p>
+          <p class="prose">Browse the Python CLI registry exported directly from JANUS-AOT (separate from the 146 gallery entries above): 144 output targets across seven domains, 94 CLI showcase fixtures (87 bundled, 7 supplied separately), 56 binary format families, and 21 Android release profiles. Gallery links are examples. The registry covers more targets than the browser programs.</p>
         </div>
 
         <div class="catalogue-toolbar">
@@ -728,7 +728,7 @@ janus-aot ui --host 127.0.0.1 --port 8765 --open</code></pre>
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="footer-wordmark">JANUS</span>
-        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v2.1.0</code></a> (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (145 programs with individual build records). <a class="footer-link" href="PROVENANCE.md">Provenance Ledger</a> · <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
+        <p class="prose-sm">Clean-room Apache-2.0 universal binary recompilation and ABI-transposition research programme by Nell Watson. Standalone engine: <a class="footer-link" href="https://github.com/NellInc/janus-aot" rel="noopener"><code>JANUS-AOT v2.1.0</code></a> (<!-- PARITY:ISA_COUNT -->33<!-- /PARITY:ISA_COUNT --> CPU ISAs + PLC IL, 56 formats, 144 targets); live browser playground: <a class="footer-link" href="https://github.com/NellInc/Janus" rel="noopener"><code>NellInc/Janus</code></a> (145 original gallery entries and the SKALA exhibit). <a class="footer-link" href="PROVENANCE.md">Provenance Ledger</a> · <a class="footer-link" href="THIRD_PARTY_NOTICES.md">Third-Party Notices &amp; Licenses</a>.</p>
       </div>
     </div>
   </footer>

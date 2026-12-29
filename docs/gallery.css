@@ -49,13 +49,14 @@
 /* Program picker. Keep the frame footprint stable while the artwork loads. */
 .demo-browser .wasm-tabs{grid-template-columns:repeat(auto-fit,minmax(min(324px,100%),1fr));max-height:min(55vh,460px);overscroll-behavior:contain}
 .demo-browser .wasm-tab{display:flex;gap:14px;align-items:center;padding:10px;border-radius:6px;line-height:1.35;scroll-margin-block:8px}
-.wasm-tab .view{width:88px;height:55px;flex-shrink:0;display:grid;place-items:center;white-space:pre-line;text-align:center;font:600 .77rem/1.5 var(--font-mono);color:#ffba8a;background:#0b1726;overflow:hidden;border-radius:3px}
+.wasm-tab :is(.view,.exhibit-preview){width:88px;height:55px;flex-shrink:0;display:grid;place-items:center;white-space:pre-line;text-align:center;font:600 .77rem/1.5 var(--font-mono);color:#ffba8a;background:#0b1726;overflow:hidden;border-radius:3px}
+.wasm-tab .exhibit-preview{background:#233933 url('skala/preview.svg') center/cover}
 .wasm-tab img{display:block;image-rendering:pixelated;width:100%;height:100%}
 .wasm-tab strong,.wasm-tab small{display:block}
 .wasm-tab strong{font-size:1rem;font-weight:650}
 .wasm-tab small{font-size:.8rem;font-weight:500;color:#46576b;margin-top:4px}
 .wasm-tab[aria-pressed=true] small{color:#cde7ff}
-.wasm-tab[aria-pressed=true] .view{outline:1px solid #496078}
+.wasm-tab[aria-pressed=true] :is(.view,.exhibit-preview){outline:1px solid #496078}
 #demo-position{font-variant-numeric:tabular-nums}
 #program-view,.demo-browser{scroll-margin-top:80px}
 .demo-browser button:disabled{cursor:default}
@@ -63,7 +64,7 @@
 .hero-quick-chip.flight-link:hover{color:white}
 @media(max-width:560px){
   .demo-browser .wasm-tab{gap:10px;padding:8px}
-  .wasm-tab .view{width:72px;height:45px;font-size:.7rem}
+  .wasm-tab :is(.view,.exhibit-preview){width:72px;height:45px;font-size:.7rem}
   .wasm-tab strong{font-size:.94rem}
   .wasm-tab small{font-size:.755rem}
   #demo-drawer .demo-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
