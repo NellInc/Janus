@@ -5,10 +5,10 @@
   // independent exhibit has its own player and kit, outside those records.
   const skala = {
     id:"D145",key:"skala",title:"Twin tapes",system:"SKALA",topic:"Chernobyl Unit 4",
-    ref:"Chornobyl RBMK СКАЛА В-3М V-3M VNIIEM Soviet K580 satellite telemetry",
+    ref:"Chornobyl RBMK СКАЛА В-3М V-3M VNIIEM-3 ВНИИЭМ-3 Tartu 1968 24-bit Soviet satellite telemetry",
     era:"1980s",mode:"Exhibit",category:"Computing history",source:"New original",
-    chip:"Intel 8080",isa:"i8080",path:"skala/index.html",
-    sha256:"148dc611167a43b93fd52fac3c8a008b257cb810b837525864c0864aff8ecd56"
+    chip:"VNIIEM-3",isa:"vniiem3",path:"skala/index.html",
+    sha256:"f0fb2f22825c0d2c7ad5780cdf04832d2c8b1dbbb2cf2e71790fd7e892cd54be"
   };
   const programs = [...window.JANUS_PROGRAMS,skala];
   window.JANUS_GALLERY = programs;
@@ -95,7 +95,7 @@
     }
     if (p===skala) {
       const info=document.createElement("small");
-      info.textContent="V-3M history · 8080 reference program";
+      info.textContent="V-3M history · Tartu 1968";
       label.append(info);
     }
     b.append(view,label);
@@ -332,14 +332,14 @@
     for (const row of programs) row.button.setAttribute("aria-pressed", String(row === p));
 
     if (p===skala) {
-      byId("wasm-module-title").textContent = "D145 · SKALA · Original 8080 reference program";
+      byId("wasm-module-title").textContent = "D145 · SKALA · VNIIEM-3 reconstruction";
       byId("program-page").href = path;
       byId("program-page").textContent = "Open exhibit";
       byId("state-page").href = "collection/JANUS-SKALA.zip";
       byId("state-page").textContent = "Source and checks";
-      byId("wasm-module-desc").textContent = "An original tape recovery challenge inspired by the SKALA monitoring system at Chernobyl Unit 4.";
-      byId("wasm-module-history").textContent = "SKALA used the V-3M. The exhibit uses a separate 8080 program with fictional records.";
-      byId("wasm-module-instructions").textContent = "Use the exhibit’s inspector to examine the two halves of each 24-bit word, the guest bytes and the last calculation.";
+      byId("wasm-module-desc").textContent = "Recover fictional tape records in an original 24-bit game. JANUS recompiled 412 instruction words using the 1968 Tartu guide.";
+      byId("wasm-module-history").textContent = "SKALA at Chernobyl Unit 4 used the V-3M. This game targets the earlier VNIIEM-3. Binary compatibility with the V-3M remains unverified.";
+      byId("wasm-module-instructions").textContent = "Open the inspector and select group 009 to trace the first six bits of REF through the octal instructions.";
       byId("wasm-sha").textContent = "WebAssembly SHA-256 " + p.sha256;
     } else {
       byId("wasm-module-title").textContent = (p.system || p.title) + " · " + p.chip + " · " + (p.states ? p.states.toLocaleString("en-US")+" puzzle states" : "Retained");

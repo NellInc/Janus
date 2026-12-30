@@ -10,9 +10,9 @@ The [source edition](source-edition/index.html) checks traces, frames and input 
 
 [Play Twin tapes](index.html#demo=D145) · [Open the standalone console](skala/index.html) · [Download the SKALA source kit](collection/JANUS-SKALA.zip)
 
-This additional exhibit interprets the history of the SKALA monitoring system at Chernobyl Unit 4. [INSAG-7, Annex I, section I-4.3.2](https://pub.iaea.org/MTCD/publications/PDF/Pub913e_web.pdf#page=66) identifies the V-3M computer. Its opcode mapping remains unverified. JANUS statically recompiles an original Intel 8080 reference program for this reconstruction. The cabinet and weather satellite records are fictional. There is no recovered plant software or reactor model.
+This additional exhibit interprets the history of the SKALA monitoring system at Chernobyl Unit 4. [INSAG-7, Annex I, section I-4.3.2](https://pub.iaea.org/MTCD/publications/PDF/Pub913e_web.pdf#page=66) identifies the V-3M computer. JANUS statically recompiles an original game for the earlier VNIIEM-3. The [1968 Tartu programming guide](https://hdl.handle.net/10062/112736) documents the six instruction forms used in its 412-word program. [Dolkart describes the modernization](https://jurnal.vniiem.ru/text/124/55.pdf#page=4) that produced the V-3M. Binary compatibility with that revision remains unverified. The cabinet and weather satellite records are fictional. There is no recovered plant software or reactor model.
 
-The kit includes the game, records, assembler, recompiler, independent C checks and historical references. Compare the [WebAssembly module](skala/D145.wasm) against SHA-256 `148dc611167a43b93fd52fac3c8a008b257cb810b837525864c0864aff8ecd56`. The kit has a separate entry in the [download checksums](collection/SHA256SUMS).
+The kit includes the game, records, assembler, recompiler, independent C checks and a page-by-page encoding guide. Extract it, open the kit directory and run `python3 -B verify.py` with Node.js and Clang available. Compare the [WebAssembly module](skala/D145.wasm) against SHA-256 `f0fb2f22825c0d2c7ad5780cdf04832d2c8b1dbbb2cf2e71790fd7e892cd54be`. The kit has a separate entry in the [download checksums](collection/SHA256SUMS).
 
 ## Games
 
